@@ -329,7 +329,10 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
   /** A worker started from here opens once the board carries it. */
   const opened = (reply: { t: string; id?: string } | void) => reply?.t === 'spawned' && kit.display(`card:${reply.id}`)
 
-  /** Ends the worker with everyone under it that runs, the deepest first; the toast offers the resume of one sent home alone. */
+  /**
+   * Ends the worker with everyone under it that runs, the deepest first; the toast offers the resume of the one sent
+   * home when it went alone, which is a hire of the worker's when the worker is stranded.
+   */
   async function sendHome(button: HTMLElement) {
     const c = card
     if (!can(c, 'send-home')) return kit.toast(noLongerOffered(c.callsign, 'send-home'))
@@ -341,7 +344,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
         return true
       }),
     )
-    if (ended) kit.toast(`Sent ${sent.map((h) => h.callsign).join(', ')} home`, sent.length === 1 ? { label: verbLabel('card', 'resume'), run: () => void resumeSentHome(c) } : undefined)
+    if (ended) kit.toast(`Sent ${sent.map((h) => h.callsign).join(', ')} home`, sent.length === 1 ? { label: verbLabel('card', 'resume'), run: () => void resumeSentHome(sent[0]) } : undefined)
   }
 
   /** The resume of a worker sent home, read from the board or its floor's archive. */

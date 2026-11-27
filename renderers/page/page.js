@@ -1799,7 +1799,10 @@ async function tidyAll(press, f) {
 /** Opens one of a floor's dirs in the user's editor. @param {Press} press @param {Floor} f @param {string} dir */
 const openInEditor = (press, f, dir) => told(pressingAs(press, async () => tower.run(offeredCall(f, 'editor', f.name), { dir })))
 
-/** Ends a worker with everyone under it that runs, asked first; the toast offers the resume of one sent home alone. @param {Press} press @param {Card} c */
+/**
+ * Ends a worker with everyone under it that runs, asked first; the toast offers the resume of the one sent home when it
+ * went alone, which is a hire of `c`'s when `c` is stranded. @param {Press} press @param {Card} c
+ */
 async function sendHome(press, c) {
   const sent = sentHome(cards(), c)
   if (!(await ask(sendHomeAsk(c, sent), verbLabel('card', 'send-home')))) return
@@ -1807,14 +1810,15 @@ async function sendHome(press, c) {
     for (const call of callOf(c, 'send-home') ?? []) if (!(await told(tower.run(call)))) return false
     return true
   })
-  const resumeIt = async () => {
-    const dead = cards().find((d) => d.id === c.id) ?? (await told(tower.archive(c.project)))?.find((d) => d.id === c.id)
+  /** @param {Card} h */
+  const resumeIt = async (h) => {
+    const dead = cards().find((d) => d.id === h.id) ?? (await told(tower.archive(h.project)))?.find((d) => d.id === h.id)
     const call = dead && callOf(dead, 'resume')
-    if (!call) return toast(`${c.callsign} can't be resumed now`)
+    if (!call) return toast(`${h.callsign} can't be resumed now`)
     const reply = await told(tower.run(call))
     if (reply?.t === 'spawned') selectArriving(reply.id)
   }
-  if (ended) toast(`Sent ${sent.map((h) => h.callsign).join(', ')} home`, sent.length === 1 ? { label: verbLabel('card', 'resume'), run: () => void resumeIt() } : undefined)
+  if (ended) toast(`Sent ${sent.map((h) => h.callsign).join(', ')} home`, sent.length === 1 ? { label: verbLabel('card', 'resume'), run: () => void resumeIt(sent[0]) } : undefined)
 }
 
 /** @param {Press} press @param {Card} c */
