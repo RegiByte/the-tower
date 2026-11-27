@@ -1283,6 +1283,9 @@
         "nextAttended": {
           "since": "2.0"
         },
+        "offDutyVerb": {
+          "since": "2.58"
+        },
         "onDisk": {
           "since": "2.0"
         },
