@@ -15,7 +15,8 @@ export const strandedOf = (f: Floor) => f.cards.filter((c) => can(c, 'let-go') &
 
 /**
  * What the `send-home` command does to the selected worker: its Send home while it offers one, else its Let go, so one
- * chord takes any worker off duty. A stranded worker with someone under it still running offers both, and is sent home.
+ * chord takes any worker off duty. A stranded worker with someone under it still running offers both: the chord sends
+ * home those under it, the worker itself staying stranded, and pressed again lets it go.
  * @since 2.58
  */
 export const offDutyVerb = (c: Card): 'send-home' | 'let-go' | undefined => (can(c, 'send-home') ? 'send-home' : can(c, 'let-go') ? 'let-go' : undefined)
