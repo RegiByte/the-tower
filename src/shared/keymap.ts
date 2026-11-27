@@ -48,7 +48,7 @@ export const COMMANDS = [
   { id: 'theme', label: 'Theme…', scope: 'global', group: 'Page', chords: [], does: 'the settings at Appearance: every theme drawn on real parts, to use on this screen or make the tower\'s, the scheme and the type' },
   { id: 'help', label: 'Keys and statuses', scope: 'global', group: 'Page', chords: ['?'], does: 'this sheet: the keys and what the statuses mean' },
   { id: 'spawn', label: 'New worker', scope: 'global', group: 'Page', chords: [], does: 'the new-worker form, on the floor in focus, or on the draft in focus to start a worker on it' },
-  { id: 'send-home', label: 'Send home', scope: 'global', group: 'Page', chords: ['Alt+W'], does: 'send the selected worker home, with every worker under it that runs, asked first' },
+  { id: 'send-home', label: 'Send home or let go', scope: 'global', group: 'Page', chords: ['Alt+W'], does: 'send the selected worker home, with every worker under it that runs, or let it go when it is stranded, asked first' },
   { id: 'spawn-pick', label: 'New worker on a floor', scope: 'global', group: 'Page', chords: [], does: "the floors, to pick one by typing its name, then the new-worker form on it; the selected worker's floor comes first" },
   { id: 'pane-terminal', label: 'Terminal', scope: 'global', group: 'Panes', chords: ['Ctrl+Shift+1'], does: "the selected worker's terminal, focused", pane: { view: 'tower/terminal', name: 'screen' } },
   { id: 'pane-brief', label: 'Brief', scope: 'global', group: 'Panes', chords: ['Ctrl+Shift+2'], does: "the selected worker's brief", pane: { view: 'tower/brief', name: 'brief' } },
