@@ -7,6 +7,7 @@ export {
   badgesOf,
   /** @provisional */ exemptionsOf,
   /** @provisional */ glyphOf,
+  glyphHtml,
   /** @provisional */ headRanked,
   /** @provisional */ isCommand,
   isFresh,
@@ -16,6 +17,7 @@ export {
   rankedActions,
   /** @provisional */ rankedBadges,
   rankedLines,
+  viewGlyphOf,
 } from '../shared/adds.ts'
 export {
   fill,

@@ -448,6 +448,7 @@
       "views.*.words",
       "views.*.words.destructive",
       "views.*.words.hint",
+      "views.*.words.icon",
       "views.*.words.label",
       "wants"
     ],
@@ -1703,6 +1704,12 @@
         },
         "tabsHtml": {
           "since": "2.46"
+        },
+        "toolbarButtonHtml": {
+          "since": "2.48"
+        },
+        "toolbarHtml": {
+          "since": "2.48"
         }
       },
       "types": {
@@ -1997,6 +2004,9 @@
         "fill": {
           "since": "2.0"
         },
+        "glyphHtml": {
+          "since": "2.48"
+        },
         "glyphOf": {
           "since": "2.0",
           "stability": "provisional"
@@ -2117,6 +2127,9 @@
         },
         "usableConfigLayout": {
           "since": "2.0"
+        },
+        "viewGlyphOf": {
+          "since": "2.48"
         },
         "viewOn": {
           "since": "2.0",
@@ -3267,8 +3280,14 @@
           "id": {
             "since": "2.44"
           },
+          "initial-focus": {
+            "since": "2.48"
+          },
           "label": {
             "since": "2.44"
+          },
+          "offset": {
+            "since": "2.48"
           },
           "side": {
             "since": "2.44"
@@ -3280,6 +3299,9 @@
           },
           "open": {
             "since": "2.44"
+          },
+          "openAt": {
+            "since": "2.48"
           },
           "openFrom": {
             "since": "2.44"
@@ -3385,6 +3407,31 @@
             "since": "2.46"
           }
         },
+        "states": {}
+      }
+    },
+    "/lib-ui/toolbar.js": {
+      "tower-toolbar": {
+        "attributes": {
+          "label": {
+            "since": "2.48"
+          }
+        },
+        "properties": {
+          "body": {
+            "since": "2.48"
+          },
+          "focus": {
+            "since": "2.48"
+          }
+        },
+        "events": {},
+        "states": {}
+      },
+      "tower-toolbar-button": {
+        "attributes": {},
+        "properties": {},
+        "events": {},
         "states": {}
       }
     }

@@ -63,7 +63,7 @@ export const LIB_DEFINES: Record<string, string[]> = {
   '/lib/brief.js': ['/lib-ui/choice.js'],
   '/lib/settings.js': ['/lib-ui/choice.js'],
   '/lib/spawn.js': ['/lib-ui/combobox.js'],
-  '/lib/view.js': ['/lib-ui/choice.js', '/lib-ui/combobox.js', '/lib-ui/menu.js', '/lib-ui/popover.js', '/lib-ui/tabs.js'],
+  '/lib/view.js': ['/lib-ui/choice.js', '/lib-ui/combobox.js', '/lib-ui/menu.js', '/lib-ui/popover.js', '/lib-ui/tabs.js', '/lib-ui/toolbar.js'],
 }
 
 /** Library modules that hold server code: a browser asking for one is told so (`serverOnlyModule`), and takes its types with `import type`. */

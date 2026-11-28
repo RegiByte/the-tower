@@ -78,7 +78,7 @@ const RegionSchema: z.ZodType<Region> = z.strictObject({
   subject: z.string().min(1),
   holds: z.array(z.enum(HOLDS)),
   scale: z.enum(SCALES).optional(),
-  arity: z.enum(['one', 'tabs', 'all']).optional(),
+  arity: z.enum(['one', 'tabs', 'all', 'toolbar']).optional(),
   description: z.string().min(1).optional(),
   overflows: z
     .array(z.enum(OVERFLOWS))
@@ -91,6 +91,7 @@ const RegionSchema: z.ZodType<Region> = z.strictObject({
 })
   .refine((r) => r.holds.length > 0 || r.label !== undefined, { message: 'a region holds something, or is labelled: one that holds nothing draws the renderer\'s own buttons, and offers only the choice of showing them' })
   .refine((r) => r.opens === undefined || (r.holds.includes('views') && r.arity === 'all'), { message: 'opens: only a region of arity all that holds views draws its views as entries that open elsewhere' })
+  .refine((r) => r.arity !== 'toolbar' || r.holds.includes('views'), { message: 'arity toolbar: only a region that holds views draws them as buttons that open them' })
 
 /** A layout's problems in a line, each at its path. */
 const layoutIssues = (error: z.ZodError) => error.issues.map((i) => `${i.path.join('.') || '(top)'}: ${i.message}`).join('; ')

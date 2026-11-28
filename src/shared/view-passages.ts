@@ -11,8 +11,8 @@ import type { Kit, RegionHandle } from './views.ts'
  * a `PickSource`: the frame's own selection, read from the page in a frame where nothing runs (`frameSource`), or the
  * page's report of it, sent by `/frame-picks.js` from a page that runs its own scripts (`reportedSource`). Each
  * animation frame while the view is seen, the source is read and the pick machine (`picks.ts`) told what it read; what acts on the pick
- * held (`passage.acts`) is drawn in a box over the frame, in the page's own document: under the passage, or over it
- * where there is no room below.
+ * held (`passage.acts`) is drawn in a popover at it, in the page's own document: over the passage, or under it where
+ * there is no room above.
  */
 
 /** Where a range is in what a view draws: its words and its source lines. */
@@ -21,8 +21,11 @@ export type Where = (doc: Document, range: Range) => Picked
 /** What a pick says of itself: all of a passage but whose and where the file is, which the subject drawn says. */
 type Picked = Omit<Passage, 'of' | 'project' | 'card' | 'file'>
 
-/** Where a pick is in the frame's viewport. */
-type Rect = { top: number; bottom: number; left: number }
+/**
+ * Where a pick is in the frame's viewport: the box around it, and `first`, where its first line starts and ends, which
+ * what acts on it opens beside. `right` and `first` @since 2.49
+ */
+export type Spot = { top: number; bottom: number; left: number; right: number; first: { left: number; right: number } }
 
 /**
  * Where picks in a frame come from: `sig`, the selection's signature now, none while nothing is picked; `take`, the
@@ -31,18 +34,24 @@ type Rect = { top: number; bottom: number; left: number }
  */
 export type PickSource = {
   sig(): string | undefined
-  take(): { picked: Picked; rect(): Rect } | undefined
+  take(): { picked: Picked; rect(): Spot } | undefined
   light(): void
   unlight(): void
   clear(): void
   close(): void
 }
 
-/** The look of the box, inside the view: its host is the frame's positioned parent, the frame at its top left. */
-export const PASSAGE_RULES = `& .passage-box { position: absolute; top: 0; left: 0; z-index: 2; border: 1px solid var(--line-strong); border-radius: var(--radius-card); background: var(--panel);
-    box-shadow: 0 8px 28px color-mix(in oklab, var(--ink) 18%, transparent); }
-  & .passage-box[hidden] { display: none; }
-  & .passage-box.moving { visibility: hidden; }`
+/** The widest the toolbar over a pick grows before its buttons wrap to a second row. */
+export const TOOLBAR_WRAP_PX = 340
+
+/**
+ * The look of the popover over a pick, inside the view: a toolbar's buttons 28px square, close to its edge, at most
+ * `TOOLBAR_WRAP_PX` wide; a view opened from it at most 520px wide.
+ */
+export const PASSAGE_RULES = `& .passage-pop [data-tower-popover="body"] { padding: 3px; }
+  & .passage-pop tower-toolbar .icon-btn { min-width: 28px; min-height: 28px; }
+  & .passage-pop tower-toolbar { max-width: ${TOOLBAR_WRAP_PX}px; }
+  & .passage-pop .view-root { width: min(520px, calc(100vw - 32px)); }`
 
 /**
  * The name the frame's highlight registry keeps the held passage under, and its look in the frame: the selection's
@@ -81,6 +90,13 @@ export function offsetIn(within: Node, node: Node, offset: number): number {
   return before.toString().length
 }
 
+/** Where `range` is in its frame's viewport. */
+function spotOf(range: Range): Spot {
+  const box = range.getBoundingClientRect()
+  const first = range.getClientRects()[0] ?? box
+  return { top: box.top, bottom: box.bottom, left: box.left, right: box.right, first: { left: first.left, right: first.right } }
+}
+
 /**
  * The selection of `frame`'s document, drawn, read from the page: a frame where nothing runs and that the page can
  * reach (`allow-same-origin`). The view says where a range is (`where`); the pick is lit by a highlight registered on
@@ -103,7 +119,7 @@ export function frameSource(frame: HTMLIFrameElement, where: Where): PickSource 
       const selection = doc.getSelection()!
       if (!selection.rangeCount || selection.isCollapsed) return undefined
       const range = (taken = selection.getRangeAt(0).cloneRange())
-      return { picked: where(doc, range), rect: () => range.getBoundingClientRect() }
+      return { picked: where(doc, range), rect: () => spotOf(range) }
     },
     light: () => void win.CSS.highlights.set(HIGHLIGHT, new win.Highlight(taken!)),
     unlight: () => void win.CSS.highlights.delete(HIGHLIGHT),
@@ -152,7 +168,7 @@ export function reportedSource(frame: HTMLIFrameElement): PickSource {
       if (!report) return undefined
       const { sig, quote } = report
       /** Where the pick stands: as the page last said, while its selection is still the one taken. */
-      let rect = report.rect!
+      let rect: Spot = report.rect!
       const now = () => {
         const latest = report
         if (latest && latest.sig === sig) rect = latest.rect!
@@ -174,44 +190,89 @@ export function reportedSource(frame: HTMLIFrameElement): PickSource {
   }
 }
 
-/** Picks in a frame, with the box in its positioned parent. */
+/** The elements around `el` that scroll it, nearest first. */
+function scrollersOf(el: Element): Element[] {
+  const above = el.parentElement
+  if (!above) return []
+  const { overflowY } = getComputedStyle(above)
+  return overflowY === 'visible' || overflowY === 'clip' ? scrollersOf(above) : [above, ...scrollersOf(above)]
+}
+
+/** Picks in a frame, with what acts on the one held in a popover at it. */
 export type Picks = { visible(on: boolean): void; update(): void; close(): void }
 
+/** The gap between a passage and the popover at it. */
+const GAP_PX = 8
+
+/** The id of each popover a frame's picks open in: one each, so the page's ids don't collide. */
+let popovers = 0
+
+/** A `<tower-popover>` as this module drives it. */
+type Popover = HTMLElement & { open: boolean; body: HTMLElement; openAt(anchor: { getBoundingClientRect(): DOMRect }): Promise<unknown> }
+
 /**
- * Follows what `source` says is picked in `frame` as passages of `of`, with what acts on the one held in a box
- * appended to `host`. `visible(false)` stops reading until `visible(true)`; `update` hands the region the board as it
- * stands; `close` lets the pick go and ends it, the source with it.
+ * Follows what `source` says is picked in `frame` as passages of `of`, with what acts on the one held (`passage.acts`)
+ * in a `<tower-popover>` appended to `host` and opened in the top layer at the passage: over its first line, where it
+ * starts, or under it where there is no room above. The popover follows the passage as the frame scrolls, and stands
+ * aside while the passage is out of the frame's sight, while a new selection is moving, and once a press into the frame
+ * closed it, until the next pick. It never takes the focus as it opens, so the selection keeps it. Escape, a press on
+ * the page outside it, the selection collapsing and a bubbling `done` from what it holds let the pick go.
+ * `visible(false)` stops reading and puts the popover aside until `visible(true)`; `update` hands the region the board
+ * as it stands; `close` lets the pick go and ends it, the source with it.
  */
 export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: Kit, of: Subject, source: PickSource): Picks {
-  const box = document.createElement('div')
-  box.className = 'passage-box'
-  box.setAttribute('role', 'group')
-  box.setAttribute('aria-label', 'on the passage picked')
-  box.hidden = true
+  const pop = document.createElement('tower-popover') as Popover
+  pop.id = `passage-picks-${++popovers}`
+  for (const [name, value] of Object.entries({ class: 'passage-pop', label: 'on the passage picked', side: 'top', align: 'start', offset: String(GAP_PX), 'initial-focus': 'none', 'data-owned': 'children' })) pop.setAttribute(name, value)
+  host.append(pop)
   const acts = document.createElement('div')
-  box.append(acts)
-  host.append(box)
+  pop.body.append(acts)
 
-  /** The passage held, where it is and its subject, and the region on it: none while nothing is picked. */
-  let held: { rect: () => Rect; subject: Subject; region: RegionHandle } | undefined
+  /** The passage held, its subject and the region on it: none while nothing is picked. */
+  let held: { subject: Subject; region: RegionHandle } | undefined
+  /** Where the passage held was last, in the frame's viewport: read on every animation frame the popover is open. */
+  let spot: Spot = { top: 0, bottom: 0, left: 0, right: 0, first: { left: 0, right: 0 } }
+  let where: (() => Spot) | undefined
+  /** Whether the popover stands aside until the next pick: a new selection moving, or a press into the frame closed it. */
+  let aside = false
+  let seen = true
 
-  /** The box over the frame, under the passage held or over it where there is no room below, within the frame. */
-  const placeBox = () => {
-    const r = held!.rect()
-    const [width, height] = [frame.clientWidth, frame.clientHeight]
-    const w = Math.min(520, width - 24)
-    box.style.width = `${w}px`
-    const h = box.offsetHeight
-    const left = Math.max(12, Math.min(r.left, width - w - 12))
-    const top = r.bottom + 8 + h <= height ? r.bottom + 8 : r.top - h - 8 >= 0 ? r.top - h - 8 : Math.max(0, height - h)
-    box.style.transform = `translate(${left}px, ${top}px)`
+  /** The passage's first line in the page's viewport, its height the passage's: what the popover opens beside. */
+  const anchor = {
+    getBoundingClientRect() {
+      const f = frame.getBoundingClientRect()
+      const [x, y] = [f.left + frame.clientLeft, f.top + frame.clientTop]
+      return new DOMRect(x + spot.first.left, y + spot.top, spot.first.right - spot.first.left, spot.bottom - spot.top)
+    },
   }
 
-  /** The box is drawn while the region holds something to draw, placed every animation frame: the passage moves as the frame scrolls. */
-  const followPick = () => {
-    if (!held) return
-    box.hidden = acts.hidden || !acts.childElementCount
-    if (!box.hidden) placeBox()
+  /** The frame and what scrolls it: the passage is in sight where it is inside them all. */
+  const clips = [frame, ...scrollersOf(frame)]
+  const inSight = (at: DOMRect) =>
+    clips.every((el) => {
+      const r = el.getBoundingClientRect()
+      return at.bottom > r.top && at.top < r.bottom
+    })
+
+  /** How tall the popover was when last seen open: its side is picked before it opens. */
+  let tall = 40
+  /** Over the passage where the room above it inside the frame holds the popover, else under it. */
+  const side = (at: DOMRect) => {
+    if (pop.open) tall = pop.body.getBoundingClientRect().height + 2
+    const top = Math.max(...clips.map((el) => el.getBoundingClientRect().top))
+    const want = at.top - GAP_PX - tall >= top ? 'top' : 'bottom'
+    if (pop.getAttribute('side') !== want) pop.setAttribute('side', want)
+  }
+
+  /** The popover open while a passage is held, seen, not put aside, in sight, and the region has something to draw. */
+  const place = () => {
+    if (where) spot = where()
+    const at = anchor.getBoundingClientRect()
+    const want = !!held && seen && !aside && !acts.hidden && inSight(at)
+    if (want) side(at)
+    if (want === pop.open) return
+    if (want) void pop.openAt(anchor)
+    else pop.open = false
   }
 
   const picks = loop<PickState, PickEvent, PickEffect>({
@@ -223,36 +284,47 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
         const taken = source.take()
         if (!taken) return picks.dispatch({ type: 'drop' })
         const subject = passageSubject({ ...passageFrom(of), ...taken.picked })
-        if (held) held.region.update(subject)
-        held = { rect: taken.rect, subject, region: held?.region ?? kit.region(acts, 'passage.acts', subject) }
+        held?.region.close()
+        held = { subject, region: kit.region(acts, 'passage.acts', subject) }
+        where = taken.rect
+        aside = false
         source.light()
-        box.classList.remove('moving')
-        followPick()
+        place()
       },
-      moving: () => void box.classList.add('moving'),
+      moving() {
+        aside = true
+        place()
+      },
       drop() {
         held?.region.close()
         held = undefined
-        box.hidden = true
-        box.classList.remove('moving')
+        where = undefined
+        aside = false
+        place()
         source.unlight()
         source.clear()
       },
     },
   })
-  box.addEventListener('done', (e) => (e.stopPropagation(), picks.dispatch({ type: 'drop' })))
-  /** A press anywhere on the page but the box lets the pick go; one in the frame does, by collapsing the selection. */
-  const pressedOutside = (e: PointerEvent) => void (held && !box.contains(e.target as Node) && picks.dispatch({ type: 'drop' }))
+  pop.addEventListener('done', (e) => (e.stopPropagation(), picks.dispatch({ type: 'drop' })))
+  /** Closed by the SDK: Escape and a press outside let the pick go; a press into the frame puts it aside, the selection deciding the rest. */
+  pop.addEventListener('openchange', (e) => {
+    const { value, reason } = (e as CustomEvent<{ value: boolean; reason: string }>).detail
+    if (value || e.target !== pop) return
+    if (reason === 'escape-key' || reason === 'outside-press') picks.dispatch({ type: 'drop' })
+    else aside = true
+  })
+  /** A press anywhere on the page but the popover lets the pick go; one in the frame does, by collapsing the selection. */
+  const pressedOutside = (e: PointerEvent) => void (held && !pop.contains(e.target as Node) && picks.dispatch({ type: 'drop' }))
   document.addEventListener('pointerdown', pressedOutside, true)
 
-  /** Each animation frame while seen: the selection as the source says it now, and the box where its passage is. */
+  /** Each animation frame while seen: the selection as the source says it now, and the popover where its passage is. */
   let tick = 0
   const look = () => {
     tick = requestAnimationFrame(look)
     picks.dispatch({ type: 'seen', sig: source.sig() })
-    followPick()
+    place()
   }
-  let seen = true
   tick = requestAnimationFrame(look)
 
   return {
@@ -261,6 +333,7 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
       seen = on
       if (on) tick = requestAnimationFrame(look)
       else cancelAnimationFrame(tick)
+      place()
     },
     update: () => held?.region.update(held.subject),
     close() {
@@ -268,7 +341,7 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
       picks.dispatch({ type: 'drop' })
       document.removeEventListener('pointerdown', pressedOutside, true)
       source.close()
-      box.remove()
+      pop.remove()
     },
   }
 }

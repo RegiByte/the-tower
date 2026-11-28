@@ -3414,7 +3414,7 @@
           "additionalProperties": {}
         },
         "words": {
-          "$ref": "#/definitions/Words"
+          "$ref": "#/definitions/ViewWords"
         },
         "keys": {
           "type": "array",
@@ -3444,6 +3444,29 @@
       "additionalProperties": false,
       "description": "One of an extension's views as the board shows it: `id`, `<provides>/<name>`, the export of a module served at `/x/<cap>/<module>` that mounts it, on the kinds in `on` at the `scales` it draws in, handed the kinds in `shows`; `keys`, its default chords, which `board.keys` holds as they stand."
     },
+    "ViewWords": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "icon": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "destructive": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "description": "A view's words: `icon` as a command's, where a renderer draws the view as a button that opens it (a region of arity `toolbar`)."
+    },
     "Region": {
       "type": "object",
       "properties": {
@@ -3467,7 +3490,8 @@
           "enum": [
             "one",
             "tabs",
-            "all"
+            "all",
+            "toolbar"
           ]
         },
         "description": {
@@ -3499,7 +3523,7 @@
         "holds"
       ],
       "additionalProperties": false,
-      "description": "A place a renderer draws for subjects of one kind. `id`: `<subject kind>.<place>`; `subject`: the kind, `item.*` for every collection's items; `scale` and `arity` matter to one that holds views, `one` at a time, several as `tabs`, or `all` (@since 2.32): every view offered, each drawn, in the layout's `order`, less its `hidden` (`sectionViews`); `description`: where it is on screen, in words."
+      "description": "A place a renderer draws for subjects of one kind. `id`: `<subject kind>.<place>`; `subject`: the kind, `item.*` for every collection's items; `scale` and `arity` matter to one that holds views, `one` at a time, several as `tabs`, `all` (@since 2.32): every view offered, each drawn, in the layout's `order`, less its `hidden` (`sectionViews`), or `toolbar` (@since 2.49): every view offered and every command it holds as a button in a toolbar, a view mounted in the toolbar's place once its button is pressed; `description`: where it is on screen, in words."
     },
     "Hold": {
       "type": "string",

@@ -113,8 +113,9 @@ and a framed document's section are the same thing.
   answer, the worker it started, with the view staying where it is.
 - *The view host* ([`viewHost`](ref:hub/src/shared/view-host.ts#viewHost), served in `/lib/view.js`) mounts views for a
   renderer: a view's module imported by its whole address, the kit made from what the renderer lends, a member left out
-  throwing its name, and the regions a view asks for filled, one view, one beside contributions or every view offered (arity `all`, a stack: the
-  settings dialog's tabs) by the host,
+  throwing its name, and the regions a view asks for filled, one view, one beside contributions, every view offered (arity `all`, a stack: the
+  settings dialog's tabs) or every view and action as a toolbar's buttons, a view mounted on its press (arity
+  `toolbar`: [[passage-picks]]) by the host,
   contributions and tabs by the renderer's `fills`. The host follows nothing: the renderer hands it each board, tells
   it `visible` when it hides a view it keeps, and closes what it mounted. The page's
   [`regions`](ref:hub/renderers/page/regions.js#regions) is its user. Each view it mounts is a machine ([[machines]],
