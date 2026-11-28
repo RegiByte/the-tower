@@ -26,6 +26,8 @@
         }
       },
       "hireDefault": {
+        "x-settings": "extensions",
+        "title": "Role of a hire that names none",
         "type": "string",
         "description": "The role of a hire that names none, logged on it as if it had named it. Left out, such a hire takes no role and launches as it would without this extension."
       }

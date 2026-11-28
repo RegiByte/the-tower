@@ -13,6 +13,8 @@
     "additionalProperties": false,
     "properties": {
       "remind": {
+        "x-settings": "extensions",
+        "title": "Remind workers of their line",
         "type": "string",
         "enum": ["start", "prompt"],
         "default": "start",

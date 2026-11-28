@@ -25,6 +25,20 @@ export {
   /** @provisional */ tipsSection,
   wirePrefs,
 } from '../shared/settings.ts'
+export {
+  /** @provisional */ settingsFormCss,
+  /** @provisional */ settingsFormHtml,
+} from '../shared/settings-form.ts'
+export {
+  /** @provisional */ checkedSetting,
+  /** @provisional */ floorSets,
+  /** @provisional */ offeredSettings,
+  /** @provisional */ settingWrite,
+} from '../shared/settings-offered.ts'
+export type {
+  /** @provisional */ FloorSet,
+  /** @provisional */ OfferedSetting,
+} from '../shared/settings-offered.ts'
 export type {
   /** @provisional */ ScreenGroup,
   /** @provisional */ SectionChoice,

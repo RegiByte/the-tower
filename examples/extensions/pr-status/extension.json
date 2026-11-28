@@ -12,6 +12,8 @@
     "additionalProperties": false,
     "properties": {
       "every": {
+        "x-settings": "alerts",
+        "title": "Ask about open pull requests every",
         "type": "string",
         "pattern": "^([1-9]\\d*(m|h)|([3-9]\\d|[1-9]\\d{2,})s)$",
         "default": "2m",

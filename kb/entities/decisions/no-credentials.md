@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-11-07",
   "reviewed": "2026-11-28",
-  "refs": ["hub/src/shared/model.ts#ExtensionConfig", "hub/src/shared/extensions.ts#ExtensionView", "hub/src/shared/extensions.ts#settingsOf", "hub/examples/extensions/narrate/voices/elevenlabs.sh"]
+  "refs": ["hub/src/shared/settings-offered.ts#offeredSettings", "hub/src/shared/model.ts#ExtensionConfig", "hub/src/shared/extensions.ts#ExtensionView", "hub/src/shared/extensions.ts#settingsOf", "hub/examples/extensions/narrate/voices/elevenlabs.sh"]
 }
 ---
 **Problem.** An extension's settings are the obvious place to put what an integration needs, a key among them. But the
@@ -22,7 +22,9 @@ there.
 **How.** A setting names a command, and the command holds or finds its own credential. Narrate is the model: its
 settings name a voice command, and the sample [`elevenlabs.sh`](ref:hub/examples/extensions/narrate/voices/elevenlabs.sh)
 reads `ELEVENLABS_API_KEY` from its own environment, so the config never sees the key. Settings have no secret kind and
-no redaction.
+no redaction. The settings dialog draws only the properties a schema marks with `x-settings`
+([`offeredSettings`](ref:hub/src/shared/settings-offered.ts#offeredSettings)), so a setting naming a command is offered
+on a screen only where its extension chose to.
 
 **Alternatives considered.** Marking settings secret in the manifest and leaving them off the board: it protects only
 the board, as the file and `GET /config` still hold them, and adds a field every extension must get right. Keeping

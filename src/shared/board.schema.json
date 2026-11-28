@@ -2776,6 +2776,13 @@
           "additionalProperties": {},
           "description": "The settings of each floor that sets its own, by floor, over the system's: `floorSettingsOf` reads them."
         },
+        "offeredSettings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OfferedSetting"
+          },
+          "description": "The settings its schema marks with `x-settings`, drawn in that tab of the settings dialog."
+        },
         "problems": {
           "type": "array",
           "items": {
@@ -2897,6 +2904,70 @@
         "restarting"
       ],
       "description": "`started`; `refused` at load (its manifest, its versions, its dependencies); `failed` at start; `skipped` because something it requires doesn't run; `off` in the config; `restarting` while it is restarted, its calls unavailable."
+    },
+    "OfferedSetting": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "tab": {
+          "$ref": "#/definitions/SettingsTab"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "boolean",
+            "string",
+            "number",
+            "integer"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "description": "The label: the property's `title`, else its key."
+        },
+        "description": {
+          "type": "string"
+        },
+        "enum": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          }
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "minimum": {
+          "type": "number"
+        },
+        "maximum": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "key",
+        "tab",
+        "type",
+        "title"
+      ],
+      "additionalProperties": false,
+      "description": "A marked property of a settings schema, as the form draws it."
+    },
+    "SettingsTab": {
+      "type": "string",
+      "enum": [
+        "appearance",
+        "access",
+        "alerts",
+        "layout",
+        "extensions"
+      ]
     },
     "ExtensionProblem": {
       "type": "object",

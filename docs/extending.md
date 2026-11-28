@@ -1598,6 +1598,29 @@ that is neither `optIn` nor `opens` (`sectionRegions`), and the buttons of each 
 renderer offering the dialog declares the five regions in its `renderer.json`, as the tower page does; Tower 3D keeps
 its own popover, drawn from `/lib/settings.js`.
 
+**Your settings in the dialog.** A setting appears in the dialog only when your schema marks it: give the property
+`"x-settings": "<tab>"` (`appearance`, `access`, `alerts`, `layout` or `extensions`), and it is drawn in that tab in a
+section headed by your extension's title; a property without it never appears, so nothing a user shouldn't touch from a
+screen is offered there.
+
+```json
+"settings": { "type": "object", "additionalProperties": false, "properties": {
+  "every": { "type": "string", "pattern": "^[1-9]\\d*m$", "default": "10m", "x-settings": "alerts", "title": "Read every", "description": "How often it reads." },
+  "token_cmd": { "type": "string", "description": "The command that prints the token." } } }
+```
+
+`title` is the label (the key without one), `description` the line under it. A boolean or an `enum` draws as a
+`<tower-choice>`, a string or a number as a field checked against the property (`pattern`, `minimum`, `maximum`,
+a whole number for `integer`) before it is written; a refusal is said under it. The dialog writes the system's value,
+`extensions.<id>.settings.<key>`, through `config/set` (or `config/add` while the config doesn't hold it); a floor that
+sets the key of its own shows "set on <floor>" and the key path to change it in the config. `x-settings` on an object or
+an array, or naming no tab, refuses the extension, said by `tower config check` at the key with the fix. Older towers
+read past the keyword. A richer section is a view of your own asking for the tab (above); `/lib/settings.js` draws the
+same rows with `settingsFormHtml(id, offered, values, floorSets(config, id))`, the marked properties being
+`offeredSettings(schema).offered` (also on the board, as each extension's `offeredSettings`), `checkedSetting` checks a
+field's text and `settingWrite(config, id, key, value)` is the config verb to call. The config never holds a
+credential ([the config](config.md)): mark only what a user may set from a screen.
+
 **The bus.** What a view draws that the board never carries, and that a user can still point at, is a
 viewer subject: a prompt or an answer in the Brief (`said`), a section of a markdown document (`section`), lines
 picked in Changes. A view publishes one on `kit.bus`, `{ publish(subject, of), clear(key), at(key), under(of, kind?),
