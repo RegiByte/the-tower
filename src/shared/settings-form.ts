@@ -1,18 +1,21 @@
 import { esc } from './cards.ts'
 import { choiceHtml } from './elements.ts'
-import type { FloorSet, OfferedSetting } from './settings-offered.ts'
+import type { FloorSet, OfferedSetting, SettingChoice } from './settings-offered.ts'
 
 /** The form an extension's offered settings draw in the settings dialog, or in a view of its own (`settings-offered.ts`). */
 
+/** A boolean's two choices, whose words say what each does: its title and description say the rest. */
+const BOOLEAN_CHOICES: SettingChoice[] = [{ value: false, label: 'Off' }, { value: true, label: 'On' }]
+
 /** One setting's row: its title, the control holding `value`, its description, and each floor setting its own. */
 const settingHtml = (id: string, setting: OfferedSetting, value: unknown, floors: FloorSet[], why: string | undefined) => {
-  const choices = setting.type === 'boolean' ? [false, true] : setting.enum
+  const choices = setting.type === 'boolean' ? BOOLEAN_CHOICES : setting.choices
   const control = choices
     ? choiceHtml({
         label: setting.title,
         value: JSON.stringify(value),
         attrs: `data-setting="${esc(setting.key)}"`,
-        options: choices.map((c) => ({ value: JSON.stringify(c), label: setting.type === 'boolean' ? (c ? 'On' : 'Off') : String(c), tip: `${setting.title}: ${String(c)}`, data: { 'setting-value': JSON.stringify(c) } })),
+        options: choices.map((c) => ({ value: JSON.stringify(c.value), label: c.label, tip: c.tip, data: { 'setting-value': JSON.stringify(c.value) } })),
       })
     : `<input data-setting="${esc(setting.key)}" aria-label="${esc(setting.title)}" value="${esc(value === undefined ? '' : String(value))}"${setting.type === 'string' ? ' spellcheck="false" autocomplete="off"' : ' inputmode="decimal"'}>`
   return `<div class="setting" data-setting-row="${esc(setting.key)}" data-extension="${esc(id)}"><span class="lbl">${esc(setting.title)}</span>${control}${

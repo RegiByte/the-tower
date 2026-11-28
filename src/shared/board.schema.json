@@ -2930,15 +2930,12 @@
         "description": {
           "type": "string"
         },
-        "enum": {
+        "choices": {
           "type": "array",
           "items": {
-            "type": [
-              "string",
-              "number",
-              "boolean"
-            ]
-          }
+            "$ref": "#/definitions/SettingChoice"
+          },
+          "description": "The values it takes, when it takes only a few: an `enum`'s, each with its value as its label and no tip, or a `oneOf`'s `const`s, each labelled by its `title` and tipped by its `description`, the standard way to describe choices."
         },
         "required": {
           "type": "boolean",
@@ -2970,6 +2967,30 @@
         "layout",
         "extensions"
       ]
+    },
+    "SettingChoice": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "tip": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "label"
+      ],
+      "additionalProperties": false,
+      "description": "One value a setting takes among a few: the value, the word on it, and what choosing it does."
     },
     "ExtensionProblem": {
       "type": "object",

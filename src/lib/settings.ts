@@ -40,6 +40,7 @@ export type {
   /** @provisional */ CheckedSetting,
   /** @provisional */ FloorSet,
   /** @provisional */ OfferedSetting,
+  /** @provisional */ SettingChoice,
 } from '../shared/settings-offered.ts'
 export type {
   /** @provisional */ ScreenGroup,

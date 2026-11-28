@@ -13,9 +13,13 @@
         "x-settings": "alerts",
         "title": "A waiting cell",
         "type": "string",
-        "enum": ["off", "steady", "blink"],
+        "oneOf": [
+          { "const": "off", "title": "Off", "description": "A cell shows nothing more while its worker waits on you." },
+          { "const": "steady", "title": "Steady", "description": "A steady ring in the colour of its attention while its worker waits on you." },
+          { "const": "blink", "title": "Blink", "description": "A blinking ring in the colour of its attention while its worker waits on you; reduced motion blinks it once." }
+        ],
         "default": "off",
-        "description": "How a cell shows that its worker waits on you: not at all, a steady ring in its attention's colour, or a blinking one. A floor's own value wins on its grid."
+        "description": "How a cell shows that its worker waits on you. A floor's own value wins on its grid."
       }
     }
   },
