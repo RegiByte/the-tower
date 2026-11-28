@@ -42,7 +42,9 @@ rate limits fold into one chip naming the tightest limit, whose popover holds th
 them ([[probes]]). The foot's Extensions entry ([`extensionsEntry`](ref:hub/renderers/page/extensions-entry.js#extensionsEntry))
 lamps as loud as the loudest extension: a pointer resting on it or a keyboard reaching it lists every extension with
 its problems, and a click or a tap opens `tower/extensions` in the main pane, a row of the list opening it on that
-extension ([[extensions]]). A floor folds to its sign, which then carries
+extension ([[extensions]]). The rest of the foot, the config's path and the row of renderers, folds behind a button at the
+entry's right (`<tower-collapsible>`, [[tower-elements]]), folded until the viewer unfolds it, which `tower.store`
+keeps per viewer (`side.foot`); the entry stays on the folded line, so a broken extension's lamp shows either way. A floor folds to its sign, which then carries
 its waits on you, its offers and its workers lamped by their loudest attention
 ([`loudest`](ref:hub/src/shared/status-words.ts#loudest)); which floors a viewer folded is view state in
 `tower.store`, and a floor never chosen is open while a worker on it needs you. A viewer who has waits flash sees

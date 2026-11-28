@@ -27,6 +27,9 @@ import { actionsHtml, asksHtml, badgeHtml, badgesHtml, drawCount, drawnActions, 
  * @typedef {{ callsign: string, selected: boolean, calls: boolean, adds: { by: string, lines: string, badges: string, note: string }, branch: string, satellites: string, act: string }} RowParts
  */
 
+/** What the sidebar foot's fold button says: what unfolding it shows. */
+const FOOT_FOLD_LABEL = 'config · renderers'
+
 /**
  * A worker's row in the sidebar, from its card and the parts the sidebar reads around it: also what a theme's preview
  * draws, from a sample card.
@@ -705,6 +708,14 @@ export async function sidebar(deps) {
     tower.store.set(WIDTH_KEY, px)
     holdWidth(px)
   })
+
+  /** Whether this viewer keeps the sidebar's foot unfolded: kept in `tower.store`, folded until they unfold it. */
+  const FOOT_KEY = 'side.foot'
+  const fold = /** @type {HTMLElement & { open: boolean }} */ ($('side-fold'))
+  fold.open = (await tower.store.get(FOOT_KEY)) === true
+  fold.addEventListener('openchange', (e) => e.target === fold && tower.store.set(FOOT_KEY, /** @type {CustomEvent<{ value: boolean }>} */ (e).detail.value))
+  $('fold-open').innerHTML = `${FOOT_FOLD_LABEL}${ICON.caret}`
+  $('fold-open').dataset.tip = 'the config file and the other renderers: fold or unfold them'
 
   $('keys-open').innerHTML = ICON.help
   $('side-hide').innerHTML = ICON.sidebar
