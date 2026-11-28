@@ -6,7 +6,8 @@
  */
 import { existsSync, statSync } from 'node:fs'
 import path from 'node:path'
-import { contributedRenderers, offeredThemes, guidanceOf, manifestOf, parseSettings, resolve, zodOf, type Found, type OfferedTheme, type Resolved } from './bridge/extensions.ts'
+import { contributedRenderers, offeredThemes, guidanceOf, manifestOf, parseSettings, resolve, type Found, type OfferedTheme, type Resolved } from './bridge/extensions.ts'
+import { zodOf } from './shared/json-schema.ts'
 import { discover } from './extensions.ts'
 import { API_VERSION } from './shared/api.ts'
 import { declaredOf, defaultRenderer, layoutProblems, layoutReachOf, renderersOf, themesOf, unrooted } from './renderers.ts'

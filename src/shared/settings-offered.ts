@@ -5,7 +5,7 @@ import { SETTINGS_TABS, type SettingsTab } from './subjects.ts'
  * An extension's settings in the settings dialog, by opt-in: a property of its settings schema marked
  * `"x-settings": "<tab>"` is drawn in that tab, in a section headed by the extension's name; an unmarked one never is.
  * Read from the schema here, each value checked against its property before it is written (`checkedSetting`), and
- * written to the config by `settingWrite`; `settings-form.ts` draws them.
+ * written to the config by `settingWrite`, or taken out of it by `settingUnset`; `settings-form.ts` draws them.
  */
 
 /** The scalar types the form draws: a boolean or an `enum` as a choice, a string or a number as a field. */
@@ -20,13 +20,14 @@ export type OfferedSetting = {
   title: string
   description?: string
   enum?: (string | number | boolean)[]
-  pattern?: string
-  minimum?: number
-  maximum?: number
+  /** Whether the schema's `required` names it: an empty field is refused, where it otherwise takes the key out. */
+  required: boolean
+  /** The property's schema as written, which checks a field's text as the config's parse would. */
+  schema: Record<string, unknown>
 }
 
 /** A property of a settings schema, as far as the form reads one. */
-type Property = { type?: unknown; enum?: unknown; title?: unknown; description?: unknown; pattern?: unknown; minimum?: unknown; maximum?: unknown; 'x-settings'?: unknown }
+type Property = { type?: unknown; enum?: unknown; title?: unknown; description?: unknown; 'x-settings'?: unknown }
 
 const typeOf = (p: Property): unknown => (p.type === undefined && Array.isArray(p.enum) ? typeof p.enum[0] : p.type)
 
@@ -36,6 +37,7 @@ const typeOf = (p: Property): unknown => (p.type === undefined && Array.isArray(
  */
 export const offeredSettings = (schema: Record<string, unknown> | undefined): { offered: OfferedSetting[]; problems: { key: string; message: string }[] } => {
   const properties = (schema?.properties ?? {}) as Record<string, Property>
+  const required = Array.isArray(schema?.required) ? (schema.required as unknown[]) : []
   const offered: OfferedSetting[] = []
   const problems: { key: string; message: string }[] = []
   for (const [key, p] of Object.entries(properties)) {
@@ -58,28 +60,31 @@ export const offeredSettings = (schema: Record<string, unknown> | undefined): { 
       title: typeof p.title === 'string' ? p.title : key,
       ...(typeof p.description === 'string' && { description: p.description }),
       ...(Array.isArray(p.enum) && { enum: p.enum as OfferedSetting['enum'] }),
-      ...(typeof p.pattern === 'string' && { pattern: p.pattern }),
-      ...(typeof p.minimum === 'number' && { minimum: p.minimum }),
-      ...(typeof p.maximum === 'number' && { maximum: p.maximum }),
+      required: required.includes(key),
+      schema: p as Record<string, unknown>,
     })
   }
   return { offered, problems }
 }
 
+/** What a field's text does to its setting: sets it to a value, takes it out of the config, or is refused, saying why. */
+export type CheckedSetting = { t: 'set'; value: unknown } | { t: 'unset' } | { t: 'refused'; why: string }
+
 /**
- * The value a field's text sets `setting` to, or why its property refuses it: a number in its bounds, a string matching
- * its `pattern`. A choice needs no check: it offers only the property's values. @since 2.47
+ * What a field's text does to `setting`, checked by its property's own schema, so the form takes only what the
+ * config's parse takes. Empty text takes the key out, back to the schema's default or its absence, unless the schema
+ * requires it. A choice needs no check: it offers only the property's values. Loads the schema parser on its first
+ * check, so a page that only draws settings doesn't. @since 2.47
  */
-export const checkedSetting = (setting: OfferedSetting, text: string): { ok: true; value: string | number } | { ok: false; why: string } => {
-  if (setting.type === 'string') {
-    return setting.pattern && !new RegExp(setting.pattern).test(text) ? { ok: false, why: `${setting.title} takes a value matching ${setting.pattern}` } : { ok: true, value: text }
-  }
-  const n = Number(text)
-  if (text.trim() === '' || !Number.isFinite(n)) return { ok: false, why: `${setting.title} takes a number` }
-  if (setting.type === 'integer' && !Number.isInteger(n)) return { ok: false, why: `${setting.title} takes a whole number` }
-  if (setting.minimum !== undefined && n < setting.minimum) return { ok: false, why: `${setting.title} takes ${setting.minimum} or more` }
-  if (setting.maximum !== undefined && n > setting.maximum) return { ok: false, why: `${setting.title} takes ${setting.maximum} or less` }
-  return { ok: true, value: n }
+export const checkedSetting = async (setting: OfferedSetting, text: string): Promise<CheckedSetting> => {
+  if (text.trim() === '') return setting.required ? { t: 'refused', why: `${setting.title} needs a value` } : { t: 'unset' }
+  const value = setting.type === 'string' ? text : Number(text)
+  if (typeof value === 'number' && !Number.isFinite(value)) return { t: 'refused', why: `${setting.title} takes a number` }
+  const { zodOf } = await import('./json-schema.ts')
+  const schema = zodOf(setting.schema)
+  if (typeof schema === 'string') return { t: 'refused', why: `${setting.title}'s schema can't be read: ${schema}` }
+  const parsed = schema.safeParse(value)
+  return parsed.success ? { t: 'set', value: parsed.data } : { t: 'refused', why: `${setting.title}: ${parsed.error.issues.map((i) => i.message).join('; ')}` }
 }
 
 /** A floor that sets a key of its own, over the system's: what it sets, and where in the config. @since 2.47 */
@@ -100,6 +105,18 @@ export const floorSets = (config: Config, id: string): Record<string, FloorSet[]
  */
 export const settingWrite = (config: Config, id: string, key: string, value: unknown) => {
   const at = ['extensions', id, 'settings', key]
-  const was = (config.extensions?.[id]?.settings as Record<string, unknown> | undefined)?.[key]
+  const was = systemSetting(config, id, key)
   return was === undefined ? ({ verb: 'config/add', body: { key: at, value } } as const) : ({ verb: 'config/set', body: { key: at, value, was } } as const)
 }
+
+/**
+ * The config verb that takes extension `id`'s `key` out of the system's settings, as `config` holds it now:
+ * `config/remove` from the value it holds, or none when it holds none. @since 2.47
+ */
+export const settingUnset = (config: Config, id: string, key: string) => {
+  const at = ['extensions', id, 'settings', key]
+  const was = systemSetting(config, id, key)
+  return was === undefined ? undefined : ({ verb: 'config/remove', body: { key: at, was } } as const)
+}
+
+const systemSetting = (config: Config, id: string, key: string): unknown => (config.extensions?.[id]?.settings as Record<string, unknown> | undefined)?.[key]

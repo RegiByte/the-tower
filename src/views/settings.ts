@@ -18,6 +18,7 @@ import {
   settingsCss,
   settingsFormCss,
   settingsFormHtml,
+  settingUnset,
   settingWrite,
   soundBody,
   tipsBody,
@@ -276,10 +277,10 @@ export const extensions: Mount = async (host, { tower, board: first, subject, ki
     const setting = board.extensions.find((e) => e.id === id)!.offeredSettings!.find((s) => s.key === row.dataset.settingRow)!
     return { id, setting }
   }
-  const write = async (id: string, key: string, value: unknown) => {
-    const { verb, body } = settingWrite(config, id, key, value)
+  const write = async (id: string, key: string, edit: ReturnType<typeof settingWrite> | ReturnType<typeof settingUnset>) => {
+    if (!edit) return paint()
     try {
-      await tower.call(verb, body)
+      await tower.call(edit.verb, edit.body)
     } catch (err) {
       kit.toast(`${id}'s ${key} kept its value: ${(err as Error).message}`)
     }
@@ -290,17 +291,17 @@ export const extensions: Mount = async (host, { tower, board: first, subject, ki
     const choice = chosen(e, 'data-setting')
     if (!choice) return
     const { id, setting } = settingOf(choice.el)
-    void write(id, setting.key, JSON.parse(choice.value))
+    void write(id, setting.key, settingWrite(config, id, setting.key, JSON.parse(choice.value)))
   })
-  host.addEventListener('change', (e) => {
+  host.addEventListener('change', async (e) => {
     const field = (e.target as Element).closest<HTMLInputElement>('input[data-setting]')
     if (!field) return
     const { id, setting } = settingOf(field)
-    const checked = checkedSetting(setting, field.value)
+    const checked = await checkedSetting(setting, field.value)
     why[id] = { ...why[id] }
-    if (!checked.ok) return ((why[id][setting.key] = checked.why), paint())
+    if (checked.t === 'refused') return ((why[id][setting.key] = checked.why), paint())
     delete why[id][setting.key]
-    void write(id, setting.key, checked.value)
+    void write(id, setting.key, checked.t === 'set' ? settingWrite(config, id, setting.key, checked.value) : settingUnset(config, id, setting.key))
   })
   paint()
   return {

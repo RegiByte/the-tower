@@ -5,6 +5,7 @@
  * resolved and how each start went.
  */
 import { offeredSettings, type OfferedSetting } from '../shared/settings-offered.ts'
+import { zodOf } from '../shared/json-schema.ts'
 import path from 'node:path'
 import { z } from 'zod'
 import { SVG_PATH } from '../shared/icons.ts'
@@ -201,15 +202,6 @@ const issuesOf = (issues: z.core.$ZodIssue[]): { path: string; message: string }
         ? issuesOf(issue.issues).map((inner) => ({ path: issue.path.join('.'), message: inner.message }))
         : [{ path: issue.path.join('.'), message: issue.message }],
   )
-
-/** A JSON Schema of a manifest as zod, or why it is none. */
-export const zodOf = (schema: Record<string, unknown>): z.ZodType | string => {
-  try {
-    return z.fromJSONSchema(schema as Parameters<typeof z.fromJSONSchema>[0])
-  } catch (err) {
-    return (err as Error).message
-  }
-}
 
 /** A floor's own settings for an extension merged over the system's per key and parsed by its schema, when it sets any. */
 const parsedOnFloor = (config: Config, id: string, schema: z.ZodType, project: string) => {

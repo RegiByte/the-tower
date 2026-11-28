@@ -2940,21 +2940,23 @@
             ]
           }
         },
-        "pattern": {
-          "type": "string"
+        "required": {
+          "type": "boolean",
+          "description": "Whether the schema's `required` names it: an empty field is refused, where it otherwise takes the key out."
         },
-        "minimum": {
-          "type": "number"
-        },
-        "maximum": {
-          "type": "number"
+        "schema": {
+          "type": "object",
+          "additionalProperties": {},
+          "description": "The property's schema as written, which checks a field's text as the config's parse would."
         }
       },
       "required": [
         "key",
         "tab",
         "type",
-        "title"
+        "title",
+        "required",
+        "schema"
       ],
       "additionalProperties": false,
       "description": "A marked property of a settings schema, as the form draws it."
