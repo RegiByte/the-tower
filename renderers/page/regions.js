@@ -1092,8 +1092,9 @@ export function regions(deps) {
       delete el.dataset.subject
     }
 
+    /** Its own closing, not a list or a menu inside its view closing, whose `openchange` bubbles through it. */
     el.addEventListener('openchange', (e) => {
-      if (!(/** @type {CustomEvent<{ value: boolean }>} */ (e).detail.value)) drop()
+      if (e.target === el && !(/** @type {CustomEvent<{ value: boolean }>} */ (e).detail.value)) drop()
     })
 
     /** Closes it from code, which fires no `openchange`, and closes its view. */
