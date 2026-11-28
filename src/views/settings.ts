@@ -52,7 +52,7 @@ const STYLE = viewCss(
 
 /** Over `settingsCss`, which no layer holds: the sections stacked in a tab, their scope at the heading's end. */
 const OVER_SETTINGS = `[data-view="${ID}"] .settings > .view-root:first-child section { border-top: 0; }
-[data-view="${ID}"] .settings tower-choice { max-width: 26rem; }
+[data-view="${ID}"] .settings :is(tower-choice, .term-preview) { max-width: 26rem; }
 [data-view="${ID}"] .settings .screen-row { grid-template-columns: minmax(0, 1fr) minmax(12rem, 26rem); }
 [data-view="${ID}"] .settings h3 small { margin-left: auto; }`
 

@@ -260,6 +260,9 @@ export function faceInstalled(name: string): boolean {
   return ['monospace', 'serif', 'sans-serif'].some((base) => width(`72px ${faceFamily(name)}, ${base}`) !== width(`72px ${base}`))
 }
 
+/** The line of terminal text the terminal size draws beside it, at the size chosen. */
+const TERM_SAMPLE = '<span class="prompt">~/project $</span> git status'
+
 const settingHtml = (setting: PrefSetting, prefs: Prefs, installed: (name: string) => boolean) => {
   const label = setting.label ? `<span class="lbl">${setting.label}</span>` : ''
   if (setting.kind === 'choice') {
@@ -268,7 +271,8 @@ const settingHtml = (setting: PrefSetting, prefs: Prefs, installed: (name: strin
   }
   if (setting.kind === 'size') {
     return `<label class="pref">${label}<span class="size"><input type="number" id="${domId('pref', setting.key)}" data-pref="${setting.key}" min="${setting.min}" max="${setting.max}" step="1"
-      value="${prefs[setting.key]}" data-tip="${esc(setting.means)}"> px</span></label>`
+      value="${prefs[setting.key]}" data-tip="${esc(setting.means)}"> px</span></label><div class="term-preview" data-term-preview aria-hidden="true"
+      style="font-size: ${prefs[setting.key]}px">${TERM_SAMPLE}</div>`
   }
   const picked = prefs[setting.key]
   const faces = setting.suggestions.filter(installed).map((f) => `<option value="${esc(f)}"></option>`).join('')
@@ -322,7 +326,8 @@ export function keepingTyped(el: HTMLElement, write: () => void) {
  * once would redraw the popover under the pointer, and the press would land on nothing. A field that sets its pref shows
  * what it set, a size kept within its range, a face trimmed. A field left as it was when it took focus or last set its
  * pref shows its pref as drawn since, which another window may have changed meanwhile (`keepingTyped`); one whose pref no
- * draw has brought since keeps its text, as while a framed page's change makes its way to the tower and back.
+ * draw has brought since keeps its text, as while a framed page's change makes its way to the tower and back. The
+ * terminal size's preview draws at the size typed as it is typed, kept within its range.
  */
 export function wirePrefs(el: HTMLElement, set: (patch: Partial<Prefs>) => void) {
   let pressing = false
@@ -361,6 +366,11 @@ export function wirePrefs(el: HTMLElement, set: (patch: Partial<Prefs>) => void)
   el.addEventListener('change', (e) => {
     const field = fieldOf(e)
     if (field) commit(field)
+  })
+  el.addEventListener('input', (e) => {
+    const field = fieldOf(e)
+    const preview = field?.type === 'number' && field.closest('.pref')?.nextElementSibling
+    if (preview instanceof HTMLElement && preview.matches('[data-term-preview]')) preview.style.fontSize = `${Object.values(prefValue(field!))[0]}px`
   })
   el.addEventListener('pointerdown', () => (pressing = true))
   el.ownerDocument.addEventListener('pointerup', () => pressing && ((pressing = false), setTimeout(release)))
@@ -406,5 +416,8 @@ export const settingsCss = `
 .settings .pref input[data-pref=display] { font-family: var(--display); } .settings .pref input[data-pref=mono] { font-family: var(--mono); }
 .settings .pref .size { display: flex; align-items: center; gap: var(--sp-s); color: var(--muted); font-size: var(--fs-s); }
 .settings .pref .size input { width: 4rem; font-variant-numeric: tabular-nums; }
+.settings .term-preview { margin: calc(-1 * var(--sp-xs)) 0 0 calc(4.75rem + var(--sp-m)); padding: var(--sp-xs) var(--sp-m); overflow: hidden; border-radius: var(--radius-control);
+  background: var(--enamel); color: var(--term-fg); font-family: var(--mono); line-height: 1.3; white-space: pre; text-overflow: ellipsis; }
+.settings .term-preview .prompt { color: var(--ansi-green); }
 .settings .missing { margin: calc(-1 * var(--sp-xs)) 0 0 calc(4.75rem + var(--sp-m)); color: var(--broken-text); font-size: var(--fs-xs); }
 `

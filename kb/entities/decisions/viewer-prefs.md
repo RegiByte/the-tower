@@ -113,6 +113,8 @@ they are written once in shared code and a next renderer gets them by importing 
   and rows (the PTY has one size); a watching one fits the PTY at a size up to `termSize`
   ([`fitSize`](ref:hub/src/shared/terminal.ts#fitSize)), from cells measured in the face at each size it tries,
   as xterm lays them out, so a PTY a driving terminal fitted to a box of the same size is watched at the same font.
+  The settings draw a line of terminal text under the size, in the terminal's colours at the size typed, as it is
+  typed, so the number shows what it means.
 - *Waits that flash* (`waits: 'flash'`, `data-waits` on the root) are for a viewer who reads past colour alone: the
   tower page marks what waits on them and isn't dismissed `calls` (a worker's row, a folded floor's count, a lamp of
   the rail), pulses it in its attention's colour, and stands an arrow at the sidebar's edge counting those scrolled
