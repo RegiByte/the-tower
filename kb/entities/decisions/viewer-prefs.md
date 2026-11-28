@@ -78,7 +78,8 @@ they are written once in shared code and a next renderer gets them by importing 
 - *Faces by name.* The tower runs in the viewer's own browser on loopback, so any face installed on the computer
   works by name, with no file served. A browser lists no installed faces:
   [`faceInstalled`](ref:hub/src/shared/settings.ts#faceInstalled) measures text in the face against each generic
-  family, and the popover suggests only installed faces.
+  family, and the settings suggest only installed faces. Each face is a `<tower-combobox>` that takes a name typed:
+  Enter or a pick sets it, leaving the box without one shows the face set, and an empty box is the shipped face.
 - *The settings sections* ([`settings.ts`](ref:hub/src/shared/settings.ts), `settings.ts`): sections as pure views,
   each a body (`soundBody`) and the popover's section around it
   ([`soundSection`](ref:hub/src/shared/settings.ts#soundSection)), composed by

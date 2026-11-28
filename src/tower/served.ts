@@ -61,7 +61,7 @@ export const libUiUrls = () =>
  */
 export const LIB_DEFINES: Record<string, string[]> = {
   '/lib/brief.js': ['/lib-ui/choice.js'],
-  '/lib/settings.js': ['/lib-ui/choice.js'],
+  '/lib/settings.js': ['/lib-ui/choice.js', '/lib-ui/combobox.js'],
   '/lib/spawn.js': ['/lib-ui/combobox.js'],
   '/lib/view.js': ['/lib-ui/choice.js', '/lib-ui/combobox.js', '/lib-ui/menu.js', '/lib-ui/popover.js', '/lib-ui/tabs.js', '/lib-ui/toolbar.js'],
 }

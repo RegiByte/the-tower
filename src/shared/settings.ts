@@ -38,7 +38,7 @@ import { ICON } from './icons.ts'
 import { GENERIC_FACES, PREFS_DEFAULT, PREF_CHOICES, TERM_SIZES, faceFamily, type Prefs } from './prefs.ts'
 import { type } from './design.ts'
 import { domId } from './dom-id.ts'
-import { choiceHtml } from './elements.ts'
+import { choiceHtml, comboboxHtml } from './elements.ts'
 
 /** Notifications as the browser allows them: `default` until it has asked the viewer. */
 export type Alerts = 'default' | 'granted' | 'denied'
@@ -275,10 +275,12 @@ const settingHtml = (setting: PrefSetting, prefs: Prefs, installed: (name: strin
       style="font-size: ${prefs[setting.key]}px">${TERM_SAMPLE}</div>`
   }
   const picked = prefs[setting.key]
-  const faces = setting.suggestions.filter(installed).map((f) => `<option value="${esc(f)}"></option>`).join('')
   const missing = picked && !installed(picked) ? `<small class="missing">not on this computer: ${esc(setting.shipped)} shows</small>` : ''
-  return `<label class="pref">${label}<input id="${domId('pref', setting.key)}" data-pref="${setting.key}" value="${esc(picked)}" placeholder="${esc(setting.shipped)}" list="pref-${setting.key}-faces"
-    spellcheck="false" autocomplete="off" data-tip="${esc(`${setting.means}: a face’s name, or empty for ${setting.shipped}`)}"></label><datalist id="pref-${setting.key}-faces">${faces}</datalist>${missing}`
+  const labelId = domId('pref/label', setting.key)
+  const face = comboboxHtml({ place: 'pref', name: setting.key, labelledby: labelId, value: picked || null, placeholder: setting.shipped, empty: 'No suggested face matches: Enter takes the name typed', custom: true,
+    options: setting.suggestions.filter(installed).map((f) => ({ value: f, label: f })) })
+  return `<div class="pref"><span class="lbl" id="${labelId}">${setting.label}</span><span class="face" data-pref="${setting.key}"
+    data-tip="${esc(`${setting.means}: pick a face, or type its name and press Enter; empty, then Enter, for ${setting.shipped}`)}">${face}</span></div>${missing}`
 }
 
 /** The settings of `tower.prefs` named by `keys`, in `PREF_SECTIONS`' order, as one body; `installed` as `prefSections`'. @since 2.47 */
@@ -295,12 +297,9 @@ export const prefSections = (prefs: Prefs, installed: (name: string) => boolean)
 /** A choice of `tower.prefs`' `key` as `set` takes it: a number for a numeric pref. */
 const chosenPref = (key: keyof Prefs, value: string): Partial<Prefs> => ({ [key]: typeof PREFS_DEFAULT[key] === 'number' ? Number(value) : value })
 
-/** What `wirePrefs` hands `set` for a field: a face's name trimmed, a size kept within its range. */
-const prefValue = (input: HTMLInputElement): Partial<Prefs> => {
-  const key = input.dataset.pref as keyof Prefs
-  if (input.type === 'number') return { [key]: Math.min(TERM_SIZES.max, Math.max(TERM_SIZES.min, Math.round(input.valueAsNumber || PREFS_DEFAULT.termSize))) }
-  return { [key]: input.value.trim() }
-}
+/** What `wirePrefs` hands `set` for the terminal size's field: a size kept within its range. */
+const sizeValue = (input: HTMLInputElement): Partial<Prefs> =>
+  ({ termSize: Math.min(TERM_SIZES.max, Math.max(TERM_SIZES.min, Math.round(input.valueAsNumber || PREFS_DEFAULT.termSize))) })
 
 /**
  * Runs `write`, which draws the settings into `el` (`morphPanel`), and keeps the text and caret of the pref field the
@@ -310,7 +309,7 @@ const prefValue = (input: HTMLInputElement): Partial<Prefs> => {
  */
 export function keepingTyped(el: HTMLElement, write: () => void) {
   const field = el.ownerDocument.activeElement
-  if (!(field instanceof HTMLInputElement && field.matches('input[data-pref]') && el.contains(field))) return write()
+  if (!(field instanceof HTMLInputElement && field.matches('input[data-pref], [data-pref] tower-combobox input') && el.contains(field))) return write()
   const { value, selectionStart, selectionEnd, selectionDirection } = field
   write()
   if (field.value === value) return
@@ -342,7 +341,7 @@ export function wirePrefs(el: HTMLElement, set: (patch: Partial<Prefs>) => void)
   }
   const commit = (field: HTMLInputElement) => {
     if (field.value === settled.get(field)?.value) return
-    const value = prefValue(field)
+    const value = sizeValue(field)
     held = { ...held, ...value }
     field.value = String(Object.values(value)[0])
     settle(field)
@@ -370,14 +369,16 @@ export function wirePrefs(el: HTMLElement, set: (patch: Partial<Prefs>) => void)
   el.addEventListener('input', (e) => {
     const field = fieldOf(e)
     const preview = field?.type === 'number' && field.closest('.pref')?.nextElementSibling
-    if (preview instanceof HTMLElement && preview.matches('[data-term-preview]')) preview.style.fontSize = `${Object.values(prefValue(field!))[0]}px`
+    if (preview instanceof HTMLElement && preview.matches('[data-term-preview]')) preview.style.fontSize = `${sizeValue(field!).termSize}px`
   })
   el.addEventListener('pointerdown', () => (pressing = true))
   el.ownerDocument.addEventListener('pointerup', () => pressing && ((pressing = false), setTimeout(release)))
   el.addEventListener('valuechange', (e) => {
-    const control = (e.target as Element).closest<HTMLElement>('tower-choice[data-pref]')
     const { value } = (e as CustomEvent<{ value: string | null }>).detail
-    if (control && value !== null) (held = { ...held, ...chosenPref(control.dataset.pref as keyof Prefs, value) }), release()
+    const control = (e.target as Element).closest<HTMLElement>('tower-choice[data-pref]')
+    if (control && value !== null) return (held = { ...held, ...chosenPref(control.dataset.pref as keyof Prefs, value) }), release()
+    const face = (e.target as Element).closest<HTMLElement>('tower-combobox')?.closest<HTMLElement>('[data-pref]')
+    if (face) (held = { ...held, [face.dataset.pref as keyof Prefs]: (value ?? '').trim() }), release()
   })
 }
 
@@ -409,11 +410,14 @@ export const settingsCss = `
 .settings .pref { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr); align-items: center; gap: var(--sp-m); }
 .settings .pref:not(:has(.lbl)) { grid-template-columns: minmax(0, 1fr); }
 .settings .pref .lbl { color: var(--muted); font-size: var(--fs-s); }
-.settings .pref input { width: 100%; min-width: 0; font: var(--fs-m)/1.3 var(--ui); color: var(--ink); background: var(--panel-2); border: 1px solid var(--line-strong);
+.settings .pref input:not(tower-combobox input) { width: 100%; min-width: 0; font: var(--fs-m)/1.3 var(--ui); color: var(--ink); background: var(--panel-2); border: 1px solid var(--line-strong);
   border-radius: var(--radius-control); padding: var(--sp-xs) var(--sp-m); }
-.settings .pref input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
-.settings .pref input::placeholder { color: var(--faint); font-style: italic; }
-.settings .pref input[data-pref=display] { font-family: var(--display); } .settings .pref input[data-pref=mono] { font-family: var(--mono); }
+.settings .pref input:not(tower-combobox input):focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.settings .pref input:not(tower-combobox input)::placeholder { color: var(--faint); font-style: italic; }
+.settings .pref tower-combobox { font: var(--fs-m)/1.3 var(--ui); }
+.settings .pref tower-combobox :is(input, [data-slot=combobox-trigger]) { --ui-spacing: var(--sp-2xs); }
+.settings .pref tower-combobox input::placeholder { font-style: italic; }
+.settings .pref [data-pref=display] input { font-family: var(--display); } .settings .pref [data-pref=mono] input { font-family: var(--mono); }
 .settings .pref .size { display: flex; align-items: center; gap: var(--sp-s); color: var(--muted); font-size: var(--fs-s); }
 .settings .pref .size input { width: 4rem; font-variant-numeric: tabular-nums; }
 .settings .term-preview { margin: calc(-1 * var(--sp-xs)) 0 0 calc(4.75rem + var(--sp-m)); padding: var(--sp-xs) var(--sp-m); overflow: hidden; border-radius: var(--radius-control);
