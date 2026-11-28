@@ -12,6 +12,41 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.21.0
+
+The sidebar gives its space back, and settings is a dialog extensions can add to (the sidebar pass:
+#749–#752, #755). API 2.48. Nothing to restart beyond the tower (`tower update` does it).
+
+- **The status tally is one line.** Each count above zero is a lamp and a number, named by its tip on hover or focus;
+  the rate-limits chip sits at the line's right and opens leftward. Only when every count is high at once does the
+  limits chip drop to a second line, so no count is ever hidden. At the sidebar's narrowest, its scrolling part grows
+  from 55% to 73% of an 800px-high window.
+- **A light/dark button** sits in the sidebar's top row: a press flips the scheme you see (System stays in
+  Settings). On a narrow sidebar the host's state shows as its lamp alone, its words in its tip.
+- **The sidebar's foot folds.** The config path and the renderers row fold behind "config · renderers", folded until
+  you open it; the Extensions entry stays in sight with its lamp.
+- **Settings is a dialog.** The gear opens it, with tabs: Appearance (scheme, type, text size, then the theme previews),
+  Accessibility, Alerts, Layout and Extensions. Each section says whether it changes this browser or the tower for
+  every screen. The palette's "Settings…" opens it, and "Theme…" opens it at Appearance. Both are commands you can bind (`keys.settings`, `keys.scheme` for light/dark).
+- **Extensions' settings in the dialog, by opt-in.** A setting appears only when its extension marks it in its
+  schema (`"x-settings": "<tab>"`). Bundled: autotidy's worktrees and branches, floors' root, quota's reading
+  interval. An extension can describe each choice so its tip says what it does. The dialog writes the tower's
+  value, checked by the same schema the config reads; emptying a field unsets it, and a floor's own value shows
+  with where it is set.
+- **Choices take the keyboard.** The settings' choices, Changes' Unified/Split and the Brief's Rendered/Raw are one
+  Tab stop each; the arrow keys choose.
+- **For extension and renderer authors.** New in `/lib-ui/`: `<tower-collapsible>`, `<tower-choice>` (read
+  `valuechange`; a press still clicks an item carrying the old `data-` mark, but a key fires no click) and
+  `<tower-tabs>`. In `/lib/elements.js`: `choiceHtml`, `tabsHtml`. Library modules now define the elements they draw
+  (`/lib/settings.js`, `/lib/brief.js`, `/lib/spawn.js`, and `/lib/view.js` for the core views), so a renderer
+  importing them needs no `/lib-ui` import. Mark a setting `"x-settings": "<tab>"` to offer it in the dialog, or put a
+  view of your own in a tab with `optsInto: ["settings.<tab>"]`; describe a setting's choices with `oneOf` of
+  `{ const, title, description }`. `display` takes `{ view, options }`. `choice()` of
+  `/lib/settings.js` is deprecated until 3.0: use `choiceHtml`. `docs/extending.md` has each.
+- **Fixes.** A toast's action button draws right in a renderer of one's own. A tower element no longer passes off a
+  nested element's events as its own (a choice inside a tab panel switched the tab). The playground's toasts stay on
+  screen and its grid fills the width. A wheel over a theme preview scrolls the settings.
+
 ## v2.20.0
 
 The tower's elements grow from the UI SDK, and a playground shows each of them in every theme (the components pass:
