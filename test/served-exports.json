@@ -1663,7 +1663,7 @@
           "since": "2.15"
         },
         "choiceHtml": {
-          "since": "2.44"
+          "since": "2.46"
         },
         "comboboxHtml": {
           "since": "2.15"
@@ -1690,15 +1690,15 @@
           "since": "2.15"
         },
         "tabsHtml": {
-          "since": "2.44"
+          "since": "2.46"
         }
       },
       "types": {
         "Choice": {
-          "since": "2.44"
+          "since": "2.46"
         },
         "ChoiceOption": {
-          "since": "2.44"
+          "since": "2.46"
         },
         "Combobox": {
           "since": "2.15"
@@ -1710,7 +1710,7 @@
           "since": "2.44"
         },
         "TabsTab": {
-          "since": "2.44"
+          "since": "2.46"
         }
       }
     },
@@ -2903,32 +2903,32 @@
       "tower-choice": {
         "attributes": {
           "disabled": {
-            "since": "2.44"
+            "since": "2.46"
           },
           "label": {
-            "since": "2.44"
+            "since": "2.46"
           },
           "name": {
-            "since": "2.44"
+            "since": "2.46"
           },
           "options": {
-            "since": "2.44"
+            "since": "2.46"
           },
           "value": {
-            "since": "2.44"
+            "since": "2.46"
           }
         },
         "properties": {
           "api": {
-            "since": "2.44"
+            "since": "2.46"
           },
           "value": {
-            "since": "2.44"
+            "since": "2.46"
           }
         },
         "events": {
           "valuechange": {
-            "since": "2.44"
+            "since": "2.46"
           }
         },
         "states": {}
@@ -3222,32 +3222,32 @@
       "tower-tabs": {
         "attributes": {
           "label": {
-            "since": "2.44"
+            "since": "2.46"
           },
           "orientation": {
-            "since": "2.44"
+            "since": "2.46"
           },
           "tabs": {
-            "since": "2.44"
+            "since": "2.46"
           },
           "value": {
-            "since": "2.44"
+            "since": "2.46"
           }
         },
         "properties": {
           "api": {
-            "since": "2.44"
+            "since": "2.46"
           },
           "panel": {
-            "since": "2.44"
+            "since": "2.46"
           },
           "value": {
-            "since": "2.44"
+            "since": "2.46"
           }
         },
         "events": {
           "valuechange": {
-            "since": "2.44"
+            "since": "2.46"
           }
         },
         "states": {}
