@@ -6,7 +6,8 @@ import { fail } from '../checks.js'
  * coming back and its subject said again on an opening for the same one. The rows sit where `ROWS` says, so a driver's
  * right-click lands on one without reading the frame first. Below them, a `<tower-menu-button>` around a button of the
  * page's own, "More…", opens a menu of its own: ↓ and ↑ open it on its first and last item, typing finds an item, a
- * checkbox item stays open, Escape gives focus back to the page's button.
+ * checkbox item stays open, a radio item shows the check of the one chosen and says a choice as the menu's
+ * `valuechange`, Escape gives focus back to the page's button.
  */
 
 export const SUBJECTS = [
@@ -25,11 +26,12 @@ export const rowPoint = (/** @type {number} */ i) => [ROWS.left + 120, ROWS.top 
 /** Where "More…" sits in the frame. */
 const MORE_TOP = ROWS.top + SUBJECTS.length * ROWS.height + 24
 
-/** What "More…" offers: two views to open and a choice that keeps it open. */
-const MORE_ITEMS = [
+/** What "More…" offers: two views to open, one of two densities, the one chosen `density`, and a choice that keeps it open. */
+const moreItems = (/** @type {string} */ density) => [
   { value: 'open/stats', label: 'Stats', hint: '3 this week' },
   { value: 'open/learning', label: 'Learning center' },
   { type: 'separator' },
+  { type: 'group', label: 'Density', items: [{ type: 'radio-group', name: 'density', value: density, items: [{ value: 'roomy', label: 'Roomy' }, { value: 'tight', label: 'Tight', hint: 'more rows' }] }] },
   { type: 'group', label: 'Pin to the row', items: [{ type: 'checkbox', value: 'pin/stats', label: 'Stats', checked: false }] },
 ]
 
@@ -83,12 +85,13 @@ export const scene = {
 
     const menu = /** @type {HTMLElement & { open: boolean, items: unknown[], api: { getPayload(): string }, openAt(payload: string, at: Element): void }} */ (doc.getElementById('subject-menu'))
     const more = /** @type {HTMLElement & { open: boolean, items: unknown[] }} */ (doc.getElementById('more-menu'))
-    more.items = MORE_ITEMS
+    more.items = moreItems('roomy')
     const moreButton = /** @type {HTMLButtonElement} */ (doc.querySelector('.more button'))
     /** @type {unknown[][]} */
     const moreLog = []
     more.addEventListener('action', (e) => moreLog.push(['action', detailOf(e).value]))
     more.addEventListener('checkedchange', (e) => moreLog.push(['checked', detailOf(e).value, detailOf(e).checked]))
+    more.addEventListener('valuechange', (e) => (moreLog.push(['value', detailOf(e).value]), (more.items = moreItems(detailOf(e).value))))
     const moreContent = () => more.querySelector('[data-slot="menu-content"]')
     const detailOf = (/** @type {Event} */ e) => /** @type {CustomEvent<{ value: any, reason?: string, checked?: boolean }>} */ (e).detail
     root.addEventListener('payloadchange', (e) => (log.push(['payload', detailOf(e).value]), (menu.items = itemsOf(detailOf(e).value))))
@@ -169,6 +172,19 @@ export const scene = {
       moreChecked: () => {
         const seen = { open: more.open, last: moreLog.at(-1) }
         if (!seen.open || seen.last?.[0] !== 'checked' || seen.last?.[1] !== 'pin/stats' || seen.last?.[2] !== true) fail('a checkbox item should fire checkedchange and stay open', seen)
+        return seen
+      },
+      /** The radio items of "More…" drawn, only `value`'s showing its check. */
+      moreRadio: (/** @type {string} */ value) => {
+        const items = [...(moreContent()?.querySelectorAll('[data-slot="menu-radio-item"]') ?? [])]
+        const seen = items.map((i) => [i.getAttribute('value'), i.querySelector('[data-slot="menu-item-indicator"]')?.getClientRects().length && i.querySelector('[data-slot="menu-item-indicator"]')?.matches(':not([data-unchecked])') ? 'checked' : ''])
+        if (items.length !== 2 || JSON.stringify(seen.filter((r) => r[1]).map((r) => r[0])) !== JSON.stringify([value])) fail(`only ${value} should show its check`, seen)
+        return seen
+      },
+      /** A radio item chosen: the menu said it as its own `valuechange`. */
+      moreChose: (/** @type {string} */ value) => {
+        const seen = { last: moreLog.at(-1) }
+        if (seen.last?.[0] !== 'value' || seen.last?.[1] !== value) fail(`choosing ${value} should fire the menu's valuechange`, seen)
         return seen
       },
       moreClosed: () => {

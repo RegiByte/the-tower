@@ -44,7 +44,9 @@ wrap the SDK this way is [[tower-elements-wrap-the-sdk]].
   which writes on the element it binds, and opens the menu at the point through the SDK's controller; the menu marks the areas of
   the subject it is open for, however it opened. An area is no tab stop of its own: the keyboard reaches the subject
 by its ⋯. A checkbox item is drawn with its check at its end, from a `<template>` the menu holds for the SDK's data
-menu to copy, and its `checkedchange`, which doesn't bubble, is fired again on the menu with the item's value.
+menu to copy, and its `checkedchange`, which doesn't bubble, is fired again on the menu with the item's value. A radio
+item shows the check of the one its group holds, from the same template, and its group's `valuechange`, which doesn't
+bubble either, is fired again on the menu with the item chosen; the owner writes the choice back into `items`.
 - **A menu from the page's own button.** A `<tower-menu-button>` drawn with a `<button>` inside binds that button as the
   SDK's trigger instead of drawing its ⋯: the SDK writes its marks and anchor on it, its look and text stay the page's
   (the ⋯ look is scoped to the element's own button), and the page leaves it out of any redraw.
