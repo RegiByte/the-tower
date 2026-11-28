@@ -5,7 +5,7 @@
   "summary": "The tower-* custom elements a page or an extension's client draws as tags, served at /lib-ui/<module>.js: each builds the UI SDK's ui-* parts inside itself, so menus, comboboxes, the dialog, the split, popovers and the collapsible get the SDK's keyboard, focus, placement and dismissal while views keep drawing html as strings through the morph.",
   "in": "tower-core",
   "reviewed": "2026-11-28",
-  "refs": ["hub/src/lib-ui/menu.ts#elements", "hub/src/lib-ui/combobox.ts#elements", "hub/src/lib-ui/dialog.ts#elements", "hub/src/lib-ui/split.ts#elements", "hub/src/lib-ui/popover.ts#elements", "hub/src/lib-ui/collapsible.ts#elements", "hub/src/lib-ui/sdk.ts#relay", "hub/src/lib-ui/sdk.ts#ElementContract", "hub/src/lib-ui/look.css", "hub/src/tower/served.ts#uiSdkModule", "hub/src/tower/served.ts#servedModule", "hub/src/tower/served.ts#libUiUrls", "hub/src/shared/elements.ts#subjectHtml", "hub/src/shared/elements.ts#comboboxHtml", "hub/src/shared/elements.ts#subjectAreaHtml", "hub/src/shared/elements.ts#subjectButtonHtml", "hub/src/shared/elements.ts#popoverHtml", "hub/src/shared/elements.ts#popoverButtonHtml", "hub/src/shared/elements.ts#menuHtml", "hub/src/shared/dom-id.ts#domId", "hub/src/lib/elements.ts", "hub/test/lib-ui.test.ts", "hub/test/library.ts#elementsOf", "hub/scripts/lib-ui-check.ts", "hub/renderers/playground/scenes.js#SCENES", "hub/renderers/playground/playground.js", "hub/docs/extending.md"]
+  "refs": ["hub/src/lib-ui/menu.ts#elements", "hub/src/lib-ui/combobox.ts#elements", "hub/src/lib-ui/dialog.ts#elements", "hub/src/lib-ui/split.ts#elements", "hub/src/lib-ui/popover.ts#elements", "hub/src/lib-ui/collapsible.ts#elements", "hub/src/lib-ui/sdk.ts#relay", "hub/src/lib-ui/sdk.ts#ElementContract", "hub/src/lib-ui/look.css", "hub/src/tower/served.ts#uiSdkModule", "hub/src/tower/served.ts#servedModule", "hub/src/tower/served.ts#libUiUrls", "hub/src/shared/elements.ts#subjectHtml", "hub/src/shared/elements.ts#comboboxHtml", "hub/src/shared/elements.ts#subjectAreaHtml", "hub/src/shared/elements.ts#subjectButtonHtml", "hub/src/shared/elements.ts#popoverHtml", "hub/src/shared/elements.ts#popoverButtonHtml", "hub/src/shared/elements.ts#menuHtml", "hub/src/shared/dom-id.ts#domId", "hub/src/lib/elements.ts", "hub/test/lib-ui.test.ts", "hub/test/library.ts#elementsOf", "hub/scripts/lib-ui-check.ts", "hub/renderers/playground/scenes.js#SCENES", "hub/renderers/playground/playground.js", "hub/docs/extending.md", "hub/src/lib-ui/choice.ts#elements", "hub/src/shared/elements.ts#choiceHtml"]
 }
 ---
 Each module of `src/lib-ui/` is served at `/lib-ui/<module>.js`
@@ -15,7 +15,8 @@ Each module of `src/lib-ui/` is served at `/lib-ui/<module>.js`
 [`/lib-ui/dialog.js`](ref:hub/src/lib-ui/dialog.ts#elements) `<tower-dialog>`,
 [`/lib-ui/split.js`](ref:hub/src/lib-ui/split.ts#elements) `<tower-split>`,
 [`/lib-ui/popover.js`](ref:hub/src/lib-ui/popover.ts#elements) `<tower-popover>` and `<tower-popover-button>`,
-[`/lib-ui/collapsible.js`](ref:hub/src/lib-ui/collapsible.ts#elements) `<tower-collapsible>` and `<tower-collapsible-button>`. Why they
+[`/lib-ui/collapsible.js`](ref:hub/src/lib-ui/collapsible.ts#elements) `<tower-collapsible>` and `<tower-collapsible-button>`,
+[`/lib-ui/choice.js`](ref:hub/src/lib-ui/choice.ts#elements) `<tower-choice>`. Why they
 wrap the SDK this way is [[tower-elements-wrap-the-sdk]].
 
 - **The outer tag is the contract.** Its attributes, properties, events and custom states, each listed with what it
@@ -91,6 +92,12 @@ menu to copy, and its `checkedchange`, which doesn't bubble, is fired again on t
   reduced. In WebKit, a `<tower-collapsible-button>` the scene's morph drew before `/lib-ui/collapsible.js` loaded was
   never upgraded, so the scene imports the module before its first draw. The page's
   sidebar foot is its first user ([[sidebar-nav]]).
+- **A choice is a radio group.** `<tower-choice>` holds the SDK's segmented control, its options drawn from the
+  `options` JSON: one Tab stop on the chosen item, the arrow keys moving and choosing, wrapping at the ends, and no
+  Home or End, as a native radio group. A key changes the value without a click, so a page reads `valuechange`; each
+  item also carries its option's `data-` marks, so a click wiring that reads a pressed item still sees a press. A value written back is applied with
+  the element's own `valuechange` held back, and the indicator raising the chosen item slides only after its first
+  placement.
 - **A combobox named from outside.** `labelledby` names a label the form draws itself (an eyebrow, an optional mark, a
   hint): the element then draws no label part and points its input's `aria-labelledby` at it. A `<label>` around it
   would take a press in its list for one on the box.
@@ -105,7 +112,8 @@ menu to copy, and its `checkedchange`, which doesn't bubble, is fired again on t
 - **Strings for core views.** A core view draws an element through `/lib/elements.js`
   ([`comboboxHtml`](ref:hub/src/shared/elements.ts#comboboxHtml), [`subjectHtml`](ref:hub/src/shared/elements.ts#subjectHtml),
   [`popoverHtml`](ref:hub/src/shared/elements.ts#popoverHtml), [`popoverButtonHtml`](ref:hub/src/shared/elements.ts#popoverButtonHtml),
-  [`menuHtml`](ref:hub/src/shared/elements.ts#menuHtml) for a menu of a view's own),
+  [`menuHtml`](ref:hub/src/shared/elements.ts#menuHtml) for a menu of a view's own,
+  [`choiceHtml`](ref:hub/src/shared/elements.ts#choiceHtml)),
   which imports nothing of `/lib-ui/`. Each builder takes a place and a key and derives its ids by the id rule,
   [`domId`](ref:hub/src/shared/dom-id.ts#domId) of `/lib/morph.js`: `<place>:<key>`, the place words of `[a-z0-9-]`
   named by the code, the key from data with whitespace and `%` percent-encoded, a part in the place
@@ -126,7 +134,7 @@ playground ([`renderers/playground`](ref:hub/renderers/playground/scenes.js#SCEN
 the tower that draws every element and shared behavior from fixtures in each theme and scheme the page is offered, with
 a door for agents (`window.playground`); a sandbox serves it at `/r/playground/`, no user's tower does. It passes the
 morph proof: [`tool:lib-ui`](ref:hub/scripts/lib-ui-check.ts) serves the playground alone (the default look, no tower)
-and runs its menu, combobox, split, popover, collapsible, escape-out and toasts scenes' steps, the page redrawn every 100 ms while
+and runs its menu, combobox, split, popover, collapsible, escape-out, toasts and choice scenes' steps, the page redrawn every 100 ms while
 typing and while open, a check failing when it finds nothing drawn to check, in Chrome and WebKit, on every SDK bump,
 which is its own commit with the pins exact.
 

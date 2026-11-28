@@ -6,7 +6,7 @@
  */
 
 @layer tower.design {
-  :where(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-popover) {
+  :where(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-popover, tower-choice) {
     --ui-background: var(--panel);
     --ui-foreground: var(--ink);
     --ui-muted: var(--panel-2);
@@ -512,6 +512,94 @@
   @media (prefers-reduced-motion: reduce) {
     :root:not([data-motion="full"]) tower-collapsible [data-slot="collapsible-panel"] {
       transition: none;
+    }
+  }
+  :where(tower-choice) {
+    display: inline-flex;
+    min-width: 0;
+  }
+
+  /* A sunk track, the chosen item raised on it by the indicator, which slides to a new choice. */
+  tower-choice [data-slot="segmented-control"] {
+    position: relative;
+    isolation: isolate;
+    flex: 1;
+    display: flex;
+    gap: var(--sp-2xs);
+    min-width: 0;
+    padding: var(--sp-2xs);
+    border-radius: var(--ui-radius);
+    background: var(--sunk);
+  }
+
+  tower-choice [data-slot="segmented-control-indicator"] {
+    position: absolute;
+    z-index: -1;
+    top: var(--segmented-control-indicator-top);
+    left: var(--segmented-control-indicator-left);
+    width: var(--segmented-control-indicator-width);
+    height: var(--segmented-control-indicator-height);
+    border-radius: var(--ui-radius);
+    background: var(--ui-background);
+    box-shadow: 0 1px 2px #0003;
+    transition-property: top, left, width, height;
+    transition-duration: 0.15s;
+    transition-timing-function: ease-out;
+
+    &:not([data-visible]) {
+      display: none;
+    }
+
+    &[data-activation-direction="none"] {
+      transition: none;
+    }
+  }
+
+  :root[data-motion="reduce"] tower-choice [data-slot="segmented-control-indicator"] {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) tower-choice [data-slot="segmented-control-indicator"] {
+      transition: none;
+    }
+  }
+
+  tower-choice [data-slot="segmented-control-item"] {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-xs);
+    min-width: 0;
+    padding: var(--sp-2xs) var(--sp-m);
+    border-radius: var(--ui-radius);
+    color: var(--ui-muted-foreground);
+    font: 700 var(--ui-font-size) / 1.4 var(--ui-font-sans);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    outline: none;
+
+    &:hover,
+    &[data-checked] {
+      color: var(--ui-foreground);
+    }
+
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-ring);
+      outline-offset: -1px;
+    }
+
+    & svg {
+      width: 12px;
+      height: 12px;
+      flex: none;
     }
   }
 }

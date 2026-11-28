@@ -11,6 +11,7 @@ import '@ui-sdk/web/dialog'
 import '@ui-sdk/web/resizable'
 import '@ui-sdk/web/popover'
 import '@ui-sdk/web/collapsible'
+import '@ui-sdk/web/segmented-control'
 import look from './look.css'
 
 const sheet = new CSSStyleSheet()

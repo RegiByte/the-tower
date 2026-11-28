@@ -1,5 +1,6 @@
 import { scene as ask } from './scenes/ask.js'
 import { scene as collapsible } from './scenes/collapsible.js'
+import { scene as choice } from './scenes/choice.js'
 import { scene as combobox } from './scenes/combobox.js'
 import { scene as dialog } from './scenes/dialog.js'
 import { scene as escapeOut } from './scenes/escape-out.js'
@@ -25,4 +26,4 @@ import { scene as toasts } from './scenes/toasts.js'
  */
 
 /** Every scene, in the playground's order: the elements, then the behaviors. @type {Scene[]} */
-export const SCENES = [menu, combobox, dialog, split, popover, collapsible, tips, toasts, ask, fit, framePress, escapeOut]
+export const SCENES = [menu, combobox, dialog, split, popover, collapsible, choice, tips, toasts, ask, fit, framePress, escapeOut]
