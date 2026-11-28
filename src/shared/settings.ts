@@ -54,7 +54,7 @@ export const RING_LABEL: Record<Ring, string> = { once: 'Once', remind: 'Remind'
 export const RING_MEANS: Record<Ring, string> = {
   once: 'a sound as a worker starts waiting on you',
   remind: `a sound as a worker starts waiting on you, and again every ${REMIND_MS / 1000} s while a wait goes unwatched`,
-  off: 'no sound',
+  off: 'silent: a wait shows on screen, and in notifications when they are on',
 }
 
 export const SOUND_LABEL: Record<Sound, string> = { question: 'Question', done: 'Answer', offer: 'Offer' }
@@ -67,9 +67,9 @@ export const SOUND_MEANS: Record<Sound, string> = {
 export const SCHEME_CHOICES: SchemeChoice[] = ['', 'light', 'dark']
 export const SCHEME_LABEL: Record<SchemeChoice, string> = { '': 'System', light: 'Light', dark: 'Dark' }
 export const SCHEME_MEANS: Record<SchemeChoice, string> = {
-  '': 'colours follow this computer’s appearance',
-  light: 'paper and ink, whatever the system shows',
-  dark: 'a deep green-grey, whatever the system shows',
+  '': 'the theme’s light or dark version, as this computer’s appearance is',
+  light: 'the theme’s light version, whatever this computer’s appearance',
+  dark: 'the theme’s dark version, whatever this computer’s appearance',
 }
 const SCHEME_ICON: Record<SchemeChoice, string> = { '': ICON.system, light: ICON.light, dark: ICON.dark }
 
@@ -157,7 +157,7 @@ export const screenSection = (groups: ScreenGroup[]) => (!groups.length ? '' : s
 /** Each group's buttons on screen or in the menu only, the rows of `screenSection`. @since 2.47 */
 export const screenBody = (groups: ScreenGroup[]) =>
         groups.map((g) => `<div class="screen-row" data-screen-region="${esc(g.region)}"><span>${esc(g.label)}</span>${choiceRow(g.label, 'on-screen', g.on ? 'on' : 'off', [
-          { value: 'on', label: 'Shown', means: `${g.label}: on screen` },
+          { value: 'on', label: 'Shown' },
           { value: 'off', label: 'Menu', means: `${g.label}: in the ⋯ and ⌘K only` },
         ])}</div>`).join('')
 
@@ -168,7 +168,7 @@ export type SectionState = 'open' | 'folded' | 'off'
 export type SectionChoice = { view: string; label: string; state: SectionState }
 
 const SECTION_LABEL: Record<SectionState, string> = { open: 'Open', folded: 'Folded', off: 'Off' }
-const SECTION_MEANS: Record<SectionState, string> = { open: 'open, its rows in sight', folded: 'folded to its heading and tally', off: 'not drawn' }
+const SECTION_MEANS: Record<SectionState, string | undefined> = { open: 'its rows in sight', folded: 'folded to its heading and tally', off: undefined }
 
 /**
  * Each section of the sidebar open, folded or off on this screen, a choice marked `data-section-state` inside its
@@ -179,21 +179,24 @@ export const sidebarSection = (sections: SectionChoice[]) => (!sections.length ?
 /** Each section open, folded or off, the rows of `sidebarSection`. @since 2.47 */
 export const sectionsBody = (sections: SectionChoice[]) =>
         sections.map((c) => `<div class="screen-row" data-section-view="${esc(c.view)}"><span>${esc(c.label)}</span>${
-          choiceRow(c.label, 'section-state', c.state, (['open', 'folded', 'off'] as const).map((st) => ({ value: st, label: SECTION_LABEL[st], means: `${c.label}: ${SECTION_MEANS[st]}` })))}</div>`).join('')
+          choiceRow(c.label, 'section-state', c.state, (['open', 'folded', 'off'] as const).map((st) => ({ value: st, label: SECTION_LABEL[st], means: SECTION_MEANS[st] && `${c.label}: ${SECTION_MEANS[st]}` })))}</div>`).join('')
 
 /** Whether tips show, and the tips dismissed for good brought back. @since 2.47 */
 export const tipsBody = (on: boolean, dismissed: number) =>
     choiceRow('tips', 'tips', on ? 'on' : 'off', [
       { value: 'on', label: 'On', means: 'a tip at a time where there is room, the next every few minutes' },
-      { value: 'off', label: 'Off', means: 'no tips' },
+      { value: 'off', label: 'Off' },
     ]) +
     (dismissed ? `<div class="row"><button data-tips-again data-tip="show the tips you dismissed again">Show ${dismissed} dismissed again</button></div>` : '')
 
 /** Whether tips show, as a section of the popover (`tipsBody`). */
 export const tipsSection = (on: boolean, dismissed: number) => section('Tips', 'what the tower can do, one at a time', tipsBody(on, dismissed))
 
-/** One choice of a segmented setting: its value, the word on it, what it means, an icon before the word. */
-export type PrefChoice = { value: string | number; label: string; means: string; icon?: string }
+/**
+ * One choice of a segmented setting: its value, the word on it, what choosing it changes, an icon before the word. A
+ * choice whose word says it all has no `means`, and no tip.
+ */
+export type PrefChoice = { value: string | number; label: string; means?: string; icon?: string }
 
 /** A setting of `tower.prefs`, drawn by its kind: a segmented choice, a face by name, a size in px. */
 export type PrefSetting =
