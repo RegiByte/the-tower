@@ -7,7 +7,7 @@ import type { Notice } from './toasts.ts'
 import { PANES } from './keymap.ts'
 import { accepted } from './media.ts'
 import { overflowOf, type KitMember, type Layout, type LayoutEntry, type Overflow, type Region, type Scale } from './regions.ts'
-import { ADDRESS_TYPE, onKind, parentOf, shownSubject, subjectAt, type Subject, type Text } from './subjects.ts'
+import { ADDRESS_TYPE, SETTINGS_TABS, onKind, parentOf, shownSubject, subjectAt, type SettingsTab, type Subject, type Text } from './subjects.ts'
 
 export * from './fill.ts'
 
@@ -180,7 +180,7 @@ export type Kit = {
   terminal(host: HTMLElement, path: `terminal/${string}` | `shell/${string}` | `job/${string}`): TermViewHandle
   region(host: HTMLElement, id: string, subject: Subject, options?: RegionOptions): RegionHandle
   run(command: string, on?: Subject): Promise<boolean>
-  display(subject: Subject | string, opts?: { view?: string }): void
+  display(subject: Subject | string, opts?: DisplayOpts): void
   go(location: Location): void
   bus: Bus
   toast(text: string, action?: { label: string; run(): void }): void
@@ -192,6 +192,13 @@ export type Kit = {
   spawn?(on: Subject): Promise<string | undefined>
   now?(): number
 }
+
+/**
+ * How `display` shows a subject: by `view` when given; `options`, handed to that view where a region over the page opens
+ * it (`board.dialog`), as it mounts or, when it is open already, to its `options` (`tower/settings` opens at `{ tab }`).
+ * `options` @since 2.47
+ */
+export type DisplayOpts = { view?: string; options?: Record<string, unknown> }
 
 /**
  * What a view asks a region for beside its subject: one holding views takes each view's options by view id, laid over
@@ -226,6 +233,33 @@ const byType = (name: string, accepts: string[], words: Words): View => served({
 const pane = (name: string, shows: string[], words: Words, needs: KitMember[]): View => served({ ...core(`tower/${name}`, ['card'], ['pane'], words), ...(shows.length && { shows }) }, needs)
 
 /**
+ * A section of the settings dialog: a view of `src/views/settings.ts`, its export `name`, on a tab of the dialog and
+ * asking for the region of `tab`.
+ */
+const setting = (name: string, tab: SettingsTab, words: Words): View => ({
+  ...core(`tower/settings-${name}`, ['settings'], ['list'], words),
+  module: 'settings.js',
+  export: name,
+  needs: [],
+  optsInto: [`settings.${tab}`],
+})
+
+/** The settings dialog's own sections, in the order each tab draws them. */
+const SETTINGS_SECTIONS: View[] = [
+  setting('scheme', 'appearance', { label: 'Scheme', hint: 'light, dark, or as this computer shows' }),
+  setting('type', 'appearance', { label: 'Type', hint: 'the faces of text, headings and code, and the terminal size' }),
+  setting('size', 'appearance', { label: 'Text size', hint: "every panel's text, over this browser's" }),
+  setting('access', 'access', { label: 'Motion, contrast and waits', hint: "over this computer's settings" }),
+  setting('notifications', 'alerts', { label: 'Notifications', hint: 'what this browser shows while the tower is out of sight' }),
+  setting('sound', 'alerts', { label: 'Sound', hint: 'when a worker waits on you, or a policy offers a slot' }),
+  setting('tips', 'alerts', { label: 'Tips', hint: 'what the tower can do, one at a time' }),
+  setting('sections', 'layout', { label: 'Sections', hint: 'each stack of sections open, folded or off' }),
+  setting('screen', 'layout', { label: 'Buttons on screen', hint: "the rest stay in each ⋯ and ⌘K" }),
+  setting('brief', 'layout', { label: 'Brief', hint: 'prompts and answers rendered, or as written' }),
+  setting('changes', 'layout', { label: 'Changes', hint: 'files beside the diffs' }),
+]
+
+/**
  * The core's views, in the order that picks among them: the worker view first among those on a card, then its tabs,
  * the archive first among those on a floor. The views by type follow, `tower/file` the fallback, accepting none, and
  * `tower/link` for an address a worker showed.
@@ -238,6 +272,8 @@ export const CORE_VIEWS: readonly View[] = [
   { ...pane('changes', ['lines'], { label: 'Changes', hint: "what changed in the worker's repos, as git reads it" }, ['region', 'toast']), regions: ['lines.acts'], tab: 'tab' },
   served(core('tower/archive', ['floor'], ['pane'], { label: 'Archive', hint: "the floor's past workers" }), ['display', 'toast']),
   { ...served(core('tower/waiting', ['board'], ['list'], { label: 'Waiting on you', hint: 'who waits on you and what asks, oldest first: the list N walks' }), ['display', 'go']), tab: 'tab' },
+  { ...served(core('tower/settings', ['board'], ['dialog'], { label: 'Settings', hint: "every setting in one place, a tab each: this browser's and the tower's" }), ['region']), regions: SETTINGS_TABS.map((tab) => `settings.${tab}`) },
+  ...SETTINGS_SECTIONS,
   served(core('tower/themes', ['board'], ['dialog', 'pane'], { label: 'Theme', hint: 'every theme on the page\'s own parts: draw one on this screen, or make it the tower\'s' }), ['toast']),
   served(core('tower/extensions', ['board'], ['pane'], { label: 'Extensions', hint: 'every extension the tower found: its state, what it declares and its problems' }), ['display']),
   { ...served(core('tower/stats', ['board', 'floor'], ['pane'], { label: 'Stats', hint: 'spend, work and waits, from the logs' }), ['display', 'toast']), optsInto: ['board.nav'] },

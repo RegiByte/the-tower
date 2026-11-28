@@ -27,8 +27,9 @@
     "hub/renderers/page/regions.js#regions",
     "hub/renderers/page/page.js#paintSections",
     "hub/renderers/page/page.js#foldIn",
-    "hub/renderers/page/page.js#showIn",
-    "hub/renderers/page/settings-pane.js#settingsPane",
+    "hub/src/shared/layout-choices.ts#withShown",
+    "hub/src/shared/layout-choices.ts#withFolded",
+    "hub/src/views/settings.ts#sections",
     "hub/docs/extending.md",
     "hub/docs/config.md"
   ]
@@ -60,9 +61,11 @@ missing was a region that draws every view it offers, not one of them.
   list, taken whole as `order` is ([`layoutOf`](ref:hub/src/shared/views.ts#layoutOf)), and one of the user's keys
   a manifest never gives. The heading writes the viewer's layer
   ([`foldIn`](ref:hub/renderers/page/page.js#foldIn)), so a fold is per screen; the config's `folded` is the default
-  for every screen. Settings' Sidebar part sets each section Open, Folded or Off
-  ([`sidebarSection`](ref:hub/src/shared/settings.ts#sidebarSection)); Off is the viewer's `hidden`, and On again names
-  a view a lower layer hides in their `order` ([`showIn`](ref:hub/renderers/page/page.js#showIn)). The config check
+  for every screen. The settings dialog's Layout tab sets each section Open, Folded or Off
+  ([`sections`](ref:hub/src/views/settings.ts#sections), drawn as
+  [`sidebarSection`](ref:hub/src/shared/settings.ts#sidebarSection)'s rows); Off is the viewer's `hidden`, and On again names
+  a view a lower layer hides in their `order` ([`withShown`](ref:hub/src/shared/layout-choices.ts#withShown); a fold,
+  [`withFolded`](ref:hub/src/shared/layout-choices.ts#withFolded)). The config check
   fails a `folded` on a region of another arity and an `onScreen` on one of arity `all` (its sections fold, never
   leave the screen for a menu), and warns of a `folded` id no view has
   ([`layoutProblems`](ref:hub/src/renderers.ts#layoutProblems)).

@@ -59,8 +59,12 @@ behavior ([[renderer-is-disposable]]):
   `whereLineOf` take the reviewed callsign from their caller.
 - `icons.ts`: the inline SVG every renderer draws for the same things, and `withIcons`, which draws the text marks
   shared words carry as those icons ([[design-system]]).
-- `settings.ts`: the settings popover (alerts, sound, which labelled regions' buttons are on screen, and the viewer's appearance drawn from descriptors and wired by
-  `wirePrefs`) as pure views, its stylesheet and the data attributes a renderer wires ([[viewer-prefs]]).
+- `settings.ts`: the settings sections, a body each and a popover's section around it (alerts, sound, which labelled regions' buttons are on screen, and the viewer's appearance drawn from descriptors and wired by
+  `wirePrefs`) as pure views, its stylesheet and the data attributes a renderer wires, drawn by the settings dialog's
+  core views and Tower 3D's popover ([[viewer-prefs]]).
+- `layout-choices.ts`: the choices a viewer makes about a renderer's layout, read from the board, the renderer and the
+  viewer's layer (`sectionRegions`, `screenGroups`, `sectionChoices`), and that layer written anew (`withShown`,
+  `withFolded`, `withOnScreen`) ([[sidebar-regions]]).
 - `prefs.ts`: the viewer's appearance record `tower.prefs` keeps, its defaults, and whether to move less (`reducedMotion`) ([[viewer-prefs]]).
 - `terminal.ts`: a browser terminal's face and size from the record, and the size a watched one fits at, from cells
   measured in its face ([[viewer-prefs]]).

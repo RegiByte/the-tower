@@ -49,6 +49,17 @@ export {
   /** @provisional */ viewOn,
   viewsOf,
 } from '../shared/views.ts'
+export {
+  /** @provisional */ layoutBelow,
+  /** @provisional */ layoutWith,
+  /** @provisional */ regionsOf,
+  /** @provisional */ screenGroups,
+  /** @provisional */ sectionChoices,
+  /** @provisional */ sectionRegions,
+  /** @provisional */ withFolded,
+  /** @provisional */ withOnScreen,
+  /** @provisional */ withShown,
+} from '../shared/layout-choices.ts'
 export type {
   /** @provisional */ Glyph,
   /** @provisional */ HeadItem,

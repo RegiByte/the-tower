@@ -33,6 +33,7 @@ import type { SchemeChoice } from './shelf-page.ts'
 import { BRIEF_MARKDOWNS, BRIEF_MARKDOWN_LABEL, BRIEF_MARKDOWN_MEANS } from './brief.ts'
 import type { BriefMarkdown } from './viewer.ts'
 import { REMIND_MS, RINGS, esc, type Ring, type Sound } from './cards.ts'
+import type { SOUNDS } from './rings.ts'
 import { ICON } from './icons.ts'
 import { GENERIC_FACES, PREFS_DEFAULT, PREF_CHOICES, TERM_SIZES, faceFamily, type Prefs } from './prefs.ts'
 import { type } from './design.ts'
@@ -93,31 +94,56 @@ const optionOf = (o: PrefChoice, data: Record<string, string>) => ({ value: Stri
 const choiceRow = (label: string, attr: string, value: string, options: PrefChoice[]) =>
   choiceHtml({ label, value, attrs: `data-${attr}`, options: options.map((o) => optionOf(o, { [attr]: String(o.value) })) })
 
-/** Browser notifications: the state in words, and the button that asks while the browser hasn't. */
-export const alertsSection = (alerts: Alerts) =>
-  section('Alerts', 'browser notifications',
-    `<p class="now ${alerts}"><b>${ALERTS_NAME[alerts]}</b> · ${esc(ALERTS_MEANS[alerts])}</p>` +
-    (alerts === 'default' ? '<div class="row"><button data-alerts-ask data-tip="ask this browser to let the tower notify you">Turn on</button></div>' : ''))
+/** A sound's score played on `audio`, each note fading out under a second after it starts. @since 2.47 */
+export function playScore(audio: AudioContext, { notes, wave, step }: (typeof SOUNDS)[Sound]) {
+  const now = audio.currentTime
+  notes.forEach((freq, i) => {
+    const osc = audio.createOscillator()
+    const gain = audio.createGain()
+    osc.type = wave
+    osc.frequency.value = freq
+    gain.gain.setValueAtTime(0, now + i * step)
+    gain.gain.linearRampToValueAtTime(0.12, now + i * step + 0.02)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + i * step + 0.9)
+    osc.connect(gain).connect(audio.destination)
+    osc.start(now + i * step)
+    osc.stop(now + i * step + 1)
+  })
+}
 
-/** How often a wait rings, and each sound to hear. */
-export const soundSection = (ring: Ring) =>
-  section('Sound', 'when a worker waits on you, or a policy offers a slot',
+/** Browser notifications: the state in words, and the button that asks while the browser hasn't. @since 2.47 */
+export const alertsBody = (alerts: Alerts) =>
+    `<p class="now ${alerts}"><b>${ALERTS_NAME[alerts]}</b> · ${esc(ALERTS_MEANS[alerts])}</p>` +
+    (alerts === 'default' ? '<div class="row"><button data-alerts-ask data-tip="ask this browser to let the tower notify you">Turn on</button></div>' : '')
+
+/** Browser notifications, as a section of the popover (`alertsBody`). */
+export const alertsSection = (alerts: Alerts) => section('Alerts', 'browser notifications', alertsBody(alerts))
+
+/** How often a wait rings, and each sound to hear. @since 2.47 */
+export const soundBody = (ring: Ring) =>
     choiceRow('ring', 'ring-choice', ring, RINGS.map((r) => ({ value: r, label: RING_LABEL[r], means: RING_MEANS[r] }))) +
     `<div class="row plays">${(['question', 'done', 'offer'] as Sound[]).map((s) =>
-      `<button data-sound-play="${s}" data-tip="${esc(SOUND_MEANS[s])}">${ICON.play}${SOUND_LABEL[s]}</button>`).join('')}</div>`)
+      `<button data-sound-play="${s}" data-tip="${esc(SOUND_MEANS[s])}">${ICON.play}${SOUND_LABEL[s]}</button>`).join('')}</div>`
 
-/** How the brief draws prompts and answers: markdown rendered, or as written. */
-export const markdownSection = (markdown: BriefMarkdown) =>
-  section('Brief', 'prompts and answers',
-    choiceRow('brief', 'brief-markdown', markdown, BRIEF_MARKDOWNS.map((m) => ({ value: m, label: BRIEF_MARKDOWN_LABEL[m], means: BRIEF_MARKDOWN_MEANS[m] }))))
+/** How often a wait rings and its sounds, as a section of the popover (`soundBody`). */
+export const soundSection = (ring: Ring) => section('Sound', 'when a worker waits on you, or a policy offers a slot', soundBody(ring))
 
-/** Whether Changes draws its file tree beside the diffs, the same choice as the Files button in its head. */
-export const changesSection = (tree: boolean) =>
-  section('Changes', 'files beside the diffs',
-    choiceRow('changes', 'changes-files', tree ? 'shown' : 'hidden', [
-      { value: 'shown', label: 'Tree', means: 'the changed files as a tree beside the diffs, each going to its file' },
-      { value: 'hidden', label: 'None', means: 'the diffs alone' },
-    ]))
+/** How the brief draws prompts and answers: markdown rendered, or as written. @since 2.47 */
+export const markdownBody = (markdown: BriefMarkdown) =>
+  choiceRow('brief', 'brief-markdown', markdown, BRIEF_MARKDOWNS.map((m) => ({ value: m, label: BRIEF_MARKDOWN_LABEL[m], means: BRIEF_MARKDOWN_MEANS[m] })))
+
+/** How the brief draws prompts and answers, as a section of the popover (`markdownBody`). */
+export const markdownSection = (markdown: BriefMarkdown) => section('Brief', 'prompts and answers', markdownBody(markdown))
+
+/** Whether Changes draws its file tree beside the diffs, the same choice as the Files button in its head. @since 2.47 */
+export const changesBody = (tree: boolean) =>
+  choiceRow('changes', 'changes-files', tree ? 'shown' : 'hidden', [
+    { value: 'shown', label: 'Tree', means: 'the changed files as a tree beside the diffs, each going to its file' },
+    { value: 'hidden', label: 'None', means: 'the diffs alone' },
+  ])
+
+/** Changes' file tree, as a section of the popover (`changesBody`). */
+export const changesSection = (tree: boolean) => section('Changes', 'files beside the diffs', changesBody(tree))
 
 /** A group of a renderer's buttons, a region it labels: on screen, or in the menu only. @since 2.25 */
 export type ScreenGroup = { region: string; label: string; on: boolean }
@@ -126,14 +152,14 @@ export type ScreenGroup = { region: string; label: string; on: boolean }
  * Each group's buttons on screen or in the menu only (`LayoutEntry.onScreen`), a choice marked `data-on-screen` inside
  * its row's `data-screen-region`. What leaves the screen stays in the subject's ⋯ and the palette. @since 2.25
  */
-export const screenSection = (groups: ScreenGroup[]) =>
-  !groups.length
-    ? ''
-    : section('Buttons on screen', 'the rest stay in each ⋯ and ⌘K',
+export const screenSection = (groups: ScreenGroup[]) => (!groups.length ? '' : section('Buttons on screen', 'the rest stay in each ⋯ and ⌘K', screenBody(groups)))
+
+/** Each group's buttons on screen or in the menu only, the rows of `screenSection`. @since 2.47 */
+export const screenBody = (groups: ScreenGroup[]) =>
         groups.map((g) => `<div class="screen-row" data-screen-region="${esc(g.region)}"><span>${esc(g.label)}</span>${choiceRow(g.label, 'on-screen', g.on ? 'on' : 'off', [
           { value: 'on', label: 'Shown', means: `${g.label}: on screen` },
           { value: 'off', label: 'Menu', means: `${g.label}: in the ⋯ and ⌘K only` },
-        ])}</div>`).join(''))
+        ])}</div>`).join('')
 
 /** How a section of the sidebar is drawn for the viewer: open, folded to its heading, or off. @since 2.32 */
 export type SectionState = 'open' | 'folded' | 'off'
@@ -148,21 +174,23 @@ const SECTION_MEANS: Record<SectionState, string> = { open: 'open, its rows in s
  * Each section of the sidebar open, folded or off on this screen, a choice marked `data-section-state` inside its
  * row's `data-section-view` (`LayoutEntry.folded` and `hidden`). @since 2.32
  */
-export const sidebarSection = (sections: SectionChoice[]) =>
-  !sections.length
-    ? ''
-    : section('Sidebar', 'its sections, on this screen',
-        sections.map((c) => `<div class="screen-row" data-section-view="${esc(c.view)}"><span>${esc(c.label)}</span>${
-          choiceRow(c.label, 'section-state', c.state, (['open', 'folded', 'off'] as const).map((st) => ({ value: st, label: SECTION_LABEL[st], means: `${c.label}: ${SECTION_MEANS[st]}` })))}</div>`).join(''))
+export const sidebarSection = (sections: SectionChoice[]) => (!sections.length ? '' : section('Sidebar', 'its sections, on this screen', sectionsBody(sections)))
 
-/** Whether tips show, and the tips dismissed for good brought back. */
-export const tipsSection = (on: boolean, dismissed: number) =>
-  section('Tips', 'what the tower can do, one at a time',
+/** Each section open, folded or off, the rows of `sidebarSection`. @since 2.47 */
+export const sectionsBody = (sections: SectionChoice[]) =>
+        sections.map((c) => `<div class="screen-row" data-section-view="${esc(c.view)}"><span>${esc(c.label)}</span>${
+          choiceRow(c.label, 'section-state', c.state, (['open', 'folded', 'off'] as const).map((st) => ({ value: st, label: SECTION_LABEL[st], means: `${c.label}: ${SECTION_MEANS[st]}` })))}</div>`).join('')
+
+/** Whether tips show, and the tips dismissed for good brought back. @since 2.47 */
+export const tipsBody = (on: boolean, dismissed: number) =>
     choiceRow('tips', 'tips', on ? 'on' : 'off', [
       { value: 'on', label: 'On', means: 'a tip at a time where there is room, the next every few minutes' },
       { value: 'off', label: 'Off', means: 'no tips' },
     ]) +
-    (dismissed ? `<div class="row"><button data-tips-again data-tip="show the tips you dismissed again">Show ${dismissed} dismissed again</button></div>` : ''))
+    (dismissed ? `<div class="row"><button data-tips-again data-tip="show the tips you dismissed again">Show ${dismissed} dismissed again</button></div>` : '')
+
+/** Whether tips show, as a section of the popover (`tipsBody`). */
+export const tipsSection = (on: boolean, dismissed: number) => section('Tips', 'what the tower can do, one at a time', tipsBody(on, dismissed))
 
 /** One choice of a segmented setting: its value, the word on it, what it means, an icon before the word. */
 export type PrefChoice = { value: string | number; label: string; means: string; icon?: string }
@@ -245,6 +273,13 @@ const settingHtml = (setting: PrefSetting, prefs: Prefs, installed: (name: strin
   return `<label class="pref">${label}<input id="${domId('pref', setting.key)}" data-pref="${setting.key}" value="${esc(picked)}" placeholder="${esc(setting.shipped)}" list="pref-${setting.key}-faces"
     spellcheck="false" autocomplete="off" data-tip="${esc(`${setting.means}: a face’s name, or empty for ${setting.shipped}`)}"></label><datalist id="pref-${setting.key}-faces">${faces}</datalist>${missing}`
 }
+
+/** The settings of `tower.prefs` named by `keys`, in `PREF_SECTIONS`' order, as one body; `installed` as `prefSections`'. @since 2.47 */
+export const prefsBody = (keys: readonly PrefSetting['key'][], prefs: Prefs, installed: (name: string) => boolean) =>
+  PREF_SECTIONS.flatMap((s) => s.settings)
+    .filter((setting) => keys.includes(setting.key))
+    .map((setting) => settingHtml(setting, prefs, installed))
+    .join('')
 
 /** The viewer's appearance, a section each of `PREF_SECTIONS`; `installed` says whether a face is on this computer (`faceInstalled`). */
 export const prefSections = (prefs: Prefs, installed: (name: string) => boolean) =>

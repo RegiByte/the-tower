@@ -5,7 +5,7 @@ import { CAPABILITIES } from '/lib/capabilities.js'
 import { addedTidyOf, ATTENTION_MEANS, ATTENTION_NAME, attentionOrder, boardErrorTitle, untestedHtml, discardAsk, discardedLine, DISMISS_TITLE, heededAsks, heededWaits, heldActions, HOST_ATTENTION, HOST_MEANS, HOST_NAME, hostState, isAsk, keptLine, killShellAsk, letGoAsk, letGoneLine, loudest, neighboursIn, nextAttended, ON_DUTY_MEANS, reapAsk, resumeAllAsk, resumeStranded, sendHomeAsk, shownKey, SOUNDS, strandedOf, tidiedLine, tidyAllAsk, verbLabel, WAITING_MEANS, WAITING_NAME, WORKTREE_ASK, WORKTREE_DONE, WORKTREE_VERB_NAME } from '/lib/cards.js'
 import { ask, asking, closePopoversOnFramePress, toastsCss, watchTips } from '/lib/chrome.js'
 import { addedCommandOf, commandOf, COMMANDS, DEFAULT_KEYS, frameCommandOf, isAddedId, MOVE_COMMAND, PANES, panesOf } from '/lib/keys.js'
-import { actionId, actionWords, addedActions, busOf, declaredLayout, displayed, offeredIn, drawnEntry, isOnScreen, exemptionsOf, fill, headRanked, isCommand, isFresh, layoutKey, layoutOf, lineId, offeredIds, openable, overflowOf, rankedActions, rankedBadges, rankedLines, runCommandWith, usableConfigLayout, viewOn, viewsOf } from '/lib/layout.js'
+import { actionId, actionWords, addedActions, busOf, declaredLayout, displayed, offeredIn, drawnEntry, isOnScreen, exemptionsOf, fill, headRanked, isCommand, isFresh, layoutKey, layoutOf, lineId, offeredIds, openable, overflowOf, rankedActions, rankedBadges, rankedLines, runCommandWith, usableConfigLayout, viewOn, viewsOf, withFolded, withOnScreen } from '/lib/layout.js'
 import { loop, timers } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
 import { settingsCss } from '/lib/settings.js'
@@ -17,7 +17,7 @@ import '/lib-ui/popover.js'
 import '/lib-ui/collapsible.js'
 import '/lib-ui/choice.js'
 import { loadTerminalFont } from '/lib/terminal.js'
-import { pressOf, componentsLayer, copyTelling, fileButtonsHtml, fileCall, itemsCss, morphPanel, panelsCss, pressing, pressingAs } from '/lib/view.js'
+import { ICON, pressOf, componentsLayer, copyTelling, fileButtonsHtml, fileCall, itemsCss, morphPanel, panelsCss, pressing, pressingAs } from '/lib/view.js'
 import { readViewer, seenMarker, seenOf, VIEWER_KEYS } from '/lib/viewer.js'
 import { ago, esc, plural } from '/lib/words.js'
 import { domId } from '/lib/morph.js'
@@ -32,7 +32,6 @@ import { watchCalls } from './calls.js'
 import { shells } from './shells.js'
 import { tipStrip } from './tip.js'
 import { screen } from './screen.js'
-import { settingsPane } from './settings-pane.js'
 import { alerting } from './alerts.js'
 import { draft } from './draft.js'
 import { placedKey, subjectMenus } from './subject-menus.js'
@@ -48,7 +47,6 @@ import { gapBeside, isCut, lineWidth, roomOf } from './fit.js'
 /**
  * @import { AttendEffect, AttendEvent, Attending } from '/lib/attend.js'
  * @import { Attention, Board, Card, Floor, Subject, Wait } from '/lib/board.js'
- * @import { BriefMarkdown } from '/lib/brief.js'
  * @import { Capability } from '/lib/capabilities.js'
  * @import { Attended, Heed, Move } from '/lib/cards.js'
  * @import { BoardError, FromPage } from '/lib/client.js'
@@ -143,7 +141,6 @@ function render() {
   mainRegion.update()
   boardDialog.update()
   renderDock()
-  drawSettings()
   // Morphs empty every [data-since] span the html draws, so the clock fills them again before the frame is painted.
   tick()
 }
@@ -379,15 +376,8 @@ const { showLanding, showKeys } = dialogs({ board })
 
 const { alerts, playSound, showShownAlert, showAskAlert, showAlert } = alerting({ callsign, select, openShown: (c, s) => display(shownSubject(c, s)), floorOf, board, openAsk })
 
-const { drawSettings } = settingsPane({
-  page,
-  viewer,
-  playSound,
-  screens: () => screensOf(placing().regions.filter((r) => r.arity !== 'all').map((r) => r.id)),
-  screen: screenIn,
-  sections: () => sidebarSections.choices().map(({ view, folded, hidden }) => ({ view: view.id, label: view.words.label, state: hidden ? 'off' : folded ? 'folded' : 'open' })),
-  section: (view, state) => (showIn('board.sections', view, state !== 'off'), state !== 'off' && foldIn('board.sections', view, state === 'folded')),
-})
+$('settings-open').innerHTML = ICON.settings
+$('settings-open').addEventListener('click', () => display('board', { view: 'tower/settings' }))
 
 /** The floor in view: the selected worker's, the open shelf's, archive's or draft's, else the top floor. */
 const floorInView = () => floorOfView(view(), (id) => findCard(id)?.project) ?? floorsTopDown()[0]?.id
@@ -672,16 +662,16 @@ function focusedSubject() {
  * it is the one mounted and takes it, on that subject when it is on its kind; a subject below the one the view at its
  * location is on is handed to that view (a worker's showing, conversation or lines open its tab). A worker handed whole
  * is held as a read; one the page doesn't hold is looked up in the floors' archives, or awaited when the page started it.
- * @param {Subject | string} target @param {{ view?: string }} [opts]
+ * @param {Subject | string} target @param {import('/lib/view.js').DisplayOpts} [opts]
  */
 function display(target, opts = {}) {
   if (typeof target !== 'string' && target.kind === 'card' && !subjectAt(board(), target.key)) hold(/** @type {Card} */ (target.value))
   const subject = typeof target === 'string' ? subjectOf(target) : target
   if (!subject && typeof target === 'string' && target.startsWith('card:')) return void awaitCard(target.slice('card:'.length))
   if (!subject) return toast(`${target} is no longer on the board`)
-  const { view: given } = opts
+  const { view: given, options } = opts
   const over = given && overPage(subject, given)
-  if (over) return boardDialog.open(over.view, over.subject)
+  if (over) return boardDialog.open(over.view, over.subject, options)
   boardDialog.close()
   const mounted = viewing('view')?.location
   if (given && mounted?.view === given && mainRegion.show(subject)) {
@@ -845,9 +835,7 @@ const badgeLabel = (b) => (b.hint ? `${b.label} (${b.hint})` : b.label)
 function screenIn(id, on) {
   pinWrites = pinWrites.then(async () => {
     const stored = /** @type {Layout} */ ((await tower.store.get(LAYOUT_KEY)) ?? {})
-    const below = layoutOf(declaredLayout(board(), declared.layout ?? {}), CONFIG_LAYOUT, undefined)[id]
-    const { onScreen: _, ...rest } = stored[id] ?? {}
-    tower.store.set(LAYOUT_KEY, { ...stored, [id]: { ...rest, ...(on !== isOnScreen(below) && { onScreen: on }) } })
+    tower.store.set(LAYOUT_KEY, withOnScreen(stored, laidBelow(id), id, on))
   })
 }
 
@@ -863,30 +851,7 @@ const laidBelow = (id) => layoutOf(declaredLayout(board(), declared.layout ?? {}
 function foldIn(id, view, on) {
   pinWrites = pinWrites.then(async () => {
     const stored = /** @type {Layout} */ ((await tower.store.get(LAYOUT_KEY)) ?? {})
-    const below = laidBelow(id)?.folded ?? []
-    const { folded: was = below, ...rest } = stored[id] ?? {}
-    const folded = [...was.filter((v) => v !== view), ...(on ? [view] : [])]
-    const same = folded.length === below.length && folded.every((v) => below.includes(v))
-    tower.store.set(LAYOUT_KEY, { ...stored, [id]: { ...rest, ...(!same && { folded }) } })
-  })
-}
-
-/**
- * Hides view `view` from region `id` for the viewer, or shows it again (`LayoutEntry.hidden`): their layer of the
- * layout, written as `pinIn` writes it. A view a layer below hides is shown by naming it in their `order`, which
- * un-hides it (`layoutOf`), after the views the region orders now.
- * @param {string} id @param {string} view @param {boolean} on
- */
-function showIn(id, view, on) {
-  pinWrites = pinWrites.then(async () => {
-    const stored = /** @type {Layout} */ ((await tower.store.get(LAYOUT_KEY)) ?? {})
-    const below = laidBelow(id)
-    const { hidden: was = [], order: orderWas, ...rest } = stored[id] ?? {}
-    const hidden = [...was.filter((v) => v !== view), ...(on ? [] : [view])]
-    const unhide = on && below?.hidden?.includes(view)
-    const base = orderWas ?? below?.order ?? []
-    const order = unhide && !base.includes(view) ? [...base, view] : orderWas
-    tower.store.set(LAYOUT_KEY, { ...stored, [id]: { ...rest, ...(hidden.length && { hidden }), ...(order && { order }) } })
+    tower.store.set(LAYOUT_KEY, withFolded(stored, laidBelow(id), id, view, on))
   })
 }
 
@@ -1857,16 +1822,6 @@ document.addEventListener(
   true,
 )
 
-/** The settings' choices kept in the viewer's record: the Brief's markdown, Changes' tree, tips. A view wires its own. */
-document.addEventListener('valuechange', (e) => {
-  const target = /** @type {Element} */ (e.target)
-  const value = /** @type {CustomEvent<{ value: string | null }>} */ (e).detail.value
-  if (!target.matches('tower-choice') || inView(target) || value === null) return
-  if (target.hasAttribute('data-brief-markdown')) return (keepViewer('briefMarkdown', /** @type {BriefMarkdown} */ (value)), drawSettings())
-  if (target.hasAttribute('data-changes-files')) return (keepViewer('changesTree', value === 'shown'), render())
-  if (target.hasAttribute('data-tips')) return (keepViewer('tips', value === 'on'), render())
-})
-
 /**
  * A link goes where its href says: a worker's `#<id>` reaches `route` as the hash changes. A view wires its own
  * presses: the page's are only those in a region it fills inside one (`kit.region`).
@@ -1878,7 +1833,6 @@ document.addEventListener('click', async (e) => {
   if (spawn) return openSpawn(/** @type {string} */ (spawn.dataset.spawn))
   const copy = target.closest('[data-copy]')?.dataset.copy
   if (copy) return copyTelling(copy, copy, toast)
-  if (target.closest('[data-tips-again]')) return (keepViewer('tipsDismissed', []), render())
   const dismissTip = target.closest('[data-tip-dismiss]')?.dataset.tipDismiss
   if (dismissTip) return (keepViewer('tipsDismissed', [...viewer().tipsDismissed, dismissTip]), render())
   const tipRun = target.closest('[data-tip-run]')?.dataset.tipRun
@@ -1984,7 +1938,7 @@ function recolourTerminals() {
 
 tower.onScheme(() => (recolourTerminals(), render()))
 tower.onThemes(() => (recolourTerminals(), placedRegions.forEach((r) => r.remeasure()), render()))
-tower.prefs.on(() => (applyTermFont(), recolourTerminals(), placedRegions.forEach((r) => r.remeasure()), render(), drawSettings()))
+tower.prefs.on(() => (applyTermFont(), recolourTerminals(), placedRegions.forEach((r) => r.remeasure()), render()))
 document.fonts.addEventListener('loadingdone', () => placedRegions.forEach((r) => r.remeasure()))
 // A view or a framed page set a key the viewer's record keeps, such as a dismissal.
 tower.store.on(() => void rereadViewer().then(render))

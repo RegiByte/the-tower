@@ -551,7 +551,7 @@ joins as a minor the day something uses it.
 | `/lib/terminal.js` | browser | renderers | a browser terminal: face, size, keys, the view machine, a shell's stream |
 | `/lib/spawn.js` | browser | renderers | the new-worker dialog and its form |
 | `/lib/attend.js` | browser | renderers | what a viewer is told about waits |
-| `/lib/settings.js` | browser | renderers | the settings popover |
+| `/lib/settings.js` | browser | renderers | the settings sections, for a popover or the settings dialog |
 | `/lib/palette.js` | browser | renderers | the command palette |
 | `/lib/chrome.js` | browser | renderers | toasts, tooltips, the confirm dialog, popovers closed by a press in a frame and an Escape passed out of one |
 | `/lib/viewer.js` | browser | renderers | what a viewer keeps, and their appearance |
@@ -1510,7 +1510,7 @@ command `on: ["lines"]` runs on the lines, and a view `on: ["lines"]` is drawn t
 `reviews/composer` writes a note on them. A view there that is done with the lines (a note added, or cancelled)
 dispatches a bubbling `done` event on its host, and the Changes let the pick go. Lines can be picked while the
 worker's checkout is live and something is offered on lines, a view or a command; nothing else in the Changes knows
-what acts on them. A viewer kind, `lines`, `file`, `said` or `section`, is one a view, a command or a region may be on; a fold on one is
+what acts on them. A viewer kind, `lines`, `file`, `said`, `section`, `passage` or `settings`, is one a view, a command or a region may be on; a fold on one is
 refused, since the board never carries the subject to fold.
 
 **The composer region.** At the foot of a worker's Brief, under its latest turn, the tower page asks the
@@ -1553,7 +1553,7 @@ the mounted view's `tab()` when it has one, drawn again on its bubbling `tab` ev
 section undrawn for now (Waiting with nobody waiting), its view still mounted; a view with no `tab` export is always
 drawn. Each view is mounted once and kept while offered; the page caps a section's height, so a view scrolls inside
 its host. The viewer folds a section to its heading, which tells the view `visible(false)`, and turns one off in
-Settings → Sidebar; both go to their layer of the layout (`folded`, `hidden`), and the config's
+Settings → Layout; both go to their layer of the layout (`folded`, `hidden`), and the config's
 `renderers.page.layout["board.sections"].folded` folds one by default. `list` is no row: `board.strip` never offers a
 `list` view, and a renderer with no `list` region offers it nowhere (`sectionViews(placing, region)` in
 `/lib/layout.js` lists what a region of arity `all` draws, for a renderer of your own). A tower older than 2.32
@@ -1571,6 +1571,32 @@ and pins any entry to the row; More… is marked while one behind it is open. Th
 viewer's `renderers.page.layout["board.nav"]`, arrange it, and `overflow: "wrap"` draws every entry. A renderer of your
 own lists the entries with `placedEntries(placing, region)`, and reads `opens` for where they go and `optIn` for a
 region that offers only the views asking for it (`offeredIn` already applies it).
+
+**The settings dialog.** `tower/settings` (API 2.47) is a core view in `board.dialog`, opened by the gear: one place
+for every setting, a column of tabs (Appearance, Accessibility, Alerts, Layout, Extensions), each tab a region the
+view declares, `settings.appearance`, `settings.access`, `settings.alerts`, `settings.layout` and
+`settings.extensions`. Each is of arity `all` at `list` scale and `optIn`: a stack of the views that ask for it by name,
+the core's sections and yours, each heading saying where what it sets is kept ("this browser" for the viewer's own,
+"the tower, every screen" for the config). Such a region is on a `settings` subject, a viewer kind: one tab of the
+dialog, keyed `settings:<tab>`, a child of the board (`settingsSubject(tab)` in `/lib/board.js`, its tab in
+`value.tab`). It is a subject so that a view on it is offered nowhere else: a view on the board at `list` would also
+be a section of the sidebar. A section of your own is a view on it that names its tab:
+
+```json
+"voice": { "module": "voice.js", "export": "mount", "on": ["settings"], "scales": ["list"], "optsInto": ["settings.alerts"], "words": { "label": "Voice", "hint": "…" } }
+```
+
+It draws its own heading; `/lib/settings.js`' `section(title, aside, body)` draws one as the core's do, under the
+dialog's `.settings` look. Declare `requires.tower: "2.47"`. To open the dialog at a tab, display it with that tab in
+its options: `kit.display('board', { view: 'tower/settings', options: { tab: 'appearance' } })`; displayed again while
+open, it moves to that tab. The core's sections are `tower/settings-<name>` (`scheme`, `type`, `size`, `access`,
+`notifications`, `sound`, `tips`, `sections`, `screen`, `brief`, `changes`), each writing what it sets where the
+renderer already reads it: `tower.prefs`, the viewer's record in `tower.store`, and the viewer's layer of the
+renderer's layout (`layoutKey(name)`, written anew by `withShown`, `withFolded` and `withOnScreen` of
+`/lib/layout.js`). The Layout tab's sections are read from the renderer's `renderer.json`: one for each labelled region of arity `all`
+that is neither `optIn` nor `opens` (`sectionRegions`), and the buttons of each labelled region (`screenGroups`). A
+renderer offering the dialog declares the five regions in its `renderer.json`, as the tower page does; Tower 3D keeps
+its own popover, drawn from `/lib/settings.js`.
 
 **The bus.** What a view draws that the board never carries, and that a user can still point at, is a
 viewer subject: a prompt or an answer in the Brief (`said`), a section of a markdown document (`section`), lines
@@ -1706,7 +1732,7 @@ where in it, a link's fragment. Reading a location, the renderer hands the tab `
 key. `hashOf` and `locationOf(hash, board)` in `/lib/layout.js` write and read it, and `locationOf` also reads a
 worker's short form, `#<id>`, `#<id>/<tab>` or `#<id>/shown:<target>`, which Tower.app and the tower page write.
 
-**Display** is the one navigation: `kit.display(subject, { view? })`, or `tower.ui('display', …)` from a framed page.
+**Display** is the one navigation: `kit.display(subject, { view?, options? })`, or `tower.ui('display', …)` from a framed page.
 `displayed` in `/lib/layout.js` walks the subject's chain (`parentOf`) outward to the nearest level whose main view shows
 it as a tab, else the first with a main view of its own, picked by the layout's `order`, then the owner of a
 collection's view, then the core's views first (the worker view on a card, the archive on a floor), then

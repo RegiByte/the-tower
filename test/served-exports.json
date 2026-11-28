@@ -659,6 +659,10 @@
     "/lib/board.js": {
       "runtime": "generic",
       "values": {
+        "SETTINGS_TABS": {
+          "since": "2.46",
+          "stability": "provisional"
+        },
         "boardSubject": {
           "since": "2.0",
           "stability": "provisional"
@@ -797,6 +801,10 @@
         "settingsOf": {
           "since": "2.0"
         },
+        "settingsSubject": {
+          "since": "2.46",
+          "stability": "provisional"
+        },
         "shownSubject": {
           "since": "2.0",
           "stability": "provisional"
@@ -892,6 +900,10 @@
         },
         "SessionRef": {
           "since": "2.0"
+        },
+        "SettingsTab": {
+          "since": "2.46",
+          "stability": "provisional"
         },
         "ShelfEntry": {
           "since": "2.0"
@@ -2008,11 +2020,19 @@
           "since": "2.25",
           "stability": "provisional"
         },
+        "layoutBelow": {
+          "since": "2.46",
+          "stability": "provisional"
+        },
         "layoutKey": {
           "since": "2.0"
         },
         "layoutOf": {
           "since": "2.0"
+        },
+        "layoutWith": {
+          "since": "2.46",
+          "stability": "provisional"
         },
         "lineId": {
           "since": "2.0",
@@ -2067,8 +2087,24 @@
         "rankedLines": {
           "since": "2.0"
         },
+        "regionsOf": {
+          "since": "2.46",
+          "stability": "provisional"
+        },
         "runCommandWith": {
           "since": "2.0",
+          "stability": "provisional"
+        },
+        "screenGroups": {
+          "since": "2.46",
+          "stability": "provisional"
+        },
+        "sectionChoices": {
+          "since": "2.46",
+          "stability": "provisional"
+        },
+        "sectionRegions": {
+          "since": "2.46",
           "stability": "provisional"
         },
         "sectionViews": {
@@ -2088,6 +2124,18 @@
         },
         "viewsOf": {
           "since": "2.0"
+        },
+        "withFolded": {
+          "since": "2.46",
+          "stability": "provisional"
+        },
+        "withOnScreen": {
+          "since": "2.46",
+          "stability": "provisional"
+        },
+        "withShown": {
+          "since": "2.46",
+          "stability": "provisional"
         }
       },
       "types": {
@@ -2352,8 +2400,16 @@
     "/lib/settings.js": {
       "runtime": "browser",
       "values": {
+        "alertsBody": {
+          "since": "2.46",
+          "stability": "provisional"
+        },
         "alertsSection": {
           "since": "2.0",
+          "stability": "provisional"
+        },
+        "changesBody": {
+          "since": "2.46",
           "stability": "provisional"
         },
         "changesSection": {
@@ -2368,11 +2424,27 @@
         "keepingTyped": {
           "since": "2.19"
         },
+        "markdownBody": {
+          "since": "2.46",
+          "stability": "provisional"
+        },
         "markdownSection": {
           "since": "2.0"
         },
+        "playScore": {
+          "since": "2.46",
+          "stability": "provisional"
+        },
         "prefSections": {
           "since": "2.0"
+        },
+        "prefsBody": {
+          "since": "2.46",
+          "stability": "provisional"
+        },
+        "screenBody": {
+          "since": "2.46",
+          "stability": "provisional"
         },
         "screenSection": {
           "since": "2.25",
@@ -2380,6 +2452,10 @@
         },
         "section": {
           "since": "2.0"
+        },
+        "sectionsBody": {
+          "since": "2.46",
+          "stability": "provisional"
         },
         "settingsCss": {
           "since": "2.0"
@@ -2391,8 +2467,16 @@
           "since": "2.32",
           "stability": "provisional"
         },
+        "soundBody": {
+          "since": "2.46",
+          "stability": "provisional"
+        },
         "soundSection": {
           "since": "2.0"
+        },
+        "tipsBody": {
+          "since": "2.46",
+          "stability": "provisional"
         },
         "tipsSection": {
           "since": "2.0",
@@ -2752,6 +2836,9 @@
         "CommandKit": {
           "since": "2.0"
         },
+        "DisplayOpts": {
+          "since": "2.46"
+        },
         "HostDeps": {
           "since": "2.0"
         },
@@ -2804,6 +2891,10 @@
         },
         "View": {
           "since": "2.0"
+        },
+        "ViewCtx": {
+          "since": "2.46",
+          "stability": "provisional"
         },
         "ViewHost": {
           "since": "2.0"

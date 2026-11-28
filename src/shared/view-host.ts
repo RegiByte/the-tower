@@ -9,7 +9,7 @@ import type { Tower } from './shelf-page.ts'
 import type { Subject } from './subjects.ts'
 import type { TermViewHandle } from './term-view.ts'
 import { unlent } from './unlent.ts'
-import { offeredIn, pickView, type Kit, type Mount, type Mounted, type RegionHandle, type RegionOptions, type View } from './views.ts'
+import { offeredIn, ordered, pickView, type Kit, type Mount, type Mounted, type RegionHandle, type RegionOptions, type View } from './views.ts'
 
 /** How long a view's mount may take before its region says it failed. */
 const MOUNT_MS = 10_000
@@ -384,7 +384,7 @@ export function viewHost(deps: HostDeps) {
     if (!region?.holds.includes('views')) return fills.contributions(host, id, subject, options)
     const byView = options as Record<string, Record<string, unknown>>
     if (region.holds.some((h) => h !== 'views')) return beside(host, region, subject, byView)
-    if (region.arity === 'all') throw new Error(`${id} draws every view it offers, each where the renderer places it: no view asks for it`)
+    if (region.arity === 'all') return stack(host, region, subject, byView)
     if (region.arity !== 'tabs') return one(host, region, subject, byView)
     if (!fills.tabs) throw new Error(`this renderer draws no tabs region: ${id} needs fills.tabs`)
     return fills.tabs(host, id, subject, byView)
@@ -460,6 +460,54 @@ export function viewHost(deps: HostDeps) {
       show: (s) => held?.show?.(s) ?? false,
       visible: (on) => held?.visible?.(on),
       close: () => (held?.close(), added.close(), host.replaceChildren(), (host.hidden = false)),
+    }
+  }
+
+  /**
+   * A region of arity `all` a view asks for (`settings.alerts` in `tower/settings`): every view it offers on its subject,
+   * each mounted in an element of its own, in the layout's `order`, the rest after in their own. Each update offers them
+   * again: a view no longer offered is closed, a newly offered one mounted in its place, the rest updated.
+   */
+  function stack(host: HTMLElement, region: Region, subject: Subject, options: Record<string, Record<string, unknown>>): RegionHandle {
+    host.dataset.region = region.id
+    let at = subject
+    let asked = options
+    let seen = true
+    const held = new Map<string, { el: HTMLElement; hosted: Hosted }>()
+    const optionsOf = (id: string) => ({ ...layout()[region.id]?.options?.[id], ...asked[id] })
+    const offered = () => ordered(offeredIn(views(), region, layout(), deps.kit, at), layout()[region.id]?.order).filter((v) => v.module)
+
+    function place() {
+      const now = offered()
+      for (const [id, { hosted }] of held) if (!now.some((v) => v.id === id)) (hosted.close(), held.delete(id))
+      const els = now.map((view) => {
+        const kept = held.get(view.id)
+        if (kept) return (kept.hosted.update(at), kept.el)
+        const el = document.createElement('div')
+        el.className = 'view-root'
+        const hosted = mountView(view, el, at, { scale: region.scale, options: optionsOf(view.id) })
+        if (!seen) hosted.visible(false)
+        held.set(view.id, { el, hosted })
+        return el
+      })
+      els.forEach((el, i) => host.children[i] !== el && host.insertBefore(el, host.children[i] ?? null))
+    }
+
+    host.dataset.subject = at.key
+    place()
+    return {
+      update: (next) => {
+        at = next
+        host.dataset.subject = next.key
+        place()
+      },
+      options: (next) => {
+        asked = next as Record<string, Record<string, unknown>>
+        for (const [id, { hosted }] of held) hosted.options(optionsOf(id))
+      },
+      show: (s) => [...held.values()].some(({ hosted }) => hosted.show(s)),
+      visible: (on) => ((seen = on), held.forEach(({ hosted }) => hosted.visible(on))),
+      close: () => (held.forEach(({ hosted }) => hosted.close()), held.clear(), host.replaceChildren(), delete host.dataset.region, delete host.dataset.subject),
     }
   }
 

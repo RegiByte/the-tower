@@ -113,7 +113,8 @@ and a framed document's section are the same thing.
   answer, the worker it started, with the view staying where it is.
 - *The view host* ([`viewHost`](ref:hub/src/shared/view-host.ts#viewHost), served in `/lib/view.js`) mounts views for a
   renderer: a view's module imported by its whole address, the kit made from what the renderer lends, a member left out
-  throwing its name, and the regions a view asks for filled, one view or one beside contributions by the host,
+  throwing its name, and the regions a view asks for filled, one view, one beside contributions or every view offered (arity `all`, a stack: the
+  settings dialog's tabs) by the host,
   contributions and tabs by the renderer's `fills`. The host follows nothing: the renderer hands it each board, tells
   it `visible` when it hides a view it keeps, and closes what it mounted. The page's
   [`regions`](ref:hub/renderers/page/regions.js#regions) is its user. Each view it mounts is a machine ([[machines]],
@@ -122,7 +123,7 @@ and a framed document's section are the same thing.
   view once it has; a mount that settles after its view failed or closed is closed at once; a failed view takes nothing
   more until closed.
 - *Viewer subjects* are what a renderer page holds and the board never carries: their kinds are `file`, `lines`,
-  `said`, `section` and `passage` ([`ViewerKind`](ref:hub/src/shared/extensions.ts#ViewerKind)); views, commands and
+  `said`, `section`, `passage` and `settings`, a tab of the settings dialog ([`ViewerKind`](ref:hub/src/shared/extensions.ts#ViewerKind)); views, commands and
   regions may be on one, and no fold may. A `passage` is text picked in a file a view frames
   ([`passageSubject`](ref:hub/src/shared/passage.ts#passageSubject), [[passage-picks]]): it lives only in the
   `passage.acts` region the view asks for under the pick, and is never published on the bus. A file in a checkout, `file:<card>/<repo>/<path>`
@@ -223,8 +224,8 @@ and a framed document's section are the same thing.
   `args`, where in it (a link's fragment). A worker's short form, `#<id>` with its tab, is read as its card
   ([`locationOf`](ref:hub/src/shared/views.ts#locationOf)), and the tower page and Tower.app write it; every other
   location is written by the grammar.
-- *Display* ([`displayed`](ref:hub/src/shared/views.ts#displayed)): the one navigation, `kit.display(subject, { view?
-  })` or `tower.ui('display')` from a framed page ([`TowerVerb`](ref:hub/src/shared/shelf-page.ts#TowerVerb)). It walks
+- *Display* ([`displayed`](ref:hub/src/shared/views.ts#displayed)): the one navigation, `kit.display(subject, { view?,
+  options? })`, `options` handed to the view a region over the page opens, or `tower.ui('display')` from a framed page ([`TowerVerb`](ref:hub/src/shared/shelf-page.ts#TowerVerb)). It walks
   the subject's chain outward to the nearest level whose main view hosts the one below as a tab, else the first level
   with a main view; a view given narrows the walk, as a tab before the main view. A tab is a view on the level or the
   subject below it, or one showing the kind of a subject below the level, never of the level itself: a view showing

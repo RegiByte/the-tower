@@ -82,6 +82,7 @@ export type {
 export type {
   /** @provisional */ Bus,
   CommandKit,
+  DisplayOpts,
   Kit,
   /** @provisional */ Location,
   Mount,
@@ -93,4 +94,5 @@ export type {
   Tab,
   TabWords,
   View,
+  /** @provisional */ ViewCtx,
 } from '../shared/views.ts'
