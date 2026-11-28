@@ -69,3 +69,11 @@ test("grid's described flash refuses a value it doesn't take by naming the value
   assert.deepEqual(!parsed.ok && parsed.problems, [{ path: 'extensions.grid.settings.flash', message: 'Invalid option: expected one of "off"|"steady"|"blink"' }])
   assert.deepEqual(parseSettings(schema, {}, 'extensions.grid.settings'), { ok: true, value: { flash: 'off' } })
 })
+
+test('a marked property giving both an enum and a oneOf, or a const of no scalar, is a mark problem', () => {
+  const problems = (property: Record<string, unknown>) => offeredSettings({ type: 'object', properties: { k: { ...property, 'x-settings': 'alerts' } } }).problems.map((p) => p.key)
+  assert.deepEqual(problems({ type: 'string', enum: ['a'], oneOf: [{ const: 'a', title: 'A' }] }), ['settings.properties.k.oneOf'])
+  assert.deepEqual(problems({ oneOf: [{ const: null, title: 'None' }] }), ['settings.properties.k.oneOf'])
+  assert.deepEqual(problems({ oneOf: [{ const: { a: 1 }, title: 'An object' }] }), ['settings.properties.k.oneOf'])
+  assert.deepEqual(offered({ type: 'object', properties: { k: { type: 'string', 'x-settings': 'alerts', oneOf: [{ const: 'a', title: 'A', description: 'Does a.' }] } } }, 'k').choices, [{ value: 'a', label: 'A', tip: 'Does a.' }])
+})
