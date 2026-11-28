@@ -90,11 +90,21 @@ export function offsetIn(within: Node, node: Node, offset: number): number {
   return before.toString().length
 }
 
-/** Where `range` is in its frame's viewport. */
+/**
+ * Where `range` is in its frame's viewport: around the lines it holds words on. A range that starts at the end of a
+ * line holds a rect of no width there, on a line with nothing picked, which is left out.
+ */
 function spotOf(range: Range): Spot {
-  const box = range.getBoundingClientRect()
-  const first = range.getClientRects()[0] ?? box
-  return { top: box.top, bottom: box.bottom, left: box.left, right: box.right, first: { left: first.left, right: first.right } }
+  const lines = [...range.getClientRects()].filter((r) => r.width > 0)
+  const all = lines.length ? lines : [range.getBoundingClientRect()]
+  const first = all[0]!
+  return {
+    top: Math.min(...all.map((r) => r.top)),
+    bottom: Math.max(...all.map((r) => r.bottom)),
+    left: Math.min(...all.map((r) => r.left)),
+    right: Math.max(...all.map((r) => r.right)),
+    first: { left: first.left, right: first.right },
+  }
 }
 
 /**

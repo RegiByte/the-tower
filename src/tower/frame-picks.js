@@ -40,8 +40,11 @@
       return
     }
     const range = selection.getRangeAt(0)
-    const r = range.getBoundingClientRect()
-    const first = range.getClientRects()[0] ?? r
+    /* A range that starts at the end of a line holds a rect of no width there, on a line with nothing picked. */
+    const lines = [...range.getClientRects()].filter((line) => line.width > 0)
+    const all = lines.length ? lines : [range.getBoundingClientRect()]
+    const first = all[0]
+    const r = { top: Math.min(...all.map((l) => l.top)), bottom: Math.max(...all.map((l) => l.bottom)), left: Math.min(...all.map((l) => l.left)), right: Math.max(...all.map((l) => l.right)) }
     window.parent.postMessage(
       {
         t: 'pick',
