@@ -54,6 +54,18 @@ export const libUiUrls = () =>
     .map((f) => `${LIB_UI_PREFIX}${f.replace(/\.ts$/, '.js')}`)
     .sort()
 
+/**
+ * The tower's elements each browser library module draws, imported ahead of it as served, so a page importing the
+ * module draws them defined: a `/lib/` file holds only re-exports (decision `library`). `/lib/view.js`, the host that
+ * mounts views, defines what the core's views draw. `test/lib-ui.test.ts` names an entry missing here.
+ */
+export const LIB_DEFINES: Record<string, string[]> = {
+  '/lib/brief.js': ['/lib-ui/choice.js'],
+  '/lib/settings.js': ['/lib-ui/choice.js'],
+  '/lib/spawn.js': ['/lib-ui/combobox.js'],
+  '/lib/view.js': ['/lib-ui/choice.js', '/lib-ui/combobox.js', '/lib-ui/menu.js', '/lib-ui/popover.js'],
+}
+
 /** Library modules that hold server code: a browser asking for one is told so (`serverOnlyModule`), and takes its types with `import type`. */
 export const SERVER_ONLY = ['/lib/extension.js']
 
@@ -174,10 +186,13 @@ export function servedModule(url: string): Promise<string> | undefined {
   if (SERVER_ONLY.includes(url)) return serverOnlyModule(url)
   const file = urlSource(url)
   if (file === UI_SDK) return uiSdkModule()
-  if (file !== undefined) return sourceModule(file)
+  if (file !== undefined) return LIB_DEFINES[url] ? sourceModule(file).then((text) => definesOf(url) + text) : sourceModule(file)
   const specifier = urlVendor(url)
   return specifier === undefined ? undefined : vendorModule(specifier)
 }
+
+/** The imports a library module is served with ahead of its own text: the elements it draws (`LIB_DEFINES`). */
+const definesOf = (url: string) => LIB_DEFINES[url]!.map((element) => `import '${element}'\n`).join('')
 
 /** `/frame-keys.js`: a framed page's keys sent to the tower framing it, run by every sandboxed html page and by `/tower.js`. */
 export const FRAME_KEYS = path.join(import.meta.dirname, 'frame-keys.js')
