@@ -224,8 +224,8 @@ type Popover = HTMLElement & { open: boolean; body: HTMLElement; openAt(anchor: 
  * Follows what `source` says is picked in `frame` as passages of `of`, with what acts on the one held (`passage.acts`)
  * in a `<tower-popover>` appended to `host` and opened in the top layer at the passage: over its first line, where it
  * starts, or under it where there is no room above. The popover follows the passage as the frame scrolls, and stands
- * aside while the passage is out of the frame's sight, while a new selection is moving, and once a press into the frame
- * closed it, until the next pick. It never takes the focus as it opens, so the selection keeps it. Escape, a press on
+ * aside while the passage is out of the frame's sight and while a new selection is moving; one the focus going into
+ * the frame closed opens again while the selection stands, what it holds as it was. It never takes the focus as it opens, so the selection keeps it. Escape, a press on
  * the page outside it, the selection collapsing and a bubbling `done` from what it holds let the pick go.
  * `visible(false)` stops reading and puts the popover aside until `visible(true)`; `update` hands the region the board
  * as it stands; `close` lets the pick go and ends it, the source with it.
@@ -243,7 +243,7 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
   /** Where the passage held was last, in the frame's viewport: read on every animation frame the popover is open. */
   let spot: Spot = { top: 0, bottom: 0, left: 0, right: 0, first: { left: 0, right: 0 } }
   let where: (() => Spot) | undefined
-  /** Whether the popover stands aside until the next pick: a new selection moving, or a press into the frame closed it. */
+  /** Whether the popover stands aside until the next pick: a new selection is moving. */
   let aside = false
   let seen = true
 
@@ -317,12 +317,15 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
     },
   })
   pop.addEventListener('done', (e) => (e.stopPropagation(), picks.dispatch({ type: 'drop' })))
-  /** Closed by the SDK: Escape and a press outside let the pick go; a press into the frame puts it aside, the selection deciding the rest. */
+  /**
+   * Closed by the SDK: Escape and a press outside let the pick go. Any other close (the focus going into the frame, as
+   * a press on its scrollbar takes it) leaves the pick held, and the next frame opens the popover again where the
+   * selection still stands, what it holds as it was; a press that collapses the selection or starts a new one lets
+   * the pick go or puts it aside first.
+   */
   pop.addEventListener('openchange', (e) => {
     const { value, reason } = (e as CustomEvent<{ value: boolean; reason: string }>).detail
-    if (value || e.target !== pop) return
-    if (reason === 'escape-key' || reason === 'outside-press') picks.dispatch({ type: 'drop' })
-    else aside = true
+    if (!value && e.target === pop && (reason === 'escape-key' || reason === 'outside-press')) picks.dispatch({ type: 'drop' })
   })
   /** A press anywhere on the page but the popover lets the pick go; one in the frame does, by collapsing the selection. */
   const pressedOutside = (e: PointerEvent) => void (held && !pop.contains(e.target as Node) && picks.dispatch({ type: 'drop' }))
