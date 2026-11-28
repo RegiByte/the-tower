@@ -353,6 +353,7 @@ Modifiers match exactly: `Alt+J` doesn't fire on ⌥⇧J. Where a chord fires is
 | `home` (back to the skyline) | global | `Escape` |
 | `sidebar` | global | `Meta+B` |
 | `palette` (the command palette) | global | `Meta+K` |
+| `theme` (the settings dialog at Appearance, the palette's Theme…) | global | none |
 | `help` (the `?` sheet) | global | `?` |
 | `spawn` (the new-worker form on the floor in focus, or on the draft in focus) | global | none |
 | `send-home` (send the selected worker home with every worker under it that runs, asked first) | global | `Alt+W` |

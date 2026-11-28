@@ -1971,6 +1971,7 @@ function run(id, e) {
   if (move) return (e.repeat || goMove(move), true)
   if (id === 'sidebar') return (toggleSide(), true)
   if (id === 'help') return (showKeys(), true)
+  if (id === 'theme') return (display('board', { view: 'tower/settings', options: { tab: 'appearance' } }), true)
   if (id === 'palette') return (openPalette(), true)
   if (id === 'spawn-pick') return (openSpawnPick(), true)
   if (id === 'leave-terminal') return (leaveTerminal(), true)

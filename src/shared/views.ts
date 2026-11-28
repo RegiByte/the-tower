@@ -246,6 +246,13 @@ const setting = (name: string, tab: SettingsTab, words: Words): View => ({
 
 /** The settings dialog's own sections, in the order each tab draws them. */
 const SETTINGS_SECTIONS: View[] = [
+  {
+    ...core('tower/settings-theme', ['settings'], ['list'], { label: 'Theme', hint: "every theme on the page's own parts: draw one on this screen, or make it the tower's" }),
+    module: 'themes.js',
+    export: 'mount',
+    needs: ['toast'],
+    optsInto: ['settings.appearance'],
+  },
   setting('scheme', 'appearance', { label: 'Scheme', hint: 'light, dark, or as this computer shows' }),
   setting('type', 'appearance', { label: 'Type', hint: 'the faces of text, headings and code, and the terminal size' }),
   setting('size', 'appearance', { label: 'Text size', hint: "every panel's text, over this browser's" }),
