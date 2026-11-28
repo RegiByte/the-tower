@@ -10,7 +10,8 @@
  * pass on as from any field. Leaving without choosing (Escape, Tab, a press outside) shows the chosen option's label
  * again, or the empty box: text typed but not chosen is never a value. With `custom`, typing highlights nothing, as a
  * datalist's box: Enter chooses the text typed, or the option an arrow key moved to, or the option whose label is
- * exactly the text; leaving still restores what was chosen.
+ * exactly the text, and on an empty box chooses none; emptying the box chooses nothing until then, and leaving still
+ * restores what was chosen.
  */
 import type { ListData } from '@ui-sdk/web/combobox'
 import { relay, type ElementContract } from './sdk.ts'
@@ -28,7 +29,7 @@ export const elements = {
       empty: 'What the list says when no option matches.',
       disabled: 'It can be neither focused nor changed, and submits nothing.',
       required: 'A form will not submit until an option is chosen.',
-      custom: 'Text typed is chosen too, by Enter (⌘↵ too): typing highlights no option, so Enter takes the text, the option an arrow key moved to, or the one labelled exactly the text; leaving the box without choosing still shows what was chosen.',
+      custom: 'Text typed is chosen too, by Enter (⌘↵ too): typing highlights no option, so Enter takes the text, the option an arrow key moved to, or the one labelled exactly the text, and on an empty box none; emptying the box chooses nothing until then, and leaving the box without choosing still shows what was chosen.',
     },
     properties: {
       value: 'The value of the option chosen, or null.',
@@ -71,16 +72,24 @@ class TowerCombobox extends HTMLElement {
     relay(inner, this, Object.keys(elements['tower-combobox'].events))
     this.addEventListener('keydown', () => (this.#openAtKey = this.open), { capture: true })
     this.addEventListener('keydown', (key) => key.key === 'Enter' && this.#openAtKey && key.stopPropagation())
+    this.addEventListener('keydown', (key) => key.key === 'Enter' && this.#emptied(key))
   }
 
   /**
-   * A `custom` value the SDK takes as the list closes, refused: only an Enter chooses typed text, so leaving restores
-   * the value chosen.
+   * A `custom` value the SDK takes as the list closes, or the none it takes as the box is emptied, refused: only an
+   * Enter chooses typed text or an empty box, so leaving restores the value chosen.
    */
   #typed(change: CustomEvent<{ value: unknown; event?: Event }>) {
     const { value, event } = change.detail
     const enter = event instanceof KeyboardEvent && event.key === 'Enter'
-    if (typeof value === 'string' && !enter && !this.#isOption(value)) change.preventDefault()
+    if (enter) return
+    if (typeof value === 'string' ? !this.#isOption(value) : value === null && this.hasAttribute('custom')) change.preventDefault()
+  }
+
+  /** Enter on a `custom` box emptied with a value chosen chooses none: the SDK commits no empty text itself. */
+  #emptied(key: KeyboardEvent) {
+    const inner = this.#inner!
+    if (this.hasAttribute('custom') && this.value !== null && !inner.querySelector<HTMLInputElement>('input')!.value.trim()) inner.api.setValue(null, { reason: 'input-change', event: key })
   }
 
   #isOption(value: string) {

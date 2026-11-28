@@ -126,8 +126,9 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   the half-typed query is not kept for the next opening, which the SDK resets to the chosen label. With `custom`, typing
   highlights nothing, as a datalist's box does, so Enter chooses the text typed (a model id a runtime's list misses,
   `openai/gpt-5` beside a listed `openai/gpt-5-mini`), an option only once an arrow key moved to it or its label is
-  exactly the text; leaving still restores what was chosen, the element refusing the value the SDK's `allow-custom-value` would take as the list closes: a choice is
-  always made on purpose.
+  exactly the text; leaving still restores what was chosen, the element refusing the value the SDK's `allow-custom-value` would take as the list closes, and the none
+  the SDK takes as the box is emptied; Enter on the empty box chooses none, which the SDK commits as nothing, so the
+  element sets it itself. A choice is always made on purpose.
 - **Strings for core views.** A core view draws an element through `/lib/elements.js`
   ([`comboboxHtml`](ref:hub/src/shared/elements.ts#comboboxHtml), [`subjectHtml`](ref:hub/src/shared/elements.ts#subjectHtml),
   [`popoverHtml`](ref:hub/src/shared/elements.ts#popoverHtml), [`popoverButtonHtml`](ref:hub/src/shared/elements.ts#popoverButtonHtml),
