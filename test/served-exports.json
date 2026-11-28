@@ -1688,6 +1688,9 @@
         },
         "subjectMenuHtml": {
           "since": "2.15"
+        },
+        "tabsHtml": {
+          "since": "2.44"
         }
       },
       "types": {
@@ -1704,6 +1707,9 @@
           "since": "2.15"
         },
         "PopoverPlace": {
+          "since": "2.44"
+        },
+        "TabsTab": {
           "since": "2.44"
         }
       }
@@ -3210,6 +3216,41 @@
             "since": "2.42"
           }
         }
+      }
+    },
+    "/lib-ui/tabs.js": {
+      "tower-tabs": {
+        "attributes": {
+          "label": {
+            "since": "2.44"
+          },
+          "orientation": {
+            "since": "2.44"
+          },
+          "tabs": {
+            "since": "2.44"
+          },
+          "value": {
+            "since": "2.44"
+          }
+        },
+        "properties": {
+          "api": {
+            "since": "2.44"
+          },
+          "panel": {
+            "since": "2.44"
+          },
+          "value": {
+            "since": "2.44"
+          }
+        },
+        "events": {
+          "valuechange": {
+            "since": "2.44"
+          }
+        },
+        "states": {}
       }
     }
   }

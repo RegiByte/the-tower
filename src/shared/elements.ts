@@ -97,3 +97,13 @@ export type Choice = { label: string; value: string | null; options: ChoiceOptio
 export const choiceHtml = (c: Choice): string =>
   `<tower-choice${attribute('label', c.label)}${attribute('value', c.value)}${attribute('name', c.name)}${attribute('options', JSON.stringify(c.options))}` +
   `${attribute('disabled', c.disabled)}${c.attrs ? ` ${c.attrs}` : ''} data-owned="children"></tower-choice>`
+
+/** A tab of a `<tower-tabs>`. */
+export type TabsTab = { value: string; label: string; disabled?: boolean }
+
+/**
+ * A `<tower-tabs>` with the id `id`, named `label`, showing the tab `value` (the first when null); fill each panel by
+ * `panel(value)` once it is in the page.
+ */
+export const tabsHtml = (id: string, label: string, tabs: TabsTab[], value: string | null, orientation: 'horizontal' | 'vertical' = 'horizontal'): string =>
+  `<tower-tabs${attribute('id', id)}${attribute('label', label)}${attribute('orientation', orientation)}${attribute('value', value)}${attribute('tabs', JSON.stringify(tabs))} data-owned="children"></tower-tabs>`

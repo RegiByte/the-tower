@@ -6,7 +6,7 @@
  */
 
 @layer tower.design {
-  :where(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-popover, tower-choice) {
+  :where(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-popover, tower-choice, tower-tabs) {
     --ui-background: var(--panel);
     --ui-foreground: var(--ink);
     --ui-muted: var(--panel-2);
@@ -42,7 +42,7 @@
     -webkit-touch-callout: none;
   }
 
-  :is(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-popover, tower-collapsible) [data-slot][hidden]:not([hidden="until-found"]) {
+  :is(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-popover, tower-collapsible, tower-tabs) [data-slot][hidden]:not([hidden="until-found"]) {
     display: none;
   }
 
@@ -600,6 +600,93 @@
       width: 12px;
       height: 12px;
       flex: none;
+    }
+  }
+
+  :where(tower-tabs) {
+    display: block;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* A row of tabs over the panels, or a column beside them; a panel scrolls inside its room. */
+  tower-tabs [data-slot="tabs"] {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    height: 100%;
+    min-height: 0;
+
+    &[data-orientation="vertical"] {
+      grid-template: minmax(0, 1fr) / auto minmax(0, 1fr);
+    }
+  }
+
+  tower-tabs [data-slot="tabs-list"] {
+    display: flex;
+    gap: var(--sp-2xs);
+    padding: var(--sp-2xs);
+    overflow: auto;
+    border-bottom: 1px solid var(--ui-border);
+
+    &[data-orientation="vertical"] {
+      flex-direction: column;
+      min-width: 10rem;
+      padding: var(--sp-s);
+      border-bottom: 0;
+      border-inline-end: 1px solid var(--ui-border);
+    }
+  }
+
+  tower-tabs [data-slot="tabs-tab"] {
+    flex: none;
+    padding: var(--sp-xs) var(--sp-l);
+    border: 0;
+    border-radius: var(--ui-radius);
+    background: none;
+    color: var(--ui-muted-foreground);
+    font: 600 var(--ui-font-size) / 1.4 var(--ui-font-sans);
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+
+    &:hover {
+      background: var(--hover);
+      color: var(--ui-foreground);
+    }
+
+    &[data-selected] {
+      background: var(--sunk);
+      color: var(--ui-foreground);
+    }
+
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  tower-tabs [data-tower-tabs="panels"] {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  tower-tabs [data-slot="tabs-panel"] {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--sp-l);
+    outline: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-ring);
+      outline-offset: -2px;
     }
   }
 }
