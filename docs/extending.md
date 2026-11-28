@@ -1611,15 +1611,17 @@ screen is offered there.
 ```
 
 `title` is the label (the key without one), `description` the line under it. A boolean or an `enum` draws as a
-`<tower-choice>`, a string or a number as a field checked against the property (`pattern`, `minimum`, `maximum`,
-a whole number for `integer`) before it is written; a refusal is said under it. The dialog writes the system's value,
-`extensions.<id>.settings.<key>`, through `config/set` (or `config/add` while the config doesn't hold it); a floor that
+`<tower-choice>`, a string or a number as a field checked by the property's own schema, as the config's parse checks
+it, before it is written; a refusal is said under it. An emptied field takes the key out of the config (`config/remove`),
+back to the schema's default, unless the schema's `required` names it, which refuses empty text. The dialog writes the
+system's value, `extensions.<id>.settings.<key>`, through `config/set` (or `config/add` while the config doesn't hold it); a floor that
 sets the key of its own shows "set on <floor>" and the key path to change it in the config. `x-settings` on an object or
 an array, or naming no tab, refuses the extension, said by `tower config check` at the key with the fix. Older towers
 read past the keyword. A richer section is a view of your own asking for the tab (above); `/lib/settings.js` draws the
 same rows with `settingsFormHtml(id, offered, values, floorSets(config, id))`, the marked properties being
 `offeredSettings(schema).offered` (also on the board, as each extension's `offeredSettings`), `checkedSetting` checks a
-field's text and `settingWrite(config, id, key, value)` is the config verb to call. The config never holds a
+field's text (awaited: it loads the schema parser on its first check) and says whether it sets the key or unsets it,
+and `settingWrite(config, id, key, value)` or `settingUnset(config, id, key)` is the config verb to call. The config never holds a
 credential ([the config](config.md)): mark only what a user may set from a screen.
 
 **The bus.** What a view draws that the board never carries, and that a user can still point at, is a

@@ -90,9 +90,10 @@ they are written once in shared code and a next renderer gets them by importing 
   saying "this browser"; an extension's section asks in the same way ([[extensions]]). An extension's settings its
   schema marks with `x-settings` are drawn by the core's `tower/settings-extensions`
   ([`extensions`](ref:hub/src/views/settings.ts#extensions)) in the tab each names, a section per extension saying "the
-  tower, every screen": a choice or a field checked against its property
+  tower, every screen": a choice or a field checked by its property's own schema, as the config's parse checks it
   ([`checkedSetting`](ref:hub/src/shared/settings-offered.ts#checkedSetting)), written to the config by
-  [`settingWrite`](ref:hub/src/shared/settings-offered.ts#settingWrite), a floor's own value said with its key path
+  [`settingWrite`](ref:hub/src/shared/settings-offered.ts#settingWrite), an emptied field taking an unrequired key out
+  ([`settingUnset`](ref:hub/src/shared/settings-offered.ts#settingUnset)), a floor's own value said with its key path
   and changed in the config alone. The playground's settings scene mounts the dialog on a fixture board.
   [`PREF_SECTIONS`](ref:hub/src/shared/settings.ts#PREF_SECTIONS) describes each appearance setting by kind;
   [`prefSections`](ref:hub/src/shared/settings.ts#prefSections) draws them and

@@ -68,14 +68,14 @@ export const scene = {
     win.addEventListener('error', (e) => errors.push(String(e.message)))
     win.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)))
 
-    const config = { projects: { lab: { extensions: { fixture: { settings: { every: '30m' } } } } }, extensions: { fixture: { settings: { tidy: true } } } }
+    const config = { projects: { lab: { extensions: { fixture: { settings: { every: '30m' } } } } }, extensions: { fixture: { settings: { tidy: true, every: '20m' } } } }
     const calls = /** @type {unknown[]} */ ([])
     const board = /** @type {import('/lib/board.js').Board} */ (/** @type {unknown} */ ({
       floors: [],
       extensions: [
         {
           id: 'fixture', provides: 'fixture', version: '1.0.0', title: 'Fixture', bundled: false, state: 'started', problems: [],
-          settings: { tidy: true, every: '10m', chime: 'soft' }, floorSettings: { lab: { tidy: true, every: '30m', chime: 'soft' } },
+          settings: { tidy: true, every: '20m', chime: 'soft' }, floorSettings: { lab: { tidy: true, every: '30m', chime: 'soft' } },
           offeredSettings: offeredSettings(SCHEMA).offered,
           verbs: [], reads: [], facts: [], commands: [], slots: [], subjects: [], views: [], regions: [],
         },
@@ -138,6 +138,18 @@ export const scene = {
         field.dispatchEvent(new Event('change', { bubbles: true }))
         const why = await until(() => tabs().panel('extensions').querySelector('[data-setting-row="every"] .why')?.textContent, 'the refusal')
         return { why, calls: calls.length }
+      },
+      /** A field emptied: the key its schema doesn't require taken out of the config, from the value it held. */
+      clear: async () => {
+        const field = /** @type {HTMLInputElement} */ (tabs().panel('extensions').querySelector('input[data-setting="every"]'))
+        if (!field) fail('the every field should be drawn', null)
+        const before = calls.length
+        field.value = ''
+        field.dispatchEvent(new Event('change', { bubbles: true }))
+        await until(() => calls.length > before, 'the config call')
+        const call = calls.at(-1)
+        if (JSON.stringify(call) !== JSON.stringify(['config/remove', { key: ['extensions', 'fixture', 'settings', 'every'], was: '20m' }])) fail('clearing every should remove it from the config', call)
+        return call
       },
       /** A choice made: the config verb it called. */
       choose: async () => {

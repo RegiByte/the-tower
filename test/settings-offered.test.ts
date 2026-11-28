@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { test } from 'node:test'
+import { checkedSetting, offeredSettings, settingUnset, settingWrite, type OfferedSetting } from '../src/shared/settings-offered.ts'
+import type { Config } from '../src/shared/model.ts'
+import { edited, type ConfigEdit } from '../src/config-edit.ts'
+
+const CONFIG = { runtimes: { claude: { argv: ['claude'] } }, projects: {} } as unknown as Config
+
+const ROOT = path.join(import.meta.dirname, '..')
+const manifest = (dir: string) => JSON.parse(readFileSync(path.join(ROOT, dir, 'extension.json'), 'utf8'))
+
+const offered = (schema: Record<string, unknown>, key: string): OfferedSetting => {
+  const setting = offeredSettings(schema).offered.find((s) => s.key === key)
+  assert.ok(setting, `${key} should be offered`)
+  return setting
+}
+
+const marked = (property: Record<string, unknown>, required: string[] = []) => offered({ type: 'object', properties: { k: { ...property, 'x-settings': 'extensions' } }, required }, 'k')
+
+test("a field's text is checked by its property's whole schema, as the config's parse checks it", async () => {
+  assert.equal((await checkedSetting(marked({ type: 'string', minLength: 3 }), 'ab')).t, 'refused')
+  assert.equal((await checkedSetting(marked({ type: 'number', exclusiveMinimum: 0 }), '0')).t, 'refused')
+  assert.deepEqual(await checkedSetting(marked({ type: 'integer', minimum: 1 }), '3'), { t: 'set', value: 3 })
+  assert.deepEqual(await checkedSetting(marked({ type: 'number' }), 'many'), { t: 'refused', why: 'k takes a number' })
+})
+
+test('an empty field unsets a key its schema does not require, and is refused for one it does', async () => {
+  assert.deepEqual(await checkedSetting(marked({ type: 'string', pattern: '^/' }), ''), { t: 'unset' })
+  assert.deepEqual(await checkedSetting(marked({ type: 'string' }, ['k']), ' '), { t: 'refused', why: 'k needs a value' })
+})
+
+test("roles' hireDefault set from the dialog, then cleared, leaves the config without the key", async () => {
+  const hireDefault = offered(manifest('examples/extensions/roles').settings, 'hireDefault')
+  const applied = (config: Config, write: ReturnType<typeof settingWrite> | ReturnType<typeof settingUnset>): Config => {
+    assert.ok(write, 'a write')
+    const edit = { ...write.body, t: write.verb.slice('config/'.length) } as ConfigEdit
+    const next = edited(config, edit)
+    assert.ok('config' in next, JSON.stringify(next))
+    return next.config
+  }
+  const roles = (config: Config) => config.extensions?.roles?.settings as Record<string, unknown> | undefined
+
+  const set = await checkedSetting(hireDefault, 'reviewer')
+  assert.equal(set.t, 'set')
+  const withRole = applied(CONFIG, settingWrite(CONFIG, 'roles', 'hireDefault', set.t === 'set' && set.value))
+  assert.equal(roles(withRole)?.hireDefault, 'reviewer')
+
+  assert.deepEqual(await checkedSetting(hireDefault, ''), { t: 'unset' })
+  const cleared = applied(withRole, settingUnset(withRole, 'roles', 'hireDefault'))
+  assert.ok(!('hireDefault' in (roles(cleared) ?? {})), 'hireDefault should be gone')
+  assert.equal(settingUnset(cleared, 'roles', 'hireDefault'), undefined, 'a key already absent writes nothing')
+})

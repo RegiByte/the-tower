@@ -33,9 +33,11 @@ export {
   /** @provisional */ checkedSetting,
   /** @provisional */ floorSets,
   /** @provisional */ offeredSettings,
+  /** @provisional */ settingUnset,
   /** @provisional */ settingWrite,
 } from '../shared/settings-offered.ts'
 export type {
+  /** @provisional */ CheckedSetting,
   /** @provisional */ FloorSet,
   /** @provisional */ OfferedSetting,
 } from '../shared/settings-offered.ts'

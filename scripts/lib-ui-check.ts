@@ -451,6 +451,7 @@ const SETTINGS = (shots: (name: string) => Step[]): Step[] => {
     t('rows', 'alerts', ['chime']),
     t('floorSet'),
     t('refuse'),
+    t('clear'),
     t('choose'),
     t('displayAt', 'alerts'),
     t('focusTab'),
