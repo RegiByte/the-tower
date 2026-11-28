@@ -61,6 +61,8 @@ export {
   projectOfKey,
   /** @provisional */ saidSubject,
   /** @provisional */ sectionSubject,
+  /** @provisional */ SETTINGS_TABS,
+  /** @provisional */ settingsSubject,
   /** @provisional */ shownSubject,
   subjectAt,
   textOf,
@@ -114,5 +116,6 @@ export type {
 export type {
   /** @provisional */ CheckoutFile,
   Lines,
+  /** @provisional */ SettingsTab,
   Subject,
 } from '../shared/subjects.ts'

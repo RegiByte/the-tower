@@ -763,10 +763,10 @@ const Chords = z.array(
 const MediaTypes = z.array(z.string().regex(/^[a-z]+\/([a-z0-9][a-z0-9.+-]*|\*)$/, 'a media type, text/markdown, or a top-level type\'s every subtype, image/*')).min(1)
 /**
  * A viewer subject's kind, which only a renderer page holds (a file of a worker's checkout, lines picked in its
- * Changes, a brief's prompt or answer, a document's section, text picked in a document): views, commands and regions
- * are on one, and no fold is, since the board never carries one.
+ * Changes, a brief's prompt or answer, a document's section, text picked in a document, a tab of the settings dialog):
+ * views, commands and regions are on one, and no fold is, since the board never carries one.
  */
-const ViewerKind = z.union([since(z.literal('file')), since(z.literal('lines')), since(z.enum(['said', 'section'])), since(z.literal('passage'))])
+const ViewerKind = z.union([since(z.literal('file')), since(z.literal('lines')), since(z.enum(['said', 'section'])), since(z.literal('passage')), sinceAt('2.47')(z.literal('settings'))])
 /** A kind a view or a command is on: a board subject's or a viewer subject's. */
 const OnKind = z.union([SubjectKind, z.literal('item.*'), ViewerKind])
 const Kinds = z.array(OnKind).min(1)

@@ -1,5 +1,6 @@
 import { projectOfKey } from '/lib/board.js'
 import { gistLine, shownTitle, SOUNDS, statusName } from '/lib/cards.js'
+import { playScore } from '/lib/settings.js'
 import { shownKey } from './kit.js'
 
 /**
@@ -36,22 +37,7 @@ export function alerting(deps) {
   let audio
 
   /** @param {(typeof SOUNDS)[Sound]} sound */
-  function playSound({ notes, wave, step }) {
-    const ctx = (audio ??= new AudioContext())
-    const now = ctx.currentTime
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.type = wave
-      osc.frequency.value = freq
-      gain.gain.setValueAtTime(0, now + i * step)
-      gain.gain.linearRampToValueAtTime(0.12, now + i * step + 0.02)
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * step + 0.9)
-      osc.connect(gain).connect(ctx.destination)
-      osc.start(now + i * step)
-      osc.stop(now + i * step + 1)
-    })
-  }
+  const playSound = (sound) => playScore((audio ??= new AudioContext()), sound)
 
   /** @param {Card} c @param {CardShown} s */
   function showShownAlert(c, s) {

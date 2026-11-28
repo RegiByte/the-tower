@@ -168,9 +168,10 @@ head has no ⋯ of its own beside the subject menu: its region's ⋯ is the subj
 `renderer.json` labels can be kept on screen or in the menu only ([[region-overflow]]): the extensions' buttons on a
 floor's sign, a floor, a worker's row and head and beside a showing's tabs, a floor's trays, and four groups of the page's
 own buttons declared as regions holding nothing (`floor.dirs`, `floor.shelf`, `card.row-verbs`, `card.head-verbs`, the
-last tucking the head's `data-tuck` controls whole). The viewer chooses in the settings popover's "Buttons on screen" and
-in a "Show on screen" group at the end of a Pin to… submenu, both written by
-[`screenIn`](ref:hub/renderers/page/page.js#screenIn) to their layer of the layout. A floor's asks and every region's badges always stay, and a floor set to Menu lists the views its section opens in its ⋯. A ⋯-opened menu is anchored to its button, which the SDK
+last tucking the head's `data-tuck` controls whole). The viewer chooses in the settings dialog's "Buttons on screen" (its Layout tab, [[viewer-prefs]]) and
+in a "Show on screen" group at the end of a Pin to… submenu, the menu's written by
+[`screenIn`](ref:hub/renderers/page/page.js#screenIn) to their layer of the layout, both through
+[`withOnScreen`](ref:hub/src/shared/layout-choices.ts#withOnScreen). A floor's asks and every region's badges always stay, and a floor set to Menu lists the views its section opens in its ⋯. A ⋯-opened menu is anchored to its button, which the SDK
 closes it on losing: the floors' and the tab row's morphs keep a row's, a sign's or a tab's ⋯ through boards, so a
 board drawn while the menu is open leaves it open where it was.
 

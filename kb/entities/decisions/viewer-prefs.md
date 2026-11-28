@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "A viewer's settings: one appearance record, one popover, one tooltip",
-  "summary": "Scheme, the text, heading and code faces (any installed face, by name), the terminal's size, motion, contrast, whether waits flash and text size are one record, tower.prefs, that tower.js keeps in the viewer's browser, puts on every page's root before it paints, syncs across tabs and relays to framed pages; one settings popover draws it, the ring and the alerts from shared pure views, and one shared tooltip shows any data-tip's text on focus and on a resting hover, through which every renderer explains its controls.",
+  "summary": "Scheme, the text, heading and code faces (any installed face, by name), the terminal's size, motion, contrast, whether waits flash and text size are one record, tower.prefs, that tower.js keeps in the viewer's browser, puts on every page's root before it paints, syncs across tabs and relays to framed pages; the settings dialog (a popover in Tower 3D) draws it, the ring and the alerts from shared pure views, and one shared tooltip shows any data-tip's text on focus and on a resting hover, through which every renderer explains its controls.",
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-08",
@@ -79,15 +79,21 @@ they are written once in shared code and a next renderer gets them by importing 
   works by name, with no file served. A browser lists no installed faces:
   [`faceInstalled`](ref:hub/src/shared/settings.ts#faceInstalled) measures text in the face against each generic
   family, and the popover suggests only installed faces.
-- *The settings popover* ([`settings.ts`](ref:hub/src/shared/settings.ts), `settings.ts`): sections as pure views
-  composed by [`settingsHtml`](ref:hub/src/shared/settings.ts#settingsHtml) from those a renderer offers (alerts, the
-  ring in [`soundSection`](ref:hub/src/shared/settings.ts#soundSection), the appearance, markdown).
+- *The settings sections* ([`settings.ts`](ref:hub/src/shared/settings.ts), `settings.ts`): sections as pure views,
+  each a body (`soundBody`) and the popover's section around it
+  ([`soundSection`](ref:hub/src/shared/settings.ts#soundSection)), composed by
+  [`settingsHtml`](ref:hub/src/shared/settings.ts#settingsHtml) into a popover from those a renderer offers (Tower 3D's).
+  The tower page draws them in the settings dialog, `tower/settings`
+  ([`mount`](ref:hub/src/views/settings.ts#mount)): a column of tabs, each a region of arity `all` on a tab's
+  `settings` subject that offers only the views asking for it by name, the core's sections among them, each a view
+  writing where its setting lives (`tower.prefs`, the viewer's record, the viewer's layer of the layout), its heading
+  saying "this browser"; an extension's section asks in the same way ([[extensions]]).
   [`PREF_SECTIONS`](ref:hub/src/shared/settings.ts#PREF_SECTIONS) describes each appearance setting by kind;
   [`prefSections`](ref:hub/src/shared/settings.ts#prefSections) draws them and
   [`wirePrefs`](ref:hub/src/shared/settings.ts#wirePrefs) wires them, so a next setting is a descriptor with no
   renderer to touch. Each choice in it is a `<tower-choice>` ([`choiceHtml`](ref:hub/src/shared/elements.ts#choiceHtml),
   [[tower-elements]]): one Tab stop whose arrow keys choose, read from its `valuechange`, which `wirePrefs` listens
-  for; each item also carries its section's mark with its value, so a click wiring on it still reads a press. It is a native `popover` (light dismiss, top layer, not a modal), drawn again while open through
+  for; each item also carries its section's mark with its value, so a click wiring on it still reads a press. Tower 3D's is a native `popover` (light dismiss, top layer, not a modal), drawn again while open through
   the morph (`morphPanel`), its fields carrying the ids `pref:<key>`. A pref another window changes while the viewer is
   typing in its field doesn't take their text or caret
   ([`keepingTyped`](ref:hub/src/shared/settings.ts#keepingTyped)): leaving the field changed sets their text, the
@@ -126,7 +132,7 @@ they are written once in shared code and a next renderer gets them by importing 
   ([`ATTENTION_MEANS`](ref:hub/src/shared/status-words.ts#ATTENTION_MEANS),
   [`statusLegendHtml`](ref:hub/src/shared/status-words.ts#statusLegendHtml), [`hostState`](ref:hub/src/shared/health.ts#hostState),
   [`HOST_MEANS`](ref:hub/src/shared/health.ts#HOST_MEANS)), read by their tooltips and the `?` sheet alike.
-- *The sidebar's sections, per screen*: the settings popover's Sidebar part sets each section Open, Folded or Off in
+- *The sidebar's sections, per screen*: the settings dialog's Layout tab sets each section Open, Folded or Off in
   the viewer's layer of the layout (`layout.<renderer>` in `tower.store`), over the config's default
   ([[sidebar-regions]]). `tower.store.on` hears another window's writes too, so a choice or a dismissal made in one
   window reaches the next.

@@ -125,6 +125,16 @@ export const sectionSubject = (of: Subject, section: { n: number; heading?: stri
   value: { ...section, of: of.key, ...(of.project !== undefined && { project: of.project }), type: (of.value as Text).type },
 })
 
+/** The tabs of the settings dialog (`tower/settings`), each the place of its region `settings.<tab>`. @since 2.47 */
+export const SETTINGS_TABS = ['appearance', 'access', 'alerts', 'layout', 'extensions'] as const
+export type SettingsTab = (typeof SETTINGS_TABS)[number]
+
+/**
+ * A tab of the settings dialog, the subject its region (`settings.<tab>`) is on, a child of the board: the views a
+ * dialog of settings draws as its sections are on it, and read which tab they are in from it. @since 2.47
+ */
+export const settingsSubject = (tab: SettingsTab): Subject => ({ kind: 'settings', key: `settings:${tab}`, value: { tab } })
+
 /** The key of a floor's collection's item. */
 export const itemKey = (project: string, collection: string, id: string) => `item.${collection}:${project}/${id}`
 
@@ -186,7 +196,7 @@ const ownParts = (rest: string): { instance: string; entry: string } => {
 }
 
 /**
- * The key of the subject `subject` belongs to: a floor's the board, a card's, a collection's and a shelf entry's its
+ * The key of the subject `subject` belongs to: a floor's and a settings tab's the board, a card's, a collection's and a shelf entry's its
  * floor, a conversation's, a showing's and lines' its card, an item's its collection, a said's its conversation, a
  * section's and a passage's the document it is part of, an own kind's the subject it was found in. The board belongs to
  * none. @since 1.98
@@ -195,7 +205,7 @@ export const parentOf = (subject: Subject): string | undefined => {
   const { kind, key, project } = subject
   const value = subject.value as { card?: string; collection?: string; conversation?: string; of?: string }
   if (kind === 'board') return undefined
-  if (kind === 'floor') return 'board'
+  if (kind === 'floor' || kind === 'settings') return 'board'
   if (kind === 'card' || kind === 'collection' || kind === 'shelf') return `floor:${project}`
   if (kind === 'conversation' || kind === 'shown' || kind === 'lines' || kind === 'file') return `card:${value.card}`
   if (kind === 'said') return `conversation:${value.conversation}`
