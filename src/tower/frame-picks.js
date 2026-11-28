@@ -44,7 +44,7 @@
     const lines = [...range.getClientRects()].filter((line) => line.width > 0)
     const all = lines.length ? lines : [range.getBoundingClientRect()]
     const first = all[0]
-    const r = { top: Math.min(...all.map((l) => l.top)), bottom: Math.max(...all.map((l) => l.bottom)), left: Math.min(...all.map((l) => l.left)), right: Math.max(...all.map((l) => l.right)) }
+    const r = all.reduce((b, l) => ({ top: Math.min(b.top, l.top), bottom: Math.max(b.bottom, l.bottom), left: Math.min(b.left, l.left), right: Math.max(b.right, l.right) }), { top: first.top, bottom: first.bottom, left: first.left, right: first.right })
     window.parent.postMessage(
       {
         t: 'pick',
