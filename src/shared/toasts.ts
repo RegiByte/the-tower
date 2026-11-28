@@ -135,7 +135,10 @@ export function closableNoticer(stack: HTMLElement) {
   }
 }
 
-/** The stack's look, from the design's tokens: the renderer's own button style draws an action. */
+/**
+ * The stack's look, from the design's tokens. Its action's button takes a look of its own only where a renderer has no
+ * button style: that rule weighs nothing (`:where`), so any rule a renderer or a theme gives its buttons draws over it.
+ */
 export const toastsCss = `
 .toasts { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; z-index: 20; display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-s);
   width: max-content; max-width: 90vw; pointer-events: none; }
@@ -145,5 +148,9 @@ export const toastsCss = `
 .toasts .toast-count { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
 .toasts .toast-count:empty { display: none; }
 .toasts .toast button { flex: none; }
+:where(.toasts .toast button:not(.icon-btn)) { font: inherit; font-weight: 700; font-size: var(--fs-m); color: var(--ink); background: var(--panel-2); border: 1px solid var(--line);
+  border-radius: var(--radius-control); padding: var(--button-pad); cursor: pointer; transition: border-color .15s ease-out, background .15s ease-out; }
+:where(.toasts .toast button:not(.icon-btn):hover) { border-color: var(--deco); }
+:where(.toasts .toast button:not(.icon-btn):focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .toasts .toast .toast-close { margin-inline: calc(-1 * var(--sp-m)); }
 `
