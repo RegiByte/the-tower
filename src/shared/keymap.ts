@@ -43,6 +43,7 @@ export const COMMANDS = [
   { id: 'home', label: 'Skyline', scope: 'global', group: 'Move', chords: ['Escape'], does: 'back to the skyline' },
   { id: 'sidebar', label: 'Sidebar', scope: 'global', group: 'Page', chords: ['Meta+B'], does: 'hide or show the sidebar' },
   { id: 'palette', label: 'Command palette', scope: 'global', group: 'Page', chords: ['Meta+K'], does: 'the command palette: go to a worker, a floor, a shelf entry or a draft, or run a command or what the selected worker offers, by typing' },
+  { id: 'scheme', label: 'Light or dark', scope: 'global', group: 'Page', chords: [], does: 'the other scheme than the one drawn now, kept for this browser as the settings\' Scheme is; System stays a choice there' },
   { id: 'settings', label: 'Settings…', scope: 'global', group: 'Page', chords: [], does: 'the settings: every one in one place, a tab each for appearance, accessibility, alerts, layout and extensions' },
   { id: 'theme', label: 'Theme…', scope: 'global', group: 'Page', chords: [], does: 'the settings at Appearance: every theme drawn on real parts, to use on this screen or make the tower\'s, the scheme and the type' },
   { id: 'help', label: 'Keys and statuses', scope: 'global', group: 'Page', chords: ['?'], does: 'this sheet: the keys and what the statuses mean' },
