@@ -10,7 +10,7 @@
  * sized pane; `<tower-dialog>` holding a frame, closed by an Escape pressed inside the frame (`passEscapeOut`); and
  * `<tower-popover>` beside a button redrawn the same way, opened by Enter and by a click, closed by Escape, its button
  * again, a press into a frame with no script and a press outside; `<tower-toolbar>` redrawn the same way, one tab stop
- * whose arrows move and wrap, Tab leaving it and Shift+Tab coming back to the button focused last, Enter pressing it;
+ * whose arrows move and wrap, its buttons' tips standing on the side its `data-tip-side` names, Tab leaving it and Shift+Tab coming back to the button focused last, Enter pressing it;
  * `<tower-collapsible>` redrawn the same way, folded
  * and unfolded by Enter and by a click on its button, folded from code with focus inside and unfolded from code; a plain
  * toast and one with an action standing in the window, still there past the time a toast leaves, its action's button
@@ -33,7 +33,7 @@
  * which the page says. Every theme the page is offered is drawn on a tower, the sandbox's at `/r/playground/`.
  *
  * `--shots` saves a PNG of the open combobox, the menu with its submenu, the menu a button opened, the split, the
- * dialog holding a frame, the open popover, the unfolded collapsible, the toasts, the choice and the tabs, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
+ * dialog holding a frame, the open popover, the toolbar with a tip above it and below it, the unfolded collapsible, the toasts, the choice and the tabs, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
  * (`rowPoint`), and `?bare` puts its frame at the window's top left, so a right-click lands on a row in either engine
  * without reading the page first.
  */
@@ -525,9 +525,13 @@ const TOOLBAR = (shots: (name: string) => Step[]): Step[] => {
     { key: 'Tab' },
     { wait: 300 },
     t('at', 'Ask'),
+    t('tipStands', 'top'),
+    ...shots('toolbar-tip-top'),
+    t('tipSide', 'bottom'),
     { key: 'ArrowRight' },
     { wait: 300 },
     t('at', 'Listen'),
+    t('tipStands', 'bottom'),
     ...shots('toolbar'),
     { key: 'ArrowRight' },
     { key: 'ArrowRight' },

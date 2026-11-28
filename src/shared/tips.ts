@@ -25,7 +25,9 @@ export function passEscapeOut(frame: HTMLIFrameElement): () => void {
  * The tooltip every renderer shows. Any element with `data-tip="<text>"` shows its text, lines kept, in one element in
  * the top layer: on keyboard focus at once (not on the focus a press gives), on hover once the pointer rests on the element with no button held (at once
  * while a tip shows or has just hidden), beside the element and inside the viewport, until the pointer or the focus
- * leaves it, Esc, a press, a scroll or a redraw that removes it. While a control in the element has its popup open (a
+ * leaves it, Esc, a press, a scroll or a redraw that removes it. It stands below the element unless only above has room;
+ * `data-tip-side="top"` on the element or around it stands it above unless only below has room, away from what lies
+ * under (a toolbar over picked text); `data-tip-side` @since 2.51. While a control in the element has its popup open (a
  * combobox's list, a menu button's menu) its tip hides and doesn't show. It fades in and out, at once under reduced motion. A
  * renderer calls `watchTips(document)` once; what it draws later needs only the attribute. `placeBeside` stands any popover by
  * the element that opened it the same way, `closePopoversOnFramePress` closes popovers on a press in a frame, and
@@ -48,24 +50,53 @@ const POPUP_OPEN = ':is([role="combobox"], [aria-haspopup]:not([aria-haspopup="f
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi))
 
-/**
- * Where a box of `size` stands by `anchor` in a viewport of `view`: below it, or above when only above has room, centred
- * on it, then moved to stay inside the edges.
- */
-export const placeNear = (anchor: Box, size: Size, view: Size) => {
-  const below = anchor.top + anchor.height + GAP
-  const above = anchor.top - GAP - size.height
-  const top = below + size.height > view.height - MARGIN && above >= MARGIN ? above : below
+/** Where a box of `size` stands by `anchor` at `top` in a viewport of `view`: centred on it, then moved to stay inside the edges. */
+const settle = (anchor: Box, size: Size, view: Size, top: number) => {
   const left = anchor.left + anchor.width / 2 - size.width / 2
   return { left: clamp(left, MARGIN, view.width - MARGIN - size.width), top: clamp(top, MARGIN, view.height - MARGIN - size.height) }
 }
+/** The tops a box of `size` has below `anchor` and above it, and whether each leaves it inside a viewport of `view`. */
+const tops = (anchor: Box, size: Size, view: Size) => {
+  const below = anchor.top + anchor.height + GAP
+  const above = anchor.top - GAP - size.height
+  return { below, above, belowFits: below + size.height <= view.height - MARGIN, aboveFits: above >= MARGIN }
+}
 
-/** Stands `el`, shown and fixed in place, by `anchor`, and marks it `data-placed`, which `tipsCss` shows it on. */
-export function placeBeside(el: HTMLElement, anchor: Element) {
-  const at = placeNear(anchor.getBoundingClientRect(), el.getBoundingClientRect(), { width: innerWidth, height: innerHeight })
+/** Where a box of `size` stands by `anchor` in a viewport of `view`: below it, or above when only above has room. */
+export const placeNear = (anchor: Box, size: Size, view: Size) => {
+  const t = tops(anchor, size, view)
+  return settle(anchor, size, view, !t.belowFits && t.aboveFits ? t.above : t.below)
+}
+
+/** Where a box of `size` stands by `anchor` in a viewport of `view`: above it, or below when only below has room. */
+const placeAbove = (anchor: Box, size: Size, view: Size) => {
+  const t = tops(anchor, size, view)
+  return settle(anchor, size, view, !t.aboveFits && t.belowFits ? t.below : t.above)
+}
+
+/** Stands `el`, shown and fixed in place, at `at`, and marks it `data-placed`, which `tipsCss` shows it on. */
+const standAt = (el: HTMLElement, at: { left: number; top: number }) => {
   el.style.left = `${at.left}px`
   el.style.top = `${at.top}px`
   el.dataset.placed = ''
+}
+
+const viewport = () => ({ width: innerWidth, height: innerHeight })
+
+/** Stands `el`, shown and fixed in place, by `anchor`, and marks it `data-placed`, which `tipsCss` shows it on. */
+export function placeBeside(el: HTMLElement, anchor: Element) {
+  standAt(el, placeNear(anchor.getBoundingClientRect(), el.getBoundingClientRect(), viewport()))
+}
+
+const TIP_SIDES: Record<string, typeof placeNear> = { top: placeAbove, bottom: placeNear }
+/**
+ * How a tip stands by its element, from `data-tip-side` on the element or the nearest element around it that has one:
+ * `top`, above it unless only below has room; `bottom`, or none, below it unless only above has room.
+ */
+const tipPlacement = (el: HTMLElement) => {
+  const side = el.closest<HTMLElement>('[data-tip-side]')?.dataset.tipSide ?? 'bottom'
+  if (!Object.hasOwn(TIP_SIDES, side)) throw new Error(`data-tip-side="${side}" is no side a tip stands on: write top or bottom`)
+  return TIP_SIDES[side]
 }
 
 /** A popover that stands by `anchor()` each time it opens, hidden until it does. */
@@ -141,7 +172,7 @@ export function watchTips(doc: Document) {
     waiting = undefined
     tip.textContent = el.dataset.tip ?? ''
     if (!tip.matches(':popover-open')) tip.showPopover()
-    placeBeside(tip, el)
+    standAt(tip, tipPlacement(el)(el.getBoundingClientRect(), tip.getBoundingClientRect(), viewport()))
     el.setAttribute('aria-describedby', tip.id)
   }
   const showSoon = (el: HTMLElement) => {

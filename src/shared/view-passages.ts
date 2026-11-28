@@ -262,12 +262,13 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
 
   /** How tall the popover was when last seen open: its side is picked before it opens. */
   let tall = 40
-  /** Over the passage where the room above it inside the frame holds the popover, else under it. */
+  /** Over the passage where the room above it inside the frame holds the popover, else under it; its buttons' tips stand on that side too, off the passage. */
   const side = (at: DOMRect) => {
     if (pop.open) tall = pop.body.getBoundingClientRect().height + 2
     const top = Math.max(...clips.map((el) => el.getBoundingClientRect().top))
     const want = at.top - GAP_PX - tall >= top ? 'top' : 'bottom'
     if (pop.getAttribute('side') !== want) pop.setAttribute('side', want)
+    if (pop.dataset.tipSide !== want) pop.dataset.tipSide = want
   }
 
   /** The popover open while a passage is held, seen, not put aside, in sight, and the region has something to draw. */

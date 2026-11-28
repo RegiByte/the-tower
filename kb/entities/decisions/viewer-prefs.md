@@ -133,7 +133,9 @@ they are written once in shared code and a next renderer gets them by importing 
   press gives, which a text field takes as `:focus-visible`) and on a resting hover,
   with `aria-describedby` while shown. It steps aside while a control in its element has its popup open (a
   combobox's list, a menu button's menu), so it never stands over the popup. [`placeNear`](ref:hub/src/shared/tips.ts#placeNear) keeps it beside its
-  element inside the viewport, and [`placeOnOpen`](ref:hub/src/shared/tips.ts#placeOnOpen) stands a popover by its
+  element inside the viewport, below it unless only above has room; `data-tip-side="top"` on the element or around it
+  stands it above instead, unless only below has room (the toolbar over a picked passage, whose tips stand off the
+  passage), and [`placeOnOpen`](ref:hub/src/shared/tips.ts#placeOnOpen) stands a popover by its
   button the same way.
 - *Every explanation through it*: renderers and shared views say what a control does with `data-tip`, a control with
   no visible name carries an `aria-label`. `title` stays only where no tip can show: an `<iframe>`'s accessible name,

@@ -4,7 +4,8 @@ import { fail } from '../checks.js'
  * `<tower-toolbar>` of three buttons redrawn through the morph every 100 ms once started: two that are only an icon,
  * their label their tip, and one whose label is its face. One tab stop: Tab lands on the first, the arrow keys move
  * along it and wrap at the ends, Tab again leaves it (for a field: WebKit's Tab passes over a button with no tabindex)
- * and Shift+Tab comes back to the button focused last; Enter presses it.
+ * and Shift+Tab comes back to the button focused last; Enter presses it. Its buttons' tips stand on the side the
+ * toolbar's `data-tip-side` names, as the toolbar over picked text has them stand away from the text.
  */
 
 /** Its buttons: an icon's html, or none for a label drawn as the face. @type {[string, string | undefined][]} */
@@ -19,13 +20,15 @@ export const scene = {
   id: 'toolbar',
   title: '<tower-toolbar>',
   about: 'One tab stop: Tab enters on the first button, the arrows move and wrap, Tab leaves and comes back to the last one focused. Redrawn every 100 ms.',
-  size: [360, 140],
+  size: [360, 200],
   css: `#before, #after { font-size: var(--fs-xs); }
-  #bar { display: inline-block; margin: var(--sp-m) 0; padding: 3px; border: 1px solid var(--line-strong); border-radius: var(--radius-card); background: var(--panel); }`,
-  html: () => `<button type="button" id="before">before</button><div><tower-toolbar id="bar" label="On the passage" data-owned="children"></tower-toolbar></div><input id="after" aria-label="after" placeholder="after">`,
+  #bar { display: inline-block; margin: 56px 0; padding: 3px; border: 1px solid var(--line-strong); border-radius: var(--radius-card); background: var(--panel); }`,
+  html: () => `<button type="button" id="before">before</button><div><tower-toolbar id="bar" label="On the passage" data-owned="children" data-tip-side="top"></tower-toolbar></div><input id="after" aria-label="after" placeholder="after">`,
   async wire(doc, win) {
     const { morph } = await import('/lib/morph.js')
     const { toolbarButtonHtml } = await import('/lib/elements.js')
+    const { watchTips } = await import('/lib/chrome.js')
+    watchTips(doc)
     await import('/lib-ui/toolbar.js')
     await Promise.all(['tower-toolbar', 'ui-toolbar', 'tower-toolbar-button'].map((t) => customElements.whenDefined(t)))
     const bar = /** @type {HTMLElement & { body: HTMLElement, focus(): void }} */ (doc.getElementById('bar'))
@@ -66,6 +69,18 @@ export const scene = {
         const seen = { role: root.getAttribute('role'), label: root.getAttribute('aria-label'), tops: rects.map((r) => Math.round(r.top)), sizes: rects.map((r) => `${Math.round(r.width)}x${Math.round(r.height)}`) }
         if (seen.role !== 'toolbar' || seen.label !== 'On the passage') fail('the toolbar should be a named toolbar', seen)
         if (new Set(seen.tops).size !== 1) fail('the buttons should sit in one row', seen)
+        return seen
+      },
+      /** The toolbar's buttons' tips stand on `side`, `top` or `bottom`, from the next one shown. */
+      tipSide: (/** @type {string} */ side) => ((bar.dataset.tipSide = side), side),
+      /** The tip shows for the button focused, standing on `side` of it. */
+      tipStands: (/** @type {string} */ side) => {
+        const tip = /** @type {HTMLElement} */ (doc.getElementById('tower-tip'))
+        const el = /** @type {HTMLElement} */ (doc.activeElement)
+        const [t, b] = [tip.getBoundingClientRect(), el.getBoundingClientRect()]
+        const seen = { shown: tip.matches(':popover-open'), text: tip.textContent, for: el.dataset.label, tipTop: Math.round(t.top), tipBottom: Math.round(t.bottom), top: Math.round(b.top), bottom: Math.round(b.bottom) }
+        if (!seen.shown || seen.text !== seen.for) fail(`the tip should show for the button focused`, seen)
+        if (side === 'top' ? t.bottom > b.top : t.top < b.bottom) fail(`the tip should stand on the ${side} of its button`, seen)
         return seen
       },
       pressed: () => pressed,
