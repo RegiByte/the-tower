@@ -26,6 +26,12 @@ test("a field's text is checked by its property's whole schema, as the config's 
   assert.deepEqual(await checkedSetting(marked({ type: 'number' }), 'many'), { t: 'refused', why: 'k takes a number' })
 })
 
+test("a property's $ref reaches the root's $defs, as in the config's parse", async () => {
+  const setting = offered({ type: 'object', $defs: { d: { type: 'string', minLength: 2 } }, properties: { r: { type: 'string', $ref: '#/$defs/d', 'x-settings': 'extensions' } } }, 'r')
+  assert.deepEqual(await checkedSetting(setting, 'abc'), { t: 'set', value: 'abc' })
+  assert.equal((await checkedSetting(setting, 'a')).t, 'refused')
+})
+
 test('an empty field unsets a key its schema does not require, and is refused for one it does', async () => {
   assert.deepEqual(await checkedSetting(marked({ type: 'string', pattern: '^/' }), ''), { t: 'unset' })
   assert.deepEqual(await checkedSetting(marked({ type: 'string' }, ['k']), ' '), { t: 'refused', why: 'k needs a value' })
