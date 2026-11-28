@@ -2,7 +2,8 @@ import type { Board, Card } from '../bridge/board.ts'
 import { commandOf, towerOf } from './added-commands.ts'
 import { exemptionWords } from './crews.ts'
 import type { Action, Added, AddedLine, AddedMark, Badge, BadgeTone, CommandAction, ExtensionCommand, VerbAction, Words } from './extensions.ts'
-import { SVG_PATH, type ICON } from './icons.ts'
+import { esc } from './format.ts'
+import { ICON, SVG_PATH } from './icons.ts'
 import { accepted } from './media.ts'
 import { onKind, type Subject, type Text } from './subjects.ts'
 import type { Hold, LayoutEntry } from './regions.ts'
@@ -142,6 +143,12 @@ export const glyphOf = (board: Board, action: Added<Action>): Glyph | undefined 
   const icon = commandOf(board, action)?.words.icon
   return icon ? glyphFor(action.cap, icon) : undefined
 }
+
+/** The glyph a view's words name: one of the core's icons, or an SVG its extension serves; none when they name none. @since 2.49 */
+export const viewGlyphOf = (view: { cap: string; words: { icon?: string } }): Glyph | undefined => (view.words.icon ? glyphFor(view.cap, view.words.icon) : undefined)
+
+/** A glyph as html: a core icon inline, an extension's SVG as a mask in the ink around it (`.glyph` of `/design.css`). @since 2.49 */
+export const glyphHtml = (glyph: Glyph): string => (glyph.t === 'core' ? ICON[glyph.name] : `<span class="icon glyph" style="--glyph: url(&quot;${esc(glyph.href)}&quot;)"></span>`)
 
 /** The glyph a badge names, drawn with it in its ink; none when it names none. @since 2.36 */
 export const badgeGlyphOf = (badge: Added<Badge>): Glyph | undefined => (badge.icon ? glyphFor(badge.cap, badge.icon) : undefined)

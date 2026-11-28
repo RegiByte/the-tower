@@ -50,7 +50,7 @@ update of the core never touches it.
   them with [`renderersHtml`](ref:hub/src/shared/shelf-words.ts#renderersHtml).
 - *Declared regions.* A renderer's `renderer.json` at its root ([`declaredAt`](ref:hub/src/renderers.ts#declaredAt))
   holds its `regions` ([`Region`](ref:hub/src/shared/regions.ts#Region): an id `<kind>.<place>`, the subject kind,
-  what it holds, for views their scale and arity (`one`, `tabs`, or `all`: [[sidebar-regions]]) and, on one of arity `all`,
+  what it holds, for views their scale and arity (`one`, `tabs`, `all`: [[sidebar-regions]], or `toolbar`: [[passage-picks]]) and, on one of arity `all`,
   the region its views open in as entries (`opens`: [[sidebar-nav]]), whether it offers only the views that ask for it
   (`optIn`), and words for where it is), its `kit`, the chords it `keeps`, its
   default `layout` and its `themeSample`, the module whose `sample()` draws its own parts for the Theme dialog

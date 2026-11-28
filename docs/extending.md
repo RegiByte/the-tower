@@ -85,7 +85,9 @@ declares beside its fields; a renderer with no file declares nothing. The tower 
 - `regions`: each place it draws for one subject kind, named `<kind>.<place>` (`item.*` is every collection's items),
   with what it `holds` (`verbs`, `commands`, `badges`, `lines`, `marks`, `tidy`, `asks`, `views`), and for one that
   holds views the room each gets (`scale`: `chip`, `row`, `cell`, `pane`, `dialog`, `list`) and whether it shows `one`,
-  `tabs` or `all`, the region its views open in when it draws them as entries (`opens`, on a region of arity `all`:
+  `tabs`, `all` or `toolbar` (API 2.49: each view and each action it holds as a button of a `<tower-toolbar>`, its
+  glyph or its label, the label its tip; a press on a view mounts it in the toolbar's place and focuses its first
+  field, a press on an action runs it and fires `done` on the region's host), the region its views open in when it draws them as entries (`opens`, on a region of arity `all`:
   `board.nav` opens in `board.main`), whether it offers only the views that ask for it (`optIn`: [The sidebar's
   entries](#views)), and the forms it draws it in when it is full, its default first (`overflows`:
   [When a region is full](#when-a-region-is-full)). Only `regions` is required. `tower extensions check` and the table under
@@ -700,8 +702,17 @@ split.addEventListener('sizecommit', (e) => e.target === split && tower.store.se
   `aria-expanded`, `aria-controls`, an id if it has none and its CSS anchor on it, which the mark keeps through a
   redraw, so don't draw a `style` on it. `[aria-expanded="true"]` shows which button it is open beside. A button
   without the mark is refused, said in the console. `openFrom(element)` opens it beside any element; `open = false`
-  closes it. For a list of things to choose from, draw a menu
+  closes it. A popover with no button opens with `openAt(anchor)`: beside an element, or anything with a
+  `getBoundingClientRect()`, such as a text selection's place, read again every frame while it is open so it follows
+  what moves; set `initial-focus="none"` so opening it leaves the focus (and a selection) where it is, and `offset` for
+  its gap in pixels (4 by default). For a list of things to choose from, draw a menu
   (`menuHtml(id)`, filled with `items` and opened with `openAt`), not a popover of buttons.
+- **A row of buttons as one tab stop.** Draw `toolbarHtml(label)` once and fill its `body` with your buttons, each
+  wrapped by `toolbarButtonHtml(button)` and marked `data-owned="attributes"`: Tab enters on the first, the arrow keys,
+  Home and End move between them (wrapping at the ends), and Tab again leaves, coming back later to the one focused
+  last. The SDK writes each button's `tabindex`, which the mark keeps through a redraw; a button without the mark is
+  refused, said in the console. `focus()` moves the focus to its tab stop. The row wraps where the toolbar is narrower
+  than its buttons: give it a `max-width`.
 - **A part that folds away.** Draw `<tower-collapsible data-owned="children">` holding the part that always shows,
   then its panel as its last element child; somewhere in the part that shows, wrap your own button in
   `<tower-collapsible-button>`, the button marked `data-owned="attributes"`. A press, Enter or Space on the button
@@ -761,10 +772,12 @@ host.addEventListener('valuechange', (e) => e.target.matches('[data-range]') && 
 | `<tower-menu>`, `/lib-ui/menu.js` | `id`: Required: the name its buttons and areas give in `for`.<br>`modal`: `pointer`, the default: a press outside closes it and goes no further. `true` also makes the rest of the page inert; `false` lets the press through.<br>`loop`: Arrow keys wrap from the last item to the first.<br>`presentation`: `auto`: a sheet from the bottom of a small touch screen, a popover elsewhere; `sheet`: always a sheet. | `items`: What it offers, as the SDK's `MenuData`: items (`{value, label}`), groups, separators, checkboxes, radio groups and submenus. Set it on `payloadchange`. An item's, checkbox's or radio item's `hint`, the tower's own, shows as a muted line under its label, at most two lines (its backtick spans drawn as code), and describes it whole to a screen reader without naming it; hints are found by value, so items sharing a value share one.<br>`open`: Whether it is open.<br>`api`: The SDK's menu controller.<br>`openAt`: `openAt(payload, anchor)`: opens it for a subject at an element or a point (`{x, y}`), as a right-click on an area does; resolves once it closes. | `payloadchange`: `detail.value`: the subject it is about to open for, on every opening, the same subject again included. Set `items` for it here.<br>`action`: `detail.value`: the value of the item chosen. It closes after.<br>`checkedchange`: A checkbox item of `items` chosen: `detail.value`, the item's value; `detail.checked`, whether it turns on. `preventDefault()` refuses it. It closes after where the item sets `closeOnSelect`.<br>`openchange`: `detail.value`: whether it opens or closes, `detail.reason` why. `preventDefault()` keeps it as it is. | none |
 | `<tower-menu-button>`, `/lib-ui/menu.js` | `for`: The id of the `<tower-menu>` it opens.<br>`payload`: The subject it opens the menu for.<br>`label`: The button's accessible name: `Menu` when absent on its own ⋯; a page's button keeps its own when absent. | none | none | none |
 | `<tower-menu-area>`, `/lib-ui/menu.js` | `for`: The id of the `<tower-menu>` it opens.<br>`payload`: The subject it opens the menu for. | none | none | `open`: While its menu is open for its subject, however it was opened. |
-| `<tower-popover>`, `/lib-ui/popover.js` | `id`: Required: the name its buttons give in `for`.<br>`label`: Its accessible name.<br>`side`: The side of its button it opens on: `bottom`, the default, `top`, `left` or `right`. It flips when there is no room.<br>`align`: How it lines up with its button along that side: `start`, `center`, the default, or `end`. | `open`: Whether it is open. Set it to open it beside its first button drawn, or to close it; setting it fires no `openchange`.<br>`body`: The element it shows: put its content here, drawn whether it is open or not. It scrolls inside the popover when its content is taller than the room beside its button.<br>`openFrom`: `openFrom(element)`: opens it beside `element`, any element in the page; resolves once it closes. | `openchange`: `detail.value`: whether it opens or closes, `detail.reason` why (`trigger-press`, `escape-key`, `outside-press`, `focus-out`, `window-blur`, `anchor-hidden`). `preventDefault()` keeps it as it is. | none |
+| `<tower-popover>`, `/lib-ui/popover.js` | `id`: Required: the name its buttons give in `for`.<br>`label`: Its accessible name.<br>`side`: The side of its button it opens on: `bottom`, the default, `top`, `left` or `right`. It flips when there is no room.<br>`align`: How it lines up with its button along that side: `start`, `center`, the default, or `end`.<br>`offset`: The gap between it and what it opens beside, in pixels: 4 when absent.<br>`initial-focus`: Where the focus goes as it opens: `none` leaves it where it is, as a popover over a selection must; absent, its first focusable element, or itself. | `open`: Whether it is open. Set it to open it beside its first button drawn, or to close it; setting it fires no `openchange`.<br>`body`: The element it shows: put its content here, drawn whether it is open or not. It scrolls inside the popover when its content is taller than the room beside its button.<br>`openFrom`: `openFrom(element)`: opens it beside `element`, any element in the page; resolves once it closes.<br>`openAt`: `openAt(anchor)`: opens it beside `anchor`, an element or anything with a `getBoundingClientRect()` (a text selection's place), read again on every animation frame while it is open, so it follows what moves; resolves once it closes. A popover opened only this way needs no button. | `openchange`: `detail.value`: whether it opens or closes, `detail.reason` why (`trigger-press`, `escape-key`, `outside-press`, `focus-out`, `window-blur`, `anchor-hidden`). `preventDefault()` keeps it as it is. | none |
 | `<tower-popover-button>`, `/lib-ui/popover.js` | `for`: The id of the `<tower-popover>` it opens. Its button, the first inside it, is marked `data-owned="attributes"`; while the popover is open beside it, the button has `aria-expanded="true"`. | none | none | none |
 | `<tower-split>`, `/lib-ui/split.js` | `orientation`: `horizontal`, the default: the panes side by side; `vertical`: stacked.<br>`sized`: `first`, the default, or `last`: the pane whose size the split holds in px as it resizes; the other takes the rest.<br>`size`: The sized pane's size, a CSS length: the px a viewer kept. Absent, it is `default-size`.<br>`default-size`: Its size until a viewer drags, a CSS length (`clamp(20rem, 22vw, 28rem)`, `38vh`), resolved again as the split resizes. A double-click on the grip goes back to it.<br>`min`: The sized pane's least size, a CSS length, `0px` when absent.<br>`max`: Its greatest, a CSS length whose `%` is of the whole split: `calc(100% - 480px)` keeps 480px for the other pane.<br>`step`: Px an arrow key moves the grip, 24 when absent; Shift moves ten steps.<br>`label`: The grip's accessible name (`sidebar width`).<br>`tip`: The grip's tip, written as its `data-tip` for a page whose tips read that (the tower page's do): how to use it, since the grip draws nothing until it is pointed at.<br>`disabled`: The grip is gone: the sized pane takes its content's size, the other the rest, and `size` waits for the grip's return. | none | `sizechange`: `detail.value`: the sized pane's size in px, on every move of a drag or a key. `preventDefault()` keeps the size it had.<br>`sizecommit`: `detail.value`: the size in px once a drag or a key ends, or `null` once a double-click returned it to `default-size`. Keep it as the viewer's (`tower.store`) and write it back as `size`; forget it on `null`. | `dragging`: While the grip is dragged. |
 | `<tower-tabs>`, `/lib-ui/tabs.js` | `tabs`: The tabs, as JSON: each `{value, label, disabled?}`, in order. A tab added gets an empty panel; a tab gone takes its panel with it; a tab kept keeps its panel and what it holds, though a frame in a panel moved to another place loads its page again.<br>`value`: The value of the tab shown; absent, the first. Written back from `valuechange`, or set to open at a tab, it is applied with no event.<br>`label`: The list's accessible name.<br>`orientation`: `horizontal`, the default: the tabs in a row above the panels; `vertical`: a column beside them, moved along by the up and down arrows. | `value`: The value of the tab shown, or null.<br>`panel`: `panel(value)`: the element of the tab `value`'s panel, to fill; it throws for a value no tab has.<br>`api`: The SDK's tabs controller. | `valuechange`: `detail.value`: the value of the tab a viewer showed, `detail.reason` why (`item-press`, `list-navigation`). `preventDefault()` keeps the tab shown. | none |
+| `<tower-toolbar>`, `/lib-ui/toolbar.js` | `label`: Its accessible name. | `body`: The element its buttons go in, each inside a `<tower-toolbar-button>`. It lays them out in a row that wraps.<br>`focus`: `focus()`: moves the focus to its button that holds its tab stop: the one focused last, or the first. | none | none |
+| `<tower-toolbar-button>`, `/lib-ui/toolbar.js` | none | none | none | none |
 <!-- /lib-ui -->
 
 **The look.** `/lib-ui/` ships the tower's stylesheet for the parts inside its elements, built on the design's tokens.
@@ -779,8 +792,8 @@ button under the pointer read `--hover`. The outer elements are yours to lay
 out: `<tower-combobox>` is a block, `<tower-menu>` is out of the page's flow (`position: fixed`, its content in the top
 layer), `<tower-dialog>` is out of it too, its backdrop and box in the top layer (the backdrop reads `--backdrop`, the
 box `--radius-card`, its title the display face and the heading tokens), `<tower-popover>` is out of it too, its box
-(`--radius-card`) in the top layer and its body padded by `--sp-l`, `<tower-popover-button>` and `<tower-collapsible-button>` are `display: contents`, so
-your button lays out where it is drawn, `<tower-collapsible>` is a block, its panel a block under the part that shows, `<tower-menu-area>` turns off iOS's long-press
+(`--radius-card`) in the top layer and its body padded by `--sp-l`, `<tower-popover-button>`, `<tower-toolbar-button>` and `<tower-collapsible-button>` are `display: contents`, so
+your button lays out where it is drawn, `<tower-toolbar>` is a block, its buttons a row that wraps with 2px between them, `<tower-collapsible>` is a block, its panel a block under the part that shows, `<tower-menu-area>` turns off iOS's long-press
 callout, `<tower-split>` is a grid its panes fill, its grip an 8px box that takes no room, a line drawn in its middle (`--line-strong` under the pointer
 and while dragged, `--accent` focused), `<tower-choice>` is an inline flex row, a sunk track (`--sunk`) its options share, the chosen one raised on a
 `--ui-background` box that slides to a new choice (not under reduced motion), `<tower-tabs>` is a block whose list and
@@ -1232,7 +1245,8 @@ so it shares one instance with the page. An import of the library (`/lib/…`), 
 of `commands` is one of its modules' exports, with `words`, which may name its `icon`: one of the core's
 icons by name (`ICON` in `/lib/view.js`, `"play"`), or an SVG of its client folder by its path there (`"speaker.svg"`),
 which renderers draw as a mask in the ink of the control, so one glyph serves both palettes; a path to no file there
-refuses the extension. A region drawing commands as glyphs alone (the tower page's `shown.tab`, inside an open shown
+refuses the extension. A view's `words` may name an `icon` the same way (API 2.49), drawn where a region of arity
+`toolbar` offers the view as a button (`viewGlyphOf(view)` in `/lib/layout.js`; `glyphHtml(glyph)` draws either). A region drawing commands as glyphs alone (the tower page's `shown.tab`, inside an open shown
 tab) takes the label and hint as the tip, and draws the label of one without an icon; `glyphOf(board, action)` in
 `/lib/layout.js` answers `{t: 'core', name}` or `{t: 'svg', href}`. Its `on` offers it on every subject of those kinds with
 no fold needed (`"on": ["item.drafts"]`, or `"item.*"` for every collection's items, or `"lines"`, lines picked in a
@@ -1285,7 +1299,7 @@ config declares; this table says it for the ones that ship, generated from their
 | `lines` | `lines.acts`, under lines picked in a worker's Changes: what acts on them, a review's note box among them: commands, views | `lines.acts`, under lines picked in a worker's Changes at its desk: what writes a note on them: views | not drawn | not drawn |
 | `said` | `said.acts`, beside a prompt's or an answer's copy in the Brief: commands | not drawn | not drawn | not drawn |
 | `section` | `section.acts`, in a gutter beside a markdown document, level with each of its sections: commands | not drawn | not drawn | not drawn |
-| `passage` | `passage.acts`, over a markdown document, a text file or a page a worker showed, under text picked in it: what acts on the passage, asking its worker about it among them: commands, views | not drawn | not drawn | not drawn |
+| `passage` | `passage.acts`, over a markdown document, a text file or a page a worker showed, at text picked in it: what acts on the passage, asking its worker about it among them, as a toolbar: commands, views | not drawn | not drawn | not drawn |
 | `item.*` | `item.head`, the item's view, the drafts editor for a draft, and the palette: badges, verbs, commands | not drawn | not drawn | not drawn |
 | `collection` | `floor.trays`, a floor's row of trays in the sidebar, one view for each of its collections: the id names where it sits, its subject is the collection: views | not drawn | not drawn | not drawn |
 | `shelf` | not drawn | not drawn | not drawn | not drawn |
@@ -1667,9 +1681,13 @@ the frame lit; other views draw no marks yet.
   document those of the blocks it starts and ends in, in a text file exactly its own), and for a showing of a
   file `card` and `file`, the worker that showed it and the file's real path.
   The core's views read a pick's lines from what they drew; how is theirs, not part of the API. When a passage settles, `tower/document`,
-  `tower/shelf` and `tower/text` ask the kit for `passage.acts`: commands and one view at `row` scale, drawn in a box over the frame,
-  under the passage or over it where there is no room below. A view there that dispatches a bubbling `done` lets the
-  pick go, and so do a click outside the box and a click in the document. The bundled `quote` extension's
+  `tower/shelf`, `tower/text` and `tower/html` ask the kit for `passage.acts` and draw it in a `<tower-popover>` opened
+  at the passage (`openAt`) without taking the focus: over its first line, where it starts, or under the passage where
+  the frame has no room above, following it as the frame scrolls and set aside while it is out of sight. The tower page
+  declares the region of arity `toolbar`: a button for each view and command on the passage, the view opening on a
+  press (API 2.49); a renderer that declares it `one` gets its view drawn at once in the same popover. A view there
+  that dispatches a bubbling `done` lets the pick go, and so do Escape, a click outside the popover and a click in
+  the document. The bundled `quote` extension's
   `composer` asks the worker that showed the file about the passage, a code file's quoted in a fence.
 
 `tower/document` draws each section in its frame and, beside the frame in the page's own document, a gutter of one

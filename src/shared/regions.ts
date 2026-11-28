@@ -35,15 +35,17 @@ export type Overflow = (typeof OVERFLOWS)[number]
 /**
  * A place a renderer draws for subjects of one kind. `id`: `<subject kind>.<place>`; `subject`: the kind, `item.*`
  * for every collection's items; `scale` and `arity` matter to one that holds views, `one` at a time, several as
- * `tabs`, or `all` (@since 2.32): every view offered, each drawn, in the layout's `order`, less its `hidden`
- * (`sectionViews`); `description`: where it is on screen, in words.
+ * `tabs`, `all` (@since 2.32): every view offered, each drawn, in the layout's `order`, less its `hidden`
+ * (`sectionViews`), or `toolbar` (@since 2.49): every view offered and every command it holds as a button in a
+ * toolbar, a view mounted in the toolbar's place once its button is pressed; `description`: where it is on screen, in
+ * words.
  */
 export type Region = {
   id: string
   subject: string
   holds: Hold[]
   scale?: Scale
-  arity?: 'one' | 'tabs' | 'all'
+  arity?: 'one' | 'tabs' | 'all' | 'toolbar'
   description?: string
   /**
    * The overflow forms the renderer draws this region in, its default first. Absent: it offers no choice, and a

@@ -1,9 +1,9 @@
 {
   "id": "quote",
-  "version": "1.0",
+  "version": "1.1",
   "title": "Quote to worker",
   "description": "Pick text in a markdown, text, code or html file a worker showed and write the worker a prompt about it: the prompt quotes the passage and says where it is in the file.",
-  "requires": { "tower": "2.0" },
+  "requires": { "tower": "2.49" },
   "client": "client",
   "views": {
     "composer": {
@@ -12,7 +12,7 @@
       "on": ["passage"],
       "scales": ["row"],
       "needs": ["toast"],
-      "words": { "label": "Ask", "hint": "Write the worker that showed this a prompt about the passage picked" }
+      "words": { "label": "Ask", "hint": "Write the worker that showed this a prompt about the passage picked", "icon": "quote.svg" }
     }
   }
 }

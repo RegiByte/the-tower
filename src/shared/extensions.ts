@@ -116,6 +116,9 @@ export type Words = { label: string; hint?: string; destructive?: true }
  */
 export type CommandWords = Words & { icon?: string }
 
+/** A view's words: `icon` as a command's, where a renderer draws the view as a button that opens it (a region of arity `toolbar`). @since 2.49 */
+export type ViewWords = Words & { icon?: string }
+
 /** A name on its way out: since its provider's version `since`, with what to `use` instead, qualified, and `why`. */
 export type Deprecated = { since: string; use?: string; why?: string }
 
@@ -225,7 +228,7 @@ export type ExtensionViewEntry = {
   needs?: string[]
   regions?: string[]
   options?: Record<string, unknown>
-  words: Words
+  words: ViewWords
   keys?: string[]
   tab?: string
   /** The opt-in regions it asks to be offered in (`Region.optIn`): `board.nav`, the tower page's sidebar entries. @since 2.35 */
@@ -756,6 +759,7 @@ export const IconShape = z.union([
   z.string().regex(SVG_PATH, 'a core icon name, or a path ending .svg below the client folder').describe('An SVG of its client folder, below it: drawn as a mask in the ink of the control it marks.'),
 ])
 const CommandWordsShape = Words.extend({ icon: since(IconShape.optional().describe('Its glyph, where a renderer draws the command as an icon alone, its label and hint the tip.')) })
+const ViewWordsShape = Words.extend({ icon: sinceAt('2.49')(IconShape.optional().describe('Its glyph, where a renderer draws the view as a button that opens it (a region of arity toolbar), its label the tip.')) })
 const Word = z.string().regex(/^[a-z][a-z0-9.-]{0,47}$/, 'a lowercase word of letters, digits, dots and dashes, at most 48 long')
 const Chords = z.array(
   z.string().superRefine((chord, ctx) => {
@@ -984,7 +988,7 @@ const View = z.strictObject({
   needs: since(z.array(z.enum(KIT_MEMBERS)).optional().describe("The kit members it can't draw without: a renderer whose kit lacks one doesn't offer it.")),
   regions: since(z.array(z.string()).optional().describe("The regions it declares inside it, each one of the manifest's regions.")),
   options: since(Schema.optional().describe("Its options' JSON Schema, as a region's layout sets them.")),
-  words: since(Words.describe('Its name, as a palette offers "Open <label>".')),
+  words: since(ViewWordsShape.describe('Its name, as a palette offers "Open <label>".')),
   keys: since(Chords.optional().describe("Default chords that display the subject in focus with it, or open its tab where it is a worker's tab: the config's keys replace them.")),
   tab: since(
     z

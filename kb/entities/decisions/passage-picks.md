@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "Text picked in a shown document is a passage subject, read from the page and acted on over the frame",
-  "summary": "A selection in a markdown document drawn by sections, a text file drawn as written (a showing, a kept item, a shelf file), or a shown html page that reports it through /frame-picks.js, becomes a passage subject once it stops changing: the page reads the frame's selection on each animation frame, since nothing in the frame is heard, and a shared machine (src/shared/picks.ts) says when it settles. The passage carries its words, its sections and its source lines (read from comments sectionsHtml writes before each block), is lit by a CSS highlight, and the page draws what acts on it (passage.acts) in a box over the frame. The bundled quote extension's composer types a prompt about it into the worker that showed the document.",
+  "summary": "A selection in a markdown document drawn by sections, a text file drawn as written (a showing, a kept item, a shelf file), or a shown html page that reports it through /frame-picks.js, becomes a passage subject once it stops changing: the page reads the frame's selection on each animation frame, since nothing in the frame is heard, and a shared machine (src/shared/picks.ts) says when it settles. The passage carries its words, its sections and its source lines (read from comments sectionsHtml writes before each block), is lit by a CSS highlight, and the page draws what acts on it (passage.acts) in a popover opened at it, the tower page as a toolbar whose view opens on a press. The bundled quote extension's composer types a prompt about it into the worker that showed the document.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-05",
@@ -21,6 +21,10 @@
     "hub/src/shared/subjects.ts#parentOf",
     "hub/src/shared/view-sections.ts#drawSections",
     "hub/src/shared/view-passages.ts#pickPassages",
+    "hub/src/shared/view-passages.ts#TOOLBAR_WRAP_PX",
+    "hub/src/shared/view-host.ts#viewHost",
+    "hub/src/lib-ui/popover.ts",
+    "hub/src/lib-ui/toolbar.ts",
     "hub/src/shared/view-passages.ts#offsetIn",
     "hub/src/views/text.ts#mount",
     "hub/src/views/html.ts#mount",
@@ -32,6 +36,7 @@
     "hub/extensions/quote/extension.json",
     "hub/extensions/quote/client/composer.ts#askPrompt",
     "hub/extensions/quote/client/composer.ts#mount",
+    "hub/examples/extensions/narrate/extension.json",
     "hub/scripts/webkit.ts"
   ],
   "links": [
@@ -56,7 +61,7 @@ sentence the user picked.
   text reads it) and its source lines, nothing more: no heading nor sections, since the quote and the lines place it
   in any file, and nothing that acts on a passage read them. For a showing of a file it also holds the worker's card and the file's real path.
 - *Two kinds of document, one capture.* [`pickPassages`](ref:hub/src/shared/view-passages.ts#pickPassages) holds
-  everything about picking in a frame where nothing runs: the selection read, the machine, the highlight, the box and
+  everything about picking in a frame where nothing runs: the selection read, the machine, the highlight, the popover and
   its region. A view hands it its frame and says where a range is in its own terms (`Where`). `tower/document` and
   `tower/shelf` (by `drawSections`) say block lines; [`tower/text`](ref:hub/src/views/text.ts#mount),
   which draws plain text, source code and JSON as written, says exact lines: its frame's text is the file's, so the
@@ -77,20 +82,24 @@ sentence the user picked.
 - *When a selection is a pick is a shared machine* ([`picks.ts`](ref:hub/src/shared/picks.ts), [[machines]]). A
   selection unchanged for [`SETTLE_MS`](ref:hub/src/shared/picks.ts#SETTLE_MS) is picked. Since there is no
   `mouseup`, that delay is what separates a drag from a finished pick. The pick is held until it is let go: by
-  `drop` (the box is `done`, or a press lands outside it on the page), or by the selection collapsing (a click in the
-  document). A pick moves no focus: nothing in the box takes it as it opens or as the board redraws it, so the
-  focus and the selection stay where the user left them and the passage can be copied (Cmd+C) as it is. The user
-  clicks into the box to act, as into Claude's own prompt, and focus moving there leaves the frame's selection as it
-  was. A held pick that a new selection grows
-  out of (keys extending it) puts the box aside until the new one settles.
+  `drop` (what it holds is `done`, Escape, or a press lands outside it on the page), or by the selection collapsing
+  (a click in the document). A pick moves no focus: the popover opens without taking it, so the focus and the
+  selection stay where the user left them and the passage can be copied (Cmd+C) as it is. Pressing a toolbar button
+  leaves the frame's selection as it was; pressing a view's button focuses the view's first field, since the press
+  asked for it. A held pick that a new selection grows out of (keys extending it, or a press in the frame starting
+  another) puts the popover aside until the new one settles, so it moves to the new pick once rather than flickering.
 - *Nothing of the renderer's goes in the frame.* The passage is lit by the CSS Custom Highlight API, registered on
   the frame's window from the page (`::highlight(tower-passage)`), so the document's DOM is untouched. The frame's
-  `::selection` takes the same color: Chrome paints the selection of a frame that lost the focus (to the box) in its
+  `::selection` takes the same color: Chrome paints the selection of a frame that lost the focus (to the popover) in its
   own dark grey over the highlight, which on a dark code block hid the pick. What acts on
-  it is the `passage.acts` region (commands and one view at `row` scale, like `lines.acts`), drawn in a box in the
-  page's own document positioned over the frame: under the passage, or over it where there is no room below, kept
-  within the frame as it scrolls. A view there dispatches a bubbling `done` to let the pick go, as the reviews
-  composer does under picked lines.
+  it is the `passage.acts` region (views and commands at `row` scale), drawn in a `<tower-popover>` of the page's own
+  document opened at the passage in the top layer (`openAt`, its anchor the first line's start and the passage's
+  height, read every frame): over the passage, or under it where the frame (and what scrolls it) has no room above,
+  set aside while the passage is out of their sight. The tower page declares the region of arity `toolbar`
+  ([[tower-elements]]' `<tower-toolbar>`): a button per view and command, each its glyph (a view's or command's
+  `words.icon`) or its label, the label its tip, wrapping past `TOOLBAR_WRAP_PX`. A command runs on its press and the
+  toolbar lets the pick go as it starts (narrate's Listen); a view mounts in the toolbar's place (quote's Ask). A view
+  there dispatches a bubbling `done` to let the pick go, as the reviews composer does under picked lines.
 - *Acting on a passage is an extension's.* The bundled `quote` extension's
   [`composer`](ref:hub/extensions/quote/client/composer.ts#mount) types a prompt into the worker that showed the
   document, through the core's `submit` (queued while it works), from a prompt the user clicks into (it takes the
@@ -117,12 +126,12 @@ sentence the user picked.
   the frame elsewhere before its own load ends (`location.replace`, a meta refresh) hands the token to where it sent
   it; that is the page's own choice, as its words are its word. And a new selection
   only while the frame holds the focus, as a pick made by hand does: otherwise a script selecting on a timer would
-  open the box over what the user was doing elsewhere. A new selection heard without the
+  open the popover over what the user was doing elsewhere. A new selection heard without the
   focus lets go of the one heard before, so a pick still settling when the user clicks away doesn't open. The pick held is followed as it
-  moves or ends wherever the focus is, so the box keeps up with the page's scroll. The passage has no lines,
-  and nothing marks it as the page's: the `quote` composer draws the same box as for any passage, the words left
+  moves or ends wherever the focus is, so the popover keeps up with the page's scroll; it reports where the first line starts and ends too. The passage has no lines,
+  and nothing marks it as the page's: the `quote` composer draws the same as for any passage, the words left
   unshown, so a page's script could report other words than those selected and they would go with the prompt unseen.
-  The user chose one box for every file over showing a page's words, and a field nothing read was dropped with it.
+  The user chose one presentation for every file over showing a page's words, and a field nothing read was dropped with it.
   Since the token comes only once the frame has loaded, the page says its selection again when it arrives: one made
   while it still loaded is heard then.
 - `tool:webkit` took a `--drag` ([`webkit.ts`](ref:hub/scripts/webkit.ts)), real AppKit mouse events, to check a
@@ -137,6 +146,14 @@ sentence the user picked.
   be undone exactly.
 - *Placing the box in the gutter.* The gutter is 168px wide, too narrow for a prompt, and its rows are placed by
   sections.
+- *A box placed by hand in the frame's parent* (until 2.49). It opened quote's prompt at once on every selection,
+  which stood between the user and copying the passage, and was clipped to the frame's host. The toolbar puts each
+  action behind a press, icons first so many extensions' actions still scan, and the SDK's popover follows the
+  passage in the top layer; its `openAt` and `<tower-toolbar>` are what the right-click menu stands on next.
+- *Quote as a command that opens its composer.* It would put "open a view" inside a command, a contract every view on
+  a subject would then need; a region that draws views as buttons keeps it data.
+- *A way for a command to say it is done.* A toolbar's command acts once, so the toolbar lets the pick go as it
+  starts; no command needed a new member of its context. Narrate's `speak` resolves only once the reading ends.
 - *Serving the pick machine as `/picks.js`, and the source marks from `/markdown.js`.* Nothing outside the
   core needs either: the core's views import [`picks.ts`](ref:hub/src/shared/picks.ts) and
   [`source-lines.ts`](ref:hub/src/shared/source-lines.ts) by source, and the subject is published only in the
@@ -146,7 +163,7 @@ sentence the user picked.
   reviews extension could add a view `on: ["passage"]` for it. A direct prompt came first.
 
 **Consequences.** Every markdown document and text file a view draws reads its frame's selection while seen, at the
-cost of one selection read per animation frame. A long selection's text is read once per change. The box covers part
-of the document while a pick is held. A shown html page's passage is the page's word, sent as it said it; a page that draws its text on a canvas or takes the selection for itself offers none, and following any link
+cost of one selection read per animation frame. A long selection's text is read once per change. The toolbar covers a little of the document
+while a pick is held, the prompt more once Ask is pressed. A shown html page's passage is the page's word, sent as it said it; a page that draws its text on a canvas or takes the selection for itself offers none, and following any link
 in it ends its passages until the view draws it again. Tower 3D and The Week draw no `passage.acts`, so a passage
 there acts on nothing.

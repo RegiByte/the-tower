@@ -19,6 +19,9 @@ Listen reads that section; From here reads from it to the end, the section being
 | --- | --- |
 | ![The gutter while Monday is read](shots/sections-light.png) | ![The gutter while Monday is read](shots/sections-dark.png) |
 
+**Listen on a passage picked in a shown file.** Pick text in a markdown, text or html file a worker showed, and the
+speaker in the toolbar that opens over it reads the passage aloud; the toolbar closes as it starts.
+
 **A player at the bottom right of the page** for as long as it reads, wherever you go on the page: what it reads,
 **the speed**, **Pause**, and **Stop**. Pause holds the reading where it is and turns to **Resume**, which goes on from
 there; a memo that comes while it is paused waits for it. The speed opens a menu of 0.5, 0.7, 1, 1.2, 1.5, 1.7 and 2, a check by the one it reads

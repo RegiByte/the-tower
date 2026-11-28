@@ -178,11 +178,12 @@ export type FromPage =
   | { t: 'key'; key: string; code: string; mods: ('Alt' | 'Ctrl' | 'Meta' | 'Shift')[]; editable: boolean }
   /**
    * The page's selection, sent by `/frame-picks.js` on each change: `sig` its ends, `quote` its words, and `rect`
-   * where it is in the frame; none of them when there is none. `token` is the one `picks` gave the page. The page's
-   * word: the tower takes it only from a frame showing a worker's file, with the token only the document the frame
-   * held at its first load was given, and a new selection only while the frame holds the focus. @since 1.170
+   * where it is in the frame, with `first`, where its first line starts and ends; none of them when there is none.
+   * `token` is the one `picks` gave the page. The page's word: the tower takes it only from a frame showing a worker's
+   * file, with the token only the document the frame held at its first load was given, and a new selection only while
+   * the frame holds the focus. @since 1.170; `rect.right` and `rect.first` @since 2.49
    */
-  | { t: 'pick'; token: string; sig?: string; quote?: string; rect?: { top: number; bottom: number; left: number } }
+  | { t: 'pick'; token: string; sig?: string; quote?: string; rect?: { top: number; bottom: number; left: number; right: number; first: { left: number; right: number } } }
 
 export type ToPage =
   /**

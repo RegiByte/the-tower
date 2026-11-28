@@ -1,5 +1,5 @@
 import { DISMISS_ASK_TITLE } from '/lib/cards.js'
-import { actionWords, badgeGlyphOf, badgesOf, glyphOf, isOnScreen, rankedActions } from '/lib/layout.js'
+import { actionWords, badgeGlyphOf, badgesOf, glyphHtml, glyphOf, isOnScreen, rankedActions } from '/lib/layout.js'
 import { ICON } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { esc, plural, span } from '/lib/words.js'
@@ -9,7 +9,7 @@ import { esc, plural, span } from '/lib/words.js'
  * press the page runs through `runAddedAt`; and the asks, as rows beside the offers.
  * @import { Board, Subject } from '/lib/board.js'
  * @import { Action, Added, Badge, BoardAsk } from '/lib/extension.js'
- * @import { Glyph, LayoutEntry } from '/lib/layout.js'
+ * @import { LayoutEntry } from '/lib/layout.js'
  */
 
 /**
@@ -102,9 +102,6 @@ export const regionActionHtml = (board, place, item, key, action, state) =>
 
 /** Actions on a subject as buttons. @param {Board} board @param {Subject} subject @param {Added<Action>[]} actions */
 export const actionsHtml = (board, subject, actions) => actions.map((a) => actionHtml(board, subject.key, a)).join('')
-
-/** A glyph as the page draws it: a core icon inline, an extension's SVG as a mask in the ink around it. @param {Glyph} glyph */
-const glyphHtml = (glyph) => (glyph.t === 'core' ? ICON[glyph.name] : `<span class="icon glyph" style="--glyph: url(&quot;${esc(glyph.href)}&quot;)"></span>`)
 
 /** An action drawn as its glyph alone: its attributes, its label as the tip with its hint, and what it shows. @param {Board} board @param {Subject} subject @param {Added<Action>} a */
 const iconOf = (board, subject, a) => {

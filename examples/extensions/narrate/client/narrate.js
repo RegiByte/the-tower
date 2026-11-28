@@ -1,6 +1,7 @@
 /**
  * Narration's commands, run by renderers that import client modules: `speak` is offered on every markdown or text item
- * and file a worker showed, on each section of a markdown document and each prompt and answer of a brief; `fromHere`
+ * and file a worker showed, on each section of a markdown document, each prompt and answer of a brief and each passage
+ * picked in a shown file; `fromHere`
  * on each section of a markdown document; `pause`, `resume` and `stop` in the palette. Each reads through `window.tower`, as any renderer
  * does, and speaks through `voice.js`: the voice command when narrate's settings set one, else the browser's own
  * speech. While it reads, the part being read is marked on the page's bus (a document draws its section marked) and a
@@ -29,9 +30,10 @@ export const spoken = (markdown) =>
 /** The sections the page holds of the document `of` names, in their order. */
 const sectionsOf = (bus, of) => bus.under(of, 'section').sort((a, b) => a.value.n - b.value.n)
 
-/** What a subject being read is called in the notice: a section's heading, an item's tag, a file's name. */
+/** What a subject being read is called in the notice: a section's heading, an item's tag, a file's name, a passage's file and lines. */
 const nameOf = (subject) => {
   const v = subject.value
+  if (subject.kind === 'passage') return `a passage of ${v.file?.split('/').pop() ?? 'the document'}${v.from === undefined ? '' : v.from === v.to ? ` (line ${v.from})` : ` (lines ${v.from}–${v.to})`}`
   if (subject.kind === 'section') return v.heading ?? 'the opening'
   if (subject.kind === 'said') return v.side === 'prompt' ? 'the prompt' : v.side === 'answer' ? 'the answer' : "Claude's words"
   if (subject.kind === 'shown') return v.target.split('/').pop()
