@@ -132,7 +132,8 @@ menu to copy, and its `checkedchange`, which doesn't bubble, is fired again on t
   importing because it draws them (a core view's through `/lib/view.js`, the host that mounts it), and a `/lib-ui/`
   module imports only `/lib/` and the SDK bundle, which imports nothing. The same test bundles each browser library
   module and each core view alone, tree-shaken to what its exports reach, and names an element drawn there that the
-  table doesn't import for it, so a page importing the library alone never draws an element undefined.
+  table doesn't import for it, so a page importing the library alone never draws an element undefined; a generic
+  library module, which also runs in node and can't define one, draws none.
 
 **The standard for the next element.** An outer `tower-<name>` in `src/lib-ui/<name>.ts` that builds its `ui-*` tree
 at connect, writes no attribute on itself (states through `ElementInternals`), and fires again the SDK events it

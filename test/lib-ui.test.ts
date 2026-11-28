@@ -42,6 +42,9 @@ test('lib-ui: a browser library module, and /lib/view.js for the core\'s views, 
   for (const url of libUiUrls()) for (const tag of Object.keys(await elementsOf(url))) defining.set(tag, url)
   const listed = (JSON.parse(readFileSync(path.join(REPO, 'test', 'served-exports.json'), 'utf8')) as { library: Record<string, { runtime: string }> }).library
   const browser = libraryUrls().filter((url) => listed[url]?.runtime === 'browser' && !SERVER_ONLY.includes(url))
+  const generic = libraryUrls().filter((url) => listed[url]?.runtime === 'generic' && url !== `${LIBRARY}elements.js`)
+  const genericDraws = (await Promise.all(generic.map(async (url) => (await drawnBy(urlSource(url)!)).map((tag) => `${url} draws <${tag}>`)))).flat()
+  assert.deepEqual(genericDraws, [], 'a generic library module draws a tower element, which it cannot define, since it also runs in node: draw it from a browser module, which LIB_DEFINES defines it for, or leave the page to define it, as the builders of /lib/elements.js do')
   const needs = await Promise.all([
     ...browser.map(async (url) => [url, await drawnBy(urlSource(url)!)] as const),
     ...urlsIn(CORE_VIEWS_DIR).map(async (url) => [`${LIBRARY}view.js`, await drawnBy(urlSource(url)!)] as const),
