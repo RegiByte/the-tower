@@ -26,8 +26,9 @@ export const scene = {
   #side iframe { width: 100%; height: 100px; border: 1px solid var(--line); }`,
   html: () => '<div id="view"><input class="before" aria-label="before" value="before"><div id="host-side"></div><div id="host-row"></div></div>',
   async wire(doc, win) {
-    const { tabsHtml } = await import('/lib/elements.js')
+    const { choiceHtml, tabsHtml } = await import('/lib/elements.js')
     await import('/lib-ui/tabs.js')
+    await import('/lib-ui/choice.js')
     await customElements.whenDefined('tower-tabs')
     /** @typedef {HTMLElement & { value: string | null, panel(value: string): HTMLElement }} Tabs */
     /** @type {unknown[][]} */
@@ -42,10 +43,11 @@ export const scene = {
     const row = /** @type {Tabs} */ (doc.getElementById('row'))
     side.panel('look').innerHTML = '<p>The look of every panel.</p><input class="inside" aria-label="a field inside" value="inside">'
     side.panel('frame').innerHTML = '<iframe title="a framed page" srcdoc="<p style=\'font: 13px system-ui\'>A framed page, loaded once.</p>"></iframe>'
-    side.panel('alerts').innerHTML = '<p>Notifications and sounds.</p>'
+    side.panel('alerts').innerHTML = `<p>Notifications and sounds.</p>${choiceHtml({ label: 'ring', value: 'once', attrs: 'id="ring"', options: [{ value: 'once', label: 'Once', data: { ring: 'once' } }, { value: 'off', label: 'Off', data: { ring: 'off' } }] })}`
     row.panel('day').textContent = 'Today.'
     row.panel('week').textContent = 'This week.'
     side.addEventListener('valuechange', (e) => {
+      if (e.target !== side) return
       const { detail } = /** @type {CustomEvent<{ value: string, reason: string }>} */ (e)
       log.push([detail.value, detail.reason])
     })
@@ -60,6 +62,21 @@ export const scene = {
     const panelOf = (/** @type {string} */ value) => /** @type {HTMLElement} */ (side.panel(value).parentElement)
 
     return {
+      /**
+       * A <tower-choice> in the shown panel changing value: the tabs stay on that panel and say no change of their
+       * own, though the choice's `valuechange` bubbles through them.
+       */
+      choiceInPanel: async () => {
+        if (side.value !== 'alerts') fail('the alerts tab should be shown first', side.value)
+        const said = log.length
+        const ring = /** @type {HTMLElement & { value: string | null }} */ (doc.getElementById('ring'))
+        const off = /** @type {HTMLElement} */ (ring.querySelector('[data-ring="off"]'))
+        off.click()
+        await new Promise((r) => setTimeout(r, 100))
+        if (ring.value !== 'off') fail('the choice should have changed', ring.value)
+        if (side.value !== 'alerts' || log.length !== said) fail('the tabs should stay on alerts and say nothing', { value: side.value, said: log.slice(said) })
+        return side.value
+      },
       focusBefore: () => {
         win.focus()
         const before = /** @type {HTMLInputElement} */ (doc.querySelector('.before'))

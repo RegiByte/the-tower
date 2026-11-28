@@ -418,6 +418,7 @@ const TABS = (shots: (name: string) => Step[]): Step[] => {
     { key: ' ' },
     { wait: 300 },
     t('shown', 'alerts', ['alerts', 'item-press']),
+    t('choiceInPanel'),
     { key: 'Home' },
     { wait: 200 },
     t('focused', 'look'),
