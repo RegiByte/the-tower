@@ -1662,6 +1662,9 @@
         "SUBJECT_MENU": {
           "since": "2.15"
         },
+        "choiceHtml": {
+          "since": "2.44"
+        },
         "comboboxHtml": {
           "since": "2.15"
         },
@@ -1688,6 +1691,12 @@
         }
       },
       "types": {
+        "Choice": {
+          "since": "2.44"
+        },
+        "ChoiceOption": {
+          "since": "2.44"
+        },
         "Combobox": {
           "since": "2.15"
         },
@@ -2884,6 +2893,41 @@
     }
   },
   "libUi": {
+    "/lib-ui/choice.js": {
+      "tower-choice": {
+        "attributes": {
+          "disabled": {
+            "since": "2.44"
+          },
+          "label": {
+            "since": "2.44"
+          },
+          "name": {
+            "since": "2.44"
+          },
+          "options": {
+            "since": "2.44"
+          },
+          "value": {
+            "since": "2.44"
+          }
+        },
+        "properties": {
+          "api": {
+            "since": "2.44"
+          },
+          "value": {
+            "since": "2.44"
+          }
+        },
+        "events": {
+          "valuechange": {
+            "since": "2.44"
+          }
+        },
+        "states": {}
+      }
+    },
     "/lib-ui/collapsible.js": {
       "tower-collapsible": {
         "attributes": {

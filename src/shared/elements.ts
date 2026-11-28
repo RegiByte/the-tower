@@ -80,3 +80,20 @@ export const popoverButtonHtml = (id: string, button: string): string => `<tower
 
 /** A `<tower-menu>` of its own, with the id `id`, which its owner fills and opens with `openAt`. */
 export const menuHtml = (id: string, cls?: string): string => `<tower-menu${attribute('id', id)}${attribute('class', cls)} data-owned="children"></tower-menu>`
+
+/**
+ * An option of a `<tower-choice>`: its value, its words, a mark drawn before them (`icon`, an svg's html), its tip, and
+ * `data`, each key written on its item as a `data-<key>` attribute for a page whose wiring reads a pressed item.
+ */
+export type ChoiceOption = { value: string; label: string; tip?: string; icon?: string; disabled?: boolean; data?: Record<string, string> }
+
+/**
+ * What a `<tower-choice>` draws: its options, the value chosen, its accessible name, and `attrs`, more attributes of the
+ * page's own (a `data-` mark its wiring finds it by) written as given, already escaped.
+ */
+export type Choice = { label: string; value: string | null; options: ChoiceOption[]; name?: string; disabled?: boolean; attrs?: string }
+
+/** A `<tower-choice>`: one value among a few, the value kept by its `valuechange` written back as `value`. */
+export const choiceHtml = (c: Choice): string =>
+  `<tower-choice${attribute('label', c.label)}${attribute('value', c.value)}${attribute('name', c.name)}${attribute('options', JSON.stringify(c.options))}` +
+  `${attribute('disabled', c.disabled)}${c.attrs ? ` ${c.attrs}` : ''} data-owned="children"></tower-choice>`

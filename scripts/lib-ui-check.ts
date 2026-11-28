@@ -12,7 +12,9 @@
  * again, a press into a frame with no script and a press outside; `<tower-collapsible>` redrawn the same way, folded
  * and unfolded by Enter and by a click on its button, folded from code with focus inside and unfolded from code; a plain
  * toast and one with an action standing in the window, still there past the time a toast leaves, its action's button
- * drawn from what `/lib` serves; each checked as it happens by the scene's own steps
+ * drawn from what `/lib` serves; and `<tower-choice>` redrawn through the morph, one Tab stop whose arrow keys choose
+ * and say it in `valuechange`, a press choosing too and reaching a page's click wiring; each checked as it happens by
+ * the scene's own steps
  * (`playground.act`); a check failing fails the run.
  * Run it on every bump of the UI SDK, in both engines:
  *
@@ -25,7 +27,7 @@
  * which the page says. Every theme the page is offered is drawn on a tower, the sandbox's at `/r/playground/`.
  *
  * `--shots` saves a PNG of the open combobox, the menu with its submenu, the menu a button opened, the split, the
- * dialog holding a frame, the open popover, the unfolded collapsible and the toasts, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
+ * dialog holding a frame, the open popover, the unfolded collapsible, the toasts and the choice, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
  * (`rowPoint`), and `?bare` puts its frame at the window's top left, so a right-click lands on a row in either engine
  * without reading the page first.
  */
@@ -39,6 +41,7 @@ import { servedModule } from '../src/tower/served.ts'
 import { rowPoint, SUBJECTS } from '../renderers/playground/scenes/menu.js'
 import { POINTS } from '../renderers/playground/scenes/popover.js'
 import { POINTS as FOLD_POINTS } from '../renderers/playground/scenes/collapsible.js'
+import { POINTS as CHOICE_POINTS } from '../renderers/playground/scenes/choice.js'
 import { freePort, sleep, withPage } from './drive.ts'
 
 const ENGINES = ['chrome', 'webkit'] as const
@@ -341,13 +344,56 @@ const COLLAPSIBLE = (shots: (name: string) => Step[]): Step[] => {
   ]
 }
 
+const CHOICE = (shots: (name: string) => Step[]): Step[] => {
+  const c = (step: string, ...args: unknown[]) => act('choice', step, ...args)
+  return [
+    READY,
+    c('start'),
+    c('focusBefore'),
+    c('chosen', 'm'),
+    c('oneStop'),
+    { key: 'Tab' },
+    { wait: 200 },
+    c('focused', 'm'),
+    { key: 'ArrowRight' },
+    { wait: 300 },
+    c('chosen', 'l', 'list-navigation'),
+    c('focused', 'l'),
+    c('oneStop'),
+    { key: 'ArrowRight' },
+    { wait: 300 },
+    c('chosen', 's', 'list-navigation'),
+    { key: 'ArrowLeft' },
+    { wait: 300 },
+    c('chosen', 'l', 'list-navigation'),
+    { key: 'ArrowLeft' },
+    { wait: 300 },
+    c('chosen', 'm', 'list-navigation'),
+    ...shots('choice'),
+    { key: 'Tab' },
+    { wait: 200 },
+    c('focused', 'after'),
+    { key: 'Shift+Tab' },
+    { wait: 200 },
+    c('focused', 'm'),
+    { click: CHOICE_POINTS.small },
+    { wait: 300 },
+    c('chosen', 's', 'item-press'),
+    c('clicks', ['s']),
+    c('icons'),
+    c('stop'),
+    c('ownAttributes'),
+    c('errors'),
+  ]
+}
+
 const TOASTS = (shots: (name: string) => Step[]): Step[] => {
   const t = (step: string, ...args: unknown[]) => act('toasts', step, ...args)
   return [READY, t('visible'), ...shots('toasts'), { wait: 4500 }, t('visible')]
 }
 
 /** The scenes checked, each on a page of its own, with its steps. */
-const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, collapsible: COLLAPSIBLE, toasts: TOASTS }
+const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {
