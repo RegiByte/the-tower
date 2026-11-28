@@ -29,8 +29,12 @@ const STYLE = viewCss(ID, RULES) + viewCss(IN_SETTINGS, `${RULES}
   & .themes { flex: none; overflow: visible; padding: 0 var(--sp-xl) var(--sp-l); }
   & .shelf-head { margin: var(--sp-l) var(--sp-xl) 0; }`)
 
-/** The frame's own layout around the parts it draws; their looks are the page's and the theme's. */
-const FRAME_CSS = `body { display: flex; flex-direction: column; margin: 0; height: 100vh; background: var(--bg); color: var(--ink); font: var(--fs-m)/1.4 var(--ui); overflow: hidden; }
+/**
+ * The frame's own layout around the parts it draws; their looks are the page's and the theme's. The page's sheets keep
+ * its root from chaining a scroll, which in a frame would keep a wheel over it from scrolling what holds it.
+ */
+const FRAME_CSS = `html { overscroll-behavior: auto; }
+body { display: flex; flex-direction: column; margin: 0; height: 100vh; background: var(--bg); color: var(--ink); font: var(--fs-m)/1.4 var(--ui); overflow: hidden; }
 .theme-head { flex: none; display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 12px 12px 0; color: var(--heading); font: var(--display-weight) var(--fs-m)/1.3 var(--display); }
 .theme-head .marks { color: var(--muted); font: var(--fs-xs)/1.3 var(--ui); }
 .theme-acts { flex: none; display: flex; gap: 6px; justify-content: flex-end; padding: 0 12px 12px; }
