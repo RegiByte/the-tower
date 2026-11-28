@@ -37,9 +37,20 @@ export const pairLineOf = (c: Card, reviews: string | undefined) =>
     .filter(Boolean)
     .join(' · ')
 
+/**
+ * Where a worker works, as the parts `whereLineOf` joins: its floor, then its branch in a worktree (`branch`, which
+ * holds `branchLine`) or its folder off the hub (`text`), and `pairLineOf`. A part not known is left out.
+ */
+export const whereParts = (c: Card, f: Floor | undefined, reviews: string | undefined): ({ t: 'text'; text: string } | { t: 'branch'; text: string })[] =>
+  [
+    { t: 'text' as const, text: f?.name ?? c.project },
+    c.worktree ? { t: 'branch' as const, text: branchLine(c) } : { t: 'text' as const, text: c.cwd === f?.hub ? '' : base(c.cwd) },
+    { t: 'text' as const, text: pairLineOf(c, reviews) },
+  ].filter((part) => part.text)
+
 /** Where a worker works, short: its floor, then its branch in a worktree or its folder off the hub, and `pairLineOf`. @since 1.97 */
 export const whereLineOf = (c: Card, f: Floor | undefined, reviews: string | undefined) =>
-  [f?.name ?? c.project, c.worktree ? branchLine(c) : c.cwd === f?.hub ? '' : base(c.cwd), pairLineOf(c, reviews)].filter(Boolean).join(' · ')
+  whereParts(c, f, reviews).map((part) => part.text).join(' · ')
 
 /**
  * The session a worker's conversation came from, as label and value, its start in `when`'s words: its own earlier
