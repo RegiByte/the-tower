@@ -1617,7 +1617,7 @@ screen is offered there.
 `const`s draws as a `<tower-choice>`: a boolean as Off and On, an `enum` as its values with no tip, and a `oneOf` as
 described choices, each member's `title` its label and its `description` its tip, saying what choosing it does (the
 standard JSON Schema way to describe values, which the config's parse reads as it reads an `enum`; a `oneOf` of anything
-but `const`s refuses the extension). Prefer described choices: a value's name alone rarely says what it changes. A
+but scalar `const`s, or beside an `enum`, refuses the extension; a value refused names the values it takes). Prefer described choices: a value's name alone rarely says what it changes. A
 string or a number draws as a field checked by its property in your whole settings schema (`$ref`s
 included), as the config's parse checks it, before it is written; a refusal is said under it. An emptied field takes the key out of the config (`config/remove`),
 back to the schema's default, unless the schema's `required` names it, which refuses empty text. The dialog writes the

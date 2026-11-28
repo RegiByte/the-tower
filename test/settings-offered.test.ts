@@ -5,6 +5,8 @@ import { test } from 'node:test'
 import { checkedSetting, offeredSettings, settingUnset, settingWrite, type OfferedSetting } from '../src/shared/settings-offered.ts'
 import type { Config } from '../src/shared/model.ts'
 import { edited, type ConfigEdit } from '../src/config-edit.ts'
+import { parseSettings } from '../src/bridge/extensions.ts'
+import { zodOf } from '../src/shared/json-schema.ts'
 
 const CONFIG = { runtimes: { claude: { argv: ['claude'] } }, projects: {} } as unknown as Config
 
@@ -57,4 +59,13 @@ test("roles' hireDefault set from the dialog, then cleared, leaves the config wi
   const cleared = applied(withRole, settingUnset(withRole, 'roles', 'hireDefault'))
   assert.ok(!('hireDefault' in (roles(cleared) ?? {})), 'hireDefault should be gone')
   assert.equal(settingUnset(cleared, 'roles', 'hireDefault'), undefined, 'a key already absent writes nothing')
+})
+
+test("grid's described flash refuses a value it doesn't take by naming the values it takes, as an enum does", () => {
+  const schema = zodOf(manifest('examples/extensions/grid').settings)
+  assert.ok(typeof schema !== 'string', String(schema))
+  const parsed = parseSettings(schema, { flash: 'blinky' }, 'extensions.grid.settings')
+  assert.equal(parsed.ok, false)
+  assert.deepEqual(!parsed.ok && parsed.problems, [{ path: 'extensions.grid.settings.flash', message: 'Invalid option: expected one of "off"|"steady"|"blink"' }])
+  assert.deepEqual(parseSettings(schema, {}, 'extensions.grid.settings'), { ok: true, value: { flash: 'off' } })
 })
