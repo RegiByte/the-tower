@@ -5,6 +5,8 @@ import { fail } from '../checks.js'
  * the core's sections, and a fixture extension whose settings schema marks a boolean and a string for Extensions and an
  * enum for Alerts, and leaves one key unmarked, which must never be drawn. Shown at a tab by its options, as a second
  * display moves it there; the sidebar's sections, a region of arity `all` on the board, offer none of its sections.
+ * Its document's root chains no scroll, as the tower page's doesn't, and the Appearance tab's theme previews copy its
+ * sheets: a wheel over a preview still scrolls the tab.
  */
 
 /** The fixture extension's settings schema: three keys marked, one not. */
@@ -26,7 +28,10 @@ const REGIONS = [
   { id: 'card.row', subject: 'card', holds: ['badges'], label: "Extensions on a worker's row" },
 ]
 
-/** A tower kept in memory: the store and the appearance a section writes, the config it reads and the verbs it calls. */
+/**
+ * A tower kept in memory: the store and the appearance a section writes, the config it reads and the verbs it calls,
+ * and one look, the default, for the theme previews to draw.
+ */
 const memoryTower = (/** @type {Record<string, unknown>} */ config, /** @type {unknown[]} */ calls) => {
   const kept = new Map()
   const heard = new Set()
@@ -40,9 +45,19 @@ const memoryTower = (/** @type {Record<string, unknown>} */ config, /** @type {u
     },
     prefs: {
       get: () => prefs,
+      attributes: () => 'data-scheme="light"',
       set: (/** @type {object} */ patch) => ((prefs = { ...prefs, ...patch }), prefsHeard.forEach((fn) => fn(prefs))),
       on: (/** @type {(p: object) => void} */ fn) => (prefsHeard.add(fn), () => prefsHeard.delete(fn)),
     },
+    scheme: () => 'light',
+    theme: {
+      get: () => ({ screen: undefined, tower: null, drawn: null }),
+      sheet: () => 'data:text/css,',
+      use: async () => {},
+      pick: async () => {},
+      follow: async () => {},
+    },
+    onThemes: () => () => {},
     renderer: async () => ({ name: 'scene', regions: REGIONS, layout: {}, configLayout: {}, kit: ['region', 'toast'] }),
     get: async (/** @type {string} */ path) => {
       if (path !== 'config') throw new Error(`the scene's tower reads only the config, not ${path}`)
@@ -56,9 +71,9 @@ const memoryTower = (/** @type {Record<string, unknown>} */ config, /** @type {u
 export const scene = {
   id: 'settings',
   title: 'The settings dialog',
-  about: 'tower/settings on a fixture board: its tabs, the core sections, and an extension offering a boolean, a string and an enum by x-settings, its unmarked key never drawn.',
+  about: 'tower/settings on a fixture board: its tabs, the core sections, and an extension offering a boolean, a string and an enum by x-settings, its unmarked key never drawn; a wheel over a theme preview scrolls the Appearance tab.',
   size: [760, 520],
-  css: `body { padding: 0; } #host { height: 520px; display: flex; flex-direction: column; }`,
+  css: `html { overscroll-behavior: none; } body { padding: 0; } #host { height: 520px; display: flex; flex-direction: column; }`,
   html: () => '<div id="host"></div>',
   async wire(doc, win) {
     const { viewHost, sectionViews, viewsOf } = { ...(await import('/lib/view.js')), ...(await import('/lib/layout.js')) }
@@ -72,6 +87,8 @@ export const scene = {
     const calls = /** @type {unknown[]} */ ([])
     const board = /** @type {import('/lib/board.js').Board} */ (/** @type {unknown} */ ({
       floors: [],
+      themes: {},
+      offeredThemes: {},
       extensions: [
         {
           id: 'fixture', provides: 'fixture', version: '1.0.0', title: 'Fixture', bundled: false, state: 'started', problems: [],
@@ -105,6 +122,12 @@ export const scene = {
         const again = () => (look() ? done(look()) : Date.now() - at > 2000 ? failed(new Error(`${what} never came`)) : setTimeout(again, 30))
         again()
       })
+    /** The element scrolling `el` into view: its nearest ancestor that scrolls and has more than it shows. */
+    const scrollerOf = (/** @type {HTMLElement} */ el) => {
+      for (let at = el.parentElement; at; at = at.parentElement)
+        if (/auto|scroll/.test(win.getComputedStyle(at).overflowY) && at.scrollHeight > at.clientHeight) return at
+      return null
+    }
     const rowsIn = (/** @type {string} */ tab) => [...tabs().panel(tab).querySelectorAll('[data-setting-row]')].map((r) => /** @type {HTMLElement} */ (r).dataset.settingRow)
 
     return {
@@ -174,6 +197,29 @@ export const scene = {
         tab?.focus()
         if (!tab || doc.activeElement !== tab) fail('focus should be on the tab shown', doc.activeElement?.localName ?? null)
         return tab.textContent
+      },
+      /**
+       * The Appearance tab scrolled so its first theme preview covers the point `x`,`y`, with room left to scroll down:
+       * a wheel there that leaves the tab where it is is the preview keeping it. Its scrollTop, to compare with after.
+       */
+      previewAt: async (/** @type {number} */ x, /** @type {number} */ y) => {
+        hosted.options({ tab: 'appearance' })
+        const panel = await until(() => tabs().value === 'appearance' && tabs().panel('appearance'), 'the Appearance tab')
+        await until(() => panel.querySelector('iframe.theme')?.contentDocument?.querySelector('.theme-acts'), 'a theme preview')
+        const frame = /** @type {HTMLIFrameElement} */ (panel.querySelector('iframe.theme'))
+        const scroller = /** @type {HTMLElement} */ (await until(() => scrollerOf(frame), 'the Appearance tab scrolling'))
+        scroller.scrollTop += frame.getBoundingClientRect().top - y + 40
+        const over = doc.elementFromPoint(x, y)
+        if (over !== frame) fail(`a theme preview should cover ${x},${y}`, over?.localName ?? null)
+        const room = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop
+        if (room < 100) fail('the Appearance tab should have room to scroll down', room)
+        return scroller.scrollTop
+      },
+      /** The Appearance tab scrolled down past `from` by a wheel. */
+      scrolledFrom: (/** @type {number} */ from) => {
+        const top = scrollerOf(/** @type {HTMLElement} */ (tabs().panel('appearance').querySelector('iframe.theme')))?.scrollTop
+        if (top === undefined || !(top > from)) fail('a wheel over a theme preview should scroll the Appearance tab', { from, top })
+        return top
       },
       /** The tab shown now. */
       shown: (/** @type {string} */ want) => {
