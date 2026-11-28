@@ -97,7 +97,8 @@ sentence the user picked.
   height, read every frame): over the passage, or under it where the frame (and what scrolls it) has no room above,
   set aside while the passage is out of their sight. The tower page declares the region of arity `toolbar`
   ([[tower-elements]]' `<tower-toolbar>`): a button per view and command, each its glyph (a view's or command's
-  `words.icon`) or its label, the label its tip, wrapping past `TOOLBAR_WRAP_PX`. A command runs on its press and the
+  `words.icon`) or its label, the label its tip, wrapping past `TOOLBAR_WRAP_PX`. The popover carries its side as
+  `data-tip-side`, so the tips stand on that side of the buttons too, off the passage. A command runs on its press and the
   toolbar lets the pick go as it starts (narrate's Listen); a view mounts in the toolbar's place (quote's Ask). A view
   there dispatches a bubbling `done` to let the pick go, as the reviews composer does under picked lines.
 - *Acting on a passage is an extension's.* The bundled `quote` extension's

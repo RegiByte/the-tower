@@ -588,7 +588,10 @@ clipboard API is undefined there, and `copyText` falls back to the document's co
 
 A renderer that draws any of the library's views installs the shared tooltip once, `watchTips(document)` from
 `/lib/chrome.js`: the views explain their controls with `data-tip` (the Stats bars their readouts), and the settings
-popover stays hidden until it is placed.
+popover stays hidden until it is placed. A tip stands below its element unless only above has room;
+`data-tip-side="top"` on the element or any element around it stands it above unless only below has room, and
+`data-tip-side="bottom"` keeps it below inside one that says `top`. The toolbar over a picked passage carries the side it
+opens on, so its tips stand away from the passage.
 
 A key pressed in a frame never reaches the page around it. A view that holds a frame of the tower's origin in a dialog
 or popover calls `passEscapeOut(frame)` from `/lib/chrome.js` once per frame: an Escape pressed inside it is passed on
