@@ -32,6 +32,7 @@ export const elements = {
       payloadchange: '`detail.value`: the subject it is about to open for, on every opening, the same subject again included. Set `items` for it here.',
       action: "`detail.value`: the value of the item chosen. It closes after.",
       checkedchange: "A checkbox item of `items` chosen: `detail.value`, the item's value; `detail.checked`, whether it turns on. `preventDefault()` refuses it. It closes after where the item sets `closeOnSelect`.",
+      valuechange: "A radio item of `items` chosen: `detail.value`, the item's value, which its radio group now holds and checks. `preventDefault()` refuses it.",
       openchange: '`detail.value`: whether it opens or closes, `detail.reason` why. `preventDefault()` keeps it as it is.',
     },
     states: {},
@@ -111,8 +112,10 @@ const bare = (items: TowerMenuData): MenuData =>
 /** The id of the SDK menu inside a `<tower-menu>`: its triggers name it. */
 const innerId = (id: string) => `${id}--ui`
 
-/** The parts a data menu copies for its items: a checkbox item shows its check. */
-const PARTS = '<template><ui-menu-checkbox-item><ui-menu-item-indicator></ui-menu-item-indicator></ui-menu-checkbox-item></template>'
+/** The parts a data menu copies for its items: a checkbox item shows its check, a radio item the check of the one chosen. */
+const PARTS =
+  '<template><ui-menu-checkbox-item><ui-menu-item-indicator></ui-menu-item-indicator></ui-menu-checkbox-item>' +
+  '<ui-menu-radio-item><ui-menu-item-indicator></ui-menu-item-indicator></ui-menu-radio-item></template>'
 
 /** Each area's internals, through which its menu marks it open. */
 const areaStates = new WeakMap<Element, CustomStateSet>()
@@ -140,6 +143,7 @@ class TowerMenu extends HTMLElement {
     inner.addEventListener('openchange', (event) => this.#announce(event as CustomEvent<{ value: boolean; reason: string }>), { capture: true })
     relay(inner, this, ['payloadchange', 'action', 'openchange'])
     inner.addEventListener('checkedchange', (event) => this.#checked(event as CustomEvent<{ value: boolean }>), { capture: true })
+    inner.addEventListener('valuechange', (event) => this.#chose(event as CustomEvent<{ value: unknown }>), { capture: true })
     inner.addEventListener('openchange', (event) => {
       if (!event.defaultPrevented) this.#mark(event.detail.value ? (inner.api.getPayload() as string | undefined) : undefined)
     })
@@ -172,6 +176,13 @@ class TowerMenu extends HTMLElement {
     const item = event.target as Element
     const detail = { value: item.getAttribute('value'), checked: event.detail.value }
     if (!this.dispatchEvent(new CustomEvent('checkedchange', { detail, cancelable: event.cancelable, bubbles: true }))) event.preventDefault()
+  }
+
+  /** A radio group's own `valuechange`, which doesn't bubble, fired again on the menu with the radio item chosen. */
+  #chose(event: CustomEvent<{ value: unknown }>) {
+    if (!(event.target as Element).matches('ui-menu-radio-group')) return
+    const detail = { value: event.detail.value }
+    if (!this.dispatchEvent(new CustomEvent('valuechange', { detail, cancelable: event.cancelable, bubbles: true }))) event.preventDefault()
   }
 
   /**

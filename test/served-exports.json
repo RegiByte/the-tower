@@ -3233,6 +3233,9 @@
           },
           "payloadchange": {
             "since": "2.15"
+          },
+          "valuechange": {
+            "since": "2.48"
           }
         },
         "states": {}
