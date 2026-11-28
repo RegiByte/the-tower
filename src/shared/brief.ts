@@ -14,7 +14,8 @@
  * of them is a `<details data-tool="<key>">` or `<details data-tool-run="<key>">` (`openTools`). A renderer wires:
  *
  *   data-copy-said="<key>"           copy that prompt's, answer's or step's text as written (`saidText`, `saidWhat`)
- *   data-brief-markdown="<choice>"   draw words rendered or raw (`BRIEF_MARKDOWNS`), the viewer's, kept under `BRIEF_MARKDOWN_KEY`
+ *   data-brief-markdown              on a `<tower-choice>`, its `valuechange`: draw words rendered or raw (`BRIEF_MARKDOWNS`), the
+ *                                    viewer's, kept under `BRIEF_MARKDOWN_KEY`; each item carries `data-brief-markdown="<choice>"`
  *   data-tool="<session>:<call>" opened   read the call (`tower.toolCall`), draw it in its `[data-tool-body]`
  *                                         (`toolCallHtml`), hand it to the next draw as `tools`, and read it no more
  *                                         once it ended (`toolCallSettled`): one still running is read again after
@@ -34,6 +35,7 @@ import type { SessionRef } from '../bridge/chains.ts'
 import type { Brief, BriefSession, Step, ToolCall, ToolOutcome, Turn } from '../bridge/turns.ts'
 import { ago, clockAt, esc, plural } from './cards.ts'
 import { domId } from './dom-id.ts'
+import { choiceHtml } from './elements.ts'
 import { VIEWER_KEYS, type BriefMarkdown } from './viewer.ts'
 
 /** One session's part of a brief: its place in the worker's lineage (`n` of `of`, from 1) and its conversations, in order. */
@@ -353,8 +355,8 @@ const conversationsHtml = (part: BriefPart, parts: BriefPart[], promptBy: BriefV
     ${t.turns.length ? t.turns.map((turn, j) => turnHtml(t, turn, j === t.turns.findLastIndex((u) => !u.from) ? promptBy(t.id) : undefined, d)).join('') : '<p class="none">nothing asked yet</p>'}</section>`).join('')
 
 const markdownBar = (markdown: BriefMarkdown) =>
-  `<div class="brief-bar"><div class="seg" role="group" aria-label="prompts and answers">${BRIEF_MARKDOWNS.map((m) =>
-    `<button type="button" class="${m === markdown ? 'on' : ''}" data-brief-markdown="${m}" aria-pressed="${m === markdown}" data-tip="${esc(BRIEF_MARKDOWN_MEANS[m])}">${BRIEF_MARKDOWN_LABEL[m]}</button>`).join('')}</div></div>`
+  `<div class="brief-bar">${choiceHtml({ label: 'prompts and answers', value: markdown, attrs: 'data-brief-markdown',
+    options: BRIEF_MARKDOWNS.map((m) => ({ value: m, label: BRIEF_MARKDOWN_LABEL[m], tip: BRIEF_MARKDOWN_MEANS[m], data: { 'brief-markdown': m } })) })}</div>`
 
 export function briefHtml({ briefs, agent, said, promptBy, open, expanded = new Set(), markdown = 'rendered', working = false, adds, acts, openTools = new Set(), tools, scope }: BriefView) {
   const parts = briefParts(briefs)
@@ -374,9 +376,6 @@ export function briefHtml({ briefs, agent, said, promptBy, open, expanded = new 
 /** Scoped under `.brief-view`; reads the design's tokens from `/design.css`, and `markdownCss` sets the words. */
 export const briefCss = `.brief-view { display: flex; flex-direction: column; gap: var(--sp-xs); font: var(--fs-l)/1.55 var(--ui); color: var(--ink); }
 .brief-view .brief-bar { position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; padding: var(--sp-s) 0; background: var(--panel); }
-.brief-view .seg { display: flex; gap: var(--sp-2xs); padding: var(--sp-2xs); border-radius: var(--radius-control); background: var(--sunk); }
-.brief-view .seg button { padding: var(--sp-2xs) var(--sp-l); border: 0; border-radius: var(--radius-control); background: none; color: var(--muted); font: 700 var(--fs-s)/1.4 var(--ui); cursor: pointer; }
-.brief-view .seg button:hover { color: var(--ink); } .brief-view .seg button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px #0003; }
 .brief-view h3 { margin: .6em 0 .2em; line-height: 1.4; }
 .brief-view .brief-session-head { margin-top: 1.4em; padding-top: 1em; border-top: 1px solid var(--line); }
 .brief-view h4 { margin: 1.2em 0 .5em; line-height: 1.4; }

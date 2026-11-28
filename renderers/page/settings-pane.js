@@ -48,13 +48,19 @@ export function settingsPane(deps) {
   $('settings').addEventListener('openchange', (e) => /** @type {CustomEvent<{ value: boolean }>} */ (e).detail.value && paintSettings())
 
   $('settings').addEventListener('click', async (e) => {
-    const el = /** @type {Element} */ (e.target).closest('[data-alerts-ask], [data-ring-choice], [data-sound-play], [data-on-screen], [data-section-state]')
+    const el = /** @type {Element} */ (e.target).closest('[data-alerts-ask], [data-sound-play]')
     if (!el) return
-    if (el instanceof HTMLElement && el.dataset.sectionState) return section(/** @type {string} */ (/** @type {HTMLElement} */ (el.closest('[data-section-view]')).dataset.sectionView), /** @type {SectionState} */ (el.dataset.sectionState))
-    if (el instanceof HTMLElement && el.dataset.onScreen) return screen(/** @type {string} */ (/** @type {HTMLElement} */ (el.closest('[data-screen-region]')).dataset.screenRegion), el.dataset.onScreen === 'on')
     if (el.matches('[data-alerts-ask]')) return (await Notification.requestPermission(), drawSettings())
-    if (el.dataset.ringChoice) return chooseRing(/** @type {Ring} */ (el.dataset.ringChoice))
-    playSound(SOUNDS[/** @type {Sound} */ (el.dataset.soundPlay)])
+    playSound(SOUNDS[/** @type {Sound} */ (/** @type {HTMLElement} */ (el).dataset.soundPlay)])
+  })
+
+  $('settings').addEventListener('valuechange', (e) => {
+    const el = /** @type {HTMLElement} */ (e.target)
+    const value = /** @type {CustomEvent<{ value: string | null }>} */ (e).detail.value
+    if (!el.matches('tower-choice') || value === null) return
+    if (el.hasAttribute('data-section-state')) return section(/** @type {string} */ (/** @type {HTMLElement} */ (el.closest('[data-section-view]')).dataset.sectionView), /** @type {SectionState} */ (value))
+    if (el.hasAttribute('data-on-screen')) return screen(/** @type {string} */ (/** @type {HTMLElement} */ (el.closest('[data-screen-region]')).dataset.screenRegion), value === 'on')
+    if (el.hasAttribute('data-ring-choice')) return chooseRing(/** @type {Ring} */ (value))
   })
 
   wirePrefs($('settings'), tower.prefs.set)

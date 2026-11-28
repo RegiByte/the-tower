@@ -10,7 +10,8 @@
  *
  *   Changes
  *   data-changes-read          read the worker's Changes again
- *   data-changes-layout="<l>"  draw diffs unified or split side by side (`DIFF_LAYOUTS`), the viewer's, kept under `DIFF_LAYOUT_KEY`
+ *   data-changes-layout        on a `<tower-choice>`, its `valuechange`: draw diffs unified or split side by side (`DIFF_LAYOUTS`),
+ *                              the viewer's, kept under `DIFF_LAYOUT_KEY`; each item carries `data-changes-layout="<l>"`
  *   data-changes-tree          show or hide the changed files' tree beside the diffs, the viewer's, kept under `CHANGES_TREE_KEY`
  *   data-goto-file="<key>"     a file in the tree: scroll to its section (`spotSelector` with row -1)
  *   data-tree-fold="<key>"     a folder of the tree, or a repo's root: fold or unfold it, for this viewer only (`treeFolds`)

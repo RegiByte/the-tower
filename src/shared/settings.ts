@@ -3,16 +3,25 @@
  * stylesheet (`settingsCss`). Each setting stays where it lives: the ring in `tower.store` under `RING_KEY`, how the
  * brief draws prompts and answers under `BRIEF_MARKDOWN_KEY` (`brief.ts`), the viewer's appearance with tower.js (`tower.prefs`), notifications with the browser. A renderer composes the
  * sections it offers with `settingsHtml`, draws it in a `popover` element of class `settings-pop` (`placeOnOpen` of
- * tips.ts stands it by its button) and wires, by the attribute on the element clicked:
+ * tips.ts stands it by its button) and wires, by the attribute on the button clicked:
  *
  *   data-alerts-ask              ask the browser to allow notifications
- *   data-ring-choice="<ring>"    how often a wait rings (`RINGS`), kept under `RING_KEY`
  *   data-sound-play="<sound>"    play a sound of `SOUNDS` the way the renderer rings
- *   data-brief-markdown="<m>"    prompts and answers rendered or raw (`BRIEF_MARKDOWNS`), kept under `BRIEF_MARKDOWN_KEY`
- *   data-changes-files="<f>"     Changes' file tree shown or hidden beside the diffs, kept under `CHANGES_TREE_KEY` (`panels.ts`)
- *   data-tips="<on|off>"         whether tips show, kept under `VIEWER_KEYS.tips` (`viewer.ts`)
  *   data-tips-again              the tips dismissed for good shown again
- *   data-section-state="<s>"     a sidebar section open, folded or off (`sidebarSection`), inside its `data-section-view`
+ *
+ * and, by the attribute on the `<tower-choice>` (`/lib-ui/choice.js`, which the renderer imports) whose `valuechange`
+ * says `detail.value`:
+ *
+ *   data-ring-choice             how often a wait rings (`RINGS`), kept under `RING_KEY`
+ *   data-brief-markdown          prompts and answers rendered or raw (`BRIEF_MARKDOWNS`), kept under `BRIEF_MARKDOWN_KEY`
+ *   data-changes-files           Changes' file tree `shown` or `hidden` beside the diffs, kept under `CHANGES_TREE_KEY` (`panels.ts`)
+ *   data-tips                    whether tips show, `on` or `off`, kept under `VIEWER_KEYS.tips` (`viewer.ts`)
+ *   data-section-state           a sidebar section open, folded or off (`sidebarSection`), inside its `data-section-view`
+ *   data-on-screen               a group's buttons `on` screen or `off` it (`screenSection`), inside its `data-screen-region`
+ *
+ * Each item of a choice also carries its attribute with its own value (`data-ring-choice="once"`), so a press still
+ * reaches a renderer wiring the click on it; a choice made with the arrow keys fires no click, so a renderer that
+ * takes keyboard choices listens for `valuechange`.
  *
  * The appearance is data: `PREF_SECTIONS` describes each setting of `tower.prefs`, `prefSections` draws them, and
  * `wirePrefs(popover, tower.prefs.set)` wires every one, so a setting added here reaches every renderer with no wiring
@@ -28,6 +37,7 @@ import { ICON } from './icons.ts'
 import { GENERIC_FACES, PREFS_DEFAULT, PREF_CHOICES, TERM_SIZES, faceFamily, type Prefs } from './prefs.ts'
 import { type } from './design.ts'
 import { domId } from './dom-id.ts'
+import { choiceHtml } from './elements.ts'
 
 /** Notifications as the browser allows them: `default` until it has asked the viewer. */
 export type Alerts = 'default' | 'granted' | 'denied'
@@ -66,9 +76,22 @@ const SCHEME_ICON: Record<SchemeChoice, string> = { '': ICON.system, light: ICON
 export const section = (title: string, aside: string, body: string) =>
   `<section><h3 class="eyebrow">${title}<small>${aside}</small></h3>${body}</section>`
 
-/** One choice of a segmented control: `attr` its data attribute, its value `value`. */
+/**
+ * One choice of a segmented control: `attr` its data attribute, its value `value`; its look is `settingsCss`' `.seg`.
+ * @deprecated until 3.0: draw the whole control with `choiceHtml` of `/lib/elements.js`, a `<tower-choice>`.
+ */
 export const choice = (attr: string, value: string | number, label: string, tip: string, on: boolean) =>
   `<button class="${on ? 'on' : ''}" ${attr}="${esc(String(value))}" aria-pressed="${on}" data-tip="${esc(tip)}">${label}</button>`
+
+/** A choice of `PrefChoice`'s shape as an option of a `<tower-choice>`, its item marked by `data`. */
+const optionOf = (o: PrefChoice, data: Record<string, string>) => ({ value: String(o.value), label: o.label, tip: o.means, icon: o.icon, data })
+
+/**
+ * A `<tower-choice>` named `label` whose `attr` (`ring-choice`) marks it `data-<attr>` and each item
+ * `data-<attr>="<its value>"`.
+ */
+const choiceRow = (label: string, attr: string, value: string, options: PrefChoice[]) =>
+  choiceHtml({ label, value, attrs: `data-${attr}`, options: options.map((o) => optionOf(o, { [attr]: String(o.value) })) })
 
 /** Browser notifications: the state in words, and the button that asks while the browser hasn't. */
 export const alertsSection = (alerts: Alerts) =>
@@ -79,22 +102,22 @@ export const alertsSection = (alerts: Alerts) =>
 /** How often a wait rings, and each sound to hear. */
 export const soundSection = (ring: Ring) =>
   section('Sound', 'when a worker waits on you, or a policy offers a slot',
-    `<div class="seg" role="group" aria-label="ring">${RINGS.map((r) => choice('data-ring-choice', r, RING_LABEL[r], RING_MEANS[r], r === ring)).join('')}</div>` +
+    choiceRow('ring', 'ring-choice', ring, RINGS.map((r) => ({ value: r, label: RING_LABEL[r], means: RING_MEANS[r] }))) +
     `<div class="row plays">${(['question', 'done', 'offer'] as Sound[]).map((s) =>
       `<button data-sound-play="${s}" data-tip="${esc(SOUND_MEANS[s])}">${ICON.play}${SOUND_LABEL[s]}</button>`).join('')}</div>`)
 
 /** How the brief draws prompts and answers: markdown rendered, or as written. */
 export const markdownSection = (markdown: BriefMarkdown) =>
   section('Brief', 'prompts and answers',
-    `<div class="seg" role="group" aria-label="brief">${BRIEF_MARKDOWNS.map((m) =>
-      choice('data-brief-markdown', m, BRIEF_MARKDOWN_LABEL[m], BRIEF_MARKDOWN_MEANS[m], m === markdown)).join('')}</div>`)
+    choiceRow('brief', 'brief-markdown', markdown, BRIEF_MARKDOWNS.map((m) => ({ value: m, label: BRIEF_MARKDOWN_LABEL[m], means: BRIEF_MARKDOWN_MEANS[m] }))))
 
 /** Whether Changes draws its file tree beside the diffs, the same choice as the Files button in its head. */
 export const changesSection = (tree: boolean) =>
   section('Changes', 'files beside the diffs',
-    `<div class="seg" role="group" aria-label="changes">${
-      choice('data-changes-files', 'shown', 'Tree', 'the changed files as a tree beside the diffs, each going to its file', tree) +
-      choice('data-changes-files', 'hidden', 'None', 'the diffs alone', !tree)}</div>`)
+    choiceRow('changes', 'changes-files', tree ? 'shown' : 'hidden', [
+      { value: 'shown', label: 'Tree', means: 'the changed files as a tree beside the diffs, each going to its file' },
+      { value: 'hidden', label: 'None', means: 'the diffs alone' },
+    ]))
 
 /** A group of a renderer's buttons, a region it labels: on screen, or in the menu only. @since 2.25 */
 export type ScreenGroup = { region: string; label: string; on: boolean }
@@ -107,9 +130,10 @@ export const screenSection = (groups: ScreenGroup[]) =>
   !groups.length
     ? ''
     : section('Buttons on screen', 'the rest stay in each ⋯ and ⌘K',
-        groups.map((g) => `<div class="screen-row" data-screen-region="${esc(g.region)}"><span>${esc(g.label)}</span><div class="seg" role="group" aria-label="${esc(g.label)}">${
-          choice('data-on-screen', 'on', 'Shown', `${g.label}: on screen`, g.on) +
-          choice('data-on-screen', 'off', 'Menu', `${g.label}: in the ⋯ and ⌘K only`, !g.on)}</div></div>`).join(''))
+        groups.map((g) => `<div class="screen-row" data-screen-region="${esc(g.region)}"><span>${esc(g.label)}</span>${choiceRow(g.label, 'on-screen', g.on ? 'on' : 'off', [
+          { value: 'on', label: 'Shown', means: `${g.label}: on screen` },
+          { value: 'off', label: 'Menu', means: `${g.label}: in the ⋯ and ⌘K only` },
+        ])}</div>`).join(''))
 
 /** How a section of the sidebar is drawn for the viewer: open, folded to its heading, or off. @since 2.32 */
 export type SectionState = 'open' | 'folded' | 'off'
@@ -128,15 +152,16 @@ export const sidebarSection = (sections: SectionChoice[]) =>
   !sections.length
     ? ''
     : section('Sidebar', 'its sections, on this screen',
-        sections.map((c) => `<div class="screen-row" data-section-view="${esc(c.view)}"><span>${esc(c.label)}</span><div class="seg" role="group" aria-label="${esc(c.label)}">${
-          (['open', 'folded', 'off'] as const).map((st) => choice('data-section-state', st, SECTION_LABEL[st], `${c.label}: ${SECTION_MEANS[st]}`, st === c.state)).join('')}</div></div>`).join(''))
+        sections.map((c) => `<div class="screen-row" data-section-view="${esc(c.view)}"><span>${esc(c.label)}</span>${
+          choiceRow(c.label, 'section-state', c.state, (['open', 'folded', 'off'] as const).map((st) => ({ value: st, label: SECTION_LABEL[st], means: `${c.label}: ${SECTION_MEANS[st]}` })))}</div>`).join(''))
 
 /** Whether tips show, and the tips dismissed for good brought back. */
 export const tipsSection = (on: boolean, dismissed: number) =>
   section('Tips', 'what the tower can do, one at a time',
-    `<div class="seg" role="group" aria-label="tips">${
-      choice('data-tips', 'on', 'On', 'a tip at a time where there is room, the next every few minutes', on) +
-      choice('data-tips', 'off', 'Off', 'no tips', !on)}</div>` +
+    choiceRow('tips', 'tips', on ? 'on' : 'off', [
+      { value: 'on', label: 'On', means: 'a tip at a time where there is room, the next every few minutes' },
+      { value: 'off', label: 'Off', means: 'no tips' },
+    ]) +
     (dismissed ? `<div class="row"><button data-tips-again data-tip="show the tips you dismissed again">Show ${dismissed} dismissed again</button></div>` : ''))
 
 /** One choice of a segmented setting: its value, the word on it, what it means, an icon before the word. */
@@ -207,8 +232,8 @@ export function faceInstalled(name: string): boolean {
 const settingHtml = (setting: PrefSetting, prefs: Prefs, installed: (name: string) => boolean) => {
   const label = setting.label ? `<span class="lbl">${setting.label}</span>` : ''
   if (setting.kind === 'choice') {
-    return `<div class="pref">${label}<div class="seg" role="group" aria-label="${esc(setting.label ?? setting.key)}">${setting.choices.map((c) =>
-      choice(`data-pref="${setting.key}" data-pref-value`, c.value, `${c.icon ?? ''}${c.label}`, c.means, prefs[setting.key] === c.value)).join('')}</div></div>`
+    return `<div class="pref">${label}${choiceHtml({ label: setting.label ?? setting.key, value: String(prefs[setting.key]), attrs: `data-pref="${setting.key}"`,
+      options: setting.choices.map((c) => optionOf(c, { pref: setting.key, 'pref-value': String(c.value) })) })}</div>`
   }
   if (setting.kind === 'size') {
     return `<label class="pref">${label}<span class="size"><input type="number" id="${domId('pref', setting.key)}" data-pref="${setting.key}" min="${setting.min}" max="${setting.max}" step="1"
@@ -225,12 +250,12 @@ const settingHtml = (setting: PrefSetting, prefs: Prefs, installed: (name: strin
 export const prefSections = (prefs: Prefs, installed: (name: string) => boolean) =>
   PREF_SECTIONS.map((s) => section(s.title, s.aside, s.settings.map((setting) => settingHtml(setting, prefs, installed)).join('')))
 
-/** What `wirePrefs` hands `set` for a control: a choice's value, a face's name trimmed, a size kept within its range. */
-const prefValue = (el: HTMLElement): Partial<Prefs> => {
-  const key = el.dataset.pref as keyof Prefs
-  const value = el.dataset.prefValue
-  if (value !== undefined) return { [key]: typeof PREFS_DEFAULT[key] === 'number' ? Number(value) : value }
-  const input = el as HTMLInputElement
+/** A choice of `tower.prefs`' `key` as `set` takes it: a number for a numeric pref. */
+const chosenPref = (key: keyof Prefs, value: string): Partial<Prefs> => ({ [key]: typeof PREFS_DEFAULT[key] === 'number' ? Number(value) : value })
+
+/** What `wirePrefs` hands `set` for a field: a face's name trimmed, a size kept within its range. */
+const prefValue = (input: HTMLInputElement): Partial<Prefs> => {
+  const key = input.dataset.pref as keyof Prefs
   if (input.type === 'number') return { [key]: Math.min(TERM_SIZES.max, Math.max(TERM_SIZES.min, Math.round(input.valueAsNumber || PREFS_DEFAULT.termSize))) }
   return { [key]: input.value.trim() }
 }
@@ -252,7 +277,7 @@ export function keepingTyped(el: HTMLElement, write: () => void) {
 }
 
 /**
- * Every setting `prefSections` draws in `el`: a choice on click, a field once its text differs from what it held when it
+ * Every setting `prefSections` draws in `el`: a choice on its `valuechange`, a field once its text differs from what it held when it
  * took focus or last set its pref, on Enter, on leaving it and on `change` (a size's steppers). The field keeps that
  * text itself: a browser's own `change` can miss it, as WebKit's does once `keepingTyped` has put the text back. A field
  * left by pressing on another control in `el` changes as that press ends, with the control's own choice: setting it at
@@ -301,9 +326,10 @@ export function wirePrefs(el: HTMLElement, set: (patch: Partial<Prefs>) => void)
   })
   el.addEventListener('pointerdown', () => (pressing = true))
   el.ownerDocument.addEventListener('pointerup', () => pressing && ((pressing = false), setTimeout(release)))
-  el.addEventListener('click', (e) => {
-    const control = (e.target as Element).closest<HTMLElement>('[data-pref][data-pref-value]')
-    if (control) (held = { ...held, ...prefValue(control) }), release()
+  el.addEventListener('valuechange', (e) => {
+    const control = (e.target as Element).closest<HTMLElement>('tower-choice[data-pref]')
+    const { value } = (e as CustomEvent<{ value: string | null }>).detail
+    if (control && value !== null) (held = { ...held, ...chosenPref(control.dataset.pref as keyof Prefs, value) }), release()
   })
 }
 
@@ -324,12 +350,14 @@ export const settingsCss = `
 .settings .row { display: flex; flex-wrap: wrap; gap: var(--sp-s); }
 .settings .screen-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--sp-m); font-size: var(--fs-s); }
 .settings .row button { display: inline-flex; align-items: center; gap: var(--sp-xs); padding: var(--sp-xs) var(--sp-l); font-size: var(--fs-s); }
+/* For \`choice\`, deprecated until 3.0: the sections draw a <tower-choice>. */
 .settings .seg { display: flex; gap: var(--sp-2xs); padding: var(--sp-2xs); border-radius: var(--radius-control); background: var(--sunk); }
 .settings .seg button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-xs); padding: var(--sp-xs) var(--sp-s); border: 0; border-radius: var(--radius-control);
   background: none; color: var(--muted); font: 700 var(--fs-s)/1.3 var(--ui); cursor: pointer; }
 .settings .seg button:hover { color: var(--ink); }
 .settings .seg button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px #0003; }
 .settings svg { width: 12px; height: 12px; flex: none; }
+.settings tower-choice { display: flex; }
 .settings .pref { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr); align-items: center; gap: var(--sp-m); }
 .settings .pref:not(:has(.lbl)) { grid-template-columns: minmax(0, 1fr); }
 .settings .pref .lbl { color: var(--muted); font-size: var(--fs-s); }

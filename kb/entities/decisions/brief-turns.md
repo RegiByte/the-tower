@@ -161,7 +161,8 @@ renderer can draw the brief alike, inline.
   renderer draws it in): a conversation, a turn, a bubble and its expand box, an earlier session's fold, a tool call
   or a run of them. A tool call's id is keyed by the session it is drawn in as well as its own key, since a resumed
   conversation's turns are drawn again in the session that resumed it.
-- *Rendered or raw* is a viewer's choice in `tower.store`
+- *Rendered or raw* is a viewer's choice in `tower.store`, made in a `<tower-choice>` at the brief's head or in the
+  settings
   ([`BRIEF_MARKDOWN_KEY`](ref:hub/src/shared/brief.ts#BRIEF_MARKDOWN_KEY),
   [`markdownSection`](ref:hub/src/shared/settings.ts#markdownSection)): view state, not config
   ([[renderer-is-disposable]]). Rendered, it is `markdownHtml` with highlighted fences

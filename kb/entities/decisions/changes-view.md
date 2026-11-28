@@ -64,7 +64,7 @@ request, never kept:
 - **Layouts.** Unified or split ([`splitRows`](ref:hub/src/shared/changes-lines.ts#splitRows) lays rows side by side as
   indexes into the unified rows, so picking, the note box and anchors are the unified ones), and a tree of the changed
   files beside the diffs ([`treeHtml`](ref:hub/src/shared/changes-panel.ts#treeHtml)), both the viewer's choices kept in
-  `tower.store`.
+  `tower.store`, the layout chosen in a `<tower-choice>` in the head ([[tower-elements]]).
 - **Words.** An edited line has the words it changed marked: [`wordRanges`](ref:hub/src/shared/words.ts#wordRanges)
   diffs a removed line and the added line beside it by code token, bounded since it runs on the page's thread.
 - **Landed or gone.** Once a worker's work no longer goes on (`card.checkoutState`, [[review-threads]]), its Changes

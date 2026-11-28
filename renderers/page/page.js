@@ -15,6 +15,7 @@ import '/lib-ui/dialog.js'
 import '/lib-ui/split.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/collapsible.js'
+import '/lib-ui/choice.js'
 import { loadTerminalFont } from '/lib/terminal.js'
 import { pressOf, componentsLayer, copyTelling, fileButtonsHtml, fileCall, itemsCss, morphPanel, panelsCss, pressing, pressingAs } from '/lib/view.js'
 import { readViewer, seenMarker, seenOf, VIEWER_KEYS } from '/lib/viewer.js'
@@ -1856,6 +1857,16 @@ document.addEventListener(
   true,
 )
 
+/** The settings' choices kept in the viewer's record: the Brief's markdown, Changes' tree, tips. A view wires its own. */
+document.addEventListener('valuechange', (e) => {
+  const target = /** @type {Element} */ (e.target)
+  const value = /** @type {CustomEvent<{ value: string | null }>} */ (e).detail.value
+  if (!target.matches('tower-choice') || inView(target) || value === null) return
+  if (target.hasAttribute('data-brief-markdown')) return (keepViewer('briefMarkdown', /** @type {BriefMarkdown} */ (value)), drawSettings())
+  if (target.hasAttribute('data-changes-files')) return (keepViewer('changesTree', value === 'shown'), render())
+  if (target.hasAttribute('data-tips')) return (keepViewer('tips', value === 'on'), render())
+})
+
 /**
  * A link goes where its href says: a worker's `#<id>` reaches `route` as the hash changes. A view wires its own
  * presses: the page's are only those in a region it fills inside one (`kit.region`).
@@ -1867,12 +1878,6 @@ document.addEventListener('click', async (e) => {
   if (spawn) return openSpawn(/** @type {string} */ (spawn.dataset.spawn))
   const copy = target.closest('[data-copy]')?.dataset.copy
   if (copy) return copyTelling(copy, copy, toast)
-  const markdown = /** @type {BriefMarkdown | undefined} */ (target.closest('[data-brief-markdown]')?.dataset.briefMarkdown)
-  if (markdown) return (keepViewer('briefMarkdown', markdown), drawSettings())
-  const files = target.closest('[data-changes-files]')?.dataset.changesFiles
-  if (files) return (keepViewer('changesTree', files === 'shown'), render())
-  const tips = target.closest('[data-tips]')?.dataset.tips
-  if (tips) return (keepViewer('tips', tips === 'on'), render())
   if (target.closest('[data-tips-again]')) return (keepViewer('tipsDismissed', []), render())
   const dismissTip = target.closest('[data-tip-dismiss]')?.dataset.tipDismiss
   if (dismissTip) return (keepViewer('tipsDismissed', [...viewer().tipsDismissed, dismissTip]), render())

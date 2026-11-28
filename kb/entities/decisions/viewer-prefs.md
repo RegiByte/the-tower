@@ -85,7 +85,9 @@ they are written once in shared code and a next renderer gets them by importing 
   [`PREF_SECTIONS`](ref:hub/src/shared/settings.ts#PREF_SECTIONS) describes each appearance setting by kind;
   [`prefSections`](ref:hub/src/shared/settings.ts#prefSections) draws them and
   [`wirePrefs`](ref:hub/src/shared/settings.ts#wirePrefs) wires them, so a next setting is a descriptor with no
-  renderer to touch. It is a native `popover` (light dismiss, top layer, not a modal), drawn again while open through
+  renderer to touch. Each choice in it is a `<tower-choice>` ([`choiceHtml`](ref:hub/src/shared/elements.ts#choiceHtml),
+  [[tower-elements]]): one Tab stop whose arrow keys choose, read from its `valuechange`, which `wirePrefs` listens
+  for; each item also carries its section's mark with its value, so a click wiring on it still reads a press. It is a native `popover` (light dismiss, top layer, not a modal), drawn again while open through
   the morph (`morphPanel`), its fields carrying the ids `pref:<key>`. A pref another window changes while the viewer is
   typing in its field doesn't take their text or caret
   ([`keepingTyped`](ref:hub/src/shared/settings.ts#keepingTyped)): leaving the field changed sets their text, the
@@ -143,5 +145,5 @@ they are written once in shared code and a next renderer gets them by importing 
   viewer's text under their caret mid-word; the field they hold is theirs until they leave it.
 
 **Impact.** Every page that links `/design.css` and `/tower.js` gets the viewer's scheme, faces, motion and contrast,
-a framed renderer through the relay; a next renderer gets the popover and the tooltips by importing `/lib/settings.js`
-and `/lib/chrome.js`. A renderer that draws the shared views without `watchTips` shows only their labels.
+a framed renderer through the relay; a next renderer gets the popover and the tooltips by importing `/lib/settings.js`,
+`/lib-ui/choice.js` and `/lib/chrome.js`. A renderer that draws the shared views without `watchTips` shows only their labels.

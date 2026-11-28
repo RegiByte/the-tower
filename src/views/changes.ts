@@ -205,8 +205,6 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, scope: m
     if (viewed) return toggleViewed(viewed)
     const fold = target.closest<HTMLElement>('[data-fold]')?.dataset.fold
     if (fold) return toggleFold(fold)
-    const chosen = target.closest<HTMLElement>('[data-changes-layout]')?.dataset.changesLayout as DiffLayout | undefined
-    if (chosen) return (tower.store.set(VIEWER_KEYS.diffLayout, chosen), (layout = chosen), draw())
     if (target.closest('[data-changes-tree]')) return (tower.store.set(VIEWER_KEYS.changesTree, !tree), (tree = !tree), draw())
     const treeFold = target.closest<HTMLElement>('[data-tree-fold]')?.dataset.treeFold
     if (treeFold) return (treeFolds.delete(treeFold) || treeFolds.add(treeFold), draw())
@@ -217,6 +215,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, scope: m
 
   host.addEventListener('valuechange', (e) => {
     const to = (e as CustomEvent<{ value: string | null }>).detail.value
+    if (to && (e.target as Element).matches('tower-choice[data-changes-layout]')) return (tower.store.set(VIEWER_KEYS.diffLayout, to as DiffLayout), (layout = to as DiffLayout), draw())
     if (to && (e.target as Element).closest('[data-changes-scope]')) compare(to as ChangesScope)
   })
 

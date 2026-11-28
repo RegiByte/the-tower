@@ -487,6 +487,13 @@ frame without scripts takes it as `<html ${tower.prefs.attributes()}>`. A termin
 `terminalFont` of `/lib/terminal.js`. Offer its settings with `prefSections` and `wirePrefs` of `/lib/settings.js`: a setting the tower adds
 later reaches your popover with nothing to wire.
 
+The settings sections of `/lib/settings.js` draw each choice as a `<tower-choice>`: import
+`/lib-ui/choice.js` where you draw them. The choice carries the section's mark (`data-ring-choice`) and says the viewer's
+choice in `valuechange`'s `detail.value`, which `wirePrefs` already listens for. Each item still carries the mark with
+its own value (`data-ring-choice="once"`), so a click wiring written for the buttons the sections drew before reads a
+press, but a choice made with the arrow keys fires no click: listen for `valuechange` to take keyboard choices. `choice`,
+which drew one of those buttons, is deprecated until 3.0 in favour of `choiceHtml` of `/lib/elements.js`.
+
 Which store, then: the **config** holds intent, the same in every browser (projects, the editor, the user's name); a
 renderer's **`settings`** in the config hold that renderer's own art or behaviour (Tower 3D's cats); **`tower.prefs`**
 holds how the viewer likes to read, across renderers; **`tower.store`** holds view state (marks, a remembered tab).
