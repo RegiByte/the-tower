@@ -2888,22 +2888,22 @@
       "tower-collapsible": {
         "attributes": {
           "open": {
-            "since": "2.44"
+            "since": "2.45"
           }
         },
         "properties": {
           "open": {
-            "since": "2.44"
+            "since": "2.45"
           }
         },
         "events": {
           "openchange": {
-            "since": "2.44"
+            "since": "2.45"
           }
         },
         "states": {
           "open": {
-            "since": "2.44"
+            "since": "2.45"
           }
         }
       },
