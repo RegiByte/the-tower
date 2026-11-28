@@ -26,7 +26,11 @@ shows projects as buildings and sessions as lit windows, and welcomes the user o
 floor's archive, Stats (`tower/stats`), a collection, a shelf entry and every extension's status (`tower/extensions`) are the core's views too, the drafts editor and the Policies panel
 their extensions'.
 
-**The sidebar.** Between the limits and the Floors row, `board.sections` draws every `list` view on the board as a
+**The sidebar.** Under the brand row, the tally is one line: a lamp and a number for each count above zero (waiting
+on you, offered, then each attention of the workers on duty), the words it counts said to a screen reader and, with
+what it means, in its tip, which a pointer resting on it or keyboard focus shows; the limits chip sits at the line's
+right, a lamp and a dash while nothing has read the limits. The line wraps only when every count and the limits can't
+fit on it, so no count is ever hidden. Between the tally and the Floors row, `board.sections` draws every `list` view on the board as a
 section that folds to its heading and tally, Waiting first ([[sidebar-regions]]). The row under them is
 `board.nav`: Floors, the way home to the skyline, then an entry per view that asks for the row, Stats and the Learning
 center by default, four in place after any pins, as many of those as fit on its one line, and the rest behind More…, each opening it there and marked while it is open ([`paintNav`](ref:hub/renderers/page/page.js#paintNav), [[sidebar-nav]]). Each project directory links the web page of its origin remote (`GET /origins`). Each floor lists

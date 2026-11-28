@@ -46,9 +46,11 @@ dialog h2 { margin: 0 0 var(--sp-l); color: var(--heading); font: var(--display-
 .side-strip:empty, .side-strip:has(> .row-slot > .region-row:empty) { display: none; }
 .row-slot { display: contents; }
 .side-notes .untested { display: block; white-space: normal; }
-.tally { display: flex; gap: var(--sp-s); flex-wrap: wrap; padding: 0 var(--sp-xl) var(--sp-l); }
-.limits-bar { padding: 0 var(--sp-xl) var(--sp-l); border-bottom: 1px solid var(--line); }
-.limits-bar .chip { border: 0; cursor: pointer; }
+.tally-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs); padding: 0 var(--sp-xl) var(--sp-l); border-bottom: 1px solid var(--line); }
+.tally { display: flex; flex-wrap: wrap; gap: var(--sp-xs); min-width: 0; }
+.tally .chip { gap: var(--sp-xs); padding-inline: var(--sp-s); }
+.limits-bar { margin-left: auto; }
+.limits-bar .chip { border: 0; cursor: pointer; white-space: nowrap; }
 .limits-bar .chip.stale:not(.some) { color: var(--muted); }
 .limits [data-tower-popover="body"] { display: grid; gap: var(--sp-m); width: min(18.75rem, calc(100vw - 16px)); padding: var(--sp-l) var(--sp-xl) var(--sp-xl); white-space: normal; font-size: var(--fs-s); color: var(--muted); }
 .limits .row { display: flex; gap: var(--sp-s); align-items: baseline; margin-bottom: var(--sp-xs); }
@@ -495,8 +497,8 @@ body.lost :is(#host, #tally, #limits-bar, #floors, #rail, #main, [data-view="tow
     <button class="icon-btn" id="keys-open" data-keys aria-label="shortcuts"></button><button class="icon-btn side-toggle" id="side-hide" data-toggle-side aria-label="hide the sidebar"></button></div>
   <div class="side-strip" id="strip"></div>
   <div class="side-notes" id="notes"></div>
-  <div class="tally" id="tally"></div>
-  <div class="limits-bar" id="limits-bar"><tower-popover-button for="limits"><button class="chip" id="limits-open" data-owned="attributes"></button></tower-popover-button><tower-popover class="limits" id="limits" label="rate limits" align="start" data-owned="children"></tower-popover></div>
+  <div class="tally-line"><div class="tally" id="tally"></div>
+  <div class="limits-bar" id="limits-bar"><tower-popover-button for="limits"><button class="chip" id="limits-open" data-owned="attributes"></button></tower-popover-button><tower-popover class="limits" id="limits" label="rate limits" align="end" data-owned="children"></tower-popover></div></div>
   <div class="side-sections" id="sections"></div>
   <div class="side-views"><nav class="side-nav" id="nav" aria-label="the sidebar's entries"><span class="nav-entries" id="nav-entries"></span><tower-menu-button for="nav-more" data-owned="children"><button type="button" class="eyebrow" data-nav-more hidden>More…</button></tower-menu-button><tower-menu id="nav-more" data-owned="children"></tower-menu></nav><span class="board-sign" id="board-sign"></span></div>
   <nav class="floors" id="floors" aria-label="floors"></nav>

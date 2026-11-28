@@ -636,7 +636,7 @@ export async function sidebar(deps) {
   /** The limits folded into one chip: the tightest limit's name and percentage, loud once it is hot. @param {number} now */
   const limitsPill = (now) => {
     const all = board().limits.flatMap((entry) => entry.rateLimits)
-    if (!all.length) return { cls: 'chip quiet', html: '<span class="lamp"></span>no limits read', tip: 'no rate-limit reading yet: click for the probe that reads them' }
+    if (!all.length) return { cls: 'chip quiet', html: '<span class="lamp"></span>–<span class="sr-only"> no limits read</span>', tip: 'no limits read: no rate-limit reading yet, click for the probe that reads them' }
     const { limit: r, entry } = tightestLimit()
     const tone = limitTone(r.percentUsed)
     const name = r.kind.replace('five_hour', '5h').replace('seven_day', 'week').replaceAll('_', ' ')
