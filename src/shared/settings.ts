@@ -318,7 +318,8 @@ export function keepingTyped(el: HTMLElement, write: () => void) {
 }
 
 /**
- * Every setting `prefSections` draws in `el`: a choice on its `valuechange`, a field once its text differs from what it held when it
+ * Every setting `prefSections` draws in `el`: a choice on its `valuechange`, a face on its combobox's `valuechange` as
+ * Enter or a pick chooses, never as its box is emptied (Enter on the empty box is the shipped face), a field once its text differs from what it held when it
  * took focus or last set its pref, on Enter, on leaving it and on `change` (a size's steppers). The field keeps that
  * text itself: a browser's own `change` can miss it, as WebKit's does once `keepingTyped` has put the text back. A field
  * left by pressing on another control in `el` changes as that press ends, with the control's own choice: setting it at
