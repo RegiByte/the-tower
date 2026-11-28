@@ -530,9 +530,9 @@
       transition: none;
     }
   }
+  /* Never narrower than its items: a row too narrow for it wraps or gives room elsewhere. */
   :where(tower-choice) {
     display: inline-flex;
-    min-width: 0;
   }
 
   /* A sunk track, the chosen item raised on it by the indicator, which slides to a new choice. */
@@ -542,7 +542,6 @@
     flex: 1;
     display: flex;
     gap: var(--sp-2xs);
-    min-width: 0;
     padding: var(--sp-2xs);
     border-radius: var(--ui-radius);
     background: var(--sunk);
@@ -581,14 +580,14 @@
     }
   }
 
+  /* Each item as wide as its label and its padding; a stretched control shares the room left among them. */
   tower-choice [data-slot="segmented-control-item"] {
-    flex: 1;
+    flex: 1 0 auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--sp-xs);
-    min-width: 0;
-    padding: var(--sp-2xs) var(--sp-m);
+    padding: var(--sp-2xs) var(--sp-l);
     border-radius: var(--ui-radius);
     color: var(--ui-muted-foreground);
     font: 700 var(--ui-font-size) / 1.4 var(--ui-font-sans);
