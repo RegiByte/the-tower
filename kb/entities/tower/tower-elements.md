@@ -127,8 +127,12 @@ menu to copy, and its `checkedchange`, which doesn't bubble, is fired again on t
   [`subjectButtonHtml`](ref:hub/src/shared/elements.ts#subjectButtonHtml) `place/menu:key`, a combobox `place:name`).
   A redraw's `keepingFocus` finds a control inside an element again by the element's id, since the SDK writes the
   same attributes on every part it builds. [`lib-ui.test.ts`](ref:hub/test/lib-ui.test.ts) holds the direction over the
-  served module graph: nothing in `/lib/`, `src/shared` or a core view reaches `/lib-ui/`, and a `/lib-ui/` module
-  imports only `/lib/` and the SDK bundle, which imports nothing.
+  served module graph: `/lib/`, `src/shared` and the core's views reach `/lib-ui/` only through
+  [`LIB_DEFINES`](ref:hub/src/tower/served.ts#LIB_DEFINES), the elements a browser library module is served
+  importing because it draws them (a core view's through `/lib/view.js`, the host that mounts it), and a `/lib-ui/`
+  module imports only `/lib/` and the SDK bundle, which imports nothing. The same test bundles each browser library
+  module and each core view alone, tree-shaken to what its exports reach, and names an element drawn there that the
+  table doesn't import for it, so a page importing the library alone never draws an element undefined.
 
 **The standard for the next element.** An outer `tower-<name>` in `src/lib-ui/<name>.ts` that builds its `ui-*` tree
 at connect, writes no attribute on itself (states through `ElementInternals`), and fires again the SDK events it
@@ -140,9 +144,9 @@ playground ([`renderers/playground`](ref:hub/renderers/playground/scenes.js#SCEN
 the tower that draws every element and shared behavior from fixtures in each theme and scheme the page is offered, with
 a door for agents (`window.playground`); a sandbox serves it at `/r/playground/`, no user's tower does. It passes the
 morph proof: [`tool:lib-ui`](ref:hub/scripts/lib-ui-check.ts) serves the playground alone (the default look, no tower)
-and runs its menu, combobox, split, popover, collapsible, escape-out, toasts, choice and tabs scenes' steps, the page redrawn every 100 ms while
-typing and while open, a check failing when it finds nothing drawn to check, in Chrome and WebKit, on every SDK bump,
-which is its own commit with the pins exact.
+and runs its menu, combobox, split, popover, collapsible, escape-out, toasts, choice, tabs and defined scenes' steps, the
+page redrawn every 100 ms while typing and while open, a check failing when it finds nothing drawn to check, in Chrome
+and WebKit, on every SDK bump, which is its own commit with the pins exact.
 
 The SDK's own docs and skill ship in `node_modules` at the pinned version (AGENTS.md says where); their rules on
 tests, JSDoc and agent-readiness yield to PRINCIPLES.md. Not yet tried: a touch device's long press, VoiceOver, the

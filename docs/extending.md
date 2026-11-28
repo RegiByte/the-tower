@@ -487,8 +487,8 @@ frame without scripts takes it as `<html ${tower.prefs.attributes()}>`. A termin
 `terminalFont` of `/lib/terminal.js`. Offer its settings with `prefSections` and `wirePrefs` of `/lib/settings.js`: a setting the tower adds
 later reaches your popover with nothing to wire.
 
-The settings sections of `/lib/settings.js` draw each choice as a `<tower-choice>`: import
-`/lib-ui/choice.js` where you draw them. The choice carries the section's mark (`data-ring-choice`) and says the viewer's
+The settings sections of `/lib/settings.js` draw each choice as a `<tower-choice>`, which importing `/lib/settings.js`
+defines for you. The choice carries the section's mark (`data-ring-choice`) and says the viewer's
 choice in `valuechange`'s `detail.value`, which `wirePrefs` already listens for. Each item still carries the mark with
 its own value (`data-ring-choice="once"`), so a click wiring written for the buttons the sections drew before reads a
 press, but a choice made with the arrow keys fires no click: listen for `valuechange` to take keyboard choices. `choice`,
@@ -626,8 +626,10 @@ a field's name. Find an element by its id with `getElementById`, and never parse
 
 `/lib-ui/<module>.js` is the library's half for what a page draws as a tag (API 2.15): importing a module defines its
 `tower-*` elements, which build their own parts inside themselves, with the keyboard, focus, placement and dismissal
-of the UI SDK (`@ui-sdk/web`, pinned at an exact version). Import a module once, from your page or your extension's
-client, then draw the tags as html:
+of the UI SDK (`@ui-sdk/web`, pinned at an exact version). A library module that draws an element defines it as you
+import it: `/lib/settings.js` and `/lib/brief.js` their choices, `/lib/spawn.js` its combobox, and `/lib/view.js` what
+the core's views draw (a choice, a combobox, a menu, a popover). For a tag you draw yourself, import its module once,
+from your page or your extension's client, then draw the tags as html:
 
 ```js
 import '/lib-ui/combobox.js'

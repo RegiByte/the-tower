@@ -1,6 +1,7 @@
 /**
  * The html of the tower's elements (`/lib-ui/`), for views that draw as strings: each builder writes a `tower-*` tag
- * with its attributes, marked as the morph must leave it. Drawing the tag defines nothing: the page, or the extension
+ * with its attributes, marked as the morph must leave it. Drawing the tag defines nothing: a library module that draws it
+ * defines it as served (`LIB_DEFINES` of `served.ts`); otherwise the page, or the extension
  * client that draws it, imports the element's module (`/lib-ui/combobox.js`, `/lib-ui/menu.js`) once.
  */
 import { esc } from './format.ts'

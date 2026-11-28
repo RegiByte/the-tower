@@ -13,9 +13,10 @@
  * and unfolded by Enter and by a click on its button, folded from code with focus inside and unfolded from code; a plain
  * toast and one with an action standing in the window, still there past the time a toast leaves, its action's button
  * drawn from what `/lib` serves; `<tower-choice>` redrawn through the morph, one Tab stop whose arrow keys choose and
- * say it in `valuechange`, a press choosing too and reaching a page's click wiring; and `<tower-tabs>` in a column, its
+ * say it in `valuechange`, a press choosing too and reaching a page's click wiring; `<tower-tabs>` in a column, its
  * arrow keys, Home and End moving focus and Enter or Space showing a tab, a tab set from outside showing with no event,
- * its framed panel keeping its page; each checked as it happens by the scene's own steps
+ * its framed panel keeping its page; and a page that imports `/lib/settings.js` alone drawing a working ring choice, the
+ * library defining it; each checked as it happens by the scene's own steps
  * (`playground.act`); a check failing fails the run.
  * Run it on every bump of the UI SDK, in both engines:
  *
@@ -439,8 +440,13 @@ const TABS = (shots: (name: string) => Step[]): Step[] => {
   ]
 }
 
+const DEFINED = (): Step[] => {
+  const d = (step: string, ...args: unknown[]) => act('defined', step, ...args)
+  return [READY, d('drawn', 'once'), d('focus'), { key: 'ArrowRight' }, { wait: 300 }, d('chose', 'remind')]
+}
+
 /** The scenes checked, each on a page of its own, with its steps. */
-const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, tabs: TABS }
+const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, tabs: TABS, defined: DEFINED }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {
