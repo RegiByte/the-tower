@@ -9,9 +9,10 @@
  * `<tower-split>` stepped by its keys, its size written back and held as it narrows and widens, its grip naming its
  * sized pane; `<tower-dialog>` holding a frame, closed by an Escape pressed inside the frame (`passEscapeOut`); and
  * `<tower-popover>` beside a button redrawn the same way, opened by Enter and by a click, closed by Escape, its button
- * again, a press into a frame with no script and a press outside; a plain toast and one with an action standing in the
- * window, still there past the time a toast leaves, its action's button drawn from what `/lib` serves; each checked as it
- * happens by the scene's own steps
+ * again, a press into a frame with no script and a press outside; `<tower-collapsible>` redrawn the same way, folded
+ * and unfolded by Enter and by a click on its button, folded from code with focus inside and unfolded from code; a plain
+ * toast and one with an action standing in the window, still there past the time a toast leaves, its action's button
+ * drawn from what `/lib` serves; each checked as it happens by the scene's own steps
  * (`playground.act`); a check failing fails the run.
  * Run it on every bump of the UI SDK, in both engines:
  *
@@ -24,7 +25,7 @@
  * which the page says. Every theme the page is offered is drawn on a tower, the sandbox's at `/r/playground/`.
  *
  * `--shots` saves a PNG of the open combobox, the menu with its submenu, the menu a button opened, the split, the
- * dialog holding a frame, the open popover and the toasts, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
+ * dialog holding a frame, the open popover, the unfolded collapsible and the toasts, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
  * (`rowPoint`), and `?bare` puts its frame at the window's top left, so a right-click lands on a row in either engine
  * without reading the page first.
  */
@@ -37,6 +38,7 @@ import { designCss, fonts } from '../src/shared/design.ts'
 import { servedModule } from '../src/tower/served.ts'
 import { rowPoint, SUBJECTS } from '../renderers/playground/scenes/menu.js'
 import { POINTS } from '../renderers/playground/scenes/popover.js'
+import { POINTS as FOLD_POINTS } from '../renderers/playground/scenes/collapsible.js'
 import { freePort, sleep, withPage } from './drive.ts'
 
 const ENGINES = ['chrome', 'webkit'] as const
@@ -302,6 +304,42 @@ const POPOVER = (shots: (name: string) => Step[]): Step[] => {
   ]
 }
 
+const COLLAPSIBLE = (shots: (name: string) => Step[]): Step[] => {
+  const f = (step: string, ...args: unknown[]) => act('collapsible', step, ...args)
+  return [
+    READY,
+    f('start'),
+    { wait: 300 },
+    f('closed', null, false),
+    f('focusButton'),
+    { key: 'Enter' },
+    { wait: 500 },
+    f('opened', 'trigger-press'),
+    ...shots('collapsible'),
+    f('redraw'),
+    { wait: 300 },
+    f('opened', 'trigger-press'),
+    { key: 'Enter' },
+    { wait: 500 },
+    f('closed', 'trigger-press', true),
+    { click: FOLD_POINTS.button },
+    { wait: 500 },
+    f('opened', 'trigger-press'),
+    f('focusInside'),
+    f('setOpen', false),
+    { wait: 500 },
+    f('closed', null, true),
+    f('setOpen', true),
+    { wait: 500 },
+    f('opened', null),
+    { click: FOLD_POINTS.button },
+    { wait: 500 },
+    f('closed', 'trigger-press', true),
+    f('stop'),
+    f('ownAttributes'),
+    f('errors'),
+  ]
+}
 
 const TOASTS = (shots: (name: string) => Step[]): Step[] => {
   const t = (step: string, ...args: unknown[]) => act('toasts', step, ...args)
@@ -309,7 +347,7 @@ const TOASTS = (shots: (name: string) => Step[]): Step[] => {
 }
 
 /** The scenes checked, each on a page of its own, with its steps. */
-const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, toasts: TOASTS }
+const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, collapsible: COLLAPSIBLE, toasts: TOASTS }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {

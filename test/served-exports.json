@@ -2884,6 +2884,36 @@
     }
   },
   "libUi": {
+    "/lib-ui/collapsible.js": {
+      "tower-collapsible": {
+        "attributes": {
+          "open": {
+            "since": "2.44"
+          }
+        },
+        "properties": {
+          "open": {
+            "since": "2.44"
+          }
+        },
+        "events": {
+          "openchange": {
+            "since": "2.44"
+          }
+        },
+        "states": {
+          "open": {
+            "since": "2.44"
+          }
+        }
+      },
+      "tower-collapsible-button": {
+        "attributes": {},
+        "properties": {},
+        "events": {},
+        "states": {}
+      }
+    },
     "/lib-ui/combobox.js": {
       "tower-combobox": {
         "attributes": {

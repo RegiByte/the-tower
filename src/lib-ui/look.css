@@ -42,7 +42,7 @@
     -webkit-touch-callout: none;
   }
 
-  :is(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-popover) [data-slot][hidden]:not([hidden="until-found"]) {
+  :is(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-popover, tower-collapsible) [data-slot][hidden]:not([hidden="until-found"]) {
     display: none;
   }
 
@@ -483,5 +483,35 @@
     overflow: auto;
     overscroll-behavior: contain;
     padding: var(--sp-l);
+  }
+
+  /* The page's parts lay out as if the SDK's root and trigger weren't there; its panel is a block of its own. */
+  :where(tower-collapsible) {
+    display: block;
+  }
+
+  :where(tower-collapsible-button),
+  tower-collapsible > [data-slot="collapsible"] {
+    display: contents;
+  }
+
+  tower-collapsible [data-slot="collapsible-panel"] {
+    height: var(--collapsible-panel-height);
+    overflow: hidden;
+    transition: height 0.15s ease-out;
+  }
+
+  tower-collapsible [data-slot="collapsible-panel"]:is([data-starting-style], [data-ending-style]) {
+    height: 0;
+  }
+
+  :root[data-motion="reduce"] tower-collapsible [data-slot="collapsible-panel"] {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) tower-collapsible [data-slot="collapsible-panel"] {
+      transition: none;
+    }
   }
 }
