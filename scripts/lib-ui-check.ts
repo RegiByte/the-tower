@@ -18,7 +18,8 @@
  * say it in `valuechange`, a press choosing too and reaching a page's click wiring; `<tower-tabs>` in a column, its
  * arrow keys, Home and End moving focus and Enter or Space showing a tab, a tab set from outside showing with no event,
  * its framed panel keeping its page; the settings dialog, a wheel over a theme preview scrolling its Appearance tab
- * though the scene's root chains no scroll, as the tower page's doesn't; and a page that imports `/lib/settings.js` alone drawing a working ring choice, the
+ * though the scene's root chains no scroll, as the tower page's doesn't, its terminal size's preview following the size
+ * as it is typed; and a page that imports `/lib/settings.js` alone drawing a working ring choice, the
  * library defining it; each checked as it happens by the scene's own steps
  * (`playground.act`); a check failing fails the run.
  * Run it on every bump of the UI SDK, in both engines:
@@ -466,6 +467,13 @@ const SETTINGS = (shots: (name: string) => Step[]): Step[] => {
     { wait: 300 },
     t('shown', 'layout'),
     ...shots('settings'),
+    t('focusTermSize'),
+    { key: '1' },
+    { wait: 100 },
+    t('termPreview', 9, 13),
+    { key: '8' },
+    { wait: 100 },
+    t('termPreview', 18, 13),
     { eval: `playground.act('settings', 'previewAt', 380, 300).then((r) => (window.previewTop = r[0].value))` },
     { wheel: [380, 300, 2] },
     { wait: 500 },

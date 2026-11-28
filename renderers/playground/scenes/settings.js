@@ -7,7 +7,7 @@ import { fail } from '../checks.js'
  * with its description as its tip, and leaves one key unmarked, which must never be drawn. Shown at a tab by its options, as a second
  * display moves it there; the sidebar's sections, a region of arity `all` on the board, offer none of its sections.
  * Its document's root chains no scroll, as the tower page's doesn't, and the Appearance tab's theme previews copy its
- * sheets: a wheel over a preview still scrolls the tab.
+ * sheets: a wheel over a preview still scrolls the tab. The terminal size's preview follows the size as it is typed.
  */
 
 /** The fixture extension's settings schema: four keys marked, one not. */
@@ -237,6 +237,28 @@ export const scene = {
         const top = scrollerOf(/** @type {HTMLElement} */ (tabs().panel('appearance').querySelector('iframe.theme')))?.scrollTop
         if (top === undefined || !(top > from)) fail('a wheel over a theme preview should scroll the Appearance tab', { from, top })
         return top
+      },
+      /**
+       * The Appearance tab's terminal size focused for the keyboard, its text selected, its preview drawn at the size it
+       * holds: fails unless both are drawn, so a missing preview can't pass. The size it holds.
+       */
+      focusTermSize: async () => {
+        hosted.options({ tab: 'appearance' })
+        const field = /** @type {HTMLInputElement} */ (await until(() => tabs().value === 'appearance' && tabs().panel('appearance').querySelector('input[data-pref="termSize"]'), 'the terminal size'))
+        const preview = /** @type {HTMLElement | null} */ (tabs().panel('appearance').querySelector('[data-term-preview]'))
+        if (preview?.style.fontSize !== `${field.value}px`) fail('the terminal size should draw its preview at its size', { value: field.value, preview: preview?.style.fontSize ?? null })
+        win.focus()
+        field.focus()
+        field.select()
+        if (doc.activeElement !== field) fail('focus should be on the terminal size', doc.activeElement?.localName ?? null)
+        return field.value
+      },
+      /** The terminal size's preview at `want` px while its pref still holds `held`: drawn as typed, before it is set. */
+      termPreview: (/** @type {number} */ want, /** @type {number} */ held) => {
+        const size = /** @type {HTMLElement | null} */ (tabs().panel('appearance').querySelector('[data-term-preview]'))?.style.fontSize
+        if (size !== `${want}px`) fail(`the preview should draw at ${want}px as the size is typed`, size ?? null)
+        if (tower.prefs.get().termSize !== held) fail(`the terminal size should still be ${held} while it is typed`, tower.prefs.get().termSize)
+        return size
       },
       /** The tab shown now. */
       shown: (/** @type {string} */ want) => {
