@@ -43,14 +43,16 @@ type Property = { type?: unknown; enum?: unknown; oneOf?: unknown; title?: unkno
 /** A `oneOf` member describing one value: its `const`, and its `title` and `description` when it has them. */
 type Described = { const: string | number | boolean; title?: unknown; description?: unknown }
 
-const isDescribed = (o: unknown): o is Described => typeof o === 'object' && o !== null && 'const' in o
+const isDescribed = (o: unknown): o is Described =>
+  typeof o === 'object' && o !== null && 'const' in o && ['string', 'number', 'boolean'].includes(typeof (o as { const: unknown }).const)
 
 /** The choices a property offers, or why its `oneOf` can't be drawn as choices; none when it offers no list. */
 const choicesOf = (p: Property): SettingChoice[] | string | undefined => {
+  if (p.enum !== undefined && p.oneOf !== undefined) return 'give the settings dialog an enum or a oneOf of described choices, not both'
   if (Array.isArray(p.enum)) return (p.enum as SettingChoice['value'][]).map((value) => ({ value, label: String(value) }))
   if (p.oneOf === undefined) return undefined
   if (!Array.isArray(p.oneOf) || !p.oneOf.every(isDescribed))
-    return 'the settings dialog draws a oneOf only as described choices, each { "const": <value>, "title": <label>, "description": <what it does> }'
+    return 'the settings dialog draws a oneOf only as described choices, each { "const": <a string, number or boolean>, "title": <label>, "description": <what it does> }'
   return p.oneOf.map((o) => ({
     value: o.const,
     label: typeof o.title === 'string' ? o.title : String(o.const),
