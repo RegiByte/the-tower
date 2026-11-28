@@ -133,6 +133,7 @@ export {
   shownKey,
   shownTitle,
   whereLineOf,
+  whereParts,
 } from '../shared/worker-details.ts'
 export {
   carriedLine,

@@ -1402,6 +1402,9 @@
         "whereLineOf": {
           "since": "2.0"
         },
+        "whereParts": {
+          "since": "2.48"
+        },
         "whyNot": {
           "since": "2.0"
         },

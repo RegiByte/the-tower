@@ -1,6 +1,6 @@
 import { type Board, callOf, can, type Card, type Floor, noLongerOffered, offeredCall, sentHome, type Subject } from '/lib/board.js'
-import { BLOCKED_TEXT, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, reapAsk, resumesRow, sendHomeAsk, statusName, statusTitle, verbHint, verbLabel, whereLineOf, whyNot } from '/lib/cards.js'
-import { ICON, keyedTip, morphPanel, type Mount, pressing, viewLayer, withIcons } from '/lib/view.js'
+import { BLOCKED_TEXT, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, reapAsk, resumesRow, sendHomeAsk, statusName, statusTitle, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
+import { ICON, copyTelling, keyedTip, morphPanel, type Mount, pressing, viewLayer, withIcons } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { keysHint, keyshortcuts } from '/lib/keys.js'
 import { esc, modelName, when } from '/lib/words.js'
@@ -52,6 +52,8 @@ const CSS = `:where([data-view="${ID}"]) {
   & .bar-info .who { flex: 0 1 auto; flex-wrap: wrap; }
   & .bar-info .lead { flex: none; }
   & .bar-info .call { flex: none; font: var(--name-weight) var(--fs-2xl)/1 var(--display); letter-spacing: var(--name-tracking); color: var(--ink); }
+  & :is(.call, .where) .copy { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: copy; }
+  & :is(.call, .where) .copy:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
   & .bar-info .pill { flex: none; font-variant-numeric: tabular-nums; }
   & .bar-info .stats { flex: none; display: flex; align-items: center; gap: var(--sp-l); }
   & .bar-info b { color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -267,6 +269,16 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     )
   }
 
+  /** Where the worker works, its branch a button that copies it, or on a detached worktree the worktree's name. */
+  const whereHtml = (c: Card) =>
+    whereParts(c, floor() as Floor, undefined)
+      .map((part) => {
+        if (part.t !== 'branch' || !c.worktree) return withIcons(esc(part.text))
+        const [copied, what] = c.worktree.branch ? [c.worktree.branch, 'branch'] : [c.worktree.name, 'worktree’s name']
+        return `<button type="button" class="copy" data-copy="${esc(copied)}" data-tip="${esc(copied)} · click to copy the ${what}">${withIcons(esc(part.text))}</button>`
+      })
+      .join(' · ')
+
   function draw() {
     const c = card
     const ports = c.resources.flatMap((r) => r.ports.map((p) => `:${p}`)).join(' ')
@@ -275,10 +287,10 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     if (cell) drawCell(c)
     morphPanel(
       $('.lead'),
-      `<span class="call" role="heading" aria-level="2">${c.callsign}</span>${cell ? pickHtml() : ''}
+      `<span class="call" role="heading" aria-level="2"><button type="button" class="copy" data-copy="${esc(c.callsign)}" data-tip="${esc(c.callsign)} · click to copy the callsign">${c.callsign}</button></span>${cell ? pickHtml() : ''}
     <span class="pill ${lampOf(c)}${c.stuck ? ' stuck' : ''}" data-tip="${esc(statusTitle(c))}"><span class="lamp"></span><span class="status-word">${statusName(c)} ·</span><span translate="no" data-since="${c.enteredAt}"></span></span>`,
     )
-    morphPanel($('.where-part'), `<span class="where" data-tuck-text data-tip="${esc(c.cwd)}">${withIcons(esc(whereLineOf(c, floor() as Floor, undefined)))}</span>`)
+    morphPanel($('.where-part'), `<span class="where" data-tuck-text data-tip="${esc(c.cwd)}">${whereHtml(c)}</span>`)
     morphPanel(
       $('.stats-part'),
       `<span class="stats">
@@ -341,6 +353,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     if (!button) return
     const c = card
     if (button.matches('[data-home]')) return kit.display('board')
+    if (button.matches('[data-copy]')) return void copyTelling(button.dataset.copy!, button.dataset.copy!, kit.toast)
     if (button.matches('[data-act]')) return void host.dispatchEvent(new CustomEvent('act', { bubbles: true, detail: { id: button.dataset.act } }))
     if (button.matches('[data-pick-open]')) return void openPicker(button)
     if (button.matches('[data-drive]')) return void kit.run('pane-terminal', subject)
