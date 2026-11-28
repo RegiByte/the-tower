@@ -11,6 +11,8 @@ export {
   subjectHtml,
   subjectMenuHtml,
   tabsHtml,
+  toolbarButtonHtml,
+  toolbarHtml,
 } from '../shared/elements.ts'
 export type {
   Choice,

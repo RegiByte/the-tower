@@ -12,6 +12,7 @@ import { scene as tabs } from './scenes/tabs.js'
 import { scene as settings } from './scenes/settings.js'
 import { scene as split } from './scenes/split.js'
 import { scene as popover } from './scenes/popover.js'
+import { scene as toolbar } from './scenes/toolbar.js'
 import { scene as tips } from './scenes/tips.js'
 import { scene as toasts } from './scenes/toasts.js'
 
@@ -29,4 +30,4 @@ import { scene as toasts } from './scenes/toasts.js'
  */
 
 /** Every scene, in the playground's order: the elements, then the behaviors. @type {Scene[]} */
-export const SCENES = [menu, combobox, dialog, split, popover, collapsible, choice, tabs, settings, defined, tips, toasts, ask, fit, framePress, escapeOut]
+export const SCENES = [menu, combobox, dialog, split, popover, toolbar, collapsible, choice, tabs, settings, defined, tips, toasts, ask, fit, framePress, escapeOut]
