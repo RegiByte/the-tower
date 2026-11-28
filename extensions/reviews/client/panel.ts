@@ -8,6 +8,7 @@ import type { RepoChanges } from '/lib/changes.js'
 import { checkoutDirs } from '/lib/files.js'
 import { type ReadEvent, type Reads, failureOf, valueOf } from '/lib/machine.js'
 import { markdownHtml } from '/lib/markdown.js'
+import { menuHtml } from '/lib/elements.js'
 import { domId } from '/lib/morph.js'
 import { ICON, failedHtml, fileButtonsHtml, highlightLines, settledHtml } from '/lib/view.js'
 import { esc, noun } from '/lib/words.js'
@@ -172,10 +173,19 @@ const noteHtml = (v: ThreadView, m: Message, fresh: boolean, resolvedBy: number 
 /** The thread's key in its parts' ids: one composer and one Send per checkout's thread in a mount. */
 const threadKey = (v: ThreadView) => `${v.project}/${v.checkout}`
 
+/** The id of the menu of workers to send the view's thread's notes to: one per thread in a mount. */
+const sendMenuId = (v: ThreadView) => domId(`${v.scope}/send-to`, threadKey(v))
+
+/** What the menu of workers to send to offers: each worker on the checkout, its checkout as its hint, the one picked checked. */
+export const sendMenuItems = (v: Pick<ThreadView, 'targets' | 'target'>) => [
+  { type: 'group', label: 'Send to', items: [{ type: 'radio-group', name: 'send-to', value: v.target?.id ?? null, items: v.targets.map((t) => ({ value: t.id, label: t.callsign, hint: `in ${t.checkout}` })) }] },
+]
+
+/** Send, and beside it the button opening the menu (`sendMenuItems`) that picks another worker to send to. */
 function sendHtml(v: ThreadView) {
-  const option = (t: Worker) => `<option value="${esc(t.id)}" ${t.id === v.target?.id ? 'selected' : ''}>${esc(t.callsign)} · ${esc(t.checkout)}</option>`
-  return `<span class="send"><button class="primary" data-send ${v.target ? '' : 'disabled'} data-tip="type a pointer to the new notes into the worker's composer">Send to <b>${v.target ? esc(v.target.callsign) : '…'}</b></button>
-    <select id="${esc(domId(`${v.scope}/send`, threadKey(v)))}" data-send-pick aria-label="send to another worker" data-tip="send to another worker">${v.target ? '' : '<option value="">pick a worker</option>'}${v.targets.map(option).join('')}</select></span>`
+  return `<span class="send"><button class="primary" data-send ${v.target ? '' : 'disabled'} data-tip="type a pointer to the new notes into the worker's composer">Send to <b>${v.target ? esc(v.target.callsign) : '…'}</b></button>` +
+    `<tower-menu-button for="${esc(sendMenuId(v))}" payload="${esc(threadKey(v))}" data-owned="children"><button type="button" class="send-pick" aria-label="send to another worker" data-tip="send to another worker">${ICON.caret}</button></tower-menu-button>` +
+    `${menuHtml(sendMenuId(v), 'send-menu')}</span>`
 }
 
 const composerHtml = (v: ThreadView) => `<div class="composer">${v.re ? `<div class="re-chip">answering <code>n${v.re}</code><button class="icon-btn" data-reply-clear aria-label="not an answer" data-tip="not an answer">${ICON.close}</button></div>` : ''}

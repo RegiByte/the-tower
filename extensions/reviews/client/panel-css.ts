@@ -18,7 +18,9 @@ export const reviewsPanelCss = `
 .reviews-panel .reviews-head .tag { font: var(--fs-xs) var(--mono); padding: 1px var(--sp-s); border-radius: var(--radius-pill); background: var(--panel-2); color: var(--muted); cursor: copy; }
 .reviews-panel .reviews-head .send { margin-left: auto; display: flex; gap: var(--sp-xs); }
 .reviews-panel .reviews-head .send b { color: inherit; }
-.reviews-panel .reviews-head .send select { max-width: 200px; font: var(--fs-s) var(--ui); background: var(--panel-2); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius-control); }
+.reviews-panel .reviews-head .send tower-menu-button { display: flex; }
+.reviews-panel .reviews-head .send .send-pick { display: inline-flex; align-items: center; justify-content: center; min-width: var(--control); padding: 0 var(--sp-xs); }
+.reviews-panel .reviews-head .send .send-pick svg { width: 12px; height: 12px; }
 .reviews-panel .note { max-width: 980px; margin: 0 0 var(--sp-l); padding: var(--sp-m) var(--sp-l) var(--sp-l); border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: var(--radius-card); }
 .reviews-panel .note.mine { border-left-color: var(--accent); }
 .reviews-panel .note.new { border-color: var(--accent); border-left-color: var(--accent); }
