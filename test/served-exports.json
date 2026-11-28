@@ -2538,6 +2538,10 @@
         "SectionState": {
           "since": "2.32",
           "stability": "provisional"
+        },
+        "SettingChoice": {
+          "since": "2.47",
+          "stability": "provisional"
         }
       }
     },

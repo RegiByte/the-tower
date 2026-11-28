@@ -2,14 +2,15 @@ import { fail } from '../checks.js'
 
 /**
  * The settings dialog, `tower/settings`, mounted by a view host on a fixture board with an in-memory tower: its tabs,
- * the core's sections, and a fixture extension whose settings schema marks a boolean and a string for Extensions and an
- * enum for Alerts, and leaves one key unmarked, which must never be drawn. Shown at a tab by its options, as a second
+ * the core's sections, and a fixture extension whose settings schema marks a boolean and a string for Extensions, and
+ * for Alerts a plain enum, its values drawn with no tip, and a `oneOf` of described values, each drawn by its title
+ * with its description as its tip, and leaves one key unmarked, which must never be drawn. Shown at a tab by its options, as a second
  * display moves it there; the sidebar's sections, a region of arity `all` on the board, offer none of its sections.
  * Its document's root chains no scroll, as the tower page's doesn't, and the Appearance tab's theme previews copy its
  * sheets: a wheel over a preview still scrolls the tab.
  */
 
-/** The fixture extension's settings schema: three keys marked, one not. */
+/** The fixture extension's settings schema: four keys marked, one not. */
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -17,6 +18,10 @@ const SCHEMA = {
     tidy: { type: 'boolean', default: false, 'x-settings': 'extensions', title: 'Tidy as it goes', description: 'Clean up after each worker.' },
     every: { type: 'string', pattern: '^[1-9]\\d*m$', default: '10m', 'x-settings': 'extensions', title: 'Look every', description: 'How often it looks, in minutes.' },
     chime: { type: 'string', enum: ['soft', 'bright', 'none'], default: 'soft', 'x-settings': 'alerts', title: 'Chime', description: 'The sound it rings with.' },
+    pace: {
+      type: 'string', default: 'calm', 'x-settings': 'alerts', title: 'Pace', description: 'How often it looks.',
+      oneOf: [{ const: 'calm', title: 'Calm', description: 'Every ten minutes.' }, { const: 'busy', title: 'Busy', description: 'Every minute.' }],
+    },
     token_cmd: { type: 'string', description: 'The command that prints its token: never drawn in the dialog.' },
   },
 }
@@ -92,7 +97,7 @@ export const scene = {
       extensions: [
         {
           id: 'fixture', provides: 'fixture', version: '1.0.0', title: 'Fixture', bundled: false, state: 'started', problems: [],
-          settings: { tidy: true, every: '20m', chime: 'soft' }, floorSettings: { lab: { tidy: true, every: '30m', chime: 'soft' } },
+          settings: { tidy: true, every: '20m', chime: 'soft', pace: 'calm' }, floorSettings: { lab: { tidy: true, every: '30m', chime: 'soft', pace: 'calm' } },
           offeredSettings: offeredSettings(SCHEMA).offered,
           verbs: [], reads: [], facts: [], commands: [], slots: [], subjects: [], views: [], regions: [],
         },
@@ -146,6 +151,18 @@ export const scene = {
         if (!heading || JSON.stringify(rows) !== JSON.stringify(want)) fail(`${tab} should draw the Fixture rows ${want.join(', ')}`, rows)
         if (rows.includes('token_cmd') || ['appearance', 'access', 'alerts', 'layout', 'extensions'].some((t) => rowsIn(t).includes('token_cmd'))) fail('the unmarked key should never be drawn', rows)
         return rows
+      },
+      /**
+       * The words and tips of the choices `key` draws in `tab`, as `want` names them (`[label, tip or null]`): fails
+       * unless the row is drawn, so a missing one can't pass.
+       */
+      choices: async (/** @type {string} */ tab, /** @type {string} */ key, /** @type {[string, string | null][]} */ want) => {
+        const at = `[data-setting-row="${key}"] [data-setting-value]`
+        await until(() => tabs().panel(tab).querySelector(at), `the ${key} choice`)
+        const items = /** @type {NodeListOf<HTMLElement>} */ (tabs().panel(tab).querySelectorAll(at))
+        const drawn = [...items].map((i) => [i.textContent?.trim(), i.dataset.tip ?? null])
+        if (JSON.stringify(drawn) !== JSON.stringify(want)) fail(`${key} should draw its choices ${JSON.stringify(want)}`, drawn)
+        return drawn
       },
       /** The floor that sets a key of its own, said under that key. */
       floorSet: () => {

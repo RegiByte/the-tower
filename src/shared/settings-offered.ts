@@ -8,7 +8,10 @@ import { SETTINGS_TABS, type SettingsTab } from './subjects.ts'
  * written to the config by `settingWrite`, or taken out of it by `settingUnset`; `settings-form.ts` draws them.
  */
 
-/** The scalar types the form draws: a boolean or an `enum` as a choice, a string or a number as a field. */
+/**
+ * The scalar types the form draws: a boolean, an `enum` or a `oneOf` of `const`s as a choice, a string or a number as a
+ * field.
+ */
 const DRAWN = ['boolean', 'string', 'number', 'integer'] as const
 
 /** A marked property of a settings schema, as the form draws it. @since 2.47 */
@@ -19,17 +22,43 @@ export type OfferedSetting = {
   /** The label: the property's `title`, else its key. */
   title: string
   description?: string
-  enum?: (string | number | boolean)[]
+  /**
+   * The values it takes, when it takes only a few: an `enum`'s, each with its value as its label and no tip, or a
+   * `oneOf`'s `const`s, each labelled by its `title` and tipped by its `description`, the standard way to describe
+   * choices.
+   */
+  choices?: SettingChoice[]
   /** Whether the schema's `required` names it: an empty field is refused, where it otherwise takes the key out. */
   required: boolean
   /** The whole settings schema it is a property of, which checks a field's text as the config's parse does, `$ref`s included. */
   schema: Record<string, unknown>
 }
 
-/** A property of a settings schema, as far as the form reads one. */
-type Property = { type?: unknown; enum?: unknown; title?: unknown; description?: unknown; 'x-settings'?: unknown }
+/** One value a setting takes among a few: the value, the word on it, and what choosing it does. @since 2.48 */
+export type SettingChoice = { value: string | number | boolean; label: string; tip?: string }
 
-const typeOf = (p: Property): unknown => (p.type === undefined && Array.isArray(p.enum) ? typeof p.enum[0] : p.type)
+/** A property of a settings schema, as far as the form reads one. */
+type Property = { type?: unknown; enum?: unknown; oneOf?: unknown; title?: unknown; description?: unknown; 'x-settings'?: unknown }
+
+/** A `oneOf` member describing one value: its `const`, and its `title` and `description` when it has them. */
+type Described = { const: string | number | boolean; title?: unknown; description?: unknown }
+
+const isDescribed = (o: unknown): o is Described => typeof o === 'object' && o !== null && 'const' in o
+
+/** The choices a property offers, or why its `oneOf` can't be drawn as choices; none when it offers no list. */
+const choicesOf = (p: Property): SettingChoice[] | string | undefined => {
+  if (Array.isArray(p.enum)) return (p.enum as SettingChoice['value'][]).map((value) => ({ value, label: String(value) }))
+  if (p.oneOf === undefined) return undefined
+  if (!Array.isArray(p.oneOf) || !p.oneOf.every(isDescribed))
+    return 'the settings dialog draws a oneOf only as described choices, each { "const": <value>, "title": <label>, "description": <what it does> }'
+  return p.oneOf.map((o) => ({
+    value: o.const,
+    label: typeof o.title === 'string' ? o.title : String(o.const),
+    ...(typeof o.description === 'string' && { tip: o.description }),
+  }))
+}
+
+const typeOf = (p: Property, choices: SettingChoice[] | undefined): unknown => p.type ?? (choices && typeof choices[0]?.value)
 
 /**
  * The properties `schema` (an extension's `settings`) marks with `x-settings`, in its order, and why a mark can't be
@@ -44,7 +73,12 @@ export const offeredSettings = (schema: Record<string, unknown> | undefined): { 
     const tab = p['x-settings']
     if (tab === undefined) continue
     const at = `settings.properties.${key}`
-    const type = typeOf(p)
+    const choices = choicesOf(p)
+    if (typeof choices === 'string') {
+      problems.push({ key: `${at}.oneOf`, message: choices })
+      continue
+    }
+    const type = typeOf(p, choices)
     if (!(SETTINGS_TABS as readonly unknown[]).includes(tab)) {
       problems.push({ key: `${at}.x-settings`, message: `${JSON.stringify(tab)} is no tab of the settings dialog: name one of ${SETTINGS_TABS.join(', ')}` })
       continue
@@ -59,7 +93,7 @@ export const offeredSettings = (schema: Record<string, unknown> | undefined): { 
       type: type as OfferedSetting['type'],
       title: typeof p.title === 'string' ? p.title : key,
       ...(typeof p.description === 'string' && { description: p.description }),
-      ...(Array.isArray(p.enum) && { enum: p.enum as OfferedSetting['enum'] }),
+      ...(choices && { choices }),
       required: required.includes(key),
       schema: schema!,
     })

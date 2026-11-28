@@ -16,9 +16,12 @@
         "x-settings": "extensions",
         "title": "Remind workers of their line",
         "type": "string",
-        "enum": ["start", "prompt"],
+        "oneOf": [
+          { "const": "start", "title": "At start", "description": "In the brief of each worker started or resumed: how to set its line, and the line it carries." },
+          { "const": "prompt", "title": "At each prompt", "description": "At start, and a short reminder at each prompt too (Claude workers)." }
+        ],
         "default": "start",
-        "description": "How hard workers are reminded of their line: in the brief of each worker started or resumed, with the line it carries (start); and at each prompt too (prompt). A floor's own value wins on its workers."
+        "description": "How hard workers are reminded of their line. A floor's own value wins on its workers."
       }
     }
   },

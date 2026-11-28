@@ -1607,11 +1607,18 @@ screen is offered there.
 ```json
 "settings": { "type": "object", "additionalProperties": false, "properties": {
   "every": { "type": "string", "pattern": "^[1-9]\\d*m$", "default": "10m", "x-settings": "alerts", "title": "Read every", "description": "How often it reads." },
+  "ring": { "type": "string", "default": "once", "x-settings": "alerts", "title": "Ring", "oneOf": [
+    { "const": "once", "title": "Once", "description": "A sound as a read first fails." },
+    { "const": "off", "title": "Off", "description": "No sound: a failed read shows on its lamp only." } ] },
   "token_cmd": { "type": "string", "description": "The command that prints the token." } } }
 ```
 
-`title` is the label (the key without one), `description` the line under it. A boolean or an `enum` draws as a
-`<tower-choice>`, a string or a number as a field checked by its property in your whole settings schema (`$ref`s
+`title` is the label (the key without one), `description` the line under it. A boolean, an `enum` or a `oneOf` of
+`const`s draws as a `<tower-choice>`: a boolean as Off and On, an `enum` as its values with no tip, and a `oneOf` as
+described choices, each member's `title` its label and its `description` its tip, saying what choosing it does (the
+standard JSON Schema way to describe values, which the config's parse reads as it reads an `enum`; a `oneOf` of anything
+but `const`s refuses the extension). Prefer described choices: a value's name alone rarely says what it changes. A
+string or a number draws as a field checked by its property in your whole settings schema (`$ref`s
 included), as the config's parse checks it, before it is written; a refusal is said under it. An emptied field takes the key out of the config (`config/remove`),
 back to the schema's default, unless the schema's `required` names it, which refuses empty text. The dialog writes the
 system's value, `extensions.<id>.settings.<key>`, through `config/set` (or `config/add` while the config doesn't hold it); a floor that
