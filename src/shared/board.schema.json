@@ -2947,7 +2947,7 @@
         "schema": {
           "type": "object",
           "additionalProperties": {},
-          "description": "The property's schema as written, which checks a field's text as the config's parse would."
+          "description": "The whole settings schema it is a property of, which checks a field's text as the config's parse does, `$ref`s included."
         }
       },
       "required": [

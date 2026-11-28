@@ -22,7 +22,7 @@ export type OfferedSetting = {
   enum?: (string | number | boolean)[]
   /** Whether the schema's `required` names it: an empty field is refused, where it otherwise takes the key out. */
   required: boolean
-  /** The property's schema as written, which checks a field's text as the config's parse would. */
+  /** The whole settings schema it is a property of, which checks a field's text as the config's parse does, `$ref`s included. */
   schema: Record<string, unknown>
 }
 
@@ -61,7 +61,7 @@ export const offeredSettings = (schema: Record<string, unknown> | undefined): { 
       ...(typeof p.description === 'string' && { description: p.description }),
       ...(Array.isArray(p.enum) && { enum: p.enum as OfferedSetting['enum'] }),
       required: required.includes(key),
-      schema: p as Record<string, unknown>,
+      schema: schema!,
     })
   }
   return { offered, problems }
@@ -71,8 +71,8 @@ export const offeredSettings = (schema: Record<string, unknown> | undefined): { 
 export type CheckedSetting = { t: 'set'; value: unknown } | { t: 'unset' } | { t: 'refused'; why: string }
 
 /**
- * What a field's text does to `setting`, checked by its property's own schema, so the form takes only what the
- * config's parse takes. Empty text takes the key out, back to the schema's default or its absence, unless the schema
+ * What a field's text does to `setting`, checked by its property in the whole settings schema, so the form takes
+ * only what the config's parse takes. Empty text takes the key out, back to the schema's default or its absence, unless the schema
  * requires it. A choice needs no check: it offers only the property's values. Loads the schema parser on its first
  * check, so a page that only draws settings doesn't. @since 2.47
  */
@@ -80,8 +80,8 @@ export const checkedSetting = async (setting: OfferedSetting, text: string): Pro
   if (text.trim() === '') return setting.required ? { t: 'refused', why: `${setting.title} needs a value` } : { t: 'unset' }
   const value = setting.type === 'string' ? text : Number(text)
   if (typeof value === 'number' && !Number.isFinite(value)) return { t: 'refused', why: `${setting.title} takes a number` }
-  const { zodOf } = await import('./json-schema.ts')
-  const schema = zodOf(setting.schema)
+  const { zodOfProperty } = await import('./json-schema.ts')
+  const schema = zodOfProperty(setting.schema, setting.key)
   if (typeof schema === 'string') return { t: 'refused', why: `${setting.title}'s schema can't be read: ${schema}` }
   const parsed = schema.safeParse(value)
   return parsed.success ? { t: 'set', value: parsed.data } : { t: 'refused', why: `${setting.title}: ${parsed.error.issues.map((i) => i.message).join('; ')}` }

@@ -1611,8 +1611,8 @@ screen is offered there.
 ```
 
 `title` is the label (the key without one), `description` the line under it. A boolean or an `enum` draws as a
-`<tower-choice>`, a string or a number as a field checked by the property's own schema, as the config's parse checks
-it, before it is written; a refusal is said under it. An emptied field takes the key out of the config (`config/remove`),
+`<tower-choice>`, a string or a number as a field checked by its property in your whole settings schema (`$ref`s
+included), as the config's parse checks it, before it is written; a refusal is said under it. An emptied field takes the key out of the config (`config/remove`),
 back to the schema's default, unless the schema's `required` names it, which refuses empty text. The dialog writes the
 system's value, `extensions.<id>.settings.<key>`, through `config/set` (or `config/add` while the config doesn't hold it); a floor that
 sets the key of its own shows "set on <floor>" and the key path to change it in the config. `x-settings` on an object or
