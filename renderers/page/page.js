@@ -121,7 +121,7 @@ function render() {
       .map((a) => tallyChipHtml(a, a, count(a), ATTENTION_NAME[a], `${count(a)} ${ATTENTION_NAME[a]}: ${ATTENTION_MEANS[a]}\n\n${ON_DUTY_MEANS}`)),
   ].join(''))
   const host = lostAt() ? 'unknown' : hostState(board())
-  morphPanel($('host'), `<span class="host-state ${HOST_ATTENTION[host]}" tabindex="0" data-tip="${esc(HOST_MEANS[host])}"><span class="lamp"></span>${HOST_NAME[host]}</span>`)
+  morphPanel($('host'), `<span class="host-state ${HOST_ATTENTION[host]}" tabindex="0" data-tip="${esc(HOST_MEANS[host])}"><span class="lamp"></span><span class="host-word">${HOST_NAME[host]}</span></span>`)
   paintStrip()
   paintSections()
   morphPanel($('notes'), `${untestedHtml(board()) ?? ''}${layoutNoteHtml()}${asksHtml(board(), heededAsks(board(), heed()).filter((a) => !projectOfKey(board(), a.subject)), pageNow())}`)
@@ -375,6 +375,22 @@ const { showLanding, showKeys } = dialogs({ board })
 
 
 const { alerts, playSound, showShownAlert, showAskAlert, showAlert } = alerting({ callsign, select, openShown: (c, s) => display(shownSubject(c, s)), floorOf, board, openAsk })
+
+/** The scheme a press of the brand row's button draws: the other one than drawn now. */
+const otherScheme = () => (tower.scheme() === 'dark' ? 'light' : 'dark')
+const flipScheme = () => tower.prefs.set({ scheme: otherScheme() })
+
+/** The button shows the scheme a press gives, and says so; its words are the shared tips'. */
+function paintSchemeFlip() {
+  const to = otherScheme()
+  const button = $('scheme-flip')
+  button.innerHTML = ICON[to]
+  button.setAttribute('aria-label', `${to} scheme`)
+  button.dataset.tip = withKeys(`${tower.scheme()} now: press for ${to}, kept for this browser; System is in the settings' Scheme`, 'scheme')
+}
+paintSchemeFlip()
+tower.onScheme(paintSchemeFlip)
+$('scheme-flip').addEventListener('click', flipScheme)
 
 $('settings-open').innerHTML = ICON.settings
 $('settings-open').addEventListener('click', () => display('board', { view: 'tower/settings' }))
@@ -1971,6 +1987,7 @@ function run(id, e) {
   if (move) return (e.repeat || goMove(move), true)
   if (id === 'sidebar') return (toggleSide(), true)
   if (id === 'help') return (showKeys(), true)
+  if (id === 'scheme') return e.repeat || (flipScheme(), true)
   if (id === 'settings') return (display('board', { view: 'tower/settings' }), true)
   if (id === 'theme') return (display('board', { view: 'tower/settings', options: { tab: 'appearance' } }), true)
   if (id === 'palette') return (openPalette(), true)

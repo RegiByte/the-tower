@@ -353,6 +353,7 @@ Modifiers match exactly: `Alt+J` doesn't fire on ⌥⇧J. Where a chord fires is
 | `home` (back to the skyline) | global | `Escape` |
 | `sidebar` | global | `Meta+B` |
 | `palette` (the command palette) | global | `Meta+K` |
+| `scheme` (light or dark: the other scheme than the one drawn, as the sidebar's button does) | global | none |
 | `settings` (the settings dialog, the palette's Settings…) | global | none |
 | `theme` (the settings dialog at Appearance, the palette's Theme…) | global | none |
 | `help` (the `?` sheet) | global | `?` |
