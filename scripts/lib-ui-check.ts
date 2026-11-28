@@ -12,9 +12,10 @@
  * again, a press into a frame with no script and a press outside; `<tower-collapsible>` redrawn the same way, folded
  * and unfolded by Enter and by a click on its button, folded from code with focus inside and unfolded from code; a plain
  * toast and one with an action standing in the window, still there past the time a toast leaves, its action's button
- * drawn from what `/lib` serves; and `<tower-choice>` redrawn through the morph, one Tab stop whose arrow keys choose
- * and say it in `valuechange`, a press choosing too and reaching a page's click wiring; each checked as it happens by
- * the scene's own steps
+ * drawn from what `/lib` serves; `<tower-choice>` redrawn through the morph, one Tab stop whose arrow keys choose and
+ * say it in `valuechange`, a press choosing too and reaching a page's click wiring; and `<tower-tabs>` in a column, its
+ * arrow keys, Home and End moving focus and Enter or Space showing a tab, a tab set from outside showing with no event,
+ * its framed panel keeping its page; each checked as it happens by the scene's own steps
  * (`playground.act`); a check failing fails the run.
  * Run it on every bump of the UI SDK, in both engines:
  *
@@ -27,7 +28,7 @@
  * which the page says. Every theme the page is offered is drawn on a tower, the sandbox's at `/r/playground/`.
  *
  * `--shots` saves a PNG of the open combobox, the menu with its submenu, the menu a button opened, the split, the
- * dialog holding a frame, the open popover, the unfolded collapsible, the toasts and the choice, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
+ * dialog holding a frame, the open popover, the unfolded collapsible, the toasts, the choice and the tabs, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
  * (`rowPoint`), and `?bare` puts its frame at the window's top left, so a right-click lands on a row in either engine
  * without reading the page first.
  */
@@ -392,8 +393,54 @@ const TOASTS = (shots: (name: string) => Step[]): Step[] => {
   return [READY, t('visible'), ...shots('toasts'), { wait: 4500 }, t('visible')]
 }
 
+const TABS = (shots: (name: string) => Step[]): Step[] => {
+  const t = (step: string, ...args: unknown[]) => act('tabs', step, ...args)
+  return [
+    READY,
+    t('focusBefore'),
+    t('shown', 'look', null),
+    { key: 'Tab' },
+    { wait: 200 },
+    t('focused', 'look'),
+    { key: 'ArrowDown' },
+    { wait: 300 },
+    t('focused', 'frame'),
+    t('shown', 'look', null),
+    { key: 'Enter' },
+    { wait: 300 },
+    t('shown', 'frame', ['frame', 'item-press']),
+    t('sameFrame'),
+    ...shots('tabs'),
+    { key: 'End' },
+    { wait: 200 },
+    t('focused', 'alerts'),
+    { key: ' ' },
+    { wait: 300 },
+    t('shown', 'alerts', ['alerts', 'item-press']),
+    { key: 'Home' },
+    { wait: 200 },
+    t('focused', 'look'),
+    { key: 'Enter' },
+    { wait: 300 },
+    t('shown', 'look', ['look', 'item-press']),
+    { key: 'Tab' },
+    { wait: 200 },
+    t('focused', 'inside'),
+    t('openAt', 'frame'),
+    { wait: 300 },
+    t('shown', 'frame', ['look', 'item-press']),
+    t('sameFrame'),
+    t('addTab'),
+    { wait: 200 },
+    t('sameFrame'),
+    t('row'),
+    t('ownAttributes'),
+    t('errors'),
+  ]
+}
+
 /** The scenes checked, each on a page of its own, with its steps. */
-const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE }
+const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, tabs: TABS }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {
@@ -445,7 +492,7 @@ async function inWebKit(url: string, steps: Step[]) {
     'eval' in step ? ['--eval', step.eval]
     : 'click' in step ? ['--click', step.click.join(',')]
     : 'rclick' in step ? ['--rclick', step.rclick.join(',')]
-    : 'key' in step ? ['--key', step.key]
+    : 'key' in step ? ['--key', step.key === ' ' ? 'Space' : step.key]
     : 'wait' in step ? ['--wait', String(step.wait)]
     : ['--shot', step.shot],
   )

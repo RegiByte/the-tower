@@ -533,7 +533,7 @@ joins as a minor the day something uses it.
 | `/lib/files.js` | generic | authors | media types, a floor's checkouts and repo names |
 | `/lib/keys.js` | browser | authors | the keymap: commands, chords and their labels |
 | `/lib/morph.js` | browser | authors | new html morphed into an element, keeping the nodes it still describes and the nodes others own |
-| `/lib/elements.js` | generic | authors | the html of the tower's elements (`/lib-ui/`): a combobox, a choice, the subject menu and a subject's place to open it |
+| `/lib/elements.js` | generic | authors | the html of the tower's elements (`/lib-ui/`): a combobox, a choice, tabs, the subject menu and a subject's place to open it |
 | `/lib/design.js` | generic | authors | palettes, type, the terminal theme, the sky |
 | `/lib/cards.js` | generic | renderers | a worker and a floor in words: status, health, duty, waits, rings, tidy, worktrees, limits |
 | `/lib/layout.js` | browser | renderers | regions, contributions ranked and fitted, views picked, locations and display |
@@ -726,6 +726,13 @@ import { choiceHtml } from '/lib/elements.js'
 host.innerHTML = choiceHtml({ label: 'Range', value: range, attrs: 'data-range', options: [{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }] })
 host.addEventListener('valuechange', (e) => e.target.matches('[data-range]') && keep(e.detail.value))
 ```
+- **Tabs that keep their panels.** `tabsHtml(id, label, tabs, value, orientation)` draws a `<tower-tabs>`, a row of
+  tabs over its panels or, `vertical`, a column beside them. Activation is manual: the arrow keys, Home and End move
+  focus along the tabs and Enter or Space shows the focused one, so a panel that loads a view loads only when asked.
+  Fill each panel through `panel(value)` and redraw into it on its own, as the element is `data-owned="children"`. A
+  closed panel stays in the page, hidden, so a frame inside keeps its page across a switch; a tab kept across a change
+  of `tabs` keeps its panel, though a frame in a panel moved to another place loads again. Set `value` to open at a
+  tab (no event), and keep `valuechange`'s to draw it back.
 - **A menu from your own button.** A `<tower-menu-button for="<menu id>">` drawn with a `<button>` of yours inside it
   opens the menu from that button instead of drawing a ⋯ of its own: the button's text and look stay yours, and the SDK
   writes the menu's `aria-haspopup`, `aria-expanded`, `aria-controls` and its anchor on it, so draw it once, mark the
@@ -747,6 +754,7 @@ host.addEventListener('valuechange', (e) => e.target.matches('[data-range]') && 
 | `<tower-popover>`, `/lib-ui/popover.js` | `id`: Required: the name its buttons give in `for`.<br>`label`: Its accessible name.<br>`side`: The side of its button it opens on: `bottom`, the default, `top`, `left` or `right`. It flips when there is no room.<br>`align`: How it lines up with its button along that side: `start`, `center`, the default, or `end`. | `open`: Whether it is open. Set it to open it beside its first button drawn, or to close it; setting it fires no `openchange`.<br>`body`: The element it shows: put its content here, drawn whether it is open or not. It scrolls inside the popover when its content is taller than the room beside its button.<br>`openFrom`: `openFrom(element)`: opens it beside `element`, any element in the page; resolves once it closes. | `openchange`: `detail.value`: whether it opens or closes, `detail.reason` why (`trigger-press`, `escape-key`, `outside-press`, `focus-out`, `window-blur`, `anchor-hidden`). `preventDefault()` keeps it as it is. | none |
 | `<tower-popover-button>`, `/lib-ui/popover.js` | `for`: The id of the `<tower-popover>` it opens. Its button, the first inside it, is marked `data-owned="attributes"`; while the popover is open beside it, the button has `aria-expanded="true"`. | none | none | none |
 | `<tower-split>`, `/lib-ui/split.js` | `orientation`: `horizontal`, the default: the panes side by side; `vertical`: stacked.<br>`sized`: `first`, the default, or `last`: the pane whose size the split holds in px as it resizes; the other takes the rest.<br>`size`: The sized pane's size, a CSS length: the px a viewer kept. Absent, it is `default-size`.<br>`default-size`: Its size until a viewer drags, a CSS length (`clamp(20rem, 22vw, 28rem)`, `38vh`), resolved again as the split resizes. A double-click on the grip goes back to it.<br>`min`: The sized pane's least size, a CSS length, `0px` when absent.<br>`max`: Its greatest, a CSS length whose `%` is of the whole split: `calc(100% - 480px)` keeps 480px for the other pane.<br>`step`: Px an arrow key moves the grip, 24 when absent; Shift moves ten steps.<br>`label`: The grip's accessible name (`sidebar width`).<br>`tip`: The grip's tip, written as its `data-tip` for a page whose tips read that (the tower page's do): how to use it, since the grip draws nothing until it is pointed at.<br>`disabled`: The grip is gone: the sized pane takes its content's size, the other the rest, and `size` waits for the grip's return. | none | `sizechange`: `detail.value`: the sized pane's size in px, on every move of a drag or a key. `preventDefault()` keeps the size it had.<br>`sizecommit`: `detail.value`: the size in px once a drag or a key ends, or `null` once a double-click returned it to `default-size`. Keep it as the viewer's (`tower.store`) and write it back as `size`; forget it on `null`. | `dragging`: While the grip is dragged. |
+| `<tower-tabs>`, `/lib-ui/tabs.js` | `tabs`: The tabs, as JSON: each `{value, label, disabled?}`, in order. A tab added gets an empty panel; a tab gone takes its panel with it; a tab kept keeps its panel and what it holds, though a frame in a panel moved to another place loads its page again.<br>`value`: The value of the tab shown; absent, the first. Written back from `valuechange`, or set to open at a tab, it is applied with no event.<br>`label`: The list's accessible name.<br>`orientation`: `horizontal`, the default: the tabs in a row above the panels; `vertical`: a column beside them, moved along by the up and down arrows. | `value`: The value of the tab shown, or null.<br>`panel`: `panel(value)`: the element of the tab `value`'s panel, to fill; it throws for a value no tab has.<br>`api`: The SDK's tabs controller. | `valuechange`: `detail.value`: the value of the tab a viewer showed, `detail.reason` why (`item-press`, `list-navigation`). `preventDefault()` keeps the tab shown. | none |
 <!-- /lib-ui -->
 
 **The look.** `/lib-ui/` ships the tower's stylesheet for the parts inside its elements, built on the design's tokens.
@@ -765,7 +773,8 @@ box `--radius-card`, its title the display face and the heading tokens), `<tower
 your button lays out where it is drawn, `<tower-collapsible>` is a block, its panel a block under the part that shows, `<tower-menu-area>` turns off iOS's long-press
 callout, `<tower-split>` is a grid its panes fill, its grip an 8px box that takes no room, a line drawn in its middle (`--line-strong` under the pointer
 and while dragged, `--accent` focused), `<tower-choice>` is an inline flex row, a sunk track (`--sunk`) its options share, the chosen one raised on a
-`--ui-background` box that slides to a new choice (not under reduced motion), and the rest keep the browser's defaults.
+`--ui-background` box that slides to a new choice (not under reduced motion), `<tower-tabs>` is a block whose list and
+panels fill it, a panel scrolling inside its room, the tab shown on `--sunk`, and the rest keep the browser's defaults.
 Only these variables and the design's tokens are promised inside a `tower-*` element: its parts' `data-slot`
 attributes, like the page's own classes and state classes, are reached by selectors at best effort and may change in
 any release.

@@ -10,6 +10,7 @@ export {
   subjectButtonHtml,
   subjectHtml,
   subjectMenuHtml,
+  tabsHtml,
 } from '../shared/elements.ts'
 export type {
   Choice,
@@ -17,4 +18,5 @@ export type {
   Combobox,
   ComboboxOption,
   PopoverPlace,
+  TabsTab,
 } from '../shared/elements.ts'
