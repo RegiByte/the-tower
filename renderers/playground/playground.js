@@ -114,8 +114,8 @@ const pageHtml = (/** @type {Theme[]} */ themes, /** @type {Theme[]} */ drawnThe
   <nav class="filters" aria-label="Themes">${filter('theme', themes.map((t) => [themeKey(t), t.title]))}</nav>
   <nav class="filters" aria-label="Schemes">${filter('scheme', [['light', 'Light'], ['dark', 'Dark']])}</nav></header>
   ${scenes
-    .map((s) => `<section class="scene" data-scene="${s.id}"><h2>${esc(s.title)}</h2><p>${esc(s.about)}</p><div class="cells">${drawnThemes
-      .flatMap((t) => schemes.map((scheme) => `<figure><figcaption>${esc(t.title)} · ${scheme}</figcaption><iframe data-theme="${themeKey(t)}" data-scheme="${scheme}" title="${esc(`${s.title}, ${t.title}, ${scheme}`)}" width="${s.size[0]}" height="${s.size[1]}"></iframe></figure>`))
+    .map((s) => `<section class="scene" data-scene="${s.id}"><h2>${esc(s.title)}</h2><p>${esc(s.about)}</p><div class="cells" style="--cell-w: ${s.size[0]}px">${drawnThemes
+      .flatMap((t) => schemes.map((scheme) => `<figure><figcaption>${esc(t.title)} · ${scheme}</figcaption><iframe data-theme="${themeKey(t)}" data-scheme="${scheme}" title="${esc(`${s.title}, ${t.title}, ${scheme}`)}" height="${s.size[1]}"></iframe></figure>`))
       .join('')}</div></section>`)
     .join('')}`
 }

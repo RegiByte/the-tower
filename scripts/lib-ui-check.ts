@@ -9,7 +9,9 @@
  * `<tower-split>` stepped by its keys, its size written back and held as it narrows and widens, its grip naming its
  * sized pane; `<tower-dialog>` holding a frame, closed by an Escape pressed inside the frame (`passEscapeOut`); and
  * `<tower-popover>` beside a button redrawn the same way, opened by Enter and by a click, closed by Escape, its button
- * again, a press into a frame with no script and a press outside; each checked as it happens by the scene's own steps
+ * again, a press into a frame with no script and a press outside; a plain toast and one with an action standing in the
+ * window, still there past the time a toast leaves, its action's button drawn from what `/lib` serves; each checked as it
+ * happens by the scene's own steps
  * (`playground.act`); a check failing fails the run.
  * Run it on every bump of the UI SDK, in both engines:
  *
@@ -22,7 +24,7 @@
  * which the page says. Every theme the page is offered is drawn on a tower, the sandbox's at `/r/playground/`.
  *
  * `--shots` saves a PNG of the open combobox, the menu with its submenu, the menu a button opened, the split, the
- * dialog holding a frame and the open popover, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
+ * dialog holding a frame, the open popover and the toasts, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
  * (`rowPoint`), and `?bare` puts its frame at the window's top left, so a right-click lands on a row in either engine
  * without reading the page first.
  */
@@ -301,8 +303,13 @@ const POPOVER = (shots: (name: string) => Step[]): Step[] => {
 }
 
 
+const TOASTS = (shots: (name: string) => Step[]): Step[] => {
+  const t = (step: string, ...args: unknown[]) => act('toasts', step, ...args)
+  return [READY, t('visible'), ...shots('toasts'), { wait: 4500 }, t('visible')]
+}
+
 /** The scenes checked, each on a page of its own, with its steps. */
-const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER }
+const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, toasts: TOASTS }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {
