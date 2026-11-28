@@ -13,6 +13,7 @@ import '@ui-sdk/web/popover'
 import '@ui-sdk/web/collapsible'
 import '@ui-sdk/web/segmented-control'
 import '@ui-sdk/web/tabs'
+import '@ui-sdk/web/toolbar'
 import look from './look.css'
 
 const sheet = new CSSStyleSheet()
@@ -50,3 +51,4 @@ export function relay(from: Element, to: Element, names: string[]) {
 export { createParts, wrappedButton } from '@ui-sdk/web'
 export { popover } from '@ui-sdk/core/popover'
 export { collapsible } from '@ui-sdk/core/collapsible'
+export { toolbar } from '@ui-sdk/core/toolbar'

@@ -9,7 +9,9 @@
  * `<tower-split>` stepped by its keys, its size written back and held as it narrows and widens, its grip naming its
  * sized pane; `<tower-dialog>` holding a frame, closed by an Escape pressed inside the frame (`passEscapeOut`); and
  * `<tower-popover>` beside a button redrawn the same way, opened by Enter and by a click, closed by Escape, its button
- * again, a press into a frame with no script and a press outside; `<tower-collapsible>` redrawn the same way, folded
+ * again, a press into a frame with no script and a press outside; `<tower-toolbar>` redrawn the same way, one tab stop
+ * whose arrows move and wrap, Tab leaving it and Shift+Tab coming back to the button focused last, Enter pressing it;
+ * `<tower-collapsible>` redrawn the same way, folded
  * and unfolded by Enter and by a click on its button, folded from code with focus inside and unfolded from code; a plain
  * toast and one with an action standing in the window, still there past the time a toast leaves, its action's button
  * drawn from what `/lib` serves; `<tower-choice>` redrawn through the morph, one Tab stop whose arrow keys choose and
@@ -472,13 +474,48 @@ const SETTINGS = (shots: (name: string) => Step[]): Step[] => {
   ]
 }
 
+const TOOLBAR = (shots: (name: string) => Step[]): Step[] => {
+  const t = (step: string, ...args: unknown[]) => act('toolbar', step, ...args)
+  return [
+    READY,
+    t('start'),
+    t('drawn'),
+    t('focusBefore'),
+    { key: 'Tab' },
+    { wait: 300 },
+    t('at', 'Ask'),
+    { key: 'ArrowRight' },
+    { wait: 300 },
+    t('at', 'Listen'),
+    ...shots('toolbar'),
+    { key: 'ArrowRight' },
+    { key: 'ArrowRight' },
+    { wait: 300 },
+    t('at', 'Ask'),
+    { key: 'ArrowLeft' },
+    { wait: 300 },
+    t('at', 'Summarize'),
+    { key: 'Tab' },
+    { wait: 300 },
+    t('at', 'after'),
+    { key: 'Shift+Tab' },
+    { wait: 300 },
+    t('at', 'Summarize'),
+    { key: 'Enter' },
+    { wait: 300 },
+    { eval: `playground.act('toolbar', 'pressed').then((r) => { const p = r[0].value; if (p.at(-1) !== 'Summarize') throw new Error('Enter should press Summarize: ' + JSON.stringify(p)); return p })` },
+    t('stop'),
+    { eval: `playground.act('toolbar', 'errors').then((r) => { if (r[0].value.length) throw new Error(JSON.stringify(r[0].value)); return r[0].value })` },
+  ]
+}
+
 const DEFINED = (): Step[] => {
   const d = (step: string, ...args: unknown[]) => act('defined', step, ...args)
   return [READY, d('drawn', 'once'), d('focus'), { key: 'ArrowRight' }, { wait: 300 }, d('chose', 'remind')]
 }
 
 /** The scenes checked, each on a page of its own, with its steps. */
-const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, tabs: TABS, settings: SETTINGS, defined: DEFINED }
+const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, tabs: TABS, settings: SETTINGS, defined: DEFINED }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {

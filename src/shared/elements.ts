@@ -79,6 +79,15 @@ export const popoverHtml = (id: string, label: string, place: PopoverPlace = {},
  */
 export const popoverButtonHtml = (id: string, button: string): string => `<tower-popover-button${attribute('for', id)}>${button}</tower-popover-button>`
 
+/** A `<tower-toolbar>` named `label`: put its buttons in its `body` once it is in the page, each through `toolbarButtonHtml`. */
+export const toolbarHtml = (label: string, cls?: string): string => `<tower-toolbar${attribute('class', cls)}${attribute('label', label)} data-owned="children"></tower-toolbar>`
+
+/**
+ * The page's own `button` html made a button of a `<tower-toolbar>`. Mark the button `data-owned="attributes"`, so a
+ * redraw keeps the `tabindex` the toolbar writes on it.
+ */
+export const toolbarButtonHtml = (button: string): string => `<tower-toolbar-button>${button}</tower-toolbar-button>`
+
 /** A `<tower-menu>` of its own, with the id `id`, which its owner fills and opens with `openAt`. */
 export const menuHtml = (id: string, cls?: string): string => `<tower-menu${attribute('id', id)}${attribute('class', cls)} data-owned="children"></tower-menu>`
 

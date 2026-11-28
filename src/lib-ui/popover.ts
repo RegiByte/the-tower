@@ -1,6 +1,7 @@
 /**
  * The tower's popover, served as `/lib-ui/popover.js`. Importing it defines two elements: `<tower-popover>`, a panel
- * beside the button that opened it, for reading or acting in while the page stays usable; and
+ * beside the button that opened it, or beside what code opens it at (a text selection), for reading or acting in while
+ * the page stays usable; and
  * `<tower-popover-button>`, around the page's own button, which opens it. Placement beside the button, Escape, a press
  * outside, a press into a frame, focus leaving it and focus back to the button are the SDK's.
  *
@@ -20,11 +21,14 @@ export const elements = {
       label: 'Its accessible name.',
       side: 'The side of its button it opens on: `bottom`, the default, `top`, `left` or `right`. It flips when there is no room.',
       align: 'How it lines up with its button along that side: `start`, `center`, the default, or `end`.',
+      offset: 'The gap between it and what it opens beside, in pixels: 4 when absent.',
+      'initial-focus': 'Where the focus goes as it opens: `none` leaves it where it is, as a popover over a selection must; absent, its first focusable element, or itself.',
     },
     properties: {
       open: 'Whether it is open. Set it to open it beside its first button drawn, or to close it; setting it fires no `openchange`.',
       body: 'The element it shows: put its content here, drawn whether it is open or not. It scrolls inside the popover when its content is taller than the room beside its button.',
       openFrom: '`openFrom(element)`: opens it beside `element`, any element in the page; resolves once it closes.',
+      openAt: "`openAt(anchor)`: opens it beside `anchor`, an element or anything with a `getBoundingClientRect()` (a text selection's place), read again on every animation frame while it is open, so it follows what moves; resolves once it closes. A popover opened only this way needs no button.",
     },
     events: {
       openchange: '`detail.value`: whether it opens or closes, `detail.reason` why (`trigger-press`, `escape-key`, `outside-press`, `focus-out`, `window-blur`, `anchor-hidden`). `preventDefault()` keeps it as it is.',
@@ -43,7 +47,7 @@ export const elements = {
 
 /** Its parts: the content, kept in the page while closed, holding the body the page fills. */
 const parts = (id: string) =>
-  `<ui-popover id="${id}--ui"><ui-popover-content id="${id}--content" side-offset="4" collision-padding="8" keep-mounted hidden><div data-tower-popover="body"></div></ui-popover-content></ui-popover>`
+  `<ui-popover id="${id}--ui"><ui-popover-content id="${id}--content" side-offset="${OFFSET}" collision-padding="8" keep-mounted hidden><div data-tower-popover="body"></div></ui-popover-content></ui-popover>`
 
 /** A part of the SDK's popover, as its trigger registers with the popover that owns it: the element it binds. */
 type Part = { el: Element }
@@ -57,8 +61,17 @@ type Registry = { register(part: Part): void; unregister(part: Part): void }
 
 const OWNED = 'attributes'
 
+/** What it opens beside: an element, or anything that says where it is, as a text selection's range does. */
+type Anchor = Element | { getBoundingClientRect(): DOMRect }
+
+/** Its attributes that its content takes under another name. */
+const COPIED_AS: Record<string, string> = { label: 'aria-label', offset: 'side-offset' }
+
+/** The gap beside what it opens from, when its `offset` says none. */
+const OFFSET = '4'
+
 class TowerPopover extends HTMLElement {
-  static observedAttributes = ['label', 'side', 'align']
+  static observedAttributes = ['label', 'side', 'align', 'offset', 'initial-focus']
   #inner?: UiPopoverElement & Registry
   #content?: HTMLElement
   #body?: HTMLElement
@@ -88,8 +101,9 @@ class TowerPopover extends HTMLElement {
   #copy(name: string) {
     const value = this.getAttribute(name)
     const target = this.#content!
-    const as = name === 'label' ? 'aria-label' : name
-    if (value === null) target.removeAttribute(as)
+    const as = COPIED_AS[name] ?? name
+    if (value === null && name === 'offset') target.setAttribute(as, OFFSET)
+    else if (value === null) target.removeAttribute(as)
     else target.setAttribute(as, value)
   }
 
@@ -120,13 +134,21 @@ class TowerPopover extends HTMLElement {
     return undefined
   }
 
-  #openBeside(anchor: Element | undefined) {
+  #openBeside(anchor: Anchor | undefined) {
     return this.#inner!.api.open(anchor ? { anchor } : {})
   }
 
-  openFrom(element: Element) {
+  #opened(anchor: Anchor) {
     if (!this.#inner) throw new Error(`<tower-popover id="${this.id}"> opens only once it is in the page`)
-    return this.#openBeside(element)
+    return this.#openBeside(anchor)
+  }
+
+  openFrom(element: Element) {
+    return this.#opened(element)
+  }
+
+  openAt(anchor: Anchor) {
+    return this.#opened(anchor)
   }
 
   get body(): HTMLElement {

@@ -485,6 +485,22 @@
     padding: var(--sp-l);
   }
 
+  /* Its buttons in a row that wraps where it is narrower than they are; each lays out as if its host weren't there. */
+  :where(tower-toolbar) {
+    display: block;
+  }
+
+  tower-toolbar [data-slot="toolbar"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+  }
+
+  :where(tower-toolbar-button) {
+    display: contents;
+  }
+
   /* The page's parts lay out as if the SDK's root and trigger weren't there; its panel is a block of its own. */
   :where(tower-collapsible) {
     display: block;
