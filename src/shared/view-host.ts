@@ -470,11 +470,14 @@ export function viewHost(deps: HostDeps) {
     }
   }
 
-  /** Focuses the first element in `el` that takes the focus, now or once the view mounting in it draws one. */
-  function focusFirst(el: HTMLElement) {
+  /**
+   * Focuses the first element in `el` that takes the focus, now or once the view mounting in it draws one. Returns
+   * what stops waiting, for a view that draws none.
+   */
+  function focusFirst(el: HTMLElement): () => void {
     const first = () => el.querySelector<HTMLElement>(FOCUSABLE)
     const now = first()
-    if (now) return now.focus()
+    if (now) return (now.focus(), () => {})
     const drawn = new MutationObserver(() => {
       const found = first()
       if (!found) return
@@ -482,6 +485,7 @@ export function viewHost(deps: HostDeps) {
       found.focus()
     })
     drawn.observe(el, { childList: true, subtree: true })
+    return () => drawn.disconnect()
   }
 
   /**
@@ -499,7 +503,7 @@ export function viewHost(deps: HostDeps) {
     let seen = true
     let asked = options
     /** The view a press mounted in the toolbar's place, or none while the toolbar shows. */
-    let opened: { view: View; hosted: Hosted } | undefined
+    let opened: { view: View; hosted: Hosted; unfocus: () => void } | undefined
     const offered = () => ordered(offeredIn(views(), region, layout(), deps.kit, at), layout()[region.id]?.order)
     const actions = () => rankedActions(heldActions(region.holds, addedActions(board(), at)), layout()[region.id]).map((r) => r.action)
     const run = lent.run ?? unlent('run')
@@ -538,8 +542,7 @@ export function viewHost(deps: HostDeps) {
       host.hidden = false
       const hosted = mountView(view, el, at, { scale: region.scale, options: { ...layout()[region.id]?.options?.[view.id], ...asked[view.id] } })
       if (!seen) hosted.visible(false)
-      opened = { view, hosted }
-      focusFirst(el)
+      opened = { view, hosted, unfocus: focusFirst(el) }
     }
 
     const act = (action: Added<Action>) => {
@@ -577,7 +580,7 @@ export function viewHost(deps: HostDeps) {
       },
       show: (s) => opened?.hosted.show(s) ?? false,
       visible: (on) => ((seen = on), opened?.hosted.visible(on)),
-      close: () => (opened?.hosted.close(), host.replaceChildren(), (host.hidden = false), delete host.dataset.region, delete host.dataset.subject),
+      close: () => (opened?.unfocus(), opened?.hosted.close(), host.replaceChildren(), (host.hidden = false), delete host.dataset.region, delete host.dataset.subject),
     }
   }
 
