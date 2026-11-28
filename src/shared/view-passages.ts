@@ -98,13 +98,9 @@ function spotOf(range: Range): Spot {
   const lines = [...range.getClientRects()].filter((r) => r.width > 0)
   const all = lines.length ? lines : [range.getBoundingClientRect()]
   const first = all[0]!
-  return {
-    top: Math.min(...all.map((r) => r.top)),
-    bottom: Math.max(...all.map((r) => r.bottom)),
-    left: Math.min(...all.map((r) => r.left)),
-    right: Math.max(...all.map((r) => r.right)),
-    first: { left: first.left, right: first.right },
-  }
+  const start = { top: first.top, bottom: first.bottom, left: first.left, right: first.right }
+  const box = all.reduce((b, r) => ({ top: Math.min(b.top, r.top), bottom: Math.max(b.bottom, r.bottom), left: Math.min(b.left, r.left), right: Math.max(b.right, r.right) }), start)
+  return { ...box, first: { left: first.left, right: first.right } }
 }
 
 /**
