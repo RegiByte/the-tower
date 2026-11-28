@@ -97,6 +97,14 @@ const viewer = () => page.state().viewer
 /** @template {keyof Viewer} K @param {K} field @param {Viewer[K]} value */
 const keepViewer = (field, value) => page.dispatch(/** @type {PageEvent} */ ({ type: 'keep', field, value }))
 
+/**
+ * A count of the sidebar's tally: a lamp and the number, the words it counts said to a screen reader and, with what it
+ * means, in its tip, which a pointer resting on it or keyboard focus shows. A count of zero isn't drawn.
+ * @param {string} cls @param {string} key @param {number} n @param {string} name @param {string} tip
+ */
+const tallyChipHtml = (cls, key, n, name, tip) =>
+  n ? `<span class="chip ${cls}" id="${domId('tally', key)}" tabindex="0" data-tip="${esc(tip)}"><span class="lamp"></span><b>${n}</b><span class="sr-only"> ${esc(name)}</span></span>` : ''
+
 function render() {
   // Reads started while the page boots can answer before it has finished declaring itself; the first board draws it.
   if (!opened()) return
@@ -107,10 +115,12 @@ function render() {
   const waiting = heededWaits(board(), heed()).length
   const offered = heededAsks(board(), heed()).length
   document.title = waiting + offered ? `(${waiting + offered}) The Tower` : 'The Tower'
-  morphPanel($('tally'), `<span class="chip waits ${loudest(waitsOnYou()) ?? 'quiet'} ${waiting ? 'some' : ''}" id="${domId('tally', 'waits')}" tabindex="0" data-tip="${esc(`${WAITING_NAME}: ${WAITING_MEANS}`)}"><span class="lamp"></span><b>${waiting}</b> ${WAITING_NAME}</span>` +
-    (offered ? `<span class="chip offered some" id="${domId('tally', 'offered')}" tabindex="0" data-tip="${esc(withKeys("what extensions ask of you that you haven't dismissed: the next waiting goes to them after the workers waiting on you", 'next-waiting'))}"><span class="lamp"></span><b>${offered}</b> offered</span>` : '') +
-    /** @type {Attention[]} */ (['needs', 'ready', 'working', 'quiet', 'broken'])
-      .map((a) => `<span class="chip ${a}" id="${domId('tally', a)}" tabindex="0" data-tip="${esc(`${ATTENTION_NAME[a]}: ${ATTENTION_MEANS[a]}\n\n${ON_DUTY_MEANS}`)}"><span class="lamp"></span><b>${count(a)}</b> ${ATTENTION_NAME[a]}</span>`).join(''))
+  morphPanel($('tally'), [
+    tallyChipHtml(`waits ${loudest(waitsOnYou()) ?? 'quiet'} some`, 'waits', waiting, WAITING_NAME, `${waiting} ${WAITING_NAME}: ${WAITING_MEANS}`),
+    tallyChipHtml('offered some', 'offered', offered, 'offered', withKeys(`${offered} offered: what extensions ask of you that you haven't dismissed: the next waiting goes to them after the workers waiting on you`, 'next-waiting')),
+    .../** @type {Attention[]} */ (['needs', 'ready', 'working', 'quiet', 'broken'])
+      .map((a) => tallyChipHtml(a, a, count(a), ATTENTION_NAME[a], `${count(a)} ${ATTENTION_NAME[a]}: ${ATTENTION_MEANS[a]}\n\n${ON_DUTY_MEANS}`)),
+  ].join(''))
   const host = lostAt() ? 'unknown' : hostState(board())
   morphPanel($('host'), `<span class="host-state ${HOST_ATTENTION[host]}" tabindex="0" data-tip="${esc(HOST_MEANS[host])}"><span class="lamp"></span>${HOST_NAME[host]}</span>`)
   paintStrip()
