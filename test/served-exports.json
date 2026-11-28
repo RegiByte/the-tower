@@ -2540,7 +2540,7 @@
           "stability": "provisional"
         },
         "SettingChoice": {
-          "since": "2.47",
+          "since": "2.48",
           "stability": "provisional"
         }
       }
