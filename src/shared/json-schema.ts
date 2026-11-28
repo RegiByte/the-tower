@@ -9,12 +9,14 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 /**
  * `schema` with each `oneOf` whose members are all a scalar `const` read as the `enum` of those values, the standard
  * way to describe an enum's values: it takes and refuses the same, and a refusal names every value it takes, where a
- * union's says only that the input is invalid.
+ * union's says only that the input is invalid. The keywords that hold data, not schemas, are left as written.
  */
+const DATA_KEYWORDS: ReadonlySet<string> = new Set(['default', 'const', 'examples', 'enum'])
+
 const describedEnums = (schema: unknown): unknown => {
   if (Array.isArray(schema)) return schema.map(describedEnums)
   if (!isObject(schema)) return schema
-  const walked = Object.fromEntries(Object.entries(schema).map(([key, value]) => [key, describedEnums(value)]))
+  const walked = Object.fromEntries(Object.entries(schema).map(([key, value]) => [key, DATA_KEYWORDS.has(key) ? value : describedEnums(value)]))
   const { oneOf, ...rest } = walked
   if (rest.enum !== undefined || !Array.isArray(oneOf) || !oneOf.length || !oneOf.every((o) => isObject(o) && isScalar(o.const))) return walked
   return { ...rest, enum: oneOf.map((o) => (o as { const: Scalar }).const) }

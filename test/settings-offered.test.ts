@@ -77,3 +77,9 @@ test('a marked property giving both an enum and a oneOf, or a const of no scalar
   assert.deepEqual(problems({ oneOf: [{ const: { a: 1 }, title: 'An object' }] }), ['settings.properties.k.oneOf'])
   assert.deepEqual(offered({ type: 'object', properties: { k: { type: 'string', 'x-settings': 'alerts', oneOf: [{ const: 'a', title: 'A', description: 'Does a.' }] } } }, 'k').choices, [{ value: 'a', label: 'A', tip: 'Does a.' }])
 })
+
+test('a default that looks like a oneOf of consts stays as written', () => {
+  const schema = zodOf({ type: 'object', properties: { n: { type: 'object', default: { oneOf: [{ const: 'x' }] } } } })
+  assert.ok(typeof schema !== 'string', String(schema))
+  assert.deepEqual(parseSettings(schema, {}, 'at'), { ok: true, value: { n: { oneOf: [{ const: 'x' }] } } })
+})
