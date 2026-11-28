@@ -5,6 +5,7 @@
  * API minors. The tower parses every manifest with `Manifest`, serves it at `/schema` as `extension`, and holds its
  * key paths, the ctx members and the core's names to `test/served-exports.json`.
  */
+import type { OfferedSetting } from './settings-offered.ts'
 import { z } from 'zod'
 import type { Board, Card } from '../bridge/board.ts'
 import type { StreamFact } from '../bridge/streams.ts'
@@ -152,6 +153,8 @@ export type ExtensionView = {
   settings?: unknown
   /** The settings of each floor that sets its own, by floor, over the system's: `floorSettingsOf` reads them. @since 1.154 */
   floorSettings?: Record<string, unknown>
+  /** The settings its schema marks with `x-settings`, drawn in that tab of the settings dialog. @since 2.47 */
+  offeredSettings?: OfferedSetting[]
   problems: ExtensionProblem[]
   /** Its manifest's verbs, by qualified name. @since 1.82 */
   verbs: ExtensionVerb[]

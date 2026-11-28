@@ -5,7 +5,9 @@ import { layoutBelow, layoutKey, layoutWith, regionsOf, screenGroups, sectionCho
 import {
   alertsBody,
   changesBody,
+  checkedSetting,
   faceInstalled,
+  floorSets,
   keepingTyped,
   markdownBody,
   playScore,
@@ -14,12 +16,16 @@ import {
   section,
   sectionsBody,
   settingsCss,
+  settingsFormCss,
+  settingsFormHtml,
+  settingWrite,
   soundBody,
   tipsBody,
   wirePrefs,
 } from '/lib/settings.js'
 import { morphPanel, viewCss, type Mount, type RegionHandle, type ViewCtx } from '/lib/view.js'
 import { readViewer, VIEWER_KEYS, type Viewer } from '/lib/viewer.js'
+import { esc } from '/lib/words.js'
 
 /**
  * `tower/settings`, the settings dialog: a tab for each region it declares (`settings.<tab>`), each a stack of the
@@ -59,7 +65,7 @@ const tabOf = (options: Record<string, unknown>): SettingsTab | null => {
 }
 
 export const mount: Mount = (host, { kit, options }) => {
-  host.innerHTML = `<style>${STYLE}${settingsCss}${OVER_SETTINGS}</style>${tabsHtml(`${ID}/tabs`, 'Settings', SETTINGS_TABS.map((t) => ({ value: t, label: TAB_LABEL[t] })), tabOf(options), 'vertical')}`
+  host.innerHTML = `<style>${STYLE}${settingsCss}${settingsFormCss}${OVER_SETTINGS}</style>${tabsHtml(`${ID}/tabs`, 'Settings', SETTINGS_TABS.map((t) => ({ value: t, label: TAB_LABEL[t] })), tabOf(options), 'vertical')}`
   const tabs = host.querySelector('tower-tabs') as HTMLElement & { panel(value: string): HTMLElement; value: string | null }
   tabs.addEventListener('valuechange', (e) => e.target === tabs && tabs.setAttribute('value', (e as CustomEvent<{ value: string }>).detail.value))
   const regions: RegionHandle[] = SETTINGS_TABS.map((tab) => {
@@ -238,3 +244,72 @@ export const screen = sectionView(
       void relaid(d().ctx, d().board, region, (stored, below) => withOnScreen(stored, below, region, on.value === 'on'))
     }),
 )
+
+/** Where an extension's setting is kept: the config, read by every screen of the tower. */
+const TOWER = 'the tower, every screen'
+
+/**
+ * The extensions' settings marked for the tab this view is on (`x-settings`): a section per extension offering any,
+ * headed by its title, each control holding the system's value and writing it to the config; a floor that sets the key
+ * of its own says so under it, changed in the config, not here. A field's text is checked against its property before
+ * it is written, and a refusal said under it.
+ */
+export const extensions: Mount = async (host, { tower, board: first, subject, kit }) => {
+  const tab = (subject.value as { tab: SettingsTab }).tab
+  let board = first
+  let config = await tower.get('config')
+  let held = ''
+  const why: Record<string, Record<string, string>> = {}
+  const offering = () => board.extensions.filter((e) => e.state === 'started' && e.offeredSettings?.some((s) => s.tab === tab))
+  const paint = () => {
+    const html = offering()
+      .map((e) => {
+        const offered = (e.offeredSettings ?? []).filter((s) => s.tab === tab)
+        return section(esc(e.title), TOWER, settingsFormHtml(e.id, offered, (e.settings ?? {}) as Record<string, unknown>, floorSets(config, e.id), why[e.id]))
+      })
+      .join('')
+    keepingTyped(host, () => morphPanel(host, html))
+  }
+  const settingOf = (el: Element) => {
+    const row = el.closest<HTMLElement>('[data-setting-row]')!
+    const id = row.dataset.extension!
+    const setting = board.extensions.find((e) => e.id === id)!.offeredSettings!.find((s) => s.key === row.dataset.settingRow)!
+    return { id, setting }
+  }
+  const write = async (id: string, key: string, value: unknown) => {
+    const { verb, body } = settingWrite(config, id, key, value)
+    try {
+      await tower.call(verb, body)
+    } catch (err) {
+      kit.toast(`${id}'s ${key} kept its value: ${(err as Error).message}`)
+    }
+    config = await tower.get('config')
+    paint()
+  }
+  host.addEventListener('valuechange', (e) => {
+    const choice = chosen(e, 'data-setting')
+    if (!choice) return
+    const { id, setting } = settingOf(choice.el)
+    void write(id, setting.key, JSON.parse(choice.value))
+  })
+  host.addEventListener('change', (e) => {
+    const field = (e.target as Element).closest<HTMLInputElement>('input[data-setting]')
+    if (!field) return
+    const { id, setting } = settingOf(field)
+    const checked = checkedSetting(setting, field.value)
+    why[id] = { ...why[id] }
+    if (!checked.ok) return ((why[id][setting.key] = checked.why), paint())
+    delete why[id][setting.key]
+    void write(id, setting.key, checked.value)
+  })
+  paint()
+  return {
+    async update(next) {
+      board = next
+      const now = JSON.stringify(offering().map((e) => [e.settings, e.floorSettings]))
+      if (now !== held) ((held = now), (config = await tower.get('config')))
+      paint()
+    },
+    close() {},
+  }
+}

@@ -87,7 +87,13 @@ they are written once in shared code and a next renderer gets them by importing 
   ([`mount`](ref:hub/src/views/settings.ts#mount)): a column of tabs, each a region of arity `all` on a tab's
   `settings` subject that offers only the views asking for it by name, the core's sections among them, each a view
   writing where its setting lives (`tower.prefs`, the viewer's record, the viewer's layer of the layout), its heading
-  saying "this browser"; an extension's section asks in the same way ([[extensions]]).
+  saying "this browser"; an extension's section asks in the same way ([[extensions]]). An extension's settings its
+  schema marks with `x-settings` are drawn by the core's `tower/settings-extensions`
+  ([`extensions`](ref:hub/src/views/settings.ts#extensions)) in the tab each names, a section per extension saying "the
+  tower, every screen": a choice or a field checked against its property
+  ([`checkedSetting`](ref:hub/src/shared/settings-offered.ts#checkedSetting)), written to the config by
+  [`settingWrite`](ref:hub/src/shared/settings-offered.ts#settingWrite), a floor's own value said with its key path
+  and changed in the config alone. The playground's settings scene mounts the dialog on a fixture board.
   [`PREF_SECTIONS`](ref:hub/src/shared/settings.ts#PREF_SECTIONS) describes each appearance setting by kind;
   [`prefSections`](ref:hub/src/shared/settings.ts#prefSections) draws them and
   [`wirePrefs`](ref:hub/src/shared/settings.ts#wirePrefs) wires them, so a next setting is a descriptor with no

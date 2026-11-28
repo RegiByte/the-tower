@@ -13,6 +13,8 @@
     "additionalProperties": false,
     "properties": {
       "root": {
+        "x-settings": "extensions",
+        "title": "New floors start in",
         "type": "string",
         "pattern": "^/",
         "description": "The absolute folder the New floor form starts in, and puts new projects under. The user's home folder when unset."

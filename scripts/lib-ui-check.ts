@@ -441,13 +441,36 @@ const TABS = (shots: (name: string) => Step[]): Step[] => {
   ]
 }
 
+const SETTINGS = (shots: (name: string) => Step[]): Step[] => {
+  const t = (step: string, ...args: unknown[]) => act('settings', step, ...args)
+  return [
+    READY,
+    t('ready'),
+    t('sidebar'),
+    t('rows', 'extensions', ['tidy', 'every']),
+    t('rows', 'alerts', ['chime']),
+    t('floorSet'),
+    t('refuse'),
+    t('choose'),
+    t('displayAt', 'alerts'),
+    t('focusTab'),
+    { key: 'ArrowDown' },
+    { wait: 200 },
+    { key: 'Enter' },
+    { wait: 300 },
+    t('shown', 'layout'),
+    ...shots('settings'),
+    t('errors'),
+  ]
+}
+
 const DEFINED = (): Step[] => {
   const d = (step: string, ...args: unknown[]) => act('defined', step, ...args)
   return [READY, d('drawn', 'once'), d('focus'), { key: 'ArrowRight' }, { wait: 300 }, d('chose', 'remind')]
 }
 
 /** The scenes checked, each on a page of its own, with its steps. */
-const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, tabs: TABS, defined: DEFINED }
+const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, tabs: TABS, settings: SETTINGS, defined: DEFINED }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {

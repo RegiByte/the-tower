@@ -17,11 +17,15 @@
         "description": "End the processes a worker left, once nobody on duty works in its checkout (they may serve a worker sharing it). A server it started for the user ends too, though the user may still have it open."
       },
       "worktrees": {
+        "x-settings": "extensions",
+        "title": "Remove tidied worktrees",
         "type": "boolean",
         "default": false,
         "description": "Remove its worktree once Tidy lists it: nobody in it, clean, its work landed."
       },
       "branches": {
+        "x-settings": "extensions",
+        "title": "Delete absorbed branches",
         "type": "boolean",
         "default": false,
         "description": "Delete the kept branch its worktree held once Tidy lists it: absorbed."
