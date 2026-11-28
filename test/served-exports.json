@@ -660,7 +660,7 @@
       "runtime": "generic",
       "values": {
         "SETTINGS_TABS": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "boardSubject": {
@@ -802,7 +802,7 @@
           "since": "2.0"
         },
         "settingsSubject": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "shownSubject": {
@@ -902,7 +902,7 @@
           "since": "2.0"
         },
         "SettingsTab": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "ShelfEntry": {
@@ -2021,7 +2021,7 @@
           "stability": "provisional"
         },
         "layoutBelow": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "layoutKey": {
@@ -2031,7 +2031,7 @@
           "since": "2.0"
         },
         "layoutWith": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "lineId": {
@@ -2088,7 +2088,7 @@
           "since": "2.0"
         },
         "regionsOf": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "runCommandWith": {
@@ -2096,15 +2096,15 @@
           "stability": "provisional"
         },
         "screenGroups": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "sectionChoices": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "sectionRegions": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "sectionViews": {
@@ -2126,15 +2126,15 @@
           "since": "2.0"
         },
         "withFolded": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "withOnScreen": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "withShown": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         }
       },
@@ -2401,7 +2401,7 @@
       "runtime": "browser",
       "values": {
         "alertsBody": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "alertsSection": {
@@ -2409,14 +2409,14 @@
           "stability": "provisional"
         },
         "changesBody": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "changesSection": {
           "since": "2.0"
         },
         "checkedSetting": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "choice": {
@@ -2426,36 +2426,36 @@
           "since": "2.0"
         },
         "floorSets": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "keepingTyped": {
           "since": "2.19"
         },
         "markdownBody": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "markdownSection": {
           "since": "2.0"
         },
         "offeredSettings": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "playScore": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "prefSections": {
           "since": "2.0"
         },
         "prefsBody": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "screenBody": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "screenSection": {
@@ -2466,26 +2466,26 @@
           "since": "2.0"
         },
         "sectionsBody": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "settingUnset": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "settingWrite": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "settingsCss": {
           "since": "2.0"
         },
         "settingsFormCss": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "settingsFormHtml": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "settingsHtml": {
@@ -2496,14 +2496,14 @@
           "stability": "provisional"
         },
         "soundBody": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "soundSection": {
           "since": "2.0"
         },
         "tipsBody": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "tipsSection": {
@@ -2516,15 +2516,15 @@
       },
       "types": {
         "CheckedSetting": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "FloorSet": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "OfferedSetting": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "ScreenGroup": {
@@ -2877,7 +2877,7 @@
           "since": "2.0"
         },
         "DisplayOpts": {
-          "since": "2.46"
+          "since": "2.47"
         },
         "HostDeps": {
           "since": "2.0"
@@ -2933,7 +2933,7 @@
           "since": "2.0"
         },
         "ViewCtx": {
-          "since": "2.46",
+          "since": "2.47",
           "stability": "provisional"
         },
         "ViewHost": {
