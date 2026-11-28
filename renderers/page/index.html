@@ -262,8 +262,13 @@ body:has(.crew-group.dragged) .tower-tip { visibility: hidden; }
 .offer-row .icon-btn { position: absolute; top: 0; right: 0; }
 .said { color: var(--faint); }
 .side-foot { display: flex; align-items: center; gap: var(--sp-s); margin-top: auto; padding: var(--sp-s) var(--sp-xl); border-top: 1px solid var(--line); color: var(--faint); font-size: var(--fs-xs); }
-.side-extensions { margin-top: auto; padding: var(--sp-xs) var(--sp-xl) 0; border-top: 1px solid var(--line); }
-.side-extensions + .side-foot { margin-top: 0; border-top: 0; }
+.side-fold { margin-top: auto; border-top: 1px solid var(--line); }
+.side-extensions { display: flex; align-items: center; gap: var(--sp-s); padding: var(--sp-xs) var(--sp-xl); }
+.side-fold .side-foot { margin-top: 0; border-top: 0; }
+.fold-open { display: inline-flex; align-items: center; gap: var(--sp-2xs); margin-left: auto; margin-right: calc(-1 * var(--sp-xs)); padding: var(--sp-2xs) var(--sp-xs); border: 0; border-radius: var(--radius-control); background: none; color: var(--faint); font: var(--fs-xs) var(--ui); white-space: nowrap; cursor: pointer; }
+.fold-open:hover, .fold-open:focus-visible { color: var(--ink); background: var(--hover); }
+.fold-open .icon { width: var(--icon-s); height: var(--icon-s); transition: rotate .12s; }
+.fold-open[aria-expanded='false'] .icon { rotate: -90deg; }
 .extensions-open { display: inline-flex; align-items: center; gap: var(--sp-xs); padding: var(--sp-2xs) var(--sp-xs); margin-left: calc(-1 * var(--sp-xs)); border: 0; border-radius: var(--radius-control); background: none; color: var(--muted); font: var(--fs-xs) var(--ui); cursor: pointer; }
 .extensions-open:hover, .extensions-open:focus-visible { color: var(--ink); background: var(--hover); }
 .extensions-open.on { color: var(--ink); background: var(--panel-2); }
@@ -495,9 +500,10 @@ body.lost :is(#host, #tally, #limits-bar, #floors, #rail, #main, [data-view="tow
   <div class="side-sections" id="sections"></div>
   <div class="side-views"><nav class="side-nav" id="nav" aria-label="the sidebar's entries"><span class="nav-entries" id="nav-entries"></span><tower-menu-button for="nav-more" data-owned="children"><button type="button" class="eyebrow" data-nav-more hidden>More…</button></tower-menu-button><tower-menu id="nav-more" data-owned="children"></tower-menu></nav><span class="board-sign" id="board-sign"></span></div>
   <nav class="floors" id="floors" aria-label="floors"></nav>
-  <div class="side-extensions"><button class="extensions-open" id="extensions-open"></button><div class="settings-pop extensions-pop" id="extensions-pop" popover="manual" aria-label="extensions"></div></div>
-  <div class="side-foot" id="side-foot"></div>
-  <div class="side-renderers" id="renderers"></div>
+  <tower-collapsible class="side-fold" id="side-fold" data-owned="children">
+    <div class="side-extensions"><button class="extensions-open" id="extensions-open"></button><div class="settings-pop extensions-pop" id="extensions-pop" popover="manual" aria-label="extensions"></div><tower-collapsible-button><button type="button" class="fold-open" id="fold-open" data-owned="attributes"></button></tower-collapsible-button></div>
+    <div class="side-fold-panel"><div class="side-foot" id="side-foot"></div><div class="side-renderers" id="renderers"></div></div>
+  </tower-collapsible>
   <div class="rail" id="rail"></div>
 </aside>
 <main class="main viewing" id="main">
