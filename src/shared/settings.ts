@@ -376,7 +376,7 @@ export const settingsHtml = (sections: string[]) => `<div class="settings"><h2>S
 
 /** The popover's look, under `.settings-pop` (the popover element) and `.settings` (its content). `height: auto` over the UA's `fit-content`, which WebKit stretches to the `max-height`. */
 export const settingsCss = `
-.settings-pop { position: fixed; inset: auto; margin: 0; padding: 0; white-space: normal; text-align: left; width: min(18.75rem, calc(100vw - 16px)); height: auto; max-height: calc(100vh - 16px); overflow: auto;
+.settings-pop { position: fixed; inset: auto; margin: 0; padding: 0; white-space: normal; text-align: left; width: min(21.5rem, calc(100vw - 16px)); height: auto; max-height: calc(100vh - 16px); overflow: auto;
   border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel); color: var(--ink); box-shadow: var(--shadow-pop); }
 .settings { font: var(--fs-m)/1.45 var(--ui); }
 .settings h2 { margin: 0; padding: var(--sp-l) var(--sp-xl) var(--sp-m); font: var(--label-weight) var(--fs-m)/1 var(--display); letter-spacing: var(--label-tracking); text-transform: var(--label-case); }
