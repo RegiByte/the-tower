@@ -159,8 +159,11 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
     if (earlier) return void readWhole(earlier)
     const code = target.closest<HTMLElement>('[data-copy-code]')
     if (code) return copy(fenceText(code), 'the code')
-    const choice = target.closest<HTMLElement>('[data-brief-markdown]')?.dataset.briefMarkdown as BriefMarkdown | undefined
-    if (choice) return void (tower.store.set(VIEWER_KEYS.briefMarkdown, choice), (markdown = choice), draw(true))
+  })
+
+  host.addEventListener('valuechange', (e) => {
+    const choice = (e as CustomEvent<{ value: string | null }>).detail.value as BriefMarkdown | null
+    if (choice && (e.target as Element).matches('tower-choice[data-brief-markdown]')) void (tower.store.set(VIEWER_KEYS.briefMarkdown, choice), (markdown = choice), draw(true))
   })
 
   /** A conversation's turns read whole, drawn in place of its last ones. */

@@ -1,4 +1,5 @@
-import { choice, section } from '/lib/settings.js'
+import { choiceHtml } from '/lib/elements.js'
+import { section } from '/lib/settings.js'
 import type { Tower } from '../api.ts'
 import { lightRamp } from '../toon.ts'
 
@@ -37,5 +38,6 @@ const CHOICES = [
 /** The settings popover's section: on or off, and a reload while the page draws other than chosen (`lit`). */
 export const lightingSection = (chosen: boolean, lit: boolean) =>
   section('Lighting', 'sun, shadows and night glow',
-    `<div class="seg" role="group" aria-label="lighting">${CHOICES.map(({ on, label, means }) => choice('data-lighting', String(on), label, means, on === chosen)).join('')}</div>` +
+    choiceHtml({ label: 'lighting', value: String(chosen), attrs: 'data-lighting',
+      options: CHOICES.map(({ on, label, means }) => ({ value: String(on), label, tip: means, data: { lighting: String(on) } })) }) +
     (chosen === lit ? '' : '<div class="row"><button data-lighting-reload data-tip="the lighting is set as the page loads">Reload to apply</button></div>'))

@@ -16,7 +16,7 @@ import { changedFiles, fileKey, fileRows, isFolded, isViewed, livePick, pickRang
 import { fileButtonsHtml } from './file-acts.ts'
 import { failedHtml, settledHtml } from './panel-html.ts'
 import { domId } from './dom-id.ts'
-import { comboboxHtml, type ComboboxOption } from './elements.ts'
+import { choiceHtml, comboboxHtml, type ComboboxOption } from './elements.ts'
 
 /**
  * What every Changes panel draws from: `folds` are the files folded or unfolded against what their viewed mark says, by
@@ -171,8 +171,8 @@ export function changesPanelHtml(v: PanelView) {
   const files = changedFiles(read.repos)
   if (settled && !files.length) return `<div class="changes-panel">${settled}</div>`
   const sum = (key: 'added' | 'removed') => files.reduce((n, [, f]) => n + f[key], 0)
-  const layouts = `<div class="seg" role="group" aria-label="diff layout">${DIFF_LAYOUTS.map((l) =>
-    `<button type="button" class="${l === v.layout ? 'on' : ''}" data-changes-layout="${l}" aria-pressed="${l === v.layout}" data-tip="${esc(DIFF_LAYOUT_MEANS[l])}">${DIFF_LAYOUT_LABEL[l]}</button>`).join('')}</div>`
+  const layouts = choiceHtml({ label: 'diff layout', value: v.layout, attrs: 'data-changes-layout',
+    options: DIFF_LAYOUTS.map((l) => ({ value: l, label: DIFF_LAYOUT_LABEL[l], tip: DIFF_LAYOUT_MEANS[l], data: { 'changes-layout': l } })) })
   const head = `<div class="changes-head"><span><b>${viewedCount(read).viewed} / ${files.length}</b> files viewed</span><span>${countsHtml(sum('added'), sum('removed'))}</span>
       <span>read <span translate="no" data-since="${read.at}"></span> ago</span>${scopeHtml(v, read.repos)}${layouts}<button type="button" class="tree-toggle ${v.tree ? 'on' : ''}" data-changes-tree aria-pressed="${v.tree}" data-tip="${v.tree ? 'hide' : 'show'} the changed files as a tree beside the diffs">${ICON.sidebar} Files</button><button data-changes-read>${ICON.resume} Read again</button></div>`
   const commit = isCommitScope(v.scope)

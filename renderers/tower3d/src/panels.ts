@@ -1613,15 +1613,20 @@ export function startPanels(started: PanelsDeps) {
     // A key this page set, or a shelf page it relays did, such as a dismissal: the first board reads the record anyway.
     tower.store.on(() => boardNow() && rereadViewer())
 
-    /** A logbook's words and code, copied as written; its words rendered or raw, wherever the choice is offered. */
+    /** A logbook's words rendered or raw, and Changes' file tree, wherever the choice is offered. */
+    document.addEventListener('valuechange', (e) => {
+      const el = e.target as Element
+      const { value } = (e as CustomEvent<{ value: string | null }>).detail
+      if (!el.matches('tower-choice') || value === null) return
+      if (el.hasAttribute('data-brief-markdown')) return chooseBriefMarkdown(value as BriefMarkdown)
+      if (el.hasAttribute('data-changes-files')) return (port.dispatch({ type: 'viewer/kept', field: 'changesTree', value: value === 'shown' }), renderPanel(), drawSettings())
+    })
+
+    /** A logbook's words and code, copied as written. */
     document.addEventListener('click', (e) => {
       const el = e.target as Element
       const code = el.closest('[data-copy-code]')
       if (code) return copiedAs(fenceText(code), 'the code')
-      const markdown = el.closest<HTMLElement>('[data-brief-markdown]')?.dataset.briefMarkdown
-      if (markdown) return chooseBriefMarkdown(markdown as BriefMarkdown)
-      const files = el.closest<HTMLElement>('[data-changes-files]')?.dataset.changesFiles
-      if (files) return (port.dispatch({ type: 'viewer/kept', field: 'changesTree', value: files === 'shown' }), renderPanel(), drawSettings())
       const said = el.closest<HTMLElement>('[data-copy-said]')?.dataset.copySaid
       const atDesk = el.closest('#desk-brief')
       const threads = atDesk ? deskBrief?.threads : panelAs('logbook')?.threads

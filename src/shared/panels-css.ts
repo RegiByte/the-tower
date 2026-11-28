@@ -50,13 +50,10 @@ a.badge:hover { background: color-mix(in oklab, var(--c) 12%, transparent); }
 .changes-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--sp-l); height: var(--changes-head-h); box-sizing: border-box;
   padding: var(--sp-xs) 0 0; color: var(--muted); font-size: var(--fs-m); background: var(--panel); }
 .changes-head b { color: var(--ink); font-variant-numeric: tabular-nums; }
-.changes-head .seg { display: flex; gap: var(--sp-2xs); margin-left: auto; padding: var(--sp-2xs); border-radius: var(--radius-control); background: var(--sunk); }
-.changes-head .seg button { margin: 0; padding: var(--sp-2xs) var(--sp-m); border: 0; border-radius: var(--radius-control); background: none; color: var(--muted); font: 700 var(--fs-s)/1.3 var(--ui); cursor: pointer; }
-.changes-head .seg button:hover { color: var(--ink); }
-.changes-head .seg button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px #0003; }
+.changes-head tower-choice { margin-left: auto; }
 .changes-head > button { margin-left: 0; }
 .changes-head .scope { flex: 0 1 280px; min-width: 9rem; margin-left: auto; font: var(--fs-s) var(--ui); }
-.changes-head .scope + .seg { margin-left: 0; }
+.changes-head .scope + tower-choice { margin-left: 0; }
 .changes-head .scope-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The tree beside the diffs, stuck below the head and scrolling on its own: the renderer's element sizes it, as a size container.
    Its right padding keeps an overlay scrollbar (macOS) off the checks and the separators; the gutter does for a classic one. */
