@@ -7,7 +7,8 @@ import { fail } from '../checks.js'
  * with its description as its tip, and leaves one key unmarked, which must never be drawn. Shown at a tab by its options, as a second
  * display moves it there; the sidebar's sections, a region of arity `all` on the board, offer none of its sections.
  * Its document's root chains no scroll, as the tower page's doesn't, and the Appearance tab's theme previews copy its
- * sheets: a wheel over a preview still scrolls the tab. The terminal size's preview follows the size as it is typed.
+ * sheets: a wheel over a preview still scrolls the tab. The terminal size's preview follows the size as it is typed. A
+ * face's name typed is set by Enter alone, and leaving the box without one shows the face set.
  */
 
 /** The fixture extension's settings schema: four keys marked, one not. */
@@ -259,6 +260,26 @@ export const scene = {
         if (size !== `${want}px`) fail(`the preview should draw at ${want}px as the size is typed`, size ?? null)
         if (tower.prefs.get().termSize !== held) fail(`the terminal size should still be ${held} while it is typed`, tower.prefs.get().termSize)
         return size
+      },
+      /**
+       * The Appearance tab's `key` face focused for the keyboard, its text selected: fails unless it is drawn as a
+       * combobox, so a missing one can't pass. The text it shows.
+       */
+      focusFace: async (/** @type {string} */ key) => {
+        hosted.options({ tab: 'appearance' })
+        const field = /** @type {HTMLInputElement} */ (await until(() => tabs().value === 'appearance' && tabs().panel('appearance').querySelector(`[data-pref="${key}"] tower-combobox input`), `the ${key} face`))
+        win.focus()
+        field.focus()
+        field.select()
+        if (doc.activeElement !== field) fail(`focus should be on the ${key} face`, doc.activeElement?.localName ?? null)
+        return field.value
+      },
+      /** The `key` face's pref and its box's text, both `want`, and whether it says the face is missing. */
+      face: (/** @type {string} */ key, /** @type {string} */ want) => {
+        const pref = /** @type {Record<string, unknown>} */ (tower.prefs.get())[key]
+        const shown = /** @type {HTMLInputElement | null} */ (tabs().panel('appearance').querySelector(`[data-pref="${key}"] tower-combobox input`))?.value
+        if (pref !== want || shown !== want) fail(`the ${key} face should be ${JSON.stringify(want)}, set and shown`, { pref, shown })
+        return { pref, missing: Boolean(tabs().panel('appearance').querySelector(`[data-pref="${key}"]`)?.closest('.pref')?.nextElementSibling?.matches('.missing')) }
       },
       /** The tab shown now. */
       shown: (/** @type {string} */ want) => {
