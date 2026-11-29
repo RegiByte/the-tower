@@ -64,8 +64,8 @@ writes, and the config adds the extension by its folder. `renderer` names the on
 - `settings` is your renderer's own configuration. The tower passes it through unread; your page reads it with
   `await tower.renderer()`, which answers `{ name, root, entry, available, settings }`, and what its `renderer.json`
   declares.
-- A renderer is available while its entry exists. `GET /renderers` lists every one, and the tower page lists them at
-  the foot of its sidebar.
+- A renderer is available while its entry exists. `GET /renderers` lists every one; the tower page lists them at the
+  foot of its sidebar, and Tower 3D in its panel, each but those whose `renderer.json` sets `listed: false`.
 - A name the core declares (`page`, `week`, `tower3d`, `doc`) overrides that renderer's fields: `{ "tower3d": { "settings": … } }`
   keeps its root. No extension may take one of those names.
 
@@ -118,6 +118,9 @@ declares beside its fields; a renderer with no file declares nothing. The tower 
   `renderers.<that>.theme` picks, its `themes`, and the screen's own choice of theme for that renderer, followed live, its
   frames' included (`tower.theme`, `tower.onThemes`). The doc renderer names `page`, so a document in its own tab looks as
   the page does. A name no renderer has loads no themes.
+- `listed`: `false` leaves it out of the lists of renderers drawn to the user (the tower page's sidebar, Tower 3D's
+  panel), for a renderer that only makes sense opened on a subject: the doc renderer opens on a document from its
+  hash, so it sets it. `GET /renderers` serves it all the same, with the field. Listed unless set.
 - `entry`: the page the file declares for, `index.html` unless set. Two renderers may share a root with different
   entries (Tower 3D's Lab is its `out/` with `lab.html`): only the one whose `entry` matches reads the file.
 

@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "Renderers are declared in the config, served at /r/<name>/",
-  "summary": "A renderer is a directory of built files the tower serves at /r/<name>/ at its origin. The core declares page (the tower page), week (The Week) and tower3d; an extension contributes more in its manifest; the config's renderers add to them or override their fields, renderer picks what / opens, and each renderer's settings pass through unread. Available is derived: the entry exists. Each renderer declares in a renderer.json at its root the regions it draws contributions in, its kit, the chords it keeps and its default layout, served with it, and landing says where an extension's contributions land. A shelf entry { renderer: <name> } frames a declared renderer in the tower page, settings and all.",
+  "summary": "A renderer is a directory of built files the tower serves at /r/<name>/ at its origin. The core declares page (the tower page), week (The Week), tower3d and doc (one view in a tab of its own); an extension contributes more in its manifest; the config's renderers add to them or override their fields, renderer picks what / opens, and each renderer's settings pass through unread. Available is derived: the entry exists. Each renderer declares in a renderer.json at its root the regions it draws contributions in, its kit, the chords it keeps, its default layout and whether it is listed, served with it, and landing says where an extension's contributions land. A shelf entry { renderer: <name> } frames a declared renderer in the tower page, settings and all.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
@@ -54,14 +54,16 @@ update of the core never touches it.
   with no location it says what it is for. Its board stream says `renderer=doc`, so the page's viewer stays the page.
 - *Discovery.* `GET /renderers` ([`renderersRead`](ref:hub/src/tower/http.ts#renderersRead)), computed per request:
   the default and each renderer with its root, entry, `available` and `settings`. The tower page and Tower 3D list
-  them with [`renderersHtml`](ref:hub/src/shared/shelf-words.ts#renderersHtml).
+  them with [`renderersHtml`](ref:hub/src/shared/shelf-words.ts#renderersHtml), each but one whose `renderer.json`
+  sets `listed: false` (since 2.55): `doc` does, since it only makes sense opened on a subject from its hash. The route
+  keeps every renderer, the unlisted with the field, since `doc` and the page look themselves up in it.
 - *Declared regions.* A renderer's `renderer.json` at its root ([`declaredAt`](ref:hub/src/renderers.ts#declaredAt))
   holds its `regions` ([`Region`](ref:hub/src/shared/regions.ts#Region): an id `<kind>.<place>`, the subject kind,
   what it holds, for views their scale and arity (`one`, `tabs`, `all`: [[sidebar-regions]], or `toolbar`: [[passage-picks]]) and, on one of arity `all`,
   the region its views open in as entries (`opens`: [[sidebar-nav]]), whether it offers only the views that ask for it
   (`optIn`), and words for where it is), its `kit`, the chords it `keeps`, its
   default `layout`, its `themeSample`, the module whose `sample()` draws its own parts for the Theme dialog
-  ([[themes]]), and `themesOf`, the renderer whose themes it draws in, all served in `GET /renderers` beside its fields; a renderer with no file declares nothing. The
+  ([[themes]]), `themesOf`, the renderer whose themes it draws in, and `listed`, all served in `GET /renderers` beside its fields; a renderer with no file declares nothing. The
   file declares for its `entry` (`index.html` unless set), so a second renderer on one root (Tower 3D's Lab) declares
   nothing from it. Tower 3D's build copies its file into `out/`. The `tower` command's regions are `cli.regions` in
   `/schema` ([`CLI_REGIONS`](ref:hub/src/shared/regions.ts#CLI_REGIONS)). An ask lands in the board's regions only
@@ -104,6 +106,8 @@ update of the core never touches it.
   with its `entry` (Tower 3D's Lab: `root` its `out/`, `entry` `lab.html`). An `html` entry can't be one that
   fetches its files, as Lab fetches its models ([[bundled-renderer]]).
 
+- *Leaving an unlisted renderer out of `GET /renderers`.* The route is data: `doc` and `tower.renderer()` find
+  themselves in it. "Unlisted" is about the lists drawn to the user.
 - *An extension's renderer as an `html` shelf entry relative to the extension.* A second base-directory rule; the
   config's own `RendererConfig` with a relative `root` is the same data.
 
