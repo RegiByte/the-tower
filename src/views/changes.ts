@@ -131,9 +131,23 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, scope: m
       }),
     )
     placeActs()
+    fitHead()
     retally()
     if (desk.jump && shown) jump()
   }
+
+  /**
+   * The head wraps where the pane is too narrow for it in one row: its height, read after each draw and whenever it
+   * resizes (a pane narrowing, a since filled in later), is what the files' headers and the tree stick below.
+   */
+  function fitHead() {
+    const head = el.querySelector<HTMLElement>('.changes-head')
+    if (head !== watched) (watched && resized.unobserve(watched), head && resized.observe(head), (watched = head))
+    const fit = head ? `${head.getBoundingClientRect().height}px` : ''
+    if (el.style.getPropertyValue('--changes-head-fit') !== fit) el.style.setProperty('--changes-head-fit', fit)
+  }
+  const resized = new ResizeObserver(fitHead)
+  let watched: HTMLElement | null = null
 
   /**
    * Files viewed of files changed, once read and while seen: the tab's tally. Unseen, its read is no longer kept up, and
@@ -257,6 +271,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, scope: m
     },
     tab: tally,
     close() {
+      resized.disconnect()
       offStore()
       picks?.region.close()
       changeReads.dispatch({ type: 'follow', card: undefined })

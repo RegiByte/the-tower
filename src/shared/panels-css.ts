@@ -46,8 +46,9 @@ a.badge:hover { background: color-mix(in oklab, var(--c) 12%, transparent); }
 .settled [data-landing-of] { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; cursor: pointer; }
 .changes-panel code { font: var(--fs-s) var(--mono); color: var(--ink); }
 /* The head stays at the top while the diff scrolls under it, each file's header stuck just below it. */
-.changes-panel { --changes-head-h: 3rem; }
-.changes-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--sp-l); height: var(--changes-head-h); box-sizing: border-box;
+/* The head wraps when its pane is too narrow for one row; the view writes its height as --changes-head-fit. */
+.changes-panel { --changes-head-h: var(--changes-head-fit, 3rem); }
+.changes-head { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-s) var(--sp-l); min-height: 3rem; box-sizing: border-box;
   padding: var(--sp-xs) 0 0; color: var(--muted); font-size: var(--fs-m); background: var(--panel); }
 .changes-head b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .changes-head tower-choice { margin-left: auto; }
