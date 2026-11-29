@@ -56,13 +56,13 @@ test('lib-ui: a browser library module, and /lib/view.js for the core\'s views, 
   assert.deepEqual(missing, [], 'a library module draws an element it does not define: a page importing it alone would draw it undefined')
 })
 
-test('lib-ui: an element module imports only the library and the bundles, which import nothing', async () => {
+test('lib-ui: an element module imports only the library, the bundles and other elements, and the bundles import nothing', async () => {
   const imports = await Promise.all(
     [...libUiUrls(), ...BUNDLES].map(async (url) => (await staticImports(url, (await servedModule(url))!)).map((imported) => `${url} -> ${imported}`)),
   )
   const strays = imports.flat().filter((line) => {
     const [from, to] = line.split(' -> ') as [string, string]
-    return BUNDLES.includes(from) || !(BUNDLES.includes(to) || libraryUrls().includes(to))
+    return BUNDLES.includes(from) || !(BUNDLES.includes(to) || libraryUrls().includes(to) || libUiUrls().includes(to))
   })
-  assert.deepEqual(strays, [], 'a /lib-ui/ module reaches past the library and the bundles of LIB_UI_BUNDLES: a package belongs in a bundle, a helper in /lib/')
+  assert.deepEqual(strays, [], 'a /lib-ui/ module reaches past the library, the elements and the bundles of LIB_UI_BUNDLES: a package belongs in a bundle, a helper in /lib/')
 })
