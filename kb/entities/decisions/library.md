@@ -69,8 +69,9 @@ contract if authors can find everything they need on it.
   declarations the checkout's TypeScript emits for the library, the markdown editor and the bundled clients
   (`tsconfig.types.json`, comments kept so `@deprecated` reaches editors) into `<dir>/.tower/types/`, with a tsconfig to
   extend that maps `/lib/*.js`, `/lib-ui/markdown-editor.js`, `/tower.js` and `/x/<cap>/*.js`. The other elements' declarations
-  name the UI SDK's types, which are internal, and the editor's engine's declarations leave the tree: only its element
-  is contract. Every package the tree names is vendored, worked out from the declarations, and the
+  name the UI SDK's types, which are internal, so every element module's declarations but the editor's leave the tree,
+  its engine's and the popover and toolbar it draws among them, with the imports in it that only define them: only its
+  element is contract. Every package the tree names is vendored, worked out from the declarations, and the
   written tsconfig leaves `skipLibCheck` off, since with it on a missing package turns what it reaches into `any`
   unsaid. A fixture in `test/outside/`,
   importing from every module, typechecks in a temporary folder against that tree alone.
