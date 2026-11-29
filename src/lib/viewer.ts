@@ -16,5 +16,7 @@ export {
   DISMISSED_KEY,
 } from '../shared/waits.ts'
 export type {
+  DocColumn,
+  DocSide,
   Viewer,
 } from '../shared/viewer.ts'

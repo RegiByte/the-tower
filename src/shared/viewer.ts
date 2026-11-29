@@ -2,7 +2,8 @@
  * What a viewer keeps in `tower.store` that every renderer of theirs reads alike, as one record: the waits and offers
  * they dismissed, how often a wait rings, how the brief draws prompts and answers, how Changes draws a diff and whether
  * it shows its file tree, the gone-home crews they unfolded and the order they put crews in, the Stats panel's range, whether tips show and those
- * dismissed for good (`capabilities.ts`), and the actions they have seen. `readViewer(tower.store.get)`
+ * dismissed for good (`capabilities.ts`), the actions they have seen, and how a document drawn by sections is laid out
+ * (its contents, gutter and column). `readViewer(tower.store.get)`
  * reads it whole, each field under its key in `VIEWER_KEYS` and `VIEWER_DEFAULT`'s where nothing of its kind is kept; a
  * renderer writes a field with `tower.store.set(VIEWER_KEYS[field], value)`. `tower.store` has no change event: a
  * renderer reads the record again on every board, and when a page it frames writes to the store, to pick up what another
@@ -15,6 +16,12 @@ export type BriefMarkdown = 'rendered' | 'raw'
 
 /** How the Changes panel draws a file's diff: one column of lines, or the old side and the new side by side. */
 export type DiffLayout = 'unified' | 'split'
+
+/** The side of a document drawn by sections that its contents or its gutter sits on. @since 2.53 */
+export type DocSide = 'left' | 'right'
+
+/** Where a document's column sits within its frame. @since 2.53 */
+export type DocColumn = 'left' | 'centre' | 'right'
 
 /** How far back the Stats panel reads: today by hour, or the last 7 or 30 local days by day. */
 export type StatsRange = 'today' | 'week' | 'month'
@@ -42,6 +49,14 @@ export type Viewer = {
    * @since 1.138
    */
   seen: string[] | null
+  /** The side a document's contents sit on, when they are a column beside it. @since 2.53 */
+  docContentsSide: DocSide
+  /** The side a document's gutter, its sections' actions, sits on. @since 2.53 */
+  docGutterSide: DocSide
+  /** Where a document's column sits within its frame. @since 2.53 */
+  docColumn: DocColumn
+  /** Whether a document's contents show as a column beside it, where the pane leaves room for one. @since 2.53 */
+  docContents: boolean
 }
 
 export const VIEWER_KEYS = {
@@ -56,9 +71,13 @@ export const VIEWER_KEYS = {
   tips: 'tips.on',
   tipsDismissed: 'tips.dismissed',
   seen: 'actions.seen',
+  docContentsSide: 'documents.contents.side',
+  docGutterSide: 'documents.gutter.side',
+  docColumn: 'documents.column',
+  docContents: 'documents.contents',
 } as const satisfies { [K in keyof Viewer]: string }
 
-export const VIEWER_DEFAULT: Viewer = { dismissed: [], ring: 'once', briefMarkdown: 'rendered', diffLayout: 'unified', changesTree: false, crewsUnfolded: [], crewsOrder: [], statsRange: 'week', tips: true, tipsDismissed: [], seen: null }
+export const VIEWER_DEFAULT: Viewer = { dismissed: [], ring: 'once', briefMarkdown: 'rendered', diffLayout: 'unified', changesTree: false, crewsUnfolded: [], crewsOrder: [], statsRange: 'week', tips: true, tipsDismissed: [], seen: null, docContentsSide: 'left', docGutterSide: 'right', docColumn: 'left', docContents: true }
 
 const isStrings = (kept: unknown) => Array.isArray(kept) && kept.every((x) => typeof x === 'string')
 

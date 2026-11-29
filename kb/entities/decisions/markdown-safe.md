@@ -6,7 +6,7 @@
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-11-28",
+  "reviewed": "2026-11-29",
   "refs": [
     "hub/src/shared/markdown.ts",
     "hub/src/shared/markdown.ts#markdownHtml",
@@ -109,7 +109,9 @@ would reach for a markdown library's `parse` and draw it inline.
   reads every anchor and writes every row), so a
   file's CSS, SVG, top layer or `inert` can't cover, move or click through one: an iframe paints only inside its own
   box. Document frames keep `documentHtml`'s full fidelity, author CSS included. A row acts on the section whose key
-  and body come from the source the view holds, labelled with that section's heading from the source; rows never
+  and body come from the source the view holds, labelled with that section's heading from the source; the document's contents, beside the frame or in a popover,
+  are drawn in the page too, each entry going to its section's held anchor or to a heading found inside that anchor
+  by the source mark written before it, never by a selector over the document; rows never
   overlap, each opaque and as wide as the gutter, so what a row reads is what it acts on. The residual risk is
   misalignment (a file's CSS moving its headings, an inner scroller of its own, an offset changing with no resize or
   scroll of the frame): a correctly

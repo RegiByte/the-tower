@@ -106,16 +106,20 @@ export type Section = { n: number; heading?: string; body: string }
 const plain = (tokens: Token[] | undefined): string =>
   (tokens ?? []).map((t) => ('tokens' in t && t.tokens?.length ? plain(t.tokens) : 'text' in t ? (t.text as string) : '')).join('')
 
+/** The level of heading a document is split at: the shallowest that occurs more than once, `Infinity` when none does. */
+const splitDepth = (lexed: TokensList) => {
+  const counts = new Map<number, number>()
+  for (const t of lexed) if (t.type === 'heading') counts.set((t as Tokens.Heading).depth, (counts.get((t as Tokens.Heading).depth) ?? 0) + 1)
+  return Math.min(...[...counts].filter(([, n]) => n > 1).map(([d]) => d))
+}
+
 /**
  * A document's top-level tokens, lexed once, split before each heading of the shallowest level that occurs more than
  * once: a document under one `#` title splits at its `##`s. The first chunk is section 0, left out when it holds
  * nothing but blank lines; a document with no level repeated is one section.
  */
 const split = (lexed: TokensList): { n: number; heading?: Tokens.Heading; tokens: Token[] }[] => {
-  const headings = lexed.filter((t): t is Tokens.Heading => t.type === 'heading')
-  const counts = new Map<number, number>()
-  for (const h of headings) counts.set(h.depth, (counts.get(h.depth) ?? 0) + 1)
-  const depth = Math.min(...[...counts].filter(([, n]) => n > 1).map(([d]) => d))
+  const depth = splitDepth(lexed)
   const chunks: { n: number; heading?: Tokens.Heading; tokens: Token[] }[] = [{ n: 0, tokens: [] }]
   for (const t of lexed) {
     if (t.type === 'heading' && (t as Tokens.Heading).depth === depth) chunks.push({ n: chunks.length, heading: t as Tokens.Heading, tokens: [] })
@@ -125,8 +129,35 @@ const split = (lexed: TokensList): { n: number; heading?: Tokens.Heading; tokens
 }
 
 /** A document's sections, as `split` cuts it: each one's place, heading and markdown. @since 1.118 */
-export const sectionsOf = (text: string): Section[] =>
-  split(documents.lexer(text)).map(({ n, heading, tokens }) => ({ n, ...(heading && { heading: plain(heading.tokens) }), body: tokens.map((t) => t.raw).join('') }))
+export const sectionsOf = (text: string): Section[] => split(documents.lexer(text)).map(sectionOf)
+
+/** A chunk `split` cut as a section. */
+const sectionOf = ({ n, heading, tokens }: ReturnType<typeof split>[number]): Section => ({ n, ...(heading && { heading: plain(heading.tokens) }), body: tokens.map((t) => t.raw).join('') })
+
+/**
+ * One entry of a document's contents: `section`, the place in `sectionsOf` of the section it is in; `label`, what it
+ * reads; `sub`, whether it is a heading one level below the one the document is split at, rather than its section's
+ * own; `line`, the source line a sub-heading is written on, which `sectionsHtml` names before its html.
+ */
+export type ContentsEntry = { section: number; label: string; sub: boolean; line: number }
+
+/**
+ * A document's contents, by the parse that cuts its sections: each section as its gutter row reads it
+ * (`sectionLabels`), followed by its top-level headings one level below the one it is split at, in source order.
+ */
+export function contentsOf(text: string): ContentsEntry[] {
+  const lexed = documents.lexer(text)
+  const depth = splitDepth(lexed)
+  const lines = linesOf(lexed)
+  const chunks = split(lexed)
+  const labels = sectionLabels(chunks.map(sectionOf))
+  return chunks.flatMap(({ tokens }, section) => [
+    { section, label: labels[section], sub: false, line: lines.get(tokens[0])!.from },
+    ...tokens
+      .filter((t): t is Tokens.Heading => t.type === 'heading' && (t as Tokens.Heading).depth === depth + 1)
+      .map((h) => ({ section, label: plain(h.tokens), sub: true, line: lines.get(h)!.from })),
+  ])
+}
 
 /** The source lines of each of a document's top-level tokens, in order: a token begins where the ones before it end. */
 const linesOf = (lexed: TokensList): Map<Token, SourceLines> => {

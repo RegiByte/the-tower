@@ -200,8 +200,8 @@ const itemFrame = (spec: TypeViewSpec): Mount => (host, { tower, board: first, s
   }
 }
 
-/** A showing's document frame: its article as wide as the tab, from its left edge. */
-const SHOWN_DOC_CSS = `${itemsCss}article { max-width: 980px; margin: 0; padding: var(--sp-xl) var(--sp-3xl) 48px; }`
+/** A showing's document frame: its article from the tab's left edge. */
+const SHOWN_DOC_CSS = `${itemsCss}article { margin: 0; padding: var(--sp-xl) var(--sp-3xl) 48px; }`
 
 /** A body drawn alone fills its tab: a frame edge to edge, an image or a video whole within it, over the enamel. */
 const SHOWN_RULES = `& > .shown-body { flex: 1; min-height: 0; position: relative; display: flex; }

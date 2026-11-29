@@ -31,7 +31,7 @@
  */
 import type { SchemeChoice } from './shelf-page.ts'
 import { BRIEF_MARKDOWNS, BRIEF_MARKDOWN_LABEL, BRIEF_MARKDOWN_MEANS } from './brief.ts'
-import type { BriefMarkdown } from './viewer.ts'
+import type { BriefMarkdown, DocSide } from './viewer.ts'
 import { REMIND_MS, RINGS, esc, type Ring, type Sound } from './cards.ts'
 import type { SOUNDS } from './rings.ts'
 import { ICON } from './icons.ts'
@@ -144,6 +144,19 @@ export const changesBody = (tree: boolean) =>
 
 /** Changes' file tree, as a section of the popover (`changesBody`). */
 export const changesSection = (tree: boolean) => section('Changes', 'files beside the diffs', changesBody(tree))
+
+const SIDES = (what: string): PrefChoice[] => [
+  { value: 'left', label: 'Left', means: `${what} on the left of the document` },
+  { value: 'right', label: 'Right', means: `${what} on the right of the document` },
+]
+
+/**
+ * The sides a document drawn by sections keeps its contents and its gutter on, each a choice marked `data-doc-contents-side`
+ * or `data-doc-gutter-side`. @since 2.53
+ */
+export const documentsBody = (contents: DocSide, gutter: DocSide) =>
+  `<div class="pref"><span class="lbl">Contents</span>${choiceRow('Contents', 'doc-contents-side', contents, SIDES('the contents'))}</div>` +
+  `<div class="pref"><span class="lbl">Section actions</span>${choiceRow('Section actions', 'doc-gutter-side', gutter, SIDES("each section's actions"))}</div>`
 
 /** A group of a renderer's buttons, a region it labels: on screen, or in the menu only. @since 2.25 */
 export type ScreenGroup = { region: string; label: string; on: boolean }
