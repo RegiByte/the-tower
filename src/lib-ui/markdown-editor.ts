@@ -164,6 +164,8 @@ const LOOK = `:where(tower-markdown-editor) { display: block; min-height: 0; }
 :where(tower-markdown-editor) [role="option"] { display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-xs) var(--sp-m); border-radius: var(--radius-control); cursor: default; user-select: none; }
 :where(tower-markdown-editor) [role="option"]:is(:hover, [aria-selected="true"]) { background: var(--hover); }
 :where(tower-markdown-editor) [role="option"] .icon { color: var(--muted); }
+:where(tower-markdown-editor) > .cm-editor { border-radius: inherit; }
+:where(tower-markdown-editor) .cm-panels-top { overflow: hidden; border-top-left-radius: inherit; border-top-right-radius: inherit; }
 :where(tower-markdown-editor) .tower-find { display: flex; flex-direction: column; gap: var(--sp-xs); padding: var(--sp-s) var(--sp-m); background: var(--panel); border-bottom: 1px solid var(--line); }
 :where(tower-markdown-editor) .tower-find .row { display: flex; align-items: center; gap: 2px; }
 :where(tower-markdown-editor) .tower-find .row[hidden] { display: none; }
