@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-04",
-  "reviewed": "2026-11-28",
+  "reviewed": "2026-11-29",
   "refs": [
     "hub/extensions/floors/extension.json",
     "hub/extensions/floors/server.ts",
