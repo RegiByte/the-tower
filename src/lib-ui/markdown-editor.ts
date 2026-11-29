@@ -135,7 +135,7 @@ function findPanel(doc: Document, find: Find): FindPanel {
   })
   dom.addEventListener('keydown', (event) => {
     if (find.keys(event)) return event.preventDefault()
-    if (event.key !== 'Enter' || event.isComposing) return
+    if (event.key !== 'Enter' || event.isComposing || (event.target !== search && event.target !== replace)) return
     event.preventDefault()
     if (event.target === search) find[event.shiftKey ? 'previous' : 'next']()
     if (event.target === replace) find[event.metaKey || event.ctrlKey ? 'replaceAll' : 'replace']()
