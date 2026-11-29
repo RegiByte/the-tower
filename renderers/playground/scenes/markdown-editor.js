@@ -7,7 +7,9 @@ import { fail } from '../checks.js'
  * outside replaces the text with no `input`; `change` fires once as the focus leaves after a change; `readonly`
  * written by a redraw keeps keys out. Off the caret, a dash draws as a bullet, a task as a box a click checks, changing
  * one byte, a quote with a bar and a fence dimmed. A selection opens the toolbar, whose buttons wrap it in marks; `/`
- * at a line's start offers blocks, narrowed by typing, written by Enter and closed by Escape.
+ * at a line's start offers blocks, narrowed by typing, written by Enter and closed by Escape. ⌘B formats and is kept
+ * from the page, ⌘K reaches it. A block's grip drags it among its siblings, the text changing only by the move. ⌘F
+ * opens the search panel: it counts, switches, replaces every match and closes on Escape.
  */
 
 /** The document: a heading, emphasis, code, a link, a nested list, a quote and a table, with no trailing newline. */
@@ -63,6 +65,9 @@ export const scene = {
     for (const t of ['input', 'change']) host.addEventListener(t, (e) => events.push({ t, value: /** @type {CustomEvent} */ (e).detail?.value }))
     const errors = /** @type {string[]} */ ([])
     win.addEventListener('error', (e) => errors.push(String(e.message)))
+    /** @type {{ key: string, kept: boolean }[]} */
+    const chords = []
+    doc.addEventListener('keydown', (e) => e.metaKey && chords.push({ key: e.key, kept: e.defaultPrevented }))
     const lineText = (/** @type {number} */ n) => /** @type {HTMLElement} */ (ed.querySelectorAll('.cm-line')[n])?.textContent ?? null
     const line = (/** @type {number} */ n) => /** @type {HTMLElement | undefined} */ (ed.querySelectorAll('.cm-line')[n])
     const inputs = () => events.filter((e) => e.t === 'input').length
@@ -186,6 +191,58 @@ export const scene = {
         const options = [...pops().slash.querySelectorAll('[role="option"]')]
         const seen = { open: pops().slash.open, labels: options.map((o) => o.textContent), marked: options.find((o) => o.getAttribute('aria-selected') === 'true')?.textContent ?? null }
         if (want === null ? seen.open : !seen.open || seen.labels.join() !== want.join()) fail(want === null ? 'the slash list should be closed' : `the slash list should offer ${want.join(', ')}`, seen)
+        return seen
+      },
+      /** The grip shown by the line holding `text`, `point` inside it, to press there. */
+      grip: (/** @type {string} */ text, /** @type {[number, number]} */ point) => {
+        const grip = /** @type {HTMLElement | null} */ (ed.querySelector('.cm-tower-grip'))
+        const target = [...ed.querySelectorAll('.cm-line')].find((l) => l.textContent?.includes(text))
+        const g = grip?.getBoundingClientRect()
+        const t = target?.getBoundingClientRect()
+        const seen = { shown: !!grip && !grip.hidden, beside: !!g && !!t && g.top < t.bottom && g.bottom > t.top && g.right <= t.left + 24, ...hit(grip, point) }
+        if (!seen.shown || !seen.beside || !seen.inside) fail(`hovering the line with "${text}" should show its grip beside it, under the point given`, seen)
+        inputsBefore = inputs()
+        return seen
+      },
+      /** The text the document with `block` moved before `before` (or to the end, when null), byte for byte, by one `input`; the grip's drag over. */
+      moved: (/** @type {string} */ block, /** @type {string} */ gap, /** @type {string | null} */ before) => {
+        const rest = TEXT.replace(block + gap, '')
+        const want = before === null ? rest + gap + block : rest.replace(before, block + gap + before)
+        const seen = { same: ed.value === want, inputs: inputs() - inputsBefore, dragging: ed.querySelector('.cm-editor')?.classList.contains('cm-tower-dragging'), drop: !/** @type {HTMLElement} */ (ed.querySelector('.cm-tower-drop')).hidden, start: ed.value.slice(0, 40) }
+        if (!seen.same || seen.inputs !== 1 || seen.dragging || seen.drop) fail(`dragging the grip should move ${JSON.stringify(block)} and change nothing else, with one input`, seen)
+        return seen
+      },
+      /** The last keydown the page heard with `key` and Meta: whether the editor kept it from the page's own chords. */
+      chord: (/** @type {string} */ key, /** @type {boolean} */ kept) => {
+        const seen = chords.findLast((c) => c.key === key) ?? null
+        if (!seen || seen.kept !== kept) fail(kept ? `the editor should keep ⌘${key} from the page` : `⌘${key} should reach the page`, seen)
+        return seen
+      },
+      /** The search panel open with the focus in its field `field` (when said), its count saying `count`, its switches pressed as `pressed` says; or closed, with the focus in the text. */
+      find: (/** @type {{ field?: string, count: string, pressed: string[] } | null} */ want) => {
+        const panel = /** @type {HTMLElement | null} */ (ed.querySelector('.tower-find'))
+        const seen = {
+          open: !!panel,
+          field: /** @type {HTMLInputElement | null} */ (doc.activeElement)?.name ?? null,
+          count: panel?.querySelector('.count')?.textContent ?? null,
+          pressed: [...(panel?.querySelectorAll('[aria-pressed="true"]') ?? [])].map((b) => b.getAttribute('data-switch')),
+          focused: doc.activeElement?.closest('.cm-content') !== null && doc.activeElement?.closest('tower-markdown-editor') === ed,
+        }
+        if (want === null ? seen.open || !seen.focused : !seen.open || (want.field !== undefined && seen.field !== want.field) || seen.count !== want.count || seen.pressed.join() !== want.pressed.join()) {
+          fail(want === null ? 'the search panel should be closed, the focus back in the text' : `the search panel should be open on ${want.field}, counting ${want.count}`, seen)
+        }
+        return seen
+      },
+      /** The focus moved to the search panel's replace field. */
+      replaceField: () => {
+        const field = /** @type {HTMLInputElement | null} */ (ed.querySelector('.tower-find input[name="replace"]'))
+        field?.focus()
+        return doc.activeElement === field
+      },
+      /** The text holds `want`. */
+      has: (/** @type {string} */ want) => {
+        const seen = { has: ed.value.includes(want), start: ed.value.slice(0, 80) }
+        if (!seen.has) fail(`the text should hold ${JSON.stringify(want)}`, seen)
         return seen
       },
       /** The text the document again, set from outside. */

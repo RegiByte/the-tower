@@ -12,9 +12,15 @@
  * `/` is typed at the start of a line, a list of blocks to write there, narrowed by what is typed after it: the arrows
  * move through it, Enter or Tab writes the one marked, Escape closes it. Both stand in a `<tower-popover>` of its own
  * that never takes the focus from the text; each button's name is its tip, which a page shows with `watchTips`.
+ * ⌘B, ⌘I and ⌘E format the selection as bold, italic and code while the focus is in the text, and never reach the
+ * page's own chords.
+ *
+ * A grip by the block under the mouse (on a touch screen, by the block holding the caret) drags the block to another
+ * place among its siblings, the text changing only by the lines moved. ⌘F opens a search panel over the text, with
+ * its switches (case, whole word, regular expression), a count of the matches and, unless `readonly`, replace.
  */
 import type { ElementContract } from './contract.d.ts'
-import { createEditor, type Editor, type Format, type Slash } from './markdown-engine.ts'
+import { createEditor, type Editor, type Find, type FindPanel, type Format, type Query, type Slash } from './markdown-engine.ts'
 import './popover.ts'
 import './toolbar.ts'
 
@@ -67,6 +73,85 @@ const SLASH_ICONS: Record<string, string> = {
   divider: icon('<path d="M2 8h12"/><path d="M4 4.5h8M4 11.5h8" opacity=".45"/>'),
 }
 
+/** The search panel's switches, each a field of the query, and its buttons that move between matches or close it. */
+const SWITCHES: { key: 'caseSensitive' | 'wholeWord' | 'regexp'; label: string; icon: string }[] = [
+  { key: 'caseSensitive', label: 'Match case', icon: icon('<path d="M1.8 12.5 4.8 3.5l3 9M2.9 9.4h3.8"/><circle cx="11.4" cy="10.3" r="2.1"/><path d="M13.5 8v4.5"/>', 1.3) },
+  { key: 'wholeWord', label: 'Whole word', icon: icon('<circle cx="5" cy="7.6" r="1.9"/><path d="M6.9 5.7v3.8M9.6 3.2v6.3"/><circle cx="11.5" cy="7.6" r="1.9"/><path d="M2 11.2v1.8h12v-1.8"/>', 1.3) },
+  { key: 'regexp', label: 'Regular expression', icon: icon('<circle cx="4" cy="12" r="1.1" fill="currentColor" stroke="none"/><path d="M10.5 3v6M7.9 4.5l5.2 3M13.1 4.5l-5.2 3"/>', 1.3) },
+]
+const PREVIOUS = icon('<path d="m4 10 4-4 4 4"/>')
+const NEXT = icon('<path d="m4 6 4 4 4-4"/>')
+const CLOSE = icon('<path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/>')
+
+/** What the count beside the search field says. */
+const countOf = ({ query, valid, total, current, more }: Parameters<FindPanel['found']>[0]) => {
+  if (!query.search) return ''
+  if (!valid) return 'Not a valid expression'
+  if (!total) return 'No results'
+  return `${current || '–'} of ${total}${more ? '+' : ''}`
+}
+
+/**
+ * The search panel, drawn over the text: a field to search, its count, its switches, the buttons to the previous and
+ * next match and to close it; under it, while the text can be changed, a field for what replaces a match and the
+ * buttons that replace one or every match. Enter finds the next match, Shift+Enter the previous, Enter in the
+ * replace field replaces one and ⌘↵ every one; the search's own chords (Escape, ⌘G) work from anywhere in it.
+ */
+function findPanel(doc: Document, find: Find): FindPanel {
+  const dom = doc.createElement('div')
+  dom.className = 'tower-find'
+  dom.innerHTML =
+    `<div class="row"><input type="text" name="search" main-field="true" aria-label="Find" placeholder="Find" autocomplete="off" spellcheck="false">` +
+    `<span class="count" aria-live="polite"></span>` +
+    SWITCHES.map((s) => `<button type="button" class="icon-btn" data-switch="${s.key}" aria-pressed="false" aria-label="${s.label}" data-tip="${s.label}">${s.icon}</button>`).join('') +
+    `<button type="button" class="icon-btn" data-do="previous" aria-label="Previous match" data-tip="Previous match">${PREVIOUS}</button>` +
+    `<button type="button" class="icon-btn" data-do="next" aria-label="Next match" data-tip="Next match">${NEXT}</button>` +
+    `<button type="button" class="icon-btn" data-do="close" aria-label="Close" data-tip="Close">${CLOSE}</button></div>` +
+    `<div class="row replace"><input type="text" name="replace" aria-label="Replace" placeholder="Replace" autocomplete="off" spellcheck="false">` +
+    `<button type="button" data-do="replace">Replace</button><button type="button" data-do="replaceAll">Replace all</button></div>`
+  const [search, replace] = [...dom.querySelectorAll('input')] as [HTMLInputElement, HTMLInputElement]
+  const switches = [...dom.querySelectorAll<HTMLButtonElement>('[data-switch]')]
+  const count = dom.querySelector<HTMLElement>('.count')!
+  const replaceRow = dom.querySelector<HTMLElement>('.replace')!
+  const pressed = (key: string) => dom.querySelector(`[data-switch="${key}"]`)?.getAttribute('aria-pressed') === 'true'
+  const query = (): Query => ({
+    search: search.value,
+    replace: replace.value,
+    caseSensitive: pressed('caseSensitive'),
+    wholeWord: pressed('wholeWord'),
+    regexp: pressed('regexp'),
+  })
+  for (const field of [search, replace]) field.addEventListener('input', () => find.set(query()))
+  dom.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>('button')
+    if (!button) return
+    if (button.dataset.switch) {
+      button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'))
+      find.set(query())
+    }
+    const action = button.dataset.do as 'previous' | 'next' | 'close' | 'replace' | 'replaceAll' | undefined
+    if (action) find[action]()
+  })
+  dom.addEventListener('keydown', (event) => {
+    if (find.keys(event)) return event.preventDefault()
+    if (event.key !== 'Enter' || event.isComposing) return
+    event.preventDefault()
+    if (event.target === search) find[event.shiftKey ? 'previous' : 'next']()
+    if (event.target === replace) find[event.metaKey || event.ctrlKey ? 'replaceAll' : 'replace']()
+  })
+  return {
+    dom,
+    found(found, readonly) {
+      if (search.value !== found.query.search) search.value = found.query.search
+      if (replace.value !== found.query.replace) replace.value = found.query.replace
+      for (const b of switches) b.setAttribute('aria-pressed', String(found.query[b.dataset.switch as keyof Query] === true))
+      search.toggleAttribute('aria-invalid', !!found.query.search && !found.valid)
+      count.textContent = countOf(found)
+      replaceRow.hidden = readonly
+    },
+  }
+}
+
 /**
  * The element's own look: a block, its popovers' buttons and rows close to their edge, the slash list's rows as a
  * menu's. A page re-points a token to change it, as for every element.
@@ -77,7 +162,19 @@ const LOOK = `:where(tower-markdown-editor) { display: block; min-height: 0; }
 :where(tower-markdown-editor) [role="listbox"] { display: flex; flex-direction: column; min-width: 12rem; max-height: 18rem; }
 :where(tower-markdown-editor) [role="option"] { display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-xs) var(--sp-m); border-radius: var(--radius-control); cursor: default; user-select: none; }
 :where(tower-markdown-editor) [role="option"]:is(:hover, [aria-selected="true"]) { background: var(--hover); }
-:where(tower-markdown-editor) [role="option"] .icon { color: var(--muted); }`
+:where(tower-markdown-editor) [role="option"] .icon { color: var(--muted); }
+:where(tower-markdown-editor) .tower-find { display: flex; flex-direction: column; gap: var(--sp-xs); padding: var(--sp-s) var(--sp-m); background: var(--panel); border-bottom: 1px solid var(--line); }
+:where(tower-markdown-editor) .tower-find .row { display: flex; align-items: center; gap: 2px; }
+:where(tower-markdown-editor) .tower-find .row[hidden] { display: none; }
+:where(tower-markdown-editor) .tower-find input { flex: 1 1 8rem; min-width: 0; margin-right: var(--sp-xs); padding: var(--sp-xs) var(--sp-m); font: inherit; font-size: var(--fs-s); color: var(--ink); background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--radius-control); }
+:where(tower-markdown-editor) .tower-find input::placeholder { color: var(--faint); }
+:where(tower-markdown-editor) .tower-find input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+:where(tower-markdown-editor) .tower-find input[aria-invalid] { border-color: var(--broken-text); }
+:where(tower-markdown-editor) .tower-find .count { flex: none; min-width: 4.5rem; margin-right: var(--sp-xs); font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+:where(tower-markdown-editor) .tower-find .icon-btn { min-width: 26px; min-height: 26px; }
+:where(tower-markdown-editor) .tower-find .icon-btn[aria-pressed="true"] { color: var(--accent); border-color: color-mix(in oklab, var(--accent) 45%, transparent); background: color-mix(in oklab, var(--accent) 12%, transparent); }
+:where(tower-markdown-editor) .tower-find .replace button:not(.icon-btn) { flex: none; padding: var(--sp-xs) var(--sp-m); font: inherit; font-size: var(--fs-s); color: var(--ink); background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--radius-control); cursor: pointer; }
+:where(tower-markdown-editor) .tower-find .replace button:not(.icon-btn):hover { background: var(--hover); }`
 
 /** The id of each editor's popovers, one each, so a page holding several has no two alike. */
 let made = 0
@@ -125,6 +222,7 @@ class TowerMarkdownEditor extends HTMLElement {
       changed: (value) => this.#fire('input', value),
       selecting: (on) => this.#selecting(on),
       slashing: (slash) => this.#slashing(slash),
+      finding: (find) => findPanel(this.ownerDocument, find),
     })
     this.#pending = undefined
     this.#popovers()

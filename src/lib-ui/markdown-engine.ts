@@ -7,12 +7,15 @@
  * user typed. It is styled in place: headings large, emphasis styled, code in the mono face, and the markers (`#`,
  * `**`, backticks, a link's url) hidden except on the lines the selection touches, where they show dimmed to be
  * edited. While a mouse button is down the markers stay as they are, so a drag doesn't move the text under it.
+ *
+ * A grip beside each block drags it to another place among its siblings; ⌘B, ⌘I and ⌘E format the selection as the
+ * toolbar does; the search panel's search and replace are the engine's, the panel itself the element's to draw.
  */
 import { Compartment, EditorSelection, EditorState, Prec, type ChangeSpec, type Range, type TransactionSpec, type SelectionRange, StateEffect, StateField } from '@codemirror/state'
-import { Decoration, type DecorationSet, EditorView, keymap, placeholder, ViewPlugin, type ViewUpdate, drawSelection, WidgetType } from '@codemirror/view'
+import { Decoration, type DecorationSet, EditorView, keymap, type Panel, placeholder, runScopeHandlers, ViewPlugin, type ViewUpdate, drawSelection, WidgetType } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory } from '@codemirror/commands'
 import { defineLanguageFacet, HighlightStyle, Language, LanguageSupport, syntaxHighlighting, syntaxTree } from '@codemirror/language'
-import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search'
+import { closeSearchPanel, findNext, findPrevious, getSearchQuery, highlightSelectionMatches, replaceAll, replaceNext, search, searchKeymap, SearchQuery, setSearchQuery } from '@codemirror/search'
 import { GFM, parser } from '@lezer/markdown'
 import { tags as t } from '@lezer/highlight'
 
@@ -64,6 +67,14 @@ const theme = EditorView.theme({
   },
   '.cm-tower-quote': { borderLeft: '3px solid var(--line-strong)', paddingLeft: 'var(--sp-m) !important' },
   '.cm-tower-fence': { opacity: '0.45' },
+  '.cm-tower-grip': {
+    position: 'absolute', display: 'grid', placeItems: 'center', width: '14px', height: '22px', marginTop: '-11px', borderRadius: 'var(--radius-control)',
+    color: 'var(--faint)', cursor: 'grab', touchAction: 'none', userSelect: 'none', zIndex: '2',
+  },
+  '.cm-tower-grip:hover, &.cm-tower-dragging .cm-tower-grip': { color: 'var(--ink)', backgroundColor: 'var(--hover)' },
+  '.cm-tower-grip[hidden], .cm-tower-drop[hidden]': { display: 'none' },
+  '&.cm-tower-dragging, &.cm-tower-dragging .cm-tower-grip': { cursor: 'grabbing' },
+  '.cm-tower-drop': { position: 'absolute', height: '2px', marginTop: '-1px', borderRadius: '1px', backgroundColor: 'var(--accent)', pointerEvents: 'none', zIndex: '2' },
 })
 
 /** The marks the preview hides off the selection's lines: a heading's `#`s, emphasis and code marks, a link's or an image's brackets and url. */
@@ -276,6 +287,299 @@ const headed = (state: EditorState): TransactionSpec => {
   return { changes }
 }
 
+/** Formats the selection as `kind`, unless the text can't be changed. */
+const formatIn = (view: EditorView, kind: Format) => {
+  if (view.state.readOnly) return false
+  view.dispatch(view.state.update(kind === 'heading' ? headed(view.state) : wrapped(view.state, kind), { userEvent: 'input.format', scrollIntoView: true }))
+  return true
+}
+
+/** The editing chords, taken while the focus is in the text, ahead of CodeMirror's own (⌘I selects the node around the selection there). */
+const formatKeys = Prec.high(
+  keymap.of([
+    { key: 'Mod-b', run: (view) => formatIn(view, 'bold') },
+    { key: 'Mod-i', run: (view) => formatIn(view, 'italic') },
+    { key: 'Mod-e', run: (view) => formatIn(view, 'code') },
+  ]),
+)
+
+/** A span of whole lines. */
+type Lines = { from: number; to: number }
+
+/** A block that moves whole, and the blocks beside it in what holds it, itself at `index`: the places it can move between. */
+type Block = Lines & { siblings: Lines[]; index: number }
+
+const LISTS = new Set(['BulletList', 'OrderedList'])
+
+/**
+ * The block whose lines hold `pos`: the innermost list item holding it, its nested items with it, or else the block
+ * of the top level holding it. A list moves item by item, its first line being its first item's.
+ */
+function blockAt(state: EditorState, pos: number): Block | null {
+  const linesOf = (node: SyntaxNode): Lines => ({ from: state.doc.lineAt(node.from).from, to: state.doc.lineAt(node.to).to })
+  for (let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, 1); node?.parent; node = node.parent) {
+    const parent = node.parent
+    if (node.name !== 'ListItem' && (parent.name !== 'Document' || LISTS.has(node.name))) continue
+    const siblings: Lines[] = []
+    for (let s = parent.firstChild; s; s = s.nextSibling) siblings.push(linesOf(s))
+    const own = linesOf(node)
+    return { ...own, siblings, index: siblings.findIndex((s) => s.from === own.from) }
+  }
+  return null
+}
+
+/**
+ * Moves `block` to the place `to` among its siblings (before the sibling at `to`, or after the last): the block's
+ * lines are cut with the lines between them and the next block (the previous, for the last) and set down there,
+ * so the text changes only by the move. One undo step; the caret lands at the block's start.
+ */
+function moveBlock(view: EditorView, block: Block, to: number) {
+  const { siblings: s, index: k } = block
+  if (to === k || to === k + 1) return
+  const doc = view.state.doc
+  const last = k === s.length - 1
+  const cut = last ? { from: s[k - 1]!.to, to: block.to } : { from: block.from, to: s[k + 1]!.from }
+  const text = doc.sliceString(block.from, block.to)
+  const gap = last ? doc.sliceString(cut.from, block.from) : doc.sliceString(block.to, cut.to)
+  const put = to === s.length ? { at: s[to - 1]!.to, insert: gap + text, lead: gap.length } : { at: s[to]!.from, insert: text + gap, lead: 0 }
+  const changes = view.state.changes([cut, { from: put.at, insert: put.insert }])
+  const start = changes.mapPos(put.at, -1) + put.lead
+  view.dispatch({ changes, selection: { anchor: start }, annotations: isolateHistory.of('full'), userEvent: 'move.drop' })
+}
+
+/** Where the grip stands, in the scroller's coordinates, and the drop line while a drag is on: null where it shows by no block. */
+type Placed = { grip: { left: number; middle: number }; drop: { left: number; width: number; top: number } | null } | null
+
+const GRIP = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><circle cx="5.5" cy="3.5" r="1.3"/><circle cx="10.5" cy="3.5" r="1.3"/><circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/><circle cx="5.5" cy="12.5" r="1.3"/><circle cx="10.5" cy="12.5" r="1.3"/></svg>'
+
+/** How close to the scroller's top or bottom edge a drag scrolls it, and by how much a move there. */
+const EDGE = 24
+const EDGE_STEP = 12
+
+/**
+ * The grip beside a block, dragged to move it. It shows by the block under the mouse; where nothing hovers (a touch
+ * screen) by the block holding the caret while the text has the focus. While dragged, a line marks where the block
+ * would land among its siblings, and letting go moves it there. Pointer events with the pointer captured, so a
+ * mouse, a pen and a finger drag alike. None while the text can't be changed.
+ */
+const grip = ViewPlugin.fromClass(
+  class {
+    #grip: HTMLElement
+    #drop: HTMLElement
+    #hover: number | null = null
+    #drag: { block: Block; to: number; pointer: number } | null = null
+    #touch: MediaQueryList
+
+    constructor(readonly view: EditorView) {
+      const doc = view.dom.ownerDocument
+      this.#touch = doc.defaultView!.matchMedia('(hover: none)')
+      this.#grip = doc.createElement('div')
+      this.#grip.className = 'cm-tower-grip'
+      this.#grip.setAttribute('aria-hidden', 'true')
+      this.#grip.innerHTML = GRIP
+      this.#drop = doc.createElement('div')
+      this.#drop.className = 'cm-tower-drop'
+      this.#grip.hidden = this.#drop.hidden = true
+      view.scrollDOM.append(this.#grip, this.#drop)
+      this.#grip.addEventListener('pointerdown', this.#start)
+      this.#grip.addEventListener('pointermove', this.#move)
+      this.#grip.addEventListener('pointerup', this.#end)
+      this.#grip.addEventListener('lostpointercapture', this.#cancel)
+      this.#grip.addEventListener('mousedown', (event) => event.preventDefault())
+      view.dom.addEventListener('mousemove', this.#hovering)
+      view.dom.addEventListener('mouseleave', this.#left)
+    }
+
+    update(u: ViewUpdate) {
+      if (u.docChanged || u.selectionSet || u.viewportChanged || u.geometryChanged || u.focusChanged || u.startState.readOnly !== u.state.readOnly || syntaxTree(u.startState) !== syntaxTree(u.state)) {
+        if (u.docChanged && this.#drag) this.#cancel()
+        this.#measure()
+      }
+    }
+
+    /** Places the grip and the drop line once the view's layout is read. */
+    #measure() {
+      this.view.requestMeasure({ key: this, read: () => this.#read(), write: (placed) => this.#draw(placed) })
+    }
+
+    destroy() {
+      this.#grip.remove()
+      this.#drop.remove()
+      this.view.dom.removeEventListener('mousemove', this.#hovering)
+      this.view.dom.removeEventListener('mouseleave', this.#left)
+    }
+
+    /** The block the grip stands by: the one dragged, under the mouse, or holding the caret on a touch screen. */
+    #shown(): Block | null {
+      const { state } = this.view
+      if (this.#drag) return this.#drag.block
+      if (state.readOnly) return null
+      const at = this.#hover ?? (this.#touch.matches && this.view.hasFocus ? state.selection.main.head : null)
+      if (at === null) return null
+      const line = state.doc.lineAt(at)
+      const indent = /^\s*/.exec(line.text)![0].length
+      return indent === line.length ? null : blockAt(state, line.from + indent)
+    }
+
+    /**
+     * Where the line at `pos` starts, in the scroller's own coordinates: its first character when indented (a nested
+     * item), else the line's own edge, left of what a line draws before its text (a quote's bar).
+     */
+    #at(pos: number) {
+      const line = this.view.state.doc.lineAt(pos)
+      const indent = /^\s*/.exec(line.text)![0].length
+      const c = this.view.coordsAtPos(line.from + indent, 1)
+      if (!c) return null
+      const { node } = this.view.domAtPos(line.from)
+      const edge = (node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement)?.closest('.cm-line')?.getBoundingClientRect().left
+      const left = indent || edge === undefined ? c.left : edge
+      const box = this.view.scrollDOM.getBoundingClientRect()
+      return { left: left - box.left + this.view.scrollDOM.scrollLeft, middle: (c.top + c.bottom) / 2 - box.top + this.view.scrollDOM.scrollTop }
+    }
+
+    #place() {
+      this.#draw(this.#read())
+    }
+
+    #read(): Placed {
+      const block = this.#shown()
+      const at = block && this.#at(block.from)
+      if (!at) return null
+      if (!this.#drag) return { grip: at, drop: null }
+      const box = this.view.scrollDOM.getBoundingClientRect()
+      const content = this.view.contentDOM.getBoundingClientRect()
+      const right = content.right - box.left + this.view.scrollDOM.scrollLeft - parseFloat(this.view.dom.ownerDocument.defaultView!.getComputedStyle(this.view.contentDOM).paddingRight)
+      const top = this.#edges(this.#drag.block)[this.#drag.to]! - box.top + this.view.scrollDOM.scrollTop
+      return { grip: at, drop: { left: at.left, width: Math.max(0, right - at.left), top } }
+    }
+
+    #draw(placed: Placed) {
+      this.#grip.hidden = !placed
+      this.#drop.hidden = !placed?.drop
+      if (placed) Object.assign(this.#grip.style, { left: `${Math.max(0, placed.grip.left - 16)}px`, top: `${placed.grip.middle}px` })
+      if (placed?.drop) Object.assign(this.#drop.style, { left: `${placed.drop.left}px`, width: `${placed.drop.width}px`, top: `${placed.drop.top}px` })
+    }
+
+    /** Where each place among the block's siblings is on the screen: before each sibling, then after the last. */
+    #edges(block: Block) {
+      const top = (pos: number) => this.view.lineBlockAt(pos).top + this.view.documentTop
+      const bottom = (pos: number) => this.view.lineBlockAt(pos).bottom + this.view.documentTop
+      const s = block.siblings
+      return [...s.map((sib, i) => (i === 0 ? top(sib.from) : (bottom(s[i - 1]!.to) + top(sib.from)) / 2)), bottom(s.at(-1)!.to)]
+    }
+
+    #hovering = (event: MouseEvent) => {
+      if (this.#drag) return
+      const content = this.view.contentDOM.getBoundingClientRect()
+      const inside = event.clientY >= content.top && event.clientY <= content.bottom
+      const pos = inside ? this.view.posAtCoords({ x: event.clientX, y: event.clientY }, false) : null
+      const at = pos === null ? null : this.view.state.doc.lineAt(pos).from
+      if (at === this.#hover) return
+      this.#hover = at
+      this.#measure()
+    }
+
+    #left = () => {
+      if (this.#drag || this.#hover === null) return
+      this.#hover = null
+      this.#measure()
+    }
+
+    #start = (event: PointerEvent) => {
+      const block = this.#shown()
+      if (!block || event.button !== 0 || this.view.state.readOnly) return
+      event.preventDefault()
+      this.#grip.setPointerCapture(event.pointerId)
+      this.#drag = { block, to: block.index, pointer: event.pointerId }
+      this.view.dom.classList.add('cm-tower-dragging')
+      this.#place()
+    }
+
+    #move = (event: PointerEvent) => {
+      const drag = this.#drag
+      if (!drag || event.pointerId !== drag.pointer) return
+      const box = this.view.scrollDOM.getBoundingClientRect()
+      if (event.clientY < box.top + EDGE) this.view.scrollDOM.scrollTop -= EDGE_STEP
+      if (event.clientY > box.bottom - EDGE) this.view.scrollDOM.scrollTop += EDGE_STEP
+      const edges = this.#edges(drag.block)
+      drag.to = edges.reduce((best, y, i) => (Math.abs(y - event.clientY) < Math.abs(edges[best]! - event.clientY) ? i : best), 0)
+      this.#place()
+    }
+
+    #end = (event: PointerEvent) => {
+      const drag = this.#drag
+      if (!drag || event.pointerId !== drag.pointer) return
+      this.#cancel()
+      moveBlock(this.view, drag.block, drag.to)
+    }
+
+    #cancel = () => {
+      if (!this.#drag) return
+      this.#drag = null
+      this.view.dom.classList.remove('cm-tower-dragging')
+      this.#place()
+    }
+  },
+)
+
+/** What is searched for and what replaces it: the panel's fields and switches. */
+export type Query = { search: string; replace: string; caseSensitive: boolean; wholeWord: boolean; regexp: boolean }
+
+/** The search as it stands: its query, whether it reads (a regular expression may not), how many matches up to `FOUND_LIMIT`, and which of them is selected, from 1, or 0. */
+export type Found = { query: Query; valid: boolean; total: number; current: number; more: boolean }
+
+/** What the search panel does to the text, for the element that draws it. `keys` runs the search's own chords (Escape closes it, ⌘G finds the next) for a key pressed in the panel, saying whether one ran. */
+export type Find = { set(query: Query): void; next(): void; previous(): void; replace(): void; replaceAll(): void; close(): void; keys(event: KeyboardEvent): boolean }
+
+/** The search panel the element draws: its element, which holds a field marked `main-field` that takes the focus as it opens, and how it shows the search as it changes. */
+export type FindPanel = { dom: HTMLElement; found(found: Found, readonly: boolean): void }
+
+/** How many matches are counted before the count stops and says there are more. */
+const FOUND_LIMIT = 1000
+
+const foundIn = (state: EditorState): Found => {
+  const q = getSearchQuery(state)
+  const query = { search: q.search, replace: q.replace, caseSensitive: q.caseSensitive, wholeWord: q.wholeWord, regexp: q.regexp }
+  const found = { query, valid: q.valid, total: 0, current: 0, more: false }
+  if (!q.search || !q.valid) return found
+  const { main } = state.selection
+  const matches = q.getCursor(state)
+  for (let m = matches.next(); !m.done; m = matches.next()) {
+    if (found.total === FOUND_LIMIT) return { ...found, more: true }
+    found.total++
+    if (m.value.from === main.from && m.value.to === main.to) found.current = found.total
+  }
+  return found
+}
+
+/** The search panel for `view`, drawn by `draw` and kept told of the search as the text, the selection or the query change. */
+const findPanel = (view: EditorView, draw: (find: Find) => FindPanel): Panel => {
+  const panel = draw({
+    set: (query) => view.dispatch({ effects: setSearchQuery.of(new SearchQuery(query)) }),
+    next: () => void findNext(view),
+    previous: () => void findPrevious(view),
+    replace: () => void replaceNext(view),
+    replaceAll: () => void replaceAll(view),
+    close: () => void closeSearchPanel(view),
+    keys: (event) => runScopeHandlers(view, event, 'search-panel'),
+  })
+  const tell = (state: EditorState) => panel.found(foundIn(state), state.readOnly)
+  return {
+    dom: panel.dom,
+    top: true,
+    mount: () => {
+      tell(view.state)
+      const field = panel.dom.querySelector<HTMLInputElement>('[main-field]')
+      field?.focus()
+      field?.select()
+    },
+    update: (u) => {
+      const queried = u.transactions.some((tr) => tr.effects.some((e) => e.is(setSearchQuery)))
+      if (u.docChanged || u.selectionSet || queried || u.startState.readOnly !== u.state.readOnly) tell(u.state)
+    },
+  }
+}
+
 /** What a slash command writes in place of `/` and what was typed after it, and where the caret goes in it: its end when not said. */
 export type SlashItem = { id: string; label: string; also: string; text: string; caret?: number }
 
@@ -388,6 +692,7 @@ export type EditorInit = {
   changed: (value: string) => void
   selecting: (on: boolean) => void
   slashing: (slash: Slash | null) => void
+  finding: (find: Find) => FindPanel
 }
 
 /** An editor in `parent`: its text read and replaced, its placeholder and read-only switched, formatted, and torn down. */
@@ -411,7 +716,7 @@ export type Editor = {
   destroy(): void
 }
 
-export function createEditor({ parent, value, placeholder: hint, readonly, changed, selecting, slashing }: EditorInit): Editor {
+export function createEditor({ parent, value, placeholder: hint, readonly, changed, selecting, slashing, finding }: EditorInit): Editor {
   const shown = new Compartment()
   const locked = new Compartment()
   const lock = (on: boolean) => [EditorState.readOnly.of(on), EditorView.contentAttributes.of({ 'aria-readonly': String(on) })]
@@ -432,7 +737,7 @@ export function createEditor({ parent, value, placeholder: hint, readonly, chang
       extensions: [
         history(),
         drawSelection(),
-        search({ top: true }),
+        search({ top: true, createPanel: (view) => findPanel(view, finding) }),
         highlightSelectionMatches(),
         markdown,
         syntaxHighlighting(look),
@@ -441,6 +746,8 @@ export function createEditor({ parent, value, placeholder: hint, readonly, chang
         preview,
         slash,
         slashKeys,
+        formatKeys,
+        grip,
         theme,
         EditorView.lineWrapping,
         EditorView.contentAttributes.of({ spellcheck: 'true', autocapitalize: 'sentences' }),
@@ -471,10 +778,7 @@ export function createEditor({ parent, value, placeholder: hint, readonly, chang
       view.dispatch({ effects: locked.reconfigure(lock(on)) })
     },
     focus: () => view.focus(),
-    format: (kind) => {
-      if (view.state.readOnly) return
-      view.dispatch(view.state.update(kind === 'heading' ? headed(view.state) : wrapped(view.state, kind), { userEvent: 'input.format', scrollIntoView: true }))
-    },
+    format: (kind) => void formatIn(view, kind),
     pick: (index) => void pickSlash(view, index),
     selectionBox: () => boxOf(view, view.state.selection.main.from, view.state.selection.main.to),
     slashBox: () => {
