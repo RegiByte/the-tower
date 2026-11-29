@@ -930,7 +930,7 @@
       "runtime": "browser",
       "values": {
         "FOLLOWING": {
-          "since": "2.55"
+          "since": "2.56"
         },
         "RESUMED_IDLE": {
           "since": "2.0",
@@ -946,19 +946,19 @@
           "since": "2.0"
         },
         "briefNewCss": {
-          "since": "2.55"
+          "since": "2.56"
         },
         "briefNewHtml": {
-          "since": "2.55"
+          "since": "2.56"
         },
         "expandedSaid": {
           "since": "2.0"
         },
         "followExecutors": {
-          "since": "2.55"
+          "since": "2.56"
         },
         "followHandlers": {
-          "since": "2.55"
+          "since": "2.56"
         },
         "openFolds": {
           "since": "2.0"
@@ -971,7 +971,7 @@
           "stability": "provisional"
         },
         "saidKeys": {
-          "since": "2.55"
+          "since": "2.56"
         },
         "saidText": {
           "since": "2.0"
@@ -997,7 +997,7 @@
           "since": "2.0"
         },
         "watchFollow": {
-          "since": "2.55"
+          "since": "2.56"
         },
         "withWhole": {
           "since": "2.0"
@@ -1018,13 +1018,13 @@
           "stability": "provisional"
         },
         "Follow": {
-          "since": "2.55"
+          "since": "2.56"
         },
         "FollowEffect": {
-          "since": "2.55"
+          "since": "2.56"
         },
         "FollowEvent": {
-          "since": "2.55"
+          "since": "2.56"
         }
       }
     },
