@@ -1,3 +1,4 @@
+import '/lib-ui/markdown-editor.js'
 import { type Card, can, type Floor, type FloorCollection, itemSubject, offeredCall } from '/lib/board.js'
 import { gistOf, HOST_MEANS, statusName, whyNot } from '/lib/cards.js'
 import { commandOf } from '/lib/keys.js'
@@ -24,9 +25,8 @@ const STYLE = viewCss(
     background: color-mix(in oklab, var(--broken) 11%, var(--panel)); border: 1px solid var(--broken); }
   & .draft-note:empty { display: none; }
   & .draft-note span { margin-right: auto; }
-  & textarea { flex: 1; min-height: 0; resize: none; padding: var(--sp-xl); font: var(--fs-l)/1.55 var(--mono); font-variant-ligatures: none; color: var(--ink); background: var(--panel);
-    border: 1px solid var(--line-strong); border-radius: var(--radius-control); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-  & textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  & tower-markdown-editor { flex: 1; font-size: var(--fs-l); color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius-control); }
+  & tower-markdown-editor:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
   & .targets { display: grid; gap: var(--sp-s); max-height: 60vh; overflow-y: auto; scrollbar-gutter: stable; }
   & .targets button { display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-m) var(--sp-l); text-align: left; font-weight: 400; border-left: 4px solid var(--p, var(--deco)); }
   & .targets .call { font: var(--display-weight) var(--fs-m)/1 var(--display); letter-spacing: var(--name-tracking); }
@@ -61,12 +61,12 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
   let mountedOn = subject.key
 
   host.innerHTML = `<style>${STYLE}</style><div class="shelf-head"></div><div class="draft-note"></div>
-    <textarea spellcheck="false" placeholder="a prompt for later: the first line names it"></textarea>
+    <tower-markdown-editor data-owned="children" label="Draft" placeholder="a prompt for later: the first line names it"></tower-markdown-editor>
     <dialog class="sheet" aria-label="Send to a worker"><form method="dialog"><header><h2>SEND TO A WORKER</h2></header><div class="targets"></div>
     <div class="actions"><small>the draft is typed into the worker's prompt and submitted</small><button value="">Cancel</button></div></form></dialog>`
   const head = host.querySelector<HTMLElement>('.shelf-head')!
   const note = host.querySelector<HTMLElement>('.draft-note')!
-  const text = host.querySelector('textarea')!
+  const text = host.querySelector<HTMLElement & { value: string }>('tower-markdown-editor')!
   const transfer = host.querySelector('dialog')!
   let region: ReturnType<typeof kit.region> | undefined
 
@@ -220,7 +220,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
   })
 
   if (subject.kind === `item.${DRAFTS}`) {
-    text.readOnly = true
+    text.setAttribute('readonly', '')
     drawHead()
     const it = draftItem(board.floors, project, (subject.value as { id: string }).id)
     const loaded = it && (await openDraft(io, project, it).catch((err: Error) => (kit.toast(err.message), null)))
@@ -229,7 +229,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
     else {
       d = loaded
       text.value = d.text
-      text.readOnly = false
+      text.removeAttribute('readonly')
     }
   }
   drawHead()
