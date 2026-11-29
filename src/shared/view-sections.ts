@@ -114,7 +114,8 @@ function followSections(frame: HTMLIFrameElement, anchors: HTMLElement[], rows: 
     rows.forEach((row, i) => void (row.style.transform = `translateY(${tops[i]}px)`))
     if (!entries.length) return
     const entryTops = entries.map((e) => e.getBoundingClientRect().top)
-    const atEnd = win.scrollY + win.innerHeight >= doc.documentElement.scrollHeight - 1
+    const height = doc.documentElement.scrollHeight
+    const atEnd = height > win.innerHeight && win.scrollY + win.innerHeight >= height - 1
     reading(atEnd ? readingAtEnd(entryTops, win.innerHeight) : readingAt(entryTops, READING_PX))
   }
   const look = () => {
