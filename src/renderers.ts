@@ -17,11 +17,15 @@ export const DEFAULT_RENDERER = 'page'
 
 const RENDERERS_DIR = path.join(import.meta.dirname, '..', 'renderers')
 
-/** The renderers the core declares: the tower page, the week as a yearbook, and Tower 3D once `npm run tower3d` has built `out/`. */
+/**
+ * The renderers the core declares: the tower page, the week as a yearbook, Tower 3D once `npm run tower3d` has built
+ * `out/`, and doc, one view on one subject in a browser tab of its own (`shownTabHref`).
+ */
 const BUILT_INS: Record<(typeof BUILT_IN_RENDERERS)[number], RendererConfig> = {
   page: { root: path.join(RENDERERS_DIR, 'page') },
   week: { root: path.join(RENDERERS_DIR, 'week') },
   tower3d: { root: path.join(RENDERERS_DIR, 'tower3d', 'out') },
+  doc: { root: path.join(RENDERERS_DIR, 'doc') },
 }
 
 /** A name that is one path segment of `/r/<name>/`: a word, or two joined by a dot, as an extension's `<provides>.<name>`. */

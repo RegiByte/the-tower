@@ -29,6 +29,9 @@ export {
   fill,
 } from '../shared/fill.ts'
 export {
+  shownTabHref,
+} from '../shared/shown-tab.ts'
+export {
   /** @provisional */ overflowOf,
   /** @provisional */ isOnScreen,
   /** @provisional */ drawnEntry,
