@@ -20,7 +20,9 @@
  * its framed panel keeping its page; the settings dialog, a wheel over a theme preview scrolling its Appearance tab
  * though the scene's root chains no scroll, as the tower page's doesn't, its terminal size's preview following the size
  * as it is typed, a face's name typed set by Enter alone; `tower/document` mounted outside the page, a button of the shared
- * region of actions beside each section, on its own section; and a page that imports `/lib/settings.js` alone drawing a working ring choice, the
+ * region of actions beside each section, on its own section; a worker's brief at a phone's width following its end
+ * through a tool call opened, let go by a wheel up, counting the messages that arrive on its "N new" button, and
+ * following again when it is pressed; and a page that imports `/lib/settings.js` alone drawing a working ring choice, the
  * library defining it; each checked as it happens by the scene's own steps
  * (`playground.act`); a check failing fails the run.
  * Run it on every bump of the UI SDK, in both engines:
@@ -570,13 +572,31 @@ const DEFINED = (): Step[] => {
   return [READY, d('drawn', 'once'), d('focus'), { key: 'ArrowRight' }, { wait: 300 }, d('chose', 'remind')]
 }
 
+const BRIEF = (shots: (name: string) => Step[]): Step[] => {
+  const b = (step: string, ...args: unknown[]) => act('brief', step, ...args)
+  return [
+    READY,
+    b('following'),
+    b('openLast'),
+    b('following'),
+    { wheel: [195, 260, -4] },
+    { wait: 300 },
+    b('add'),
+    b('reading', 4),
+    ...shots('brief'),
+    { click: [195, 502] },
+    { wait: 300 },
+    b('following'),
+  ]
+}
+
 /** The scenes checked, each on a page of its own, with its steps. */
 const DOCUMENT = (shots: (name: string) => Step[]): Step[] => {
   const d = (step: string, ...args: unknown[]) => act('document', step, ...args)
   return [READY, d('ready'), d('subjects'), ...shots('document')]
 }
 
-const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, tabs: TABS, settings: SETTINGS, document: DOCUMENT, defined: DEFINED }
+const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, tabs: TABS, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {
