@@ -393,6 +393,7 @@ const grip = ViewPlugin.fromClass(
     update(u: ViewUpdate) {
       if (u.docChanged || u.selectionSet || u.viewportChanged || u.geometryChanged || u.focusChanged || u.startState.readOnly !== u.state.readOnly || syntaxTree(u.startState) !== syntaxTree(u.state)) {
         if (u.docChanged && this.#drag) this.#cancel()
+        if (u.docChanged && this.#hover !== null) this.#hover = u.state.doc.lineAt(u.changes.mapPos(this.#hover)).from
         this.#measure()
       }
     }
