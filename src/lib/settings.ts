@@ -3,6 +3,7 @@ export {
   /** @provisional */ alertsBody,
   /** @provisional */ alertsSection,
   /** @provisional */ changesBody,
+  /** @provisional */ documentsBody,
   changesSection,
   choice,
   faceInstalled,

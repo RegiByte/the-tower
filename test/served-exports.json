@@ -2450,6 +2450,10 @@
         "choice": {
           "since": "2.0"
         },
+        "documentsBody": {
+          "since": "2.51",
+          "stability": "provisional"
+        },
         "faceInstalled": {
           "since": "2.0"
         },
@@ -3004,6 +3008,12 @@
         }
       },
       "types": {
+        "DocColumn": {
+          "since": "2.51"
+        },
+        "DocSide": {
+          "since": "2.51"
+        },
         "Viewer": {
           "since": "2.0"
         }

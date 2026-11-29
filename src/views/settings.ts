@@ -5,6 +5,7 @@ import { layoutBelow, layoutKey, layoutWith, regionsOf, screenGroups, sectionCho
 import {
   alertsBody,
   changesBody,
+  documentsBody,
   checkedSetting,
   faceInstalled,
   floorSets,
@@ -177,6 +178,17 @@ export const brief = sectionView(
     host.addEventListener('valuechange', (e) => {
       const markdown = chosen(e, 'data-brief-markdown')
       if (markdown) d().ctx.tower.store.set(VIEWER_KEYS.briefMarkdown, markdown.value)
+    }),
+)
+
+export const documents = sectionView(
+  ({ viewer }) => section('Documents', BROWSER, documentsBody(viewer.docContentsSide, viewer.docGutterSide)),
+  (host, d) =>
+    host.addEventListener('valuechange', (e) => {
+      const contents = chosen(e, 'data-doc-contents-side')
+      if (contents) d().ctx.tower.store.set(VIEWER_KEYS.docContentsSide, contents.value)
+      const gutter = chosen(e, 'data-doc-gutter-side')
+      if (gutter) d().ctx.tower.store.set(VIEWER_KEYS.docGutterSide, gutter.value)
     }),
 )
 
