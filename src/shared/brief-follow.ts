@@ -5,19 +5,19 @@ import type { Handlers, StateEffect } from './loop.ts'
  * reading above it, the end let go, counting the messages drawn since (prompts and every message an agent or a peer
  * wrote, never tool calls). Scrolling toward the top, away from the end, lets go; reaching it again, or pressing the "N new" button,
  * follows. The machine is `followHandlers` on `loop.ts`; `watchFollow` feeds it a scroller's facts and
- * `followExecutors` does what it calls for.
+ * `followExecutors` does what it calls for. @since 2.56
  */
 export type Follow =
   | { t: 'following'; last: string | undefined }
   | { t: 'reading'; last: string | undefined; seen: string | undefined; n: number }
 
-/** A brief not drawn yet: it follows its end once drawn. */
+/** A brief not drawn yet: it follows its end once drawn. @since 2.56 */
 export const FOLLOWING: Follow = { t: 'following', last: undefined }
 
 /**
  * `drawn`: the brief was drawn, with the keys of its messages in reading order (`saidKeys` of `/lib/brief.js`). `scrolled`: the scroller
  * scrolled, ending at the end or not, toward the top (`up`: the viewer, since growing content never scrolls up) or not. `grew`: the scroller or its content changed size outside a draw (a tool call
- * opened, an image loaded, the foot grew). `jump`: follow from the end now (the button pressed, another brief shown).
+ * opened, an image loaded, the foot grew). `jump`: follow from the end now (the button pressed, another brief shown). @since 2.56
  */
 export type FollowEvent =
   | { type: 'drawn'; said: readonly string[] }
@@ -25,17 +25,18 @@ export type FollowEvent =
   | { type: 'grew' }
   | { type: 'jump' }
 
-/** `pin`: scroll to the end. `pill`: the "N new" button says `n`, hidden at 0. */
+/** `pin`: scroll to the end. `pill`: the "N new" button says `n`, hidden at 0. @since 2.56 */
 export type FollowEffect = StateEffect<Follow> | { type: 'pin' } | { type: 'pill'; n: number }
 
 /** How near its end, in pixels, a viewer reads for the brief to count as read at its end. */
-export const AT_END = 48
+const AT_END = 48
 
 /** The messages after `seen` in `said`, all of them when `seen` isn't among them. */
 const newAfter = (said: readonly string[], seen: string | undefined) => said.length - 1 - (seen === undefined ? -1 : said.lastIndexOf(seen))
 
 const followed = (last: string | undefined): FollowEffect[] => [{ type: 'state', state: { t: 'following', last } }, { type: 'pin' }, { type: 'pill', n: 0 }]
 
+/** The machine of a brief's following of its end, on `loop.ts`. @since 2.56 */
 export const followHandlers: Handlers<Follow, FollowEvent, FollowEffect> = {
   drawn: (s, { said }) => {
     const last = said.at(-1)
@@ -53,11 +54,11 @@ export const followHandlers: Handlers<Follow, FollowEvent, FollowEffect> = {
 }
 
 /** Whether `scroller` shows its end, within `AT_END`. */
-export const atEnd = (scroller: HTMLElement) => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < AT_END
+const atEnd = (scroller: HTMLElement) => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < AT_END
 
 /**
  * Feeds a brief's machine the facts of `scroller`, the element that scrolls it: each scroll, and each change of size of
- * the scroller or of what it holds, however it was drawn (morphed, or replaced whole). Answers the function that stops.
+ * the scroller or of what it holds, however it was drawn (morphed, or replaced whole). Answers the function that stops. @since 2.56
  */
 export function watchFollow(scroller: HTMLElement, dispatch: (event: FollowEvent) => void): () => void {
   let was = scroller.scrollTop
@@ -83,7 +84,7 @@ export function watchFollow(scroller: HTMLElement, dispatch: (event: FollowEvent
   }
 }
 
-/** What a brief's machine calls for, done on `scroller` and its "N new" button `pill` (`briefNewHtml`). */
+/** What a brief's machine calls for, done on `scroller` and its "N new" button `pill` (`briefNewHtml`). @since 2.56 */
 export const followExecutors = (scroller: HTMLElement, pill: () => HTMLElement | null) => ({
   pin: () => void (scroller.scrollTop = scroller.scrollHeight),
   pill: ({ n }: { n: number }) => {
@@ -99,11 +100,11 @@ const briefNewWords = (n: number) => `${n} new ↓`
 
 const briefNewLabel = (n: number) => `${n} new ${n === 1 ? 'message' : 'messages'}: jump to the latest`
 
-/** The "N new" button, hidden while `n` is 0: drawn over the bottom of the brief's scroller, in a positioned box around it; a press is `jump`. */
+/** The "N new" button, hidden while `n` is 0: drawn over the bottom of the brief's scroller, in a positioned box around it; a press is `jump`. @since 2.56 */
 export const briefNewHtml = (n: number) =>
   `<button type="button" class="brief-new" data-brief-new aria-label="${briefNewLabel(n)}"${n === 0 ? ' hidden' : ''}>${briefNewWords(n)}</button>`
 
-/** The "N new" button's look: bottom centre of the box holding the scroller, 44 px tall on a coarse pointer. */
+/** The "N new" button's look: bottom centre of the box holding the scroller, 44 px tall on a coarse pointer. @since 2.56 */
 export const briefNewCss = `.brief-new { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--offered); color: var(--on-offered); font: 700 var(--fs-s)/1 var(--ui); white-space: nowrap; box-shadow: var(--shadow-pop); cursor: pointer; }
 .brief-new[hidden] { display: none; }
 .brief-new::after { content: ''; position: absolute; inset: -4px; }
