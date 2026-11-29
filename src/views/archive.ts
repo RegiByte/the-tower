@@ -43,7 +43,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
 
   host.innerHTML = `<style>${STYLE}</style><div class="shelf-head"></div><div class="archive"></div>`
   const [head, list] = [host.querySelector('.shelf-head')!, host.querySelector<HTMLElement>('.archive')!]
-  head.innerHTML = `<span class="label">Archive</span><span class="dim">${esc(floor().name)}</span>
+  head.innerHTML = `<span class="label">Past workers</span><span class="dim">${esc(floor().name)}</span>
     <input class="filter" type="search" placeholder="filter by callsign, prompt or answer" autocomplete="off">
     <span class="actions"><small class="dim count"></small>${closeHtml(board.keys)}</span>`
   const filter = head.querySelector<HTMLInputElement>('.filter')!

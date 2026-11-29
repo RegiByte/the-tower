@@ -284,7 +284,7 @@ export const CORE_VIEWS: readonly View[] = [
   pane('terminal', [], { label: 'Terminal', hint: 'the session in its terminal' }, ['terminal']),
   { ...pane('brief', ['conversation', 'said'], { label: 'Brief', hint: 'the last prompts and answers of each conversation, in full' }, ['region', 'bus', 'toast']), regions: ['card.composer'], tab: 'tab' },
   { ...pane('changes', ['lines'], { label: 'Changes', hint: "what changed in the worker's repos, as git reads it" }, ['region', 'toast']), regions: ['lines.acts'], tab: 'tab' },
-  served(core('tower/archive', ['floor'], ['pane'], { label: 'Archive', hint: "the floor's past workers" }), ['display', 'toast']),
+  served(core('tower/archive', ['floor'], ['pane'], { label: 'Past workers', hint: "the floor's past workers" }), ['display', 'toast']),
   { ...served(core('tower/waiting', ['board'], ['list'], { label: 'Waiting on you', hint: 'who waits on you and what asks, oldest first: the list N walks' }), ['display', 'go']), tab: 'tab' },
   { ...served(core('tower/settings', ['board'], ['dialog'], { label: 'Settings', hint: "every setting in one place, a tab each: this browser's and the tower's" }), ['region']), regions: SETTINGS_TABS.map((tab) => `settings.${tab}`) },
   ...SETTINGS_SECTIONS,
