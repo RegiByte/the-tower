@@ -21,7 +21,7 @@ export type DiffLayout = 'unified' | 'split'
 export type DocSide = 'left' | 'right'
 
 /** Where a document's column sits within its frame. @since 2.53 */
-export type DocColumn = 'left' | 'centre' | 'right'
+export type DocColumn = 'left' | 'center' | 'right'
 
 /** How far back the Stats panel reads: today by hour, or the last 7 or 30 local days by day. */
 export type StatsRange = 'today' | 'week' | 'month'

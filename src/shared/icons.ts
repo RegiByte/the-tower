@@ -52,7 +52,7 @@ export const ICON = {
   grip: fill('<circle cx="6" cy="3.5" r="1.1"/><circle cx="10" cy="3.5" r="1.1"/><circle cx="6" cy="8" r="1.1"/><circle cx="10" cy="8" r="1.1"/><circle cx="6" cy="12.5" r="1.1"/><circle cx="10" cy="12.5" r="1.1"/>'),
   contents: stroke('<path d="M5.5 4h8M5.5 8h8M7.5 12h6"/><circle cx="2.8" cy="4" r=".6" fill="currentColor"/><circle cx="2.8" cy="8" r=".6" fill="currentColor"/><circle cx="4.8" cy="12" r=".6" fill="currentColor"/>'),
   columnLeft: stroke('<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M3.8 5.5h5M3.8 8h5M3.8 10.5h5"/>'),
-  columnCentre: stroke('<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h5"/>'),
+  columnCenter: stroke('<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h5"/>'),
   columnRight: stroke('<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M7.2 5.5h5M7.2 8h5M7.2 10.5h5"/>'),
   copy: stroke('<rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5V3.7a1.2 1.2 0 0 0-1.2-1.2H3.7a1.2 1.2 0 0 0-1.2 1.2v5.6a1.2 1.2 0 0 0 1.2 1.2h1.8"/>'),
   tower: stroke('<path d="M4 14.5V2.5h8v12M2.5 14.5h11"/><path d="M6 5h1M9 5h1M6 8h1M9 8h1M6 11h1M9 11h1"/>', 1.4),

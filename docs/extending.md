@@ -1713,7 +1713,7 @@ Copy, which copies the whole markdown as written. A document of three sections o
 its gutter row reads it, then its headings one level below, the one being read marked; a column beside the frame
 while the frame keeps 520 px, else a `<tower-popover>` from the Contents button. The viewer's choices are kept in
 `tower.store` under `VIEWER_KEYS` (`/lib/viewer.js`): `docContentsSide` and `docGutterSide` (`left` or `right`, set in
-Settings → Layout → Documents), `docColumn` (`left`, `centre` or `right`) and `docContents` (shown or hidden). A
+Settings → Layout → Documents), `docColumn` (`left`, `center` or `right`) and `docContents` (shown or hidden). A
 renderer mounting `tower/document` with the view host gets all of it, with `/lib-ui/toolbar.js` and
 `/lib-ui/popover.js` imported.
 The gutter is hidden while nothing is offered on sections, and it holds contributions only: its rows are placed by
