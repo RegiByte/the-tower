@@ -1,6 +1,6 @@
 import '/lib-ui/choice.js'
 import { heldWhy } from './acts.ts'
-import { briefCss } from '/lib/brief.js'
+import { briefCss, briefNewCss } from '/lib/brief.js'
 import { markdownCss } from '/lib/markdown.js'
 import { changesSection, faceInstalled, keepingTyped, markdownSection, prefSections, settingsCss, settingsHtml, soundSection, wirePrefs } from '/lib/settings.js'
 import { closePopoversOnFramePress, placeOnOpen, watchTips, toastsCss, ask } from '/lib/chrome.js'
@@ -52,7 +52,7 @@ export function startHud(started: HudDeps) {
   const { deskNow } = started.views
   const { spawn } = started.spawn
 
-  document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + briefCss + markdownCss + settingsCss + toastsCss + itemsCss) }))
+  document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + briefCss + briefNewCss + markdownCss + settingsCss + toastsCss + itemsCss) }))
 
   watchTips(document)
   closePopoversOnFramePress(window)

@@ -56,6 +56,11 @@
     "hub/renderers/page/index.html", "hub/renderers/page/page.js",
     "hub/renderers/tower3d/src/ui.ts#logbookHtml",
     "hub/renderers/tower3d/src/panels.ts#chooseBriefMarkdown",
+    "hub/src/shared/brief-follow.ts#followHandlers",
+    "hub/src/shared/brief-follow.ts#watchFollow",
+    "hub/src/shared/brief-follow.ts#briefNewHtml",
+    "hub/src/shared/brief.ts#saidKeys",
+    "hub/test/brief-follow.test.ts",
     "hub/test/turns.test.ts"
   ],
   "links": [
@@ -156,6 +161,17 @@ renderer can draw the brief alike, inline.
   never from the html. A long prompt or answer folds to its start in CSS alone; the brief's latest answer never folds, and stays shown in
   full once a later turn comes ([`expandedSaid`](ref:hub/src/shared/brief.ts#expandedSaid)), so what arrives folds
   nothing the viewer reads.
+- *Following the end* is one machine both renderers run on the shared loop
+  ([`followHandlers`](ref:hub/src/shared/brief-follow.ts#followHandlers), [[machines]]): following, the end is kept in
+  view through every draw and anything that grows outside one (a tool call opened, an image, the composer's foot), each
+  size change of the scroller or what it holds observed ([`watchFollow`](ref:hub/src/shared/brief-follow.ts#watchFollow));
+  a scroll toward the top lets go, and while the viewer reads above, the messages drawn since (prompts and every
+  message written, by [`saidKeys`](ref:hub/src/shared/brief.ts#saidKeys), never tool calls, so a run of reads says
+  nothing) are counted on an "N new ↓" button at the bottom centre ([`briefNewHtml`](ref:hub/src/shared/brief-follow.ts#briefNewHtml)).
+  Reaching the end or pressing it follows again. Only a scroll up lets go, since growing content never scrolls up and
+  its scroll can arrive before its size is observed. The page's Brief, Tower 3D's desk brief and its reader's logbook
+  each run one; the UI SDK's stick-to-end scroll area was tried and works under the morph in Chrome and WebKit, but
+  would keep a second "following" the machine copies, behind a new element.
   A renderer passes `adds` to draw what extensions contribute to a conversation (its badges, its actions) on that
   conversation's heading, by its id and (since 2.21) the session it is drawn in, and `acts` (since 1.118) what is offered on a prompt, an answer, or Claude's words or message
   on the way (`said`, side `step.<n>` since 1.133, [[ui-model]]) beside

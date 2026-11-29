@@ -240,6 +240,8 @@ button.wide { width: 100%; }
 .shown-link small { color: var(--muted); }
 .shown-link h2 { margin: 0; font: 800 var(--fs-3xl)/1.2 var(--display); }
 .shown-link code { color: var(--muted); word-break: break-all; }
+#desk-brief + .brief-new { bottom: 24px; }
+:is(#desk-brief, .logbook-text).hidden + .brief-new { display: none; }
 #desk-brief { position: absolute; inset: 0 12px 12px; overflow-y: auto; padding: 0 var(--sp-xl) var(--sp-l); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .desk-tabs small { margin-left: var(--sp-xs); font-size: var(--fs-xs); color: var(--faint); font-variant-numeric: tabular-nums; }
 .desk-tabs small.unseen { padding: 0 var(--sp-s); border-radius: var(--radius-pill); font-weight: 700; color: var(--panel); background: var(--accent); }
