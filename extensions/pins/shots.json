@@ -13,11 +13,11 @@
       "size": "1280x800",
       "steps": [
         {
-          "until": "[data-section=\"pins/section\"] .pin",
+          "until": "[data-board-section=\"pins/section\"] .pin",
           "text": "made the pricing page"
         }
       ],
-      "crop": "[data-section=\"pins/section\"]"
+      "crop": "[data-board-section=\"pins/section\"]"
     },
     {
       "name": "head",
