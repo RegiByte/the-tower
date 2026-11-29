@@ -320,7 +320,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
     }
   }
 
-  const drawMarks = () =>
+  const drawMarks = () => {
     subjects.forEach((s, i) => {
       const marks = kit.bus.marks(s.key)
       const label = marks.length ? `${marks.map((m) => m.label).join(' · ')} · ${labels[i]}` : labels[i]
@@ -328,6 +328,8 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
       rows[i].label.textContent = label
       anchors[i]?.classList.toggle('tower-marked', marks.length > 0)
     })
+    follow?.replace()
+  }
   const unheard = kit.bus.onMark('section', drawMarks)
   drawMarks()
 
