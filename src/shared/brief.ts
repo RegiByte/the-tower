@@ -440,4 +440,20 @@ export const briefCss = `.brief-view { display: flex; flex-direction: column; ga
 .brief-view .tool-input dd { margin: 0; min-width: 0; }
 .brief-view .tool-body pre { margin: 0; max-height: 24em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--fs-s)/1.5 var(--mono); }
 .brief-view .tool-ended { margin: var(--sp-s) 0 0; color: var(--muted); }
-.brief-view .tool-body pre.tool-error { margin-top: var(--sp-xs); color: var(--broken-text); }`
+.brief-view .tool-body pre.tool-error { margin-top: var(--sp-xs); color: var(--broken-text); }
+.brief-view { container: brief / inline-size; }
+@container brief (max-width: 559px) {
+  .brief-view .bubble { padding: var(--sp-s) var(--sp-l) var(--sp-m); }
+  .brief-view .bubble:is(.you, .peer, .sent) { max-width: 92%; }
+  .brief-view .steps { margin-left: var(--sp-xs); padding-left: var(--sp-m); }
+  .brief-view details.tool.ok .ended { display: none; }
+  .brief-view .tool-input { grid-template-columns: minmax(0, 1fr); }
+  .brief-view .tool-input dd + dt { margin-top: var(--sp-xs); }
+}
+@media (pointer: coarse) {
+  .brief-view .bubble > header .acts { opacity: 1; }
+  .brief-view :is(.bubble > header button, .more) { position: relative; }
+  .brief-view :is(.bubble > header button, .more)::after { content: ''; position: absolute; inset: -12px -6px; }
+  .brief-view :is(details.tool, details.tool-run, .brief-session) > summary { min-height: 44px; align-items: center; padding-block: 0; }
+  .brief-view .earlier { min-height: 44px; }
+}`
