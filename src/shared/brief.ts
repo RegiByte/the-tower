@@ -421,20 +421,21 @@ export const briefCss = `.brief-view { display: flex; flex-direction: column; ga
 .brief-view .idle { color: var(--faint); font-style: italic; }
 .brief-view .earlier { justify-self: start; margin: 0 0 var(--sp-l); padding: var(--sp-2xs) var(--sp-l); border: 1px solid var(--line); border-radius: var(--radius-control); background: none; color: var(--muted); font: 700 var(--fs-s)/1.4 var(--ui); cursor: pointer; }
 .brief-view .earlier:hover { color: var(--ink); }
-.brief-view .steps { display: grid; gap: var(--sp-xs); min-width: 0; margin-left: var(--sp-m); padding-left: var(--sp-l); border-left: 2px solid var(--line); }
+.brief-view .steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-xs); min-width: 0; margin-left: var(--sp-m); padding-left: var(--sp-l); border-left: 2px solid var(--line); }
 .brief-view .bubble.sent { justify-self: start; max-width: min(82%, 760px); border-style: dashed; background: color-mix(in oklab, var(--ink) 4%, var(--panel)); }
 .brief-view details.tool > summary, .brief-view details.tool-run > summary { display: flex; align-items: baseline; gap: var(--sp-m); min-width: 0; padding: var(--sp-2xs) 0; color: var(--muted); font: var(--fs-s)/1.5 var(--mono); cursor: pointer; }
 .brief-view details.tool-run > summary { font-family: var(--ui); font-weight: 700; }
 .brief-view :is(details.tool, details.tool-run) > summary::before { content: '▸'; flex: none; width: 1em; color: var(--faint); }
 .brief-view :is(details.tool, details.tool-run)[open] > summary::before { content: '▾'; }
 .brief-view details.tool-run > details.tool { margin-left: var(--sp-l); }
-.brief-view details.tool .name { flex: none; color: var(--ink); font-weight: 700; }
+.brief-view :is(details.tool, details.tool-run) { min-width: 0; }
+.brief-view details.tool .name { flex: 0 1 auto; min-width: 3ch; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: 700; }
 .brief-view details.tool .line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brief-view details.tool .ended { flex: none; color: var(--faint); }
 .brief-view details.tool:is(.error, .denied) .ended { color: var(--broken-text); }
 .brief-view details.tool.running .ended { color: var(--working-text); }
 .brief-view .tool-body { margin: var(--sp-2xs) 0 var(--sp-m); padding: var(--sp-m) var(--sp-l); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel-2); font-size: var(--fs-s); }
-.brief-view .tool-input { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-2xs) var(--sp-l); margin: 0; }
+.brief-view .tool-input { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: var(--sp-2xs) var(--sp-l); margin: 0; }
 .brief-view .tool-input dt { color: var(--muted); font: 700 var(--fs-xs)/1.8 var(--ui); }
 .brief-view .tool-input dd { margin: 0; min-width: 0; }
 .brief-view .tool-body pre { margin: 0; max-height: 24em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--fs-s)/1.5 var(--mono); }
