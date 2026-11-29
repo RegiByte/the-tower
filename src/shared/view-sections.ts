@@ -68,7 +68,7 @@ export const SECTIONS_RULES = `& .doc-view { flex: 1; min-width: 0; min-height: 
   & .doc-toc button.sub { padding-left: calc(var(--sp-s) + 12px); font-size: var(--fs-xs); }
   & .doc-toc button[aria-current="true"] { color: var(--accent); background: color-mix(in oklab, var(--accent) 8%, transparent); }
   & .doc-row { position: absolute; top: 0; left: 0; right: 0; display: grid; gap: var(--sp-2xs); padding: var(--sp-xs) var(--sp-m); background: var(--panel); }
-  & .doc-row > .doc-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: var(--fs-xs); }
+  & .doc-row > .doc-label { overflow-wrap: anywhere; color: var(--faint); font-size: var(--fs-xs); }
   & .doc-row > .doc-acts { display: flex; flex-wrap: wrap; gap: var(--sp-2xs); }
   & .doc-row.marked { box-shadow: inset 3px 0 0 var(--ink); }
   & .doc-row.marked > .doc-label { color: var(--ink); font-weight: 700; }`
@@ -251,7 +251,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
   const rows: Row[] = labels.map((label) => {
     const row = document.createElement('div')
     row.className = 'doc-row'
-    row.innerHTML = `<span class="doc-label" data-tip="${esc(label)}">${esc(label)}</span><span class="doc-acts"></span>`
+    row.innerHTML = `<span class="doc-label">${esc(label)}</span><span class="doc-acts"></span>`
     gutter.append(row)
     return { el: row, label: row.querySelector<HTMLElement>('.doc-label')!, acts: row.querySelector<HTMLElement>('.doc-acts')! }
   })
@@ -326,7 +326,6 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
       const label = marks.length ? `${marks.map((m) => m.label).join(' · ')} · ${labels[i]}` : labels[i]
       rows[i].el.classList.toggle('marked', marks.length > 0)
       rows[i].label.textContent = label
-      rows[i].label.dataset.tip = label
       anchors[i]?.classList.toggle('tower-marked', marks.length > 0)
     })
   const unheard = kit.bus.onMark('section', drawMarks)
