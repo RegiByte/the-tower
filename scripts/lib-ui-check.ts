@@ -27,7 +27,8 @@
  * is typed landing at the caret and firing `input`, one undo taking it back, the markers hidden off the caret's lines,
  * `value` set replacing the text with no event, `change` as the focus leaves, `readonly` keeping keys out, block markers
  * drawn off the caret and a task's box clicked changing one byte, the toolbar over a selection wrapping and unwrapping
- * it, `/` offering blocks narrowed by typing, written by Enter and closed by Escape; each checked as it happens by the scene's own steps
+ * it, `/` offering blocks narrowed by typing, written by Enter and indented as its line, closed by Escape, and not
+ * offered with text after the caret; each checked as it happens by the scene's own steps
  * (`playground.act`); a check failing fails the run.
  * Run it on every bump of the UI SDK, in both engines:
  *
@@ -678,6 +679,22 @@ const MARKDOWN_EDITOR = (shots: (name: string) => Step[]): Step[] => {
     { wait: 200 },
     m('slash', null),
     m('ends', '\n/h'),
+    { key: 'Home' },
+    { key: '/' },
+    { wait: 200 },
+    m('slash', null),
+    { key: 'End' },
+    { key: 'Enter' },
+    ...[...'/div'].map((key): Step => ({ key })),
+    { key: 'Enter' },
+    { wait: 200 },
+    m('ends', '\n//h\n***\n'),
+    ...[' ', ' ', ...'/code'].map((key): Step => ({ key })),
+    { wait: 200 },
+    m('slash', ['Code block']),
+    { key: 'Enter' },
+    { wait: 200 },
+    m('ends', '***\n  ```\n  \n  ```'),
     m('stop'),
     { eval: `playground.act('markdown-editor', 'errors').then((r) => { if (r[0].value.length) throw new Error(JSON.stringify(r[0].value)); return r[0].value })` },
   ]

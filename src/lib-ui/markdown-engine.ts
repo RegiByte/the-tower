@@ -281,7 +281,7 @@ export type SlashItem = { id: string; label: string; also: string; text: string;
 
 const TABLE = '| Column | Column |\n| --- | --- |\n|  |  |'
 
-/** The slash commands, in the order they are offered. */
+/** The slash commands, in the order they are offered. A divider is `***`: `---` under a paragraph's line makes that line a heading. */
 export const SLASH: SlashItem[] = [
   { id: 'heading1', label: 'Heading 1', also: 'h1 title', text: '# ' },
   { id: 'heading2', label: 'Heading 2', also: 'h2', text: '## ' },
@@ -292,18 +292,19 @@ export const SLASH: SlashItem[] = [
   { id: 'quote', label: 'Quote', also: 'blockquote', text: '> ' },
   { id: 'code', label: 'Code block', also: 'fence pre', text: '```\n\n```', caret: 4 },
   { id: 'table', label: 'Table', also: 'grid', text: TABLE, caret: TABLE.lastIndexOf('\n') + 2 },
-  { id: 'divider', label: 'Divider', also: 'rule hr line', text: '---\n' },
+  { id: 'divider', label: 'Divider', also: 'rule hr line', text: '***\n' },
 ]
 
 /** The slash menu as it is offered: where `/` and the query after it are, the commands matching the query, and the one Enter picks. */
 export type Slash = { from: number; to: number; items: SlashItem[]; active: number }
 
-/** Where a slash command is being typed: `/` and letters after it, the only text on its line before the caret but indentation. */
+/** Where a slash command is being typed: `/` and letters after it, the only text on its line but indentation before it and spaces after the caret. */
 const slashAt = (state: EditorState) => {
   const { main } = state.selection
   if (!main.empty || state.selection.ranges.length > 1) return null
   const line = state.doc.lineAt(main.head)
   const typed = /^(\s*)\/([\w-]*)$/.exec(state.sliceDoc(line.from, main.head))
+  if (state.sliceDoc(main.head, line.to).trim()) return null
   return typed ? { from: line.from + typed[1]!.length, to: main.head, query: typed[2]!.toLowerCase() } : null
 }
 
@@ -331,12 +332,16 @@ const slash = StateField.define<Slash | null>({
   },
 })
 
-/** Writes the slash command at `index` of the menu in place of what was typed for it. */
+/** Writes the slash command at `index` of the menu in place of what was typed for it, each of its lines after the first indented as the line it is typed on. */
 const pickSlash = (view: EditorView, index: number) => {
   const offered = view.state.field(slash)
   const item = offered?.items[index]
   if (!offered || !item) return false
-  view.dispatch({ changes: { from: offered.from, to: offered.to, insert: item.text }, selection: { anchor: offered.from + (item.caret ?? item.text.length) }, userEvent: 'input.complete' })
+  const indent = view.state.sliceDoc(view.state.doc.lineAt(offered.from).from, offered.from)
+  const indented = (text: string) => text.replaceAll('\n', `\n${indent}`)
+  const insert = indented(item.text)
+  const caret = indented(item.text.slice(0, item.caret ?? item.text.length)).length
+  view.dispatch({ changes: { from: offered.from, to: offered.to, insert }, selection: { anchor: offered.from + caret }, userEvent: 'input.complete' })
   return true
 }
 
@@ -412,10 +417,11 @@ export function createEditor({ parent, value, placeholder: hint, readonly, chang
   const lock = (on: boolean) => [EditorState.readOnly.of(on), EditorView.contentAttributes.of({ 'aria-readonly': String(on) })]
   let now = { hint, readonly }
   let said = { selecting: false, slash: null as Slash | null }
-  const report = (u: ViewUpdate) => {
-    const focused = u.view.root.activeElement === u.view.contentDOM
-    const choosing = focused && !u.state.readOnly && !u.state.selection.main.empty && !u.state.field(held)
-    const offered = focused ? u.state.field(slash) : null
+  const report = (view: EditorView) => {
+    const { state } = view
+    const focused = view.root.activeElement === view.contentDOM
+    const choosing = focused && !state.readOnly && !state.selection.main.empty && !state.field(held)
+    const offered = focused ? state.field(slash) : null
     if (choosing !== said.selecting) selecting(choosing)
     if (offered !== said.slash) slashing(offered)
     said = { selecting: choosing, slash: offered }
@@ -443,7 +449,7 @@ export function createEditor({ parent, value, placeholder: hint, readonly, chang
         keymap.of(keys),
         EditorView.updateListener.of((u) => {
           if (u.docChanged) changed(u.state.doc.toString())
-          report(u)
+          report(u.view)
         }),
       ],
     })
@@ -454,6 +460,7 @@ export function createEditor({ parent, value, placeholder: hint, readonly, chang
       const focused = view.hasFocus
       view.setState(stateOf(next))
       if (focused) view.focus()
+      report(view)
     },
     placeholder: (text) => {
       now = { ...now, hint: text }
