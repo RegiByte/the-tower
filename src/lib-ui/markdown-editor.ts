@@ -8,7 +8,8 @@
  * a redraw that keeps the element keeps its text, caret, selection and undo. Saving is the page's: it listens for
  * `input` and reads `value`.
  *
- * Over a selection it opens a toolbar that formats it (bold, italic, strikethrough, code, a link, a heading), and as
+ * Over a selection it opens a toolbar that formats it (bold, italic, strikethrough, code, a link, a heading), within its
+ * own left and right edges, below the selection when there is no room above it inside the editor; and as
  * `/` is typed at the start of a line, a list of blocks to write there, narrowed by what is typed after it: the arrows
  * move through it, Enter or Tab writes the one marked, Escape closes it. Both stand in a `<tower-popover>` of its own
  * that never takes the focus from the text; each button's name is its tip, which a page shows with `watchTips`.
@@ -176,6 +177,10 @@ const LOOK = `:where(tower-markdown-editor) { display: block; min-height: 0; }
 :where(tower-markdown-editor) .tower-find .replace button:not(.icon-btn) { flex: none; padding: var(--sp-xs) var(--sp-m); font: inherit; font-size: var(--fs-s); color: var(--ink); background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--radius-control); cursor: pointer; }
 :where(tower-markdown-editor) .tower-find .replace button:not(.icon-btn):hover { background: var(--hover); }`
 
+/** The gap between the toolbar and the selection it formats, and the least between it and the editor's left or right edge. */
+const TOOLBAR_GAP = 6
+const TOOLBAR_INSET = 4
+
 /** The id of each editor's popovers, one each, so a page holding several has no two alike. */
 let made = 0
 
@@ -268,7 +273,7 @@ class TowerMarkdownEditor extends HTMLElement {
     const id = `tower-markdown-editor-${++made}`
     this.insertAdjacentHTML(
       'beforeend',
-      `<tower-popover id="${id}-format" class="format" label="Format" side="top" align="center" offset="6" initial-focus="none" data-tip-side="top" data-owned="children"></tower-popover>` +
+      `<tower-popover id="${id}-format" class="format" label="Format" side="top" align="center" offset="${TOOLBAR_GAP}" initial-focus="none" data-tip-side="top" data-owned="children"></tower-popover>` +
         `<tower-popover id="${id}-slash" class="slash" label="Blocks" side="bottom" align="start" offset="4" initial-focus="none" data-owned="children"></tower-popover>`,
     )
     this.#format = this.querySelector<Popover>(`[id="${id}-format"]`)!
@@ -292,8 +297,25 @@ class TowerMarkdownEditor extends HTMLElement {
 
   #selecting(on: boolean) {
     const pop = this.#format!
-    if (on && !pop.open) void pop.openAt({ getBoundingClientRect: () => this.#editor!.selectionBox() })
+    if (on && !pop.open) void pop.openAt({ getBoundingClientRect: () => this.#toolbarAnchor() })
     if (!on && pop.open) pop.open = false
+  }
+
+  /**
+   * Where the toolbar opens from, read on every frame it is open: the selection, moved along its line so the toolbar
+   * centred on it stays `TOOLBAR_INSET` within the editor's left and right edges. The toolbar stands above it, or below when the editor
+   * has no room for it above.
+   */
+  #toolbarAnchor() {
+    const pop = this.#format!
+    const selection = this.#editor!.selectionBox()
+    const box = this.getBoundingClientRect()
+    const bar = pop.body.parentElement!.getBoundingClientRect()
+    const side = selection.top - bar.height - TOOLBAR_GAP >= box.top ? 'top' : 'bottom'
+    if (pop.getAttribute('side') !== side) pop.setAttribute('side', side)
+    const half = bar.width / 2
+    const centre = Math.max(box.left + TOOLBAR_INSET + half, Math.min(box.right - TOOLBAR_INSET - half, selection.left + selection.width / 2))
+    return new DOMRect(centre - selection.width / 2, selection.top, selection.width, selection.height)
   }
 
   #slashing(slash: Slash | null) {
