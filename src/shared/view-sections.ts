@@ -90,6 +90,12 @@ const rowTops = (anchors: number[], heights: number[]) =>
 const readingAt = (tops: number[], line: number) => Math.max(0, tops.findLastIndex((top) => top <= line))
 
 /**
+ * The last of `tops` within a view `height` tall, the first when none is: what is read once a document is scrolled to
+ * its end, where its last headings may never reach the view's top.
+ */
+const readingAtEnd = (tops: number[], height: number) => Math.max(0, tops.findLastIndex((top) => top < height))
+
+/**
  * Keeps the gutter's rows level with their sections' anchors in the frame (decision `markdown-safe`), and tells
  * `reading` which of `entries`, the elements the contents go to, is the one being read (`readingAt`), when there are
  * any. Nothing is heard inside a frame where nothing runs, so each animation frame while seen reads the frame's scroll
@@ -106,7 +112,10 @@ function followSections(frame: HTMLIFrameElement, anchors: HTMLElement[], rows: 
   const place = () => {
     const tops = rowTops(anchors.map((a) => a.getBoundingClientRect().top), rows.map((r) => r.offsetHeight))
     rows.forEach((row, i) => void (row.style.transform = `translateY(${tops[i]}px)`))
-    if (entries.length) reading(readingAt(entries.map((e) => e.getBoundingClientRect().top), READING_PX))
+    if (!entries.length) return
+    const entryTops = entries.map((e) => e.getBoundingClientRect().top)
+    const atEnd = win.scrollY + win.innerHeight >= doc.documentElement.scrollHeight - 1
+    reading(atEnd ? readingAtEnd(entryTops, win.innerHeight) : readingAt(entryTops, READING_PX))
   }
   const look = () => {
     tick = requestAnimationFrame(look)
