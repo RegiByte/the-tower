@@ -20,6 +20,12 @@ export {
   viewGlyphOf,
 } from '../shared/adds.ts'
 export {
+  actionRegion,
+  addedButtonHtml,
+  drawnActions,
+} from '../shared/action-region.ts'
+export type { ActionRegionOf } from '../shared/action-region.ts'
+export {
   fill,
 } from '../shared/fill.ts'
 export {

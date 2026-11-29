@@ -1,5 +1,5 @@
 import { DISMISS_ASK_TITLE } from '/lib/cards.js'
-import { actionWords, badgeGlyphOf, badgesOf, glyphHtml, glyphOf, isOnScreen, rankedActions } from '/lib/layout.js'
+import { actionWords, addedButtonHtml, badgeGlyphOf, badgesOf, glyphHtml, glyphOf } from '/lib/layout.js'
 import { ICON } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { esc, plural, span } from '/lib/words.js'
@@ -9,18 +9,7 @@ import { esc, plural, span } from '/lib/words.js'
  * press the page runs through `runAddedAt`; and the asks, as rows beside the offers.
  * @import { Board, Subject } from '/lib/board.js'
  * @import { Action, Added, Badge, BoardAsk } from '/lib/extension.js'
- * @import { LayoutEntry } from '/lib/layout.js'
  */
-
-/**
- * What a region draws of `actions` under its layout `entry`, ranked (`rankedActions`): less those it hides, its pins
- * first, and in the menu only (`LayoutEntry.onScreen`), its pins alone.
- * @param {LayoutEntry | undefined} entry @param {Added<Action>[]} actions
- */
-export const drawnActions = (entry, actions) =>
-  rankedActions(actions, entry)
-    .filter((r) => isOnScreen(entry) || r.pinned)
-    .map((r) => r.action)
 
 /** One badge with `more` among its attributes: a link when it has `href`, its glyph before its label when it names one. @param {Added<Badge>} b @param {string} more */
 const badgeWith = (b, more) => {
@@ -77,18 +66,8 @@ export const moreOf = (id, counts) => {
   }
 }
 
-/**
- * One action as a button, `classes` among its classes and `more` among its attributes: what its press runs is on it,
- * with the key of the subject it runs on.
- * @param {Board} board @param {string} key @param {Added<Action>} action @param {string} classes @param {string} more
- */
-const buttonOf = (board, key, action, classes, more) => {
-  const words = actionWords(board, action)
-  return `<button class="added${words.destructive ? ' danger' : ''}${classes}" data-added="${esc(JSON.stringify({ subject: key, action }))}"${words.hint ? ` data-tip="${esc(words.hint)}"` : ''}${more}>${esc(words.label)}</button>`
-}
-
 /** One action as a button: what its press runs is on it, with the key of the subject it runs on. @param {Board} board @param {string} key @param {Added<Action>} action */
-const actionHtml = (board, key, action) => buttonOf(board, key, action, '', '')
+const actionHtml = (board, key, action) => addedButtonHtml(board, key, action, '', '')
 
 /**
  * One action as a region of contributions draws it, on the subject of key `key`: its id `domId(<place>/act, <key>/<item>)`,
@@ -98,7 +77,7 @@ const actionHtml = (board, key, action) => buttonOf(board, key, action, '', '')
  * @param {Board} board @param {string} place @param {string} item @param {string} key @param {Added<Action>} action @param {{ fresh: boolean, tucked: boolean }} state
  */
 export const regionActionHtml = (board, place, item, key, action, state) =>
-  buttonOf(board, key, action, state.fresh ? ' fresh' : '', ` id="${esc(domId(`${place}/act`, `${key}/${item}`))}"${state.fresh ? ' aria-description="new"' : ''}${state.tucked ? ' data-tucked' : ''}`)
+  addedButtonHtml(board, key, action, state.fresh ? ' fresh' : '', ` id="${esc(domId(`${place}/act`, `${key}/${item}`))}"${state.fresh ? ' aria-description="new"' : ''}${state.tucked ? ' data-tucked' : ''}`)
 
 /** Actions on a subject as buttons. @param {Board} board @param {Subject} subject @param {Added<Action>[]} actions */
 export const actionsHtml = (board, subject, actions) => actions.map((a) => actionHtml(board, subject.key, a)).join('')
