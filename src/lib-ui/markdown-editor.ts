@@ -53,7 +53,7 @@ class TowerMarkdownEditor extends HTMLElement {
   constructor() {
     super()
     for (const name of ['input', 'change']) {
-      this.addEventListener(name, (event) => event.target !== this && event.stopPropagation(), { capture: true })
+      this.addEventListener(name, (event) => event.target !== this && event.stopPropagation())
     }
   }
 
