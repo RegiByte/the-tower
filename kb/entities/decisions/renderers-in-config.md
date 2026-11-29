@@ -48,7 +48,7 @@ update of the core never touches it.
 - *One view in a tab of its own.* `doc` ([`doc.js`](ref:hub/renderers/doc/doc.js)) hosts the one view its hash names
   (`#v/<view>/<key>[/<read>]`, the page's grammar) on that subject as the board holds it, through the shared view host,
   its section gutter drawn by the library's region of actions, its kit its own (toasts, confirm, a bus, `display`
-  opening the page on the subject's worker). A shown markdown file's
+  opening the page on the subject's worker). It draws in the page's themes (`themesOf`). A shown markdown file's
   "Open in a browser tab" leads there ([`shownTabHref`](ref:hub/src/shared/shown-tab.ts#shownTabHref), [[agent-show]]).
   A subject the board no longer holds is said, with a link to the file while the read its location names answers;
   with no location it says what it is for. Its board stream says `renderer=doc`, so the page's viewer stays the page.
@@ -60,8 +60,8 @@ update of the core never touches it.
   what it holds, for views their scale and arity (`one`, `tabs`, `all`: [[sidebar-regions]], or `toolbar`: [[passage-picks]]) and, on one of arity `all`,
   the region its views open in as entries (`opens`: [[sidebar-nav]]), whether it offers only the views that ask for it
   (`optIn`), and words for where it is), its `kit`, the chords it `keeps`, its
-  default `layout` and its `themeSample`, the module whose `sample()` draws its own parts for the Theme dialog
-  ([[themes]]), all served in `GET /renderers` beside its fields; a renderer with no file declares nothing. The
+  default `layout`, its `themeSample`, the module whose `sample()` draws its own parts for the Theme dialog
+  ([[themes]]), and `themesOf`, the renderer whose themes it draws in, all served in `GET /renderers` beside its fields; a renderer with no file declares nothing. The
   file declares for its `entry` (`index.html` unless set), so a second renderer on one root (Tower 3D's Lab) declares
   nothing from it. Tower 3D's build copies its file into `out/`. The `tower` command's regions are `cli.regions` in
   `/schema` ([`CLI_REGIONS`](ref:hub/src/shared/regions.ts#CLI_REGIONS)). An ask lands in the board's regions only

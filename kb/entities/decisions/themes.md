@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-11-23",
   "reviewed": "2026-11-29",
-  "refs": ["hub/src/views/settings.ts#mount", "hub/src/renderers.ts#themesOf", "hub/src/renderers.ts#themeSheet", "hub/src/renderers.ts#themeUrls", "hub/src/renderers.ts#themeFile", "hub/src/renderers.ts#themesPicking", "hub/src/renderers.ts#pickedThemeUrls", "hub/src/shared/shelf-page.ts#ThemeApi", "hub/src/shared/design.ts#frameLook", "hub/src/views/themes.ts", "hub/renderers/page/theme-sample.js", "hub/renderers/page/sidebar.js#workerRowHtml", "hub/renderers/page/sidebar.js#floorPlateHtml", "hub/src/bridge/extensions.ts#offeredThemes", "hub/src/shared/model.ts#RendererConfig", "hub/src/tower/http.ts#preloaded", "hub/src/tower/http.ts#withThemes", "hub/test/server.test.ts", "hub/src/tower/http.ts#themesCss", "hub/src/tower/http.ts#themeServed", "hub/src/tower/publisher.ts", "hub/src/bridge/board.ts#Board", "hub/src/bridge/board.ts#BoardTheme", "hub/src/tower/tower.js", "hub/renderers/page/page.js#recolourTerminals", "hub/renderers/tower3d/src/term.ts", "hub/src/config-check.ts#themeProblems", "hub/examples/extensions/harbor/harbor.css", "hub/extensions/themes/extension.json"],
+  "refs": ["hub/src/views/settings.ts#mount", "hub/src/renderers.ts#themesOf", "hub/src/renderers.ts#themeSheet", "hub/src/renderers.ts#themeUrls", "hub/src/renderers.ts#themeFile", "hub/src/renderers.ts#themesPicking", "hub/src/renderers.ts#pickedThemeUrls", "hub/src/shared/shelf-page.ts#ThemeApi", "hub/src/shared/design.ts#frameLook", "hub/src/views/themes.ts", "hub/renderers/page/theme-sample.js", "hub/renderers/page/sidebar.js#workerRowHtml", "hub/renderers/page/sidebar.js#floorPlateHtml", "hub/src/bridge/extensions.ts#offeredThemes", "hub/src/shared/model.ts#RendererConfig", "hub/src/tower/http.ts#preloaded", "hub/src/tower/http.ts#withThemes", "hub/src/tower/http.ts#withThemesOf", "hub/renderers/doc/renderer.json", "hub/test/server.test.ts", "hub/src/tower/http.ts#themesCss", "hub/src/tower/http.ts#themeServed", "hub/src/tower/publisher.ts", "hub/src/bridge/board.ts#Board", "hub/src/bridge/board.ts#BoardTheme", "hub/src/tower/tower.js", "hub/renderers/page/page.js#recolourTerminals", "hub/renderers/tower3d/src/term.ts", "hub/src/config-check.ts#themeProblems", "hub/examples/extensions/harbor/harbor.css", "hub/extensions/themes/extension.json"],
   "links": [
     { "to": "cascade-layers", "verb": "loads into", "carries": "each theme in a layer of its own inside theme" },
     { "to": "design-system", "verb": "sets", "carries": "the palette and the character tokens" },
@@ -61,6 +61,12 @@ touches, the same for the user's config and for an extension that ships a look.
   window of the viewer's. A choice no extension offers any more draws the tower's. The board marks the offered theme
   the config picks `picked`, so a page shows both choices; `tower.theme.pick` makes one the tower's through the config
   verbs, with the value as read.
+
+- *Another renderer's themes.* A renderer whose `renderer.json` names `themesOf` draws in that renderer's themes: the
+  tower serves its pages that renderer's stylesheet and names it as `data-tower-themes-of` on their root
+  ([`withThemesOf`](ref:hub/src/tower/http.ts#withThemesOf)), and `/tower.js` reads the board's themes, the offered
+  ones, the screen's `theme:<name>` and the config's pick under that name, so its frames follow too. The doc renderer
+  names `page`: a document in its own tab looks as the page does, and follows a pick made there live.
 
 - *The Theme dialog.* The core's view `tower/themes` (over the page where a renderer draws a dialog), and the same
   module as `tower/settings-theme`, the settings dialog's Appearance section that the tower page's palette **Theme…**

@@ -72,6 +72,8 @@
  *   await tower.theme.pick(id)                      make it the tower's, through config/add, set or remove (null): rejects
  *                                                   with `changed` when the config moved under it
  *   tower.theme.sheet(id)                           the stylesheet of the renderer's themes picking `id`, for a frame to link
+ *                                                   A renderer whose `renderer.json` names `themesOf` (since 2.54) draws in that
+ *                                                   renderer's themes: onThemes and every tower.theme member read and pick its.
  *   tower.remember(value) / await tower.recall()    a value kept for this page in the viewer's browser (null if none)
  *   tower.store.set(key, value) / await tower.store.get(key)   a value kept in the viewer's browser under a key every page
  *                                                   shares, the tower page included (null if none), such as the files viewed in a diff
@@ -264,7 +266,7 @@
     const link = document.createElement('link')
     link.rel = 'stylesheet'
     link.setAttribute('blocking', 'render')
-    link.href = pick === undefined ? `${themesCssOf(servedAs)}?${++themesLoaded}` : `${themeSheet(pick)}&${++themesLoaded}`
+    link.href = pick === undefined ? `${themesCssOf(themedAs)}?${++themesLoaded}` : `${themeSheet(pick)}&${++themesLoaded}`
     link.dataset.towerThemes = heard
     if (picking !== undefined) link.dataset.towerTheme = picking
     link.addEventListener('load', done, { once: true })
@@ -275,10 +277,10 @@
   /** @param {string} renderer */
   const themesCssOf = (renderer) => `/renderers/${encodeURIComponent(renderer)}/themes.css`
   /** The stylesheet of this renderer's themes picking `theme`, the config's tweak sheets over it. @param {ThemePick} theme */
-  const themeSheet = (theme) => `${themesCssOf(servedAs)}?${new URLSearchParams({ theme: theme ?? '' })}`
+  const themeSheet = (theme) => `${themesCssOf(themedAs)}?${new URLSearchParams({ theme: theme ?? '' })}`
 
   /** Where `tower.store` keeps this screen's choice of theme for this renderer: `{ theme }`, null while it follows the tower's. */
-  const themeKey = () => `theme:${servedAs}`
+  const themeKey = () => `theme:${themedAs}`
   /** This screen's choice of theme, as `tower.store` last said it. @type {ThemePick | undefined} */
   let screenTheme
   /** @param {unknown} kept */
@@ -288,17 +290,17 @@
   }
 
   /** The config's theme for this renderer, the offered one the board marks picked. @param {Board} board @returns {ThemePick} */
-  const towerTheme = (board) => board.offeredThemes[servedAs]?.find((t) => t.picked)?.id ?? null
+  const towerTheme = (board) => board.offeredThemes[themedAs]?.find((t) => t.picked)?.id ?? null
   /** The screen's choice while an extension offers it to this renderer, `undefined` otherwise. @param {Board} board @returns {ThemePick | undefined} */
   const screenPick = (board) =>
-    screenTheme === null || (screenTheme !== undefined && board.offeredThemes[servedAs]?.some((t) => t.id === screenTheme)) ? screenTheme : undefined
+    screenTheme === null || (screenTheme !== undefined && board.offeredThemes[themedAs]?.some((t) => t.id === screenTheme)) ? screenTheme : undefined
 
   /**
    * The themes followed again: the board's with the screen's pick; before a board, the ones the tower linked into the
    * page with the screen's choice as kept, so a screen's own theme loads before the board arrives.
    */
   const refollow = () => {
-    if (latest?.board) return followThemes(latest.board.themes?.[servedAs] ?? [], screenPick(latest.board))
+    if (latest?.board) return followThemes(latest.board.themes?.[themedAs] ?? [], screenPick(latest.board))
     const linked = /** @type {HTMLLinkElement | undefined} */ ([...document.querySelectorAll('link[data-tower-themes]')].at(-1))
     followThemes(linked?.dataset.towerThemes?.split(' ').filter(Boolean) ?? [], screenTheme)
   }
@@ -631,6 +633,8 @@
   const api = framed ? viaTower() : viaRoutes()
   /** A renderer's page is served below `/r/<name>/`, framed on a shelf or not: its name is in its own path. */
   const [, served, servedAs] = location.pathname.split('/')
+  /** The renderer whose themes this page draws in: the one its `renderer.json` names as `themesOf`, else its own. */
+  const themedAs = document.documentElement.dataset.towerThemesOf || servedAs
   let listening = false
   const listen = () => listening || ((listening = true), api.board())
 
@@ -740,8 +744,8 @@
     use: (pick) => store.set(themeKey(), { theme: pick }),
     follow: () => store.set(themeKey(), null),
     async pick(pick) {
-      const key = ['renderers', servedAs, 'theme']
-      const was = (await api.get('config')).renderers?.[servedAs]?.theme
+      const key = ['renderers', themedAs, 'theme']
+      const was = (await api.get('config')).renderers?.[themedAs]?.theme
       if (pick === null) return void (was !== undefined && (await api.call('config/remove', { key, was })))
       await (was === undefined ? api.call('config/add', { key, value: pick }) : api.call('config/set', { key, value: pick, was }))
     },

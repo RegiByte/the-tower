@@ -102,7 +102,7 @@ import { readLanded } from '../landed.ts'
 import { originUrl } from '../machine.ts'
 import { fontFile, packageDir } from '../packages.ts'
 import { readPatterns } from '../patterns.ts'
-import { defaultRenderer, layoutReachOf, pickedThemeUrls, rendererFile, renderersOf, themeFile, themesOf, themesPicking, themeSheet, themeUrls, withLayoutProblems, type Themes } from '../renderers.ts'
+import { declaredOf, defaultRenderer, layoutReachOf, pickedThemeUrls, rendererFile, renderersOf, themeFile, themesOf, themesPicking, themeSheet, themeUrls, withLayoutProblems, type Themes } from '../renderers.ts'
 import { CLI_REGIONS } from '../shared/regions.ts'
 import { API_VERSION, apiError, ApiError as ApiErrorSchema, CALLER_HEADERS, ERROR_STATUS, HOOK_DEADLINE, HOOKS, isApiError, ITEM_ID, QUERIES, refusal, TRANSPORT, VERBS, VIEWER_ID, VIEWER_RENDERER, type ApiError, type ErrorCode, type Query, type RouteInput } from '../shared/api.ts'
 import { FLOWS } from '../shared/flows.ts'
@@ -624,8 +624,11 @@ export const httpServer = defineResource({
         const full = rendererFile(renderer, file || renderer.entry)
         if (!full || !statSync(full, { throwIfNoEntry: false })?.isFile()) return fail(res, 'not_found', `The renderer "${name}" serves no "${file}"`)
         if (mediaTypeOf(full) !== 'text/html') return serveFile(res, full, ANY_ORIGIN)
-        return preloaded(res, renderer, `/r/${name}/${file}`, full, themeUrls(themesNow(config))[name] ?? [])
+        return preloaded(res, renderer, `/r/${name}/${file}`, full, themeUrls(themesNow(config))[themesAs(renderer)] ?? [])
       })
+
+    /** The renderer whose themes `renderer` draws in: its `themesOf`, else its own. */
+    const themesAs = (renderer: Renderer) => declaredOf(renderer)?.themesOf ?? renderer.name
 
     /** Each renderer's themes as the config and the accepted extensions give them now. */
     const themesNow = (config: Config): Themes => themesOf(config, offeredThemes(extensions.accepted()))
@@ -676,6 +679,18 @@ export const httpServer = defineResource({
     }
 
     /**
+     * `html` naming the renderer whose themes its page draws in, when it draws in another's (`themesOf`), as
+     * `data-tower-themes-of` on its root, read by `/tower.js` as it loads: on its `<html>` tag, or on one put first
+     * when it writes none, whose attributes the parser gives the root.
+     */
+    const withThemesOf = (html: string, renderer: Renderer) => {
+      const of = declaredOf(renderer)?.themesOf
+      if (!of) return html
+      const attribute = ` data-tower-themes-of="${esc(of)}"`
+      return /<html\b/i.test(html) ? html.replace(/<html\b/i, (tag) => tag + attribute) : `<html${attribute}>${html}`
+    }
+
+    /**
      * A renderer's html page with what its module scripts import, at any depth: an import map naming each file and
      * package at its hashed URL, so a reload asks only for what changed, unless the page has its own map; a
      * `modulepreload` link for each module, so the browser asks for them all at once, not one level of imports after
@@ -684,8 +699,8 @@ export const httpServer = defineResource({
      * them).
      */
     async function preloaded(res: http.ServerResponse, renderer: Renderer, url: string, file: string, themes: string[]) {
-      const read = readFileSync(file, 'utf8')
-      const html = themes.length ? withThemes(read, renderer.name, themes) : read
+      const read = withThemesOf(readFileSync(file, 'utf8'), renderer)
+      const html = themes.length ? withThemes(read, themesAs(renderer), themes) : read
       const own = `/r/${renderer.name}/`
       const textOf = (module: string) => {
         if (!module.startsWith(own)) return moduleText(module)
