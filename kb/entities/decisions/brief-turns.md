@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "The brief: a worker's last turns across its lineage, each with Claude's steps, read from the logs when asked, drawn as a chat",
-  "summary": "A worker's brief lists the saved conversations of every session it ran as, each with its session and its last brief.pairs turns (a user prompt or another worker's message, what Claude did on the way: its words between tool calls, each tool call in one line, the messages it sent, and its latest answer, with when each was given); they are derived from the session logs when /conversations/<id> is read, never kept in facts or on the board, and a conversation reads whole, or one tool call in full, on demand. One shared view draws it inline in every renderer as a chat in time order: the earlier sessions folded at the top, prompts and answers as bubbles, steps between them, long ones folded, markdown rendered or raw by the viewer's choice.",
+  "summary": "A worker's brief lists the saved conversations of every session it ran as, each with its session and its turns, every one unless the deprecated brief.pairs cuts them to the last that many (a user prompt or another worker's message, what Claude did on the way: its words between tool calls, each tool call in one line, the messages it sent, and its latest answer, with when each was given); they are derived from the session logs when /conversations/<id> is read, never kept in facts or on the board, and a conversation reads whole, or one tool call in full, on demand. One shared view draws it inline in every renderer as a chat in time order: the earlier sessions folded at the top, prompts and answers as bubbles, steps between them, long ones folded, markdown rendered or raw by the viewer's choice.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-06",
@@ -60,7 +60,7 @@
   ],
   "links": [
     { "to": "tower-server", "verb": "reads", "carries": "the session logs of a worker's lineage and each conversation's resume chain, on each GET /conversations/<id>, a conversation whole on GET /conversations/<id>/<conversation>, and one call on GET /conversations/<id>/tool/<call>" },
-    { "to": "system-root", "verb": "reads", "carries": "config.json's brief.pairs, project over top level over 2" },
+    { "to": "system-root", "verb": "reads", "carries": "config.json's brief.pairs (deprecated), project over top level, every turn while unset" },
     { "to": "markdown-safe", "verb": "uses", "carries": "markdownHtml as said, inline; markdownCss" },
     { "to": "shared-panels", "verb": "extends", "carries": "review note bodies as markdown" },
     { "to": "logbook", "verb": "extends", "carries": "the Logbook draws the same brief" }
@@ -79,8 +79,10 @@ renderer can draw the brief alike, inline.
 
 **Decision.**
 - *Turns, from the logs.* `GET /conversations/<id>` ([`conversations`](ref:hub/src/tower/http.ts#conversations))
-  serves each conversation with its last `brief.pairs` turns ([`briefConfig`](ref:hub/src/shared/model.ts#briefConfig)),
-  oldest first, and `earlier` when it holds turns before them. A turn ([`Turn`](ref:hub/src/bridge/turns.ts#Turn)) is a
+  serves each conversation with every one of its turns, oldest first. `brief.pairs`
+  ([`briefConfig`](ref:hub/src/shared/model.ts#briefConfig)), deprecated since 2.56 and gone at 3.0, cuts each to its
+  last that many, with `earlier` when it holds turns before them. A whole conversation costs little: the fold reads
+  every turn of a log whatever the count, and a 300-turn brief is drawn again on a new turn in about 40 ms. A turn ([`Turn`](ref:hub/src/bridge/turns.ts#Turn)) is a
   user prompt or a message another worker sent, with Claude's latest main-loop answer before the next prompt; a turn
   with no answer is still being worked on. [`turnsByConversation`](ref:hub/src/bridge/turns.ts#turnsByConversation)
   reads them from the log, and [`turnsOf`](ref:hub/src/bridge/turns.ts#turnsOf) continues a resumed conversation into
@@ -115,7 +117,7 @@ renderer can draw the brief alike, inline.
   ([`delivered`](ref:hub/src/bridge/messages.ts#delivered)) opens a turn carrying `from`
   ([`PeerFrom`](ref:hub/src/bridge/turns.ts#PeerFrom)): the sender's callsign, and its session when
   [`receipts`](ref:hub/src/bridge/messages.ts#receipts) finds it. Peer turns count toward `brief.pairs` like any other
-  (a predictable count; a coordinator whose instruction scrolls out raises `pairs`). Task notifications, idle notices
+  (a predictable count). Task notifications, idle notices
   and subagent hand-backs open no turn. A conversation's `prompt`, on the board and cards, stays the user's.
 - *The worker's lineage.* [`briefOf`](ref:hub/src/bridge/turns.ts#briefOf) walks the worker's
   [`lineage`](ref:hub/src/bridge/chains.ts#lineage) up to the session asked for, each conversation carrying its
@@ -136,7 +138,7 @@ renderer can draw the brief alike, inline.
   [`toolCallHtml`](ref:hub/src/shared/brief.ts#toolCallHtml), kept once it ended
   ([`toolCallSettled`](ref:hub/src/shared/brief.ts#toolCallSettled): one still running is read again after each draw
   while it is open); a run of five or more calls folds to its count, naming
-  those that failed, were denied or stopped. "earlier turns" on a conversation reads it whole, drawn in place
+  those that failed, were denied or stopped. "earlier turns", shown on a conversation the config cuts, reads it whole, drawn in place
   ([`withWhole`](ref:hub/src/shared/brief.ts#withWhole)) and joined to each later read's last turns of it
   ([`joinedWholes`](ref:hub/src/shared/brief.ts#joinedWholes)): a turn once past never changes, so its turns before
   those, then those, are the conversation whole as of that read, with no read of its own. Only when a read's last turns

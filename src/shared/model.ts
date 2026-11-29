@@ -154,12 +154,14 @@ export type HiringConfig = { depth?: number; live?: number }
 
 /**
  * How much of a worker's history its brief shows, at the top level and per project, the project's winning:
- * `pairs`: the last that many turns of each conversation, each a prompt of the user with Claude's latest answer to it.
+ * `pairs`: the last that many turns of each conversation, each a prompt of the user with Claude's latest answer to it;
+ * every turn while unset.
+ * @deprecated until 3.0 (`pairs`, since 2.56): a brief shows each conversation whole.
  */
 export type BriefConfig = { pairs?: number }
 
 export const briefConfig = (config: Config, projectId: string): Required<BriefConfig> => ({
-  pairs: config.projects[projectId].brief?.pairs ?? config.brief?.pairs ?? 2,
+  pairs: config.projects[projectId].brief?.pairs ?? config.brief?.pairs ?? Infinity,
 })
 
 /**

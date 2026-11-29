@@ -185,7 +185,10 @@ export const toolKey = (turn: Turn, call: Extract<Step, { t: 'tool' }>) => `${tu
 /** A conversation's key in a drawn brief, `<session>:<conversation>`: the session it is drawn in, and its id (`tower.conversation`). */
 const conversationKey = (b: Brief) => `${b.session.id}:${b.id}`
 
-/** A brief with the conversation `whole` read whole in place of its last turns. @since 1.133 */
+/**
+ * A brief with the conversation `whole` read whole in place of its last turns. @since 1.133
+ * @deprecated until 3.0, with `brief.pairs`: a brief is read whole unless the config cuts it.
+ */
 export const withWhole = (briefs: Brief[], whole: Brief): Brief[] => briefs.map((b) => (conversationKey(b) === conversationKey(whole) ? whole : b))
 
 /**
@@ -218,6 +221,7 @@ const joinedWholes = (read: Brief[], wholes: Brief[]): { briefs: Brief[]; wholes
  * read whole again through `conversation` (`tower.conversation`) and drawn in place. `wholes` gives the renderer's
  * wholes as they stand once those reads land, so one read whole meanwhile is kept. A conversation that fails to read
  * whole again is let go, drawn as its last turns, its error among `failed` for the renderer to say. @since 1.163
+ * @deprecated until 3.0, with `brief.pairs`: a brief is read whole unless the config cuts it.
  */
 export async function withWholesRead(read: Brief[], wholes: () => Brief[], conversation: (session: string, id: string) => Promise<Brief>): Promise<{ briefs: Brief[]; wholes: Brief[]; failed: Error[] }> {
   const settled = await Promise.allSettled(joinedWholes(read, wholes()).behind.map((w) => conversation(w.session.id, w.id)))
