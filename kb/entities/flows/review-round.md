@@ -4,9 +4,9 @@
   "name": "Review round",
   "summary": "One review end to end: a worker (or the user) hires a reviewer in a fork of the author's checkout, the reviewer leaves notes on the checkout's thread, delivers a pointer to them, and the author answers each note on the same thread.",
   "in": "tower",
-  "reviewed": "2026-11-18",
+  "reviewed": "2026-11-29",
   "involves": ["tower-mod", "tower-server", "host-daemon", "system-root"],
-  "refs": ["hub/extensions/reviews/server.ts#workerOf", "hub/src/tower/dispatch.ts#hired", "hub/extensions/reviews/server.ts#said", "hub/extensions/reviews/server.ts#unreviewable", "hub/extensions/reviews/server.ts#launch", "hub/extensions/reviews/client/reviews.ts#sendText", "hub/extensions/reviews/client/reviews.ts#unseenBy", "hub/src/tower/dispatch.ts#spawnCut", "hub/extensions/reviews/server.ts#append", "hub/src/worktrees.ts#fork", "hub/src/worktrees.ts#snapshot", "hub/extensions/reviews/plugin/skills/review/SKILL.md", "hub/src/mod/skills/handbook/SKILL.md"]
+  "refs": ["hub/extensions/reviews/server.ts#workerOf", "hub/extensions/reviews/server.ts#hireReviewer", "hub/src/tower/dispatch.ts#hired", "hub/extensions/reviews/server.ts#said", "hub/extensions/reviews/server.ts#unreviewable", "hub/extensions/reviews/server.ts#launch", "hub/extensions/reviews/client/reviews.ts#sendText", "hub/extensions/reviews/client/reviews.ts#unseenBy", "hub/src/tower/dispatch.ts#spawnCut", "hub/extensions/reviews/server.ts#append", "hub/src/worktrees.ts#fork", "hub/src/worktrees.ts#snapshot", "hub/extensions/reviews/plugin/skills/review/SKILL.md", "hub/src/mod/skills/handbook/SKILL.md"]
 }
 ---
 ```mermaid
@@ -17,8 +17,8 @@ sequenceDiagram
   participant H as [[host-daemon]]
   participant R as [[system-root]]
   A->>M: tower x reviews review <CALLSIGN> [--tell]
-  M->>T: GET /board: the author's card
-  M->>T: POST /reviews/hire {project, of: CALLSIGN, by: hirer, tell?}
+  M->>T: POST /reviews/review {of: CALLSIGN, tell?}, as the caller
+  T->>T: reviews: finds the author (workerOf), the caller is the hirer
   T->>T: reviews: tower/spawn {cut: {from: checkout}, prompt: /reviews:review <CALLSIGN> [tell], x: {reviews: {of}}, by, hire: true}
   T->>T: reviews' launch: reportsTo CALLSIGN, exempt hiring, so the limits skip it
   T->>T: fork: a worktree per repo from a snapshot of the author's checkout
@@ -29,7 +29,8 @@ sequenceDiagram
   H->>T: reviewer: tower x reviews note --on <checkout> --at repo:path:lines (one per finding)
   T->>R: reviews/append: the next n on reviews/<checkout>.md
   H->>M: reviewer (with tell): tower x reviews send <CALLSIGN>
-  M->>T: POST /submit {id: author, text: sendText(...)}
+  M->>T: POST /reviews/send {to: author}, as the caller
+  T->>T: reviews: tower/submit {id: author, text: sendText(...)}
   T->>H: the pointer typed into the author's composer
   Note over H: reviewer, when the author was hired: SendMessage the author's hirer the verdict
   A->>T: tower x reviews note --on <checkout> --re <k> (one answer per note)
@@ -37,8 +38,8 @@ sequenceDiagram
   Note over A: when hired: SendMessage its hirer what changed and whether it is ready
 ```
 
-- **Who starts it.** Any worker with `tower x reviews review <CALLSIGN>`, or the user from the card's Review, the reviews
-  extension's action. It is offered only when the worker has a conversation, is no reviewer itself, its checkout's
+- **Who starts it.** Any worker with `tower x reviews review <CALLSIGN>` (the extension's `review` verb, which hires
+  as its caller), or the user from the card's Review, the reviews extension's action (`reviews/hire`). It is offered only when the worker has a conversation, is no reviewer itself, its checkout's
   work goes on and every dir of its floor is a git repo
   ([`unreviewable`](ref:hub/extensions/reviews/server.ts#unreviewable), which `reviews/hire` refuses with). The
   action's call has no `tell`: the reviewer's notes then wait on the thread for the user, who sends them from the
@@ -62,5 +63,5 @@ sequenceDiagram
   one line, and the author, once it has answered every note, reports to its hirer what changed and whether the work
   is ready: the thread alone reaches no one who isn't reading it (the `review` skill and the handbook's Reviews). The reviewer reports to its author, so sending the author home sends it too
   ([[crews]]); once the checkout's work lands, [[tidy]] files the thread.
-- **Failure.** `tower x reviews review` fails when `reviews/hire` refuses, saying which of those is missing, when the tower is down, or when the worker
-  was not started by the tower (no `TOWER_SESSION_ID` or `TOWER_HOOKS_SOCKET`).
+- **Failure.** `tower x reviews review` fails when the hire is refused, saying which of those is missing, or when the
+  tower is down. A send is refused while the author isn't at its composer.
