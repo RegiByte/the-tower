@@ -66,7 +66,7 @@ export const SECTIONS_RULES = `& .doc-view { flex: 1; min-width: 0; min-height: 
     font-family: inherit; font-size: var(--fs-s); font-weight: 400; line-height: 1.35; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
   & .doc-toc button:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 6%, transparent); }
   & .doc-toc button.sub { padding-left: calc(var(--sp-s) + 12px); font-size: var(--fs-xs); }
-  & .doc-toc button[aria-current="true"] { color: var(--ink); font-weight: 600; background: color-mix(in oklab, var(--ink) 9%, transparent); }
+  & .doc-toc button[aria-current="true"] { color: var(--accent); background: color-mix(in oklab, var(--accent) 8%, transparent); }
   & .doc-row { position: absolute; top: 0; left: 0; right: 0; display: grid; gap: var(--sp-2xs); padding: var(--sp-xs) var(--sp-m); background: var(--panel); }
   & .doc-row > .doc-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: var(--fs-xs); }
   & .doc-row > .doc-acts { display: flex; flex-wrap: wrap; gap: var(--sp-2xs); }

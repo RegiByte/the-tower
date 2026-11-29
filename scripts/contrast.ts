@@ -39,6 +39,7 @@ const PAIRS: Pair[] = [
   ...on(['muted'], ['addedWash', 'removedWash'], 'text', "a diff line's +/- sign"),
   ...on(['muted'], ['addedGutter', 'removedGutter', mix('accent', 10, 'panel')], 'text', 'diff line numbers, hunk headers'),
   ...on(['accent'], ['panel', 'panel2'], 'text', 'links, a note’s re'),
+  ...on(['accent'], [mix('accent', 8, 'panel')], 'text', 'the entry being read in a document’s contents'),
   ...ATTENTION.flatMap((a) => on([`${a}Text`], ['panel', 'panel2'], 'text', `${a} as text: a status`)),
   ...on(['offered'], ['panel', 'panel2'], 'text', 'offered as text: a badge'),
   ...on(['needsText'], [mix('needs', 8, 'panel')], 'text', 'a card that needs you'),
