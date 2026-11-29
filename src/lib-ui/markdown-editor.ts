@@ -52,8 +52,9 @@ class TowerMarkdownEditor extends HTMLElement {
 
   constructor() {
     super()
+    /** The engine's own fields fire native ones, after their targets handled them; added first, this runs before any page's listener on the element. */
     for (const name of ['input', 'change']) {
-      this.addEventListener(name, (event) => event.target !== this && event.stopPropagation())
+      this.addEventListener(name, (event) => event.target !== this && event.stopImmediatePropagation())
     }
   }
 
