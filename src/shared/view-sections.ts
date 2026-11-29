@@ -296,7 +296,9 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
     if (!contents.length) return
     const was = narrow
     narrow = split.clientWidth - CONTENTS_PX - (gutter.hidden ? 0 : gutter.offsetWidth) < FRAME_MIN_PX
-    if (narrow !== was) lay()
+    if (narrow === was) return
+    if (!narrow && popover?.open) popover.open = false
+    lay()
   }
   const resized = new ResizeObserver(measure)
   resized.observe(split)
