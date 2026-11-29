@@ -176,8 +176,10 @@ export const scene = {
       },
       /** The toolbar open, `point` on its button named `label`, to click there. */
       formatButton: (/** @type {string} */ label, /** @type {[number, number]} */ point) => {
-        const seen = { open: pops().format.open, ...hit(pops().format.querySelector(`[aria-label="${label}"]`), point) }
-        if (!seen.open || !seen.inside) fail(`a selection should open the toolbar over it, the click below landing on ${label}`, seen)
+        const bar = pops().format.querySelector('tower-toolbar')?.getBoundingClientRect()
+        const box = ed.getBoundingClientRect()
+        const seen = { open: pops().format.open, within: !!bar && bar.left >= box.left && bar.right <= box.right, ...hit(pops().format.querySelector(`[aria-label="${label}"]`), point) }
+        if (!seen.open || !seen.within || !seen.inside) fail(`a selection should open the toolbar over it, inside the editor's edges, the click below landing on ${label}`, seen)
         return seen
       },
       /** The text holds `want`, the toolbar still open over the selection and the focus in the text. */
