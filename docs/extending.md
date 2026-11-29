@@ -786,7 +786,8 @@ host.addEventListener('valuechange', (e) => e.target.matches('[data-range]') && 
   heading), and `/` at the start of a line offers blocks to write there (headings, lists, a task, a quote, a code
   block, a table of the columns and rows chosen next, a divider). A table off the caret draws as a grid, its
   markdown shown again as the caret enters it, and Enter on a list item starts the next one. ⌘B, ⌘I and ⌘E format while the focus is in it, and never reach your page's chords. A
-  grip beside a block drags it to another place among its siblings, the text changing only by the lines moved. Its
+  grip beside a block drags it to another place among its siblings, the text changing only by the lines moved, and a
+  blank line where it would otherwise join the block beside it. Its
   buttons' names are their tips, which your page shows with `watchTips` (`/lib/chrome.js`). Find and replace is ⌘F,
   with case, whole-word and regular-expression switches and a count of the matches. Draw it once with its first text, marked
   `data-owned="children"`, and read `detail.value` on `input` to save; set `value` only to replace the text with
