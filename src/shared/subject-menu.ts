@@ -97,7 +97,7 @@ const floorMenu = (board: Board, f: Floor, ctx: MenuContext): SubjectMenu => {
     return { id: verbId('floor', a.verb), label: words.label, hint: words.hint, ...(words.destructive && { destructive: true as const }), does: { t: 'action', subject: 'floor', verb: a.verb, project: f.id } }
   })
   const past = pastCount(f)
-  const archive: MenuLine[] = past ? [{ id: 'archive', label: 'Past workers', hint: `${past} past workers and their conversations`, open: isOpen(ctx, key, 'tower/archive'), does: { t: 'open', subject: key, view: 'tower/archive' } }] : []
+  const archive: MenuLine[] = past ? [{ id: 'archive', label: 'Past workers', hint: past === 1 ? '1 worker and its conversations' : `${past} workers and their conversations`, open: isOpen(ctx, key, 'tower/archive'), does: { t: 'open', subject: key, view: 'tower/archive' } }] : []
   const kept = f.collections.map((c): MenuLine => {
     const subject = `collection:${f.id}/${c.id}`
     return { id: subject, label: c.label, hint: `${keptCount(c.items.length)}${c.description ? `: ${c.description}` : ''}`, open: isOpen(ctx, subject, COLLECTION_VIEW), does: { t: 'open', subject, view: COLLECTION_VIEW } }
