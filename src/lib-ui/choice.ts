@@ -5,7 +5,8 @@
  * and keeps the value its `valuechange` reports, writing it back as `value`. Its parts are the element's, so a page marks
  * it `data-owned="children"`.
  */
-import { relay, type ElementContract } from './sdk.ts'
+import { relay } from './sdk.ts'
+import type { ElementContract } from './contract.d.ts'
 
 type UiSegmentedControlElement = HTMLElementTagNameMap['ui-segmented-control']
 

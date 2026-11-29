@@ -11,7 +11,8 @@
  * so a redraw through the morph must leave it be.
  */
 import type { MenuData } from '@ui-sdk/web/menu'
-import { relay, type ElementContract } from './sdk.ts'
+import { relay } from './sdk.ts'
+import type { ElementContract } from './contract.d.ts'
 
 /** What each element takes, fires and shows. */
 export const elements = {

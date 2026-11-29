@@ -8,7 +8,7 @@
  * a redraw that keeps the element keeps its text, caret, selection and undo. Saving is the page's: it listens for
  * `input` and reads `value`.
  */
-import type { ElementContract } from './sdk.ts'
+import type { ElementContract } from './contract.d.ts'
 import { createEditor, type Editor } from './markdown-engine.ts'
 
 /** What the element takes, fires and shows. */

@@ -12,7 +12,8 @@
  * ARIA on, so the button is marked `data-owned="attributes"`.
  */
 import type { UiCollapsibleElement } from '@ui-sdk/web'
-import { collapsible, createParts, relay, wrappedButton, type ElementContract } from './sdk.ts'
+import { collapsible, createParts, relay, wrappedButton } from './sdk.ts'
+import type { ElementContract } from './contract.d.ts'
 
 /** What each element takes, fires and shows. */
 export const elements = {

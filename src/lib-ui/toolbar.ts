@@ -8,7 +8,8 @@
  * on each button (its `tabindex` above all), so a button is marked `data-owned="attributes"` and a redraw keeps what the
  * SDK wrote.
  */
-import { createParts, toolbar, wrappedButton, type ElementContract } from './sdk.ts'
+import { createParts, toolbar, wrappedButton } from './sdk.ts'
+import type { ElementContract } from './contract.d.ts'
 
 type UiToolbarElement = HTMLElementTagNameMap['ui-toolbar']
 

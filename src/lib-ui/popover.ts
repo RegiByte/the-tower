@@ -11,7 +11,8 @@
  * button is drawn and redrawn like any other, marked `data-owned="attributes"` so a redraw keeps what the SDK wrote.
  */
 import type { UiPopoverElement } from '@ui-sdk/web'
-import { createParts, popover, relay, wrappedButton, type ElementContract } from './sdk.ts'
+import { createParts, popover, relay, wrappedButton } from './sdk.ts'
+import type { ElementContract } from './contract.d.ts'
 
 /** What each element takes, fires and shows. */
 export const elements = {
