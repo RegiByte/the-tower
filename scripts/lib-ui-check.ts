@@ -61,8 +61,30 @@ import { freePort, sleep, withPage } from './drive.ts'
 const ENGINES = ['chrome', 'webkit'] as const
 type Engine = (typeof ENGINES)[number]
 
-/** One step of the run, as both drivers take it. */
-type Step = { eval: string } | { click: [number, number] } | { rclick: [number, number] } | { wheel: [number, number, number] } | { key: string } | { wait: number } | { shot: string }
+/**
+ * One step of the run, as both drivers take it. `tool:webkit` has no hover, so there a `hover` is a drag that stays on
+ * its point (a click there, with moves), and `drag` is its `--drag`, whose moves carry `buttons` 0; `button` and
+ * `chrome` (steps only Chrome runs, such as a shot taken mid-drag) are Chrome's alone.
+ */
+type Step =
+  | { eval: string }
+  | { click: [number, number] }
+  | { rclick: [number, number] }
+  | { wheel: [number, number, number] }
+  | { hover: [number, number] }
+  | { button: 'down' | 'up' }
+  | { drag: [[number, number], [number, number]] }
+  | { key: string }
+  | { wait: number }
+  | { shot: string }
+  | { chrome: Step[] }
+
+/** The mouse resting at `from` and the left button pressed there. */
+const grab = (from: [number, number]): Step[] => [{ hover: from }, { wait: 200 }, { button: 'down' }]
+
+/** The mouse moved from `from` to `to` in ten steps. */
+const glide = (from: [number, number], to: [number, number]): Step[] =>
+  Array.from({ length: 10 }, (_, i): Step => ({ hover: [from[0] + ((to[0] - from[0]) * (i + 1)) / 10, from[1] + ((to[1] - from[1]) * (i + 1)) / 10] }))
 
 const PLAYGROUND = path.join(import.meta.dirname, '..', 'renderers', 'playground')
 
@@ -598,6 +620,16 @@ const BRIEF = (shots: (name: string) => Step[]): Step[] => {
 /** In the markdown editor's scene: the first task's box, and the toolbar's Bold over the paragraph's first word selected. */
 const TASK_BOX: [number, number] = [35, 336]
 const BOLD: [number, number] = [26, 94]
+/** In the markdown editor's scene, the document reset: the grips by the quote, the paragraph and the checked task, and where each is dropped (the top of the text, its end, above the first task). */
+const QUOTE_GRIP: [number, number] = [20, 222]
+const PARAGRAPH_GRIP: [number, number] = [20, 126]
+const DONE_GRIP: [number, number] = [20, 357]
+const TEXT_TOP: [number, number] = [200, 68]
+const TEXT_END: [number, number] = [200, 441]
+const FIRST_TASK: [number, number] = [200, 331]
+/** The search panel's Whole word switch. */
+const WHOLE_WORD: [number, number] = [754, 70]
+const TEXT_PARAGRAPH = 'Some **bold** words, *emphasis*, `code` and a [link](https://example.com).'
 /** Every slash command, in the order offered. */
 const SLASH_LABELS = ['Heading 1', 'Heading 2', 'Heading 3', 'Bulleted list', 'Numbered list', 'Task', 'Quote', 'Code block', 'Table', 'Divider']
 
@@ -695,6 +727,71 @@ const MARKDOWN_EDITOR = (shots: (name: string) => Step[]): Step[] => {
     { key: 'Enter' },
     { wait: 200 },
     m('ends', '***\n  ```\n  \n  ```'),
+    m('reset'),
+    m('focus'),
+    { key: 'ArrowDown' },
+    { key: 'ArrowDown' },
+    ...Array.from({ length: 4 }, (): Step => ({ key: 'Shift+ArrowRight' })),
+    { key: 'Meta+b' },
+    { wait: 200 },
+    m('has', '**Some**'),
+    m('chord', 'b', true),
+    { key: 'Meta+i' },
+    { key: 'Meta+e' },
+    { wait: 200 },
+    m('has', '***`Some`***'),
+    m('chord', 'i', true),
+    m('chord', 'e', true),
+    { key: 'Meta+k' },
+    m('chord', 'k', false),
+    m('reset'),
+    m('focus'),
+    { key: 'Meta+f' },
+    { wait: 300 },
+    m('find', { field: 'search', count: '', pressed: [] }),
+    ...[...'one'].map((key): Step => ({ key })),
+    { key: 'Enter' },
+    { wait: 200 },
+    m('find', { field: 'search', count: '1 of 2', pressed: [] }),
+    ...shots('markdown-editor-find'),
+    { click: WHOLE_WORD },
+    { wait: 200 },
+    m('find', { count: '1 of 1', pressed: ['wholeWord'] }),
+    m('replaceField'),
+    ...[...'two'].map((key): Step => ({ key })),
+    { key: 'Meta+Enter' },
+    { wait: 200 },
+    m('has', '- two\n'),
+    m('has', '- [x] done'),
+    { key: 'Escape' },
+    { wait: 200 },
+    m('find', null),
+    m('reset'),
+    { chrome: [...grab(QUOTE_GRIP), ...glide(QUOTE_GRIP, TEXT_TOP), ...shots('markdown-editor-drag'), { button: 'up' }, m('reset')] },
+    { hover: QUOTE_GRIP },
+    { wait: 200 },
+    m('grip', 'a quote', QUOTE_GRIP),
+    { drag: [QUOTE_GRIP, TEXT_TOP] },
+    { wait: 300 },
+    m('moved', '> a quote', '\n\n', '# Notes'),
+    m('focus'),
+    { key: 'Meta+z' },
+    { wait: 300 },
+    m('undone'),
+    m('reset'),
+    { hover: PARAGRAPH_GRIP },
+    { wait: 200 },
+    m('grip', 'Some', PARAGRAPH_GRIP),
+    { drag: [PARAGRAPH_GRIP, TEXT_END] },
+    { wait: 300 },
+    m('moved', TEXT_PARAGRAPH, '\n\n', null),
+    m('reset'),
+    { hover: DONE_GRIP },
+    { wait: 200 },
+    m('grip', 'done', DONE_GRIP),
+    { drag: [DONE_GRIP, FIRST_TASK] },
+    { wait: 300 },
+    m('moved', '- [x] done', '\n', '- [ ] a task'),
     m('stop'),
     { eval: `playground.act('markdown-editor', 'errors').then((r) => { if (r[0].value.length) throw new Error(JSON.stringify(r[0].value)); return r[0].value })` },
   ]
@@ -734,32 +831,42 @@ async function serve() {
 /** Runs the steps in headless Chrome, a failed check throwing. */
 async function inChrome(url: string, steps: Step[]) {
   await withPage(url, { width: 900, height: 600, scale: 2 }, async (page) => {
-    for (const step of steps) {
-      if ('eval' in step) console.log(`✔ ${step.eval}  ${JSON.stringify(await page.eval(step.eval))}`)
-      else if ('click' in step) {
-        await page.mouse(...step.click)
-        await page.press('left', true)
-        await page.press('left', false)
-      } else if ('rclick' in step) {
-        await page.mouse(...step.rclick)
-        await page.press('right', true)
-        await page.press('right', false)
-      } else if ('wheel' in step) {
-        const [x, y, notches] = step.wheel
-        await page.mouse(x, y)
-        await page.wheel(notches * 100)
-      } else if ('key' in step) await page.key(step.key)
-      else if ('wait' in step) await sleep(step.wait)
-      else await page.shot(step.shot)
+    const run = async (steps: Step[]) => {
+      for (const step of steps) {
+        if ('eval' in step) console.log(`✔ ${step.eval}  ${JSON.stringify(await page.eval(step.eval))}`)
+        else if ('click' in step) {
+          await page.mouse(...step.click)
+          await page.press('left', true)
+          await page.press('left', false)
+        } else if ('rclick' in step) {
+          await page.mouse(...step.rclick)
+          await page.press('right', true)
+          await page.press('right', false)
+        } else if ('wheel' in step) {
+          const [x, y, notches] = step.wheel
+          await page.mouse(x, y)
+          await page.wheel(notches * 100)
+        } else if ('hover' in step) await page.mouse(...step.hover)
+        else if ('button' in step) await page.press('left', step.button === 'down')
+        else if ('drag' in step) await run([...grab(step.drag[0]), ...glide(...step.drag), { button: 'up' }])
+        else if ('key' in step) await page.key(step.key)
+        else if ('wait' in step) await sleep(step.wait)
+        else if ('chrome' in step) await run(step.chrome)
+        else await page.shot(step.shot)
+      }
     }
+    await run(steps)
     if (page.errors.length) throw new Error(`the page reported ${page.errors.length} errors`)
   })
 }
 
 /** Runs the steps in WebKit through `tool:webkit`, which fails at the first check that throws. */
 async function inWebKit(url: string, steps: Step[]) {
-  const args = steps.flatMap((step) =>
-    'eval' in step ? ['--eval', step.eval]
+  const args = steps.flatMap((step): string[] =>
+    'chrome' in step || 'button' in step ? []
+    : 'hover' in step ? ['--drag', [...step.hover, ...step.hover].join(',')]
+    : 'drag' in step ? ['--drag', step.drag.flat().join(',')]
+    : 'eval' in step ? ['--eval', step.eval]
     : 'click' in step ? ['--click', step.click.join(',')]
     : 'rclick' in step ? ['--rclick', step.rclick.join(',')]
     : 'wheel' in step ? ['--wheel', step.wheel.join(',')]

@@ -127,7 +127,15 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   `<tower-popover>` of its own over a selection, holding a `<tower-toolbar>` of format buttons, and another under a
   `/` typed at a line's start, a listbox of blocks the engine's keys move through: neither takes the focus, so the
   engine says only where the selection is and whether it is one to format, and formats it (a wrap, or an unwrap of
-  the node it is inside, read from the syntax tree). It imports `/lib-ui/popover.js` and `/lib-ui/toolbar.js`, the
+  the node it is inside, read from the syntax tree). ⌘B, ⌘I and ⌘E run the same formats while the
+  focus is in the text; CodeMirror's keymap takes them (`preventDefault`), so the page's own chords, which skip a
+  key already taken, never see them. A grip beside the block under the mouse (on a touch screen, the block holding
+  the caret), pointer events with the pointer captured, drags a block among its siblings (the top level's blocks, or
+  a list's items with their nested ones): the drop cuts the block's lines with the lines between it and the next and
+  sets them down at the new place, one change and one undo step, so the text changes only by the move. The search
+  panel is CodeMirror's `@codemirror/search` with a panel the element draws (`createPanel`): a find field with a
+  count of the matches, case, whole-word and regular-expression switches, previous, next and close, and replace
+  unless `readonly`; the engine hands it only the search's commands. It imports `/lib-ui/popover.js` and `/lib-ui/toolbar.js`, the
   one element module importing others; authors' types keep only its declarations, the imports that define the
   others taken out. It fires its own `input` and `change` with
   `detail.value` and stops the ones its editable content fires; `value` set replaces the text with no event and a
