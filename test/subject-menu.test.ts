@@ -47,7 +47,7 @@ test("a floor's menu: its verbs less those each dir or the form offers, its arch
   const menu = subjectMenu(board, 'floor:p', { open: [{ view: 'tower/shelf', subject: 'shelf:p/0' }], origins: { '/code/site': 'https://example.com/site' } })!
   assert.equal(menu.title, 'the-tower')
   assert.deepEqual(menu.groups.map((g) => g.label), ['the-tower', 'Kept', 'Shelf', 'Repos'], 'a group with nothing in it is left out')
-  assert.deepEqual(labels(menu.groups[0]), ['New worker', 'Archive'])
+  assert.deepEqual(labels(menu.groups[0]), ['New worker', 'Past workers'])
   assert.deepEqual(ticks(group(menu.groups, 'Shelf')), [true, undefined], 'an entry opened in place ticks; a link is an action')
   const repos = group(menu.groups, 'Repos').lines as MenuSub[]
   assert.deepEqual(repos.map((r) => [r.label, r.lines.map((l) => l.label)]), [
