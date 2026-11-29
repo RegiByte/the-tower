@@ -4,14 +4,13 @@
   "name": "Leftovers after a kill",
   "summary": "Processes a session started can outlive it (servers, nohup'd or detached jobs); they are found by the TOWER_SESSION_ID they inherited, listed by tower ps and on the card, and ended by reap.",
   "in": "tower",
-  "reviewed": "2026-11-18",
+  "reviewed": "2026-11-29",
   "refs": ["hub/src/bridge/resources.ts#resources", "hub/src/bridge/resources.ts#parseProcesses", "hub/src/machine.ts#resourcesOf", "hub/src/machine.ts#scanProcesses", "hub/src/machine.ts#reap", "hub/src/tower/dispatch.ts#reapSession", "hub/src/tower/dispatch.ts#reapProcess", "hub/src/bridge/verbs.ts#cardVerbs", "hub/src/cli.ts", "hub/src/bridge/prunable.ts#prunable"]
 }
 ---
 **Symptom.** A session is exited or lost, yet a port it opened still answers. Its card lists what it left running
-(pid, ports, orphan, command) and offers `reap`: the tower page shows a count and ports on the card, Tower 3D
-offers held Z ([`cardVerbs`](ref:hub/src/bridge/verbs.ts#cardVerbs)). Tower 3D also lists a floor's leftovers on a
-Running board by its control room and in the floor panel, each ended on its own. `tower ls` sums them per session.
+(pid, ports, orphan, command) and offers `reap` ([`cardVerbs`](ref:hub/src/bridge/verbs.ts#cardVerbs)), and each
+renderer lists them where it draws the card. `tower ls` sums them per session.
 
 **Where to look first.** `tower ps`: every [[leftover]] with its session, pid, `orphan` (re-parented out of
 the host's process tree) and listening ports. The list is read from `ps` and `lsof`
@@ -30,12 +29,10 @@ not one, so its children read as orphans here.
 - Apple platform binaries hide their environment and are never listed
   ([`parseProcesses`](ref:hub/src/bridge/resources.ts#parseProcesses)).
 
-**Fix.** Reap: the card's `reap` (tower page, Tower 3D), which ends that session's leftovers
+**Fix.** Reap: the card's `reap`, which ends that session's leftovers
 ([`reapSession`](ref:hub/src/tower/dispatch.ts#reapSession); `refused` when it left nothing), one of them alone
 (`reap/process`, [`reapProcess`](ref:hub/src/tower/dispatch.ts#reapProcess); `refused` unless that pid is one of the
-session's leftovers: End on a row of the tower page's leftovers popover, opened from the worker header's `N▪` chip,
-or Z on a row of Tower 3D's Running board), or
-`tower reap <id>`; `tower reap` with no id ends what every session of its system root no longer live left running.
+session's leftovers), or `tower reap <id>`; `tower reap` with no id ends what every session of its system root no longer live left running.
 The machine's processes carry the sessions of every root on it (a sandbox's too), so a root reaps only sessions
 whose logs it holds: a sandbox's host knows none of the real sessions as live. The floor's Tidy lists
 the same, per floor, with idle workers and landed worktrees, and ends what it listed in one press ([[tidy]]). Reap sends SIGTERM
