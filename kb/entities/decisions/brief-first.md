@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-07",
-  "reviewed": "2026-11-18",
+  "reviewed": "2026-11-29",
   "refs": ["hub/src/shared/launch.ts#towerBrief", "hub/src/shared/launch-opencode.ts#opencodeSpawn", "hub/extensions/drafts/server.ts", "hub/src/mod/skills/handbook/SKILL.md"]
 }
 ---
@@ -19,8 +19,8 @@ keep its ideas and reach a peer correctly.
 - The tower brief ([`towerBrief`](ref:hub/src/shared/launch.ts#towerBrief)) is a short list, most important first:
   run `tower whoami` as you start; reach a worker by its **message as** name from `tower agents`, signing with your
   callsign and naming commits and paths; every file or page made for the user gets `tower show` (a path named in
-  an answer is not shown), kept where it lasts rather than in a temporary folder unless it is throwaway, and shown
-  again after a change; what it starts it stops by PID, since `pkill -f` or `killall` with a pattern matches other
+  an answer is not shown), kept where it lasts rather than in a temporary folder unless it is throwaway, shown
+  again after a change, and made as a local html file rather than a claude.ai artifact unless the user asks for one; what it starts it stops by PID, since `pkill -f` or `killall` with a pattern matches other
   workers, whose command lines carry their briefs and paths; a kept item is changed by editing its file in place.
   Where the floor has drafts, the drafts extension's launch contributor adds the line that sends off-goal ideas and
   later prompts to `tower keep drafts`. A last line names

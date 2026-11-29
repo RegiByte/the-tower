@@ -6,7 +6,7 @@
   "in": "host",
   "status": "accepted",
   "date": "2026-09-30",
-  "reviewed": "2026-11-18",
+  "reviewed": "2026-11-29",
   "refs": [
     "hub/src/host/main.ts#spawnSession",
     "hub/src/shared/launch.ts#hostSpawn",
@@ -25,23 +25,23 @@ Claude sessions. And new launch options (model, effort, first prompt, resume, di
 host knew them, each would mean a host restart, which ends every session.
 
 **Decision.** One host process owns every PTY master and is the single writer of the session logs (the tower
-writes the system's other logs, `streams/`). Clients talk to it over `control.sock`; Claude talks to it over
+writes `streams/`, the jobs daemon `jobs/`, [[logs-are-facts]]). Clients talk to it over `control.sock`; Claude talks to it over
 `hooks.sock` ([[host-daemon]]). A `spawn` carries the session's `id`, its whole `argv` and its own `env`: clients
 compose each runtime's args and env with [`spawnRequest`](ref:hub/src/shared/launches.ts#spawnRequest) and
 [`resumeRequest`](ref:hub/src/shared/launches.ts#resumeRequest) (Claude's args begin with the tower mod's
 `--plugin-dir`; opencode's config travels in its env), and put the args after the config's `argv` command, the
-session's env over the command's ([`hostSpawn`](ref:hub/src/shared/launch.ts#hostSpawn), protocol 5). `runtime` and
+session's env over the command's ([`hostSpawn`](ref:hub/src/shared/launch.ts#hostSpawn)). `runtime` and
 `command` are labels the host copies to the header, so it knows no runtime's flag and no key of the config's `argv`. The host's own wiring is only the env that addresses its sockets, laid over a scrubbed env
 ([`sessionEnv`](ref:hub/src/host/session.ts#sessionEnv)); it checks the `cwd` and refuses an id it already knows.
-A host before protocol 5 added the config's `argv` and the mod itself; the tower refuses to start a session on one,
-naming the host restart ([[host-daemon]]).
+The tower refuses to start a session on a host that speaks an older protocol, naming the host restart
+([[host-daemon]]).
 
 **Alternatives considered.**
 - PTYs inside the renderer: rejected for the reason above.
 - tmux as the PTY owner: the host must see every byte to log it.
 - Typed fields in the spawn message (`model`, `effort`, `resume`): every new option would change the host protocol.
-- A protocol-5 host taking both the old `args` spawn and the whole `argv` one: a mode on one message, kept in the host
-  for good or dropped by a second restart. The tower spoke the old shape to an old host instead; 2.0 dropped it and requires protocol 5.
+- A host taking both an older spawn shape and the current one: a mode on one message, kept in the host for good. The
+  host refuses the older shape and the tower refuses an older host, each naming the restart.
 
 **Consequences.** Changing the host ends every session (each is resumable), so host changes are batched for a
 deliberate restart, and anything that can live in a client does. New Claude options ship with a client change only.
