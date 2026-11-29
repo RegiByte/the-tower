@@ -128,9 +128,11 @@ renderer can draw the brief alike, inline.
   [`briefHtml`](ref:hub/src/shared/brief.ts#briefHtml) draws it in time order as a chat: earlier sessions folded at the
   top, then the session read for. A resume never given a prompt says so
   ([`resumedIdle`](ref:hub/src/shared/brief.ts#resumedIdle)). The user's prompts, workers' messages and Claude's
-  answers are bubbles of their own kind; a hired worker's launch prompt is headed by its hirer. A turn's steps sit
-  between its prompt and its answer: Claude's words as quiet text, a message it sent as a bubble to its recipient, a
-  tool call as a `<details>` line that, opened, the renderer reads once and draws with
+  answers are bubbles of their own kind; a hired worker's launch prompt is headed by its hirer. Every message Claude
+  writes is an agent bubble, its words mid-turn as much as its answer, each as wide as its text, headed by the worker's
+  callsign with its runtime beside it, so several agents' messages in one brief stay told apart. A turn's steps sit
+  between its prompt and its answer: Claude's words as agent bubbles, a message it sent as a bubble to its recipient,
+  each run of tool calls between them as an indented trail, a tool call a `<details>` line that, opened, the renderer reads once and draws with
   [`toolCallHtml`](ref:hub/src/shared/brief.ts#toolCallHtml), kept once it ended
   ([`toolCallSettled`](ref:hub/src/shared/brief.ts#toolCallSettled): one still running is read again after each draw
   while it is open); a run of five or more calls folds to its count, naming
