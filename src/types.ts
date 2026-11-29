@@ -17,8 +17,23 @@ const MODULES = path.join(REPO, 'node_modules')
 const EMIT_CONFIG = 'tsconfig.types.json'
 /** Declares what `/tower.js` defines on a page. It is a declaration already, so the compiler emits nothing for it. */
 const TOWER_GLOBAL = 'src/tower/client.d.ts'
-/** The markdown editor's engine is internal: only `<tower-markdown-editor>` is contract, so its declarations leave the tree. */
-const INTERNAL = ['src/lib-ui/markdown-engine.d.ts']
+/**
+ * The element modules authors get types for: `<tower-markdown-editor>`. The others its module reaches (the elements it
+ * draws, its engine, the UI SDK's bundle) leave the tree with the imports that only define them, so neither the SDK
+ * nor CodeMirror is vendored.
+ */
+const LIB_UI_TYPED = ['markdown-editor.d.ts']
+const LIB_UI_DIR = 'src/lib-ui'
+
+/** Takes from the tree every element module's declarations but `LIB_UI_TYPED`'s, and the side-effect imports of them in those. */
+const keepTypedElements = (tree: string) => {
+  const dir = path.join(tree, LIB_UI_DIR)
+  for (const file of readdirSync(dir)) if (!LIB_UI_TYPED.includes(file)) rmSync(path.join(dir, file))
+  for (const file of LIB_UI_TYPED) {
+    const at = path.join(dir, file)
+    writeFileSync(at, readFileSync(at, 'utf8').replace(/^import '\.\/([\w-]+)\.ts';\n/gm, (line, name: string) => (LIB_UI_TYPED.includes(`${name}.d.ts`) ? line : '')))
+  }
+}
 const DECLARATION = /\.d\.[cm]?ts$/
 const VENDORED = /(\.d\.[cm]?ts|(^|\/)package\.json|(^|\/)LICEN[CS]E[^/]*)$/
 
@@ -95,7 +110,7 @@ const typesTree = (cache: string): string => {
   mkdirSync(types, { recursive: true })
   try {
     emit(staging)
-    for (const file of INTERNAL) rmSync(path.join(staging, file))
+    keepTypedElements(staging)
     cpSync(path.join(REPO, TOWER_GLOBAL), path.join(staging, TOWER_GLOBAL))
     vendor(staging)
     writeFileSync(path.join(staging, 'stamp.json'), `${JSON.stringify({ api: API_VERSION }, null, 2)}\n`)
