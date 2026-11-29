@@ -100,6 +100,11 @@ export type BriefView = {
   briefs: Brief[]
   /** What the worker's runtime is called (`board.runtimes[card.runtime].label`): its bubbles are signed with it. @since 2.0 */
   agent: string
+  /**
+   * The worker's callsign: its bubbles are headed with it, its runtime (`agent`) beside it; headed with the runtime
+   * alone without it. @since 2.56
+   */
+  callsign?: string
   said: (text: string) => string
   promptBy: (conversation: string) => string | undefined
   open: ReadonlySet<string>
@@ -252,6 +257,7 @@ export const toolCallHtml = (call: ToolCall) => {
 /** `latest`: the brief's latest turn, whose answer never folds; `working` whether Claude works on it now. */
 type Drawing = {
   agent: string
+  callsign?: string
   said: BriefView['said']
   expanded: ReadonlySet<string>
   raw: boolean
@@ -268,7 +274,7 @@ type Drawing = {
 const idAttr = (d: Pick<Drawing, 'scope'>, place: string, key: string) => ` id="${esc(domId(d.scope === undefined ? place : `${d.scope}/${place}`, key))}"`
 
 /** Who a bubble is: the user's prompt, another worker's message, the agent's answer, its words on the way, or a message it sent. */
-type Speaker = 'you' | 'peer' | 'agent' | 'step' | 'sent'
+type Speaker = 'you' | 'peer' | 'agent' | 'words' | 'sent'
 
 /** `what` names it for its copy button; `folds`, whether a long one folds to its start. */
 const bubbleHtml = (what: string, speaker: Speaker, key: string, text: string, who: string, d: Drawing, folds: boolean) => {
@@ -294,28 +300,34 @@ const toolHtml = (t: Brief, turn: Turn, call: ToolStep, d: Drawing) => {
   return `<details class="tool ${call.outcome}"${idAttr(d, 'tool', `${t.session.id}:${key}`)} data-tool="${esc(key)}"${d.openTools.has(key) ? ' open' : ''}><summary><span class="name">${esc(call.tool)}</span><span class="line">${esc(call.line)}</span><span class="ended">${esc(ended)}</span></summary><div class="tool-body" data-tool-body>${d.tools?.(key) ?? '<p class="none">reading the call…</p>'}</div></details>`
 }
 
-/** A turn's steps in reading order; a run of tool calls folded to its count, under the key of its first. */
+/**
+ * A turn's steps in reading order: the agent's words and the messages it sent as bubbles, each run of tool calls between
+ * them as a trail, a run of at least `TOOL_RUN` folded to its count, under the key of its first.
+ */
 const stepsHtml = (t: Brief, turn: Turn, since: number, d: Drawing) => {
   const runs = turn.steps.reduce<{ n: number; steps: Step[] }[]>((runs, step, n) => {
     const last = runs.at(-1)
     return step.t === 'tool' && last?.steps[0].t === 'tool' ? [...runs.slice(0, -1), { ...last, steps: [...last.steps, step] }] : [...runs, { n, steps: [step] }]
   }, [])
-  const html = runs.map(({ n, steps: [first, ...rest] }) => {
-    if (first.t === 'text') return bubbleHtml(saidWords('words', d.agent), 'step', saidKey(t, turn, `step.${n}`), first.text, '', d, true)
+  return runs.map(({ n, steps: [first, ...rest] }) => {
+    if (first.t === 'text') return bubbleHtml(saidWords('words', d.agent), 'words', saidKey(t, turn, `step.${n}`), first.text, `${agentHead(d)} · ${esc(clockAt(first.at, since))}`, d, true)
     if (first.t === 'sent') return bubbleHtml('the message', 'sent', saidKey(t, turn, `step.${n}`), first.text, `TO ${esc(first.to.callsign)} · ${esc(clockAt(first.at, since))}`, d, true)
     const calls = [first, ...rest] as ToolStep[]
     const lines = calls.map((c) => toolHtml(t, turn, c, d)).join('')
-    if (calls.length < TOOL_RUN) return lines
+    if (calls.length < TOOL_RUN) return `<div class="steps">${lines}</div>`
     const key = `${toolKey(turn, first)}:run`
     const id = idAttr(d, 'tool-run', `${t.session.id}:${toolKey(turn, first)}`)
     const amiss = (['error', 'denied', 'abandoned'] as const).flatMap((o) => {
       const n = calls.filter((c) => c.outcome === o).length
       return n ? [`${n} ${OUTCOME_WORDS[o]}`] : []
     })
-    return `<details class="tool-run"${id} data-tool-run="${esc(key)}"${d.openTools.has(key) ? ' open' : ''}><summary>${[plural(calls.length, 'tool call'), ...amiss].join(' · ')}</summary>${lines}</details>`
+    return `<div class="steps"><details class="tool-run"${id} data-tool-run="${esc(key)}"${d.openTools.has(key) ? ' open' : ''}><summary>${[plural(calls.length, 'tool call'), ...amiss].join(' · ')}</summary>${lines}</details></div>`
   }).join('')
-  return html && `<div class="steps">${html}</div>`
 }
+
+/** Who an agent bubble is: the worker's callsign with its runtime beside it, or the runtime alone. */
+const agentHead = (d: Pick<Drawing, 'agent' | 'callsign'>) =>
+  d.callsign ? `${esc(d.callsign)} <span class="runtime">${esc(d.agent)}</span>` : esc(d.agent.toUpperCase())
 
 /** Who gave a turn's prompt: the worker that sent it, the hirer `by` whose launch prompt it is, or the user. */
 const askedBy = (turn: Turn, by: string | undefined) => (turn.from ? esc(turn.from.callsign) : by ? `FROM ${esc(by)}, WHICH HIRED IT` : 'YOU')
@@ -330,8 +342,8 @@ function turnHtml(t: Brief, turn: Turn, by: string | undefined, d: Drawing) {
   const working = latest && d.working
   const at = idAttr(d, 'turn', `${conversationKey(t)}:${turn.startedAt}`)
   if (turn.answer === undefined)
-    return `<div class="turn"${at}>${prompt}${steps}<div class="bubble agent ${working ? 'working' : 'none'}"${idAttr(d, 'bubble', saidKey(t, turn, 'answer'))}><header><span class="who">${esc(d.agent.toUpperCase())}${working ? ' · <span class="lamp"></span> working on it' : ' · no answer'}</span></header></div></div>`
-  const answered = `${esc(d.agent.toUpperCase())} · ${esc(clockAt(turn.answeredAt!, since))} · took ${esc(ago(turn.answeredAt! - turn.startedAt))}`
+    return `<div class="turn"${at}>${prompt}${steps}<div class="bubble agent ${working ? 'working' : 'none'}"${idAttr(d, 'bubble', saidKey(t, turn, 'answer'))}><header><span class="who">${agentHead(d)}${working ? ' · <span class="lamp"></span> working on it' : ' · no answer'}</span></header></div></div>`
+  const answered = `${agentHead(d)} · ${esc(clockAt(turn.answeredAt!, since))} · took ${esc(ago(turn.answeredAt! - turn.startedAt))}`
   return `<div class="turn"${at}>${prompt}${steps}${bubbleHtml('the answer', 'agent', saidKey(t, turn, 'answer'), turn.answer, answered, d, !latest)}</div>`
 }
 
@@ -358,11 +370,11 @@ const markdownBar = (markdown: BriefMarkdown) =>
   `<div class="brief-bar">${choiceHtml({ label: 'prompts and answers', value: markdown, attrs: 'data-brief-markdown',
     options: BRIEF_MARKDOWNS.map((m) => ({ value: m, label: BRIEF_MARKDOWN_LABEL[m], tip: BRIEF_MARKDOWN_MEANS[m], data: { 'brief-markdown': m } })) })}</div>`
 
-export function briefHtml({ briefs, agent, said, promptBy, open, expanded = new Set(), markdown = 'rendered', working = false, adds, acts, openTools = new Set(), tools, scope }: BriefView) {
+export function briefHtml({ briefs, agent, callsign, said, promptBy, open, expanded = new Set(), markdown = 'rendered', working = false, adds, acts, openTools = new Set(), tools, scope }: BriefView) {
   const parts = briefParts(briefs)
   const [current, ...earlier] = parts
   if (!current) return '<div class="brief-view"><p class="none">no conversation yet</p></div>'
-  const d: Drawing = { agent, said, expanded, raw: markdown === 'raw', latest: current.threads.at(-1)!.turns.at(-1), working, adds, acts, openTools, tools, scope }
+  const d: Drawing = { agent, callsign, said, expanded, raw: markdown === 'raw', latest: current.threads.at(-1)!.turns.at(-1), working, adds, acts, openTools, tools, scope }
   const label = (p: BriefPart) => esc(sessionLabel(p.n, p.of, p.session.startedAt))
   const idle = (p: BriefPart) => resumedIdle(briefs, p.session, p.n) ? ` · <span class="idle" data-tip="${esc(RESUMED_IDLE.means)}">${RESUMED_IDLE.mark}</span>` : ''
   return `<div class="brief-view">${markdownBar(markdown)}
@@ -386,10 +398,10 @@ export const briefCss = `.brief-view { display: flex; flex-direction: column; ga
 .brief-view .bubble { min-width: 0; padding: var(--sp-m) var(--sp-xl) var(--sp-l); border-radius: 12px; border: 1px solid var(--line); }
 .brief-view .bubble.you { justify-self: end; max-width: min(82%, 760px); background: color-mix(in oklab, var(--accent) 12%, var(--panel)); border-color: color-mix(in oklab, var(--accent) 40%, var(--panel)); border-bottom-right-radius: 3px; }
 .brief-view .bubble.peer { justify-self: end; max-width: min(82%, 760px); background: color-mix(in oklab, var(--ink) 6%, var(--panel)); border-style: dashed; border-color: var(--muted); border-bottom-right-radius: 3px; }
-.brief-view .bubble.agent { justify-self: stretch; background: var(--panel-2); border-bottom-left-radius: 3px; }
-.brief-view .bubble.working, .brief-view .bubble.none { justify-self: start; }
+.brief-view .bubble:is(.agent, .words) { justify-self: start; max-width: 100%; background: var(--panel-2); border-bottom-left-radius: 3px; }
 .brief-view .bubble > header { display: flex; align-items: center; gap: var(--sp-m); min-height: 20px; margin-bottom: var(--sp-xs); font: 700 var(--fs-xs)/1.3 var(--ui); letter-spacing: .06em; color: var(--muted); }
 .brief-view .bubble.working > header, .brief-view .bubble.none > header { margin: 0; }
+.brief-view .bubble > header .runtime { margin-left: var(--sp-2xs); padding: 0 var(--sp-xs); border: 1px solid var(--line); border-radius: var(--radius-s); font-weight: 600; letter-spacing: 0; color: var(--faint); }
 .brief-view .bubble.working .lamp { margin: 0 var(--sp-2xs) 0 var(--sp-xs); vertical-align: -1px; }
 .brief-view .bubble > header .acts { margin-left: auto; display: flex; gap: var(--sp-xs); opacity: .55; }
 .brief-view .bubble:hover > header .acts, .brief-view .bubble > header .acts:focus-within { opacity: 1; }
@@ -410,9 +422,6 @@ export const briefCss = `.brief-view { display: flex; flex-direction: column; ga
 .brief-view .earlier { justify-self: start; margin: 0 0 var(--sp-l); padding: var(--sp-2xs) var(--sp-l); border: 1px solid var(--line); border-radius: var(--radius-control); background: none; color: var(--muted); font: 700 var(--fs-s)/1.4 var(--ui); cursor: pointer; }
 .brief-view .earlier:hover { color: var(--ink); }
 .brief-view .steps { display: grid; gap: var(--sp-xs); min-width: 0; margin-left: var(--sp-m); padding-left: var(--sp-l); border-left: 2px solid var(--line); }
-.brief-view .bubble.step { padding: var(--sp-2xs) 0; border: 0; background: none; }
-.brief-view .bubble.step > header { float: right; min-height: 0; margin: 0 0 0 var(--sp-m); }
-.brief-view .bubble.step > :is(.md, .raw) { color: var(--muted); }
 .brief-view .bubble.sent { justify-self: start; max-width: min(82%, 760px); border-style: dashed; background: color-mix(in oklab, var(--ink) 4%, var(--panel)); }
 .brief-view details.tool > summary, .brief-view details.tool-run > summary { display: flex; align-items: baseline; gap: var(--sp-m); min-width: 0; padding: var(--sp-2xs) 0; color: var(--muted); font: var(--fs-s)/1.5 var(--mono); cursor: pointer; }
 .brief-view details.tool-run > summary { font-family: var(--ui); font-weight: 700; }

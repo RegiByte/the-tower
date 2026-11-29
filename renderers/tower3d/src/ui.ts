@@ -466,6 +466,7 @@ const briefHtml = (board: Board, c: Card, threads: Brief[], look: BriefLook, sco
     scope,
     briefs: threads,
     agent: board.runtimes[c.runtime].label,
+    callsign: c.callsign,
     said: markdownKept,
     promptBy: (id) => c.conversations.find((conv) => conv.id === id)?.promptBy,
     working: c.status === 'working',
