@@ -3253,32 +3253,32 @@
       "tower-markdown-editor": {
         "attributes": {
           "label": {
-            "since": "2.54"
+            "since": "2.57"
           },
           "placeholder": {
-            "since": "2.54"
+            "since": "2.57"
           },
           "readonly": {
-            "since": "2.54"
+            "since": "2.57"
           },
           "value": {
-            "since": "2.54"
+            "since": "2.57"
           }
         },
         "properties": {
           "focus": {
-            "since": "2.54"
+            "since": "2.57"
           },
           "value": {
-            "since": "2.54"
+            "since": "2.57"
           }
         },
         "events": {
           "change": {
-            "since": "2.54"
+            "since": "2.57"
           },
           "input": {
-            "since": "2.54"
+            "since": "2.57"
           }
         },
         "states": {}
