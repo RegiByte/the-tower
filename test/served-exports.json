@@ -2137,6 +2137,9 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "shownTabHref": {
+          "since": "2.53"
+        },
         "usableConfigLayout": {
           "since": "2.0"
         },

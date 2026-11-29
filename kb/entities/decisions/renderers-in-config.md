@@ -6,8 +6,8 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-11-28",
-  "refs": ["hub/src/shared/model.ts#ShelfEntry", "hub/src/renderers.ts#BUILT_INS", "hub/src/renderers.ts#renderersOf", "hub/src/renderers.ts#defaultRenderer", "hub/src/renderers.ts#rendererFile", "hub/src/shelf.ts#hiddenBelow", "hub/src/shared/model.ts#RendererConfig", "hub/src/tower/http.ts#rendered", "hub/src/tower/http.ts#home", "hub/src/tower/http.ts#renderersRead", "hub/src/tower/tower.js", "hub/src/shared/shelf-words.ts#renderersHtml", "hub/renderers/tower3d/src/acts.ts#catName", "hub/src/renderers.ts#declaredAt", "hub/src/shared/regions.ts#Region", "hub/src/shared/regions.ts#landing", "hub/src/shared/regions.ts#CLI_REGIONS", "hub/renderers/page/renderer.json", "hub/renderers/tower3d/renderer.json", "hub/renderers/week/renderer.json", "hub/src/renderers.ts#layoutProblems", "hub/src/renderers.ts#withLayoutProblems", "hub/src/renderers.ts#rendererRegions", "hub/src/shared/regions.ts#landingLine", "hub/src/bridge/extensions.ts#contributedRenderers", "hub/src/renderers.ts#themesOf"]
+  "reviewed": "2026-11-29",
+  "refs": ["hub/src/shared/model.ts#ShelfEntry", "hub/src/renderers.ts#BUILT_INS", "hub/renderers/doc/doc.js", "hub/renderers/doc/renderer.json", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/renderers.ts#renderersOf", "hub/src/renderers.ts#defaultRenderer", "hub/src/renderers.ts#rendererFile", "hub/src/shelf.ts#hiddenBelow", "hub/src/shared/model.ts#RendererConfig", "hub/src/tower/http.ts#rendered", "hub/src/tower/http.ts#home", "hub/src/tower/http.ts#renderersRead", "hub/src/tower/tower.js", "hub/src/shared/shelf-words.ts#renderersHtml", "hub/renderers/tower3d/src/acts.ts#catName", "hub/src/renderers.ts#declaredAt", "hub/src/shared/regions.ts#Region", "hub/src/shared/regions.ts#landing", "hub/src/shared/regions.ts#CLI_REGIONS", "hub/renderers/page/renderer.json", "hub/renderers/tower3d/renderer.json", "hub/renderers/week/renderer.json", "hub/src/renderers.ts#layoutProblems", "hub/src/renderers.ts#withLayoutProblems", "hub/src/renderers.ts#rendererRegions", "hub/src/shared/regions.ts#landingLine", "hub/src/bridge/extensions.ts#contributedRenderers", "hub/src/renderers.ts#themesOf"]
 }
 ---
 **Problem.** A renderer living only on a project's shelf reaches the user only if their config puts a path into
@@ -20,7 +20,7 @@ update of the core never touches it.
 
 **How.**
 - *The config.* `renderers: { <name>: { root, entry?, settings? } }` and `renderer: <name>`. `root` is the absolute
-  directory of the renderer's built files, `entry` its page in it. The core declares `page`, `week` and `tower3d`
+  directory of the renderer's built files, `entry` its page in it. The core declares `page`, `week`, `tower3d` and `doc`
   ([`BUILT_INS`](ref:hub/src/renderers.ts#BUILT_INS)); a config entry under a built-in's name overrides its fields,
   so `{ "tower3d": { "settings": … } }` keeps the root ([`renderersOf`](ref:hub/src/renderers.ts#renderersOf)).
   `renderer` defaults to `page`; naming a renderer that isn't declared is a config error ([`defaultRenderer`](ref:hub/src/renderers.ts#defaultRenderer)).
@@ -45,6 +45,13 @@ update of the core never touches it.
   tower3d` copies Tower 3D's pages into `out/` beside its bundle, so its root is built output and exists only once
   built. An unbuilt renderer's URL shows a page naming the missing entry and linking those that are built; an
   undeclared name's lists the declared ones.
+- *One view in a tab of its own.* `doc` ([`doc.js`](ref:hub/renderers/doc/doc.js)) hosts the one view its hash names
+  (`#v/<view>/<key>[/<read>]`, the page's grammar) on that subject as the board holds it, through the shared view host,
+  its section gutter drawn by the library's region of actions, its kit its own (toasts, confirm, a bus, `display`
+  opening the page on the subject's worker). A shown markdown file's
+  "Open in a browser tab" leads there ([`shownTabHref`](ref:hub/src/shared/shown-tab.ts#shownTabHref), [[agent-show]]).
+  A subject the board no longer holds is said, with a link to the file while the read its location names answers;
+  with no location it says what it is for. Its board stream says `renderer=doc`, so the page's viewer stays the page.
 - *Discovery.* `GET /renderers` ([`renderersRead`](ref:hub/src/tower/http.ts#renderersRead)), computed per request:
   the default and each renderer with its root, entry, `available` and `settings`. The tower page and Tower 3D list
   them with [`renderersHtml`](ref:hub/src/shared/shelf-words.ts#renderersHtml).

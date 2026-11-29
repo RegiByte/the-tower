@@ -6,7 +6,8 @@
  */
 import type { Board, Card, CardShown, Floor } from '../bridge/board.ts'
 import { actionId, heldActions } from './adds.ts'
-import { actionWords, addedActions, base, can, cardSubject, floorSubject, offersReap, pastCount, reapLine, shownHref, shownSubject, shownTitle } from './cards.ts'
+import { shownTabHref } from './shown-tab.ts'
+import { actionWords, addedActions, base, can, cardSubject, floorSubject, offersReap, pastCount, reapLine, shownSubject, shownTitle } from './cards.ts'
 import { PANES } from './keymap.ts'
 import type { IconName } from './icons.ts'
 import type { ActionPick, AddedPick, GoTarget, OpenPick } from './palette.ts'
@@ -170,7 +171,7 @@ const workerLine = (c: Card): MenuLine[] => {
 
 /** A showing's own lines, by id: a browser tab, a file's Finder and editor, and its worker's tab. */
 const SHOWN_LINES = {
-  out: (_: Card, s: CardShown): MenuLine[] => [{ id: 'out', label: 'Open in a browser tab', hint: s.target, icon: 'remote', does: { t: 'link', href: shownHref(s) } }],
+  out: (c: Card, s: CardShown): MenuLine[] => [{ id: 'out', label: 'Open in a browser tab', hint: s.target, icon: 'remote', does: { t: 'link', href: shownTabHref(c, s) } }],
   reveal: (_: Card, s: CardShown): MenuLine[] => (s.kind === 'file' ? [{ id: 'reveal', label: 'Reveal in Finder', hint: s.target, icon: 'finder', does: { t: 'file', verb: 'reveal', path: s.target } }] : []),
   edit: (_: Card, s: CardShown): MenuLine[] => (s.kind === 'file' ? [{ id: 'edit', label: 'Open in your editor', hint: s.target, icon: 'editor', does: { t: 'file', verb: 'edit', path: s.target } }] : []),
   worker: (c: Card): MenuLine[] => workerLine(c),

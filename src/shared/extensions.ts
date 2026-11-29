@@ -1089,7 +1089,7 @@ export const Manifest = z
     themes: since230(
       z
         .record(
-          z.string().regex(/^[\w-]+(\.[\w-]+)?$/, "a renderer's name: page, week, tower3d or an extension's"),
+          z.string().regex(/^[\w-]+(\.[\w-]+)?$/, "a renderer's name: page, week, tower3d, doc or an extension's"),
           z.record(
             z.string().regex(NAME, 'a theme name: lowercase words of letters and digits joined by single dashes'),
             z.strictObject({

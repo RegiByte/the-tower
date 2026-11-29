@@ -1,0 +1,202 @@
+/**
+ * Doc: one view on one subject, in a browser tab of its own. The hash names both by the page's grammar
+ * (`#v/<cap>/<name>/<key>[/<read>]`, `hashOf`): `shownTabHref` writes it for a shown markdown file, `tower/document` on
+ * the showing, the read that serves the file its one arg. The subject is found on each board; while the board holds
+ * none of that key the tab says so, and links the file when the read still answers it.
+ */
+import '/lib-ui/popover.js'
+import '/lib-ui/toolbar.js'
+import { parentOf, runVerb, subjectAt } from '/lib/board.js'
+import { shownTitle } from '/lib/cards.js'
+import { ask, closableNoticer, closePopoversOnFramePress, toaster, toastsCss, watchTips } from '/lib/chrome.js'
+import { actionId, actionWords, actionRegion, addedActions, busOf, declaredLayout, isCommand, layoutKey, layoutOf, locationOf, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
+import { markdownCss } from '/lib/markdown.js'
+import { componentsLayer, panelsCss, viewHost } from '/lib/view.js'
+import { esc } from '/lib/words.js'
+
+/**
+ * @import { Board, Renderer, Subject } from '/lib/board.js'
+ * @import { CommandKit, Hosted, Location, View } from '/lib/view.js'
+ * @import { Layout } from '/lib/layout.js'
+ */
+
+/**
+ * What the tab draws for a location on a board: the view on its subject; `gone`, a subject the board doesn't hold, with
+ * the read of its file when the location names one; `nothing`, a location that names no view this tower offers.
+ * @typedef {{ t: 'view', view: View, subject: Subject }
+ *   | { t: 'gone', key: string, read: string | undefined }
+ *   | { t: 'nothing', why: string }} Placement
+ */
+
+/** The reads a location's arg may name for the tab to link: a file a worker showed, never another address. */
+const SHOWN_READ = /^shown\/[\w-]+\/./
+
+/** @param {Location | undefined} at @param {Board} board @returns {Placement} */
+const placementOf = (at, board) => {
+  if (!at?.subject) return { t: 'nothing', why: 'This tab shows one document a worker showed you. Open one from its menu, "Open in a browser tab".' }
+  const view = viewsOf(board).find((v) => v.id === at.view)
+  if (!view) return { t: 'nothing', why: `The tower offers no view ${at.view} now.` }
+  const subject = subjectAt(board, at.subject)
+  if (!subject) return { t: 'gone', key: at.subject, read: at.args?.find((arg) => SHOWN_READ.test(arg)) }
+  return { t: 'view', view, subject }
+}
+
+/** The document's name for the tab's title. @param {Subject} subject @param {View} view */
+const titleOf = (subject, view) =>
+  subject.kind === 'shown' ? shownTitle(/** @type {import('/lib/board.js').CardShown} */ (subject.value)) : `${view.words.label} · ${subject.key}`
+
+/** `read` as a URL path, each of its segments encoded again: the hash's grammar handed it decoded. @param {string} read */
+const readUrl = (read) => `/${read.split('/').map(encodeURIComponent).join('/')}`
+
+/** The tab's words when the board no longer holds its subject: a link to the file while its read answers. @param {string | undefined} read @param {boolean} answers */
+const goneHtml = (read, answers) =>
+  `<section class="said"><h1>No longer on the board</h1><p>The worker that showed this has left the board, so the tower can't draw it here.</p>${
+    read && answers ? `<p><a href="${esc(readUrl(read))}">Open the file as it was written</a></p>` : read ? `<p>Its file is gone too.</p>` : ''
+  }</section>`
+
+const viewEl = /** @type {HTMLElement} */ (document.getElementById('view'))
+const stack = /** @type {HTMLElement} */ (document.getElementById('toasts'))
+document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + markdownCss + toastsCss) }))
+watchTips(document)
+closePopoversOnFramePress(window)
+
+const toast = toaster(stack)
+const notice = closableNoticer(stack)
+const bus = busOf()
+
+const declared = /** @type {Renderer} */ ((await tower.get('renderers')).renderers.find((/** @type {Renderer} */ r) => r.name === 'doc'))
+const LAYOUT_KEY = layoutKey('doc')
+const CONFIG_LAYOUT = usableConfigLayout(declared)
+/** The viewer's own layout of this renderer, as `tower.store` last said it. @type {Layout | undefined} */
+let viewerLayout = /** @type {Layout | undefined} */ (await tower.store.get(LAYOUT_KEY))
+
+/** The board as the tower last sent it, and what each board after the first draws. */
+const boards = { latest: /** @type {Board | undefined} */ (undefined), next: () => {} }
+await new Promise((resolve) =>
+  tower.subscribe((/** @type {Board} */ next) => {
+    const first = !boards.latest
+    boards.latest = next
+    if (first) resolve(next)
+    else boards.next()
+  }),
+)
+const board = () => /** @type {Board} */ (boards.latest)
+/** @returns {Layout} */
+const layout = () => layoutOf(declaredLayout(board(), declared.layout ?? {}), CONFIG_LAYOUT, viewerLayout)
+
+/**
+ * Runs an extension's action `<cap>/<name>` on `on`, as a press of its button would: a command with this tab's kit, a
+ * verb as the tower's call. Answers whether the subject offers it.
+ * @param {string} command @param {Subject | undefined} on
+ */
+const runAction = async (command, on) => {
+  const action = on && addedActions(board(), on).find((a) => actionId(a) === command)
+  if (!action || !on) return false
+  const words = actionWords(board(), action)
+  if (words.destructive && !(await ask(`${words.label}?`, words.label))) return true
+  await (isCommand(action) ? runCommandWith(board(), action, on, kit) : runVerb(action))
+  return true
+}
+
+/**
+ * Displays `subject` where the tower shows it: the tower's own page, in a tab of its own, on the worker it is of, or
+ * at its home when it is of none.
+ * @param {Subject | string} subject
+ */
+const display = (subject) => {
+  /** @param {Subject | undefined} s @returns {string | undefined} */
+  const cardOf = (s) => (!s ? undefined : s.kind === 'card' ? s.key.slice('card:'.length) : cardOf(subjectAt(board(), parentOf(s) ?? '') ?? bus.at(parentOf(s) ?? '')))
+  const at = typeof subject === 'string' ? (subjectAt(board(), subject) ?? bus.at(subject)) : subject
+  const card = cardOf(at)
+  window.open(card ? `/#${encodeURIComponent(card)}` : '/', '_blank', 'noreferrer')
+}
+
+/** What this tab lends the commands it runs and the views it hosts. @type {CommandKit} */
+const kit = {
+  display,
+  toast: (text, action) => toast(text, action),
+  notice: (text, action) => notice(text, action, () => {}),
+  confirm: (text, verb) => ask(text, verb),
+  run: runAction,
+  bus,
+}
+
+const hosting = viewHost({
+  tower,
+  board,
+  views: () => viewsOf(board()),
+  layout,
+  declared: () => declared.regions ?? [],
+  kit: declared.kit ?? [],
+  lent: kit,
+  fills: {
+    contributions: (el, id, subject) => {
+      const region = (declared.regions ?? []).find((r) => r.id === id)
+      if (!region) throw new Error(`doc declares no region ${id}`)
+      return actionRegion(el, subject, { board, entry: () => layout()[id], holds: region.holds }, kit)
+    },
+  },
+})
+
+/**
+ * What the tab drew last: the view mounted on its subject, by key; or the words it said in the view's place, and the
+ * hash it said the showing was gone for, so a later board doesn't ask after its file again.
+ * @type {{ mounted: { view: string, key: string, hosted: Hosted } | undefined, said: string | undefined, gone: string | undefined }}
+ */
+const drawn = { mounted: undefined, said: undefined, gone: undefined }
+
+/** Closes the mounted view, if any, its element emptied. */
+const unmount = () => {
+  drawn.mounted?.hosted.close()
+  drawn.mounted = undefined
+  viewEl.replaceChildren()
+}
+
+/** Says `html` in the view's place, the view closed. @param {string} html */
+const say = (html) => {
+  unmount()
+  drawn.said = html
+  viewEl.innerHTML = html
+}
+
+/**
+ * Draws the hash's location on the latest board: the same view on the same key is handed the board, anything else
+ * drawn afresh. A showing gone is said once per hash, its file's link added once its read answers.
+ */
+function draw() {
+  const hash = location.hash
+  const placed = placementOf(locationOf(hash, board()), board())
+  if (placed.t !== 'gone') drawn.gone = undefined
+  if (placed.t === 'nothing') {
+    document.title = 'Document'
+    const html = `<section class="said"><h1>Nothing to show</h1><p>${esc(placed.why)}</p></section>`
+    return void (drawn.said !== html && say(html))
+  }
+  if (placed.t === 'gone') {
+    if (drawn.gone === hash) return
+    drawn.gone = hash
+    say(goneHtml(placed.read, false))
+    const read = placed.read
+    if (read) void tower.text(readUrl(read).slice(1)).then(() => drawn.gone === hash && say(goneHtml(read, true)), () => {})
+    return
+  }
+  const { view, subject } = placed
+  document.title = titleOf(subject, view)
+  if (drawn.mounted?.view === view.id && drawn.mounted.key === subject.key) return drawn.mounted.hosted.update(subject)
+  unmount()
+  drawn.said = undefined
+  const el = Object.assign(document.createElement('div'), { className: 'view-root' })
+  viewEl.append(el)
+  drawn.mounted = { view: view.id, key: subject.key, hosted: hosting.mountView(view, el, subject, { scale: undefined, options: {} }) }
+}
+
+boards.next = draw
+window.addEventListener('hashchange', draw)
+tower.store.on((key) => {
+  if (key !== LAYOUT_KEY) return
+  void tower.store.get(LAYOUT_KEY).then((stored) => {
+    viewerLayout = /** @type {Layout | undefined} */ (stored)
+    draw()
+  })
+})
+draw()

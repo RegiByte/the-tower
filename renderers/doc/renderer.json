@@ -1,0 +1,7 @@
+{
+  "regions": [
+    { "id": "section.acts", "subject": "section", "holds": ["commands"], "description": "in a gutter beside a markdown document, level with each of its sections", "overflows": ["wrap"] },
+    { "id": "passage.acts", "subject": "passage", "holds": ["commands", "views"], "scale": "row", "arity": "toolbar", "description": "over a markdown document, at text picked in it: what acts on the passage, as a toolbar", "overflows": ["wrap"] }
+  ],
+  "kit": ["region", "run", "display", "bus", "toast", "notice", "confirm"]
+}

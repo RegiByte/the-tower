@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document</title>
+<link rel="stylesheet" href="/design.css">
+<script src="/tower.js"></script>
+<style>
+@layer tower.page {
+html, body { margin: 0; height: 100%; overscroll-behavior: none; }
+body { display: flex; flex-direction: column; background: var(--wall); color: var(--ink); font: var(--fs-l)/var(--body-leading) var(--ui); letter-spacing: var(--body-tracking); -webkit-font-smoothing: antialiased; }
+button { font: inherit; font-weight: 700; font-size: var(--fs-m); color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-control); padding: var(--button-pad); cursor: pointer; }
+button:hover { border-color: var(--deco); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+a { color: var(--accent); }
+#view { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--panel); --pane-pad: 0; }
+.view-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.said { margin: auto; max-width: 36rem; padding: var(--sp-2xl); text-align: center; }
+.said h1 { margin: 0 0 var(--sp-m); color: var(--heading); font: var(--display-weight) var(--fs-xl)/1.2 var(--display); text-transform: var(--heading-case); letter-spacing: var(--heading-tracking); }
+.said p { margin: var(--sp-s) 0; color: var(--muted); }
+.said code { font-family: var(--mono); font-size: var(--fs-s); overflow-wrap: anywhere; }
+}
+</style>
+</head>
+<body>
+<main id="view"></main>
+<div id="toasts"></div>
+<script type="module" src="doc.js"></script>
+</body>
+</html>
