@@ -1972,11 +1972,17 @@
         "actionId": {
           "since": "2.0"
         },
+        "actionRegion": {
+          "since": "2.51"
+        },
         "actionWords": {
           "since": "2.0"
         },
         "addedActions": {
           "since": "2.0"
+        },
+        "addedButtonHtml": {
+          "since": "2.51"
         },
         "badgeGlyphOf": {
           "since": "2.33",
@@ -1995,6 +2001,9 @@
         "displayed": {
           "since": "2.0",
           "stability": "provisional"
+        },
+        "drawnActions": {
+          "since": "2.51"
         },
         "drawnEntry": {
           "since": "2.25",
@@ -2155,6 +2164,9 @@
         }
       },
       "types": {
+        "ActionRegionOf": {
+          "since": "2.51"
+        },
         "Glyph": {
           "since": "2.0",
           "stability": "provisional"

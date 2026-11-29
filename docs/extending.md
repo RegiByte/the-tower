@@ -147,6 +147,15 @@ The ranking is shared code in `/lib/layout.js`, so every renderer orders a regio
 - `rankedActions(actions, entry)`: less the hidden, the pinned first in their order, then board order. Pass what you
   draw, after leaving out the commands (`<cap>/<name>`) the holder omits:
   ``rankedActions(heldActions(region.holds, addedActions(board, s)).filter((a) => !(isCommand(a) && omit.includes(`${a.cap}/${a.command}`))), entry)``.
+- `drawnActions(entry, actions)`: what a region draws of ranked `actions` under `entry`, its pins alone when the
+  entry is in the menu only (`onScreen: false`).
+- `addedButtonHtml(board, key, action, classes, more)`: one action as the button every renderer draws it as, its words
+  the board's, a destructive one `danger`, what its press runs on it as `data-added` (`{subject, action}`).
+- `actionRegion(el, subject, {board, entry, holds}, kit)`: a whole region of actions in the `wrap` form, for a
+  renderer's `kit.region` to hand a region that offers only `wrap` (a document's `section.acts`): the actions
+  `holds` takes, drawn by `drawnActions` and `addedButtonHtml` and redrawn on `update`; a press confirms a destructive
+  one, runs a command through `runCommandWith` with `kit` or a verb as the tower's call, busy meanwhile, a failure
+  toasted. It draws no menu, badges, lines or mark of what is new, and takes no `omit`.
 - `menuPins(menu, holds)`, in `/lib/palette.js`: what a region beside a subject can pin of the subject's menu
   (`subjectMenu`): an extension's action by its `actionId` where the region holds its kind, and the menu's own lines by
   their id, the same on every subject of a kind (`out`, a file's `reveal` and `edit`, and `worker` on a showing, `MENU_LINE_IDS`). Draw a pinned line
