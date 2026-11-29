@@ -297,6 +297,7 @@ const DeclaredFile = z.strictObject({
   layout: LayoutSchema.default({}),
   themeSample: z.string().min(1).optional(),
   themesOf: z.string().regex(RENDERER_NAME, "a renderer's name").optional(),
+  listed: z.boolean().optional(),
 })
 
 /**

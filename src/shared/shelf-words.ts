@@ -63,12 +63,12 @@ export const shelfPaths = (floor: Pick<Floor, 'hub' | 'collections'>, entry: She
 }
 
 /**
- * The way to the declared renderers: this one named, a built one a link, one not built named with why. Framed on a
+ * The way to the listed renderers: this one named, a built one a link, one not built named with why. Framed on a
  * shelf, the frame can't navigate the tower page, so a link opens a tab of its own.
  */
 export const renderersHtml = (renderers: Renderer[], here: string | undefined, framed: boolean) => {
   const target = framed ? ' target="_blank" rel="noopener"' : ''
-  return `<span>renderers</span>${renderers.map((r) =>
+  return `<span>renderers</span>${renderers.filter((r) => r.listed !== false).map((r) =>
     r.name === here ? `<b>${esc(r.name)}</b>`
     : r.available ? `<a href="${esc(rendererUrl(r.name))}"${target} data-tip="open ${esc(r.name)}">${esc(r.name)}</a>`
     : `<span data-tip="not built: ${esc(r.root)}/${esc(r.entry)} doesn't exist">${esc(r.name)}</span>`).join('')}`
