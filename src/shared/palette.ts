@@ -155,7 +155,7 @@ const cardEntries = (board: Board, capabilities: readonly Capability[], c: Card)
       group: c.callsign,
       label: a.verb === 'reap' ? reapLine(c) : words.label,
       hint: words.command ? commandHint(capabilities, words.command, words.hint) : verbHint('card', a.verb, c),
-      keywords: [c.callsign, a.verb, ...(a.verb === 'reap' ? c.resources.flatMap((r) => [String(r.pid), ...r.ports.map(String)]) : [])],
+      keywords: [c.callsign, a.verb, ...(words.keywords ?? []), ...(a.verb === 'reap' ? c.resources.flatMap((r) => [String(r.pid), ...r.ports.map(String)]) : [])],
       chords: words.command && chordsOf(board.keys, words.command),
       destructive: words.destructive,
       card: c.id,
@@ -202,7 +202,7 @@ const openEntries = (board: Board, opens: readonly Openable[]): Entry[] =>
 const floorEntries = (f: Floor): Entry[] =>
   f.actions.filter((a) => !UNLISTED.has(verbId('floor', a.verb))).map((a) => {
     const words = VERB_WORDS[verbId('floor', a.verb)]
-    return { id: `${verbId('floor', a.verb)}@${f.id}`, group: f.name, label: words.label, hint: words.hint, keywords: [f.name, a.verb], destructive: words.destructive, project: f.id, does: { t: 'action', subject: 'floor', verb: a.verb, project: f.id } }
+    return { id: `${verbId('floor', a.verb)}@${f.id}`, group: f.name, label: words.label, hint: words.hint, keywords: [f.name, a.verb, ...(words.keywords ?? [])], destructive: words.destructive, project: f.id, does: { t: 'action', subject: 'floor', verb: a.verb, project: f.id } }
   })
 
 const placeEntries = (f: Floor, { draftsOf, draftTitle }: { draftsOf?: PaletteContext['draftsOf']; draftTitle: PaletteContext['draftTitle'] }): Entry[] => [

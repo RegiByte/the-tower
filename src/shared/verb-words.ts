@@ -4,7 +4,7 @@
  * by its subject and its name, `<subject>/<verb>` (`card/send-home`, `worktree/recut`): one name means different
  * things on different subjects. `api` is the renderer API's verb its call makes, whose description and input schema in
  * `VERBS` (`/schema`, `tower api`) are its agent facet; moves within a renderer have none. `command` is the keymap
- * command (`keymap.ts`) that does the same for the selected worker.
+ * command (`keymap.ts`) that does the same for the selected worker. `keywords` are other words a search finds it by.
  */
 import type { Card } from '../bridge/board.ts'
 import type { BranchVerb, CardVerb, ConversationVerb, FloorVerb, ResourceVerb, WorktreeVerb } from '../bridge/verbs.ts'
@@ -27,7 +27,7 @@ export type Subject = keyof SubjectVerbs
 /** A verb as `<subject>/<verb>`, for every verb any subject offers. */
 export type VerbId = { [S in Subject]: `${S}/${SubjectVerbs[S]}` }[Subject]
 
-export type VerbWords = { label: string; hint: string; destructive?: true; api?: Verb; command?: CommandId }
+export type VerbWords = { label: string; hint: string; destructive?: true; api?: Verb; command?: CommandId; keywords?: readonly string[] }
 
 export const verbId = <S extends Subject>(subject: S, verb: SubjectVerbs[S]) => `${subject}/${verb}` as VerbId
 
@@ -41,8 +41,8 @@ export const VERB_WORDS: Record<VerbId, VerbWords> = {
   'card/brief': { label: 'Brief', hint: 'Its last prompts and answers, read as a chat.', command: 'pane-brief' },
   'card/reap': { label: 'End all', hint: 'End every process it left running.', destructive: true, api: 'reap' },
   'card/kill': { label: 'Kill', hint: 'End its session; its conversation can be resumed.', destructive: true, api: 'kill' },
-  'card/let-go': { label: 'Let go', hint: 'Take it off duty without resuming it; its conversation stays in the archive.', destructive: true, api: 'let-go' },
-  'card/send-home': { label: 'Send home', hint: 'End it and every worker under it that runs; each can be resumed.', destructive: true, api: 'kill', command: 'send-home' },
+  'card/let-go': { label: 'Let go', hint: 'Take it off duty without resuming it; its conversation stays in the archive.', destructive: true, api: 'let-go', keywords: ['archive'] },
+  'card/send-home': { label: 'Send home', hint: 'End it and every worker under it that runs; each can be resumed.', destructive: true, api: 'kill', command: 'send-home', keywords: ['archive'] },
   'floor/spawn': { label: 'New worker', hint: 'Start a worker on this floor, from the new-worker form.', api: 'spawn' },
   'floor/cut': { label: 'New worker in a worktree', hint: 'Start a worker in a new worktree of every repo of the floor.', api: 'spawn' },
   'floor/shell': { label: 'New shell', hint: "A login shell in the floor's hub; it keeps running after the page closes.", api: 'shell/spawn' },
