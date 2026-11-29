@@ -37,11 +37,11 @@ const CONTENTS_MIN = 3
 /** How far below the frame's top a heading is still the one being read, in pixels: one scrolled to sits at the top. */
 const READING_PX = 16
 
-const COLUMNS: DocColumn[] = ['left', 'centre', 'right']
-const COLUMN_WORDS: Record<DocColumn, string> = { left: 'Column on the left', centre: 'Column in the centre', right: 'Column on the right' }
-const COLUMN_ICON: Record<DocColumn, string> = { left: ICON.columnLeft, centre: ICON.columnCentre, right: ICON.columnRight }
+const COLUMNS: DocColumn[] = ['left', 'center', 'right']
+const COLUMN_WORDS: Record<DocColumn, string> = { left: 'Column on the left', center: 'Column in the centre', right: 'Column on the right' }
+const COLUMN_ICON: Record<DocColumn, string> = { left: ICON.columnLeft, center: ICON.columnCenter, right: ICON.columnRight }
 /** Where the column sits in the frame: its article's margins. */
-const COLUMN_CSS: Record<DocColumn, string> = { left: 'article { margin-left: 0; margin-right: auto; }', centre: 'article { margin-left: auto; margin-right: auto; }', right: 'article { margin-left: auto; margin-right: 0; }' }
+const COLUMN_CSS: Record<DocColumn, string> = { left: 'article { margin-left: 0; margin-right: auto; }', center: 'article { margin-left: auto; margin-right: auto; }', right: 'article { margin-left: auto; margin-right: 0; }' }
 
 /** The look of a document drawn by sections, inside the view that draws it. */
 export const SECTIONS_RULES = `& .doc-view { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
