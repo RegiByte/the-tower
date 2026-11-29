@@ -680,14 +680,14 @@ export const httpServer = defineResource({
 
     /**
      * `html` naming the renderer whose themes its page draws in, when it draws in another's (`themesOf`), as
-     * `data-tower-themes-of` on its root, read by `/tower.js` as it loads: on its `<html>` tag, or on one put first
-     * when it writes none, whose attributes the parser gives the root.
+     * `data-tower-themes-of` on its root, read by `/tower.js` as it loads: on its `<html>` tag, or on one put after
+     * its doctype when it writes none, whose attributes the parser gives the root.
      */
     const withThemesOf = (html: string, renderer: Renderer) => {
       const of = declaredOf(renderer)?.themesOf
       if (!of) return html
       const attribute = ` data-tower-themes-of="${esc(of)}"`
-      return /<html\b/i.test(html) ? html.replace(/<html\b/i, (tag) => tag + attribute) : `<html${attribute}>${html}`
+      return /<html\b/i.test(html) ? html.replace(/<html\b/i, (tag) => tag + attribute) : html.replace(/^(\s*<!doctype[^>]*>)?/i, (doctype) => `${doctype}<html${attribute}>`)
     }
 
     /**

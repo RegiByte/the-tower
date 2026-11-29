@@ -28,8 +28,11 @@ import { esc } from '/lib/words.js'
  *   | { t: 'nothing', why: string }} Placement
  */
 
-/** The reads a location's arg may name for the tab to link: a file a worker showed, never another address. */
-const SHOWN_READ = /^shown\/[\w-]+\/./
+/**
+ * The reads a location's arg may name for the tab to link: a file a worker showed, its path's segments encoded as
+ * `shownHref` writes them, never another address: no `.` or `..` segment, no query or fragment.
+ */
+const SHOWN_READ = /^shown\/[\w-]+(\/(?!\.\.?(\/|$))[^/?#]+)+$/
 
 /** @param {Location | undefined} at @param {Board} board @returns {Placement} */
 const placementOf = (at, board) => {
@@ -45,13 +48,10 @@ const placementOf = (at, board) => {
 const titleOf = (subject, view) =>
   subject.kind === 'shown' ? shownTitle(/** @type {import('/lib/board.js').CardShown} */ (subject.value)) : `${view.words.label} · ${subject.key}`
 
-/** `read` as a URL path, each of its segments encoded again: the hash's grammar handed it decoded. @param {string} read */
-const readUrl = (read) => `/${read.split('/').map(encodeURIComponent).join('/')}`
-
 /** The tab's words when the board no longer holds its subject: a link to the file while its read answers. @param {string | undefined} read @param {boolean} answers */
 const goneHtml = (read, answers) =>
   `<section class="said"><h1>No longer on the board</h1><p>The worker that showed this has left the board, so the tower can't draw it here.</p>${
-    read && answers ? `<p><a href="${esc(readUrl(read))}">Open the file as it was written</a></p>` : read ? `<p>Its file is gone too.</p>` : ''
+    read && answers ? `<p><a href="/${esc(read)}">Open the file as it was written</a></p>` : read ? `<p>Its file is gone too.</p>` : ''
   }</section>`
 
 const viewEl = /** @type {HTMLElement} */ (document.getElementById('view'))
@@ -177,7 +177,7 @@ function draw() {
     drawn.gone = hash
     say(goneHtml(placed.read, false))
     const read = placed.read
-    if (read) void tower.text(readUrl(read).slice(1)).then(() => drawn.gone === hash && say(goneHtml(read, true)), () => {})
+    if (read) void tower.text(read).then(() => drawn.gone === hash && say(goneHtml(read, true)), () => {})
     return
   }
   const { view, subject } = placed
