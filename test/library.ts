@@ -8,7 +8,7 @@ import path from 'node:path'
 import { build, type Plugin } from 'esbuild'
 import vm from 'node:vm'
 import { LIBRARY, libraryUrls, libUiUrls, urlSource, urlVendor } from '../src/tower/served.ts'
-import type { ElementContract } from '../src/lib-ui/sdk.ts'
+import type { ElementContract } from '../src/lib-ui/contract.d.ts'
 
 export const REPO = path.join(import.meta.dirname, '..')
 const TSC = path.join(REPO, 'node_modules', '.bin', 'tsc')

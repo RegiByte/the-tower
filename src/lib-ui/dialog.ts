@@ -8,7 +8,8 @@
  * itself, and puts what it shows in its `body`.
  */
 import type { UiDialogElement } from '@ui-sdk/web'
-import { relay, type ElementContract } from './sdk.ts'
+import { relay } from './sdk.ts'
+import type { ElementContract } from './contract.d.ts'
 
 /** What the element takes, fires and shows. */
 export const elements = {

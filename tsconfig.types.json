@@ -18,7 +18,7 @@
   },
   "include": [
     "src/lib/*.ts",
-    "src/lib-ui/*.ts",
+    "src/lib-ui/markdown-editor.ts",
     "extensions/*/client/*.ts"
   ]
 }

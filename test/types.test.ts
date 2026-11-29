@@ -41,6 +41,7 @@ test('an extension typechecks against the emitted tree alone, every declaration 
   assert.equal(errors, '')
   assert.deepEqual(files.filter((file) => !file.startsWith(folder) && !/\/lib\.[\w.]+\.d\.ts$/.test(file)), [])
   assert.ok(files.some((file) => file.includes('/.tower/types/node_modules/zod/')), 'the tree holds zod')
+  assert.deepEqual(readdirSync(path.join(folder, '.tower', 'types', 'src', 'lib-ui')), ['markdown-editor.d.ts'], 'the elements\' engines and the UI SDK stay internal')
 })
 
 test('a mistake against a library type is caught outside the checkout', () => {
@@ -105,7 +106,6 @@ export declare const c: Pick<Lines, 'from' | 'to'>;
 /// <reference types="three" />
 import { own } from './own.ts';
 import { lib } from '/lib/words.js';
-import { dev } from '#dev';
 `
   assert.deepEqual(packagesNamed(declaration).sort(), ['@xterm/xterm', 'marked', 'three', 'zod'])
 })

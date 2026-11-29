@@ -66,10 +66,11 @@ contract if authors can find everything they need on it.
 - **The old way out is closed.** The modules served before the library answer `not_found`;
   `docs/migrating-to-2.md` maps each, and every 1.x name the library no longer exports, to what replaces it.
 - **Types outside the checkout.** `tower types <dir>` ([`writeTypes`](ref:hub/src/types.ts#writeTypes)) writes the
-  declarations the checkout's TypeScript emits for the library, its elements and the bundled clients
+  declarations the checkout's TypeScript emits for the library, the markdown editor and the bundled clients
   (`tsconfig.types.json`, comments kept so `@deprecated` reaches editors) into `<dir>/.tower/types/`, with a tsconfig to
-  extend that maps `/lib/*.js`, `/lib-ui/*.js`, `/tower.js` and `/x/<cap>/*.js`. An internal engine's declarations
-  (the markdown editor's) leave the tree, since only its element is contract. Every package the tree names is vendored, worked out from the declarations, and the
+  extend that maps `/lib/*.js`, `/lib-ui/markdown-editor.js`, `/tower.js` and `/x/<cap>/*.js`. The other elements' declarations
+  name the UI SDK's types, which are internal, and the editor's engine's declarations leave the tree: only its element
+  is contract. Every package the tree names is vendored, worked out from the declarations, and the
   written tsconfig leaves `skipLibCheck` off, since with it on a missing package turns what it reaches into `any`
   unsaid. A fixture in `test/outside/`,
   importing from every module, typechecks in a temporary folder against that tree alone.

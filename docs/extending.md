@@ -918,16 +918,16 @@ running tower:
 tower types .
 ```
 
-It writes `<dir>/.tower/`: the declarations TypeScript emits for the library, its elements and the bundled extensions'
-clients, those of every package they name (zod, xterm and the UI SDK today, worked out from the declarations), and a `tsconfig.json` to extend.
+It writes `<dir>/.tower/`: the declarations TypeScript emits for the library, the markdown editor and the bundled
+extensions' clients, those of every package they name (zod and xterm today, worked out from the declarations), and a `tsconfig.json` to extend.
 Add this to the folder's own `tsconfig.json`, which `tower types` also prints:
 
 ```json
 { "extends": "./.tower/tsconfig.json" }
 ```
 
-- **What it maps:** `/lib/*.js`, `/lib-ui/*.js` (each element's module; the markdown editor's engine stays out, being
-  internal), `/tower.js` (`window.tower`, with its `tower` global) and `/x/<cap>/*.js` for each
+- **What it maps:** `/lib/*.js`, `/lib-ui/markdown-editor.js` (the other elements' declarations name the UI SDK's types,
+  which are internal; the editor's engine stays out too), `/tower.js` (`window.tower`, with its `tower` global) and `/x/<cap>/*.js` for each
   bundled extension's client, so an extension that `wants` drafts is typed against drafts' client.
 - **What you bring:** `@types/node`, in the folder. Server code needs it anyway, and the tsconfig names it.
 - **`paths` of your own** replace the ones you extend, as a tsconfig's `paths` always do. `tower types` warns when your

@@ -8,7 +8,7 @@
  */
 import type { UiResizableElement } from '@ui-sdk/web'
 import './sdk.ts'
-import type { ElementContract } from './sdk.ts'
+import type { ElementContract } from './contract.d.ts'
 
 /** What the element takes, fires and shows. */
 export const elements = {

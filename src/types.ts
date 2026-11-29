@@ -40,14 +40,11 @@ const typesSource = (): string => {
 
 const SPECIFIER = /(?:(?<!['"])\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+|<reference\s+types=)["']([^"']+)["']/gm
 
-/**
- * The npm packages a declaration names, its comments set aside: their examples name packages nobody imports. A `#`
- * specifier is the package's own file, through its `imports`, so it names none.
- */
+/** The npm packages a declaration names, its comments set aside: their examples name packages nobody imports. */
 export const packagesNamed = (text: string): string[] =>
   [...text.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/ .*$/gm, '').matchAll(SPECIFIER)]
     .map((match) => match[1]!)
-    .filter((specifier) => !/^[./#]/.test(specifier) && !isBuiltin(specifier))
+    .filter((specifier) => !/^[./]/.test(specifier) && !isBuiltin(specifier))
     .map((specifier) => specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/'))
 
 /** Copies the declarations of every package `tree` names, and of every package those name, to `tree/node_modules`. */
@@ -110,10 +107,14 @@ const typesTree = (cache: string): string => {
   return tree
 }
 
-/** A tsconfig's `paths` for `dir`, a path from that tsconfig to the folder holding `types`: the library's, its elements', `/tower.js` and each bundled client's. */
+/** A tsconfig's `paths` for `dir`, a path from that tsconfig to the folder holding `types`: the library's, each element's in the tree, `/tower.js` and each bundled client's. */
 const pathsOf = (tree: string, dir: string): Record<string, string[]> => ({
   '/lib/*.js': [`${dir}/types/src/lib/*.d.ts`],
-  '/lib-ui/*.js': [`${dir}/types/src/lib-ui/*.d.ts`],
+  ...Object.fromEntries(
+    readdirSync(path.join(tree, 'src', 'lib-ui'))
+      .sort()
+      .map((file) => [`/lib-ui/${file.replace(/\.d\.ts$/, '.js')}`, [`${dir}/types/src/lib-ui/${file}`]]),
+  ),
   '/tower.js': [`${dir}/types/${TOWER_GLOBAL}`],
   ...Object.fromEntries(
     readdirSync(path.join(tree, 'extensions'))

@@ -7,7 +7,8 @@
  * A render writes the tabs as JSON and the tab shown as `value`, and fills each panel through `panel(value)`. Its parts
  * are the element's, so a page marks it `data-owned="children"` and draws into a panel by itself.
  */
-import { relay, type ElementContract } from './sdk.ts'
+import { relay } from './sdk.ts'
+import type { ElementContract } from './contract.d.ts'
 
 type UiTabsElement = HTMLElementTagNameMap['ui-tabs']
 

@@ -14,7 +14,8 @@
  * restores what was chosen.
  */
 import type { ListData } from '@ui-sdk/web/combobox'
-import { relay, type ElementContract } from './sdk.ts'
+import { relay } from './sdk.ts'
+import type { ElementContract } from './contract.d.ts'
 
 /** What the element takes and fires. */
 export const elements = {

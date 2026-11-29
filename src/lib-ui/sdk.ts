@@ -21,17 +21,6 @@ sheet.replaceSync(look)
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
 
 /**
- * What a `tower-*` element promises, each name with what it means: the attributes a render writes, the properties and
- * events code uses, and the custom states (`:state(<name>)`) a stylesheet reads. Never its `ui-*` parts.
- */
-export type ElementContract = {
-  attributes: Record<string, string>
-  properties: Record<string, string>
-  events: Record<string, string>
-  states: Record<string, string>
-}
-
-/**
  * Fires each event of `names` the part `from` fires on its element `to` too, bubbling, so a view that draws the element
  * as a string listens on its own host. The SDK's events fire on their part alone; a listener on `to` that cancels one
  * cancels the part's change. One the element refused already is not fired again: it never happened. One that bubbled to
