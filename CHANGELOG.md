@@ -12,6 +12,35 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.23.0
+
+A document a worker shows gets a toolbar, a table of contents and a column of its own, also in a tab of its own; the
+right-click menu answers to "archive" (the markdown pass: #762, #763, #764, #765). API 2.54. Nothing to restart beyond
+the tower (`tower update` does it).
+
+- **A toolbar over a document.** A markdown file a worker shows, and the shelf's markdown, get a toolbar above them:
+  Contents, where the column sits (left, center or right in a wide pane) and Copy, which copies the whole markdown
+  source. The text keeps one readable measure (860 px) everywhere.
+- **Contents.** A document with three sections or more lists its sections and the level below them, beside the text
+  while the text keeps room (about 520 px), otherwise in a popover from the Contents button. The entry you're
+  reading is marked as you scroll, and a press takes you to it. The first entry is the document's title when it opens
+  with one.
+- **Contents and section actions, each on the side you pick:** Settings › Layout › Documents, kept per browser.
+  Defaults: contents left, section actions (narrate's Listen) right. A section's name beside its actions wraps rather
+  than being cut.
+- **A document in its own tab.** "Open in a browser tab" on a shown markdown file opens the same view in a tab of its
+  own (`/r/doc/`): contents, toolbar, section actions, live as the file changes, in the page's theme. When the worker
+  is gone, the tab says so and links the file.
+- **"archive" finds Send home and Let go** in the palette. The floor's past workers are called **Past workers** in its
+  menu, the palette and their pane; "archive" stays the word for where they go.
+- **Fixed:** a click in a board section's padding wrote a stray key into the sidebar's folded state.
+- **For extension and renderer authors.** In `/lib/layout.js`: `actionRegion` draws a subject's extension actions as
+  buttons (wrap form) and runs them through the renderer's own kit; `addedButtonHtml`, `drawnActions`;
+  `shownTabHref`, the address of a showing's own tab. In `/lib/viewer.js`: `VIEWER_KEYS` `docContentsSide`,
+  `docGutterSide`, `docColumn`, `docContents`, types `DocSide`, `DocColumn`. A verb's words take `keywords` the
+  palette finds it by. A renderer's `renderer.json` takes `themesOf`: it draws in another renderer's themes, its
+  frames included. The built-in renderer `doc`. `docs/extending.md` has each.
+
 ## v2.22.0
 
 Picked text gets a toolbar of what acts on it, and the last native controls in settings and Reviews move onto the
