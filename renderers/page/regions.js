@@ -992,7 +992,7 @@ export function regions(deps) {
       const words = wordsOf(view)
       const open = !folded(view.id)
       const tally = words?.text ? `<b class="section-tally${words.tone === 'unseen' ? ' unseen' : ''}"${words.tip ? ` data-tip="${esc(words.tip)}"` : ''}>${esc(words.text)}</b>` : ''
-      return `<section class="side-section" id="${esc(domId(place, view.id))}" data-section="${esc(view.id)}"${open ? '' : ' data-folded'}${words ? '' : ' hidden'}>
+      return `<section class="side-section" id="${esc(domId(place, view.id))}" data-board-section="${esc(view.id)}"${open ? '' : ' data-folded'}${words ? '' : ' hidden'}>
         <button class="section-head" aria-expanded="${open}" data-fold-section="${esc(view.id)}" data-tip="${esc(words?.hint ?? view.words.hint ?? view.words.label)}">${ICON.caret}<span class="eyebrow">${esc(view.words.label)}</span>${tally}</button>
         <div class="section-body" data-owned data-section-body="${esc(view.id)}"></div></section>`
     }
