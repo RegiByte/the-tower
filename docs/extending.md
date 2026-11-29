@@ -114,6 +114,10 @@ declares beside its fields; a renderer with no file declares nothing. The tower 
   them to draw (the page's `drawer`, its sidebar open in a frame that narrow): the Theme dialog (`tower/themes`, and the same frames in the settings dialog's Appearance tab, `tower/settings-theme`) frames it with the page's
   stylesheets and each theme, beside the shared parts (buttons, a menu, a terminal strip). A renderer without one
   previews those alone.
+- `themesOf`: the name of another renderer whose themes it draws in, in place of its own: the theme the config's
+  `renderers.<that>.theme` picks, its `themes`, and the screen's own choice of theme for that renderer, followed live, its
+  frames' included (`tower.theme`, `tower.onThemes`). The doc renderer names `page`, so a document in its own tab looks as
+  the page does. A name no renderer has loads no themes.
 - `entry`: the page the file declares for, `index.html` unless set. Two renderers may share a root with different
   entries (Tower 3D's Lab is its `out/` with `lab.html`): only the one whose `entry` matches reads the file.
 
