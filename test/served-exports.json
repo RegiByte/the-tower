@@ -929,6 +929,9 @@
     "/lib/brief.js": {
       "runtime": "browser",
       "values": {
+        "FOLLOWING": {
+          "since": "2.55"
+        },
         "RESUMED_IDLE": {
           "since": "2.0",
           "stability": "provisional"
@@ -942,8 +945,20 @@
         "briefKey": {
           "since": "2.0"
         },
+        "briefNewCss": {
+          "since": "2.55"
+        },
+        "briefNewHtml": {
+          "since": "2.55"
+        },
         "expandedSaid": {
           "since": "2.0"
+        },
+        "followExecutors": {
+          "since": "2.55"
+        },
+        "followHandlers": {
+          "since": "2.55"
         },
         "openFolds": {
           "since": "2.0"
@@ -954,6 +969,9 @@
         "resumedIdle": {
           "since": "2.0",
           "stability": "provisional"
+        },
+        "saidKeys": {
+          "since": "2.55"
         },
         "saidText": {
           "since": "2.0"
@@ -978,6 +996,9 @@
         "toolCallSettled": {
           "since": "2.0"
         },
+        "watchFollow": {
+          "since": "2.55"
+        },
         "withWhole": {
           "since": "2.0"
         },
@@ -995,6 +1016,15 @@
         "BriefView": {
           "since": "2.0",
           "stability": "provisional"
+        },
+        "Follow": {
+          "since": "2.55"
+        },
+        "FollowEffect": {
+          "since": "2.55"
+        },
+        "FollowEvent": {
+          "since": "2.55"
         }
       }
     },

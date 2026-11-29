@@ -1,5 +1,6 @@
 import { can, type Card, conversationSubject, saidSubject, type Subject } from '/lib/board.js'
-import { type Brief, briefCss, briefHtml, briefKey, type BriefMarkdown, expandedSaid, openFolds, openTools, saidText, saidWhat, toolCallHtml, toolCallSettled, withWhole, withWholesRead } from '/lib/brief.js'
+import { type Brief, briefCss, briefHtml, briefKey, type BriefMarkdown, briefNewCss, briefNewHtml, expandedSaid, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead } from '/lib/brief.js'
+import { loop } from '/lib/machine.js'
 import { addedActions } from '/lib/layout.js'
 import { fenceText, markdownCss, markdownKept } from '/lib/markdown.js'
 import { copyTelling, morphPanel, type Mount, type RegionHandle, type Tab, componentsLayer, viewLayer } from '/lib/view.js'
@@ -12,8 +13,9 @@ import { saidOf } from '../shared/brief.ts'
  * A worker's brief: its earlier sessions folded, then its session's conversations, each turn's prompt, Claude's steps
  * and its answer, the latest at the bottom, in the viewer's markdown. Read again as its conversations change and, while
  * it works, as each event of its turn arrives; morphed on each draw, so what the viewer holds there (a selection, an
- * answer shown in full, a call opened, where it scrolled, focus in what extensions draw) stays, and kept at the end
- * while the viewer reads there. A tool call opened is read once it
+ * answer shown in full, a call opened, where it scrolled, focus in what extensions draw) stays. It follows its end
+ * while the viewer reads there, through every draw and anything growing in it; scrolled up, a button says how many
+ * messages arrived since, and a press follows again (`followHandlers`). A tool call opened is read once it
  * ended, and again on each draw while it runs, drawn as last read meanwhile; a conversation's earlier turns are read
  * whole when asked for, and joined to each read's last turns of it. Each conversation's heading holds what extensions add to it (`conversation.head`). Each prompt
  * and answer drawn is a viewer subject on the page's bus (`said`), and holds the commands offered on it beside its copy
@@ -26,6 +28,7 @@ const ID = 'tower/brief'
 const CSS = `:where([data-view="${ID}"]) {
   position: absolute; inset: 0;
   & > .brief-frame { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--panel); }
+  & .brief-pane { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
   & .brief { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 var(--sp-xl) 40px; background: var(--panel); color: var(--ink);
     scrollbar-width: thin; scrollbar-color: var(--line) transparent; scrollbar-gutter: stable; }
   & .brief-view { max-width: 980px; margin: 0 auto; }
@@ -35,9 +38,6 @@ const CSS = `:where([data-view="${ID}"]) {
   & .brief-foot > .view-root { max-width: 980px; margin: 0 auto; }
 }`
 
-/** How near its end, in pixels, the viewer reads for a redraw to keep the brief there. */
-const AT_END = 48
-
 /** A worker has a Brief tab wherever the board offers its brief: every worker, whatever its state. */
 export const tab: Tab = (_board, subject) => (can(subject.value as Card, 'brief') ? {} : undefined)
 
@@ -45,7 +45,7 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
   let board = first
   let subject = at
   let card = at.value as Card
-  host.innerHTML = `<style>${viewLayer(CSS)}${componentsLayer(briefCss + markdownCss)}</style><div class="brief-frame"><div class="brief"></div><div class="brief-foot" hidden></div></div>`
+  host.innerHTML = `<style>${viewLayer(CSS)}${componentsLayer(briefCss + briefNewCss + markdownCss)}</style><div class="brief-frame"><div class="brief-pane"><div class="brief"></div>${briefNewHtml(0)}</div><div class="brief-foot" hidden></div></div>`
   const el = host.querySelector<HTMLElement>('.brief')!
   const foot = host.querySelector<HTMLElement>('.brief-foot')!
   const body = el
@@ -60,11 +60,10 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
   /** Whether anything is offered on a prompt or an answer: commands on `said` are offered by kind and type alone. */
   let saidActs = false
   let seen = true
-  /** Whether the viewer reads at the end, kept as they scroll: a foot that grows keeps them there. */
-  let readsAtEnd = true
-  el.addEventListener('scroll', () => (readsAtEnd = el.scrollHeight - el.scrollTop - el.clientHeight < AT_END), { passive: true })
-  const footSize = new ResizeObserver(() => readsAtEnd && (el.scrollTop = el.scrollHeight))
-  footSize.observe(foot)
+  const pill = host.querySelector<HTMLElement>('[data-brief-new]')!
+  /** Whether the viewer follows the brief's end, or reads above it counting the messages since. */
+  const follow = loop({ state: FOLLOWING, handlers: followHandlers, execute: followExecutors(el, () => pill) })
+  const unwatch = watchFollow(el, follow.dispatch)
 
   /** The view writing to the worker (`card.composer`): the region picks it, and hides the foot while it has none. */
   const composer = kit.region(foot, 'card.composer', subject)
@@ -81,7 +80,6 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
   /** Draws the brief read; `same`, a redraw of what is drawn, keeps its folds and opened answers. */
   function draw(same: boolean) {
     if (!threads) return
-    const atEnd = !same || el.scrollHeight - el.scrollTop - el.clientHeight < AT_END
     const open = same ? openFolds(body) : new Set<string>()
     const expanded = same ? expandedSaid(body) : new Set<string>()
     const opened = same ? openTools(body) : new Set<string>()
@@ -97,7 +95,8 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
     }
     morphPanel(body, briefHtml({ briefs: threads, agent: board.runtimes[card.runtime].label, callsign: card.callsign, said: markdownKept, promptBy, open, expanded, markdown, working: card.status === 'working', adds, acts, openTools: opened, tools: (key) => tools.get(key), scope }))
     placeRegions()
-    if (atEnd) el.scrollTop = el.scrollHeight
+    follow.dispatch({ type: 'drawn', said: saidKeys(threads) })
+    if (!same) follow.dispatch({ type: 'jump' })
     for (const details of body.querySelectorAll<HTMLDetailsElement>('details[data-tool][open]')) readTool(details.dataset.tool!)
   }
 
@@ -153,6 +152,7 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
   host.addEventListener('click', (e) => {
     const target = e.target as Element
     if (target.closest('[data-region]') && host.contains(target.closest('[data-region]'))) return
+    if (target.closest('[data-brief-new]')) return follow.dispatch({ type: 'jump' })
     const said = target.closest<HTMLElement>('[data-copy-said]')?.dataset.copySaid
     if (said && threads) return copy(saidText(threads, said)!, saidWhat(threads, said, board.runtimes[card.runtime].label)!)
     const earlier = target.closest<HTMLElement>('[data-brief-earlier]')?.dataset.briefEarlier
@@ -222,7 +222,7 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
     },
     close() {
       offStore()
-      footSize.disconnect()
+      unwatch()
       composer.close()
       for (const { region } of regions.values()) region.close()
       for (const s of said.values()) kit.bus.clear(s.key)

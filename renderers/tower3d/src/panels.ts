@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Deleted, Draft } from '../../../extensions/drafts/client/drafts.ts'
 import type { Call, VerbAction } from '/lib/extension.js'
 import { byKind, keepsThreads, reviewAction, type Act, type ActOf, type ByKind, type Verb } from './acts.ts'
-import { briefKey, expandedSaid, openFolds, openTools, saidText, saidWhat, toolCallHtml, toolCallSettled, withWhole, withWholesRead, type BriefMarkdown } from '/lib/brief.js'
+import { briefKey, briefNewHtml, expandedSaid, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead, type BriefMarkdown, type Follow, type FollowEvent } from '/lib/brief.js'
 import { type StatsRange, STATS_ALL, statsHtml } from '/lib/stats.js'
 import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
@@ -15,7 +15,7 @@ import { can, runVerb, pictureOf, rendererUrl, renderersHtml, shelfKind, shelfPa
 import type { ReadAnswer } from '../../../extensions/quota/client/quota.ts'
 import { heldIn, threadSubjectKey, type AppEvent, type GamePanel, type Panel, type TabTo, type Threads } from './app.ts'
 import type { DeskTab } from './ui.ts'
-import { loop, timers, type Executors, type Handlers, type StateEffect, type TimerEffect } from '/lib/machine.js'
+import { loop, timers, type Executors, type Handlers, type Loop, type StateEffect, type TimerEffect } from '/lib/machine.js'
 import { hueOf } from './avatar.ts'
 import { type CatName } from './life.ts'
 import { PET_IN, dropHearts, makeHearts, petProgress, petSpot, placeHearts } from './pet.ts'
@@ -248,6 +248,7 @@ export function startPanels(started: PanelsDeps) {
   /** The reader closed as `open` leaves it, the logbook's screen among it. */
   function docClosed(open: Panel) {
     if (open.kind === 'logbook' && open.tab === 'screen') closeTerm($('logbook-screen'))
+    if (open.kind === 'logbook') (readerFollow?.unwatch(), (readerFollow = undefined))
     show('doc', false)
     readerFile.stop()
     closeDocRelay()
@@ -970,10 +971,13 @@ export function startPanels(started: PanelsDeps) {
 
   const readKey = (c: Card) => `${c.id} ${briefKey(boardNow()!, c)}`
 
-  /** How near its end, in pixels, you read a logbook for a new read to keep you there, as the page's Brief does. */
-  const AT_END = 48
+  /** Whether you follow the desk's brief to its end, or read above it counting the messages since, as the page's Brief does. */
+  $('desk-brief').insertAdjacentHTML('afterend', briefNewHtml(0))
+  const deskFollow = loop({ state: FOLLOWING, handlers: followHandlers, execute: followExecutors($('desk-brief'), () => $('desk-body').querySelector('[data-brief-new]')) })
+  watchFollow($('desk-brief'), deskFollow.dispatch)
 
-  const readsAtEnd = (el: HTMLElement) => el.scrollHeight - el.scrollTop - el.clientHeight < AT_END
+  /** The same of the reader's logbook, while one is open (`logbookEntered`). */
+  let readerFollow: { follow: Loop<Follow, FollowEvent>; unwatch: () => void } | undefined
 
   /**
    * Reads a logbook's conversations with its `wholes` joined to them (`withWholesRead`), handing them to `land` unless a
@@ -1021,11 +1025,10 @@ export function startPanels(started: PanelsDeps) {
     readLogbook('desk', c, deskBrief?.id === c.id, () => (deskBrief?.id === c.id ? deskBrief.wholes : []), (briefs, wholes) => {
       if (!findCard(boardNow()!, c.id) || atDesk() !== c.id || deskTabNow() !== 'brief') return
       const same = deskBrief?.id === c.id
-      const atEnd = !same || readsAtEnd($('desk-brief'))
       deskBrief = { id: c.id, threads: briefs, wholes }
       drawDeskBrief(same)
       show('desk-brief', true)
-      if (atEnd) $('desk-brief').scrollTop = $('desk-brief').scrollHeight
+      if (!same) deskFollow.dispatch({ type: 'jump' })
     })
   }
 
@@ -1051,6 +1054,7 @@ export function startPanels(started: PanelsDeps) {
     const c = findCard(boardNow()!, deskBrief!.id)!
     const look = same ? briefLook($('desk-brief')) : { open: new Set<string>(), expanded: new Set<string>(), tools: toolRead, markdown: port.state().viewer.briefMarkdown }
     $('desk-brief').innerHTML = logbookHtml(boardNow()!, c, deskBrief!.threads, look, replayNow()?.id === c.id ? replayNow()!.session : undefined, 'desk')
+    deskFollow.dispatch({ type: 'drawn', said: saidKeys(deskBrief!.threads) })
   }
 
   /**
@@ -1060,6 +1064,7 @@ export function startPanels(started: PanelsDeps) {
   function drawLogbookBrief(board: Board, c: Card, threads: Threads | undefined) {
     const el = $('logbook-text')
     morphPanel(el, logbookBriefHtml(board, c, threads, briefLook(el), 'logbook'))
+    readerFollow?.follow.dispatch({ type: 'drawn', said: saidKeys(threads ?? []) })
     for (const details of el.querySelectorAll<HTMLDetailsElement>('details[data-tool][open]')) readTool(details.dataset.tool!)
   }
 
@@ -1243,7 +1248,10 @@ export function startPanels(started: PanelsDeps) {
     $('doc-body').dataset.logbook = ''
     $('doc-body').innerHTML = `<div class="desk-bar tab-row"><span class="desk-tabs tab-set" id="logbook-tabs"></span></div>
     <div class="logbook-shot" id="logbook-shot"><div id="logbook-sessions"></div><div class="logbook-frame"><div class="logbook-screen" id="logbook-screen"></div><div class="stamp" id="logbook-stamp"></div></div></div>
-    <div class="logbook-text" id="logbook-text"></div>`
+    <div class="logbook-text" id="logbook-text"></div>${briefNewHtml(0)}`
+    readerFollow?.unwatch()
+    const follow = loop({ state: FOLLOWING, handlers: followHandlers, execute: followExecutors($('logbook-text'), () => $('doc-body').querySelector('[data-brief-new]')) })
+    readerFollow = { follow, unwatch: watchFollow($('logbook-text'), follow.dispatch) }
     readReader(panel.card)
   }
 
@@ -1255,10 +1263,10 @@ export function startPanels(started: PanelsDeps) {
     }, (briefs, wholes) => {
       const open = panelAs('logbook')
       if (open?.card.id !== c.id) return
-      const atEnd = open.threads === undefined || readsAtEnd($('logbook-text'))
+      const first = open.threads === undefined
       patchPanel({ ...open, threads: briefs, wholes })
       drawPending()
-      if (atEnd) $('logbook-text').scrollTop = $('logbook-text').scrollHeight
+      if (first) readerFollow?.follow.dispatch({ type: 'jump' })
     })
   }
 
@@ -1270,7 +1278,7 @@ export function startPanels(started: PanelsDeps) {
     if (tab === 'screen') showLogbookScreen(panel.card, panel.on)
     else closeTerm($('logbook-screen'))
     drawPending()
-    if (tab === 'brief') $('logbook-text').scrollTop = $('logbook-text').scrollHeight
+    if (tab === 'brief') readerFollow?.follow.dispatch({ type: 'jump' })
   }
 
   /** The reader's screen: a session's last screen from its log, read-only, stamped. */
@@ -1627,6 +1635,8 @@ export function startPanels(started: PanelsDeps) {
       const el = e.target as Element
       const code = el.closest('[data-copy-code]')
       if (code) return copiedAs(fenceText(code), 'the code')
+      const pill = el.closest('[data-brief-new]')
+      if (pill) return (pill.closest('#desk-body') ? deskFollow : readerFollow?.follow)?.dispatch({ type: 'jump' })
       const said = el.closest<HTMLElement>('[data-copy-said]')?.dataset.copySaid
       const atDesk = el.closest('#desk-brief')
       const threads = atDesk ? deskBrief?.threads : panelAs('logbook')?.threads

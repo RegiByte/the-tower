@@ -6,7 +6,7 @@
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-19",
-  "reviewed": "2026-11-28",
+  "reviewed": "2026-11-29",
   "refs": [
     "hub/src/shared/loop.ts",
     "hub/src/shared/loop.ts#loop",
@@ -29,6 +29,7 @@
     "hub/renderers/tower3d/src/app.ts#appHandlers",
     "hub/test/reads.test.ts",
     "hub/src/shared/term-view.ts#termHandlers",
+    "hub/src/shared/brief-follow.ts#followHandlers",
     "hub/src/shared/view-host.ts#hostedHandlers",
     "hub/test/view-host.test.ts"
   ],
@@ -94,7 +95,8 @@ I/O at the edge ([[renderer-is-disposable]]: what a next renderer would need is 
   minor): held reads ([`heldHandlers`](ref:hub/src/shared/reads.ts#heldHandlers)), attention (`attend.ts`), the
   new-worker dialog ([`spawnHandlers`](ref:hub/src/shared/spawn.ts#spawnHandlers)), a hosted view's lifecycle
   ([`hostedHandlers`](ref:hub/src/shared/view-host.ts#hostedHandlers), [[ui-model]]) and a terminal's hold on its PTY's
-  one size ([`termHandlers`](ref:hub/src/shared/term-view.ts#termHandlers)). A machine only one renderer
+  one size ([`termHandlers`](ref:hub/src/shared/term-view.ts#termHandlers)) and a brief's following of its end
+  ([`followHandlers`](ref:hub/src/shared/brief-follow.ts#followHandlers), [[brief-turns]]). A machine only one renderer
   has (the tower page's main view, Tower 3D's movement) lives beside that renderer, in the same shape.
 - *Tests.* Steps are pure functions, so a machine's bug is pinned by a unit test of its steps
   ([`reads.test.ts`](ref:hub/test/reads.test.ts)) where the behaviour is worth locking down.

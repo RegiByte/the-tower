@@ -173,6 +173,9 @@ const keyedSaid = (briefs: Brief[]) =>
 export const saidOf = (briefs: Brief[], agent: string): { key: string; session: string; conversation: string; startedAt: number; side: Side; text: string; what: string }[] =>
   keyedSaid(briefs).map(({ kind, ...s }) => ({ ...s, what: saidWords(kind, agent) }))
 
+/** The keys of a brief's prompts and every message written on the way and as its answers, in reading order: never a tool call. @since 2.56 */
+export const saidKeys = (briefs: Brief[]): string[] => keyedSaid(briefs).map((s) => s.key)
+
 /** The text of a prompt, answer or step of a brief by its key, as written. */
 export const saidText = (briefs: Brief[], key: string): string | undefined => keyedSaid(briefs).find((s) => s.key === key)?.text
 
