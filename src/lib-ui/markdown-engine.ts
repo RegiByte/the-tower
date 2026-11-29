@@ -51,7 +51,7 @@ const theme = EditorView.theme({
   '.cm-searchMatch-selected': { backgroundColor: 'color-mix(in oklab, var(--needs) 55%, transparent)' },
 })
 
-/** The marks the preview hides off the selection's lines: a heading's `#`s, emphasis and code marks, a link's brackets and url. */
+/** The marks the preview hides off the selection's lines: a heading's `#`s, emphasis and code marks, a link's or an image's brackets and url. */
 const MARKS = new Set(['HeaderMark', 'EmphasisMark', 'CodeMark', 'LinkMark', 'StrikethroughMark', 'URL'])
 const hidden = Decoration.replace({})
 
@@ -74,7 +74,7 @@ function concealed(view: EditorView): DecorationSet {
       enter: (node) => {
         if (node.name === 'FencedCode' || node.name === 'CodeBlock') return false
         if (!MARKS.has(node.name) || shown.has(state.doc.lineAt(node.from).number)) return
-        if (node.name === 'URL' && node.node.parent?.name !== 'Link') return
+        if (node.name === 'URL' && !['Link', 'Image'].includes(node.node.parent?.name ?? '')) return
         const end = node.name === 'HeaderMark' && state.sliceDoc(node.to, node.to + 1) === ' ' ? node.to + 1 : node.to
         if (end > node.from) built.add(node.from, end, hidden)
       },
