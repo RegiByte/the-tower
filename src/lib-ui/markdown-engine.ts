@@ -6,9 +6,11 @@
  * The document is the markdown text itself, so what comes out is byte for byte what went in, changed only where the
  * user typed. It is styled in place: headings large, emphasis styled, code in the mono face, and the markers (`#`,
  * `**`, backticks, a link's url) hidden except on the lines the selection touches, where they show dimmed to be
- * edited. While a mouse button is down the markers stay as they are, so a drag doesn't move the text under it.
+ * edited. A table at the top level is drawn as a grid until the selection reaches its lines. While a mouse button is
+ * down the markers and the grids stay as they are, so a drag doesn't move the text under it.
  *
- * A grip beside each block drags it to another place among its siblings; ⌘B, ⌘I and ⌘E format the selection as the
+ * Enter on a list item writes the next item's marker, or ends the list on an item with no text. A grip beside each
+ * block drags it to another place among its siblings; ⌘B, ⌘I and ⌘E format the selection as the
  * toolbar does; the search panel's search and replace are the engine's, the panel itself the element's to draw.
  */
 import { Compartment, EditorSelection, EditorState, Prec, type ChangeSpec, type Range, type TransactionSpec, type SelectionRange, StateEffect, StateField } from '@codemirror/state'
@@ -20,7 +22,8 @@ import { GFM, parser } from '@lezer/markdown'
 import { tags as t } from '@lezer/highlight'
 
 /** Markdown with GitHub's extensions (tables, strikethrough, task lists, autolinks), with no languages embedded in its code blocks. */
-const markdown = new LanguageSupport(new Language(defineLanguageFacet(), parser.configure(GFM), [], 'markdown'))
+const markdownParser = parser.configure(GFM)
+const markdown = new LanguageSupport(new Language(defineLanguageFacet(), markdownParser, [], 'markdown'))
 
 /** A node of the parsed markdown. */
 type SyntaxNode = ReturnType<ReturnType<typeof syntaxTree>['resolveInner']>
@@ -74,6 +77,10 @@ const theme = EditorView.theme({
   '.cm-tower-grip:hover, &.cm-tower-dragging .cm-tower-grip': { color: 'var(--ink)', backgroundColor: 'var(--hover)' },
   '.cm-tower-grip[hidden], .cm-tower-drop[hidden]': { display: 'none' },
   '&.cm-tower-dragging, &.cm-tower-dragging .cm-tower-grip': { cursor: 'grabbing' },
+  '.cm-tower-table': { overflowX: 'auto', padding: '2px 0', cursor: 'text', scrollbarWidth: 'thin' },
+  '.cm-tower-table table': { borderCollapse: 'collapse' },
+  '.cm-tower-table th, .cm-tower-table td': { minWidth: '3em', padding: '2px var(--sp-m)', border: '1px solid var(--line-strong)', textAlign: 'left', verticalAlign: 'top' },
+  '.cm-tower-table th': { fontWeight: '600', backgroundColor: 'var(--panel-2)' },
   '.cm-tower-drop': { position: 'absolute', height: '2px', marginTop: '-1px', borderRadius: '1px', backgroundColor: 'var(--accent)', pointerEvents: 'none', zIndex: '2' },
 })
 
@@ -233,6 +240,131 @@ const preview = ViewPlugin.fromClass(
   { decorations: (v) => v.decorations },
 )
 
+/** A cell of a table's row: its text, a `\|` read as a pipe, and where in the row its text starts, or where an empty one's space is. */
+type Cell = { text: string; at: number }
+
+/** The cells of a table's row, split at each pipe not escaped, the pipes at its two ends taken off. */
+function cellsOf(row: string): Cell[] {
+  const cells: Cell[] = []
+  let start = /^\s*\|?/.exec(row)![0].length
+  for (let i = start; i <= row.length; i++) {
+    if (i < row.length && (row[i] !== '|' || row[i - 1] === '\\')) continue
+    const raw = row.slice(start, i)
+    const text = raw.trim()
+    if (i < row.length || text) cells.push({ text: text.replaceAll('\\|', '|'), at: start + (text ? raw.length - raw.trimStart().length : Math.min(1, raw.length)) })
+    start = i + 1
+  }
+  return cells
+}
+
+/** How a column of the delimiter row aligns its cells: `:--` left, `--:` right, `:-:` centre, or as the table does. */
+const alignOf = (cell: Cell | undefined) => {
+  const marks = cell?.text ?? ''
+  if (marks.startsWith(':') && marks.endsWith(':')) return 'center'
+  if (marks.endsWith(':')) return 'right'
+  return marks.startsWith(':') ? 'left' : ''
+}
+
+/**
+ * A table drawn as a grid, from its source: the header row, then each row under the delimiter, as many cells in each
+ * as the header has, aligned as the delimiter row says. A press on a cell puts the caret in that cell's source, which
+ * then shows in its place.
+ */
+class TableGrid extends WidgetType {
+  constructor(readonly source: string) {
+    super()
+  }
+  eq(other: TableGrid) {
+    return other.source === this.source
+  }
+  toDOM(view: EditorView) {
+    const doc = view.dom.ownerDocument
+    const wrap = doc.createElement('div')
+    wrap.className = 'cm-tower-table'
+    const table = wrap.appendChild(doc.createElement('table'))
+    const lines = this.source.split('\n')
+    const head = cellsOf(lines[0]!)
+    const align = cellsOf(lines[1] ?? '').map(alignOf)
+    let start = 0
+    lines.forEach((line, n) => {
+      const cells = cellsOf(line)
+      if (n !== 1) {
+        const row = (n === 0 ? table.createTHead() : (table.tBodies[0] ?? table.createTBody())).insertRow()
+        head.forEach((_, c) => {
+          const cell = row.appendChild(doc.createElement(n === 0 ? 'th' : 'td'))
+          cell.textContent = cells[c]?.text ?? ''
+          cell.dataset.at = String(start + (cells[c]?.at ?? line.length))
+          if (align[c]) cell.style.textAlign = align[c]!
+        })
+      }
+      start += line.length + 1
+    })
+    wrap.addEventListener('mousedown', (event) => {
+      if (event.button !== 0) return
+      event.preventDefault()
+      const at = (event.target as Element).closest<HTMLElement>('[data-at]')?.dataset.at ?? '0'
+      view.dispatch({ selection: { anchor: view.posAtDOM(wrap) + Number(at) }, userEvent: 'select.pointer' })
+      view.focus()
+    })
+    return wrap
+  }
+}
+
+/** Every table at the top level of the text drawn as a grid, but those whose lines a range of the selection touches, which show their source. */
+function tablesIn(state: EditorState): DecorationSet {
+  const shown = selectedLines(state)
+  const found: Range<Decoration>[] = []
+  for (let node = syntaxTree(state).topNode.firstChild; node; node = node.nextSibling) {
+    if (node.name !== 'Table') continue
+    const first = state.doc.lineAt(node.from)
+    const last = state.doc.lineAt(node.to)
+    let touched = false
+    for (let n = first.number; n <= last.number; n++) touched ||= shown.has(n)
+    if (!touched) found.push(Decoration.replace({ widget: new TableGrid(state.sliceDoc(first.from, last.to)), block: true }).range(first.from, last.to))
+  }
+  return Decoration.set(found)
+}
+
+/** The tables drawn as grids, kept as they are while a mouse button is held as the preview is. A field, since a view's plugins may not replace whole lines. */
+const tables = StateField.define<DecorationSet>({
+  create: tablesIn,
+  update(was, tr) {
+    const holds = tr.state.field(held)
+    const released = tr.startState.field(held) && !holds
+    return tr.docChanged || released || (tr.selection && !holds) || syntaxTree(tr.startState) !== syntaxTree(tr.state) ? tablesIn(tr.state) : was
+  },
+  provide: (field) => EditorView.decorations.from(field),
+})
+
+/** A list item's line up to its text: what stands before its marker (indentation, a quote's marks), the marker, the space after it and a task's box. */
+const ITEM = /^(\s*(?:>\s?)*\s*)([-*+]|(\d{1,9})([.)]))(\s+)(\[[ xX]\]\s+)?/
+
+/**
+ * Enter on a list item's line, with the caret past its marker: a new item below, its marker the same bullet or the
+ * next number, an unchecked box if it is a task, and the text after the caret moved into it. On an item with no text,
+ * the marker taken off instead, which ends the list.
+ */
+function continueList(view: EditorView) {
+  const { state } = view
+  const { main } = state.selection
+  if (state.readOnly || !main.empty || state.selection.ranges.length > 1) return false
+  const line = state.doc.lineAt(main.head)
+  const item = ITEM.exec(line.text)
+  if (!item || main.head - line.from < item[0].length) return false
+  const [mark, prefix, bullet, number, delimiter, space, box] = item as unknown as [string, string, string, string | undefined, string | undefined, string, string | undefined]
+  if (syntaxTree(state).resolveInner(line.from + prefix.length, 1).name !== 'ListMark') return false
+  if (!line.text.slice(mark.length).trim()) {
+    const kept = prefix.trimEnd()
+    view.dispatch({ changes: { from: line.from, to: line.to, insert: kept }, selection: { anchor: line.from + kept.length }, userEvent: 'delete.list' })
+    return true
+  }
+  const insert = `\n${prefix}${number === undefined ? bullet : `${Number(number) + 1}${delimiter}`}${space}${box ? '[ ] ' : ''}`
+  view.dispatch({ changes: { from: main.head, insert }, selection: { anchor: main.head + insert.length }, scrollIntoView: true, userEvent: 'input.list' })
+  return true
+}
+
+const listKeys = Prec.high(keymap.of([{ key: 'Enter', run: continueList }]))
+
 /** The ways a selection is formatted: each wraps it in markdown's marks, or unwraps what it is already inside. */
 export type Format = 'bold' | 'italic' | 'strike' | 'code' | 'link' | 'heading'
 
@@ -328,10 +460,22 @@ function blockAt(state: EditorState, pos: number): Block | null {
   return null
 }
 
+/** How many blocks the top level of `text` holds. */
+const blocksIn = (text: string) => {
+  let count = 0
+  for (let node = markdownParser.parse(text).topNode.firstChild; node; node = node.nextSibling) count++
+  return count
+}
+
+/** The blank lines a moved block may be set down with: none, one above it, one below it, both. */
+const SPACINGS = [['', ''], ['\n', ''], ['', '\n'], ['\n', '\n']] as const
+
 /**
  * Moves `block` to the place `to` among its siblings (before the sibling at `to`, or after the last): the block's
  * lines are cut with the lines between them and the next block (the previous, for the last) and set down there,
- * so the text changes only by the move. One undo step; the caret lands at the block's start.
+ * so the text changes only by the move. Where that would join it to a block beside it (a paragraph set right under
+ * a list, a list right under a paragraph), the fewest blank lines that keep it apart go with it. One undo step; the
+ * caret lands at the block's start.
  */
 function moveBlock(view: EditorView, block: Block, to: number) {
   const { siblings: s, index: k } = block
@@ -342,8 +486,10 @@ function moveBlock(view: EditorView, block: Block, to: number) {
   const text = doc.sliceString(block.from, block.to)
   const gap = last ? doc.sliceString(cut.from, block.from) : doc.sliceString(block.to, cut.to)
   const put = to === s.length ? { at: s[to - 1]!.to, insert: gap + text, lead: gap.length } : { at: s[to]!.from, insert: text + gap, lead: 0 }
-  const changes = view.state.changes([cut, { from: put.at, insert: put.insert }])
-  const start = changes.mapPos(put.at, -1) + put.lead
+  const moved = ([above, below]: (typeof SPACINGS)[number]) => ({ above, changes: view.state.changes([cut, { from: put.at, insert: above + put.insert + below }]) })
+  const blocks = blocksIn(doc.toString())
+  const { above, changes } = SPACINGS.map(moved).find((m) => blocksIn(m.changes.apply(doc).toString()) === blocks) ?? moved(SPACINGS[0])
+  const start = changes.mapPos(put.at, -1) + put.lead + above.length
   view.dispatch({ changes, selection: { anchor: start }, annotations: isolateHistory.of('full'), userEvent: 'move.drop' })
 }
 
@@ -581,10 +727,21 @@ const findPanel = (view: EditorView, draw: (find: Find) => FindPanel): Panel => 
   }
 }
 
-/** What a slash command writes in place of `/` and what was typed after it, and where the caret goes in it: its end when not said. */
-export type SlashItem = { id: string; label: string; also: string; text: string; caret?: number }
+/** A slash command that asks before it writes: a list to choose from at each step, then the text written from the choices (each an index into its step's list) and where the caret goes in it. */
+export type SlashSteps = { steps: { label: string; options: string[] }[]; write(chosen: number[]): { text: string; caret: number } }
 
-const TABLE = '| Column | Column |\n| --- | --- |\n|  |  |'
+/** A slash command: what it writes in place of `/` and what was typed after it, and where the caret goes in it (its end when not said); or the steps it asks first. */
+export type SlashItem = { id: string; label: string; also: string } & ({ text: string; caret?: number } | SlashSteps)
+
+/** "1 column" to "5 columns". */
+const counts = (noun: string) => Array.from({ length: 5 }, (_, i) => `${i + 1} ${noun}${i ? 's' : ''}`)
+
+/** A table of `columns` columns and `rows` rows under its header, the caret in the first cell under the header. */
+const tableOf = (columns: number, rows: number) => {
+  const row = (cell: string) => `|${` ${cell} |`.repeat(columns)}`
+  const head = `${row('Column')}\n${row('---')}\n`
+  return { text: head + Array.from({ length: rows }, () => row('')).join('\n'), caret: head.length + 2 }
+}
 
 /** The slash commands, in the order they are offered. A divider is `***`: `---` under a paragraph's line makes that line a heading. */
 export const SLASH: SlashItem[] = [
@@ -596,12 +753,42 @@ export const SLASH: SlashItem[] = [
   { id: 'task', label: 'Task', also: 'todo checkbox', text: '- [ ] ' },
   { id: 'quote', label: 'Quote', also: 'blockquote', text: '> ' },
   { id: 'code', label: 'Code block', also: 'fence pre', text: '```\n\n```', caret: 4 },
-  { id: 'table', label: 'Table', also: 'grid', text: TABLE, caret: TABLE.lastIndexOf('\n') + 2 },
+  {
+    id: 'table',
+    label: 'Table',
+    also: 'grid',
+    steps: [
+      { label: 'Columns', options: counts('column') },
+      { label: 'Rows', options: counts('row') },
+    ],
+    write: ([columns, rows]) => tableOf(columns! + 1, rows! + 1),
+  },
   { id: 'divider', label: 'Divider', also: 'rule hr line', text: '***\n' },
 ]
 
-/** The slash menu as it is offered: where `/` and the query after it are, the commands matching the query, and the one Enter picks. */
-export type Slash = { from: number; to: number; items: SlashItem[]; active: number }
+/**
+ * The slash menu as the element draws it: where `/` and the query after it are; the steps taken so far, each by its
+ * name, empty while the commands themselves are offered; the options offered now, and the one Enter picks.
+ */
+export type Slash = { from: number; to: number; trail: string[]; options: { id: string; label: string }[]; active: number }
+
+/** The slash menu as the engine holds it: the commands matching the query, and once one with steps is picked, it and what was chosen in its steps so far. */
+type Offered = { from: number; to: number; items: SlashItem[]; asking: (SlashItem & SlashSteps) | null; chosen: number[]; active: number }
+
+/** The options `offered` lists now: the commands, or the choices of the step it is at. */
+const optionsOf = (offered: Offered): Slash['options'] => {
+  if (!offered.asking) return offered.items
+  const { id, steps } = offered.asking
+  return steps[offered.chosen.length]!.options.map((label, i) => ({ id: `${id}-${offered.chosen.length}-${i}`, label }))
+}
+
+const slashOf = (offered: Offered): Slash => ({
+  from: offered.from,
+  to: offered.to,
+  trail: offered.asking ? [offered.asking.label, ...offered.asking.steps.slice(0, offered.chosen.length + 1).map((s) => s.label)] : [],
+  options: optionsOf(offered),
+  active: offered.active,
+})
 
 /** Where a slash command is being typed: `/` and letters after it, the only text on its line but indentation before it and spaces after the caret. */
 const slashAt = (state: EditorState) => {
@@ -615,49 +802,83 @@ const slashAt = (state: EditorState) => {
 
 const slashMove = StateEffect.define<number>()
 const slashOff = StateEffect.define<null>()
+const slashStep = StateEffect.define<Pick<Offered, 'asking' | 'chosen' | 'active'>>()
 
 /**
  * The slash menu: offered as `/` is typed where `slashAt` finds it, narrowed by what is typed after, until the caret
- * leaves it, nothing matches or Escape closes it. Opened only by typing the `/`, so a closed one stays closed.
+ * leaves it, nothing matches or Escape closes it. Opened only by typing the `/`, so a closed one stays closed. A
+ * command with steps, picked, offers its steps' choices in turn, the query typed staying as it is; any change to the
+ * text or the selection then closes it.
  */
-const slash = StateField.define<Slash | null>({
+const slash = StateField.define<Offered | null>({
   create: () => null,
   update(was, tr) {
     if (!tr.docChanged && !tr.selection && !tr.effects.length) return was
+    if (tr.effects.some((e) => e.is(slashOff))) return null
+    const stepped = tr.effects.findLast((e) => e.is(slashStep))?.value
+    const moved = tr.effects.findLast((e) => e.is(slashMove))?.value
+    const now = was && stepped ? { ...was, ...stepped } : was
+    if (now?.asking) {
+      if (tr.docChanged || tr.selection) return null
+      const count = optionsOf(now).length
+      return moved === undefined ? now : { ...now, active: (moved + count) % count }
+    }
     const at = slashAt(tr.state)
-    if (!at || tr.effects.some((e) => e.is(slashOff))) return null
+    if (!at) return null
     const opening = !was && tr.docChanged && tr.isUserEvent('input.type') && at.query === ''
     if (!opening && (!was || tr.changes.mapPos(was.from) !== at.from)) return null
     const items = SLASH.filter((item) => `${item.label} ${item.also}`.toLowerCase().includes(at.query))
     if (!items.length) return null
-    const moved = tr.effects.reduce<number | undefined>((now, e) => (e.is(slashMove) ? e.value : now), undefined)
-    const kept = was && was.items.length === items.length && was.items.every((item, i) => item === items[i]) ? was.active : 0
+    const kept = now && now.items.length === items.length && now.items.every((item, i) => item === items[i]) ? now.active : 0
     const active = moved === undefined ? kept : (moved + items.length) % items.length
-    return { from: at.from, to: at.to, items, active }
+    return { from: at.from, to: at.to, items, asking: null, chosen: [], active }
   },
 })
 
-/** Writes the slash command at `index` of the menu in place of what was typed for it, each of its lines after the first indented as the line it is typed on. */
+/**
+ * Picks the option at `index` of the slash menu. A command with steps, or a step before its last, offers the next
+ * step's choices; a command, or the last step's choice, writes its text in place of what was typed for it, each of
+ * its lines after the first indented as the line it is typed on.
+ */
 const pickSlash = (view: EditorView, index: number) => {
   const offered = view.state.field(slash)
-  const item = offered?.items[index]
-  if (!offered || !item) return false
+  if (!offered || !optionsOf(offered)[index]) return false
+  const ask = (step: Pick<Offered, 'asking' | 'chosen'>) => (view.dispatch({ effects: slashStep.of({ ...step, active: 0 }) }), true)
+  if (offered.asking) {
+    const chosen = [...offered.chosen, index]
+    return chosen.length < offered.asking.steps.length ? ask({ asking: offered.asking, chosen }) : writeSlash(view, offered, offered.asking.write(chosen))
+  }
+  const item = offered.items[index]!
+  return 'steps' in item ? ask({ asking: item, chosen: [] }) : writeSlash(view, offered, { text: item.text, caret: item.caret ?? item.text.length })
+}
+
+function writeSlash(view: EditorView, offered: Offered, { text, caret }: { text: string; caret: number }) {
   const indent = view.state.sliceDoc(view.state.doc.lineAt(offered.from).from, offered.from)
-  const indented = (text: string) => text.replaceAll('\n', `\n${indent}`)
-  const insert = indented(item.text)
-  const caret = indented(item.text.slice(0, item.caret ?? item.text.length)).length
-  view.dispatch({ changes: { from: offered.from, to: offered.to, insert }, selection: { anchor: offered.from + caret }, userEvent: 'input.complete' })
+  const indented = (s: string) => s.replaceAll('\n', `\n${indent}`)
+  const insert = indented(text)
+  view.dispatch({ changes: { from: offered.from, to: offered.to, insert }, selection: { anchor: offered.from + indented(text.slice(0, caret)).length }, userEvent: 'input.complete' })
   return true
 }
 
-/** The keys of an open slash menu, ahead of every other: the arrows move through it, Enter and Tab pick, Escape closes it. */
+/** One step back in the slash menu, the option it was left by marked; from the commands themselves, the menu closed. */
+function backSlash(view: EditorView) {
+  const offered = view.state.field(slash)
+  if (!offered) return false
+  const { asking, chosen, items } = offered
+  if (!asking) view.dispatch({ effects: slashOff.of(null) })
+  else if (chosen.length) view.dispatch({ effects: slashStep.of({ asking, chosen: chosen.slice(0, -1), active: chosen.at(-1)! }) })
+  else view.dispatch({ effects: slashStep.of({ asking: null, chosen: [], active: items.indexOf(asking) }) })
+  return true
+}
+
+/** The keys of an open slash menu, ahead of every other: the arrows move through it, Enter and Tab pick, Escape steps back and then closes it. */
 const slashKeys = Prec.highest(
   keymap.of([
     { key: 'ArrowDown', run: (view) => moveSlash(view, 1) },
     { key: 'ArrowUp', run: (view) => moveSlash(view, -1) },
     { key: 'Enter', run: (view) => !!view.state.field(slash) && pickSlash(view, view.state.field(slash)!.active) },
     { key: 'Tab', run: (view) => !!view.state.field(slash) && pickSlash(view, view.state.field(slash)!.active) },
-    { key: 'Escape', run: (view) => !!view.state.field(slash) && (view.dispatch({ effects: slashOff.of(null) }), true) },
+    { key: 'Escape', run: backSlash },
   ]),
 )
 
@@ -706,7 +927,7 @@ export type Editor = {
   focus(): void
   /** Wraps the selection in `kind`'s marks, or unwraps it when it is inside them; a heading toggles its lines. */
   format(kind: Format): void
-  /** Writes the slash command at `index` of the open menu. */
+  /** Picks the option at `index` of the open slash menu: a command written, or the next of its steps offered. */
   pick(index: number): void
   /** Where the main selection is on the screen. */
   selectionBox(): DOMRect
@@ -722,14 +943,14 @@ export function createEditor({ parent, value, placeholder: hint, readonly, chang
   const locked = new Compartment()
   const lock = (on: boolean) => [EditorState.readOnly.of(on), EditorView.contentAttributes.of({ 'aria-readonly': String(on) })]
   let now = { hint, readonly }
-  let said = { selecting: false, slash: null as Slash | null }
+  let said = { selecting: false, slash: null as Offered | null }
   const report = (view: EditorView) => {
     const { state } = view
     const focused = view.root.activeElement === view.contentDOM
     const choosing = focused && !state.readOnly && !state.selection.main.empty && !state.field(held)
     const offered = focused ? state.field(slash) : null
     if (choosing !== said.selecting) selecting(choosing)
-    if (offered !== said.slash) slashing(offered)
+    if (offered !== said.slash) slashing(offered && slashOf(offered))
     said = { selecting: choosing, slash: offered }
   }
   const stateOf = (doc: string) =>
@@ -747,6 +968,8 @@ export function createEditor({ parent, value, placeholder: hint, readonly, chang
         preview,
         slash,
         slashKeys,
+        listKeys,
+        tables,
         formatKeys,
         grip,
         theme,

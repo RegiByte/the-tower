@@ -123,9 +123,16 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   markers (`#`, `**`, backticks, a link's url) hidden off the lines the selection touches, held as they are while a
   mouse button is down so a drag doesn't move the text under it. Where the selection doesn't touch them, a bullet
   list's mark draws as a bullet and a task's as a box whose click changes the one character inside its brackets (one
-  undo step); off the selection's lines a quote's `>` hides beside a bar and a fence's marks dim. The element draws a
+  undo step); off the selection's lines a quote's `>` hides beside a bar and a fence's marks dim. A table at the top
+  level whose lines the selection doesn't touch draws as a grid, a block widget from a `StateField` (a view plugin may
+  not replace whole lines), held while a mouse button is down as the rest; a press on a cell puts the caret in that
+  cell's source, which then shows in its place. Enter on a list item writes the next item's marker (the same bullet,
+  the next number, an unchecked box), and on an item with no text takes its marker off, ending the list: written in
+  the engine, since `@codemirror/lang-markdown`, which has it, brings the HTML, CSS and JavaScript languages. The element draws a
   `<tower-popover>` of its own over a selection, holding a `<tower-toolbar>` of format buttons, and another under a
-  `/` typed at a line's start, a listbox of blocks the engine's keys move through: neither takes the focus, so the
+  `/` typed at a line's start, a listbox of blocks the engine's keys move through; a command with steps (the table:
+  its columns, then its rows) offers each step's choices in the same listbox under a trail of the steps taken,
+  Escape stepping back one: neither takes the focus, so the
   engine says only where the selection is and whether it is one to format, and formats it (a wrap, or an unwrap of
   the node it is inside, read from the syntax tree), clamping the toolbar inside its own left and right edges and
   below the selection when there is no room above it in the editor. ⌘B, ⌘I and ⌘E run the same formats while the
@@ -133,7 +140,9 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   key already taken, never see them. A grip beside the block under the mouse (on a touch screen, the block holding
   the caret), pointer events with the pointer captured, drags a block among its siblings (the top level's blocks, or
   a list's items with their nested ones): the drop cuts the block's lines with the lines between it and the next and
-  sets them down at the new place, one change and one undo step, so the text changes only by the move. The search
+  sets them down at the new place, one change and one undo step, so the text changes only by the move, unless that
+  would join the block to one beside it (the top level holding fewer blocks, as a paragraph set right under a list
+  does): then the fewest blank lines that keep it apart go with it. The search
   panel is CodeMirror's `@codemirror/search` with a panel the element draws (`createPanel`): a find field with a
   count of the matches, case, whole-word and regular-expression switches, previous, next and close, and replace
   unless `readonly`; the engine hands it only the search's commands. It imports `/lib-ui/popover.js` and `/lib-ui/toolbar.js`, the

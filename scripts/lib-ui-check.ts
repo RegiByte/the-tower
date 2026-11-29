@@ -28,7 +28,9 @@
  * `value` set replacing the text with no event, `change` as the focus leaves, `readonly` keeping keys out, block markers
  * drawn off the caret and a task's box clicked changing one byte, the toolbar over a selection wrapping and unwrapping
  * it, `/` offering blocks narrowed by typing, written by Enter and indented as its line, closed by Escape, and not
- * offered with text after the caret; each checked as it happens by the scene's own steps
+ * offered with text after the caret, its table asking columns then rows, Escape stepping back; a table off the caret
+ * drawn as a grid, a click on a cell putting the caret in its source; Enter continuing a list, and ending it on an
+ * empty item; a block dragged to land under a paragraph set apart by a blank line; each checked as it happens by the scene's own steps
  * (`playground.act`); a check failing fails the run.
  * Run it on every bump of the UI SDK, in both engines:
  *
@@ -630,6 +632,14 @@ const FIRST_TASK: [number, number] = [200, 331]
 /** The search panel's Whole word switch. */
 const WHOLE_WORD: [number, number] = [754, 70]
 const TEXT_PARAGRAPH = 'Some **bold** words, *emphasis*, `code` and a [link](https://example.com).'
+/** In the markdown editor's scene, the document reset: the table grid's cell "2". */
+const TABLE_CELL: [number, number] = [94, 289]
+/** In the markdown editor's scene, `MERGE` set: the intro line's grip, and the end of the text, below the last paragraph. */
+const INTRO_GRIP: [number, number] = [20, 126]
+const MERGE_END: [number, number] = [200, 300]
+const MERGE = '# Title\n\nIntro line\n- a\n- b\n\nLast paragraph'
+const COLUMNS = ['1 column', '2 columns', '3 columns', '4 columns', '5 columns']
+const ROWS = ['1 row', '2 rows', '3 rows', '4 rows', '5 rows']
 /** Every slash command, in the order offered. */
 const SLASH_LABELS = ['Heading 1', 'Heading 2', 'Heading 3', 'Bulleted list', 'Numbered list', 'Task', 'Quote', 'Code block', 'Table', 'Divider']
 
@@ -729,6 +739,81 @@ const MARKDOWN_EDITOR = (shots: (name: string) => Step[]): Step[] => {
     m('ends', '***\n  ```\n  \n  ```'),
     m('reset'),
     m('focus'),
+    { key: 'Meta+ArrowDown' },
+    { key: 'Enter' },
+    ...[...'/tab'].map((key): Step => ({ key })),
+    { wait: 200 },
+    m('slash', ['Table']),
+    { key: 'Enter' },
+    { wait: 200 },
+    m('slash', COLUMNS, 'Slash/Table/Columns', '1 column'),
+    { key: 'ArrowDown' },
+    { key: 'Enter' },
+    { wait: 200 },
+    m('slash', ROWS, 'Slash/Table/Columns/Rows', '1 row'),
+    { key: 'ArrowDown' },
+    ...shots('markdown-editor-table-rows'),
+    { key: 'Escape' },
+    { wait: 200 },
+    m('slash', COLUMNS, 'Slash/Table/Columns', '2 columns'),
+    { key: 'Escape' },
+    { wait: 200 },
+    m('slash', ['Table'], '', 'Table'),
+    { key: 'Enter' },
+    { key: 'ArrowDown' },
+    { key: 'Enter' },
+    { key: 'ArrowDown' },
+    { key: 'ArrowDown' },
+    { key: 'Enter' },
+    { wait: 200 },
+    m('slash', null),
+    m('ends', '```\n| Column | Column |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |'),
+    { key: 'x' },
+    { wait: 200 },
+    m('ends', '| --- | --- |\n| x |  |\n|  |  |\n|  |  |'),
+    { key: 'Meta+ArrowDown' },
+    { key: 'Enter' },
+    ...[...'/tab'].map((key): Step => ({ key })),
+    { key: 'Enter' },
+    { key: 'Escape' },
+    { key: 'Escape' },
+    { key: 'Escape' },
+    { wait: 200 },
+    m('slash', null),
+    m('ends', '\n/tab'),
+    m('reset'),
+    m('focus'),
+    { key: 'Meta+ArrowDown' },
+    { key: 'Enter' },
+    ...[...'- foo'].map((key): Step => ({ key })),
+    { key: 'Enter' },
+    { wait: 200 },
+    m('ends', '```\n- foo\n- '),
+    { key: 'Enter' },
+    { wait: 200 },
+    m('ends', '```\n- foo\n'),
+    { key: 'Enter' },
+    ...[...'3. x'].map((key): Step => ({ key })),
+    { key: 'Enter' },
+    { wait: 200 },
+    m('ends', '- foo\n\n3. x\n4. '),
+    { key: 'Enter' },
+    { key: 'Enter' },
+    ...[...'- [ ] t'].map((key): Step => ({ key })),
+    { key: 'Enter' },
+    { wait: 200 },
+    m('ends', '3. x\n\n- [ ] t\n- [ ] '),
+    m('reset'),
+    m('grid', [['a', 'b'], ['1', '2']]),
+    m('cell', '2', TABLE_CELL),
+    { click: TABLE_CELL },
+    { wait: 300 },
+    m('grid', null),
+    { key: '9' },
+    { wait: 200 },
+    m('has', '| 92 |'),
+    m('reset'),
+    m('focus'),
     { key: 'ArrowDown' },
     { key: 'ArrowDown' },
     ...Array.from({ length: 4 }, (): Step => ({ key: 'Shift+ArrowRight' })),
@@ -792,6 +877,13 @@ const MARKDOWN_EDITOR = (shots: (name: string) => Step[]): Step[] => {
     { drag: [DONE_GRIP, FIRST_TASK] },
     { wait: 300 },
     m('moved', '- [x] done', '\n', '- [ ] a task'),
+    m('replace', MERGE),
+    { hover: INTRO_GRIP },
+    { wait: 200 },
+    m('grip', 'Intro', INTRO_GRIP),
+    { drag: [INTRO_GRIP, MERGE_END] },
+    { wait: 300 },
+    m('is', '# Title\n\n- a\n- b\n\nLast paragraph\n\nIntro line'),
     m('stop'),
     { eval: `playground.act('markdown-editor', 'errors').then((r) => { if (r[0].value.length) throw new Error(JSON.stringify(r[0].value)); return r[0].value })` },
   ]

@@ -784,7 +784,8 @@ host.addEventListener('valuechange', (e) => e.target.matches('[data-range]') && 
   markers shown only on the lines the caret is on; off them a list's dash draws as a bullet, a task as a box a click
   checks, a quote with a bar. A selection opens a toolbar over it (bold, italic, strikethrough, code, a link, a
   heading), and `/` at the start of a line offers blocks to write there (headings, lists, a task, a quote, a code
-  block, a table, a divider). ⌘B, ⌘I and ⌘E format while the focus is in it, and never reach your page's chords. A
+  block, a table of the columns and rows chosen next, a divider). A table off the caret draws as a grid, its
+  markdown shown again as the caret enters it, and Enter on a list item starts the next one. ⌘B, ⌘I and ⌘E format while the focus is in it, and never reach your page's chords. A
   grip beside a block drags it to another place among its siblings, the text changing only by the lines moved. Its
   buttons' names are their tips, which your page shows with `watchTips` (`/lib/chrome.js`). Find and replace is ⌘F,
   with case, whole-word and regular-expression switches and a count of the matches. Draw it once with its first text, marked
