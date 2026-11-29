@@ -55,9 +55,16 @@
     "tool:act": "tsx scripts/act.ts"
   },
   "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
     "@fontsource/atkinson-hyperlegible": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@fontsource/overpass": "^5.3.0",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/markdown": "^1.8.2",
     "@lydell/node-pty": "1.2.0-beta.15",
     "@parcel/watcher": "^2.6.0",
     "@ui-sdk/core": "0.1.0-beta.18",

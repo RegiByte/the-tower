@@ -22,8 +22,10 @@
  * as it is typed, a face's name typed set by Enter alone; `tower/document` mounted outside the page, a button of the shared
  * region of actions beside each section, on its own section; a worker's brief at a phone's width following its end
  * through a tool call opened, let go by a wheel up, counting the messages that arrive on its "N new" button, and
- * following again when it is pressed; and a page that imports `/lib/settings.js` alone drawing a working ring choice, the
- * library defining it; each checked as it happens by the scene's own steps
+ * following again when it is pressed; a page that imports `/lib/settings.js` alone drawing a working ring choice, the
+ * library defining it; `<tower-markdown-editor>` redrawn through the morph, giving back its text byte for byte, what
+ * is typed landing at the caret and firing `input`, one undo taking it back, the markers hidden off the caret's lines,
+ * `value` set replacing the text with no event, `change` as the focus leaves, `readonly` keeping keys out; each checked as it happens by the scene's own steps
  * (`playground.act`); a check failing fails the run.
  * Run it on every bump of the UI SDK, in both engines:
  *
@@ -36,7 +38,7 @@
  * which the page says. Every theme the page is offered is drawn on a tower, the sandbox's at `/r/playground/`.
  *
  * `--shots` saves a PNG of the open combobox, the menu with its submenu, the menu a button opened, the split, the
- * dialog holding a frame, the open popover, the toolbar with a tip above it and below it, the unfolded collapsible, the toasts, the choice, the tabs and a document outside the page, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
+ * dialog holding a frame, the open popover, the toolbar with a tip above it and below it, the unfolded collapsible, the toasts, the choice, the tabs, the markdown editor and a document outside the page, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
  * (`rowPoint`), and `?bare` puts its frame at the window's top left, so a right-click lands on a row in either engine
  * without reading the page first.
  */
@@ -590,13 +592,52 @@ const BRIEF = (shots: (name: string) => Step[]): Step[] => {
   ]
 }
 
+const MARKDOWN_EDITOR = (shots: (name: string) => Step[]): Step[] => {
+  const m = (step: string, ...args: unknown[]) => act('markdown-editor', step, ...args)
+  return [
+    READY,
+    m('untouched'),
+    m('start'),
+    m('focus'),
+    { key: 'h' },
+    { key: 'i' },
+    { wait: 500 },
+    m('typed', 'hi'),
+    m('previewed'),
+    { key: 'Meta+z' },
+    { wait: 300 },
+    m('undone'),
+    ...shots('markdown-editor'),
+    { key: 'x' },
+    { wait: 300 },
+    m('typed', 'x'),
+    m('focusAfter'),
+    { wait: 300 },
+    m('changed', 1),
+    m('replace', 'Replaced'),
+    m('focus'),
+    m('focusAfter'),
+    { wait: 300 },
+    { eval: `playground.act('markdown-editor', 'events').then((r) => { const n = r[0].value.filter((e) => e.t === 'change').length; if (n !== 1) throw new Error('a focus leaving with nothing typed should fire no change: ' + n); return n })` },
+    m('focus'),
+    m('lock', true),
+    { eval: `playground.act('markdown-editor', 'focused').then((r) => { if (!r[0].value) throw new Error('the focus should stay in the editor made readonly, or the key below reaches nothing'); return r[0].value })` },
+    { key: 'q' },
+    { wait: 300 },
+    { eval: `playground.act('markdown-editor', 'value').then((r) => { if (r[0].value !== 'Replaced') throw new Error('readonly should keep keys out: ' + JSON.stringify(r[0].value)); return r[0].value })` },
+    m('lock', false),
+    m('stop'),
+    { eval: `playground.act('markdown-editor', 'errors').then((r) => { if (r[0].value.length) throw new Error(JSON.stringify(r[0].value)); return r[0].value })` },
+  ]
+}
+
 /** The scenes checked, each on a page of its own, with its steps. */
 const DOCUMENT = (shots: (name: string) => Step[]): Step[] => {
   const d = (step: string, ...args: unknown[]) => act('document', step, ...args)
   return [READY, d('ready'), d('subjects'), ...shots('document')]
 }
 
-const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, tabs: TABS, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF }
+const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {

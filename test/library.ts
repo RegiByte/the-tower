@@ -156,15 +156,15 @@ export const libraryInCore = (): string[] =>
 export type ElementsModule = Record<string, ElementContract>
 
 /**
- * A module of `/lib-ui/`'s `elements`, read in node: bundled with the SDK left out, and run where `HTMLElement` is a bare
+ * A module of `/lib-ui/`'s `elements`, read in node: bundled with the bundles (the SDK, the markdown engine) left out, and run where `HTMLElement` is a bare
  * class and `customElements` takes each definition without running it, which is all the module does as it loads.
  */
 export async function elementsOf(url: string): Promise<ElementsModule> {
   const sdk: Plugin = {
     name: 'no-sdk',
     setup(b) {
-      b.onResolve({ filter: /\/sdk\.ts$/ }, () => ({ path: 'sdk', namespace: 'no-sdk' }))
-      b.onLoad({ filter: /.*/, namespace: 'no-sdk' }, () => ({ contents: 'export const relay = () => {}; export const createParts = () => {}; export const wrappedButton = () => {}; export const popover = {}; export const collapsible = {}; export const toolbar = {}', loader: 'js' }))
+      b.onResolve({ filter: /\/(?:sdk|markdown-engine)\.ts$/ }, () => ({ path: 'sdk', namespace: 'no-sdk' }))
+      b.onLoad({ filter: /.*/, namespace: 'no-sdk' }, () => ({ contents: 'export const relay = () => {}; export const createParts = () => {}; export const wrappedButton = () => {}; export const popover = {}; export const collapsible = {}; export const toolbar = {}; export const createEditor = () => {}', loader: 'js' }))
     },
   }
   const { outputFiles } = await build({ entryPoints: [urlSource(url)!], bundle: true, format: 'iife', globalName: 'served', write: false, logLevel: 'silent', plugins: [sdk] })

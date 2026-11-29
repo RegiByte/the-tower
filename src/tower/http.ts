@@ -52,7 +52,7 @@
  *                       is server code, and a browser that loads it is told so
  *   GET  /lib-ui/<module>.js   the tower's elements: each module a file of `src/lib-ui/` defining its `tower-*` tags,
  *                       what each takes and fires held by test/served-exports.json; `/lib-ui/sdk.js`, the UI SDK they
- *                       build on, bundled once, is internal
+ *                       build on, and `/lib-ui/markdown-engine.js`, the markdown editor's, each bundled once, are internal
  *   GET  /fonts/<file>  a face the design names
  *   GET  /shared/<file>.js, /src/<path>.js, /vendor/<package>.js   internal, not contract: each file below src/ a library module,
  *                       core view or client reaches, transpiled alone with its imports as URLs, and each npm package one

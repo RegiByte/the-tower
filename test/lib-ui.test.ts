@@ -3,10 +3,11 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { build, type Plugin } from 'esbuild'
 import path from 'node:path'
 import { test } from 'node:test'
-import { clientModule, CORE_VIEWS_DIR, LIB_DEFINES, LIB_UI_PREFIX, LIBRARY, libraryUrls, libUiUrls, moduleGraph, SERVER_ONLY, servedModule, sourceUrl, staticImports, urlSource } from '../src/tower/served.ts'
+import { clientModule, CORE_VIEWS_DIR, LIB_DEFINES, LIB_UI_BUNDLES, LIB_UI_PREFIX, LIBRARY, libraryUrls, libUiUrls, moduleGraph, SERVER_ONLY, servedModule, sourceUrl, staticImports, urlSource } from '../src/tower/served.ts'
 import { elementsOf, REPO } from './library.ts'
 
-const SDK = `${LIB_UI_PREFIX}sdk.js`
+/** The bundles' URLs, `/lib-ui/sdk.js` first. */
+const BUNDLES = LIB_UI_BUNDLES.map(sourceUrl)
 
 /** A module's text as the tower serves it at `url`: a core view bundled as a client, any other as `servedModule` serves it. */
 const textOf = async (url: string) => (url.startsWith('/x/tower/') ? clientModule(urlSource(url)!) : servedModule(url))
@@ -55,13 +56,13 @@ test('lib-ui: a browser library module, and /lib/view.js for the core\'s views, 
   assert.deepEqual(missing, [], 'a library module draws an element it does not define: a page importing it alone would draw it undefined')
 })
 
-test('lib-ui: an element module imports only the library and the SDK bundle, which imports nothing', async () => {
+test('lib-ui: an element module imports only the library and the bundles, which import nothing', async () => {
   const imports = await Promise.all(
-    [...libUiUrls(), SDK].map(async (url) => (await staticImports(url, (await servedModule(url))!)).map((imported) => `${url} -> ${imported}`)),
+    [...libUiUrls(), ...BUNDLES].map(async (url) => (await staticImports(url, (await servedModule(url))!)).map((imported) => `${url} -> ${imported}`)),
   )
   const strays = imports.flat().filter((line) => {
     const [from, to] = line.split(' -> ') as [string, string]
-    return from === SDK || !(to === SDK || libraryUrls().includes(to))
+    return BUNDLES.includes(from) || !(BUNDLES.includes(to) || libraryUrls().includes(to))
   })
-  assert.deepEqual(strays, [], 'a /lib-ui/ module reaches past the library and /lib-ui/sdk.js: a package belongs in the SDK bundle, a helper in /lib/')
+  assert.deepEqual(strays, [], 'a /lib-ui/ module reaches past the library and the bundles of LIB_UI_BUNDLES: a package belongs in a bundle, a helper in /lib/')
 })

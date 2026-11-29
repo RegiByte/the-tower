@@ -11,8 +11,9 @@
  * file of `src/lib-ui/` that defines its `tower-*` elements as it is imported and exports what each one takes and
  * fires as data (`elements`), which test/served-exports.json lists. They build the UI SDK's `ui-*` parts inside
  * themselves, from `/lib-ui/sdk.js`, which is internal: the SDK entries in use bundled once, packages inlined, so a
- * page has one SDK core. They import only the library and that bundle, and nothing outside `/lib-ui/` imports them but
- * a renderer or an extension's client.
+ * page has one SDK core. An element that stands on an engine of its own imports it the same way, bundled once and
+ * internal (`/lib-ui/markdown-engine.js`). They import only the library and those bundles, and nothing outside
+ * `/lib-ui/` imports them but a renderer or an extension's client.
  *
  * Every source file under `src/` that a page reaches is served once, at a URL of its own, so a module has one
  * instance on a page however many modules import it: a library module, a core view or a bundled client imports what
@@ -47,10 +48,16 @@ export const LIB_UI_PREFIX = '/lib-ui/'
 /** The UI SDK as the elements use it, bundled once: internal, imported only by the modules beside it. */
 export const UI_SDK = path.join(LIB_UI, 'sdk.ts')
 
-/** The URLs of the tower's elements, one per module of `src/lib-ui/` but the SDK's bundle. */
+/** The markdown editor's engine as `<tower-markdown-editor>` uses it, bundled once: internal, imported only by that element's module. */
+export const MARKDOWN_ENGINE = path.join(LIB_UI, 'markdown-engine.ts')
+
+/** The modules of `src/lib-ui/` served bundled, their packages inlined: internal, each imported only by the elements beside it. */
+export const LIB_UI_BUNDLES = [UI_SDK, MARKDOWN_ENGINE]
+
+/** The URLs of the tower's elements, one per module of `src/lib-ui/` but the bundles. */
 export const libUiUrls = () =>
   readdirSync(LIB_UI)
-    .filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts') && path.join(LIB_UI, f) !== UI_SDK)
+    .filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts') && !LIB_UI_BUNDLES.includes(path.join(LIB_UI, f)))
     .map((f) => `${LIB_UI_PREFIX}${f.replace(/\.ts$/, '.js')}`)
     .sort()
 
@@ -164,12 +171,13 @@ export const serverOnlyModule = (url: string) =>
   })
 
 /**
- * `/lib-ui/sdk.js`: the UI SDK's entries the elements use, its packages inlined and minified, with the stylesheet
- * beside it as text. The SDK's components share one core for their layers and popups, so it is bundled once, never
- * reached through `/vendor/`, which bundles each package entry alone.
+ * A bundle of `LIB_UI_BUNDLES`, its packages inlined and minified, a stylesheet it imports beside it as text:
+ * `/lib-ui/sdk.js`, the UI SDK's entries the elements use, whose components share one core for their layers and
+ * popups, and `/lib-ui/markdown-engine.js`, whose state package must be one instance on a page. Each is bundled once,
+ * never reached through `/vendor/`, which bundles each package entry alone.
  */
-export const uiSdkModule = () =>
-  cached('ui-sdk', () => esm({ entryPoints: [UI_SDK], platform: 'browser', minify: true, target: 'es2023', loader: { '.css': 'text' } }))
+export const bundledModule = (file: string) =>
+  cached(`bundle:${file}`, () => esm({ entryPoints: [file], platform: 'browser', minify: true, target: 'es2023', loader: { '.css': 'text' } }))
 
 /** An npm package's module bundled as one ES module. */
 export const vendorModule = (specifier: string) => cached(`vendor:${specifier}`, () => esm({ entryPoints: [specifier], platform: 'browser' }))
@@ -179,13 +187,13 @@ export const clientModule = (file: string) => cached(`client:${file}`, () => esm
 
 /**
  * A module served at its own URL for the library, the tower's elements, core views and clients that import it: a file
- * below `src/` transpiled alone, the UI SDK's bundle, a library module of server code as a browser gets it, or an npm
+ * below `src/` transpiled alone, a bundle of `LIB_UI_BUNDLES`, a library module of server code as a browser gets it, or an npm
  * package's module.
  */
 export function servedModule(url: string): Promise<string> | undefined {
   if (SERVER_ONLY.includes(url)) return serverOnlyModule(url)
   const file = urlSource(url)
-  if (file === UI_SDK) return uiSdkModule()
+  if (file !== undefined && LIB_UI_BUNDLES.includes(file)) return bundledModule(file)
   if (file !== undefined) return LIB_DEFINES[url] ? sourceModule(file).then((text) => definesOf(url) + text) : sourceModule(file)
   const specifier = urlVendor(url)
   return specifier === undefined ? undefined : vendorModule(specifier)
