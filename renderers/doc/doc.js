@@ -29,10 +29,12 @@ import { esc } from '/lib/words.js'
  */
 
 /**
- * The reads a location's arg may name for the tab to link: a file a worker showed, its path's segments encoded as
- * `shownHref` writes them, never another address: no `.` or `..` segment, no query or fragment.
+ * Whether a location's arg is a read the tab may link: a file a worker showed, below `/shown/`, its path's segments
+ * encoded as `shownHref` writes them, that the browser resolves to itself, so no dot segment however spelled, query or
+ * fragment leads it to another address.
+ * @param {string} arg
  */
-const SHOWN_READ = /^shown\/[\w-]+(\/(?!\.\.?(\/|$))[^/?#]+)+$/
+const shownRead = (arg) => arg.startsWith('shown/') && new URL(`/${arg}`, location.origin).pathname === `/${arg}`
 
 /** @param {Location | undefined} at @param {Board} board @returns {Placement} */
 const placementOf = (at, board) => {
@@ -40,7 +42,7 @@ const placementOf = (at, board) => {
   const view = viewsOf(board).find((v) => v.id === at.view)
   if (!view) return { t: 'nothing', why: `The tower offers no view ${at.view} now.` }
   const subject = subjectAt(board, at.subject)
-  if (!subject) return { t: 'gone', key: at.subject, read: at.args?.find((arg) => SHOWN_READ.test(arg)) }
+  if (!subject) return { t: 'gone', key: at.subject, read: at.args?.find(shownRead) }
   return { t: 'view', view, subject }
 }
 
