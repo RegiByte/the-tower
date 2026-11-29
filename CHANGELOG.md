@@ -12,6 +12,35 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.22.0
+
+Picked text gets a toolbar of what acts on it, and the last native controls in settings and Reviews move onto the
+tower's elements (the passage pass: #757, #758, #759). API 2.51. Nothing to restart beyond the tower (`tower update`
+does it).
+
+- **A toolbar over picked text.** Picking text in a file a worker showed (markdown, text or an html page) no longer
+  opens the quote prompt: a small toolbar appears over the selection, one icon per action on it, its name in the tip.
+  Ask opens the prompt to the worker beside it, ready to type; Listen (the narrate example) reads the selection aloud.
+  Select to copy and nothing gets in the way. The toolbar follows the selection as the document scrolls, and a prompt
+  you were typing comes back if you click into the document.
+- **Font fields suggest faces.** Settings' Text, Headings and Code fields list the faces installed and take any name:
+  Enter or a pick sets it, leaving the field keeps the face set, Enter on an empty field goes back to the shipped one.
+  The terminal size shows a line of terminal text at the size typed.
+- **Send a review to another worker** from the caret beside Send: a "Send to" menu, each worker with its checkout,
+  the current one checked. A pick changes who receives; it sends nothing.
+- **Copy a worker's callsign or branch** with a click on it in the worker's header.
+- **Choices fit their labels** (the Brief's Rendered/Raw, Changes' Unified/Split, the settings' choices).
+- **Changes' header wraps** in a narrow pane, its file headers still sticking under it.
+- **For extension and renderer authors.** A region can declare arity `toolbar`: its views and commands drawn as a
+  `<tower-toolbar>`, a view opening on a press. A view's words take an `icon`, as a command's do. New in `/lib-ui/`:
+  `<tower-toolbar>` and `<tower-toolbar-button>`; `<tower-popover>` opens at an element or a point with `openAt`
+  (`offset`, `initial-focus`); `<tower-menu>` draws a radio item's check and fires `valuechange`. `data-tip-side`
+  ("top" or "bottom") stands a tip on the side named. In `/lib/`: `toolbarHtml`, `toolbarButtonHtml`, `glyphHtml`,
+  `viewGlyphOf`, `whereParts`. A renderer that keeps `passage.acts` at arity `one` now gets its view in a popover at
+  the selection. `docs/extending.md` has each.
+- **Fixes.** An Escape closing a list inside the settings dialog no longer empties the dialog. Emptying a custom
+  combobox and leaving it no longer sets the empty value.
+
 ## v2.21.0
 
 The sidebar gives its space back, and settings is a dialog extensions can add to (the sidebar pass:
