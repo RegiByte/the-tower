@@ -17,6 +17,8 @@ const MODULES = path.join(REPO, 'node_modules')
 const EMIT_CONFIG = 'tsconfig.types.json'
 /** Declares what `/tower.js` defines on a page. It is a declaration already, so the compiler emits nothing for it. */
 const TOWER_GLOBAL = 'src/tower/client.d.ts'
+/** The markdown editor's engine is internal: only `<tower-markdown-editor>` is contract, so its declarations leave the tree. */
+const INTERNAL = ['src/lib-ui/markdown-engine.d.ts']
 const DECLARATION = /\.d\.[cm]?ts$/
 const VENDORED = /(\.d\.[cm]?ts|(^|\/)package\.json|(^|\/)LICEN[CS]E[^/]*)$/
 
@@ -38,11 +40,14 @@ const typesSource = (): string => {
 
 const SPECIFIER = /(?:(?<!['"])\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+|<reference\s+types=)["']([^"']+)["']/gm
 
-/** The npm packages a declaration names, its comments set aside: their examples name packages nobody imports. */
+/**
+ * The npm packages a declaration names, its comments set aside: their examples name packages nobody imports. A `#`
+ * specifier is the package's own file, through its `imports`, so it names none.
+ */
 export const packagesNamed = (text: string): string[] =>
   [...text.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/ .*$/gm, '').matchAll(SPECIFIER)]
     .map((match) => match[1]!)
-    .filter((specifier) => !/^[./]/.test(specifier) && !isBuiltin(specifier))
+    .filter((specifier) => !/^[./#]/.test(specifier) && !isBuiltin(specifier))
     .map((specifier) => specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/'))
 
 /** Copies the declarations of every package `tree` names, and of every package those name, to `tree/node_modules`. */
@@ -93,6 +98,7 @@ const typesTree = (cache: string): string => {
   mkdirSync(types, { recursive: true })
   try {
     emit(staging)
+    for (const file of INTERNAL) rmSync(path.join(staging, file))
     cpSync(path.join(REPO, TOWER_GLOBAL), path.join(staging, TOWER_GLOBAL))
     vendor(staging)
     writeFileSync(path.join(staging, 'stamp.json'), `${JSON.stringify({ api: API_VERSION }, null, 2)}\n`)
@@ -104,9 +110,10 @@ const typesTree = (cache: string): string => {
   return tree
 }
 
-/** A tsconfig's `paths` for `dir`, a path from that tsconfig to the folder holding `types`: the library's, `/tower.js` and each bundled client's. */
+/** A tsconfig's `paths` for `dir`, a path from that tsconfig to the folder holding `types`: the library's, its elements', `/tower.js` and each bundled client's. */
 const pathsOf = (tree: string, dir: string): Record<string, string[]> => ({
   '/lib/*.js': [`${dir}/types/src/lib/*.d.ts`],
+  '/lib-ui/*.js': [`${dir}/types/src/lib-ui/*.d.ts`],
   '/tower.js': [`${dir}/types/${TOWER_GLOBAL}`],
   ...Object.fromEntries(
     readdirSync(path.join(tree, 'extensions'))

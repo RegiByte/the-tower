@@ -105,6 +105,7 @@ export declare const c: Pick<Lines, 'from' | 'to'>;
 /// <reference types="three" />
 import { own } from './own.ts';
 import { lib } from '/lib/words.js';
+import { dev } from '#dev';
 `
   assert.deepEqual(packagesNamed(declaration).sort(), ['@xterm/xterm', 'marked', 'three', 'zod'])
 })
