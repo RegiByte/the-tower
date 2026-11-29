@@ -1682,7 +1682,8 @@ the frame lit; other views draw no marks yet.
 - `section`: `sectionSubject` in `/lib/board.js`, keyed `section:<of key>#<n>`, of the showing or item the document is (`value.of`), carrying `heading`,
   its markdown as `body` and the document's type. A document splits before each heading of the shallowest level that
   occurs more than once (a document under one `#` title splits at its `##`s), the text before the first such heading
-  section 0 (left out when it is blank), and each section is named once ("Notes", "Notes · 2"). `/lib/markdown.js`
+  section 0 (left out when it is blank), and each section is named once ("Notes", "Notes · 2"), section 0 by the title it
+  opens with when it opens with a heading. `/lib/markdown.js`
   splits a document so: `sectionsOf(text)` its sections, `sectionsHtml(text, url)` each one's html to frame without
   scripts, and `sectionLabels(sections)` each one's name. Anything in that html besides what draws the section is
   unspecified and may change in any version: don't parse it.

@@ -190,15 +190,22 @@ export function sectionsHtml(text: string, url: string): string[] {
   return split(lexed).map(({ tokens }) => tokens.map((t) => marked(t) + documents.parser(Object.assign([t], { links: lexed.links }))).join(''))
 }
 
+/** The words of the heading a section's markdown opens with, as plain text, if it opens with one: a document's title. */
+const openingHeading = (body: string) => {
+  const first = documents.lexer(body).find((t) => !UNDRAWN.has(t.type))
+  return first?.type === 'heading' ? plain((first as Tokens.Heading).tokens) : undefined
+}
+
 /**
- * What each section's row in a gutter reads, naming exactly one section: its heading; section 0's "Before the first
- * heading", or "The whole document" when it is the only one. In source order, a label an earlier row already reads is
- * numbered with the smallest ` · n` (from 2) no earlier row reads: "Notes", "Notes · 2". @since 1.118
+ * What each section's row in a gutter reads, naming exactly one section: its heading; for section 0, the heading it
+ * opens with (a title above the headings it is split at), else "Before the first heading", or "The whole document"
+ * when it is the only one. In source order, a label an earlier row already reads is numbered with the smallest ` · n`
+ * (from 2) no earlier row reads: "Notes", "Notes · 2". @since 1.118
  */
 export function sectionLabels(sections: Section[]): string[] {
   const read = new Set<string>()
   return sections.map((s) => {
-    const label = s.heading ?? (sections.length === 1 ? 'The whole document' : 'Before the first heading')
+    const label = s.heading ?? openingHeading(s.body) ?? (sections.length === 1 ? 'The whole document' : 'Before the first heading')
     let unique = label
     for (let n = 2; read.has(unique); n++) unique = `${label} · ${n}`
     read.add(unique)
