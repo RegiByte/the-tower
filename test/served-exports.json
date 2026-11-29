@@ -1973,7 +1973,7 @@
           "since": "2.0"
         },
         "actionRegion": {
-          "since": "2.51"
+          "since": "2.53"
         },
         "actionWords": {
           "since": "2.0"
@@ -1982,7 +1982,7 @@
           "since": "2.0"
         },
         "addedButtonHtml": {
-          "since": "2.51"
+          "since": "2.53"
         },
         "badgeGlyphOf": {
           "since": "2.33",
@@ -2003,7 +2003,7 @@
           "stability": "provisional"
         },
         "drawnActions": {
-          "since": "2.51"
+          "since": "2.53"
         },
         "drawnEntry": {
           "since": "2.25",
@@ -2165,7 +2165,7 @@
       },
       "types": {
         "ActionRegionOf": {
-          "since": "2.51"
+          "since": "2.53"
         },
         "Glyph": {
           "since": "2.0",
@@ -2451,7 +2451,7 @@
           "since": "2.0"
         },
         "documentsBody": {
-          "since": "2.51",
+          "since": "2.53",
           "stability": "provisional"
         },
         "faceInstalled": {
@@ -3009,10 +3009,10 @@
       },
       "types": {
         "DocColumn": {
-          "since": "2.51"
+          "since": "2.53"
         },
         "DocSide": {
-          "since": "2.51"
+          "since": "2.53"
         },
         "Viewer": {
           "since": "2.0"
