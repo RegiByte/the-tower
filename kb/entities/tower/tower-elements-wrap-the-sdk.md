@@ -6,8 +6,8 @@
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-11-18",
-  "reviewed": "2026-11-28",
-  "refs": ["hub/src/lib-ui/menu.ts", "hub/src/lib-ui/combobox.ts", "hub/src/lib-ui/sdk.ts", "hub/src/tower/served.ts#uiSdkModule", "hub/package.json"]
+  "reviewed": "2026-11-29",
+  "refs": ["hub/src/lib-ui/menu.ts", "hub/src/lib-ui/combobox.ts", "hub/src/lib-ui/sdk.ts", "hub/src/tower/served.ts#bundledModule", "hub/package.json"]
 }
 ---
 **Context.** The page needs menus (a subject's actions at a right-click, the keyboard's ⋯ button, submenus) and

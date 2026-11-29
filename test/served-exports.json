@@ -3249,6 +3249,41 @@
         "states": {}
       }
     },
+    "/lib-ui/markdown-editor.js": {
+      "tower-markdown-editor": {
+        "attributes": {
+          "label": {
+            "since": "2.54"
+          },
+          "placeholder": {
+            "since": "2.54"
+          },
+          "readonly": {
+            "since": "2.54"
+          },
+          "value": {
+            "since": "2.54"
+          }
+        },
+        "properties": {
+          "focus": {
+            "since": "2.54"
+          },
+          "value": {
+            "since": "2.54"
+          }
+        },
+        "events": {
+          "change": {
+            "since": "2.54"
+          },
+          "input": {
+            "since": "2.54"
+          }
+        },
+        "states": {}
+      }
+    },
     "/lib-ui/menu.js": {
       "tower-menu": {
         "attributes": {
