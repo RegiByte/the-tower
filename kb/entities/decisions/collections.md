@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-04",
   "reviewed": "2026-11-29",
-  "refs": ["hub/extensions/guides/extension.json", 
+  "refs": ["hub/extensions/drafts/client/editor.ts#mount", "hub/extensions/guides/extension.json", 
     "hub/src/shared/model.ts#CollectionType",
     "hub/src/shared/model.ts#projectCollections",
     "hub/src/collections.ts",
@@ -130,4 +130,7 @@ primitives every renderer can reach.
 
 **Impact.** The collections are the third kind of stored state ([[logs-are-facts]]). Board floors carry
 `collections`, cards may offer `submit`, and `tower submit` submits through the tower's same `submit`. The tower page's
-drafts and Tower 3D's corkboard ([[corkboard]]) are each a renderer's own feature over one shared editor.
+drafts and Tower 3D's corkboard ([[corkboard]]) are each a renderer's own feature over one shared editor. The
+drafts view ([`drafts/editor`](ref:hub/extensions/drafts/client/editor.ts#mount)) writes a draft in
+`<tower-markdown-editor>` ([[tower-elements]]), which gives an untouched draft back byte for byte; Tower 3D's draft
+panel is a plain text field.

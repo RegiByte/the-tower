@@ -116,6 +116,9 @@ const preview = ViewPlugin.fromClass(
   },
 )
 
+/** CodeMirror's keys, less ⌘↵ (a blank line below), which pages keep for their own submit. */
+const keys = [...defaultKeymap.filter((binding) => binding.key !== 'Mod-Enter'), ...historyKeymap, ...searchKeymap, indentWithTab]
+
 /** What the element hands the engine. */
 export type EditorInit = { parent: HTMLElement; value: string; placeholder: string; readonly: boolean; changed: (value: string) => void }
 
@@ -151,7 +154,7 @@ export function createEditor({ parent, value, placeholder: hint, readonly, chang
         EditorView.contentAttributes.of({ spellcheck: 'true', autocapitalize: 'sentences' }),
         shown.of(placeholder(now.hint)),
         locked.of(lock(now.readonly)),
-        keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
+        keymap.of(keys),
         EditorView.updateListener.of((u) => u.docChanged && changed(u.state.doc.toString())),
       ],
     })
