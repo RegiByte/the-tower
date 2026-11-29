@@ -121,7 +121,15 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   untouched text comes back byte for byte and an edit changes only what was typed; the language is `@lezer/markdown`
   with GitHub's extensions, no languages embedded in code blocks. It is styled in place, Obsidian's live preview: the
   markers (`#`, `**`, backticks, a link's url) hidden off the lines the selection touches, held as they are while a
-  mouse button is down so a drag doesn't move the text under it. It fires its own `input` and `change` with
+  mouse button is down so a drag doesn't move the text under it. Where the selection doesn't touch them, a bullet
+  list's mark draws as a bullet and a task's as a box whose click changes the one character inside its brackets (one
+  undo step); off the selection's lines a quote's `>` hides beside a bar and a fence's marks dim. The element draws a
+  `<tower-popover>` of its own over a selection, holding a `<tower-toolbar>` of format buttons, and another under a
+  `/` typed at a line's start, a listbox of blocks the engine's keys move through: neither takes the focus, so the
+  engine says only where the selection is and whether it is one to format, and formats it (a wrap, or an unwrap of
+  the node it is inside, read from the syntax tree). It imports `/lib-ui/popover.js` and `/lib-ui/toolbar.js`, the
+  one element module importing others; authors' types keep only its declarations, the imports that define the
+  others taken out. It fires its own `input` and `change` with
   `detail.value` and stops the ones its editable content fires; `value` set replaces the text with no event and a
   fresh undo history, as a text field's does; `readonly` keeps it focusable, selectable and searchable.
 - **Tabs keep their panels.** `<tower-tabs>` holds the SDK's tabs with manual activation, every panel `keep-mounted`
@@ -156,7 +164,7 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   served module graph: `/lib/`, `src/shared` and the core's views reach `/lib-ui/` only through
   [`LIB_DEFINES`](ref:hub/src/tower/served.ts#LIB_DEFINES), the elements a browser library module is served
   importing because it draws them (a core view's through `/lib/view.js`, the host that mounts it), and a `/lib-ui/`
-  module imports only `/lib/` and the bundles, which import nothing. The same test bundles each browser library
+  module imports only `/lib/`, the bundles, which import nothing, and other elements it draws. The same test bundles each browser library
   module and each core view alone, tree-shaken to what its exports reach, and names an element drawn there that the
   table doesn't import for it, so a page importing the library alone never draws an element undefined; a generic
   library module, which also runs in node and can't define one, draws none.

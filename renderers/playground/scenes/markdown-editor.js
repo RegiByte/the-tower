@@ -5,7 +5,9 @@ import { fail } from '../checks.js'
  * above it changing each time. Its text comes back byte for byte; what is typed lands at the caret across redraws,
  * fires `input` with the markdown, and undoes as one step; the markers hide off the caret's lines; `value` set from
  * outside replaces the text with no `input`; `change` fires once as the focus leaves after a change; `readonly`
- * written by a redraw keeps keys out.
+ * written by a redraw keeps keys out. Off the caret, a dash draws as a bullet, a task as a box a click checks, changing
+ * one byte, a quote with a bar and a fence dimmed. A selection opens the toolbar, whose buttons wrap it in marks; `/`
+ * at a line's start offers blocks, narrowed by typing, written by Enter and closed by Escape.
  */
 
 /** The document: a heading, emphasis, code, a link, a nested list, a quote and a table, with no trailing newline. */
@@ -22,6 +24,13 @@ export const TEXT = [
   '| a | b |',
   '|---|---|',
   '| 1 | 2 |',
+  '',
+  '- [ ] a task',
+  '- [x] done',
+  '',
+  '```js',
+  'let x = 1',
+  '```',
 ].join('\n')
 
 /** @type {import('../scenes.js').Scene} */
@@ -29,9 +38,9 @@ export const scene = {
   id: 'markdown-editor',
   title: '<tower-markdown-editor>',
   about: 'Markdown in and out, byte for byte, styled in place; its markers show only on the caret\'s lines. Redrawn every 100 ms.',
-  size: [520, 420],
+  size: [520, 600],
   css: `#tick { font-size: var(--fs-xs); color: var(--muted); }
-  #ed { height: 330px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--panel); }`,
+  #ed { height: 520px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--panel); }`,
   html: () => `<div id="host"></div><input id="after" aria-label="after" placeholder="after">`,
   async wire(doc, win) {
     const { morph } = await import('/lib/morph.js')
@@ -55,6 +64,18 @@ export const scene = {
     const errors = /** @type {string[]} */ ([])
     win.addEventListener('error', (e) => errors.push(String(e.message)))
     const lineText = (/** @type {number} */ n) => /** @type {HTMLElement} */ (ed.querySelectorAll('.cm-line')[n])?.textContent ?? null
+    const line = (/** @type {number} */ n) => /** @type {HTMLElement | undefined} */ (ed.querySelectorAll('.cm-line')[n])
+    const inputs = () => events.filter((e) => e.t === 'input').length
+    /** Whether `point`, in the page's window where the scene's frame stands at the top left, is inside `el`, and where `el`'s centre is. */
+    const hit = (/** @type {Element | null | undefined} */ el, /** @type {[number, number]} */ [x, y]) => {
+      const r = el?.getBoundingClientRect()
+      return { inside: !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom, centre: r && [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)] }
+    }
+    const pops = () => ({
+      format: /** @type {HTMLElement & { open: boolean }} */ (ed.querySelector('tower-popover.format')),
+      slash: /** @type {HTMLElement & { open: boolean }} */ (ed.querySelector('tower-popover.slash')),
+    })
+    let inputsBefore = 0
 
     return {
       start: () => ((timer = setInterval(draw, 100)), true),
@@ -100,6 +121,79 @@ export const scene = {
         const changes = events.filter((e) => e.t === 'change')
         const seen = { changes: changes.length, last: changes.at(-1)?.value === ed.value }
         if (seen.changes !== count || (count && !seen.last)) fail(`change should have fired ${count} times, the last with the text`, seen)
+        return seen
+      },
+      /** Off the caret: the list's dash a bullet, each task a box checked as its source says, the quote's lines barred with no `>`, the fence's marks dimmed. */
+      blocks: () => {
+        const boxes = [...ed.querySelectorAll('.cm-tower-task')].map((b) => b.getAttribute('aria-checked'))
+        const seen = {
+          bullet: line(4)?.querySelector('.cm-tower-bullet')?.textContent ?? null,
+          bulletLine: lineText(4),
+          boxes,
+          taskLine: lineText(13),
+          quoteBarred: !!line(7)?.classList.contains('cm-tower-quote'),
+          quoteLine: lineText(7),
+          fences: ed.querySelectorAll('.cm-tower-fence').length,
+        }
+        if (seen.bullet !== '•' || seen.bulletLine?.includes('-')) fail('a dash off the caret should draw as a bullet', seen)
+        if (boxes.join() !== 'false,true' || seen.taskLine?.includes('[')) fail('each task off the caret should draw as a box, checked as its source says', seen)
+        if (!seen.quoteBarred || seen.quoteLine?.includes('>')) fail("a quote's lines should be barred, its > hidden off the caret", seen)
+        if (seen.fences !== 3) fail("a fence's backticks and info should be dimmed off the caret", seen)
+        return seen
+      },
+      /** `point` is on the first task's box, to click there; the inputs so far counted. */
+      taskBox: (/** @type {[number, number]} */ point) => {
+        const seen = hit(ed.querySelector('.cm-tower-task'), point)
+        if (!seen.inside) fail("the click below should land on the first task's box", seen)
+        inputsBefore = inputs()
+        return seen
+      },
+      /** The first task checked: one byte changed, one `input`, the box drawn checked, the caret not moved into it. */
+      toggled: () => {
+        const at = TEXT.indexOf('- [ ]') + 3
+        const want = TEXT.slice(0, at) + 'x' + TEXT.slice(at + 1)
+        const seen = { same: ed.value === want, inputs: inputs() - inputsBefore, box: ed.querySelector('.cm-tower-task')?.getAttribute('aria-checked'), length: ed.value.length - TEXT.length }
+        if (!seen.same || seen.inputs !== 1 || seen.box !== 'true') fail("a click on a task's box should check it, changing one byte with one input", seen)
+        return seen
+      },
+      /** Selects `word` in the text, as a drag would, and says where the toolbar's `kind` button is once it opens. */
+      select: async (/** @type {string} */ word) => {
+        const at = ed.value.indexOf(word)
+        const walker = doc.createTreeWalker(/** @type {Node} */ (ed.querySelector('.cm-content')), NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const i = node.textContent?.indexOf(word) ?? -1
+          if (i < 0) continue
+          win.getSelection()?.setBaseAndExtent(node, i, node, i + word.length)
+          break
+        }
+        await new Promise((r) => setTimeout(r, 300))
+        return { at, open: pops().format.open }
+      },
+      /** The toolbar open, `point` on its button named `label`, to click there. */
+      formatButton: (/** @type {string} */ label, /** @type {[number, number]} */ point) => {
+        const seen = { open: pops().format.open, ...hit(pops().format.querySelector(`[aria-label="${label}"]`), point) }
+        if (!seen.open || !seen.inside) fail(`a selection should open the toolbar over it, the click below landing on ${label}`, seen)
+        return seen
+      },
+      /** The text holds `want`, the toolbar still open over the selection and the focus in the text. */
+      formatted: (/** @type {string} */ want) => {
+        const seen = { has: ed.value.includes(want), open: pops().format.open, focused: doc.activeElement?.closest('tower-markdown-editor') === ed, start: ed.value.slice(0, 80) }
+        if (!seen.has || !seen.focused) fail(`a press on the toolbar should write ${want}, the focus staying in the text`, seen)
+        return seen
+      },
+      /** The slash list open or not, and the labels it offers, the one marked first. */
+      slash: (/** @type {string[] | null} */ want) => {
+        const options = [...pops().slash.querySelectorAll('[role="option"]')]
+        const seen = { open: pops().slash.open, labels: options.map((o) => o.textContent), marked: options.find((o) => o.getAttribute('aria-selected') === 'true')?.textContent ?? null }
+        if (want === null ? seen.open : !seen.open || seen.labels.join() !== want.join()) fail(want === null ? 'the slash list should be closed' : `the slash list should offer ${want.join(', ')}`, seen)
+        return seen
+      },
+      /** The text the document again, set from outside. */
+      reset: () => ((ed.value = TEXT), true),
+      /** The text ends with `suffix`. */
+      ends: (/** @type {string} */ suffix) => {
+        const seen = { ends: ed.value.endsWith(suffix), tail: ed.value.slice(-12) }
+        if (!seen.ends) fail(`the text should end with ${JSON.stringify(suffix)}`, seen)
         return seen
       },
       focusAfter: () => (/** @type {HTMLElement} */ (doc.getElementById('after')).focus(), true),

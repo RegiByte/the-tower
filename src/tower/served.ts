@@ -12,8 +12,8 @@
  * fires as data (`elements`), which test/served-exports.json lists. They build the UI SDK's `ui-*` parts inside
  * themselves, from `/lib-ui/sdk.js`, which is internal: the SDK entries in use bundled once, packages inlined, so a
  * page has one SDK core. An element that stands on an engine of its own imports it the same way, bundled once and
- * internal (`/lib-ui/markdown-engine.js`). They import only the library and those bundles, and nothing outside
- * `/lib-ui/` imports them but a renderer or an extension's client.
+ * internal (`/lib-ui/markdown-engine.js`). They import only the library, those bundles and each other, as an element
+ * that draws another does, and nothing outside `/lib-ui/` imports them but a renderer or an extension's client.
  *
  * Every source file under `src/` that a page reaches is served once, at a URL of its own, so a module has one
  * instance on a page however many modules import it: a library module, a core view or a bundled client imports what

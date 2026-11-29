@@ -781,7 +781,11 @@ host.addEventListener('valuechange', (e) => e.target.matches('[data-range]') && 
   your button keeps its own name.
 - **Markdown written in place.** A `<tower-markdown-editor>` takes markdown in `value` and gives it back byte for
   byte, changed only where the user typed: headings, emphasis, code and links are styled as they are written, their
-  markers shown only on the lines the caret is on. Find and replace is ⌘F. Draw it once with its first text, marked
+  markers shown only on the lines the caret is on; off them a list's dash draws as a bullet, a task as a box a click
+  checks, a quote with a bar. A selection opens a toolbar over it (bold, italic, strikethrough, code, a link, a
+  heading), and `/` at the start of a line offers blocks to write there (headings, lists, a task, a quote, a code
+  block, a table, a divider). Its buttons' names are their tips, which your page shows with `watchTips`
+  (`/lib/chrome.js`). Find and replace is ⌘F. Draw it once with its first text, marked
   `data-owned="children"`, and read `detail.value` on `input` to save; set `value` only to replace the text with
   another (a version saved elsewhere), which fires no `input`. Its engine loads only on a page that imports it.
 

@@ -25,7 +25,9 @@
  * following again when it is pressed; a page that imports `/lib/settings.js` alone drawing a working ring choice, the
  * library defining it; `<tower-markdown-editor>` redrawn through the morph, giving back its text byte for byte, what
  * is typed landing at the caret and firing `input`, one undo taking it back, the markers hidden off the caret's lines,
- * `value` set replacing the text with no event, `change` as the focus leaves, `readonly` keeping keys out; each checked as it happens by the scene's own steps
+ * `value` set replacing the text with no event, `change` as the focus leaves, `readonly` keeping keys out, block markers
+ * drawn off the caret and a task's box clicked changing one byte, the toolbar over a selection wrapping and unwrapping
+ * it, `/` offering blocks narrowed by typing, written by Enter and closed by Escape; each checked as it happens by the scene's own steps
  * (`playground.act`); a check failing fails the run.
  * Run it on every bump of the UI SDK, in both engines:
  *
@@ -38,7 +40,7 @@
  * which the page says. Every theme the page is offered is drawn on a tower, the sandbox's at `/r/playground/`.
  *
  * `--shots` saves a PNG of the open combobox, the menu with its submenu, the menu a button opened, the split, the
- * dialog holding a frame, the open popover, the toolbar with a tip above it and below it, the unfolded collapsible, the toasts, the choice, the tabs, the markdown editor and a document outside the page, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
+ * dialog holding a frame, the open popover, the toolbar with a tip above it and below it, the unfolded collapsible, the toasts, the choice, the tabs, the markdown editor with its toolbar and its slash list, and a document outside the page, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
  * (`rowPoint`), and `?bare` puts its frame at the window's top left, so a right-click lands on a row in either engine
  * without reading the page first.
  */
@@ -592,6 +594,12 @@ const BRIEF = (shots: (name: string) => Step[]): Step[] => {
   ]
 }
 
+/** In the markdown editor's scene: the first task's box, and the toolbar's Bold over the paragraph's first word selected. */
+const TASK_BOX: [number, number] = [35, 336]
+const BOLD: [number, number] = [26, 94]
+/** Every slash command, in the order offered. */
+const SLASH_LABELS = ['Heading 1', 'Heading 2', 'Heading 3', 'Bulleted list', 'Numbered list', 'Task', 'Quote', 'Code block', 'Table', 'Divider']
+
 const MARKDOWN_EDITOR = (shots: (name: string) => Step[]): Step[] => {
   const m = (step: string, ...args: unknown[]) => act('markdown-editor', step, ...args)
   return [
@@ -626,6 +634,50 @@ const MARKDOWN_EDITOR = (shots: (name: string) => Step[]): Step[] => {
     { wait: 300 },
     { eval: `playground.act('markdown-editor', 'value').then((r) => { if (r[0].value !== 'Replaced') throw new Error('readonly should keep keys out: ' + JSON.stringify(r[0].value)); return r[0].value })` },
     m('lock', false),
+    m('reset'),
+    m('focus'),
+    m('blocks'),
+    m('taskBox', TASK_BOX),
+    { click: TASK_BOX },
+    { wait: 300 },
+    m('toggled'),
+    { key: 'Meta+z' },
+    { wait: 300 },
+    m('undone'),
+    { key: 'ArrowDown' },
+    { key: 'ArrowDown' },
+    ...Array.from({ length: 4 }, (): Step => ({ key: 'Shift+ArrowRight' })),
+    { wait: 300 },
+    m('formatButton', 'Bold', BOLD),
+    ...shots('markdown-editor-toolbar'),
+    { click: BOLD },
+    { wait: 300 },
+    m('formatted', '**Some**'),
+    m('formatButton', 'Bold', BOLD),
+    { click: BOLD },
+    { wait: 300 },
+    m('undone'),
+    { key: 'Meta+ArrowDown' },
+    { key: 'Enter' },
+    { key: '/' },
+    { wait: 200 },
+    m('slash', SLASH_LABELS),
+    ...shots('markdown-editor-slash'),
+    { key: 'q' },
+    { key: 'u' },
+    { wait: 200 },
+    m('slash', ['Quote']),
+    { key: 'Enter' },
+    { wait: 200 },
+    m('slash', null),
+    m('ends', '```\n> '),
+    { key: 'Enter' },
+    { key: '/' },
+    { key: 'Escape' },
+    { key: 'h' },
+    { wait: 200 },
+    m('slash', null),
+    m('ends', '\n/h'),
     m('stop'),
     { eval: `playground.act('markdown-editor', 'errors').then((r) => { if (r[0].value.length) throw new Error(JSON.stringify(r[0].value)); return r[0].value })` },
   ]
