@@ -281,6 +281,34 @@ export const scene = {
         if (pref !== want || shown !== want) fail(`the ${key} face should be ${JSON.stringify(want)}, set and shown`, { pref, shown })
         return { pref, missing: Boolean(tabs().panel('appearance').querySelector(`[data-pref="${key}"]`)?.closest('.pref')?.nextElementSibling?.matches('.missing')) }
       },
+      /**
+       * The Layout tab's Documents section, its `side` choice (`contents` or `gutter`) focused for the keyboard on the
+       * item chosen: fails unless the section draws both choices, so a missing one can't pass. The side it shows.
+       */
+      focusDocSide: async (/** @type {'contents' | 'gutter'} */ side) => {
+        hosted.options({ tab: 'layout' })
+        const panel = await until(() => tabs().value === 'layout' && tabs().panel('layout'), 'the Layout tab')
+        const heading = await until(() => [...panel.querySelectorAll('h3')].find((h) => h.textContent?.startsWith('Documents')), 'the Documents section')
+        const choices = ['contents', 'gutter'].map((s) => panel.querySelector(`tower-choice[data-doc-${s}-side]`))
+        if (!heading || choices.some((c) => !c)) fail('the Documents section should draw the contents and gutter sides', choices.map(Boolean))
+        const choice = /** @type {HTMLElement & { value: string | null }} */ (choices[side === 'contents' ? 0 : 1])
+        const item = /** @type {HTMLElement | null} */ (choice.querySelector(`ui-segmented-control-item[value="${choice.value}"]`))
+        if (!item) fail(`the ${side} side should show the side chosen`, choice.value)
+        win.focus()
+        item?.focus()
+        if (doc.activeElement !== item) fail(`focus should be on the ${side} side`, doc.activeElement?.localName ?? null)
+        return choice.value
+      },
+      /**
+       * The sides the Documents section shows and the store keeps, both `want` (`[contents, gutter]`): an unset key
+       * reads as its default, contents left and gutter right.
+       */
+      docSides: async (/** @type {[string, string]} */ want) => {
+        const kept = [(await tower.store.get('documents.contents.side')) ?? 'left', (await tower.store.get('documents.gutter.side')) ?? 'right']
+        const shown = ['contents', 'gutter'].map((s) => /** @type {HTMLElement & { value: string | null } | null} */ (tabs().panel('layout').querySelector(`tower-choice[data-doc-${s}-side]`))?.value ?? null)
+        if (JSON.stringify(kept) !== JSON.stringify(want) || JSON.stringify(shown) !== JSON.stringify(want)) fail(`the document sides should be ${want.join(', ')}, kept and shown`, { kept, shown })
+        return kept
+      },
       /** The tab shown now. */
       shown: (/** @type {string} */ want) => {
         if (tabs().value !== want) fail(`the ${want} tab should be shown`, tabs().value)
