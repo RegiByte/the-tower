@@ -7,9 +7,12 @@ import { fail } from '../checks.js'
  * outside replaces the text with no `input`; `change` fires once as the focus leaves after a change; `readonly`
  * written by a redraw keeps keys out. Off the caret, a dash draws as a bullet, a task as a box a click checks, changing
  * one byte, a quote with a bar and a fence dimmed. A selection opens the toolbar, whose buttons wrap it in marks; `/`
- * at a line's start offers blocks, narrowed by typing, written by Enter and closed by Escape. ⌘B formats and is kept
- * from the page, ⌘K reaches it. A block's grip drags it among its siblings, the text changing only by the move. ⌘F
- * opens the search panel: it counts, switches, replaces every match and closes on Escape.
+ * at a line's start offers blocks, narrowed by typing, written by Enter and closed by Escape; its table asks columns,
+ * then rows, under a trail of the steps, Escape stepping back. ⌘B formats and is kept from the page, ⌘K reaches it. A
+ * block's grip drags it among its siblings, the text changing only by the move, but for a blank line where it would
+ * otherwise join a paragraph. ⌘F opens the search panel: it counts, switches, replaces every match and closes on
+ * Escape. The table off the caret draws as a grid, a click on a cell putting the caret in its source. Enter on a list
+ * item writes the next one's marker, and ends the list on an empty one.
  */
 
 /** The document: a heading, emphasis, code, a link, a nested list, a quote and a table, with no trailing newline. */
@@ -188,11 +191,33 @@ export const scene = {
         if (!seen.has || !seen.focused) fail(`a press on the toolbar should write ${want}, the focus staying in the text`, seen)
         return seen
       },
-      /** The slash list open or not, and the labels it offers, the one marked first. */
-      slash: (/** @type {string[] | null} */ want) => {
+      /** The slash list open or not, the labels it offers, and the trail over it (shown only once a step is taken); when `marked` is said, the option marked. */
+      slash: (/** @type {string[] | null} */ want, /** @type {string} */ trail = '', /** @type {string | undefined} */ marked) => {
         const options = [...pops().slash.querySelectorAll('[role="option"]')]
-        const seen = { open: pops().slash.open, labels: options.map((o) => o.textContent), marked: options.find((o) => o.getAttribute('aria-selected') === 'true')?.textContent ?? null }
-        if (want === null ? seen.open : !seen.open || seen.labels.join() !== want.join()) fail(want === null ? 'the slash list should be closed' : `the slash list should offer ${want.join(', ')}`, seen)
+        const head = /** @type {HTMLElement | null} */ (pops().slash.querySelector('.trail'))
+        const seen = { open: pops().slash.open, labels: options.map((o) => o.textContent), trail: head && !head.hidden ? head.textContent : '', marked: options.find((o) => o.getAttribute('aria-selected') === 'true')?.textContent ?? null }
+        if (want === null ? seen.open : !seen.open || seen.labels.join() !== want.join() || seen.trail !== trail || (marked !== undefined && seen.marked !== marked)) {
+          fail(want === null ? 'the slash list should be closed' : `the slash list should offer ${want.join(', ')} under "${trail}"`, seen)
+        }
+        return seen
+      },
+      /** The table drawn as a grid holding `rows`, its source hidden; or, `null`, its source shown and no grid. */
+      grid: (/** @type {string[][] | null} */ rows) => {
+        const grid = ed.querySelector('.cm-tower-table')
+        const seen = { cells: grid ? [...grid.querySelectorAll('tr')].map((tr) => [...tr.children].map((c) => c.textContent ?? '')) : null, source: [...ed.querySelectorAll('.cm-line')].some((l) => l.textContent?.startsWith('|')) }
+        if (rows === null ? seen.cells || !seen.source : JSON.stringify(seen.cells) !== JSON.stringify(rows) || seen.source) fail(rows === null ? "the table's source should show in place of its grid" : 'the table off the caret should draw as a grid', seen)
+        return seen
+      },
+      /** `point` is on the grid's cell holding `text`, to click there. */
+      cell: (/** @type {string} */ text, /** @type {[number, number]} */ point) => {
+        const seen = hit([...ed.querySelectorAll('.cm-tower-table td, .cm-tower-table th')].find((c) => c.textContent === text), point)
+        if (!seen.inside) fail(`the click below should land on the grid's cell "${text}"`, seen)
+        return seen
+      },
+      /** The text is `want`, byte for byte. */
+      is: (/** @type {string} */ want) => {
+        const seen = { same: ed.value === want, value: ed.value }
+        if (!seen.same) fail(`the text should be ${JSON.stringify(want)}`, seen)
         return seen
       },
       /** The grip shown by the line holding `text`, `point` inside it, to press there. */

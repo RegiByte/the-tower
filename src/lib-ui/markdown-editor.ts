@@ -11,7 +11,8 @@
  * Over a selection it opens a toolbar that formats it (bold, italic, strikethrough, code, a link, a heading), within its
  * own left and right edges, below the selection when there is no room above it inside the editor; and as
  * `/` is typed at the start of a line, a list of blocks to write there, narrowed by what is typed after it: the arrows
- * move through it, Enter or Tab writes the one marked, Escape closes it. Both stand in a `<tower-popover>` of its own
+ * move through it, Enter or Tab writes the one marked, Escape closes it. A table asks its columns and then its rows,
+ * each step the same list under a trail of the steps taken, Escape stepping back one. Both stand in a `<tower-popover>` of its own
  * that never takes the focus from the text; each button's name is its tip, which a page shows with `watchTips`.
  * ⌘B, ⌘I and ⌘E format the selection as bold, italic and code while the focus is in the text, and never reach the
  * page's own chords.
@@ -164,6 +165,10 @@ const LOOK = `:where(tower-markdown-editor) { display: block; min-height: 0; }
 :where(tower-markdown-editor) [role="option"] { display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-xs) var(--sp-m); border-radius: var(--radius-control); cursor: default; user-select: none; }
 :where(tower-markdown-editor) [role="option"]:is(:hover, [aria-selected="true"]) { background: var(--hover); }
 :where(tower-markdown-editor) [role="option"] .icon { color: var(--muted); }
+:where(tower-markdown-editor) .slash .trail { display: flex; flex-wrap: wrap; gap: var(--sp-xs); margin: 0 0 3px; padding: var(--sp-xs) var(--sp-m) var(--sp-s); font-size: var(--fs-s); color: var(--muted); border-bottom: 1px solid var(--line); }
+:where(tower-markdown-editor) .slash .trail[hidden] { display: none; }
+:where(tower-markdown-editor) .slash .trail .here { color: var(--ink); }
+:where(tower-markdown-editor) .slash .trail .sep { color: var(--faint); }
 :where(tower-markdown-editor) > .cm-editor { border-radius: inherit; }
 :where(tower-markdown-editor) .cm-panels-top { overflow: hidden; border-top-left-radius: inherit; border-top-right-radius: inherit; }
 :where(tower-markdown-editor) .tower-find { display: flex; flex-direction: column; gap: var(--sp-xs); padding: var(--sp-s) var(--sp-m); background: var(--panel); border-bottom: 1px solid var(--line); }
@@ -290,7 +295,7 @@ class TowerMarkdownEditor extends HTMLElement {
       const kind = (event.target as Element).closest<HTMLElement>('[data-format]')?.dataset.format as Format | undefined
       if (kind) this.#editor!.format(kind)
     })
-    this.#slash.body.innerHTML = `<div role="listbox" id="${id}-blocks" aria-label="Blocks"></div>`
+    this.#slash.body.innerHTML = `<div class="trail" aria-hidden="true" hidden></div><div role="listbox" id="${id}-blocks" aria-label="Blocks"></div>`
     this.#slash.addEventListener('click', (event) => {
       const option = (event.target as Element).closest<HTMLElement>('[role="option"]')
       if (option) this.#editor!.pick(Number(option.dataset.index))
@@ -322,7 +327,8 @@ class TowerMarkdownEditor extends HTMLElement {
 
   #slashing(slash: Slash | null) {
     const pop = this.#slash!
-    const list = pop.body.firstElementChild!
+    const list = pop.body.querySelector('[role="listbox"]')!
+    const trail = pop.body.querySelector<HTMLElement>('.trail')!
     const content = this.#editor!.content()
     if (!slash) {
       content.removeAttribute('aria-activedescendant')
@@ -330,9 +336,12 @@ class TowerMarkdownEditor extends HTMLElement {
       if (pop.open) pop.open = false
       return
     }
-    list.innerHTML = slash.items
-      .map((item, i) => `<div role="option" id="${list.id}-${i}" data-index="${i}" aria-selected="${i === slash.active}">${SLASH_ICONS[item.id] ?? ''}<span>${item.label}</span></div>`)
+    list.innerHTML = slash.options
+      .map((option, i) => `<div role="option" id="${list.id}-${i}" data-index="${i}" aria-selected="${i === slash.active}">${SLASH_ICONS[option.id] ?? ''}<span>${option.label}</span></div>`)
       .join('')
+    list.setAttribute('aria-label', slash.trail.join(', ') || 'Blocks')
+    trail.hidden = !slash.trail.length
+    trail.innerHTML = ['Slash', ...slash.trail].map((step, i, all) => `<span${i === all.length - 1 ? ' class="here"' : ''}>${step}</span>`).join('<span class="sep">/</span>')
     list.children[slash.active]?.scrollIntoView({ block: 'nearest' })
     content.setAttribute('aria-controls', list.id)
     content.setAttribute('aria-activedescendant', `${list.id}-${slash.active}`)
