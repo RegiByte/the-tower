@@ -130,6 +130,7 @@ const KEYS: Record<string, [string, number, string?]> = {
   ArrowLeft: ['ArrowLeft', 37], ArrowRight: ['ArrowRight', 39], ArrowUp: ['ArrowUp', 38], ArrowDown: ['ArrowDown', 40],
   Home: ['Home', 36], End: ['End', 35],
   ' ': ['Space', 32, ' '], '?': ['Slash', 191, '?'], '/': ['Slash', 191, '/'], '`': ['Backquote', 192, '`'],
+  '.': ['Period', 190, '.'], '-': ['Minus', 189, '-'], '[': ['BracketLeft', 219, '['], ']': ['BracketRight', 221, ']'],
   ...Object.fromEntries([...'0123456789'].map((d) => [d, [`Digit${d}`, 48 + Number(d), d] as [string, number, string]])),
 }
 
