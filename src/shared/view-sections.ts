@@ -71,7 +71,7 @@ export const SECTIONS_RULES = `& .doc-view { flex: 1; min-width: 0; min-height: 
   & .doc-row > .doc-label { overflow-wrap: anywhere; color: var(--faint); font-size: var(--fs-xs); }
   & .doc-row > .doc-acts { display: flex; flex-wrap: wrap; gap: var(--sp-2xs); }
   & .doc-row.marked { box-shadow: inset 3px 0 0 var(--ink); }
-  & .doc-row.marked > .doc-label { color: var(--ink); font-weight: 700; }`
+  & .doc-row.marked > .doc-label { color: var(--ink); }`
 
 /** How a marked section reads in the frame, beside the document's own styles. */
 const MARKED_CSS = `.tower-marked { box-shadow: -3px 0 0 var(--ink); background: color-mix(in oklab, var(--ink) 5%, transparent); }`
