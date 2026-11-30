@@ -12,6 +12,15 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.25.1
+
+A spawn is no longer refused, now and then, as "Session … already exists" (#776). API unchanged. Nothing to restart
+beyond the tower (`tower update` does it).
+
+- **A fresh session id each time.** Workers started in the same second share all but a short random part of their
+  session id, so a new one could draw the id of a session that had just ended and be refused. The tower now draws
+  again while a session's log holds the id.
+
 ## v2.25.0
 
 ⌥W takes any selected worker off duty: it sends a running one home, as before, and lets a stranded one go (#774, by
