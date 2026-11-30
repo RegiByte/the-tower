@@ -26,8 +26,11 @@ run inherits a clean environment. What starts a session or runs the user's comma
 by hand: the host's sessions, after the env the spawn gives (the config's `env`, composed by the tower) is merged in, so neither a config nor a client can set a marker again
 ([`sessionEnv`](ref:hub/src/host/session.ts#sessionEnv)); the terms daemon's shells; the jobs daemon's jobs, before the
 caller's `env` is set over it ([`startJob`](ref:hub/src/jobs/main.ts#startJob)); git
-([`git.ts`](ref:hub/src/git.ts)); the quota extension's Claude (through `ctx.run`); the policies extension's checks (through `ctx.run`); and `tower update`'s npm. One-shot reads (`ps`, `lsof`,
-`open`, the editor command, the doctor's checks) run with the caller's environment.
+([`git.ts`](ref:hub/src/git.ts)); whatever runs through [`runProcess`](ref:hub/src/run.ts#runProcess): every
+extension's `ctx.run` (the quota extension's Claude, the policies extension's checks) and the doctor's checks; the
+doctor's runtime probes ([`binariesOf`](ref:hub/src/doctor.ts#binariesOf)); `lsof`
+([`lsofCwd`](ref:hub/src/platform.ts#lsofCwd)); and `tower update`'s npm. Other one-shot reads (`ps`, `open`, the
+editor command, [`runEditor`](ref:hub/src/machine.ts#runEditor)) run with the caller's environment.
 
 An opencode session goes through the same [`sessionEnv`](ref:hub/src/host/session.ts#sessionEnv): the env its
 launch gives ([`envOf`](ref:hub/src/shared/launch-opencode.ts#envOf): the contributors' env, the composed config as

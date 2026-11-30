@@ -60,9 +60,8 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   worker's saved conversations and their last turns from the logs when a brief is asked for, never kept
   ([[brief-turns]]).
 - [`waitsOnSomeone`](ref:hub/src/bridge/status.ts#waitsOnSomeone): see [[waiting-on-you]].
-- [`lifeOf`](ref:hub/src/bridge/life.ts#lifeOf): a worker's lifecycle as its card spells it (live, stranded, cut off,
-  let go, unresumable, on duty, leaving, waiting, stuck, compacting, its attention), from one session's facts, the one
-  derivation of those flags: Tower 3D's fixture boards take theirs from it too.
+- [`lifeOf`](ref:hub/src/bridge/life.ts#lifeOf): a worker's lifecycle as its card spells it
+  ([`WorkerLife`](ref:hub/src/bridge/life.ts#WorkerLife)), from one session's facts, the one derivation of those flags: Tower 3D's fixture boards take theirs from it too.
 - [`snapshot`](ref:hub/src/bridge/screen.ts#snapshot) and [`screenAt`](ref:hub/src/bridge/screen.ts#screenAt): replay
   `o` and `r` events into a headless xterm to redraw a screen now or at any moment. An ended session's snapshot is its
   last frame ([`lastFrame`](ref:hub/src/bridge/screen.ts#lastFrame), [[fullscreen-tui]]); `tower screen <id>` reads the
@@ -77,8 +76,7 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   cards, who waits on you ([[waiting-on-you]]), the verbs each card, conversation and floor offers ([[board-verbs]]),
   each floor's hiring limits, every runtime the config starts sessions of as `runtimes[id]` (its label, its tested
   range, its commands, the releases live workers run outside that range, the statuses its workers can be in, what it
-  can't offer (`absent`: rate limits, `watching`, peer messages, the callsign in its TUI, slash commands, a complete
-  model list), the models it
+  can't offer (`absent`, [`DECLARED`](ref:hub/src/bridge/board.ts#DECLARED)), the models it
   can start a worker on with their efforts (Claude's declared, opencode's as its latest session reported them:
   [`reportedModels`](ref:hub/src/bridge/defaults.ts#reportedModels)), and the model and effort it starts a new worker on when
   asked for neither, read from that runtime's spawns that asked for none (`tower.asked`, or Claude's argv in a log
