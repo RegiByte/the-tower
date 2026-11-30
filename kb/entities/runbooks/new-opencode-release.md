@@ -4,7 +4,7 @@
   "name": "New opencode release",
   "summary": "An opencode release outside the tested range: the board flags each worker on it, doctor names it, and the range moves only after `tool:opencode-check` records the scenarios again on it and reads clean against the baseline and the fixtures.",
   "in": "tower",
-  "reviewed": "2026-11-23",
+  "reviewed": "2026-11-30",
   "refs": ["hub/src/shared/opencode.ts#OPENCODE_TESTED", "hub/src/shared/opencode.ts#OPENCODE_SURFACES", "hub/scripts/runtime-check.ts", "hub/scripts/runtime-check.ts#due", "hub/scripts/runtime-check.ts#sessionPid", "hub/scripts/runtime-check.opencode.ts#OPENCODE", "hub/scripts/runtime-check.opencode.scenarios.ts#SCENARIOS", "hub/scripts/runtime-check.opencode.fakes.ts#fakes", "hub/scripts/runtime-check.report.ts#scenarioDifferences", "hub/test/opencode-shapes.json", "hub/test/opencode.test.ts", "hub/test/fixtures/"]
 }
 ---
