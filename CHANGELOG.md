@@ -12,6 +12,19 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.25.0
+
+⌥W takes any selected worker off duty: it sends a running one home, as before, and lets a stranded one go (#774, by
+Glauco Neves). API 2.58. Nothing to restart beyond the tower (`tower update` does it).
+
+- **⌥W lets a stranded worker go.** A worker stranded by a host restart offers Let go, not Send home; ⌥W now runs
+  whichever the selected worker offers, through the same confirm as its button. A stranded worker with a hire still
+  running under it is sent home, and its Let go button still works by click.
+- **The chord is shown where it applies.** The palette's Let go entry and the card head's Let go button show ⌥W while
+  ⌥W does Let go. The `?` sheet calls the command "Send home or let go"; `keys.send-home` in the config still rebinds
+  it, now for both.
+- **For renderers:** `offDutyVerb` in `/lib/cards.js` says which of the two the command does for a worker.
+
 ## v2.24.0
 
 A worker's brief shows every message in the whole conversation and follows it as it grows; drafts are written in a
