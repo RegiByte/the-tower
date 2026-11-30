@@ -227,7 +227,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     showTower()
     guard let home else { return }
     defaultRenderer(home) { name in
-      if let name, let url = self.web.url, self.isTower(url), url.path == "/r/\(name)/" {
+      // The path as written: `URL.path` drops its trailing slash.
+      if let name, let url = self.web.url, self.isTower(url), URLComponents(url: url, resolvingAgainstBaseURL: false)?.path == "/r/\(name)/" {
         self.web.evaluateJavaScript("location.hash = \(String(reflecting: id))")
       } else {
         self.web.load(URLRequest(url: URL(string: "#\(id)", relativeTo: home)!))
