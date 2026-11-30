@@ -6,9 +6,10 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-10",
-  "reviewed": "2026-11-25",
+  "reviewed": "2026-11-30",
   "refs": [
     "hub/src/shared/callsign.ts#freshId",
+    "hub/src/tower/dispatch.ts#unusedSessionId",
     "hub/src/shared/callsign.ts#nameIn",
     "hub/src/shared/callsign.ts#callsignRefused",
     "hub/src/bridge/chains.ts#heldCallsigns",
@@ -43,6 +44,8 @@ deriving it again from a list that can change can say it wrongly.
   ([`workerIds`](ref:hub/src/tower/dispatch.ts#workerIds), [`heldCallsigns`](ref:hub/src/bridge/chains.ts#heldCallsigns)),
   a session whose log isn't read yet holding its id's callsign, so a burst of spawns and a worker stranded by a host
   restart both count. `tower spawn` asks the tower, so it draws the same way.
+  Each id drawn is one no session's log holds ([`unusedSessionId`](ref:hub/src/tower/dispatch.ts#unusedSessionId)):
+  ids minted in the same second differ only by two random bytes, and the host refuses an id whose log exists.
   Spawns, worktree cuts (whose draw also needs a free worktree name, [`freeName`](ref:hub/src/tower/dispatch.ts#freeName)),
   forking resumes, reviewers and policy runs draw; a resume that carries a worker on keeps its name.
 - *Typed.* A callsign typed as a worker starts (the spawn verb's `callsign`, the New worker dialog, `tower spawn

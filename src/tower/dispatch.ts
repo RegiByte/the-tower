@@ -60,7 +60,7 @@ import {
   type Project,
   type Runtime,
 } from '../shared/model.ts'
-import { keptPaths } from '../shared/paths.ts'
+import { keptPaths, sessionLogPath } from '../shared/paths.ts'
 import { HOST_PROTOCOL, promptPastes, sessionKeys, type FromHost, type ToHost } from '../shared/protocol.ts'
 import { STATUS_NAME } from '../shared/status-words.ts'
 import { SHELL_SIZE, type FromTerms, type ToTerms } from '../shared/terms.ts'
@@ -482,7 +482,7 @@ export const dispatch = defineResource({
         const name = worktreeName(project, cwd)
         const gone = name !== undefined && sessionDirs(project, cwd).some((dir) => !existsSync(dir))
         const kind = carriesOn(source, conversation) ? 'resume' : 'fork'
-        const heir = kind === 'resume' ? newSessionId() : (await workerIds(config))()
+        const heir = kind === 'resume' ? unusedSessionId() : (await workerIds(config))()
         const chains = chainsOf(system.sessions())
         const worker = lineage(source, (s) => continues(s, chains))
         const merged = await contribute(kind, runtime, { hire: false, project: projectId, cwd }, new Map(), (cap) => sessionFacts(cap, worker), resolveCommand(config, runtime, source.header.command))
@@ -547,6 +547,16 @@ export const dispatch = defineResource({
     const occupants = () => [...occupantsOf(cardsNow(), system.shells()), ...(resumingIn ? [resumingIn] : [])]
     const cardsNow = () => boardOf().floors.flatMap((f) => f.cards)
 
+    /**
+     * A new session id no session's log holds: ids drawn in the same second share all but two random bytes, and the host
+     * refuses an id whose log exists.
+     */
+    const unusedSessionId = (): string => {
+      let id = newSessionId()
+      while (existsSync(sessionLogPath(paths, id))) id = newSessionId()
+      return id
+    }
+
     /** The callsigns of the workers on duty, or just spawned and not on the board yet. */
     const heldNow = async (config: Config): Promise<string[]> => {
       await system.refreshLive()
@@ -557,7 +567,7 @@ export const dispatch = defineResource({
     /** Draws new workers' session ids, each callsign's name held by no worker on duty (`freshId`, `heldNow`). */
     const workerIds = async (config: Config): Promise<() => string> => {
       const held = new Set((await heldNow(config)).map(nameIn))
-      return () => freshId(newSessionId, callsignsOf(config), held)
+      return () => freshId(unusedSessionId, callsignsOf(config), held)
     }
 
     /** A new worker's session id and callsign: the callsign typed, if it can be had (`callsignRefused`), else its id's, drawn. */
@@ -568,7 +578,7 @@ export const dispatch = defineResource({
       }
       const refused = callsignRefused(typed, await heldNow(config))
       if (refused) return apiError('refused', refused)
-      const id = newSessionId()
+      const id = unusedSessionId()
       return { id, callsign: typedCallsign(typed, id) }
     }
 
