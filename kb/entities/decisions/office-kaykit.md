@@ -99,11 +99,8 @@ stay the loudest thing on a floor, big planes muted, colour spent on small count
 - Two layers per level ([[tower3d-levels]]): the desks' props, the meeting tables in their states and the lobby's
   city model are refilled on every board; the zones ([`zonesPlaced`](ref:hub/renderers/tower3d/src/kit.ts#zonesPlaced))
   on every rebuild of the building (its structure key, which also holds the month).
-- Zones from the plan. A floor's are placed from its named anchors
-  ([`anchorsOf`](ref:hub/renderers/tower3d/src/floorplan.ts#anchorsOf)), so a deeper plate moves each with what
-  it is anchored to: each room's prefab stands at its door, turned to face out of it
-  ([`roomsOf`](ref:hub/renderers/tower3d/src/floorplan.ts#roomsOf)), and furniture that would stand inside a room is
-  left out. [`furnish`](ref:hub/renderers/tower3d/src/zones.ts#furnish) adds each level's zones
+- Zones from the plan. A floor's are placed from its named anchors and its rooms' doors ([[floor-plan]]), and
+  furniture that would stand inside a room is left out. [`furnish`](ref:hub/renderers/tower3d/src/zones.ts#furnish) adds each level's zones
   ([`floorZones`](ref:hub/renderers/tower3d/src/zones.ts#floorZones),
   [`controlZones`](ref:hub/renderers/tower3d/src/zones.ts#controlZones),
   [`lobbyZones`](ref:hub/renderers/tower3d/src/zones.ts#lobbyZones),
