@@ -12,6 +12,16 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.25.2
+
+A click on a notification, or on a line of the menu bar's waiting list, opens the worker in place again (#778, by
+Carlos Bonetti). API unchanged. Rebuild Tower.app with `tower app` to pick it up; nothing else to restart.
+
+- **Tower.app opens a waiting worker in place.** The app changed the hash in place only when the window's path was
+  `/`, which it never is: `/` redirects to `/r/<name>/`. So every click reloaded the window, and a default renderer
+  that frames others read the worker's id as one of its renderers' names. The app now asks `GET /renderers` which
+  renderer `/` opens and, when the window shows it, changes the hash with no reload.
+
 ## v2.25.1
 
 A spawn is no longer refused, now and then, as "Session … already exists" (#776). API unchanged. Nothing to restart
