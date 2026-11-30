@@ -12,6 +12,17 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.25.3
+
+Send home on a stranded worker with a hire still running deals with the hire, all the way through (#781, by Glauco
+Neves, and #782). API unchanged. Nothing to restart beyond the tower (`tower update` does it).
+
+- **Resume brings back the worker sent home.** Sending home a stranded lead ends only the hire still running under
+  it, and the toast's Resume now resumes that hire, on the tower page, the card head and in Tower 3D. Before, it
+  resumed the stranded lead.
+- **The confirm and the tip name who goes.** The Send home confirm asks to send home everyone under the stranded lead,
+  and the button's tip names the hire it ends, not the lead.
+
 ## v2.25.2
 
 A click on a notification, or on a line of the menu bar's waiting list, opens the worker in place again (#778, by
