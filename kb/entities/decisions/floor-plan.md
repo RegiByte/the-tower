@@ -95,7 +95,7 @@ their screens over their shoulders.
   the console the supervisor sees the workers' monitors. A worker's way to its desk is
   [`walkway`](ref:hub/renderers/tower3d/src/layout.ts#walkway) ([[workstations]], [[kaykit-workers]]).
 
-**Alternatives considered** (plans greyboxed over the same plate):
+**Alternatives considered.**
 - *A back gallery*: good room placement, but no stair, and the elevator stopping twice a floor at a half level.
 - *A pod over the landing*: a good control room; the rest cramped, and the pod too close to the desks to
   read them.
