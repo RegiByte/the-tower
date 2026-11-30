@@ -50,9 +50,13 @@ export async function resumeStranded(stranded: Card[], run: (c: Call<'resume'>) 
   return failed.length ? `Resumed ${stranded.length - failed.length} of ${stranded.length}; ${failed.join('; ')}` : `Resumed ${stranded.map((c) => c.callsign).join(', ')}`
 }
 
-/** What a renderer asks before sending `c` home with `sent`, those its `send-home` calls end, naming who is mid-turn. */
+/**
+ * What a renderer asks before sending `c` home with `sent`, those its `send-home` calls end, naming who is mid-turn. A
+ * stranded `c` is not among them: only those under it go.
+ */
 export const sendHomeAsk = (c: Card, sent: Card[]) => {
   const busy = sent.filter((h) => h.status === 'working')
-  return `Send ${c.callsign} home${sent.length > 1 ? ' with everyone under it that runs' : ''}?\n\n${sent.map((h) => `${h.callsign} · ${statusName(h)}`).join('\n')}${
+  const question = sent.some((h) => h.id === c.id) ? `Send ${c.callsign} home${sent.length > 1 ? ' with everyone under it that runs' : ''}?` : `Send home everyone under ${c.callsign} that runs?`
+  return `${question}\n\n${sent.map((h) => `${h.callsign} · ${statusName(h)}`).join('\n')}${
     busy.length ? `\n\n${busy.map((h) => h.callsign).join(', ')} ${busy.length === 1 ? 'is' : 'are'} working right now.` : ''}\n\n${sent.length > 1 ? 'Each stays' : 'It stays'} ${KILL_COST}.`
 }
