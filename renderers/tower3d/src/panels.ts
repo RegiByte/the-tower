@@ -659,13 +659,16 @@ export function startPanels(started: PanelsDeps) {
     if (text !== undefined && (await discardItem(draftIo, project, id))) deleted({ project, id, text })
   }
 
-  /** Ends a worker with everyone under it that runs, the deepest first; the toast offers the resume of one sent home alone. */
+  /**
+   * Ends a worker with everyone under it that runs, the deepest first; the toast offers the resume of the one sent home
+   * when it went alone, which is a hire of `c`'s when `c` is stranded.
+   */
   async function sendHome(c: Card) {
     const calls = callOf(c, 'send-home')
     if (!calls) return toast(noLongerOffered(c.callsign, 'send-home'))
     const crew = sentHome(cardsOf(boardNow()!), c)
     for (const call of calls) if (!(await offered(call))) return
-    toast(`Sent ${crew.map((h) => h.callsign).join(', ')} home`, crew.length === 1 ? { label: 'Resume', run: () => resumeSentHome(c) } : undefined)
+    toast(`Sent ${crew.map((h) => h.callsign).join(', ')} home`, crew.length === 1 ? { label: 'Resume', run: () => resumeSentHome(crew[0]!) } : undefined)
   }
 
   /** A stranded worker off duty, its conversation left in the floor's archive to resume. */

@@ -219,7 +219,8 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
   /** What Send home ends. */
   const sendHomeTitle = (c: Card) => {
     const sent = sentHome(cards(), c)
-    return sent.length === 1 ? `end ${c.callsign}; it can be resumed` : `end ${sent.map((h) => h.callsign).join(', ')}: ${c.callsign} and everyone under it that runs; each can be resumed`
+    const who = sent.some((h) => h.id === c.id) ? `${c.callsign} and everyone under it` : `everyone under ${c.callsign}`
+    return sent.length === 1 ? `end ${sent[0]!.callsign}; it can be resumed` : `end ${sent.map((h) => h.callsign).join(', ')}: ${who} that runs; each can be resumed`
   }
 
   /** Whether the `send-home` command's chords do `verb` to the worker now (`offDutyVerb`), and the keymap binds any. */
