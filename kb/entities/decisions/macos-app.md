@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-09",
   "reviewed": "2026-11-29",
-  "refs": ["hub/src/app.ts#openApp", "hub/src/app.ts#infoPlist", "hub/src/app.ts#renderIcon", "hub/apps/macos/icon.svg", "hub/src/cli.ts", "hub/apps/macos/Sources/Tower.swift#Tower", "hub/apps/macos/Sources/App.swift#start", "hub/apps/macos/Sources/App.swift#TowerWebView", "hub/apps/macos/Sources/App.swift#AppDelegate", "hub/apps/macos/Sources/App.swift#webViewDidRequestPointerLock", "hub/apps/macos/Sources/Find.swift#FindBar", "hub/apps/macos/Sources/App.swift#TowerWindow", "hub/apps/macos/Sources/Attention.swift#Attention", "hub/src/shared/waits.ts#heededWaits", "hub/src/shared/waits.ts#transitions"]
+  "refs": ["hub/src/app.ts#openApp", "hub/src/app.ts#infoPlist", "hub/src/app.ts#renderIcon", "hub/apps/macos/icon.svg", "hub/src/cli.ts", "hub/apps/macos/Sources/Tower.swift#Tower", "hub/apps/macos/Sources/Tower.swift#defaultRenderer", "hub/apps/macos/Sources/App.swift#start", "hub/apps/macos/Sources/App.swift#TowerWebView", "hub/apps/macos/Sources/App.swift#AppDelegate", "hub/apps/macos/Sources/App.swift#webViewDidRequestPointerLock", "hub/apps/macos/Sources/Find.swift#FindBar", "hub/apps/macos/Sources/App.swift#TowerWindow", "hub/apps/macos/Sources/Attention.swift#Attention", "hub/src/shared/waits.ts#heededWaits", "hub/src/shared/waits.ts#transitions"]
 }
 ---
 **Problem.** The tower lives in a browser tab, one among many: no Dock icon or window of its own, and it is gone with
@@ -51,7 +51,10 @@ the browser. Keys a browser keeps for itself (⌘W, ⌘T) are one slip from clos
   badge and in the menu bar, whose menu lists each wait in the order to go to them; a notification without sound (the
   page rings its own) per wait that begins, unless the user is at that worker's session in the window, and a Dock
   bounce while the app isn't active; a notification taken back when its wait ends. A click on either opens the session
-  at `/#<id>`. Words and dismissals stay in the shared modules, so the app and every renderer agree. A web view in no
+  in the renderer `/` opens, at `#<id>`, the worker's short form: in place when the window already shows that renderer
+  (`/` redirects to `/r/<name>/`, which [`defaultRenderer`](ref:hub/apps/macos/Sources/Tower.swift#defaultRenderer)
+  names), so the page follows the hash with no reload; else it loads `/#<id>`. A renderer framing others, such as a
+  dock, hands an address in no renderer's name to the one it opens on. Words and dismissals stay in the shared modules, so the app and every renderer agree. A web view in no
   window is suspended by WebKit, so this one runs with suspension off, and the window's page, once hidden, is
   throttled as a background tab is, not stopped. When the tower stops answering, the page starts over once it answers
   again, on the modules it serves then: a restarted tower may speak a new API version, which the old page's

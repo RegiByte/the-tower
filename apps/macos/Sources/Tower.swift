@@ -28,3 +28,12 @@ func ask(_ home: URL, _ done: @escaping (Bool) -> Void) {
     DispatchQueue.main.async { done(up) }
   }.resume()
 }
+
+/** The renderer the tower at `home` opens at `/` (`GET /renderers`' `default`), nil when it doesn't say; heard on the main queue. */
+func defaultRenderer(_ home: URL, _ done: @escaping (String?) -> Void) {
+  URLSession.shared.dataTask(with: home.appendingPathComponent("renderers")) { data, _, _ in
+    let json = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+    let name = json?["default"] as? String
+    DispatchQueue.main.async { done(name) }
+  }.resume()
+}
