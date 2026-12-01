@@ -313,7 +313,8 @@ class TowerMarkdownEditor extends HTMLElement {
    * along its line so the toolbar, lined up with that edge, stays `TOOLBAR_INSET` within the editor's left and right
    * edges. It stands above the selection's first line when that is in the text's view with room above it, else below
    * its last line likewise; when neither is (a selection taller than the view, or scrolled out of it), it stands just
-   * inside the view's top edge, so it never leaves the editor nor covers the search panel.
+   * inside the view's top edge, so it never leaves the editor nor covers the search panel. Its buttons' tips open to the
+   * side of it that `side` names, so one above or below the selection has them open away from the text.
    */
   #toolbarAnchor() {
     const pop = this.#format!
@@ -326,6 +327,7 @@ class TowerMarkdownEditor extends HTMLElement {
     const below = selection.bottom + room <= view.bottom && selection.bottom >= view.top
     const side = above ? 'top' : 'bottom'
     if (pop.getAttribute('side') !== side) pop.setAttribute('side', side)
+    if (pop.dataset.tipSide !== side) pop.dataset.tipSide = side
     const left = Math.max(box.left + TOOLBAR_INSET, Math.min(box.right - TOOLBAR_INSET - bar.width, selection.left))
     if (above || below) return new DOMRect(left, selection.top, selection.width, selection.height)
     return new DOMRect(left, view.top + TOOLBAR_INSET - TOOLBAR_GAP, selection.width, 0)
