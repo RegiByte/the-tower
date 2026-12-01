@@ -1,5 +1,5 @@
 /**
- * `tower update`: moves this checkout to the newest release, a tag `vX.Y.Z` here or on its remote, and refuses while
+ * `tower update`: moves this checkout to the newest release, a tag `vX.Y.Z` here or on `origin`, and refuses while
  * the tower or the jobs daemon, which it restarts, runs from another checkout (`updateRefusal`). It shows the
  * CHANGELOG.md entries it passes, moves the checkout there (refused while tracked files have changes): a branch the
  * release descends from is fast-forwarded, anything else is checked out at the tag. It installs, rebuilds
@@ -75,10 +75,11 @@ export async function update(paths: SystemPaths): Promise<void> {
   const [jobs, tower] = daemonsNamed(paths, towerPort(readConfig(paths.config)), ['jobs', 'tower'])
   const refusal = updateRefusal(await runningCheckouts([jobs, tower]), checkoutHere())
   if (refusal) throw new CliError(refusal.message, refusal.fix)
-  await git(REPO, ['fetch', '--tags', '--quiet'])
+  // From origin by name: a bare fetch reads the branch's upstream, which may be a fork without the releases' tags.
+  await git(REPO, ['fetch', 'origin', '--tags', '--quiet'])
   const tags = (await git(REPO, ['tag', '--list', RELEASE, '--sort=v:refname'])).split('\n').filter(Boolean)
   const newest = tags.at(-1)
-  if (newest === undefined) throw new CliError(`No release tag (${RELEASE}) in ${REPO} or on its remote`)
+  if (newest === undefined) throw new CliError(`No release tag (${RELEASE}) in ${REPO} or on origin`)
   if ((await run(REPO, ['merge-base', '--is-ancestor', newest, 'HEAD'])).code === 0) return console.log(`Up to date: this checkout has ${newest}, the newest release.`)
   const described = await run(REPO, ['describe', '--tags', '--abbrev=0', '--match', RELEASE])
   const from = described.code === 0 ? described.stdout.trim() : undefined

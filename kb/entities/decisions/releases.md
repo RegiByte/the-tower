@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-11-30",
+  "reviewed": "2026-12-01",
   "refs": ["hub/src/update.ts#update", "hub/src/update.ts#moveTo", "hub/src/update.ts#leftBehindNote", "hub/src/update.ts#releasesBetween", "hub/src/update.ts#entriesFor", "hub/src/update.ts#sourcesOf", "hub/src/update.ts#changedSince", "hub/src/update.ts#updateJobs", "hub/src/cli.ts", "hub/CHANGELOG.md#L3-L13", "hub/.github/workflows/release.yml", "hub/src/machine.ts#REPO", "hub/src/checkouts.ts#updateRefusal", "hub/src/machine.ts#runningCheckouts"]
 }
 ---
@@ -30,7 +30,9 @@ their sessions; an update has to tell them what it asks of them, and never end t
      them from its own tree. A daemon's checkout is its working directory
      ([`runningCheckouts`](ref:hub/src/machine.ts#runningCheckouts)), which `tower up` set: nothing records it. The
      refusal says how to move the daemons here;
-  2. fetches the tags; up to date when the newest release is already in `HEAD`'s history (a checkout ahead of a
+  2. fetches the tags from `origin`, the remote the tower cuts and lands on, by name: a bare fetch reads the current
+     branch's upstream, and a branch tracking a fork would see only the fork's tags and call itself up to date; up to
+     date when the newest release is already in `HEAD`'s history (a checkout ahead of a
      release is left alone);
   3. shows the changelog entries after the release `HEAD` descends from
      ([`releasesBetween`](ref:hub/src/update.ts#releasesBetween), [`entriesFor`](ref:hub/src/update.ts#entriesFor));
@@ -58,6 +60,8 @@ their sessions; an update has to tell them what it asks of them, and never end t
 - The tower's checkout served by the API, or written to a file at `tower up`: an API field says nothing about a running
   tower older than it, and a recorded path is stored state the process already holds.
 - A flag to force an update from another checkout: moving the daemons is two commands, and a flag is a mode.
+- Fetching tags from every remote (`fetch --all --tags`): a fork's own tags would pass for releases, and a tag of the
+  same name on two remotes would clash.
 - Refusing `tower up` the same way: it stops nothing, and after a slip `tower up tower` from the right checkout is the
   way back ([[bring-up]]), so it only says what runs elsewhere.
 
