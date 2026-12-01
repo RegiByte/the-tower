@@ -12,6 +12,20 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.26.0
+
+The markdown editor keeps the keys typed into it, and its toolbar opens where a selection starts (the editor bugs
+pass: #784, #785). API 2.59. Nothing to restart beyond the tower (`tower update` does it).
+
+- **Keys typed into the editor stay in it.** The tower page and Tower 3D took a key as typing only in an input, a
+  textarea or a select, so in the markdown editor N jumped to the next waiting worker, ? opened the keys sheet and
+  Escape closed the editor. A key typed into editable content, or into a field inside a shadow root, is now a field's
+  everywhere, Tower 3D's walking keys included. Renderers read the same test as `typedInto` from `/lib/keys.js`.
+- **The toolbar lines up with the selection's start.** A selection of several lines opened the toolbar centred over
+  the editor; it now stands above the selection's first line, from where the selection starts, inside the editor.
+  It also stays inside the text's view: it no longer covers the open search panel, nor falls below the editor when
+  a selection is taller than it or scrolled out of it.
+
 ## v2.25.3
 
 Send home on a stranded worker with a hire still running deals with the hire, all the way through (#781, by Glauco
