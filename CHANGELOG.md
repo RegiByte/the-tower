@@ -12,6 +12,19 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.26.1
+
+`tower update` reads the releases from `origin` (#788, by Glauco Neves), and the markdown editor's toolbar tips open
+on its side (#787). API unchanged. Nothing to restart beyond the tower (`tower update` does it).
+
+- **`tower update` sees every release whatever branch the checkout is on.** It fetched the tags from the current
+  branch's upstream, so a checkout left on a branch tracking a fork saw only the fork's tags and said "Up to date"
+  while newer releases were out. It now fetches them from `origin`. A clone whose tower remote has another name
+  (such as `upstream`) is now refused until that remote is named `origin`, the remote the tower already cuts and
+  lands on: `git remote rename upstream origin`.
+- **The editor's toolbar tips open away from the text.** With the toolbar below the selection, a button's tip opened
+  upward, over the selected text; it now opens on the toolbar's side.
+
 ## v2.26.0
 
 The markdown editor keeps the keys typed into it, and its toolbar opens where a selection starts (the editor bugs
