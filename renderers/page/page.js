@@ -4,7 +4,7 @@ import { briefCss } from '/lib/brief.js'
 import { CAPABILITIES } from '/lib/capabilities.js'
 import { addedTidyOf, ATTENTION_MEANS, ATTENTION_NAME, attentionOrder, boardErrorTitle, untestedHtml, discardAsk, discardedLine, DISMISS_TITLE, heededAsks, heededWaits, heldActions, HOST_ATTENTION, HOST_MEANS, HOST_NAME, hostState, isAsk, keptLine, killShellAsk, letGoAsk, letGoneLine, loudest, neighboursIn, nextAttended, offDutyVerb, ON_DUTY_MEANS, reapAsk, resumeAllAsk, resumeStranded, sendHomeAsk, shownKey, SOUNDS, strandedOf, tidiedLine, tidyAllAsk, verbLabel, WAITING_MEANS, WAITING_NAME, WORKTREE_ASK, WORKTREE_DONE, WORKTREE_VERB_NAME } from '/lib/cards.js'
 import { ask, asking, closePopoversOnFramePress, toastsCss, watchTips } from '/lib/chrome.js'
-import { addedCommandOf, commandOf, COMMANDS, DEFAULT_KEYS, frameCommandOf, isAddedId, MOVE_COMMAND, PANES, panesOf } from '/lib/keys.js'
+import { addedCommandOf, commandOf, COMMANDS, DEFAULT_KEYS, frameCommandOf, isAddedId, MOVE_COMMAND, PANES, panesOf, typedInto } from '/lib/keys.js'
 import { actionId, actionWords, addedActions, busOf, declaredLayout, displayed, offeredIn, drawnEntry, isOnScreen, exemptionsOf, fill, headRanked, isCommand, isFresh, layoutKey, layoutOf, lineId, offeredIds, openable, overflowOf, rankedActions, rankedBadges, rankedLines, runCommandWith, usableConfigLayout, viewOn, viewsOf, withFolded, withOnScreen } from '/lib/layout.js'
 import { loop, timers } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
@@ -1963,7 +1963,8 @@ document.fonts.addEventListener('loadingdone', () => placedRegions.forEach((r) =
 // A view or a framed page set a key the viewer's record keeps, such as a dismissal.
 tower.store.on(() => void rereadViewer().then(render))
 
-const isTyping = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(/** @type {string} */ (document.activeElement?.tagName)) || asking() || $('spawn').open || $('keys').open || $('landing').open || $('palette').open || $('patterns').open || Boolean(document.querySelector('[data-view] dialog[open]'))
+/** Whether the keydown `e` is a field's: typed into one, or pressed while a dialog over the page is open. @param {KeyboardEvent} e */
+const isTyping = (e) => typedInto(e) || asking() || $('spawn').open || $('keys').open || $('landing').open || $('palette').open || $('patterns').open || Boolean(document.querySelector('[data-view] dialog[open]'))
 
 /** The keymap's command for each of the core's tabs of a worker, and the view each opens. */
 const PANE_COMMAND = /** @type {Partial<Record<string, string>>} */ (Object.fromEntries(PANES.map((p) => [p.command, p.view])))
@@ -2030,7 +2031,7 @@ const escapeDismisses = (/** @type {KeyboardEvent} */ e) => e.key === 'Escape' &
  */
 document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || asking() || boardDialog.isOpen() || escapeDismisses(e)) return
-  const focus = isTyping() ? 'field' : 'page'
+  const focus = isTyping(e) ? 'field' : 'page'
   const id = commandOf(board().keys, e, focus)
   if (id && run(id, e)) return (e.preventDefault(), (enterGuard = undefined))
   const added = addedCommandOf(board().keys, e, focus)
@@ -2055,12 +2056,6 @@ function frameKey(press, editable, reaches) {
 /** An extension's chord a script frame forwards runs only if it displays a view: a command's is code, and any script can claim a key. @param {string} id */
 const isViewId = (id) => viewsOf(board()).some((v) => v.id === id)
 
-/** @param {EventTarget | null} target an element of a framed document, of the frame's realm */
-const editableIn = (target) => {
-  const el = /** @type {HTMLElement | null} */ (target)
-  return Boolean(el?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el?.tagName ?? ''))
-}
-
 /**
  * A document frame (a srcdoc the page wrote, where nothing runs) is the page's own: its keys are the browser's, heard on
  * its document at each load. A frame that navigated away from the srcdoc holds a document the page didn't write.
@@ -2071,7 +2066,7 @@ document.addEventListener('load', (e) => {
   const frame = e.target
   if (!(frame instanceof HTMLIFrameElement) || frame.sandbox.contains('allow-scripts') || frame.contentDocument?.URL !== 'about:srcdoc') return
   frame.contentDocument.addEventListener('keydown', (k) => {
-    if (!k.defaultPrevented && frameKey(k, editableIn(k.target), () => true)) k.preventDefault()
+    if (!k.defaultPrevented && frameKey(k, typedInto(k), () => true)) k.preventDefault()
   })
 }, true)
 

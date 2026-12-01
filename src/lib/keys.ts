@@ -15,6 +15,7 @@ export {
   /** @provisional */ PANES,
   /** @provisional */ paneSheetHtml,
   panesOf,
+  typedInto,
 } from '../shared/keymap.ts'
 export type {
   /** @provisional */ BoardPane,
