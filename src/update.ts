@@ -76,6 +76,8 @@ export async function update(paths: SystemPaths): Promise<void> {
   const refusal = updateRefusal(await runningCheckouts([jobs, tower]), checkoutHere())
   if (refusal) throw new CliError(refusal.message, refusal.fix)
   // From origin by name: a bare fetch reads the branch's upstream, which may be a fork without the releases' tags.
+  if ((await run(REPO, ['remote', 'get-url', 'origin'])).code !== 0)
+    throw new CliError(`No origin remote in ${REPO}: tower update reads the releases from origin`, 'git remote add origin <the tower repository URL>, or rename the remote that is the tower repository to origin')
   await git(REPO, ['fetch', 'origin', '--tags', '--quiet'])
   const tags = (await git(REPO, ['tag', '--list', RELEASE, '--sort=v:refname'])).split('\n').filter(Boolean)
   const newest = tags.at(-1)
