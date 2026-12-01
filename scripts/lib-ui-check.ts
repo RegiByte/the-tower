@@ -25,7 +25,8 @@
  * following again when it is pressed; a page that imports `/lib/settings.js` alone drawing a working ring choice, the
  * library defining it; `<tower-markdown-editor>` redrawn through the morph, giving back its text byte for byte, what
  * is typed landing at the caret and firing `input`, one undo taking it back, the markers hidden off the caret's lines,
- * `value` set replacing the text with no event, `change` as the focus leaves, `readonly` keeping keys out, block markers
+ * `value` set replacing the text with no event, `change` as the focus leaves, `readonly` keeping keys out, N, ? (Chrome
+ * alone) and Escape pressed in the text typed into a field and running no command of the keymap, block markers
  * drawn off the caret and a task's box clicked changing one byte, the toolbar over a selection, lined up with where a selection of several lines starts, wrapping and unwrapping
  * it, `/` offering blocks narrowed by typing, written by Enter and indented as its line, closed by Escape, and not
  * offered with text after the caret, its table asking columns then rows, Escape stepping back; a table off the caret
@@ -834,6 +835,14 @@ const MARKDOWN_EDITOR = (shots: (name: string) => Step[]): Step[] => {
     m('chord', 'e', true),
     { key: 'Meta+k' },
     m('chord', 'k', false),
+    m('reset'),
+    m('focus'),
+    { key: 'N' },
+    { key: 'Escape' },
+    { wait: 200 },
+    m('stayed', ['N', 'Escape'], 'N'),
+    // `tool:webkit` has no key code for `?`.
+    { chrome: [{ key: '?' }, { wait: 200 }, m('stayed', ['?'], 'N?')] },
     m('reset'),
     m('focus'),
     { key: 'Meta+f' },

@@ -5,7 +5,8 @@ import { fail } from '../checks.js'
  * above it changing each time. Its text comes back byte for byte; what is typed lands at the caret across redraws,
  * fires `input` with the markdown, and undoes as one step; the markers hide off the caret's lines; `value` set from
  * outside replaces the text with no `input`; `change` fires once as the focus leaves after a change; `readonly`
- * written by a redraw keeps keys out. Off the caret, a dash draws as a bullet, a task as a box a click checks, changing
+ * written by a redraw keeps keys out. N, ? and Escape pressed in the text are a field's by `typedInto`, so the default
+ * keymap runs no command for them. Off the caret, a dash draws as a bullet, a task as a box a click checks, changing
  * one byte, a quote with a bar and a fence dimmed. A selection opens the toolbar above where it starts, whose buttons wrap it in marks; `/`
  * at a line's start offers blocks, narrowed by typing, written by Enter and closed by Escape; its table asks columns,
  * then rows, under a trail of the steps, Escape stepping back. ⌘B formats and is kept from the page, ⌘K reaches it. A
@@ -50,6 +51,7 @@ export const scene = {
   async wire(doc, win) {
     const { morph } = await import('/lib/morph.js')
     await import('/lib-ui/markdown-editor.js')
+    const { DEFAULT_KEYS, frameCommandOf, typedInto } = await import('/lib/keys.js')
     await customElements.whenDefined('tower-markdown-editor')
     const host = /** @type {HTMLElement} */ (doc.getElementById('host'))
     let tick = 0
@@ -71,6 +73,13 @@ export const scene = {
     /** @type {{ key: string, kept: boolean }[]} */
     const chords = []
     doc.addEventListener('keydown', (e) => e.metaKey && chords.push({ key: e.key, kept: e.defaultPrevented }))
+    /** Each keydown the page heard, read as a renderer's page reads it: whether it was typed into a field, and the global command the default keymap then runs, none for a key already taken. */
+    const heard = /** @type {{ key: string, field: boolean, command: string | null }[]} */ ([])
+    doc.addEventListener('keydown', (e) => {
+      const field = typedInto(e)
+      const command = e.defaultPrevented ? null : (frameCommandOf(DEFAULT_KEYS, e, field ? 'field' : 'page') ?? null)
+      heard.push({ key: e.key, field, command })
+    })
     const lineText = (/** @type {number} */ n) => /** @type {HTMLElement} */ (ed.querySelectorAll('.cm-line')[n])?.textContent ?? null
     const line = (/** @type {number} */ n) => /** @type {HTMLElement | undefined} */ (ed.querySelectorAll('.cm-line')[n])
     const inputs = () => events.filter((e) => e.t === 'input').length
@@ -253,6 +262,14 @@ export const scene = {
       chord: (/** @type {string} */ key, /** @type {boolean} */ kept) => {
         const seen = chords.findLast((c) => c.key === key) ?? null
         if (!seen || seen.kept !== kept) fail(kept ? `the editor should keep ⌘${key} from the page` : `⌘${key} should reach the page`, seen)
+        return seen
+      },
+      /** The last keydowns the page heard are `keys`, each typed into a field and running no command; the text is `typed` before the document, the focus still in the editor. */
+      stayed: (/** @type {string[]} */ keys, /** @type {string} */ typed) => {
+        const seen = { heard: heard.slice(-keys.length), same: ed.value === typed + TEXT, start: ed.value.slice(0, typed.length + 4), focused: doc.activeElement?.closest('tower-markdown-editor') === ed }
+        if (seen.heard.map((k) => k.key).join() !== keys.join() || seen.heard.some((k) => !k.field || k.command) || !seen.same || !seen.focused) {
+          fail(`${keys.join(', ')} should stay the editor's: typed into a field, running no command, the focus kept`, seen)
+        }
         return seen
       },
       /** The search panel open with the focus in its field `field` (when said), its count saying `count`, its switches pressed as `pressed` says; or closed, with the focus in the text. */
