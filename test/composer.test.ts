@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { promptRefusal } from '../src/bridge/composer.ts'
+import { heldAfter, promptRefusal } from '../src/bridge/composer.ts'
 import { factsOf } from '../src/bridge/facts.ts'
+import { isTyped } from '../src/bridge/input.ts'
 import type { SessionLog } from '../src/shared/model.ts'
 import { fixture } from './replay.ts'
 
@@ -53,4 +54,14 @@ test('a slash command submitted from the composer empties it', () => {
   const log = fixture('clear')
   assert.equal(refusalAt(log, 9.5), 'composer_holds', '/clear typed')
   assert.equal(refusalAt(log, 10.5), 'at_prompt', 'the new conversation started')
+})
+
+test("a terminal's OSC reply is not typed and fills nothing, a key still does", () => {
+  const replies = ['\x1b]11;rgb:1e1e/1e1e/2121\x1b\\', '\x1b]11;rgb:1e1e/1e1e/2121\x07']
+  for (const reply of replies) {
+    assert.equal(isTyped(reply), false, JSON.stringify(reply))
+    assert.equal(heldAfter(undefined, 'working', false, [1.321, 'i', reply]), undefined, JSON.stringify(reply))
+  }
+  assert.equal(isTyped('\x1b]'), true, 'Alt+], no terminator')
+  assert.equal(heldAfter(undefined, 'working', false, [2, 'i', 'a']), 2)
 })
