@@ -311,17 +311,24 @@ class TowerMarkdownEditor extends HTMLElement {
   /**
    * Where the toolbar opens from, read on every frame it is open: the selection, its left edge where it starts, moved
    * along its line so the toolbar, lined up with that edge, stays `TOOLBAR_INSET` within the editor's left and right
-   * edges. It stands above the selection's first line, or below its last when the editor has no room for it above.
+   * edges. It stands above the selection's first line when that is in the text's view with room above it, else below
+   * its last line likewise; when neither is (a selection taller than the view, or scrolled out of it), it stands just
+   * inside the view's top edge, so it never leaves the editor nor covers the search panel.
    */
   #toolbarAnchor() {
     const pop = this.#format!
     const selection = this.#editor!.selectionBox()
     const box = this.getBoundingClientRect()
+    const view = this.#editor!.viewBox()
     const bar = pop.body.parentElement!.getBoundingClientRect()
-    const side = selection.top - bar.height - TOOLBAR_GAP >= box.top ? 'top' : 'bottom'
+    const room = bar.height + TOOLBAR_GAP
+    const above = selection.top - room >= view.top && selection.top <= view.bottom
+    const below = selection.bottom + room <= view.bottom && selection.bottom >= view.top
+    const side = above ? 'top' : 'bottom'
     if (pop.getAttribute('side') !== side) pop.setAttribute('side', side)
     const left = Math.max(box.left + TOOLBAR_INSET, Math.min(box.right - TOOLBAR_INSET - bar.width, selection.left))
-    return new DOMRect(left, selection.top, selection.width, selection.height)
+    if (above || below) return new DOMRect(left, selection.top, selection.width, selection.height)
+    return new DOMRect(left, view.top + TOOLBAR_INSET - TOOLBAR_GAP, selection.width, 0)
   }
 
   #slashing(slash: Slash | null) {

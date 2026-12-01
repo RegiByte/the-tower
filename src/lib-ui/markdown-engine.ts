@@ -935,6 +935,8 @@ export type Editor = {
   selectionBox(): DOMRect
   /** Where the open slash menu's `/` is on the screen. */
   slashBox(): DOMRect
+  /** Where the text's scrolling view is on the screen: the editor less any panel open over it (the search). */
+  viewBox(): DOMRect
   /** The editable element, for the attributes that name and describe it. */
   content(): HTMLElement
   destroy(): void
@@ -1011,6 +1013,7 @@ export function createEditor({ parent, value, placeholder: hint, readonly, chang
       const offered = view.state.field(slash)
       return offered ? boxOf(view, offered.from, offered.to) : new DOMRect(0, 0, 0, 0)
     },
+    viewBox: () => view.scrollDOM.getBoundingClientRect(),
     content: () => view.contentDOM,
     destroy: () => view.destroy(),
   }
