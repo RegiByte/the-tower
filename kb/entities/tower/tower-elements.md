@@ -136,7 +136,8 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   engine says only where the selection is and whether it is one to format, and formats it (a wrap, or an unwrap of
   the node it is inside, read from the syntax tree). The toolbar lines up with where the selection starts (its first
   line, whichever way it was made), clamped inside the editor's left and right edges; it stands above that line, or
-  below the selection's last line when there is no room above it in the editor. ⌘B, ⌘I and ⌘E run the same formats while the
+  below the selection's last line when the text's view (the editor less the search panel) has no room above, or
+  just inside the view's top edge when neither line has room in view, so it never leaves the editor. ⌘B, ⌘I and ⌘E run the same formats while the
   focus is in the text; CodeMirror's keymap takes them (`preventDefault`), so the page's own chords, which skip a
   key already taken, never see them. A grip beside the block under the mouse (on a touch screen, the block holding
   the caret), pointer events with the pointer captured, drags a block among its siblings (the top level's blocks, or
