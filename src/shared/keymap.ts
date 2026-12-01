@@ -289,6 +289,20 @@ const firstOf = (commands: readonly Command[], keys: Keys, e: KeyPress, focus: F
     return reach(c.scope, chord).includes(focus) && matches(chord, e)
   }))?.id
 
+/** A keydown's first target as read here: an element of any realm, so a frame's element passes too. */
+type Target = { isContentEditable?: boolean; tagName?: string }
+
+/**
+ * Whether the key press `e` went to something that takes typing: a text field, a select, or editable content such as
+ * an element's contenteditable surface. The composed path's first target is the element itself even inside a shadow
+ * root, where `target` and `document.activeElement` are only its host. A renderer matches such a key as `field`.
+ * @since 2.59
+ */
+export const typedInto = (e: { composedPath(): unknown[] }): boolean => {
+  const el = e.composedPath()[0] as Target | undefined
+  return Boolean(el?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el?.tagName ?? ''))
+}
+
 /** The command a key press runs with `focus` where it is, by `keys` (`board.keys`). */
 export const commandOf = (keys: Keys, e: KeyPress, focus: Focus): string | undefined => firstOf(COMMANDS, keys, e, focus)
 

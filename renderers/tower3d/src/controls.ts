@@ -3,7 +3,7 @@ import { asking } from '/lib/chrome.js'
 import { markedIn } from './app.ts'
 import { carBox, inside } from './layout.ts'
 import { levelForKey } from './ui.ts'
-import { addedCommandOf, commandOf } from '/lib/keys.js'
+import { addedCommandOf, commandOf, typedInto } from '/lib/keys.js'
 import { MOVE_KEYS } from './input.ts'
 import { $ } from './dom.ts'
 import { nowOf } from './now.ts'
@@ -35,7 +35,7 @@ export function startControls(started: ControlsDeps) {
 
   /** A keydown outside a terminal that runs a shared command. Returns whether it ran one. */
   function commandKey(e: KeyboardEvent) {
-    const focus = typing() ? 'field' : 'page'
+    const focus = typing(e) ? 'field' : 'page'
     const id = boardNow() && (commandOf(boardNow()!.keys, e, focus) ?? addedCommandOf(boardNow()!.keys, e, focus))
     if (!id || !runCommand(id, e)) return false
     e.preventDefault()
@@ -93,10 +93,8 @@ export function startControls(started: ControlsDeps) {
     lock()
   })
 
-  const typing = () => {
-    const el = document.activeElement
-    return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || asking() || ($('spawn') as HTMLDialogElement).open || ($('landing') as HTMLDialogElement).open
-  }
+  const typing = (e: KeyboardEvent) =>
+    typedInto(e) || asking() || ($('spawn') as HTMLDialogElement).open || ($('landing') as HTMLDialogElement).open
 
   /** The aimed thing's verb on a key, by `KeyboardEvent.code`. */
   const offerOnKey = (code: string) => (aimNow().aimed && (captured() || viewNow() === 'overview') ? offerForKey(offersNow(), code) : undefined)
@@ -138,7 +136,7 @@ export function startControls(started: ControlsDeps) {
     if (e.defaultPrevented || asking() || commandKey(e)) return
     // A replayed screen takes no input, so Esc ends the replay even while that screen has focus.
     if (e.code === 'Escape' && replayNow() !== undefined && replayNow()!.id === atDesk()) return (e.preventDefault(), replay(replayNow()!.id, undefined))
-    if (!boardNow() || typing() || e.metaKey || e.ctrlKey || e.altKey) return
+    if (!boardNow() || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return
     // A verb that ran on the first press changes what is aimed at: the key still down is no longer offered, and each repeat would beep.
     if (e.repeat && takenDown.has(e.code)) return e.preventDefault()
     // A key the page leaves alone goes back to the app around it: Tower.app's WKWebView beeps on each one.

@@ -1,4 +1,5 @@
 import { asking } from '/lib/chrome.js'
+import { typedInto } from '/lib/keys.js'
 
 /**
  * What the player means to do this frame, apart from where it came from: the keys held and the mouse's travel under
@@ -7,10 +8,7 @@ import { asking } from '/lib/chrome.js'
 export type Move = { ahead: number; side: number; run: boolean; jump: boolean }
 export type Turn = { x: number; y: number }
 
-const typing = () => {
-  const el = document.activeElement
-  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || asking()
-}
+const typing = (e: KeyboardEvent) => typedInto(e) || asking()
 
 /** Every key `move` reads, by `KeyboardEvent.code`. */
 export const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight'])
@@ -31,7 +29,7 @@ export function startInput(canvas: HTMLCanvasElement) {
   let turnX = 0
   let turnY = 0
   /** macOS reports no keyup for a key released while Cmd is down: Cmd lets go of every key. */
-  const down = (e: KeyboardEvent) => (e.key === 'Meta' ? held.clear() : !typing() && !e.metaKey && !e.ctrlKey && !e.altKey && held.add(e.code))
+  const down = (e: KeyboardEvent) => (e.key === 'Meta' ? held.clear() : !typing(e) && !e.metaKey && !e.ctrlKey && !e.altKey && held.add(e.code))
   const up = (e: KeyboardEvent) => (e.key === 'Meta' ? held.clear() : held.delete(e.code))
   const blur = () => held.clear()
   const travel = (e: MouseEvent) => document.pointerLockElement === canvas && turn(e.movementX, e.movementY)

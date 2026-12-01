@@ -1979,6 +1979,9 @@
         },
         "panesOf": {
           "since": "2.0"
+        },
+        "typedInto": {
+          "since": "2.59"
         }
       },
       "types": {
