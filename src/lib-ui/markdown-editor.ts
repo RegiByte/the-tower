@@ -280,7 +280,7 @@ class TowerMarkdownEditor extends HTMLElement {
     const id = `tower-markdown-editor-${++made}`
     this.insertAdjacentHTML(
       'beforeend',
-      `<tower-popover id="${id}-format" class="format" label="Format" side="top" align="center" offset="${TOOLBAR_GAP}" initial-focus="none" data-tip-side="top" data-owned="children"></tower-popover>` +
+      `<tower-popover id="${id}-format" class="format" label="Format" side="top" align="start" offset="${TOOLBAR_GAP}" initial-focus="none" data-tip-side="top" data-owned="children"></tower-popover>` +
         `<tower-popover id="${id}-slash" class="slash" label="Blocks" side="bottom" align="start" offset="4" initial-focus="none" data-owned="children"></tower-popover>`,
     )
     this.#format = this.querySelector<Popover>(`[id="${id}-format"]`)!
@@ -309,9 +309,9 @@ class TowerMarkdownEditor extends HTMLElement {
   }
 
   /**
-   * Where the toolbar opens from, read on every frame it is open: the selection, moved along its line so the toolbar
-   * centred on it stays `TOOLBAR_INSET` within the editor's left and right edges. The toolbar stands above it, or below when the editor
-   * has no room for it above.
+   * Where the toolbar opens from, read on every frame it is open: the selection, its left edge where it starts, moved
+   * along its line so the toolbar, lined up with that edge, stays `TOOLBAR_INSET` within the editor's left and right
+   * edges. It stands above the selection's first line, or below its last when the editor has no room for it above.
    */
   #toolbarAnchor() {
     const pop = this.#format!
@@ -320,9 +320,8 @@ class TowerMarkdownEditor extends HTMLElement {
     const bar = pop.body.parentElement!.getBoundingClientRect()
     const side = selection.top - bar.height - TOOLBAR_GAP >= box.top ? 'top' : 'bottom'
     if (pop.getAttribute('side') !== side) pop.setAttribute('side', side)
-    const half = bar.width / 2
-    const centre = Math.max(box.left + TOOLBAR_INSET + half, Math.min(box.right - TOOLBAR_INSET - half, selection.left + selection.width / 2))
-    return new DOMRect(centre - selection.width / 2, selection.top, selection.width, selection.height)
+    const left = Math.max(box.left + TOOLBAR_INSET, Math.min(box.right - TOOLBAR_INSET - bar.width, selection.left))
+    return new DOMRect(left, selection.top, selection.width, selection.height)
   }
 
   #slashing(slash: Slash | null) {

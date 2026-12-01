@@ -6,7 +6,7 @@ import { fail } from '../checks.js'
  * fires `input` with the markdown, and undoes as one step; the markers hide off the caret's lines; `value` set from
  * outside replaces the text with no `input`; `change` fires once as the focus leaves after a change; `readonly`
  * written by a redraw keeps keys out. Off the caret, a dash draws as a bullet, a task as a box a click checks, changing
- * one byte, a quote with a bar and a fence dimmed. A selection opens the toolbar, whose buttons wrap it in marks; `/`
+ * one byte, a quote with a bar and a fence dimmed. A selection opens the toolbar above where it starts, whose buttons wrap it in marks; `/`
  * at a line's start offers blocks, narrowed by typing, written by Enter and closed by Escape; its table asks columns,
  * then rows, under a trail of the steps, Escape stepping back. ⌘B formats and is kept from the page, ⌘K reaches it. A
  * block's grip drags it among its siblings, the text changing only by the move, but for a blank line where it would
@@ -183,6 +183,16 @@ export const scene = {
         const box = ed.getBoundingClientRect()
         const seen = { open: pops().format.open, within: !!bar && bar.left >= box.left && bar.right <= box.right, ...hit(pops().format.querySelector(`[aria-label="${label}"]`), point) }
         if (!seen.open || !seen.within || !seen.inside) fail(`a selection should open the toolbar over it, inside the editor's edges, the click below landing on ${label}`, seen)
+        return seen
+      },
+      /** The toolbar open over a selection of several lines, lined up with where it starts and standing above its first line, inside the editor. */
+      anchored: () => {
+        const bar = pops().format.querySelector('tower-toolbar')?.getBoundingClientRect()
+        const start = win.getSelection()?.getRangeAt(0).getClientRects()[0]
+        const box = ed.getBoundingClientRect()
+        const seen = { open: pops().format.open, bar: bar && [bar.left, bar.top, bar.bottom].map(Math.round), start: start && [start.left, start.top].map(Math.round) }
+        const lined = !!bar && !!start && bar.left >= start.left && bar.left - start.left <= 8 && bar.bottom <= start.top
+        if (!seen.open || !lined || !bar || bar.left < box.left || bar.right > box.right) fail("a selection of several lines should open the toolbar above its first line, lined up with where it starts", seen)
         return seen
       },
       /** The text holds `want`, the toolbar still open over the selection and the focus in the text. */
