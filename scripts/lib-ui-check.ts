@@ -26,7 +26,7 @@
  * library defining it; `<tower-markdown-editor>` redrawn through the morph, giving back its text byte for byte, what
  * is typed landing at the caret and firing `input`, one undo taking it back, the markers hidden off the caret's lines,
  * `value` set replacing the text with no event, `change` as the focus leaves, `readonly` keeping keys out, block markers
- * drawn off the caret and a task's box clicked changing one byte, the toolbar over a selection wrapping and unwrapping
+ * drawn off the caret and a task's box clicked changing one byte, the toolbar over a selection, lined up with where a selection of several lines starts, wrapping and unwrapping
  * it, `/` offering blocks narrowed by typing, written by Enter and indented as its line, closed by Escape, and not
  * offered with text after the caret, its table asking columns then rows, Escape stepping back; a table off the caret
  * drawn as a grid, a click on a cell putting the caret in its source; Enter continuing a list, and ending it on an
@@ -621,7 +621,7 @@ const BRIEF = (shots: (name: string) => Step[]): Step[] => {
 
 /** In the markdown editor's scene: the first task's box, and the toolbar's Bold over the paragraph's first word selected. */
 const TASK_BOX: [number, number] = [35, 336]
-const BOLD: [number, number] = [26, 94]
+const BOLD: [number, number] = [47, 94]
 /** In the markdown editor's scene, the document reset: the grips by the quote, the paragraph and the checked task, and where each is dropped (the top of the text, its end, above the first task). */
 const QUOTE_GRIP: [number, number] = [20, 222]
 const PARAGRAPH_GRIP: [number, number] = [20, 126]
@@ -700,6 +700,11 @@ const MARKDOWN_EDITOR = (shots: (name: string) => Step[]): Step[] => {
     { click: BOLD },
     { wait: 300 },
     m('undone'),
+    { key: 'ArrowRight' },
+    { key: 'Shift+ArrowDown' },
+    { key: 'Shift+ArrowDown' },
+    { wait: 300 },
+    m('anchored'),
     { key: 'Meta+ArrowDown' },
     { key: 'Enter' },
     { key: '/' },
