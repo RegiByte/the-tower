@@ -31,8 +31,8 @@ their sessions; an update has to tell them what it asks of them, and never end t
      ([`runningCheckouts`](ref:hub/src/machine.ts#runningCheckouts)), which `tower up` set: nothing records it. The
      refusal says how to move the daemons here;
   2. fetches the tags from `origin`, the remote the tower cuts and lands on, by name: a bare fetch reads the current
-     branch's upstream, and a branch tracking a fork would see only the fork's tags and call itself up to date; up to
-     date when the newest release is already in `HEAD`'s history (a checkout ahead of a
+     branch's upstream, and a branch tracking a fork would see only the fork's tags and call itself up to date. A
+     clone without `origin` is refused, saying to add or rename it; up to date when the newest release is already in `HEAD`'s history (a checkout ahead of a
      release is left alone);
   3. shows the changelog entries after the release `HEAD` descends from
      ([`releasesBetween`](ref:hub/src/update.ts#releasesBetween), [`entriesFor`](ref:hub/src/update.ts#entriesFor));
