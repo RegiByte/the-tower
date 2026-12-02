@@ -153,7 +153,7 @@ export const CLAUDE: Runtime<ClaudeLaunch> = {
   word: 'Claude',
   tested: CLAUDE_TESTED,
   installed: () => execFileSync('claude', ['--version'], { encoding: 'utf8' }).trim().split(/\s/)[0],
-  root: '/tmp/tower-claude-check',
+  root: '/var/tmp/tower-claude-check',
   port: 4396,
   model: 'haiku',
   baseline: path.join(REPO, 'test', 'claude-shapes.json'),

@@ -27,9 +27,10 @@
  *                                                              some take missed is optional), on a new one they
  *                                                              replace it; an `--only` run's touch only its recordings
  *
- *   --root <dir>   the throwaway system's root (Claude /tmp/tower-claude-check, opencode /tmp/tower-opencode-check,
- *                  under ~80 bytes: sockets cap it); `run` empties it but for `scenarios/`, and refuses a directory
- *                  it did not make
+ *   --root <dir>   the throwaway system's root (Claude /var/tmp/tower-claude-check, opencode
+ *                  /var/tmp/tower-opencode-check, under ~80 bytes: sockets cap it; not under /tmp, where macOS deletes
+ *                  idle files, the root's marker among them); `run` empties it but for `scenarios/`, and refuses a
+ *                  directory it did not make
  *   --port <n>     its tower's port (Claude 4396, opencode 4397)
  *
  * `report` and `run` exit 0 when the release reads clean: no scenario failed, no shape changed, every recording
