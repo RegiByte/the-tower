@@ -8,11 +8,14 @@
  * to one line, and the messages it sent other workers.
  *
  * What a viewer opens is read back from what was drawn, so a redraw keeps it: an earlier session's fold is a
- * `<details data-brief-session="<id>">` (`openFolds`), a long prompt or answer folded to its start has a
+ * `<details data-brief-session="<id>">` (`openFolds`), drawn as its summary alone while closed (a long lineage would
+ * otherwise hold every earlier turn in the document), a long prompt or answer folded to its start has a
  * `<input type="checkbox" data-expand="<key>">` that shows it all (`expandedSaid`, pure CSS; the latest answer, never
  * folded, is drawn `data-said-whole="<key>"` and stays shown in full once a later turn comes), and a tool call or a run
  * of them is a `<details data-tool="<key>">` or `<details data-tool-run="<key>">` (`openTools`). A renderer wires:
  *
+ *   data-brief-session="<id>"        its `toggle`: draw again, so a fold opened holds its session's conversations
+ *                                    (`open`) and one closed lets them go @since 2.60
  *   data-copy-said="<key>"           copy that prompt's, answer's or step's text as written (`saidText`, `saidWhat`)
  *   data-brief-markdown              on a `<tower-choice>`, its `valuechange`: draw words rendered or raw (`BRIEF_MARKDOWNS`), the
  *                                    viewer's, kept under `BRIEF_MARKDOWN_KEY`; each item carries `data-brief-markdown="<choice>"`
@@ -107,6 +110,7 @@ export type BriefView = {
   callsign?: string
   said: (text: string) => string
   promptBy: (conversation: string) => string | undefined
+  /** The earlier sessions unfolded (`openFolds`): only these have their conversations drawn. @since 2.60 drawn only when open */
   open: ReadonlySet<string>
   expanded?: ReadonlySet<string>
   markdown?: BriefMarkdown
@@ -387,7 +391,7 @@ export function briefHtml({ briefs, agent, callsign, said, promptBy, open, expan
   return `<div class="brief-view">${markdownBar(markdown)}
     ${earlier.length ? '<h3 class="eyebrow">earlier sessions</h3>' : ''}
     ${earlier.toReversed().map((p) => `<details class="brief-session"${idAttr(d, 'fold', p.session.id)} data-brief-session="${esc(p.session.id)}"${open.has(p.session.id) ? ' open' : ''}>
-      <summary class="eyebrow">${label(p)} · ${plural(p.threads.length, 'conversation')}${idle(p)}</summary>${conversationsHtml(p, parts, () => undefined, d)}</details>`).join('')}
+      <summary class="eyebrow">${label(p)} · ${plural(p.threads.length, 'conversation')}${idle(p)}</summary>${open.has(p.session.id) ? conversationsHtml(p, parts, () => undefined, d) : ''}</details>`).join('')}
     ${earlier.length ? `<h3 class="brief-session-head">${label(current)} · this session${idle(current)}</h3>` : ''}
     ${conversationsHtml(current, parts, promptBy, d)}</div>`
 }

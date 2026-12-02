@@ -1052,10 +1052,15 @@ export function startPanels(started: PanelsDeps) {
 
   /** What the viewer opened in a drawn logbook, and how they read its words. */
   const briefLook = (el: HTMLElement) => ({ open: openFolds(el), expanded: expandedSaid(el), openTools: openTools(el), tools: toolRead, markdown: port.state().viewer.briefMarkdown })
+  /** A set of folds as one string, to tell whether it changed. */
+  const foldsKey = (open: ReadonlySet<string>) => [...open].sort().join(' ')
+  /** The earlier sessions' folds each logbook root was last drawn with open: a fold's toggle draws again only when they changed. */
+  const foldsDrawn = new Map<HTMLElement, string>()
 
   function drawDeskBrief(same: boolean) {
     const c = findCard(boardNow()!, deskBrief!.id)!
     const look = same ? briefLook($('desk-brief')) : { open: new Set<string>(), expanded: new Set<string>(), tools: toolRead, markdown: port.state().viewer.briefMarkdown }
+    foldsDrawn.set($('desk-brief'), foldsKey(look.open))
     $('desk-brief').innerHTML = logbookHtml(boardNow()!, c, deskBrief!.threads, look, replayNow()?.id === c.id ? replayNow()!.session : undefined, 'desk')
     deskFollow.dispatch({ type: 'drawn', said: saidKeys(deskBrief!.threads) })
   }
@@ -1066,7 +1071,9 @@ export function startPanels(started: PanelsDeps) {
    */
   function drawLogbookBrief(board: Board, c: Card, threads: Threads | undefined) {
     const el = $('logbook-text')
-    morphPanel(el, logbookBriefHtml(board, c, threads, briefLook(el), 'logbook'))
+    const look = briefLook(el)
+    foldsDrawn.set(el, foldsKey(look.open))
+    morphPanel(el, logbookBriefHtml(board, c, threads, look, 'logbook'))
     readerFollow?.follow.dispatch({ type: 'drawn', said: saidKeys(threads ?? []) })
     for (const details of el.querySelectorAll<HTMLDetailsElement>('details[data-tool][open]')) readTool(details.dataset.tool!)
   }
@@ -1107,10 +1114,16 @@ export function startPanels(started: PanelsDeps) {
     }, (err: Error) => toast(err.message)).finally(() => toolsReading.delete(key))
   }
 
-  /** A logbook's tool call opened is read. */
+  /** A logbook's tool call opened is read; an earlier session's fold, which holds its conversations only while open, is drawn again. */
   document.addEventListener('toggle', (e) => {
     const details = e.target
-    if (details instanceof HTMLDetailsElement && details.dataset.tool && details.open) readTool(details.dataset.tool)
+    if (!(details instanceof HTMLDetailsElement)) return
+    if (details.dataset.tool && details.open) readTool(details.dataset.tool)
+    if (details.dataset.briefSession === undefined) return
+    const root = [$('desk-brief'), $('logbook-text')].find((el) => el.contains(details))
+    if (!root || foldsKey(openFolds(root)) === foldsDrawn.get(root)) return
+    if (root === $('desk-brief')) drawDeskBrief(true)
+    else renderPanel()
   }, true)
 
   const openScreen = () => port.dispatch({ type: 'tab', to: { tab: 'screen' } })

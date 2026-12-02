@@ -25,6 +25,9 @@ import { saidOf } from '../shared/brief.ts'
 
 const ID = 'tower/brief'
 
+/** A set of folds as one string, to tell whether it changed. */
+const foldsKey = (open: ReadonlySet<string>) => [...open].sort().join(' ')
+
 const CSS = `:where([data-view="${ID}"]) {
   position: absolute; inset: 0;
   & > .brief-frame { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--panel); }
@@ -77,10 +80,14 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
   /** The conversations read whole: drawn in place of their last turns, joined to each read's last turns of them. */
   let wholes: Brief[] = []
 
+  /** The earlier sessions' folds the last draw drew open, as `foldsKey` says them: a fold's toggle draws again only when they changed. */
+  let foldsDrawn = ''
+
   /** Draws the brief read; `same`, a redraw of what is drawn, keeps its folds and opened answers. */
   function draw(same: boolean) {
     if (!threads) return
     const open = same ? openFolds(body) : new Set<string>()
+    foldsDrawn = foldsKey(open)
     const expanded = same ? expandedSaid(body) : new Set<string>()
     const opened = same ? openTools(body) : new Set<string>()
     for (const s of said.values()) kit.bus.clear(s.key)
@@ -192,7 +199,10 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
 
   host.addEventListener('toggle', (e) => {
     const details = e.target as HTMLElement
-    if (details instanceof HTMLDetailsElement && details.dataset.tool && details.open) readTool(details.dataset.tool)
+    if (!(details instanceof HTMLDetailsElement)) return
+    if (details.dataset.tool && details.open) readTool(details.dataset.tool)
+    // An earlier session's fold holds its conversations only while open: drawn as it opens, let go as it closes.
+    if (details.dataset.briefSession !== undefined && body.contains(details) && foldsKey(openFolds(body)) !== foldsDrawn) draw(true)
   }, true)
 
   const offStore = tower.store.on(() => void chooseMarkdown())
