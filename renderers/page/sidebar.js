@@ -651,8 +651,9 @@ export async function sidebar(deps) {
     const now = Date.now()
     const pill = limitsPill(now)
     const open = $('limits-open')
-    open.className = pill.cls
-    open.dataset.tip = pill.tip
+    // Written only where changed: this runs every second, and each write has the page's style worked out again.
+    if (open.className !== pill.cls) open.className = pill.cls
+    if (open.dataset.tip !== pill.tip) open.dataset.tip = pill.tip
     if (open.innerHTML !== pill.html) open.innerHTML = pill.html
     morphPanel($('limits').body, limitsHtml(now))
   }
