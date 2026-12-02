@@ -83,7 +83,7 @@ export const OPENCODE: Runtime<OpencodeLaunch> = {
   word: 'opencode',
   tested: OPENCODE_TESTED,
   installed: () => execFileSync('opencode', ['--version'], { encoding: 'utf8' }).trim().split(/\s/).at(-1)!.replace(/^v/, ''),
-  root: '/tmp/tower-opencode-check',
+  root: '/var/tmp/tower-opencode-check',
   port: 4397,
   model: MODEL,
   baseline: path.join(REPO, 'test', 'opencode-shapes.json'),
