@@ -4,6 +4,7 @@ export {
   briefHtml,
   briefKey,
   expandedSaid,
+  foldedBriefHtml,
   openFolds,
   openTools,
   /** @provisional */ RESUMED_IDLE,
