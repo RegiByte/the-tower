@@ -1,14 +1,16 @@
 /**
- * A worker's brief at a phone's width (`briefHtml`), following its end (`followHandlers`): every message an agent writes
- * a bubble, its tool calls a trail between them, long paths and commands kept inside the width. Scrolled up, what
+ * A worker's brief at a phone's width (`foldedBriefHtml`), following its end (`followHandlers`): every message an agent
+ * writes a bubble, its tool calls a trail between them, long paths and commands kept inside the width. Scrolled up, what
  * arrives is counted on the "N new" button; a press, or reaching the end, follows again. Opening a tool call at the end
- * keeps it in view.
+ * keeps it in view. The session it resumed is folded at the top, drawn as its summary alone until opened: the scene
+ * draws again on the fold's `toggle`, as a renderer does, so opening it draws its turns and closing it lets them go.
  */
 
 import { fail } from '../checks.js'
 
 const SESSION = { id: 'scene-session', callsign: 'ODIN-07', startedAt: Date.UTC(2026, 10, 2, 9) }
-const T0 = SESSION.startedAt + 60_000
+/** The session ODIN-07 ran as before it was resumed. */
+const EARLIER = { id: 'scene-earlier', callsign: 'ODIN-07', startedAt: Date.UTC(2026, 10, 1, 15) }
 
 const DEEP = 'src/services/billing/reconciliation/adapters/legacy-ledger/normalizeInvoiceLineItems.test.ts'
 
@@ -19,12 +21,12 @@ const tool = (/** @type {string} */ name, /** @type {string} */ line, /** @type 
   ({ t: 'tool', at, id: `call-${++calls}`, tool: name, line, outcome, ms: 40 })
 
 /** A turn of the fixture: a prompt, a message on the way, a run of calls, and its answer. @returns {any} */
-const turn = (/** @type {number} */ n) => {
-  const at = T0 + n * 60_000
+const turn = (/** @type {number} */ n, session = SESSION) => {
+  const at = session.startedAt + 60_000 + n * 60_000
   return {
     startedAt: at,
     prompt: n === 0 ? 'The reconciliation test fails on the legacy ledger. Find out why.' : `Next step ${n}: check the totals again.`,
-    session: SESSION.id,
+    session: session.id,
     steps: [
       { t: 'text', at: at + 1000, text: 'Reading the ledger adapter first.' },
       tool('Read', DEEP, at + 2000),
@@ -38,10 +40,13 @@ const turn = (/** @type {number} */ n) => {
   }
 }
 
-/** The conversation as read after `n` turns. @returns {any[]} */
+/** The conversations as read after `n` turns: the session's, then the earlier one's, with two. @returns {any[]} */
 const briefs = (/** @type {number} */ n) => [{
   id: 'scene-conversation', at: 0, resumed: false, saved: true, prompt: '', answer: '', earlier: false, session: SESSION,
   turns: Array.from({ length: n }, (_, i) => turn(i)),
+}, {
+  id: 'scene-earlier-conversation', at: 0, resumed: false, saved: true, prompt: '', answer: '', earlier: false, session: EARLIER,
+  turns: [turn(0, EARLIER), turn(1, EARLIER)],
 }]
 
 /** @type {import('../scenes.js').Scene} */
@@ -54,7 +59,7 @@ export const scene = {
   .brief { flex: 1; min-height: 0; overflow: auto; padding: 0 var(--sp-m) var(--sp-xl); }`,
   html: () => '<div class="pane"><div class="brief"></div></div>',
   async wire(doc) {
-    const { briefCss, briefHtml, briefNewCss, briefNewHtml, followExecutors, FOLLOWING, followHandlers, openTools, saidKeys, watchFollow } = await import('/lib/brief.js')
+    const { briefCss, briefNewCss, briefNewHtml, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, watchFollow } = await import('/lib/brief.js')
     const { loop } = await import('/lib/machine.js')
     const { markdownCss, markdownKept } = await import('/lib/markdown.js')
     const { morphPanel } = await import('/lib/view.js')
@@ -66,12 +71,24 @@ export const scene = {
     const follow = loop({ state: FOLLOWING, handlers: followHandlers, execute: followExecutors(el, () => pill) })
     watchFollow(el, follow.dispatch)
     let n = 3
+    /** The folds open as last drawn: a fold's toggle draws again only when they changed. */
+    let foldsDrawn = ''
     const draw = () => {
       const read = briefs(n)
-      morphPanel(el, briefHtml({ briefs: read, agent: 'Claude Code', callsign: SESSION.callsign, said: markdownKept, promptBy: () => undefined, open: new Set(), openTools: openTools(el), scope: 'scene' }))
+      const open = openFolds(el)
+      foldsDrawn = [...open].join(' ')
+      morphPanel(el, foldedBriefHtml({ briefs: read, agent: 'Claude Code', callsign: SESSION.callsign, said: markdownKept, promptBy: () => undefined, open, openTools: openTools(el), scope: 'scene' }))
       follow.dispatch({ type: 'drawn', said: saidKeys(read) })
     }
+    el.addEventListener('toggle', (e) => {
+      if (e.target instanceof HTMLDetailsElement && e.target.dataset.briefSession !== undefined && [...openFolds(el)].join(' ') !== foldsDrawn) draw()
+    }, true)
     draw()
+    const fold = () => /** @type {HTMLDetailsElement} */ (el.querySelector('[data-brief-session]'))
+    /** The earlier session's fold: whether it is open, the turns drawn in it, and the elements in the whole brief. */
+    const folded = () => ({ open: fold().open, turns: fold().querySelectorAll('.turn').length, elements: el.querySelectorAll('*').length })
+    /** Waits for the fold's toggle, which fires a task after it is set, and the draw it starts. */
+    const toggled = () => new Promise((r) => setTimeout(r, 0)).then(frame)
     pill.addEventListener('click', () => follow.dispatch({ type: 'jump' }))
     const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(undefined))))
     const state = () => ({ follow: follow.state().t, top: Math.round(el.scrollTop), max: el.scrollHeight - el.clientHeight, pill: pill.hidden ? null : pill.textContent, overflow: el.scrollWidth > el.clientWidth })
@@ -106,6 +123,28 @@ export const scene = {
         const last = /** @type {HTMLDetailsElement} */ ([...el.querySelectorAll('details.tool')].at(-1))
         last.open = true
         await frame()
+      },
+      /** Checks the earlier session's fold is closed and holds no turns. */
+      closed: () => {
+        const f = folded()
+        if (f.open || f.turns) fail('the earlier session should be folded, drawn as its summary alone', f)
+        return f
+      },
+      /** Opens the earlier session's fold and checks its two turns are drawn. */
+      openFold: async () => {
+        fold().open = true
+        await toggled()
+        const f = folded()
+        if (!f.open || f.turns !== 2) fail('the opened fold should hold the earlier session\'s two turns', f)
+        return f
+      },
+      /** Closes the earlier session's fold and checks its turns are let go. */
+      closeFold: async () => {
+        fold().open = false
+        await toggled()
+        const f = folded()
+        if (f.open || f.turns) fail('the closed fold should let its turns go', f)
+        return f
       },
       /** Presses the "N new" button. */
       jump: async () => {
