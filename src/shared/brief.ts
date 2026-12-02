@@ -178,7 +178,13 @@ export const saidOf = (briefs: Brief[], agent: string): { key: string; session: 
   keyedSaid(briefs).map(({ kind, ...s }) => ({ ...s, what: saidWords(kind, agent) }))
 
 /** The keys of a brief's prompts and every message written on the way and as its answers, in reading order: never a tool call. @since 2.56 */
-export const saidKeys = (briefs: Brief[]): string[] => keyedSaid(briefs).map((s) => s.key)
+export const saidKeys = (briefs: Brief[]): string[] => keyedSaid(readingOrder(briefs)).map((s) => s.key)
+
+/** A brief's conversations as `briefHtml` draws them: the earlier sessions oldest first, then the session it was read for. */
+const readingOrder = (briefs: Brief[]): Brief[] => {
+  const [current, ...earlier] = briefParts(briefs)
+  return current ? [...earlier.toReversed(), current].flatMap((p) => p.threads) : []
+}
 
 /** The text of a prompt, answer or step of a brief by its key, as written. */
 export const saidText = (briefs: Brief[], key: string): string | undefined => keyedSaid(briefs).find((s) => s.key === key)?.text
