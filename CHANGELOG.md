@@ -12,6 +12,20 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.26.2
+
+A worker no longer refuses prompts from outside its terminal after its terminal answers a colour query (#792, by
+Glauco Neves). API unchanged. Nothing to restart beyond the tower (`tower update` does it).
+
+- **A terminal's colour reply no longer holds the composer.** Claude asks the terminal for its background colour
+  (OSC 11) as it starts, and the answer was counted as typing. When it landed after a worker's first prompt had
+  started a turn, the tower took the composer as holding text: the card offered no prompt and a prompt sent from
+  outside the terminal was refused, until one was submitted from the composer. It is a race, so only some workers
+  were hit. Any OSC reply ended by BEL or ST is now untyped; a bare `ESC ]` is still Alt+], a key. Sessions already
+  stuck recover when the tower restarts, since their logs are folded again.
+- **Claude 2.1.334 is tested.** The runtime checks' default roots move to `/var/tmp`, which macOS's nightly cleaner
+  leaves alone.
+
 ## v2.26.1
 
 `tower update` reads the releases from `origin` (#788, by Glauco Neves), and the markdown editor's toolbar tips open
