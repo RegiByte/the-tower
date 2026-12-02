@@ -148,7 +148,11 @@ function render() {
 function tick() {
   paintTip()
   paintLimits()
-  for (const el of document.querySelectorAll('[data-since]')) el.textContent = ago(pageNow() - Number(el.dataset.since))
+  // Written only where the words changed: a text written, even the same, has the page laid out again.
+  for (const el of document.querySelectorAll('[data-since]')) {
+    const since = ago(pageNow() - Number(/** @type {HTMLElement} */ (el).dataset.since))
+    if (el.textContent !== since) el.textContent = since
+  }
 }
 
 /**
