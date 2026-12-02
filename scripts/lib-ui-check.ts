@@ -20,7 +20,8 @@
  * its framed panel keeping its page; the settings dialog, a wheel over a theme preview scrolling its Appearance tab
  * though the scene's root chains no scroll, as the tower page's doesn't, its terminal size's preview following the size
  * as it is typed, a face's name typed set by Enter alone; `tower/document` mounted outside the page, a button of the shared
- * region of actions beside each section, on its own section; a worker's brief at a phone's width following its end
+ * region of actions beside each section, on its own section; a worker's brief at a phone's width, its earlier session's
+ * fold drawn as it opens and let go as it closes, following its end
  * through a tool call opened, let go by a wheel up, counting the messages that arrive on its "N new" button, and
  * following again when it is pressed; a page that imports `/lib/settings.js` alone drawing a working ring choice, the
  * library defining it; `<tower-markdown-editor>` redrawn through the morph, giving back its text byte for byte, what
@@ -606,6 +607,11 @@ const BRIEF = (shots: (name: string) => Step[]): Step[] => {
   const b = (step: string, ...args: unknown[]) => act('brief', step, ...args)
   return [
     READY,
+    b('closed'),
+    b('openFold'),
+    b('closeFold'),
+    b('openFold'),
+    b('closeFold'),
     b('following'),
     b('openLast'),
     b('following'),
