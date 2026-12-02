@@ -32,7 +32,7 @@
     "hub/src/bridge/screen.ts#lastFrame"
   ],
   "links": [
-    { "to": "brief-turns", "verb": "uses", "carries": "the lineage brief (briefHtml) under the session chips" },
+    { "to": "brief-turns", "verb": "uses", "carries": "the lineage brief (foldedBriefHtml) under the session chips" },
     { "to": "board-archive", "verb": "uses", "carries": "GET /archive/<project>, read for every floor when its archiveKey moves" }
   ]
 }
