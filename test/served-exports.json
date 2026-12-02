@@ -977,6 +977,9 @@
         "expandedSaid": {
           "since": "2.0"
         },
+        "foldedBriefHtml": {
+          "since": "2.65"
+        },
         "followExecutors": {
           "since": "2.56"
         },

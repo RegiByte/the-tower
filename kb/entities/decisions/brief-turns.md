@@ -40,6 +40,7 @@
     "hub/src/shared/brief.ts#resumedIdle",
     "hub/src/shared/brief.ts#briefCss",
     "hub/src/shared/brief.ts#openFolds",
+    "hub/src/shared/brief.ts#foldedBriefHtml",
     "hub/src/shared/brief.ts#expandedSaid",
     "hub/src/shared/brief.ts#saidText",
     "hub/src/shared/brief.ts#saidOf",
@@ -133,9 +134,11 @@ renderer can draw the brief alike, inline.
 - *One view, in shared code* ([`brief.ts`](ref:hub/src/shared/brief.ts), `brief.ts`):
   [`briefParts`](ref:hub/src/shared/brief.ts#briefParts) groups a brief by session and
   [`briefHtml`](ref:hub/src/shared/brief.ts#briefHtml) draws it in time order as a chat: earlier sessions folded at the
-  top, then the session read for. A fold closed is drawn as its summary alone and its conversations only once opened
-  (the renderer draws again on its `toggle`): a long lineage would otherwise hold every earlier turn in the document,
-  and every hidden node is paid for on each draw and restyle (a lineage of four sessions and 400 turns drew some 35,000 nodes). A resume never given a prompt says so
+  top, then the session read for. The renderers draw it with
+  [`foldedBriefHtml`](ref:hub/src/shared/brief.ts#foldedBriefHtml), which draws a fold closed as its summary alone and
+  its conversations only once opened (the renderer draws again on its `toggle`; `briefHtml`, which draws them all, is
+  deprecated until 3.0): a long lineage would otherwise hold every earlier turn in the document, and every hidden node
+  is paid for on each draw and restyle (a lineage of four sessions and 400 turns drew some 35,000 nodes). A resume never given a prompt says so
   ([`resumedIdle`](ref:hub/src/shared/brief.ts#resumedIdle)). The user's prompts, workers' messages and Claude's
   answers are bubbles of their own kind; a hired worker's launch prompt is headed by its hirer. Every message Claude
   writes is an agent bubble, its words mid-turn as much as its answer, each as wide as its text, headed by the worker's
