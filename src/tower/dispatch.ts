@@ -117,6 +117,18 @@ type Deps = {
 
 const isVerb = (name: string): name is Verb => Object.hasOwn(VERBS, name)
 
+/** Acts run one after another per key, each once the one before it settled, whatever it answered. */
+const queue = () => {
+  const running = new Map<string, Promise<unknown>>()
+  return <T>(key: string, act: () => Promise<T>): Promise<T> => {
+    const run = (running.get(key) ?? Promise.resolve()).then(act)
+    const settled = run.catch(() => undefined)
+    running.set(key, settled)
+    void settled.then(() => running.get(key) === settled && running.delete(key))
+    return run
+  }
+}
+
 /**
  * A spawn's extension fields by capability and the facts they are logged as; who asked for it, whether it is their hire
  * and its prompt, as its gate weighs it; and `within`, the caller its hooks are raised for.
@@ -423,12 +435,12 @@ export const dispatch = defineResource({
         if (move.t === 'refuse') return refused(apiError(move.code, `${nameOf(id)}: ${move.message}`))
         const sent = await host({ t: 'write', id, data: move.data })
         if (sent.t === 'error' || move.final) return sent
-        const inverse = undoOf(move.data, keys)
-        if (inverse === null) undo = []
-        else if (inverse !== undefined) undo.push(inverse)
         const before = grid && textOf(grid)
         grid = await settled(id, before)
         if (!grid || textOf(grid) === before) return refused(apiError('mismatch', `${nameOf(id)}'s screen did not change after a key: answer it in its terminal`))
+        const inverse = undoOf(move.data, keys)
+        if (inverse === null) undo = []
+        else if (inverse !== undefined) undo.push(inverse)
       }
       return refused(apiError('mismatch', `${nameOf(id)}'s screen did not come to show the answer within ${ANSWER_KEYS} keys: answer it in its terminal`))
     }
@@ -443,22 +455,26 @@ export const dispatch = defineResource({
       return state.status === 'needs_input' ? state.asks?.[0] : undefined
     }
 
+    /** A session's dialog is answered by one verb at a time: the next reads the screen the one before it left. */
+    const answering = queue()
+
     const answerAsk = (id: string, call: string, answer: AskAnswer, by: string | undefined) =>
       withSession(id, () =>
-        fromWorker(by, async () => {
+        fromWorker(by, () => answering(id, async () => {
           const table = asksOf(system.session(id)!.header)
           if (!table) return apiError('refused', `${nameOf(id)}'s runtime has no dialogs the tower answers`)
           const ask = askOf(id)
+          if (ask && ask.call === undefined) return apiError('moved', `${nameOf(id)}'s ask names no tool call its dialog can be tied to (calls raised at once, or a form no tool raised): answer it in its terminal`)
           if (ask?.call !== call) return apiError('moved', `${nameOf(id)} doesn't wait on call "${call}" now${ask?.call ? `: it asks about "${ask.call}"` : ''}`)
           const named = await nameKeys(id, by)
           if (named.t === 'error') return named
           return keyed(id, (grid) => moveOf(ask.kind, answer, grid && table.read(ask.kind, grid), table), () => askOf(id)?.call === call, table.keys[ask.kind])
-        }),
+        })),
       )
 
     const trust = (id: string, by: string | undefined) =>
       withSession(id, () =>
-        fromWorker(by, async () => {
+        fromWorker(by, () => answering(id, async () => {
           const screen = asksOf(system.session(id)!.header)?.trust
           if (!screen) return apiError('refused', `${nameOf(id)}'s runtime has no trust screen`)
           const blocked = () => system.session(id)!.facts.state.blocked === 'trust'
@@ -466,22 +482,14 @@ export const dispatch = defineResource({
           const named = await nameKeys(id, by)
           if (named.t === 'error') return named
           return keyed(id, (grid) => trustMove(grid && screen.read(grid), screen.label, screen.keys), blocked, screen.keys)
-        }),
+        })),
       )
 
     /**
      * A worker's hires are taken one at a time, by its callsign (the name its hires are counted under, across resumes), each
      * until the system counts it, so the next one is weighed against it.
      */
-    const hiring = new Map<string, Promise<unknown>>()
-
-    const inTurn = (key: string, act: () => Promise<Answer>): Promise<Answer> => {
-      const run = (hiring.get(key) ?? Promise.resolve()).then(act)
-      const settled = run.catch(() => undefined)
-      hiring.set(key, settled)
-      void settled.then(() => hiring.get(key) === settled && hiring.delete(key))
-      return run
-    }
+    const inTurn = queue()
 
     const HIRE_FACT = 'log a hire'
 
