@@ -461,6 +461,19 @@ Everything a renderer can do is an HTTP route on `http://127.0.0.1:<port>`:
   `not_plain` for text opening with `/` or `!` (Claude's composer runs it as a command or a shell line: the message names the
   worker's terminal), `not_at_prompt` or `composer_holds` as the call arrives, and `moved` when the worker moved while the text was typed:
   Enter is not pressed, and the text waits in the composer. A composer for people calls this one.
+- **Answering a waiting worker** (2.63): a worker blocked on a dialog is a `board.waiting` entry whose `ask` says what
+  it asks (`permission`, `question`, `plan`) and whose `call` names the tool call; `/conversations/<id>/tool/<call>`
+  reads what it asks (a command, a diff, the questions and their options). `POST /ask/answer {id, call, answer}`
+  answers it by keys into its dialog, as its user would at its terminal, the answer an intent: `{t: 'allow'}`,
+  `{t: 'deny', reason?}`, `{t: 'pick', answers: [{labels, other?}]}` (one per question, in the order asked, labels as
+  the call's input names them), `{t: 'approve', mode: 'auto' | 'manual'}`, `{t: 'revise', feedback}`. Typed text is
+  one line with no control characters. Each key is chosen from the screen read again, and the key that sends is pressed
+  only once the screen shows the answer and the worker still waits on `call`. Refused, with what was typed undone:
+  `moved` (it no longer waits on that call), `not_shown` (its screen doesn't draw the dialog in full: widen its
+  terminal), `no_option` (no option the answer names; the message lists those offered), `not_offered` (an answer its
+  runtime can't give by keys, such as a reason with an opencode denial), `mismatch` (the screen doesn't come to show
+  the answer). "Always allow" is left to the terminal. `POST /ask/trust {id}` trusts the folder on Claude's trust
+  screen, refused `moved` unless the worker is blocked on it: its default is to exit, so a blind Enter quits the worker.
 - **Which page the user is at**: a page names itself and its renderer on its board stream,
   `GET /board?viewer=<id>&renderer=<name>` (its own id, 8 to 64 letters, digits and dashes, new on every load), and
   calls `POST /viewer/active {viewer}` when it gains focus and as the user acts. The board's `viewers.active` is the
