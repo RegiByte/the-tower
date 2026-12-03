@@ -1,5 +1,5 @@
 import { runtimeOf, type SessionHeader, type SessionLog } from '../shared/model.ts'
-import type { AskTable } from './asks.ts'
+import type { AskCall, AskTable } from './asks.ts'
 import type { NormalEvent, Normalizer, RuntimeReader, ToolFormat } from './events.ts'
 import { claude } from './runtimes/claude.ts'
 import { opencode } from './runtimes/opencode.ts'
@@ -17,13 +17,16 @@ const readerOf = (header: SessionHeader): Omit<RuntimeReader, 'asks'> => {
   const unread = () => {
     throw new Error(`no normalizer for runtime "${runtime}": the tower reads ${Object.keys(READERS).join(', ')} logs`)
   }
-  return { normalizer: () => unread, tools: () => ({ line: unread, label: unread }) }
+  return { normalizer: () => unread, tools: () => ({ line: unread, label: unread }), askCall: unread }
 }
 
 export const normalizerOf = (header: SessionHeader): Normalizer => readerOf(header).normalizer(header)
 
 /** How the session's runtime draws and takes its dialogs, for a runtime the bridge reads. */
 export const asksOf = (header: SessionHeader): AskTable | undefined => READERS[runtimeOf(header)]?.asks
+
+/** A tool call of the session as the ask about it, read by its runtime. */
+export const askCallOf = (header: SessionHeader, tool: string, input: Record<string, unknown>): AskCall | undefined => readerOf(header).askCall(tool, input)
 
 export const toolFormatOf = (header: SessionHeader): ToolFormat => readerOf(header).tools(header)
 

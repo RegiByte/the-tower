@@ -24,6 +24,51 @@ export type Answer =
   | { t: 'approve'; mode: 'auto' | 'manual' }
   | { t: 'revise'; feedback: string }
 
+/**
+ * One question of a question ask: its `header`, its `text` and its options in the order asked; `many`: it takes several
+ * answers; `typed`: it offers an answer of one's own.
+ */
+export type AskQuestion = { header?: string; text: string; options: { label: string; description?: string }[]; many: boolean; typed: boolean }
+
+/**
+ * What a permission is about: the command it runs, the path, url or pattern it reads or writes, or, for a tool whose
+ * input names none of them (an MCP tool's), its whole `input` as indented JSON. An edit's is its path alone, not
+ * what it writes.
+ */
+export type Touches = { t: 'command' | 'path' | 'url' | 'pattern' | 'input'; value: string }
+
+/**
+ * A tool call as the ask about it, in one shape for every runtime, which its reader fills from the call's own input:
+ * a `permission` to run `tool`, with what it touches and the runtime's own `description` of the call when it gives
+ * one; a `question` tool's questions; a `plan`'s markdown. Its `t` is the kind the wait on it names (`Wait.ask`).
+ */
+export type AskCall =
+  | { t: 'permission'; tool: string; touches: Touches; description?: string }
+  | { t: 'question'; questions: AskQuestion[] }
+  | { t: 'plan'; plan: string }
+
+/**
+ * A permission ask, read from the input's fields a runtime names for what a call touches: the first that holds text,
+ * else the whole input.
+ * @param fields each input field with what it holds, in the order looked at
+ */
+export const permissionAsk = (tool: string, input: Record<string, unknown>, fields: readonly (readonly [string, Exclude<Touches['t'], 'input'>])[]): AskCall => {
+  const field = fields.find(([key]) => typeof input[key] === 'string' && input[key])
+  return {
+    t: 'permission',
+    tool,
+    touches: field ? { t: field[1], value: input[field[0]] as string } : { t: 'input', value: JSON.stringify(input, null, 2) },
+    ...(typeof input.description === 'string' && input.description && { description: input.description }),
+  }
+}
+
+/**
+ * A question tool's input lists its questions, each with its text and options, the keys both runtimes give them: a
+ * call logged otherwise doesn't read as an ask.
+ */
+export const listsQuestions = (input: Record<string, unknown>): boolean =>
+  Array.isArray(input.questions) && input.questions.every((q) => typeof q?.question === 'string' && Array.isArray(q.options))
+
 /** The answers each kind of ask takes. */
 export const ANSWERS: Record<AskKind, Answer['t'][]> = { permission: ['allow', 'deny'], question: ['pick'], plan: ['approve', 'revise'] }
 

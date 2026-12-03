@@ -89,6 +89,11 @@ export type {
   Wait,
 } from '../bridge/board.ts'
 export type {
+  AskCall,
+  AskQuestion,
+  Touches,
+} from '../bridge/asks.ts'
+export type {
   SessionRef,
 } from '../bridge/chains.ts'
 export type {
