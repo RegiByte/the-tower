@@ -6,7 +6,7 @@
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-01",
+  "reviewed": "2026-12-03",
   "refs": ["hub/src/shared/waits.ts#nextAttended", 
     "hub/src/bridge/blocked.ts#blockedBy",
     "hub/src/bridge/status.ts#nextState",

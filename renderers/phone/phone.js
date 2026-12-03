@@ -1,0 +1,349 @@
+/**
+ * Phone: the tower on a phone, as a stack of screens with a way back. Home lists who waits on you, then each floor's
+ * workers on duty, then what was shown and the shelves; a worker opens on its Brief with what writes to it at the foot
+ * (`card.composer`) and its shown documents above; a shown document opens in `tower/document`, a shelf entry in
+ * `tower/shelf`. The hash is the route: empty for home, `#w/<id>` a worker, `#d/<subject>[~<file>]` a document (a shelf
+ * entry's file after the `~`), `#shown` and `#shelf` their lists.
+ */
+import '/lib-ui/popover.js'
+import '/lib-ui/toolbar.js'
+import { cardSubject, subjectAt } from '/lib/board.js'
+import { attentionOrder, gistLine, lampOf, shelfKind, shelfSource, shownTitle, statusWord } from '/lib/cards.js'
+import { ask, closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
+import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, isCommand, layoutKey, layoutOf, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
+import { runVerb } from '/lib/board.js'
+import { markdownCss } from '/lib/markdown.js'
+import { domId } from '/lib/morph.js'
+import { componentsLayer, morphPanel, panelsCss, viewHost } from '/lib/view.js'
+import { esc, span } from '/lib/words.js'
+
+/**
+ * @import { Board, Card, CardShown, Renderer, Subject } from '/lib/board.js'
+ * @import { CommandKit, Hosted, Location } from '/lib/view.js'
+ * @import { Layout } from '/lib/layout.js'
+ */
+
+/**
+ * Where the phone stands.
+ * @typedef {{ t: 'home' } | { t: 'shown' } | { t: 'shelf' } | { t: 'worker', id: string } | { t: 'doc', key: string, arg: string | undefined }} Route
+ */
+
+const bar = /** @type {HTMLElement} */ (document.getElementById('bar'))
+const screen = /** @type {HTMLElement} */ (document.getElementById('screen'))
+const app = /** @type {HTMLElement} */ (document.getElementById('app'))
+document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + markdownCss + toastsCss) }))
+watchTips(document)
+
+/** The visual viewport's height and offset, so the foot stays above the keyboard where the browser doesn't resize the layout for it (iOS Safari). */
+const fitViewport = () => {
+  const vv = window.visualViewport
+  document.documentElement.style.setProperty('--vvh', `${vv ? vv.height : innerHeight}px`)
+  app.style.transform = vv && vv.offsetTop ? `translateY(${vv.offsetTop}px)` : ''
+}
+window.visualViewport?.addEventListener('resize', fitViewport)
+window.visualViewport?.addEventListener('scroll', fitViewport)
+fitViewport()
+
+const stack = /** @type {HTMLElement} */ (document.getElementById('toasts'))
+const toast = toaster(stack)
+const notice = closableNoticer(stack)
+const bus = busOf()
+
+const declared = /** @type {Renderer} */ ((await tower.get('renderers')).renderers.find((/** @type {Renderer} */ r) => r.name === 'phone'))
+const LAYOUT_KEY = layoutKey('phone')
+const CONFIG_LAYOUT = usableConfigLayout(declared)
+/** @type {Layout | undefined} */
+let viewerLayout = /** @type {Layout | undefined} */ (await tower.store.get(LAYOUT_KEY))
+
+/** The board as the tower last sent it, and what each board after the first draws. */
+const boards = { latest: /** @type {Board | undefined} */ (undefined), next: () => {} }
+await new Promise((resolve) =>
+  tower.subscribe((/** @type {Board} */ next) => {
+    const first = !boards.latest
+    boards.latest = next
+    if (first) resolve(next)
+    else boards.next()
+  }),
+)
+const board = () => /** @type {Board} */ (boards.latest)
+/** @returns {Layout} */
+const layout = () => layoutOf(declaredLayout(board(), declared.layout ?? {}), CONFIG_LAYOUT, viewerLayout)
+
+/** A document's route: its subject, and the file of a shelf entry shown in it. @param {string} key @param {string | undefined} arg */
+const docHash = (key, arg) => `#d/${encodeURIComponent(key)}${arg === undefined ? '' : `~${encodeURIComponent(arg)}`}`
+
+/** @param {string} hash @returns {Route} */
+const routeOf = (hash) => {
+  const at = hash.replace(/^#/, '')
+  if (at.startsWith('w/')) return { t: 'worker', id: decodeURIComponent(at.slice(2)) }
+  if (at.startsWith('d/')) {
+    const rest = at.slice(2)
+    const cut = rest.indexOf('~')
+    return cut < 0 ? { t: 'doc', key: decodeURIComponent(rest), arg: undefined } : { t: 'doc', key: decodeURIComponent(rest.slice(0, cut)), arg: decodeURIComponent(rest.slice(cut + 1)) }
+  }
+  return at === 'shown' ? { t: 'shown' } : at === 'shelf' ? { t: 'shelf' } : { t: 'home' }
+}
+const route = () => routeOf(location.hash)
+
+/**
+ * Runs an extension's action `<cap>/<name>` on `on`, as a press of its button would. Answers whether the subject offers it.
+ * @param {string} command @param {Subject | undefined} on
+ */
+const runAction = async (command, on) => {
+  const action = on && addedActions(board(), on).find((a) => actionId(a) === command)
+  if (!action || !on) return false
+  const words = actionWords(board(), action)
+  if (words.destructive && !(await ask(`${words.label}?`, words.label))) return true
+  await (isCommand(action) ? runCommandWith(board(), action, on, kit) : runVerb(action))
+  return true
+}
+
+/** Displays a worker's card on its screen; anything else the phone has no screen for is said so. @param {Subject | string} subject */
+const display = (subject) => {
+  const key = typeof subject === 'string' ? subject : subject.key
+  if (key.startsWith('card:')) location.hash = `#w/${encodeURIComponent(key.slice('card:'.length))}`
+  else if (key === 'board') location.hash = ''
+  else if (subjectAt(board(), key)) location.hash = docHash(key, undefined)
+  else toast('The phone has no screen for this: open it in the tower page.')
+}
+
+/** What the phone lends the commands it runs and the views it hosts. @type {CommandKit & { go(at: Location): void, href(at: Subject | Location): string }} */
+const kit = {
+  display,
+  toast: (text, action) => toast(text, action),
+  notice: (text, action) => notice(text, action, () => {}),
+  confirm: (text, verb) => ask(text, verb),
+  run: runAction,
+  go: (at) => void (location.hash = docHash(at.subject ?? '', at.args?.[0])),
+  href: (at) => ('kind' in at ? docHash(at.key, undefined) : docHash(at.subject ?? '', at.args?.[0])),
+  bus,
+}
+
+const hosting = viewHost({
+  tower,
+  board,
+  views: () => viewsOf(board()),
+  layout,
+  declared: () => declared.regions ?? [],
+  kit: declared.kit ?? [],
+  lent: kit,
+  fills: {
+    contributions: (el, id, subject) => {
+      const region = (declared.regions ?? []).find((r) => r.id === id)
+      if (!region) throw new Error(`phone declares no region ${id}`)
+      return actionRegion(el, subject, { board, entry: () => layout()[id], holds: region.holds }, kit)
+    },
+  },
+})
+
+const ICON = {
+  shown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>',
+  shelf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 20h18M5 20V5h3v15M10 20V8h3v12M15 20l2.5-13 3 .6L18 20"/></svg>',
+}
+
+const cards = () => board().floors.flatMap((f) => f.cards)
+/** @param {string} id */
+const cardOf = (id) => cards().find((c) => c.id === id)
+/** @param {string} project */
+const floorOf = (project) => board().floors.find((f) => f.id === project)
+/** @param {string} project */
+const floorHtml = (project) => {
+  const f = floorOf(project)
+  return f ? `<span class="floor" style="${f.color ? `--p:${esc(f.color)}` : ''}">${esc(f.name)}</span>` : ''
+}
+
+/** Why a worker waits on you, in a few words: what it asks, by the tool its turn waits on. @param {Card} c */
+const whyOf = (c) => {
+  if (c.status === 'blocked') return c.blocked === 'login' ? "held by Claude's sign-in" : "held by Claude's trust screen"
+  if (c.status === 'needs_input') {
+    const tool = c.tool?.split(' ')[0]
+    return tool === 'AskUserQuestion' ? 'asks a question' : tool === 'ExitPlanMode' ? 'wants its plan approved' : tool ? `asks to run ${tool}` : 'asks you'
+  }
+  return c.status === 'failed' ? 'failed' : 'answered'
+}
+
+/** A worker's row; `waits`, a row of the waiting. @param {Card} c @param {boolean} waits */
+const rowHtml = (c, waits) =>
+  `<a class="row ${esc(lampOf(c))}${waits ? ' waits' : ''}" id="${domId(waits ? 'waits' : 'worker', c.id)}" href="#w/${encodeURIComponent(c.id)}"><span class="lamp"></span><span class="main">
+    <span class="top"><span class="call">${esc(c.callsign)}</span>${floorHtml(c.project)}<span class="age">${esc(span(Date.now() - c.enteredAt))}</span></span>
+    <span class="why">${esc(waits ? whyOf(c) : statusWord(c))}</span><span class="gist">${esc(gistLine(c) ?? '')}</span></span><span class="chev" aria-hidden="true">›</span></a>`
+
+/**
+ * A row leading to a list, a document or a page: `id` names it to the morph, `attrs` are its link's attributes.
+ * @param {string} id @param {string} attrs @param {string} icon @param {string} title @param {string} line @param {string} [age]
+ */
+const linkRowHtml = (id, attrs, icon, title, line, age = '') =>
+  `<a class="row" id="${domId('link', id)}" ${attrs}><span class="icon">${icon}</span><span class="main"><span class="top"><span class="call">${esc(title)}</span>${age}</span><span class="gist">${line}</span></span><span class="chev" aria-hidden="true">›</span></a>`
+
+/** Every markdown file a worker showed, newest first. */
+const shownAll = () =>
+  cards()
+    .flatMap((c) => c.shown.filter((s) => s.kind === 'file').map((s) => ({ c, s, key: `shown:${c.id}/${s.at}` })))
+    .sort((a, b) => b.s.at - a.s.at)
+const shelfCount = () => board().floors.reduce((n, f) => n + (f.shelf?.length ?? 0), 0)
+
+const homeHtml = () => {
+  const waiting = attentionOrder(board(), { dismissed: new Set() }).flatMap((a) => ('cap' in a ? [] : [cardOf(a.id)].filter((c) => c !== undefined)))
+  const waits = new Set(waiting.map((c) => c.id))
+  const floors = board()
+    .floors.map((f) => ({ f, on: f.cards.filter((c) => !waits.has(c.id) && (c.live || c.onDuty)) }))
+    .filter(({ on }) => on.length)
+    .map(({ f, on }) => `<h2 class="group-h">${esc(f.name)} <span class="count">${on.length}</span></h2><div>${on.map((c) => rowHtml(c, false)).join('')}</div>`)
+    .join('')
+  const shown = shownAll().length
+  const shelves = shelfCount()
+  return `<div class="scroll">${waiting.length ? `<h2 class="group-h">Waiting on you <span class="count">${waiting.length}</span></h2><div>${waiting.map((c) => rowHtml(c, true)).join('')}</div>` : ''}${
+    floors || (waiting.length ? '' : '<p class="empty">No worker is on duty.</p>')
+  }<h2 class="group-h">Read</h2><div>${linkRowHtml('shown', 'href="#shown"', ICON.shown, 'Shown', esc(`${shown} ${shown === 1 ? 'document' : 'documents'} workers showed you`))}${linkRowHtml('shelf', 'href="#shelf"', ICON.shelf, 'Shelf', esc(`${shelves} ${shelves === 1 ? 'page' : 'pages'} beside the floors`))}</div></div>`
+}
+
+const shownHtml = () => {
+  const all = shownAll()
+  return `<div class="scroll">${
+    all.map(({ c, s, key }) => linkRowHtml(key, `href="${esc(docHash(key, undefined))}"`, ICON.shown, shownTitle(s), `${esc(c.callsign)} ${floorHtml(c.project)}`, `<span class="age">${esc(span(Date.now() - s.at))}</span>`)).join('') ||
+    '<p class="empty">No worker on the board has shown you a document.</p>'
+  }</div>`
+}
+
+/**
+ * Where a shelf entry's row leads: a `link` entry to its page in a new tab, as it refuses to be framed; any other to
+ * the entry drawn by `tower/shelf`.
+ * @param {string} project @param {number} n @param {import('/lib/board.js').ShelfEntry} entry
+ */
+const shelfAttrs = (project, n, entry) =>
+  shelfKind(entry) === 'link'
+    ? `href="${esc(/** @type {{ link: string }} */ (entry).link)}" target="_blank" rel="noreferrer"`
+    : `href="${esc(docHash(`shelf:${project}/${n}`, undefined))}"`
+
+const shelfHtml = () =>
+  `<div class="scroll">${
+    board()
+      .floors.filter((f) => f.shelf?.length)
+      .map((f) => `<h2 class="group-h">${esc(f.name)}</h2><div>${(f.shelf ?? []).map((e, n) => linkRowHtml(`shelf:${f.id}/${n}`, shelfAttrs(f.id, n, e), ICON.shelf, e.label, esc(shelfSource(e)))).join('')}</div>`)
+      .join('') || '<p class="empty">No floor has a shelf.</p>'
+  }</div>`
+
+const BACK = '<button class="back" type="button" data-back aria-label="Back">‹</button>'
+
+/** @param {Route} r */
+const barHtml = (r) => {
+  if (r.t === 'worker') {
+    const c = cardOf(r.id)
+    return c
+      ? `${BACK}<span class="title"><b>${esc(c.callsign)}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${esc(statusWord(c))} · ${esc(floorOf(c.project)?.name ?? '')}</small></span>`
+      : `${BACK}<span class="title"><b>Gone</b></span>`
+  }
+  if (r.t === 'doc') {
+    const s = subjectAt(board(), r.key)
+    const shown = s?.kind === 'shown' ? /** @type {CardShown} */ (s.value) : undefined
+    const by = shown && cardOf(shown.session)
+    const label = s?.kind === 'shelf' ? floorOf(/** @type {{ project: string }} */ (s.value).project)?.shelf?.[/** @type {{ n: number }} */ (s.value).n]?.label : undefined
+    return `${BACK}<span class="title"><b>${esc(shown ? shownTitle(shown) : (label ?? 'Document'))}</b><small>${esc(shown ? `shown by ${by?.callsign ?? 'a worker'}` : 'shelf')}</small></span>`
+  }
+  if (r.t === 'shown' || r.t === 'shelf') return `${BACK}<span class="title"><b>${r.t === 'shown' ? 'Shown' : 'Shelf'}</b></span>`
+  const live = cards().filter((c) => c.live).length
+  return `<span class="title home"><b>Tower</b><small>${live} at work · ${board().waiting.length} waiting</small></span>`
+}
+
+/** What is drawn: the screen's route key, and the view mounted on it. */
+const drawn = { at: '', key: '', hosted: /** @type {Hosted | undefined} */ (undefined) }
+const unmount = () => {
+  drawn.hosted?.close()
+  drawn.hosted = undefined
+  drawn.key = ''
+}
+
+/** Mounts the view on `subject` in `el`, or hands the mounted one its subject again. @param {HTMLElement} el @param {string} viewId @param {Subject} subject @param {string | undefined} arg */
+const mountOn = (el, viewId, subject, arg) => {
+  const key = `${viewId}|${subject.key}|${arg ?? ''}`
+  if (drawn.key === key && drawn.hosted) return drawn.hosted.update(subject)
+  unmount()
+  const view = viewsOf(board()).find((v) => v.id === viewId)
+  if (!view) return void (el.innerHTML = `<p class="empty">The tower offers no view ${esc(viewId)} now.</p>`)
+  const root = Object.assign(document.createElement('div'), { className: 'view-root' })
+  el.replaceChildren(root)
+  drawn.hosted = hosting.mountView(view, root, subject, { scale: undefined, options: {}, args: arg === undefined ? undefined : [arg] })
+  drawn.key = key
+}
+
+/**
+ * Draws a list screen of `html`: afresh when the screen changes, else morphed, so a row under a finger, the list's
+ * scroll and the focus stay through every board.
+ * @param {string} at @param {string} html
+ */
+const drawList = (at, html) => {
+  if (drawn.at !== at) {
+    unmount()
+    screen.replaceChildren()
+    drawn.at = at
+  }
+  morphPanel(screen, html)
+}
+
+/** @param {string} id */
+const drawWorker = (id) => {
+  const c = cardOf(id)
+  if (!c) return drawList(`gone:w/${id}`, '<p class="empty">This worker has left the board.</p>')
+  if (drawn.at !== `w/${id}`) {
+    unmount()
+    screen.innerHTML = '<div class="worker"><nav class="chips" aria-label="Shown"></nav><div class="brief-host"></div></div>'
+    drawn.at = `w/${id}`
+  }
+  const chips = /** @type {HTMLElement} */ (screen.querySelector('.chips'))
+  const shown = c.shown.filter((s) => s.kind === 'file')
+  chips.hidden = !shown.length
+  morphPanel(chips, shown.map((s) => `<a id="${domId('chip', `${c.id}/${s.at}`)}" href="${esc(docHash(`shown:${c.id}/${s.at}`, undefined))}">${ICON.shown}${esc(shownTitle(s))}</a>`).join(''))
+  mountOn(/** @type {HTMLElement} */ (screen.querySelector('.brief-host')), 'tower/brief', cardSubject(c), undefined)
+}
+
+/** @param {string} key @param {string | undefined} arg */
+const drawDoc = (key, arg) => {
+  const subject = subjectAt(board(), key)
+  if (!subject) return drawList(`gone:d/${key}`, '<p class="empty">No longer on the board: the worker that showed it has left.</p>')
+  if (drawn.at !== `d/${key}`) {
+    unmount()
+    screen.innerHTML = '<div class="doc-host"></div>'
+    drawn.at = `d/${key}`
+  }
+  mountOn(/** @type {HTMLElement} */ (screen.querySelector('.doc-host')), subject.kind === 'shelf' ? 'tower/shelf' : 'tower/document', subject, arg)
+}
+
+/** Keeps the browser's bar in the colour of the phone's own. */
+const followBarColour = () => {
+  const meta = document.querySelector('meta[name="theme-color"]')
+  meta?.setAttribute('content', getComputedStyle(bar).backgroundColor)
+}
+
+function draw() {
+  const r = route()
+  morphPanel(bar, barHtml(r))
+  document.body.dataset.route = r.t
+  if (r.t === 'worker') drawWorker(r.id)
+  else if (r.t === 'doc') drawDoc(r.key, r.arg)
+  else drawList(r.t, r.t === 'shown' ? shownHtml() : r.t === 'shelf' ? shelfHtml() : homeHtml())
+  followBarColour()
+}
+
+/** Back goes where the viewer came from in this tab, or home when the phone opened on this screen. */
+const back = () => (history.state?.phone ? history.back() : void (location.hash = ''))
+
+document.addEventListener('click', (e) => {
+  if (/** @type {Element} */ (e.target).closest('[data-back]')) back()
+})
+window.addEventListener('hashchange', () => {
+  if (!history.state?.phone) history.replaceState({ phone: true }, '')
+  draw()
+})
+boards.next = draw
+tower.store.on((key) => {
+  if (key !== LAYOUT_KEY) return
+  void tower.store.get(LAYOUT_KEY).then((stored) => {
+    viewerLayout = /** @type {Layout | undefined} */ (stored)
+    draw()
+  })
+})
+tower.onScheme(followBarColour)
+draw()
+
+/** A door for agents checking the phone: where it stands. */
+Object.assign(window, { phone: { route } })

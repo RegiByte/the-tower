@@ -1,0 +1,9 @@
+{
+  "regions": [
+    { "id": "card.composer", "subject": "card", "holds": ["views"], "scale": "row", "arity": "one", "description": "at the foot of the worker's Brief, under its latest turn: what writes to the worker" },
+    { "id": "section.acts", "subject": "section", "holds": ["commands"], "description": "in a gutter beside a markdown document, level with each of its sections", "overflows": ["wrap"] },
+    { "id": "passage.acts", "subject": "passage", "holds": ["commands", "views"], "scale": "row", "arity": "toolbar", "description": "over a markdown document, at text picked in it: what acts on the passage, as a toolbar", "overflows": ["wrap"] }
+  ],
+  "kit": ["region", "run", "display", "go", "href", "bus", "toast", "notice", "confirm"],
+  "themesOf": "page"
+}

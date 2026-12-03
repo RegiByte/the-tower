@@ -2229,3 +2229,14 @@ addEventListener('hashchange', () => {
   if (page.state().looking) go(view())
 })
 setInterval(tick, 1000)
+
+/** A phone's screen: narrow, and touched rather than pointed at. */
+const PHONE_SCREEN = '(max-width: 600px) and (pointer: coarse)'
+/** The viewer closed the phone view's offer on this screen: it isn't offered again here. */
+const PHONE_OFFER_KEY = 'phone.offer'
+
+/** On a phone's screen, offers once the phone renderer, which is made for it, while the tower serves it. */
+if (matchMedia(PHONE_SCREEN).matches && renderers.renderers.some((r) => r.name === 'phone' && r.available) && !(await tower.store.get(PHONE_OFFER_KEY)))
+  closableNotice('On a phone, the phone view fits better.', { label: 'Open the phone view', run: () => location.assign('/r/phone/') }, () =>
+    tower.store.set(PHONE_OFFER_KEY, 'closed'),
+  )

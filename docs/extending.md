@@ -66,7 +66,7 @@ writes, and the config adds the extension by its folder. `renderer` names the on
   declares.
 - A renderer is available while its entry exists. `GET /renderers` lists every one; the tower page lists them at the
   foot of its sidebar, and Tower 3D in its panel, each but those whose `renderer.json` sets `listed: false`.
-- A name the core declares (`page`, `week`, `tower3d`, `doc`) overrides that renderer's fields: `{ "tower3d": { "settings": … } }`
+- A name the core declares (`page`, `week`, `tower3d`, `doc`, `phone`) overrides that renderer's fields: `{ "tower3d": { "settings": … } }`
   keeps its root. No extension may take one of those names.
 
 A renderer says where it draws in `renderer.json` at its root, and `GET /renderers` serves what it

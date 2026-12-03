@@ -1,0 +1,12 @@
+{
+  "name": "Tower",
+  "short_name": "Tower",
+  "description": "Your workers, their Briefs and what they showed you, on a phone.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
