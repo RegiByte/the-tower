@@ -34,7 +34,9 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   (the mod's, just before) said it asks about. opencode's asks name their call and their request (`permission.asked`,
   `form.created`), and its replies name the request. An ask ends with its request's reply, its call's result (Claude's
   `tower.tool.result`: the tail skims `PostToolUse` to its name), or the end of the turn of the loop that raised it.
-  The main loop's asks, not the hooks that raise them, make a session `needs_input`, until the last is answered:
+  Asks, not the hooks that raise them, make a session `needs_input`, until the last is answered, a subagent's as the
+  main loop's (its dialog blocks the worker all the same; opencode's child sessions raise theirs the same way, not yet
+  recorded):
   opencode raises one ask per parallel call at once and shows them one after another, and the status its loops reach
   meanwhile is kept beneath (`loop`), to go back to. A session without an `x` event that the host no longer runs is `lost`
   ([`withLiveness`](ref:hub/src/bridge/status.ts#withLiveness)).
