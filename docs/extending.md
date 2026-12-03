@@ -463,10 +463,16 @@ Everything a renderer can do is an HTTP route on `http://127.0.0.1:<port>`:
   Enter is not pressed, and the text waits in the composer. A composer for people calls this one.
 - **Answering a waiting worker** (2.63): a worker blocked on a dialog is a `board.waiting` entry whose `ask` says what
   it asks (`permission`, `question`, `plan`) and whose `call` names the tool call; `/conversations/<id>/tool/<call>`
-  reads what it asks (a command, a diff, the questions and their options). `POST /ask/answer {id, call, answer}`
+  reads what it asks as `ask` (2.64), one shape for every runtime, whose `t` is the wait's `ask`: a permission
+  `{t: 'permission', tool, touches: {t: 'command' | 'path' | 'url' | 'pattern' | 'input', value}, description?}`
+  (`input`: the whole input as JSON, for a tool whose input names none of the others), a question
+  tool `{t: 'question', questions: [{header?, text, options: [{label, description?}], many, typed}]}` (`many`: it
+  takes several answers; `typed`: it offers an answer of one's own), a plan `{t: 'plan', plan}` (its markdown). A
+  renderer draws from it and never reads a runtime's own input fields. A question or plan whose input holds none has no
+  `ask`: only its terminal can answer it. `POST /ask/answer {id, call, answer}`
   answers it by keys into its dialog, as its user would at its terminal, the answer an intent: `{t: 'allow'}`,
   `{t: 'deny', reason?}`, `{t: 'pick', answers: [{labels, other?}]}` (one per question, in the order asked, labels as
-  the call's input names them), `{t: 'approve', mode: 'auto' | 'manual'}`, `{t: 'revise', feedback}`. Typed text is
+  the ask's options name them), `{t: 'approve', mode: 'auto' | 'manual'}`, `{t: 'revise', feedback}`. Typed text is
   one line with no control characters. Each key is chosen from the screen read again, and the key that sends is pressed
   only once the screen shows the answer and the worker still waits on `call`. Refused, with what was typed undone:
   `moved` (it no longer waits on that call), `not_shown` (its screen doesn't draw the dialog in full: widen its

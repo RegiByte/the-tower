@@ -29,7 +29,11 @@
     "hub/src/shared/api.ts#ERROR_CODES",
     "hub/test/asks.test.ts",
     "hub/scripts/runtime-check.claude.scenarios.ts#SCENARIOS",
-    "hub/scripts/runtime-check.opencode.scenarios.ts"
+    "hub/scripts/runtime-check.opencode.scenarios.ts",
+    "hub/src/bridge/asks.ts#AskCall",
+    "hub/src/bridge/turns.ts#toolCallOf",
+    "hub/src/bridge/runtimes/claude.ts#claudeAskCall",
+    "hub/src/bridge/runtimes/opencode.ts#opencodeAskCall"
   ],
   "links": [
     { "to": "runtime-normalizers", "verb": "refines", "carries": "a runtime's dialogs and keys, registered beside its normalizer as RuntimeReader.asks" },
@@ -51,6 +55,14 @@ answer right matters more than always answering: a refusal leaves the dialog for
 **How.**
 - The board's wait names what it asks: a `needs_input` wait carries `ask` (`permission`, `question`, `plan`) and
   `call`, from the session state's asks ([`Ask`](ref:hub/src/bridge/status.ts#Ask), [[log-reductions]]).
+- What it asks reads in one shape for every runtime: the tool-call read's `ask`
+  ([`AskCall`](ref:hub/src/bridge/asks.ts#AskCall), from [`toolCallOf`](ref:hub/src/bridge/turns.ts#toolCallOf)), a
+  permission's tool and what it touches (its whole input when no field names it: an MCP tool's), a question tool's
+  questions (options, `many`, `typed`), a plan's markdown; a question or plan whose input holds none has no `ask`, and
+  only the terminal answers it.
+  Each runtime's reader fills it from its own input fields ([`claudeAskCall`](ref:hub/src/bridge/runtimes/claude.ts#claudeAskCall),
+  [`opencodeAskCall`](ref:hub/src/bridge/runtimes/opencode.ts#opencodeAskCall), [[runtime-normalizers]]), so a renderer
+  that answers never reads them. It reads the input the call was raised with: Claude's `ExitPlanMode` runs with none.
 - `POST /ask/answer {id, call, answer}`: the answer is an intent, never an index: `allow`, `deny` (with a reason where
   the runtime takes one), `pick` (each question's labels and an answer of its own, in the order asked), `approve`
   (`auto` or `manual`), `revise` (feedback). `POST /ask/trust {id}` trusts the folder on the trust screen, its own verb
