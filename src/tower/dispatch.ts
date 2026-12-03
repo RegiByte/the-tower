@@ -71,7 +71,10 @@ import { extensionCalls } from './calls.ts'
 import { chainCalls, hookDeadline } from './chains.ts'
 import { UnsettledError, type ExtensionsResource } from './extensions.ts'
 import { PUBLISH_DEBOUNCE_MS, type PublisherResource } from './publisher.ts'
+import type { ScreensResource } from './screens.ts'
 import type { ConfigResource, SystemResource } from './spine.ts'
+import { moveOf, trustMove, type Answer as AskAnswer, type DialogKeys, type Move, type ScreenGrid } from '../bridge/asks.ts'
+import { asksOf } from '../bridge/normalize.ts'
 
 /** The tower mod (`src/mod`), loaded by every session the tower starts: it posts Claude's events to the host. */
 const MOD_DIR = path.join(import.meta.dirname, '..', 'mod')
@@ -109,6 +112,7 @@ type Deps = {
   'core:system': SystemResource
   'core:publisher': PublisherResource
   'core:extensions': ExtensionsResource
+  'core:screens': ScreensResource
 }
 
 const isVerb = (name: string): name is Verb => Object.hasOwn(VERBS, name)
@@ -120,9 +124,8 @@ const isVerb = (name: string): name is Verb => Object.hasOwn(VERBS, name)
 type Spawn = { runtime: Runtime; fields: Map<string, Record<string, unknown>>; facts: ModEvent[]; by?: string; hire: boolean; prompt?: string; within: Caller }
 
 export const dispatch = defineResource({
-  dependencies: ['core:config', 'core:system', 'core:publisher', 'core:extensions'],
-  start: ({ 'core:config': { paths, read: readConfig }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, viewerActive, viewerSelected }, 'core:extensions': holder }: Deps) => {
-
+  dependencies: ['core:config', 'core:system', 'core:publisher', 'core:extensions', 'core:screens'],
+  start: ({ 'core:config': { paths, read: readConfig }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, viewerActive, viewerSelected }, 'core:extensions': holder, 'core:screens': screens }: Deps) => {
 
     /** The branches a verb kept, each with why, when it kept any. */
     const keptOf = (kept: string[]) => (kept.length ? { kept } : {})
@@ -359,6 +362,110 @@ export const dispatch = defineResource({
           if (!typed) return OK
           const named = by && !inBurst(system.session(id)!, by, Date.now()) ? (hostRefused('name the worker that types keys') ?? (await keyedBy(id, by))) : OK
           return named.t === 'error' ? named : host({ t: 'write', id, data: typed })
+        }),
+      )
+
+    /**
+     * How long a key's effect is waited for on the screen, how long the screen must then hold still (a runtime draws a
+     * dialog in several writes), and how many keys one answer may take.
+     */
+    const KEY_SETTLE_MS = 2_000
+    const STILL_MS = 120
+    const ANSWER_KEYS = 80
+
+    /** A screen as it is drawn, styles included: a highlight can move by colour alone (opencode's). */
+    const textOf = (grid: ScreenGrid) => grid.rows.map((row) => `${row.text}\u0000${row.styles.join(' ')}`).join('\n')
+
+    const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+    /** The session's screen once it reads other than `before` and holds still, or as it is when the wait runs out. */
+    const settled = async (id: string, before: string | undefined) => {
+      const until = Date.now() + KEY_SETTLE_MS
+      let last = before
+      let stillSince = Date.now()
+      for (;;) {
+        const grid = await screens.grid(id)
+        const text = grid && textOf(grid)
+        if (text !== last) stillSince = Date.now()
+        last = text
+        if (!grid || Date.now() > until || (text !== before && Date.now() - stillSince >= STILL_MS)) return grid
+        await pause(40)
+      }
+    }
+
+    /**
+     * What undoes a key: an arrow the other way, an erase per character typed. A key that picks, toggles or moves on
+     * can't be undone without one that answers, so what came before it stays.
+     */
+    const undoOf = (data: string, keys: DialogKeys): string | null | undefined => {
+      if (data === keys.prev) return keys.next
+      if (data === keys.next) return keys.prev
+      if (data.startsWith(keys.erase)) return undefined
+      if (data === keys.confirm || data === keys.toggle || data === keys.nextQuestion || data === keys.amend) return null
+      return keys.erase.repeat([...data].length)
+    }
+
+    /**
+     * Keys towards an answer, each chosen from the screen read again (`next`), while the worker still waits on what is
+     * answered (`still`), checked again before the key that sends it. A refusal undoes what it can of what was typed
+     * and moved, never by Esc, which answers.
+     */
+    const keyed = async (id: string, next: (grid: ScreenGrid | undefined) => Move, still: () => boolean, keys: DialogKeys): Promise<Answer> => {
+      let undo: string[] = []
+      const refused = async (error: ApiError) => {
+        for (const data of undo.reverse()) await host({ t: 'write', id, data })
+        return error
+      }
+      let grid = await screens.grid(id)
+      for (let n = 0; n < ANSWER_KEYS; n++) {
+        if (!still()) return refused(apiError('moved', `${nameOf(id)} no longer waits on that: it was answered elsewhere, or its turn moved on`))
+        const move = next(grid)
+        if (move.t === 'refuse') return refused(apiError(move.code, `${nameOf(id)}: ${move.message}`))
+        const sent = await host({ t: 'write', id, data: move.data })
+        if (sent.t === 'error' || move.final) return sent
+        const inverse = undoOf(move.data, keys)
+        if (inverse === null) undo = []
+        else if (inverse !== undefined) undo.push(inverse)
+        const before = grid && textOf(grid)
+        grid = await settled(id, before)
+        if (!grid || textOf(grid) === before) return refused(apiError('mismatch', `${nameOf(id)}'s screen did not change after a key: answer it in its terminal`))
+      }
+      return refused(apiError('mismatch', `${nameOf(id)}'s screen did not come to show the answer within ${ANSWER_KEYS} keys: answer it in its terminal`))
+    }
+
+    /** A worker's keys into a dialog are named as any keys are, once, before the first. */
+    const nameKeys = (id: string, by: string | undefined) =>
+      by && !inBurst(system.session(id)!, by, Date.now()) ? (hostRefused('name the worker that types keys') ?? keyedBy(id, by)) : OK
+
+    /** What the worker asks first, while it asks. */
+    const askOf = (id: string) => {
+      const { state } = system.session(id)!.facts
+      return state.status === 'needs_input' ? state.asks?.[0] : undefined
+    }
+
+    const answerAsk = (id: string, call: string, answer: AskAnswer, by: string | undefined) =>
+      withSession(id, () =>
+        fromWorker(by, async () => {
+          const table = asksOf(system.session(id)!.header)
+          if (!table) return apiError('refused', `${nameOf(id)}'s runtime has no dialogs the tower answers`)
+          const ask = askOf(id)
+          if (ask?.call !== call) return apiError('moved', `${nameOf(id)} doesn't wait on call "${call}" now${ask?.call ? `: it asks about "${ask.call}"` : ''}`)
+          const named = await nameKeys(id, by)
+          if (named.t === 'error') return named
+          return keyed(id, (grid) => moveOf(ask.kind, answer, grid && table.read(ask.kind, grid), table), () => askOf(id)?.call === call, table.keys[ask.kind])
+        }),
+      )
+
+    const trust = (id: string, by: string | undefined) =>
+      withSession(id, () =>
+        fromWorker(by, async () => {
+          const screen = asksOf(system.session(id)!.header)?.trust
+          if (!screen) return apiError('refused', `${nameOf(id)}'s runtime has no trust screen`)
+          const blocked = () => system.session(id)!.facts.state.blocked === 'trust'
+          if (!blocked()) return apiError('moved', `${nameOf(id)} isn't on its trust screen`)
+          const named = await nameKeys(id, by)
+          if (named.t === 'error') return named
+          return keyed(id, (grid) => trustMove(grid && screen.read(grid), screen.label, screen.keys), blocked, screen.keys)
         }),
       )
 
@@ -998,6 +1105,8 @@ export const dispatch = defineResource({
       keys: ({ id, data, by }) => keys(id, data, by),
       submit: ({ id, text, by }) => submit(id, text, by),
       'submit/at-prompt': ({ id, text, by }) => submitAtPrompt(id, text, by),
+      'ask/answer': ({ id, call, answer, by }) => answerAsk(id, call, answer, by),
+      'ask/trust': ({ id, by }) => trust(id, by),
       resize: ({ id, cols, rows }) => withSession(id, () => host({ t: 'resize', id, cols, rows })),
       kill: ({ id, by }) => kill(id, by),
       'let-go': ({ id }) => letGo(id),

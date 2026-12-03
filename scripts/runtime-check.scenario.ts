@@ -13,6 +13,7 @@
  * Seed files, prompts, submitted text and a launch's flags and environment name the run's places as `{root}` (the
  * run's root), `{dir}` (the scenario's directory) and whatever the runtime's services serve (`{provider}`).
  */
+import type { Answer as AskAnswer } from '../src/bridge/asks.ts'
 import type { BlockedKind } from '../src/bridge/blocked.ts'
 import type { Facts } from '../src/bridge/facts.ts'
 import type { Status } from '../src/bridge/status.ts'
@@ -44,7 +45,9 @@ export type On =
  * of `from`, which has exited by then; `keys`: raw input; `submit`: text typed and sent, as `POST /submit`; `atPrompt`:
  * the same as `POST /submit/at-prompt`, which must answer the error code `refused` names when it names one; `write`: a
  * file in the directory; `kill`: the session, through the tower, waited on until it exits; `killOutside`: the
- * session's process signalled by the runner itself, never through the tower, waited on until it exits.
+ * session's process signalled by the runner itself, never through the tower, waited on until it exits. `answer`: what
+ * the session asks first answered as `POST /ask/answer`, its call read from the session's log, which must answer the
+ * error code `refused` names when it names one; `trust`: its trust screen answered as `POST /ask/trust`.
  */
 export type Act =
   | { spawn: string; prompt?: string; model?: string; effort?: string; callsign?: string; blocked?: BlockedKind }
@@ -55,6 +58,8 @@ export type Act =
   | { write: string; text: string }
   | { kill: true }
   | { killOutside: true }
+  | { answer: AskAnswer; refused?: 'moved' | 'not_shown' | 'no_option' | 'not_offered' | 'mismatch' }
+  | { trust: true }
 
 /** `in`: the session the step waits on and acts in, the first spawned when left out. */
 export type Step = { in?: string; on?: On; pause?: number; do?: Act }
@@ -92,6 +97,8 @@ export type Io = {
   waitForFirst: (tail: Tail, ons: On[], from: number) => Promise<number>
   quiet: (tail: Tail) => Promise<void>
   keys: (id: string, data: string) => Promise<unknown>
+  /** `POST /ask/trust`, which must succeed. */
+  trust: (id: string) => Promise<unknown>
   sleep: (ms: number) => Promise<unknown>
 }
 

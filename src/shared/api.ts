@@ -212,6 +212,35 @@ export const VERBS = {
       ),
     reply: ok,
   },
+  'ask/answer': {
+    input: z
+      .object({
+        id,
+        call: z.string().min(1).describe("The tool call it asks about: the wait's `call` on the board."),
+        answer: z
+          .discriminatedUnion('t', [
+            z.object({ t: z.literal('allow') }).describe('A permission, allowed once.'),
+            z.object({ t: z.literal('deny'), reason: z.string().min(1).optional() }).describe('A permission, denied, saying why where the runtime takes a reason.'),
+            z
+              .object({ t: z.literal('pick'), answers: z.array(z.object({ labels: z.array(z.string()), other: z.string().min(1).optional() })).min(1) })
+              .describe("A question tool's answers, one per question in the order asked: the options' labels as the call's input names them, and an answer of your own."),
+            z.object({ t: z.literal('approve'), mode: z.enum(['auto', 'manual']) }).describe('A plan, approved: `auto` lets the worker edit without asking.'),
+            z.object({ t: z.literal('revise'), feedback: z.string().min(1) }).describe('A plan, sent back with feedback.'),
+          ])
+          .describe('What to answer: what the ask takes (`ask` on the wait: a permission, a question or a plan).'),
+        by: actor('named in the session\'s log as `tower.keys`, as the keys it types are.'),
+      })
+      .describe(
+        "Answer what a worker asks, by keys into its dialog, as its user would at its terminal: each key is chosen by reading its screen again, and the key that sends the answer is pressed only once the screen shows the answer picked and the worker still waits on `call`. Refused, with what was typed undone (never by Esc, which answers): `moved` when it no longer waits on `call`, `not_shown` when its screen doesn't draw the dialog in full (widen its terminal), `no_option` when the dialog offers no option the answer names (the message says which it offers), `not_offered` for an answer its runtime can't give by keys (a reason with an opencode denial), `mismatch` when the screen doesn't come to show the answer. @since 2.63",
+      ),
+    reply: ok,
+  },
+  'ask/trust': {
+    input: z.object({ id, by: actor('named in the session\'s log as `tower.keys`, as the keys it types are.') }).describe(
+      "Answer Claude's trust screen for the worker's folder, trusting it, as its user would: refused `moved` unless the worker is blocked on it, `not_shown` when its screen doesn't draw it in full, `mismatch` when the screen doesn't come to show the folder trusted before Enter. Its default is to exit, so Enter alone never answers it. @since 2.63",
+    ),
+    reply: ok,
+  },
   resize: { input: z.object({ id, ...size }).describe("Resize the session's PTY; whoever resizes it owns its size."), reply: ok },
   kill: { input: z.object({ id, by: actor("named in the session's log as `tower.kill` before it ends.") }).describe('End the session.'), reply: ok },
   'viewer/active': {
@@ -530,7 +559,8 @@ export const TRANSPORT = {
  */
 /** `not_at_prompt`, `composer_holds`, `moved`: why a prompt was not submitted (`submit/at-prompt`). @since 1.134. `not_plain`: its text opens as a command. @since 1.136 */
 /** `changed`: the config's value at the key is no longer the `was` the caller read (`config/set`, `config/remove`): read it again. @since 1.147 */
-export const ERROR_CODES = ['invalid', 'not_found', 'refused', 'unavailable', 'exists', 'would_lose', 'lost', 'offline', 'worktree_failed', 'config', 'limited', 'internal', 'not_at_prompt', 'composer_holds', 'moved', 'not_plain', 'changed'] as const
+/** `not_shown`, `no_option`, `not_offered`, `mismatch`: why an ask was not answered (`ask/answer`, `ask/trust`). @since 2.63 */
+export const ERROR_CODES = ['invalid', 'not_found', 'refused', 'unavailable', 'exists', 'would_lose', 'lost', 'offline', 'worktree_failed', 'config', 'limited', 'internal', 'not_at_prompt', 'composer_holds', 'moved', 'not_plain', 'changed', 'not_shown', 'no_option', 'not_offered', 'mismatch'] as const
 export const ApiError = z.object({ t: z.literal('error'), code: z.enum(ERROR_CODES), message: z.string() })
 
 export type ErrorCode = (typeof ERROR_CODES)[number]
@@ -554,6 +584,10 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   moved: 409,
   not_plain: 409,
   changed: 409,
+  not_shown: 409,
+  no_option: 409,
+  not_offered: 409,
+  mismatch: 409,
 }
 
 export const apiError = (code: ErrorCode, message: string): ApiError => ({ t: 'error', code, message })
