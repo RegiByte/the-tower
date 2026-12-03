@@ -111,8 +111,9 @@ tower keeps every hashed text it named, so a page left open across a change stil
 never named (an open page across a restart) answers the text as it is now, uncached. Every other response from a file or
 built text carries `cache-control: no-store` (`FRESH`): pages, redirects, problem pages. The few large unhashed texts
 (`/tower.js`, `/design.css`, the unhashed module URLs, the vendored scripts) are `no-cache` with an `ETag` of their
-text ([`revalidated`](ref:hub/src/tower/http.ts#revalidated)), and so is every file under `/r/<name>/` but its html
-pages ([`keptFile`](ref:hub/src/tower/http.ts#keptFile)): a reload over a slow link is a 304, and a file edited on disk
+text ([`revalidated`](ref:hub/src/tower/http.ts#revalidated)), and every file under `/r/<name>/` but its html pages
+with an `ETag` of the file's identity, its inode, mtime and size ([`keptFile`](ref:hub/src/tower/http.ts#keptFile)),
+so a 304 costs no read: a reload over a slow link is a 304, and a file edited on disk
 reaches the next load. The modules, a renderer's pages and its files go gzipped to a client that takes it
 ([`sendBody`](ref:hub/src/tower/encoding.ts#sendBody)), but for media whose format is compressed already (images,
 video, audio, fonts) and a byte range, and so do the event streams, the board's, the mux's and each screen's ([`eventStream`](ref:hub/src/tower/encoding.ts#eventStream)):

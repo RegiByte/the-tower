@@ -49,7 +49,7 @@ named by a hash of their bytes; each import is the file's URL relative to the pa
   each page's module. What the four pages share besides the library is three.js and the loaders, and the lab,
   dresser and editor are seldom open together.
 - *Browser caching of the renderer's own hashed files*: the tower serves every renderer file `no-cache` with an ETag
-  of its bytes, gzipped ([`keptFile`](ref:hub/src/tower/http.ts#keptFile)), so a reload asks for `out/tower3d.js` and
+  of its inode, mtime and size, gzipped ([`keptFile`](ref:hub/src/tower/http.ts#keptFile)), so a reload asks for `out/tower3d.js` and
   gets a 304 while it is unchanged. An immutable header for hashed renderer names, which would save that request, is a
   server change to make only if a measurement asks for it.
 - *Staying in one file*: rejected for size, even with no build step.
