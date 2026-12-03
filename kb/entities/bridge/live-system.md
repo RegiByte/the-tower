@@ -69,7 +69,7 @@ the fold can't read keeps the last read, and the tower's log says why ([[jobs]])
 `running()` (leftover processes) and `peers()` (the peer names of sessions' Claudes, [[agent-directory]]), both from one
 `ps` scan, are read every 5 s, and `repos()` as git changes, only while someone [`observe`s](ref:hub/src/system.ts#watchSystem);
 the first observer after none waits for a fresh read. A board client of the tower observes while it holds the board, a
-reap or a Tidy for its request ([`streamBoard`](ref:hub/src/tower/publisher.ts#streamBoard)); with no renderer open, the
+reap or a Tidy for its request ([`openBoardStream`](ref:hub/src/tower/publisher.ts#openBoardStream)); with no renderer open, the
 tower runs no `ps`, `lsof` or git, and watches no repo.
 
 `repos()` is every project dir's git ([`watchRepos`](ref:hub/src/repo-watch.ts#watchRepos)), read on a worker thread

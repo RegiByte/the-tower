@@ -273,6 +273,24 @@ with its `call` when it is a request of the API: `tower.run(card.actions.find((a
 `callOf(card, 'resume')` and `can(card, 'resume')` of `/lib/board.js`. `/tower.js` documents its every member in its header
 (`curl http://127.0.0.1:4317/tower.js | head -60`).
 
+**The board is read-only.** `/tower.js` reads the board as changes (`GET /board/changes`) and folds each into the board
+it holds, so every part a change didn't touch is the same object as in the board before it, and every board it hands
+out is frozen: a write to one throws in a module. Skip work by identity: `board.floors[i] === prev.floors[j]` means that
+floor didn't change. `tower.onChange((change, board, prev) => …)` hears what moved, before `subscribe`'s callbacks, for a
+page that wants the change itself. A change (`Change` in `/lib/board.js`, whose `changedBoard(board, change)` applies
+one) is a node of one of three shapes:
+
+- `{ to: value }`: the value replaced whole (or added, inside `keys` or `items`);
+- `{ keys: { [key]: change }, gone?: [key] }`: an object, each key in `keys` changed as its node says, each in `gone`
+  removed;
+- `{ items: { [id]: change }, order?: [id] }`: a list of objects with unique string `id`s, each item named changed (or
+  new, as `{ to }`), `order` the new order of ids when it moved, an id missing from it removed.
+
+A board's change is a `keys` node, and parts not named are unchanged. One rule reads the data: a list whose every
+element has a unique string `id` is diffed by id, any other object by key, anything else replaced; so take `{ to }` at
+any node. `onChange` isn't called for a whole board (the first, after an error or a reconnect, or once a page that fell
+behind caught up), nor in a framed page, whose boards come whole.
+
 **Pin the version you wrote against.** `/tower.js?v=2.0` refuses to load into a tower of another major or an older
 minor: `window.tower` is never defined and the console says which versions met, in place of a page drawing a board
 it misreads. A page that names no version
@@ -458,7 +476,7 @@ Everything a renderer can do is an HTTP route on `http://127.0.0.1:<port>`:
   too while no tower page has been acted on since the tower started (`last` comes from `viewer/active` alone, and
   after a restart only the page with focus says it): a consumer that wants an answer then can take the one entry of
   `viewers.selected` when it holds exactly one, which today is a tower page's, since no other renderer says a selection.
-- **Reads**: `GET /board` (SSE: `{v, board}`, again on every change), `/renderers`, `/stats`, `/changes/<id>` (`?scope=all`, the default, `uncommitted` or a commit),
+- **Reads**: `GET /board` (SSE: `{v, board}`, again on every change), `GET /board/changes` (SSE: `/board`'s first event, then `{v, served, change}` per change, a whole board again starting the chain over), `/renderers`, `/stats`, `/changes/<id>` (`?scope=all`, the default, `uncommitted` or a commit),
   `/conversations/<id>` (each turn with Claude's `steps`: its words, its tool calls and the messages it sent), `/conversations/<id>/<conversation>` (one
   conversation, every turn) and `/conversations/<id>/tool/<call>` (one tool call: its input, its permission check, how
   it ended), `/archive/<project>`, `/collection/<project>/<collection>/<item>`, the bundled extensions' reads

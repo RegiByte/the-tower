@@ -1,4 +1,4 @@
-/** The library's `/lib/board.js`: the board's types and pure readings of it: subjects, what is offered and its calls, crews, checkouts. */
+/** The library's `/lib/board.js`: the board's types and pure readings of it: subjects, what is offered and its calls, crews, checkouts, a change applied. */
 export {
   checkoutLanded,
   checkoutsOn,
@@ -8,6 +8,14 @@ export {
 export {
   runVerb,
 } from '../shared/adds.ts'
+export {
+  changedBoard,
+} from '../shared/board-patch.ts'
+export type {
+  Change,
+  ItemsChange,
+  KeysChange,
+} from '../shared/board-patch.ts'
 export {
   floorSettingsOf,
   settingsOf,
