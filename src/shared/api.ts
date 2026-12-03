@@ -63,6 +63,8 @@ const launch = {
 const actor = (what: string) =>
   id.optional().describe(`The worker that makes the request, by session id: ${what} Left out, the user makes it.`)
 const by = actor("the prompt it types is counted as that worker's, not the user's.")
+/** Text typed into a dialog's option: a control character would be a key (a newline Enter, which sends the answer before it is read back). */
+const typedLine = z.string().min(1).regex(/^[^\x00-\x1f\x7f-\x9f]*$/, 'one line of text, with no control characters: a newline would press Enter in the dialog')
 const cutName = {
   name: worktreeName.optional().describe("The worktrees' folder name; the new worker's callsign, lowercased, when left out."),
   branch: z.string().min(1).optional().describe("The new branch; the project's branch prefix and the name when left out."),
@@ -220,12 +222,12 @@ export const VERBS = {
         answer: z
           .discriminatedUnion('t', [
             z.object({ t: z.literal('allow') }).describe('A permission, allowed once.'),
-            z.object({ t: z.literal('deny'), reason: z.string().min(1).optional() }).describe('A permission, denied, saying why where the runtime takes a reason.'),
+            z.object({ t: z.literal('deny'), reason: typedLine.optional() }).describe('A permission, denied, saying why where the runtime takes a reason.'),
             z
-              .object({ t: z.literal('pick'), answers: z.array(z.object({ labels: z.array(z.string()), other: z.string().min(1).optional() })).min(1) })
+              .object({ t: z.literal('pick'), answers: z.array(z.object({ labels: z.array(z.string()), other: typedLine.optional() })).min(1) })
               .describe("A question tool's answers, one per question in the order asked: the options' labels as the call's input names them, and an answer of your own."),
             z.object({ t: z.literal('approve'), mode: z.enum(['auto', 'manual']) }).describe('A plan, approved: `auto` lets the worker edit without asking.'),
-            z.object({ t: z.literal('revise'), feedback: z.string().min(1) }).describe('A plan, sent back with feedback.'),
+            z.object({ t: z.literal('revise'), feedback: typedLine }).describe('A plan, sent back with feedback.'),
           ])
           .describe('What to answer: what the ask takes (`ask` on the wait: a permission, a question or a plan).'),
         by: actor('named in the session\'s log as `tower.keys`, as the keys it types are.'),
