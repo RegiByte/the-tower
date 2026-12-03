@@ -1,7 +1,9 @@
 /**
  * The board's publisher: the board derived from the config and the live system, and the clients of `GET /board`, each
- * sent the newest board whenever the system changes, and once a minute, since time alone moves the board. While anyone
- * listens (`onBoard`: the extensions' board triggers), each board that differs from the last is also handed to them, frozen.
+ * sent the newest board whenever the system changes, and once a minute, since time alone moves the board. The clients of
+ * `GET /board/changes` are sent a whole board first, then each new board as a change from the one before it
+ * (`board-patch.ts`), taken once for all of them. While anyone listens (`onBoard`: the extensions' board triggers), each
+ * board that differs from the last is also handed to them, frozen.
  */
 import type http from 'node:http'
 import type { Writable } from 'node:stream'
@@ -11,7 +13,8 @@ import { allCards, archiveOf, boardOf as boardFrom, callsignLookup, placedOn, ty
 import { foldBoard, SLOW_MS } from '../bridge/folds.ts'
 import { bucketStart } from '../bridge/stats.ts'
 import { API_VERSION, apiError, type ApiError } from '../shared/api.ts'
-import type { BoardMsg } from '../shared/shelf-page.ts'
+import { boardChange } from '../shared/board-patch.ts'
+import type { BoardMsg, ChangeMsg } from '../shared/shelf-page.ts'
 import type { Config } from '../shared/model.ts'
 import { renderersOf, themesOf, themeUrls } from '../renderers.ts'
 import { contributedRenderers, offeredThemes } from '../bridge/extensions.ts'
@@ -47,9 +50,13 @@ export const publisher = defineResource({
   dependencies: ['core:config', 'core:system', 'core:extensions'],
   start: ({ 'core:config': { paths, read: readConfig, served }, 'core:system': system, 'core:extensions': extensions }: Deps) => {
     const boardClients = new Map<http.ServerResponse, Writable>()
+    const changeClients = new Map<http.ServerResponse, Writable>()
     const boardListeners = new Set<(board: Board) => void>()
     /** The board every client and listener holds. */
     let published = ''
+    /** The board `published` carries, which the next change is taken from: none while the tower can't build one. */
+    let publishedBoard: Board | undefined
+    const hasReaders = () => boardClients.size > 0 || changeClients.size > 0 || boardListeners.size > 0
 
     /** The board as a message, and the board when the tower could build it; a failure of the tower's own also goes to its log. */
     const built = (): { text: string; board?: Board } => {
@@ -62,8 +69,6 @@ export const publisher = defineResource({
         return { text: JSON.stringify({ v: API_VERSION, served, error: { code, message } } satisfies BoardMsg) }
       }
     }
-
-    const currentBoard = (): string => built().text
 
     /**
      * The chords the renderers keep, read again only when the config's renderers or the extensions' change: their files
@@ -241,28 +246,38 @@ export const publisher = defineResource({
       }
     }
 
-    const publish = () => {
-      if (!boardClients.size && !boardListeners.size) return
-      const next = built()
+    /**
+     * `next` becomes the board every client and listener holds, unless it is the one they hold: the change streams get it
+     * as a change from the last, or whole when there is none to take (the last board or this one failed, or only what
+     * the tower serves moved).
+     */
+    const take = (next: { text: string; board?: Board }) => {
       if (next.text === published) return
+      const change = changeClients.size && next.board && publishedBoard ? boardChange(publishedBoard, next.board) : undefined
       published = next.text
-      for (const out of boardClients.values()) sendBoard(out)
+      publishedBoard = next.board
+      const changed = change ? JSON.stringify({ v: API_VERSION, served, change } satisfies ChangeMsg) : published
+      for (const out of boardClients.values()) send(out, published)
+      for (const out of changeClients.values()) send(out, changed)
       if (!next.board) return
       const board = frozen(next.board)
       for (const listener of boardListeners) logged('board listener', listener)(board)
     }
 
-    /** Board clients still reading a board sent earlier: each is sent the newest once it has, the ones between skipped. */
+    const publish = () => {
+      if (hasReaders()) take(built())
+    }
+
+    /** Clients still reading an event sent earlier: each is sent the newest whole board once it has, the ones between skipped. */
     const behind = new Set<Writable>()
 
-    const sendBoard = (out: Writable) => {
-      if (out.destroyed) return
-      if (!out.writableNeedDrain) return void out.write(`data: ${published}\n\n`)
-      if (behind.has(out)) return
+    const send = (out: Writable, text: string) => {
+      if (out.destroyed || behind.has(out)) return
+      if (!out.writableNeedDrain) return void out.write(`data: ${text}\n\n`)
       behind.add(out)
       out.once('drain', () => {
         behind.delete(out)
-        sendBoard(out)
+        send(out, published)
       })
     }
 
@@ -278,15 +293,23 @@ export const publisher = defineResource({
     const unheard = extensions.onChange(changed)
     const clock = setInterval(schedulePublish, CLOCK_PUBLISH_MS)
 
+    type Viewer = { viewer: string; renderer?: string } | undefined
+
+    /** A `/board` client: the whole board on every change. */
+    const streamBoard = (req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer) => openBoardStream(req, res, viewer, boardClients)
+
+    /** A `/board/changes` client: the whole board, then each change from it. */
+    const streamChanges = (req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer) => openBoardStream(req, res, viewer, changeClients)
+
     /** A board client observes the machine while it holds the board, so its first board already says what runs, unless a read hangs: what it hasn't read yet comes on later boards. */
-    async function streamBoard(req: http.IncomingMessage, res: http.ServerResponse, viewer: { viewer: string; renderer?: string } | undefined) {
+    async function openBoardStream(req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer, clients: Map<http.ServerResponse, Writable>) {
       let gone = false
       const { release, read } = system.watchMachine()
       if (viewer !== undefined) streamsOf.set(res, viewer)
       req.on('close', () => {
         gone = true
-        const out = boardClients.get(res)
-        boardClients.delete(res)
+        const out = clients.get(res)
+        clients.delete(res)
         if (out) behind.delete(out)
         viewerGone(res)
         release()
@@ -301,11 +324,10 @@ export const publisher = defineResource({
         clearTimeout(waited)
       }
       if (gone) return
-      const current = currentBoard()
-      if (!boardClients.size && !boardListeners.size) published = current
+      take(built())
       const out = eventStream(req, res)
-      out.write(`data: ${current}\n\n`)
-      boardClients.set(res, out)
+      out.write(`data: ${published}\n\n`)
+      clients.set(res, out)
     }
 
     /** No more boards: the clock and the debounce cleared, and every client's stream ended. */
@@ -316,8 +338,9 @@ export const publisher = defineResource({
       clearTimeout(publishTimer)
       clearTimeout(sharedUntil)
       shared = undefined
-      for (const out of boardClients.values()) out.end()
+      for (const out of [...boardClients.values(), ...changeClients.values()]) out.end()
       boardClients.clear()
+      changeClients.clear()
       boardListeners.clear()
       streamsOf.clear()
       actedAt.clear()
@@ -331,7 +354,7 @@ export const publisher = defineResource({
       return () => void boardListeners.delete(listener)
     }
 
-    return { board: boardOf, everyCard, archivedCards, streamBoard, onBoard, viewerActive, viewerSelected, stop }
+    return { board: boardOf, everyCard, archivedCards, streamBoard, streamChanges, onBoard, viewerActive, viewerSelected, stop }
   },
   halt: ({ stop }) => stop(),
 })

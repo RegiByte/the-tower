@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-04",
   "reviewed": "2026-12-03",
-  "refs": ["hub/src/shared/api.ts#VERBS", "hub/src/shared/extensions.ts#MANIFEST_SCHEMA", "hub/src/shared/api.ts#ApiError", "hub/src/tower/http.ts#command", "hub/src/tower/http.ts#READS", "hub/src/tower/http.ts#apiSchema", "hub/src/shared/api.ts#API_VERSION", "hub/scripts/api-version-check.ts", "hub/src/tower/tower.js", "hub/src/tower/served.ts#towerClient", "hub/src/tower/served.ts#libraryUrls", "hub/test/served.test.ts", "hub/test/served-exports.json", "hub/docs/extending.md", "hub/src/bridge/verbs.ts#cardOffers", "hub/test/board.test.ts", "hub/src/shared/api.ts#ERROR_STATUS", "hub/src/shared/api.ts#ERROR_CODES", "hub/src/collections.ts#itemVersion", "hub/scripts/board-schema.ts", "hub/test/board-schema.test.ts", "hub/src/shared/shelf-page.ts#Tower", "hub/tsconfig.client.json", "hub/tsconfig.page.json", "hub/src/shared/views.ts"]
+  "refs": ["hub/src/shared/api.ts#VERBS", "hub/src/shared/board-patch.ts#change", "hub/src/shared/extensions.ts#MANIFEST_SCHEMA", "hub/src/shared/api.ts#ApiError", "hub/src/tower/http.ts#command", "hub/src/tower/http.ts#READS", "hub/src/tower/http.ts#apiSchema", "hub/src/shared/api.ts#API_VERSION", "hub/scripts/api-version-check.ts", "hub/src/tower/tower.js", "hub/src/tower/served.ts#towerClient", "hub/src/tower/served.ts#libraryUrls", "hub/test/served.test.ts", "hub/test/served-exports.json", "hub/docs/extending.md", "hub/src/bridge/verbs.ts#cardOffers", "hub/test/board.test.ts", "hub/src/shared/api.ts#ERROR_STATUS", "hub/src/shared/api.ts#ERROR_CODES", "hub/src/collections.ts#itemVersion", "hub/scripts/board-schema.ts", "hub/test/board-schema.test.ts", "hub/src/shared/shelf-page.ts#Tower", "hub/tsconfig.client.json", "hub/tsconfig.page.json", "hub/src/shared/views.ts"]
 }
 ---
 **Problem.** The [[renderer-api]] is the contract the next renderer reads, and that renderer may not be written in
@@ -53,7 +53,7 @@ went wrong, and know which changes can break it.
   values with two writers ([[config-writes]]).
 - **One version, `major.minor`, and only a major breaks.** It lives only in
   [`API_VERSION`](ref:hub/src/shared/api.ts#API_VERSION), filled into `tower.js` as it is served
-  ([`towerClient`](ref:hub/src/tower/served.ts#towerClient)), and carried by `GET /board` and the tunnel's `board`
+  ([`towerClient`](ref:hub/src/tower/served.ts#towerClient)), and carried by `GET /board`, `GET /board/changes` and the tunnel's `board`
   message alike. Two pull requests that set the same number merge with no conflict, so CI refuses one whose own diff moves it
   without passing the base's ([`api-version-check`](ref:hub/scripts/api-version-check.ts)), against the base as of that run: a green check stays green after main moves, so a landing re-runs it against the fresh base. An addition an older renderer reads past (a board field, a verb, a read, a stream) moves the minor; a
   rename, a removal or a changed meaning moves the major, and CHANGELOG.md says why. `tower.js` reads a board from a
@@ -62,6 +62,11 @@ went wrong, and know which changes can break it.
   or an older minor; a page that names none moves with the tower. `tower.version` is the full version. A new
   reserved first segment ([`RESERVED`](ref:hub/src/shared/extensions.ts#RESERVED)) is an addition too: a user's
   extension of that name is refused until renamed, the refusal and the changelog saying so (`config`, 1.147).
+- **The board's changes are part of the contract.** `GET /board/changes` and `tower.onChange` carry a change in three
+  node shapes, `{to}`, `{keys, gone}` and `{items, order}`, with one rule for which a part takes: a list whose every
+  element has a unique string `id` is diffed by id, by that key alone, forever ([`board-patch.ts`](ref:hub/src/shared/board-patch.ts#change),
+  [[renderer-api]]). A reader takes `{to}` at any node, so the board growing only makes a part coarser; renaming or
+  reshaping a node is a major. Boards handed to a page are read-only, frozen by `tower.js`.
 - **The served modules are part of the contract.** Every module of the library ([`/lib/`](ref:hub/src/tower/served.ts#libraryUrls)),
   each of the tower's elements ([`/lib-ui/`](ref:hub/src/tower/served.ts#libUiUrls): a `tower-*` tag's attributes,
   properties, events and custom states, never the SDK parts it builds inside, [[tower-elements]]),

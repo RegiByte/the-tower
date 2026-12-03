@@ -41,7 +41,7 @@ verb and a board field keep it open to any renderer ([[renderer-is-disposable]])
 **How.** `tower.js` does a page's part for every renderer at the tower's origin, so none wires it. It makes the page
 a viewer id on every load ([`viewerId`](ref:hub/src/tower/tower.js#viewerId)), so a reload, a duplicated tab and a
 frame at the tower's origin are viewers of their own, serves it as `tower.viewer`, and names it and the renderer it is
-(`/r/<name>/`) on its board stream, `GET /board?viewer=<id>&renderer=<name>` (`VIEWER_ID`, `VIEWER_RENDERER`; a
+(`/r/<name>/`) on its board stream, `GET /board/changes?viewer=<id>&renderer=<name>`, which `/board` takes alike (`VIEWER_ID`, `VIEWER_RENDERER`; a
 malformed one, or a renderer without a viewer, is `invalid`). A framed shelf page has none: it is its framing page's.
 It says the user acted ([`acted`](ref:hub/src/tower/tower.js#acted)) on focus, a pointer press or a key while the
 page is visible and the board doesn't already have it active, one call at a time, and on any board with no active

@@ -10,7 +10,7 @@
   "refs": [
     "hub/src/system.ts#takenConfig",
     "hub/src/system.ts#configLack",
-    "hub/src/tower/publisher.ts#currentBoard",
+    "hub/src/tower/publisher.ts#built",
     "hub/src/tower/answers.ts#errorOf",
     "hub/src/tower/http.ts#problemPage", "hub/src/tower/http.ts#withConfig",
     "hub/src/shared/shelf-page.ts#BoardMsg",
@@ -34,10 +34,11 @@ parse) must not leave every renderer empty with the reason only in `tower.log`, 
 belongs to the API, not to one page. The fix is the user's (a typo in the config): the message has to name it.
 
 **How.**
-- **The stream carries the failure.** [`currentBoard`](ref:hub/src/tower/publisher.ts#currentBoard) catches whatever
+- **The stream carries the failure.** [`built`](ref:hub/src/tower/publisher.ts#built) catches whatever
   building the board throws and sends `{v, error: {code, message}}`
   ([`BoardMsg`](ref:hub/src/shared/shelf-page.ts#BoardMsg)) on the same stream, deduplicated like boards
   ([`publish`](ref:hub/src/tower/publisher.ts#publish)); a framed page's `board` message carries it the same way.
+  On `/board/changes` the board after a failure comes whole, since there is no board to take a change from.
 - **Two codes.** [`ConfigError`](ref:hub/src/shared/model.ts#ConfigError) marks what the user must fix in the config:
   a file gone or unreadable, JSON that doesn't parse, and JSON holding no object ([`readConfig`](ref:hub/src/system.ts#readConfig) names the
   file), and a key with a value the tower can't use, thrown where that key is read. Every read goes through it, so a

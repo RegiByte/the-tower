@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-03",
   "reviewed": "2026-12-03",
-  "refs": ["hub/src/shared/api.ts", "hub/src/shared/api.ts#QUERIES", "hub/src/shared/shelf-page.ts", "hub/src/tower/tower.js", "hub/src/tower/http.ts#openMux", "hub/src/tower/http.ts#run", "hub/src/tower/tower.js#relay", "hub/renderers/page/index.html", "hub/renderers/page/page.js"]
+  "refs": ["hub/src/shared/api.ts", "hub/src/shared/api.ts#QUERIES", "hub/src/shared/shelf-page.ts", "hub/src/tower/tower.js", "hub/src/tower/http.ts#openMux", "hub/src/tower/http.ts#run", "hub/src/tower/tower.js#relay", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/src/tower/publisher.ts#streamChanges", "hub/src/shared/board-patch.ts#change", "hub/src/shared/board-patch.ts#changedBoard"]
 }
 ---
 **Context.** Shelf pages and renderers need to read the system and act on it, or no renderer could ever do what
@@ -30,13 +30,33 @@ page → tower  {t: 'remember', value}        localStorage, keyed by the page's 
 page → tower  {t: 'recall', id}             localStorage, keyed by the page's path
 page → tower  {t: 'store', key, value}      localStorage, keyed by `key`, shared by every page
 page → tower  {t: 'stored', id, key}        localStorage, keyed by `key`, shared by every page
-tower → page  {v, board} · answer · event    GET /board {v, board | error} · replies · GET /mux
+tower → page  {v, board} · answer · event    GET /board/changes {v, board | change | error} · replies · GET /mux
 tower → page  {t: 'prefs', prefs}           localStorage `tower.prefs`, the viewer's appearance
 tower → page  {t: 'scheme', scheme}         its scheme alone, for a `url` entry's frame
 ```
 
 A board the tower can't build arrives as `{v, error: {code, message}}` on the same stream and message, handed to
 `tower.onBoardError` ([[board-errors]]).
+
+`tower.js` reads the board as changes ([`/board/changes`](ref:hub/src/tower/publisher.ts#streamChanges)): a whole board,
+then each change from the board before it, in the shape of [`board-patch.ts`](ref:hub/src/shared/board-patch.ts#change):
+`{to}`, `{keys, gone}`, or `{items, order}` for a list of objects with unique string `id`s, the one rule that reads the
+data, so the board's shape can grow without the format changing. It folds each change into the board it holds
+([`changedBoard`](ref:hub/src/shared/board-patch.ts#changedBoard)) and freezes what is new, so a part a change didn't
+touch is the same object in every board after it and no consumer can write to one; `tower.onChange` hands the change
+itself to a page that wants it. A whole board on that stream (the first, after an error, a reconnect, or once a client
+that fell behind drained) starts the chain again: the tower keeps only the last board, nothing per client. `/board`
+stays as it was, whole on every change, for any client that reads it directly; a framed page's relay sends whole
+boards, a structured clone apiece.
+
+- **Why changes:** a busy tower publishes about twice a second, nearly always one card's `heardAt`; whole, each was
+  ~62 KB gzipped (a 254 KB board outruns gzip's 32 KB window, so the stream can't reuse the last one), ~1 Mbps to every
+  open page, most of a phone's relayed link. As changes the same minutes cost a few hundred bytes. Measured, the CPU a
+  phone spends per board barely moves (its redraw dominates); the win is the bytes.
+- **Rejected:** RFC 6902 by index (a new card at the top shifts every index, rewriting cards that didn't change and
+  losing their identity; its paths mean nothing without the board they were taken against); whole cards and floors
+  replaced (twice the bytes, and says only "card X changed"); negotiating on `/board` or named events on it (an
+  `onmessage` reader would stop seeing changes).
 
 A renderer relays a page it frames with [`tower.relay`](ref:hub/src/tower/tower.js#relay), part of `tower.js`: the
 framed page's requests go to the routes they name, its watches through the framing page's own `tower.watch`, and

@@ -12,6 +12,7 @@
       "keys",
       "landing",
       "onBoardError",
+      "onChange",
       "onScheme",
       "onStale",
       "onThemes",
@@ -681,6 +682,9 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "changedBoard": {
+          "since": "2.59"
+        },
         "checkoutLanded": {
           "since": "2.0"
         },
@@ -844,6 +848,9 @@
         "CardShown": {
           "since": "2.0"
         },
+        "Change": {
+          "since": "2.59"
+        },
         "CheckoutFile": {
           "since": "2.0",
           "stability": "provisional"
@@ -875,11 +882,17 @@
         "FloorWorktree": {
           "since": "2.0"
         },
+        "ItemsChange": {
+          "since": "2.59"
+        },
         "Job": {
           "since": "2.0"
         },
         "KeptBy": {
           "since": "2.0"
+        },
+        "KeysChange": {
+          "since": "2.59"
         },
         "LandedState": {
           "since": "2.0"

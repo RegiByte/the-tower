@@ -11,6 +11,7 @@
  *                       renderer.json declares: regions, kit, keeps and layout, and the config's layout for it, configLayout, with
  *                       its problems, layoutProblems (src/renderers.ts)
  *   GET  /board         SSE: {v, board}, the API's version and the board, again whenever the board changes, or {v, error: {code, message}}
+ *   GET  /board/changes SSE: /board's first event, then {v, served, change} per change (src/shared/board-patch.ts); a whole board again restarts the chain
  *                       while the tower can't build it (`config` until the config is fixed)
  *   GET  /schema        every verb's input and reply and every hook's payload and answer, the core's and each running extension's,
  *                       every read, the error and an extension's manifest, as JSON Schema (src/shared/api.ts, src/shared/extensions.ts),
@@ -185,7 +186,7 @@ type Deps = {
 /** The server on the config's port as it is at start: it serves there until it is halted. */
 export const httpServer = defineResource({
   dependencies: ['core:config', 'core:system', 'core:publisher', 'core:dispatch', 'core:extensions'],
-  start: async ({ 'core:config': { paths, read: readConfig, port: configPort, served: servedNow }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, archivedCards, streamBoard }, 'core:dispatch': dispatch, 'core:extensions': extensions }: Deps) => {
+  start: async ({ 'core:config': { paths, read: readConfig, port: configPort, served: servedNow }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, archivedCards, streamBoard, streamChanges }, 'core:dispatch': dispatch, 'core:extensions': extensions }: Deps) => {
     const PORT = configPort()
 
     const STATIC: Record<string, [file: string, type: string]> = {
@@ -1031,6 +1032,18 @@ export const httpServer = defineResource({
 
     const streamRead = (stream: StreamDoc, entry: Pick<PlainRoute, 'path' | 'serve'>): PlainRoute => ({ ...plain('stream', entry), stream })
 
+    type BoardStream = typeof streamBoard
+
+    /** A board stream with the viewer and renderer its query names. */
+    const boardStream = (req: http.IncomingMessage, res: http.ServerResponse, search: string, open: BoardStream) => {
+      const query = new URLSearchParams(search)
+      const viewer = query.get('viewer') ?? undefined
+      const renderer = query.get('renderer') ?? undefined
+      if (viewer !== undefined && !VIEWER_ID.test(viewer)) return fail(res, 'invalid', `viewer ${JSON.stringify(viewer)} is no viewer id: 8 to 64 letters, digits and dashes`)
+      if (renderer !== undefined && (viewer === undefined || !VIEWER_RENDERER.test(renderer))) return fail(res, 'invalid', `renderer ${JSON.stringify(renderer)} names no renderer of a viewer: give viewer too, and a renderer's name`)
+      return open(req, res, viewer === undefined ? undefined : { viewer, ...(renderer !== undefined && { renderer }) })
+    }
+
     /** Every GET route but the served files: reads, the streams, the renderers and the floors' pages. */
     const READS = [
       plain('page', { path: /^\/$/, serve: ({ res, search }) => home(res, search) }),
@@ -1038,14 +1051,11 @@ export const httpServer = defineResource({
         description: 'The whole system as one view, again whenever it changes.',
         read: "GET /board is SSE, one `data:` line per change, each a `message`: an envelope, the board is its `board` field. A page names itself with `?viewer=<id>`, which `viewer/active` and `viewer/selected` (1.172) then take, and its renderer with `&renderer=<name>` (1.129). One event: `curl -sN -m 2 <address>/board | grep -m1 '^data:' | cut -c7-`",
         message: boardSchema,
-      }, { path: /^\/board$/, serve: ({ req, res, search }) => {
-        const query = new URLSearchParams(search)
-        const viewer = query.get('viewer') ?? undefined
-        const renderer = query.get('renderer') ?? undefined
-        if (viewer !== undefined && !VIEWER_ID.test(viewer)) return fail(res, 'invalid', `viewer ${JSON.stringify(viewer)} is no viewer id: 8 to 64 letters, digits and dashes`)
-        if (renderer !== undefined && (viewer === undefined || !VIEWER_RENDERER.test(renderer))) return fail(res, 'invalid', `renderer ${JSON.stringify(renderer)} names no renderer of a viewer: give viewer too, and a renderer's name`)
-        return streamBoard(req, res, viewer === undefined ? undefined : { viewer, ...(renderer !== undefined && { renderer }) })
-      } }),
+      }, { path: /^\/board$/, serve: ({ req, res, search }) => boardStream(req, res, search, streamBoard) }),
+      streamRead({
+        description: 'The board as changes: the whole board first, then each change from the board before it.',
+        read: "GET /board/changes is SSE: its first event is /board's envelope with the whole `board`, and so is any event that starts the chain again (after the tower could not build a board, or once a client that fell behind has caught up); every other is `{v, served, change}`, the board before it with `change` applied, its shape in src/shared/board-patch.ts. Takes /board's `viewer` and `renderer`.",
+      }, { path: /^\/board\/changes$/, serve: ({ req, res, search }) => boardStream(req, res, search, streamChanges) }),
       streamRead({ description: 'The screen, terminal, shell, job and version streams on one connection; POST /mux/watch {mux, key, path} adds one, /mux/unwatch {mux, key} drops it.' }, { path: /^\/mux$/, serve: ({ req, res }) => openMux(req, res) }),
       plain('schema', { path: /^\/schema$/, serve: ({ res }): void => void res.writeHead(200, { 'content-type': 'application/json' }).end(apiSchema()) }),
       apiRead('origins', { path: /^\/origins$/, answer: () => origins() }),

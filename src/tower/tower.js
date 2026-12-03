@@ -9,6 +9,10 @@
  *   tower.onBoardError((err) => show(err.message))  called now and whenever the tower can't build the board, with an Error whose
  *                                                   `code` is config (until the user fixes the config) or internal; the next
  *                                                   board, through `subscribe`, means it recovered; returns unsubscribe
+ *   tower.onChange((change, board, prev) => …)      called on each change, before `subscribe`'s callbacks, with what moved
+ *                                                   (src/shared/board-patch.ts), the new board and the one before it; not
+ *                                                   for a whole board (the first, after an error or a reconnect), nor in a
+ *                                                   framed page, whose boards come whole; returns unsubscribe
  *   await tower.conversations(sessionId)            the saved conversations of every session its worker ran as up to it, its own first,
  *                                                   then each earlier session's, latest first: each with its `session` ({id, callsign,
  *                                                   startedAt}), latest prompt and answer, and `turns`, the last few (config
@@ -106,6 +110,10 @@
  * is the Board of
  * src/bridge/board.ts. The API and the wire protocol are src/shared/shelf-page.ts.
  *
+ * Boards are read-only, frozen: the tower sends a page its board as changes (`/board/changes`), and every part of a
+ * board that a change didn't touch is the same object as in the board before it, so `board.floors[i] ===
+ * prev.floors[j]` says that floor didn't change.
+ *
  * Framed in the tower (a shelf entry), the page speaks to the tower over `postMessage` and the tower relays. A
  * renderer at `/r/<name>/`, or a shelf entry opened at `/run/<project>/<n>`, runs at the tower's origin and calls the
  * routes directly, every stream multiplexed on one connection.
@@ -116,6 +124,8 @@
   /**
    * @typedef {import('../shared/shelf-page.ts').BoardError} BoardError
    * @typedef {import('../shared/shelf-page.ts').BoardMsg} BoardMsg
+   * @typedef {import('../shared/shelf-page.ts').ChangeMsg} ChangeMsg
+   * @typedef {import('../shared/board-patch.ts').KeysChange} KeysChange
    * @typedef {import('../shared/shelf-page.ts').FromPage} FromPage
    * @typedef {import('../shared/shelf-page.ts').Served} Served
    * @typedef {import('../shared/shelf-page.ts').ShelfSelf} ShelfSelf
@@ -205,6 +215,8 @@
   const subscribers = new Set()
   /** @type {Set<(err: Failure) => void>} */
   const errorWatchers = new Set()
+  /** @type {Set<(change: KeysChange, board: Board, prev: Board) => void>} */
+  const changeWatchers = new Set()
   /** The tower's latest word on the board: `{ board, self }`, or `{ error }` while it can't build one. @type {Latest | undefined} */
   let latest
   /** What the tower serves, as its latest board said it. @type {Served | undefined} */
@@ -446,6 +458,33 @@
     }
     /** The renderer this page is, which its board stream names: a renderer is served at `/r/<name>/`. */
     const renderer = kind === 'r' ? `&renderer=${encodeURIComponent(name)}` : ''
+    /** The board the stream's next change applies to: none before its first board or after an error. @type {Board | undefined} */
+    let held
+    /** Each message of the board stream, taken in order once the modules that fold it have loaded. @type {Promise<unknown>} */
+    let taking = Promise.resolve()
+    /**
+     * A whole board starts the chain again, frozen; a change is applied to the board held and frozen where it is new.
+     * @param {BoardMsg | ChangeMsg} msg
+     * @param {typeof import('../shared/board-patch.ts')} patch
+     * @param {typeof import('../shared/frozen.ts')} freeze
+     */
+    const fold = (msg, { changedBoard }, { frozen }) => {
+      if (!('change' in msg)) return ((held = 'board' in msg ? frozen(msg.board) : undefined), publish(msg, self))
+      checkVersion(msg.v)
+      if (!held) throw new Error('tower.js: the board stream sent a change before a board to apply it to')
+      const prev = held
+      held = frozen(changedBoard(prev, msg.change))
+      for (const fn of changeWatchers) fn(msg.change, held, prev)
+      publish({ v: msg.v, served: msg.served, board: held }, self)
+    }
+    /** The modules that fold the board stream, loaded with its first message. @type {Promise<[typeof import('../shared/board-patch.ts'), typeof import('../shared/frozen.ts')]> | undefined} */
+    let folding
+    /** @param {BoardMsg | ChangeMsg} msg */
+    const take = (msg) => {
+      folding ??= Promise.all([import('/shared/board-patch.js'), import('/shared/frozen.js')])
+      const loaded = folding
+      taking = taking.then(() => loaded).then(([patch, freeze]) => fold(msg, patch, freeze)).catch(reportError)
+    }
     /** A new mux id means the connection came back, as after a tower restart: every stream starts over with a snapshot. */
     const connect = () => {
       source = stream('/mux', (/** @type {MuxMsg} */ msg) => {
@@ -454,7 +493,7 @@
       }, () => (mux = undefined))
     }
     return {
-      board: () => (stream(`/board?viewer=${viewer}${renderer}`, (/** @type {BoardMsg} */ msg) => publish(msg, self), lost), watchActing()),
+      board: () => (stream(`/board/changes?viewer=${viewer}${renderer}`, take, lost), watchActing()),
       viewer,
       select: (id) => ((selection = id), saySelected()),
       call,
@@ -858,6 +897,11 @@
       listen()
       if (latest?.board) fn(latest.board, latest.self)
       return () => subscribers.delete(fn)
+    },
+    onChange(fn) {
+      changeWatchers.add(fn)
+      listen()
+      return () => changeWatchers.delete(fn)
     },
     onBoardError(fn) {
       errorWatchers.add(fn)

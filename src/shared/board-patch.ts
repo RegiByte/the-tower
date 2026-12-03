@@ -1,0 +1,93 @@
+/**
+ * The board as changes: what moved between two boards, and a board with a change applied. The tower computes one change
+ * per new board for every `/board/changes` stream; `tower.js` applies it to the board it holds, so every part the
+ * change doesn't name stays the same object.
+ *
+ * A change is one value's node, one of three shapes:
+ *
+ *   { to: value }                                   replaced whole by `value` (or added, inside `keys` or `items`)
+ *   { keys: { [key]: Change }, gone?: [key] }       an object: each key in `keys` changed as its node says, each key in
+ *                                                   `gone` removed; keys not named are unchanged
+ *   { items: { [id]: Change }, order?: [id] }       a list of objects with unique string `id`s: each item named in
+ *                                                   `items` changed (or is new, as `{ to }`); `order`, when the list's ids
+ *                                                   moved, is the new order, an id missing from it removed; items not
+ *                                                   named are unchanged
+ *
+ * One rule reads the data: a list whose every element is an object with a unique string `id` is diffed by id; any other
+ * object by key; anything else that differs is replaced. So the board's shape never makes a change wrong, only coarser,
+ * and a reader of a change takes `{ to }` at any node. A board's change is always a `keys` node.
+ */
+import type { Board } from '../bridge/board.ts'
+
+export type Change = { to: unknown } | KeysChange | ItemsChange
+export type KeysChange = { keys: Record<string, Change>; gone?: string[] }
+export type ItemsChange = { items: Record<string, Change>; order?: string[] }
+
+type Json = Record<string, unknown>
+type Identified = { id: string }
+
+const isRecord = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/** Whether `v` is a list of objects each with a string `id`, no two alike. */
+const isIdList = (v: unknown): v is Identified[] =>
+  Array.isArray(v) && v.length > 0 && v.every((x) => isRecord(x) && typeof x.id === 'string') && new Set(v.map((x: Identified) => x.id)).size === v.length
+
+function equal(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+  if (Array.isArray(a)) return a.length === (b as unknown[]).length && a.every((x, i) => equal(x, (b as unknown[])[i]))
+  const ka = Object.keys(a)
+  return ka.length === Object.keys(b).length && ka.every((k) => Object.hasOwn(b, k) && equal((a as Json)[k], (b as Json)[k]))
+}
+
+function keysChange(a: Json, b: Json): KeysChange | undefined {
+  const keys: Record<string, Change> = {}
+  const gone = Object.keys(a).filter((k) => !Object.hasOwn(b, k))
+  for (const k of Object.keys(b)) {
+    const c = Object.hasOwn(a, k) ? change(a[k], b[k]) : { to: b[k] }
+    if (c) keys[k] = c
+  }
+  if (!gone.length && !Object.keys(keys).length) return undefined
+  return gone.length ? { keys, gone } : { keys }
+}
+
+function itemsChange(a: Identified[], b: Identified[]): ItemsChange | undefined {
+  const before = new Map(a.map((x) => [x.id, x]))
+  const items: Record<string, Change> = {}
+  for (const x of b) {
+    const c = before.has(x.id) ? change(before.get(x.id), x) : { to: x }
+    if (c) items[x.id] = c
+  }
+  const moved = a.length !== b.length || a.some((x, i) => x.id !== b[i]!.id)
+  if (!moved && !Object.keys(items).length) return undefined
+  return moved ? { items, order: b.map((x) => x.id) } : { items }
+}
+
+/** What turns `a` into `b`, or undefined when they are equal. */
+export function change(a: unknown, b: unknown): Change | undefined {
+  if (a === b) return undefined
+  if (isRecord(a) && isRecord(b)) return keysChange(a, b)
+  if (isIdList(a) && isIdList(b)) return itemsChange(a, b)
+  return equal(a, b) ? undefined : { to: b }
+}
+
+/** `value` with `c` applied, `value` itself untouched: every part `c` doesn't name is the same object in the result. */
+export function applied(value: unknown, c: Change): unknown {
+  if ('to' in c) return c.to
+  if ('keys' in c) {
+    const out: Json = { ...(value as Json) }
+    for (const k of c.gone ?? []) delete out[k]
+    for (const [k, inner] of Object.entries(c.keys)) out[k] = applied((value as Json)[k], inner)
+    return out
+  }
+  const list = value as Identified[]
+  const byId = new Map(list.map((x) => [x.id, x]))
+  return (c.order ?? list.map((x) => x.id)).map((id) => (Object.hasOwn(c.items, id) ? applied(byId.get(id), c.items[id]!) : byId.get(id)))
+}
+
+/** What moved between two boards, or undefined when nothing did. */
+export const boardChange = (prev: Board, next: Board): KeysChange | undefined => keysChange(prev as unknown as Json, next as unknown as Json)
+
+/** `board` with `c` applied, sharing every part `c` doesn't name. */
+export const changedBoard = (board: Board, c: KeysChange): Board => applied(board, c) as Board

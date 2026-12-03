@@ -171,6 +171,7 @@ export function fixtureTower({ fixture, clients }: { fixture: Fixture; clients: 
     recall: () => Promise.resolve(null),
     remember: () => {},
     subscribe: fromFile,
+    onChange: fromFile,
     onBoardError: fromFile,
   }
 }

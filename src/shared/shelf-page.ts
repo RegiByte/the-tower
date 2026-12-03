@@ -7,6 +7,7 @@
  * names. `/tower.js` hides the difference.
  */
 import type { Board, Card } from '../bridge/board.ts'
+import type { KeysChange } from './board-patch.ts'
 import type { Stats, StatsQuery } from '../bridge/stats.ts'
 import type { LandingRead } from '../bridge/worktrees.ts'
 import type { Brief, ToolCall } from '../bridge/turns.ts'
@@ -123,6 +124,9 @@ export type Served = { id: string; version: string | null }
 
 /** GET `/board` (SSE): the board, again whenever it changes, or why the tower can't build it until it can, with what the tower serves. @since 1.144 for `served` */
 export type BoardMsg = { v: typeof API_VERSION; served: Served; board: Board } | { v: typeof API_VERSION; served: Served; error: BoardError }
+
+/** A `/board/changes` event after its first: the board before it with `change` applied (`board-patch.ts`). A `BoardMsg` on that stream starts the chain again. */
+export type ChangeMsg = { v: typeof API_VERSION; served: Served; change: KeysChange }
 
 /** The messages of the screen stream, GET `/screen/<id>` (SSE). */
 export type ScreenMsg =
@@ -255,6 +259,12 @@ export type Tower = {
   /** Called whenever `stale()` changes to code of another id, or to null, with what it is now; returns unsubscribe. @since 1.144 */
   onStale(fn: (served: Served | null) => void): () => void
   subscribe(fn: (board: Board, self: ShelfSelf | undefined) => void): () => void
+  /**
+   * Called on each change to the board, before `subscribe`'s callbacks, with what moved (`board-patch.ts`), the new board
+   * and the one before it: every part `change` doesn't name is the same object in both. Not called for a whole board
+   * (the first, after an error or a reconnect), nor in a framed page, whose boards come whole. Returns unsubscribe.
+   */
+  onChange(fn: (change: KeysChange, board: Board, prev: Board) => void): () => void
   /** Why there is no live board, `code` config, internal or disconnected, until `subscribe` hands a board again. */
   onBoardError(fn: (err: Error & { code: BoardError['code'] }) => void): () => void
   conversations(session: string): Promise<Brief[]>
