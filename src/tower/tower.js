@@ -463,7 +463,9 @@
     /** Each message of the board stream, taken in order once the modules that fold it have loaded. @type {Promise<unknown>} */
     let taking = Promise.resolve()
     /**
-     * A whole board starts the chain again, frozen; a change is applied to the board held and frozen where it is new.
+     * A whole board starts the chain again, frozen; a change is applied to the board held and frozen where it is new. A
+     * change that fails to apply leaves no board held, so every change after it fails too, until a whole board comes,
+     * in place of changes folded onto a board that missed one.
      * @param {BoardMsg | ChangeMsg} msg
      * @param {typeof import('../shared/board-patch.ts')} patch
      * @param {typeof import('../shared/frozen.ts')} freeze
@@ -471,11 +473,13 @@
     const fold = (msg, { changedBoard }, { frozen }) => {
       if (!('change' in msg)) return ((held = 'board' in msg ? frozen(msg.board) : undefined), publish(msg, self))
       checkVersion(msg.v)
-      if (!held) throw new Error('tower.js: the board stream sent a change before a board to apply it to')
+      if (!held) throw new Error('tower.js: the board stream sent a change with no board to apply it to: a change came first, or one before it failed to apply')
       const prev = held
-      held = frozen(changedBoard(prev, msg.change))
-      for (const fn of changeWatchers) fn(msg.change, held, prev)
-      publish({ v: msg.v, served: msg.served, board: held }, self)
+      held = undefined
+      const board = frozen(changedBoard(prev, msg.change))
+      held = board
+      for (const fn of changeWatchers) fn(msg.change, board, prev)
+      publish({ v: msg.v, served: msg.served, board }, self)
     }
     /** The modules that fold the board stream, loaded with its first message. @type {Promise<[typeof import('../shared/board-patch.ts'), typeof import('../shared/frozen.ts')]> | undefined} */
     let folding
