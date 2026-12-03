@@ -148,7 +148,7 @@ export const SCENARIOS: Scenario[] = [
     ],
   }),
   one('ask-plan', {
-    prompt: 'Call the EnterPlanMode tool. Then write a two-step plan for adding a CONTRIBUTING.md to this folder to your plan file, and call ExitPlanMode. Do not read any files.',
+    prompt: 'Call the EnterPlanMode tool. Then write a two-step plan for adding a CONTRIBUTING.md to this folder to your plan file, and call ExitPlanMode. Once the plan is approved, write CONTRIBUTING.md to this folder. Do not read any files.',
     steps: [
       { on: PERMISSION, pause: 3000, do: { answer: { t: 'revise', feedback: 'Make it three steps' } } },
       { on: PERMISSION, pause: 3000, do: { answer: { t: 'approve', mode: 'manual' } } },
