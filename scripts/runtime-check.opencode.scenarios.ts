@@ -24,6 +24,8 @@ const ESC = '\x1b'
 const ENTER = '\r'
 const DOWN = '\x1b[B'
 const UP = '\x1b[A'
+const ERASE = '\x7f'
+const TAB = '\t'
 const RIGHT = '\x1b[C'
 
 const DONE: On = { status: 'done' }
@@ -120,11 +122,15 @@ export const SCENARIOS: Scenario[] = [
     ],
   }),
   one('ask-undo', {
-    prompt: 'Use your question tool once with one question: which herbs (basil, mint, dill; allow several). Then summarise my answer in one sentence.',
+    prompt:
+      'Use your question tool once with two questions, in this order: which herbs (basil, mint, dill; allow several), then lentil colour (red, green, brown). Then summarise my answers in one sentence.',
     steps: [
       { on: { event: 'form.created' }, pause: 2000, do: { keys: DOWN } },
-      ...[DOWN, DOWN, 'Sage', '\x7f'.repeat(4) + UP + DOWN, UP, UP, UP].map((keys) => ({ pause: 900, do: { keys } })),
-      { pause: 900, do: { answer: { t: 'pick', answers: [{ labels: ['Basil'] }] } } },
+      ...[DOWN, DOWN, 'Sage', ERASE.repeat(4) + UP + DOWN, ENTER, UP + DOWN, 'Sage', ENTER, ENTER, ENTER + ENTER, TAB, DOWN, DOWN, DOWN, 'Teal', ERASE.repeat(4) + UP + DOWN, UP, UP, UP].map((keys) => ({
+        pause: 900,
+        do: { keys },
+      })),
+      { pause: 900, do: { answer: { t: 'pick', answers: [{ labels: [], other: 'Sage' }, { labels: ['Green'] }] } } },
       { on: DONE },
       ...exit(),
     ],
