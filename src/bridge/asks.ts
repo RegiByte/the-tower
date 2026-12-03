@@ -45,8 +45,9 @@ export type Dialog = { options: DialogOption[]; at: number; tabs?: { at: number;
 
 /**
  * The keys a runtime's dialogs take. `nextQuestion`: to the next question, where a key moves there (else its submit
- * option). `close`: where a question's own answer is edited only while open, and typing or toggling on it closed opens
- * it checked, the keys that close it and come back onto it, its check put back when it holds what it held when opened.
+ * option). `close`: where a question's own answer is edited only while open, and typing on it closed, or toggling it
+ * closed and unchecked, opens it checked (a toggle on it closed and checked unchecks it, leaving it closed), the keys
+ * that close it and come back onto it, its check put back when it holds what it held when opened.
  */
 export type DialogKeys = { prev: string; next: string; confirm: string; toggle: string; erase: string; amend?: string; nextQuestion?: string; close?: string }
 

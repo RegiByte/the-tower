@@ -6,7 +6,8 @@
  * background but the highlighted one, on the theme's accent; a question's numbered options (`N. <label>`) in one
  * colour but the highlighted one's. A question's last option takes its own answer ("Type your own answer" until
  * typed), edited only while open: typing opens it, and on a question taking several answers, which draws `[ ]` or
- * `[✓]` before each label, so does Enter, both checking it. An arrow off it and back closes it, its check put back
+ * `[✓]` before each label, so does Enter while it is unchecked, both checking it (Enter on it checked unchecks it,
+ * leaving it closed). An arrow off it and back closes it, its check put back
  * when it holds what it held when opened; erasing does nothing while it is closed. The hint below the options names
  * what Enter does, and reads `esc close` while the own answer is open. Several
  * questions are tabs, their titles in a row ending in `Submit`, the one shown in bold; Tab moves to the next, and the
