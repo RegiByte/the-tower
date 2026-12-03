@@ -8,7 +8,7 @@ import type { Board } from '../bridge/board.ts'
 import { triggerBoards, boardWithout } from '../bridge/triggers.ts'
 import { isApiError } from '../shared/api.ts'
 import type { BoardTrigger, Caller, ExtensionProblem, TriggerCall } from '../shared/extensions.ts'
-import { frozen } from '../bridge/frozen.ts'
+import { frozen } from '../shared/frozen.ts'
 import { thrownWords } from '../shared/thrown.ts'
 
 /** Who a board trigger's calls are made for: the tower, at a board change. */
