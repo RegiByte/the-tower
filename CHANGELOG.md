@@ -12,6 +12,21 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.28.0
+
+The tower page is lighter on a worker that has resumed (#798, by Glauco Neves). API 2.65, an addition. Nothing to
+restart beyond the tower (`tower update` does it).
+
+- **A closed earlier session holds nothing in the page.** An earlier session's fold in the Brief kept every turn of
+  that session in the document while closed, and the last workers opened stay mounted, so a long lineage cost every
+  board draw tens of thousands of hidden nodes. A closed fold now draws its summary alone, and its turns are drawn
+  when it opens; the page's Brief and Tower 3D's logbook both. Renderers draw it with `foldedBriefHtml`, redrawing on
+  a fold's `toggle`; `briefHtml` keeps its meaning, deprecated until 3.0.
+- **"N new" counts on a resumed worker.** Messages arriving while you read above the end of a worker that had resumed
+  were never counted: `saidKeys` listed the earlier sessions last.
+- **The page's clock writes only what changed.** Each second it rewrote every "ago" and the limits pill, and each
+  write had the page's style and layout worked out again.
+
 ## v2.27.0
 
 The phone, part 1: a phone renderer centred on the Brief that answers a waiting worker, the board sent to pages as
