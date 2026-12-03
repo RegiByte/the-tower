@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { moveOf, type Answer, type AskTable } from '../src/bridge/asks.ts'
+import { moveOf, type Answer, type AskTable, type Pick } from '../src/bridge/asks.ts'
 import { factsAfter, initialFacts } from '../src/bridge/facts.ts'
 import { gridAt } from '../src/bridge/screen.ts'
 import { claudeAsks } from '../src/bridge/runtimes/claude-asks.ts'
@@ -80,16 +80,22 @@ test('opencode: on a question taking several answers, a toggle is undone by togg
   )
 })
 
-test('opencode: an own answer typed and then undone leaves its question as it was, and the answer after it finds nothing to put right', async () => {
+test('opencode: an own answer typed, or opened by Enter, or unchecked, then undone, reads as it was on questions taking several answers and one', async () => {
   const log = fixture('opencode-ask-undo')
   const inputs = log.events.filter((e) => e[1] === 'i')
-  const typed = inputs.findIndex((e) => e[2] === 'Sage')
   const dialogAt = async (i: number) => opencodeAsks.read('question', await gridAt(log, inputs[i][0] - 0.001))
-  const before = await dialogAt(typed)
-  const move = moveOf('question', { t: 'pick', answers: [{ labels: [], other: 'Sage' }] }, before, opencodeAsks)
-  assert.deepEqual(move, { t: 'keys', data: 'Sage', undo: inputs[typed + 1][2] })
-  assert.deepEqual(await dialogAt(typed + 2), before)
-  const pairs = await replayed(log, opencodeAsks, [{ t: 'pick', answers: [{ labels: ['Basil'] }] }])
+  const nth = (key: string, n = 0) => inputs.flatMap((e, i) => (e[2] === key ? [i] : []))[n]
+  const undoes = async (i: number, answer?: Pick[]) => {
+    const before = await dialogAt(i)
+    if (answer) assert.deepEqual(moveOf('question', { t: 'pick', answers: answer }, before, opencodeAsks), { t: 'keys', data: inputs[i][2], undo: inputs[i + 1][2] })
+    assert.deepEqual(await dialogAt(i + 2), before)
+  }
+  await undoes(nth('Sage'), [{ labels: [], other: 'Sage' }, { labels: ['Green'] }])
+  await undoes(nth('\r'), [{ labels: [], other: '' }, { labels: ['Green'] }])
+  assert.equal((moveOf('question', { t: 'pick', answers: [{ labels: [] }, { labels: ['Green'] }] }, await dialogAt(nth('\r') + 1), opencodeAsks) as { code: string }).code, 'mismatch')
+  await undoes(nth('\r\r') - 1)
+  await undoes(nth('Teal'), [{ labels: [], other: 'Sage' }, { labels: [], other: 'Teal' }])
+  const pairs = await replayed(log, opencodeAsks, [{ t: 'pick', answers: [{ labels: [], other: 'Sage' }, { labels: ['Green'] }] }])
   keysMatch(pairs.slice(-3))
-  assert.deepEqual(pairs.slice(-3).map(([, sent]) => sent), ['\r', '\t', '\r'])
+  assert.deepEqual(pairs.slice(-3).map(([, sent]) => sent), ['\x1b[B', '\r', '\r'])
 })

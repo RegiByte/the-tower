@@ -81,9 +81,10 @@ answers them by keys, [[ask-by-keys]]). A permission ("△ Permission required",
 in one row of buttons, `Allow once  Always allow  Reject`: ←/→ move between them and wrap, Enter confirms, and
 "Always allow" takes no second step. Questions ("Questions") draw numbered options, `N. <label>`, the last `Type your
 own answer`, which typing replaces inline; ↑/↓ move, Enter picks (or toggles, on a question taking several answers,
-drawn `[ ]`/`[✓]`). There the own answer is edited only while open: Enter or a character typed opens it, checked; an
-arrow closes it, its check put back if it holds what it held when opened; erase does nothing while it is closed.
-The hint under the options names what Enter does (`submit`, `confirm`, `toggle`, `edit`, `done`). Several questions are tabs, their titles in a row ending in `Submit`, the one shown in bold:
+drawn `[ ]`/`[✓]`). The own answer is edited only while open: a character typed opens it (and Enter, on a question
+taking several answers, both checking it); moving off it and back closes it, its check put back if it holds what it
+held when opened; erase does nothing while it is closed. The hint under the options names what Enter does (`submit`,
+`confirm`, `toggle`, `edit`, `done`), and reads `esc close` while the own answer is open. Several questions are tabs, their titles in a row ending in `Submit`, the one shown in bold:
 Enter on a one-answer question picks and moves to the next tab, Tab moves on from a several-answer one, and the
 `Submit` tab reads each question back as `<title>: <answers>` before Enter sends them. No text marks the highlight:
 it is a colour from the user's theme, a background on the highlighted button and a foreground on the highlighted
@@ -103,8 +104,8 @@ A form the question tool didn't raise names no call, so the verb refuses it `mov
 `custom` from the model (its description says the own answer is added automatically), so every question it raises
 ends in `Type your own answer`. A subagent's asks come from its child session and hold the worker the same way, not yet recorded. The runtime-check
 scenarios `ask-permission`, `ask-questions` and `permission-parallel` answer them through the verb on each release, and
-`ask-undo` checks that erasing an own answer and moving off it and back (the verb's undo of typing it) leaves the row
-as it was.
+`ask-undo` sends the verb's undos on both kinds of question (typing an own answer, Enter opening it, Enter unchecking
+it) and checks each leaves the row as it was.
 
 The recorded fixtures `test/fixtures/opencode-*.jsonl`, with
 [their expectations](ref:hub/test/opencode.test.ts), are the reference for what the bridge expects of it.
