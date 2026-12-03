@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { BOOTING, nextState } from '../src/bridge/status.ts'
-import { fixture, normalized, timeline } from './replay.ts'
+import { asksTimeline, fixture, normalized, timeline } from './replay.ts'
 
 test('a turn the API rejects fails, with no Stop to end it', () => {
   assert.deepEqual(timeline(fixture('api-error')), [
@@ -46,6 +46,18 @@ test('a session blocked on the trust dialog, then an answered permission prompt:
     ['working', 48.929],
     ['done', 50.09],
     ['exited', 84.059],
+  ])
+})
+
+test("Claude's asks name the call its permission check named, and end with that call", () => {
+  assert.deepEqual(asksTimeline(fixture('permission-answered')), [[21.405, ['permission toolu_01F2D9gCAiRU9fPFsUz2DUeG']], [49.013, []]])
+  assert.deepEqual(asksTimeline(fixture('question-dialogs')), [
+    [2.605, ['question toolu_01HePghqXhi9k6AvTGPfofzn']],
+    [10.21, []],
+    [13.937, ['question toolu_0129rpG7Sn6rbhAee2uiUmLp']],
+    [20.041, []],
+    [23.154, ['question toolu_01MXBWrLwkb88XZRPWDjCzsk']],
+    [26.287, []],
   ])
 })
 

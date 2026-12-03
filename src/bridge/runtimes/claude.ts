@@ -3,7 +3,7 @@
  * here into what it means. Every other reader of a log works on what this gives, so Claude's field names stay here.
  */
 import type { ClaudeHookInput, LogEvent, ModEvent, SessionHeader } from '../../shared/model.ts'
-import { towerFactOf, type Happening, type Normalizer, type RuntimeReader, type ToolFormat } from '../events.ts'
+import { towerFactOf, type AskKind, type Happening, type Normalizer, type RuntimeReader, type ToolFormat } from '../events.ts'
 import type { RateLimit, Tokens } from '../facts.ts'
 
 type Hook = ClaudeHookInput | ModEvent
@@ -109,6 +109,9 @@ const withAgent = (hook: Hook) => {
   return agent === undefined ? {} : { agent }
 }
 
+/** The asks Claude raises as a tool's permission request that ask something else than a permission. */
+const ASK_KINDS: Record<string, AskKind> = { AskUserQuestion: 'question', ExitPlanMode: 'plan' }
+
 /**
  * What one hook line means. A compaction starts with the classic `PreCompact`, and outside a Team or Enterprise
  * organization also with the mod's `session.compact`: both carry the trigger, a trigger other than `manual` read as an
@@ -162,7 +165,7 @@ const happeningOf = (hook: Hook): Happening => {
     case 'tower.tool.abandoned':
       return { t: 'tool.abandoned', ...agent, id: String(hook.tool_use_id) }
     case 'PermissionRequest':
-      return { t: 'permission.requested', ...agent }
+      return { t: 'permission.requested', ...agent, kind: ASK_KINDS[String(hook.tool_name)] ?? 'permission' }
     case 'Notification':
       return { t: 'notified', ...agent, kind: hook.notification_type === 'permission_prompt' ? 'permission' : String(hook.notification_type) }
     case 'session.measure': {

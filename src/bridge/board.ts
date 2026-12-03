@@ -15,7 +15,8 @@ import { accountsOf, commandLimits, type ExtraUsage, type LimitFacts, type Limit
 import { killedByHost, killedOutside, type CrewEdge, type Exemption, type RateLimit, type Session, type Shown, type SubagentRun } from './facts.ts'
 import type { Peer, Resource } from './resources.ts'
 import { bucketStart, nextBucket, today, weeklyBudget, type Today } from './stats.ts'
-import { withLiveness, type Status } from './status.ts'
+import { withLiveness, type Ask, type Status } from './status.ts'
+import type { AskKind } from './events.ts'
 import { promptRefusal } from './composer.ts'
 import { awaitsResume, lifeOf, type Attention } from './life.ts'
 import type { BlockedKind } from './blocked.ts'
@@ -356,9 +357,11 @@ export type WaitReason = 'blocked' | 'asks' | 'failed' | 'done'
 /**
  * One wait of one worker. `key` (`id@since`) names this wait alone: the worker's next wait has another, so a renderer
  * keys what it does about a wait (a notification, a dismissal, a visit) on it. `since`: epoch ms, the card's `enteredAt`.
- * `detail`: the screen that blocks it, or the tool it asks to run, when known.
+ * `detail`: the screen that blocks it, or the tool it asks to run, when known. On an `asks` wait (@since 2.63), `ask`:
+ * what it asks, and `call`: the tool call it asks about, read with `GET /conversations/<id>/tool/<call>`, absent when
+ * the runtime named none; when it asks several at once, the first, which its screen shows.
  */
-export type Wait = { id: string; key: string; reason: WaitReason; since: number; detail?: string }
+export type Wait = { id: string; key: string; reason: WaitReason; since: number; detail?: string; ask?: AskKind; call?: string }
 
 /**
  * The renderer pages reading the board (`Board.viewers`): `active`, the viewer the user acted on last; `last`, by
@@ -467,17 +470,26 @@ const REASON_OF: Partial<Record<Status, WaitReason>> = { blocked: 'blocked', nee
 /** Nothing happens behind a screen or a question until you answer, so those come first, then failures, then answers. */
 const REASON_RANK: WaitReason[] = ['blocked', 'asks', 'failed', 'done']
 
-const waitOf = (c: Card): Wait => {
+const waitOf = (c: Card, ask: Ask | undefined): Wait => {
   const reason = REASON_OF[c.status]!
   const detail = reason === 'blocked' ? c.blocked : reason === 'asks' ? c.tool : undefined
-  return { id: c.id, key: `${c.id}@${c.enteredAt}`, reason, since: c.enteredAt, ...(detail && { detail }) }
+  return {
+    id: c.id, key: `${c.id}@${c.enteredAt}`, reason, since: c.enteredAt, ...(detail && { detail }),
+    ...(reason === 'asks' && ask && { ask: ask.kind, ...(ask.call !== undefined && { call: ask.call }) }),
+  }
 }
 
-/** The waits in the order to go to them: by reason, then whoever has waited longest. */
-export const waitingOrder = (cards: Card[]): Wait[] =>
+/** Each session's first ask, by its id. */
+const asksOf = (sessions: Session[]) => {
+  const asks = new Map(sessions.flatMap((s) => (s.facts.state.asks ? [[s.header.id, s.facts.state.asks[0]] as const] : [])))
+  return (id: string) => asks.get(id)
+}
+
+/** The waits in the order to go to them: by reason, then whoever has waited longest. `askOf`: a worker's first ask. */
+export const waitingOrder = (cards: Card[], askOf: (id: string) => Ask | undefined): Wait[] =>
   cards
     .filter((c) => c.waiting)
-    .map(waitOf)
+    .map((c) => waitOf(c, askOf(c.id)))
     .sort((a, b) => REASON_RANK.indexOf(a.reason) - REASON_RANK.indexOf(b.reason) || a.since - b.since)
 
 /** Showing a target again, in any session of the worker, moves it last. */
@@ -1003,7 +1015,7 @@ export const boardOf = (view: SystemView, cards: Card[]): Board => {
         ...floorOffers(id, host !== undefined, shells !== undefined, cuttable(refs), tidy),
       }
     }),
-    waiting: waitingOrder(cards),
+    waiting: waitingOrder(cards, asksOf(sessions)),
     archiveAt: archiveAtOf(cards, cards.filter((c) => !kept(c))),
     limits,
     extensions,

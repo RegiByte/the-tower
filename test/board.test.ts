@@ -145,12 +145,12 @@ test('a done session waits on you until someone types to it; moving the mouse ov
   assert.equal(waiting(88.7), false)
 })
 
-test('waits: a screen that blocks first, then a question, then an answer, each keyed by its worker and when it began', () => {
+test('waits: a screen that blocks first, then a question naming its call, then an answer, each keyed by its worker and when it began', () => {
   const logs = [until(fixture('resumed'), 20), until(fixture('interrupts'), 140), until(fixture('trust-dialog'), 10)]
   const { waiting } = board(viewOf(CONFIG, { sessions: logs.map((log) => ({ header: log.header, facts: factsOf(log) })), host: hostWith(...logs.map((l) => l.header.id)) }))
   assert.deepEqual(waiting, [
     { id: '20261006-215201-f54e', key: '20261006-215201-f54e@1791323522082', reason: 'blocked', since: 1791323522082, detail: 'trust' },
-    { id: '20261002-024020-385b', key: '20261002-024020-385b@1790908953237', reason: 'asks', since: 1790908953237, detail: 'Write /Users/developer/mc-deny-probe.txt' },
+    { id: '20261002-024020-385b', key: '20261002-024020-385b@1790908953237', reason: 'asks', since: 1790908953237, detail: 'Write /Users/developer/mc-deny-probe.txt', ask: 'permission', call: 'toolu_01D5jm4u7TBBSKzjg7zWWnYk' },
     { id: '20261003-115149-aee9', key: '20261003-115149-aee9@1791028325519', reason: 'done', since: 1791028325519 },
   ])
   const blocked = cardsOf([logs[2]], hostWith(logs[2].header.id))[0]

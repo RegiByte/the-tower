@@ -1,4 +1,4 @@
-import type { Happening, NormalEvent } from './events.ts'
+import type { AskKind, Happening, NormalEvent } from './events.ts'
 import { blockedBy, type BlockedKind } from './blocked.ts'
 
 /**
@@ -18,12 +18,22 @@ type Unblocked = Exclude<Status, 'blocked'>
 type Compaction = { trigger: 'auto' } | { trigger: 'manual'; resumes?: 'watching' }
 
 /**
+ * What the session waits on the user to answer, in the order the runtime raised them: a runtime can ask about several
+ * calls at once and shows them one after another (opencode). `call`: the tool call it asks about. `request`: the
+ * runtime's own id for it, which its answer names. `agent`: the subagent whose loop asked. `since`: seconds into the
+ * session.
+ */
+export type Ask = { kind: AskKind; since: number; call?: string; request?: string; agent?: string }
+
+/**
  * `since` is when the session entered `status`, in seconds since its start. `blocked`: the screen a `blocked` session
- * shows, which has started nothing to compact.
+ * shows, which has started nothing to compact. `asks`: what it waits on the user to answer, none when absent.
+ * `askedCall`: the call a permission check said the user will be asked about, until the ask is raised: Claude's
+ * check names its call and comes just before its `PermissionRequest`, which names none.
  */
 export type SessionState =
-  | { status: 'blocked'; since: number; blocked: BlockedKind; compaction?: undefined }
-  | { status: Unblocked; since: number; compaction?: Compaction; blocked?: undefined }
+  | { status: 'blocked'; since: number; blocked: BlockedKind; compaction?: undefined; asks?: undefined; askedCall?: undefined }
+  | { status: Unblocked; since: number; compaction?: Compaction; blocked?: undefined; asks?: readonly Ask[]; askedCall?: string }
 
 /**
  * The status the main loop's event moves it to, when it moves it. A turn the user interrupts ends with no stop (Esc
@@ -111,6 +121,44 @@ const compactionAfter = ({ status, compaction }: SessionState, event: NormalEven
 
 export const BOOTING: SessionState = { status: 'booting', since: 0 }
 
+const without = (asks: readonly Ask[] | undefined, gone: (ask: Ask) => boolean): readonly Ask[] | undefined => {
+  if (!asks?.some(gone)) return asks
+  const left = asks.filter((ask) => !gone(ask))
+  return left.length ? left : undefined
+}
+
+/**
+ * An ask is answered when its runtime says so by its request, or when its call ends (Claude says no more); none
+ * outlives the turn of the loop that raised it, nor the session. A call's end is its result, failure or abandonment:
+ * Claude's `PostToolUse` names its call too, but the tail skims it to its name (`skimClaude`), and its result follows.
+ */
+const asksAfter = ({ asks, askedCall }: SessionState, event: NormalEvent): Pick<SessionState, 'asks' | 'askedCall'> => {
+  if (event[1] === 'x') return {}
+  if (event[1] !== 'e') return { asks, askedCall }
+  const happening = event[2]
+  switch (happening.t) {
+    case 'tool.checked':
+      return { asks, askedCall: happening.result.decision === 'ask' ? happening.id : undefined }
+    case 'permission.requested': {
+      const { kind, agent, request } = happening
+      const call = happening.call ?? askedCall
+      const ask: Ask = { kind, since: event[0], ...(call !== undefined && { call }), ...(request !== undefined && { request }), ...(agent !== undefined && { agent }) }
+      return { asks: [...(asks ?? []), ask] }
+    }
+    case 'permission.answered':
+      return { asks: without(asks, (ask) => ask.request !== undefined && ask.request === happening.request), askedCall }
+    case 'tool.result':
+    case 'tool.failed':
+    case 'tool.abandoned':
+      return { asks: without(asks, (ask) => ask.call === happening.id), askedCall }
+    case 'turn.ended':
+    case 'turn.stopped':
+      return { asks: without(asks, (ask) => ask.agent === happening.agent), askedCall }
+    default:
+      return { asks, askedCall }
+  }
+}
+
 /** A screen that blocks holds the session until the hook that starts it, or its exit. */
 export const nextState = (state: SessionState, event: NormalEvent): SessionState => {
   const held = state.status === 'blocked' ? 'booting' : state.status
@@ -121,8 +169,12 @@ export const nextState = (state: SessionState, event: NormalEvent): SessionState
     return { status: 'blocked', since: state.status === 'blocked' ? state.since : event[0], blocked: screen }
   }
   const compaction = compactionAfter(state, event)
-  if (status === state.status && compaction === state.compaction) return state
-  return { status, since: status === state.status ? state.since : event[0], ...(compaction && { compaction }) }
+  const { asks, askedCall } = asksAfter(state, event)
+  if (status === state.status && compaction === state.compaction && asks === state.asks && askedCall === state.askedCall) return state
+  return {
+    status, since: status === state.status ? state.since : event[0],
+    ...(compaction && { compaction }), ...(asks && { asks }), ...(askedCall !== undefined && { askedCall }),
+  }
 }
 
 /** The main loop's turn ended, answered or failed: an outcome for someone to read. */

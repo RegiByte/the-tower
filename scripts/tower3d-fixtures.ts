@@ -293,7 +293,7 @@ function boardOf(floors: FloorFacts[], now: number, extra: Partial<Pick<CommandL
       const present = cards.filter(kept)
       return { ...f, cards: present, archived: cards.length - present.length }
     }),
-    waiting: waitingOrder(seated),
+    waiting: waitingOrder(seated, () => undefined),
     archiveAt: archiveAtOf(seated, seated.filter((c) => !kept(c))),
     limits: [{ rateLimits: extra.rateLimits ?? [], rateLimitsAt: extra.rateLimitsAt, ...(extra.extraUsage && { extraUsage: extra.extraUsage }) }],
     ...(extra.quota && { x: { quota: { ...extra.quota, commands: [extra.quota] } satisfies QuotaPart } }),

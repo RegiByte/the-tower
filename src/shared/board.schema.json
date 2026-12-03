@@ -2609,6 +2609,12 @@
         },
         "detail": {
           "type": "string"
+        },
+        "ask": {
+          "$ref": "#/definitions/AskKind"
+        },
+        "call": {
+          "type": "string"
         }
       },
       "required": [
@@ -2618,7 +2624,7 @@
         "since"
       ],
       "additionalProperties": false,
-      "description": "One wait of one worker. `key` (`id@since`) names this wait alone: the worker's next wait has another, so a renderer keys what it does about a wait (a notification, a dismissal, a visit) on it. `since`: epoch ms, the card's `enteredAt`. `detail`: the screen that blocks it, or the tool it asks to run, when known."
+      "description": "One wait of one worker. `key` (`id@since`) names this wait alone: the worker's next wait has another, so a renderer keys what it does about a wait (a notification, a dismissal, a visit) on it. `since`: epoch ms, the card's `enteredAt`. `detail`: the screen that blocks it, or the tool it asks to run, when known. On an `asks` wait (@since 2.63), `ask`: what it asks, and `call`: the tool call it asks about, read with `GET /conversations/<id>/tool/<call>`, absent when the runtime named none; when it asks several at once, the first, which its screen shows."
     },
     "WaitReason": {
       "type": "string",
@@ -2629,6 +2635,15 @@
         "done"
       ],
       "description": "Why a worker waits on you: `blocked` by a screen, `asks` a question, or holds an outcome nobody has typed to since, `failed` or `done`."
+    },
+    "AskKind": {
+      "type": "string",
+      "enum": [
+        "permission",
+        "question",
+        "plan"
+      ],
+      "description": "What an ask waits on the user for: a tool's permission, a question tool's answers, or a plan's approval."
     },
     "CommandLimits": {
       "type": "object",

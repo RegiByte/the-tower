@@ -4,7 +4,7 @@
   "name": "Waiting on you",
   "summary": "A session held by a screen (blocked) or a question (needs_input), or holding an answer or failure that nobody has typed into the session since it arrived, unless the answer is a hire's to its running hirer's prompt; on the board, one wait per such session, in the order to go to them.",
   "in": "tower",
-  "reviewed": "2026-11-25",
+  "reviewed": "2026-12-03",
   "refs": ["hub/src/bridge/status.ts#waitsOnSomeone", "hub/src/bridge/life.ts#attentionOf", "hub/src/bridge/board.ts#waitingOrder", "hub/src/shared/waits.ts#transitions", "hub/src/shared/waits.ts#nextWait", "hub/src/shared/waits.ts#heededWaits"]
 }
 ---
@@ -19,7 +19,8 @@ prompt you typed it. Either way the card's attention ([`attentionOf`](ref:hub/sr
 `needs` for a screen or a question, `broken` for a failure, `ready` for an answer (decision [[attention-list]]). `board.waiting` lists one **wait** per waiting card
 ([`waitingOrder`](ref:hub/src/bridge/board.ts#waitingOrder)): `reason` (`blocked`, `asks`, `failed`, `done`, ranked
 in that order, then by the longest wait), `since` (the card's `enteredAt`), `detail` (the screen's kind, or the tool it
-asks to run) and `key`, `id@since`, which names that one wait: the worker's next wait has another (decision
+asks to run), on an `asks` wait `ask` (`permission`, `question` or `plan`) and `call`, the tool call it asks about (the
+first of its asks, the one on screen, [[log-reductions]]), and `key`, `id@since`, which names that one wait: the worker's next wait has another (decision
 [[attention-list]]).
 
 What renderers do about waits is shared (`src/shared/waits.ts` and `src/shared/rings.ts`, gathered in `cards.ts`), so every renderer acts on the
