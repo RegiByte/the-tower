@@ -63,7 +63,7 @@ export type Neutral =
    * The runtime asks the user before going on (`Ask`): `call`, the tool call it asks about, when the line names it;
    * `request`, the runtime's own id for the ask, which its answer names.
    */
-  | { t: 'permission.requested'; agent?: string; kind: AskKind; call?: string; request?: string }
+  | { t: 'permission.requested'; agent?: string; kind: AskKind; call?: string; request?: string; asked?: { tool: string; input: Record<string, unknown> } }
   /** The user answered an ask: `once`, `always`, `reject`, or a question's answer (`answered`); `request`, which one. */
   | { t: 'permission.answered'; agent?: string; reply: string; request?: string }
   | { t: 'notified'; agent?: string; kind: string }

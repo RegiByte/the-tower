@@ -166,7 +166,7 @@ const happeningOf = (hook: Hook): Happening => {
     case 'tower.tool.abandoned':
       return { t: 'tool.abandoned', ...agent, id: String(hook.tool_use_id) }
     case 'PermissionRequest':
-      return { t: 'permission.requested', ...agent, kind: ASK_KINDS[String(hook.tool_name)] ?? 'permission' }
+      return { t: 'permission.requested', ...agent, kind: ASK_KINDS[String(hook.tool_name)] ?? 'permission', asked: { tool: String(hook.tool_name), input: hook.tool_input as Record<string, unknown> } }
     case 'Notification':
       return { t: 'notified', ...agent, kind: hook.notification_type === 'permission_prompt' ? 'permission' : String(hook.notification_type) }
     case 'session.measure': {

@@ -464,7 +464,7 @@ export const dispatch = defineResource({
           const table = asksOf(system.session(id)!.header)
           if (!table) return apiError('refused', `${nameOf(id)}'s runtime has no dialogs the tower answers`)
           const ask = askOf(id)
-          if (ask && ask.call === undefined) return apiError('moved', `${nameOf(id)}'s ask names no tool call its dialog can be tied to (calls raised at once, or a form no tool raised): answer it in its terminal`)
+          if (ask && ask.call === undefined) return apiError('moved', `${nameOf(id)}'s ask names no tool call its dialog can be tied to (calls alike in flight at once, or a form no tool raised): answer it in its terminal`)
           if (ask?.call !== call) return apiError('moved', `${nameOf(id)} doesn't wait on call "${call}" now${ask?.call ? `: it asks about "${ask.call}"` : ''}`)
           const named = await nameKeys(id, by)
           if (named.t === 'error') return named

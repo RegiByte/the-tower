@@ -80,17 +80,35 @@ test("parallel calls that each ask: Claude raises each check's ask after it, and
   ])
 })
 
-test("an 'ask' check that raises no dialog (Skill, SendMessage in peer-sender) ends without ending another call's ask, which then names its call", () => {
-  const e = (t: number, happening: object) => [t, 'e', happening] as unknown as NormalEvent
-  const events = [
-    e(1, { t: 'turn.started' }),
-    e(2, { t: 'tool.checked', id: 'X', result: { decision: 'ask' } }),
-    e(3, { t: 'tool.checked', id: 'W', result: { decision: 'ask' } }),
-    e(4, { t: 'permission.requested', kind: 'permission' }),
-    e(5, { t: 'tool.result', id: 'X' }),
-  ]
-  const state = events.reduce<SessionState>(nextState, { status: 'idle', since: 0 })
-  assert.deepEqual(state.asks?.map((ask) => ask.call), ['W'])
+/** The calls each ask names after each of `events`, folded from a fresh session. */
+const askedAfter = (events: object[]) =>
+  events
+    .map((happening, i) => [i + 1, 'e', happening] as unknown as NormalEvent)
+    .reduce<SessionState[]>((states, event) => [...states, nextState(states.at(-1)!, event)], [{ status: 'idle', since: 0 }])
+    .slice(1)
+    .map((state) => state.asks?.map((ask) => ask.call ?? '?'))
+
+const SKILL = { t: 'tool.call', id: 'X', tool: 'Skill', input: { skill: 'fruit' } }
+const WRITE = { t: 'tool.call', id: 'W', tool: 'Write', input: { file_path: 'a.txt', content: 'a' } }
+const checked = (id: string) => ({ t: 'tool.checked', id, result: { decision: 'ask' } })
+const requested = (tool: string, input: object) => ({ t: 'permission.requested', kind: 'permission', asked: { tool, input } })
+const ended = (id: string) => ({ t: 'tool.result', id })
+
+test("Claude's ask names the call its request's tool and input name, whatever ends first: a check that says ask and raises no dialog (Skill, SendMessage in peer-sender) never takes it", () => {
+  const before = [{ t: 'turn.started' }, SKILL, WRITE, checked('X'), checked('W'), requested('Write', { content: 'a', file_path: 'a.txt' })]
+  assert.deepEqual(askedAfter([...before, ended('X'), ended('W')]).slice(-3), [['W'], ['W'], undefined])
+  assert.deepEqual(askedAfter([...before, ended('W'), ended('X')]).slice(-3), [['W'], undefined, undefined])
+})
+
+test("calls alike, one tool and one input, leave their asks naming no call until all but one have ended", () => {
+  const read = (id: string) => ({ t: 'tool.call', id, tool: 'Read', input: { file_path: '/elsewhere/a.txt' } })
+  const asked = requested('Read', { file_path: '/elsewhere/a.txt' })
+  assert.deepEqual(askedAfter([{ t: 'turn.started' }, read('A'), read('B'), checked('A'), checked('B'), asked, asked, ended('A'), ended('B')]).slice(-4), [
+    ['?'],
+    ['?', '?'],
+    ['B'],
+    undefined,
+  ])
 })
 
 test("a subagent's permission holds its worker as the main loop's does, then it goes back to what its main loop did meanwhile", () => {
