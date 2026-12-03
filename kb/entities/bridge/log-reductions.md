@@ -33,7 +33,9 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   it, and the subagent that raised it. Claude's `PermissionRequest` names no call: the call is the one pending
   `tool.check` (the mod's) that said `ask` and no ask names yet, since Claude raises each check's ask after it, even for
   calls run in parallel ([recorded](ref:hub/test/fixtures/ask-parallel.jsonl)). With several such checks pending, the
-  ask names no call until all but one have ended, and a call that ends among them ends one such ask. opencode's asks name their call and their request (`permission.asked`,
+  ask names no call until all but one have ended. A call that ends among them ends one such ask only when such asks
+  then outnumber the checks still open: a check can say `ask` and raise no dialog (Skill, SendMessage, as in
+  `peer-sender`). opencode's asks name their call and their request (`permission.asked`,
   `form.created`), and its replies name the request. An ask ends with its request's reply, its call's result (Claude's
   `tower.tool.result`: the tail skims `PostToolUse` to its name), or the end of the turn of the loop that raised it.
   Asks, not the hooks that raise them, make a session `needs_input`, until the last is answered, a subagent's as the
