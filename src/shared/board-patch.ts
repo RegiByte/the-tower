@@ -28,6 +28,12 @@ type Identified = { id: string }
 
 const isRecord = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 
+/**
+ * An object's keys as a reader of it gets them: the board is sent as JSON, which leaves out a key whose value is
+ * `undefined`, so such a key is no key at all.
+ */
+const sentKeys = (o: object): string[] => Object.keys(o).filter((k) => (o as Json)[k] !== undefined)
+
 /** Whether `v` is a list of objects each with a string `id`, no two alike. */
 const isIdList = (v: unknown): v is Identified[] =>
   Array.isArray(v) && v.length > 0 && v.every((x) => isRecord(x) && typeof x.id === 'string') && new Set(v.map((x: Identified) => x.id)).size === v.length
@@ -37,15 +43,16 @@ function equal(a: unknown, b: unknown): boolean {
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false
   if (Array.isArray(a) !== Array.isArray(b)) return false
   if (Array.isArray(a)) return a.length === (b as unknown[]).length && a.every((x, i) => equal(x, (b as unknown[])[i]))
-  const ka = Object.keys(a)
-  return ka.length === Object.keys(b).length && ka.every((k) => Object.hasOwn(b, k) && equal((a as Json)[k], (b as Json)[k]))
+  const ka = sentKeys(a)
+  return ka.length === sentKeys(b).length && ka.every((k) => equal((a as Json)[k], (b as Json)[k]))
 }
 
 function keysChange(a: Json, b: Json): KeysChange | undefined {
   const keys: Record<string, Change> = {}
-  const gone = Object.keys(a).filter((k) => !Object.hasOwn(b, k))
-  for (const k of Object.keys(b)) {
-    const c = Object.hasOwn(a, k) ? change(a[k], b[k]) : { to: b[k] }
+  const inB = new Set(sentKeys(b))
+  const gone = sentKeys(a).filter((k) => !inB.has(k))
+  for (const k of inB) {
+    const c = a[k] !== undefined ? change(a[k], b[k]) : { to: b[k] }
     if (c) keys[k] = c
   }
   if (!gone.length && !Object.keys(keys).length) return undefined

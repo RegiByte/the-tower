@@ -73,3 +73,14 @@ test('a { to } is taken at any node', () => {
   assert.deepEqual(applied(prev, { keys: { floors: { to: [] }, plain: { to: null } } }), { floors: [], plain: null })
   assert.deepEqual(applied(prev, { keys: { floors: { items: { lab: { to: { id: 'lab' } } } } } }), { floors: [{ id: 'lab' }], plain: { a: 1 } })
 })
+
+test('a key that becomes undefined on the board the tower holds reaches a reader as gone', () => {
+  const prev = board([floor('lab', [card('s1', 100, { promptBy: 'RANGER-14' }), card('s2', 100, { letGoAt: undefined })])])
+  const next = board([floor('lab', [card('s1', 100, { promptBy: undefined }), card('s2', 100, { letGoAt: 7 })])])
+  const c = boardChange(prev, next)!
+  const cards = (c.keys.floors as { items: Record<string, KeysChange> }).items.lab!.keys.cards as { items: Record<string, KeysChange> }
+  assert.deepEqual(cards.items.s1, { keys: {}, gone: ['promptBy'] })
+  assert.deepEqual(cards.items.s2, { keys: { letGoAt: { to: 7 } } })
+  assert.equal(boardChange(prev, board([floor('lab', [card('s1', 100, { promptBy: 'RANGER-14' }), card('s2', 100)])])), undefined)
+  assert.deepEqual(changedBoard(JSON.parse(JSON.stringify(prev)) as Board, onTheWire(c)), JSON.parse(JSON.stringify(next)))
+})
