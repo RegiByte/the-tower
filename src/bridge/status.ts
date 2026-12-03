@@ -28,13 +28,13 @@ export type Ask = { kind: AskKind; since: number; call?: string; request?: strin
 /**
  * `since` is when the session entered `status`, in seconds since its start. `blocked`: the screen a `blocked` session
  * shows, which has started nothing to compact. `asks`: what it waits on the user to answer, none when absent.
- * `askedCall`: the call a permission check said the user will be asked about, until the ask is raised: Claude's
- * check names its call and comes just before its `PermissionRequest`, which names none. `loop`: while its asks hold it
+ * `askedCalls`: the calls permission checks said the user will be asked about, until each ends: Claude's check names
+ * its call and comes before its `PermissionRequest`, which names none. `loop`: while its asks hold it
  * `needs_input`, the status its loops are in beneath them, which it goes back to once they are answered.
  */
 export type SessionState =
-  | { status: 'blocked'; since: number; blocked: BlockedKind; compaction?: undefined; asks?: undefined; askedCall?: undefined }
-  | { status: Unblocked; since: number; compaction?: Compaction; blocked?: undefined; asks?: readonly Ask[]; askedCall?: string; loop?: Unblocked }
+  | { status: 'blocked'; since: number; blocked: BlockedKind; compaction?: undefined; asks?: undefined; askedCalls?: undefined }
+  | { status: Unblocked; since: number; compaction?: Compaction; blocked?: undefined; asks?: readonly Ask[]; askedCalls?: readonly string[]; loop?: Unblocked }
 
 /**
  * The status the main loop's event moves it to, when it moves it. A turn the user interrupts ends with no stop (Esc
@@ -124,35 +124,68 @@ const without = (asks: readonly Ask[] | undefined, gone: (ask: Ask) => boolean):
   return left.length ? left : undefined
 }
 
+/** `list` less `item`, the same list when it isn't there; none once empty. */
+const dropped = <T>(list: readonly T[] | undefined, item: T): readonly T[] | undefined => {
+  if (!list?.includes(item)) return list
+  const left = list.filter((x) => x !== item)
+  return left.length ? left : undefined
+}
+
+/** An ask Claude raised without naming its call, and none of its checks to tie it to. */
+const untied = (ask: Ask) => ask.call === undefined && ask.request === undefined
+
+/**
+ * An ask Claude raised names the call of the one permission check pending that no ask names yet: Claude raises each
+ * check's ask after it. When several are (checks raised before their asks), which dialog is on screen is unknown, so
+ * it names none until all but one have ended.
+ */
+const tied = (asks: readonly Ask[] | undefined, askedCalls: readonly string[] | undefined): readonly Ask[] | undefined => {
+  const open = askedCalls?.filter((call) => !asks?.some((ask) => ask.call === call))
+  if (open?.length !== 1 || asks?.filter(untied).length !== 1) return asks
+  return asks.map((ask) => (untied(ask) ? { ...ask, call: open[0] } : ask))
+}
+
+/**
+ * A call ended: its ask ends. One checked but raised while others were, so untied, ends one untied ask in its place:
+ * they are alike.
+ */
+const endedCall = (asks: readonly Ask[] | undefined, askedCalls: readonly string[] | undefined, call: string): readonly Ask[] | undefined => {
+  if (asks?.some((ask) => ask.call === call)) return without(asks, (ask) => ask.call === call)
+  if (!askedCalls?.includes(call)) return asks
+  const index = asks?.findIndex(untied) ?? -1
+  return index === -1 ? asks : without(asks, (ask) => ask === asks![index])
+}
+
 /**
  * An ask is answered when its runtime says so by its request, or when its call ends (Claude says no more); none
  * outlives the turn of the loop that raised it, nor the session. A call's end is its result, failure or abandonment:
  * Claude's `PostToolUse` names its call too, but the tail skims it to its name (`skimClaude`), and its result follows.
  */
-const asksAfter = ({ asks, askedCall }: SessionState, event: NormalEvent): Pick<SessionState, 'asks' | 'askedCall'> => {
+const asksAfter = ({ asks, askedCalls }: SessionState, event: NormalEvent): Pick<SessionState, 'asks' | 'askedCalls'> => {
   if (event[1] === 'x') return {}
-  if (event[1] !== 'e') return { asks, askedCall }
+  if (event[1] !== 'e') return { asks, askedCalls }
   const happening = event[2]
   switch (happening.t) {
     case 'tool.checked':
-      return { asks, askedCall: happening.result.decision === 'ask' ? happening.id : undefined }
+      return happening.result.decision === 'ask' ? { asks, askedCalls: [...(askedCalls ?? []), happening.id] } : { asks, askedCalls }
     case 'permission.requested': {
-      const { kind, agent, request } = happening
-      const call = happening.call ?? askedCall
+      const { kind, agent, request, call } = happening
       const ask: Ask = { kind, since: event[0], ...(call !== undefined && { call }), ...(request !== undefined && { request }), ...(agent !== undefined && { agent }) }
-      return { asks: [...(asks ?? []), ask] }
+      return { asks: tied([...(asks ?? []), ask], askedCalls), askedCalls }
     }
     case 'permission.answered':
-      return { asks: without(asks, (ask) => ask.request !== undefined && ask.request === happening.request), askedCall }
+      return { asks: without(asks, (ask) => ask.request !== undefined && ask.request === happening.request), askedCalls }
     case 'tool.result':
     case 'tool.failed':
-    case 'tool.abandoned':
-      return { asks: without(asks, (ask) => ask.call === happening.id), askedCall }
+    case 'tool.abandoned': {
+      const left = dropped(askedCalls, happening.id)
+      return { asks: tied(endedCall(asks, askedCalls, happening.id), left), askedCalls: left }
+    }
     case 'turn.ended':
     case 'turn.stopped':
-      return { asks: without(asks, (ask) => ask.agent === happening.agent), askedCall }
+      return { asks: without(asks, (ask) => ask.agent === happening.agent), askedCalls: happening.agent === undefined ? undefined : askedCalls }
     default:
-      return { asks, askedCall }
+      return { asks, askedCalls }
   }
 }
 
@@ -175,13 +208,13 @@ export const nextState = (state: SessionState, event: NormalEvent): SessionState
     return { status: 'blocked', since: state.status === 'blocked' ? state.since : event[0], blocked: screen }
   }
   const compaction = compactionAfter({ status: held, since: state.since, compaction: state.compaction }, event)
-  const { asks, askedCall } = asksAfter(state, event)
+  const { asks, askedCalls } = asksAfter(state, event)
   const status = holds(asks) ? 'needs_input' : loop
   const beneath = status === loop ? undefined : loop
-  if (status === state.status && compaction === state.compaction && asks === state.asks && askedCall === state.askedCall && beneath === state.loop) return state
+  if (status === state.status && compaction === state.compaction && asks === state.asks && askedCalls === state.askedCalls && beneath === state.loop) return state
   return {
     status, since: status === state.status ? state.since : event[0],
-    ...(compaction && { compaction }), ...(asks && { asks }), ...(askedCall !== undefined && { askedCall }), ...(beneath && { loop: beneath }),
+    ...(compaction && { compaction }), ...(asks && { asks }), ...(askedCalls && { askedCalls }), ...(beneath && { loop: beneath }),
   }
 }
 
