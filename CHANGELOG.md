@@ -12,6 +12,42 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.27.0
+
+The phone, part 1: a phone renderer centred on the Brief that answers a waiting worker, the board sent to pages as
+changes, and a few fixes (#794-#801). API 2.59 to 2.64, additions only. **config:** if you ran the example `chat`
+extension, delete `extensions.chat` from your config. Nothing to restart beyond the tower (`tower update` does it).
+
+- **A phone renderer, `/r/phone/`.** Who waits on you first, then each floor's workers, then what workers showed you
+  and the shelf. A worker opens to its Brief and a box to send it a message. A worker waiting on a permission, a
+  question or a plan gets a sheet in place of the box: allow, or deny with a reason; pick answers by label, several
+  or your own; approve a plan or send it back with feedback; trust a folder. Shown documents and shelf entries open
+  read only. Add it to your home screen to open it full screen. The tower page offers it once on a phone-sized touch
+  screen. Not the terminal: terminals don't scroll by touch.
+- **A waiting worker can be answered without its terminal, safely.** `POST /ask/answer` and `POST /ask/trust`, for
+  Claude and opencode, answer a dialog by keys: they move to the option you picked, read the screen to check it is
+  the one highlighted, and only then confirm. When the dialog moved (answered elsewhere, or a release reorders it)
+  they put it back as they found it and refuse with a code saying why, so a stale answer never lands on the wrong
+  option. The board says what a wait asks (`ask`) and the tool call it asks about (`call`), and a tool call reads as
+  one ask shape for every runtime, so a renderer draws an ask without knowing a runtime's wording.
+- **Waits the board missed.** A worker asked several things at once (opencode) now stays waiting until the last is
+  answered, and a subagent's permission prompt now shows its worker as waiting; before, both read as working.
+- **`chat` is bundled.** The box that sends a worker a message ships with the tower, fit for touch. **If you ran the
+  example**, delete `extensions.chat` from `~/.tower/config.json`: nothing breaks if you don't (the bundled chat
+  runs), and `tower config check` warns until you do. A user extension with id `chat` is refused until renamed.
+  `phone` is a built-in renderer name now: a `renderers.phone` entry of yours overrides its fields.
+- **The board goes to pages as changes.** A page received the whole board on every change, about twice a second
+  while workers work, nearly always one field of one card. Pages now read `/board/changes`: a whole board, then only
+  what changed (a heartbeat is tens of bytes instead of the whole board). Renderers and extensions still read a whole
+  board through `tower.subscribe`, its unchanged parts the same objects as before and frozen; `tower.onChange` gives
+  the change to whoever wants it. `/board` is unchanged.
+- **A renderer's files are compressed and cached.** Files under `/r/<name>/` went without compression or cache
+  headers; they are now gzipped and revalidated by ETag, which cuts a renderer's first load and most of a reload on
+  a slow link.
+- **Fixes.** A shown document with a second `#` heading lost its contents. A flaky server test was a real race: two
+  reads of one checkout could delete each other's git lock. Narrate names a document's first section by its title.
+- **Claude 2.1.335 is tested.**
+
 ## v2.26.2
 
 A worker no longer refuses prompts from outside its terminal after its terminal answers a colour query (#792, by
