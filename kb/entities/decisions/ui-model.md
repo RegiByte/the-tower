@@ -157,7 +157,7 @@ and a framed document's section are the same thing.
   [`sectionLabels`](ref:hub/src/shared/markdown.ts#sectionLabels), each a `section.acts` region. The gutter holds
   contributions only and is hidden while no row holds any; a marked section's row and its part of the frame are lit.
   A toolbar spans the frame and the gutter: Contents, where the column sits in the frame (left, centre, right, one
-  860 px measure) and Copy, the whole markdown as written. A document whose contents hold three entries or more has them
+  860 px measure; left out under 560 px, where it moves nothing) and Copy, the whole markdown as written. A document whose contents hold three entries or more has them
   ([`contentsShown`](ref:hub/src/shared/markdown.ts#contentsShown), over `contentsOf`: each section as its gutter
   row reads it, then its headings one level below), a column beside the frame while the frame keeps 520 px, else a `<tower-popover>` from
   the Contents button; the entry being read is marked as the gutter's rows are placed. The sides of the contents and

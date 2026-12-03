@@ -13,6 +13,7 @@ import { scene as markdownEditor } from './scenes/markdown-editor.js'
 import { scene as menu } from './scenes/menu.js'
 import { scene as tabs } from './scenes/tabs.js'
 import { scene as settings } from './scenes/settings.js'
+import { scene as shelf } from './scenes/shelf.js'
 import { scene as split } from './scenes/split.js'
 import { scene as popover } from './scenes/popover.js'
 import { scene as toolbar } from './scenes/toolbar.js'
@@ -33,4 +34,4 @@ import { scene as toasts } from './scenes/toasts.js'
  */
 
 /** Every scene, in the playground's order: the elements, then the behaviors. @type {Scene[]} */
-export const SCENES = [menu, combobox, dialog, split, popover, toolbar, collapsible, choice, tabs, markdownEditor, settings, documentView, defined, tips, toasts, ask, brief, fit, framePress, escapeOut]
+export const SCENES = [menu, combobox, dialog, split, popover, toolbar, collapsible, choice, tabs, markdownEditor, settings, documentView, shelf, defined, tips, toasts, ask, brief, fit, framePress, escapeOut]
