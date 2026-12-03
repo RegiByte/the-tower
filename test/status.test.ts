@@ -37,13 +37,13 @@ test('Esc and a denied permission leave the session idle', () => {
   ])
 })
 
-test('a session blocked on the trust dialog, then an answered permission prompt: it waits on you, then works on through PostToolUse to done', () => {
+test("a session blocked on the trust dialog, then an answered permission prompt: it waits on you until the call's result is in, then works on to done", () => {
   assert.deepEqual(timeline(fixture('permission-answered')), [
     ['blocked', 0.312],
     ['idle', 18.656],
     ['working', 18.717],
     ['needs_input', 21.405],
-    ['working', 48.929],
+    ['working', 49.013],
     ['done', 50.09],
     ['exited', 84.059],
   ])

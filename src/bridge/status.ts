@@ -29,11 +29,12 @@ export type Ask = { kind: AskKind; since: number; call?: string; request?: strin
  * `since` is when the session entered `status`, in seconds since its start. `blocked`: the screen a `blocked` session
  * shows, which has started nothing to compact. `asks`: what it waits on the user to answer, none when absent.
  * `askedCall`: the call a permission check said the user will be asked about, until the ask is raised: Claude's
- * check names its call and comes just before its `PermissionRequest`, which names none.
+ * check names its call and comes just before its `PermissionRequest`, which names none. `loop`: while its asks hold it
+ * `needs_input`, the status its loops are in beneath them, which it goes back to once they are answered.
  */
 export type SessionState =
   | { status: 'blocked'; since: number; blocked: BlockedKind; compaction?: undefined; asks?: undefined; askedCall?: undefined }
-  | { status: Unblocked; since: number; compaction?: Compaction; blocked?: undefined; asks?: readonly Ask[]; askedCall?: string }
+  | { status: Unblocked; since: number; compaction?: Compaction; blocked?: undefined; asks?: readonly Ask[]; askedCall?: string; loop?: Unblocked }
 
 /**
  * The status the main loop's event moves it to, when it moves it. A turn the user interrupts ends with no stop (Esc
@@ -50,10 +51,6 @@ const statusOf = (event: Happening): Unblocked | undefined => {
     case 'tool.done':
     case 'tool.failed':
       return 'working'
-    case 'permission.requested':
-      return 'needs_input'
-    case 'notified':
-      return event.kind === 'permission' || event.kind === 'question' ? 'needs_input' : undefined
     case 'turn.stopped':
       return event.wakes ? 'watching' : 'done'
     case 'turn.ended':
@@ -159,21 +156,29 @@ const asksAfter = ({ asks, askedCall }: SessionState, event: NormalEvent): Pick<
   }
 }
 
-/** A screen that blocks holds the session until the hook that starts it, or its exit. */
+/** Asks the main loop raised hold the session until the last is answered, however many it raises at once. */
+const holds = (asks: readonly Ask[] | undefined) => asks?.some((ask) => ask.agent === undefined) === true
+
+/**
+ * A screen that blocks holds the session until the hook that starts it, or its exit. An ask holds it `needs_input` over
+ * whatever its loops do meanwhile, and the status beneath it is followed so the session goes back to it.
+ */
 export const nextState = (state: SessionState, event: NormalEvent): SessionState => {
-  const held = state.status === 'blocked' ? 'booting' : state.status
-  const status = statusAfter(held, state.compaction, event)
-  const screen = status === held ? screenAfter(state, event) : undefined
+  const held = state.status === 'blocked' ? 'booting' : (state.loop ?? state.status)
+  const loop = statusAfter(held, state.compaction, event)
+  const screen = loop === held ? screenAfter(state, event) : undefined
   if (screen) {
     if (screen === state.blocked) return state
     return { status: 'blocked', since: state.status === 'blocked' ? state.since : event[0], blocked: screen }
   }
-  const compaction = compactionAfter(state, event)
+  const compaction = compactionAfter({ status: held, since: state.since, compaction: state.compaction }, event)
   const { asks, askedCall } = asksAfter(state, event)
-  if (status === state.status && compaction === state.compaction && asks === state.asks && askedCall === state.askedCall) return state
+  const status = holds(asks) ? 'needs_input' : loop
+  const beneath = status === loop ? undefined : loop
+  if (status === state.status && compaction === state.compaction && asks === state.asks && askedCall === state.askedCall && beneath === state.loop) return state
   return {
     status, since: status === state.status ? state.since : event[0],
-    ...(compaction && { compaction }), ...(asks && { asks }), ...(askedCall !== undefined && { askedCall }),
+    ...(compaction && { compaction }), ...(asks && { asks }), ...(askedCall !== undefined && { askedCall }), ...(beneath && { loop: beneath }),
   }
 }
 

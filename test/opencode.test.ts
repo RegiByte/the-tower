@@ -89,6 +89,17 @@ test("opencode: an ask names its call and is answered by its request's reply", (
   assert.deepEqual(asksTimeline(fixture('opencode-question')), [[8.891, ['question call_8069959387530198262']], [105.094, []]])
 })
 
+test('opencode: two asks raised at once hold the session until both are answered', () => {
+  const log = fixture('opencode-permission-parallel')
+  assert.deepEqual(timeline(log), [['idle', 0.42], ['working', 1.339], ['needs_input', 14.846], ['working', 18.132], ['done', 28.121], ['exited', 30.48]])
+  assert.deepEqual(asksTimeline(log), [
+    [14.846, ['permission call_2182451938485363665']],
+    [14.846, ['permission call_2182451938485363665', 'permission call_2182451938485363720']],
+    [16.425, ['permission call_2182451938485363720']],
+    [18.132, []],
+  ])
+})
+
 test('opencode: a question form asks the user until it is answered', () => {
   const log = fixture('opencode-question')
   assert.deepEqual(timeline(log), [['idle', 0.374], ['working', 1.323], ['needs_input', 8.891], ['working', 105.094], ['done', 112.508], ['exited', 120.598]])
