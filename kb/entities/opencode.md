@@ -97,7 +97,9 @@ terminal draws the buttons off screen, and the verb refuses `not_shown`.
 would save, which no read serves yet), a question form as `form.created` (`data.form.id`, the request `frm_…`;
 `data.form.metadata.tool.id`, the call; `data.form.fields`, the questions). Replies name the request:
 `permission.replied` (`requestID`, `reply: once | always | reject`) and `form.replied` (`id`, `answer: {q0: …}`), or `form.cancelled` (`id`) when Esc dismisses it.
-A subagent's asks come from its child session and hold the worker the same way, not yet recorded. The runtime-check
+A form the question tool didn't raise names no call, so the verb refuses it `moved`. The question tool takes no
+`custom` from the model (its description says the own answer is added automatically), so every question it raises
+ends in `Type your own answer`. A subagent's asks come from its child session and hold the worker the same way, not yet recorded. The runtime-check
 scenarios `ask-permission`, `ask-questions` and `permission-parallel` answer them through the verb on each release.
 
 The recorded fixtures `test/fixtures/opencode-*.jsonl`, with

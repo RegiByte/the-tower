@@ -55,7 +55,10 @@ answer right matters more than always answering: a refusal leaves the dialog for
   the runtime takes one), `pick` (each question's labels and an answer of its own, in the order asked), `approve`
   (`auto` or `manual`), `revise` (feedback). `POST /ask/trust {id}` trusts the folder on the trust screen, its own verb
   rather than a mode of the first.
+- A session's dialog is answered by one verb at a time, `ask/answer` and `ask/trust` alike: two answerers (a phone
+  and the page) would each read a screen the other's keys are moving.
 - [`answerAsk`](ref:hub/src/tower/dispatch.ts#answerAsk) refuses `moved` unless the worker's first ask is on `call`,
+  and when that ask names no call (Claude's calls raised at once that can't be told apart, a form no tool raised),
   then runs [`keyed`](ref:hub/src/tower/dispatch.ts#keyed): read the screen as a grid with a style per cell
   (`core:screens`, [`gridOf`](ref:hub/src/bridge/screen.ts#gridOf)), have the runtime's table read the dialog, and
   let the pure [`moveOf`](ref:hub/src/bridge/asks.ts#moveOf) choose one key or refuse. After each key the screen must
@@ -63,7 +66,7 @@ answer right matters more than always answering: a refusal leaves the dialog for
   in several writes, and the comparison includes styles, since opencode moves its highlight by colour only). The key
   that sends (`final`) goes only once the highlight is on the answer, the typed text reads back, a review screen reads
   every answer, and the worker still waits on `call`.
-- A refusal undoes what it can: arrows back, an erase per character typed. Never Esc, which answers (Claude denies,
+- A refusal undoes what it can of the keys that changed the screen: arrows back, an erase per character typed. Never Esc, which answers (Claude denies,
   opencode rejects). A key that picks a question's answer and moves on can't be undone without answering, so a
   refusal after it leaves the earlier questions picked and nothing sent.
 - Codes: `moved` (it no longer waits on that call), `not_shown` (the screen doesn't draw the dialog in full: widen
@@ -78,7 +81,7 @@ answer right matters more than always answering: a refusal leaves the dialog for
 - Digits are never sent: Claude's digit picks and confirms in one key, with no check between.
 - A worker's keys into a dialog are named in its log before the first, as any keys are ([[worker-prompts]]).
 - [Tests](ref:hub/test/asks.test.ts) replay each recorded dialog and check every key against the screen just before
-  it. The runtime-check scenarios `ask-permission`, `ask-questions`, `ask-plan` and `trust-dialog` (Claude) and
+  it. The runtime-check scenarios `ask-permission`, `ask-questions`, `ask-plan`, `ask-parallel` and `trust-dialog` (Claude) and
   `ask-permission`, `ask-questions` (opencode) call the verbs on each new release, refusals included, so a release
   that moves a dialog fails its check ([[new-claude-release]], [[new-opencode-release]]).
 
