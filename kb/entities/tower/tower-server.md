@@ -4,8 +4,8 @@
   "name": "Tower server",
   "summary": "The HTTP server whose routes are the renderer API, and which serves the renderers at /r/<name>/: the board from the live system, commands relayed to the daemons, streams multiplexed per client.",
   "in": "tower-core",
-  "reviewed": "2026-12-01",
-  "refs": ["hub/src/tower/spine.ts#tower", "hub/src/tower/http.ts#sandboxed", "hub/src/tower/http.ts#byteRange", "hub/src/tower/http.ts#handle", "hub/src/tower/http.ts#command", "hub/src/tower/http.ts#READS", "hub/src/tower/http.ts#describeReads", "hub/src/tower/http.ts#describeStreams", "hub/src/tower/http.ts#versionStream", "hub/src/file-versions.ts#fileVersions", "hub/src/tower/http.ts#route", "hub/src/tower/http.ts#readBody", "hub/src/tower/dispatch.ts#HANDLERS", "hub/src/tower/dispatch.ts#inCollection", "hub/src/bridge/board.ts#board", "hub/src/tower/tower.js", "hub/src/tower/http.ts#screenStream", "hub/src/tower/screens.ts#screenMirrors", "hub/src/tower/screens.ts#lastFrames", "hub/src/tower/http.ts#openMux", "hub/src/tower/publisher.ts#sendBoard", "hub/src/tower/http.ts#sse", "hub/src/tower/encoding.ts#eventStream", "hub/src/tower/encoding.ts#sendBody", "hub/src/tower/http.ts#run", "hub/src/tower/http.ts#rendered", "hub/src/tower/http.ts#clientFile", "hub/src/tower/http.ts#served", "hub/src/tower/http.ts#preloaded", "hub/src/tower/served.ts#clientModule", "hub/src/tower/served.ts#moduleGraph", "hub/src/tower/served.ts#importMap", "hub/src/tower/publisher.ts#boardOf", "hub/src/tower/http.ts#home", "hub/src/renderers.ts#renderersOf", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/test/server.test.ts", "hub/src/views/shelf.ts#showPage", "hub/src/views/html.ts#mount", "hub/renderers/tower3d/src/ui.ts#relayedFrameHtml"],
+  "reviewed": "2026-12-03",
+  "refs": ["hub/src/tower/spine.ts#tower", "hub/src/tower/http.ts#sandboxed", "hub/src/tower/http.ts#byteRange", "hub/src/tower/http.ts#handle", "hub/src/tower/http.ts#command", "hub/src/tower/http.ts#READS", "hub/src/tower/http.ts#describeReads", "hub/src/tower/http.ts#describeStreams", "hub/src/tower/http.ts#versionStream", "hub/src/file-versions.ts#fileVersions", "hub/src/tower/http.ts#route", "hub/src/tower/http.ts#readBody", "hub/src/tower/dispatch.ts#HANDLERS", "hub/src/tower/dispatch.ts#inCollection", "hub/src/bridge/board.ts#board", "hub/src/tower/tower.js", "hub/src/tower/http.ts#screenStream", "hub/src/tower/screens.ts#screenMirrors", "hub/src/tower/screens.ts#lastFrames", "hub/src/tower/http.ts#openMux", "hub/src/tower/publisher.ts#sendBoard", "hub/src/tower/http.ts#sse", "hub/src/tower/encoding.ts#eventStream", "hub/src/tower/encoding.ts#sendBody", "hub/src/tower/http.ts#run", "hub/src/tower/http.ts#rendered", "hub/src/tower/http.ts#keptFile", "hub/src/tower/http.ts#clientFile", "hub/src/tower/http.ts#served", "hub/src/tower/http.ts#preloaded", "hub/src/tower/served.ts#clientModule", "hub/src/tower/served.ts#moduleGraph", "hub/src/tower/served.ts#importMap", "hub/src/tower/publisher.ts#boardOf", "hub/src/tower/http.ts#home", "hub/src/renderers.ts#renderersOf", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/test/server.test.ts", "hub/src/views/shelf.ts#showPage", "hub/src/views/html.ts#mount", "hub/renderers/tower3d/src/ui.ts#relayedFrameHtml"],
   "links": [
     { "to": "live-system", "verb": "uses", "carries": "watchSystem: sessions with facts, live set, shells, leftovers; onChange publishes the board" },
     { "to": "host-daemon", "verb": "calls", "carries": "spawn, write, resize, kill over control.sock" },
@@ -109,11 +109,13 @@ served with its module scripts' static graph ([`preloaded`](ref:hub/src/tower/ht
 time. Modules keep importing the unhashed URLs and the map resolves them, so one file is still one module record. The
 tower keeps every hashed text it named, so a page left open across a change still gets what its map named; a hash it
 never named (an open page across a restart) answers the text as it is now, uncached. Every other response from a file or
-built text carries `cache-control: no-store` (`FRESH`): renderer files and pages, redirects, problem pages. The few large
-unhashed texts (`/tower.js`, `/design.css`, the unhashed module URLs, the vendored scripts) are `no-cache` with an
-`ETag` of their text ([`revalidated`](ref:hub/src/tower/http.ts#revalidated)), so a reload over a slow link is a 304.
-The modules go gzipped to a client that takes it ([`sendBody`](ref:hub/src/tower/encoding.ts#sendBody)), and so do the
-event streams, the board's, the mux's and each screen's ([`eventStream`](ref:hub/src/tower/encoding.ts#eventStream)):
+built text carries `cache-control: no-store` (`FRESH`): pages, redirects, problem pages. The few large unhashed texts
+(`/tower.js`, `/design.css`, the unhashed module URLs, the vendored scripts) are `no-cache` with an `ETag` of their
+text ([`revalidated`](ref:hub/src/tower/http.ts#revalidated)), and so is every file under `/r/<name>/` but its html
+pages ([`keptFile`](ref:hub/src/tower/http.ts#keptFile)): a reload over a slow link is a 304, and a file edited on disk
+reaches the next load. The modules, a renderer's pages and its files go gzipped to a client that takes it
+([`sendBody`](ref:hub/src/tower/encoding.ts#sendBody)), but for media whose format is compressed already (images,
+video, audio, fonts) and a byte range, and so do the event streams, the board's, the mux's and each screen's ([`eventStream`](ref:hub/src/tower/encoding.ts#eventStream)):
 each event is one write flushed through the gzip stream, and a stream's backlog is read on that stream, so a slow
 client is still closed once it falls too far behind.
 With no validators a browser may keep a response for the life of its process; only a hashed URL and the fonts are

@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-03",
-  "reviewed": "2026-11-29",
+  "reviewed": "2026-12-03",
   "refs": ["hub/package.json", "hub/renderers/tower3d/tsconfig.json", "hub/renderers/tower3d/src/api.ts", "hub/renderers/tower3d/src/cards.ts", "hub/renderers/tower3d/src/clients.ts", "hub/renderers/tower3d/src/files.ts#bytesOf", "hub/src/tower/http.ts#ANY_ORIGIN", "hub/src/tower/served.ts#importMap", "hub/src/tower/served.ts#withImportMap", "hub/scripts/served-modules.ts#answerModule", "hub/scripts/tower3d-boot.ts"]
 }
 ---
@@ -48,9 +48,10 @@ named by a hash of their bytes; each import is the file's URL relative to the pa
   chunk would be neither hashed nor preloaded. Without splitting, esbuild hoists every `/lib/` import to the top of
   each page's module. What the four pages share besides the library is three.js and the loaders, and the lab,
   dresser and editor are seldom open together.
-- *Browser caching of the renderer's own hashed files*: the tower serves every renderer file `no-store`
-  ([`serveFile`](ref:hub/src/tower/http.ts#serveFile)), so `out/tower3d.js` is fetched on each load. An immutable
-  header for hashed renderer names is a server change to make only if a measurement asks for it.
+- *Browser caching of the renderer's own hashed files*: the tower serves every renderer file `no-cache` with an ETag
+  of its bytes, gzipped ([`keptFile`](ref:hub/src/tower/http.ts#keptFile)), so a reload asks for `out/tower3d.js` and
+  gets a 304 while it is unchanged. An immutable header for hashed renderer names, which would save that request, is a
+  server change to make only if a measurement asks for it.
 - *Staying in one file*: rejected for size, even with no build step.
 
 **Consequences.** The renderer has a build step, and its output is git-ignored; `npm run tower3d` measures the
