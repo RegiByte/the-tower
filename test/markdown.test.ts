@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { documentHtml, markdownHtml, safeHref } from '../src/shared/markdown.ts'
+import { contentsShown, documentHtml, markdownHtml, safeHref } from '../src/shared/markdown.ts'
 
 /** What an answer may carry to the page: the payloads of the brief's audit, and the ways around a scheme check. */
 const PAYLOADS = [
@@ -126,4 +126,10 @@ test('safeHref: http(s), mailto and relative paths only', () => {
     assert.equal(safeHref(href), true, href)
   for (const href of ['javascript:alert(1)', ' JavaScript:alert(1)', 'java\nscript:alert(1)', 'data:text/html,x', 'vbscript:x', 'file:///etc/passwd', 'blob:http://x/1', 'http://['])
     assert.equal(safeHref(href), false, href)
+})
+
+test('contentsShown: a document of two top-level sections still has contents for the headings under them', () => {
+  const twoTitles = '# Title\n\n## A\n\n## B\n\n# Round 2\n\n## C\n'
+  assert.deepEqual(contentsShown(twoTitles).map((e) => e.label), ['Title', 'A', 'B', 'Round 2', 'C'])
+  assert.deepEqual(contentsShown('# One\n\ntext\n\n# Two\n\ntext\n'), [], 'two entries are not worth a contents')
 })
