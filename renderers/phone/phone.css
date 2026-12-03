@@ -75,7 +75,7 @@ textarea, input { font-size: max(16px, 1em); }
 .ask .send .opt.primary, .ask .pair .opt.primary { background: var(--accent); color: var(--on-primary, var(--panel)); text-align: center; }
 .ask .opt.deny b { color: var(--needs-text, var(--needs)); }
 .ask .pair .opt { text-align: center; }
-.ask textarea { box-sizing: border-box; width: 100%; padding: var(--sp-m) var(--sp-l); border: 1px solid var(--line-strong, var(--line)); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); font: inherit; font-size: max(16px, 1em); resize: vertical; }
+.ask input[type='text'] { box-sizing: border-box; width: 100%; min-height: 44px; padding: var(--sp-m) var(--sp-l); border: 1px solid var(--line-strong, var(--line)); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); font: inherit; font-size: max(16px, 1em); }
 .ask .plan { padding: var(--sp-m) var(--sp-l); border-radius: var(--radius-control); background: var(--panel); border: 1px solid var(--line); max-height: 34vh; overflow: auto; font-size: var(--fs-m); }
 .ask .plan > :first-child { margin-top: 0; }
 .ask .plan :is(h1, h2, h3, h4) { margin: var(--sp-m) 0 var(--sp-s); font-size: var(--fs-l); line-height: 1.3; }

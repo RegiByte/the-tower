@@ -154,12 +154,13 @@ const floorHtml = (project) => {
   return f ? `<span class="floor" style="${f.color ? `--p:${esc(f.color)}` : ''}">${esc(f.name)}</span>` : ''
 }
 
-/** Why a worker waits on you, in a few words: what it asks, by the tool its turn waits on. @param {Card} c */
+/** Why a worker waits on you, in a few words: what its wait asks, a permission by the tool its turn waits on. @param {Card} c */
 const whyOf = (c) => {
   if (c.status === 'blocked') return c.blocked === 'login' ? "held by Claude's sign-in" : "held by Claude's trust screen"
   if (c.status === 'needs_input') {
+    const ask = board().waiting.find((w) => w.id === c.id)?.ask
     const tool = c.tool?.split(' ')[0]
-    return tool === 'AskUserQuestion' ? 'asks a question' : tool === 'ExitPlanMode' ? 'wants its plan approved' : tool ? `asks to run ${tool}` : 'asks you'
+    return ask === 'question' ? 'asks a question' : ask === 'plan' ? 'wants its plan approved' : ask === 'permission' && tool ? `asks to run ${tool}` : 'asks you'
   }
   return c.status === 'failed' ? 'failed' : 'answered'
 }
@@ -309,8 +310,9 @@ let asking
 
 /** The call a wait asks about, read whole. @param {string} id @param {string} call @returns {Promise<Call>} */
 const callOf = async (id, call) => {
-  const read = await tower.toolCall(id, call)
-  return { id: call, tool: read.tool, input: read.input }
+  const { ask } = await tower.toolCall(id, call)
+  if (!ask) throw new Error("its call doesn't say what it asks, so the phone can't draw it: answer it in its terminal on the computer")
+  return { id: call, ask }
 }
 
 /** Reads the call the wait is on, and says so in the sheet when it can't be read. */
@@ -358,7 +360,7 @@ const drawAsk = (c) => {
 const answer = (press) => {
   if (!asking || asking.sheet.sending) return
   const host = /** @type {HTMLElement} */ (askHost())
-  const typed = (/** @type {string} */ name) => /** @type {HTMLTextAreaElement | null} */ (host.querySelector(`[name="${name}"]`))?.value ?? ''
+  const typed = (/** @type {string} */ name) => /** @type {HTMLInputElement | null} */ (host.querySelector(`[name="${name}"]`))?.value ?? ''
   const kind = askKind(asking.card, asking.wait)
   if (kind === 'login' || kind === 'terminal') return
   const made = kind === 'trust' ? undefined : answerOf(kind, asking.call, asking.sheet, press, typed)
