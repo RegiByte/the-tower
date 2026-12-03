@@ -61,6 +61,24 @@ test("Claude's asks name the call its permission check named, and end with that 
   ])
 })
 
+test("parallel calls that each ask: Claude raises each check's ask after it, and each names its own call", () => {
+  const log = fixture('ask-parallel')
+  assert.deepEqual(timeline(log), [
+    ['idle', 0.348],
+    ['working', 0.403],
+    ['needs_input', 1.779],
+    ['working', 7.888],
+    ['done', 8.917],
+    ['exited', 9.858],
+  ])
+  assert.deepEqual(asksTimeline(log), [
+    [1.779, ['permission toolu_01HxSpSmKEg8vDwMwHGaXMmA']],
+    [1.87, ['permission toolu_01HxSpSmKEg8vDwMwHGaXMmA', 'permission toolu_01BQq5uPBgvsNxnGoQTwbkHo']],
+    [4.872, ['permission toolu_01BQq5uPBgvsNxnGoQTwbkHo']],
+    [7.888, []],
+  ])
+})
+
 test("a subagent's permission holds its worker as the main loop's does, then it goes back to what its main loop did meanwhile", () => {
   const log = fixture('subagent-permission')
   assert.deepEqual(timeline(log), [

@@ -34,6 +34,8 @@ export const LAUNCHES = {
     argv: ['--debug-file', '{root}/debug.log'],
     env: { CLAUDE_CODE_AUTO_COMPACT_WINDOW: '100k', CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '54' },
   },
+  /** Plain, with Read asking outside the folder. */
+  reads: { name: 'reads', tools: TOOLS.filter((tool) => tool !== 'Read') },
   /** Plain, with the question dialog. */
   dialogs: { name: 'dialogs', tools: [...TOOLS, 'AskUserQuestion'] },
   /** Claude with no account: its sign-in screen. */
@@ -153,6 +155,12 @@ export const SCENARIOS: Scenario[] = [
       { on: PERMISSION, pause: 1500, do: { answer: { t: 'deny' } } },
       { on: TURN },
     ],
+  }),
+  one('ask-parallel', {
+    launch: LAUNCHES.reads,
+    seed: { ...FILES, '../../outside/a.txt': 'alpha\n', '../../outside/b.txt': 'beta\n' },
+    prompt: 'In one message, call the Read tool twice in parallel: {root}/outside/a.txt and {root}/outside/b.txt. Then reply with just: done.',
+    steps: [{ on: PERMISSION, pause: 3000, do: { answer: { t: 'allow' } } }, { pause: 3000, do: { answer: { t: 'allow' } } }, { on: DONE }],
   }),
   one('subagent-permission', {
     prompt: 'Use the Agent tool to start one general-purpose subagent, in the foreground (not in the background), whose task is: use the Write tool to create sub.txt containing S, then report done. When it returns, reply with just: done.',
