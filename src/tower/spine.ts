@@ -6,6 +6,7 @@
  *                   tower started on (`servedNow`)
  *   core:system     the live view of every log, stream, collection and daemon (src/system.ts), and who hears it change
  *   core:publisher  the board, and the clients of `GET /board` (publisher.ts)
+ *   core:screens    the sessions' screens: running ones' mirrors, ended ones' last frames (screens.ts)
  *   core:dispatch   every verb's handler (dispatch.ts)
  *   core:slots      the slot loop: the extensions' slots, the policies' among them (src/slots.ts)
  *   core:http       the renderer API on the config's port (http.ts)
@@ -22,6 +23,7 @@ import { dispatch } from './dispatch.ts'
 import { extensions, type ExtensionsResource } from './extensions.ts'
 import { httpServer } from './http.ts'
 import { publisher, type PublisherResource } from './publisher.ts'
+import { screens } from './screens.ts'
 import { servedNow } from './served.ts'
 
 /**
@@ -70,6 +72,7 @@ export const tower = () => ({
   'core:system': system,
   'core:extensions': extensions,
   'core:publisher': publisher,
+  'core:screens': screens,
   'core:dispatch': dispatch,
   'core:slots': slots,
   'core:http': httpServer,
