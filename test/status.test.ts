@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BOOTING, nextState } from '../src/bridge/status.ts'
+import type { NormalEvent } from '../src/bridge/events.ts'
+import { BOOTING, nextState, type SessionState } from '../src/bridge/status.ts'
 import { asksTimeline, fixture, normalized, timeline } from './replay.ts'
 
 test('a turn the API rejects fails, with no Stop to end it', () => {
@@ -77,6 +78,19 @@ test("parallel calls that each ask: Claude raises each check's ask after it, and
     [4.872, ['permission toolu_01BQq5uPBgvsNxnGoQTwbkHo']],
     [7.888, []],
   ])
+})
+
+test("an 'ask' check that raises no dialog (Skill, SendMessage in peer-sender) ends without ending another call's ask, which then names its call", () => {
+  const e = (t: number, happening: object) => [t, 'e', happening] as unknown as NormalEvent
+  const events = [
+    e(1, { t: 'turn.started' }),
+    e(2, { t: 'tool.checked', id: 'X', result: { decision: 'ask' } }),
+    e(3, { t: 'tool.checked', id: 'W', result: { decision: 'ask' } }),
+    e(4, { t: 'permission.requested', kind: 'permission' }),
+    e(5, { t: 'tool.result', id: 'X' }),
+  ]
+  const state = events.reduce<SessionState>(nextState, { status: 'idle', since: 0 })
+  assert.deepEqual(state.asks?.map((ask) => ask.call), ['W'])
 })
 
 test("a subagent's permission holds its worker as the main loop's does, then it goes back to what its main loop did meanwhile", () => {
