@@ -102,7 +102,9 @@ would save, which no read serves yet), a question form as `form.created` (`data.
 A form the question tool didn't raise names no call, so the verb refuses it `moved`. The question tool takes no
 `custom` from the model (its description says the own answer is added automatically), so every question it raises
 ends in `Type your own answer`. A subagent's asks come from its child session and hold the worker the same way, not yet recorded. The runtime-check
-scenarios `ask-permission`, `ask-questions` and `permission-parallel` answer them through the verb on each release.
+scenarios `ask-permission`, `ask-questions` and `permission-parallel` answer them through the verb on each release, and
+`ask-undo` checks that erasing an own answer and moving off it and back (the verb's undo of typing it) leaves the row
+as it was.
 
 The recorded fixtures `test/fixtures/opencode-*.jsonl`, with
 [their expectations](ref:hub/test/opencode.test.ts), are the reference for what the bridge expects of it.

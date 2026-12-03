@@ -75,9 +75,10 @@ const readQuestion = (rows: Row[]): Dialog | undefined => {
   }
   const at = oddOne(numbered.map(({ row, number }) => fg(row.styles[row.text.indexOf(`${number}.`)])))
   if (at === -1) return undefined
+  const open = /enter done/.test(rows[hint].text)
   const options = numbered.map(({ box, label }, i): DialogOption => {
     const checked = box === undefined ? {} : { checked: box === '✓' }
-    return i === numbered.length - 1 ? { label: OTHER, text: label === OTHER ? '' : label, ...checked } : { label, ...checked }
+    return i === numbered.length - 1 ? { label: OTHER, text: label === OTHER ? '' : label, ...checked, ...(open && { open: true }) } : { label, ...checked }
   })
   return { options, at, ...(tabs && { tabs }), ...(numbered.some((n) => n.box !== undefined) && { several: true }) }
 }
@@ -86,12 +87,16 @@ export const readOpencodeDialog = (kind: AskKind, { rows }: ScreenGrid): Dialog 
 
 const ESC = '\x1b'
 
-const QUESTION_KEYS: DialogKeys = { prev: `${ESC}[A`, next: `${ESC}[B`, confirm: '\r', toggle: '\r', erase: '\x7f', nextQuestion: '\t' }
+const UP = `${ESC}[A`
+const DOWN = `${ESC}[B`
+
+/** The own answer, the last option, closes by moving off it and back. */
+const QUESTION_KEYS: DialogKeys = { prev: UP, next: DOWN, confirm: '\r', toggle: '\r', erase: '\x7f', nextQuestion: '\t', close: UP + DOWN }
 
 /** opencode raises no plan dialog: its plan keys are never pressed. */
 export const opencodeAsks: AskTable = {
   read: readOpencodeDialog,
-  keys: { permission: { ...QUESTION_KEYS, prev: `${ESC}[D`, next: `${ESC}[C` }, question: QUESTION_KEYS, plan: QUESTION_KEYS },
+  keys: { permission: { prev: `${ESC}[D`, next: `${ESC}[C`, confirm: '\r', toggle: '\r', erase: '\x7f' }, question: QUESTION_KEYS, plan: QUESTION_KEYS },
   labels: { allow: ['Allow once'], deny: ['Reject'], auto: [], manual: [], revise: [] },
   reasons: false,
 }

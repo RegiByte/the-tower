@@ -73,7 +73,7 @@ import { UnsettledError, type ExtensionsResource } from './extensions.ts'
 import { PUBLISH_DEBOUNCE_MS, type PublisherResource } from './publisher.ts'
 import type { ScreensResource } from './screens.ts'
 import type { ConfigResource, SystemResource } from './spine.ts'
-import { moveOf, trustMove, type Answer as AskAnswer, type Move, type ScreenGrid } from '../bridge/asks.ts'
+import { moveOf, trustMove, type Answer as AskAnswer, type Dialog, type Move, type ScreenGrid } from '../bridge/asks.ts'
 import { asksOf } from '../bridge/normalize.ts'
 
 /** The tower mod (`src/mod`), loaded by every session the tower starts: it posts Claude's events to the host. */
@@ -406,28 +406,38 @@ export const dispatch = defineResource({
     }
 
     /**
-     * Keys towards an answer, each chosen from the screen read again (`next`), while the worker still waits on what is
-     * answered (`still`), checked again before the key that sends it. A refusal undoes, last first, the keys sent since
-     * the last one nothing undoes (`Move`'s `undo`), never by Esc, which answers.
+     * Keys towards an answer, each chosen from the dialog read off the screen again (`read`, `next`), while the worker
+     * still waits on what is answered (`still`), checked again before the key that sends it. A refusal undoes, last
+     * first, the keys sent since the last one nothing undoes (`Move`'s `undo`), never by Esc, which answers, then reads
+     * the dialog again: one not as it was found then is said in the refusal.
      */
-    const keyed = async (id: string, next: (grid: ScreenGrid | undefined) => Move, still: () => boolean): Promise<Answer> => {
+    const keyed = async (id: string, read: (grid: ScreenGrid | undefined) => Dialog | undefined, next: (dialog: Dialog | undefined) => Move, still: () => boolean): Promise<Answer> => {
       let undo: string[] = []
-      const refused = async (error: ApiError) => {
-        for (const data of undo.reverse()) await host({ t: 'write', id, data })
-        return error
-      }
       let grid = await screens.grid(id)
+      let found = read(grid)
+      const refused = async (error: ApiError) => {
+        if (!undo.length) return error
+        for (const data of undo.reverse()) {
+          const before = grid && textOf(grid)
+          await host({ t: 'write', id, data })
+          grid = await settled(id, before)
+        }
+        if (JSON.stringify(read(grid)) === JSON.stringify(found)) return error
+        return apiError(error.code, `${error.message}; its dialog could not be put back as it was: check it in its terminal`)
+      }
       for (let n = 0; n < ANSWER_KEYS; n++) {
         if (!still()) return refused(apiError('moved', `${nameOf(id)} no longer waits on that: it was answered elsewhere, or its turn moved on`))
-        const move = next(grid)
+        const move = next(read(grid))
         if (move.t === 'refuse') return refused(apiError(move.code, `${nameOf(id)}: ${move.message}`))
         const sent = await host({ t: 'write', id, data: move.data })
         if (sent.t === 'error' || move.final) return sent
         const before = grid && textOf(grid)
         grid = await settled(id, before)
         if (!grid || textOf(grid) === before) return refused(apiError('mismatch', `${nameOf(id)}'s screen did not change after a key: answer it in its terminal`))
-        if (move.undo === null) undo = []
-        else undo.push(move.undo)
+        if (move.undo === null) {
+          undo = []
+          found = read(grid)
+        } else undo.push(move.undo)
       }
       return refused(apiError('mismatch', `${nameOf(id)}'s screen did not come to show the answer within ${ANSWER_KEYS} keys: answer it in its terminal`))
     }
@@ -455,7 +465,7 @@ export const dispatch = defineResource({
           if (ask?.call !== call) return apiError('moved', `${nameOf(id)} doesn't wait on call "${call}" now${ask?.call ? `: it asks about "${ask.call}"` : ''}`)
           const named = await nameKeys(id, by)
           if (named.t === 'error') return named
-          return keyed(id, (grid) => moveOf(ask.kind, answer, grid && table.read(ask.kind, grid), table), () => askOf(id)?.call === call)
+          return keyed(id, (grid) => grid && table.read(ask.kind, grid), (dialog) => moveOf(ask.kind, answer, dialog, table), () => askOf(id)?.call === call)
         })),
       )
 
@@ -468,7 +478,7 @@ export const dispatch = defineResource({
           if (!blocked()) return apiError('moved', `${nameOf(id)} isn't on its trust screen`)
           const named = await nameKeys(id, by)
           if (named.t === 'error') return named
-          return keyed(id, (grid) => trustMove(grid && screen.read(grid), screen.label, screen.keys), blocked)
+          return keyed(id, (grid) => grid && screen.read(grid), (dialog) => trustMove(dialog, screen.label, screen.keys), blocked)
         })),
       )
 
