@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-07",
-  "reviewed": "2026-11-29",
+  "reviewed": "2026-12-03",
   "refs": [
     "hub/src/shared/model.ts#UserConfig",
     "hub/src/shared/model.ts#userName",

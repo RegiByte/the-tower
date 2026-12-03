@@ -450,7 +450,7 @@ export const CAPABILITY_KEYS = keysOf<CapabilityConfig>()(['off'])
 export type RendererConfig = { root?: string; entry?: string; settings?: Record<string, unknown>; layout?: Layout; theme?: string; themes?: string[] }
 
 /** The renderers the core declares, by name: no extension contributes one of these names. */
-export const BUILT_IN_RENDERERS = ['page', 'week', 'tower3d', 'doc'] as const
+export const BUILT_IN_RENDERERS = ['page', 'week', 'tower3d', 'doc', 'phone'] as const
 
 /** A renderer an extension contributes: its root absolute, and `from`, the capability of the extension. */
 export type ContributedRenderer = { root: string; entry?: string; settings?: Record<string, unknown>; from: string }
