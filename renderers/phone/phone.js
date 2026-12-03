@@ -16,11 +16,13 @@ import { markdownCss } from '/lib/markdown.js'
 import { domId } from '/lib/morph.js'
 import { componentsLayer, morphPanel, panelsCss, viewHost } from '/lib/view.js'
 import { esc, span } from '/lib/words.js'
+import { answerOf, askKind, ownWords, picked, refusalSaid, revising, sheetHtml, sheetOf } from './ask.js'
 
 /**
- * @import { Board, Card, CardShown, Renderer, Subject } from '/lib/board.js'
+ * @import { Board, Card, CardShown, Renderer, Subject, Wait } from '/lib/board.js'
  * @import { CommandKit, Hosted, Location } from '/lib/view.js'
  * @import { Layout } from '/lib/layout.js'
+ * @import { Call, Sheet } from './ask.js'
  */
 
 /**
@@ -286,7 +288,7 @@ const drawWorker = (id) => {
   if (!c) return drawList(`gone:w/${id}`, '<p class="empty">This worker has left the board.</p>')
   if (drawn.at !== `w/${id}`) {
     unmount()
-    screen.innerHTML = '<div class="worker"><nav class="chips" aria-label="Shown"></nav><div class="brief-host"></div></div>'
+    screen.innerHTML = '<div class="worker"><nav class="chips" aria-label="Shown"></nav><div class="brief-host"></div><div class="ask-host"></div></div>'
     drawn.at = `w/${id}`
   }
   const chips = /** @type {HTMLElement} */ (screen.querySelector('.chips'))
@@ -294,6 +296,90 @@ const drawWorker = (id) => {
   chips.hidden = !shown.length
   morphPanel(chips, shown.map((s) => `<a id="${domId('chip', `${c.id}/${s.at}`)}" href="${esc(docHash(`shown:${c.id}/${s.at}`, undefined))}">${ICON.shown}${esc(shownTitle(s))}</a>`).join(''))
   mountOn(/** @type {HTMLElement} */ (screen.querySelector('.brief-host')), 'tower/brief', cardSubject(c), undefined)
+  drawAsk(c)
+}
+
+/**
+ * The wait the worker screen answers: its key (the wait's own, with the call it asks about, so each of several asks
+ * raised at once gets a sheet of its own), its entry on the board, the call it waits on once read, and the sheet's
+ * state. Undefined while the worker shown waits on nothing.
+ * @type {{ key: string, card: Card, wait: Wait | undefined, call: Call | undefined, sheet: Sheet } | undefined}
+ */
+let asking
+
+/** The call a wait asks about, read whole. @param {string} id @param {string} call @returns {Promise<Call>} */
+const callOf = async (id, call) => {
+  const read = await tower.toolCall(id, call)
+  return { id: call, tool: read.tool, input: read.input }
+}
+
+/** Reads the call the wait is on, and says so in the sheet when it can't be read. */
+const readCall = () => {
+  if (!asking) return
+  const reading = { ...asking, sheet: { ...asking.sheet, said: undefined } }
+  asking = reading
+  drawSheet()
+  const failed = (/** @type {string} */ said) => {
+    if (asking?.key !== reading.key) return
+    asking = { ...reading, sheet: { ...reading.sheet, said } }
+    drawSheet()
+  }
+  void callOf(reading.card.id, /** @type {string} */ (reading.wait?.call)).then(
+    (call) => {
+      if (asking?.key !== reading.key) return
+      asking = { ...reading, call, sheet: sheetOf(call) }
+      drawSheet()
+    },
+    (/** @type {Error} */ err) => failed(`What it asks couldn't be read: ${err.message}`),
+  )
+}
+
+const askHost = () => /** @type {HTMLElement | null} */ (screen.querySelector('.ask-host'))
+const drawSheet = () => {
+  const host = askHost()
+  if (host) morphPanel(host, asking ? sheetHtml(asking.card, asking.wait, asking.call, asking.sheet) : '')
+}
+
+/** Draws the sheet while the worker waits on the user to answer it, the composer hidden meanwhile. @param {Card} c */
+const drawAsk = (c) => {
+  const waits = c.status === 'needs_input' || c.status === 'blocked'
+  screen.querySelector('.worker')?.classList.toggle('asks', waits)
+  const wait = waits ? board().waiting.find((w) => w.id === c.id) : undefined
+  const key = waits ? `${wait?.key ?? `${c.id}@${c.enteredAt}`}#${wait?.call ?? ''}` : undefined
+  if (asking?.key !== key) {
+    asking = key ? { key, card: c, wait, call: undefined, sheet: sheetOf(undefined) } : undefined
+    const kind = asking && askKind(c, wait)
+    if (kind === 'question' || kind === 'plan' || kind === 'permission') readCall()
+  } else if (asking) asking = { ...asking, card: c, wait }
+  drawSheet()
+}
+
+/** Sends the answer a press on `press` makes, and says what the tower answered. @param {string} press */
+const answer = (press) => {
+  if (!asking || asking.sheet.sending) return
+  const host = /** @type {HTMLElement} */ (askHost())
+  const typed = (/** @type {string} */ name) => /** @type {HTMLTextAreaElement | null} */ (host.querySelector(`[name="${name}"]`))?.value ?? ''
+  const kind = askKind(asking.card, asking.wait)
+  if (kind === 'login' || kind === 'terminal') return
+  const made = kind === 'trust' ? undefined : answerOf(kind, asking.call, asking.sheet, press, typed)
+  if (made && 'missing' in made) return void ((asking = { ...asking, sheet: { ...asking.sheet, said: made.missing } }), drawSheet())
+  const sent = asking
+  asking = { ...sent, sheet: { ...sent.sheet, sending: true, said: undefined } }
+  drawSheet()
+  const id = sent.card.id
+  const sending = made ? tower.call('ask/answer', { id, call: /** @type {Call} */ (sent.call).id, answer: made.answer }) : tower.call('ask/trust', { id })
+  sending.then(
+    () => {
+      if (asking?.key !== sent.key) return
+      asking = { ...asking, sheet: { ...asking.sheet, sent: true } }
+      drawSheet()
+    },
+    (/** @type {Error} */ err) => {
+      if (asking?.key !== sent.key) return
+      asking = { ...asking, sheet: { ...asking.sheet, sending: false, said: refusalSaid(err) } }
+      drawSheet()
+    },
+  )
 }
 
 /** @param {string} key @param {string | undefined} arg */
@@ -328,7 +414,24 @@ function draw() {
 const back = () => (history.state?.phone ? history.back() : void (location.hash = ''))
 
 document.addEventListener('click', (e) => {
-  if (/** @type {Element} */ (e.target).closest('[data-back]')) back()
+  const at = /** @type {Element} */ (e.target)
+  if (at.closest('[data-back]')) return back()
+  const pick = /** @type {HTMLElement | null} */ (at.closest('.ask [data-pick]'))
+  const own = /** @type {HTMLElement | null} */ (at.closest('.ask [data-own]'))
+  const press = /** @type {HTMLElement | null} */ (at.closest('.ask [data-answer]'))
+  if (!asking || asking.sheet.sending) return
+  if (at.closest('.ask [data-reread]')) return readCall()
+  if (at.closest('.ask [data-revising]')) {
+    asking = { ...asking, sheet: revising(asking.sheet) }
+    drawSheet()
+    return void (asking.sheet.revising && /** @type {HTMLElement | null} */ (askHost()?.querySelector('[name="feedback"]'))?.focus())
+  }
+  if (pick) asking = { ...asking, sheet: picked(asking.sheet, asking.call, Number(pick.dataset.pick), pick.dataset.label ?? '') }
+  else if (own) asking = { ...asking, sheet: ownWords(asking.sheet, asking.call, Number(own.dataset.own)) }
+  else if (press) return answer(press.dataset.answer ?? '')
+  else return
+  drawSheet()
+  if (own) /** @type {HTMLElement | null} */ (askHost()?.querySelector(`[name="other-${own.dataset.own}"]`))?.focus()
 })
 window.addEventListener('hashchange', () => {
   if (!history.state?.phone) history.replaceState({ phone: true }, '')
