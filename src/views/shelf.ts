@@ -31,6 +31,20 @@ const STYLE = viewCss(
   & .shelf-files .file-act { display: grid; place-items: center; width: var(--control); padding: 0; }
   & .shelf-files button.sel { color: var(--ink); font-weight: 700; box-shadow: inset 3px 0 0 var(--p, var(--ink)); background: var(--panel); }
   & .shelf-doc { flex: 1; min-width: 0; display: flex; }
+  & { container: shelf / inline-size; }
+  @container shelf (max-width: 559px) {
+    & .shelf-head .dim { display: none; }
+    & .shelf-body { flex-direction: column; }
+    & .shelf-files { width: auto; display: flex; gap: var(--sp-s); overflow-x: auto; overflow-y: hidden; padding: var(--sp-s) var(--sp-l); border-right: 0; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+    & .shelf-file { flex: none; padding-right: 0; }
+    & .shelf-files button { width: auto; padding: var(--sp-xs) var(--sp-l); border: 1px solid var(--line); border-radius: var(--radius-pill); }
+    & .shelf-files button.sel { box-shadow: none; border-color: var(--p, var(--ink)); }
+    & .shelf-files .file-act { display: none; }
+  }
+  @media (pointer: coarse) {
+    & .shelf-files button, & .shelf-head .actions :is(button, a) { min-height: 44px; }
+    & .shelf-head .actions button { min-width: 44px; }
+  }
   ${SECTIONS_RULES}`,
 )
 

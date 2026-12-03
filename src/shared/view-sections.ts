@@ -48,6 +48,13 @@ export const SECTIONS_RULES = `& .doc-view { flex: 1; min-width: 0; min-height: 
   & .doc-bar .icon-btn:hover { color: var(--ink); border-color: var(--line); }
   & .doc-bar .icon-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--line); background: var(--panel-2); }
   & .doc-bar [data-doc-copy] { margin-left: auto; }
+  & .doc-view { container: doc / inline-size; }
+  @container doc (max-width: 559px) {
+    & .doc-bar [data-doc-column] { display: none; }
+  }
+  @media (pointer: coarse) {
+    & .doc-bar .icon-btn { min-width: 44px; min-height: 44px; }
+  }
   & .doc-split { position: relative; flex: 1; min-height: 0; display: flex; }
   ${PASSAGE_RULES}
   & .doc-split > iframe { flex: 1; min-width: 0; border: 0; background: var(--panel); }

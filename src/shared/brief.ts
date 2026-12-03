@@ -460,7 +460,7 @@ export const briefCss = `.brief-view { display: flex; flex-direction: column; ga
 @media (pointer: coarse) {
   .brief-view .bubble > header .acts { opacity: 1; }
   .brief-view :is(.bubble > header button, .more) { position: relative; }
-  .brief-view :is(.bubble > header button, .more)::after { content: ''; position: absolute; inset: -12px -6px; }
+  .brief-view :is(.bubble > header button, .more)::after { content: ''; position: absolute; inset: -13px -6px; }
   .brief-view :is(details.tool, details.tool-run, .brief-session) > summary { min-height: 44px; align-items: center; padding-block: 0; }
   .brief-view .earlier { min-height: 44px; }
 }`
