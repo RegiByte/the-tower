@@ -205,9 +205,12 @@ export const httpServer = defineResource({
     /** A response a browser must not keep: with no validators it may hold one for the life of its process. */
     const FRESH = { 'cache-control': 'no-store' }
 
+    /** A validator naming `body` by its hash: the same bytes, the same tag, whichever tower serves them. */
+    const etagOf = (body: string | Buffer) => `"${createHash('sha256').update(body).digest('base64url').slice(0, 22)}"`
+
     /** A text the browser keeps but asks about each time: answered 304 while its hash is the one it holds. */
     function revalidated(req: http.IncomingMessage, res: http.ServerResponse, type: string, body: string | Buffer) {
-      const etag = `"${createHash('sha256').update(body).digest('base64url').slice(0, 22)}"`
+      const etag = etagOf(body)
       const headers = { 'cache-control': 'no-cache', etag, ...ANY_ORIGIN }
       if (req.headers['if-none-match'] === etag) return res.writeHead(304, headers).end()
       return sendBody(req, res, 200, { 'content-type': type, ...headers }, body)
@@ -610,7 +613,7 @@ export const httpServer = defineResource({
       withConfig(res, (config) => res.writeHead(302, { location: `/r/${defaultRenderer(config, renderersOf(config, contributedRenderers(extensions.accepted()))).name}/${query}`, ...FRESH }).end())
 
     /** A declared renderer: trusted like the tower page, at the tower's origin, so `/tower.js` calls the routes directly. */
-    const rendered = (res: http.ServerResponse, name: string, file: string | undefined, query: string) =>
+    const rendered = (req: http.IncomingMessage, res: http.ServerResponse, name: string, file: string | undefined, query: string) =>
       withConfig(res, (config) => {
         const renderers = renderersOf(config, contributedRenderers(extensions.accepted()))
         const renderer = renderers.find((r) => r.name === name)
@@ -623,8 +626,8 @@ export const httpServer = defineResource({
         }
         const full = rendererFile(renderer, file || renderer.entry)
         if (!full || !statSync(full, { throwIfNoEntry: false })?.isFile()) return fail(res, 'not_found', `The renderer "${name}" serves no "${file}"`)
-        if (mediaTypeOf(full) !== 'text/html') return serveFile(res, full, ANY_ORIGIN)
-        return preloaded(res, renderer, `/r/${name}/${file}`, full, themeUrls(themesNow(config))[themesAs(renderer)] ?? [])
+        if (mediaTypeOf(full) !== 'text/html') return keptFile(req, res, full, ANY_ORIGIN)
+        return preloaded(req, res, renderer, `/r/${name}/${file}`, full, themeUrls(themesNow(config))[themesAs(renderer)] ?? [])
       })
 
     /** The renderer whose themes `renderer` draws in: its `themesOf`, else its own. */
@@ -698,7 +701,7 @@ export const httpServer = defineResource({
      * draws themed from its first frame and its scripts run once the themes have loaded (`/tower.js` follows a change of
      * them).
      */
-    async function preloaded(res: http.ServerResponse, renderer: Renderer, url: string, file: string, themes: string[]) {
+    async function preloaded(req: http.IncomingMessage, res: http.ServerResponse, renderer: Renderer, url: string, file: string, themes: string[]) {
       const read = withThemesOf(readFileSync(file, 'utf8'), renderer)
       const html = themes.length ? withThemes(read, themesAs(renderer), themes) : read
       const own = `/r/${renderer.name}/`
@@ -712,7 +715,7 @@ export const httpServer = defineResource({
       const imports = mapped ? {} : importMap(modules)
       for (const [plain, hashed] of Object.entries(imports)) named.set(hashed, modules.get(plain)!)
       const preloads = withPreloads(html, [...new Set([...modules.keys()].map((m) => imports[m] ?? m))])
-      res.writeHead(200, { 'content-type': FILE_TYPES['.html'], ...FRESH, ...ANY_ORIGIN }).end(mapped ? preloads : withImportMap(preloads, imports))
+      return sendBody(req, res, 200, { 'content-type': FILE_TYPES['.html'], ...FRESH, ...ANY_ORIGIN }, mapped ? preloads : withImportMap(preloads, imports))
     }
 
     /** A module's text as the tower serves it at `url`, if it serves one there: what a page's imports reach. */
@@ -814,6 +817,23 @@ export const httpServer = defineResource({
       mediaTypeOf(file) === 'text/html' && !scriptRead(req)
         ? serveBytes(res, file, sandboxed(file), (f) => readFileSync(f, 'utf8') + FRAME_KEYS_TAG)
         : serveFile(res, file, sandboxed(file))
+
+    /** Media whose format is compressed already: gzip would spend the work and save nothing. */
+    const COMPRESSED = /^(image\/(?!svg)|video\/|audio\/|font\/)/
+
+    /**
+     * A file the browser keeps but asks about each time (`revalidated`), so an edit on disk reaches the next load:
+     * gzipped when its format isn't compressed already, the bytes a range asks for as they are.
+     */
+    const keptFile = (req: http.IncomingMessage, res: http.ServerResponse, file: string, headers: http.OutgoingHttpHeaders) => {
+      const body = readFileSync(file)
+      const etag = etagOf(body)
+      const kept = { 'cache-control': 'no-cache', etag, ...headers }
+      if (req.headers['if-none-match'] === etag) return res.writeHead(304, kept).end()
+      const type = FILE_TYPES[path.extname(file)] ?? UNKNOWN_TYPE
+      if (req.headers.range !== undefined || COMPRESSED.test(type)) return serveBytes(res, file, kept, () => body)
+      return sendBody(req, res, 200, { 'content-type': type, 'accept-ranges': 'bytes', ...kept }, body)
+    }
 
     const serveBytes = (res: http.ServerResponse, file: string, headers: http.OutgoingHttpHeaders, read: (file: string) => Buffer | string) => {
       if (!statSync(file, { throwIfNoEntry: false })?.isFile()) return fail(res, 'not_found', `"${file}" is not a file`)
@@ -1055,7 +1075,7 @@ export const httpServer = defineResource({
       apiRead('shelf/<project>/<n>', { path: /^\/shelf\/(?<project>[\w-]+)\/(?<n>\d+)$/, answer: ({ params }) => shelf(params.project!, Number(params.n), undefined) }),
       apiRead('shelf/<project>/<n>/<file>', { path: /^\/shelf\/(?<project>[\w-]+)\/(?<n>\d+)\/(?<file>.+)$/, answer: ({ params }) => shelf(params.project!, Number(params.n), params.file) }),
       plain('page', { path: /^\/run\/(?<project>[\w-]+)\/(?<n>\d+)(?:\/(?<file>.+))?$/, serve: ({ res, params, search }) => run(res, params.project!, Number(params.n), params.file, search) }),
-      plain('page', { path: /^\/r\/(?<name>[\w-]+(?:\.[\w-]+)?)(?:\/(?<file>.*))?$/, serve: ({ res, params, search }) => rendered(res, params.name!, params.file, search) }),
+      plain('page', { path: /^\/r\/(?<name>[\w-]+(?:\.[\w-]+)?)(?:\/(?<file>.*))?$/, serve: ({ req, res, params, search }) => rendered(req, res, params.name!, params.file, search) }),
       plain('page', { path: /^\/x\/(?<cap>[a-z][a-z0-9-]*)\/(?<file>.+)$/, serve: ({ req, res, params }) => clientFile(req, res, params.cap!, params.file!) }),
       apiRead('shown/<id>/<path>', { path: /^\/shown\/(?<id>[\w-]+)(?<path>\/.+)$/, answer: ({ params }) => shownFile(params.id!, params.path!) }),
     ] as const satisfies readonly Read[]
