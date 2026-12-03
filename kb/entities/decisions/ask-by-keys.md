@@ -58,7 +58,7 @@ answer right matters more than always answering: a refusal leaves the dialog for
 - A session's dialog is answered by one verb at a time, `ask/answer` and `ask/trust` alike: two answerers (a phone
   and the page) would each read a screen the other's keys are moving.
 - [`answerAsk`](ref:hub/src/tower/dispatch.ts#answerAsk) refuses `moved` unless the worker's first ask is on `call`,
-  and when that ask names no call (Claude's calls raised at once that can't be told apart, a form no tool raised),
+  and when that ask names no call (Claude's calls alike, one tool and one input, in flight at once; a form no tool raised),
   then runs [`keyed`](ref:hub/src/tower/dispatch.ts#keyed): read the screen as a grid with a style per cell
   (`core:screens`, [`gridOf`](ref:hub/src/bridge/screen.ts#gridOf)), have the runtime's table read the dialog, and
   let the pure [`moveOf`](ref:hub/src/bridge/asks.ts#moveOf) choose one key or refuse. After each key the screen must

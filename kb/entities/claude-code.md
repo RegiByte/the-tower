@@ -48,7 +48,8 @@ then `✔ Submit`), and the last tab reviews every answer (`→ <answers>`). A p
 mode or manually, and its third takes feedback ("Tell Claude what to change"). The trust screen
 ([`readClaudeTrust`](ref:hub/src/bridge/runtimes/claude-asks.ts#readClaudeTrust)) marks one of two unnumbered
 options with `❯`, wraps, and highlights "No, exit" first, so a blind Enter quits the worker. A short screen scrolls the
-list (`↑`/`↓` before the cut rows) and keeps the `❯` row on it. `PermissionRequest` names no tool call: it follows
-the `tool.check` of the call it asks about. Calls run in parallel that each ask (two Reads outside the folder) raise
+list (`↑`/`↓` before the cut rows) and keeps the `❯` row on it. `PermissionRequest` names no tool call, only its `tool_name` and
+`tool_input`, which are its call's (as `tool.call` logged them, keys in another order); it follows the `tool.check` of
+that call. Calls run in parallel that each ask (two Reads outside the folder) raise
 check, request, check, request before any answer, and their dialogs show one after another in that order
 (`ask-parallel`). A subagent's permission draws the same dialog in the worker's terminal.
