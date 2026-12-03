@@ -132,7 +132,7 @@ import { collectionOn, contributedTo, floorShelf } from '../bridge/stores.ts'
 import { contributedRenderers, offeredThemes } from '../bridge/extensions.ts'
 import type { ExtensionsResource } from './extensions.ts'
 import type { PublisherResource } from './publisher.ts'
-import { lastFrames, screenMirrors } from './screens.ts'
+import type { ScreensResource } from './screens.ts'
 import { clientModule, CORE_VIEWS_DIR, FRAME_KEYS, FRAME_PICKS, hashedUrl, importMap, moduleGraph, moduleScripts, servedModule, towerClient, unhashedUrl, withImportMap, withPreloads } from './served.ts'
 import type { ConfigResource, SystemResource } from './spine.ts'
 
@@ -181,12 +181,13 @@ type Deps = {
   'core:publisher': PublisherResource
   'core:dispatch': DispatchResource
   'core:extensions': ExtensionsResource
+  'core:screens': ScreensResource
 }
 
 /** The server on the config's port as it is at start: it serves there until it is halted. */
 export const httpServer = defineResource({
-  dependencies: ['core:config', 'core:system', 'core:publisher', 'core:dispatch', 'core:extensions'],
-  start: async ({ 'core:config': { paths, read: readConfig, port: configPort, served: servedNow }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, archivedCards, streamBoard, streamChanges }, 'core:dispatch': dispatch, 'core:extensions': extensions }: Deps) => {
+  dependencies: ['core:config', 'core:system', 'core:publisher', 'core:dispatch', 'core:extensions', 'core:screens'],
+  start: async ({ 'core:config': { paths, read: readConfig, port: configPort, served: servedNow }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, archivedCards, streamBoard, streamChanges }, 'core:dispatch': dispatch, 'core:extensions': extensions, 'core:screens': mirrors }: Deps) => {
     const PORT = configPort()
 
     const STATIC: Record<string, [file: string, type: string]> = {
@@ -404,16 +405,6 @@ export const httpServer = defineResource({
 
     type Stop = () => void
 
-    /** How long a watched screen's mirror outlives its last viewer: a reconnect or a switch back finds it built. */
-    const MIRROR_GRACE_MS = 30_000
-
-    const mirrors = screenMirrors((id) => logFileOf(paths, id), MIRROR_GRACE_MS)
-
-    /** How many ended sessions' last frames are kept; a frame is a few KB. */
-    const LAST_FRAMES_KEPT = 500
-
-    const lastFrameOf = lastFrames((id) => logFileOf(paths, id), LAST_FRAMES_KEPT)
-
     /**
      * A snapshot of the session's screen, then its output as the host logs it; a session no longer running has only
      * its snapshot, its last frame. `undefined` for a session nobody logged.
@@ -434,7 +425,7 @@ export const httpServer = defineResource({
         })
         if (stop) return stop
       }
-      send({ t: 'snapshot', ...(await lastFrameOf.frame(id)), exited: true })
+      send({ t: 'snapshot', ...(await mirrors.lastFrame(id)), exited: true })
       return () => {}
     }
 
@@ -1282,13 +1273,12 @@ export const httpServer = defineResource({
       })
     })
 
-    /** Every connection closed, its streams stopped with it, and every screen mirror dropped. */
+    /** Every connection closed, and its streams stopped with it. */
     const stop = async () => {
       const closed = new Promise<void>((resolve) => server.close(() => resolve()))
       server.closeAllConnections()
       for (const timer of stalls.values()) clearTimeout(timer)
       stalls.clear()
-      await mirrors.stop()
       await closed
     }
 

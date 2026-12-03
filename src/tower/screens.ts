@@ -1,6 +1,9 @@
+import { defineResource, type StartedResource } from 'braided'
+import type { ScreenGrid } from '../bridge/grid.ts'
 import { mirrorOf, snapshot, type Frame, type Mirror } from '../bridge/screen.ts'
 import type { LogEvent } from '../shared/model.ts'
-import { logSize, readLog, screenEvents, tailLog } from '../tail.ts'
+import { logFileOf, logSize, readLog, screenEvents, tailLog } from '../tail.ts'
+import type { ConfigResource } from './spine.ts'
 
 /** What a viewer of a screen is sent: the snapshot once, at the size its mirror held, then each `o`, `r` and `x` event as it is logged. */
 export type ScreenViewer = { snapshot: (frame: Frame) => void; event: (event: LogEvent) => void }
@@ -86,13 +89,44 @@ export function screenMirrors(logPathOf: (id: string) => string, graceMs: number
     }
   }
 
+  /**
+   * The session's screen now, as a grid; read as a viewer would, so the mirror stays built for the grace after it.
+   * `undefined` for a session whose log already holds its exit.
+   */
+  const grid = async (id: string): Promise<ScreenGrid | undefined> => {
+    const unwatch = await watch(id, { snapshot: () => {}, event: () => {} })
+    if (!unwatch) return undefined
+    try {
+      return await (await entryOf(id))!.mirror.grid()
+    } finally {
+      unwatch()
+    }
+  }
+
   /** Drops every mirror, watched or not: their tails stop and their grace ends now. */
   const stop = async () => {
     for (const w of await Promise.all([...watched.values()].map((entry) => entry.catch(() => undefined)))) if (w) drop(w)
   }
 
-  return { watch, stop }
+  return { watch, grid, stop }
 }
+
+/** How long a watched screen's mirror outlives its last viewer: a reconnect or a switch back finds it built. */
+const MIRROR_GRACE_MS = 30_000
+
+/** How many ended sessions' last frames are kept; a frame is a few KB. */
+const LAST_FRAMES_KEPT = 500
+
+/** The sessions' screens: the running ones' mirrors, which viewers and verbs read, and the ended ones' last frames. */
+export const screens = defineResource({
+  dependencies: ['core:config'],
+  start: ({ 'core:config': { paths } }: { 'core:config': ConfigResource }) => {
+    const logOf = (id: string) => logFileOf(paths, id)
+    return { ...screenMirrors(logOf, MIRROR_GRACE_MS), lastFrame: lastFrames(logOf, LAST_FRAMES_KEPT).frame }
+  },
+  halt: ({ stop }) => stop(),
+})
+export type ScreensResource = StartedResource<typeof screens>
 
 /**
  * The last frames of sessions whose log holds their exit, kept in memory: such a log never changes again, so its

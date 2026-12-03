@@ -2,6 +2,7 @@ import headless from '@xterm/headless'
 import serialize from '@xterm/addon-serialize'
 import graphemes from '@xterm/addon-unicode-graphemes'
 import type { LogEvent, SessionLog } from '../shared/model.ts'
+import type { ScreenGrid } from './grid.ts'
 
 export type Terminal = InstanceType<typeof headless.Terminal>
 
@@ -10,6 +11,38 @@ const MOUSE_ENCODINGS = [1006, 1016]
 
 /** xterm parses writes asynchronously; resolves once everything written so far is on screen. */
 const flushed = (term: Terminal): Promise<void> => new Promise((resolve) => term.write('', resolve))
+
+const colourKey = (palette: boolean, rgb: boolean, colour: number) => (palette ? `p${colour}` : rgb ? `r${colour.toString(16)}` : '-')
+
+/** The visible rows of `term` as a grid; a wide character's trailing cell adds nothing. */
+export const gridOf = (term: Terminal): ScreenGrid => {
+  const buf = term.buffer.active
+  const cell = buf.getNullCell()
+  const rows = Array.from({ length: term.rows }, (_, y) => {
+    const line = buf.getLine(buf.baseY + y)
+    let text = ''
+    const styles: string[] = []
+    for (let x = 0; line && x < term.cols; x++) {
+      line.getCell(x, cell)
+      if (cell.getWidth() === 0) continue
+      const chars = cell.getChars() || ' '
+      const style = `${colourKey(cell.isFgPalette(), cell.isFgRGB(), cell.getFgColor())}/${colourKey(cell.isBgPalette(), cell.isBgRGB(), cell.getBgColor())}/${cell.isInverse() ? 'i' : ''}${cell.isBold() ? 'b' : ''}${cell.isDim() ? 'd' : ''}`
+      text += chars
+      for (let i = 0; i < chars.length; i++) styles.push(style)
+    }
+    return { text, styles }
+  })
+  return { cols: term.cols, rows }
+}
+
+/** The screen as a grid, as it stood `until` seconds into the session. */
+export async function gridAt(log: SessionLog, until = Infinity): Promise<ScreenGrid> {
+  const term = terminalFor(log)
+  await replayInto(term, log, until)
+  const grid = gridOf(term)
+  term.dispose()
+  return grid
+}
 
 const visibleRows = (term: Terminal): string[] => {
   const buf = term.buffer.active
@@ -140,6 +173,8 @@ export type Mirror = {
   draw: (event: LogEvent) => void
   /** Bytes that redraw the screen as the events drawn so far left it, as `snapshot` gives them, at the size they left it. */
   snapshot: () => Promise<Frame>
+  /** The screen as the events drawn so far left it. */
+  grid: () => Promise<ScreenGrid>
   dispose: () => void
 }
 
@@ -161,6 +196,7 @@ export async function mirrorOf(log: SessionLog): Promise<Mirror> {
       }
     },
     snapshot: () => new Promise((resolve) => term.write('', () => resolve({ data: serialized(), cols: term.cols, rows: term.rows }))),
+    grid: () => new Promise((resolve) => term.write('', () => resolve(gridOf(term)))),
     dispose: () => term.dispose(),
   }
 }
