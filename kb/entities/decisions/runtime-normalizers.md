@@ -23,7 +23,9 @@
     "hub/src/bridge/turns.ts#turnsByConversation",
     "hub/src/bridge/turns.ts#toolCallOf",
     "hub/src/bridge/runtimes/opencode.ts#normalizeOpencode",
-    "hub/src/bridge/runtimes/opencode.ts#opencodeTools"
+    "hub/src/bridge/runtimes/opencode.ts#opencodeTools",
+    "hub/src/bridge/runtimes/claude.ts#claudeAskCall",
+    "hub/src/bridge/asks.ts#AskCall"
   ]
 }
 ---
@@ -59,7 +61,10 @@ running total).
 events. How a tool call reads in words is presentation, not what happened, so the normalizer leaves it out: a
 `tool.call` carries its tool and input, and the runtime's [`ToolFormat`](ref:hub/src/bridge/events.ts#ToolFormat)
 ([`claudeTools`](ref:hub/src/bridge/runtimes/claude.ts#claudeTools)) words it where it is drawn, the brief's line in
-`stepsOf` and the card's label in the facts fold. A shape the line can't word costs only the brief.
+`stepsOf` and the card's label in the facts fold. A shape the line can't word costs only the brief. How a call reads
+as the ask about it is the runtime's too: its reader's `askCall` ([`claudeAskCall`](ref:hub/src/bridge/runtimes/claude.ts#claudeAskCall))
+fills one [`AskCall`](ref:hub/src/bridge/asks.ts#AskCall) from its own input fields (`multiSelect`, `file_path`), so
+the tool-call read's `ask` names none of them ([[ask-by-keys]]).
 
 [`normalizeOpencode`](ref:hub/src/bridge/runtimes/opencode.ts#normalizeOpencode) reads the lines the tower's opencode
 plugin posts ([[opencode]]): opencode's bus events, each under its own `type`, and the plugin's own (`plugin.started`,

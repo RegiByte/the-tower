@@ -57,7 +57,7 @@ update of the core never touches it.
   what was shown and the shelves; a worker's Brief with its `card.composer` region at the foot; a shown file in
   `tower/document` and a shelf entry in `tower/shelf`, through the shared view host. While a worker waits on the
   user, a sheet in the composer's place draws what it asks, the kind and call its `board.waiting` entry names
-  (`ask`, `call`) read whole with `toolCall`, and answers through `ask/answer`: a question's options by their labels,
+  (`ask`, `call`), the call read as an ask (`toolCall`'s `ask`, one shape for every runtime), and answers through `ask/answer`: a question's options by their labels,
   a permission or a plan by intent; Claude's trust screen through `ask/trust`. A refusal is said in the sheet by its
   code. A wait that names no call is left to the terminal. Its type is one step larger than
   the tokens' (no field under 16 px, which iOS zooms into), it keeps its foot above the keyboard by the visual
