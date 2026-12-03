@@ -1710,7 +1710,8 @@ the frame lit; other views draw no marks yet.
   conversation, carrying its words as `body` and the type `text/markdown`. `side` is `prompt`, `answer`, or
   `step.<n>`: Claude's words between tool calls, or a message it sent, the `n`th of the turn's steps. The Brief asks the kit for `said.acts`
   beside each copy button, where anything is offered on `said`, and takes `show(said)`, scrolling to it.
-- `section`: `sectionSubject` in `/lib/board.js`, keyed `section:<of key>#<n>`, of the showing or item the document is (`value.of`), carrying `heading`,
+- `section`: `sectionSubject` in `/lib/board.js`, keyed `section:<of key>#<n>`, of the showing or item the document is (`value.of`), carrying `heading`
+  (section 0, which has none, carries `title`, the heading it opens with, when it opens with one; API 2.60),
   its markdown as `body` and the document's type. A document splits before each heading of the shallowest level that
   occurs more than once (a document under one `#` title splits at its `##`s), the text before the first such heading
   section 0 (left out when it is blank), and each section is named once ("Notes", "Notes · 2"), section 0 by the title it

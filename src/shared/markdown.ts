@@ -98,9 +98,11 @@ export function documentHtml(text: string, url: string) {
 
 /**
  * One section of a document: `n`, its place (0 the text before the first heading it is split at); `heading`, that
- * heading's words as plain text, none for section 0; `body`, its markdown as written. @since 1.118
+ * heading's words as plain text, none for section 0; `title`, section 0's alone, the words of the heading it opens with
+ * when it opens with one (a document's title, above the headings it is split at); `body`, its markdown as written.
+ * @since 1.118, `title` @since 2.60
  */
-export type Section = { n: number; heading?: string; body: string }
+export type Section = { n: number; heading?: string; title?: string; body: string }
 
 /** A heading's words as plain text: its inline marks dropped. */
 const plain = (tokens: Token[] | undefined): string =>
@@ -132,7 +134,15 @@ const split = (lexed: TokensList): { n: number; heading?: Tokens.Heading; tokens
 export const sectionsOf = (text: string): Section[] => split(documents.lexer(text)).map(sectionOf)
 
 /** A chunk `split` cut as a section. */
-const sectionOf = ({ n, heading, tokens }: ReturnType<typeof split>[number]): Section => ({ n, ...(heading && { heading: plain(heading.tokens) }), body: tokens.map((t) => t.raw).join('') })
+const sectionOf = ({ n, heading, tokens }: ReturnType<typeof split>[number]): Section => {
+  const opening = heading ? undefined : tokens.find((t) => !UNDRAWN.has(t.type))
+  return {
+    n,
+    ...(heading && { heading: plain(heading.tokens) }),
+    ...(opening?.type === 'heading' && { title: plain((opening as Tokens.Heading).tokens) }),
+    body: tokens.map((t) => t.raw).join(''),
+  }
+}
 
 /**
  * One entry of a document's contents: `section`, the place in `sectionsOf` of the section it is in; `label`, what it
@@ -199,12 +209,6 @@ export function sectionsHtml(text: string, url: string): string[] {
   return split(lexed).map(({ tokens }) => tokens.map((t) => marked(t) + documents.parser(Object.assign([t], { links: lexed.links }))).join(''))
 }
 
-/** The words of the heading a section's markdown opens with, as plain text, if it opens with one: a document's title. */
-const openingHeading = (body: string) => {
-  const first = documents.lexer(body).find((t) => !UNDRAWN.has(t.type))
-  return first?.type === 'heading' ? plain((first as Tokens.Heading).tokens) : undefined
-}
-
 /**
  * What each section's row in a gutter reads, naming exactly one section: its heading; for section 0, the heading it
  * opens with (a title above the headings it is split at), else "Before the first heading", or "The whole document"
@@ -214,7 +218,7 @@ const openingHeading = (body: string) => {
 export function sectionLabels(sections: Section[]): string[] {
   const read = new Set<string>()
   return sections.map((s) => {
-    const label = s.heading ?? openingHeading(s.body) ?? (sections.length === 1 ? 'The whole document' : 'Before the first heading')
+    const label = s.heading ?? s.title ?? (sections.length === 1 ? 'The whole document' : 'Before the first heading')
     let unique = label
     for (let n = 2; read.has(unique); n++) unique = `${label} · ${n}`
     read.add(unique)

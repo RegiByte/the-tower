@@ -116,9 +116,10 @@ export const saidSubject = (said: Said): Subject => ({
 
 /**
  * A section of a document a renderer draws (`sectionsOf` of `markdown.ts`), a child of the subject whose document it
- * is part of (`of`, a showing or an item), with its heading, its markdown and the document's type. @since 1.118
+ * is part of (`of`, a showing or an item), with its heading (section 0's title), its markdown and the document's type.
+ * @since 1.118
  */
-export const sectionSubject = (of: Subject, section: { n: number; heading?: string; body: string }): Subject => ({
+export const sectionSubject = (of: Subject, section: { n: number; heading?: string; title?: string; body: string }): Subject => ({
   kind: 'section',
   key: `section:${of.key}#${section.n}`,
   ...(of.project !== undefined && { project: of.project }),

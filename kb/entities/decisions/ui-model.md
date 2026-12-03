@@ -138,7 +138,8 @@ and a framed document's section are the same thing.
   words on the way (side `step.<n>`) in the Brief ([`saidSubject`](ref:hub/src/shared/subjects.ts#saidSubject), of its
   conversation) and a section of a markdown document
   ([`sectionSubject`](ref:hub/src/shared/subjects.ts#sectionSubject), of the showing, item or shelf file it is part of)
-  each carry their own text as `body` and their type.
+  each carry their own text as `body` and their type; a section its heading, or for section 0 the `title` it opens
+  with, which is what its gutter row and narrate's notice name it by.
 - *The bus* ([`Bus`](ref:hub/src/shared/views.ts#Bus), [`busOf`](ref:hub/src/shared/views.ts#busOf)): the page holds
   one and lends it as `kit.bus`, and to commands. A view publishes what it drew under the subject it is of, and what it
   published is cleared as it closes, each publish cleared once, so one document in two grid cells stands until both
