@@ -61,6 +61,6 @@ test('opencode: two permissions asked at once, the first allowed and the second 
   keysMatch(await replayed(fixture('opencode-ask-permission'), opencodeAsks, [{ t: 'allow' }, { t: 'deny' }]))
 })
 
-test('opencode: three questions on tabs, one answered with your own and one taking several, read back on the Submit tab', async () => {
-  keysMatch(await replayed(fixture('opencode-ask-questions'), opencodeAsks, [{ t: 'pick', answers: [{ labels: ['Green'] }, { labels: [], other: 'Slow cooker' }, { labels: ['Cumin', 'Chili'] }] }]))
+test('opencode: three questions on tabs, one answered with your own and one taking several with labels and your own, read back on the Submit tab', async () => {
+  keysMatch(await replayed(fixture('opencode-ask-questions'), opencodeAsks, [{ t: 'pick', answers: [{ labels: ['Green'] }, { labels: [], other: 'Slow cooker' }, { labels: ['Cumin', 'Chili'], other: 'Paprika' }] }]))
 })
