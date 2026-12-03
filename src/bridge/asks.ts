@@ -66,10 +66,18 @@ const reviewed = (pick: Pick) => [...pick.labels, ...(pick.other === undefined ?
 /** Why an answer was not given. The message says what to do instead. */
 export type AskRefusal = 'not_shown' | 'no_option' | 'not_offered' | 'mismatch'
 
-/** The next key to press, `final` when it sends the answer; `done` once the screen shows the answer sent. */
-export type Move = { t: 'keys'; data: string; final?: true } | { t: 'refuse'; code: AskRefusal; message: string }
+/**
+ * The next key to press and the key that undoes it, `null` when only one that answers would (it picks, sends or moves
+ * on to the next question); `final` when it sends the answer.
+ */
+export type Move = { t: 'keys'; data: string; undo: string | null; final?: true } | { t: 'refuse'; code: AskRefusal; message: string }
 
 const refuse = (code: AskRefusal, message: string): Move => ({ t: 'refuse', code, message })
+
+const press = (data: string, undo: string | null): Move => ({ t: 'keys', data, undo })
+
+/** A key no other undoes, the last one when it sends the answer. */
+const onward = (data: string, final: boolean): Move => ({ t: 'keys', data, undo: null, ...(final && { final: true }) })
 
 const same = (a: string, b: string) => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim()
 
@@ -87,11 +95,11 @@ const indexOf = (dialog: Dialog, label: string) => dialog.options.findIndex((o) 
 const firstOffered = (dialog: Dialog, labels: string[]) => labels.find((label) => indexOf(dialog, label) !== -1)
 
 /** One step towards `index`: the highlight moves one option at a time. */
-const toward = (dialog: Dialog, index: number, keys: DialogKeys): Move => ({ t: 'keys', data: index > dialog.at ? keys.next : keys.prev })
+const toward = (dialog: Dialog, index: number, keys: DialogKeys): Move => (index > dialog.at ? press(keys.next, keys.prev) : press(keys.prev, keys.next))
 
-/** Typing `want` into the editable option highlighted: what it holds is erased first. */
+/** Typing `want` into the editable option highlighted: what it holds is erased first, undone by typing it again. */
 const typeInto = (option: DialogOption, want: string, keys: DialogKeys): Move =>
-  option.text ? { t: 'keys', data: keys.erase.repeat(option.text.length) } : { t: 'keys', data: want }
+  option.text ? press(keys.erase.repeat([...option.text].length), option.text) : press(want, keys.erase.repeat([...want].length))
 
 /** The highlight on `label`, then `then` once it is there. */
 const onto = (dialog: Dialog, label: string, keys: DialogKeys, then: (option: DialogOption) => Move): Move => {
@@ -104,7 +112,7 @@ const onto = (dialog: Dialog, label: string, keys: DialogKeys, then: (option: Di
 const typed = (dialog: Dialog, label: string, want: string, keys: DialogKeys, then: () => Move): Move =>
   onto(dialog, label, keys, (option) => (option.text === undefined ? refuse('not_offered', `"${label}" takes no text`) : option.text === want ? then() : typeInto(option, want, keys)))
 
-const confirm = (keys: DialogKeys): Move => ({ t: 'keys', data: keys.confirm, final: true })
+const confirm = (keys: DialogKeys): Move => onward(keys.confirm, true)
 
 /** A permission: allowed once, or denied, with its reason typed where the runtime takes one. */
 const permissionMove = (answer: Extract<Answer, { t: 'allow' | 'deny' }>, dialog: Dialog, table: AskTable): Move => {
@@ -114,7 +122,7 @@ const permissionMove = (answer: Extract<Answer, { t: 'allow' | 'deny' }>, dialog
   if (!label) return missing(dialog, `option to ${answer.t}`)
   if (answer.t === 'allow' || answer.reason === undefined) return onto(dialog, label, keys, () => confirm(keys))
   if (!table.reasons || !keys.amend) return refuse('not_offered', 'This runtime takes no reason with a denial: deny without one, or say why in a prompt after')
-  return onto(dialog, label, keys, (option) => (option.text === undefined ? { t: 'keys', data: keys.amend! } : typed(dialog, label, answer.reason!, keys, () => confirm(keys))))
+  return onto(dialog, label, keys, (option) => (option.text === undefined ? onward(keys.amend!, false) : typed(dialog, label, answer.reason!, keys, () => confirm(keys))))
 }
 
 /** A plan: approved in the mode asked, or sent back with feedback typed into its option. */
@@ -141,26 +149,26 @@ const severalMove = (pick: Pick, dialog: Dialog, table: AskTable, last: boolean)
   const absent = pick.labels.find((label) => indexOf(dialog, label) === -1)
   if (absent !== undefined) return missing(dialog, `"${absent}"`)
   const wrong = dialog.options.findIndex((o) => o !== other && !o.submit && o.checked !== undefined && o.checked !== pick.labels.some((l) => same(l, o.label)))
-  if (wrong !== -1) return wrong === dialog.at ? { t: 'keys', data: keys.toggle } : toward(dialog, wrong, keys)
+  if (wrong !== -1) return wrong === dialog.at ? press(keys.toggle, keys.toggle) : toward(dialog, wrong, keys)
   if (other && (pick.other ?? '') !== other.text) {
     const index = dialog.options.indexOf(other)
     return index === dialog.at ? typeInto(other, pick.other ?? '', keys) : toward(dialog, index, keys)
   }
   if (other && other.checked !== (pick.other !== undefined)) {
     const index = dialog.options.indexOf(other)
-    return index === dialog.at ? { t: 'keys', data: keys.toggle } : toward(dialog, index, keys)
+    return index === dialog.at ? press(keys.toggle, keys.toggle) : toward(dialog, index, keys)
   }
-  if (keys.nextQuestion) return { t: 'keys', data: keys.nextQuestion, ...(last && { final: true }) }
+  if (keys.nextQuestion) return onward(keys.nextQuestion, last)
   const submit = dialog.options.findIndex((o) => o.submit)
   if (submit === -1) return refuse('mismatch', 'The question shows no option to send its answers on')
-  return submit === dialog.at ? { t: 'keys', data: keys.confirm, ...(last && { final: true }) } : toward(dialog, submit, keys)
+  return submit === dialog.at ? onward(keys.confirm, last) : toward(dialog, submit, keys)
 }
 
 /** A question taking one answer: its option, or its own answer typed, then picked. */
 const oneMove = (pick: Pick, dialog: Dialog, table: AskTable, final: boolean): Move => {
   const keys = table.keys.question
   if (pick.labels.length + (pick.other === undefined ? 0 : 1) !== 1) return refuse('no_option', 'This question takes one answer: pick one label, or give your own')
-  const done: Move = { t: 'keys', data: keys.confirm, ...(final && { final: true }) }
+  const done = onward(keys.confirm, final)
   if (pick.other === undefined) return onto(dialog, pick.labels[0], keys, () => done)
   const other = otherOf(dialog)
   if (!other) return refuse('not_offered', 'This question takes no answer of your own')

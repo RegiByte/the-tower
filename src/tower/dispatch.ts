@@ -73,7 +73,7 @@ import { UnsettledError, type ExtensionsResource } from './extensions.ts'
 import { PUBLISH_DEBOUNCE_MS, type PublisherResource } from './publisher.ts'
 import type { ScreensResource } from './screens.ts'
 import type { ConfigResource, SystemResource } from './spine.ts'
-import { moveOf, trustMove, type Answer as AskAnswer, type DialogKeys, type Move, type ScreenGrid } from '../bridge/asks.ts'
+import { moveOf, trustMove, type Answer as AskAnswer, type Move, type ScreenGrid } from '../bridge/asks.ts'
 import { asksOf } from '../bridge/normalize.ts'
 
 /** The tower mod (`src/mod`), loaded by every session the tower starts: it posts Claude's events to the host. */
@@ -406,23 +406,11 @@ export const dispatch = defineResource({
     }
 
     /**
-     * What undoes a key: an arrow the other way, an erase per character typed. A key that picks, toggles or moves on
-     * can't be undone without one that answers, so what came before it stays.
-     */
-    const undoOf = (data: string, keys: DialogKeys): string | null | undefined => {
-      if (data === keys.prev) return keys.next
-      if (data === keys.next) return keys.prev
-      if (data.startsWith(keys.erase)) return undefined
-      if (data === keys.confirm || data === keys.toggle || data === keys.nextQuestion || data === keys.amend) return null
-      return keys.erase.repeat([...data].length)
-    }
-
-    /**
      * Keys towards an answer, each chosen from the screen read again (`next`), while the worker still waits on what is
-     * answered (`still`), checked again before the key that sends it. A refusal undoes what it can of what was typed
-     * and moved, never by Esc, which answers.
+     * answered (`still`), checked again before the key that sends it. A refusal undoes, last first, the keys sent since
+     * the last one nothing undoes (`Move`'s `undo`), never by Esc, which answers.
      */
-    const keyed = async (id: string, next: (grid: ScreenGrid | undefined) => Move, still: () => boolean, keys: DialogKeys): Promise<Answer> => {
+    const keyed = async (id: string, next: (grid: ScreenGrid | undefined) => Move, still: () => boolean): Promise<Answer> => {
       let undo: string[] = []
       const refused = async (error: ApiError) => {
         for (const data of undo.reverse()) await host({ t: 'write', id, data })
@@ -438,9 +426,8 @@ export const dispatch = defineResource({
         const before = grid && textOf(grid)
         grid = await settled(id, before)
         if (!grid || textOf(grid) === before) return refused(apiError('mismatch', `${nameOf(id)}'s screen did not change after a key: answer it in its terminal`))
-        const inverse = undoOf(move.data, keys)
-        if (inverse === null) undo = []
-        else if (inverse !== undefined) undo.push(inverse)
+        if (move.undo === null) undo = []
+        else undo.push(move.undo)
       }
       return refused(apiError('mismatch', `${nameOf(id)}'s screen did not come to show the answer within ${ANSWER_KEYS} keys: answer it in its terminal`))
     }
@@ -468,7 +455,7 @@ export const dispatch = defineResource({
           if (ask?.call !== call) return apiError('moved', `${nameOf(id)} doesn't wait on call "${call}" now${ask?.call ? `: it asks about "${ask.call}"` : ''}`)
           const named = await nameKeys(id, by)
           if (named.t === 'error') return named
-          return keyed(id, (grid) => moveOf(ask.kind, answer, grid && table.read(ask.kind, grid), table), () => askOf(id)?.call === call, table.keys[ask.kind])
+          return keyed(id, (grid) => moveOf(ask.kind, answer, grid && table.read(ask.kind, grid), table), () => askOf(id)?.call === call)
         })),
       )
 
@@ -481,7 +468,7 @@ export const dispatch = defineResource({
           if (!blocked()) return apiError('moved', `${nameOf(id)} isn't on its trust screen`)
           const named = await nameKeys(id, by)
           if (named.t === 'error') return named
-          return keyed(id, (grid) => trustMove(grid && screen.read(grid), screen.label, screen.keys), blocked, screen.keys)
+          return keyed(id, (grid) => trustMove(grid && screen.read(grid), screen.label, screen.keys), blocked)
         })),
       )
 

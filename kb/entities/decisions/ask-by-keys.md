@@ -66,9 +66,11 @@ answer right matters more than always answering: a refusal leaves the dialog for
   in several writes, and the comparison includes styles, since opencode moves its highlight by colour only). The key
   that sends (`final`) goes only once the highlight is on the answer, the typed text reads back, a review screen reads
   every answer, and the worker still waits on `call`.
-- A refusal undoes what it can of the keys that changed the screen: arrows back, an erase per character typed. Never Esc, which answers (Claude denies,
-  opencode rejects). A key that picks a question's answer and moves on can't be undone without answering, so a
-  refusal after it leaves the earlier questions picked and nothing sent.
+- A refusal undoes the keys that changed the screen, last first. Each move says what undoes it, since only the
+  planner knows what a key does (a runtime's Enter may toggle or confirm): an arrow by the other, a toggle by
+  toggling again, typing by an erase per character, an erase by typing back what it erased. Never Esc, which answers
+  (Claude denies, opencode rejects). A key that picks a question's answer and moves on can't be undone without
+  answering, so a refusal after it leaves the earlier questions picked and nothing sent.
 - Codes: `moved` (it no longer waits on that call), `not_shown` (the screen doesn't draw the dialog in full: widen
   the terminal), `no_option` (no option the answer names; the message lists those offered), `not_offered` (an answer
   this runtime can't give by keys, an opencode reason), `mismatch` (the screen doesn't come to show the answer).

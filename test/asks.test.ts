@@ -11,20 +11,21 @@ import { fixture } from './replay.ts'
 /**
  * Each key `ask/answer` sent in a recorded session, beside the move read off the screen as it stood just before it:
  * the verb chooses every key from the screen, so the same screens give the same keys. `answers` are the answers sent,
- * one per ask in the order asked. Text typed while nothing is asked is a prompt, not an answer.
+ * one per ask in the order asked, and the key the move says undoes it. Text typed while nothing is asked is a prompt,
+ * not an answer.
  */
 const replayed = async (log: SessionLog, table: AskTable, answers: Answer[]) => {
   const step = factsAfter(log.header)
   let facts = initialFacts(log.header)
   const calls: string[] = []
-  const pairs: [string, string][] = []
+  const pairs: [read: string, sent: string, undo?: string | null][] = []
   for (const event of log.events) {
     const ask = facts.state.asks?.[0]
     if (event[1] === 'i' && ask?.call) {
       if (!calls.includes(ask.call)) calls.push(ask.call)
       const grid = await gridAt(log, event[0] - 0.001)
       const move = moveOf(ask.kind, answers[calls.indexOf(ask.call)], table.read(ask.kind, grid), table)
-      pairs.push([move.t === 'keys' ? move.data : move.code, event[2]])
+      pairs.push(move.t === 'keys' ? [move.data, event[2], move.undo] : [move.code, event[2]])
     }
     facts = step(facts, event)
   }
@@ -32,7 +33,7 @@ const replayed = async (log: SessionLog, table: AskTable, answers: Answer[]) => 
   return pairs
 }
 
-const keysMatch = (pairs: [string, string][]) => assert.deepEqual(pairs.map(([read]) => read), pairs.map(([, sent]) => sent))
+const keysMatch = (pairs: [string, string, unknown?][]) => assert.deepEqual(pairs.map(([read]) => read), pairs.map(([, sent]) => sent))
 
 test('Claude: a permission denied with a reason typed after Tab, then the next one allowed', async () => {
   keysMatch(await replayed(fixture('ask-permission'), claudeAsks, [{ t: 'deny', reason: 'name it notes.txt instead' }, { t: 'allow' }]))
@@ -61,6 +62,20 @@ test('opencode: two permissions asked at once, the first allowed and the second 
   keysMatch(await replayed(fixture('opencode-ask-permission'), opencodeAsks, [{ t: 'allow' }, { t: 'deny' }]))
 })
 
+const OPENCODE_QUESTIONS: Answer[] = [{ t: 'pick', answers: [{ labels: ['Green'] }, { labels: [], other: 'Slow cooker' }, { labels: ['Cumin', 'Chili'], other: 'Paprika' }] }]
+
 test('opencode: three questions on tabs, one answered with your own and one taking several with labels and your own, read back on the Submit tab', async () => {
-  keysMatch(await replayed(fixture('opencode-ask-questions'), opencodeAsks, [{ t: 'pick', answers: [{ labels: ['Green'] }, { labels: [], other: 'Slow cooker' }, { labels: ['Cumin', 'Chili'], other: 'Paprika' }] }]))
+  keysMatch(await replayed(fixture('opencode-ask-questions'), opencodeAsks, OPENCODE_QUESTIONS))
+})
+
+test('opencode: on a question taking several answers, a toggle is undone by toggling, an own answer by erasing it, an arrow by the other', async () => {
+  const pairs = await replayed(fixture('opencode-ask-questions'), opencodeAsks, OPENCODE_QUESTIONS)
+  const from = pairs.findIndex(([, sent]) => sent === 'Slow cooker') + 2
+  const to = pairs.findIndex(([, sent], i) => i > from && sent === '\t')
+  const UP = '\x1b[A'
+  const DOWN = '\x1b[B'
+  assert.deepEqual(
+    pairs.slice(from, to + 1).map(([read, , undo]) => [read, undo]),
+    [['\r', '\r'], [DOWN, UP], [DOWN, UP], ['\r', '\r'], [DOWN, UP], ['Paprika', '\x7f'.repeat(7)], ['\t', null]],
+  )
 })
