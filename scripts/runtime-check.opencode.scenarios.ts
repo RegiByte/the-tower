@@ -88,6 +88,16 @@ export const SCENARIOS: Scenario[] = [
       ...exit(),
     ],
   }),
+  one('permission-parallel', {
+    seed: config({ permission: { bash: 'ask' } }),
+    prompt: 'In one step, make two shell tool calls at once, in parallel: `mkdir -p one` and `mkdir -p two`. Then reply with one short sentence.',
+    steps: [
+      { on: { event: 'permission.asked', count: 2 }, pause: 1500, do: { keys: ENTER } },
+      { on: { event: 'permission.replied' }, pause: 1500, do: { keys: ENTER } },
+      { on: DONE },
+      ...exit(),
+    ],
+  }),
   one('question', {
     prompt: 'Use your question tool to ask me which lentil colour I prefer: red, green or brown. Then answer in one sentence based on my choice.',
     steps: [{ on: { event: 'form.created' }, pause: 1500, do: { keys: DOWN } }, { pause: 500, do: { keys: ENTER } }, { on: DONE }, ...exit()],

@@ -32,8 +32,11 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   order raised: each its kind (`permission`, `question`, `plan`), the tool call it asks about, the runtime's own id for
   it, and the subagent that raised it. Claude's `PermissionRequest` names no call: the call is the one its `tool.check`
   (the mod's, just before) said it asks about. opencode's asks name their call and their request (`permission.asked`,
-  `form.created`), and its replies name the request. An ask ends with its request's reply, its call's end, or the end of
-  the turn of the loop that raised it. A session without an `x` event that the host no longer runs is `lost`
+  `form.created`), and its replies name the request. An ask ends with its request's reply, its call's result (Claude's
+  `tower.tool.result`: the tail skims `PostToolUse` to its name), or the end of the turn of the loop that raised it.
+  The main loop's asks, not the hooks that raise them, make a session `needs_input`, until the last is answered:
+  opencode raises one ask per parallel call at once and shows them one after another, and the status its loops reach
+  meanwhile is kept beneath (`loop`), to go back to. A session without an `x` event that the host no longer runs is `lost`
   ([`withLiveness`](ref:hub/src/bridge/status.ts#withLiveness)).
 - [`factsAfter`](ref:hub/src/bridge/facts.ts#factsAfter), the fold step every reader of facts takes, and the one place
   a bad event is caught: a step that throws leaves the facts as they were with `broken`, and after it only the user
