@@ -6,7 +6,7 @@
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-31",
-  "reviewed": "2026-12-01",
+  "reviewed": "2026-12-03",
   "refs": [
     "hub/src/shared/api.ts#VIEWER_ID",
     "hub/src/tower/publisher.ts#viewerActive",
