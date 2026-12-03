@@ -6,7 +6,7 @@
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-05",
-  "reviewed": "2026-11-30",
+  "reviewed": "2026-12-03",
   "refs": ["hub/src/shared/protocol.ts#sessionKeys", "hub/src/tower/dispatch.ts#HANDLERS", "hub/src/attach.ts"]
 }
 ---
@@ -19,7 +19,8 @@ its input layer, not as a keybinding action, so `keybindings.json` cannot turn i
 
 **Decision.** [`sessionKeys`](ref:hub/src/shared/protocol.ts#sessionKeys) drops `\x1a` from every key
 write bound for a session: the tower's `keys` verb (every renderer) and `tower attach`. A write left empty is
-not sent. Shells (`shell/keys`) keep Ctrl+Z, where job control is real.
+not sent. `ask/answer` sends only its dialog's keys, and refuses typed text holding a control character
+([[ask-by-keys]]). Shells (`shell/keys`) keep Ctrl+Z, where job control is real.
 
 **Alternatives considered.** A host `continue` verb (SIGCONT) with a button in each renderer: sound, but a
 host change ends every running session, and it recovers a state the filter makes unreachable. Kept as the

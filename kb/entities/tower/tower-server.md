@@ -18,11 +18,11 @@
 }
 ---
 `tower up` starts it detached with the daemons ([[bring-up]]), `npm run tower` in the foreground, on the
-config's `port`, read when it starts ([[port-in-config]]). The process is seven braided resources and one per
+config's `port`, read when it starts ([[port-in-config]]). The process is eight braided resources and one per
 extension ([[spine]], [[extensions]]): this server is `core:http`, over `core:dispatch` (the verbs' handlers),
-`core:publisher` (the board and its clients), `core:extensions` (what the extensions show), `core:system`,
+`core:publisher` (the board and its clients), `core:screens` (the sessions' screens), `core:extensions` (what the extensions show), `core:system`,
 `core:config`, and `core:slots`, the slot loop ([`runSlots`](ref:hub/src/slots.ts#runSlots): the extensions' slots, the policies extension's among them, [[policies]]). SIGTERM (`tower down`) or SIGINT halts them in reverse: the server closes every connection, its streams
-stop with them and its screen mirrors are dropped. `GET /extensions` answers every extension and the resources'
+stop with them, and `core:screens` drops its mirrors. `GET /extensions` answers every extension and the resources'
 topology, and `GET /schema` serves an extension's manifest as `extension`. `GET /config` reads the config file as it
 holds it, and the config verbs edit it one key at a time ([[config-writes]]). The board (floors of cards, rate limits, today's stats, extensions, shells) is
 derived by [`board`](ref:hub/src/bridge/board.ts#board), with the running extensions' folds on it
@@ -37,7 +37,7 @@ streams at `/job/<id>/screen` from the jobs daemon while it keeps it, as a shell
 a stream ([`screenStream`](ref:hub/src/tower/http.ts#screenStream)): a snapshot, marked `exited` (read-only) unless
 the host still runs the session and its log holds no exit yet (the host's live set is polled, so it can still list a
 session that just exited), then the log's output as it is appended. A running session's screen is one
-[mirror](ref:hub/src/tower/screens.ts#screenMirrors) shared by all its viewers: the first builds it, replaying the
+[mirror](ref:hub/src/tower/screens.ts#screenMirrors) shared by all its viewers, the verbs that read a screen among them ([[ask-by-keys]]): the first builds it, replaying the
 log once ([`mirrorOf`](ref:hub/src/bridge/screen.ts#mirrorOf)), it follows the log with one tail, and every later
 viewer is sent its snapshot at the size the mirror drew it (a resize its replay took has no `r` to follow), so a floor of monitors opening at once costs one replay per session, not one per
 monitor. It outlives its last viewer briefly, so a reconnect finds it built, and is kept nowhere else. A session no longer running is sent its last frame, a
