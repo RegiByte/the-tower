@@ -68,7 +68,7 @@ test('opencode: three questions on tabs, one answered with your own and one taki
   keysMatch(await replayed(fixture('opencode-ask-questions'), opencodeAsks, OPENCODE_QUESTIONS))
 })
 
-test('opencode: on a question taking several answers, a toggle is undone by toggling, an own answer by erasing it, an arrow by the other', async () => {
+test('opencode: on a question taking several answers, a toggle is undone by toggling, an own answer by erasing and closing it, an arrow by the other', async () => {
   const pairs = await replayed(fixture('opencode-ask-questions'), opencodeAsks, OPENCODE_QUESTIONS)
   const from = pairs.findIndex(([, sent]) => sent === 'Slow cooker') + 2
   const to = pairs.findIndex(([, sent], i) => i > from && sent === '\t')
@@ -76,6 +76,20 @@ test('opencode: on a question taking several answers, a toggle is undone by togg
   const DOWN = '\x1b[B'
   assert.deepEqual(
     pairs.slice(from, to + 1).map(([read, , undo]) => [read, undo]),
-    [['\r', '\r'], [DOWN, UP], [DOWN, UP], ['\r', '\r'], [DOWN, UP], ['Paprika', '\x7f'.repeat(7)], ['\t', null]],
+    [['\r', '\r'], [DOWN, UP], [DOWN, UP], ['\r', '\r'], [DOWN, UP], ['Paprika', '\x7f'.repeat(7) + UP + DOWN], ['\t', null]],
   )
+})
+
+test('opencode: an own answer typed and then undone leaves its question as it was, and the answer after it finds nothing to put right', async () => {
+  const log = fixture('opencode-ask-undo')
+  const inputs = log.events.filter((e) => e[1] === 'i')
+  const typed = inputs.findIndex((e) => e[2] === 'Sage')
+  const dialogAt = async (i: number) => opencodeAsks.read('question', await gridAt(log, inputs[i][0] - 0.001))
+  const before = await dialogAt(typed)
+  const move = moveOf('question', { t: 'pick', answers: [{ labels: [], other: 'Sage' }] }, before, opencodeAsks)
+  assert.deepEqual(move, { t: 'keys', data: 'Sage', undo: inputs[typed + 1][2] })
+  assert.deepEqual(await dialogAt(typed + 2), before)
+  const pairs = await replayed(log, opencodeAsks, [{ t: 'pick', answers: [{ labels: ['Basil'] }] }])
+  keysMatch(pairs.slice(-3))
+  assert.deepEqual(pairs.slice(-3).map(([, sent]) => sent), ['\r', '\t', '\r'])
 })

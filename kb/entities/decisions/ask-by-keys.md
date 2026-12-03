@@ -72,11 +72,13 @@ answer right matters more than always answering: a refusal leaves the dialog for
   toggling again, typing by an erase per character, an erase by typing back what it erased. Never Esc, which answers
   (Claude denies, opencode rejects). A key that picks a question's answer and moves on can't be undone without
   answering, so a refusal after it leaves the earlier questions picked and nothing sent.
-  On opencode's own-answer row, typing also opens and checks the row; the undo of the arrow that brought the
-  highlight there closes it, and a row closed holding what it held when opened gets its check back. Known limits,
-  each refused with the row left changed: a highlight already on that row when the verb began (no arrow to undo), a
-  toggle that opens the row (its Enter again reads `done`, keeping the check), and a row already holding text, which
-  erase can't reach while it is closed (refused `mismatch`, nothing changed).
+  Where a runtime edits a question's own answer only while open (opencode: typing or Enter opens it, checked), its
+  table names the keys that close it (`DialogKeys.close`) and the reader says when it is open: typing into it closed
+  is undone by erasing and closing it, a toggle that opened it by closing it, one that unchecked it by opening it and
+  keeping it, and a toggle on it open is refused before it is sent. After undoing, the verb reads the dialog again and
+  compares it with the dialog as it found it (or as the last key nothing undoes left it): a refusal that could not put
+  it back says so. An own answer already holding text can't be erased in opencode while closed, so the verb refuses
+  it `mismatch` with nothing changed.
 - Codes: `moved` (it no longer waits on that call), `not_shown` (the screen doesn't draw the dialog in full: widen
   the terminal), `no_option` (no option the answer names; the message lists those offered), `not_offered` (an answer
   this runtime can't give by keys, an opencode reason), `mismatch` (the screen doesn't come to show the answer).
@@ -90,7 +92,7 @@ answer right matters more than always answering: a refusal leaves the dialog for
 - A worker's keys into a dialog are named in its log before the first, as any keys are ([[worker-prompts]]).
 - [Tests](ref:hub/test/asks.test.ts) replay each recorded dialog and check every key against the screen just before
   it. The runtime-check scenarios `ask-permission`, `ask-questions`, `ask-plan`, `ask-parallel` and `trust-dialog` (Claude) and
-  `ask-permission`, `ask-questions` (opencode) call the verbs on each new release, refusals included, so a release
+  `ask-permission`, `ask-questions`, `ask-undo` (opencode) call the verbs on each new release, refusals included, so a release
   that moves a dialog fails its check ([[new-claude-release]], [[new-opencode-release]]).
 
 **Alternatives considered.**

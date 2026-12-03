@@ -30,9 +30,10 @@ export const ANSWERS: Record<AskKind, Answer['t'][]> = { permission: ['allow', '
 /**
  * An option as the screen draws it. `text`: an option the user types into (a question's own answer, a plan's
  * feedback, a denial's reason), what it holds, `''` while it shows its placeholder. `checked`: on a question taking
- * several answers. `submit`: the option that sends a question's answers on.
+ * several answers. `submit`: the option that sends a question's answers on. `open`: an own answer being edited, where
+ * the runtime edits it only while open (`DialogKeys.close`).
  */
-export type DialogOption = { label: string; text?: string; checked?: boolean; submit?: true }
+export type DialogOption = { label: string; text?: string; checked?: boolean; submit?: true; open?: true }
 
 /**
  * A dialog as read off the screen: its options in the order drawn and the highlighted one's index. `tabs`: on a dialog
@@ -42,8 +43,12 @@ export type DialogOption = { label: string; text?: string; checked?: boolean; su
  */
 export type Dialog = { options: DialogOption[]; at: number; tabs?: { at: number; count: number }; review?: string[]; several?: true; clipped?: true }
 
-/** The keys a runtime's dialogs take. `next`: to the next question, where a key moves there (else its submit option). */
-export type DialogKeys = { prev: string; next: string; confirm: string; toggle: string; erase: string; amend?: string; nextQuestion?: string }
+/**
+ * The keys a runtime's dialogs take. `nextQuestion`: to the next question, where a key moves there (else its submit
+ * option). `close`: where a question's own answer is edited only while open, and typing or toggling on it closed opens
+ * it checked, the keys that close it and come back onto it, its check put back when it holds what it held when opened.
+ */
+export type DialogKeys = { prev: string; next: string; confirm: string; toggle: string; erase: string; amend?: string; nextQuestion?: string; close?: string }
 
 /**
  * A runtime's dialogs: how its screen reads as the dialog of an ask, the keys it takes, the labels of the options an
@@ -97,9 +102,26 @@ const firstOffered = (dialog: Dialog, labels: string[]) => labels.find((label) =
 /** One step towards `index`: the highlight moves one option at a time. */
 const toward = (dialog: Dialog, index: number, keys: DialogKeys): Move => (index > dialog.at ? press(keys.next, keys.prev) : press(keys.prev, keys.next))
 
-/** Typing `want` into the editable option highlighted: what it holds is erased first, undone by typing it again. */
-const typeInto = (option: DialogOption, want: string, keys: DialogKeys): Move =>
-  option.text ? press(keys.erase.repeat([...option.text].length), option.text) : press(want, keys.erase.repeat([...want].length))
+/**
+ * Typing `want` into the editable option highlighted: what it holds is erased first, undone by typing it again. Typing
+ * is undone by erasing it, and by closing the option where typing opened it.
+ */
+const typeInto = (option: DialogOption, want: string, keys: DialogKeys): Move => {
+  if (option.text) return press(keys.erase.repeat([...option.text].length), option.text)
+  const opened = keys.close !== undefined && !option.open
+  return press(want, keys.erase.repeat([...want].length) + (opened ? keys.close : ''))
+}
+
+/**
+ * Toggling a question's own answer. Where it is edited only while open, a toggle on it closed and unchecked opens it
+ * checked, undone by closing it; on it closed and checked unchecks it, undone by opening it and keeping it (Enter
+ * twice); on it open only closes it, so that is refused.
+ */
+const toggleOther = (other: DialogOption, keys: DialogKeys): Move => {
+  if (keys.close === undefined) return press(keys.toggle, keys.toggle)
+  if (other.open) return refuse('mismatch', 'Its own answer is open for editing: finish it in its terminal')
+  return press(keys.toggle, other.checked ? keys.toggle + keys.toggle : keys.close)
+}
 
 /** The highlight on `label`, then `then` once it is there. */
 const onto = (dialog: Dialog, label: string, keys: DialogKeys, then: (option: DialogOption) => Move): Move => {
@@ -156,7 +178,7 @@ const severalMove = (pick: Pick, dialog: Dialog, table: AskTable, last: boolean)
   }
   if (other && other.checked !== (pick.other !== undefined)) {
     const index = dialog.options.indexOf(other)
-    return index === dialog.at ? press(keys.toggle, keys.toggle) : toward(dialog, index, keys)
+    return index === dialog.at ? toggleOther(other, keys) : toward(dialog, index, keys)
   }
   if (keys.nextQuestion) return onward(keys.nextQuestion, last)
   const submit = dialog.options.findIndex((o) => o.submit)

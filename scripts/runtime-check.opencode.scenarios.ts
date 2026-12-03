@@ -23,6 +23,7 @@ export const MODEL = 'openrouter/google/gemini-4-argon'
 const ESC = '\x1b'
 const ENTER = '\r'
 const DOWN = '\x1b[B'
+const UP = '\x1b[A'
 const RIGHT = '\x1b[C'
 
 const DONE: On = { status: 'done' }
@@ -114,6 +115,16 @@ export const SCENARIOS: Scenario[] = [
       'Use your question tool once with three questions: lentil colour (red, green, brown), cooking method (boil, pressure cook) and which spices (cumin, turmeric, chili; allow several). Then summarise my answers in one sentence.',
     steps: [
       { on: { event: 'form.created' }, pause: 2000, do: { answer: { t: 'pick', answers: [{ labels: ['Green'] }, { labels: [], other: 'Slow cooker' }, { labels: ['Cumin', 'Chili'], other: 'Paprika' }] } } },
+      { on: DONE },
+      ...exit(),
+    ],
+  }),
+  one('ask-undo', {
+    prompt: 'Use your question tool once with one question: which herbs (basil, mint, dill; allow several). Then summarise my answer in one sentence.',
+    steps: [
+      { on: { event: 'form.created' }, pause: 2000, do: { keys: DOWN } },
+      ...[DOWN, DOWN, 'Sage', '\x7f'.repeat(4) + UP + DOWN, UP, UP, UP].map((keys) => ({ pause: 900, do: { keys } })),
+      { pause: 900, do: { answer: { t: 'pick', answers: [{ labels: ['Basil'] }] } } },
       { on: DONE },
       ...exit(),
     ],
