@@ -1,6 +1,9 @@
 import type { LogEvent, ModEvent, SessionHeader } from '../shared/model.ts'
 import type { RateLimit, Tokens } from './facts.ts'
 
+/** What an ask waits on the user for: a tool's permission, a question tool's answers, or a plan's approval. */
+export type AskKind = 'permission' | 'question' | 'plan'
+
 /**
  * A `tower.*` fact as the host logs it, in the envelope it takes for every runtime: its name under
  * `hook_event_name`, its fields beside it.
@@ -55,9 +58,13 @@ export type Neutral =
   | { t: 'tool.done'; agent?: string; id: string; input?: Record<string, unknown>; ms?: number }
   | { t: 'tool.failed'; agent?: string; id: string; ms?: number; error: string }
   | { t: 'tool.abandoned'; agent?: string; id: string }
-  | { t: 'permission.requested'; agent?: string }
-  /** The user answered an ask: `once`, `always`, `reject`, or a question's answer (`answered`). */
-  | { t: 'permission.answered'; agent?: string; reply: string }
+  /**
+   * The runtime asks the user before going on (`Ask`): `call`, the tool call it asks about, when the line names it;
+   * `request`, the runtime's own id for the ask, which its answer names.
+   */
+  | { t: 'permission.requested'; agent?: string; kind: AskKind; call?: string; request?: string }
+  /** The user answered an ask: `once`, `always`, `reject`, or a question's answer (`answered`); `request`, which one. */
+  | { t: 'permission.answered'; agent?: string; reply: string; request?: string }
   | { t: 'notified'; agent?: string; kind: string }
   | { t: 'measured'; context?: number; cost?: { usd: number }; rateLimits: RateLimit[] }
   /** What one model request cost, for a runtime that says it besides its running total: the next `measured` cost holds it. */
