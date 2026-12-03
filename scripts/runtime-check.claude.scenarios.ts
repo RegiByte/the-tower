@@ -126,6 +126,11 @@ export const SCENARIOS: Scenario[] = [
     prompt: 'Use the Write tool to create the file note.txt containing the word hello.',
     steps: [{ on: PERMISSION, pause: 1500, do: { keys: ESC } }, { on: TURN, do: { submit: 'Reply with just the word ok.' } }, { on: DONE }],
   }),
+  one('subagent-permission', {
+    prompt: 'Use the Agent tool to start one general-purpose subagent, in the foreground (not in the background), whose task is: use the Write tool to create sub.txt containing S, then report done. When it returns, reply with just: done.',
+    ignore: ['watching', 'repeats'],
+    steps: [{ on: { event: 'PermissionRequest', agents: true }, pause: 1500, do: { keys: ENTER } }, { on: DONE }],
+  }),
   one('question-dialogs', {
     launch: LAUNCHES.dialogs,
     prompt: 'Use the AskUserQuestion tool to ask me one question, "Which fruit?", header "Fruit", with the options Apple and Pear, each with a short preview field. Then reply with just my answer and any note I gave.',

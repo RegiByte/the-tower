@@ -61,6 +61,21 @@ test("Claude's asks name the call its permission check named, and end with that 
   ])
 })
 
+test("a subagent's permission holds its worker as the main loop's does, then it goes back to what its main loop did meanwhile", () => {
+  const log = fixture('subagent-permission')
+  assert.deepEqual(timeline(log), [
+    ['blocked', 0.162],
+    ['idle', 1.963],
+    ['working', 2.007],
+    ['needs_input', 5.478],
+    ['watching', 7.101],
+    ['working', 8.778],
+    ['done', 9.949],
+    ['exited', 10.769],
+  ])
+  assert.deepEqual(asksTimeline(log), [[5.478, ['permission toolu_01SHNMF566NtcRiswW1wt8vT a75d48632c34a4016']], [7.101, []]])
+})
+
 test('a resumed session boots idle on its old conversation', () => {
   assert.deepEqual(timeline(fixture('resumed')), [
     ['idle', 0.627],

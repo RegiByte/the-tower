@@ -156,8 +156,11 @@ const asksAfter = ({ asks, askedCall }: SessionState, event: NormalEvent): Pick<
   }
 }
 
-/** Asks the main loop raised hold the session until the last is answered, however many it raises at once. */
-const holds = (asks: readonly Ask[] | undefined) => asks?.some((ask) => ask.agent === undefined) === true
+/**
+ * Asks hold the session until the last is answered, however many are raised at once and whichever loop raised them: a
+ * subagent's dialog blocks its worker as the main loop's does.
+ */
+const holds = (asks: readonly Ask[] | undefined) => asks !== undefined
 
 /**
  * A screen that blocks holds the session until the hook that starts it, or its exit. An ask holds it `needs_input` over
