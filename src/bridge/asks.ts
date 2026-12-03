@@ -1,0 +1,204 @@
+/**
+ * Answering what a worker asks by keys, the way its user would at its terminal, and only when its screen shows the
+ * answer picked before the key that confirms it. What a runtime draws and which keys it takes are its own
+ * (`runtimes/<runtime>-asks.ts`); how an answer becomes keys is here, read again from the screen before every key, so
+ * a dialog that moved, a label that changed or a highlight that went elsewhere stops it, never a key sent blind.
+ */
+import type { AskKind } from './events.ts'
+import type { ScreenGrid } from './grid.ts'
+
+export type { ScreenGrid }
+
+/** One question's answer: the options' labels picked, and the text typed as its own answer. */
+export type Pick = { labels: string[]; other?: string }
+
+/**
+ * What the user answers an ask: `allow` a permission once, `deny` it (saying why, where the runtime takes it), `pick`
+ * each question's answer in the order asked, `approve` a plan (`auto` lets the worker edit without asking), or
+ * `revise` it with feedback.
+ */
+export type Answer =
+  | { t: 'allow' }
+  | { t: 'deny'; reason?: string }
+  | { t: 'pick'; answers: Pick[] }
+  | { t: 'approve'; mode: 'auto' | 'manual' }
+  | { t: 'revise'; feedback: string }
+
+/** The answers each kind of ask takes. */
+export const ANSWERS: Record<AskKind, Answer['t'][]> = { permission: ['allow', 'deny'], question: ['pick'], plan: ['approve', 'revise'] }
+
+/**
+ * An option as the screen draws it. `text`: an option the user types into (a question's own answer, a plan's
+ * feedback, a denial's reason), what it holds, `''` while it shows its placeholder. `checked`: on a question taking
+ * several answers. `submit`: the option that sends a question's answers on.
+ */
+export type DialogOption = { label: string; text?: string; checked?: boolean; submit?: true }
+
+/**
+ * A dialog as read off the screen: its options in the order drawn and the highlighted one's index. `tabs`: on a dialog
+ * of several questions, the one shown and how many there are, the last being the review. `review`: on the review,
+ * each question's answers as it draws them, in the order asked. `several`: the question shown takes several answers.
+ * `clipped`: the screen is too short to draw every option, so one not read may still be there.
+ */
+export type Dialog = { options: DialogOption[]; at: number; tabs?: { at: number; count: number }; review?: string[]; several?: true; clipped?: true }
+
+/** The keys a runtime's dialogs take. `next`: to the next question, where a key moves there (else its submit option). */
+export type DialogKeys = { prev: string; next: string; confirm: string; toggle: string; erase: string; amend?: string; nextQuestion?: string }
+
+/**
+ * A runtime's dialogs: how its screen reads as the dialog of an ask, the keys it takes, the labels of the options an
+ * answer that names no label picks (each a list, the first drawn winning: the options vary with the user's settings),
+ * and whether a denial takes a reason.
+ */
+export type AskTable = {
+  read: (kind: AskKind, grid: ScreenGrid) => Dialog | undefined
+  keys: Record<AskKind, DialogKeys>
+  /** Its trust screen, for the runtime that has one: the dialog, and the label that trusts. */
+  trust?: { read: (grid: ScreenGrid) => Dialog | undefined; label: string; keys: DialogKeys }
+  labels: { allow: string[]; deny: string[]; auto: string[]; manual: string[]; revise: string[] }
+  /** Denying with a reason: the option takes it once `amend` is pressed on it. */
+  reasons: boolean
+}
+
+/** A question's answers as a review draws them: the labels picked, then the own answer. */
+const reviewed = (pick: Pick) => [...pick.labels, ...(pick.other === undefined ? [] : [pick.other])].join(', ')
+
+/** Why an answer was not given. The message says what to do instead. */
+export type AskRefusal = 'not_shown' | 'no_option' | 'not_offered' | 'mismatch'
+
+/** The next key to press, `final` when it sends the answer; `done` once the screen shows the answer sent. */
+export type Move = { t: 'keys'; data: string; final?: true } | { t: 'refuse'; code: AskRefusal; message: string }
+
+const refuse = (code: AskRefusal, message: string): Move => ({ t: 'refuse', code, message })
+
+const same = (a: string, b: string) => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim()
+
+const offered = (dialog: Dialog) => dialog.options.map((o) => `"${o.label}"`).join(', ')
+
+const NOT_SHOWN = "Its screen doesn't show the dialog in full: widen its terminal, or answer it there"
+
+/** An option the dialog doesn't draw: not offered, or off a screen too short to draw it. */
+const missing = (dialog: Dialog, what: string): Move =>
+  dialog.clipped ? refuse('not_shown', NOT_SHOWN) : refuse('no_option', `The dialog offers no ${what}: it offers ${offered(dialog)}`)
+
+const indexOf = (dialog: Dialog, label: string) => dialog.options.findIndex((o) => same(o.label, label))
+
+/** The first of `labels` the dialog offers. */
+const firstOffered = (dialog: Dialog, labels: string[]) => labels.find((label) => indexOf(dialog, label) !== -1)
+
+/** One step towards `index`: the highlight moves one option at a time. */
+const toward = (dialog: Dialog, index: number, keys: DialogKeys): Move => ({ t: 'keys', data: index > dialog.at ? keys.next : keys.prev })
+
+/** Typing `want` into the editable option highlighted: what it holds is erased first. */
+const typeInto = (option: DialogOption, want: string, keys: DialogKeys): Move =>
+  option.text ? { t: 'keys', data: keys.erase.repeat(option.text.length) } : { t: 'keys', data: want }
+
+/** The highlight on `label`, then `then` once it is there. */
+const onto = (dialog: Dialog, label: string, keys: DialogKeys, then: (option: DialogOption) => Move): Move => {
+  const index = indexOf(dialog, label)
+  if (index === -1) return missing(dialog, `"${label}"`)
+  return index === dialog.at ? then(dialog.options[index]) : toward(dialog, index, keys)
+}
+
+/** The editable option holding `want`, then `then`. */
+const typed = (dialog: Dialog, label: string, want: string, keys: DialogKeys, then: () => Move): Move =>
+  onto(dialog, label, keys, (option) => (option.text === undefined ? refuse('not_offered', `"${label}" takes no text`) : option.text === want ? then() : typeInto(option, want, keys)))
+
+const confirm = (keys: DialogKeys): Move => ({ t: 'keys', data: keys.confirm, final: true })
+
+/** A permission: allowed once, or denied, with its reason typed where the runtime takes one. */
+const permissionMove = (answer: Extract<Answer, { t: 'allow' | 'deny' }>, dialog: Dialog, table: AskTable): Move => {
+  const { labels } = table
+  const keys = table.keys.permission
+  const label = firstOffered(dialog, answer.t === 'allow' ? labels.allow : labels.deny)
+  if (!label) return missing(dialog, `option to ${answer.t}`)
+  if (answer.t === 'allow' || answer.reason === undefined) return onto(dialog, label, keys, () => confirm(keys))
+  if (!table.reasons || !keys.amend) return refuse('not_offered', 'This runtime takes no reason with a denial: deny without one, or say why in a prompt after')
+  return onto(dialog, label, keys, (option) => (option.text === undefined ? { t: 'keys', data: keys.amend! } : typed(dialog, label, answer.reason!, keys, () => confirm(keys))))
+}
+
+/** A plan: approved in the mode asked, or sent back with feedback typed into its option. */
+const planMove = (answer: Extract<Answer, { t: 'approve' | 'revise' }>, dialog: Dialog, table: AskTable): Move => {
+  const { labels } = table
+  const keys = table.keys.plan
+  const wanted = answer.t === 'revise' ? labels.revise : labels[answer.mode]
+  const label = firstOffered(dialog, wanted)
+  if (!label) return answer.t === 'approve' && answer.mode === 'auto' && !dialog.clipped ? refuse('not_offered', `The dialog offers no "${wanted[0]}": approve it as manual`) : missing(dialog, `"${wanted[0]}"`)
+  if (answer.t === 'approve') return onto(dialog, label, keys, () => confirm(keys))
+  return typed(dialog, label, answer.feedback, keys, () => confirm(keys))
+}
+
+/** The option a question's own answer is typed into: the last editable one. */
+const otherOf = (dialog: Dialog) => dialog.options.findLast((o) => o.text !== undefined)
+
+/**
+ * A question taking several answers: each option's check made what the answer says, the own answer typed and checked,
+ * then on to the next question (or sent, when it is the only one).
+ */
+const severalMove = (pick: Pick, dialog: Dialog, table: AskTable, last: boolean): Move => {
+  const keys = table.keys.question
+  const other = otherOf(dialog)
+  const absent = pick.labels.find((label) => indexOf(dialog, label) === -1)
+  if (absent !== undefined) return missing(dialog, `"${absent}"`)
+  const wrong = dialog.options.findIndex((o) => o !== other && !o.submit && o.checked !== undefined && o.checked !== pick.labels.some((l) => same(l, o.label)))
+  if (wrong !== -1) return wrong === dialog.at ? { t: 'keys', data: keys.toggle } : toward(dialog, wrong, keys)
+  if (other && (pick.other ?? '') !== other.text) {
+    const index = dialog.options.indexOf(other)
+    return index === dialog.at ? typeInto(other, pick.other ?? '', keys) : toward(dialog, index, keys)
+  }
+  if (other && other.checked !== (pick.other !== undefined)) {
+    const index = dialog.options.indexOf(other)
+    return index === dialog.at ? { t: 'keys', data: keys.toggle } : toward(dialog, index, keys)
+  }
+  if (keys.nextQuestion) return { t: 'keys', data: keys.nextQuestion, ...(last && { final: true }) }
+  const submit = dialog.options.findIndex((o) => o.submit)
+  if (submit === -1) return refuse('mismatch', 'The question shows no option to send its answers on')
+  return submit === dialog.at ? { t: 'keys', data: keys.confirm, ...(last && { final: true }) } : toward(dialog, submit, keys)
+}
+
+/** A question taking one answer: its option, or its own answer typed, then picked. */
+const oneMove = (pick: Pick, dialog: Dialog, table: AskTable, final: boolean): Move => {
+  const keys = table.keys.question
+  if (pick.labels.length + (pick.other === undefined ? 0 : 1) !== 1) return refuse('no_option', 'This question takes one answer: pick one label, or give your own')
+  const done: Move = { t: 'keys', data: keys.confirm, ...(final && { final: true }) }
+  if (pick.other === undefined) return onto(dialog, pick.labels[0], keys, () => done)
+  const other = otherOf(dialog)
+  if (!other) return refuse('not_offered', 'This question takes no answer of your own')
+  return typed(dialog, other.label, pick.other, keys, () => done)
+}
+
+/**
+ * Questions: each answered on its own tab, then the review checked against every answer before it is sent. A single
+ * question has no tabs and is sent as its answer is picked.
+ */
+const pickMove = (answer: Extract<Answer, { t: 'pick' }>, dialog: Dialog, table: AskTable): Move => {
+  const { tabs } = dialog
+  const count = tabs ? tabs.count - 1 : 1
+  if (answer.answers.length !== count) return refuse('no_option', `The dialog asks ${count} question${count === 1 ? '' : 's'}: give ${count} answer${count === 1 ? '' : 's'}`)
+  if (tabs && tabs.at === tabs.count - 1) {
+    const review = dialog.review ?? []
+    const wrong = answer.answers.findIndex((pick, i) => review[i] === undefined || !same(review[i], reviewed(pick)))
+    if (wrong !== -1) return refuse('mismatch', `The review reads "${review[wrong] ?? ''}" for question ${wrong + 1}, not "${reviewed(answer.answers[wrong])}": nothing was sent`)
+    const keys = table.keys.question
+    const send = dialog.options.findIndex((o) => o.submit)
+    if (send === -1) return confirm(keys)
+    return send === dialog.at ? confirm(keys) : toward(dialog, send, keys)
+  }
+  const pick = answer.answers[tabs?.at ?? 0]
+  return dialog.several ? severalMove(pick, dialog, table, !tabs) : oneMove(pick, dialog, table, !tabs)
+}
+
+/** The next key towards `answer` on the dialog the screen shows, or why there is none. */
+export const moveOf = (kind: AskKind, answer: Answer, dialog: Dialog | undefined, table: AskTable): Move => {
+  if (!ANSWERS[kind].includes(answer.t)) return refuse('no_option', `A ${kind} takes ${ANSWERS[kind].join(' or ')}, not ${answer.t}`)
+  if (!dialog) return refuse('not_shown', NOT_SHOWN)
+  if (answer.t === 'allow' || answer.t === 'deny') return permissionMove(answer, dialog, table)
+  if (answer.t === 'approve' || answer.t === 'revise') return planMove(answer, dialog, table)
+  return pickMove(answer, dialog, table)
+}
+
+/** The next key towards trusting the folder on a trust screen. */
+export const trustMove = (dialog: Dialog | undefined, label: string, keys: DialogKeys): Move => {
+  if (!dialog) return refuse('not_shown', "Its screen doesn't show the trust screen in full: widen its terminal, or answer it there")
+  return onto(dialog, label, keys, () => confirm(keys))
+}

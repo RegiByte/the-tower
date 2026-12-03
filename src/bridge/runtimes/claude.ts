@@ -3,6 +3,7 @@
  * here into what it means. Every other reader of a log works on what this gives, so Claude's field names stay here.
  */
 import type { ClaudeHookInput, LogEvent, ModEvent, SessionHeader } from '../../shared/model.ts'
+import { claudeAsks } from './claude-asks.ts'
 import { towerFactOf, type AskKind, type Happening, type Normalizer, type RuntimeReader, type ToolFormat } from '../events.ts'
 import type { RateLimit, Tokens } from '../facts.ts'
 
@@ -207,4 +208,4 @@ export const normalizeClaude = (_header: SessionHeader): Normalizer => (event: L
 /** Claude's tool calls in words: a path in a line relative to the session's folder. */
 export const claudeTools = ({ cwd }: SessionHeader): ToolFormat => ({ line: (tool, input) => lineOf(tool, input, cwd), label: labelOf })
 
-export const claude: RuntimeReader = { normalizer: normalizeClaude, tools: claudeTools }
+export const claude: RuntimeReader = { normalizer: normalizeClaude, tools: claudeTools, asks: claudeAsks }

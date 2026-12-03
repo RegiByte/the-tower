@@ -123,6 +123,8 @@ const VERB_FLOWS: Record<Verb, FlowOf> = {
   ]),
   submit: single('Send a prompt', 'Type a prompt into a worker and submit it.', 'named, then typed'),
   'submit/at-prompt': single('Send at its prompt', 'Type a prompt into a worker waiting at its prompt and submit it.', 'checked, named, typed, checked again, then submitted'),
+  'ask/answer': single('Answer its ask', 'Answer what a worker asks, by keys into its dialog, checked on its screen before the answer is sent.', 'checked, keyed and read, checked again, then sent'),
+  'ask/trust': single('Trust its folder', "Answer Claude's trust screen, trusting the worker's folder.", 'checked, keyed and read, then sent'),
   keys: single('Type keys', "Write keys to a worker's terminal.", 'named, then written'),
   resize: single('Resize', "Resize a worker's terminal.", 'resized'),
   reap: single('Reap', 'End what a session left running.', 'reaped'),

@@ -98,6 +98,26 @@ export const SCENARIOS: Scenario[] = [
       ...exit(),
     ],
   }),
+  one('ask-permission', {
+    seed: config({ permission: { bash: 'ask' } }),
+    prompt: 'In one step, make two shell tool calls at once, in parallel: `mkdir -p one` and `mkdir -p two`. Then reply with one short sentence.',
+    steps: [
+      { on: { event: 'permission.asked', count: 2 }, pause: 1500, do: { answer: { t: 'deny', reason: 'not now' }, refused: 'not_offered' } },
+      { pause: 500, do: { answer: { t: 'allow' } } },
+      { on: { event: 'permission.replied' }, pause: 1500, do: { answer: { t: 'deny' } } },
+      { on: IDLE },
+      ...exit(),
+    ],
+  }),
+  one('ask-questions', {
+    prompt:
+      'Use your question tool once with three questions: lentil colour (red, green, brown), cooking method (boil, pressure cook) and which spices (cumin, turmeric, chili; allow several). Then summarise my answers in one sentence.',
+    steps: [
+      { on: { event: 'form.created' }, pause: 2000, do: { answer: { t: 'pick', answers: [{ labels: ['Green'] }, { labels: [], other: 'Slow cooker' }, { labels: ['Cumin', 'Chili'] }] } } },
+      { on: DONE },
+      ...exit(),
+    ],
+  }),
   one('question', {
     prompt: 'Use your question tool to ask me which lentil colour I prefer: red, green or brown. Then answer in one sentence based on my choice.',
     steps: [{ on: { event: 'form.created' }, pause: 1500, do: { keys: DOWN } }, { pause: 500, do: { keys: ENTER } }, { on: DONE }, ...exit()],

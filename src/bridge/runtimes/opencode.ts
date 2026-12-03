@@ -10,6 +10,7 @@
 import type { LogEvent, ModEvent, SessionHeader } from '../../shared/model.ts'
 import { RESUMES, towerFactOf, type Happening, type Normalizer, type RuntimeModel, type RuntimeReader, type ToolFormat } from '../events.ts'
 import type { Tokens } from '../facts.ts'
+import { opencodeAsks } from './opencode-asks.ts'
 
 type Line = ModEvent & { data?: Record<string, unknown>; parentID?: string; model?: ModelRef; spawned?: Spawned; total?: number }
 
@@ -180,4 +181,4 @@ export const opencodeTools = ({ cwd }: SessionHeader): ToolFormat => {
   }
 }
 
-export const opencode: RuntimeReader = { normalizer: normalizeOpencode, tools: opencodeTools }
+export const opencode: RuntimeReader = { normalizer: normalizeOpencode, tools: opencodeTools, asks: opencodeAsks }

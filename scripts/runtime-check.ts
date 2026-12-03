@@ -145,6 +145,14 @@ async function post<T>(verb: string, body: unknown): Promise<T> {
   return JSON.parse(text)
 }
 
+/** A verb that must answer the error `refused` when one is named, else succeed. */
+async function postRefused(verb: string, body: unknown, refused: string | undefined): Promise<void> {
+  const res = await fetch(`${TOWER}/${verb}`, { method: 'POST', headers: { origin: TOWER, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  const reply = await res.text()
+  const code = res.ok ? undefined : (JSON.parse(reply) as { code: string }).code
+  if (code !== refused) throw new Error(`POST /${verb}: ${res.status} ${reply}${refused ? `, expected ${refused}` : ''}`)
+}
+
 /** `POST /submit/at-prompt`, which must answer the error `refused` when one is named, else succeed. */
 async function promptAt(id: string, text: string, refused: string | undefined): Promise<void> {
   const res = await fetch(`${TOWER}/submit/at-prompt`, { method: 'POST', headers: { origin: TOWER, 'content-type': 'application/json' }, body: JSON.stringify({ id, text }) })
@@ -235,7 +243,7 @@ async function quiet(tail: Tail, ms = 1000) {
   }
 }
 
-const io = { waitForFirst, quiet, keys: (id: string, data: string) => post('keys', { id, data }), sleep }
+const io = { waitForFirst, quiet, keys: (id: string, data: string) => post('keys', { id, data }), trust: (id: string) => post('ask/trust', { id }), sleep }
 
 async function exited(live: Live, within: string) {
   const deadline = Date.now() + 30_000
@@ -316,6 +324,8 @@ async function act(scenario: Scenario, dir: string, vars: Record<string, string>
   if ('keys' in what) return post('keys', { id: live.id, data: what.keys })
   if ('submit' in what) return post('submit', { id: live.id, text: text(what.submit) })
   if ('atPrompt' in what) return promptAt(live.id, what.atPrompt, what.refused)
+  if ('answer' in what) return postRefused('ask/answer', { id: live.id, call: live.tail.facts?.state.asks?.[0]?.call ?? '', answer: what.answer }, what.refused)
+  if ('trust' in what) return postRefused('ask/trust', { id: live.id }, undefined)
   if ('killOutside' in what) return killOutside(live, sessions)
   return kill(live, result)
 }

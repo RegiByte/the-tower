@@ -4357,7 +4357,11 @@
         "composer_holds",
         "moved",
         "not_plain",
-        "changed"
+        "changed",
+        "not_shown",
+        "no_option",
+        "not_offered",
+        "mismatch"
       ]
     }
   }

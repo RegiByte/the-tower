@@ -167,9 +167,7 @@ export const CLAUDE: Runtime<ClaudeLaunch> = {
     if (blocked ? screen !== blocked : screen && screen !== 'trust') throw new Error(`${live.name} showed the ${screen} screen, not the ${blocked ?? 'trust'} one`)
     if (screen === 'trust') {
       await io.quiet(live.tail)
-      await io.keys(live.id, '\x1b[B')
-      await io.sleep(500)
-      await io.keys(live.id, '\r')
+      await io.trust(live.id)
     }
     return at
   },
