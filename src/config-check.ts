@@ -179,7 +179,7 @@ const guidanceProblems = (at: string, found: Found | undefined, guidance: unknow
 
 /** A bundled extension's folder is the checkout's; a new one's is the absolute `path` holding its extension.json. */
 const folderProblems = (at: string, found: Found, dir: unknown): ConfigProblem[] => {
-  if (found.bundled) return dir === undefined ? [] : [{ level: 'warn', key: `${at}.path`, problem: `${found.id} is bundled, in the checkout: path is read only for a new extension` }]
+  if (found.bundled) return dir === undefined ? [] : [{ level: 'warn', key: `${at}.path`, problem: `${found.id} is bundled, in the checkout, and runs from there: delete ${at}.path, which only a new extension reads` }]
   if (dir === undefined) return [fail(at, `${found.id} is no bundled extension: a new one takes path, the absolute folder holding its extension.json`)]
   if (typeof dir !== 'string' || !path.isAbsolute(dir) || !isDirectory(dir)) return [fail(`${at}.path`, `${JSON.stringify(dir)} is no absolute path of a directory: a new extension takes the folder holding its extension.json`)]
   return found.text === undefined ? [fail(`${at}.path`, `${dir} holds no extension.json`)] : []

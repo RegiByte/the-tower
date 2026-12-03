@@ -1595,8 +1595,9 @@ kit for `card.composer`, a region holding one view on the card at `row` scale: w
 Brief, then scrolls inside; with none offered, or the layout hiding it (`layout["card.composer"].hidden`), the Brief
 keeps no room for it. Whether the worker takes a prompt is the card's `prompt` verb (`callOf(card, 'prompt')`), and
 the call is `submit/at-prompt`, which says why it refused ([The API](#the-api)). A draft kept across reloads goes in
-`tower.store`, by card. Tower 3D draws no `card.composer`. [`examples/extensions/chat`](../examples/extensions/chat/) is one to copy: a
-text box that sends with the keymap's `submit` chord and says each refusal's message under it, keeping the text.
+`tower.store`, by card. Tower 3D draws no `card.composer`. The bundled [`chat`](../extensions/chat/) fills it on the page and the phone, and
+is the one to read for writing your own: a text box that sends with the keymap's `submit` chord and says each
+refusal's message under it, keeping the text.
 
 **The dialog region.** Over the tower page, `board.dialog` holds one view on the board at `dialog` scale (API 2.31): a
 modal for reading or acting in while the page goes on behind it, a worker's terminal still running under it. A view

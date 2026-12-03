@@ -45,7 +45,7 @@ test("a manifest is refused at its path: an unknown key, a reserved name, a bund
   assert.equal(problem('typo').path, 'verbz')
   assert.match(problem('typo').message, /unknown key verbz: this tower is 1\.81/)
   assert.equal(problem('spawn').path, 'id')
-  assert.match(problem('quota').message, /a bundled extension's id: give yours its own, with provides: "quota" to replace it/)
+  assert.match(problem('quota').message, /a bundled extension's id: give yours an id of its own, with provides: "quota" to replace the bundled one, or delete its entry if it is a copy of the bundled one/)
   assert.deepEqual([problem('copy').code, problem('copy').path], ['invalid', 'id'])
   assert.equal(problem('bare').path, 'requires.tower')
   assert.ok([...r.refused.values()].every((x) => x.state === 'refused'))

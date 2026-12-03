@@ -25,6 +25,11 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .say.refused { color: var(--ink); }
   & .say button { min-height: 0; margin-left: var(--sp-s); padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
   & .hint { color: var(--faint); font-size: var(--fs-xs); white-space: nowrap; }
+  @media (pointer: coarse) {
+    & textarea { font-size: max(16px, 1em); }
+    & .hint { display: none; }
+    & [data-chat-send] { min-width: 64px; min-height: 44px; }
+  }
 }`
 
 /** How long typing rests before the draft is kept. */

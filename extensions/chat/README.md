@@ -32,22 +32,23 @@ between, the tower refuses the prompt. The text stays in the box with the tower'
 typed is lost.
 
 It sends plain text only, never images or keys. It won't send text that starts with `/` or `!`, which Claude would
-run as a slash or shell command, and it points you to the terminal for those. Tower 3D,
+run as a slash or shell command, and it points you to the terminal for those. The tower page and the phone draw the box; Tower 3D,
 The Week and the CLI draw no box.
 
-## Add it
+## Turn it off
 
-Copy this folder anywhere outside the checkout (so `tower update` leaves your copy alone), then add it to the config
-by its absolute path:
+Chat is bundled and on. Hide the box for yourself with `layout["card.composer"].hidden: ["chat/input"]`, or turn it
+off everywhere with `"extensions": { "chat": { "off": true } }`.
 
-```json
-"extensions": {
-  "chat": { "path": "/abs/path/to/chat" }
-}
-```
+Before it was bundled it was an example to copy. A config entry still pointing at that copy is no longer needed:
+`tower config check` says so, and the bundled one runs. Delete the entry. A copy of your own under another key,
+still with the id `chat`, is refused until you give it an id of its own, with `provides: "chat"` to replace the bundled one, or delete it if it is a
+copy.
 
-The tower picks it up without a restart. Hide the box for yourself with
-`layout["card.composer"].hidden: ["chat/input"]`.
+## On a touch screen
+
+The field's text is at least 16 px, so iOS doesn't zoom the page as it takes the focus; Send is 44 px tall; and the
+chord hint is left out, since a touch screen has no chord to press.
 
 ## How it works
 
@@ -62,13 +63,13 @@ a text field, so the config's `keys.submit` changes it. What you type is kept pe
 ## Make it yours
 
 The view lives in one file, `client/input.js`, and draws with the design tokens, so it follows the light and dark
-palettes. In your copy, restyle it, change its words, or give it more controls. It sends only through
-`submit/at-prompt`.
+palettes. Copy the folder outside the checkout, give it an id of its own with `provides: "chat"`, and restyle it,
+change its words, or give it more controls. It sends only through `submit/at-prompt`.
 
-Its imports come from [the library](../../../docs/extending.md#the-library) (`/lib/*.js`), so a copy loads at any path. To have your editor read them in a
-copy, run [`tower types .`](../../../docs/extending.md#types-outside-the-checkout) in it and write a `tsconfig.json` of
+Its imports come from [the library](../../docs/extending.md#the-library) (`/lib/*.js`), so a copy loads at any path. To have your editor read them in a
+copy, run [`tower types .`](../../docs/extending.md#types-outside-the-checkout) in it and write a `tsconfig.json` of
 `{ "extends": "./.tower/tsconfig.json", "compilerOptions": { "allowJs": true } }`, and add `@types/node`.
 
 ## Pictures
 
-`npm run tool:extension-shots -- examples/extensions/chat` retakes them from [`shots.json`](shots.json).
+`npm run tool:extension-shots -- extensions/chat` retakes them from [`shots.json`](shots.json).

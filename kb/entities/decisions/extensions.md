@@ -43,9 +43,10 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   single dashes, never the core's ([`RESERVED`](ref:hub/src/shared/extensions.ts#RESERVED); a name the core takes
   later arrives at a minor, a user's extension of it refused until renamed). A bundled capability's id is the bundled
   extension's ([`BUNDLED`](ref:hub/src/shared/extensions.ts#BUNDLED)): a user replaces one by providing it on purpose.
-  A new bundled extension that does nothing until its settings or its verbs are used is an addition and arrives at an
-  API minor, a user's extension of its id then refused until renamed or set to provide it; one that acts once it ships
-  arrives at a major.
+  A new bundled extension that doesn't act once it ships is an addition and arrives at an API minor, a user's extension
+  of its id then refused, the refusal saying to delete a copy of the bundled one or give its own another id; one that
+  acts once it ships, changing the system or the user's work unasked, arrives at a major. A view that draws, and sends
+  only on the user's press, doesn't act: `chat`, once an example to copy, arrived bundled at a minor.
 - **One version for renderers and extensions.** The core is the capability `tower` at `API_VERSION`, and
   `requires.tower` is mandatory. `requires.X: "M.m"` is met at major M, minor m or newer.
 - **Resolve, then start.** [`discover`](ref:hub/src/extensions.ts#discover) reads the checkout's `extensions/<id>/`
