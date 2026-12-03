@@ -81,7 +81,9 @@ answers them by keys, [[ask-by-keys]]). A permission ("△ Permission required",
 in one row of buttons, `Allow once  Always allow  Reject`: ←/→ move between them and wrap, Enter confirms, and
 "Always allow" takes no second step. Questions ("Questions") draw numbered options, `N. <label>`, the last `Type your
 own answer`, which typing replaces inline; ↑/↓ move, Enter picks (or toggles, on a question taking several answers,
-drawn `[ ]`/`[✓]`). Several questions are tabs, their titles in a row ending in `Submit`, the one shown in bold:
+drawn `[ ]`/`[✓]`). There the own answer is edited only while open: Enter or a character typed opens it, checked; an
+arrow closes it, its check put back if it holds what it held when opened; erase does nothing while it is closed.
+The hint under the options names what Enter does (`submit`, `confirm`, `toggle`, `edit`, `done`). Several questions are tabs, their titles in a row ending in `Submit`, the one shown in bold:
 Enter on a one-answer question picks and moves to the next tab, Tab moves on from a several-answer one, and the
 `Submit` tab reads each question back as `<title>: <answers>` before Enter sends them. No text marks the highlight:
 it is a colour from the user's theme, a background on the highlighted button and a foreground on the highlighted

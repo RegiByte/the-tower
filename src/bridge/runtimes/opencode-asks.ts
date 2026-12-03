@@ -5,10 +5,13 @@
  * odd one out: a permission's buttons (`Allow once`, `Always allow`, `Reject`, one row) are drawn on the row's
  * background but the highlighted one, on the theme's accent; a question's numbered options (`N. <label>`) in one
  * colour but the highlighted one's. A question's last option takes its own answer ("Type your own answer" until
- * typed); one taking several answers draws `[ ]` or `[✓]` before each label. Several questions are tabs, their
- * titles in a row ending in `Submit`, the one shown in bold; Tab moves to the next, and the `Submit` tab reviews each
- * question's answers as `<title>: <answers>`. Arrows move the highlight (left and right for buttons, wrapping), Enter
- * picks, toggles, or sends; Esc answers (rejects), so it never backs out. A reject takes no reason.
+ * typed); one taking several answers draws `[ ]` or `[✓]` before each label, and its own answer is edited only while
+ * open: Enter or a character typed opens it, checked; an arrow closes it, its check put back when it holds what it
+ * held when opened; erasing does nothing while it is closed. The hint below the options names what Enter does. Several
+ * questions are tabs, their titles in a row ending in `Submit`, the one shown in bold; Tab moves to the next, and the
+ * `Submit` tab reviews each question's answers as `<title>: <answers>`. Arrows move the highlight (left and right for
+ * buttons, wrapping), Enter picks, toggles, or sends; Esc answers (rejects), so it never backs out. A reject takes no
+ * reason.
  */
 import type { AskTable, Dialog, DialogKeys, DialogOption, ScreenGrid } from '../asks.ts'
 import type { AskKind } from '../events.ts'
@@ -18,7 +21,7 @@ type Row = ScreenGrid['rows'][number]
 const BUTTONS = ['Allow once', 'Always allow', 'Reject']
 const OTHER = 'Type your own answer'
 const NUMBERED = /^\s*┃\s+(\d+)\.\s+(?:\[([ ✓])\]\s+)?(.*?)\s*$/
-const HINT = /enter (?:submit|confirm|toggle)/
+const HINT = /enter (?:submit|confirm|toggle|edit|done)/
 
 const fg = (style: string | undefined) => style?.split('/')[0]
 const bg = (style: string | undefined) => style?.split('/')[1]

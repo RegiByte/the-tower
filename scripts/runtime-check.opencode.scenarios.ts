@@ -113,7 +113,7 @@ export const SCENARIOS: Scenario[] = [
     prompt:
       'Use your question tool once with three questions: lentil colour (red, green, brown), cooking method (boil, pressure cook) and which spices (cumin, turmeric, chili; allow several). Then summarise my answers in one sentence.',
     steps: [
-      { on: { event: 'form.created' }, pause: 2000, do: { answer: { t: 'pick', answers: [{ labels: ['Green'] }, { labels: [], other: 'Slow cooker' }, { labels: ['Cumin', 'Chili'] }] } } },
+      { on: { event: 'form.created' }, pause: 2000, do: { answer: { t: 'pick', answers: [{ labels: ['Green'] }, { labels: [], other: 'Slow cooker' }, { labels: ['Cumin', 'Chili'], other: 'Paprika' }] } } },
       { on: DONE },
       ...exit(),
     ],
