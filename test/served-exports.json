@@ -683,7 +683,7 @@
           "stability": "provisional"
         },
         "changedBoard": {
-          "since": "2.59"
+          "since": "2.61"
         },
         "checkoutLanded": {
           "since": "2.0"
@@ -849,7 +849,7 @@
           "since": "2.0"
         },
         "Change": {
-          "since": "2.59"
+          "since": "2.61"
         },
         "CheckoutFile": {
           "since": "2.0",
@@ -883,7 +883,7 @@
           "since": "2.0"
         },
         "ItemsChange": {
-          "since": "2.59"
+          "since": "2.61"
         },
         "Job": {
           "since": "2.0"
@@ -892,7 +892,7 @@
           "since": "2.0"
         },
         "KeysChange": {
-          "since": "2.59"
+          "since": "2.61"
         },
         "LandedState": {
           "since": "2.0"
