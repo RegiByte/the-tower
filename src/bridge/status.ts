@@ -146,14 +146,16 @@ const tied = (asks: readonly Ask[] | undefined, askedCalls: readonly string[] | 
 }
 
 /**
- * A call ended: its ask ends. One checked but raised while others were, so untied, ends one untied ask in its place:
- * they are alike.
+ * A call ended: its ask ends. One checked but raised while others were, so untied, ends one untied ask in its place
+ * (they are alike), but only when the untied asks then outnumber the checks still open: a check can say "ask" and
+ * raise no dialog (Skill, SendMessage), and its end answers nothing.
  */
 const endedCall = (asks: readonly Ask[] | undefined, askedCalls: readonly string[] | undefined, call: string): readonly Ask[] | undefined => {
   if (asks?.some((ask) => ask.call === call)) return without(asks, (ask) => ask.call === call)
   if (!askedCalls?.includes(call)) return asks
-  const index = asks?.findIndex(untied) ?? -1
-  return index === -1 ? asks : without(asks, (ask) => ask === asks![index])
+  const open = askedCalls.filter((c) => c !== call && !asks?.some((ask) => ask.call === c)).length
+  const first = asks?.find(untied)
+  return first && asks!.filter(untied).length > open ? without(asks, (ask) => ask === first) : asks
 }
 
 /**
