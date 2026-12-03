@@ -822,14 +822,16 @@ export const httpServer = defineResource({
     const COMPRESSED = /^(image\/(?!svg)|video\/|audio\/|font\/)/
 
     /**
-     * A file the browser keeps but asks about each time (`revalidated`), so an edit on disk reaches the next load:
+     * A file the browser keeps but asks about each time, answered 304 while the file's identity (inode, mtime, size)
+     * is the one it holds, so an edit on disk reaches the next load without the file read or hashed to know it:
      * gzipped when its format isn't compressed already, the bytes a range asks for as they are.
      */
     const keptFile = (req: http.IncomingMessage, res: http.ServerResponse, file: string, headers: http.OutgoingHttpHeaders) => {
-      const body = readFileSync(file)
-      const etag = etagOf(body)
+      const { ino, mtimeNs, size } = statSync(file, { bigint: true })
+      const etag = `"${ino.toString(36)}-${mtimeNs.toString(36)}-${size.toString(36)}"`
       const kept = { 'cache-control': 'no-cache', etag, ...headers }
       if (req.headers['if-none-match'] === etag) return res.writeHead(304, kept).end()
+      const body = readFileSync(file)
       const type = FILE_TYPES[path.extname(file)] ?? UNKNOWN_TYPE
       if (req.headers.range !== undefined || COMPRESSED.test(type)) return serveBytes(res, file, kept, () => body)
       return sendBody(req, res, 200, { 'content-type': type, 'accept-ranges': 'bytes', ...kept }, body)
