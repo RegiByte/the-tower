@@ -32,11 +32,12 @@ export const copyIndex = (real: string, to: string): void => {
 /** A name beside `file` that only this call uses, marked with this process's pid. */
 const ownName = (file: string, kind: 'tmp' | 'held') => `${file}.${process.pid}-${Math.random().toString(36).slice(2)}.${kind}`
 
-const OWNED = /\.(\d+)-[a-z0-9]+\.(tmp|held)$/
+const OWNED = /\.(\d+)-[a-z0-9]+\.(tmp|held)(\.lock)?$/
 
 /**
- * Whether the file named `name` is free to delete: a copy no read uses directly, or a staging file or a hold whose
- * process has ended. A live process's own files are removed only by the call that made them, however long it waits.
+ * Whether the file named `name` is free to delete: a copy no read uses directly, or a staging file, the lock git
+ * writes a staging file's refresh through, or a hold whose process has ended. A live process's own files are removed
+ * only by the call that made them, however long it waits: a lock deleted under git fails its refresh.
  * A pid another user's process now holds counts as alive: its file stays until that process ends.
  */
 const free = (name: string): boolean => {
