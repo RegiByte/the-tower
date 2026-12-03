@@ -1,0 +1,99 @@
+---
+{
+  "type": "decision",
+  "name": "A waiting worker is answered by keys its screen confirms",
+  "summary": "ask/answer and ask/trust answer a worker's dialog (a permission, questions, a plan, the trust screen) by the keys its user would press, each chosen from its screen read again, and press the key that sends the answer only once the screen shows it picked and the worker still waits on that call; what a runtime draws and which keys it takes are a table beside its normalizer.",
+  "in": "tower",
+  "status": "accepted",
+  "date": "2026-12-03",
+  "reviewed": "2026-12-03",
+  "refs": [
+    "hub/src/bridge/asks.ts",
+    "hub/src/bridge/asks.ts#moveOf",
+    "hub/src/bridge/asks.ts#trustMove",
+    "hub/src/bridge/asks.ts#AskTable",
+    "hub/src/bridge/runtimes/claude-asks.ts#claudeAsks",
+    "hub/src/bridge/runtimes/claude-asks.ts#readClaudeDialog",
+    "hub/src/bridge/runtimes/opencode-asks.ts#opencodeAsks",
+    "hub/src/bridge/runtimes/opencode-asks.ts#readOpencodeDialog",
+    "hub/src/bridge/normalize.ts#asksOf",
+    "hub/src/bridge/status.ts#Ask",
+    "hub/src/bridge/grid.ts",
+    "hub/src/bridge/screen.ts#gridOf",
+    "hub/src/tower/screens.ts#screens",
+    "hub/src/tower/dispatch.ts#answerAsk",
+    "hub/src/tower/dispatch.ts#trust",
+    "hub/src/tower/dispatch.ts#keyed",
+    "hub/src/tower/dispatch.ts#settled",
+    "hub/src/shared/api.ts#VERBS",
+    "hub/src/shared/api.ts#ERROR_CODES",
+    "hub/test/asks.test.ts",
+    "hub/scripts/runtime-check.claude.scenarios.ts#SCENARIOS",
+    "hub/scripts/runtime-check.opencode.scenarios.ts"
+  ],
+  "links": [
+    { "to": "runtime-normalizers", "verb": "refines", "carries": "a runtime's dialogs and keys, registered beside its normalizer as RuntimeReader.asks" },
+    { "to": "renderer-api-contract", "verb": "refines", "carries": "ask/answer, ask/trust and the codes not_shown, no_option, not_offered, mismatch, moved" },
+    { "to": "submit-at-prompt", "verb": "uses", "carries": "the same guard: checked as the call arrives and again before the key that sends" }
+  ]
+}
+---
+**Problem.** A worker blocked on a dialog (a tool's permission, `AskUserQuestion`, `ExitPlanMode`, Claude's trust
+screen, opencode's permission and question forms) could be answered only in its terminal. The board said it waited,
+and `/conversations/<id>/tool/<call>` what it asked, but a renderer without a terminal (the phone) had nothing to
+answer with but blind keys: a dialog answered elsewhere, a moved highlight or a narrow screen turned them into the
+wrong answer, and the trust screen's default, "No, exit", quits the worker on a blind Enter.
+
+**Why.** [[renderer-is-disposable]]: answering is a capability every renderer and worker needs, so it is a core verb.
+It works for every runtime the tower runs, and is added to by a table, not a mechanism, per runtime. Getting the
+answer right matters more than always answering: a refusal leaves the dialog for the terminal.
+
+**How.**
+- The board's wait names what it asks: a `needs_input` wait carries `ask` (`permission`, `question`, `plan`) and
+  `call`, from the session state's asks ([`Ask`](ref:hub/src/bridge/status.ts#Ask), [[log-reductions]]).
+- `POST /ask/answer {id, call, answer}`: the answer is an intent, never an index: `allow`, `deny` (with a reason where
+  the runtime takes one), `pick` (each question's labels and an answer of its own, in the order asked), `approve`
+  (`auto` or `manual`), `revise` (feedback). `POST /ask/trust {id}` trusts the folder on the trust screen, its own verb
+  rather than a mode of the first.
+- [`answerAsk`](ref:hub/src/tower/dispatch.ts#answerAsk) refuses `moved` unless the worker's first ask is on `call`,
+  then runs [`keyed`](ref:hub/src/tower/dispatch.ts#keyed): read the screen as a grid with a style per cell
+  (`core:screens`, [`gridOf`](ref:hub/src/bridge/screen.ts#gridOf)), have the runtime's table read the dialog, and
+  let the pure [`moveOf`](ref:hub/src/bridge/asks.ts#moveOf) choose one key or refuse. After each key the screen must
+  change and then hold still for 120 ms ([`settled`](ref:hub/src/tower/dispatch.ts#settled): a runtime draws a dialog
+  in several writes, and the comparison includes styles, since opencode moves its highlight by colour only). The key
+  that sends (`final`) goes only once the highlight is on the answer, the typed text reads back, a review screen reads
+  every answer, and the worker still waits on `call`.
+- A refusal undoes what it can: arrows back, an erase per character typed. Never Esc, which answers (Claude denies,
+  opencode rejects). A key that picks a question's answer and moves on can't be undone without answering, so a
+  refusal after it leaves the earlier questions picked and nothing sent.
+- Codes: `moved` (it no longer waits on that call), `not_shown` (the screen doesn't draw the dialog in full: widen
+  the terminal), `no_option` (no option the answer names; the message lists those offered), `not_offered` (an answer
+  this runtime can't give by keys, an opencode reason), `mismatch` (the screen doesn't come to show the answer).
+- Each runtime's [`AskTable`](ref:hub/src/bridge/asks.ts#AskTable) sits beside its normalizer and is reached by
+  [`asksOf`](ref:hub/src/bridge/normalize.ts#asksOf): how its screen reads as a dialog, its keys, the labels an
+  intent picks, and whether a denial takes a reason. What each runtime draws is in [[claude-code]] and [[opencode]];
+  Codex adds only its table.
+- Typed text (a reason, feedback, an own answer) is one line with no control characters, checked by the verb's
+  input schema: a newline would be Enter, sending the answer before it is read back, and Esc would answer.
+- Digits are never sent: Claude's digit picks and confirms in one key, with no check between.
+- A worker's keys into a dialog are named in its log before the first, as any keys are ([[worker-prompts]]).
+- [Tests](ref:hub/test/asks.test.ts) replay each recorded dialog and check every key against the screen just before
+  it. The runtime-check scenarios `ask-permission`, `ask-questions`, `ask-plan` and `trust-dialog` (Claude) and
+  `ask-permission`, `ask-questions` (opencode) call the verbs on each new release, refusals included, so a release
+  that moves a dialog fails its check ([[new-claude-release]], [[new-opencode-release]]).
+
+**Alternatives considered.**
+- *Claude's `PermissionRequest` hook decides*: the mod would hold the request open and answer it with the verb's
+  decision. It reaches into the mod's internals, covers one runtime, and the user rejected it as too specific.
+- *Answer opencode through its server's reply route* (`permission.replied`, `form.replied`), which could carry a
+  reject reason: a second mechanism beside keys, for one answer keys can't give. Kept as the draft `balmy-lantern`,
+  to build if users ask for reasons from the phone.
+- *An option's index, the label as a check*: an index means nothing once options change with the user's settings,
+  and a renderer reads labels from the call's input anyway.
+- *"Always allow" from outside the terminal*: its scope differs per runtime and tool, and the asker would have to show
+  it. Left to the terminal.
+- *Blind keys from a table, unchecked*: what the verb exists to prevent.
+
+**Impact.** A renderer answers a wait from the board (`Wait.ask`, `Wait.call`) and the call it names, read at
+`/conversations/<id>/tool/<call>` (API 2.63). No host change. A worker answered this way sees the same dialog its
+terminal shows move as the keys arrive.

@@ -5,7 +5,7 @@
   "summary": "The Claude Code TUI, run in a real PTY per session, with its classic hooks and mods API.",
   "in": "tower",
   "reviewed": "2026-12-03",
-  "refs": ["hub/src/shared/claude.ts#CLAUDE_TESTED", "hub/src/shared/claude.ts#CLAUDE_SURFACES", "hub/src/bridge/runtimes/claude.ts#happeningOf", "hub/test/fixtures/"],
+  "refs": ["hub/src/shared/claude.ts#CLAUDE_TESTED", "hub/src/shared/claude.ts#CLAUDE_SURFACES", "hub/src/bridge/runtimes/claude.ts#happeningOf", "hub/test/fixtures/", "hub/src/bridge/runtimes/claude-asks.ts#claudeAsks", "hub/src/bridge/runtimes/claude-asks.ts#readClaudeDialog", "hub/src/bridge/runtimes/claude-asks.ts#readClaudeTrust"],
   "links": [
     { "to": "host-daemon", "verb": "sends", "carries": "classic hook input JSON (SessionStart, UserPromptSubmit, PreToolUse, Stop, ...), declared by the tower mod, via curl POST /hooks/<id> on hooks.sock" },
     { "to": "tower-mod", "verb": "triggers", "carries": "mod events: session.*, prompt.submit, command.run, turn.*, tool.*, agent.spawn" }
@@ -35,3 +35,19 @@ tells the two apart; since then it carries `agent_id` and `agent_type`, and the 
 ([`compactionAfter`](ref:hub/src/bridge/status.ts#compactionAfter); `compact-subagent-overlap`). A turn
 that ends in error when automatic compaction thrashes raises no `PreCompact` and no `Stop`; the mod's `turn.complete`
 still arrives, with `reason: error` (`compact-thrashing`).
+
+**Its dialogs** (recorded on 2.1.335; [`claudeAsks`](ref:hub/src/bridge/runtimes/claude-asks.ts#claudeAsks) answers
+them by keys, [[ask-by-keys]]). A permission, a question and a plan approval draw numbered options, `N. <label>`,
+the highlighted one marked `❯` ([`readClaudeDialog`](ref:hub/src/bridge/runtimes/claude-asks.ts#readClaudeDialog));
+a long label wraps onto rows indented like it. ↑/↓ move (a permission's list stops at its ends), Enter confirms, a
+digit picks and confirms in one key, and Esc answers: it denies. A permission's options vary with the tool and the
+user's settings, `Yes` first and `No` last; Tab on `No` turns it into `No, and tell Claude what to do differently`,
+where a reason is typed inline. A question's last option before its rule takes an answer of its own ("Type
+something."); one taking several answers draws `[ ]`/`[✔]` and a `Submit` row; several questions are tabs (`☐`/`☒`,
+then `✔ Submit`), and the last tab reviews every answer (`→ <answers>`). A plan's options name approving with auto
+mode or manually, and its third takes feedback ("Tell Claude what to change"). The trust screen
+([`readClaudeTrust`](ref:hub/src/bridge/runtimes/claude-asks.ts#readClaudeTrust)) marks one of two unnumbered
+options with `❯`, wraps, and highlights "No, exit" first, so a blind Enter quits the worker. A short screen scrolls the
+list (`↑`/`↓` before the cut rows) and keeps the `❯` row on it. `PermissionRequest` names no tool call: the call is
+the one its `tool.check` just before said it asks about. Parallel calls are asked one after another, and a
+subagent's permission draws the same dialog in the worker's terminal.

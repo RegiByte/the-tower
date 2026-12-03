@@ -5,7 +5,7 @@
   "summary": "The opencode v2 TUI, the tower's second runtime: one standalone server per session in a real PTY, configured through its env and read through the tower's plugin on its event bus.",
   "in": "tower",
   "reviewed": "2026-12-03",
-  "refs": ["hub/src/shared/opencode.ts#OPENCODE_TESTED", "hub/src/shared/launch-opencode.ts", "hub/src/mod/opencode/tui.ts", "hub/src/opencode-state.ts#sweepOpencodeStates", "hub/src/bridge/runtimes/opencode.ts#normalizeOpencode", "hub/test/opencode.test.ts", "hub/src/doctor.ts#readiness", "hub/src/shared/spawn-form.ts#modelNote"],
+  "refs": ["hub/src/shared/opencode.ts#OPENCODE_TESTED", "hub/src/shared/launch-opencode.ts", "hub/src/mod/opencode/tui.ts", "hub/src/opencode-state.ts#sweepOpencodeStates", "hub/src/bridge/runtimes/opencode.ts#normalizeOpencode", "hub/test/opencode.test.ts", "hub/src/doctor.ts#readiness", "hub/src/shared/spawn-form.ts#modelNote", "hub/src/bridge/runtimes/opencode-asks.ts#opencodeAsks", "hub/src/bridge/runtimes/opencode-asks.ts#readOpencodeDialog", "hub/scripts/runtime-check.opencode.scenarios.ts"],
   "links": [
     { "to": "tower-mod", "verb": "triggers", "carries": "bus events to the tower's opencode plugin (session.*, permission.*, form.*, mcp.status.changed) and its tool, shell and session context hooks" }
   ]
@@ -75,6 +75,30 @@ the normalizer reads it as `events.lost`, the fold keeps the error, and the card
 drawn as the shared gist: the tower stopped hearing opencode, its status stands where the events stopped, and, while
 it still runs, a kill and a resume start a fresh plugin; an ended card keeps the fact without the advice. It holds for the rest of the session: a plugin reload
 after it is not read as hearing it again.
+
+**Its dialogs** (recorded on 2.2.5; [`opencodeAsks`](ref:hub/src/bridge/runtimes/opencode-asks.ts#opencodeAsks)
+answers them by keys, [[ask-by-keys]]). A permission ("△ Permission required", the command or the edit's diff) ends
+in one row of buttons, `Allow once  Always allow  Reject`: ←/→ move between them and wrap, Enter confirms, and
+"Always allow" takes no second step. Questions ("Questions") draw numbered options, `N. <label>`, the last `Type your
+own answer`, which typing replaces inline; ↑/↓ move, Enter picks (or toggles, on a question taking several answers,
+drawn `[ ]`/`[✓]`). Several questions are tabs, their titles in a row ending in `Submit`, the one shown in bold:
+Enter on a one-answer question picks and moves to the next tab, Tab moves on from a several-answer one, and the
+`Submit` tab reads each question back as `<title>: <answers>` before Enter sends them. No text marks the highlight:
+it is a colour from the user's theme, a background on the highlighted button and a foreground on the highlighted
+question's number, so [`readOpencodeDialog`](ref:hub/src/bridge/runtimes/opencode-asks.ts#readOpencodeDialog)
+reads it as the one row or button unlike the others, and refuses a screen where it can't tell. Esc answers (it
+rejects a permission, dismisses a form), so nothing backs out by it. A reject takes no reason in the TUI, so a denial
+with one is refused `not_offered`; answering through opencode's server, which might carry one, is the draft
+`balmy-lantern`. Parallel calls raise their asks at once and the TUI shows them one after another. Too short a
+terminal draws the buttons off screen, and the verb refuses `not_shown`.
+
+**Where its asks are named.** A permission arrives as `permission.asked` (`data.id`, the request `per_…`;
+`data.source.id`, the tool call `call_…`; `data.action`, `data.resources` and `data.save`, the pattern "always"
+would save, which no read serves yet), a question form as `form.created` (`data.form.id`, the request `frm_…`;
+`data.form.metadata.tool.id`, the call; `data.form.fields`, the questions). Replies name the request:
+`permission.replied` (`requestID`, `reply: once | always | reject`) and `form.replied` (`id`, `answer: {q0: …}`), or `form.cancelled` (`id`) when Esc dismisses it.
+A subagent's asks come from its child session and hold the worker the same way, not yet recorded. The runtime-check
+scenarios `ask-permission`, `ask-questions` and `permission-parallel` answer them through the verb on each release.
 
 The recorded fixtures `test/fixtures/opencode-*.jsonl`, with
 [their expectations](ref:hub/test/opencode.test.ts), are the reference for what the bridge expects of it.
