@@ -837,6 +837,12 @@
         }
       },
       "types": {
+        "AskCall": {
+          "since": "2.64"
+        },
+        "AskQuestion": {
+          "since": "2.64"
+        },
         "Attention": {
           "since": "2.0"
         },
@@ -931,6 +937,9 @@
         },
         "TidyPlan": {
           "since": "2.0"
+        },
+        "Touches": {
+          "since": "2.64"
         },
         "Unresumable": {
           "since": "2.0"

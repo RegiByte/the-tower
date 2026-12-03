@@ -20,6 +20,7 @@
  *                                                   answer, and `earlier` when it holds turns before them
  *   await tower.conversation(sessionId, id)         one of those conversations with every one of its turns
  *   await tower.toolCall(sessionId, callId)         one tool call of a turn's steps: its input as logged, its permission check, how it ended
+ *                                                   and `ask`, the call as the ask about it, one shape for every runtime
  *   await tower.archive(project)                    the project's cards the board leaves out, newest first: read when a past list opens,
  *                                                   and again when `board.archiveAt` or the floor's `archived` moves
  *   await tower.stats({ from, to, bucket, project })  stats over every session's log (`/stats`): every field optional,

@@ -31,6 +31,7 @@
  *   GET  /conversations/<id>  the saved conversations of every session its worker ran as up to it, its own first, each with its session and its turns in full (the last `brief.pairs` when set), read from the logs
  *   GET  /conversations/<id>/<conversation>  one of the session's saved conversations with every one of its turns
  *   GET  /conversations/<id>/tool/<call>  one tool call of the session: its input as logged, its permission check, how it ended
+ *                                         and `ask`, the call as the ask about it, one shape for every runtime
  *   GET  /archive/<project>  the project's cards the board leaves out, newest first (src/bridge/board.ts `onBoard`)
  *   GET  /landing?project&branch  what landing changed on a branch: each commit landed as an edited copy, and git range-diff
  *   GET  /changes/<id>  what changed in each of the session's repos, as git reads it now, `?scope=all|uncommitted|<commit>` (src/changes.ts)

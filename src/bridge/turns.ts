@@ -1,6 +1,7 @@
 import type { SessionLog } from '../shared/model.ts'
 import type { Happening, ToolFormat } from './events.ts'
-import { readableEvents, toolFormatOf } from './normalize.ts'
+import { askCallOf, readableEvents, toolFormatOf } from './normalize.ts'
+import type { AskCall } from './asks.ts'
 import { chainsOf, continuations, lineage, namer, resumes, threads, type Chains, type SessionRef, type Thread } from './chains.ts'
 import { USER_ORIGINS, type Conversation } from './conversation.ts'
 import { digestOf, type Session } from './facts.ts'
@@ -201,14 +202,25 @@ export const turnsByConversation = (log: SessionLog): Record<string, Turn[]> => 
     [id, turns.map(({ work: _, ...turn }, i) => ({ ...turn, steps: stepsOf(turns[i], agents, lineOf) }))]))
 }
 
-/** One tool call as its session logged it: its input, the permission check it met, how it ended, and how long it ran. @since 1.133 */
-export type ToolCall = { tool: string; input: Record<string, unknown>; check?: Record<string, unknown>; outcome: ToolOutcome; error?: string; ms?: number }
+/**
+ * One tool call as its session logged it: its input, the permission check it met, how it ended, and how long it ran.
+ * @since 1.133. `ask`: the call as the ask about it, one shape for every runtime, for a renderer that answers a wait
+ * on it (`Wait.call`); absent for a question or plan tool whose input holds none, which only its terminal can answer.
+ * @since 2.64
+ */
+export type ToolCall = { tool: string; input: Record<string, unknown>; ask?: AskCall; check?: Record<string, unknown>; outcome: ToolOutcome; error?: string; ms?: number }
 
-/** The tool call `id` of a session's log, `undefined` when it logged none. */
+/**
+ * The tool call `id` of a session's log, `undefined` when it logged none. Its `ask` reads the input it was called with,
+ * which is what was asked: the input it ran with can say less (Claude's `ExitPlanMode` runs with none).
+ */
 export const toolCallOf = (log: SessionLog, id: string): ToolCall | undefined =>
   readableEvents(log).reduce<ToolCall | undefined>((call, [, code, happening]) => {
     if (code !== 'e' || !happening.t.startsWith('tool.') || !('id' in happening) || happening.id !== id) return call
-    if (happening.t === 'tool.call') return { tool: happening.tool, input: happening.input, outcome: 'running' }
+    if (happening.t === 'tool.call') {
+      const ask = askCallOf(log.header, happening.tool, happening.input)
+      return { tool: happening.tool, input: happening.input, ...(ask && { ask }), outcome: 'running' }
+    }
     if (!call) return call
     switch (happening.t) {
       case 'tool.checked':

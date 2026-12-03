@@ -1,5 +1,5 @@
 import type { LogEvent, ModEvent, SessionHeader } from '../shared/model.ts'
-import type { AskTable } from './asks.ts'
+import type { AskCall, AskTable } from './asks.ts'
 import type { RateLimit, Tokens } from './facts.ts'
 
 /** What an ask waits on the user for: a tool's permission, a question tool's answers, or a plan's approval. */
@@ -115,6 +115,14 @@ export type ToolFormat = {
   label: (tool: string, input: Record<string, unknown>) => string
 }
 
-/** How the bridge reads one runtime's logs, and words its tool calls. */
-/** A runtime as the bridge reads it: its log, its tool calls in words, and its dialogs, answered by keys. */
-export type RuntimeReader = { normalizer: (header: SessionHeader) => Normalizer; tools: (header: SessionHeader) => ToolFormat; asks: AskTable }
+/**
+ * A runtime as the bridge reads it: its log, its tool calls in words, a tool call as the ask about it
+ * (`askCall`, read from its own input fields, `undefined` for a question or plan whose input doesn't hold one), and its
+ * dialogs, answered by keys.
+ */
+export type RuntimeReader = {
+  normalizer: (header: SessionHeader) => Normalizer
+  tools: (header: SessionHeader) => ToolFormat
+  askCall: (tool: string, input: Record<string, unknown>) => AskCall | undefined
+  asks: AskTable
+}
