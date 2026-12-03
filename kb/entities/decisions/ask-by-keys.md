@@ -58,7 +58,8 @@ answer right matters more than always answering: a refusal leaves the dialog for
 - A session's dialog is answered by one verb at a time, `ask/answer` and `ask/trust` alike: two answerers (a phone
   and the page) would each read a screen the other's keys are moving.
 - [`answerAsk`](ref:hub/src/tower/dispatch.ts#answerAsk) refuses `moved` unless the worker's first ask is on `call`,
-  and when that ask names no call (Claude's calls alike, one tool and one input, in flight at once; a form no tool raised),
+  and when that ask names no call (Claude's calls alike, one tool and one input, in flight at once; a form no tool raised;
+  a PreToolUse hook of the user's that rewrites the input, so the request's no longer matches the call's),
   then runs [`keyed`](ref:hub/src/tower/dispatch.ts#keyed): read the screen as a grid with a style per cell
   (`core:screens`, [`gridOf`](ref:hub/src/bridge/screen.ts#gridOf)), have the runtime's table read the dialog, and
   let the pure [`moveOf`](ref:hub/src/bridge/asks.ts#moveOf) choose one key or refuse. After each key the screen must
@@ -71,6 +72,11 @@ answer right matters more than always answering: a refusal leaves the dialog for
   toggling again, typing by an erase per character, an erase by typing back what it erased. Never Esc, which answers
   (Claude denies, opencode rejects). A key that picks a question's answer and moves on can't be undone without
   answering, so a refusal after it leaves the earlier questions picked and nothing sent.
+  On opencode's own-answer row, typing also opens and checks the row; the undo of the arrow that brought the
+  highlight there closes it, and a row closed holding what it held when opened gets its check back. Known limits,
+  each refused with the row left changed: a highlight already on that row when the verb began (no arrow to undo), a
+  toggle that opens the row (its Enter again reads `done`, keeping the check), and a row already holding text, which
+  erase can't reach while it is closed (refused `mismatch`, nothing changed).
 - Codes: `moved` (it no longer waits on that call), `not_shown` (the screen doesn't draw the dialog in full: widen
   the terminal), `no_option` (no option the answer names; the message lists those offered), `not_offered` (an answer
   this runtime can't give by keys, an opencode reason), `mismatch` (the screen doesn't come to show the answer).
