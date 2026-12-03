@@ -1,0 +1,169 @@
+/**
+ * The ask sheet: what a waiting worker asks, drawn from its pending call's input, and the answer the phone sends
+ * `ask/answer`. Pure: html from a card, its wait, its call and the sheet's state, and an answer from them and what was
+ * typed.
+ * A choice is named by its label, as the call's input and the dialog name it, never by its place; a permission or a
+ * plan by its intent (`allow`, `approve`), which the runtime maps to its own words.
+ */
+import { markdownHtml } from '/lib/markdown.js'
+import { esc } from '/lib/words.js'
+
+/**
+ * @import { Card, Wait } from '/lib/board.js'
+ */
+
+/**
+ * The call a worker waits on, as `/conversations/<id>/tool/<call>` reads it, with its id.
+ * @typedef {{ id: string, tool: string, input: Record<string, any> }} Call
+ */
+
+/**
+ * One question of a question tool, as its input holds it. Taking several answers is `multiSelect` in Claude's input,
+ * `multiple` in opencode's.
+ * @typedef {{ question: string, header?: string, multiSelect?: boolean, multiple?: boolean, options: { label: string, description?: string }[] }} Question
+ */
+
+/**
+ * The sheet's own state, for one wait: the labels picked per question, the questions answered in words of the
+ * viewer's own, whether a plan's "Keep planning" is open, whether an answer is on its way or was taken, and why the
+ * last one was not sent or was refused, or why the call could not be read.
+ * @typedef {{ picks: string[][], own: boolean[], revising: boolean, sending: boolean, sent: boolean, said: string | undefined }} Sheet
+ */
+
+/**
+ * What is answered, by what the worker waits on: a screen (`trust`, `login`), the ask its wait names, or `terminal`
+ * when the wait names no ask or no call to answer it by.
+ * @typedef {'trust' | 'login' | 'question' | 'plan' | 'permission' | 'terminal'} AskKind
+ */
+
+/**
+ * The answers `ask/answer` takes.
+ * @typedef {{ labels: string[], other?: string }} Pick
+ * @typedef {{ t: 'allow' } | { t: 'deny', reason?: string } | { t: 'pick', answers: Pick[] } | { t: 'approve', mode: 'auto' | 'manual' } | { t: 'revise', feedback: string }} Answer
+ */
+
+/** A fresh sheet for a call: nothing picked. @param {Call | undefined} call @returns {Sheet} */
+export const sheetOf = (call) => {
+  const n = questionsOf(call).length
+  return { picks: Array.from({ length: n }, () => []), own: Array.from({ length: n }, () => false), revising: false, sending: false, sent: false, said: undefined }
+}
+
+/** @param {Call | undefined} call @returns {Question[]} */
+const questionsOf = (call) => (Array.isArray(call?.input.questions) ? call.input.questions : [])
+
+/** @param {Question | undefined} question */
+const several = (question) => Boolean(question?.multiSelect ?? question?.multiple)
+
+/** @param {Card} card @param {Wait | undefined} wait @returns {AskKind} */
+export const askKind = (card, wait) => (card.status === 'blocked' ? (card.blocked === 'login' ? 'login' : 'trust') : wait?.ask && wait.call ? wait.ask : 'terminal')
+
+/** The sheet's state after a press on option `label` of question `q`: one label of a single choice, a toggle of several. @param {Sheet} sheet @param {Call | undefined} call @param {number} q @param {string} label @returns {Sheet} */
+export const picked = (sheet, call, q, label) => {
+  const many = several(questionsOf(call)[q])
+  const was = sheet.picks[q] ?? []
+  const now = many ? (was.includes(label) ? was.filter((l) => l !== label) : [...was, label]) : [label]
+  return { ...sheet, picks: sheet.picks.map((p, i) => (i === q ? now : p)), own: sheet.own.map((o, i) => (i === q && !many ? false : o)), said: undefined }
+}
+
+/** The sheet's state after a press on "Something else" of question `q`: words of one's own, beside a choice of several or in place of a single one. @param {Sheet} sheet @param {Call | undefined} call @param {number} q @returns {Sheet} */
+export const ownWords = (sheet, call, q) => {
+  const many = several(questionsOf(call)[q])
+  const on = !sheet.own[q]
+  return { ...sheet, own: sheet.own.map((o, i) => (i === q ? on : o)), picks: sheet.picks.map((p, i) => (i === q && on && !many ? [] : p)), said: undefined }
+}
+
+/** The sheet's state after a press on "Keep planning": the field for what should change shown or hidden. @param {Sheet} sheet @returns {Sheet} */
+export const revising = (sheet) => ({ ...sheet, revising: !sheet.revising, said: undefined })
+
+/**
+ * The answer to send, or why there is none yet. `typed` reads a field's text by its name (`other-<q>`, `reason`,
+ * `feedback`); `press` is the button pressed (`allow`, `deny`, `auto`, `manual`, `revise`, `answer`).
+ * @param {'question' | 'plan' | 'permission'} kind @param {Call | undefined} call @param {Sheet} sheet @param {string} press @param {(name: string) => string} typed
+ * @returns {{ answer: Answer } | { missing: string }}
+ */
+export const answerOf = (kind, call, sheet, press, typed) => {
+  if (kind === 'permission') {
+    const reason = typed('reason').trim()
+    return { answer: press === 'allow' ? { t: 'allow' } : reason ? { t: 'deny', reason } : { t: 'deny' } }
+  }
+  if (kind === 'plan') {
+    if (press !== 'revise') return { answer: { t: 'approve', mode: press === 'auto' ? 'auto' : 'manual' } }
+    const feedback = typed('feedback').trim()
+    return feedback ? { answer: { t: 'revise', feedback } } : { missing: 'Say what to change in the plan first.' }
+  }
+  /** @type {Pick[]} */
+  const answers = []
+  for (const [q, question] of questionsOf(call).entries()) {
+    const labels = sheet.picks[q] ?? []
+    const other = sheet.own[q] ? typed(`other-${q}`).trim() : ''
+    if (sheet.own[q] && !other) return { missing: `Write your answer to “${question.header ?? question.question}”, or pick one of its options.` }
+    if (!labels.length && !other) return { missing: `Answer “${question.header ?? question.question}” first.` }
+    answers.push(other ? { labels, other } : { labels })
+  }
+  return { answer: { t: 'pick', answers } }
+}
+
+/**
+ * What the sheet says of a refusal, by its code. The tower's own words name the fix at the computer's terminal; the
+ * phone says what can be done from here where they would mislead, and keeps them where they name the options.
+ * @param {{ message: string, code?: string }} err
+ */
+export const refusalSaid = (err) =>
+  err.code === 'moved'
+    ? 'It no longer waits on this: it was answered elsewhere, or its turn moved on.'
+    : err.code === 'not_shown'
+      ? "Its terminal on the computer is too small to show the whole dialog: make it larger there, or answer it there."
+      : err.code === 'mismatch'
+        ? `Its screen didn't come to show your answer, so nothing was sent: answer it in its terminal on the computer. (${err.message})`
+        : err.message
+
+/** @param {string} words */
+const headHtml = (words) => `<div class="kind"><span class="needs"><span class="lamp"></span></span>${esc(words)}</div>`
+
+/** @param {string} press @param {string} label @param {string} [line] @param {string} [cls] @param {boolean} [off] */
+const actHtml = (press, label, line, cls = '', off = false) =>
+  `<button type="button" class="opt ${cls}" data-answer="${esc(press)}"${off ? ' disabled' : ''}><b>${esc(label)}</b>${line ? `<span>${esc(line)}</span>` : ''}</button>`
+
+/** @param {string} name @param {string} placeholder */
+const fieldHtml = (name, placeholder) => `<textarea name="${esc(name)}" rows="2" placeholder="${esc(placeholder)}"></textarea>`
+
+/** @param {Sheet} sheet */
+const saidHtml = (sheet) =>
+  sheet.sent ? '<p class="note" role="status">Answered: the sheet closes as it goes on.</p>' : sheet.said ? `<p class="said" role="alert">${esc(sheet.said)}</p>` : ''
+
+/** @param {Question} question @param {number} q @param {Sheet} sheet @param {boolean} off */
+const questionHtml = (question, q, sheet, off) =>
+  `<fieldset class="question"><legend>${question.header ? `<span class="header">${esc(question.header)}</span>` : ''}${esc(question.question)}${several(question) ? '<span class="many">pick any</span>' : ''}</legend><div class="opts">${question.options
+    .map(
+      (o) =>
+        `<button type="button" class="opt" data-pick="${q}" data-label="${esc(o.label)}" aria-pressed="${(sheet.picks[q] ?? []).includes(o.label)}"${off ? ' disabled' : ''}><b>${esc(o.label)}</b>${o.description ? `<span>${esc(o.description)}</span>` : ''}</button>`,
+    )
+    .join('')}<button type="button" class="opt" data-own="${q}" aria-pressed="${sheet.own[q]}"${off ? ' disabled' : ''}><b>Something else</b><span>Write your own answer</span></button>${
+    sheet.own[q] ? fieldHtml(`other-${q}`, 'Your answer') : ''
+  }</div></fieldset>`
+
+/**
+ * The sheet for a waiting worker: what it asks and how to answer it. `call` is undefined while it is read, and for
+ * Claude's screens, which have none.
+ * @param {Card} card @param {Wait | undefined} wait @param {Call | undefined} call @param {Sheet} sheet
+ */
+export const sheetHtml = (card, wait, call, sheet) => {
+  const kind = askKind(card, wait)
+  const off = sheet.sending
+  if (kind === 'login') return `<section class="ask">${headHtml("Claude's sign-in")}<p class="q">Claude needs a sign-in on the computer the tower runs on.</p><p class="note">It opens a browser there, so it can't be done from a phone.</p></section>`
+  if (kind === 'trust')
+    return `<section class="ask">${headHtml("Claude's trust screen")}<p class="q">Do you trust the files in ${esc(card.cwd.split('/').pop() ?? card.cwd)}?</p><div class="opts">${actHtml('trust', 'Yes, I trust this folder', 'Claude starts working there', 'primary', off)}</div>${saidHtml(sheet)}</section>`
+  if (kind === 'terminal') return `<section class="ask">${headHtml('Asks you')}<p class="q">It asks in a way the phone can't answer.</p><p class="note">Answer it in its terminal on the computer.</p></section>`
+  if (!call)
+    return sheet.said
+      ? `<section class="ask">${headHtml('Asks you')}${saidHtml(sheet)}<div class="opts"><button type="button" class="opt" data-reread><b>Read it again</b><span>Or answer it in its terminal on the computer</span></button></div></section>`
+      : `<section class="ask">${headHtml('Asks you')}<p class="note">Reading what it asks…</p></section>`
+  if (kind === 'question') {
+    const questions = questionsOf(call)
+    return `<section class="ask">${headHtml(questions.length > 1 ? `${questions.length} questions` : 'A question')}${questions.map((q, i) => questionHtml(q, i, sheet, off)).join('')}${saidHtml(sheet)}<div class="send">${actHtml('answer', sheet.sent ? 'Answered' : off ? 'Answering…' : 'Answer', '', 'primary', off)}</div></section>`
+  }
+  if (kind === 'plan')
+    return `<section class="ask">${headHtml('A plan to approve')}<div class="plan">${markdownHtml(String(call.input.plan ?? ''))}</div><div class="opts">${actHtml('auto', 'Approve, and accept its edits', 'It goes ahead without asking about each edit', 'primary', off)}${actHtml('manual', 'Approve, and ask before each edit', '', '', off)}</div><div class="revise"><button type="button" class="toggle" data-revising aria-expanded="${sheet.revising}"${off ? ' disabled' : ''}>Keep planning</button>${sheet.revising ? `${fieldHtml('feedback', 'What should change in the plan')}${actHtml('revise', 'Send it back', '', 'deny', off)}` : ''}</div>${saidHtml(sheet)}</section>`
+  const what = call.input.command ?? call.input.file_path ?? call.input.filePath ?? call.input.url ?? call.input.pattern ?? JSON.stringify(call.input)
+  return `<section class="ask">${headHtml(`Run ${call.tool}?`)}${call.input.description ? `<p class="q">${esc(String(call.input.description))}</p>` : ''}<pre>${esc(String(what))}</pre><div class="pair">${actHtml('allow', 'Allow', '', 'primary', off)}${actHtml('deny', 'Deny', '', 'deny', off)}</div>${fieldHtml('reason', 'Why not, sent with Deny (optional)')}${saidHtml(sheet)}</section>`
+}
