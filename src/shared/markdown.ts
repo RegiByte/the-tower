@@ -159,6 +159,15 @@ export function contentsOf(text: string): ContentsEntry[] {
   ])
 }
 
+/** The fewest entries a document has contents for. */
+const CONTENTS_MIN = 3
+
+/** A document's contents as a reader is offered them: `contentsOf`'s entries when there are enough to navigate, else none. */
+export const contentsShown = (text: string): ContentsEntry[] => {
+  const entries = contentsOf(text)
+  return entries.length >= CONTENTS_MIN ? entries : []
+}
+
 /** The source lines of each of a document's top-level tokens, in order: a token begins where the ones before it end. */
 const linesOf = (lexed: TokensList): Map<Token, SourceLines> => {
   const lines = new Map<Token, SourceLines>()

@@ -1741,8 +1741,8 @@ lands under every section (narrate's Listen reads that section alone, its From h
 `show(section)` scrolls the frame to it. `tower/shelf` draws an `md` entry's file the same way, its sections of the
 file, keyed `shelf:<project>/<n>/<file>`.
 Above the frame and the gutter, a toolbar holds Contents, the column's place in the frame (left, centre or right) and
-Copy, which copies the whole markdown as written. A document of three sections or more has contents: each section as
-its gutter row reads it, then its headings one level below, the one being read marked; a column beside the frame
+Copy, which copies the whole markdown as written. A document with three contents entries or more has them: each
+section as its gutter row reads it, then its headings one level below, the one being read marked; a column beside the frame
 while the frame keeps 520 px, else a `<tower-popover>` from the Contents button. The viewer's choices are kept in
 `tower.store` under `VIEWER_KEYS` (`/lib/viewer.js`): `docContentsSide` and `docGutterSide` (`left` or `right`, set in
 Settings → Layout → Documents), `docColumn` (`left`, `center` or `right`) and `docContents` (shown or hidden). A
