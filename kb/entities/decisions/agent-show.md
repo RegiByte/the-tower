@@ -56,7 +56,7 @@ worker that made it.
   linked in from elsewhere still load.
 - The tower page adds a tab per showing beside the worker's other tabs, opening a new one when you are on that
   worker and notifying when you are not. Each tab is drawn by the view its type picks, the same views by type as a
-  kept item's ([[ui-model]]): markdown renders, its sections taking commands in a gutter beside it, an image fits the pane, text is drawn as written, a
+  kept item's ([[ui-model]]): markdown renders, each of its sections offering what acts on it from a ⋯ on its heading, an image fits the pane, text is drawn as written, a
   page is framed as served, a file the tower draws nothing of is left to Finder and the editor, and an address is
   `tower/link`'s: a `url` framed, a `link` one Open ↗, since a browser opens no tab by itself. A user's view for a
   type takes those showings over through the layout. × closes a showing for this viewer
@@ -66,7 +66,7 @@ worker that made it.
   included, since a sandboxed frame can only be dropped, not paused. A showing is a subject, `shown:<card>/<at>`,
   a file's carrying its read path and media type, an address itself as its body and `text/uri-list` ([[extensions]]): what extensions add to it is drawn beside the tabs while it is open.
 - "Open in a browser tab", the showing's `out` line, opens a markdown file in the doc renderer, drawn as the page
-  draws it, gutter and toolbar included ([`shownTabHref`](ref:hub/src/shared/shown-tab.ts#shownTabHref),
+  draws it, section menus and toolbar included ([`shownTabHref`](ref:hub/src/shared/shown-tab.ts#shownTabHref),
   [[renderers-in-config]]); any other showing at its own address, the file's read under the sandbox CSP.
 - Text picked in a shown markdown file is a `passage` of the showing, and the bundled `quote` extension types a
   prompt about it into the worker that showed it ([[passage-picks]]).

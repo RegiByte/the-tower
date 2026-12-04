@@ -1777,6 +1777,9 @@
         "comboboxHtml": {
           "since": "2.15"
         },
+        "drawerHtml": {
+          "since": "2.67"
+        },
         "menuHtml": {
           "since": "2.44"
         },
@@ -1820,6 +1823,9 @@
         },
         "ComboboxOption": {
           "since": "2.15"
+        },
+        "DrawerSide": {
+          "since": "2.67"
         },
         "PopoverPlace": {
           "since": "2.44"

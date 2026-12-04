@@ -1382,7 +1382,7 @@ config declares; this table says it for the ones that ship, generated from their
 | `shown` | `shown.head`, beside the worker's tabs while the showing is open: badges, verbs<br>`shown.tab`, inside the showing's tab while it is open, before its ⋯: what is pinned of its menu, an extension's command or one of the menu's own lines (out, a file's reveal and edit, worker; a link's tab no out), each its icon alone, its label and hint the tip; the rest tucked in the ⋯, which pins them: commands | not drawn | not drawn | not drawn |
 | `lines` | `lines.acts`, under lines picked in a worker's Changes: what acts on them, a review's note box among them: commands, views | `lines.acts`, under lines picked in a worker's Changes at its desk: what writes a note on them: views | not drawn | not drawn |
 | `said` | `said.acts`, beside a prompt's or an answer's copy in the Brief: commands | not drawn | not drawn | not drawn |
-| `section` | `section.acts`, in a gutter beside a markdown document, level with each of its sections: commands | not drawn | not drawn | not drawn |
+| `section` | `section.acts`, in a menu from a ⋯ level with each section of a markdown document: what acts on that section, as a toolbar: commands, views | not drawn | not drawn | not drawn |
 | `passage` | `passage.acts`, over a markdown document, a text file or a page a worker showed, at text picked in it: what acts on the passage, asking its worker about it among them, as a toolbar: commands, views | not drawn | not drawn | not drawn |
 | `item.*` | `item.head`, the item's view, the drafts editor for a draft, and the palette: badges, verbs, commands | not drawn | not drawn | not drawn |
 | `collection` | `floor.trays`, a floor's row of trays in the sidebar, one view for each of its collections: the id names where it sits, its subject is the collection: views | not drawn | not drawn | not drawn |
@@ -1780,22 +1780,25 @@ the frame lit; other views draw no marks yet.
   the document. The bundled `quote` extension's
   `composer` asks the worker that showed the file about the passage, a code file's quoted in a fence.
 
-`tower/document` draws each section in its frame and, beside the frame in the page's own document, a gutter of one
-row per section, level with it as the document scrolls or resizes and never over the row before it: each row is
-labelled with its section's heading from the source and is a `section.acts` region, so a command `on: ["section"]`
-lands under every section (narrate's Listen reads that section alone, its From here that section and the rest) and
-`show(section)` scrolls the frame to it. `tower/shelf` draws an `md` entry's file the same way, its sections of the
+`tower/document` draws each section in its frame and, over the frame in the page's own document, a ⋯ level with each
+section's first block as the document scrolls or resizes: beside the column's text where its margin holds the ⋯, else
+inside the text's edge, the block padded clear of it, on the side `docGutterSide` names. A section's ⋯ opens its
+`section.acts` region, the toolbar arity's icons first and labels as tips (API 2.68), in a `<tower-popover>` beside the
+⋯ on a fine pointer and a `<tower-drawer>` from the window's foot on a coarse one, where each icon is drawn with its
+label beside it; the menu is headed by the section's heading from the source. So a command `on: ["section"]` is under
+every section's ⋯ (narrate's Listen reads that section alone, its From here that section and the rest), a view `on:
+["section"]` opens in the menu in the toolbar's place, a press closes the menu, and `show(section)` scrolls the frame to
+it. A section offered nothing has no ⋯. `tower/shelf` draws an `md` entry's file the same way, its sections of the
 file, keyed `shelf:<project>/<n>/<file>`.
-Above the frame and the gutter, a toolbar holds Contents, the column's place in the frame (left, centre or right) and
+Above the frame, a toolbar holds Contents, the column's place in the frame (left, centre or right) and
 Copy, which copies the whole markdown as written. A document with three contents entries or more has them: each
-section as its gutter row reads it, then its headings one level below, the one being read marked; a column beside the frame
+section as its menu is headed, then its headings one level below, the one being read marked; a column beside the frame
 while the frame keeps 520 px, else a `<tower-popover>` from the Contents button. The viewer's choices are kept in
 `tower.store` under `VIEWER_KEYS` (`/lib/viewer.js`): `docContentsSide` and `docGutterSide` (`left` or `right`, set in
 Settings → Layout → Documents), `docColumn` (`left`, `center` or `right`) and `docContents` (shown or hidden). A
-renderer mounting `tower/document` with the view host gets all of it, with `/lib-ui/toolbar.js` and
-`/lib-ui/popover.js` imported.
-The gutter is hidden while nothing is offered on sections, and it holds contributions only: its rows are placed by
-sections it doesn't size, so a view's own height would run past the next one. A frame where nothing runs hears
+renderer mounting `tower/document` with the view host gets all of it, with `/lib-ui/toolbar.js`,
+`/lib-ui/popover.js` and `/lib-ui/drawer.js` imported, and declares `section.acts` of arity `toolbar` holding commands
+and views for it; a region declared otherwise is drawn in the menu as the renderer fills it. A frame where nothing runs hears
 nothing: WebKit (Safari, Tower.app) calls no listener in a document that can't run scripts, even one the page added.
 So the view writes where each link goes as it draws the document, by one rule: a `#fragment` stays in the frame,
 landing on the element or heading (by its GitHub slug) it names; a web or mail link opens a tab of its own; a file of
@@ -1803,7 +1806,7 @@ a shelf entry opens in place by the shelf's location; a relative link in a file 
 to the hash `kit.href` gives the file it names (below); any other link loses its href, its title saying why: a
 relative link in a showing or a kept item among them. The frame is sandboxed `allow-top-navigation-by-user-activation`
 for the links to the page, and what in a document could hold one of its own (a nested frame, an object, an embed) is
-emptied, and a `<base>` or meta refresh removed, before it is drawn. The gutter follows the frame's scroll position
+emptied, and a `<base>` or meta refresh removed, before it is drawn. The ⋯ follow the frame's scroll position
 from the page, each animation frame while the view is seen, and the frame's selection is read from the page too
 (a shared machine says when it has stopped changing long enough to be a pick, since nothing is heard in the frame); the
 passage picked is lit by a highlight (`::highlight(tower-passage)`, the frame's `::selection` the same color), not by an element written into the document. Keys pressed with the focus in a document frame reach
@@ -2125,7 +2128,7 @@ contract or settings a user must write may run longer. Two parts are required:
 
 1. **`# <Title>`**, then one line: what it does for the user.
 2. **`## What it adds`**: one entry per surface it reaches, each with its picture: the tower page by region (the
-   sidebar's strip, a card, a worker's tabs, a document's gutter, the palette, the main pane), the CLI (`tower x
+   sidebar's strip, a card, a worker's tabs, a document's section menu, the palette, the main pane), the CLI (`tower x
    <id>`, its commands), Tower 3D, and the workers (its guidance in `tower whoami`). A text block stands in for a
    picture of the terminal. Then the surfaces it leaves out, in one line.
 
