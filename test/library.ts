@@ -164,7 +164,7 @@ export async function elementsOf(url: string): Promise<ElementsModule> {
     name: 'no-sdk',
     setup(b) {
       b.onResolve({ filter: /\/(?:sdk|markdown-engine)\.ts$/ }, () => ({ path: 'sdk', namespace: 'no-sdk' }))
-      b.onLoad({ filter: /.*/, namespace: 'no-sdk' }, () => ({ contents: 'export const relay = () => {}; export const createParts = () => {}; export const wrappedButton = () => {}; export const popover = {}; export const collapsible = {}; export const toolbar = {}; export const createEditor = () => {}', loader: 'js' }))
+      b.onLoad({ filter: /.*/, namespace: 'no-sdk' }, () => ({ contents: 'export const relay = () => {}; export const createParts = () => {}; export const wrappedButton = () => {}; export const popover = {}; export const collapsible = {}; export const toolbar = {}; export const createEditor = () => {}; export const definePrimitive = () => ({}); export const createViewport = () => ({})', loader: 'js' }))
     },
   }
   const { outputFiles } = await build({ entryPoints: [urlSource(url)!], bundle: true, format: 'iife', globalName: 'served', write: false, logLevel: 'silent', plugins: [sdk] })
