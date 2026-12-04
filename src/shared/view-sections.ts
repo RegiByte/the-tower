@@ -66,7 +66,7 @@ export const SECTIONS_RULES = `& .doc-view { flex: 1; min-width: 0; min-height: 
   & .doc-frame > iframe { flex: 1; min-width: 0; border: 0; background: var(--panel); }
   & .doc-mores { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
   & .doc-more { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: var(--control); height: var(--control); padding: 0; pointer-events: auto;
-    border: 1px solid transparent; border-radius: var(--radius-control); background: var(--panel); color: var(--faint); cursor: pointer; }
+    border: 1px solid transparent; border-radius: var(--radius-control); background: none; color: var(--faint); cursor: pointer; }
   & .doc-more:hover, & .doc-more[aria-expanded="true"] { color: var(--ink); border-color: var(--line); }
   & .doc-more.marked { color: var(--ink); box-shadow: var(--selected); }
   @media (pointer: coarse) {
@@ -76,9 +76,14 @@ export const SECTIONS_RULES = `& .doc-view { flex: 1; min-width: 0; min-height: 
   & .doc-more-pop .doc-more-head { padding: var(--sp-2xs) var(--sp-s) 0; }
   & .doc-more-head { margin: 0; overflow-wrap: anywhere; color: var(--faint); font-size: var(--fs-xs); }
   & .doc-more-drawer .doc-more-head { display: none; }
-  & .doc-more-drawer tower-toolbar .icon-btn { min-height: 44px; padding-inline: var(--sp-m); display: inline-flex; align-items: center; gap: var(--sp-s); }
+  & .doc-more-drawer [data-tower-drawer="body"] { padding: 0 0 var(--sp-m); }
+  & .doc-more-drawer tower-toolbar [data-slot="toolbar"] { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; }
+  & .doc-more-drawer tower-toolbar .icon-btn { display: flex; justify-content: flex-start; align-items: center; gap: var(--sp-m); width: 100%; min-height: 48px; padding: 0 var(--sp-l);
+    border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: var(--fs-xl)/1.3 var(--ui); text-align: left; }
+  & .doc-more-drawer tower-toolbar .icon-btn:active { background: var(--hover); }
+  & .doc-more-drawer tower-toolbar .icon-btn .icon { flex: none; width: var(--icon-m); height: var(--icon-m); color: var(--accent); }
   & .doc-more-drawer tower-toolbar .icon-btn:not(:has(small))::after { content: attr(data-tip); }
-  & .doc-more-drawer tower-toolbar .icon-btn, & .doc-more-drawer tower-toolbar .icon-btn small { color: var(--ink); font-size: var(--fs-l); }
+  & .doc-more-drawer tower-toolbar .icon-btn small { padding: 0; font-size: inherit; }
   & .doc-contents { order: -2; flex: none; width: ${CONTENTS_PX}px; overflow-y: auto; padding: var(--sp-xl) var(--sp-m); border-right: 1px solid var(--line); background: var(--panel); scrollbar-width: thin; }
   & .doc-split.contents-right > .doc-contents { order: 2; border-right: 0; border-left: 1px solid var(--line); }
   & .doc-view:is(.narrow, .contents-off) .doc-contents { display: none; }
