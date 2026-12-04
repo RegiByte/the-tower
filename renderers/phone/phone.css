@@ -49,6 +49,8 @@ body[data-tabs] #bar .title:first-child { padding-left: var(--sp-m); }
 .worker { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .worker .brief-host, .doc-host { flex: 1; min-height: 0; position: relative; }
 .doc-host { position: absolute; inset: 0; display: flex; flex-direction: column; }
+/* A document's screen is flush with the phone's edges: the view draws no hairline or gap around its frame. */
+.doc-host { --pane-pad: 0px; }
 :is(.brief-host, .doc-host) > .view-root { position: absolute; inset: 0; display: flex; flex-direction: column; }
 /* The Brief's frame on a phone: narrower gutters, and a foot that may take more room while the keyboard is up. */
 .worker [data-view="tower/brief"] .brief { padding: 0 var(--sp-l) var(--sp-2xl); }
