@@ -150,6 +150,8 @@ body[data-tabs] .scroll { padding-bottom: 0; }
 /* The ask's sheet in the drawer: its own frame is the drawer's. */
 #ask-drawer .ask { border-top: 0; background: none; padding: 0 0 env(safe-area-inset-bottom); }
 #ask-drawer [data-tower-drawer="body"] { padding-bottom: 0; }
+/* A sheet that ends in a field (a permission's Deny reason, a plan's feedback) keeps it clear of the screen's foot. */
+#ask-drawer .ask:not(:has(> .send)) { padding-bottom: calc(var(--sp-2xl) + env(safe-area-inset-bottom)); }
 #ask-drawer .ask .send { bottom: 0; margin: 0 calc(-1 * var(--sp-l)); padding: var(--sp-s) var(--sp-l) max(var(--sp-l), env(safe-area-inset-bottom)); background: var(--ui-background); }
 
 #toasts { position: fixed; left: var(--sp-l); right: var(--sp-l); width: auto; max-width: none; translate: none; bottom: calc(env(safe-area-inset-bottom) + 8px); z-index: 20; display: grid; gap: var(--sp-s); pointer-events: none; }
