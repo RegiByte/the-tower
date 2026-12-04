@@ -1,8 +1,9 @@
+import '/lib-ui/drawer.js'
 import '/lib-ui/markdown-editor.js'
 import { type Card, can, type Floor, type FloorCollection, itemSubject, offeredCall } from '/lib/board.js'
 import { gistOf, HOST_MEANS, statusName, whyNot } from '/lib/cards.js'
 import { commandOf } from '/lib/keys.js'
-import { closeHtml, copyTelling, fileButtonsHtml, fileCall, GIST_ICON, type Mount, viewCss } from '/lib/view.js'
+import { closeHtml, copyTelling, fileButtonsHtml, fileCall, GIST_ICON, ICON, type Mount, viewCss } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import {
   AUTOSAVE_MS, DRAFT_STATE, DRAFTS, discard, draftItem, draftPath, draftsOf, draftState, edit, follow, keepsApart, leave, newDraft, openDraft, restore, save, sendable, settle, titleOf,
@@ -39,10 +40,24 @@ const STYLE = viewCss(
   & .targets .where { color: var(--muted); font-size: var(--fs-s); white-space: nowrap; }
   & .targets .line { flex: 1; min-width: 0; color: var(--muted); font-size: var(--fs-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   & .targets .said { color: var(--faint); }
+  & .shelf-head .more { display: none; }
   @media (pointer: coarse) {
     & .shelf-head small.dim { display: none; }
     & .shelf-head :is(.actions button, .tag), & .targets button, & .sheet .actions button { min-height: 44px; }
-  }`,
+  }
+  @media (pointer: coarse) and (max-width: 559px) {
+    & .shelf-head { flex-wrap: nowrap; gap: var(--sp-m); padding: var(--sp-xs) var(--sp-xs) var(--sp-xs) var(--sp-l); }
+    & .shelf-head :is(.actions, .file-acts) { display: none; }
+    & .shelf-head .tag { min-height: 0; }
+    & .shelf-head > .dim { flex: 1; min-width: 0; }
+    & .shelf-head .more { display: inline-grid; flex: none; min-width: 44px; min-height: 44px; margin-left: auto; }
+  }
+  & .draft-acts .actions { display: grid; }
+  & .draft-acts .actions button { justify-content: flex-start; width: 100%; min-height: 48px; padding: 0 var(--sp-l); border: 0; border-radius: 0; background: none; text-align: left; font-size: var(--fs-l); }
+  & .draft-acts .actions button.primary { color: var(--accent); }
+  & .draft-acts .actions button.danger { color: var(--broken-text); }
+  & .draft-acts .actions :is(small.dim, [data-home]) { display: none; }
+  & .draft-acts [data-tower-drawer="body"] { padding: 0 0 calc(var(--sp-m) + env(safe-area-inset-bottom)); }`,
 )
 
 /** A worker's gist as html: a tool's name in bold, said words after their mark. */
@@ -70,7 +85,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
   /** The keys of the item the view is on once its first save is on the board, and of the subject it was mounted on. */
   let mountedOn = subject.key
 
-  host.innerHTML = `<style>${STYLE}</style><div class="shelf-head"></div><div class="draft-note"></div>
+  host.innerHTML = `<style>${STYLE}</style><div class="shelf-head"></div><div class="draft-note"></div><tower-drawer class="draft-acts" data-owned="children" label="Draft"></tower-drawer>
     <tower-markdown-editor data-owned="children" label="Draft" placeholder="a prompt for later: the first line names it"></tower-markdown-editor>
     <dialog class="sheet" aria-label="Send to a worker"><form method="dialog"><header><h2>SEND TO A WORKER</h2></header><div class="targets"></div>
     <div class="actions"><small>the draft is typed into the worker's prompt and submitted</small><button value="">Cancel</button></div></form></dialog>`
@@ -78,6 +93,8 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
   const note = host.querySelector<HTMLElement>('.draft-note')!
   const text = host.querySelector<HTMLElement & { value: string }>('tower-markdown-editor')!
   const transfer = host.querySelector('dialog')!
+  /** The sheet a narrow touch screen opens the head's actions in, from its ⋯. */
+  const acts = host.querySelector<HTMLElement & { open: boolean; body: HTMLElement }>('.draft-acts')!
   let region: ReturnType<typeof kit.region> | undefined
 
   const item = () => (d.id === undefined ? undefined : draftItem(board.floors, project, d.id))
@@ -101,11 +118,12 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
       ${start}
       ${targets().length ? '<button data-draft-act="transfer" data-tip="type this prompt into a running worker">Send to worker…</button>' : ''}
       <button class="danger" data-draft-act="delete">Delete</button>
-      ${closeHtml(board.keys)}</span>`
+      ${closeHtml(board.keys)}</span><button class="icon-btn more" data-draft-more aria-label="On the draft">${ICON.more}</button>`
     const adds = head.querySelector<HTMLElement>('.adds')!
     region = it ? kit.region(adds, 'item.head', itemSubject(project, DRAFTS, it)) : undefined
     if (!it) adds.remove()
     else adds.style.display = 'contents'
+    if (acts.open) acts.body.replaceChildren(head.querySelector('.actions')!)
     note.innerHTML = d.conflict !== undefined
       ? `<span>Someone else changed this draft while you were editing it.</span>
       <button data-draft-act="reload">Take theirs</button><button data-draft-act="keep">Keep mine</button>`
@@ -182,6 +200,13 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
   const undo = (gone: NonNullable<Awaited<ReturnType<typeof discard>>>) =>
     restore(io, gone).then(() => kit.toast(`"${titleOf(gone.text)}" is back in Drafts`), (err: Error) => kit.toast(err.message))
 
+  /** Closes the actions' sheet, the head drawn again with them. */
+  const closeActs = () => {
+    acts.open = false
+    drawHead()
+  }
+  acts.addEventListener('openchange', (e) => !(e as CustomEvent<{ value: boolean }>).detail.value && closeActs())
+
   text.addEventListener('input', () => {
     edit(d, text.value)
     hold()
@@ -203,7 +228,9 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
     if (copy) return void copyTelling(copy, copy, kit.toast)
     const card = target.closest<HTMLElement>('[data-card]')?.dataset.card
     if (card) return kit.display(`card:${card}`)
+    if (target.closest('[data-draft-more]')) return void ((acts.open = true), acts.body.replaceChildren(head.querySelector('.actions')!))
     const act = target.closest<HTMLElement>('[data-draft-act]')?.dataset.draftAct
+    if (act && acts.open) closeActs()
     if (act === 'send') return void send()
     if (act === 'transfer') return openTransfer()
     if (act === 'delete') return void remove()
