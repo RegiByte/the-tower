@@ -326,6 +326,11 @@ export type FoldCtx = {
   board: Board
   /** The callsign of the worker a session ran as, any session the tower has known, archived ones too. */
   callsignOf: (session: string) => string | undefined
+  /**
+   * Every card the system holds, the ones the board leaves out included, as the core built them for this board: no
+   * extension's part, frozen. What a fold needs of a worker gone from the board, such as when it went home. @since 2.75
+   */
+  cards(): Card[]
   own: { streams: Record<string, unknown>; collections: Record<string, ParsedItem[]>; facts?: SessionFact[] }
 }
 
@@ -710,7 +715,7 @@ export const CTX_SINCE: {
     commands: SINCE,
   },
   call: { caller: { t: SINCE, id: SINCE, via: SINCE, within: SINCE }, cards: SINCE },
-  fold: { now: SINCE, settings: SINCE, board: SINCE, callsignOf: SINCE, own: { streams: SINCE, collections: SINCE, facts: SINCE } },
+  fold: { now: SINCE, settings: SINCE, board: SINCE, callsignOf: SINCE, cards: '2.75', own: { streams: SINCE, collections: SINCE, facts: SINCE } },
   launch: { settings: SINCE, read: SINCE, collections: { list: SINCE, read: SINCE } },
 }
 
