@@ -108,8 +108,8 @@ test("a stacked branch is absorbed once its every patch is in origin's default, 
     const read = await readRepo(dir)
     assert.ok(read.git)
     assert.deepEqual(
-      Object.fromEntries(read.kept.map((k) => [k.branch, [k.against, k.absorbed]])),
-      { 'tower/second': ['origin/tower/first', true], 'tower/third': ['origin/tower/first', false] },
+      Object.fromEntries(read.kept.map((k) => [k.branch, [k.against, k.absorbed, k.into]])),
+      { 'tower/second': ['origin/tower/first', true, 'origin/main'], 'tower/third': ['origin/tower/first', false, undefined] },
     )
   } finally {
     rmSync(dir, { recursive: true, force: true })

@@ -547,6 +547,7 @@ test('a card says where its checkout’s work stands, and its thread’s, offeri
   assert.deepEqual(said(cardOf(inTree, reads([tree]))), [{ is: 'landed', on: 'origin/main' }, { is: 'landed', on: 'origin/main' }, false])
   assert.deepEqual(cardOf(inTree, reads([{ ...tree, own: 2 }])).checkoutState, { is: 'landed', on: 'origin/main' })
   assert.deepEqual(cardOf(inTree, reads([{ ...tree, own: 0 }])).checkoutState, { is: 'landed', on: 'origin/main', empty: true })
+  assert.deepEqual(cardOf(inTree, reads([{ ...tree, against: 'origin/tower/first', into: 'origin/main' }])).checkoutState, { is: 'landed', on: 'origin/main' }, 'a stacked lane absorbed into origin’s default says it landed there')
   const thread: ThreadFile = { id: 'odin-42.md', thread: { checkout: 'odin-42', messages: [{ author: 'user', at: '2026-10-06 15:00', n: 1, anchors: [], body: 'x' }] } }
   assert.deepEqual([cardOf(inTree, reads([{ ...tree, absorbed: false }]), [thread]).part.unseen, cardOf(inTree, reads([tree]), [thread]).part.unseen], [1, undefined])
   const running = { ...inTree, events: inTree.events.filter((e) => e[1] !== 'x') }

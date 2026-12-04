@@ -7,11 +7,11 @@ import { MAIN_CHECKOUT } from '../shared/model.ts'
 import { isUnread, wasRead, type FloorBranch, type FloorWorktree, type RepoRead } from './worktrees.ts'
 
 /**
- * Where a checkout's work stands. `live`: work can go on there. `landed`: its work is in its base, `on` naming that base
- * while git still holds the worktree or a branch cut under its name, `empty` when git says no branch of it gained a
- * commit since it was cut (there was nothing to land), `edited` how many of its commits landed as edited copies
- * (carried) on `branch` (the landing read's). `gone`: its worktree is gone, and nothing says its work landed. The main
- * checkouts are always live.
+ * Where a checkout's work stands. `live`: work can go on there. `landed`: its work is in its base, `on` naming that
+ * base (origin's default for a stacked branch absorbed there instead) while git still holds the worktree or a branch
+ * cut under its name, `empty` when git says no branch of it gained a commit since it was cut (there was nothing to
+ * land), `edited` how many of its commits landed as edited copies (carried) on `branch` (the landing read's). `gone`:
+ * its worktree is gone, and nothing says its work landed. The main checkouts are always live.
  */
 export type CheckoutState =
   | { is: 'live' }
@@ -71,13 +71,16 @@ export const checkoutLanded = (checkout: string, { worktrees, branches, main }: 
   return worktreeLanded(worktrees.find((w) => w.name === checkout), cutUnderOf(checkout, branches))
 }
 
-/** A checkout's work as landed: its base, and whether it was empty or landed edited, as git still holds them. */
+/**
+ * A checkout's work as landed: where it landed (any repo's `into`, else its base), and whether it was empty or landed
+ * edited, as git still holds them.
+ */
 const landedAs = (checkout: string, { worktrees, branches }: CheckoutsRead): LandedState => {
   const tree = worktrees.find((w) => w.name === checkout)
   const cutUnder = cutUnderOf(checkout, branches)
   const cut = [...(tree?.repos ?? []).filter(wasRead), ...cutUnder]
   const base = cut[0]
-  const on = base && (base.against ?? base.base)
+  const on = cut.find((r) => r.into)?.into ?? (base && (base.against ?? base.base))
   const empty = cut.length > 0 && cut.every((r) => r.own === 0)
   const edited = cut.reduce((n, r) => n + (r.absorbed ? 0 : (r.carried?.edited ?? 0)), 0)
   const branch = tree ? tree.repos[0].branch : cutUnder.length ? branches.find((b) => b.repos.some((r) => r.tree === checkout))!.name : undefined
