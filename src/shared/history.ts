@@ -11,7 +11,7 @@
  * opened on is not its own, so Back there leaves for the renderer's home, never for the page before it. `view`: what
  * each part of the screen kept of itself when the viewer left it, by the renderer's name for the part. `sheet`: the
  * sheet open over the screen, by the renderer's name for it, an entry of its own so a back gesture closes it first.
- * @since 2.68
+ * @since 2.70
  */
 export type HistoryEntry = { own: boolean; view: Record<string, unknown>; sheet?: string }
 
@@ -19,33 +19,33 @@ const KEY = 'tower'
 
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
 
-/** The tower's record in a history entry's `state`, undefined in an entry nothing has marked yet. @since 2.68 */
+/** The tower's record in a history entry's `state`, undefined in an entry nothing has marked yet. @since 2.70 */
 export const entryOf = (state: unknown): HistoryEntry | undefined => {
   const held = isRecord(state) ? state[KEY] : undefined
   return isRecord(held) ? (held as HistoryEntry) : undefined
 }
 
-/** `state` holding `entry` as the tower's record, every other key of it kept. @since 2.68 */
+/** `state` holding `entry` as the tower's record, every other key of it kept. @since 2.70 */
 export const stateWith = (state: unknown, entry: HistoryEntry): Record<string, unknown> => ({ ...(isRecord(state) ? state : {}), [KEY]: entry })
 
-/** The entry a renderer opened on, as it marks it: not its own. @since 2.68 */
+/** The entry a renderer opened on, as it marks it: not its own. @since 2.70 */
 export const OPENED: HistoryEntry = { own: false, view: {} }
 
-/** An entry the renderer added, before the screen it stands for keeps anything. @since 2.68 */
+/** An entry the renderer added, before the screen it stands for keeps anything. @since 2.70 */
 export const ADDED: HistoryEntry = { own: true, view: {} }
 
-/** `entry` with `kept`, what its screen's parts keep of themselves, over what they kept before. @since 2.68 */
+/** `entry` with `kept`, what its screen's parts keep of themselves, over what they kept before. @since 2.70 */
 export const keeping = (entry: HistoryEntry, kept: Record<string, unknown>): HistoryEntry => ({ ...entry, view: { ...entry.view, ...kept } })
 
 /**
  * What Back does from `entry`: steps back to the entry before it while the renderer added this one (a sheet's
- * entry among them, so the sheet closes), and leaves for the renderer's home on the entry it opened on. @since 2.68
+ * entry among them, so the sheet closes), and leaves for the renderer's home on the entry it opened on. @since 2.70
  */
 export const backFrom = (entry: HistoryEntry | undefined): 'back' | 'home' => (entry?.own ? 'back' : 'home')
 
 /**
  * What closing the sheet open over `entry` does: steps back off the sheet's own entry, or, where the sheet's entry
- * isn't the renderer's own, writes it without the sheet. Nothing when no sheet is open. @since 2.68
+ * isn't the renderer's own, writes it without the sheet. Nothing when no sheet is open. @since 2.70
  */
 export const closingSheet = (entry: HistoryEntry | undefined): 'back' | 'drop' | undefined => (entry?.sheet === undefined ? undefined : entry.own ? 'back' : 'drop')
 
@@ -64,7 +64,7 @@ export type HistoryWindow = {
  * stands on another entry (pushed, or reached by Back, a back or forward gesture, or a hash typed), which the renderer
  * draws and then restores from `view`, heard once per move as `popstate`, which a browser fires on a hash change too.
  * The entry the renderer opened on is marked not its own; one a hash change adds unmarked, its own. Scroll restoration is the renderer's: the browser's is turned off. `close` stops listening.
- * @since 2.68
+ * @since 2.70
  */
 export function placeIn(win: HistoryWindow, capture: () => Record<string, unknown>, moved: (entry: HistoryEntry) => void) {
   const { history: h } = win
@@ -133,7 +133,7 @@ export type Place = ReturnType<typeof placeIn>
 /**
  * Turns a press on a link to a hash of this page under `root` into `place.push`, so the screen left is saved before the
  * viewer moves: a link the browser followed itself would change the entry before anything could be saved on it. A press
- * with a modifier, or on a link with a target, is left to the browser. Answers the function that stops. @since 2.68
+ * with a modifier, or on a link with a target, is left to the browser. Answers the function that stops. @since 2.70
  */
 export function pushOnLinks(root: Pick<Document, 'addEventListener' | 'removeEventListener'>, place: Pick<Place, 'push'>): () => void {
   const pressed = (e: Event) => {
