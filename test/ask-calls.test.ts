@@ -11,7 +11,7 @@ import { fixture } from './replay.ts'
 
 /**
  * Each call a recorded session asked about, in the order asked: the call read as an ask, beside the kind its wait
- * named, which the ask's `t` repeats. A plan is cut to its first line.
+ * named, which the ask's `t` repeats. A plan, and what a write writes, is cut to its first line.
  */
 const asked = (log: SessionLog): AskCall[] => {
   const step = factsAfter(log.header)
@@ -24,16 +24,18 @@ const asked = (log: SessionLog): AskCall[] => {
   return [...calls].map(([call, kind]) => {
     const ask = toolCallOf(log, call)!.ask!
     assert.equal(ask.t, kind)
-    return ask.t === 'plan' ? { ...ask, plan: ask.plan.split('\n')[0]! } : ask
+    if (ask.t === 'plan') return { ...ask, plan: ask.plan.split('\n')[0]! }
+    if (ask.t === 'permission' && ask.writes && 'text' in ask.writes) return { ...ask, writes: { ...ask.writes, text: ask.writes.text.split('\n')[0]! } }
+    return ask
   })
 }
 
 const options = (...labels: string[]) => labels.map((label) => ({ label }))
 
-test("Claude's permissions read the path they write", async () => {
+test("Claude's permissions read the path they write, and a write its text", async () => {
   assert.deepEqual(asked(await fixture('ask-permission')), [
-    { t: 'permission', tool: 'Write', touches: { t: 'path', value: '/private/var/tmp/tower-freyja-cc/scenarios/ask-permission/hello.txt' } },
-    { t: 'permission', tool: 'Write', touches: { t: 'path', value: '/private/var/tmp/tower-freyja-cc/scenarios/ask-permission/notes.txt' } },
+    { t: 'permission', tool: 'Write', touches: { t: 'path', value: '/private/var/tmp/tower-freyja-cc/scenarios/ask-permission/hello.txt' }, writes: { path: '/private/var/tmp/tower-freyja-cc/scenarios/ask-permission/hello.txt', text: 'hi' } },
+    { t: 'permission', tool: 'Write', touches: { t: 'path', value: '/private/var/tmp/tower-freyja-cc/scenarios/ask-permission/notes.txt' }, writes: { path: '/private/var/tmp/tower-freyja-cc/scenarios/ask-permission/notes.txt', text: 'hi' } },
   ])
 })
 
@@ -54,7 +56,12 @@ test("Claude's plans read the plan they were called with, though ExitPlanMode ru
   assert.deepEqual(asked(await fixture('ask-plan')), [
     { t: 'plan', plan: '# Plan: Add CONTRIBUTING.md' },
     { t: 'plan', plan: '# Plan: Add CONTRIBUTING.md' },
-    { t: 'permission', tool: 'Write', touches: { t: 'path', value: '/var/tmp/tower-freyja-cc/scenarios/ask-plan/CONTRIBUTING.md' } },
+    {
+      t: 'permission',
+      tool: 'Write',
+      touches: { t: 'path', value: '/var/tmp/tower-freyja-cc/scenarios/ask-plan/CONTRIBUTING.md' },
+      writes: { path: '/var/tmp/tower-freyja-cc/scenarios/ask-plan/CONTRIBUTING.md', text: '# Contributing' },
+    },
   ])
 })
 
@@ -76,6 +83,21 @@ test("opencode's questions read multiple as many, each with an answer of one's o
       { header: 'Spices', labels: ['Cumin', 'Turmeric', 'Chili'], many: true, typed: true },
     ],
   )
+})
+
+test("An edit's permission carries its old and new text; opencode's write its text", () => {
+  assert.deepEqual(claudeAskCall('Edit', { file_path: '/w/README.md', old_string: 'lab', new_string: 'lab, edited', replace_all: false }), {
+    t: 'permission',
+    tool: 'Edit',
+    touches: { t: 'path', value: '/w/README.md' },
+    writes: { path: '/w/README.md', edits: [{ old: 'lab', new: 'lab, edited' }] },
+  })
+  assert.deepEqual(opencodeAskCall('write', { content: 'one\ntwo\n', path: 'notes.txt' }), {
+    t: 'permission',
+    tool: 'write',
+    touches: { t: 'path', value: 'notes.txt' },
+    writes: { path: 'notes.txt', text: 'one\ntwo\n' },
+  })
 })
 
 test('A permission whose input names nothing it touches shows the whole input', () => {

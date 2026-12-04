@@ -3,7 +3,7 @@
  * here into what it means. Every other reader of a log works on what this gives, so Claude's field names stay here.
  */
 import type { ClaudeHookInput, LogEvent, ModEvent, SessionHeader } from '../../shared/model.ts'
-import { askOption, listsQuestions, permissionAsk, type AskCall } from '../asks.ts'
+import { askOption, listsQuestions, permissionAsk, withWrites, type AskCall, type WritesFields } from '../asks.ts'
 import { claudeAsks } from './claude-asks.ts'
 import { towerFactOf, type AskKind, type Happening, type Normalizer, type RuntimeReader, type ToolFormat } from '../events.ts'
 import type { RateLimit, Tokens } from '../facts.ts'
@@ -215,11 +215,17 @@ type ClaudeQuestion = { question: string; header?: string; multiSelect?: boolean
 /** The input fields of Claude's tools that say what a permission touches. */
 const TOUCHES = [['command', 'command'], ['file_path', 'path'], ['notebook_path', 'path'], ['path', 'path'], ['url', 'url'], ['pattern', 'pattern']] as const
 
+/** The input fields of Claude's tools that edit or write a file. */
+const WRITES: Record<string, WritesFields> = {
+  Edit: { path: 'file_path', old: 'old_string', new: 'new_string' },
+  Write: { path: 'file_path', text: 'content' },
+}
+
 /** A Claude tool call as the ask about it. Each question offers an answer of one's own: Claude draws one under every question. */
 export const claudeAskCall = (tool: string, input: Record<string, unknown>): AskCall | undefined => {
   const kind = ASK_KINDS[tool] ?? 'permission'
   if (kind === 'plan') return typeof input.plan === 'string' ? { t: 'plan', plan: input.plan } : undefined
-  if (kind === 'permission') return permissionAsk(tool, input, TOUCHES)
+  if (kind === 'permission') return withWrites(permissionAsk(tool, input, TOUCHES), input, WRITES[tool])
   if (!listsQuestions(input)) return undefined
   return {
     t: 'question',

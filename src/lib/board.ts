@@ -90,8 +90,10 @@ export type {
 } from '../bridge/board.ts'
 export type {
   AskCall,
+  AskOption,
   AskQuestion,
   Touches,
+  Writes,
 } from '../bridge/asks.ts'
 export type {
   SessionRef,
