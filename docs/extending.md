@@ -591,6 +591,7 @@ joins as a minor the day something uses it.
 | `/lib/words.js` | generic | authors | text: escaping, plurals, spans, times, tags and item titles |
 | `/lib/view.js` | browser | authors | a view's types and chrome, the cascade layers a renderer's and a view's CSS go in, the clipboard, panels drawn and kept, controls pressed, files and items, icons, highlighted code |
 | `/lib/markdown.js` | generic | authors | markdown as safe html, and its stylesheet |
+| `/lib/diff.js` | generic | authors | a line diff of two texts, and what a permission writes drawn as one, with its stylesheet |
 | `/lib/machine.js` | generic | authors | the loop machines run on, and held reads |
 | `/lib/time.js` | generic | authors | crons and periods: slots and their words |
 | `/lib/files.js` | generic | authors | media types, a floor's checkouts and repo names |

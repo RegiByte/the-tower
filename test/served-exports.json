@@ -840,6 +840,9 @@
         "AskCall": {
           "since": "2.64"
         },
+        "AskOption": {
+          "since": "2.66"
+        },
         "AskQuestion": {
           "since": "2.64"
         },
@@ -946,6 +949,9 @@
         },
         "Wait": {
           "since": "2.0"
+        },
+        "Writes": {
+          "since": "2.66"
         }
       }
     },
@@ -1728,6 +1734,34 @@
         "Sky": {
           "since": "2.0",
           "stability": "provisional"
+        }
+      }
+    },
+    "/lib/diff.js": {
+      "runtime": "generic",
+      "values": {
+        "CLIPPED_LINES": {
+          "since": "2.66"
+        },
+        "lineDiff": {
+          "since": "2.66"
+        },
+        "linesOf": {
+          "since": "2.66"
+        },
+        "writesCss": {
+          "since": "2.66"
+        },
+        "writesDiff": {
+          "since": "2.66"
+        },
+        "writesHtml": {
+          "since": "2.66"
+        }
+      },
+      "types": {
+        "DiffLine": {
+          "since": "2.66"
         }
       }
     },
