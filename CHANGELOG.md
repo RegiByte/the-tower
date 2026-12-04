@@ -12,6 +12,22 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.33.0
+
+The phone's next pass, wave one (#819, #821, #822), checked on a real iPhone. API 2.74, an addition. Nothing to
+restart beyond the tower (`tower update` does it).
+
+- **Images zoom themselves.** An image opens fitted to the screen, small ones enlarged, on the paper's own tone in
+  both schemes; pinch, drag, double tap, the wheel and the keys zoom and pan it while the page stays put. A new
+  `<tower-zoom>` element does it, on the UI SDK's viewport. An image in a document opens alone with a tap or a click,
+  and Back returns to the document.
+- **Clear all.** The Inbox's New list clears in one go, confirmed first: every worker seen up to what you saw, with
+  what it showed, and every review note done. What arrives while you confirm stays. `tower x inbox clear` does the
+  same from the command line (inbox 1.1).
+- **The phone:** toasts sit at the top, under the header; a light/dark toggle in the tab screens' ⋯; the Brief fits
+  the width, only code, tables and diffs scrolling sideways; every confirm, Send home's included, is a sheet.
+- **`npm run tool:ios`** checks a renderer in real iOS Safari in the Simulator, on a device of each worker's own.
+
 ## v2.32.0
 
 The phone, rebuilt (#816): three tabs, each answering one question, checked over four rounds on a real
