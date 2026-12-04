@@ -1,0 +1,27 @@
+{
+  "provides": "inbox",
+  "major": 1,
+  "names": [
+    "verbs.seen",
+    "verbs.done",
+    "reads.list",
+    "streams.marks.s",
+    "streams.marks.a",
+    "streams.marks.d",
+    "client.inbox.js#doneCall",
+    "client.inbox.js#inboxOf",
+    "client.inbox.js#needsYou",
+    "client.inbox.js#seenCall",
+    "client.inbox.js#unreadOn",
+    "words.seen",
+    "words.seen.--session",
+    "words.seen.--turns",
+    "words.seen.print.said",
+    "words.done",
+    "words.done.--keys",
+    "words.done.positional.0.keys",
+    "words.done.print.said",
+    "words.list",
+    "words.list.print.said"
+  ]
+}

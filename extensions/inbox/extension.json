@@ -1,0 +1,317 @@
+{
+  "id": "inbox",
+  "version": "1.0",
+  "title": "Inbox",
+  "description": "The user's Inbox, derived from the board: what waits on them (a worker's ask or failure, an extension's ask, a stranded worker) and what is new to them (answers past their read mark, documents shown since, review notes others left), with the read and Done marks it needs kept as facts, so every renderer on every device reads the same.",
+  "requires": {
+    "tower": "2.72"
+  },
+  "wants": {
+    "reviews": "2.0"
+  },
+  "server": "server.ts",
+  "client": "client",
+  "streams": {
+    "marks": {
+      "scope": "system",
+      "description": "What the user saw, read and is done with, oldest first. The first fact is the baseline: every worker then on the board seen up to its turns, every review note then on it done.",
+      "facts": {
+        "s": {
+          "description": "Workers seen up to some of their turns, at the fact's time: their answers up to those turns, and what they showed until then, are no news. Each worker by its first session, so a mark survives a resume. A mark never lowers a worker's turns.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "workers"
+            ],
+            "properties": {
+              "workers": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "a": {
+          "description": "Workers' answers read up to some of their turns, done in the Inbox: what they showed stays news until they are seen.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "workers"
+            ],
+            "properties": {
+              "workers": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "d": {
+          "description": "Inbox items done with, by key.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "keys"
+            ],
+            "properties": {
+              "keys": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "verbs": {
+    "seen": {
+      "scope": "system",
+      "description": "Mark a worker seen up to the turns the viewer saw (`turns`, its card's when they opened it): its answers up to them, and what it showed until now, leave the Inbox. Writes nothing when that tells nothing new.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "session",
+          "turns"
+        ],
+        "properties": {
+          "session": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The worker's session id, any of the sessions it ran as."
+          },
+          "turns": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Its turns the viewer saw: `card.turns` as the board gave it."
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "required": [
+          "said"
+        ],
+        "properties": {
+          "said": {
+            "type": "string"
+          }
+        }
+      },
+      "cli": {
+        "print": "said",
+        "usage": "seen --session <id> --turns <n>"
+      }
+    },
+    "done": {
+      "scope": "system",
+      "description": "Mark Inbox items done, by key: they leave the Inbox for good, an answer by reading its worker's answers up to its turns, what it showed left as news. Refuses a key no item of the Inbox has now, and an extension's ask, which leaves by its own actions.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "keys"
+        ],
+        "properties": {
+          "keys": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "The items' keys, as the Inbox lists them."
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "required": [
+          "said"
+        ],
+        "properties": {
+          "said": {
+            "type": "string"
+          }
+        }
+      },
+      "words": {
+        "label": "Done",
+        "hint": "out of the Inbox, on every device"
+      },
+      "cli": {
+        "positional": [
+          "keys"
+        ],
+        "print": "said",
+        "usage": "done <key>..."
+      }
+    }
+  },
+  "reads": {
+    "list": {
+      "scope": "system",
+      "description": "The Inbox: what needs the user first, in the board's order, then what is new to them, newest first; each item's key is what `done` takes.",
+      "reply": {
+        "type": "object",
+        "required": [
+          "items",
+          "said"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "t",
+                "key",
+                "at",
+                "subject"
+              ],
+              "properties": {
+                "t": {
+                  "enum": [
+                    "ask",
+                    "failed",
+                    "offer",
+                    "stranded",
+                    "answer",
+                    "shown",
+                    "note"
+                  ]
+                },
+                "key": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "number"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "unread": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "turns": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "n": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "author": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "said": {
+            "type": "string",
+            "description": "One line per item: ! when it needs the user, whose, what, its key."
+          }
+        }
+      },
+      "cli": {
+        "word": "list",
+        "print": "said"
+      }
+    }
+  },
+  "folds": {
+    "card": {
+      "x": {
+        "type": "object",
+        "required": [
+          "unread"
+        ],
+        "properties": {
+          "unread": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The worker's turns the user hasn't read."
+          }
+        }
+      }
+    },
+    "board": {
+      "x": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "The Inbox but the extensions' asks (board.asks), which `inboxOf` in /x/inbox/inbox.js adds: what needs the user first, then what is new, newest first. `t`: ask, failed, stranded, answer (`unread` of its `turns`), shown, note (the newest, `n`, by `author`). `subject`: the subject opening it shows. `key`: what `done` takes.",
+            "items": {
+              "type": "object",
+              "required": [
+                "t",
+                "key",
+                "at",
+                "subject"
+              ],
+              "properties": {
+                "t": {
+                  "enum": [
+                    "ask",
+                    "failed",
+                    "stranded",
+                    "answer",
+                    "shown",
+                    "note"
+                  ]
+                },
+                "key": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "number"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "unread": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "turns": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "n": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "author": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "guidance": {
+    "brief": "The user's Inbox, what waits on them and what is new to them: `tower x inbox list`. It is the user's: don't mark it done unless they ask.",
+    "full": "The Inbox is the user's: what waits on them (a worker's ask or failure, an extension's ask, a worker stranded on duty) and what is new to them (a worker's answers past their read mark, a document shown since they read its worker, the newest review note someone else left on a live thread). Renderers draw it; read marks and Done marks are kept as facts, shared by every renderer and device. `tower x inbox list` prints it, one line each, `!` when it waits on the user, the item's key last. Mark items done only when the user asks you to: `tower x inbox done <key>...`. `tower x inbox seen --session <id> --turns <n>` marks a worker seen up to its turns, as opening its Brief does."
+  }
+}
