@@ -46,7 +46,8 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   A new bundled extension that doesn't act once it ships is an addition and arrives at an API minor, a user's extension
   of its id then refused, the refusal saying to delete a copy of the bundled one or give its own another id; one that
   acts once it ships, changing the system or the user's work unasked, arrives at a major. A view that draws, and sends
-  only on the user's press, doesn't act: `chat`, once an example to copy, arrived bundled at a minor.
+  only on the user's press, doesn't act: `chat`, once an example to copy, arrived bundled at a minor. Nor does writing
+  only to its own stream: `inbox` writes its marks' baseline on its first start, and arrived at a minor ([[inbox]]).
 - **One version for renderers and extensions.** The core is the capability `tower` at `API_VERSION`, and
   `requires.tower` is mandatory. `requires.X: "M.m"` is met at major M, minor m or newer.
 - **Resolve, then start.** [`discover`](ref:hub/src/extensions.ts#discover) reads the checkout's `extensions/<id>/`

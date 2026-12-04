@@ -1,0 +1,93 @@
+---
+{
+  "type": "decision",
+  "name": "Inbox: what waits on the user and what is new to them, a bundled extension over a system stream of marks",
+  "summary": "The bundled inbox extension derives the user's Inbox from the board: a worker's ask or failure, an extension's ask and a stranded worker first, then a worker's answers past its read mark, documents shown since it was seen and the newest review note someone else left, newest first. The only state it keeps is the user's marks, as facts in its own system stream (a worker seen, its answers read, an item done), so every renderer on every device reads the same; renderers write them through its verbs and read the Inbox from its board part and its client module.",
+  "in": "tower",
+  "status": "accepted",
+  "date": "2026-12-04",
+  "reviewed": "2026-12-04",
+  "refs": [
+    "hub/extensions/inbox/extension.json",
+    "hub/extensions/inbox/server.ts",
+    "hub/extensions/inbox/marks.ts#step",
+    "hub/extensions/inbox/marks.ts#baselineOf",
+    "hub/extensions/inbox/inbox.ts#itemsOf",
+    "hub/extensions/inbox/client/inbox.ts#inboxOf",
+    "hub/extensions/inbox/client/inbox.ts#doneCall",
+    "hub/src/shared/extensions.ts#BUNDLED"
+  ],
+  "links": [
+    {
+      "to": "extensions",
+      "verb": "uses",
+      "carries": "a system stream with a reduce, verbs and a read with CLI words, card and board folds, a client module, wants reviews"
+    },
+    {
+      "to": "logs-are-facts",
+      "verb": "follows",
+      "carries": "seeing a worker, reading its answers and clearing an item are logged as what happened; the Inbox is derived"
+    },
+    {
+      "to": "review-threads",
+      "verb": "uses",
+      "carries": "the newest note of each live thread, read from the reviews extension's floor part"
+    },
+    {
+      "to": "viewer-prefs",
+      "verb": "follows",
+      "carries": "marks are the user's across devices, so not in tower.store, which is one browser's"
+    },
+    {
+      "to": "renderer-is-disposable",
+      "verb": "follows",
+      "carries": "every renderer and the CLI reach the Inbox and its marks the same way"
+    }
+  ]
+}
+---
+**Problem.** On a phone there is no terminal and no tabs: the user needs one list of what waits on them and what is new
+since they last looked, and clearing it on one device has to clear it on every other. `tower.store`, where viewer state
+lives ([[viewer-prefs]]), is one browser's `localStorage`, so marks there never cross devices.
+
+**Why.** Seeing a worker and clearing an item are things that happened, so they are facts in a log ([[logs-are-facts]]),
+and the Inbox is derived from them and the board. It is one want, so it is an extension ([[extensions]],
+[[renderer-is-disposable]]), bundled so the phone can stand on it, and the stream is its own, so the core keeps three
+kinds of state.
+
+**How.**
+
+- **The store** is the system stream `marks`: `s` workers seen up to some of their turns, at the fact's time; `a`
+  workers' answers read up to some turns, when they were last seen left as it was; `d` items done, by key
+  ([`step`](ref:hub/extensions/inbox/marks.ts#step)). A worker is keyed by its first session, so a mark survives a
+  resume; a mark never lowers its turns. The first fact ever written is the baseline
+  ([`baselineOf`](ref:hub/extensions/inbox/marks.ts#baselineOf)), every worker then on the board seen and every review
+  note on it done, written by the server's start when the stream is empty: without it, "nothing marked" has to mean
+  "read up to now", and now slides forward so nothing is ever unread.
+- **The derivation** ([`itemsOf`](ref:hub/extensions/inbox/inbox.ts#itemsOf)) is the board fold's: waits (`ask`,
+  `failed`, key the wait's), then `stranded` workers on duty, then news newest first: `answer` (unread turns, left out
+  while the worker waits on the user, key `answer:<worker>@<turns>`), `shown` (shown after its worker was last seen),
+  `note` (a live thread's newest note by anyone but `board.user.name`, key `note:<thread>#<n>`, so a newer note is a
+  new item). Each item has `t`, `key`, `at` and `subject`, the subject opening it shows. A card fold gives
+  `card.x.inbox.unread`.
+- **The extensions' asks** (`board.asks`) are built beside the folds, so no board fold sees them:
+  [`inboxOf`](ref:hub/extensions/inbox/client/inbox.ts#inboxOf) in `/x/inbox/inbox.js` adds them after the waits, as
+  `offer` items. They leave by their own actions or `until`, so `done` refuses them.
+- **Verbs**: `seen {session, turns}`, the turns the viewer saw, writes only when it tells something new; `done {keys}`
+  writes an answer's key as `a` and the rest as `d` ([`doneCall`](ref:hub/extensions/inbox/client/inbox.ts#doneCall)).
+  It refuses as `not_found` a key no item of the Inbox has now (a typo, or an item gone since the viewer saw it: a
+  renderer whose board is behind drops the item), except an answer's key while its worker has run those turns, since
+  the worker answering again moves the key on and the Done still means "read up to here".
+  The read `list` (CLI word) prints the Inbox, `!` on what needs the user.
+- **Review notes** come from the reviews extension's floor part (`floor.x.reviews.threads[].last`), which the inbox
+  `wants`, so the core never reads an extension's shape.
+
+**Alternatives considered.** Marks per browser in `tower.store` (built first, superseded: no crossing devices); a
+server-kept viewer record (a fourth kind of state); marks as a collection file (bends what collections are); the core's
+Inbox reading `x.reviews` (the first core module coupled to an extension's shape); a fold `adds` kind any extension feeds
+(more API than one consumer needs today).
+
+**Impact.** The marks are the user's, not one renderer's: Done on the phone clears the desktop. The page's own wait
+dismissal (`dismissed` in `tower.store`) stays per browser, apart from Done. A worker that leaves the board and comes
+back keeps its mark. At a cold boot the baseline may be written before the reviews extension's floor part is folded,
+so on a tower's first start with the inbox, notes already there may show once.
