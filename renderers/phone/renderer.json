@@ -4,7 +4,8 @@
     { "id": "card.composer", "subject": "card", "holds": ["views"], "scale": "row", "arity": "one", "description": "at the foot of the worker's Brief, under its latest turn: what writes to the worker" },
     { "id": "section.acts", "subject": "section", "holds": ["commands", "views"], "scale": "row", "arity": "toolbar", "description": "in a menu from a ⋯ level with each section of a markdown document: what acts on that section, as a toolbar", "overflows": ["wrap"] },
     { "id": "subsection.acts", "subject": "subsection", "holds": ["commands", "views"], "scale": "row", "arity": "toolbar", "description": "in a menu from a ⋯ level with each heading below a markdown document's sections: what acts on that sub-section, from its heading to the next at its level or above, as a toolbar", "overflows": ["wrap"] },
-    { "id": "passage.acts", "subject": "passage", "holds": ["commands", "views"], "scale": "row", "arity": "toolbar", "description": "over a markdown document, at text picked in it: what acts on the passage, as a toolbar", "overflows": ["wrap"] }
+    { "id": "passage.acts", "subject": "passage", "holds": ["commands", "views"], "scale": "row", "arity": "toolbar", "description": "over a markdown document, at text picked in it: what acts on the passage, as a toolbar", "overflows": ["wrap"] },
+    { "id": "item.head", "subject": "item.*", "holds": ["badges", "verbs", "commands"], "description": "the item's view, the drafts editor for a draft", "overflows": ["wrap"] }
   ],
   "kit": ["region", "run", "display", "displays", "go", "href", "bus", "toast", "notice", "confirm"],
   "themesOf": "page"

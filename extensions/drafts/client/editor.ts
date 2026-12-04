@@ -27,12 +27,22 @@ const STYLE = viewCss(
   & .draft-note span { margin-right: auto; }
   & tower-markdown-editor { flex: 1; font-size: var(--fs-l); color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius-control); }
   & tower-markdown-editor:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
+  & dialog.sheet { box-sizing: border-box; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--sp-2xl);
+    width: min(760px, calc(100vw - 2 * var(--sp-l))); box-shadow: var(--shadow-pop); }
+  & dialog.sheet::backdrop { background: var(--backdrop); }
+  & dialog.sheet h2 { margin: 0 0 var(--sp-l); color: var(--heading); font: var(--display-weight) var(--fs-xl)/1 var(--display); text-transform: var(--heading-case); letter-spacing: var(--heading-tracking); }
+  & dialog.sheet .actions { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-m); margin-top: var(--sp-xl); color: var(--faint); font-size: var(--fs-s); }
+  & dialog.sheet .actions small { margin-right: auto; }
   & .targets { display: grid; gap: var(--sp-s); max-height: 60vh; overflow-y: auto; scrollbar-gutter: stable; }
-  & .targets button { display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-m) var(--sp-l); text-align: left; font-weight: 400; border-left: 4px solid var(--p, var(--deco)); }
+  & .targets button { min-width: 0; display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-m) var(--sp-l); text-align: left; font-weight: 400; border-left: 4px solid var(--p, var(--deco)); }
   & .targets .call { font: var(--display-weight) var(--fs-m)/1 var(--display); letter-spacing: var(--name-tracking); }
   & .targets .where { color: var(--muted); font-size: var(--fs-s); white-space: nowrap; }
   & .targets .line { flex: 1; min-width: 0; color: var(--muted); font-size: var(--fs-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  & .targets .said { color: var(--faint); }`,
+  & .targets .said { color: var(--faint); }
+  @media (pointer: coarse) {
+    & .shelf-head small.dim { display: none; }
+    & .shelf-head :is(.actions button, .tag), & .targets button, & .sheet .actions button { min-height: 44px; }
+  }`,
 )
 
 /** A worker's gist as html: a tool's name in bold, said words after their mark. */
