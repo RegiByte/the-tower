@@ -175,6 +175,12 @@ tower-drawer[data-shutting] :is(.opt, .act).primary { visibility: hidden; }
 #menu-drawer .entry b { font-size: var(--fs-l); font-weight: 600; }
 #menu-drawer .entry small { color: var(--muted); font: var(--fs-s) var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* A confirm: its question the sheet's title, what it means below, Cancel beside the verb that goes ahead. */
+#confirm-drawer [data-tower-drawer="body"] { padding: 0 var(--sp-xl) calc(var(--sp-l) + env(safe-area-inset-bottom)); }
+#confirm-drawer .confirm { display: grid; gap: var(--sp-l); }
+#confirm-drawer .said { margin: 0; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
+#confirm-drawer .acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-s); }
+
 /* Toasts stand under the screen's header, clear of the answers and the composer at its foot. */
 #toasts { position: fixed; left: var(--sp-l); right: var(--sp-l); width: auto; max-width: none; translate: none; top: calc(env(safe-area-inset-top) + var(--bar-h) + var(--sp-s)); bottom: auto; z-index: 20; display: grid; gap: var(--sp-s); pointer-events: none; }
 #toasts > * { pointer-events: auto; }

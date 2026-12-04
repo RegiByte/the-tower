@@ -27,3 +27,10 @@ export const menuHtml = (entries) =>
         `<button type="button" role="menuitem" class="entry${e.destructive ? ' destructive' : ''}" data-menu-act="${e.act}">${e.icon}<span class="label"><b>${esc(e.label)}</b>${e.line ? `<small>${esc(e.line)}</small>` : ''}</span></button>`,
     )
     .join('')}</div>`
+
+/**
+ * What a confirm's sheet holds under its question: what it means, and Cancel beside the verb that goes ahead.
+ * @param {string} said @param {string} verb
+ */
+export const confirmHtml = (said, verb) =>
+  `<div class="confirm">${said ? `<p class="said">${esc(said)}</p>` : ''}<div class="acts pair"><button type="button" class="act" data-confirm="no">Cancel</button><button type="button" class="act primary" data-confirm="yes">${esc(verb)}</button></div></div>`

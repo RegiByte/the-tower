@@ -15,7 +15,7 @@ import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
 import { callOf, cardSubject, runVerb, sentHome, shownSubject, subjectAt } from '/lib/board.js'
 import { archivedCard, archivesMoved, archiveWant, lampOf, sendHomeAsk, shelfKind, shownTitle, statusWord, verbLabel, wordsOf } from '/lib/cards.js'
-import { ask, closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
+import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { writesCss } from '/lib/diff.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
@@ -26,7 +26,7 @@ import { componentsLayer, copyTelling, ICON, itemListCss, morphPanel, mountItemL
 import { esc } from '/lib/words.js'
 import { answerOf, askKind, callOfWait, ownWords, picked, readsWrites, refusalSaid, revising, sheetHtml, sheetOf, wholeWrites } from './ask.js'
 import { inboxHtml, inboxLine } from './inbox.js'
-import { menuHtml, workerMenu } from './menu.js'
+import { confirmHtml, menuHtml, workerMenu } from './menu.js'
 import { collectionRows, docHash, libraryHtml, listHash, listOfDoc, neighbours, rowHash, shelfRows } from './library.js'
 import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './workers.js'
 
@@ -199,7 +199,7 @@ const runAction = async (command, on) => {
   const action = on && addedActions(board(), on).find((a) => actionId(a) === command)
   if (!action || !on) return false
   const words = actionWords(board(), action)
-  if (words.destructive && !(await ask(`${words.label}?`, words.label))) return true
+  if (words.destructive && !(await confirm(`${words.label}?`, words.label))) return true
   await (isCommand(action) ? runCommandWith(board(), action, on, kit) : runVerb(action))
   return true
 }
@@ -251,7 +251,7 @@ const kit = {
   displays: (subject, opts) => screenOf(subject, opts) !== undefined,
   toast: (text, action) => toast(text, action),
   notice: (text, action) => notice(text, action, () => {}),
-  confirm: (text, verb) => ask(text, verb),
+  confirm: (text, verb) => confirm(text, verb),
   run: runAction,
   go: (at) => goTo(at),
   href: (at) => ('kind' in at ? docHash(at.key) : docHash(at.subject ?? '', at.args?.[0])),
@@ -648,7 +648,7 @@ const drawMenu = () => {
 /** Sends a worker home with everyone under it that runs, asked first. @param {Card} c */
 const sendHomeFrom = async (c) => {
   const sent = sentHome(cards(), c)
-  if (!(await ask(sendHomeAsk(c, sent), verbLabel('card', 'send-home')))) return
+  if (!(await confirm(sendHomeAsk(c, sent), verbLabel('card', 'send-home')))) return
   try {
     for (const call of callOf(c, 'send-home') ?? []) await tower.run(call)
     toast(`Sent ${sent.map((h) => h.callsign).join(', ')} home`)
@@ -657,13 +657,51 @@ const sendHomeFrom = async (c) => {
   }
 }
 
-/** Does what a press on a menu entry asks, the menu closed first. @param {string} act */
+/** Does what a press on a menu entry asks, the menu closed first: by the confirm's sheet taking its place, where it asks one. @param {string} act */
 const menuAct = (act) => {
   const c = cardOf(menuCard() ?? '')
+  if (c && act === 'send-home') return void sendHomeFrom(c)
   place.closeSheet()
-  if (!c) return
-  if (act === 'copy-id') void copyTelling(c.id, 'its id', toast)
-  else if (act === 'send-home') void sendHomeFrom(c)
+  if (c && act === 'copy-id') void copyTelling(c.id, 'its id', toast)
+}
+
+/** The drawer a confirm opens in. */
+const confirming = sheetDrawer('confirm-drawer')
+
+/** The confirm asked now, and the function its answer goes to, while one is. @type {{ text: string, verb: string, answer: (yes: boolean) => void } | undefined} */
+let question
+
+/** Calls `fn`, which moves the phone to another entry, and resolves once the phone stands on it. @param {() => void} fn */
+const moving = (fn) => new Promise((resolve) => (arrivals.push(resolve), fn()))
+/** Who waits on the phone's next arrival on an entry. @type {Array<(v: unknown) => void>} */
+const arrivals = []
+
+/**
+ * Asks `text` (a question, then what it means after a blank line, as the shared asks are written) in a sheet with
+ * Cancel and `verb`, taking the place of any sheet open; answers whether `verb` was pressed. Cancel, Back, a press
+ * outside and a swipe down answer no.
+ * @param {string} text @param {string} verb @returns {Promise<boolean>}
+ */
+const confirm = async (text, verb) => {
+  if (place.entry().sheet !== undefined) await moving(() => place.closeSheet())
+  question?.answer(false)
+  return new Promise((resolve) => {
+    question = { text, verb, answer: (yes) => ((question = undefined), resolve(yes)) }
+    place.openSheet('confirm')
+  })
+}
+
+/** The confirm's drawer as the entry stood on names it: open while a confirm is asked, its question answered no once the entry leaves it. */
+const drawConfirm = () => {
+  const on = place.entry().sheet === 'confirm'
+  if (on && !question && !closing) return void ((closing = true), place.closeSheet())
+  if (!on || !question) return void (question?.answer(false), confirming.open && shut(confirming))
+  const [title, ...rest] = question.text.split('\n\n')
+  confirming.setAttribute('label', title)
+  morphPanel(confirming.body, confirmHtml(rest.join('\n\n'), question.verb))
+  if (confirming.open) return
+  delete confirming.dataset.shutting
+  confirming.open = true
 }
 
 /** Sends the answer a press on `press` makes, and says what the tower answered. @param {string} press */
@@ -737,6 +775,7 @@ function draw() {
   else drawHtml('inbox', inboxHtml(board(), items(), inbox.needsYou, inboxDeps()))
   drawDrawer()
   drawMenu()
+  drawConfirm()
   followBarColour()
 }
 
@@ -773,6 +812,7 @@ const arrive = (entry) => {
   draw()
   if (drawn.at !== was) markSeen(route())
   restore(entry)
+  for (const arrived of arrivals.splice(0)) arrived(entry)
 }
 
 /** Puts the screen's scroll back as its entry kept it. @param {HistoryEntry} entry */
@@ -800,7 +840,7 @@ const runOffer = async (at) => {
   const action = ask_?.actions[Number(at.dataset.n)]
   if (!ask_ || !action) return toast('It no longer asks.')
   const words = actionWords(board(), action)
-  if (words.destructive && !(await ask(`${words.label}?`, words.label))) return
+  if (words.destructive && !(await confirm(`${words.label}?`, words.label))) return
   if (!isCommand(action)) return runVerb(action).catch((/** @type {Error} */ err) => toast(err.message))
   const on = subjectAt(board(), ask_.subject)
   if (!on) return toast(`What it asks about left the board: ${words.label} can't run on it.`)
@@ -824,6 +864,8 @@ document.addEventListener('click', (e) => {
   if (floor) return ((kept.floor = floor.dataset.floor ?? ''), draw())
   const menuAt = hit('[data-menu]')
   if (menuAt) return place.openSheet(`menu:${menuAt.dataset.menu}`)
+  const confirmed = hit('[data-confirm]')
+  if (confirmed) return (question?.answer(confirmed.dataset.confirm === 'yes'), place.closeSheet())
   const entry = hit('[data-menu-act]')
   if (entry) return menuAct(entry.dataset.menuAct ?? '')
   const open = hit('[data-ask]')
