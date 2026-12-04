@@ -1,7 +1,7 @@
 # Autotidy
 
-Tidy what a worker leaves behind as it goes home, by itself: its processes, its worktree, its kept branch and its
-landed review thread, without a press of Tidy.
+Tidy what a worker leaves behind as it goes home, by itself: its processes, its worktree, the kept branches cut under
+it and its landed review thread, without a press of Tidy.
 
 ## What it adds
 
@@ -53,8 +53,8 @@ It ships with the tower and is on by default, but does nothing until a setting t
 | Setting | Tidies |
 | --- | --- |
 | `reap` | The processes the worker left, unless someone on duty works in its checkout. A server it started for you ends too: leave `reap` off where workers start servers you keep using. |
-| `worktrees` | Its worktree, once nobody is in it, it is clean and its branch is landed in its base, not only pushed. |
-| `branches` | The kept branch its worktree held, once landed. |
+| `worktrees` | Its worktree, once nobody is in it, it is clean and its branch is landed in its base or origin's default, not only pushed. |
+| `branches` | The kept branches the tower cut under its checkout, once absorbed, whichever branch its worktree held last. A branch the worker made itself stays in Tidy for you. |
 | `extensions` | The extensions' Tidy entries that name its checkout, unless someone on duty works in it: the reviews extension's landed thread, filed. |
 
 ```json
