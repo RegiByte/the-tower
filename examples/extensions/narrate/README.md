@@ -12,12 +12,20 @@ Hear what workers write, and the short memos they say to you, read aloud in a vo
 | --- | --- |
 | ![The speaker icon in a shown file's tab](shots/tab-light.png) | ![The speaker icon in a shown file's tab](shots/tab-dark.png) |
 
-**Listen and From here in the ⋯ on each section of a markdown document** (a kept item, a shown file, a shelf page).
-Listen reads that section; From here reads from it to the end, the section being read lit.
+**Listen and From here in the ⋯ on each section of a markdown document** (a kept item, a shown file, a shelf page),
+and on each heading below its sections. Listen reads that section, or that heading and what it heads; From here reads
+from it to the document's end, the part being read lit.
 
 | Light | Dark |
 | --- | --- |
 | ![A section's ⋯ menu holding Listen and From here](shots/sections-light.png) | ![A section's ⋯ menu holding Listen and From here](shots/sections-dark.png) |
+
+On a heading below the sections, From here reads from that heading to the document's end: the rest of its section,
+then the sections after it.
+
+| Light | Dark |
+| --- | --- |
+| ![A sub-section's ⋯ menu holding Listen and From here](shots/subsections-light.png) | ![A sub-section's ⋯ menu holding Listen and From here](shots/subsections-dark.png) |
 
 **Listen on a passage picked in a shown file.** Pick text in a markdown, text or html file a worker showed, and the
 speaker in the toolbar that opens over it reads the passage aloud; the toolbar closes as it starts.

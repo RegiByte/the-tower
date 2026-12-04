@@ -9,8 +9,13 @@ gulls were back on the gallery rail by morning.
 
 ## Tuesday
 
-The supply boat came early, with oil, bread and a crate of oranges nobody ordered. We moved the logbooks to the dry
-shelf in the store room and patched the window on the stairs.
+### The supply boat
+
+It came early, with oil, bread and a crate of oranges nobody ordered.
+
+### The store room
+
+We moved the logbooks to the dry shelf and patched the window on the stairs.
 
 ## Wednesday
 

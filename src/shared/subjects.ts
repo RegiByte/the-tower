@@ -126,6 +126,18 @@ export const sectionSubject = (of: Subject, section: { n: number; heading?: stri
   value: { ...section, of: of.key, ...(of.project !== undefined && { project: of.project }), type: (of.value as Text).type },
 })
 
+/**
+ * A sub-section of a document a renderer draws (`subsectionsOf` of `markdown.ts`): a heading below the level its
+ * sections are cut at, with what it heads, a child of the subject whose document it is part of, beside its sections.
+ * @since 2.73
+ */
+export const subsectionSubject = (of: Subject, sub: { heading: string; depth: number; section: number; from: number; to: number; body: string }): Subject => ({
+  kind: 'subsection',
+  key: `subsection:${of.key}@${sub.from}`,
+  ...(of.project !== undefined && { project: of.project }),
+  value: { ...sub, of: of.key, ...(of.project !== undefined && { project: of.project }), type: (of.value as Text).type },
+})
+
 /** The tabs of the settings dialog (`tower/settings`), each the place of its region `settings.<tab>`. @since 2.47 */
 export const SETTINGS_TABS = ['appearance', 'access', 'alerts', 'layout', 'extensions'] as const
 export type SettingsTab = (typeof SETTINGS_TABS)[number]
@@ -210,7 +222,7 @@ export const parentOf = (subject: Subject): string | undefined => {
   if (kind === 'card' || kind === 'collection' || kind === 'shelf') return `floor:${project}`
   if (kind === 'conversation' || kind === 'shown' || kind === 'lines' || kind === 'file') return `card:${value.card}`
   if (kind === 'said') return `conversation:${value.conversation}`
-  if (kind === 'section' || kind === 'passage') return value.of
+  if (kind === 'section' || kind === 'subsection' || kind === 'passage') return value.of
   if (kind.startsWith('item.')) return `collection:${project}/${value.collection}`
   return ownParts(split(key).rest).instance
 }
