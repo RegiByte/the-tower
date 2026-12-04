@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import { readdirSync } from 'node:fs'
 import { test } from 'node:test'
-import type { AskCall } from '../src/bridge/asks.ts'
+import { boardAskOf, type AskCall } from '../src/bridge/asks.ts'
+import { firstAskOf } from '../src/bridge/board.ts'
 import { claudeAskCall } from '../src/bridge/runtimes/claude.ts'
 import { opencodeAskCall } from '../src/bridge/runtimes/opencode.ts'
 import { factsAfter, initialFacts } from '../src/bridge/facts.ts'
@@ -114,4 +116,37 @@ test('A question or plan whose input holds none reads as no ask', () => {
   assert.equal(claudeAskCall('AskUserQuestion', { questions: [{ question: 'Which?' }] }), undefined)
   assert.equal(claudeAskCall('ExitPlanMode', {}), undefined)
   assert.equal(opencodeAskCall('question', { questions: 'red' }), undefined)
+})
+
+test("A wait's ask on the board is its call's read, what a permission writes said by its lines", () => {
+  const runtimes = new Set<string>()
+  for (const name of readdirSync(new URL('fixtures', import.meta.url)).filter((f) => f.endsWith('.jsonl')).map((f) => f.slice(0, -'.jsonl'.length))) {
+    const log = fixture(name)
+    const step = factsAfter(log.header)
+    let facts = initialFacts(log.header)
+    for (const event of log.events) {
+      facts = step(facts, event)
+      const ask = firstAskOf({ header: log.header, facts })
+      if (ask?.call === undefined) continue
+      const read = toolCallOf(log, ask.call)?.ask
+      assert.deepEqual(ask.asked, read && boardAskOf(read), `${name}: ${ask.call}`)
+      runtimes.add(log.header.runtime ?? 'claude')
+    }
+  }
+  assert.deepEqual([...runtimes].sort(), ['claude', 'opencode'])
+})
+
+test("The board says an edit by its replacements' lines and a write by its own, never their text", () => {
+  assert.deepEqual(boardAskOf(claudeAskCall('Edit', { file_path: '/w/a.md', old_string: 'one\ntwo', new_string: 'three', replace_all: false })!), {
+    t: 'permission',
+    tool: 'Edit',
+    touches: { t: 'path', value: '/w/a.md' },
+    writes: { path: '/w/a.md', edits: 1, old: 2, new: 1 },
+  })
+  assert.deepEqual(boardAskOf(opencodeAskCall('write', { content: 'one\ntwo\n', path: 'notes.txt' })!), {
+    t: 'permission',
+    tool: 'write',
+    touches: { t: 'path', value: 'notes.txt' },
+    writes: { path: 'notes.txt', lines: 2 },
+  })
 })

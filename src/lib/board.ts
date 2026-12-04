@@ -92,8 +92,10 @@ export type {
   AskCall,
   AskOption,
   AskQuestion,
+  BoardAskCall,
   Touches,
   Writes,
+  WritesLines,
 } from '../bridge/asks.ts'
 export type {
   SessionRef,
