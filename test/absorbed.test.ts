@@ -81,6 +81,41 @@ test('a kept branch is absorbed only when its every commit landed on its base as
   }
 })
 
+test("a stacked branch is absorbed once its every patch is in origin's default, though its base still stands on origin", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'tower-stacked-'))
+  const git = (...args: string[]) => execFileSync('git', ['-C', dir, ...args], { env: { ...process.env, ...IDENTITY }, stdio: 'pipe' }).toString()
+  const commit = (file: string) => {
+    writeFileSync(path.join(dir, file), `${file}\n`)
+    git('add', file)
+    git('commit', '-qm', file)
+  }
+  try {
+    git('init', '-q', '-b', 'main')
+    commit('init')
+    git('checkout', '-qb', 'tower/first')
+    commit('first')
+    git('update-ref', 'refs/remotes/origin/tower/first', 'tower/first')
+    git('checkout', '-qb', 'tower/second')
+    commit('second')
+    git('checkout', '-qb', 'tower/third', 'tower/first')
+    commit('third')
+    git('checkout', '-q', 'main')
+    git('cherry-pick', 'tower/first', 'tower/second')
+    git('update-ref', 'refs/remotes/origin/main', 'main')
+    git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main')
+    for (const branch of ['tower/second', 'tower/third']) git('config', `branch.${branch}.towerbase`, 'origin/tower/first')
+
+    const read = await readRepo(dir)
+    assert.ok(read.git)
+    assert.deepEqual(
+      Object.fromEntries(read.kept.map((k) => [k.branch, [k.against, k.absorbed]])),
+      { 'tower/second': ['origin/tower/first', true], 'tower/third': ['origin/tower/first', false] },
+    )
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('a branch is carried when its commits landed edited, never when amended on the branch after they landed', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'tower-carried-'))
   let clock = 1_800_000_000
