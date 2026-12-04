@@ -1793,12 +1793,12 @@ every section's ⋯ (narrate's Listen reads that section alone, its From here th
 ["section"]` opens in the menu in the toolbar's place, a press closes the menu, and `show(section)` scrolls the frame to
 it. A section offered nothing has no ⋯. `tower/shelf` draws an `md` entry's file the same way, its sections of the
 file, keyed `shelf:<project>/<n>/<file>`.
-Above the frame, a toolbar holds Contents, the column's place in the frame (left, centre or right) and
-Copy, which copies the whole markdown as written. A document with three contents entries or more has them: each
+Above the frame, a toolbar holds Contents, Full width, the column's place in the frame (left, centre or right,
+shown only while the document reads as a column) and Copy, which copies the whole markdown as written. A document with three contents entries or more has them: each
 section as its menu is headed, then its headings one level below, the one being read marked; a column beside the frame
 while the frame keeps 520 px, else a `<tower-popover>` from the Contents button. The viewer's choices are kept in
 `tower.store` under `VIEWER_KEYS` (`/lib/viewer.js`): `docContentsSide` and `docGutterSide` (`left` or `right`, set in
-Settings → Layout → Documents), `docColumn` (`left`, `center` or `right`) and `docContents` (shown or hidden). A
+Settings → Layout → Documents), `docColumn` (`left`, `center` or `right`), `docWidth` (`column` or `full`; under 560 px a document reads full and neither is offered) and `docContents` (shown or hidden). A
 renderer mounting `tower/document` with the view host gets all of it, with `/lib-ui/toolbar.js`,
 `/lib-ui/popover.js` and `/lib-ui/drawer.js` imported, and declares `section.acts` of arity `toolbar` holding commands
 and views for it; a region declared otherwise is drawn in the menu as the renderer fills it. A frame where nothing runs hears

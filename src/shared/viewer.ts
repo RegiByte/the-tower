@@ -3,7 +3,7 @@
  * they dismissed, how often a wait rings, how the brief draws prompts and answers, how Changes draws a diff and whether
  * it shows its file tree, the gone-home crews they unfolded and the order they put crews in, the Stats panel's range, whether tips show and those
  * dismissed for good (`capabilities.ts`), the actions they have seen, and how a document drawn by sections is laid out
- * (its contents, gutter and column). `readViewer(tower.store.get)`
+ * (its contents, gutter, column and width). `readViewer(tower.store.get)`
  * reads it whole, each field under its key in `VIEWER_KEYS` and `VIEWER_DEFAULT`'s where nothing of its kind is kept; a
  * renderer writes a field with `tower.store.set(VIEWER_KEYS[field], value)`. `tower.store` has no change event: a
  * renderer reads the record again on every board, and when a page it frames writes to the store, to pick up what another
@@ -22,6 +22,9 @@ export type DocSide = 'left' | 'right'
 
 /** Where a document's column sits within its frame. @since 2.53 */
 export type DocColumn = 'left' | 'center' | 'right'
+
+/** How wide a document reads: a column of a readable measure, placed by `DocColumn`, or the pane's full width. @since 2.73 */
+export type DocWidth = 'column' | 'full'
 
 /** How far back the Stats panel reads: today by hour, or the last 7 or 30 local days by day. */
 export type StatsRange = 'today' | 'week' | 'month'
@@ -55,6 +58,8 @@ export type Viewer = {
   docGutterSide: DocSide
   /** Where a document's column sits within its frame. @since 2.53 */
   docColumn: DocColumn
+  /** How wide a document reads where the pane is wider than a phone; under 560 px it is always full. @since 2.73 */
+  docWidth: DocWidth
   /** Whether a document's contents show as a column beside it, where the pane leaves room for one. @since 2.53 */
   docContents: boolean
 }
@@ -74,10 +79,11 @@ export const VIEWER_KEYS = {
   docContentsSide: 'documents.contents.side',
   docGutterSide: 'documents.gutter.side',
   docColumn: 'documents.column',
+  docWidth: 'documents.width',
   docContents: 'documents.contents',
 } as const satisfies { [K in keyof Viewer]: string }
 
-export const VIEWER_DEFAULT: Viewer = { dismissed: [], ring: 'once', briefMarkdown: 'rendered', diffLayout: 'unified', changesTree: false, crewsUnfolded: [], crewsOrder: [], statsRange: 'week', tips: true, tipsDismissed: [], seen: null, docContentsSide: 'left', docGutterSide: 'right', docColumn: 'left', docContents: true }
+export const VIEWER_DEFAULT: Viewer = { dismissed: [], ring: 'once', briefMarkdown: 'rendered', diffLayout: 'unified', changesTree: false, crewsUnfolded: [], crewsOrder: [], statsRange: 'week', tips: true, tipsDismissed: [], seen: null, docContentsSide: 'left', docGutterSide: 'right', docColumn: 'left', docWidth: 'column', docContents: true }
 
 const isStrings = (kept: unknown) => Array.isArray(kept) && kept.every((x) => typeof x === 'string')
 

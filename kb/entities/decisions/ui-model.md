@@ -161,12 +161,14 @@ and a framed document's section are the same thing.
   [`sectionLabels`](ref:hub/src/shared/markdown.ts#sectionLabels); a press closes it. In the drawer each action is a
   full-width row, its icon then its label, since a finger has no tips. A marked section's ⋯ and its
   part of the frame are lit, its marks heading its menu. The ⋯ take no width from the document, which a gutter took
-  (up to 40% of a phone's). A toolbar spans the frame: Contents, where the column sits in the frame (left, centre, right, one
-  860 px measure; left out under 560 px, where it moves nothing) and Copy, the whole markdown as written. A document whose contents hold three entries or more has them
+  (up to 40% of a phone's). A toolbar spans the frame: Contents, Full width (the document across the frame, its margin the
+  article's padding), where the column sits in the frame while it reads as one (left, centre, right, one 860 px
+  measure); the width and the column's place are left out under 560 px, where the frame is narrower than the measure
+  and a document reads full; and Copy, the whole markdown as written. A document whose contents hold three entries or more has them
   ([`contentsShown`](ref:hub/src/shared/markdown.ts#contentsShown), over `contentsOf`: each section as its menu
   is headed, then its headings one level below), a column beside the frame while the frame keeps 520 px, else a `<tower-popover>` from
   the Contents button; the entry being read is marked as the ⋯ are placed. The sides of the contents and
-  of the ⋯, the column and whether the contents show are the viewer's, in `tower.store`
+  of the ⋯, the width, the column and whether the contents show are the viewer's, in `tower.store`
   ([`VIEWER_KEYS`](ref:hub/src/shared/viewer.ts#VIEWER_KEYS), the sides in Settings → Layout → Documents), followed live.
   How the ⋯ follow the frame, and why nothing is heard inside it, is [[markdown-safe]]'s. A body by type returns
   what it keeps ([`Drawn`](ref:hub/src/shared/view-item.ts#Drawn)), so both frames forward `show(section)`, which scrolls the

@@ -7,7 +7,7 @@ import { linesPicked, SOURCE_MARK, type SourceLines } from './source-lines.ts'
 import { ICON } from './icons.ts'
 import { drawerHtml, popoverButtonHtml, popoverHtml, toolbarButtonHtml, toolbarHtml } from './elements.ts'
 import { copyTelling } from './clipboard.ts'
-import { type DocColumn, readViewer, type Viewer, VIEWER_DEFAULT, VIEWER_KEYS } from './viewer.ts'
+import { type DocColumn, type DocWidth, readViewer, type Viewer, VIEWER_DEFAULT, VIEWER_KEYS } from './viewer.ts'
 import { contain, DOCUMENT_SANDBOX, type LinkTo, writeLinks } from './view-frame.ts'
 import { type Drawn, frameDoc } from './view-item.ts'
 import { frameSource, PASSAGE_RULES, pickPassages, type Picks, type Where } from './view-passages.ts'
@@ -22,10 +22,12 @@ import { frameSource, PASSAGE_RULES, pickPassages, type Picks, type Where } from
  * marked on the bus (`Bus.mark`) is drawn marked, its ⋯ and its part of the frame lit and its marks' labels heading its
  * menu. Text picked in the frame is a `passage` of the document (`pickPassages`), its source lines read here.
  *
- * A toolbar spans the document: the contents shown or hidden, where the column sits in the frame, and
- * Copy, the whole markdown as written. A document whose contents (`contentsShown`) hold three entries or more has them: a column
+ * A toolbar spans the document: the contents shown or hidden, whether the document reads as a column or at the
+ * frame's full width (`docWidth`), where the column sits in the frame while it reads as one, and Copy, the whole
+ * markdown as written. Under 560 px the frame is narrower than the column's measure, so a document reads full there
+ * and neither the width nor the column's place is offered. A document whose contents (`contentsShown`) hold three entries or more has them: a column
  * beside the frame while the frame keeps `FRAME_MIN_PX` beside it, else a popover from the toolbar; the entry being
- * read is marked as the gutter's rows are placed. The viewer's choices of sides, column and contents are kept in
+ * read is marked as the gutter's rows are placed. The viewer's choices of sides, width, column and contents are kept in
  * `tower.store` (`VIEWER_KEYS`) and followed live.
  */
 
@@ -41,6 +43,9 @@ const COLUMN_WORDS: Record<DocColumn, string> = { left: 'Column on the left', ce
 const COLUMN_ICON: Record<DocColumn, string> = { left: ICON.columnLeft, center: ICON.columnCenter, right: ICON.columnRight }
 /** Where the column sits in the frame: its article's margins. */
 const COLUMN_CSS: Record<DocColumn, string> = { left: 'article { margin-left: 0; margin-right: auto; }', center: 'article { margin-left: auto; margin-right: auto; }', right: 'article { margin-left: auto; margin-right: 0; }' }
+/** A document at the frame's full width: its article's measure lifted, its padding the margin it keeps. */
+const FULL_CSS = 'article { max-width: none; margin: 0; }'
+const WIDTH_CSS = (width: DocWidth, column: DocColumn) => (width === 'full' ? FULL_CSS : COLUMN_CSS[column])
 
 /** How far a ⋯ stands from the column's text, in pixels. */
 const MORE_GAP = 4
@@ -54,8 +59,9 @@ export const SECTIONS_RULES = `& .doc-view { flex: 1; min-width: 0; min-height: 
   & .doc-bar .icon-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--line); background: var(--panel-2); }
   & .doc-bar [data-doc-copy] { margin-left: auto; }
   & .doc-view { container: doc / inline-size; }
+  & .doc-view.full .doc-bar [data-doc-column] { display: none; }
   @container doc (max-width: 559px) {
-    & .doc-bar [data-doc-column] { display: none; }
+    & .doc-bar :is([data-doc-column], [data-doc-width]) { display: none; }
   }
   @media (pointer: coarse) {
     & .doc-bar .icon-btn { min-width: 44px; min-height: 44px; }
@@ -240,7 +246,7 @@ export type Sectioned = {
 }
 
 /** The keys of `tower.store` a document's layout is drawn from. */
-const LAYOUT_KEYS = new Set<string>([VIEWER_KEYS.docContentsSide, VIEWER_KEYS.docGutterSide, VIEWER_KEYS.docColumn, VIEWER_KEYS.docContents])
+const LAYOUT_KEYS = new Set<string>([VIEWER_KEYS.docContentsSide, VIEWER_KEYS.docGutterSide, VIEWER_KEYS.docColumn, VIEWER_KEYS.docWidth, VIEWER_KEYS.docContents])
 
 /** A document's contents as a list of buttons, each going to its entry (`data-doc-entry`, its place in `entries`). */
 const contentsHtml = (entries: ContentsEntry[]) =>
@@ -253,9 +259,10 @@ const contentsHtml = (entries: ContentsEntry[]) =>
 const contentsButtonHtml = (id: string) =>
   popoverButtonHtml(id, `<button type="button" class="icon-btn" data-doc-contents data-owned="attributes" aria-label="Contents" data-tip="Contents">${ICON.contents}</button>`)
 
-/** The toolbar's buttons: the column's three places, and Copy. */
+/** The toolbar's buttons: full width, the column's three places, and Copy. */
 const toolsHtml = () =>
   [
+    `<button type="button" class="icon-btn" data-doc-width data-owned="attributes" aria-label="Full width" data-tip="Full width: the document across the pane" aria-pressed="false">${ICON.widthFull}</button>`,
     ...COLUMNS.map((c) => `<button type="button" class="icon-btn" data-doc-column="${c}" data-owned="attributes" aria-label="${COLUMN_WORDS[c]}" data-tip="${COLUMN_WORDS[c]}" aria-pressed="false">${COLUMN_ICON[c]}</button>`),
     `<button type="button" class="icon-btn" data-doc-copy data-owned="attributes" aria-label="Copy the markdown" data-tip="Copy the markdown, as written">${ICON.copy}</button>`,
   ]
@@ -342,7 +349,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
   let layout: Viewer = VIEWER_DEFAULT
   /** Whether the frame would keep less than `FRAME_MIN_PX` beside the contents as a column. */
   let narrow = false
-  /** Where the column sits, as the frame's own style, once it is drawn. */
+  /** How wide the document reads and where its column sits, as the frame's own style, once it is drawn. */
   let columnStyle: HTMLStyleElement | undefined
   /** The entry of the contents being read. */
   let read = -1
@@ -353,10 +360,12 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
     split.classList.toggle('contents-right', layout.docContentsSide === 'right')
     view.classList.toggle('contents-off', !layout.docContents)
     view.classList.toggle('narrow', narrow)
+    view.classList.toggle('full', layout.docWidth === 'full')
+    bar.querySelector('[data-doc-width]')!.setAttribute('aria-pressed', String(layout.docWidth === 'full'))
     for (const b of bar.querySelectorAll<HTMLElement>('[data-doc-column]')) b.setAttribute('aria-pressed', String(b.dataset.docColumn === layout.docColumn))
     if (contentsButton && narrow) contentsButton.removeAttribute('aria-pressed')
     else contentsButton?.setAttribute('aria-pressed', String(layout.docContents))
-    if (columnStyle) columnStyle.textContent = COLUMN_CSS[layout.docColumn]
+    if (columnStyle) columnStyle.textContent = WIDTH_CSS(layout.docWidth, layout.docColumn)
     follow?.replace()
   }
   const reread = () =>
@@ -468,6 +477,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
     if (more !== undefined) return openMenu(Number(more))
     const column = target.closest<HTMLElement>('[data-doc-column]')?.dataset.docColumn
     if (column) return tower.store.set(VIEWER_KEYS.docColumn, column)
+    if (target.closest('[data-doc-width]')) return tower.store.set(VIEWER_KEYS.docWidth, layout.docWidth === 'full' ? 'column' : 'full')
     if (target.closest('[data-doc-copy]')) return void copyTelling(text, 'the markdown', kit.toast)
     const entry = target.closest<HTMLElement>('[data-doc-entry]')?.dataset.docEntry
     if (entry === undefined || !targets.length) return
@@ -489,7 +499,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
     })
     doc.body.append(article)
     targets = contents.map((entry) => (entry.sub ? headingAt(anchors[entry.section], entry.line) : anchors[entry.section]))
-    columnStyle = Object.assign(doc.createElement('style'), { textContent: COLUMN_CSS[layout.docColumn] })
+    columnStyle = Object.assign(doc.createElement('style'), { textContent: WIDTH_CSS(layout.docWidth, layout.docColumn) })
     doc.head.append(Object.assign(doc.createElement('style'), { textContent: FRAME_CSS }), columnStyle)
     drawMarks()
     writeLinks(doc, at.links(doc))
