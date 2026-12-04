@@ -4,6 +4,7 @@ import { boardSubject, type Board } from '/lib/board.js'
 import { tipsOf } from '/lib/capabilities.js'
 import { BLOCKED_TEXT } from '/lib/cards.js'
 import { palettes } from '/lib/design.js'
+import { lineDiff } from '/lib/diff.js'
 import { apiError, spawnProblems, type Start } from '/lib/extension.js'
 import { extensionsSummary } from '/lib/extensions-panel.js'
 import { repoName } from '/lib/files.js'
@@ -17,7 +18,7 @@ import { esc } from '/lib/words.js'
 type Typed<T> = 0 extends 1 & T ? never : T
 const typed = <T>(value: Typed<T>) => value
 
-export const reach = [boardSubject, tipsOf, BLOCKED_TEXT, palettes, repoName, loop, markdownHtml, hours, extensionsSummary, nextSlot]
+export const reach = [boardSubject, tipsOf, BLOCKED_TEXT, palettes, lineDiff, repoName, loop, markdownHtml, hours, extensionsSummary, nextSlot]
 
 const start: Start = (ctx) => {
   const board: Board = typed(ctx.board())
