@@ -26,7 +26,8 @@ import { frameSource, PASSAGE_RULES, pickPassages, type Picks, type Where } from
  * frame's full width (`docWidth`), where the column sits in the frame while it reads as one, and Copy, the whole
  * markdown as written. Under 560 px the frame is narrower than the column's measure, so a document reads full there
  * and neither the width nor the column's place is offered. A document whose contents (`contentsShown`) hold three entries or more has them: a column
- * beside the frame while the frame keeps `FRAME_MIN_PX` beside it, else a popover from the toolbar; the entry being
+ * beside the frame while the frame keeps `FRAME_MIN_PX` beside it, else from the toolbar, in a popover on a fine pointer
+ * and in a drawer from the window's foot on a coarse one, whose scrim takes a press on the document; the entry being
  * read is marked as the gutter's rows are placed. The viewer's choices of sides, width, column and contents are kept in
  * `tower.store` (`VIEWER_KEYS`) and followed live.
  */
@@ -102,6 +103,9 @@ export const SECTIONS_RULES = `& .doc-view { flex: 1; min-width: 0; min-height: 
   & .doc-toc button { display: block; width: 100%; max-width: none; padding: 3px var(--sp-s); border: 0; border-radius: var(--radius-control); background: none; color: var(--muted);
     font-family: inherit; font-size: var(--fs-s); font-weight: 400; line-height: 1.35; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
   & .doc-toc button:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 6%, transparent); }
+  & .doc-contents-drawer [data-tower-drawer="body"] { padding: 0 var(--sp-l) var(--sp-m); }
+  & .doc-contents-drawer .doc-toc-head { display: none; }
+  & .doc-contents-drawer .doc-toc button { min-height: 44px; font-size: var(--fs-m); }
   & .doc-toc button.sub { padding-left: calc(var(--sp-s) + 12px); font-size: var(--fs-xs); }
   & .doc-toc button[aria-current="true"] { color: var(--accent); background: color-mix(in oklab, var(--accent) 8%, transparent); }`
 
@@ -330,7 +334,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
   const popId = `doc-contents-${n}`
   el.innerHTML = `<div class="doc-view"><div class="doc-bar">${contents.length ? contentsButtonHtml(popId) : ''}${toolbarHtml('The document', 'doc-tools')}</div><div class="doc-split"><div class="doc-frame"><iframe title="${esc(title)}" sandbox="${DOCUMENT_SANDBOX}"></iframe><div class="doc-mores" role="group" aria-label="on each section"></div></div>${
     contents.length ? `<nav class="doc-contents" aria-label="Contents">${contentsHtml(contents)}</nav>` : ''
-  }</div>${contents.length ? popoverHtml(popId, 'Contents', { align: 'start' }, 'doc-contents-pop') : ''}${popoverHtml(`doc-more-${n}`, 'On the section', { align: 'end' }, 'doc-more-pop')}${drawerHtml('', 'bottom', 'doc-more-drawer')}<div class="doc-held" hidden></div></div>`
+  }</div>${contents.length ? popoverHtml(popId, 'Contents', { align: 'start' }, 'doc-contents-pop') : ''}${popoverHtml(`doc-more-${n}`, 'On the section', { align: 'end' }, 'doc-more-pop')}${drawerHtml('', 'bottom', 'doc-more-drawer')}${contents.length ? drawerHtml('Contents', 'bottom', 'doc-contents-drawer') : ''}<div class="doc-held" hidden></div></div>`
   const view = el.querySelector<HTMLElement>('.doc-view')!
   const split = el.querySelector<HTMLElement>('.doc-split')!
   const frame = el.querySelector('iframe')!
@@ -341,6 +345,8 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
   const contentsButton = bar.querySelector<HTMLElement>('[data-doc-contents]')
   const popover = contents.length ? el.querySelector<Sheet>(`#${popId}`) : null
   if (popover) popover.body.innerHTML = contentsHtml(contents)
+  const contentsDrawer = el.querySelector<Sheet>('.doc-contents-drawer')
+  if (contentsDrawer) contentsDrawer.body.innerHTML = contentsHtml(contents)
   const morePop = el.querySelector<Sheet>('.doc-more-pop')!
   const drawer = el.querySelector<Sheet>('.doc-more-drawer')!
 
@@ -492,9 +498,14 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
 
   popover?.addEventListener('openchange', (e) => {
     const { value, reason } = (e as CustomEvent<{ value: boolean; reason: string }>).detail
-    if (!value || reason !== 'trigger-press' || narrow) return
+    if (!value || reason !== 'trigger-press') return
+    if (narrow && !coarse()) return
     e.preventDefault()
-    tower.store.set(VIEWER_KEYS.docContents, !layout.docContents)
+    if (narrow && contentsDrawer) contentsDrawer.open = true
+    else tower.store.set(VIEWER_KEYS.docContents, !layout.docContents)
+  })
+  contentsDrawer?.addEventListener('openchange', (e) => {
+    if (!(e as CustomEvent<{ value: boolean }>).detail.value) contentsDrawer.open = false
   })
 
   view.addEventListener('click', (e) => {
@@ -509,6 +520,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
     if (entry === undefined || !targets.length) return
     targets[Number(entry)].scrollIntoView({ block: 'start' })
     if (popover?.open) popover.open = false
+    if (contentsDrawer?.open) contentsDrawer.open = false
   })
 
   frame.addEventListener('load', function bind() {
