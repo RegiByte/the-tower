@@ -4,7 +4,7 @@ import { askCallOf, readableEvents, toolFormatOf } from './normalize.ts'
 import type { AskCall } from './asks.ts'
 import { chainsOf, continuations, lineage, namer, resumes, threads, type Chains, type SessionRef, type Thread } from './chains.ts'
 import { USER_ORIGINS, type Conversation } from './conversation.ts'
-import { digestOf, type Session } from './facts.ts'
+import { digestOf, type Session, type Shown } from './facts.ts'
 import { deliveries, delivered, receipts } from './messages.ts'
 
 /** The worker that sent a prompt: its callsign, and its session when the tower ran it. */
@@ -16,13 +16,15 @@ export type ToolOutcome = 'running' | 'ok' | 'error' | 'denied' | 'abandoned'
 /**
  * What Claude did between a turn's prompt and its answer, in reading order, each at when it was logged (epoch ms):
  * its words between tool calls (`text`), a tool call folded to one line (`line`, `ms` how long it ran, `agentSteps` the
- * steps of the subagent it started), and a message it sent another worker (`sent`). The turn's answer is not one of
- * them. @since 1.133
+ * steps of the subagent it started), a message it sent another worker (`sent`), and a file or address it showed the
+ * user (`shown`, `tower show`, after the calls of the message that ran it). The turn's answer is not one of them. @since 1.133 @since
+ * 2.68 `shown`
  */
 export type Step =
   | { t: 'text'; at: number; text: string }
   | { t: 'tool'; at: number; id: string; tool: string; line: string; outcome: ToolOutcome; ms?: number; agentSteps?: number }
   | { t: 'sent'; at: number; to: PeerFrom; text: string }
+  | ({ t: 'shown'; at: number } & Omit<Shown, 'at'>)
 
 /**
  * What the user asked, or another worker sent (`from`), and Claude's latest answer in the turn that followed, with when
@@ -66,7 +68,7 @@ const opened = (kind: string, text: string, at: number, session: string): Opened
 }
 
 /** The events a turn's steps are read from; a subagent's are left out, its steps counted on the call that started it. */
-const WORK = new Set(['tool.call', 'tool.result', 'tool.abandoned', 'tool.done', 'tool.failed', 'turn.step', 'said', 'turn.ended', 'claude.sent'])
+const WORK = new Set(['tool.call', 'tool.result', 'tool.abandoned', 'tool.done', 'tool.failed', 'turn.step', 'said', 'turn.ended', 'claude.sent', 'tower.show'])
 const ofMainLoop = (happening: Happening) => !('agent' in happening) || happening.agent === undefined
 
 /** How a tool call stands after one of its events: an event that says nothing of how it ended leaves it as it was. */
@@ -115,6 +117,12 @@ const stepsOf = ({ work, answer }: Opened, agents: Agents, lineOf: LineOf): Step
       }
       case 'claude.sent':
         return agents.isAgent(happening.to) ? { done, pending } : { done, pending: [...pending, { t: 'sent', at, to: { callsign: happening.to }, text: happening.text }] }
+      case 'tower.show': {
+        // A showing runs inside a call of its message: after the message's words and calls when they were logged first, else pending with them.
+        const { kind, target, title } = happening as unknown as Omit<Shown, 'at'>
+        const shown: Step = { t: 'shown', at, kind, target, ...(title !== undefined && { title }) }
+        return pending.length ? { done, pending: [...pending, shown] } : { done: [...done, shown], pending }
+      }
       case 'turn.step': {
         const text = happening.answer
         return { done: [...done, ...(text ? [{ t: 'text' as const, at, text }] : []), ...pending], pending: [] }

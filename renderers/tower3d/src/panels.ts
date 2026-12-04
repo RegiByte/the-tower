@@ -1646,7 +1646,7 @@ export function startPanels(started: PanelsDeps) {
       if (el.hasAttribute('data-changes-files')) return (port.dispatch({ type: 'viewer/kept', field: 'changesTree', value: value === 'shown' }), renderPanel(), drawSettings())
     })
 
-    /** A logbook's words and code, copied as written. */
+    /** A logbook's words and code, copied as written, and what its worker showed, opened at its desk. */
     document.addEventListener('click', (e) => {
       const el = e.target as Element
       const code = el.closest('[data-copy-code]')
@@ -1658,6 +1658,9 @@ export function startPanels(started: PanelsDeps) {
       const threads = atDesk ? deskBrief?.threads : panelAs('logbook')?.threads
       const of = atDesk ? deskBrief && findCard(boardNow()!, deskBrief.id) : panelAs('logbook')?.card
       if (said && threads && of) return copiedAs(saidText(threads, said)!, saidWhat(threads, said, boardNow()!.runtimes[of.runtime].label)!)
+      const shown = el.closest<HTMLElement>('[data-brief-shown]')?.dataset.briefShown
+      const sh = shown && of?.shown.find((s) => s.target === shown)
+      if (sh) return atDesk ? openShown(sh) : goShown(of!.id, sh.target)
       const earlier = el.closest<HTMLElement>('[data-brief-earlier]')?.dataset.briefEarlier
       if (earlier) readWhole(earlier, !!el.closest('#desk-brief'))
     })

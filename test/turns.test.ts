@@ -229,3 +229,31 @@ test('recorded dialogs: a note on a preview, an Other answer typed in, and one d
   const call = toolCallOf(log, first.t === 'tool' ? first.id : '')!
   assert.equal((call.input.annotations as Record<string, { notes: string }>)['Which fruit?'].notes, 'sweet and green')
 })
+
+test('what a worker showed is a step of its turn, right after the call that showed it, whether its words were logged before the showing or after', () => {
+  const at = (t: number, data: Record<string, unknown>): [number, 'h', never] => [t, 'h', data as never]
+  const log = {
+    header: { id: 'showing', project: 'p', cwd: '/work', argv: [], startedAt: 0, cols: 120, rows: 40 },
+    events: [
+      at(1, { session_id: 's1', cwd: '/work', hook_event_name: 'SessionStart', source: 'startup' }),
+      at(2, { text: 'write the report', wait: false, origin: { kind: 'composer' }, hook_event_name: 'prompt.submit' }),
+      at(3, { tool: 'Bash', tool_use_id: 'toolu_1', command: 'tower show report.html', hook_event_name: 'tool.call' }),
+      at(4, { model: 'm', result: { answer: 'Showing the report.' }, hook_event_name: 'turn.step' }),
+      at(5, { kind: 'file', target: '/work/report.html', title: 'Report', hook_event_name: 'tower.show' }),
+      at(6, { tool: 'Bash', tool_use_id: 'toolu_1', hook_event_name: 'tower.tool.result' }),
+      at(7, { tool: 'Bash', tool_use_id: 'toolu_2', command: 'tower show https://example.com/', hook_event_name: 'tool.call' }),
+      at(8, { kind: 'url', target: 'https://example.com/', hook_event_name: 'tower.show' }),
+      at(9, { model: 'm', result: { answer: 'And the page.' }, hook_event_name: 'turn.step' }),
+      at(10, { tool: 'Bash', tool_use_id: 'toolu_2', hook_event_name: 'tower.tool.result' }),
+      at(11, { model: 'm', result: { answer: 'Both are beside you.' }, hook_event_name: 'turn.step' }),
+      at(12, { answer: 'Both are beside you.', turnId: 't', hook_event_name: 'turn.complete' }),
+    ],
+  } as unknown as SessionLog
+  const [[turn]] = Object.values(turnsByConversation(log))
+  assert.deepEqual(turn.steps.map((s) => (s.t === 'tool' ? s.tool : s.t === 'shown' ? [s.kind, s.target, s.title] : s.t === 'text' ? s.text : s.t)), [
+    'Showing the report.', 'Bash', ['file', '/work/report.html', 'Report'],
+    'And the page.', 'Bash', ['url', 'https://example.com/', undefined],
+  ])
+  assert.deepEqual(turn.steps.find((s) => s.t === 'shown')!.at, 5000)
+  assert.equal(turn.answer, 'Both are beside you.')
+})

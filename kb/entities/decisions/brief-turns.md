@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "The brief: a worker's last turns across its lineage, each with Claude's steps, read from the logs when asked, drawn as a chat",
-  "summary": "A worker's brief lists the saved conversations of every session it ran as, each with its session and its turns, every one unless the deprecated brief.pairs cuts them to the last that many (a user prompt or another worker's message, what Claude did on the way: its words between tool calls, each tool call in one line, the messages it sent, and its latest answer, with when each was given); they are derived from the session logs when /conversations/<id> is read, never kept in facts or on the board, and a conversation reads whole, or one tool call in full, on demand. One shared view draws it inline in every renderer as a chat in time order: the earlier sessions folded at the top, prompts and answers as bubbles, steps between them, long ones folded, markdown rendered or raw by the viewer's choice.",
+  "summary": "A worker's brief lists the saved conversations of every session it ran as, each with its session and its turns, every one unless the deprecated brief.pairs cuts them to the last that many (a user prompt or another worker's message, what Claude did on the way: its words between tool calls, each tool call in one line, the messages it sent, what it showed the user, and its latest answer, with when each was given); they are derived from the session logs when /conversations/<id> is read, never kept in facts or on the board, and a conversation reads whole, or one tool call in full, on demand. One shared view draws it inline in every renderer as a chat in time order: the earlier sessions folded at the top, prompts and answers as bubbles, steps between them, long ones folded, markdown rendered or raw by the viewer's choice.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-06",
@@ -107,7 +107,12 @@ renderer can draw the brief alike, inline.
   ([`lineOf`](ref:hub/src/bridge/runtimes/claude.ts#lineOf): its telling field, a path relative to the session's folder)
   with how it ended (`tower.tool.result`, `tower.tool.abandoned`) and how long it ran (`PostToolUse`), and each message
   it sent another worker (`session.send`, its recipient named through
-  [`deliveries`](ref:hub/src/bridge/messages.ts#deliveries); its `SendMessage` call is not drawn again). A step's calls
+  [`deliveries`](ref:hub/src/bridge/messages.ts#deliveries); its `SendMessage` call is not drawn again). Since 2.68, each
+  file or address it showed the user (`tower.show`, [[agent-show]]) is a `shown` step, after the calls of the message
+  that ran `tower show`: Claude logs a message's words just after its calls and the showing comes while its call runs,
+  so it goes after the calls logged so far, past the words when they came first (with calls in parallel, after the
+  last of them, not the one that showed): a showing is part of the
+  conversation, read where it happened, and every showing is one, a target shown twice appearing twice. A step's calls
   are logged before its words, since they run while Claude streams: the fold puts the words first. The answer is not a
   step. A subagent's events stay out, its steps counted on the `Agent` call that started it (`agent.spawn`). A call
   reads in full on demand at `GET /conversations/<id>/tool/<call>` ([`toolCallOf`](ref:hub/src/bridge/turns.ts#toolCallOf),
@@ -144,7 +149,9 @@ renderer can draw the brief alike, inline.
   writes is an agent bubble, its words mid-turn as much as its answer, each as wide as its text, headed by the worker's
   callsign with its runtime beside it, so several agents' messages in one brief stay told apart. A turn's steps sit
   between its prompt and its answer: Claude's words as agent bubbles, a message it sent as a bubble to its recipient,
-  each run of tool calls between them as an indented trail, a tool call a `<details>` line that, opened, the renderer reads once and draws with
+  each showing as a chip with its icon and name, which a tap opens where the renderer opens a showing (`opens`, from
+  `kit.displays` in the shared view; the card's latest showing of that target, `shownSubject`), and its name alone
+  where it opens none; each run of tool calls between them as an indented trail, a tool call a `<details>` line that, opened, the renderer reads once and draws with
   [`toolCallHtml`](ref:hub/src/shared/brief.ts#toolCallHtml), kept once it ended
   ([`toolCallSettled`](ref:hub/src/shared/brief.ts#toolCallSettled): one still running is read again after each draw
   while it is open); a run of five or more calls folds to its count, naming
@@ -171,8 +178,8 @@ renderer can draw the brief alike, inline.
   view through every draw and anything that grows outside one (a tool call opened, an image, the composer's foot), each
   size change of the scroller or what it holds observed ([`watchFollow`](ref:hub/src/shared/brief-follow.ts#watchFollow));
   a scroll toward the top lets go, and while the viewer reads above, the messages drawn since (prompts and every
-  message written, by [`saidKeys`](ref:hub/src/shared/brief.ts#saidKeys), never tool calls, so a run of reads says
-  nothing) are counted on an "N new ↓" button at the bottom centre ([`briefNewHtml`](ref:hub/src/shared/brief-follow.ts#briefNewHtml)).
+  message written, by [`saidKeys`](ref:hub/src/shared/brief.ts#saidKeys), never tool calls or showings, so a run
+  of reads says nothing and the button's "messages" stay messages) are counted on an "N new ↓" button at the bottom centre ([`briefNewHtml`](ref:hub/src/shared/brief-follow.ts#briefNewHtml)).
   Reaching the end or pressing it follows again. Only a scroll up lets go, since growing content never scrolls up and
   its scroll can arrive before its size is observed. The page's Brief, Tower 3D's desk brief and its reader's logbook
   each run one; the UI SDK's stick-to-end scroll area was tried and works under the morph in Chrome and WebKit, but

@@ -20,7 +20,7 @@ export const shownKey = (s: Card['shown'][number]) => `${s.session}|${s.target}|
 export const shownHref = (s: Card['shown'][number]) => (s.kind === 'file' ? `/shown/${s.session}${s.target.split('/').map(encodeURIComponent).join('/')}` : s.target)
 
 /** What a worker showed, named: its own title, else the file's name or the page's host. */
-export const shownTitle = (s: Card['shown'][number]) => s.title ?? (s.kind === 'file' ? base(s.target) : new URL(s.target).host)
+export const shownTitle = (s: Pick<Card['shown'][number], 'kind' | 'target' | 'title'>) => s.title ?? (s.kind === 'file' ? base(s.target) : new URL(s.target).host)
 
 /** The branch a worker works on, `⎇ tower/hugin-02`; `''` in a main checkout. */
 export const branchLine = (c: Card) => (c.worktree ? `⎇ ${c.worktree.branch ?? `${c.worktree.name}, detached`}` : '')
