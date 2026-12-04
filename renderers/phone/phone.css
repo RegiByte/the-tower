@@ -175,6 +175,7 @@ tower-drawer[data-shutting] :is(.opt, .act).primary { visibility: hidden; }
 #menu-drawer .entry b { font-size: var(--fs-l); font-weight: 600; }
 #menu-drawer .entry small { color: var(--muted); font: var(--fs-s) var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-#toasts { position: fixed; left: var(--sp-l); right: var(--sp-l); width: auto; max-width: none; translate: none; bottom: calc(env(safe-area-inset-bottom) + 8px); z-index: 20; display: grid; gap: var(--sp-s); pointer-events: none; }
+/* Toasts stand under the screen's header, clear of the answers and the composer at its foot. */
+#toasts { position: fixed; left: var(--sp-l); right: var(--sp-l); width: auto; max-width: none; translate: none; top: calc(env(safe-area-inset-top) + var(--bar-h) + var(--sp-s)); bottom: auto; z-index: 20; display: grid; gap: var(--sp-s); pointer-events: none; }
 #toasts > * { pointer-events: auto; }
 }
