@@ -1,6 +1,6 @@
 {
   "id": "inbox",
-  "version": "1.2",
+  "version": "1.3",
   "title": "Inbox",
   "description": "The user's Inbox, derived from the board: what waits on them (a worker's ask or failure, an extension's ask, a stranded worker) and what is new to them (answers past their read mark, documents shown since, review notes others left), with the read and Done marks it needs kept as facts, so every renderer on every device reads the same. What a worker gone home some days ago left is forgotten, unless it is pinned; a document it showed that is pinned stays.",
   "requires": {
@@ -8,7 +8,7 @@
   },
   "wants": {
     "reviews": "2.0",
-    "pins": "1.0"
+    "pins": "1.1"
   },
   "settings": {
     "type": "object",
