@@ -11,7 +11,7 @@
  * document into its sections and `sectionsHtml` draws each one, both from one split, so every renderer splits a
  * document the same way.
  */
-import { Marked, type Token, type Tokens, type TokensList } from 'marked'
+import { Marked, Renderer, type Token, type Tokens, type TokensList } from 'marked'
 import { esc } from './format.ts'
 import { fenceLang, highlightCss, highlightLines } from './highlight.ts'
 import { sourceMark, type SourceLines } from './source-lines.ts'
@@ -49,9 +49,17 @@ const imageHtml = ({ href, title, text }: Tokens.Image) => `<img src="${esc(href
 const fenceHtml = ({ text, lang }: Tokens.Code) =>
   `<figure class="code"><button type="button" data-copy-code aria-label="copy the code">copy</button><pre><code>${highlightLines(text.split('\n'), fenceLang(lang)).join('\n')}</code></pre></figure>\n`
 
+const tables = new Renderer()
+
+/** A table in a box of its own that scrolls sideways when the table is wider than the text, the table itself left a table. */
+function tableHtml(this: Renderer, token: Tokens.Table) {
+  return `<div class="table-scroll">${tables.table.call(this, token)}</div>\n`
+}
+
 const words = new Marked({
   breaks: true,
   renderer: {
+    table: tableHtml,
     html: ({ text, block }) => (block ? `<p>${esc(text.trim())}</p>\n` : esc(text)),
     code: fenceHtml,
     link(token) {
@@ -65,6 +73,7 @@ const words = new Marked({
 
 const documents = new Marked({
   renderer: {
+    table: tableHtml,
     link(token) {
       return linkHtml(token, this.parser.parseInline(token.tokens), '')
     },
@@ -263,7 +272,7 @@ export const fenceText = (button: { closest(selector: string): { querySelector(s
 /** `markdownHtml` drawn inside an element of class `md`, at any width; reads the design's tokens from `/design.css`. */
 export const markdownCss = `.md { overflow-wrap: anywhere; }
 .md > :first-child { margin-top: 0; } .md > :last-child { margin-bottom: 0; }
-.md p, .md ul, .md ol, .md blockquote, .md table, .md figure { margin: .6em 0; }
+.md p, .md ul, .md ol, .md blockquote, .md .table-scroll, .md figure { margin: .6em 0; }
 .md :is(h1, h2, h3, h4, h5, h6) { margin: 1em 0 .4em; font: 800 1.05em/1.3 var(--display); }
 .md h1 { font-size: 1.3em; } .md h2 { font-size: 1.15em; }
 .md ul, .md ol { padding-left: 1.4em; } .md li { margin: .15em 0; }
@@ -271,7 +280,7 @@ export const markdownCss = `.md { overflow-wrap: anywhere; }
 .md img { max-width: 100%; height: auto; }
 .md hr { border: 0; border-top: 1px solid var(--line); margin: 1em 0; }
 .md blockquote { padding: 0 1em; border-left: 3px solid var(--line); color: var(--muted); }
-.md table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.md .table-scroll { max-width: 100%; overflow-x: auto; } .md table { border-collapse: collapse; }
 .md th, .md td { border: 1px solid var(--line); padding: var(--sp-xs) var(--sp-m); text-align: left; } .md th { background: var(--sunk); }
 .md code { font: .88em var(--mono); background: var(--sunk); padding: .1em .35em; border-radius: var(--radius); overflow-wrap: anywhere; }
 .md figure.code { position: relative; margin-inline: 0; }

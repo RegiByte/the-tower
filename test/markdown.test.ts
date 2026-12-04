@@ -36,7 +36,7 @@ const PAYLOADS = [
 ]
 
 const TAGS = new Set(['p', 'a', 'img', 'em', 'strong', 'del', 'code', 'pre', 'ul', 'ol', 'li', 'input', 'blockquote', 'hr', 'br',
-  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'figure', 'button', 'span'])
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'figure', 'button', 'span'])
 const ATTRIBUTES = new Set(['href', 'src', 'alt', 'title', 'class', 'align', 'start', 'type', 'checked', 'disabled', 'target', 'rel', 'data-copy-code', 'aria-label'])
 
 /** An attribute's value as a browser reads it. */
@@ -91,7 +91,7 @@ test('markdownHtml: markdown itself renders as before', () => {
   assert.match(html, /<h2>Plan<\/h2>/)
   assert.deepEqual(attributesOf(html, 'a'), [{ href: 'https://example.com', target: '_blank', rel: 'noopener noreferrer' }, { href: 'kb/dist/tower.html', target: '_blank', rel: 'noopener noreferrer' }])
   const table = markdownHtml('| f | n |\n|---|--:|\n| a | 1 |')
-  assert.deepEqual([...new Set(namesOf(table))], ['table', 'thead', 'tr', 'th', 'tbody', 'td'])
+  assert.deepEqual([...new Set(namesOf(table))], ['div', 'table', 'thead', 'tr', 'th', 'tbody', 'td'])
   assert.deepEqual(attributesOf(table, 'th'), [{ align: 'right' }])
   assert.deepEqual(attributesOf(table, 'td'), [{ align: 'right' }])
 })
