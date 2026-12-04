@@ -461,6 +461,7 @@
       "call.cards",
       "fold.board",
       "fold.callsignOf",
+      "fold.cards",
       "fold.now",
       "fold.own.collections",
       "fold.own.facts",
