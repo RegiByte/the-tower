@@ -12,6 +12,23 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.32.0
+
+The phone, rebuilt (#816): three tabs, each answering one question, made with RegiByte over four rounds on a real
+iPhone. No API change; nothing to restart beyond the tower (`tower update` does it).
+
+- **Inbox, Workers, Library.** The Inbox holds what needs you (asks, stranded workers) and what is new, with Done per
+  row. Workers groups everyone by what they need, each row its lamp, last tool line and when it was last heard, plus
+  a Gone home list from the archive. The Library lists the shelves and collections as searchable lists.
+- **Asks answered where they belong.** A permission or trust is one tap from its row; an edit opens its diff first,
+  and a question or a plan opens the full ask sheet in a drawer.
+- **A worker's ⋯** copies its id and sends it home. Back walks the whole history, restoring scroll, filters and
+  search; the OS gesture closes an open sheet first.
+- **The reader gets the width.** Section actions and the outline open as sheets; tables and code scroll in their own
+  box, everywhere, and stay tables for screen readers. The drafts editor works on the phone.
+- **iOS Safari:** the composer and answer fields sit right above the keyboard, Safari's toolbar takes the screen's
+  own colour, and the page no longer pinch-zooms.
+
 ## v2.31.0
 
 The groundwork for the phone's redesign, and what it brings to the desktop (#808-#814). API 2.68 to 2.73, additions.
