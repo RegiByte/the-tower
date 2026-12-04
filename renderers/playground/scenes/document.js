@@ -139,6 +139,8 @@ export const scene = {
         if (placed.length !== mores().length) fail("each ⋯ should stand inside the frame's box", { placed: placed.length })
         return { sections: sections().length }
       },
+      /** What the presses in the sections' menus ran so far, each on its section. */
+      ran: () => ran.map((r) => ({ ...r })),
       /** Opens the menu of the section at `i`: its ⋯ pressed. */
       open: (/** @type {number} */ i = 1) => (mores()[i].click(), true),
       /** Presses each section's Mark in its menu, in turn: each runs on its own section, and closes its menu. */

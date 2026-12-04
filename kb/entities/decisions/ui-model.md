@@ -158,7 +158,8 @@ and a framed document's section are the same thing.
   beside the column's text where its margin holds it, else inside it, the block padded clear. The ⋯ opens the
   section's `section.acts` region, the toolbar arity (icons first, the label a tip), in a `<tower-popover>` on a fine
   pointer and a `<tower-drawer>` from the window's foot on a coarse one, headed by
-  [`sectionLabels`](ref:hub/src/shared/markdown.ts#sectionLabels); a press closes it. A marked section's ⋯ and its
+  [`sectionLabels`](ref:hub/src/shared/markdown.ts#sectionLabels); a press closes it. In the drawer each action is a
+  full-width row, its icon then its label, since a finger has no tips. A marked section's ⋯ and its
   part of the frame are lit, its marks heading its menu. The ⋯ take no width from the document, which a gutter took
   (up to 40% of a phone's). A toolbar spans the frame: Contents, where the column sits in the frame (left, centre, right, one
   860 px measure; left out under 560 px, where it moves nothing) and Copy, the whole markdown as written. A document whose contents hold three entries or more has them
