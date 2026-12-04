@@ -819,6 +819,10 @@
         "subjectAt": {
           "since": "2.0"
         },
+        "subsectionSubject": {
+          "since": "2.73",
+          "stability": "provisional"
+        },
         "textOf": {
           "since": "2.0"
         },
@@ -2475,6 +2479,10 @@
         },
         "sectionsOf": {
           "since": "2.0",
+          "stability": "provisional"
+        },
+        "subsectionsOf": {
+          "since": "2.73",
           "stability": "provisional"
         }
       },
