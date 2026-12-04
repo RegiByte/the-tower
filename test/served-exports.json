@@ -1784,7 +1784,7 @@
           "since": "2.15"
         },
         "drawerHtml": {
-          "since": "2.67"
+          "since": "2.71"
         },
         "menuHtml": {
           "since": "2.44"
@@ -1831,7 +1831,7 @@
           "since": "2.15"
         },
         "DrawerSide": {
-          "since": "2.67"
+          "since": "2.71"
         },
         "PopoverPlace": {
           "since": "2.44"
@@ -2925,7 +2925,7 @@
           "since": "2.0"
         },
         "byMonth": {
-          "since": "2.67"
+          "since": "2.71"
         },
         "closeHtml": {
           "since": "2.0"
@@ -2943,7 +2943,7 @@
           "since": "2.5"
         },
         "dateInName": {
-          "since": "2.67"
+          "since": "2.71"
         },
         "deleteAsk": {
           "since": "2.0"
@@ -2977,14 +2977,14 @@
           "since": "2.0"
         },
         "itemGroupsHtml": {
-          "since": "2.67"
+          "since": "2.71"
         },
         "itemKind": {
           "since": "2.0",
           "stability": "provisional"
         },
         "itemListCss": {
-          "since": "2.67"
+          "since": "2.71"
         },
         "itemPath": {
           "since": "2.0"
@@ -3021,7 +3021,7 @@
           "stability": "provisional"
         },
         "mountItemList": {
-          "since": "2.67"
+          "since": "2.71"
         },
         "mountKeptTray": {
           "since": "2.0"
@@ -3058,7 +3058,7 @@
           "since": "2.26"
         },
         "rowsMatching": {
-          "since": "2.67"
+          "since": "2.71"
         },
         "settledHtml": {
           "since": "2.0"
@@ -3100,14 +3100,14 @@
           "since": "2.0"
         },
         "ListRow": {
-          "since": "2.67"
+          "since": "2.71"
         },
         "Location": {
           "since": "2.0",
           "stability": "provisional"
         },
         "MonthGroup": {
-          "since": "2.67"
+          "since": "2.71"
         },
         "Mount": {
           "since": "2.0"
@@ -3398,23 +3398,23 @@
       "tower-drawer": {
         "attributes": {
           "label": {
-            "since": "2.67"
+            "since": "2.71"
           },
           "side": {
-            "since": "2.67"
+            "since": "2.71"
           }
         },
         "properties": {
           "body": {
-            "since": "2.67"
+            "since": "2.71"
           },
           "open": {
-            "since": "2.67"
+            "since": "2.71"
           }
         },
         "events": {
           "openchange": {
-            "since": "2.67"
+            "since": "2.71"
           }
         },
         "states": {}
