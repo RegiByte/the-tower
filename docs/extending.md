@@ -76,7 +76,7 @@ declares beside its fields; a renderer with no file declares nothing. The tower 
 ```json
 {
   "regions": [{ "id": "card.head", "subject": "card", "holds": ["badges", "lines", "verbs", "commands"], "description": "the worker's header" }],
-  "kit": ["terminal", "region", "run", "display", "go", "bus", "toast", "notice", "confirm", "href", "showing", "location", "spawn", "now"],
+  "kit": ["terminal", "region", "run", "display", "displays", "go", "bus", "toast", "notice", "confirm", "href", "showing", "location", "spawn", "now"],
   "keeps": [],
   "layout": { "floor.section": { "hidden": ["policies/policies"] } }
 }
@@ -92,7 +92,7 @@ declares beside its fields; a renderer with no file declares nothing. The tower 
   entries](#views)), and the forms it draws it in when it is full, its default first (`overflows`:
   [When a region is full](#when-a-region-is-full)). Only `regions` is required. `tower extensions check` and the table under
   [Extensions](#extensions) are read from them.
-- `kit`: what it lends the views it hosts (`terminal`, `region`, `run`, `display`, `go`, `bus`, `toast`, `notice`, `confirm`, `href`,
+- `kit`: what it lends the views it hosts (`terminal`, `region`, `run`, `display`, `displays`, `go`, `bus`, `toast`, `notice`, `confirm`, `href`,
   `showing`, `location`, `spawn`, `now`): a
   view is offered only where the kit holds every member it `needs` ([Views](#views)).
 - `keeps`: the chords it takes for itself, as the config's `keys` writes them (Tower 3D's movement keys): no
@@ -1511,7 +1511,10 @@ nothing once the form closed without one or the view closed first (the renderer 
 `on` is of no floor on the board; a form already open is brought back, answering nothing; where `run('spawn', on)`
 goes to the worker, it stays; optional as `href` is), `now()` (the renderer's clock, in ms since the epoch, which a
 view stamps what it reads with, so a renderer whose clock is pinned shows how long ago it read the same on every
-load; optional as `href` is), `display(subject, { view? })`,
+load; optional as `href` is), `display(subject, { view? })`, `displays(subject, { view? })` (whether `display`
+with the same arguments would show the subject in this renderer, for a view that offers a way somewhere only where
+the renderer has it: `chat`'s composer offers a worker's terminal only where `displays` says it opens; API 2.67;
+optional as `href` is),
 `go(location)`, `bus` (below), `toast(text, action?)`, `notice(text, action?)` (a toast standing
 until closed) and `confirm(text, verb)`. The renderer calls `update` on each
 board, `show` with a subject below the one it is on (true when it took it), and `close` as its location leaves or its

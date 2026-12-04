@@ -40,7 +40,7 @@ let tabMenus = 0
  *   kit: readonly KitMember[],
  *   termFont: () => TermFont,
  *   run: (id: string, e: KeyboardEvent) => boolean,
- *   commandKit: CommandKit & { go: (location: Location) => void, href: (to: Subject | Location) => string, location: () => Location | undefined, spawn: (on: Subject, open: () => boolean) => Promise<string | undefined> },
+ *   commandKit: CommandKit & { displays: (subject: Subject | string, opts?: import("/lib/view.js").DisplayOpts) => boolean, go: (location: Location) => void, href: (to: Subject | Location) => string, location: () => Location | undefined, spawn: (on: Subject, open: () => boolean) => Promise<string | undefined> },
  *   tower: Tower,
  *   contributions: (el: HTMLElement, id: string, subject: Subject, options: { omit?: string[] }) => RegionHandle,
  *   subjectOf: (key: string) => Subject | undefined,

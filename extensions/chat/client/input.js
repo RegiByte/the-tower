@@ -56,6 +56,7 @@ const NOT_PLAIN = /^\s*[/!]/
 const SLASH = 'Plain text only: run slash and shell commands in its terminal.'
 
 const TERMINAL = '<button data-chat-terminal>Open its terminal</button>'
+const TO_TERMINAL = { view: 'tower/terminal' }
 
 /** The chord that sends, as this machine names it: the keymap's first `submit` chord with ⌘ on a Mac, with Ctrl elsewhere. */
 const sendChord = (keys) => {
@@ -113,6 +114,7 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
 
   function draw() {
     const not = notNow()
+    const terminal = (kit.displays?.(cardSubject(card), TO_TERMINAL) ?? true) ? TERMINAL : ''
     const chord = sendChord(board.keys)
     const sent = said.t === 'sent' && card.status === said.status && card.enteredAt === said.enteredAt
     const slash = NOT_PLAIN.test(text.value)
@@ -121,11 +123,11 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
     hint.textContent = chord ? `${chord} sends` : ''
     say.className = `say${said.t === 'refused' ? ' refused' : ''}`
     const html =
-      said.t === 'refused' ? `${esc(said.message)}${TERMINAL}`
-      : slash ? `${SLASH}${TERMINAL}`
+      said.t === 'refused' ? `${esc(said.message)}${terminal}`
+      : slash ? `${SLASH}${terminal}`
       : sending ? 'sending…'
       : sent ? 'sent'
-      : not ? `${esc(card.callsign)} is ${esc(not.why)}.${not.there ? TERMINAL : ''}`
+      : not ? `${esc(card.callsign)} is ${esc(not.why)}.${not.there ? terminal : ''}`
       : ''
     if (html !== drawn) say.innerHTML = drawn = html
   }
@@ -164,7 +166,7 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
   })
   host.addEventListener('click', (e) => {
     if (e.target.closest('[data-chat-send]')) return void submit()
-    if (e.target.closest('[data-chat-terminal]')) kit.display(cardSubject(card), { view: 'tower/terminal' })
+    if (e.target.closest('[data-chat-terminal]')) kit.display(cardSubject(card), TO_TERMINAL)
   })
 
   void state.get(draftKey()).then((draft) => {

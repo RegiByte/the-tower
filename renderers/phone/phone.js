@@ -21,7 +21,7 @@ import { answerOf, askKind, ownWords, picked, refusalSaid, revising, sheetHtml, 
 
 /**
  * @import { Board, Card, CardShown, Renderer, Subject, Wait } from '/lib/board.js'
- * @import { CommandKit, Hosted, Location, View } from '/lib/view.js'
+ * @import { CommandKit, DisplayOpts, Hosted, Kit, Location, View } from '/lib/view.js'
  * @import { Layout, Region } from '/lib/layout.js'
  * @import { Call, Sheet } from './ask.js'
  */
@@ -71,6 +71,8 @@ await new Promise((resolve) =>
   }),
 )
 const board = () => /** @type {Board} */ (boards.latest)
+/** The view a document's screen draws `subject` in. @param {Subject} subject */
+const viewFor = (subject) => pickView(board(), offeredIn(viewsOf(board()), SCREEN, layout(), declared.kit ?? [], subject), layout()[SCREEN.id]?.order, subject)
 /** @returns {Layout} */
 const layout = () => layoutOf(declaredLayout(board(), declared.layout ?? {}), CONFIG_LAYOUT, viewerLayout)
 
@@ -103,13 +105,26 @@ const runAction = async (command, on) => {
   return true
 }
 
-/** Displays a worker's card on its screen; anything else the phone has no screen for is said so. @param {Subject | string} subject */
-const display = (subject) => {
+/**
+ * The hash of the screen that shows `subject` in the view `opts` names, or in the screen's own when it names none: a
+ * worker on its Brief, the board home, a document in the view picked for it. Undefined where the phone has none.
+ * @param {Subject | string} subject @param {DisplayOpts} [opts] @returns {string | undefined}
+ */
+const screenOf = (subject, opts = {}) => {
   const key = typeof subject === 'string' ? subject : subject.key
-  if (key.startsWith('card:')) location.hash = `#w/${encodeURIComponent(key.slice('card:'.length))}`
-  else if (key === 'board') location.hash = ''
-  else if (subjectAt(board(), key)) location.hash = docHash(key, undefined)
-  else toast('The phone has no screen for this: open it in the tower page.')
+  const drawn = (/** @type {string} */ view) => opts.view === undefined || opts.view === view
+  if (key.startsWith('card:')) return drawn('tower/brief') ? `#w/${encodeURIComponent(key.slice('card:'.length))}` : undefined
+  if (key === 'board') return opts.view === undefined ? '' : undefined
+  const at = subjectAt(board(), key)
+  const view = at && viewFor(at)
+  return view && drawn(view.id) ? docHash(key, undefined) : undefined
+}
+
+/** Displays a subject on its screen; one the phone has no screen for is said so. @param {Subject | string} subject @param {DisplayOpts} [opts] */
+const display = (subject, opts) => {
+  const hash = screenOf(subject, opts)
+  if (hash === undefined) toast('The phone has no screen for this: open it in the tower page.')
+  else location.hash = hash
 }
 
 /**
@@ -126,9 +141,10 @@ const goTo = (at) => {
   drawn.arg = at.args?.[0]
 }
 
-/** What the phone lends the commands it runs and the views it hosts. @type {CommandKit & { go(at: Location): void, href(at: Subject | Location): string }} */
+/** What the phone lends the commands it runs and the views it hosts. @type {CommandKit & Required<Pick<Kit, 'displays' | 'go' | 'href'>>} */
 const kit = {
   display,
+  displays: (subject, opts) => screenOf(subject, opts) !== undefined,
   toast: (text, action) => toast(text, action),
   notice: (text, action) => notice(text, action, () => {}),
   confirm: (text, verb) => ask(text, verb),
@@ -413,7 +429,7 @@ const drawDoc = (key, arg) => {
     drawn.at = `d/${key}`
   }
   const host = /** @type {HTMLElement} */ (screen.querySelector('.doc-host'))
-  const view = pickView(board(), offeredIn(viewsOf(board()), SCREEN, layout(), declared.kit ?? [], subject), layout()[SCREEN.id]?.order, subject)
+  const view = viewFor(subject)
   if (!view) return void (unmount(), (host.innerHTML = '<p class="empty">The tower offers no view this phone can draw it in: open it in the tower page.</p>'))
   mountOn(host, view, subject, arg)
 }

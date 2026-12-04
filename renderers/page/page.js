@@ -763,6 +763,16 @@ function pressAdded(id, subject) {
   return panesOf(board()).some((p) => p.command === id) && !onFocus ? toPane(id) : runAddedId(id, subject)
 }
 
+/**
+ * Whether `display` would show `target` here: in the dialog over the page, or where the layout puts it.
+ * @param {Subject | string} target @param {import('/lib/view.js').DisplayOpts} [opts]
+ */
+function displays(target, opts = {}) {
+  const subject = typeof target === 'string' ? subjectOf(target) : target
+  if (!subject) return typeof target === 'string' && target.startsWith('card:')
+  return !!(opts.view && overPage(subject, opts.view)) || displayed(placing(), subject, opts.view) !== undefined
+}
+
 /** What the page lends a command it runs, and the rest of what it lends a view. @type {CommandKit} */
 const commandKit = {
   display: (subject, opts) => display(subject, opts),
@@ -1396,7 +1406,7 @@ const mainRegion = regions({
   kit: KIT,
   termFont,
   run,
-  commandKit: { ...commandKit, go: (location) => void goTo(location), href: (to) => ('view' in to ? hashOf({ t: 'view', location: to }, board()) || '#' : linkHash(to)), location: () => viewing('view')?.location, spawn: (on, open) => spawnFor(on, open) },
+  commandKit: { ...commandKit, displays, go: (location) => void goTo(location), href: (to) => ('view' in to ? hashOf({ t: 'view', location: to }, board()) || '#' : linkHash(to)), location: () => viewing('view')?.location, spawn: (on, open) => spawnFor(on, open) },
   tower: viewTower,
   contributions: kitRegion,
   subjectOf,
