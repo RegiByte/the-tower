@@ -25,8 +25,11 @@ type Compaction = { trigger: 'auto' } | { trigger: 'manual'; resumes?: 'watching
  */
 export type Ask = { kind: AskKind; since: number; call?: string; request?: string; agent?: string; as?: string }
 
-/** A tool call in flight: its identity (`identityOf`), and whether its permission check said the user will be asked. */
-export type CallInFlight = { call: string; as: string; asked?: true }
+/**
+ * A tool call in flight: its tool and the input it was called with, which is what an ask about it asks, the subagent
+ * whose loop called it, and whether its permission check said the user will be asked.
+ */
+export type CallInFlight = { call: string; tool: string; input: Record<string, unknown>; agent?: string; asked?: true }
 
 /**
  * `since` is when the session entered `status`, in seconds since its start. `blocked`: the screen a `blocked` session
@@ -138,6 +141,9 @@ const sortedJson = (value: unknown): string =>
 /** What a call is, as its tool and input say: a permission request names its call by this alone (Claude's). */
 export const identityOf = (tool: string, input: Record<string, unknown>) => `${tool} ${sortedJson(input)}`
 
+/** A call's identity, what a permission request that names no call names it by (`identityOf`). */
+const identityOfCall = (c: CallInFlight) => identityOf(c.tool, c.input)
+
 /** An ask that names no call: no single asked call in flight is what it asks about. */
 const untied = (ask: Ask) => ask.call === undefined && ask.as !== undefined
 
@@ -148,7 +154,7 @@ const untied = (ask: Ask) => ask.call === undefined && ask.as !== undefined
  */
 const tied = (asks: readonly Ask[] | undefined, calls: readonly CallInFlight[] | undefined): readonly Ask[] | undefined => {
   if (!asks?.some(untied)) return asks
-  const open = (as: string) => (calls ?? []).filter((c) => c.asked && c.as === as && !asks.some((ask) => ask.call === c.call))
+  const open = (as: string) => (calls ?? []).filter((c) => c.asked && identityOfCall(c) === as && !asks.some((ask) => ask.call === c.call))
   return asks.map((ask) => {
     if (!untied(ask)) return ask
     const candidates = open(ask.as!)
@@ -159,7 +165,7 @@ const tied = (asks: readonly Ask[] | undefined, calls: readonly CallInFlight[] |
 /** A call ended: its ask ends, or, when an ask alike in flight left it untied, one untied ask alike in its place. */
 const endedCall = (asks: readonly Ask[] | undefined, ended: CallInFlight | undefined, call: string): readonly Ask[] | undefined => {
   if (asks?.some((ask) => ask.call === call)) return without(asks, (ask) => ask.call === call)
-  const alike = ended?.asked && asks?.find((ask) => untied(ask) && ask.as === ended.as)
+  const alike = ended?.asked && asks?.find((ask) => untied(ask) && ask.as === identityOfCall(ended))
   return alike ? without(asks, (ask) => ask === alike) : asks
 }
 
@@ -174,7 +180,7 @@ const asksAfter = ({ asks, calls }: SessionState, event: NormalEvent): Pick<Sess
   const happening = event[2]
   switch (happening.t) {
     case 'tool.call':
-      return { asks, calls: [...(calls ?? []), { call: happening.id, as: identityOf(happening.tool, happening.input) }] }
+      return { asks, calls: [...(calls ?? []), { call: happening.id, tool: happening.tool, input: happening.input, ...(happening.agent !== undefined && { agent: happening.agent }) }] }
     case 'tool.checked': {
       if (happening.result.decision === 'ask') return { asks, calls: calls?.map((c) => (c.call === happening.id ? { ...c, asked: true } : c)) }
       const left = calls?.filter((c) => c.call !== happening.id)
@@ -197,8 +203,10 @@ const asksAfter = ({ asks, calls }: SessionState, event: NormalEvent): Pick<Sess
       return { asks: tied(endedCall(asks, ended, happening.id), kept), calls: kept }
     }
     case 'turn.ended':
-    case 'turn.stopped':
-      return { asks: without(asks, (ask) => ask.agent === happening.agent), calls: happening.agent === undefined ? undefined : calls }
+    case 'turn.stopped': {
+      const left = calls?.filter((c) => c.agent !== happening.agent)
+      return { asks: without(asks, (ask) => ask.agent === happening.agent), calls: left?.length === calls?.length ? calls : left?.length ? left : undefined }
+    }
     default:
       return { asks, calls }
   }
