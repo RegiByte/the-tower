@@ -57,11 +57,22 @@ document.addEventListener('gesturestart', (e) => {
   if (!(/** @type {Element} */ (e.target)).closest('[data-view="tower/image"]')) e.preventDefault()
 }, { passive: false })
 
-/** The visual viewport's height and offset, so the foot stays above the keyboard where the browser doesn't resize the layout for it (iOS Safari). */
+/**
+ * The least of the layout viewport the visual one leaves uncovered at its foot that is taken for a keyboard: less is a
+ * browser's own bar floating over the page (iOS Safari's), under which the screen runs on.
+ */
+const KEYBOARD_MIN_PX = 150
+
+/**
+ * The app's height and offset: the whole layout viewport, so it meets the screen's foot, where iOS Safari samples the
+ * colour of its toolbar; above the keyboard while one is up, where the browser doesn't resize the layout for it.
+ */
 const fitViewport = () => {
   const vv = window.visualViewport
-  document.documentElement.style.setProperty('--vvh', `${vv ? vv.height : innerHeight}px`)
-  app.style.transform = vv && vv.offsetTop ? `translateY(${vv.offsetTop}px)` : ''
+  const uncovered = vv ? innerHeight - vv.height * vv.scale - vv.offsetTop : 0
+  const keyboard = vv && uncovered >= KEYBOARD_MIN_PX ? vv : undefined
+  document.documentElement.style.setProperty('--vvh', `${keyboard ? keyboard.height : innerHeight}px`)
+  app.style.transform = keyboard?.offsetTop ? `translateY(${keyboard.offsetTop}px)` : ''
 }
 window.visualViewport?.addEventListener('resize', fitViewport)
 window.visualViewport?.addEventListener('scroll', fitViewport)
