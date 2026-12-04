@@ -163,11 +163,28 @@
     },
     "clear": {
       "scope": "system",
-      "description": "Clear the Inbox's news at once: every worker with news seen up to its turns, what it showed with it, and every review note in the Inbox done. What needs the user stays. Writes one fact of each it needs, none when there is no news.",
+      "description": "Clear the Inbox's news the viewer saw: each worker in `workers` seen up to the turns they saw, what it showed with it, and each review note in `notes` done. A turn or a note that came after they looked stays news; a worker gone from the board, or a note done or followed since, has nothing to clear. What needs the user stays. Writes one fact of each it needs, none when there is nothing to clear. `GET /inbox/list` answers `clears`, the input that clears the news it lists.",
       "input": {
         "type": "object",
         "additionalProperties": false,
-        "properties": {}
+        "properties": {
+          "workers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "The workers to see, each by its key (its first session) with the turns the viewer saw: `clears.workers` of `inbox list`. None when left out."
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "The review notes' keys to mark done: `clears.notes` of `inbox list`. None when left out."
+          }
+        }
       },
       "reply": {
         "type": "object",
@@ -186,7 +203,7 @@
       },
       "cli": {
         "print": "said",
-        "usage": "clear"
+        "usage": "clear --workers '<json>' --notes <key>..."
       }
     }
   },
@@ -198,6 +215,7 @@
         "type": "object",
         "required": [
           "items",
+          "clears",
           "said"
         ],
         "properties": {
@@ -245,6 +263,29 @@
                   "minimum": 1
                 },
                 "author": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "clears": {
+            "type": "object",
+            "required": [
+              "workers",
+              "notes"
+            ],
+            "description": "The input `clear` takes to clear the news listed: each worker it is about with its turns now, each review note's key.",
+            "properties": {
+              "workers": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "notes": {
+                "type": "array",
+                "items": {
                   "type": "string"
                 }
               }
@@ -340,6 +381,6 @@
   },
   "guidance": {
     "brief": "The user's Inbox, what waits on them and what is new to them: `tower x inbox list`. It is the user's: don't mark it done unless they ask.",
-    "full": "The Inbox is the user's: what waits on them (a worker's ask or failure, an extension's ask, a worker stranded on duty) and what is new to them (a worker's answers past their read mark, a document shown since they read its worker, the newest review note someone else left on a live thread). Renderers draw it; read marks and Done marks are kept as facts, shared by every renderer and device. `tower x inbox list` prints it, one line each, `!` when it waits on the user, the item's key last. Mark items done only when the user asks you to: `tower x inbox done <key>...`. `tower x inbox clear` clears every piece of news at once (workers seen, review notes done), only when the user asks. `tower x inbox seen --session <id> --turns <n>` marks a worker seen up to its turns, as opening its Brief does."
+    "full": "The Inbox is the user's: what waits on them (a worker's ask or failure, an extension's ask, a worker stranded on duty) and what is new to them (a worker's answers past their read mark, a document shown since they read its worker, the newest review note someone else left on a live thread). Renderers draw it; read marks and Done marks are kept as facts, shared by every renderer and device. `tower x inbox list` prints it, one line each, `!` when it waits on the user, the item's key last. Mark items done only when the user asks you to: `tower x inbox done <key>...`. `tower x inbox clear --workers '<json>' --notes <key>...` clears the news `GET /inbox/list` listed, from its `clears` (workers seen, review notes done), only when the user asks. `tower x inbox seen --session <id> --turns <n>` marks a worker seen up to its turns, as opening its Brief does."
   }
 }

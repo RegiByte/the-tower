@@ -26,6 +26,8 @@
     "verbs.clear",
     "client.inbox.js#clearCall",
     "words.clear",
+    "words.clear.--workers",
+    "words.clear.--notes",
     "words.clear.print.said"
   ]
 }

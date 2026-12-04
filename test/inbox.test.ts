@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import type { Board, Card, CardShown, Wait } from '../src/bridge/board.ts'
 import type { BoardAsk } from '../src/shared/extensions.ts'
 import { inboxOf } from '../extensions/inbox/client/inbox.ts'
-import { answerRead, clearingOf, itemsOf, needsYou, noteKeysOf } from '../extensions/inbox/inbox.ts'
+import { answerRead, clearingInputOf, clearingOf, itemsOf, needsYou, noteKeysOf } from '../extensions/inbox/inbox.ts'
 import { baselineOf, isNews, NO_MARKS, step, unreadOf, type Marks } from '../extensions/inbox/marks.ts'
 
 const shown = (session: string, at: number): CardShown => ({ kind: 'file', target: `/notes/${at}.md`, at, session })
@@ -71,17 +71,22 @@ test('inbox: done leaves an item out for good, an answer key names the read Done
   assert.equal(answerRead('note:p/b#4'), undefined)
 })
 
-test('inbox: clearing reads every worker with news up to its turns and marks the notes done, leaving what needs you', () => {
-  const a = card('A', { turns: 3 })
+test('inbox: clearing sees what the viewer saw: their workers up to the turns they saw and their notes; what came after stays', () => {
+  const a = card('A', { turns: 3, heardAt: 30 })
   const b = card('B', { turns: 2, shown: [shown('B', 150)] })
   const c = card('C', { turns: 1 })
-  const threads = [{ key: 'p/b', landed: false, last: { author: 'BISHOP-52', at: '2026-12-04 10:00', n: 3 } }]
-  const board = boardOf([a, b, c], { waiting: [wait('C', 'asks', 9)], threads })
+  const threads = (n: number) => [{ key: 'p/b', landed: false, last: { author: 'BISHOP-52', at: '2026-12-04 10:00', n } }]
   const marks = fold([100, 's', { workers: { A0: 1, B0: 2, C0: 0 } }])
-  const { seen, notes } = clearingOf(board, marks)
-  assert.deepEqual(seen, { workers: { A0: 3, B0: 2, C0: 1 } }, 'B has no unread turn but showed something since; C waits, and its turns are read all the same')
-  assert.deepEqual(notes, ['note:p/b#3'])
-  const after = fold([100, 's', { workers: { A0: 1, B0: 2, C0: 0 } }], [200, 's', seen], [200, 'd', { keys: notes }])
-  assert.deepEqual(itemsOf(board, after).map((i) => i.key), ['C@9'])
-  assert.deepEqual(clearingOf(board, after), { seen: { workers: {} }, notes: [] })
+  const drawn = boardOf([a, b, c], { waiting: [wait('C', 'asks', 9)], threads: threads(3) })
+  const news = itemsOf(drawn, marks).filter((i) => !needsYou(i))
+  const asked = clearingInputOf(drawn, news)
+  assert.deepEqual(asked, { workers: { A0: 3, B0: 2 }, notes: ['note:p/b#3'] }, 'C waits, so its turns are no news item and it is left out')
+  assert.deepEqual(clearingOf(drawn, marks, asked), { seen: { workers: { A0: 3, B0: 2 } }, notes: ['note:p/b#3'] })
+
+  const now = boardOf([card('A', { turns: 4, heardAt: 40 }), b, c], { waiting: [wait('C', 'asks', 9)], threads: threads(4) })
+  const cleared = clearingOf(now, marks, asked)
+  assert.deepEqual(cleared, { seen: { workers: { A0: 3, B0: 2 } }, notes: [] }, 'the note followed since is not the one asked')
+  const after = fold([100, 's', { workers: { A0: 1, B0: 2, C0: 0 } }], [200, 's', cleared.seen])
+  assert.deepEqual(itemsOf(now, after).map((i) => i.key), ['C@9', 'note:p/b#4', 'answer:A0@4'], "A's turn and the note that came after the viewer looked stay news")
+  assert.deepEqual(clearingOf(now, after, asked).seen, { workers: {} }, 'cleared once, asking again writes nothing')
 })
