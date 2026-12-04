@@ -58,6 +58,7 @@ export type SubjectDecl = { in: 'board' | 'floor' | 'card'; list: string }
 /** A problem a fold found, by the id of the extension it counts against. */
 export type FoldProblem = { id: string; problem: Omit<ExtensionProblem, 'at' | 'count'> }
 
+/** `cards`: every card the system holds, frozen, as `FoldCtx.cards()` gives them. */
 export type FoldInput = { board: Board; cards: Card[]; callsignOf: FoldCtx['callsignOf']; folders: Folder[]; subjects: Map<string, SubjectDecl>; now: number; clock: () => number }
 
 const ActionShape = z.union([
@@ -155,8 +156,7 @@ export const foldBoard = ({ board: built, cards: everyCard, callsignOf, folders,
   const asks: BoardAsk[] = []
   const problems: FoldProblem[] = []
   const spentBy = new Map<string, number>()
-  /** Every card, frozen where they stand on the first fold that reads them: the core never changes a card it built. */
-  const cards = () => frozen(everyCard)
+  const cards = () => everyCard
 
   /** `value` with the parts of `allowed` (every capability's when none) at `x`, as `key`'s subject holds them. */
   const withX = <T extends object>(value: T, key: string, allowed?: ReadonlySet<string>): T => {

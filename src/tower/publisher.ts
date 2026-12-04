@@ -201,7 +201,7 @@ export const publisher = defineResource({
 
     /** Every card and the core's board of `view`, kept as the last build. */
     const coreBuilt = (view: SystemView, key: ArchiveKey) => {
-      const cards = allCards(view)
+      const cards = frozen(allCards(view))
       shared = { key, view, cards, core: boardFrom(view, cards) }
       clearTimeout(sharedUntil)
       sharedUntil = setTimeout(() => (shared = undefined), ARCHIVE_SHARE_MS).unref()
