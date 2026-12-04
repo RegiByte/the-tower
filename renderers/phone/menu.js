@@ -1,0 +1,29 @@
+/**
+ * A worker's ⋯ menu: what the phone offers on the worker it shows, as entries drawn in a drawer from the bottom. Pure:
+ * the entries from the card, and their html.
+ */
+import { callOf } from '/lib/board.js'
+import { verbLabel } from '/lib/cards.js'
+import { ICON } from '/lib/view.js'
+import { esc } from '/lib/words.js'
+
+/**
+ * @import { Card } from '/lib/board.js'
+ * @typedef {'copy-id' | 'send-home'} MenuAct
+ * @typedef {{ act: MenuAct, icon: string, label: string, line?: string, destructive?: boolean }} MenuEntry
+ */
+
+/** What the menu on `c` offers: its id to copy, and Send home while it is offered. @param {Card} c @returns {MenuEntry[]} */
+export const workerMenu = (c) => [
+  { act: 'copy-id', icon: ICON.copy, label: 'Copy its id', line: c.id },
+  ...(callOf(c, 'send-home') ? [{ act: /** @type {const} */ ('send-home'), icon: ICON.sendHome, label: verbLabel('card', 'send-home'), destructive: true }] : []),
+]
+
+/** @param {MenuEntry[]} entries */
+export const menuHtml = (entries) =>
+  `<div class="menu" role="menu">${entries
+    .map(
+      (e) =>
+        `<button type="button" role="menuitem" class="entry${e.destructive ? ' destructive' : ''}" data-menu-act="${e.act}">${e.icon}<span class="label"><b>${esc(e.label)}</b>${e.line ? `<small>${esc(e.line)}</small>` : ''}</span></button>`,
+    )
+    .join('')}</div>`
