@@ -453,7 +453,7 @@ export const briefCss = `.brief-view { display: flex; flex-direction: column; ga
 .brief-view .brief-adds { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2xs); margin-left: var(--sp-m); letter-spacing: 0; text-transform: none; vertical-align: middle; }
 .brief-view .none { margin: .4em 0; color: var(--faint); font-style: italic; }
 .brief-view .turn { display: grid; gap: var(--sp-m); margin-bottom: var(--sp-xl); }
-.brief-view .bubble { min-width: 0; padding: var(--sp-m) var(--sp-xl) var(--sp-l); border-radius: 12px; border: 1px solid var(--line); }
+.brief-view .bubble { box-sizing: border-box; min-width: 0; padding: var(--sp-m) var(--sp-xl) var(--sp-l); border-radius: 12px; border: 1px solid var(--line); }
 .brief-view .bubble.you { justify-self: end; max-width: min(82%, 760px); background: color-mix(in oklab, var(--accent) 12%, var(--panel)); border-color: color-mix(in oklab, var(--accent) 40%, var(--panel)); border-bottom-right-radius: 3px; }
 .brief-view .bubble.peer { justify-self: end; max-width: min(82%, 760px); background: color-mix(in oklab, var(--ink) 6%, var(--panel)); border-style: dashed; border-color: var(--muted); border-bottom-right-radius: 3px; }
 .brief-view .bubble:is(.agent, .words) { justify-self: start; max-width: 100%; background: var(--panel-2); border-bottom-left-radius: 3px; }
