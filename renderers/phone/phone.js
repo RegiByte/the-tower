@@ -49,7 +49,6 @@ import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './wor
 const bar = /** @type {HTMLElement} */ (document.getElementById('bar'))
 const screen = /** @type {HTMLElement} */ (document.getElementById('screen'))
 const tabs = /** @type {HTMLElement} */ (document.getElementById('tabs'))
-const app = /** @type {HTMLElement} */ (document.getElementById('app'))
 document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + markdownCss + toastsCss + writesCss + itemListCss) }))
 watchTips(document)
 /**
@@ -60,25 +59,24 @@ const unzoomed = (/** @type {Event} */ e) => e.preventDefault()
 for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, unzoomed, { passive: false })
 document.addEventListener('touchmove', (e) => e.touches.length > 1 && e.preventDefault(), { passive: false })
 
-/**
- * The least of the layout viewport the visual one leaves uncovered at its foot that is taken for a keyboard: less is a
- * browser's own bar floating over the page (iOS Safari's), under which the screen runs on.
- */
-const KEYBOARD_MIN_PX = 150
+/** Whether a field that raises the keyboard has the focus. */
+const typing = () => document.activeElement?.matches('input, textarea, [contenteditable="true"], [contenteditable=""]') ?? false
 
 /**
- * The app's height and offset: the whole layout viewport, so it meets the screen's foot, where iOS Safari samples the
- * colour of its toolbar; above the keyboard while one is up, where the browser doesn't resize the layout for it.
+ * The app's height: the whole layout viewport, so it meets the screen's foot, where iOS Safari samples the colour of its
+ * toolbar; the visual viewport while a field has the focus, so the field sits right above the keyboard. The page itself
+ * stays at its top: iOS Safari scrolls it to bring a focused field above the keyboard, and the app is already there.
  */
 const fitViewport = () => {
   const vv = window.visualViewport
-  const uncovered = vv ? innerHeight - vv.height * vv.scale : 0
-  const keyboard = vv && uncovered >= KEYBOARD_MIN_PX ? vv : undefined
-  document.documentElement.style.setProperty('--vvh', `${keyboard ? keyboard.height : innerHeight}px`)
-  app.style.transform = keyboard?.offsetTop ? `translateY(${keyboard.offsetTop}px)` : ''
+  if (scrollX || scrollY) scrollTo(0, 0)
+  document.documentElement.style.setProperty('--vvh', `${vv && typing() ? vv.height : innerHeight}px`)
 }
 window.visualViewport?.addEventListener('resize', fitViewport)
 window.visualViewport?.addEventListener('scroll', fitViewport)
+window.addEventListener('scroll', fitViewport)
+document.addEventListener('focusin', fitViewport)
+document.addEventListener('focusout', () => requestAnimationFrame(fitViewport))
 fitViewport()
 
 const stack = /** @type {HTMLElement} */ (document.getElementById('toasts'))
