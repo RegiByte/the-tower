@@ -403,10 +403,19 @@
     margin-inline: auto;
   }
 
+  /*
+   * A bottom sheet dragged past fully open (the touch driver leaves a little room there, and iOS bounces) shows its
+   * own surface below it, never the screen: its shadow repeats its box downwards in its background.
+   */
   tower-drawer [data-slot="drawer-content"][data-side="bottom"] {
     border-bottom: 0;
     border-radius: var(--radius-card) var(--radius-card) 0 0;
     padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 40px 0 var(--ui-background), 0 80px 0 var(--ui-background), 0 120px 0 var(--ui-background), var(--ui-shadow);
+  }
+
+  tower-drawer [data-slot="drawer-viewport"][data-side="bottom"] {
+    overscroll-behavior: none !important;
   }
 
   tower-drawer [data-slot="drawer-content"][data-side="top"] {
