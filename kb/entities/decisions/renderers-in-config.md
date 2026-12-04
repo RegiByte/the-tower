@@ -53,7 +53,8 @@ update of the core never touches it.
   A subject the board no longer holds is said, with a link to the file while the read its location names answers;
   with no location it says what it is for. Its board stream says `renderer=doc`, so the page's viewer stays the page.
 - *A phone's own renderer.* `phone` ([`phone.js`](ref:hub/renderers/phone/phone.js)) is a stack of screens with a way
-  back, sized for a phone rather than the page made narrower: who waits on you, then each floor's workers on duty, then
+  back (the shared history helper: each list screen keeps its scroll on its entry, and a view naming the file it shows
+  first names the entry in place), sized for a phone rather than the page made narrower: who waits on you, then each floor's workers on duty, then
   what was shown and the shelves; a worker's Brief with its `card.composer` region at the foot; a shown file or a shelf
   entry on a screen that is its `board.main` region, in the view the tower picks for its type (`pickView`: a markdown
   file in `tower/document`, an image in `tower/image`, a shelf entry in `tower/shelf`), through the shared view host. While a worker waits on the
