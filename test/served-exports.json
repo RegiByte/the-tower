@@ -3715,10 +3715,10 @@
       "tower-zoom": {
         "attributes": {
           "label": {
-            "since": "2.73"
+            "since": "2.74"
           },
           "upscale": {
-            "since": "2.73"
+            "since": "2.74"
           }
         },
         "properties": {},
