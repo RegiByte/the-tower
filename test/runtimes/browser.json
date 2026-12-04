@@ -24,6 +24,7 @@
     "../../src/lib/spawn.ts",
     "../../src/lib/attend.ts",
     "../../src/lib/settings.ts",
+    "../../src/lib/history.ts",
     "../../src/lib/palette.ts",
     "../../src/lib/chrome.ts",
     "../../src/lib/viewer.ts",

@@ -1994,6 +1994,49 @@
       },
       "types": {}
     },
+    "/lib/history.js": {
+      "runtime": "browser",
+      "values": {
+        "ADDED": {
+          "since": "2.67"
+        },
+        "OPENED": {
+          "since": "2.67"
+        },
+        "backFrom": {
+          "since": "2.67"
+        },
+        "closingSheet": {
+          "since": "2.67"
+        },
+        "entryOf": {
+          "since": "2.67"
+        },
+        "keeping": {
+          "since": "2.67"
+        },
+        "placeIn": {
+          "since": "2.67"
+        },
+        "pushOnLinks": {
+          "since": "2.67"
+        },
+        "stateWith": {
+          "since": "2.67"
+        }
+      },
+      "types": {
+        "HistoryEntry": {
+          "since": "2.67"
+        },
+        "HistoryWindow": {
+          "since": "2.67"
+        },
+        "Place": {
+          "since": "2.67"
+        }
+      }
+    },
     "/lib/keys.js": {
       "runtime": "browser",
       "values": {

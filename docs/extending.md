@@ -612,6 +612,7 @@ joins as a minor the day something uses it.
 | `/lib/palette.js` | browser | renderers | the command palette |
 | `/lib/chrome.js` | browser | renderers | toasts, tooltips, the confirm dialog, popovers closed by a press in a frame and an Escape passed out of one |
 | `/lib/viewer.js` | browser | renderers | what a viewer keeps, and their appearance |
+| `/lib/history.js` | browser | renderers | a renderer's place in the tab's history: each screen as the viewer left it, sheets as entries |
 | `/lib/capabilities.js` | generic | renderers | what the tower can teach, as tips |
 | `/lib/client.js` | browser | renderers | window.tower's types, the /tower.js client |
 
