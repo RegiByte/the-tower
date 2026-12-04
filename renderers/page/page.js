@@ -653,14 +653,28 @@ const bus = busOf()
 
 /**
  * A subject by its key: the board's, else one the page's views published on its bus (a brief's prompt, a document's
- * section), else one of a read the page holds, a worker of an archive (decision `ui-model`: viewer and read subjects).
+ * section), else one of a read the page holds, a worker of an archive or what it showed (decision `ui-model`: viewer
+ * and read subjects).
  * @param {string} key @returns {Subject | undefined}
  */
 function subjectOf(key) {
   const onBoard = subjectAt(board(), key) ?? bus.at(key)
-  if (onBoard || !key.startsWith('card:')) return onBoard
-  const c = findCard(key.slice('card:'.length))
-  return c && cardSubject(c)
+  if (onBoard) return onBoard
+  if (key.startsWith('card:')) {
+    const c = findCard(key.slice('card:'.length))
+    return c && cardSubject(c)
+  }
+  const showing = shownAt(key)
+  if (!showing) return undefined
+  const c = findCard(showing.card)
+  const s = c?.shown.find((s) => String(s.at) === showing.at)
+  return c && s && shownSubject(c, s)
+}
+
+/** The worker and the moment a `shown:<card>/<at>` key names, `undefined` for a key of another kind. @param {string} key */
+function shownAt(key) {
+  const m = /^shown:([^/]+)\/(\d+)$/.exec(key)
+  return m ? { card: m[1], at: m[2] } : undefined
 }
 
 /** Whether the page holds the subject `key` names. @param {string} key */
@@ -688,6 +702,11 @@ function display(target, opts = {}) {
   if (typeof target !== 'string' && target.kind === 'card' && !subjectAt(board(), target.key)) hold(/** @type {Card} */ (target.value))
   const subject = typeof target === 'string' ? subjectOf(target) : target
   if (!subject && typeof target === 'string' && target.startsWith('card:')) return void awaitCard(target.slice('card:'.length))
+  const showing = !subject && typeof target === 'string' ? shownAt(target) : undefined
+  if (showing && !findCard(showing.card)) {
+    const key = /** @type {string} */ (target)
+    return void lookUp(showing.card).then(() => (subjectOf(key) ? display(key, opts) : toast(`${key} is no longer on the board`)))
+  }
   if (!subject) return toast(`${target} is no longer on the board`)
   const { view: given, options } = opts
   const over = given && overPage(subject, given)
@@ -699,12 +718,23 @@ function display(target, opts = {}) {
     if (subject.key !== (mounted.subject ?? 'board') && viewOn(view.on, subject)) page.dispatch({ type: 'followed', location: { view: given, subject: subject.key } })
     return
   }
-  const at = displayed(placing(), subject, given)
+  const at = displayed(placing(), placedAt(subject), given)
   if (!at) return toast(given ? `${viewsOf(board()).find((v) => v.id === given)?.words.label ?? given} isn't offered on ${subject.key}` : `Nothing here shows ${subject.key}`)
   const next = mainViewOf(at, has)
   if (next.t === 'lookup') return toast(`${subject.key} is no longer on the board`)
   go(next)
   if (subject.key !== (at.subject ?? 'board') && !mainRegion.show(subject)) toast(`${subject.key} isn't there any more`)
+}
+
+/**
+ * The subject `display` places `subject` by: itself, but a showing of a worker the board left out, placed by that worker
+ * so it opens as the worker's tab, since the layout climbs from a showing to its worker through the board alone.
+ * @param {Subject} subject
+ */
+function placedAt(subject) {
+  if (subject.kind !== 'shown' || subjectAt(board(), subject.key)) return subject
+  const c = findCard(/** @type {{ card: string }} */ (subject.value).card)
+  return c ? cardSubject(c) : subject
 }
 
 /**
