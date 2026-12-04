@@ -517,9 +517,22 @@ const sheetDrawer = (id) => {
   el.dataset.owned = 'children'
   document.body.append(el)
   el.addEventListener('openchange', (e) => {
-    if (!(/** @type {CustomEvent<{ value: boolean }>} */ (e).detail.value)) place.closeSheet()
+    if ((/** @type {CustomEvent<{ value: boolean }>} */ (e).detail.value)) return
+    el.dataset.shutting = ''
+    place.closeSheet()
   })
   return el
+}
+
+/**
+ * Closes a drawer, marked shutting until it opens again: iOS Safari tints its toolbar from what passes the screen's foot,
+ * a sheet's filled button as it slides away included, and keeps that tint once the sheet is gone, so a shutting sheet
+ * slides away without them.
+ * @param {HTMLElement & { open: boolean }} el
+ */
+const shut = (el) => {
+  el.dataset.shutting = ''
+  el.open = false
 }
 
 /** The drawer an ask's sheet opens in. */
@@ -590,9 +603,10 @@ let closing = false
 const drawDrawer = () => {
   const id = sheetCard()
   const c = id === undefined ? undefined : cardOf(id)
-  if (!c || closing) return void (drawer.open && (drawer.open = false))
+  if (!c || closing) return void (drawer.open && shut(drawer))
   if (!drawer.open) {
     drawer.setAttribute('label', c.callsign)
+    delete drawer.dataset.shutting
     drawer.open = true
     asking = undefined
   }
@@ -612,10 +626,11 @@ const menuCard = () => {
 const drawMenu = () => {
   const id = menuCard()
   const c = id === undefined ? undefined : cardOf(id)
-  if (!c) return void (menu.open && (menu.open = false))
+  if (!c) return void (menu.open && shut(menu))
   morphPanel(menu.body, menuHtml(workerMenu(c)))
   if (menu.open) return
   menu.setAttribute('label', c.callsign)
+  delete menu.dataset.shutting
   menu.open = true
 }
 
