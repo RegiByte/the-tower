@@ -85,7 +85,8 @@ and a framed document's section are the same thing.
   by no renderer: the thread subject it would name is of the floor, where no view lands, and the bus holds only what
   mounted views published, so the reviews extension leaves it out.
 - *The kit* ([`Kit`](ref:hub/src/shared/views.ts#Kit)): what a renderer lends, `terminal`, `region`, `run`,
-  `display`, `go`, `bus`, `toast`, `notice` (a toast standing until closed,
+  `display`, `displays` (whether `display` would show a subject here, so a view offers a way somewhere only where the
+  renderer has it: chat's composer offers a worker's terminal only where it opens, never on the phone), `go`, `bus`, `toast`, `notice` (a toast standing until closed,
   [`noticer`](ref:hub/src/shared/toasts.ts#noticer)), `confirm`, `href`, `showing`, `location` (where the renderer is,
   read-only, told again through `update` as it changes), `spawn` and `now` (the renderer's clock, which a view stamps
   what it reads with and ages what it draws by, so a renderer with a pinned clock, Tower 3D on a fixture or under `?at`,

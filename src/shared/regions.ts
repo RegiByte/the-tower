@@ -21,7 +21,7 @@ export const SCALES = ['chip', 'row', 'cell', 'pane', 'dialog', 'list'] as const
 export type Scale = (typeof SCALES)[number]
 
 /** What a renderer lends the views it hosts. */
-export const KIT_MEMBERS = ['terminal', 'region', 'run', 'display', 'go', 'bus', 'toast', 'notice', 'confirm', 'href', 'showing', 'location', 'spawn', 'now'] as const
+export const KIT_MEMBERS = ['terminal', 'region', 'run', 'display', 'displays', 'go', 'bus', 'toast', 'notice', 'confirm', 'href', 'showing', 'location', 'spawn', 'now'] as const
 export type KitMember = (typeof KIT_MEMBERS)[number]
 
 /**
