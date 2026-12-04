@@ -9,8 +9,8 @@ export const CAP = 'autotidy'
 
 export type Settings = { reap: boolean; worktrees: boolean; branches: boolean; extensions: boolean }
 
-/** A worker going home: the sessions it ran as, its checkout and the branch its worktree held. */
-export type Going = { sessions: string[]; checkout: string; branch?: string }
+/** A worker going home: the sessions it ran as and its checkout. */
+export type Going = { sessions: string[]; checkout: string }
 
 /**
  * How long going home lasts: the tower reads processes and git on their own beat, so a worker's leftovers and its
@@ -22,7 +22,7 @@ export const GOING_MS = 2 * 60_000
 /** When a card went off duty: let go, or else when it entered the status it holds (its end). */
 const offDutyAt = (c: Card) => c.letGoAt ?? c.enteredAt
 
-const goingOf = (c: Card): Going => ({ sessions: c.lineage.map((l) => l.id), checkout: c.checkout, ...(c.worktree?.branch && { branch: c.worktree.branch }) })
+const goingOf = (c: Card): Going => ({ sessions: c.lineage.map((l) => l.id), checkout: c.checkout })
 
 /** A floor's part: the settings it acts by, and the workers going home now. */
 export type Part = Settings & { going: Going[] }
@@ -60,8 +60,9 @@ const NOTHING: Plan = { worktrees: [], branches: [], prune: [], x: {} }
 /**
  * The part of a floor's Tidy that belongs to the workers going home (the fold's, and `gone`, those that left the board
  * as they went), as its settings say: their worktrees as Tidy lists them once their checkout has landed (Tidy lists a
- * worktree whose branch is pushed and unmerged too, the user confirming the list), their kept branches as Tidy lists
- * them, and their processes and the extensions' entries for their checkouts unless someone on
+ * worktree whose branch is pushed and unmerged too, the user confirming the list), the kept branches the tower
+ * cut under their checkouts as Tidy lists them (the record on the branch names the checkout, whatever branch its
+ * worktree held last, so a branch a worker made itself is never theirs), and their processes and the extensions' entries for their checkouts unless someone on
  * duty works there (a process names no checkout, and may serve a worker sharing its starter's).
  */
 export const planOf = (f: Floor, added: AddedTidy[], gone: Going[] = []): Plan => {
@@ -73,12 +74,12 @@ export const planOf = (f: Floor, added: AddedTidy[], gone: Going[] = []): Plan =
   const sessions = new Set(left.flatMap((g) => g.sessions))
   const free = new Set(left.map((g) => g.checkout))
   const checkouts = new Set(going.map((g) => g.checkout))
-  const branches = new Set(going.flatMap((g) => (g.branch ? [g.branch] : [])))
+  const cutUnder = new Set(f.branches.filter((b) => b.repos.some((r) => r.tree !== undefined && checkouts.has(r.tree))).map((b) => b.name))
   const x: Record<string, string[]> = {}
   if (part.extensions) for (const { cap, key, checkout } of added) if (cap !== CAP && checkout !== undefined && free.has(checkout)) (x[cap] ??= []).push(key)
   return {
     worktrees: part.worktrees ? f.tidy.worktrees.filter((name) => checkouts.has(name) && checkoutLanded(name, checkoutsOn(f))) : [],
-    branches: part.branches ? f.tidy.branches.filter((name) => branches.has(name)) : [],
+    branches: part.branches ? f.tidy.branches.filter((name) => cutUnder.has(name)) : [],
     prune: part.reap ? f.tidy.prune.filter((p) => p.t === 'reap' && sessions.has(p.id)) : [],
     x,
   }
