@@ -4,7 +4,7 @@
   "name": "Claude Code",
   "summary": "The Claude Code TUI, run in a real PTY per session, with its classic hooks and mods API.",
   "in": "tower",
-  "reviewed": "2026-12-03",
+  "reviewed": "2026-12-04",
   "refs": ["hub/src/shared/claude.ts#CLAUDE_TESTED", "hub/src/shared/claude.ts#CLAUDE_SURFACES", "hub/src/bridge/runtimes/claude.ts#happeningOf", "hub/test/fixtures/", "hub/src/bridge/runtimes/claude-asks.ts#claudeAsks", "hub/src/bridge/runtimes/claude-asks.ts#readClaudeDialog", "hub/src/bridge/runtimes/claude-asks.ts#readClaudeTrust"],
   "links": [
     { "to": "host-daemon", "verb": "sends", "carries": "classic hook input JSON (SessionStart, UserPromptSubmit, PreToolUse, Stop, ...), declared by the tower mod, via curl POST /hooks/<id> on hooks.sock" },

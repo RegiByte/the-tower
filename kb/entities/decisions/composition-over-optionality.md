@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-30",
-  "reviewed": "2026-12-03",
+  "reviewed": "2026-12-04",
   "refs": [
     "hub/PRINCIPLES.md",
     "hub/src/shared/env.ts#withoutParentSession",
