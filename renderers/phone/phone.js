@@ -2,7 +2,7 @@
  * Phone: the tower on a phone, as a stack of screens with a way back. Home lists who waits on you, then each floor's
  * workers on duty, then what was shown and the shelves; a worker opens on its Brief with what writes to it at the foot
  * (`card.composer`) and its shown documents above; a shown document opens in `tower/document`, a shelf entry in
- * `tower/shelf`. The hash is the route: empty for home, `#w/<id>` a worker, `#d/<subject>[~<file>]` a document (a shelf
+ * `tower/shelf`, each in the view the tower picks for it (`board.main`). The hash is the route: empty for home, `#w/<id>` a worker, `#d/<subject>[~<file>]` a document (a shelf
  * entry's file after the `~`), `#shown` and `#shelf` their lists.
  */
 import '/lib-ui/popover.js'
@@ -10,7 +10,7 @@ import '/lib-ui/toolbar.js'
 import { cardSubject, subjectAt } from '/lib/board.js'
 import { attentionOrder, gistLine, lampOf, shelfKind, shelfSource, shownTitle, statusWord } from '/lib/cards.js'
 import { ask, closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
-import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, isCommand, layoutKey, layoutOf, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
+import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, isCommand, layoutKey, layoutOf, offeredIn, pickView, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
 import { runVerb } from '/lib/board.js'
 import { writesCss } from '/lib/diff.js'
 import { markdownCss } from '/lib/markdown.js'
@@ -21,8 +21,8 @@ import { answerOf, askKind, ownWords, picked, refusalSaid, revising, sheetHtml, 
 
 /**
  * @import { Board, Card, CardShown, Renderer, Subject, Wait } from '/lib/board.js'
- * @import { CommandKit, Hosted, Location } from '/lib/view.js'
- * @import { Layout } from '/lib/layout.js'
+ * @import { CommandKit, Hosted, Location, View } from '/lib/view.js'
+ * @import { Layout, Region } from '/lib/layout.js'
  * @import { Call, Sheet } from './ask.js'
  */
 
@@ -53,6 +53,8 @@ const notice = closableNoticer(stack)
 const bus = busOf()
 
 const declared = /** @type {Renderer} */ ((await tower.get('renderers')).renderers.find((/** @type {Renderer} */ r) => r.name === 'phone'))
+/** The region a document's screen is: a shown file or a shelf entry opens there in the view the tower picks for its type. */
+const SCREEN = /** @type {Region} */ ((declared.regions ?? []).find((r) => r.id === 'board.main'))
 const LAYOUT_KEY = layoutKey('phone')
 const CONFIG_LAYOUT = usableConfigLayout(declared)
 /** @type {Layout | undefined} */
@@ -257,13 +259,11 @@ const unmount = () => {
   drawn.key = ''
 }
 
-/** Mounts the view on `subject` in `el`, or hands the mounted one its subject again. @param {HTMLElement} el @param {string} viewId @param {Subject} subject @param {string | undefined} arg */
-const mountOn = (el, viewId, subject, arg) => {
-  const key = `${viewId}|${subject.key}|${arg ?? ''}`
+/** Mounts the view on `subject` in `el`, or hands the mounted one its subject again. @param {HTMLElement} el @param {View} view @param {Subject} subject @param {string | undefined} arg */
+const mountOn = (el, view, subject, arg) => {
+  const key = `${view.id}|${subject.key}|${arg ?? ''}`
   if (drawn.key === key && drawn.hosted) return drawn.hosted.update(subject)
   unmount()
-  const view = viewsOf(board()).find((v) => v.id === viewId)
-  if (!view) return void (el.innerHTML = `<p class="empty">The tower offers no view ${esc(viewId)} now.</p>`)
   const root = Object.assign(document.createElement('div'), { className: 'view-root' })
   el.replaceChildren(root)
   drawn.hosted = hosting.mountView(view, root, subject, { scale: undefined, options: {}, args: arg === undefined ? undefined : [arg] })
@@ -297,7 +297,9 @@ const drawWorker = (id) => {
   const shown = c.shown.filter((s) => s.kind === 'file')
   chips.hidden = !shown.length
   morphPanel(chips, shown.map((s) => `<a id="${domId('chip', `${c.id}/${s.at}`)}" href="${esc(docHash(`shown:${c.id}/${s.at}`, undefined))}">${ICON.shown}${esc(shownTitle(s))}</a>`).join(''))
-  mountOn(/** @type {HTMLElement} */ (screen.querySelector('.brief-host')), 'tower/brief', cardSubject(c), undefined)
+  const brief = viewsOf(board()).find((v) => v.id === 'tower/brief')
+  if (!brief) throw new Error('the tower offers no tower/brief view, which every worker screen draws')
+  mountOn(/** @type {HTMLElement} */ (screen.querySelector('.brief-host')), brief, cardSubject(c), undefined)
   drawAsk(c)
 }
 
@@ -394,7 +396,10 @@ const drawDoc = (key, arg) => {
     screen.innerHTML = '<div class="doc-host"></div>'
     drawn.at = `d/${key}`
   }
-  mountOn(/** @type {HTMLElement} */ (screen.querySelector('.doc-host')), subject.kind === 'shelf' ? 'tower/shelf' : 'tower/document', subject, arg)
+  const host = /** @type {HTMLElement} */ (screen.querySelector('.doc-host'))
+  const view = pickView(board(), offeredIn(viewsOf(board()), SCREEN, layout(), declared.kit ?? [], subject), layout()[SCREEN.id]?.order, subject)
+  if (!view) return void (unmount(), (host.innerHTML = '<p class="empty">The tower offers no view this phone can draw it in: open it in the tower page.</p>'))
+  mountOn(host, view, subject, arg)
 }
 
 /** Keeps the browser's bar in the colour of the phone's own. */
