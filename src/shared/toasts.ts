@@ -7,7 +7,8 @@
  * pressing it closes the toast and runs it. The stack is a polite live region, so a screen reader says each toast as it
  * comes. A notice (`noticer`) stands in the same stack until it is closed, a closable one (`closableNoticer`) by its
  * reader's × too. Every toast in the stack is as wide as the widest, so their
- * edges and their actions line up.
+ * edges and their actions line up. On a narrow screen (a phone's) a toast's words stand on a row of their own, its
+ * buttons below, so they aren't squeezed into a column beside them.
  */
 
 import { ICON } from './icons.ts'
@@ -142,15 +143,17 @@ export function closableNoticer(stack: HTMLElement) {
 export const toastsCss = `
 .toasts { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; z-index: 20; display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-s);
   width: max-content; max-width: 90vw; pointer-events: none; }
-.toasts .toast { display: flex; align-items: center; gap: var(--sp-l); max-width: 100%; padding: var(--sp-m) var(--sp-xl); background: var(--panel); color: var(--ink);
+.toasts .toast { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-l); max-width: 100%; padding: var(--sp-m) var(--sp-xl); background: var(--panel); color: var(--ink);
   border: 1px solid var(--line); border-left: 4px solid var(--ink); border-radius: var(--radius-card); box-shadow: var(--shadow); pointer-events: auto; }
 .toasts .toast > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .toasts .toast-count { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
 .toasts .toast-count:empty { display: none; }
 .toasts .toast button { flex: none; }
+.toasts .toast button:not(.icon-btn):has(+ .toast-close) { margin-inline-end: auto; }
 :where(.toasts .toast button:not(.icon-btn)) { font: inherit; font-weight: 700; font-size: var(--fs-m); color: var(--ink); background: var(--panel-2); border: 1px solid var(--line);
   border-radius: var(--radius-control); padding: var(--button-pad); cursor: pointer; transition: border-color .15s ease-out, background .15s ease-out; }
 :where(.toasts .toast button:not(.icon-btn):hover) { border-color: var(--deco); }
 :where(.toasts .toast button:not(.icon-btn):focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .toasts .toast .toast-close { margin-inline: calc(-1 * var(--sp-m)); }
+@media (max-width: 600px) { .toasts .toast:has(> button:not(.icon-btn)) > span:first-child { flex-basis: 100%; } }
 `
