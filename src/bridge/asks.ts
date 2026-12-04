@@ -89,7 +89,7 @@ export type PermissionAsk = { t: 'permission'; tool: string; touches: Touches; w
 /**
  * What a call writes as the board says it, its texts left to the call's read (`GET /conversations/<id>/tool/<call>`):
  * the file's path, and an edit's number of replacements with the lines of their old and of their new texts, or a
- * write's lines. @since 2.68
+ * write's lines. @since 2.69
  */
 export type WritesLines = { path: string; edits: number; old: number; new: number } | { path: string; lines: number }
 
@@ -102,7 +102,7 @@ export const writesLines = (writes: Writes): WritesLines => {
 
 /**
  * An ask as the board carries it on a wait (`Wait.asked`): a permission's `writes` said by its lines, every other part
- * as the call's read gives it. @since 2.68
+ * as the call's read gives it. @since 2.69
  */
 export type BoardAskCall = (Omit<PermissionAsk, 'writes'> & { writes?: WritesLines }) | Exclude<AskCall, PermissionAsk>
 

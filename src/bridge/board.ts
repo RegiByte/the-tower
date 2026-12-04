@@ -361,7 +361,7 @@ export type WaitReason = 'blocked' | 'asks' | 'failed' | 'done'
  * keys what it does about a wait (a notification, a dismissal, a visit) on it. `since`: epoch ms, the card's `enteredAt`.
  * `detail`: the screen that blocks it, or the tool it asks to run, when known. On an `asks` wait (@since 2.63), `ask`:
  * what it asks, and `call`: the tool call it asks about, read with `GET /conversations/<id>/tool/<call>`, absent when
- * the runtime named none; when it asks several at once, the first, which its screen shows. `asked` (@since 2.68): that
+ * the runtime named none; when it asks several at once, the first, which its screen shows. `asked` (@since 2.69): that
  * call as the ask about it, what the read's `ask` holds but what a permission writes, said by its lines; absent with
  * `call`, and for a question or plan tool whose input holds none.
  */
