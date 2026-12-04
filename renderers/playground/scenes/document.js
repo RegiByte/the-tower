@@ -2,9 +2,9 @@ import { fail } from '../checks.js'
 
 /**
  * The document view, `tower/document`, mounted outside the tower page as the doc renderer mounts it: a view host on a
- * fixture board and an in-memory tower, its gutter's buttons drawn by the shared region of actions (`actionRegion`,
- * `/lib/layout.js`) with the scene's own kit. The fixture extension offers one command on every section, so each
- * section's row in the gutter holds its button, which runs it on that section.
+ * fixture board and an in-memory tower, each section's menu a toolbar region drawn by the view host with the scene's
+ * own kit. The fixture extension offers one command on every section, so each heading has a ⋯ whose menu holds its
+ * button, which runs it on that section.
  */
 
 /** The fixture showing's markdown: a title section with prose, then three sections, one with a subsection. */
@@ -29,9 +29,9 @@ Lens and lamp, cleaned weekly.
 Closing words.
 `
 
-/** The regions the doc renderer declares: the section gutter and the passage toolbar. */
+/** The regions the doc renderer declares: each section's menu and the passage toolbar. */
 const REGIONS = [
-  { id: 'section.acts', subject: 'section', holds: ['commands'], overflows: ['wrap'] },
+  { id: 'section.acts', subject: 'section', holds: ['commands', 'views'], scale: 'row', arity: 'toolbar', overflows: ['wrap'] },
   { id: 'passage.acts', subject: 'passage', holds: ['commands', 'views'], scale: 'row', arity: 'toolbar', overflows: ['wrap'] },
 ]
 
@@ -59,12 +59,13 @@ const memoryTower = () => {
 export const scene = {
   id: 'document',
   title: 'A document outside the page',
-  about: 'tower/document mounted by a view host on a fixture showing, as the doc renderer mounts it: its toolbar, contents and frame, and a gutter whose buttons the shared region of actions draws, one per section, each on its own section.',
+  about: 'tower/document mounted by a view host on a fixture showing, as the doc renderer mounts it: its toolbar, contents and frame, and a ⋯ level with each heading whose menu holds what acts on that section.',
   size: [900, 560],
   css: `html { overscroll-behavior: none; } body { padding: 0; } #host { height: 560px; display: flex; flex-direction: column; }`,
   html: () => '<div id="host"></div>',
   async wire(doc) {
     await import('/lib-ui/popover.js')
+    await import('/lib-ui/drawer.js')
     await import('/lib-ui/toolbar.js')
     const { viewHost } = await import('/lib/view.js')
     const { actionRegion, busOf, viewsOf } = await import('/lib/layout.js')
@@ -87,12 +88,14 @@ export const scene = {
     }))
     const bus = busOf()
     /** @type {import('/lib/view.js').CommandKit} */
+    /** What a press in a section's menu ran, and on which section. @type {{ action: string, subject: string }[]} */
+    const ran = []
     const kit = {
       toast: () => {},
       notice: () => ({ say() {}, close() {} }),
       confirm: async () => true,
       display: () => {},
-      run: async () => false,
+      run: async (/** @type {string} */ action, /** @type {{ key: string } | undefined} */ subject) => (ran.push({ action, subject: subject?.key ?? "" }), true),
       bus,
     }
     const host = viewHost({
@@ -116,25 +119,36 @@ export const scene = {
         const again = () => (look() ? done(look()) : Date.now() - at > 2000 ? failed(new Error(`${what} never came`)) : setTimeout(again, 30))
         again()
       })
-    const buttons = () => /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.doc-gutter [data-added]')])
+    const mores = () => /** @type {HTMLElement[]} */ ([...root.querySelectorAll('[data-doc-more]:not([hidden])')])
+    const sections = () => bus.under('shown:scene-1/1', 'section').map((s) => s.key)
 
     return {
       /**
-       * The document drawn: one Mark in the gutter for each section the bus holds, and contents naming them. Fails
-       * unless sections are drawn, so an empty gutter can't pass.
+       * The document drawn: a ⋯ for each section the bus holds, each placed in the frame's box. Fails unless sections
+       * are drawn, so a document with no ⋯ can't pass.
        */
       ready: async () => {
-        await until(() => buttons().length, "the gutter's buttons")
-        const sections = bus.under('shown:scene-1/1', 'section').length
-        const labels = buttons().map((b) => b.textContent)
-        if (!sections || labels.length !== sections || labels.some((l) => l !== 'Mark')) fail('each section should have one Mark in the gutter', { sections, labels })
-        return { sections, labels }
+        await until(() => mores().length, "the sections' ⋯")
+        const frame = /** @type {HTMLElement} */ (root.querySelector('iframe')).getBoundingClientRect()
+        const placed = mores().map((b) => b.getBoundingClientRect()).filter((r) => r.left >= frame.left && r.right <= frame.right)
+        if (!sections().length || mores().length !== sections().length) fail('each section should have a ⋯', { sections: sections().length, mores: mores().length })
+        if (placed.length !== mores().length) fail("each ⋯ should stand inside the frame's box", { placed: placed.length })
+        return { sections: sections().length }
       },
-      /** Each button runs on its own section: the subject a press runs on is the section the bus holds at its row. */
-      subjects: () => {
-        const keys = buttons().map((b) => JSON.parse(/** @type {string} */ (b.dataset.added)).subject)
-        const sections = bus.under('shown:scene-1/1', 'section').map((s) => s.key)
-        if (!keys.length || JSON.stringify(keys) !== JSON.stringify(sections)) fail("each button should run on its own section", { keys, sections })
+      /** Opens the menu of the section at `i`: its ⋯ pressed. */
+      open: (/** @type {number} */ i = 1) => (mores()[i].click(), true),
+      /** Presses each section's Mark in its menu, in turn: each runs on its own section, and closes its menu. */
+      subjects: async () => {
+        ran.length = 0
+        for (const b of mores()) {
+          b.click()
+          await until(() => b.getAttribute('aria-expanded') === 'true', 'the menu')
+          const act = /** @type {HTMLElement} */ (doc.querySelector('[data-tower-popover="body"] [data-toolbar-act], [data-tower-drawer="body"] [data-toolbar-act]'))
+          act.click()
+          await until(() => b.getAttribute('aria-expanded') === 'false', 'the menu closing')
+        }
+        const keys = ran.map((r) => r.subject)
+        if (JSON.stringify(keys) !== JSON.stringify(sections())) fail('each Mark should run on its own section', { keys, sections: sections() })
         return keys
       },
     }

@@ -2,7 +2,7 @@
   "regions": [
     { "id": "board.main", "subject": "board", "holds": ["views"], "scale": "pane", "arity": "one", "description": "the screen a shown file or a shelf entry opens on, in the view the tower picks for its type: a document, an image, a page" },
     { "id": "card.composer", "subject": "card", "holds": ["views"], "scale": "row", "arity": "one", "description": "at the foot of the worker's Brief, under its latest turn: what writes to the worker" },
-    { "id": "section.acts", "subject": "section", "holds": ["commands"], "description": "in a gutter beside a markdown document, level with each of its sections", "overflows": ["wrap"] },
+    { "id": "section.acts", "subject": "section", "holds": ["commands", "views"], "scale": "row", "arity": "toolbar", "description": "in a menu from a ⋯ level with each section of a markdown document: what acts on that section, as a toolbar", "overflows": ["wrap"] },
     { "id": "passage.acts", "subject": "passage", "holds": ["commands", "views"], "scale": "row", "arity": "toolbar", "description": "over a markdown document, at text picked in it: what acts on the passage, as a toolbar", "overflows": ["wrap"] }
   ],
   "kit": ["region", "run", "display", "displays", "go", "href", "bus", "toast", "notice", "confirm"],
