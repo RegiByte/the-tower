@@ -3364,6 +3364,32 @@
         "states": {}
       }
     },
+    "/lib-ui/drawer.js": {
+      "tower-drawer": {
+        "attributes": {
+          "label": {
+            "since": "2.67"
+          },
+          "side": {
+            "since": "2.67"
+          }
+        },
+        "properties": {
+          "body": {
+            "since": "2.67"
+          },
+          "open": {
+            "since": "2.67"
+          }
+        },
+        "events": {
+          "openchange": {
+            "since": "2.67"
+          }
+        },
+        "states": {}
+      }
+    },
     "/lib-ui/markdown-editor.js": {
       "tower-markdown-editor": {
         "attributes": {

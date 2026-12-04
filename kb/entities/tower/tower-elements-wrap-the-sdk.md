@@ -6,7 +6,7 @@
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-11-18",
-  "reviewed": "2026-11-29",
+  "reviewed": "2026-12-04",
   "refs": ["hub/src/lib-ui/menu.ts", "hub/src/lib-ui/combobox.ts", "hub/src/lib-ui/sdk.ts", "hub/src/tower/served.ts#bundledModule", "hub/package.json"]
 }
 ---

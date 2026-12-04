@@ -6,7 +6,7 @@
  */
 
 @layer tower.design {
-  :where(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-popover, tower-choice, tower-tabs) {
+  :where(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-drawer, tower-popover, tower-choice, tower-tabs) {
     --ui-background: var(--panel);
     --ui-foreground: var(--ink);
     --ui-muted: var(--panel-2);
@@ -42,7 +42,7 @@
     -webkit-touch-callout: none;
   }
 
-  :is(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-popover, tower-collapsible, tower-tabs) [data-slot][hidden]:not([hidden="until-found"]) {
+  :is(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-drawer, tower-popover, tower-collapsible, tower-tabs) [data-slot][hidden]:not([hidden="until-found"]) {
     display: none;
   }
 
@@ -369,6 +369,108 @@
     }
   }
 
+
+  /* Like a dialog, its parts open in the top layer, so the host takes no place in the page. */
+  :where(tower-drawer) {
+    position: fixed;
+  }
+
+  tower-drawer [data-slot="drawer-backdrop"] {
+    position: fixed;
+    inset: 0;
+    background: var(--backdrop);
+  }
+
+  /*
+   * The drawer places the sheet at its edge and moves it; the sheet is sized here. A bottom or top one is as tall as
+   * what it holds, never past most of the window, its body scrolling inside; a side one is the window's height.
+   */
+  tower-drawer [data-slot="drawer-content"] {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-background);
+    box-shadow: var(--ui-shadow);
+    color: var(--ui-foreground);
+    outline: none;
+  }
+
+  tower-drawer [data-slot="drawer-content"]:is([data-side="bottom"], [data-side="top"]) {
+    width: min(40rem, 100vw);
+    max-height: 85dvh;
+    margin-inline: auto;
+  }
+
+  tower-drawer [data-slot="drawer-content"][data-side="bottom"] {
+    border-bottom: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  tower-drawer [data-slot="drawer-content"][data-side="top"] {
+    flex-direction: column-reverse;
+    border-top: 0;
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+    padding-top: env(safe-area-inset-top);
+  }
+
+  tower-drawer [data-slot="drawer-content"]:is([data-side="left"], [data-side="right"]) {
+    width: min(22rem, 85vw);
+    height: 100dvh;
+  }
+
+  tower-drawer [data-slot="drawer-content"][data-side="left"] {
+    border-left: 0;
+    border-radius: 0 var(--radius-card) var(--radius-card) 0;
+  }
+
+  tower-drawer [data-slot="drawer-content"][data-side="right"] {
+    border-right: 0;
+    border-radius: var(--radius-card) 0 0 var(--radius-card);
+  }
+
+  tower-drawer [data-tower-drawer="grip"] {
+    flex: none;
+    width: 36px;
+    height: 4px;
+    margin: var(--sp-s) auto 0;
+    border-radius: 2px;
+    background: var(--line-strong);
+  }
+
+  tower-drawer [data-side="top"] [data-tower-drawer="grip"] {
+    margin: 0 auto var(--sp-s);
+  }
+
+  tower-drawer :is([data-side="left"], [data-side="right"]) [data-tower-drawer="grip"] {
+    display: none;
+  }
+
+  tower-drawer [data-slot="drawer-title"] {
+    flex: none;
+    display: block;
+    margin: 0;
+    padding: var(--sp-m) var(--sp-l) var(--sp-s);
+    color: var(--heading);
+    font: var(--display-weight) var(--fs-l) / 1.25 var(--display);
+    text-transform: var(--heading-case);
+    letter-spacing: var(--heading-tracking);
+    overflow-wrap: anywhere;
+  }
+
+  tower-drawer [data-slot="drawer-title"]:empty {
+    display: none;
+  }
+
+  tower-drawer [data-tower-drawer="body"] {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--sp-s) var(--sp-l) var(--sp-l);
+  }
   :where(tower-split) {
     position: relative;
     display: grid;
