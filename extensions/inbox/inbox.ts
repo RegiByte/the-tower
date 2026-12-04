@@ -3,7 +3,8 @@
  * stored of its own. What needs them comes first, in the board's order: a worker's ask or failure (`board.waiting`), an
  * extension's ask (`board.asks`, added by the client's `inboxOf`), a worker stranded on duty. What is new follows, newest
  * first: a worker's answers past their mark, a document a worker showed after they last read it, a review note someone
- * else left. What they are done with is left out, and so is what workers long gone home left (`retention.ts`). Pure.
+ * else left. What they are done with is left out, and so is what workers long gone home left but a pinned document
+ * (`retention.ts`). Pure.
  */
 import type { Board, Card, CardShown, Floor } from '/lib/board.js'
 import { cardsOf, workerKeyOf } from '/lib/board.js'
@@ -57,11 +58,15 @@ const waitItems = (board: Board, byId: Map<string, Card>): InboxItem[] =>
 const strandedItems = (cards: Card[], waiting: Set<string>): InboxItem[] =>
   cards.filter((c) => c.stranded && c.onDuty && !waiting.has(c.id)).map((c) => ({ t: 'stranded', key: `stranded:${c.id}`, at: c.enteredAt, subject: cardKey(c) }))
 
-/** The news of `c` past the viewer's mark: its unread answers, left out while it waits on them, and what it showed since. */
-const newsOf = (c: Card, marks: Marks, waits: boolean): InboxItem[] => {
-  const unread = unreadOf(marks, c)
+/**
+ * The news of `c` past the viewer's mark: its unread answers, left out while it waits on them, and what it showed since;
+ * of a worker `forgotten`, only the showings it keeps.
+ */
+const newsOf = (c: Card, marks: Marks, waits: boolean, forgotten: Forgotten): InboxItem[] => {
+  const gone = forgotten.workers.has(workerKeyOf(c))
+  const unread = gone ? 0 : unreadOf(marks, c)
   const answer: InboxItem[] = unread && !waits ? [{ t: 'answer', key: answerKey(workerKeyOf(c), c.turns), at: c.heardAt ?? c.enteredAt, subject: cardKey(c), unread, turns: c.turns }] : []
-  const shown = c.shown.filter((s) => !readSince(marks, c, s.at)).map((s): InboxItem => ({ t: 'shown', key: shownItemKey(s), at: s.at, subject: `shown:${c.id}/${s.at}` }))
+  const shown = c.shown.filter((s) => (!gone || forgotten.kept.has(shownKey(s))) && !readSince(marks, c, s.at)).map((s): InboxItem => ({ t: 'shown', key: shownItemKey(s), at: s.at, subject: `shown:${c.id}/${s.at}` }))
   return [...answer, ...shown]
 }
 
@@ -84,9 +89,8 @@ export const itemsOf = (board: Board, marks: Marks, forgotten: Forgotten): Inbox
   const cards = cardsOf(board)
   const waits = waitItems(board, new Map(cards.map((c) => [c.id, c])))
   const waiting = new Set(waits.map((i) => i.subject.slice('card:'.length)))
-  const remembered = cards.filter((c) => !forgotten.workers.has(workerKeyOf(c)))
   const notes = noteItems(board, board.user.name, (t) => !forgotten.checkouts.has(t.key))
-  const news = [...remembered.flatMap((c) => newsOf(c, marks, waiting.has(c.id))), ...notes].sort((a, b) => b.at - a.at)
+  const news = [...cards.flatMap((c) => newsOf(c, marks, waiting.has(c.id), forgotten)), ...notes].sort((a, b) => b.at - a.at)
   return [...waits, ...strandedItems(cards, waiting), ...news].filter((i) => !(i.key in marks.done))
 }
 

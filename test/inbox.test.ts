@@ -16,7 +16,7 @@ const boardOf = (cards: Card[], { waiting = [], asks = [], threads = [], inbox }
 const wait = (id: string, reason: Wait['reason'], since = 0): Wait => ({ id, key: `${id}@${since}`, reason, since })
 const offer: BoardAsk = { key: 'policies:nightly:1', cap: 'policies', subject: 'item.policies:p/nightly', title: 'Nightly', since: 5, sound: 'offer', actions: [] }
 const fold = (...facts: [number, string, unknown][]): Marks => facts.reduce(step, NO_MARKS)
-const NONE: Forgotten = { workers: new Set(), checkouts: new Set() }
+const NONE: Forgotten = { workers: new Set(), checkouts: new Set(), kept: new Set() }
 
 test('marks: the baseline reads every worker on the board; past a mark turns are unread, a read never goes back, and only news is worth writing', () => {
   const a = card('A', { turns: 3 })
@@ -93,16 +93,16 @@ test('inbox: clearing sees what the viewer saw: their workers up to the turns th
   assert.deepEqual(clearingOf(now, after, NONE, asked).seen, { workers: {} }, 'cleared once, asking again writes nothing')
 })
 
-test('retention: a worker gone home the retention or longer ago leaves only what needs you, unless pinned', () => {
+test('retention: a worker gone home the retention or longer ago leaves only what needs you, unless pinned, and keeps a pinned document', () => {
   const DAY = 86_400_000
   const now = 10 * DAY
   const gone = (id: string, days: number, over: Partial<Card> = {}) =>
     card(id, { turns: 1, onDuty: false, enteredAt: now - days * DAY, project: 'p', checkout: id.toLowerCase(), shown: [shown(id, 1)], ...over })
   const cards = [gone('A', 2), gone('B', 4), gone('C', 4), gone('D', 5, { letGoAt: now - DAY })]
-  const forgotten = forgottenOf(cards, new Set(['C0']), now, 3)
+  const forgotten = forgottenOf(cards, { workers: new Set(['C0']), shown: [] }, now, 3)
   assert.deepEqual([...forgotten.workers], ['B0'], 'gone 2 days: kept; gone 4 days: forgotten; pinned: kept; let go a day ago: kept')
   assert.deepEqual([...forgotten.checkouts], ['p/b'])
-  assert.deepEqual([...forgottenOf([...cards, card('E', { project: 'p', checkout: 'b' })], new Set(), now, 3).checkouts], ['p/c'], 'a checkout someone still works in keeps its notes')
+  assert.deepEqual([...forgottenOf([...cards, card('E', { project: 'p', checkout: 'b' })], { workers: new Set(), shown: [] }, now, 3).checkouts], ['p/c'], 'a checkout someone still works in keeps its notes')
 
   const threads = ['a', 'b', 'c'].map((x, i) => ({ key: `p/${x}`, landed: false, last: { author: 'BISHOP-52', at: '2026-12-04 10:00', n: i + 1 } }))
   const board = boardOf(cards, { waiting: [wait('B', 'failed', 5)], threads })
@@ -110,4 +110,10 @@ test('retention: a worker gone home the retention or longer ago leaves only what
   assert.ok(keys.includes('B@5'), 'what needs you is never forgotten')
   assert.deepEqual(keys.filter((k) => /B|p\/b/.test(k) && k !== 'B@5'), [], "B's answers, what it showed and its checkout's notes are forgotten")
   assert.ok(['answer:A0@1', 'shown:A|/notes/1.md|1', 'note:p/a#1', 'answer:C0@1', 'note:p/c#3'].every((k) => keys.includes(k)))
+
+  const b = gone('B', 4, { lineage: [{ id: 'B0', startedAt: 0 }, { id: 'B1', startedAt: 1 }], shown: [shown('B0', 1), shown('B1', 2), { ...shown('B1', 3), target: '/notes/1.md' }] })
+  const pinnedDoc = forgottenOf([b], { workers: new Set(), shown: [{ session: 'B1', target: '/notes/1.md' }] }, now, 3)
+  assert.deepEqual([...pinnedDoc.workers], ['B0'], 'a pinned document leaves its worker forgotten')
+  assert.deepEqual([...pinnedDoc.kept], ['B0|/notes/1.md|1', 'B1|/notes/1.md|3'], 'every showing of it, by any session the worker ran as')
+  assert.deepEqual(itemsOf(boardOf([b]), fold([0, 's', { workers: {} }]), pinnedDoc).map((i) => i.key), ['shown:B1|/notes/1.md|3', 'shown:B0|/notes/1.md|1'], 'only the pinned document stays')
 })

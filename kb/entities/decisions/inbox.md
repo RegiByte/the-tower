@@ -39,7 +39,7 @@
     {
       "to": "pins",
       "verb": "uses",
-      "carries": "a pinned worker's items outlive the retention, read from the pins extension's board part"
+      "carries": "a pinned worker's items, and a pinned document's, outlive the retention, read from the pins extension's board part"
     },
     {
       "to": "viewer-prefs",
@@ -98,7 +98,9 @@ kinds of state.
   ([`forgottenOf`](ref:hub/extensions/inbox/retention.ts#forgottenOf)). A worker went home when the user let it go,
   else when it ended, never while on duty ([`homeAt`](ref:hub/extensions/inbox/retention.ts#homeAt)); a checkout's
   notes go once every worker that worked there is forgotten. A worker pinned in the pins extension (`board.x.pins`,
-  which the inbox `wants`) keeps its items. It is a rule over every card (`FoldCtx.cards()`, `CallCtx.cards()`), the
+  which the inbox `wants`) keeps its items; of a worker it forgets, a document pinned with it
+  (`board.x.pins.shown`, by any session of its lineage and the target) keeps its showings (`Forgotten.kept`, by
+  `shownKey`), while they are still news. It is a rule over every card (`FoldCtx.cards()`, `CallCtx.cards()`), the
   archive's too, since most gone workers are off the board: no fact is written, so it reaches what went home before it
   existed. What needs the user is never forgotten.
 - **Review notes** come from the reviews extension's floor part (`floor.x.reviews.threads[].last`), which the inbox

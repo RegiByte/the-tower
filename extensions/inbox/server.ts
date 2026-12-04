@@ -2,7 +2,8 @@
  * The inbox extension: the viewer's Inbox, derived from the board, and the marks it needs, as facts in the extension's
  * system stream, so every renderer on every device reads the same marks. A renderer marks a worker seen up to the turns it
  * showed (`seen`) and marks items done (`done`); the board fold lists the Inbox, a card fold each worker's unread turns.
- * What a worker gone home `retentionDays` ago left is forgotten unless the pins extension holds a pin on it.
+ * What a worker gone home `retentionDays` ago left is forgotten unless the pins extension holds a pin on it, or on the
+ * document it showed.
  */
 import type { Board, Card } from '/lib/board.js'
 import { workerKeyOf } from '/lib/board.js'
@@ -10,13 +11,16 @@ import { apiError, type CallCtx, type FoldCtx, type Part, type Start } from '/li
 import { inboxOf } from './client/inbox.ts'
 import { answerRead, clearingInputOf, clearingOf, itemsOf, needsYou, noteKeysOf, type Clearing, type InboxItem } from './inbox.ts'
 import { baselineOf, isNews, MARKS, NO_MARKS, step, unreadOf, type Marks } from './marks.ts'
-import { forgottenOf } from './retention.ts'
+import { forgottenOf, type Pinned } from './retention.ts'
 
 /** The extension's settings, as its manifest's schema parses them. */
 type Settings = { retentionDays: number }
 
-/** The sessions pinned, from the pins extension's board part; none while it doesn't run. */
-const pinnedOn = (board: Board): Set<string> => new Set(((board.x?.pins as { pins?: { session: string }[] } | undefined)?.pins ?? []).map((p) => p.session))
+/** The workers and the documents pinned, from the pins extension's board part; none while it doesn't run. */
+const pinnedOn = (board: Board): Pinned => {
+  const part = board.x?.pins as { pins?: { session: string }[]; shown?: { session: string; target: string }[] } | undefined
+  return { workers: new Set((part?.pins ?? []).map((p) => p.session)), shown: part?.shown ?? [] }
+}
 
 /** What the Inbox on `board` forgets at `now`, of `cards`, every card the system holds. */
 const forgottenOn = (board: Board, cards: Card[], now: number, settings: unknown) => forgottenOf(cards, pinnedOn(board), now, (settings as Settings).retentionDays)
