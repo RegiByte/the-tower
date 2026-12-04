@@ -429,7 +429,7 @@ export const frameLook = (tower: { prefs: { attributes(): string }; theme: { she
 export const documentCss = `html { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 body { margin: 0; background: var(--panel); color: var(--ink); font: var(--fs-xl)/1.65 var(--ui); -webkit-font-smoothing: antialiased; }
 article { max-width: 860px; margin: 0 auto; padding: var(--sp-3xl) 36px 80px; overflow-wrap: break-word; }
-@media (max-width: 559px) { article { padding-inline: 16px; } }
+@media (max-width: 559px) { article { padding-inline: 8px; } }
 @media (max-width: 559px) and (pointer: coarse) { html { touch-action: pan-x pan-y; } }
 h1, h2, h3 { color: var(--heading); font-family: var(--display); font-weight: var(--display-weight); line-height: 1.2; margin: 1.6em 0 .6em; } h1 { font-size: 1.8em; } h3 { font-size: 1.1em; }
 h2 { font-size: 1.3em; border-bottom: 1px solid var(--line); padding-bottom: .3em; }
