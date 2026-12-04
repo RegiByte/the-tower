@@ -7,7 +7,7 @@
  * settles (one the OS never reported, at a safety round), and its remote refs as old as the last fetch. Verbs at once
  * in a repo share its fetch (`fetchOrigin`). Only `discard` throws work away, as
  * shown and once its tips are noted: removal runs without `--force`, a branch is deleted only when it is absorbed into
- * its base or carried there, and a branch is rolled back only when it was cut in the same request. A branch is deleted
+ * its base or origin's default, or carried into its base, and a branch is rolled back only when it was cut in the same request. A branch is deleted
  * only while it is still at the commit the read judged; one that moved is kept and named in the verb's `kept`.
  */
 import { createHash } from 'node:crypto'
@@ -178,12 +178,23 @@ const unpushedOf = ({ dir, remotes }: Round, rev: string, known: string[]): Prom
   })
 
 /**
+ * Commit `rev`'s landing in `against`, or absorbed when it is absorbed into origin's default instead: a branch cut from
+ * another branch is checked against that one while origin keeps it, and origin keeps a merged branch until someone
+ * deletes it, so a stacked branch's work reaches the default without ever reading landed in its own base.
+ */
+const landingIn = async ({ dir, commits, originHead }: Round, rev: string, against: string | undefined): Promise<Landing> => {
+  const landed = await landing(dir, rev, against && commits.get(against))
+  if (landed.absorbed || against === originHead) return landed
+  return (await landing(dir, rev, originHead && commits.get(originHead))).absorbed ? { absorbed: true } : landed
+}
+
+/**
  * Whether commit `rev` holds work found nowhere else. A fork's snapshot is its source's work, so only commits made on
  * top of it count, and a fork with none is absorbed: removing it loses nothing.
  */
 const exposureOf = async (round: Round, rev: string, { fork }: TowerRecord, against: string | undefined) => {
   const unpushed = await unpushedOf(round, rev, fork ? [fork] : [])
-  return { unpushed, ...(fork !== undefined && unpushed.count === 0 ? { absorbed: true } : await landing(round.dir, rev, against && round.commits.get(against))) }
+  return { unpushed, ...(fork !== undefined && unpushed.count === 0 ? { absorbed: true } : await landingIn(round, rev, against)) }
 }
 
 /** Commits between two commits, by `dir` and the pair. */
