@@ -304,6 +304,8 @@ const CORE_READS: string[] = Object.keys({
   'shelf/<project>/<n>': true,
   'shelf/<project>/<n>/<file>': true,
   'collection/<project>/<collection>/<item>': true,
+  'titles/shelf/<project>/<n>': true,
+  'titles/collection/<project>/<collection>': true,
   'shown/<id>/<path>': true,
   extensions: true,
 } satisfies Record<keyof Reads | Query | 'board', true>)

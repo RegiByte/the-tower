@@ -50,3 +50,51 @@ export function itemTitles(collection: string, read: (project: string, id: strin
   }
   return { title, prune }
 }
+
+/** A line of markdown as the words it reads as: its heading, list or quote mark, emphasis, code ticks and link targets dropped. */
+export const plainLine = (line: string) =>
+  line
+    .replace(/^\s*(?:#+|[-*+]|\d+[.)]|>)\s+/, '')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\*\*|__|[*`]/g, '')
+    .trim()
+
+/**
+ * What a markdown or text item says first after its title (`titleIn`): its first line that is no heading and sits in
+ * no fenced block, as plain words. Empty when it says nothing more, and for every other type.
+ */
+export const firstLineIn = (id: string, text: string): string => {
+  if (!TEXT_TITLE.test(id)) return ''
+  let fenced = false
+  let titleSeen = false
+  for (const line of text.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fenced = !fenced
+      continue
+    }
+    if (fenced || !line.trim()) continue
+    if (!titleSeen) {
+      titleSeen = true
+      continue
+    }
+    if (/^\s*#/.test(line)) continue
+    const words = plainLine(line)
+    if (words) return words
+  }
+  return ''
+}
+
+/**
+ * A file of a collection or of a shelf entry as a list names it: `id` the item's id or the file relative to the hub,
+ * `title` its text's (`titleIn`) else the name it is called by, `line` its first line after the title
+ * (`firstLineIn`), `modifiedAt` when it last changed, in epoch ms.
+ */
+export type Headline = { id: string; title: string; line: string; modifiedAt: number }
+
+/** A file's headline from its text, `name` standing in where its text names no title; `text` undefined for a type not read. */
+export const headlineOf = (id: string, name: string, text: string | undefined, modifiedAt: number): Headline => ({
+  id,
+  title: (text !== undefined && titleIn(id, text)) || name,
+  line: text === undefined ? '' : firstLineIn(id, text),
+  modifiedAt,
+})

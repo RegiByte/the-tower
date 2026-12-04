@@ -2924,6 +2924,9 @@
         "SHELF_ICON": {
           "since": "2.0"
         },
+        "byMonth": {
+          "since": "2.67"
+        },
         "closeHtml": {
           "since": "2.0"
         },
@@ -2938,6 +2941,9 @@
         },
         "copyText": {
           "since": "2.5"
+        },
+        "dateInName": {
+          "since": "2.67"
         },
         "deleteAsk": {
           "since": "2.0"
@@ -2970,9 +2976,15 @@
         "itemFile": {
           "since": "2.0"
         },
+        "itemGroupsHtml": {
+          "since": "2.67"
+        },
         "itemKind": {
           "since": "2.0",
           "stability": "provisional"
+        },
+        "itemListCss": {
+          "since": "2.67"
         },
         "itemPath": {
           "since": "2.0"
@@ -3008,6 +3020,9 @@
           "since": "2.19",
           "stability": "provisional"
         },
+        "mountItemList": {
+          "since": "2.67"
+        },
         "mountKeptTray": {
           "since": "2.0"
         },
@@ -3041,6 +3056,9 @@
         },
         "rendererLayer": {
           "since": "2.26"
+        },
+        "rowsMatching": {
+          "since": "2.67"
         },
         "settledHtml": {
           "since": "2.0"
@@ -3081,9 +3099,15 @@
         "Kit": {
           "since": "2.0"
         },
+        "ListRow": {
+          "since": "2.67"
+        },
         "Location": {
           "since": "2.0",
           "stability": "provisional"
+        },
+        "MonthGroup": {
+          "since": "2.67"
         },
         "Mount": {
           "since": "2.0"
