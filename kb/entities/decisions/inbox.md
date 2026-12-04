@@ -14,6 +14,8 @@
     "hub/extensions/inbox/marks.ts#baselineOf",
     "hub/extensions/inbox/inbox.ts#itemsOf",
     "hub/extensions/inbox/inbox.ts#clearingOf",
+    "hub/extensions/inbox/retention.ts#forgottenOf",
+    "hub/extensions/inbox/retention.ts#homeAt",
     "hub/extensions/inbox/client/inbox.ts#inboxOf",
     "hub/extensions/inbox/client/inbox.ts#doneCall",
     "hub/src/shared/extensions.ts#BUNDLED"
@@ -33,6 +35,11 @@
       "to": "review-threads",
       "verb": "uses",
       "carries": "the newest note of each live thread, read from the reviews extension's floor part"
+    },
+    {
+      "to": "pins",
+      "verb": "uses",
+      "carries": "a pinned worker's items outlive the retention, read from the pins extension's board part"
     },
     {
       "to": "viewer-prefs",
@@ -85,13 +92,23 @@ kinds of state.
   renderer whose board is behind drops the item), except an answer's key while its worker has run those turns, since
   the worker answering again moves the key on and the Done still means "read up to here".
   The read `list` (CLI word) prints the Inbox, `!` on what needs the user.
+- **Retention.** Workers are temporary, so what one left doesn't wait forever: once a worker went home
+  `retentionDays` ago (an extension setting, 3 by default), its answers, what it showed and its checkout's review notes
+  leave the Inbox, landed or not, since reviewers never land and are right not to
+  ([`forgottenOf`](ref:hub/extensions/inbox/retention.ts#forgottenOf)). A worker went home when the user let it go,
+  else when it ended, never while on duty ([`homeAt`](ref:hub/extensions/inbox/retention.ts#homeAt)); a checkout's
+  notes go once every worker that worked there is forgotten. A worker pinned in the pins extension (`board.x.pins`,
+  which the inbox `wants`) keeps its items. It is a rule over every card (`FoldCtx.cards()`, `CallCtx.cards()`), the
+  archive's too, since most gone workers are off the board: no fact is written, so it reaches what went home before it
+  existed. What needs the user is never forgotten.
 - **Review notes** come from the reviews extension's floor part (`floor.x.reviews.threads[].last`), which the inbox
   `wants`, so the core never reads an extension's shape.
 
 **Alternatives considered.** Marks per browser in `tower.store` (built first, superseded: no crossing devices); a
 server-kept viewer record (a fourth kind of state); marks as a collection file (bends what collections are); the core's
 Inbox reading `x.reviews` (the first core module coupled to an extension's shape); a fold `adds` kind any extension feeds
-(more API than one consumer needs today).
+(more API than one consumer needs today). For forgetting, a test "the branch was absorbed" in place of a retention (reviewers' branches never land; absorbed-detection has gaps
+of its own); a fact written when the retention passes (a rule derived on read needs none and covers the past).
 
 **Impact.** The marks are the user's, not one renderer's: Done on the phone clears the desktop. The page's own wait
 dismissal (`dismissed` in `tower.store`) stays per browser, apart from Done. A worker that leaves the board and comes
