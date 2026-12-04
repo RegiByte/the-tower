@@ -72,7 +72,7 @@ textarea, input { font-size: max(16px, 1em); }
 .ask .opt span { color: var(--muted); font-size: var(--fs-m); line-height: 1.35; }
 .ask .opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in oklab, var(--accent) 12%, var(--panel)); }
 .ask .opt.primary { border-color: var(--accent); }
-.ask .send .opt.primary, .ask .pair .opt.primary { background: var(--accent); color: var(--on-primary, var(--panel)); text-align: center; }
+.ask .send .opt.primary, .ask .pair .opt.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); text-align: center; }
 .ask .opt.deny b { color: var(--needs-text, var(--needs)); }
 .ask .pair .opt { text-align: center; }
 .ask input[type='text'] { box-sizing: border-box; width: 100%; min-height: 44px; padding: var(--sp-m) var(--sp-l); border: 1px solid var(--line-strong, var(--line)); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); font: inherit; font-size: max(16px, 1em); }
