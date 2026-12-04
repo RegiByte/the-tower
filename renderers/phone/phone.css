@@ -157,7 +157,7 @@ body[data-tabs] .scroll { padding-bottom: 0; }
 #ask-drawer [data-tower-drawer="body"] { padding-bottom: 0; }
 /* A sheet that ends in a field (a permission's Deny reason, a plan's feedback) keeps it clear of the screen's foot. */
 #ask-drawer .ask:not(:has(> .send)) { padding-bottom: calc(var(--sp-2xl) + env(safe-area-inset-bottom)); }
-#ask-drawer .ask .send { bottom: 0; margin: 0 calc(-1 * var(--sp-l)); padding: var(--sp-s) var(--sp-l) max(var(--sp-l), env(safe-area-inset-bottom)); background: var(--ui-background); }
+#ask-drawer .ask .send { bottom: 0; margin: 0 calc(-1 * var(--sp-l)); padding: var(--sp-s) var(--sp-l) calc(var(--sp-l) + env(safe-area-inset-bottom)); background: var(--ui-background); }
 
 /* A worker's ⋯ menu: a row per entry, its icon and label, what it acts on below. */
 #menu-drawer [data-tower-drawer="body"] { padding: 0 0 calc(var(--sp-m) + env(safe-area-inset-bottom)); }
