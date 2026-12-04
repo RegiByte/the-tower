@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import type { Board, Card, CardShown, Wait } from '../src/bridge/board.ts'
 import type { BoardAsk } from '../src/shared/extensions.ts'
 import { inboxOf } from '../extensions/inbox/client/inbox.ts'
-import { answerRead, itemsOf, needsYou, noteKeysOf } from '../extensions/inbox/inbox.ts'
+import { answerRead, clearingOf, itemsOf, needsYou, noteKeysOf } from '../extensions/inbox/inbox.ts'
 import { baselineOf, isNews, NO_MARKS, step, unreadOf, type Marks } from '../extensions/inbox/marks.ts'
 
 const shown = (session: string, at: number): CardShown => ({ kind: 'file', target: `/notes/${at}.md`, at, session })
@@ -69,4 +69,19 @@ test('inbox: done leaves an item out for good, an answer key names the read Done
   assert.deepEqual(itemsOf(boardOf([a, b], { threads: threads(4) }), marks).map((i) => i.key), ['note:p/b#4', 'answer:B0@1'])
   assert.deepEqual(answerRead('answer:B0@1'), { worker: 'B0', turns: 1 })
   assert.equal(answerRead('note:p/b#4'), undefined)
+})
+
+test('inbox: clearing reads every worker with news up to its turns and marks the notes done, leaving what needs you', () => {
+  const a = card('A', { turns: 3 })
+  const b = card('B', { turns: 2, shown: [shown('B', 150)] })
+  const c = card('C', { turns: 1 })
+  const threads = [{ key: 'p/b', landed: false, last: { author: 'BISHOP-52', at: '2026-12-04 10:00', n: 3 } }]
+  const board = boardOf([a, b, c], { waiting: [wait('C', 'asks', 9)], threads })
+  const marks = fold([100, 's', { workers: { A0: 1, B0: 2, C0: 0 } }])
+  const { seen, notes } = clearingOf(board, marks)
+  assert.deepEqual(seen, { workers: { A0: 3, B0: 2, C0: 1 } }, 'B has no unread turn but showed something since; C waits, and its turns are read all the same')
+  assert.deepEqual(notes, ['note:p/b#3'])
+  const after = fold([100, 's', { workers: { A0: 1, B0: 2, C0: 0 } }], [200, 's', seen], [200, 'd', { keys: notes }])
+  assert.deepEqual(itemsOf(board, after).map((i) => i.key), ['C@9'])
+  assert.deepEqual(clearingOf(board, after), { seen: { workers: {} }, notes: [] })
 })
