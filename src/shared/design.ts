@@ -428,7 +428,7 @@ export const frameLook = (tower: { prefs: { attributes(): string }; theme: { she
 /** A rendered markdown document in a frame of its own (a shelf's file, a brief): the page links `/design.css` too. */
 export const documentCss = `html { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 body { margin: 0; background: var(--panel); color: var(--ink); font: var(--fs-xl)/1.65 var(--ui); -webkit-font-smoothing: antialiased; }
-article { max-width: 860px; margin: 0 auto; padding: var(--sp-3xl) 36px 80px; }
+article { max-width: 860px; margin: 0 auto; padding: var(--sp-3xl) 36px 80px; overflow-wrap: break-word; }
 @media (max-width: 559px) { article { padding-inline: 16px; } }
 h1, h2, h3 { color: var(--heading); font-family: var(--display); font-weight: var(--display-weight); line-height: 1.2; margin: 1.6em 0 .6em; } h1 { font-size: 1.8em; } h3 { font-size: 1.1em; }
 h2 { font-size: 1.3em; border-bottom: 1px solid var(--line); padding-bottom: .3em; }
@@ -436,7 +436,7 @@ a { color: var(--accent); } li { margin: .2em 0; } article img { max-width: 100%
 code { font: .86em var(--mono); background: var(--panel-2); padding: .1em .35em; border-radius: var(--radius); }
 pre { background: var(--enamel); color: var(--term-fg); border-radius: var(--radius); padding: var(--sp-l) var(--sp-xl); overflow: auto; } pre code { background: none; padding: 0; color: inherit; }
 blockquote { margin: 0; padding: 0 1em; border-left: 3px solid var(--line); color: var(--muted); }
-table { border-collapse: collapse; } th, td { border: 1px solid var(--line); padding: var(--sp-xs) var(--sp-l); } th { background: var(--panel-2); }`
+table { display: block; max-width: max-content; overflow-x: auto; border-collapse: collapse; } th, td { border: 1px solid var(--line); padding: var(--sp-xs) var(--sp-l); } th { background: var(--panel-2); }`
 
 /**
  * How a view fits the pane holding it, declared on the view's element: the pane lends how far its content sits from its
