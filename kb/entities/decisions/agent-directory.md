@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-04",
   "reviewed": "2026-12-04",
-  "refs": ["hub/src/cli-verbs.ts#CLI_VERBS", "hub/src/directory.ts#cardAt", "hub/src/shared/crews.ts#workerAt", "hub/src/shared/crews.ts#holdersOf", "hub/src/mod/bin/tower", "hub/src/mod/skills/handbook/SKILL.md", "hub/src/bridge/resources.ts#peers", "hub/src/machine.ts#peersIn", "hub/src/bridge/board.ts#board", "hub/src/shared/launches.ts#resumeRequest", "hub/src/bridge/chains.ts#resumeName", "hub/src/shared/callsign.ts#callsigns", "hub/src/shared/launches.ts#spawnRequest", "hub/src/shared/spawn-form.ts#spawnCall"]
+  "refs": ["hub/src/cli-verbs.ts#CLI_VERBS", "hub/src/directory.ts#cardAt", "hub/src/directory.ts#cardFacts", "hub/src/shared/crews.ts#workerAt", "hub/src/shared/crews.ts#holdersOf", "hub/src/mod/bin/tower", "hub/src/mod/skills/handbook/SKILL.md", "hub/src/bridge/resources.ts#peers", "hub/src/machine.ts#peersIn", "hub/src/bridge/board.ts#board", "hub/src/shared/launches.ts#resumeRequest", "hub/src/bridge/chains.ts#resumeName", "hub/src/shared/callsign.ts#callsigns", "hub/src/shared/launches.ts#spawnRequest", "hub/src/shared/spawn-form.ts#spawnCall"]
 }
 ---
 **Problem.** The user names workers by [[callsign]] ("reach out to DAEDALUS-88"), but a worker knew neither its
@@ -38,7 +38,10 @@ name belongs to which callsign, floor or task.
   ([[review-threads]], [[reviewer]], [[crews]], [[leave]], [[let-go]], [[hiring-limits]], [[policies]], [[probes]], [[extensions]],
   [[open-files]], [[agent-show]], [[workers-edit-kept-items]]). `tower whoami` says who the worker is, its floor, its
   shelf and collections and the config's path; `tower agents [--all]` and `tower agent <CALLSIGN>` read the running
-  tower's `/board` and `/conversations/<id>` through the [[renderer-api]]. The directory folds no logs.
+  tower's `/board` and `/conversations/<id>` through the [[renderer-api]]. Each says a worker's context use, the card's
+  `context` (share of the model's window, as the runtime last measured it: Claude's `session.measure` during a turn,
+  not at every step): `whoami` in a sentence, `agents` and `agent` as `context N%` beside the model, and nothing before
+  a first reading. The worker's brief points to them, so a worker reads its context use instead of guessing it. The directory folds no logs.
 - `tower hire` sends what a quick hire in a renderer sends, built by the same
   [`spawnForm`](ref:hub/src/shared/spawn-form.ts#spawnForm) and [`spawnCall`](ref:hub/src/shared/spawn-form.ts#spawnCall)
   over the floor's offered calls, an extension's spawn fields given as `x.<cap>.<field> <value>`, on a prompt from stdin or from

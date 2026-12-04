@@ -19,7 +19,8 @@ export const opening = (user: string | undefined, sessions: string) =>
 
 export const WHOAMI_LINE =
   '- Who you are: run `tower whoami` once as you start: your callsign (like HOLMES-42), your floor, your ' +
-  'directories, who hired you, if anyone, and the address of the tower\'s page and API.'
+  'directories, who hired you, if anyone, and the address of the tower\'s page and API. Your context use is there ' +
+  'too, and each worker\'s in `tower agents`: read it, don\'t guess it.'
 
 export const SHOWING_LINE =
   '- Showing what you made: the user watches you from the tower and sees only what you show. Every file or page you ' +
