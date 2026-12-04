@@ -4,6 +4,8 @@
  * arrives is counted on the "N new" button; a press, or reaching the end, follows again. Opening a tool call at the end
  * keeps it in view. The session it resumed is folded at the top, drawn as its summary alone until opened: the scene
  * draws again on the fold's `toggle`, as a renderer does, so opening it draws its turns and closing it lets them go.
+ * What the worker showed sits among its steps, a chip with its icon and name: a button where a tap opens it (the
+ * files), its name alone where the renderer opens none (the address).
  */
 
 import { fail } from '../checks.js'
@@ -20,7 +22,13 @@ let calls = 0
 const tool = (/** @type {string} */ name, /** @type {string} */ line, /** @type {number} */ at, outcome = 'ok') =>
   ({ t: 'tool', at, id: `call-${++calls}`, tool: name, line, outcome, ms: 40 })
 
-/** A turn of the fixture: a prompt, a message on the way, a run of calls, and its answer. @returns {any} */
+/** What a turn showed: a note or a page by turn, and an address on the second. @returns {any[]} */
+const shown = (/** @type {number} */ n, /** @type {number} */ at) => [
+  n % 2 ? { t: 'shown', at, kind: 'file', target: '/work/notes/ledger-rounding-investigation-with-a-long-name.md' } : { t: 'shown', at, kind: 'file', target: '/work/report/index.html', title: 'Reconciliation report' },
+  ...(n === 1 ? [{ t: 'shown', at: at + 100, kind: 'url', target: 'http://127.0.0.1:5173/invoices' }] : []),
+]
+
+/** A turn of the fixture: a prompt, a message on the way, a run of calls, what it showed, and its answer. @returns {any} */
 const turn = (/** @type {number} */ n, session = SESSION) => {
   const at = session.startedAt + 60_000 + n * 60_000
   return {
@@ -34,6 +42,9 @@ const turn = (/** @type {number} */ n, session = SESSION) => {
       tool('mcp__plugin_example_tracker__search_issues_by_label_and_milestone', 'billing-rounding', at + 4000),
       { t: 'text', at: at + 5000, text: 'Found it: each line is rounded before summing.' },
       tool('Grep', 'Math.round', at + 6000),
+      tool('Bash', 'tower show', at + 6400),
+      ...shown(n, at + 6500),
+      { t: 'text', at: at + 6800, text: 'Wrote it up beside you.' },
     ],
     answer: 'Fixed: the adapter rounds once, on the total.',
     answeredAt: at + 7000,
@@ -53,7 +64,7 @@ const briefs = (/** @type {number} */ n) => [{
 export const scene = {
   id: 'brief',
   title: 'The Brief',
-  about: 'A worker\'s brief at 390 px, following its end: scroll up and add a turn to see "N new"; press it, or scroll to the end, to follow again. Tool calls with long paths and names stay inside the width.',
+  about: 'A worker\'s brief at 390 px, following its end: scroll up and add a turn to see "N new"; press it, or scroll to the end, to follow again. Tool calls with long paths and names stay inside the width. What the worker showed sits among its steps as a chip, a button where it opens.',
   size: [390, 560],
   css: `.pane { position: relative; width: min(100%, 390px); height: 520px; display: flex; flex-direction: column; border-radius: var(--main-radius); background: var(--panel); box-shadow: 0 0 0 1px var(--line); }
   .brief { flex: 1; min-height: 0; overflow: auto; padding: 0 var(--sp-m) var(--sp-xl); }`,
@@ -77,7 +88,7 @@ export const scene = {
       const read = briefs(n)
       const open = openFolds(el)
       foldsDrawn = [...open].join(' ')
-      morphPanel(el, foldedBriefHtml({ briefs: read, agent: 'Claude Code', callsign: SESSION.callsign, said: markdownKept, promptBy: () => undefined, open, openTools: openTools(el), scope: 'scene' }))
+      morphPanel(el, foldedBriefHtml({ briefs: read, agent: 'Claude Code', callsign: SESSION.callsign, said: markdownKept, promptBy: () => undefined, open, openTools: openTools(el), opens: (target) => target.startsWith('/'), scope: 'scene' }))
       follow.dispatch({ type: 'drawn', said: saidKeys(read) })
     }
     el.addEventListener('toggle', (e) => {
@@ -90,6 +101,12 @@ export const scene = {
     /** Waits for the fold's toggle, which fires a task after it is set, and the draw it starts. */
     const toggled = () => new Promise((r) => setTimeout(r, 0)).then(frame)
     pill.addEventListener('click', () => follow.dispatch({ type: 'jump' }))
+    /** The target of the showing last tapped, as a renderer would display it. */
+    let tapped = /** @type {string | undefined} */ (undefined)
+    el.addEventListener('click', (e) => {
+      const target = /** @type {HTMLElement} */ (e.target).closest('[data-brief-shown]')
+      if (target instanceof HTMLElement) tapped = target.dataset.briefShown
+    })
     const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(undefined))))
     const state = () => ({ follow: follow.state().t, top: Math.round(el.scrollTop), max: el.scrollHeight - el.clientHeight, pill: pill.hidden ? null : pill.textContent, overflow: el.scrollWidth > el.clientWidth })
     return {
@@ -112,7 +129,7 @@ export const scene = {
         const b = pill.getBoundingClientRect()
         return [Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2)]
       },
-      /** Another turn arrives and is drawn: four messages, three tool calls. */
+      /** Another turn arrives and is drawn: five messages, four tool calls and what it showed. */
       add: async () => {
         n++
         draw()
@@ -145,6 +162,18 @@ export const scene = {
         const f = folded()
         if (f.open || f.turns) fail('the closed fold should let its turns go', f)
         return f
+      },
+      /**
+       * The showings drawn, in reading order: each one's name, whether a tap opens it, and what precedes it. Taps the
+       * first that opens and says the target the scene was handed.
+       */
+      shown: async () => {
+        const chips = [...el.querySelectorAll('.shown-step')].map((c) => ({ name: c.querySelector('.name')?.textContent, opens: c.tagName === 'BUTTON', after: c.previousElementSibling?.className }))
+        const first = /** @type {HTMLElement | null} */ (el.querySelector('button.shown-step'))
+        first?.click()
+        await frame()
+        if (!chips.length || tapped !== first?.dataset.briefShown) fail('the showings should be drawn, the first that opens handing its target', { chips, tapped })
+        return { chips, tapped }
       },
       /** Presses the "N new" button. */
       jump: async () => {

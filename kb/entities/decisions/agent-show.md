@@ -70,6 +70,8 @@ worker that made it.
   [[renderers-in-config]]); any other showing at its own address, the file's read under the sandbox CSP.
 - Text picked in a shown markdown file is a `passage` of the showing, and the bundled `quote` extension types a
   prompt about it into the worker that showed it ([[passage-picks]]).
+- The brief draws each showing where it happened, among its turn's steps, a chip a tap opens ([[brief-turns]]), in
+  the tower page, the phone and Tower 3D's logbooks alike; the page keeps its tabs too.
 - Tower 3D draws the latest on a second monitor on the worker's desk and opens every showing as a tab of the desk
   panel ([[tower3d]]); each floor's gallery hangs its latest showings, off-duty workers' included ([[shared-wall]]).
 

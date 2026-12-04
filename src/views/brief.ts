@@ -1,4 +1,4 @@
-import { can, type Card, conversationSubject, saidSubject, type Subject } from '/lib/board.js'
+import { can, type Card, conversationSubject, saidSubject, shownSubject, type Subject } from '/lib/board.js'
 import { type Brief, briefCss, briefKey, type BriefMarkdown, briefNewCss, briefNewHtml, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead } from '/lib/brief.js'
 import { loop } from '/lib/machine.js'
 import { addedActions } from '/lib/layout.js'
@@ -19,7 +19,8 @@ import { saidOf } from '../shared/brief.ts'
  * ended, and again on each draw while it runs, drawn as last read meanwhile; a conversation's earlier turns are read
  * whole when asked for, and joined to each read's last turns of it. Each conversation's heading holds what extensions add to it (`conversation.head`). Each prompt
  * and answer drawn is a viewer subject on the page's bus (`said`), and holds the commands offered on it beside its copy
- * (`said.acts`). Its foot, under the scroll, holds the view that writes to the worker (`card.composer`), at its natural
+ * (`said.acts`). What the worker showed is drawn where it showed it, and a tap displays it where the renderer displays a
+ * showing (`kit.displays`). Its foot, under the scroll, holds the view that writes to the worker (`card.composer`), at its natural
  * height up to a cap, then scrolling; with no view there it takes no room.
  */
 
@@ -71,6 +72,14 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
   /** The view writing to the worker (`card.composer`): the region picks it, and hides the foot while it has none. */
   const composer = kit.region(foot, 'card.composer', subject)
 
+  /** The card's showing of `target`: the latest, which the board keeps of each target. */
+  const shownOf = (target: string) => card.shown.find((s) => s.target === target)
+  /** Whether a tap on a showing displays it here: a renderer that says nothing of where it displays displays it. */
+  const opens = (target: string) => {
+    const s = shownOf(target)
+    return s !== undefined && (kit.displays?.(shownSubject(card, s)) ?? true)
+  }
+
   const actsOn = (b: typeof board) => addedActions(b, saidSubject({ session: '', conversation: '', startedAt: 0, side: 'prompt', card: card.id, project: card.project, body: '' })).length > 0
 
   /** The tool calls read, by key, as last drawn; those that had ended are read no more, those being read not twice at once. */
@@ -100,7 +109,7 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
       const added = board.adds[`conversation:${id}`]
       return added?.badges?.length || added?.actions?.length ? `<span id="${esc(domId(`${scope}/conv-head`, `${session}:conversation:${id}`))}" data-conversation-head="${esc(id)}" data-owned></span>` : ''
     }
-    morphPanel(body, foldedBriefHtml({ briefs: threads, agent: board.runtimes[card.runtime].label, callsign: card.callsign, said: markdownKept, promptBy, open, expanded, markdown, working: card.status === 'working', adds, acts, openTools: opened, tools: (key) => tools.get(key), scope }))
+    morphPanel(body, foldedBriefHtml({ briefs: threads, agent: board.runtimes[card.runtime].label, callsign: card.callsign, said: markdownKept, promptBy, open, expanded, markdown, working: card.status === 'working', adds, acts, openTools: opened, tools: (key) => tools.get(key), opens, scope }))
     placeRegions()
     follow.dispatch({ type: 'drawn', said: saidKeys(threads) })
     if (!same) follow.dispatch({ type: 'jump' })
@@ -162,6 +171,8 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
     if (target.closest('[data-brief-new]')) return follow.dispatch({ type: 'jump' })
     const said = target.closest<HTMLElement>('[data-copy-said]')?.dataset.copySaid
     if (said && threads) return copy(saidText(threads, said)!, saidWhat(threads, said, board.runtimes[card.runtime].label)!)
+    const shown = target.closest<HTMLElement>('[data-brief-shown]')?.dataset.briefShown
+    if (shown) return kit.display(shownSubject(card, shownOf(shown)!))
     const earlier = target.closest<HTMLElement>('[data-brief-earlier]')?.dataset.briefEarlier
     if (earlier) return void readWhole(earlier)
     const code = target.closest<HTMLElement>('[data-copy-code]')

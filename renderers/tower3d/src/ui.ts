@@ -460,7 +460,10 @@ export function shellHeadHtml(sh: Shell, floor: Floor | undefined) {
 /** What a viewer opened in a drawn logbook (`openFolds`, `expandedSaid`, `openTools`), the tool calls read, and how they read its words. */
 export type BriefLook = Pick<BriefView, 'open' | 'expanded' | 'markdown' | 'openTools' | 'tools'>
 
-/** The worker's conversations by session (`lineageBriefHtml`), their markdown safe in the panel, its ids under `scope`: the container it is drawn in. */
+/**
+ * The worker's conversations by session (`lineageBriefHtml`), their markdown safe in the panel, its ids under `scope`:
+ * the container it is drawn in. What it showed opens at its desk, while the board holds the showing.
+ */
 const briefHtml = (board: Board, c: Card, threads: Brief[], look: BriefLook, scope: string) =>
   lineageBriefHtml({
     scope,
@@ -470,6 +473,7 @@ const briefHtml = (board: Board, c: Card, threads: Brief[], look: BriefLook, sco
     said: markdownKept,
     promptBy: (id) => c.conversations.find((conv) => conv.id === id)?.promptBy,
     working: c.status === 'working',
+    opens: (target) => c.shown.some((sh) => sh.target === target),
     adds: (id) => {
       const conv = c.conversations.find((v) => v.id === id)
       return conv ? badgesHtml(board, conversationSubject(c, conv)) : ''
