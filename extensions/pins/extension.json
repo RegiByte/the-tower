@@ -1,6 +1,6 @@
 {
   "id": "pins",
-  "version": "1.0",
+  "version": "1.1",
   "title": "Pins",
   "description": "Workers pinned as conversations worth coming back to, and documents they showed, each with a note on why: a section of the sidebar lists them, the workers sent home included, and a worker's card or a showing says it is pinned.",
   "requires": {
