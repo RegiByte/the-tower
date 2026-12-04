@@ -85,7 +85,9 @@ page offers it from the start. A pin has to be listed once its worker went home,
   labels say "document" because the page draws them beside the worker's own Pin to sidebar. In the section a document
   is its own row (a page glyph, its title, "shown by" its worker and the note), not a child of its worker's row: the
   worker needn't be pinned, and one list by pin time stays one list. The row displays its `subject`, which the page
-  opens as the worker with that document's tab, its other tabs beside it.
+  opens as the worker with that document's tab, its other tabs beside it; for a worker off the board the page reads
+  the floors' archives first and places the showing by its worker (`placedAt` in `renderers/page/page.js`), since the
+  layout climbs from a showing to its worker through the board alone.
 
 **Alternatives considered.**
 
