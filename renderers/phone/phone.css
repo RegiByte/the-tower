@@ -179,7 +179,7 @@ tower-drawer[data-shutting] :is(.opt, .act).primary { visibility: hidden; }
 #menu-drawer .entry small { color: var(--muted); font: var(--fs-s) var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* A confirm: its question the sheet's title, what it means below, Cancel beside the verb that goes ahead. */
-#confirm-drawer [data-tower-drawer="body"] { padding: 0 var(--sp-xl) calc(var(--sp-l) + env(safe-area-inset-bottom)); }
+#confirm-drawer [data-tower-drawer="body"] { padding: 0 var(--sp-l) calc(var(--sp-l) + env(safe-area-inset-bottom)); }
 #confirm-drawer .confirm { display: grid; gap: var(--sp-l); }
 #confirm-drawer .said { margin: 0; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
 #confirm-drawer .acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-s); }
