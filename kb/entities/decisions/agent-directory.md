@@ -40,7 +40,7 @@ name belongs to which callsign, floor or task.
   shelf and collections and the config's path; `tower agents [--all]` and `tower agent <CALLSIGN>` read the running
   tower's `/board` and `/conversations/<id>` through the [[renderer-api]]. Each says a worker's context use, the card's
   `context` (share of the model's window, as the runtime last measured it: Claude's `session.measure` during a turn,
-  not at every step): `whoami` in a sentence, `agents` and `agent` as `context N%` beside the model, and nothing before
+  not at every step; opencode's every step), said as possibly trailing the latest steps: `whoami` in a sentence, `agents` and `agent` as `context N%` beside the model, and nothing before
   a first reading. The worker's brief points to them, so a worker reads its context use instead of guessing it. The directory folds no logs.
 - `tower hire` sends what a quick hire in a renderer sends, built by the same
   [`spawnForm`](ref:hub/src/shared/spawn-form.ts#spawnForm) and [`spawnCall`](ref:hub/src/shared/spawn-form.ts#spawnCall)
