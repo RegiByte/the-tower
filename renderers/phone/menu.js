@@ -1,15 +1,16 @@
 /**
- * The ⋯ menus: what the phone offers on the worker it shows, and on itself from its tabs' screens, as entries drawn in a
- * drawer from the bottom. Pure: the entries, and their html.
+ * The ⋯ menus: what the phone offers on the worker it shows, on a document a worker showed, and on itself from its tabs'
+ * screens, as entries drawn in a drawer from the bottom. Pure: the entries, and their html.
  */
 import { callOf } from '/lib/board.js'
 import { verbLabel } from '/lib/cards.js'
+import { actionWords, addedActions, isCommand } from '/lib/layout.js'
 import { ICON } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 
 /**
- * @import { Card } from '/lib/board.js'
- * @typedef {'copy-id' | 'send-home' | 'scheme'} MenuAct
+ * @import { Board, Card, Subject } from '/lib/board.js'
+ * @typedef {'copy-id' | 'send-home' | 'scheme' | `verb:${string}`} MenuAct
  * @typedef {{ act: MenuAct, icon: string, label: string, line?: string, destructive?: boolean }} MenuEntry
  */
 
@@ -18,6 +19,17 @@ export const workerMenu = (c) => [
   { act: 'copy-id', icon: ICON.copy, label: 'Copy its id', line: c.id },
   ...(callOf(c, 'send-home') ? [{ act: /** @type {const} */ ('send-home'), icon: ICON.sendHome, label: verbLabel('card', 'send-home'), destructive: true }] : []),
 ]
+
+/**
+ * What the menu on a document a worker showed offers: the verbs extensions add on it (Pin document, …), each by its
+ * name, `verb:<capability>/<verb>`.
+ * @param {Board} board @param {Subject} s @returns {MenuEntry[]}
+ */
+export const shownMenu = (board, s) =>
+  addedActions(board, s).flatMap((a) => {
+    if (isCommand(a)) return []
+    return [{ act: /** @type {MenuAct} */ (`verb:${a.verb}`), icon: '', label: actionWords(board, a).label }]
+  })
 
 /**
  * What the phone's own menu offers: the other colour scheme than `drawn`, kept for this browser as the tower page's

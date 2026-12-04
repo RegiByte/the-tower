@@ -26,7 +26,7 @@ import { componentsLayer, copyTelling, ICON, itemListCss, morphPanel, mountItemL
 import { esc } from '/lib/words.js'
 import { answerOf, askKind, callOfWait, ownWords, picked, readsWrites, refusalSaid, revising, sheetHtml, sheetOf, wholeWrites } from './ask.js'
 import { clearAsk, inboxHtml, inboxLine } from './inbox.js'
-import { confirmHtml, menuHtml, phoneMenu, workerMenu } from './menu.js'
+import { confirmHtml, menuHtml, phoneMenu, shownMenu, workerMenu } from './menu.js'
 import { collectionRows, docHash, libraryHtml, listHash, listOfDoc, neighbours, rowHash, shelfRows, viewHash } from './library.js'
 import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './workers.js'
 
@@ -397,7 +397,8 @@ const barHtml = (r) => {
   if (r.t === 'doc' && r.view !== undefined && r.arg !== undefined) return `${BACK}${titleHtml(decodeURIComponent(r.arg.split('/').pop() ?? r.arg), '')}`
   if (s?.kind === 'shown') {
     const shown = /** @type {CardShown} */ (s.value)
-    return `${BACK}${titleHtml(shownTitle(shown), `shown by ${esc(cardOf(shown.session)?.callsign ?? 'a worker')}`)}`
+    const more = shownMenu(board(), s).length ? `<button class="more" type="button" data-menu="${esc(s.key)}" aria-label="More on ${esc(shownTitle(shown))}">${ICON.more}</button>` : ''
+    return `${BACK}${titleHtml(shownTitle(shown), `shown by ${esc(cardOf(shown.session)?.callsign ?? 'a worker')}`, more)}`
   }
   const row = of && lists.get(of.list)?.rows.find((x) => x.key === of.row)
   const listed = of && listSubject(of.list)
@@ -654,24 +655,33 @@ const drawDrawer = () => {
   }
 }
 
-/** The worker whose ⋯ menu the entry stood on opens. */
-const menuCard = () => {
+/** What the ⋯ menu the entry stood on is on: a worker's id, or a showing's subject key. */
+const menuOn = () => {
   const sheet = place.entry().sheet
   return sheet?.startsWith('menu:') ? sheet.slice('menu:'.length) : undefined
 }
 
+/** The worker whose ⋯ menu the entry stood on opens. */
+const menuCard = () => cardOf(menuOn() ?? '')
+
+/** The showing whose ⋯ menu the entry stood on opens. */
+const menuShown = () => {
+  const key = menuOn()
+  return key?.startsWith('shown:') ? subjectOf(key) : undefined
+}
+
 /**
- * The menu drawer as the entry stood on names it: the phone's own (`menu`), or a worker's (`menu:<id>`) while that worker
- * is found.
+ * The menu drawer as the entry stood on names it: the phone's own (`menu`), a worker's (`menu:<id>`) while that worker
+ * is found, or a showing's (`menu:shown:<card>/<at>`) while it is.
  */
 const drawMenu = () => {
-  const id = menuCard()
-  const c = id === undefined ? undefined : cardOf(id)
+  const c = menuCard()
+  const s = menuShown()
   const own = place.entry().sheet === 'menu'
-  if (!own && !c) return void (menu.open && shut(menu))
-  morphPanel(menu.body, menuHtml(c ? workerMenu(c) : phoneMenu(tower.scheme())))
+  if (!own && !c && !s) return void (menu.open && shut(menu))
+  morphPanel(menu.body, menuHtml(c ? workerMenu(c) : s ? shownMenu(board(), s) : phoneMenu(tower.scheme())))
   if (menu.open) return
-  menu.setAttribute('label', c ? c.callsign : 'The phone')
+  menu.setAttribute('label', c ? c.callsign : s ? shownTitle(/** @type {CardShown} */ (s.value)) : 'The phone')
   delete menu.dataset.shutting
   menu.open = true
 }
@@ -690,11 +700,14 @@ const sendHomeFrom = async (c) => {
 
 /** Does what a press on a menu entry asks, the menu closed first: by the confirm's sheet taking its place, where it asks one. @param {string} act */
 const menuAct = (act) => {
-  const c = cardOf(menuCard() ?? '')
+  const c = menuCard()
+  const s = menuShown()
   if (c && act === 'send-home') return void sendHomeFrom(c)
   if (act === 'scheme') return void flipScheme()
   place.closeSheet()
   if (c && act === 'copy-id') void copyTelling(c.id, 'its id', toast)
+  const action = s && addedActions(board(), s).find((a) => !isCommand(a) && `verb:${a.verb}` === act)
+  if (action && !isCommand(action)) void runVerb(action).then((reply) => toast(/** @type {{ said?: string }} */ (reply)?.said ?? actionWords(board(), action).label), (/** @type {Error} */ err) => toast(err.message))
 }
 
 /**
