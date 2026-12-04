@@ -13,6 +13,7 @@ import { ask, closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome
 import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, isCommand, layoutKey, layoutOf, offeredIn, pickView, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
 import { runVerb } from '/lib/board.js'
 import { writesCss } from '/lib/diff.js'
+import { placeIn, pushOnLinks } from '/lib/history.js'
 import { markdownCss } from '/lib/markdown.js'
 import { domId } from '/lib/morph.js'
 import { componentsLayer, morphPanel, panelsCss, viewHost } from '/lib/view.js'
@@ -124,7 +125,7 @@ const screenOf = (subject, opts = {}) => {
 const display = (subject, opts) => {
   const hash = screenOf(subject, opts)
   if (hash === undefined) toast('The phone has no screen for this: open it in the tower page.')
-  else location.hash = hash
+  else place.push(hash)
 }
 
 /**
@@ -139,8 +140,8 @@ const goTo = (at) => {
   const r = route()
   const first = !drawn.went
   drawn.went = true
-  if (!(first && r.t === 'doc' && r.key === at.subject && r.arg === undefined)) return void (location.hash = hash)
-  history.replaceState(history.state, '', hash)
+  if (!(first && r.t === 'doc' && r.key === at.subject && r.arg === undefined)) return place.push(hash)
+  place.replace(hash)
   drawn.arg = at.args?.[0]
 }
 
@@ -457,13 +458,29 @@ function draw() {
   followBarColour()
 }
 
+/** The list screen's scroller, where there is one. */
+const scroller = () => /** @type {HTMLElement | null} */ (screen.querySelector(':scope > .scroll'))
+
 /**
- * Back goes where the viewer came from in this tab, or home when the phone opened on this screen. Each entry the phone
- * adds is marked `phone: true` as it arrives, the one it opened on `phone: false`, so an entry with no state is always
- * one just added: the opened one is never taken for one the phone added when Back returns to it.
+ * Where the phone stands in the tab's history: each list screen keeps its scroll on its entry as the viewer leaves it,
+ * and finds it there again on Back, a back gesture or a reload.
  */
-const back = () => (history.state?.phone ? history.back() : void (location.hash = ''))
-if (history.state === null) history.replaceState({ phone: false }, '')
+const place = placeIn(
+  window,
+  () => ({ scroll: scroller()?.scrollTop }),
+  () => (draw(), restore()),
+)
+
+/** Puts the screen back as its entry kept it. */
+const restore = () => {
+  const top = place.view('scroll')
+  const at = scroller()
+  if (at && typeof top === 'number') at.scrollTop = top
+}
+
+/** Back goes where the viewer came from in this tab, or home when the phone opened on this screen. */
+const back = () => place.back(() => place.push(''))
+pushOnLinks(document, place)
 
 document.addEventListener('click', (e) => {
   const at = /** @type {Element} */ (e.target)
@@ -489,10 +506,6 @@ document.addEventListener('click', (e) => {
   drawSheet()
   if (own) /** @type {HTMLElement | null} */ (askHost()?.querySelector(`[name="other-${own.dataset.own}"]`))?.focus()
 })
-window.addEventListener('hashchange', () => {
-  if (history.state === null) history.replaceState({ phone: true }, '')
-  draw()
-})
 boards.next = draw
 tower.store.on((key) => {
   if (key !== LAYOUT_KEY) return
@@ -503,6 +516,7 @@ tower.store.on((key) => {
 })
 tower.onScheme(followBarColour)
 draw()
+restore()
 
 /** A door for agents checking the phone: where it stands. */
 Object.assign(window, { phone: { route } })
