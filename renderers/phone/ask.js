@@ -5,6 +5,7 @@
  * A choice is named by its label, as the ask and the dialog name it, never by its place; a permission or a
  * plan by its intent (`allow`, `approve`), which the runtime maps to its own words.
  */
+import { writesHtml } from '/lib/diff.js'
 import { markdownHtml } from '/lib/markdown.js'
 import { esc } from '/lib/words.js'
 
@@ -19,9 +20,10 @@ import { esc } from '/lib/words.js'
 
 /**
  * The sheet's own state, for one wait: the labels picked per question, the questions answered in words of the
- * viewer's own, whether a plan's "Keep planning" is open, whether an answer is on its way or was taken, and why the
- * last one was not sent or was refused, or why the call could not be read.
- * @typedef {{ picks: string[][], own: boolean[], revising: boolean, sending: boolean, sent: boolean, said: string | undefined }} Sheet
+ * viewer's own, whether a plan's "Keep planning" is open, whether what a permission writes is shown whole, whether an
+ * answer is on its way or was taken, and why the last one was not sent or was refused, or why the call could not be
+ * read.
+ * @typedef {{ picks: string[][], own: boolean[], revising: boolean, whole: boolean, sending: boolean, sent: boolean, said: string | undefined }} Sheet
  */
 
 /**
@@ -39,7 +41,7 @@ import { esc } from '/lib/words.js'
 /** A fresh sheet for a call: nothing picked. @param {Call | undefined} call @returns {Sheet} */
 export const sheetOf = (call) => {
   const n = questionsOf(call).length
-  return { picks: Array.from({ length: n }, () => []), own: Array.from({ length: n }, () => false), revising: false, sending: false, sent: false, said: undefined }
+  return { picks: Array.from({ length: n }, () => []), own: Array.from({ length: n }, () => false), revising: false, whole: false, sending: false, sent: false, said: undefined }
 }
 
 /** @param {Call | undefined} call @returns {AskQuestion[]} */
@@ -65,6 +67,9 @@ export const ownWords = (sheet, call, q) => {
 
 /** The sheet's state after a press on "Keep planning": the field for what should change shown or hidden. @param {Sheet} sheet @returns {Sheet} */
 export const revising = (sheet) => ({ ...sheet, revising: !sheet.revising, said: undefined })
+
+/** The sheet's state after a press on "Show all" or "Show less": what a permission writes shown whole or clipped. @param {Sheet} sheet @returns {Sheet} */
+export const wholeWrites = (sheet) => ({ ...sheet, whole: !sheet.whole })
 
 /**
  * Typed text as one line: a dialog takes a newline or another control character as a key, so `ask/answer` refuses
@@ -165,5 +170,5 @@ export const sheetHtml = (card, wait, call, sheet) => {
   if (kind === 'plan')
     return `<section class="ask">${headHtml('A plan to approve')}<div class="plan">${markdownHtml(call.ask.t === 'plan' ? call.ask.plan : '')}</div><div class="opts">${actHtml('auto', 'Approve, and accept its edits', 'It goes ahead without asking about each edit', 'primary', off)}${actHtml('manual', 'Approve, and ask before each edit', '', '', off)}</div><div class="revise"><button type="button" class="toggle" data-revising aria-expanded="${sheet.revising}"${off ? ' disabled' : ''}>Keep planning</button>${sheet.revising ? `${fieldHtml('feedback', 'What should change in the plan')}${actHtml('revise', 'Send it back', '', 'deny', off)}` : ''}</div>${saidHtml(sheet)}</section>`
   const ask = /** @type {Extract<AskCall, { t: 'permission' }>} */ (call.ask)
-  return `<section class="ask">${headHtml(`Run ${ask.tool}?`)}${ask.description ? `<p class="q">${esc(ask.description)}</p>` : ''}<pre>${esc(ask.touches.value)}</pre><div class="pair">${actHtml('allow', 'Allow', '', 'primary', off)}${actHtml('deny', 'Deny', '', 'deny', off)}</div>${fieldHtml('reason', 'Why not, sent with Deny (optional)')}${saidHtml(sheet)}</section>`
+  return `<section class="ask">${headHtml(`Run ${ask.tool}?`)}${ask.description ? `<p class="q">${esc(ask.description)}</p>` : ''}${ask.writes ? writesHtml(ask.writes, sheet.whole) : `<pre>${esc(ask.touches.value)}</pre>`}<div class="pair">${actHtml('allow', 'Allow', '', 'primary', off)}${actHtml('deny', 'Deny', '', 'deny', off)}</div>${fieldHtml('reason', 'Why not, sent with Deny (optional)')}${saidHtml(sheet)}</section>`
 }

@@ -12,11 +12,12 @@ import { attentionOrder, gistLine, lampOf, shelfKind, shelfSource, shownTitle, s
 import { ask, closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, isCommand, layoutKey, layoutOf, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
 import { runVerb } from '/lib/board.js'
+import { writesCss } from '/lib/diff.js'
 import { markdownCss } from '/lib/markdown.js'
 import { domId } from '/lib/morph.js'
 import { componentsLayer, morphPanel, panelsCss, viewHost } from '/lib/view.js'
 import { esc, span } from '/lib/words.js'
-import { answerOf, askKind, ownWords, picked, refusalSaid, revising, sheetHtml, sheetOf } from './ask.js'
+import { answerOf, askKind, ownWords, picked, refusalSaid, revising, sheetHtml, sheetOf, wholeWrites } from './ask.js'
 
 /**
  * @import { Board, Card, CardShown, Renderer, Subject, Wait } from '/lib/board.js'
@@ -33,7 +34,7 @@ import { answerOf, askKind, ownWords, picked, refusalSaid, revising, sheetHtml, 
 const bar = /** @type {HTMLElement} */ (document.getElementById('bar'))
 const screen = /** @type {HTMLElement} */ (document.getElementById('screen'))
 const app = /** @type {HTMLElement} */ (document.getElementById('app'))
-document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + markdownCss + toastsCss) }))
+document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + markdownCss + toastsCss + writesCss) }))
 watchTips(document)
 
 /** The visual viewport's height and offset, so the foot stays above the keyboard where the browser doesn't resize the layout for it (iOS Safari). */
@@ -423,6 +424,10 @@ document.addEventListener('click', (e) => {
   const press = /** @type {HTMLElement | null} */ (at.closest('.ask [data-answer]'))
   if (!asking || asking.sheet.sending) return
   if (at.closest('.ask [data-reread]')) return readCall()
+  if (at.closest('.ask [data-whole]')) {
+    asking = { ...asking, sheet: wholeWrites(asking.sheet) }
+    return drawSheet()
+  }
   if (at.closest('.ask [data-revising]')) {
     asking = { ...asking, sheet: revising(asking.sheet) }
     drawSheet()
