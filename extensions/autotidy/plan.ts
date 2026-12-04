@@ -60,10 +60,11 @@ const NOTHING: Plan = { worktrees: [], branches: [], prune: [], x: {} }
 /**
  * The part of a floor's Tidy that belongs to the workers going home (the fold's, and `gone`, those that left the board
  * as they went), as its settings say: their worktrees as Tidy lists them once their checkout has landed (Tidy lists a
- * worktree whose branch is pushed and unmerged too, the user confirming the list), the kept branches the tower
- * cut under their checkouts as Tidy lists them (the record on the branch names the checkout, whatever branch its
- * worktree held last, so a branch a worker made itself is never theirs), and their processes and the extensions' entries for their checkouts unless someone on
- * duty works there (a process names no checkout, and may serve a worker sharing its starter's).
+ * worktree whose branch is pushed and unmerged too, the user confirming the list), the kept branches the tower cut
+ * under their checkouts as Tidy lists them (the record on the branch names the checkout, whatever branch its worktree
+ * held last, so a branch a worker made itself is never theirs), and their processes and the extensions' entries for
+ * their checkouts unless someone on duty works there (a process names no checkout, and may serve a worker sharing its
+ * starter's).
  */
 export const planOf = (f: Floor, added: AddedTidy[], gone: Going[] = []): Plan => {
   const part = f.x?.[CAP] as Part | undefined
