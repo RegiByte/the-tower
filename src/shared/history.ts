@@ -53,8 +53,8 @@ export const closingSheet = (entry: HistoryEntry | undefined): 'back' | 'drop' |
 export type HistoryWindow = {
   history: Pick<History, 'state' | 'pushState' | 'replaceState' | 'back'> & { scrollRestoration?: ScrollRestoration }
   location: Pick<Location, 'pathname' | 'search' | 'hash'>
-  addEventListener: (type: 'popstate' | 'hashchange' | 'pagehide', fn: () => void) => void
-  removeEventListener: (type: 'popstate' | 'hashchange' | 'pagehide', fn: () => void) => void
+  addEventListener: (type: 'popstate' | 'pagehide', fn: () => void) => void
+  removeEventListener: (type: 'popstate' | 'pagehide', fn: () => void) => void
   document: Pick<Document, 'addEventListener' | 'removeEventListener' | 'visibilityState'>
 }
 
@@ -62,8 +62,8 @@ export type HistoryWindow = {
  * A renderer's place in history, over the window `win`. `capture`: what the screen shown now keeps of itself, by part,
  * read as the viewer leaves it (a push, Back, the page hidden or left), so the entry left holds it. `moved`: the viewer
  * stands on another entry (pushed, or reached by Back, a back or forward gesture, or a hash typed), which the renderer
- * draws and then restores from `view`. The entry the renderer opened on is marked not its own; one a hash change adds
- * unmarked, its own. Scroll restoration is the renderer's: the browser's is turned off. `close` stops listening.
+ * draws and then restores from `view`, heard once per move as `popstate`, which a browser fires on a hash change too.
+ * The entry the renderer opened on is marked not its own; one a hash change adds unmarked, its own. Scroll restoration is the renderer's: the browser's is turned off. `close` stops listening.
  * @since 2.68
  */
 export function placeIn(win: HistoryWindow, capture: () => Record<string, unknown>, moved: (entry: HistoryEntry) => void) {
@@ -80,7 +80,6 @@ export function placeIn(win: HistoryWindow, capture: () => Record<string, unknow
   }
   const hidden = () => win.document.visibilityState === 'hidden' && save()
   win.addEventListener('popstate', arrived)
-  win.addEventListener('hashchange', arrived)
   win.addEventListener('pagehide', save)
   win.document.addEventListener('visibilitychange', hidden)
   const push = (url: string, e: HistoryEntry) => {
@@ -123,7 +122,6 @@ export function placeIn(win: HistoryWindow, capture: () => Record<string, unknow
     },
     close: () => {
       win.removeEventListener('popstate', arrived)
-      win.removeEventListener('hashchange', arrived)
       win.removeEventListener('pagehide', save)
       win.document.removeEventListener('visibilitychange', hidden)
     },

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { entryOf, placeIn, type HistoryEntry, type HistoryWindow } from '../src/shared/history.ts'
 
-/** A tab's history as a browser keeps it: entries of a state and a URL, popstate on a traversal, hashchange when the hash moves. */
+/** A tab's history as a browser keeps it: entries of a state and a URL, popstate on a traversal or a hash typed, hashchange too when the hash moves. */
 const tab = (url = '/r/phone/') => {
   const entries: { state: unknown; url: string }[] = [{ state: null, url }]
   let at = 0
@@ -39,7 +39,7 @@ const tab = (url = '/r/phone/') => {
     document: { addEventListener: () => {}, removeEventListener: () => {}, visibilityState: 'visible' },
   }
   /** The viewer types a hash in the bar: an entry with no state. */
-  const typed = (hash: string) => (entries.splice(at + 1), entries.push({ state: null, url: `${url}${hash}` }), at++, fire('hashchange'))
+  const typed = (hash: string) => (entries.splice(at + 1), entries.push({ state: null, url: `${url}${hash}` }), at++, fire('popstate'), fire('hashchange'))
   return { win, typed, url: () => entries[at].url, fire }
 }
 
@@ -60,6 +60,7 @@ test('history: a pushed screen keeps what the one left kept, and Back finds it t
   assert.equal(t.url(), '/r/phone/#shelf')
   assert.equal(place.view('scroll'), 1500)
   assert.equal(moves.at(-1)?.own, true)
+  assert.equal(moves.length, 3, 'two pushes and one Back, each heard once')
   place.back(() => homes++)
   assert.equal(t.url(), '/r/phone/')
   assert.equal(homes, 1)

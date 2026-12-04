@@ -518,5 +518,5 @@ tower.onScheme(followBarColour)
 draw()
 restore()
 
-/** A door for agents checking the phone: where it stands. */
-Object.assign(window, { phone: { route } })
+/** A door for agents checking the phone: where it stands, and its place in the tab's history. */
+Object.assign(window, { phone: { route, place } })
