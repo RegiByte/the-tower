@@ -18,7 +18,7 @@
     "hub/src/shared/subjects.ts#linkedFile",
     "hub/src/tower/served.ts#libraryUrls",
     "hub/test/markdown.test.ts",
-    "hub/src/shared/view-frame.ts#writeLinks",
+    "hub/src/shared/view-frame.ts#writeLinks", "hub/src/shared/view-frame.ts#writeImageLinks",
     "hub/src/shared/view-frame.ts#linkTo",
     "hub/src/shared/view-frame.ts#contain",
     "hub/src/shared/view-frame.ts#DOCUMENT_SANDBOX",
@@ -138,6 +138,11 @@ would reach for a markdown library's `parse` and draw it inline.
   ([`DOCUMENT_SANDBOX`](ref:hub/src/shared/view-frame.ts#DOCUMENT_SANDBOX)): still no script runs, and only a click takes
   the page anywhere. Every link's target is written by the rule and nested frames are emptied, so the page goes only
   to its own address; in Tower.app a web address in the main frame opens in the default browser anyway.
+- *An image opens alone* ([`writeImageLinks`](ref:hub/src/shared/view-frame.ts#writeImageLinks)). In a document drawn
+  by sections, each image the tower serves that no link holds is made a link, by the same rule: to the page location
+  the kit's `href` gives `tower/image` on the document's subject with the image's read as its arg, `target="_top"`, so
+  a tap or a click opens it alone, zoomable, and Back returns to the document. A renderer lending no `href` leaves
+  images as they are.
 - [`markdown.test.ts`](ref:hub/test/markdown.test.ts) runs the payloads of the brief's audit and the usual ways around
   a scheme check through `markdownHtml` and holds every tag and attribute of its output to an allowlist, every href to
   http(s) or mailto and every image to the tower's origin, as a browser would read them.
