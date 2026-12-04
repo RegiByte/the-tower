@@ -10,7 +10,7 @@
 import type { LogEvent, ModEvent, SessionHeader } from '../../shared/model.ts'
 import { RESUMES, towerFactOf, type Happening, type Normalizer, type RuntimeModel, type RuntimeReader, type ToolFormat } from '../events.ts'
 import type { Tokens } from '../facts.ts'
-import { askOption, listsQuestions, permissionAsk, type AskCall } from '../asks.ts'
+import { askOption, listsQuestions, permissionAsk, withWrites, type AskCall, type WritesFields } from '../asks.ts'
 import { opencodeAsks } from './opencode-asks.ts'
 
 type Line = ModEvent & { data?: Record<string, unknown>; parentID?: string; model?: ModelRef; spawned?: Spawned; total?: number }
@@ -188,13 +188,18 @@ type OpencodeQuestion = { question: string; header?: string; multiple?: boolean;
 /** The input fields of opencode's tools that say what a permission touches. */
 const TOUCHES = [['command', 'command'], ['path', 'path'], ['url', 'url'], ['pattern', 'pattern']] as const
 
+/** The input fields of opencode's tools that edit or write a file. */
+const WRITES: Record<string, WritesFields> = {
+  write: { path: 'path', text: 'content' },
+}
+
 /**
  * An opencode tool call as the ask about it: its `question` tool asks questions, each offering an answer of one's own
  * (opencode adds the option to every question), and it raises no plan.
  */
 export const opencodeAskCall = (tool: string, input: Record<string, unknown>): AskCall | undefined =>
   tool !== 'question'
-    ? permissionAsk(tool, input, TOUCHES)
+    ? withWrites(permissionAsk(tool, input, TOUCHES), input, WRITES[tool])
     : !listsQuestions(input)
       ? undefined
       : {

@@ -42,27 +42,55 @@ export const askOption = ({ label, description }: AskOption): AskOption =>
 
 /**
  * What a permission is about: the command it runs, the path, url or pattern it reads or writes, or, for a tool whose
- * input names none of them (an MCP tool's), its whole `input` as indented JSON. An edit's is its path alone, not
- * what it writes.
+ * input names none of them (an MCP tool's), its whole `input` as indented JSON. An edit's is its path alone: what it
+ * writes is its `Writes`.
  */
 export type Touches = { t: 'command' | 'path' | 'url' | 'pattern' | 'input'; value: string }
 
 /**
+ * What an edit or a write puts in a file: an edit's replacements, each its `old` text and the `new` text in its place,
+ * in the order made; a write's whole `text`. @since 2.66
+ */
+export type Writes = { path: string; edits: { old: string; new: string }[] } | { path: string; text: string }
+
+/**
+ * The input fields of a tool that edits or writes a file, as a runtime names them: an edit's path and its old and new
+ * text, or a write's path and its text.
+ */
+export type WritesFields = { path: string; old: string; new: string } | { path: string; text: string }
+
+/** What a call writes, read from its input's `fields`, when each holds text (an edit's may be empty). */
+export const writesOf = (input: Record<string, unknown>, fields: WritesFields): Writes | undefined => {
+  const text = (key: string) => (typeof input[key] === 'string' ? (input[key] as string) : undefined)
+  const path = text(fields.path)
+  if (!path) return undefined
+  if ('text' in fields) {
+    const written = text(fields.text)
+    return written === undefined ? undefined : { path, text: written }
+  }
+  const [old, now] = [text(fields.old), text(fields.new)]
+  return old === undefined || now === undefined ? undefined : { path, edits: [{ old, new: now }] }
+}
+
+/**
  * A tool call as the ask about it, in one shape for every runtime, which its reader fills from the call's own input:
- * a `permission` to run `tool`, with what it touches and the runtime's own `description` of the call when it gives
- * one; a `question` tool's questions; a `plan`'s markdown. Its `t` is the kind the wait on it names (`Wait.ask`).
+ * a `permission` to run `tool`, with what it touches, what it `writes` when it edits or writes a file, and the
+ * runtime's own `description` of the call when it gives one; a `question` tool's questions; a `plan`'s markdown. Its
+ * `t` is the kind the wait on it names (`Wait.ask`).
  */
 export type AskCall =
-  | { t: 'permission'; tool: string; touches: Touches; description?: string }
+  | PermissionAsk
   | { t: 'question'; questions: AskQuestion[] }
   | { t: 'plan'; plan: string }
+
+export type PermissionAsk = { t: 'permission'; tool: string; touches: Touches; writes?: Writes; description?: string }
 
 /**
  * A permission ask, read from the input's fields a runtime names for what a call touches: the first that holds text,
  * else the whole input.
  * @param fields each input field with what it holds, in the order looked at
  */
-export const permissionAsk = (tool: string, input: Record<string, unknown>, fields: readonly (readonly [string, Exclude<Touches['t'], 'input'>])[]): AskCall => {
+export const permissionAsk = (tool: string, input: Record<string, unknown>, fields: readonly (readonly [string, Exclude<Touches['t'], 'input'>])[]): PermissionAsk => {
   const field = fields.find(([key]) => typeof input[key] === 'string' && input[key])
   return {
     t: 'permission',
@@ -70,6 +98,12 @@ export const permissionAsk = (tool: string, input: Record<string, unknown>, fiel
     touches: field ? { t: field[1], value: input[field[0]] as string } : { t: 'input', value: JSON.stringify(input, null, 2) },
     ...(typeof input.description === 'string' && input.description && { description: input.description }),
   }
+}
+
+/** A permission with what its call writes, when the tool is one that writes (`fields`) and its input holds it. */
+export const withWrites = (ask: PermissionAsk, input: Record<string, unknown>, fields: WritesFields | undefined): PermissionAsk => {
+  const writes = fields && writesOf(input, fields)
+  return writes ? { ...ask, writes } : ask
 }
 
 /**
