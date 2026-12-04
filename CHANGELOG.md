@@ -12,6 +12,20 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.35.0
+
+Autotidy finds more landed work, and documents can be pinned (#826-#828). API 2.76, an addition. Nothing to restart
+beyond the tower (`tower update` does it).
+
+- **Autotidy.** A lane cut from another lane's branch counts as landed once its work is on origin's default branch,
+  and the checkout panel says it landed there. Kept branches are matched by the checkout recorded on them, so a
+  worker's branch is tidied even after it switched to another. Nothing unlanded is removed; a branch a worker made
+  itself stays listed in Tidy. Checkouts left before this release still wait for a press of Tidy.
+- **Pin a document.** A shown document's menu pins it (Pin document), on the page and the phone, or
+  `tower x pins pin-shown <file>`. It gets its own row in the sidebar's Pinned, opens onto the worker that showed it,
+  archived or not, and stays in the Inbox past the retention (pins 1.1, inbox 1.3).
+- **The phone:** a shown document's header has a ⋯ when an extension offers something to do with it.
+
 ## v2.34.0
 
 The Inbox forgets what workers long gone home left behind (#824). API 2.75, an addition. Nothing to restart beyond
