@@ -39,9 +39,10 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   one ask alike. opencode's asks name their call and their request (`permission.asked`,
   `form.created`), and its replies name the request. An ask ends with its request's reply, its call's result (Claude's
   `tower.tool.result`: the tail skims `PostToolUse` to its name), or the end of the turn of the loop that raised it.
-  A call in flight keeps the tool and input it was called with and the loop that called it, and the end of a loop's
-  turn drops that loop's calls only: a background subagent's ask outlives the main loop's stop, its call with it
-  (`subagent-permission`).
+  A call in flight keeps the tool and input it was called with and the loop that called it. A subagent's turn end
+  drops its calls; the main loop's drops every call but those an ask still standing is about: a background
+  subagent's ask outlives the main loop's stop, its call with it (`subagent-permission`), while an interrupt that
+  leaves a foreground subagent's call with no end leaves no call behind.
   Asks, not the hooks that raise them, make a session `needs_input`, until the last is answered, a subagent's as the
   main loop's (its dialog blocks the worker all the same; opencode's child sessions raise theirs the same way, not yet
   recorded):
