@@ -203,13 +203,13 @@ const itemFrame = (spec: TypeViewSpec): Mount => (host, { tower, board: first, s
 /** A showing's document frame: its article from the tab's left edge. */
 const SHOWN_DOC_CSS = `${itemsCss}article { margin: 0; padding: var(--sp-xl) var(--sp-3xl) 48px; }`
 
-/** A body drawn alone fills its tab: a frame edge to edge, an image or a video whole within it, over the enamel. */
+/** A body drawn alone fills its tab: a frame edge to edge, a video whole within it over the enamel, an image as its view draws it. */
 const SHOWN_RULES = `& > .shown-body { flex: 1; min-height: 0; position: relative; display: flex; }
   & > .shown-body > :not(.shelf-empty) { flex: 1; min-width: 0; }
   & > .shown-body iframe { border: 0; background: var(--panel); }
   & > .shown-body iframe.page { background: #fff; }
-  & > .shown-body :is(.item-image, .item-video) { position: relative; padding: 0; background: var(--enamel); }
-  & > .shown-body :is(.item-image img, .item-video video) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; }`
+  & > .shown-body .item-video { position: relative; padding: 0; background: var(--enamel); }
+  & > .shown-body .item-video video { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; }`
 
 /** What a body is drawn from, for a subject drawn alone, by its kind: a showing's, a file served or an address its own text. */
 const bodyOf = (subject: Subject): Omit<Body, 'tower' | 'kit' | 'subject' | 'stale'> => {
