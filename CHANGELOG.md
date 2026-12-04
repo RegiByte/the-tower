@@ -12,6 +12,28 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.31.0
+
+The groundwork for the phone's redesign, and what it brings to the desktop (#808-#814). API 2.68 to 2.73, additions.
+Nothing to restart beyond the tower (`tower update` does it).
+
+- **Documents read wider and act deeper.** Section actions open from a ⋯ on each heading instead of a column beside
+  the document, a popover with a mouse and a drawer by touch, and every heading under a section now has its own ⋯
+  (a new `subsection` subject; narrate 1.11 listens to one, or from it to the end). A Full width toggle in a
+  document's toolbar uses the whole pane; the alignment buttons show in Column only.
+- **Collections and shelf entries are searchable lists.** Each file's title, first line and tag, grouped by month
+  where dated, read in one call (`GET /titles/...`). The shelf's row of entry pills is gone; on a narrow screen the
+  list and the open file take turns.
+- **What a worker showed is in its Brief,** where it happened in the conversation, on the page, the phone and Tower
+  3D; a tap opens it.
+- **A waiting worker's ask is on the board** (`Wait.asked`): a renderer answers a command, a question or a plan
+  without reading it per worker. An edit or write is said by its lines; its diff stays on the call's read.
+- **The `inbox` extension** (bundled): what needs you, derived from the board, with read and Done marks kept as facts
+  in its own stream, so they agree on every device. No view draws it yet; the phone's redesign will.
+- **For renderers:** `/lib/history.js` keeps a renderer's place in the tab's history (the phone's Back restores
+  scroll and closes a sheet first); `<tower-drawer>` over the UI SDK's Drawer.
+- **Workers read their context use** in `tower whoami`, and each worker's in `tower agents`, instead of guessing it.
+
 ## v2.30.0
 
 Three fixes to the phone view (#806). API 2.67, an addition. Nothing to restart beyond the tower (`tower update` does
