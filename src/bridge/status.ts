@@ -171,7 +171,9 @@ const endedCall = (asks: readonly Ask[] | undefined, ended: CallInFlight | undef
 
 /**
  * An ask is answered when its runtime says so by its request, or when its call ends (Claude says no more); none
- * outlives the turn of the loop that raised it, nor the session. A call's end is its result, failure or abandonment:
+ * outlives the turn of the loop that raised it, nor the session. A subagent's turn end ends its calls; the main loop's
+ * ends every call but those an ask left standing is about (a background subagent's), as an interrupt can leave a
+ * foreground subagent's call with no end. A call's end is its result, failure or abandonment:
  * Claude's `PostToolUse` names its call too, but the tail skims it to its name (`skimClaude`), and its result follows.
  */
 const asksAfter = ({ asks, calls }: SessionState, event: NormalEvent): Pick<SessionState, 'asks' | 'calls'> => {
@@ -204,8 +206,9 @@ const asksAfter = ({ asks, calls }: SessionState, event: NormalEvent): Pick<Sess
     }
     case 'turn.ended':
     case 'turn.stopped': {
-      const left = calls?.filter((c) => c.agent !== happening.agent)
-      return { asks: without(asks, (ask) => ask.agent === happening.agent), calls: left?.length === calls?.length ? calls : left?.length ? left : undefined }
+      const left = without(asks, (ask) => ask.agent === happening.agent)
+      const kept = calls?.filter((c) => (happening.agent === undefined ? left?.some((ask) => ask.call === c.call || (untied(ask) && ask.as === identityOfCall(c))) : c.agent !== happening.agent))
+      return { asks: left, calls: kept?.length === calls?.length ? calls : kept?.length ? kept : undefined }
     }
     default:
       return { asks, calls }

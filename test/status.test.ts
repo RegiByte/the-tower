@@ -331,3 +331,20 @@ test('a background task stopped from /tasks raises no event: the session stays w
     ['exited', 220.096],
   ])
 })
+
+test("the main loop's turn end ends every call in flight but one a standing ask is about", () => {
+  const input = { file_path: '/w/sub.txt', content: 'S' }
+  const asked = (agent: string): NormalEvent[] => [
+    [1, 'e', { t: 'turn.started' }],
+    [2, 'e', { t: 'tool.call', agent, id: `call-${agent}`, tool: 'Write', input }],
+    [3, 'e', { t: 'tool.checked', id: `call-${agent}`, result: { decision: 'ask' } }],
+    [4, 'e', { t: 'permission.requested', agent, kind: 'permission', asked: { tool: 'Write', input } }],
+  ]
+  const after = (events: NormalEvent[]) => events.reduce(nextState, { status: 'idle', since: 0 } as SessionState)
+  const background = after([...asked('bg'), [5, 'e', { t: 'turn.stopped', wakes: true }]])
+  assert.deepEqual([background.asks?.map((a) => a.call), background.calls?.map((c) => c.call)], [['call-bg'], ['call-bg']])
+  const interrupted = after([...asked('fg'), [5, 'e', { t: 'turn.stopped', agent: 'fg', wakes: false }], [6, 'e', { t: 'turn.ended', reason: 'aborted' }]])
+  assert.deepEqual([interrupted.asks, interrupted.calls], [undefined, undefined])
+  const leftOver = after([...asked('fg').slice(0, 3), [5, 'e', { t: 'turn.ended', reason: 'aborted' }]])
+  assert.equal(leftOver.calls, undefined)
+})
