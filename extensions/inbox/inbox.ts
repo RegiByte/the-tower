@@ -3,12 +3,13 @@
  * stored of its own. What needs them comes first, in the board's order: a worker's ask or failure (`board.waiting`), an
  * extension's ask (`board.asks`, added by the client's `inboxOf`), a worker stranded on duty. What is new follows, newest
  * first: a worker's answers past their mark, a document a worker showed after they last read it, a review note someone
- * else left. What they are done with is left out. Pure.
+ * else left. What they are done with is left out, and so is what workers long gone home left (`retention.ts`). Pure.
  */
 import type { Board, Card, CardShown, Floor } from '/lib/board.js'
 import { cardsOf, workerKeyOf } from '/lib/board.js'
 import { shownKey } from '/lib/cards.js'
 import { isNews, readSince, unreadOf, type Marks, type Read } from './marks.ts'
+import type { Forgotten } from './retention.ts'
 
 /**
  * One item of the Inbox. Every item has `key`, which names it alone and is what Done keeps; `at`, when it happened (epoch
@@ -64,11 +65,11 @@ const newsOf = (c: Card, marks: Marks, waits: boolean): InboxItem[] => {
   return [...answer, ...shown]
 }
 
-/** The newest note of each live thread on `board` that someone other than `user` left. */
-const noteItems = (board: Board, user: string): InboxItem[] =>
+/** The newest note of each live thread on `board` that someone other than `user` left, of the threads `held`. */
+const noteItems = (board: Board, user: string, held: (t: Thread) => boolean): InboxItem[] =>
   board.floors.flatMap((f) =>
     threadsOf(f).flatMap((t): InboxItem[] =>
-      !t.landed && t.last && t.last.author !== user
+      !t.landed && t.last && t.last.author !== user && held(t)
         ? [{ t: 'note', key: `note:${t.key}#${t.last.n}`, at: noteAt(t.last.at), subject: `reviews.thread:floor:${f.id}/${t.key}`, n: t.last.n, author: t.last.author }]
         : [],
     ),
@@ -76,14 +77,16 @@ const noteItems = (board: Board, user: string): InboxItem[] =>
 
 /**
  * The Inbox on `board` but the extensions' asks, which a board fold doesn't see: needs first in the board's order, then
- * news newest first, what the viewer is done with left out. Review notes come from the reviews extension's floor part,
- * none while it doesn't run.
+ * news newest first, what the viewer is done with left out, and the news of the workers and checkouts `forgotten`. Review
+ * notes come from the reviews extension's floor part, none while it doesn't run.
  */
-export const itemsOf = (board: Board, marks: Marks): InboxItem[] => {
+export const itemsOf = (board: Board, marks: Marks, forgotten: Forgotten): InboxItem[] => {
   const cards = cardsOf(board)
   const waits = waitItems(board, new Map(cards.map((c) => [c.id, c])))
   const waiting = new Set(waits.map((i) => i.subject.slice('card:'.length)))
-  const news = [...cards.flatMap((c) => newsOf(c, marks, waiting.has(c.id))), ...noteItems(board, board.user.name)].sort((a, b) => b.at - a.at)
+  const remembered = cards.filter((c) => !forgotten.workers.has(workerKeyOf(c)))
+  const notes = noteItems(board, board.user.name, (t) => !forgotten.checkouts.has(t.key))
+  const news = [...remembered.flatMap((c) => newsOf(c, marks, waiting.has(c.id))), ...notes].sort((a, b) => b.at - a.at)
   return [...waits, ...strandedItems(cards, waiting), ...news].filter((i) => !(i.key in marks.done))
 }
 
@@ -104,17 +107,18 @@ export const clearingInputOf = (board: Board, news: InboxItem[]): Clearing => {
 /**
  * What a clear writes on `board` now, of what the viewer asked to clear (`asked`): each worker still on the board whose
  * seeing up to the turns they saw tells something, and each review note still in the Inbox. A turn or a note that came
- * after they looked stays news; a worker gone from the board, or a note done or followed since, has nothing to clear.
+ * after they looked stays news; a worker gone from the board, or a note done, followed or forgotten since, has nothing
+ * to clear.
  */
-export const clearingOf = (board: Board, marks: Marks, asked: Clearing): { seen: Read; notes: string[] } => {
+export const clearingOf = (board: Board, marks: Marks, forgotten: Forgotten, asked: Clearing): { seen: Read; notes: string[] } => {
   const byKey = new Map(cardsOf(board).map((c) => [workerKeyOf(c), c]))
   const workers = Object.entries(asked.workers).filter(([key, turns]) => {
     const c = byKey.get(key)
     return c !== undefined && isNews(marks, c, turns)
   })
-  const open = new Set(itemsOf(board, marks).flatMap((i) => (i.t === 'note' ? [i.key] : [])))
+  const open = new Set(itemsOf(board, marks, forgotten).flatMap((i) => (i.t === 'note' ? [i.key] : [])))
   return { seen: { workers: Object.fromEntries(workers) }, notes: asked.notes.filter((key) => open.has(key)) }
 }
 
 /** The keys of the review notes now on `board`: the baseline marks them done, so a new Inbox starts with no old notes. */
-export const noteKeysOf = (board: Board): string[] => noteItems(board, board.user.name).map((i) => i.key)
+export const noteKeysOf = (board: Board): string[] => noteItems(board, board.user.name, () => true).map((i) => i.key)

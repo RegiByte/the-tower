@@ -35,6 +35,15 @@ user, stays. An extension's ask leaves by its own
 actions, so `done` refuses one. The first start writes the baseline, every worker then on the board seen and every
 review note done, so the Inbox starts with only what waits on the user.
 
+### Retention
+
+Workers are temporary, so what one left behind doesn't wait forever: once a worker went home `retentionDays` ago (3
+unless the setting says otherwise), its answers, what it showed and its checkout's review notes leave the Inbox, whether
+or not its work landed. A checkout's notes stay while any worker that worked there hasn't been gone that long. A worker
+pinned with the pins extension keeps its items. Nothing is written: the rule is applied as the Inbox is derived, from
+when each worker went home as its card says, so it reaches workers that went home before it existed. What needs the
+user is never forgotten.
+
 ### The CLI
 
 `tower x inbox list` prints the Inbox, `!` on what needs the user, each item's key last; `tower x inbox done <key>...`
@@ -43,4 +52,5 @@ and `tower x inbox seen --session <id> --turns <n>` mark it, `tower x inbox clea
 ## Add it
 
 It ships with the tower and runs unless `"extensions": { "inbox": { "off": true } }`. Review notes come in while the
-bundled reviews extension runs.
+bundled reviews extension runs, and pins keep a gone worker's items while the bundled pins extension runs. The
+retention is `"extensions": { "inbox": { "settings": { "retentionDays": 3 } } }`, also in the settings dialog.

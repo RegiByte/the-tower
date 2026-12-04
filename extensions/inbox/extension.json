@@ -1,13 +1,28 @@
 {
   "id": "inbox",
-  "version": "1.1",
+  "version": "1.2",
   "title": "Inbox",
-  "description": "The user's Inbox, derived from the board: what waits on them (a worker's ask or failure, an extension's ask, a stranded worker) and what is new to them (answers past their read mark, documents shown since, review notes others left), with the read and Done marks it needs kept as facts, so every renderer on every device reads the same.",
+  "description": "The user's Inbox, derived from the board: what waits on them (a worker's ask or failure, an extension's ask, a stranded worker) and what is new to them (answers past their read mark, documents shown since, review notes others left), with the read and Done marks it needs kept as facts, so every renderer on every device reads the same. What a worker gone home some days ago left is forgotten, unless it is pinned.",
   "requires": {
     "tower": "2.72"
   },
   "wants": {
-    "reviews": "2.0"
+    "reviews": "2.0",
+    "pins": "1.0"
+  },
+  "settings": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "retentionDays": {
+        "x-settings": "extensions",
+        "title": "Forget gone workers after (days)",
+        "type": "integer",
+        "minimum": 0,
+        "default": 3,
+        "description": "Days after a worker went home that what it left, its answers, what it showed and its checkout's review notes, leaves the Inbox, whether or not its work landed. A pinned worker's stays. What needs the user is never forgotten."
+      }
+    }
   },
   "server": "server.ts",
   "client": "client",
@@ -210,7 +225,7 @@
   "reads": {
     "list": {
       "scope": "system",
-      "description": "The Inbox: what needs the user first, in the board's order, then what is new to them, newest first; each item's key is what `done` takes.",
+      "description": "The Inbox: what needs the user first, in the board's order, then what is new to them, newest first, but what a worker gone home `retentionDays` ago left, unless pinned; each item's key is what `done` takes.",
       "reply": {
         "type": "object",
         "required": [
@@ -328,7 +343,7 @@
         "properties": {
           "items": {
             "type": "array",
-            "description": "The Inbox but the extensions' asks (board.asks), which `inboxOf` in /x/inbox/inbox.js adds: what needs the user first, then what is new, newest first. `t`: ask, failed, stranded, answer (`unread` of its `turns`), shown, note (the newest, `n`, by `author`). `subject`: the subject opening it shows. `key`: what `done` takes.",
+            "description": "The Inbox but the extensions' asks (board.asks), which `inboxOf` in /x/inbox/inbox.js adds: what needs the user first, then what is new, newest first, but what a worker gone home `retentionDays` ago left, unless pinned. `t`: ask, failed, stranded, answer (`unread` of its `turns`), shown, note (the newest, `n`, by `author`). `subject`: the subject opening it shows. `key`: what `done` takes.",
             "items": {
               "type": "object",
               "required": [
@@ -381,6 +396,6 @@
   },
   "guidance": {
     "brief": "The user's Inbox, what waits on them and what is new to them: `tower x inbox list`. It is the user's: don't mark it done unless they ask.",
-    "full": "The Inbox is the user's: what waits on them (a worker's ask or failure, an extension's ask, a worker stranded on duty) and what is new to them (a worker's answers past their read mark, a document shown since they read its worker, the newest review note someone else left on a live thread). Renderers draw it; read marks and Done marks are kept as facts, shared by every renderer and device. `tower x inbox list` prints it, one line each, `!` when it waits on the user, the item's key last. Mark items done only when the user asks you to: `tower x inbox done <key>...`. `tower x inbox clear --workers '<json>' --notes <key>...` clears the news `GET /inbox/list` listed, from its `clears` (workers seen, review notes done), only when the user asks. `tower x inbox seen --session <id> --turns <n>` marks a worker seen up to its turns, as opening its Brief does."
+    "full": "The Inbox is the user's: what waits on them (a worker's ask or failure, an extension's ask, a worker stranded on duty) and what is new to them (a worker's answers past their read mark, a document shown since they read its worker, the newest review note someone else left on a live thread). What a worker gone home `retentionDays` ago (a setting, 3 by default) left leaves the Inbox, unless the worker is pinned (`tower x pins pin`). Renderers draw it; read marks and Done marks are kept as facts, shared by every renderer and device. `tower x inbox list` prints it, one line each, `!` when it waits on the user, the item's key last. Mark items done only when the user asks you to: `tower x inbox done <key>...`. `tower x inbox clear --workers '<json>' --notes <key>...` clears the news `GET /inbox/list` listed, from its `clears` (workers seen, review notes done), only when the user asks. `tower x inbox seen --session <id> --turns <n>` marks a worker seen up to its turns, as opening its Brief does."
   }
 }

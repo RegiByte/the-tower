@@ -2,6 +2,7 @@
  * The inbox extension: the viewer's Inbox, derived from the board, and the marks it needs, as facts in the extension's
  * system stream, so every renderer on every device reads the same marks. A renderer marks a worker seen up to the turns it
  * showed (`seen`) and marks items done (`done`); the board fold lists the Inbox, a card fold each worker's unread turns.
+ * What a worker gone home `retentionDays` ago left is forgotten unless the pins extension holds a pin on it.
  */
 import type { Board, Card } from '/lib/board.js'
 import { workerKeyOf } from '/lib/board.js'
@@ -9,6 +10,16 @@ import { apiError, type CallCtx, type FoldCtx, type Part, type Start } from '/li
 import { inboxOf } from './client/inbox.ts'
 import { answerRead, clearingInputOf, clearingOf, itemsOf, needsYou, noteKeysOf, type Clearing, type InboxItem } from './inbox.ts'
 import { baselineOf, isNews, MARKS, NO_MARKS, step, unreadOf, type Marks } from './marks.ts'
+import { forgottenOf } from './retention.ts'
+
+/** The extension's settings, as its manifest's schema parses them. */
+type Settings = { retentionDays: number }
+
+/** The sessions pinned, from the pins extension's board part; none while it doesn't run. */
+const pinnedOn = (board: Board): Set<string> => new Set(((board.x?.pins as { pins?: { session: string }[] } | undefined)?.pins ?? []).map((p) => p.session))
+
+/** What the Inbox on `board` forgets at `now`, of `cards`, every card the system holds. */
+const forgottenOn = (board: Board, cards: Card[], now: number, settings: unknown) => forgottenOf(cards, pinnedOn(board), now, (settings as Settings).retentionDays)
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
@@ -49,7 +60,7 @@ const start: Start = (ctx) => {
     reduce: { [MARKS]: { init: NO_MARKS, step } },
     folds: {
       card: (card: Card, { own }: FoldCtx): Part => ({ x: { unread: unreadOf(own.streams[MARKS] as Marks, card) } }),
-      board: (board: Board, { own }: FoldCtx): Part => ({ x: { items: itemsOf(board, own.streams[MARKS] as Marks) } }),
+      board: (board: Board, { own, cards, now, settings }: FoldCtx): Part => ({ x: { items: itemsOf(board, own.streams[MARKS] as Marks, forgottenOn(board, cards(), now, settings)) } }),
     },
     verbs: {
       seen: async ({ session, turns }: { session: string; turns: number }, c: CallCtx) => {
@@ -81,7 +92,7 @@ const start: Start = (ctx) => {
           return card && turns > card.turns ? [`${card.callsign} has run ${card.turns} turns, fewer than ${turns}`] : []
         })
         if (over.length) return apiError('invalid', `${over.join('; ')}: clear up to the turns the board gave`)
-        const { seen, notes } = clearingOf(board, marks(), asked)
+        const { seen, notes } = clearingOf(board, marks(), forgottenOn(board, c.cards(), Date.now(), c.settings), asked)
         const workers = Object.keys(seen.workers).length
         if (!workers && !notes.length) return { said: 'Nothing to clear: what was asked is no news any more' }
         if (workers) await c.streams.append(MARKS, {}, 's', seen)
