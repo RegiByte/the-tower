@@ -816,3 +816,22 @@
     }
   }
 }
+
+@layer tower.elements {
+  tower-zoom { display: flex; }
+  tower-zoom-frame {
+    flex: 1;
+    min-width: 0;
+    padding: var(--zoom-padding, 0);
+    position: relative;
+    overflow: clip;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    cursor: grab;
+  }
+  tower-zoom-frame:active { cursor: grabbing; }
+  tower-zoom-frame [data-zoom-world] { position: absolute; left: 0; top: 0; width: max-content; transform-origin: 0 0; }
+  tower-zoom-frame [data-zoom-world] > img { display: block; max-width: none; max-height: none; -webkit-user-drag: none; }
+}

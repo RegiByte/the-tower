@@ -3710,6 +3710,21 @@
         "events": {},
         "states": {}
       }
+    },
+    "/lib-ui/zoom.js": {
+      "tower-zoom": {
+        "attributes": {
+          "label": {
+            "since": "2.73"
+          },
+          "upscale": {
+            "since": "2.73"
+          }
+        },
+        "properties": {},
+        "events": {},
+        "states": {}
+      }
     }
   }
 }
