@@ -28,16 +28,17 @@ shows:
 Seeing a worker, reading its answers and clearing an item are facts in the extension's system stream `marks`, so every
 renderer on every device reads the same marks. A renderer calls `seenCall(card)` (`inbox/seen {session, turns}`) when
 the user opens a worker, the turns it showed them, and `doneCall(items)` (`inbox/done {keys}`) for Done: an answer is
-done by reading its worker's answers, what it showed staying news until it is seen. `clearCall()` (`inbox/clear`)
-clears all the news at once: every worker with news seen up to its turns, in one fact, and every review note in the Inbox
-done, in another; what needs the user stays. An extension's ask leaves by its own
+done by reading its worker's answers, what it showed staying news until it is seen. `clearCall(board, news)`
+(`inbox/clear {workers, notes}`) clears the news the viewer saw at once: every worker in it seen up to the turns they
+saw, in one fact, and every review note in it done, in another; a turn or a note that came after, and what needs the
+user, stays. An extension's ask leaves by its own
 actions, so `done` refuses one. The first start writes the baseline, every worker then on the board seen and every
 review note done, so the Inbox starts with only what waits on the user.
 
 ### The CLI
 
 `tower x inbox list` prints the Inbox, `!` on what needs the user, each item's key last; `tower x inbox done <key>...`
-and `tower x inbox seen --session <id> --turns <n>` mark it, `tower x inbox clear` clears its news. `GET /inbox/list` answers the same as JSON.
+and `tower x inbox seen --session <id> --turns <n>` mark it, `tower x inbox clear --workers '<json>' --notes <key>...` clears the news a list gave, from `clears` in `GET /inbox/list`. `GET /inbox/list` answers the same as JSON.
 
 ## Add it
 

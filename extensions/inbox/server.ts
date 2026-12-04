@@ -7,7 +7,7 @@ import type { Board, Card } from '/lib/board.js'
 import { workerKeyOf } from '/lib/board.js'
 import { apiError, type CallCtx, type FoldCtx, type Part, type Start } from '/lib/extension.js'
 import { inboxOf } from './client/inbox.ts'
-import { answerRead, clearingOf, itemsOf, needsYou, noteKeysOf, type InboxItem } from './inbox.ts'
+import { answerRead, clearingInputOf, clearingOf, itemsOf, needsYou, noteKeysOf, type Clearing, type InboxItem } from './inbox.ts'
 import { baselineOf, isNews, MARKS, NO_MARKS, step, unreadOf, type Marks } from './marks.ts'
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
@@ -73,10 +73,17 @@ const start: Start = (ctx) => {
         if (rest.length) await c.streams.append(MARKS, {}, 'd', { keys: rest })
         return { said: `${plural(keys.length, 'item')} done` }
       },
-      clear: async (_input: Record<string, never>, c: CallCtx) => {
-        const { seen, notes } = clearingOf(c.board(), marks())
+      clear: async ({ workers: seeing = {}, notes: closing = [] }: Partial<Clearing>, c: CallCtx) => {
+        const board = c.board()
+        const asked: Clearing = { workers: seeing, notes: closing }
+        const over = Object.entries(asked.workers).flatMap(([key, turns]) => {
+          const card = c.cards().find((card) => workerKeyOf(card) === key)
+          return card && turns > card.turns ? [`${card.callsign} has run ${card.turns} turns, fewer than ${turns}`] : []
+        })
+        if (over.length) return apiError('invalid', `${over.join('; ')}: clear up to the turns the board gave`)
+        const { seen, notes } = clearingOf(board, marks(), asked)
         const workers = Object.keys(seen.workers).length
-        if (!workers && !notes.length) return { said: 'Nothing new to clear: the Inbox holds only what needs the user' }
+        if (!workers && !notes.length) return { said: 'Nothing to clear: what was asked is no news any more' }
         if (workers) await c.streams.append(MARKS, {}, 's', seen)
         if (notes.length) await c.streams.append(MARKS, {}, 'd', { keys: notes })
         return { said: `${plural(workers, 'worker')} seen, ${plural(notes.length, 'review note')} done` }
@@ -86,7 +93,7 @@ const start: Start = (ctx) => {
       list: (_req: unknown, c: CallCtx) => {
         const board = c.board()
         const items = inboxOf(board)
-        return { items, said: items.length ? items.map((i) => lineOf(board, i)).join('\n') : 'The Inbox is empty: nothing waits on the user, and nothing is new to them' }
+        return { items, clears: clearingInputOf(board, items.filter((i) => !needsYou(i))), said: items.length ? items.map((i) => lineOf(board, i)).join('\n') : 'The Inbox is empty: nothing waits on the user, and nothing is new to them' }
       },
     },
   }

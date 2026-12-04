@@ -87,14 +87,34 @@ export const itemsOf = (board: Board, marks: Marks): InboxItem[] => {
   return [...waits, ...strandedItems(cards, waiting), ...news].filter((i) => !(i.key in marks.done))
 }
 
+/** What clearing takes: the workers to see, each by its key up to the turns the viewer saw, and the review notes to mark done. */
+export type Clearing = { workers: Record<string, number>; notes: string[] }
+
 /**
- * What clearing the Inbox's news on `board` writes: every worker with news seen up to its turns, what it showed with it,
- * and every review note in the Inbox done. What needs the viewer stays; an empty `seen` or `notes` writes nothing.
+ * What clears `news`, Inbox items as the viewer saw them on `board`: each worker they are about, up to its turns as the
+ * board gave them, and each review note.
  */
-export const clearingOf = (board: Board, marks: Marks): { seen: Read; notes: string[] } => ({
-  seen: { workers: Object.fromEntries(cardsOf(board).filter((c) => isNews(marks, c, c.turns)).map((c) => [workerKeyOf(c), c.turns])) },
-  notes: itemsOf(board, marks).flatMap((i) => (i.t === 'note' ? [i.key] : [])),
-})
+export const clearingInputOf = (board: Board, news: InboxItem[]): Clearing => {
+  const cards = cardsOf(board)
+  const cardOf = (i: InboxItem) => cards.find((c) => i.subject === cardKey(c) || i.subject.startsWith(`shown:${c.id}/`))
+  const about = news.flatMap((i) => (i.t === 'answer' || i.t === 'shown' ? (cardOf(i) ?? []) : []))
+  return { workers: Object.fromEntries(about.map((c) => [workerKeyOf(c), c.turns])), notes: news.flatMap((i) => (i.t === 'note' ? [i.key] : [])) }
+}
+
+/**
+ * What a clear writes on `board` now, of what the viewer asked to clear (`asked`): each worker still on the board whose
+ * seeing up to the turns they saw tells something, and each review note still in the Inbox. A turn or a note that came
+ * after they looked stays news; a worker gone from the board, or a note done or followed since, has nothing to clear.
+ */
+export const clearingOf = (board: Board, marks: Marks, asked: Clearing): { seen: Read; notes: string[] } => {
+  const byKey = new Map(cardsOf(board).map((c) => [workerKeyOf(c), c]))
+  const workers = Object.entries(asked.workers).filter(([key, turns]) => {
+    const c = byKey.get(key)
+    return c !== undefined && isNews(marks, c, turns)
+  })
+  const open = new Set(itemsOf(board, marks).flatMap((i) => (i.t === 'note' ? [i.key] : [])))
+  return { seen: { workers: Object.fromEntries(workers) }, notes: asked.notes.filter((key) => open.has(key)) }
+}
 
 /** The keys of the review notes now on `board`: the baseline marks them done, so a new Inbox starts with no old notes. */
 export const noteKeysOf = (board: Board): string[] => noteItems(board, board.user.name).map((i) => i.key)

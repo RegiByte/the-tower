@@ -5,7 +5,7 @@
  */
 import type { Board, Card } from '/lib/board.js'
 import type { BoardAsk } from '/lib/extension.js'
-import { needsYou, type InboxItem } from '../inbox.ts'
+import { clearingInputOf, needsYou, type InboxItem } from '../inbox.ts'
 
 export { needsYou, type InboxItem }
 
@@ -34,8 +34,11 @@ export const unreadOn = (card: Card): number => (card.x?.inbox as CardPart | und
 /** The call that marks the worker on `card` seen up to the turns the viewer saw: a renderer makes it on opening its Brief. */
 export const seenCall = (card: Card) => ['inbox/seen', { session: card.id, turns: card.turns }] as const
 
-/** The call that clears the Inbox's news: every worker seen up to its turns, every review note done; what needs the viewer stays. */
-export const clearCall = () => ['inbox/clear', {}] as const
+/**
+ * The call that clears `news`, the Inbox's news as the viewer saw it on `board`: every worker in it seen up to the turns
+ * the board gave, every review note in it done. What came after, and what needs the viewer, stays.
+ */
+export const clearCall = (board: Board, news: InboxItem[]) => ['inbox/clear', clearingInputOf(board, news)] as const
 
 /** The call that marks `items` done: an answer marks its worker seen up to its turns. Never an extension's ask (`offer`). */
 export const doneCall = (items: InboxItem[]) => ['inbox/done', { keys: items.filter((i) => i.t !== 'offer').map((i) => i.key) }] as const

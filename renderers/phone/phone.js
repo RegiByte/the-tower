@@ -874,9 +874,9 @@ const done = (key) => {
 
 /** Clears the Inbox's news, every worker seen and every review note done, once confirmed: no mark goes back. */
 const clearNews = async () => {
-  const news = items().filter((i) => !inbox.needsYou(i))
+  const [seen, news] = [board(), items().filter((i) => !inbox.needsYou(i))]
   if (!news.length || !inbox.clearCall || !(await confirm(clearAsk(news), 'Clear all'))) return
-  callExtension(inbox.clearCall()).catch((/** @type {Error} */ err) => toast(err.message))
+  callExtension(inbox.clearCall(seen, news)).catch((/** @type {Error} */ err) => toast(err.message))
 }
 
 document.addEventListener('click', (e) => {
