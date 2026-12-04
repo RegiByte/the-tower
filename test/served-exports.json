@@ -1998,42 +1998,42 @@
       "runtime": "browser",
       "values": {
         "ADDED": {
-          "since": "2.67"
+          "since": "2.70"
         },
         "OPENED": {
-          "since": "2.67"
+          "since": "2.70"
         },
         "backFrom": {
-          "since": "2.67"
+          "since": "2.70"
         },
         "closingSheet": {
-          "since": "2.67"
+          "since": "2.70"
         },
         "entryOf": {
-          "since": "2.67"
+          "since": "2.70"
         },
         "keeping": {
-          "since": "2.67"
+          "since": "2.70"
         },
         "placeIn": {
-          "since": "2.67"
+          "since": "2.70"
         },
         "pushOnLinks": {
-          "since": "2.67"
+          "since": "2.70"
         },
         "stateWith": {
-          "since": "2.67"
+          "since": "2.70"
         }
       },
       "types": {
         "HistoryEntry": {
-          "since": "2.67"
+          "since": "2.70"
         },
         "HistoryWindow": {
-          "since": "2.67"
+          "since": "2.70"
         },
         "Place": {
-          "since": "2.67"
+          "since": "2.70"
         }
       }
     },
