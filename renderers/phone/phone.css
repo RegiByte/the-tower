@@ -12,7 +12,10 @@ textarea, input { font-size: max(16px, 1em); }
 #bar { flex: none; display: flex; align-items: center; gap: var(--sp-s); min-height: var(--bar-h); padding: env(safe-area-inset-top) var(--sp-s) 0; border-bottom: 1px solid var(--line); background: var(--panel-2); }
 #bar .back { flex: none; width: var(--tap); height: var(--tap); display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--accent); font-size: 1.75rem; line-height: 1; border-radius: var(--radius-control); cursor: pointer; }
 #bar .title { flex: 1; min-width: 0; display: grid; }
-#bar .title.home { padding-left: var(--sp-m); }
+body[data-tabs] #bar .title:first-child { padding-left: var(--sp-m); }
+#bar .steps { flex: none; display: flex; }
+#bar .step { width: var(--tap); height: var(--tap); display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--accent); font-size: 1.6rem; line-height: 1; border-radius: var(--radius-control); cursor: pointer; }
+#bar .step:disabled { color: var(--faint); opacity: .5; }
 #bar .title b { font: var(--name-weight, 700) var(--fs-xl)/1.2 var(--display); letter-spacing: var(--name-tracking); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #bar .title small { color: var(--muted); font-size: var(--fs-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #bar .title small .lamp { margin-right: 6px; vertical-align: 1px; }
@@ -39,10 +42,6 @@ textarea, input { font-size: max(16px, 1em); }
 .empty { padding: var(--sp-2xl) var(--sp-xl); color: var(--muted); text-align: center; }
 
 .worker { position: absolute; inset: 0; display: flex; flex-direction: column; }
-.worker .chips { flex: none; display: flex; gap: var(--sp-s); padding: var(--sp-s) var(--sp-l); overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
-.worker .chips[hidden] { display: none; }
-.worker .chips a { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 var(--sp-l); border-radius: 22px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); text-decoration: none; font-size: var(--fs-s); font-weight: 600; }
-.worker .chips svg { width: 16px; height: 16px; }
 .worker .brief-host, .doc-host { flex: 1; min-height: 0; position: relative; }
 .doc-host { position: absolute; inset: 0; display: flex; flex-direction: column; }
 :is(.brief-host, .doc-host) > .view-root { position: absolute; inset: 0; display: flex; flex-direction: column; }
@@ -87,6 +86,70 @@ textarea, input { font-size: max(16px, 1em); }
 .ask .revise .toggle { justify-self: start; min-height: 44px; padding: 0 var(--sp-s); border: 0; background: none; color: var(--needs-text, var(--needs)); font-weight: 700; cursor: pointer; }
 .ask .revise .toggle::before { content: '▸ '; }
 .ask .revise .toggle[aria-expanded="true"]::before { content: '▾ '; }
+
+/* The tabs: on the three roots and in a list, hidden inside a subject. */
+#tabs { flex: none; display: none; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); background: var(--panel-2); padding-bottom: env(safe-area-inset-bottom); }
+body[data-tabs] #tabs { display: grid; }
+body[data-tabs] .scroll { padding-bottom: 0; }
+#tabs .tab { position: relative; display: grid; justify-items: center; gap: 2px; min-height: 56px; padding: 6px 0 4px; color: var(--muted); text-decoration: none; font-size: var(--fs-xs); font-weight: 700; -webkit-tap-highlight-color: transparent; }
+#tabs .tab svg { width: 26px; height: 26px; }
+#tabs .tab[aria-current] { color: var(--accent); }
+#tabs .badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; display: grid; place-items: center; font-size: .6875rem; font-weight: 700; color: #fff; background: var(--needs); }
+#tabs .badge.broken { background: var(--broken, var(--needs)); }
+
+/* Needs you: a card each, answered in place where one tap answers it. */
+.need-cards { display: grid; gap: var(--sp-m); padding: 0 var(--sp-l) var(--sp-s); }
+.need { display: grid; gap: var(--sp-s); padding: var(--sp-l); border: 1px solid var(--line); border-left: 4px solid var(--needs); border-radius: 12px; background: var(--panel-2); }
+.need.broken, .need.offer { border-left-color: var(--broken, var(--needs)); }
+.need.offer { border-left-color: var(--accent); }
+.need .head { display: flex; align-items: baseline; gap: var(--sp-m); min-height: 28px; color: var(--ink); text-decoration: none; }
+.need .head .lamp { align-self: center; width: 10px; height: 10px; }
+.need .call { font: var(--name-weight, 700) var(--fs-l)/1.2 var(--display); letter-spacing: var(--name-tracking); }
+.need .floor, .row .floor { color: color-mix(in oklab, var(--p, var(--ink)) var(--p-text-mix, 70%), var(--ink)); font-size: var(--fs-s); white-space: nowrap; }
+.need .age { margin-left: auto; color: var(--faint); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
+.need .why { margin: 0; color: var(--needs-text, var(--needs)); font-weight: 700; }
+.need.offer .why { color: var(--ink); }
+.need .what { margin: 0; color: var(--ink); font-size: var(--fs-m); overflow-wrap: anywhere; }
+.need .code { margin: 0; padding: var(--sp-s) var(--sp-m); border-radius: var(--radius-control); background: var(--panel); border: 1px solid var(--line); font: var(--fs-s)/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 7.5em; overflow: auto; }
+.need .acts { display: flex; flex-wrap: wrap; gap: var(--sp-s); }
+.need .acts.pair { display: grid; grid-template-columns: 1fr 1fr; }
+.act { min-height: var(--tap); min-width: var(--tap); padding: 0 var(--sp-l); border-radius: 10px; border: 1px solid var(--line-strong, var(--line)); background: var(--panel); color: var(--ink); font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.act.wide { flex: 1; }
+.act.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.act.deny { color: var(--needs-text, var(--needs)); }
+.act:disabled { opacity: .55; }
+
+/* New: a row each, with Done. */
+.news { display: flex; align-items: stretch; border-bottom: 1px solid color-mix(in oklab, var(--line) 60%, transparent); }
+.news .row { flex: 1; min-width: 0; border-bottom: 0; padding-right: 0; }
+.news .done { flex: none; width: 56px; border: 0; background: none; color: var(--muted); font-size: 1.25rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.news .done:active { background: var(--hover); }
+
+/* Workers: the floor chips, a row's unread count. */
+.chips { display: flex; gap: var(--sp-s); padding: var(--sp-l) var(--sp-l) 0; overflow-x: auto; scrollbar-width: none; }
+.chips button { flex: none; min-height: var(--tap); padding: 0 var(--sp-l); border-radius: 22px; border: 1px solid var(--line); background: none; color: var(--ink); font-weight: 700; cursor: pointer; }
+.chips button[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.row .unread { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; display: inline-grid; place-items: center; align-self: center; background: var(--accent); color: var(--on-primary, #fff); font-size: .6875rem; font-weight: 700; }
+.row .shown { color: var(--faint); font-size: var(--fs-s); white-space: nowrap; }
+.row .gist { overflow-wrap: anywhere; }
+
+/* A list: its search stays put, its rows scroll. */
+.listing { position: absolute; inset: 0; display: flex; flex-direction: column; --item-list-bg: var(--panel); }
+.listing .item-search { margin: var(--sp-m) var(--sp-l); min-height: 44px; }
+.listing .item-search input { font-size: 16px; }
+.listing .rows { position: relative; flex: 1; inset: auto; min-height: 0; }
+.listing .item-row { padding: var(--sp-m) var(--sp-l); font-size: var(--fs-m); min-height: 56px; }
+.listing .item-row .line { font-size: var(--fs-s); }
+.listing .item-month { padding-inline: var(--sp-l); }
+
+/* A file of a shelf entry, opened from its list: the phone's bar names it and steps through the list. */
+/* !important: the view's own rules sit outside the page's layer, which an important declaration in a layer outranks. */
+.doc-host [data-view="tower/shelf"] :is(.shelf-files, .shelf-back) { display: none !important; }
+.doc-host [data-view="tower/shelf"]:has(.shelf-body[data-at="doc"]) .shelf-head { display: none !important; }
+
+/* The ask's sheet in the drawer: its own frame is the drawer's. */
+#ask-drawer .ask { border-top: 0; background: none; padding: 0 0 env(safe-area-inset-bottom); }
+#ask-drawer .ask .send { bottom: 0; margin: 0; padding: var(--sp-s) 0 env(safe-area-inset-bottom); }
 
 #toasts { position: fixed; left: var(--sp-l); right: var(--sp-l); width: auto; max-width: none; translate: none; bottom: calc(env(safe-area-inset-bottom) + 8px); z-index: 20; display: grid; gap: var(--sp-s); pointer-events: none; }
 #toasts > * { pointer-events: auto; }

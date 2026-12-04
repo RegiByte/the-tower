@@ -21,7 +21,7 @@ shows:
 | `shown` | a document a worker showed after the user last saw it | no |
 | `note` | the newest note, `n` by `author`, on a live review thread, by someone other than the user | no |
 
-`needsYou(item)` tells the two apart. Nothing in the tower draws the Inbox yet: the phone will.
+`needsYou(item)` tells the two apart. The phone draws it as its Inbox tab.
 
 ### The marks
 
