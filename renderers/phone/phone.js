@@ -17,7 +17,7 @@ import { markdownCss } from '/lib/markdown.js'
 import { domId } from '/lib/morph.js'
 import { componentsLayer, morphPanel, panelsCss, viewHost } from '/lib/view.js'
 import { esc, span } from '/lib/words.js'
-import { answerOf, askKind, ownWords, picked, refusalSaid, revising, sheetHtml, sheetOf, wholeWrites } from './ask.js'
+import { answerOf, askKind, callOfWait, ownWords, picked, readsWrites, refusalSaid, revising, sheetHtml, sheetOf, wholeWrites } from './ask.js'
 
 /**
  * @import { Board, Card, CardShown, Renderer, Subject, Wait } from '/lib/board.js'
@@ -344,23 +344,23 @@ const drawWorker = (id) => {
 
 /**
  * The wait the worker screen answers: its key (the wait's own, with the call it asks about, so each of several asks
- * raised at once gets a sheet of its own), its entry on the board, the call it waits on once read, and the sheet's
- * state. Undefined while the worker shown waits on nothing.
+ * raised at once gets a sheet of its own), its entry on the board, the call it waits on, and the sheet's state.
+ * Undefined while the worker shown waits on nothing.
  * @type {{ key: string, card: Card, wait: Wait | undefined, call: Call | undefined, sheet: Sheet } | undefined}
  */
 let asking
 
-/** The call a wait asks about, read whole. @param {string} id @param {string} call @returns {Promise<Call>} */
-const callOf = async (id, call) => {
+/** What a permission's call writes, read from the call: the board says it only by its lines. @param {string} id @param {string} call */
+const writesOf = async (id, call) => {
   const { ask } = await tower.toolCall(id, call)
-  if (!ask) throw new Error("its call doesn't say what it asks, so the phone can't draw it: answer it in its terminal on the computer")
-  return { id: call, ask }
+  if (ask?.t !== 'permission' || !ask.writes) throw new Error("its call doesn't say what it writes: answer it in its terminal on the computer")
+  return ask.writes
 }
 
-/** Reads the call the wait is on, and says so in the sheet when it can't be read. */
+/** Reads what the call the wait is on writes, and says so in the sheet when it can't be read. */
 const readCall = () => {
-  if (!asking) return
-  const reading = { ...asking, sheet: { ...asking.sheet, said: undefined } }
+  if (!asking?.call) return
+  const reading = { ...asking, call: asking.call, sheet: { ...asking.sheet, said: undefined } }
   asking = reading
   drawSheet()
   const failed = (/** @type {string} */ said) => {
@@ -368,13 +368,13 @@ const readCall = () => {
     asking = { ...reading, sheet: { ...reading.sheet, said } }
     drawSheet()
   }
-  void callOf(reading.card.id, /** @type {string} */ (reading.wait?.call)).then(
-    (call) => {
+  void writesOf(reading.card.id, reading.call.id).then(
+    (writes) => {
       if (asking?.key !== reading.key) return
-      asking = { ...reading, call, sheet: sheetOf(call) }
+      asking = { ...asking, call: { ...reading.call, writes } }
       drawSheet()
     },
-    (/** @type {Error} */ err) => failed(`What it asks couldn't be read: ${err.message}`),
+    (/** @type {Error} */ err) => failed(`What it writes couldn't be read: ${err.message}`),
   )
 }
 
@@ -391,9 +391,9 @@ const drawAsk = (c) => {
   const wait = waits ? board().waiting.find((w) => w.id === c.id) : undefined
   const key = waits ? `${wait?.key ?? `${c.id}@${c.enteredAt}`}#${wait?.call ?? ''}` : undefined
   if (asking?.key !== key) {
-    asking = key ? { key, card: c, wait, call: undefined, sheet: sheetOf(undefined) } : undefined
-    const kind = asking && askKind(c, wait)
-    if (kind === 'question' || kind === 'plan' || kind === 'permission') readCall()
+    const call = callOfWait(wait)
+    asking = key ? { key, card: c, wait, call, sheet: sheetOf(call) } : undefined
+    if (readsWrites(call)) readCall()
   } else if (asking) asking = { ...asking, card: c, wait }
   drawSheet()
 }

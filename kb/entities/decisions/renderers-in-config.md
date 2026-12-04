@@ -57,10 +57,11 @@ update of the core never touches it.
   what was shown and the shelves; a worker's Brief with its `card.composer` region at the foot; a shown file or a shelf
   entry on a screen that is its `board.main` region, in the view the tower picks for its type (`pickView`: a markdown
   file in `tower/document`, an image in `tower/image`, a shelf entry in `tower/shelf`), through the shared view host. While a worker waits on the
-  user, a sheet in the composer's place draws what it asks, the kind and call its `board.waiting` entry names
-  (`ask`, `call`), the call read as an ask (`toolCall`'s `ask`, one shape for every runtime), and answers through `ask/answer`: a question's options by their labels,
+  user, a sheet in the composer's place draws what it asks from its `board.waiting` entry (`ask`, `call`, and the
+  call as what it asks, `asked`, one shape for every runtime), reading the call (`toolCall`) only for what an edit or a
+  write puts in its file, which it shows before it offers Allow, and answers through `ask/answer`: a question's options by their labels,
   a permission or a plan by intent; Claude's trust screen through `ask/trust`. A refusal is said in the sheet by its
-  code. A wait that names no call is left to the terminal. Its type is one step larger than
+  code. A wait that names no call, or one that doesn't say what it asks, is left to the terminal. Its type is one step larger than
   the tokens' (no field under 16 px, which iOS zooms into), it keeps its foot above the keyboard by the visual
   viewport, and a web app manifest opens it full screen from a home screen. The tower page offers it once on a narrow,
   coarse-pointer screen; it never sends a phone there on its own.
