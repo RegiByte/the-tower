@@ -3,7 +3,9 @@
  * reused profile restores old tabs; a port still held attaches to an old browser), page errors printed as they
  * happen, audio muted. Steps run in order:
  *
- *   npm run drive -- <url> [--size 1280x800] [--scheme light|dark] [--motion reduce] [--throttle 40,20000] step…
+ *   npm run drive -- <url> [--size 1280x800] [--scheme light|dark] [--motion reduce] [--touch] [--throttle 40,20000] step…
+ *     --touch         a finger for a pointer, from before the navigation: `(pointer: coarse)` and `(hover: none)` match,
+ *                     and the mouse steps (--hover, --down, --up) arrive as touches
  *     --throttle <latencyMs>,<downKbps>   emulate a slower network from before the navigation: the latency added to
  *                     every request and the download rate in kilobits a second (40,20000 is 40 ms and 20 Mbit/s)
  *     --eval '<js>'   evaluate in the page, awaited; prints the result as JSON (fails the run on a throw)
@@ -41,13 +43,13 @@ function parse(argv: string[]) {
     args: argv,
     allowPositionals: true,
     tokens: true,
-    options: { size: { type: 'string', default: '1280x800' }, scheme: { type: 'string' }, motion: { type: 'string' }, throttle: { type: 'string' }, ...Object.fromEntries(STEPS.map((s) => [s, { type: 'string', multiple: true }])) },
+    options: { size: { type: 'string', default: '1280x800' }, scheme: { type: 'string' }, motion: { type: 'string' }, touch: { type: 'boolean' }, throttle: { type: 'string' }, ...Object.fromEntries(STEPS.map((s) => [s, { type: 'string', multiple: true }])) },
   })
   const url = tokens.find((t) => t.kind === 'positional')?.value
-  if (!url) throw new Error('usage: npm run drive -- <url> [--size WxH] [--scheme light|dark] [--motion reduce] [--throttle latencyMs,downKbps] [--eval js | --shot file | --wait ms | --hover css | --wheel dy | --down b | --up b | --key chord | --type text | --drop file]…')
+  if (!url) throw new Error('usage: npm run drive -- <url> [--size WxH] [--scheme light|dark] [--motion reduce] [--touch] [--throttle latencyMs,downKbps] [--eval js | --shot file | --wait ms | --hover css | --wheel dy | --down b | --up b | --key chord | --type text | --drop file]…')
   const steps: Step[] = tokens.flatMap((t) => (t.kind === 'option' && (STEPS as readonly string[]).includes(t.name) ? [{ kind: t.name as Step['kind'], value: t.value! }] : []))
   const [width, height] = values.size.split('x').map(Number)
-  return { url, steps, width, height, scheme: values.scheme, motion: values.motion, throttle: values.throttle === undefined ? undefined : throttleOf(values.throttle) }
+  return { url, steps, width, height, scheme: values.scheme, motion: values.motion, touch: values.touch === true, throttle: values.throttle === undefined ? undefined : throttleOf(values.throttle) }
 }
 
 /** A network to emulate: the latency added to every request, and the download rate. */
@@ -177,9 +179,9 @@ export type Page = {
 /**
  * Opens `url` in a fresh headless Chrome, runs `use` on it, and closes everything after. Page errors go to stderr.
  * `flags` are Chrome's own, after the driver's. `scale` is the device pixel ratio: 2 draws as a retina display does.
- * `throttle` emulates its network from before the navigation.
+ * `throttle` emulates its network from before the navigation; `touch`, a finger for a pointer.
  */
-export async function withPage<T>(url: string, { width = 1280, height = 800, scale = 1, scheme, motion, timezone, throttle, flags = [] }: { width?: number; height?: number; scale?: number; scheme?: string; motion?: string; timezone?: string; throttle?: Throttle; flags?: string[] }, use: (page: Page) => Promise<T>): Promise<T> {
+export async function withPage<T>(url: string, { width = 1280, height = 800, scale = 1, scheme, motion, touch = false, timezone, throttle, flags = [] }: { width?: number; height?: number; scale?: number; scheme?: string; motion?: string; touch?: boolean; timezone?: string; throttle?: Throttle; flags?: string[] }, use: (page: Page) => Promise<T>): Promise<T> {
   const port = await freePort()
   const profile = mkdtempSync(path.join(os.tmpdir(), 'tower-drive-'))
   const started = startChrome([
@@ -204,6 +206,10 @@ export async function withPage<T>(url: string, { width = 1280, height = 800, sca
     await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false })
     const features = [scheme && { name: 'prefers-color-scheme', value: scheme }, motion && { name: 'prefers-reduced-motion', value: motion }].filter(Boolean)
     if (features.length) await cdp.send('Emulation.setEmulatedMedia', { features })
+    if (touch) {
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+      await cdp.send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' })
+    }
     if (timezone) await cdp.send('Emulation.setTimezoneOverride', { timezoneId: timezone })
     if (throttle) {
       await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: throttle.latencyMs, downloadThroughput: (throttle.downKbps * 1000) / 8, uploadThroughput: -1 })
@@ -270,8 +276,8 @@ export async function withPage<T>(url: string, { width = 1280, height = 800, sca
 }
 
 async function main() {
-  const { url, steps, width, height, scheme, motion, throttle } = parse(process.argv.slice(2))
-  await withPage(url, { width, height, scheme, motion, throttle }, async (page) => {
+  const { url, steps, width, height, scheme, motion, touch, throttle } = parse(process.argv.slice(2))
+  await withPage(url, { width, height, scheme, motion, touch, throttle }, async (page) => {
     for (const step of steps) {
       if (step.kind === 'wait') await sleep(Number(step.value))
       if (step.kind === 'shot') (await page.shot(step.value), console.log(`shot: ${step.value}`))
