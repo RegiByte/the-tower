@@ -360,12 +360,12 @@ const writesOf = async (id, call) => {
 /** Reads what the call the wait is on writes, and says so in the sheet when it can't be read. */
 const readCall = () => {
   if (!asking?.call) return
-  const reading = { ...asking, call: asking.call, sheet: { ...asking.sheet, said: undefined } }
+  const reading = { ...asking, call: asking.call, sheet: { ...asking.sheet, unread: undefined } }
   asking = reading
   drawSheet()
-  const failed = (/** @type {string} */ said) => {
+  const failed = (/** @type {string} */ unread) => {
     if (asking?.key !== reading.key) return
-    asking = { ...reading, sheet: { ...reading.sheet, said } }
+    asking = { ...asking, sheet: { ...asking.sheet, unread } }
     drawSheet()
   }
   void writesOf(reading.card.id, reading.call.id).then(
