@@ -44,5 +44,5 @@ renderer, the phone first, lists alike ([[renderer-is-disposable]]).
 - Titles on the board: the board carries no content, and every edit to a kept file would move it for every client.
 - Grouping every shelf entry by when its files changed: a status entry's notes would be reordered and split by month.
 
-**Impact.** Two reads added in API 2.68 ([[tower-server]]). The shelf's row of pills is gone. Tower 3D and the
+**Impact.** Two reads added in API 2.71 ([[tower-server]]). The shelf's row of pills is gone. Tower 3D and the
 sidebar's trays still title items per item ([[collection-trays]]), which a short tray can afford.

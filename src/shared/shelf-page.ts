@@ -65,10 +65,10 @@ export type Reads = {
   'shelf/<project>/<n>/<file>': string
   /**
    * Each file of a project's nth shelf entry as a list names it, in the entry's order: its title, its first line after
-   * the title, when it last changed (`Headline`, `id` the file relative to the hub). @since 2.68
+   * the title, when it last changed (`Headline`, `id` the file relative to the hub). @since 2.71
    */
   'titles/shelf/<project>/<n>': Headline[]
-  /** Each item of a collection as a list names it, by id (`Headline`): what the board's items carry no content to say. @since 2.68 */
+  /** Each item of a collection as a list names it, by id (`Headline`): what the board's items carry no content to say. @since 2.71 */
   'titles/collection/<project>/<collection>': Headline[]
   /** One of a collection's files, as text (a `.json` item as data); the board lists them. */
   'collection/<project>/<collection>/<item>': string

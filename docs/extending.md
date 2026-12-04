@@ -500,7 +500,7 @@ Everything a renderer can do is an HTTP route on `http://127.0.0.1:<port>`:
   conversation, every turn) and `/conversations/<id>/tool/<call>` (one tool call: its input, its permission check, how
   it ended), `/archive/<project>`, `/collection/<project>/<collection>/<item>`, `/titles/collection/<project>/<collection>`
   and `/titles/shelf/<project>/<n>` (each file's title, its first line after the title and when it last changed, read from
-  the files, to list and search them: 2.68), the bundled extensions' reads
+  the files, to list and search them: 2.71), the bundled extensions' reads
   (`/reviews/history/<project>`, `/quota/reads`, and `/policies/runs/<project>?policy&limit`, a policy's runs, newest
   first, each with its worker as it is now), `/landing?project&branch` (what
   landing changed on a branch: each commit landed as an edited copy, with `git range-diff`), `/origins`, `/patterns` (what users found doing with the tower, one story each, from the checkout's `docs/patterns/`), `/extensions` (the extensions the tower runs, none yet, and its resources as braided orders them: layers, start and halt order, dependents, and the graph as Mermaid text; the chain around each verb or hook, each hook's answerers, and the verbs the core's composites call). `/stats?from&to&bucket&project` (epoch ms, `bucket` `hour` or `day`) answers `Stats`
@@ -1786,7 +1786,7 @@ the frame lit; other views draw no marks yet.
 `tower/document` draws each section in its frame and, over the frame in the page's own document, a ⋯ level with each
 section's first block as the document scrolls or resizes: beside the column's text where its margin holds the ⋯, else
 inside the text's edge, the block padded clear of it, on the side `docGutterSide` names. A section's ⋯ opens its
-`section.acts` region, the toolbar arity's icons first and labels as tips (API 2.68), in a `<tower-popover>` beside the
+`section.acts` region, the toolbar arity's icons first and labels as tips (API 2.71), in a `<tower-popover>` beside the
 ⋯ on a fine pointer and a `<tower-drawer>` from the window's foot on a coarse one, where each icon is drawn with its
 label beside it; the menu is headed by the section's heading from the source. So a command `on: ["section"]` is under
 every section's ⋯ (narrate's Listen reads that section alone, its From here that section and the rest), a view `on:
