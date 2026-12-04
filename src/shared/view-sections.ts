@@ -8,7 +8,7 @@ import { ICON } from './icons.ts'
 import { drawerHtml, popoverButtonHtml, popoverHtml, toolbarButtonHtml, toolbarHtml } from './elements.ts'
 import { copyTelling } from './clipboard.ts'
 import { type DocColumn, type DocWidth, readViewer, type Viewer, VIEWER_DEFAULT, VIEWER_KEYS } from './viewer.ts'
-import { contain, DOCUMENT_SANDBOX, type LinkTo, writeLinks } from './view-frame.ts'
+import { contain, DOCUMENT_SANDBOX, type LinkTo, writeImageLinks, writeLinks } from './view-frame.ts'
 import { type Drawn, frameDoc } from './view-item.ts'
 import { frameSource, PASSAGE_RULES, pickPassages, type Picks, type Where } from './view-passages.ts'
 
@@ -113,7 +113,8 @@ export const SECTIONS_RULES = `& .doc-view { flex: 1; min-width: 0; min-height: 
  * How a marked part reads in the frame, beside the document's own styles, and the room the block a ⋯ stands level
  * with keeps for it where the ⋯ stands inside the column (`more-inside`, on the side `more-left` says).
  */
-const FRAME_CSS = `.tower-marked { box-shadow: -3px 0 0 var(--ink); background: color-mix(in oklab, var(--ink) 5%, transparent); }
+const FRAME_CSS = `a.image-open img { cursor: zoom-in; }
+  .tower-marked { box-shadow: -3px 0 0 var(--ink); background: color-mix(in oklab, var(--ink) 5%, transparent); }
   :root { --tower-more: calc(var(--control) + ${MORE_GAP}px); }
   @media (pointer: coarse) { :root { --tower-more: ${44 + MORE_GAP}px; } }
   .more-inside .tower-acts { padding-right: var(--tower-more); }
@@ -548,6 +549,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
     doc.head.append(Object.assign(doc.createElement('style'), { textContent: FRAME_CSS }), columnStyle)
     drawMarks()
     writeLinks(doc, at.links(doc))
+    if (kit.href) writeImageLinks(doc, of.key, kit.href)
     follow = followSections(frame, placed.map((p) => p.block), mores.map((m) => m.button), targets, reading, () => layout.docGutterSide === 'left')
     fit()
     picks = pickPassages(frame, split, kit, of, frameSource(frame, sectionsWhere))

@@ -1,9 +1,12 @@
 import { esc } from '/lib/words.js'
+import type { Mount, Mounted } from '../shared/views.ts'
+import { viewCss } from '../shared/view-parts.ts'
 import { type Body, typeView, versioned } from '../shared/view-item.ts'
 
 /**
  * `tower/image`, the image view: the image in a `<tower-zoom>`, opened whole and centred, panned and zoomed inside the
- * view, over the sunk paper.
+ * view, over the sunk paper. On a location with an arg, the arg is the read of an image of the subject's, such as one a
+ * document shows, drawn alone in its place.
  */
 
 const RULES = `& .item-image { flex: 1; min-width: 0; min-height: 0; display: flex; background: var(--sunk); }
@@ -12,9 +15,20 @@ const RULES = `& .item-image { flex: 1; min-width: 0; min-height: 0; display: fl
 const zoomHtml = (src: string, alt: string) =>
   `<div class="item-image"><tower-zoom data-owned="children" label="${esc(alt)}"><img src="${esc(src)}" alt="${esc(alt)}" draggable="false"></tower-zoom></div>`
 
-export const mount = typeView({
+const ofSubject = typeView({
   id: 'tower/image',
   rules: RULES,
   draw: (el, at: Body) => void (el.innerHTML = zoomHtml(versioned(at), at.title)),
   restyled: false,
 })
+
+/** An image the tower serves at `read`, alone; a read leading off the tower's own paths is refused. */
+const ofRead = (host: HTMLElement, read: string): Mounted => {
+  const url = new URL(`/${read}`, location.origin)
+  if (url.origin !== location.origin || url.pathname !== `/${read}`) throw new Error(`tower/image draws an image the tower serves; ${read} is not one of its paths`)
+  const name = decodeURIComponent(read.split('/').pop() ?? read)
+  host.innerHTML = `<style>${viewCss('tower/image', `${RULES}\n& { display: flex; }`)}</style>${zoomHtml(url.pathname, name)}`
+  return { update: () => {}, close: () => host.replaceChildren() }
+}
+
+export const mount: Mount = (host, ctx) => (ctx.args?.[0] === undefined ? ofSubject(host, ctx) : ofRead(host, ctx.args[0]))

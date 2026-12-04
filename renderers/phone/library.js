@@ -27,6 +27,9 @@ export const ICON = {
 /** A document's route: its subject, and the file of a shelf entry shown in it. @param {string} key @param {string | undefined} [arg] */
 export const docHash = (key, arg) => `#d/${encodeURIComponent(key)}${arg === undefined ? '' : `~${encodeURIComponent(arg)}`}`
 
+/** A subject's route in a view the location names, with an arg (an image of a document by its read). @param {string} view @param {string} key @param {string | undefined} [arg] */
+export const viewHash = (view, key, arg) => `#v/${view}/${encodeURIComponent(key)}${arg === undefined ? '' : `~${encodeURIComponent(arg)}`}`
+
 /** A list's route: a collection's (`collection:<project>/<id>`) or a markdown shelf entry's (`shelf:<project>/<n>`). @param {string} key */
 export const listHash = (key) => `#l/${encodeURIComponent(key)}`
 

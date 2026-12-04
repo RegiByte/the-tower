@@ -27,7 +27,7 @@ import { esc } from '/lib/words.js'
 import { answerOf, askKind, callOfWait, ownWords, picked, readsWrites, refusalSaid, revising, sheetHtml, sheetOf, wholeWrites } from './ask.js'
 import { clearAsk, inboxHtml, inboxLine } from './inbox.js'
 import { confirmHtml, menuHtml, phoneMenu, workerMenu } from './menu.js'
-import { collectionRows, docHash, libraryHtml, listHash, listOfDoc, neighbours, rowHash, shelfRows } from './library.js'
+import { collectionRows, docHash, libraryHtml, listHash, listOfDoc, neighbours, rowHash, shelfRows, viewHash } from './library.js'
 import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './workers.js'
 
 /**
@@ -43,7 +43,7 @@ import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './wor
 
 /**
  * Where the phone stands.
- * @typedef {{ t: 'inbox' } | { t: 'workers' } | { t: 'library' } | { t: 'list', key: string } | { t: 'gone', project: string } | { t: 'worker', id: string } | { t: 'doc', key: string, arg: string | undefined }} Route
+ * @typedef {{ t: 'inbox' } | { t: 'workers' } | { t: 'library' } | { t: 'list', key: string } | { t: 'gone', project: string } | { t: 'worker', id: string } | { t: 'doc', key: string, arg: string | undefined, view: string | undefined }} Route
  */
 
 const bar = /** @type {HTMLElement} */ (document.getElementById('bar'))
@@ -124,6 +124,12 @@ const layout = () => layoutOf(declaredLayout(board(), declared.layout ?? {}), CO
 /** The view a document's screen draws `subject` in. @param {Subject} subject */
 const viewFor = (subject) => pickView(board(), offeredIn(viewsOf(board()), SCREEN, layout(), declared.kit ?? [], subject), layout()[SCREEN.id]?.order, subject)
 
+/** A document's subject and arg from its route's `<key>[~<arg>]`. @param {string} at */
+const docRoute = (at) => {
+  const cut = at.indexOf('~')
+  return { t: /** @type {const} */ ('doc'), key: decodeURIComponent(cut < 0 ? at : at.slice(0, cut)), arg: cut < 0 ? undefined : decodeURIComponent(at.slice(cut + 1)) }
+}
+
 /** @param {string} hash @returns {Route} */
 const routeOf = (hash) => {
   const at = hash.replace(/^#/, '')
@@ -131,9 +137,10 @@ const routeOf = (hash) => {
   if (at.startsWith('w/')) return { t: 'worker', id: rest(2) }
   if (at.startsWith('l/')) return { t: 'list', key: rest(2) }
   if (at.startsWith('g/')) return { t: 'gone', project: rest(2) }
-  if (at.startsWith('d/')) {
-    const cut = at.indexOf('~')
-    return cut < 0 ? { t: 'doc', key: rest(2), arg: undefined } : { t: 'doc', key: decodeURIComponent(at.slice(2, cut)), arg: decodeURIComponent(at.slice(cut + 1)) }
+  if (at.startsWith('d/')) return { ...docRoute(at.slice(2)), view: undefined }
+  if (at.startsWith('v/')) {
+    const [cap, name, ...rest] = at.slice(2).split('/')
+    return { ...docRoute(rest.join('/')), view: `${cap}/${name}` }
   }
   return at === 'workers' ? { t: 'workers' } : at === 'library' ? { t: 'library' } : { t: 'inbox' }
 }
@@ -221,6 +228,17 @@ const screenOf = (subject, opts = {}) => {
   return view && allows(view.id) ? docHash(key) : undefined
 }
 
+/**
+ * A location's route: the document's, its view the phone's pick for the subject; or, for a location naming another
+ * view (an image of a document, drawn alone by `tower/image`), the subject in that view.
+ * @param {Location} at
+ */
+const hrefOf = (at) => {
+  const key = at.subject ?? ''
+  const s = subjectOf(key)
+  return !s || viewFor(s)?.id === at.view ? docHash(key, at.args?.[0]) : viewHash(at.view, key, at.args?.[0])
+}
+
 /** Displays a subject on its screen; one the phone has no screen for is said so. @param {Subject | string} subject @param {DisplayOpts} [opts] */
 const display = (subject, opts) => {
   const hash = screenOf(subject, opts)
@@ -236,7 +254,7 @@ const display = (subject, opts) => {
  * @param {Location} at
  */
 const goTo = (at) => {
-  const hash = docHash(at.subject ?? '', at.args?.[0])
+  const hash = hrefOf(at)
   const r = route()
   const first = !drawn.went
   drawn.went = true
@@ -254,7 +272,7 @@ const kit = {
   confirm: (text, verb) => confirm(text, verb),
   run: runAction,
   go: (at) => goTo(at),
-  href: (at) => ('kind' in at ? docHash(at.key) : docHash(at.subject ?? '', at.args?.[0])),
+  href: (at) => ('kind' in at ? docHash(at.key) : hrefOf(at)),
   bus,
 }
 
@@ -371,6 +389,7 @@ const barHtml = (r) => {
   }
   const s = subjectOf(r.key)
   const of = listOfDoc(r.key, r.arg)
+  if (r.t === 'doc' && r.view !== undefined && r.arg !== undefined) return `${BACK}${titleHtml(r.arg.split('/').pop() ?? r.arg, '')}`
   if (s?.kind === 'shown') {
     const shown = /** @type {CardShown} */ (s.value)
     return `${BACK}${titleHtml(shownTitle(shown), `shown by ${esc(cardOf(shown.session)?.callsign ?? 'a worker')}`)}`
@@ -501,8 +520,8 @@ const drawWorker = (id) => {
   }
 }
 
-/** @param {string} key @param {string | undefined} arg */
-const drawDoc = (key, arg) => {
+/** Draws the subject `key` in `named`, the view its route names, or the view the phone picks for it. @param {string} key @param {string | undefined} arg @param {string | undefined} named */
+const drawDoc = (key, arg, named) => {
   const subject = subjectOf(key)
   if (!subject) {
     if (key.startsWith('shown:')) readArchives()
@@ -512,7 +531,7 @@ const drawDoc = (key, arg) => {
   if (of) readList(of.list)
   if (enter(`d/${key}`)) screen.innerHTML = '<div class="doc-host"></div>'
   const host = /** @type {HTMLElement} */ (screen.querySelector('.doc-host'))
-  const view = viewFor(subject)
+  const view = named === undefined ? viewFor(subject) : viewsOf(board()).find((v) => v.id === named)
   if (!view) return void (unmount(), (host.innerHTML = '<p class="empty">The tower offers no view this phone can draw it in: open it in the tower page.</p>'))
   mountOn(host, view, subject, arg)
 }
@@ -785,7 +804,7 @@ function draw() {
   document.body.toggleAttribute('data-tabs', tabOf(r) !== undefined)
   if (r.t !== 'worker' && !drawer.open) asking = undefined
   if (r.t === 'worker') drawWorker(r.id)
-  else if (r.t === 'doc') drawDoc(r.key, r.arg)
+  else if (r.t === 'doc') drawDoc(r.key, r.arg, r.view)
   else if (r.t === 'list') drawList(r.key)
   else if (r.t === 'gone') drawGone(r.project)
   else if (r.t === 'workers') drawHtml('workers', workersHtml(board(), kept.floor, floorHtml, inbox.unreadOn))

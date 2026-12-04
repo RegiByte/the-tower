@@ -118,3 +118,25 @@ export function writeLinks(doc: Document, here: (href: string) => LinkTo | undef
     if (to.t === 'tab') a.setAttribute('rel', 'noopener noreferrer')
   }
 }
+
+/** The view an image of a document opens in, drawn alone. */
+const IMAGE_VIEW = 'tower/image'
+
+/**
+ * Makes each image of `doc`, a document frame's, that the tower serves and no link holds a link to it drawn alone: the
+ * image view on `of`, the subject whose document it is, the image's read its arg, at the page location `href` gives
+ * (`kit.href`), so pressing it needs nothing heard in the frame and Back returns to the document.
+ */
+export function writeImageLinks(doc: Document, of: string, href: (to: { view: string; subject: string; args: string[] }) => string) {
+  for (const img of doc.querySelectorAll('img')) {
+    const src = new URL(img.src)
+    if (img.closest('a') || src.origin !== location.origin) continue
+    const a = doc.createElement('a')
+    a.className = 'image-open'
+    a.href = new URL(href({ view: IMAGE_VIEW, subject: of, args: [src.pathname.slice(1)] }), location.href).href
+    a.target = '_top'
+    a.setAttribute('aria-label', `${img.alt || 'image'}, open alone`)
+    img.replaceWith(a)
+    a.append(img)
+  }
+}
