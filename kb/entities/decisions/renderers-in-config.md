@@ -60,7 +60,7 @@ update of the core never touches it.
   how long ago it was heard, its unread turns from `card.x.inbox.unread`), and each floor's past workers read from
   `GET /archive/<project>` ([`workers.js`](ref:hub/renderers/phone/workers.js)); the Library, what was shown, each
   floor's shelf and its collections, a collection or a markdown shelf entry a searchable list (`mountItemList` over the
-  titles reads) whose document steps to its newer and older neighbours ([`library.js`](ref:hub/renderers/phone/library.js)).
+  titles reads) whose document steps to its neighbours in the list ([`library.js`](ref:hub/renderers/phone/library.js)).
   The tabs hide inside a subject. Every screen stands on the shared history helper: each keeps its scroll, floor and
   search on its entry, and the ask's drawer is an entry of its own, so the OS gesture closes it first. A worker opened
   is marked seen through the inbox's `seen`; Done goes through its `done`, both only on the user's taps. A worker's

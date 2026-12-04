@@ -306,15 +306,15 @@ const BACK = '<button class="back" type="button" data-back aria-label="Back">‹
 /** @param {string} title @param {string} line @param {string} [right] */
 const titleHtml = (title, line, right = '') => `<span class="title"><b>${esc(title)}</b><small>${line}</small></span>${right}`
 
-/** The ‹ › a document opened from a list steps through it by. @param {Route & { t: 'doc' }} r */
+/** The ‹ › a document opened from a list steps through it by, in the list's order. @param {Route & { t: 'doc' }} r */
 const stepsHtml = (r) => {
   const of = listOfDoc(r.key, r.arg)
   const rows = of && lists.get(of.list)?.rows
   if (!of || !rows) return ''
-  const { newer, older } = neighbours(rows, of.row)
+  const { previous, next } = neighbours(rows, of.row)
   const step = (/** @type {ListRow | undefined} */ row, /** @type {string} */ label, /** @type {string} */ glyph) =>
     `<button type="button" class="step" aria-label="${label}"${row ? ` data-step="${esc(rowHash(of.list, row.key))}"` : ' disabled'}>${glyph}</button>`
-  return `<span class="steps">${step(newer, 'Newer', '‹')}${step(older, 'Older', '›')}</span>`
+  return `<span class="steps">${step(previous, 'Previous', '‹')}${step(next, 'Next', '›')}</span>`
 }
 
 /** @param {Route} r */
@@ -702,13 +702,17 @@ const revive = (at) => {
   tower.run(call).catch((/** @type {Error} */ err) => toast(err.message))
 }
 
-/** Runs an extension's ask's action from its Inbox card. @param {HTMLElement} at */
-const runOffer = (at) => {
-  const ask = board().asks.find((a) => a.key === at.dataset.offer)
-  const action = ask?.actions[Number(at.dataset.n)]
-  const on = ask && subjectAt(board(), ask.subject)
-  if (!action || !on) return toast('It no longer asks.')
-  ;(isCommand(action) ? runCommandWith(board(), action, on, kit) : runVerb(action)).catch((/** @type {Error} */ err) => toast(err.message))
+/** Runs an extension's ask's action from its Inbox card, a destructive one only once confirmed. @param {HTMLElement} at */
+const runOffer = async (at) => {
+  const ask_ = board().asks.find((a) => a.key === at.dataset.offer)
+  const action = ask_?.actions[Number(at.dataset.n)]
+  if (!ask_ || !action) return toast('It no longer asks.')
+  const words = actionWords(board(), action)
+  if (words.destructive && !(await ask(`${words.label}?`, words.label))) return
+  if (!isCommand(action)) return runVerb(action).catch((/** @type {Error} */ err) => toast(err.message))
+  const on = subjectAt(board(), ask_.subject)
+  if (!on) return toast(`What it asks about left the board: ${words.label} can't run on it.`)
+  runCommandWith(board(), action, on, kit).catch((/** @type {Error} */ err) => toast(err.message))
 }
 
 /** Marks an Inbox row done. @param {string} key */
@@ -735,7 +739,7 @@ document.addEventListener('click', (e) => {
   const reviveAt = hit('[data-revive]')
   if (reviveAt) return revive(reviveAt)
   const offer = hit('[data-offer]')
-  if (offer) return runOffer(offer)
+  if (offer) return void runOffer(offer)
   if (hit('[data-archive-read]')) {
     const r = route()
     const f = r.t === 'gone' ? board().floors.find((f) => f.id === r.project) : undefined

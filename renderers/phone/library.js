@@ -1,6 +1,6 @@
 /**
  * The Library: what workers showed the user, each floor's shelf and its collections, each a row leading to its list or
- * its document; and the rows of one list, which give a document opened from it its older and newer neighbours. Pure.
+ * its document; and the rows of one list, which give a document opened from it its neighbours in the list. Pure.
  */
 import { shelfKind, shelfSource, shownTitle } from '/lib/cards.js'
 import { dateInName } from '/lib/view.js'
@@ -110,8 +110,8 @@ export const rowHash = (list, row) => {
   return coll ? docHash(`item.${coll[2]}:${coll[1]}/${row}`) : docHash(list, row)
 }
 
-/** The rows either side of `row` in `rows`: the newer before it, the older after. @param {ListRow[]} rows @param {string} row */
+/** The rows either side of `row` in `rows`, in the list's order. @param {ListRow[]} rows @param {string} row */
 export const neighbours = (rows, row) => {
   const at = rows.findIndex((r) => r.key === row)
-  return at < 0 ? { newer: undefined, older: undefined } : { newer: rows[at - 1], older: rows[at + 1] }
+  return at < 0 ? { previous: undefined, next: undefined } : { previous: rows[at - 1], next: rows[at + 1] }
 }
