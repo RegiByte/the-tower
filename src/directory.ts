@@ -109,14 +109,16 @@ const reachWords = (runtimes: Board['runtimes'], card: Card): string => {
     : `not reachable yet: its ${runtime.label} is not up`
 }
 
+/** A card's share of its model's context window, as last measured; nothing before the first reading. */
+const contextWords = (card: Card) => (card.context === undefined ? '' : `context ${card.context}%`)
+
+/** What a worker's line in `tower agents` and `tower agent` says of it, after its callsign. */
+const cardFacts = (card: Card, runtimes: Board['runtimes'], now: number): string[] =>
+  [statusName(card), `for ${ago(now - card.enteredAt)}`, reachWords(runtimes, card), modelName(card.model), contextWords(card)].filter(Boolean)
+
 const cardLines = (card: Card, runtimes: Board['runtimes'], me: string | undefined, now: number, depth = 0): string[] => {
   const indent = '    '.repeat(depth)
-  const facts = [
-    statusName(card),
-    `for ${ago(now - card.enteredAt)}`,
-    reachWords(runtimes, card),
-    modelName(card.model),
-  ].filter(Boolean)
+  const facts = cardFacts(card, runtimes, now)
   const gist = gistLine(card).replace(/\s+/g, ' ')
   return [
     `${indent}  ${depth ? '└ ' : ''}${card.callsign}${card.id === me ? ' (you)' : ''}  ·  ${facts.join('  ·  ')}${depth || hiredOff(card) ? `  ·  ${reportLine(card)}` : ''}`,
@@ -171,6 +173,7 @@ const whoami = (board: Board, me: string | undefined): string[] => {
   return [
     `You are ${card.callsign}, session ${card.id}, a worker on ${floorTitle(floor)}.`,
     peerLine(board.runtimes[card.runtime], card),
+    ...(card.context === undefined ? [] : [`You've used ${card.context}% of your context window, as last measured: the tower reads it during your turns, not at every step.`]),
     ...(card.hiredBy ? [`${hirerWords(card)} hired you: \`tower agent ${card.hiredBy.callsign}\` says how to reach it.`] : []),
     ...(card.crew ? [`You are in ${card.crew.callsign}'s crew, by ${card.crew.by}: \`tower agent ${card.crew.callsign}\` says how to reach it.`] : []),
     ...(card.exempt ?? []).map((e) => `You are ${exemptionWords(e)}.`),
@@ -318,7 +321,7 @@ const agent = (board: Board, card: Card, cards: Card[], briefs: Brief[], now: nu
   const [current, ...earlier] = briefParts(briefs)
   return [
     `${card.callsign}, session ${card.id}, on ${floorTitle(floor)}`,
-    `  ${[statusName(card), `for ${ago(now - card.enteredAt)}`, reachWords(board.runtimes, card), modelName(card.model)].filter(Boolean).join('  ·  ')}`,
+    `  ${cardFacts(card, board.runtimes, now).join('  ·  ')}`,
     `  in ${card.cwd}`,
     ...(card.unresumable ? [`  ${UNRESUMABLE_TITLE[card.unresumable]}`] : []),
     ...(card.continuedBy ? [`  carried on by session ${card.continuedBy.id}: \`tower agent ${card.continuedBy.id}\``] : []),
