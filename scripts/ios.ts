@@ -3,7 +3,8 @@
  * the phone: Safari's toolbar and its tint, the software keyboard and the visual viewport, touch. Each verb is one call:
  *
  *   npm run tool:ios -- boot                  create the caller's own device if it has none, boot it and wait until it
- *                                             is ready, with the software keyboard (no hardware keyboard connected)
+ *                                             is ready, with the software keyboard: it turns Simulator.app's "Connect
+ *                                             Hardware Keyboard" off for every device, and leaves it off
  *   npm run tool:ios -- open <url>            clear Safari's caches, open the url in Safari, wait for its first draw
  *   npm run tool:ios -- shot <file>           save a PNG of the screen: 1206x2622 px for 402x874 pt, Safari's bars included
  *   npm run tool:ios -- appearance light|dark
@@ -79,7 +80,7 @@ const devices = (): Device[] =>
   Object.values(JSON.parse(simctl('list', 'devices', '--json')).devices as Record<string, Device[]>).flat()
 
 const callsign = () => {
-  const said = /^You are ([A-Z]+-\d+),/.exec(execFileSync('tower', ['whoami'], { encoding: 'utf8' }))
+  const said = /^You are ([A-Z]+-\d+),/.exec(spawnSync('tower', ['whoami'], { encoding: 'utf8' }).stdout ?? '')
   return said ? said[1] : fail('no callsign in `tower whoami`: pass --name <name> or --udid <udid>')
 }
 
@@ -108,7 +109,8 @@ const chosen = (): { name: string; udid?: string } => {
 
 const device = () => {
   const { name, udid } = chosen()
-  return udid ?? fail(`no device ${name}: npm run tool:ios -- boot`)
+  const booted = udid && devices().find((d) => d.udid === udid)?.state === 'Booted'
+  return booted ? udid : fail(`${name} isn't booted: npm run tool:ios -- boot`)
 }
 
 const numbers = (count: number, usage: string) => {
