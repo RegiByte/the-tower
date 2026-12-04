@@ -57,7 +57,7 @@ export const workersHtml = (board, picked, floorHtml, unread) => {
   }).join('')
   const gone = floors
     .filter((f) => pastCount(f))
-    .map((f) => `<a class="row" id="${domId('gone', f.id)}" href="#g/${encodeURIComponent(f.id)}"><span class="main"><span class="top"><span class="call">${esc(f.name)}</span><span class="age">${pastCount(f)}</span></span><span class="gist">its past workers, and what they showed</span></span><span class="chev" aria-hidden="true">›</span></a>`)
+    .map((f) => `<a class="row" id="${domId('gone', f.id)}" href="#g/${encodeURIComponent(f.id)}"><span class="main"><span class="top"><span class="call">${esc(f.name)}</span></span><span class="gist">its past workers, and what they showed</span></span><span class="count">${pastCount(f)}</span><span class="chev" aria-hidden="true">›</span></a>`)
     .join('')
   return `<div class="scroll" data-scroller>${chipsHtml(board.floors, picked)}${groups || '<p class="empty">No worker is on duty.</p>'}${gone ? `<h2 class="group-h">Gone home</h2><div>${gone}</div>` : ''}</div>`
 }
