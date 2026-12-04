@@ -112,6 +112,20 @@ const display = (subject) => {
   else toast('The phone has no screen for this: open it in the tower page.')
 }
 
+/**
+ * Goes to a location a view names. One naming the file of the document on screen, where the route names none, is where
+ * the phone stands already, the view having picked the file it shows first: the route's entry is named so in place, as
+ * an entry added for it would lead Back to the document unnamed, whose view picks the same file and adds it again.
+ * @param {Location} at
+ */
+const goTo = (at) => {
+  const hash = docHash(at.subject ?? '', at.args?.[0])
+  const r = route()
+  if (!(r.t === 'doc' && r.key === at.subject && r.arg === undefined)) return void (location.hash = hash)
+  history.replaceState(history.state, '', hash)
+  drawn.arg = at.args?.[0]
+}
+
 /** What the phone lends the commands it runs and the views it hosts. @type {CommandKit & { go(at: Location): void, href(at: Subject | Location): string }} */
 const kit = {
   display,
@@ -119,7 +133,7 @@ const kit = {
   notice: (text, action) => notice(text, action, () => {}),
   confirm: (text, verb) => ask(text, verb),
   run: runAction,
-  go: (at) => void (location.hash = docHash(at.subject ?? '', at.args?.[0])),
+  go: (at) => goTo(at),
   href: (at) => ('kind' in at ? docHash(at.key, undefined) : docHash(at.subject ?? '', at.args?.[0])),
   bus,
 }
@@ -251,23 +265,25 @@ const barHtml = (r) => {
   return `<span class="title home"><b>Tower</b><small>${live} at work · ${board().waiting.length} waiting</small></span>`
 }
 
-/** What is drawn: the screen's route key, and the view mounted on it. */
-const drawn = { at: '', key: '', hosted: /** @type {Hosted | undefined} */ (undefined) }
+/** What is drawn: the screen's route key, the view mounted on it and the subject it is on, and the file it shows of it. */
+const drawn = { at: '', key: '', arg: /** @type {string | undefined} */ (undefined), hosted: /** @type {Hosted | undefined} */ (undefined) }
 const unmount = () => {
   drawn.hosted?.close()
   drawn.hosted = undefined
   drawn.key = ''
+  drawn.arg = undefined
 }
 
 /** Mounts the view on `subject` in `el`, or hands the mounted one its subject again. @param {HTMLElement} el @param {View} view @param {Subject} subject @param {string | undefined} arg */
 const mountOn = (el, view, subject, arg) => {
-  const key = `${view.id}|${subject.key}|${arg ?? ''}`
-  if (drawn.key === key && drawn.hosted) return drawn.hosted.update(subject)
+  const key = `${view.id}|${subject.key}`
+  if (drawn.key === key && drawn.arg === arg && drawn.hosted) return drawn.hosted.update(subject)
   unmount()
   const root = Object.assign(document.createElement('div'), { className: 'view-root' })
   el.replaceChildren(root)
   drawn.hosted = hosting.mountView(view, root, subject, { scale: undefined, options: {}, args: arg === undefined ? undefined : [arg] })
   drawn.key = key
+  drawn.arg = arg
 }
 
 /**
@@ -418,8 +434,13 @@ function draw() {
   followBarColour()
 }
 
-/** Back goes where the viewer came from in this tab, or home when the phone opened on this screen. */
+/**
+ * Back goes where the viewer came from in this tab, or home when the phone opened on this screen. Each entry the phone
+ * adds is marked `phone: true` as it arrives, the one it opened on `phone: false`, so an entry with no state is always
+ * one just added: the opened one is never taken for one the phone added when Back returns to it.
+ */
 const back = () => (history.state?.phone ? history.back() : void (location.hash = ''))
+if (history.state === null) history.replaceState({ phone: false }, '')
 
 document.addEventListener('click', (e) => {
   const at = /** @type {Element} */ (e.target)
@@ -446,7 +467,7 @@ document.addEventListener('click', (e) => {
   if (own) /** @type {HTMLElement | null} */ (askHost()?.querySelector(`[name="other-${own.dataset.own}"]`))?.focus()
 })
 window.addEventListener('hashchange', () => {
-  if (!history.state?.phone) history.replaceState({ phone: true }, '')
+  if (history.state === null) history.replaceState({ phone: true }, '')
   draw()
 })
 boards.next = draw
