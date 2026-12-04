@@ -28,7 +28,17 @@ export type Answer =
  * One question of a question ask: its `header`, its `text` and its options in the order asked; `many`: it takes several
  * answers; `typed`: it offers an answer of one's own.
  */
-export type AskQuestion = { header?: string; text: string; options: { label: string; description?: string }[]; many: boolean; typed: boolean }
+export type AskQuestion = { header?: string; text: string; options: AskOption[]; many: boolean; typed: boolean }
+
+/** An option of a question: its label, and its description where it says more than the label. */
+export type AskOption = { label: string; description?: string }
+
+/**
+ * An option as a runtime's question tool gives it: a description that only repeats the label (trimmed, case ignored),
+ * as Claude sometimes sends, says nothing more, so the option has none.
+ */
+export const askOption = ({ label, description }: AskOption): AskOption =>
+  description && description.trim().toLowerCase() !== label.trim().toLowerCase() ? { label, description } : { label }
 
 /**
  * What a permission is about: the command it runs, the path, url or pattern it reads or writes, or, for a tool whose

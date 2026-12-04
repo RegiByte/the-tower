@@ -10,7 +10,7 @@
 import type { LogEvent, ModEvent, SessionHeader } from '../../shared/model.ts'
 import { RESUMES, towerFactOf, type Happening, type Normalizer, type RuntimeModel, type RuntimeReader, type ToolFormat } from '../events.ts'
 import type { Tokens } from '../facts.ts'
-import { listsQuestions, permissionAsk, type AskCall } from '../asks.ts'
+import { askOption, listsQuestions, permissionAsk, type AskCall } from '../asks.ts'
 import { opencodeAsks } from './opencode-asks.ts'
 
 type Line = ModEvent & { data?: Record<string, unknown>; parentID?: string; model?: ModelRef; spawned?: Spawned; total?: number }
@@ -202,7 +202,7 @@ export const opencodeAskCall = (tool: string, input: Record<string, unknown>): A
         questions: (input.questions as OpencodeQuestion[]).map((q) => ({
           ...(q.header && { header: q.header }),
           text: q.question,
-          options: q.options.map(({ label, description }) => ({ label, ...(description && { description }) })),
+          options: q.options.map(askOption),
           many: q.multiple === true,
           typed: true,
         })),
