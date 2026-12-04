@@ -25,7 +25,7 @@ import { markdownCss } from '/lib/markdown.js'
 import { componentsLayer, copyTelling, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { answerOf, askKind, callOfWait, ownWords, picked, readsWrites, refusalSaid, revising, sheetHtml, sheetOf, wholeWrites } from './ask.js'
-import { inboxHtml, inboxLine } from './inbox.js'
+import { clearAsk, inboxHtml, inboxLine } from './inbox.js'
 import { confirmHtml, menuHtml, phoneMenu, workerMenu } from './menu.js'
 import { collectionRows, docHash, libraryHtml, listHash, listOfDoc, neighbours, rowHash, shelfRows } from './library.js'
 import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './workers.js'
@@ -862,6 +862,13 @@ const done = (key) => {
   callExtension(inbox.doneCall([item])).catch((/** @type {Error} */ err) => toast(err.message))
 }
 
+/** Clears the Inbox's news, every worker seen and every review note done, once confirmed: no mark goes back. */
+const clearNews = async () => {
+  const news = items().filter((i) => !inbox.needsYou(i))
+  if (!news.length || !inbox.clearCall || !(await confirm(clearAsk(news), 'Clear all'))) return
+  callExtension(inbox.clearCall()).catch((/** @type {Error} */ err) => toast(err.message))
+}
+
 document.addEventListener('click', (e) => {
   const at = /** @type {Element} */ (e.target)
   const hit = (/** @type {string} */ sel) => /** @type {HTMLElement | null} */ (at.closest(sel))
@@ -880,6 +887,7 @@ document.addEventListener('click', (e) => {
   if (open) return place.openSheet(`ask:${open.dataset.ask}`)
   const row = hit('[data-row-answer]')
   if (row) return answerRow(row.dataset.card ?? '', row.dataset.rowAnswer ?? '')
+  if (hit('[data-clear-news]')) return void clearNews()
   const doneAt = hit('[data-done]')
   if (doneAt) return done(doneAt.dataset.done ?? '')
   const reviveAt = hit('[data-revive]')

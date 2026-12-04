@@ -127,7 +127,10 @@ body[data-tabs] .scroll { padding-bottom: 0; }
 .act.deny { color: var(--needs-text, var(--needs)); }
 .act:disabled { opacity: .55; }
 
-/* New: a row each, with Done. */
+/* New: a row each, with Done; Clear all at its head. */
+.group-head { display: flex; align-items: center; padding-right: var(--sp-s); }
+.group-head .group-h { flex: 1; }
+.group-head .clear { min-height: var(--tap); margin-top: var(--sp-s); padding: 0 var(--sp-m); border: 0; background: none; color: var(--accent); font-size: var(--fs-m); font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .news { display: flex; align-items: stretch; border-bottom: 1px solid color-mix(in oklab, var(--line) 60%, transparent); }
 .news .row { flex: 1; min-width: 0; border-bottom: 0; padding-right: 0; }
 .news .done { flex: none; width: 56px; border: 0; background: none; color: var(--muted); font-size: 1.25rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
