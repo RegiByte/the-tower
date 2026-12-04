@@ -88,6 +88,6 @@ textarea, input { font-size: max(16px, 1em); }
 .ask .revise .toggle::before { content: '▸ '; }
 .ask .revise .toggle[aria-expanded="true"]::before { content: '▾ '; }
 
-#toasts { position: fixed; left: var(--sp-l); right: var(--sp-l); bottom: calc(env(safe-area-inset-bottom) + 8px); z-index: 20; display: grid; gap: var(--sp-s); pointer-events: none; }
+#toasts { position: fixed; left: var(--sp-l); right: var(--sp-l); width: auto; max-width: none; translate: none; bottom: calc(env(safe-area-inset-bottom) + 8px); z-index: 20; display: grid; gap: var(--sp-s); pointer-events: none; }
 #toasts > * { pointer-events: auto; }
 }
