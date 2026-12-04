@@ -34,7 +34,8 @@
     "hub/src/bridge/turns.ts#toolCallOf",
     "hub/src/bridge/runtimes/claude.ts#claudeAskCall",
     "hub/src/bridge/runtimes/opencode.ts#opencodeAskCall",
-    "hub/src/bridge/asks.ts#Writes"
+    "hub/src/bridge/asks.ts#Writes",
+    "hub/src/shared/line-diff.ts#writesHtml"
   ],
   "links": [
     { "to": "runtime-normalizers", "verb": "refines", "carries": "a runtime's dialogs and keys, registered beside its normalizer as RuntimeReader.asks" },
@@ -62,7 +63,8 @@ answer right matters more than always answering: a refusal leaves the dialog for
   write what it puts in the file ([`Writes`](ref:hub/src/bridge/asks.ts#Writes): an edit's old and new text, a write's
   text), a question tool's questions (options, a description only where it says more than its label, `many`, `typed`),
   a plan's markdown; a question or plan whose input holds none has no `ask`, and only the terminal answers it. The
-  read is per call, so what a permission writes never reaches the board.
+  read is per call, so what a permission writes never reaches the board; every renderer draws it alike, as a line diff
+  clipped until opened whole ([`writesHtml`](ref:hub/src/shared/line-diff.ts#writesHtml)), the phone's ask sheet first.
   Each runtime's reader fills it from its own input fields ([`claudeAskCall`](ref:hub/src/bridge/runtimes/claude.ts#claudeAskCall),
   [`opencodeAskCall`](ref:hub/src/bridge/runtimes/opencode.ts#opencodeAskCall), [[runtime-normalizers]]), so a renderer
   that answers never reads them. It reads the input the call was raised with: Claude's `ExitPlanMode` runs with none.
