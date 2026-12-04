@@ -54,7 +54,7 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
 watchTips(document)
 /** iOS Safari pinches the page whatever `touch-action` says on some elements: only an image opened alone zooms. */
 document.addEventListener('gesturestart', (e) => {
-  if (!(/** @type {Element} */ (e.target)).closest?.('[data-view="tower/image"]')) e.preventDefault()
+  if (!(/** @type {Element} */ (e.target)).closest('[data-view="tower/image"]')) e.preventDefault()
 }, { passive: false })
 
 /** The visual viewport's height and offset, so the foot stays above the keyboard where the browser doesn't resize the layout for it (iOS Safari). */
