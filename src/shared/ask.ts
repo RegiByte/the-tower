@@ -18,6 +18,7 @@ dialog[data-tower-ask] button { font: inherit; font-weight: 700; font-size: var(
 dialog[data-tower-ask] button:hover { border-color: var(--deco); }
 dialog[data-tower-ask] button.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 dialog[data-tower-ask] button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (pointer: coarse) { dialog[data-tower-ask] .actions button { min-height: 44px; padding-inline: var(--sp-xl); } }
 `
 
 /** A press that begins and ends on `dialog`'s backdrop closes it. */
