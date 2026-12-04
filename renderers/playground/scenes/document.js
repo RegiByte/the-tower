@@ -35,8 +35,12 @@ const REGIONS = [
   { id: 'passage.acts', subject: 'passage', holds: ['commands', 'views'], scale: 'row', arity: 'toolbar', overflows: ['wrap'] },
 ]
 
-/** A tower kept in memory, as far as the document view reads it: the fixture's text, its one version, the store and the look. */
-const memoryTower = () => {
+/**
+ * A tower kept in memory, as far as the document view reads it: the fixture's text, its one version, the store and the look,
+ * in the frame's scheme.
+ * @param {string} scheme
+ */
+const memoryTower = (scheme) => {
   const kept = new Map()
   const heard = new Set()
   return {
@@ -47,8 +51,8 @@ const memoryTower = () => {
       set: (/** @type {string} */ key, /** @type {unknown} */ value) => (kept.set(key, value), heard.forEach((fn) => fn(key))),
       on: (/** @type {(key: string) => void} */ fn) => (heard.add(fn), () => heard.delete(fn)),
     },
-    prefs: { get: () => ({}), attributes: () => 'data-scheme="light"', on: () => () => {} },
-    scheme: () => 'light',
+    prefs: { get: () => ({}), attributes: () => `data-scheme="${scheme}"`, on: () => () => {} },
+    scheme: () => scheme,
     onScheme: () => () => {},
     onThemes: () => () => {},
     theme: { get: () => ({ screen: undefined, tower: null, drawn: null }), sheet: () => 'data:text/css,' },
@@ -99,7 +103,7 @@ export const scene = {
       bus,
     }
     const host = viewHost({
-      tower: /** @type {any} */ (memoryTower()),
+      tower: /** @type {any} */ (memoryTower(doc.documentElement.dataset.scheme ?? 'light')),
       board: () => board,
       views: () => viewsOf(board),
       layout: () => ({}),

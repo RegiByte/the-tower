@@ -21,8 +21,12 @@ const HEADLINES = [
   { id: 'notes/2026-11-20-queue.md', title: 'The queue', line: 'It blocks when full, and the tail grows.', modifiedAt: 1 },
 ]
 
-/** A tower kept in memory, as far as the shelf view reads it: the entry's files, their one version, the store and the look. */
-const memoryTower = () => {
+/**
+ * A tower kept in memory, as far as the shelf view reads it: the entry's files, their one version, the store and the look,
+ * in the frame's scheme.
+ * @param {string} scheme
+ */
+const memoryTower = (scheme) => {
   const kept = new Map()
   return {
     get: async (/** @type {string} */ path) => {
@@ -33,8 +37,8 @@ const memoryTower = () => {
     versions: (/** @type {string} */ _read, /** @type {(msg: { t: 'version', modifiedAt: number }) => void} */ fn) => (fn({ t: 'version', modifiedAt: 1 }), () => {}),
     run: async () => {},
     store: { get: async (/** @type {string} */ key) => kept.get(key), set: (/** @type {string} */ key, /** @type {unknown} */ value) => kept.set(key, value), on: () => () => {} },
-    prefs: { get: () => ({}), attributes: () => 'data-scheme="light"', on: () => () => {} },
-    scheme: () => 'light',
+    prefs: { get: () => ({}), attributes: () => `data-scheme="${scheme}"`, on: () => () => {} },
+    scheme: () => scheme,
     onScheme: () => () => {},
     onThemes: () => () => {},
     theme: { get: () => ({ screen: undefined, tower: null, drawn: null }), sheet: () => 'data:text/css,' },
@@ -79,7 +83,7 @@ export const scene = {
       bus,
     })
     const host = viewHost({
-      tower: /** @type {any} */ (memoryTower()),
+      tower: /** @type {any} */ (memoryTower(doc.documentElement.dataset.scheme ?? 'light')),
       board: () => board,
       views: () => viewsOf(board),
       layout: () => ({}),
