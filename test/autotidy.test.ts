@@ -9,7 +9,7 @@ import { MAIN_CHECKOUT, type Config, type SessionLog } from '../src/shared/model
 import { HOST_PROTOCOL } from '../src/shared/protocol.ts'
 import { byKind, fresh, GOING_MS, goingHome, leftBoard, listedBefore, planOf, type Going, type Part } from '../extensions/autotidy/plan.ts'
 import { fixture } from './replay.ts'
-import { reposOf, repoRead, treeRead } from './repos.ts'
+import { keptRead, reposOf, repoRead, treeRead } from './repos.ts'
 import { viewOf } from './view.ts'
 
 const HUB = '/hub'
@@ -47,9 +47,9 @@ const floorAt = (logs: SessionLog[], now: number, live: SessionLog[], running: R
   return going ? { ...f, x: { autotidy: { ...settings, going } satisfies Part } } : f
 }
 
-const GOING: Going = { sessions: [], checkout: TREE, branch: BRANCH }
+const GOING: Going = { sessions: [], checkout: TREE }
 
-test('a worker that stopped is going home for two minutes after its end, with the sessions it ran as, its checkout and its branch', () => {
+test('a worker that stopped is going home for two minutes after its end, with the sessions it ran as and its checkout', () => {
   const log = inTree(fixture('tool-turn'))
   const end = endOf(log)
   const going = [{ ...GOING, sessions: [log.header.id] }]
@@ -103,6 +103,15 @@ test('what is planned is the going workers\' part of Tidy, as the settings say: 
   assert.deepEqual(planOf(floorAt([log], later, [], [left(log, 41)], []), []), { worktrees: [], branches: [], prune: [], x: {} })
   const reapOnly = planOf(floorAt([log], later, [], [left(log, 41)], going, { ...ALL, worktrees: false }), [])
   assert.deepEqual([reapOnly.worktrees, reapOnly.prune.length], [[], 1])
+})
+
+test('the kept branches planned are those the tower recorded as cut under the going checkout, whatever branch its worktree held last', () => {
+  const log = inTree(fixture('tool-turn'))
+  const later = endOf(log) + DAY
+  const kept = [keptRead(BRANCH, { absorbed: true, tree: TREE }), keptRead('tower/other-1', { absorbed: true, tree: 'other-1' }), keptRead('own', { absorbed: true })]
+  const f = floorAt([log], later, [], [], [{ ...GOING, sessions: [log.header.id] }], ALL, reposOf(repoRead(HUB, { kept })))
+  assert.deepEqual(f.tidy.branches, ['own', BRANCH, 'tower/other-1'].sort())
+  assert.deepEqual(planOf(f, []).branches, [BRANCH])
 })
 
 test('a worktree git could not read is neither in Tidy nor planned, and has not landed', () => {

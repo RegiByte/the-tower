@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "Autotidy: what a worker leaves applied by itself once it goes home, by a bundled extension, opted into by kind",
-  "summary": "The bundled extension autotidy reads who is going home from the floor's cards (off duty for less than two minutes, continued by none, ended by the tower's kill (card.killed) or let go, never stranded nor exited by itself) and from the running cards a board stops carrying as they end, and its board trigger asks the core's tidy once for the part of the floor's Tidy that is theirs, as its settings say (reap, worktrees, branches, extensions, each off unless set): their worktrees and kept branches as Tidy lists them, their processes and the extensions' entries naming their checkout unless someone on duty works there. It keeps nothing; what isn't safe to remove as a worker goes is left for Tidy's press. The core keeps Tidy a press and learns only whose an extension's entry is (TidyEntry.checkout).",
+  "summary": "The bundled extension autotidy reads who is going home from the floor's cards (off duty for less than two minutes, continued by none, ended by the tower's kill (card.killed) or let go, never stranded nor exited by itself) and from the running cards a board stops carrying as they end, and its board trigger asks the core's tidy once for the part of the floor's Tidy that is theirs, as its settings say (reap, worktrees, branches, extensions, each off unless set): their worktrees and the kept branches the tower recorded as cut under their checkouts as Tidy lists them, their processes and the extensions' entries naming their checkout unless someone on duty works there. It keeps nothing; what isn't safe to remove as a worker goes is left for Tidy's press. The core keeps Tidy a press and learns only whose an extension's entry is (TidyEntry.checkout).",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-29",
@@ -65,8 +65,11 @@ theirs; the core reads nothing in it.
 - *Theirs, as Tidy lists it.* [`planOf`](ref:hub/extensions/autotidy/plan.ts#planOf) cuts the floor's Tidy plan down to
   what the workers going home left: worktrees by name that Tidy lists (nobody in them, clean, nothing only local) and
   whose checkout has landed ([`checkoutLanded`](ref:hub/src/bridge/checkouts.ts#checkoutLanded)), since Tidy also lists
-  a worktree whose branch is pushed and unmerged, for the user to confirm; kept branches by name, which Tidy lists once
-  absorbed; reaps of their sessions and the extensions' entries naming their checkout only while nobody on
+  a worktree whose branch is pushed and unmerged, for the user to confirm; the kept branches Tidy lists (absorbed in
+  every repo that has them) whose record on the branch (`branch.<b>.towerName`, a kept branch's `tree` on the board)
+  names a checkout going home. The record is written when the tower cuts the branch and outlives its worktree, so the
+  branch is found after the worktree is removed and after a worker switched its worktree to another branch midway; a
+  branch a worker made itself has no record and is never autotidy's, left listed in Tidy for the user; reaps of their sessions and the extensions' entries naming their checkout only while nobody on
   duty works in that checkout, since a process names no checkout and may serve a worker sharing it.
 - *Only as it goes, asked once.* A trigger is pure and keeps nothing between boards, so it asks `tower/tidy` only for
   what the new board lists that the last did not ([`fresh`](ref:hub/extensions/autotidy/plan.ts#fresh)): a Tidy in
@@ -84,6 +87,12 @@ theirs; the core reads nothing in it.
   the going: what wasn't safe to remove as the worker went (a branch not yet merged, a process a worker on duty in its
   checkout may use) is the user's to Tidy by hand, and a refused call is too.
 - Tidy's own checks hold for every call: a plan that moved on is refused, an entry no longer listed is not applied.
+- *What it can remove.* A worktree only when its checkout landed: clean, nobody in it, and absorbed in every repo
+  ([[absorbed]]), its base or origin's default; a kept branch only when absorbed in every repo and recorded under a
+  going checkout. Absorbed into origin's default counts because a stacked worker's base is a predecessor's branch that
+  origin keeps after it merges, so the stacked work, all of it in the default, would never otherwise read landed. Neither
+  widens what can be lost: absorbed means every patch is in the base or the default, so nothing unlanded is removed,
+  and matching branches by their record only narrows which listed branches are a going worker's.
 
 **Alternatives considered.**
 - *Recording each going in a stream of its own*, the trigger then reading it back: it stores again a fact the session
@@ -98,4 +107,6 @@ theirs; the core reads nothing in it.
   entries, of checkouts no worker went home from.
 - *Tidying every worker off duty*, archived ones included: it would act on workers gone home before the user turned it
   on.
+- *Matching kept branches by the branch the card's worktree holds*: the board reads it from the live worktree, so it
+  is gone once the worktree is removed, and names the wrong branch once a worker switched its worktree to another.
 - *Watching a worker for days after it went home*, so a worktree merged later goes too, retried by a sweep: it would remove things long after anyone looked at them.
