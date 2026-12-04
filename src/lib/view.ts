@@ -23,6 +23,18 @@ export type {
   IconName,
 } from '../shared/icons.ts'
 export {
+  byMonth,
+  dateInName,
+  itemGroupsHtml,
+  itemListCss,
+  mountItemList,
+  rowsMatching,
+} from '../shared/item-list.ts'
+export type {
+  ListRow,
+  MonthGroup,
+} from '../shared/item-list.ts'
+export {
   collectionTrayHtml,
   deleteAsk,
   foldTrayHtml,

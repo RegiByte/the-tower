@@ -4,7 +4,7 @@
   "name": "Shelf",
   "summary": "A project's pages kept beside its sessions, in the config or contributed by the extensions on its floor: a built html page, a markdown glob, a url shown in place by the tower page, a link opened in a new tab, a declared renderer, or an item of one of its collections.",
   "in": "tower",
-  "reviewed": "2026-12-03",
+  "reviewed": "2026-12-04",
   "refs": ["hub/src/shared/model.ts#ShelfEntry", "hub/src/views/shelf.ts#mount", "hub/src/shelf.ts#shelfProblem", "hub/docs/config.md"]
 }
 ---
@@ -18,8 +18,9 @@ A markdown entry's file, open in the tower page ([`tower/shelf`](ref:hub/src/vie
 reader, follows its versions while it is open (`tower.versions('shelf/<project>/<n>/<file>')`, [[tower-server]]): a
 worker's edit draws it again where it was scrolled to, and a file deleted stays drawn as it was until it is written
 again. The list of files is read as the entry opens, so a file newly
-matching the glob shows once it is opened again. It is a column beside the file, or a strip of pills over it where the
-view is under 560 px wide (a phone).
+matching the glob shows once it is opened again. It is a list to search, each file by its title and first line
+([[collection-lists]]), a column beside the file, or in turn with the file where the view is under 560 px wide (a
+phone).
 
 The shelf is not a [[collection]]. Workers learn it from the handbook (the user's word "shelf" means this), see the
 floor's entries in `tower whoami`, and check an edit with `tower config check`, which names an entry that can't show

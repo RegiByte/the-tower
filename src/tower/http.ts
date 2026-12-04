@@ -99,7 +99,7 @@ import { withLiveness } from '../bridge/status.ts'
 import { briefOf, toolCallOf, wholeConversation } from '../bridge/turns.ts'
 import { isLive } from '../bridge/verbs.ts'
 import { changesIn } from '../changes.ts'
-import { itemPath } from '../collections.ts'
+import { itemPath, itemsIn, itemText, itemVersion } from '../collections.ts'
 import { readLanded } from '../landed.ts'
 import { originUrl } from '../machine.ts'
 import { fontFile, packageDir } from '../packages.ts'
@@ -123,13 +123,15 @@ import { briefConfig, callsignsOf, ConfigError, outsideProject, projectDirs, ses
 import type { Reads, ScreenMsg, TerminalMsg, VersionMsg } from '../shared/shelf-page.ts'
 import type { ShellStream } from '../shared/terms.ts'
 import { MEDIA_TYPES, mediaTypeOf, UNKNOWN_TYPE } from '../shared/media.ts'
+import { tagOf } from '../shared/tags.ts'
+import { headlineOf, titled, type Headline } from '../shared/titles.ts'
 import { shelfFiles, shelfServes, shownServes } from '../shelf.ts'
 import { readConfig as readConfigFile } from '../system.ts'
 import { hookEvents, logFileOf, readLog } from '../tail.ts'
 import { landingOf, WorktreeError } from '../worktrees.ts'
 import { errorOf, OK, type Answer } from './answers.ts'
 import { DispatchResource } from './dispatch.ts'
-import { collectionOn, contributedTo, floorShelf } from '../bridge/stores.ts'
+import { collectionItems, collectionOn, contributedTo, floorShelf } from '../bridge/stores.ts'
 import { contributedRenderers, offeredThemes } from '../bridge/extensions.ts'
 import type { ExtensionsResource } from './extensions.ts'
 import type { PublisherResource } from './publisher.ts'
@@ -579,6 +581,22 @@ export const httpServer = defineResource({
       return { t: 'file', file: found.file }
     }
 
+    /** Each file of shelf entry `n` as a list names it (`Headline`), in the entry's order, its name standing in for a title its text lacks. */
+    function shelfTitles(projectId: string, n: number): ReadReply {
+      const config = readConfig()
+      const project = config.projects[projectId]
+      const entry = shelfEntry(config, projectId, n)
+      if (!entry) return failed('not_found', `"${projectId}" has no shelf entry ${n}`)
+      return json(
+        shelfFiles(project, entry).flatMap((name): Headline[] => {
+          const found = shelfFile(projectId, project, entry, name)
+          if ('message' in found || !existsSync(found.file)) return []
+          const text = titled(name) ? readFileSync(found.file, 'utf8') : undefined
+          return [headlineOf(name, 'item' in entry ? tagOf(name) : path.basename(name).replace(/\.[^.]+$/, ''), text, itemVersion(found.file))]
+        }) satisfies Reads['titles/shelf/<project>/<n>'],
+      )
+    }
+
     /** A file an entry serves, on disk: under the hub, or an `item` entry's in its collection, which must hold it. */
     function shelfFile(projectId: string, project: Project, entry: ShelfEntry, file: string): { file: string } | { message: string } {
       if (!('item' in entry)) return { file: path.join(project.hub, file) }
@@ -778,6 +796,13 @@ export const httpServer = defineResource({
       if (!ITEM_ID.test(id)) return failed('invalid', `"${id}" is not an item id`)
       const file = itemFile(project, collection, id)
       return file ? { t: 'file', file } : failed('not_found', `${project}/${collection} holds no item "${id}"`)
+    }
+
+    /** Each item of a collection as a list names it (`Headline`), by id, its tag standing in for a title its text lacks. */
+    function collectionTitles(project: string, collection: string): ReadReply {
+      if (!isDeclared(project, collection)) return failed('not_found', `"${project}" has no collection "${collection}"`)
+      const items = collectionItems(itemsIn(paths, project, collection), contributedTo(readConfig(), project, collection, extensions.registry().stores))
+      return json(items.map((item) => headlineOf(item.id, tagOf(item.id), titled(item.id) ? itemText(paths, item) : undefined, item.modifiedAt)) satisfies Reads['titles/collection/<project>/<collection>'])
     }
 
     /** A file a worker showed, sandboxed like a shelf's. */
@@ -1077,6 +1102,8 @@ export const httpServer = defineResource({
       apiRead('landing', { path: /^\/landing$/, answer: ({ query }) => landingRead(query) }),
       apiRead('collection/<project>/<collection>/<item>', { path: /^\/collection\/(?<project>[\w-]+)\/(?<collection>[\w.-]+)\/(?<item>[^/]+)$/, answer: ({ params }) => collectionItem(params.project!, params.collection!, params.item!) }),
       apiRead('shelf/<project>/<n>', { path: /^\/shelf\/(?<project>[\w-]+)\/(?<n>\d+)$/, answer: ({ params }) => shelf(params.project!, Number(params.n), undefined) }),
+      apiRead('titles/collection/<project>/<collection>', { path: /^\/titles\/collection\/(?<project>[\w-]+)\/(?<collection>[\w.-]+)$/, answer: ({ params }) => collectionTitles(params.project!, params.collection!) }),
+      apiRead('titles/shelf/<project>/<n>', { path: /^\/titles\/shelf\/(?<project>[\w-]+)\/(?<n>\d+)$/, answer: ({ params }) => shelfTitles(params.project!, Number(params.n)) }),
       apiRead('shelf/<project>/<n>/<file>', { path: /^\/shelf\/(?<project>[\w-]+)\/(?<n>\d+)\/(?<file>.+)$/, answer: ({ params }) => shelf(params.project!, Number(params.n), params.file) }),
       plain('page', { path: /^\/run\/(?<project>[\w-]+)\/(?<n>\d+)(?:\/(?<file>.+))?$/, serve: ({ res, params, search }) => run(res, params.project!, Number(params.n), params.file, search) }),
       plain('page', { path: /^\/r\/(?<name>[\w-]+(?:\.[\w-]+)?)(?:\/(?<file>.*))?$/, serve: ({ req, res, params, search }) => rendered(req, res, params.name!, params.file, search) }),

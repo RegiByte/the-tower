@@ -139,7 +139,8 @@ which WebKit refuses it as a media element's `src` (`MEDIA_ERR_SRC_NOT_SUPPORTED
 which sends its keys, and nothing else, to the tower framing it ([[keymap]]), and `<script src="/frame-picks.js">`
 before it, which sends its selection ([[passage-picks]]). So are collection items
 (`/collection/<project>/<collection>/<item>`, the project `_tower` for a tower-wide one; a contributed item from its
-extension's folder while the store holds none of its id), and [`inCollection`](ref:hub/src/tower/dispatch.ts#inCollection)
+extension's folder while the store holds none of its id; `/titles/collection/…` and `/titles/shelf/…` list a
+collection's or a shelf entry's files by their titles and first lines, [[collection-lists]]), and [`inCollection`](ref:hub/src/tower/dispatch.ts#inCollection)
 changes items only inside a collection the config declares for the project ([[collections]]). A file a worker
 showed (`/shown/<id>/<path>`) is served the same way, and only while that session's log shows it ([[agent-show]]). `/submit` types a prompt
 into a worker's composer through [`submitText`](ref:hub/src/machine.ts#submitText), and `/submit/at-prompt` only while

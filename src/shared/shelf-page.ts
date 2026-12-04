@@ -16,6 +16,7 @@ import type { API_VERSION, Call, ErrorCode, Replies, Verb, Verbs } from './api.t
 import type { Scheme } from './design.ts'
 import type { ExtensionView } from './extensions.ts'
 import type { Word } from './cli-words.ts'
+import type { Headline } from './titles.ts'
 import type { Pattern } from './capabilities.ts'
 import type { Config, Renderer } from './model.ts'
 import type { Prefs } from './prefs.ts'
@@ -62,6 +63,13 @@ export type Reads = {
   'shelf/<project>/<n>': string[]
   /** One of them as text. */
   'shelf/<project>/<n>/<file>': string
+  /**
+   * Each file of a project's nth shelf entry as a list names it, in the entry's order: its title, its first line after
+   * the title, when it last changed (`Headline`, `id` the file relative to the hub). @since 2.68
+   */
+  'titles/shelf/<project>/<n>': Headline[]
+  /** Each item of a collection as a list names it, by id (`Headline`): what the board's items carry no content to say. @since 2.68 */
+  'titles/collection/<project>/<collection>': Headline[]
   /** One of a collection's files, as text (a `.json` item as data); the board lists them. */
   'collection/<project>/<collection>/<item>': string
   /** A file a worker showed (`card.shown`, its absolute path), anything beside or below an html one, or an image beside or below a markdown one. */

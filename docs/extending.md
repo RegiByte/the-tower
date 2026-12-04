@@ -498,7 +498,9 @@ Everything a renderer can do is an HTTP route on `http://127.0.0.1:<port>`:
 - **Reads**: `GET /board` (SSE: `{v, board}`, again on every change), `GET /board/changes` (SSE: `/board`'s first event, then `{v, served, change}` per change, a whole board again starting the chain over), `/renderers`, `/stats`, `/changes/<id>` (`?scope=all`, the default, `uncommitted` or a commit),
   `/conversations/<id>` (each turn with Claude's `steps`: its words, its tool calls and the messages it sent), `/conversations/<id>/<conversation>` (one
   conversation, every turn) and `/conversations/<id>/tool/<call>` (one tool call: its input, its permission check, how
-  it ended), `/archive/<project>`, `/collection/<project>/<collection>/<item>`, the bundled extensions' reads
+  it ended), `/archive/<project>`, `/collection/<project>/<collection>/<item>`, `/titles/collection/<project>/<collection>`
+  and `/titles/shelf/<project>/<n>` (each file's title, its first line after the title and when it last changed, read from
+  the files, to list and search them: 2.68), the bundled extensions' reads
   (`/reviews/history/<project>`, `/quota/reads`, and `/policies/runs/<project>?policy&limit`, a policy's runs, newest
   first, each with its worker as it is now), `/landing?project&branch` (what
   landing changed on a branch: each commit landed as an edited copy, with `git range-diff`), `/origins`, `/patterns` (what users found doing with the tower, one story each, from the checkout's `docs/patterns/`), `/extensions` (the extensions the tower runs, none yet, and its resources as braided orders them: layers, start and halt order, dependents, and the graph as Mermaid text; the chain around each verb or hook, each hook's answerers, and the verbs the core's composites call). `/stats?from&to&bucket&project` (epoch ms, `bucket` `hour` or `day`) answers `Stats`

@@ -112,7 +112,8 @@ primitives every renderer can reach.
   `/x/drafts/drafts.js` ([[corkboard]]); the tower's server never imports it. Games are Tower 3D's
   ([[arcade]]). Any collection, given a meaning or not, is listed and read alike through `items.ts`
   ([[collection-trays]]), and an item's title is derived where it is shown
-  ([`src/shared/titles.ts`](ref:hub/src/shared/titles.ts): a text item's first line, an html item's `<title>`).
+  ([`src/shared/titles.ts`](ref:hub/src/shared/titles.ts): a text item's first line, an html item's `<title>`), or by the tower's read of every item's title and first line
+  where a collection is listed to search ([[collection-lists]]).
 
 **Alternatives considered.**
 - Drafts as a feature of their own (a markdown file per unsent prompt under `drafts/<project>/`, sent and then
