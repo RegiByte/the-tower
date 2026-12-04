@@ -73,6 +73,7 @@ export {
   /** @provisional */ settingsSubject,
   /** @provisional */ shownSubject,
   subjectAt,
+  /** @provisional */ subsectionSubject,
   textOf,
 } from '../shared/subjects.ts'
 export type {

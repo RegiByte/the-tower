@@ -1,8 +1,8 @@
-import { sectionSubject, type Subject } from './subjects.ts'
+import { sectionSubject, type Subject, subsectionSubject } from './subjects.ts'
 import type { Tower } from './shelf-page.ts'
 import type { Kit, RegionHandle } from './views.ts'
 import { esc } from './format.ts'
-import { contentsShown, type ContentsEntry, sectionLabels, sectionsHtml, sectionsOf } from './markdown.ts'
+import { contentsShown, type ContentsEntry, sectionLabels, sectionsHtml, sectionsOf, subsectionsOf } from './markdown.ts'
 import { linesPicked, SOURCE_MARK, type SourceLines } from './source-lines.ts'
 import { ICON } from './icons.ts'
 import { drawerHtml, popoverButtonHtml, popoverHtml, toolbarButtonHtml, toolbarHtml } from './elements.ts'
@@ -14,13 +14,13 @@ import { frameSource, PASSAGE_RULES, pickPassages, type Picks, type Where } from
 
 /**
  * A markdown document drawn by sections (`sectionsOf`), as `tower/document` and `tower/shelf` draw one: in a frame
- * where nothing runs, raw HTML kept and images read beside it. Each section is a viewer subject on the page's bus, of
- * the subject whose document it is, and what is offered on it (`section.acts`) opens from a ⋯ level with its heading,
- * drawn over the frame in the page's own document: in a popover beside it on a fine pointer, in a drawer from the
- * window's foot on a coarse one. A section offered nothing has no ⋯. The ⋯ stands beside the column's text where the
- * column leaves it room, else inside it, the heading kept clear of it, on the side `docGutterSide` names. A section
- * marked on the bus (`Bus.mark`) is drawn marked, its ⋯ and its part of the frame lit and its marks' labels heading its
- * menu. Text picked in the frame is a `passage` of the document (`pickPassages`), its source lines read here.
+ * where nothing runs, raw HTML kept and images read beside it. Each section, and each sub-section under a heading
+ * deeper than the sections' (`subsectionsOf`), is a viewer subject on the page's bus, of the subject whose document it
+ * is, and what is offered on it (`section.acts`, `subsection.acts`) opens from a ⋯ level with its first block, drawn
+ * over the frame in the page's own document: in a popover beside it on a fine pointer, in a drawer from the window's
+ * foot on a coarse one. One offered nothing has no ⋯. The ⋯ stands beside the column's text where the column leaves it
+ * room, else inside it, the block kept clear of it, on the side `docGutterSide` names. One marked on the bus
+ * (`Bus.mark`) is drawn marked, its ⋯ and its part of the frame lit and its marks' labels heading its menu. Text picked in the frame is a `passage` of the document (`pickPassages`), its source lines read here.
  *
  * A toolbar spans the document: the contents shown or hidden, whether the document reads as a column or at the
  * frame's full width (`docWidth`), where the column sits in the frame while it reads as one, and Copy, the whole
@@ -49,6 +49,9 @@ const WIDTH_CSS = (width: DocWidth, column: DocColumn) => (width === 'full' ? FU
 
 /** How far a ⋯ stands from the column's text, in pixels. */
 const MORE_GAP = 4
+
+/** The region each kind of a document's parts opens its ⋯ on. */
+const ACTS = { section: 'section.acts', subsection: 'subsection.acts' } as const
 
 /** The look of a document drawn by sections, inside the view that draws it. */
 export const SECTIONS_RULES = `& .doc-view { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -103,23 +106,29 @@ export const SECTIONS_RULES = `& .doc-view { flex: 1; min-width: 0; min-height: 
   & .doc-toc button[aria-current="true"] { color: var(--accent); background: color-mix(in oklab, var(--accent) 8%, transparent); }`
 
 /**
- * How a marked section reads in the frame, beside the document's own styles, and the room a section's first block
- * keeps for its ⋯ where the ⋯ stands inside the column (`more-inside`, on the side `more-left` says).
+ * How a marked part reads in the frame, beside the document's own styles, and the room the block a ⋯ stands level
+ * with keeps for it where the ⋯ stands inside the column (`more-inside`, on the side `more-left` says).
  */
 const FRAME_CSS = `.tower-marked { box-shadow: -3px 0 0 var(--ink); background: color-mix(in oklab, var(--ink) 5%, transparent); }
   :root { --tower-more: calc(var(--control) + ${MORE_GAP}px); }
   @media (pointer: coarse) { :root { --tower-more: ${44 + MORE_GAP}px; } }
-  .more-inside .tower-acts > :first-child { padding-right: var(--tower-more); }
-  .more-inside.more-left .tower-acts > :first-child { padding-right: 0; padding-left: var(--tower-more); }`
+  .more-inside .tower-acts { padding-right: var(--tower-more); }
+  .more-inside.more-left .tower-acts { padding-right: 0; padding-left: var(--tower-more); }`
 
-/** A section's ⋯ and what its menu holds: its label, and the element its region fills. */
+/** A section's or a sub-section's ⋯ and what its menu holds: its label, and the element its region fills. */
 type More = { button: HTMLElement; menu: HTMLElement; head: HTMLElement; acts: HTMLElement }
 
 /** A `<tower-popover>` or `<tower-drawer>` as a section's menu opens in it. */
 type Sheet = HTMLElement & { body: HTMLElement; open: boolean }
 
 /**
- * Where each ⋯ stands in the frame's viewport, from what was read in one frame: its section's first block's top and
+ * Where a part is drawn in the frame: `block`, the element its ⋯ stands level with; `span`, the element holding the
+ * whole part, drawn lit while it is marked and scrolled to when it is shown.
+ */
+type Placed = { block: HTMLElement; span: HTMLElement }
+
+/**
+ * Where each ⋯ stands in the frame's viewport, from what was read in one frame: its part's first block's top and
  * line height, the column's text edges, the frame's width, the ⋯'s size and the side it stands on. Level with the
  * block's first line; beside the text where the column's margin holds it, else inside the text's edge (`inside`), as
  * far as the frame's edge allows.
@@ -146,14 +155,14 @@ const lineOf = (block: Element) => {
 }
 
 /**
- * Keeps each section's ⋯ level with its section's first block in the frame (decision `markdown-safe`), beside the
+ * Keeps each ⋯ level with its block in the frame, `blocks` in the order of `buttons` (decision `markdown-safe`), beside the
  * column's text (`moreSpots`), and tells `reading` which of `entries`, the elements the contents go to, is the one
  * being read (`readingAt`), when there are any. Nothing is heard inside a frame where nothing runs, so each animation
  * frame while seen reads the frame's scroll position, and when it or the size of the frame's body changed, reads
  * every anchor and entry, then writes every ⋯. `left` says the side the ⋯ stand on. `visible(false)` stops until
  * `visible(true)`, which places them again; `close` ends it.
  */
-function followSections(frame: HTMLIFrameElement, anchors: HTMLElement[], buttons: HTMLElement[], entries: HTMLElement[], reading: (i: number) => void, left: () => boolean) {
+function followSections(frame: HTMLIFrameElement, blocks: HTMLElement[], buttons: HTMLElement[], entries: HTMLElement[], reading: (i: number) => void, left: () => boolean) {
   const win = frame.contentWindow!
   const doc = frame.contentDocument!
   const article = doc.querySelector('article')!
@@ -162,13 +171,13 @@ function followSections(frame: HTMLIFrameElement, anchors: HTMLElement[], button
   let moved = true
   let scrolled = win.scrollY
   const place = () => {
-    const blocks = anchors.map((a) => a.firstElementChild ?? a).map((b) => ({ top: b.getBoundingClientRect().top, line: lineOf(b) }))
+    const tops = blocks.map((b) => ({ top: b.getBoundingClientRect().top, line: lineOf(b) }))
     const box = article.getBoundingClientRect()
     const style = getComputedStyle(article)
     const text = { left: box.left + parseFloat(style.paddingLeft), right: box.right - parseFloat(style.paddingRight) }
     const size = buttons.find((b) => !b.hidden)?.offsetWidth
     if (size) {
-      const { inside, spots } = moreSpots(blocks, text, doc.documentElement.clientWidth, size, left())
+      const { inside, spots } = moreSpots(tops, text, doc.documentElement.clientWidth, size, left())
       doc.documentElement.classList.toggle('more-inside', inside)
       doc.documentElement.classList.toggle('more-left', left())
       buttons.forEach((b, i) => void (b.style.transform = `translate(${spots[i].x}px, ${spots[i].y}px)`))
@@ -269,15 +278,29 @@ const toolsHtml = () =>
     .map(toolbarButtonHtml)
     .join('')
 
+/** The line a mark `sectionsHtml` wrote names, none for any other node. */
+const markedLine = (node: Node) => (node.nodeType === Node.COMMENT_NODE ? Number(SOURCE_MARK.exec(node.nodeValue ?? '')?.[1] ?? NaN) : NaN)
+
+/** The mark `sectionsHtml` wrote before the block written on `line`, within a section's anchor. */
+const markAt = (anchor: HTMLElement, line: number): Comment => {
+  const marks = anchor.ownerDocument.createTreeWalker(anchor, NodeFilter.SHOW_COMMENT)
+  for (let mark = marks.nextNode(); mark; mark = marks.nextNode()) if (markedLine(mark) === line) return mark as Comment
+  throw new Error(`No block is drawn at line ${line}: sectionsHtml writes a source mark before every block`)
+}
+
+/** The element a heading written on `line` is drawn as in its section's anchor: the one after its mark. */
+const headingAt = (anchor: HTMLElement, line: number): HTMLElement => markAt(anchor, line).nextElementSibling as HTMLElement
+
 /**
- * The element a sub-heading of the contents is drawn as in its section's anchor: the one after the mark `sectionsHtml`
- * wrote for the line it is written on, among the anchor's own nodes.
+ * A sub-section running over source lines `from` to `to` drawn as one element in its section's anchor, so it is lit
+ * and scrolled to as a section is: its mark and the nodes after it are moved into an element made in its place, up to
+ * the mark of a line past `to`. Wrapped in source order, a sub-section's element holds those of the ones under it.
  */
-const headingAt = (anchor: HTMLElement, line: number): HTMLElement => {
-  for (const node of anchor.childNodes) {
-    if (node.nodeType === Node.COMMENT_NODE && Number(SOURCE_MARK.exec(node.nodeValue ?? '')?.[1]) === line) return (node as Comment).nextElementSibling as HTMLElement
-  }
-  throw new Error(`No heading of the contents is drawn at line ${line}: sectionsHtml writes a source mark before every block`)
+const wrapSpan = (anchor: HTMLElement, from: number, to: number): HTMLElement => {
+  const span = anchor.ownerDocument.createElement('div')
+  markAt(anchor, from).before(span)
+  for (let node = span.nextSibling; node && !(markedLine(node) > to); node = span.nextSibling) span.append(node)
+  return span
 }
 
 /** Ids of the popovers a document opens, one count per document drawn, unique in the page. */
@@ -292,15 +315,16 @@ const coarse = () => matchMedia('(pointer: coarse)').matches
  * a node of the page's own document, where an `onerror` in raw HTML would run as the tower. A frame that navigated
  * away holds a document this didn't write, and nothing is bound there.
  *
- * Each section's region is drawn into its menu from the start, held in the view while no ⋯ has opened it, so whether
+ * Each part's region is drawn into its menu from the start, held in the view while no ⋯ has opened it, so whether
  * it is offered anything is known before any opens. A menu opens in the popover or the drawer, moved there, and stays
  * until another opens; a view mounted in it by a press is closed with the menu, the region drawn anew.
  */
 export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
   const { tower, kit, of, text, url, title } = at
   const sections = sectionsOf(text)
-  const subjects = sections.map((s) => sectionSubject(of, s))
-  const labels = sectionLabels(sections)
+  const subsections = subsectionsOf(text)
+  const subjects = [...sections.map((s) => sectionSubject(of, s)), ...subsections.map((s) => subsectionSubject(of, s))]
+  const labels = [...sectionLabels(sections), ...subsections.map((s) => s.heading)]
   const contents = contentsShown(text)
   const n = ++popovers
   const popId = `doc-contents-${n}`
@@ -334,11 +358,13 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
     held.append(menu)
     return { button, menu, head: menu.querySelector<HTMLElement>('.doc-more-head')!, acts: menu.querySelector<HTMLElement>('.doc-more-acts')! }
   })
-  const regionAt = (i: number) => kit.region(mores[i].acts, 'section.acts', subjects[i])
+  const regionAt = (i: number) => kit.region(mores[i].acts, ACTS[subjects[i].kind as keyof typeof ACTS], subjects[i])
   const regions: RegionHandle[] = mores.map((_, i) => regionAt(i))
   for (const s of subjects) kit.bus.publish(s, of.key)
 
   let anchors: HTMLElement[] = []
+  /** Where each part is drawn in the frame, in the order of `subjects`, once it is drawn. */
+  let placed: Placed[] = []
   /** What each entry of the contents goes to in the frame, once it is drawn. */
   let targets: HTMLElement[] = []
   let follow: ReturnType<typeof followSections> | undefined
@@ -353,7 +379,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
   let columnStyle: HTMLStyleElement | undefined
   /** The entry of the contents being read. */
   let read = -1
-  /** The section whose menu is open. */
+  /** The part whose menu is open. */
   let opened: number | undefined
 
   const lay = () => {
@@ -388,12 +414,12 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
   const resized = new ResizeObserver(measure)
   resized.observe(split)
 
-  /** Each section's ⋯ drawn while its region holds something to press, and its first block keeping room for it. */
+  /** Each ⋯ drawn while its region holds something to press, and its block keeping room for it. */
   const fit = () => {
     mores.forEach((m, i) => {
       const offered = !m.acts.hidden && !!m.acts.querySelector('button')
       m.button.hidden = !offered
-      anchors[i]?.classList.toggle('tower-acts', offered)
+      placed[i]?.block.classList.toggle('tower-acts', offered)
     })
     follow?.replace()
   }
@@ -414,10 +440,10 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
       const marks = kit.bus.marks(s.key)
       mores[i].button.classList.toggle('marked', marks.length > 0)
       mores[i].head.textContent = marks.length ? `${marks.map((m) => m.label).join(' · ')} · ${labels[i]}` : labels[i]
-      anchors[i]?.classList.toggle('tower-marked', marks.length > 0)
+      placed[i]?.span.classList.toggle('tower-marked', marks.length > 0)
     })
   }
-  const unheard = kit.bus.onMark('section', drawMarks)
+  const unheard = [kit.bus.onMark('section', drawMarks), kit.bus.onMark('subsection', drawMarks)]
   drawMarks()
 
   const openMenu = (i: number) => {
@@ -459,8 +485,8 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
   const scrollTo = (s: Subject) => {
     const i = subjects.findIndex((t) => t.key === s.key)
     if (i < 0) return false
-    if (!anchors.length) return ((wanted = s), true)
-    anchors[i].scrollIntoView({ block: 'start' })
+    if (!placed.length) return ((wanted = s), true)
+    placed[i].span.scrollIntoView({ block: 'start' })
     return true
   }
 
@@ -498,12 +524,19 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
       return section
     })
     doc.body.append(article)
+    placed = [
+      ...anchors.map((a) => ({ block: (a.firstElementChild as HTMLElement | null) ?? a, span: a })),
+      ...subsections.map((sub) => {
+        const span = wrapSpan(anchors[sections.findIndex((s) => s.n === sub.section)], sub.from, sub.to)
+        return { block: span.firstElementChild as HTMLElement, span }
+      }),
+    ]
     targets = contents.map((entry) => (entry.sub ? headingAt(anchors[entry.section], entry.line) : anchors[entry.section]))
     columnStyle = Object.assign(doc.createElement('style'), { textContent: WIDTH_CSS(layout.docWidth, layout.docColumn) })
     doc.head.append(Object.assign(doc.createElement('style'), { textContent: FRAME_CSS }), columnStyle)
     drawMarks()
     writeLinks(doc, at.links(doc))
-    follow = followSections(frame, anchors, mores.map((m) => m.button), targets, reading, () => layout.docGutterSide === 'left')
+    follow = followSections(frame, placed.map((p) => p.block), mores.map((m) => m.button), targets, reading, () => layout.docGutterSide === 'left')
     fit()
     picks = pickPassages(frame, split, kit, of, frameSource(frame, sectionsWhere))
     if (!seen) (follow.visible(false), picks.visible(false))
@@ -519,7 +552,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
       picks?.update()
       fit()
     },
-    show: (s) => s.kind === 'section' && scrollTo(s),
+    show: (s) => (s.kind === 'section' || s.kind === 'subsection') && scrollTo(s),
     scroll: () => (loaded ? frame.contentDocument?.defaultView?.scrollY : undefined),
     visible(on) {
       seen = on
@@ -528,7 +561,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
     },
     close() {
       closed = true
-      unheard()
+      unheard.forEach((off) => off())
       unstored()
       resized.disconnect()
       follow?.close()

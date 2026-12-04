@@ -1386,6 +1386,7 @@ config declares; this table says it for the ones that ship, generated from their
 | `lines` | `lines.acts`, under lines picked in a worker's Changes: what acts on them, a review's note box among them: commands, views | `lines.acts`, under lines picked in a worker's Changes at its desk: what writes a note on them: views | not drawn | not drawn |
 | `said` | `said.acts`, beside a prompt's or an answer's copy in the Brief: commands | not drawn | not drawn | not drawn |
 | `section` | `section.acts`, in a menu from a ⋯ level with each section of a markdown document: what acts on that section, as a toolbar: commands, views | not drawn | not drawn | not drawn |
+| `subsection` | `subsection.acts`, in a menu from a ⋯ level with each heading below a markdown document's sections: what acts on that sub-section, from its heading to the next at its level or above, as a toolbar: commands, views | not drawn | not drawn | not drawn |
 | `passage` | `passage.acts`, over a markdown document, a text file or a page a worker showed, at text picked in it: what acts on the passage, asking its worker about it among them, as a toolbar: commands, views | not drawn | not drawn | not drawn |
 | `item.*` | `item.head`, the item's view, the drafts editor for a draft, and the palette: badges, verbs, commands | not drawn | not drawn | not drawn |
 | `collection` | `floor.trays`, a floor's row of trays in the sidebar, one view for each of its collections: the id names where it sits, its subject is the collection: views | not drawn | not drawn | not drawn |
@@ -1615,7 +1616,7 @@ command `on: ["lines"]` runs on the lines, and a view `on: ["lines"]` is drawn t
 `reviews/composer` writes a note on them. A view there that is done with the lines (a note added, or cancelled)
 dispatches a bubbling `done` event on its host, and the Changes let the pick go. Lines can be picked while the
 worker's checkout is live and something is offered on lines, a view or a command; nothing else in the Changes knows
-what acts on them. A viewer kind, `lines`, `file`, `said`, `section`, `passage` or `settings`, is one a view, a command or a region may be on; a fold on one is
+what acts on them. A viewer kind, `lines`, `file`, `said`, `section`, `subsection` (API 2.73), `passage` or `settings`, is one a view, a command or a region may be on; a fold on one is
 refused, since the board never carries the subject to fold.
 
 **The composer region.** At the foot of a worker's Brief, under its latest turn, the tower page asks the
@@ -1737,8 +1738,8 @@ and `settingWrite(config, id, key, value)` or `settingUnset(config, id, key)` is
 credential ([the config](config.md)): mark only what a user may set from a screen.
 
 **The bus.** What a view draws that the board never carries, and that a user can still point at, is a
-viewer subject: a prompt or an answer in the Brief (`said`), a section of a markdown document (`section`), lines
-picked in Changes. A view publishes one on `kit.bus`, `{ publish(subject, of), clear(key), at(key), under(of, kind?),
+viewer subject: a prompt or an answer in the Brief (`said`), a section of a markdown document (`section`) and a
+heading below its sections (`subsection`), lines picked in Changes. A view publishes one on `kit.bus`, `{ publish(subject, of), clear(key), at(key), under(of, kind?),
 on(kind, fn) }`, under the key of the subject it is of: the renderer holds one bus per page, so four grid cells each
 drawing a document hold four sets of sections, each under its own showing. The renderer resolves a key through it
 after the board, so a command pressed in a region on the subject, a chord pressed with the focus there, and
@@ -1767,6 +1768,12 @@ the frame lit; other views draw no marks yet.
   splits a document so: `sectionsOf(text)` its sections, `sectionsHtml(text, url)` each one's html to frame without
   scripts, and `sectionLabels(sections)` each one's name. Anything in that html besides what draws the section is
   unspecified and may change in any version: don't parse it.
+- `subsection` (API 2.73): `subsectionSubject` in `/lib/board.js`, keyed `subsection:<of key>@<from>`, of the same
+  showing or item (`value.of`), beside its sections and leaving them as they are: one for each top-level heading deeper
+  than the level the document splits at, carrying `heading`, `depth`, `section` (the `n` of the section it is in),
+  `from` and `to` (the source lines it runs over, from its heading to the last block before the next heading at its
+  level or shallower, or its section's end), its markdown as `body` (holding the sub-sections under it) and the
+  document's type. `subsectionsOf(text)` in `/lib/markdown.js` lists them; a document of one section has none.
 - `passage` (API 1.170): `passageSubject(passage)` in `/lib/board.js`, keyed `passage:<of key>#<from>-<to>:<hash>`,
   text picked in a markdown document drawn by sections or a text file drawn as written (`tower/text`: plain text,
   source code, JSON), of the showing or item it is in (`value.of`). Its `Passage` carries `quote` (the words as the
@@ -1791,7 +1798,10 @@ inside the text's edge, the block padded clear of it, on the side `docGutterSide
 label beside it; the menu is headed by the section's heading from the source. So a command `on: ["section"]` is under
 every section's ⋯ (narrate's Listen reads that section alone, its From here that section and the rest), a view `on:
 ["section"]` opens in the menu in the toolbar's place, a press closes the menu, and `show(section)` scrolls the frame to
-it. A section offered nothing has no ⋯. `tower/shelf` draws an `md` entry's file the same way, its sections of the
+it. Each sub-section's ⋯ stands level with its heading and opens its `subsection.acts` region the same way, its part of
+the frame lit as one block while it is marked: a command offered on both lists both kinds, `on: ["section",
+"subsection"]` (narrate's Listen reads the sub-section alone, its From here from that heading to the document's end).
+A section or sub-section offered nothing has no ⋯. `tower/shelf` draws an `md` entry's file the same way, its sections of the
 file, keyed `shelf:<project>/<n>/<file>`.
 Above the frame, a toolbar holds Contents, Full width, the column's place in the frame (left, centre or right,
 shown only while the document reads as a column) and Copy, which copies the whole markdown as written. A document with three contents entries or more has them: each

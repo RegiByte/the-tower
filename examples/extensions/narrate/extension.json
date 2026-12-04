@@ -1,9 +1,9 @@
 {
   "id": "narrate",
-  "version": "1.10",
+  "version": "1.11",
   "title": "Narration",
-  "description": "Hear workers' short memos as they say them, and listen to what workers write: any markdown or text item, drafts among them, the markdown and text files they show, each section of a markdown document or a document from a section to its end, a passage picked in a file shown, and each prompt and answer of a brief, at the speed the viewer steps it to, paused and resumed as they like, voiced by a command of your choosing or the browser's own speech.",
-  "requires": { "tower": "2.0" },
+  "description": "Hear workers' short memos as they say them, and listen to what workers write: any markdown or text item, drafts among them, the markdown and text files they show, each section or sub-section of a markdown document or a document from one to its end, a passage picked in a file shown, and each prompt and answer of a brief, at the speed the viewer steps it to, paused and resumed as they like, voiced by a command of your choosing or the browser's own speech.",
+  "requires": { "tower": "2.73" },
   "server": "server.ts",
   "client": "client",
   "settings": {
@@ -118,16 +118,16 @@
     "speak": {
       "module": "narrate.js",
       "export": "speak",
-      "on": ["item.*", "shown", "section", "said", "passage"],
+      "on": ["item.*", "shown", "section", "subsection", "said", "passage"],
       "accepts": ["text/markdown", "text/plain"],
       "words": { "label": "Listen", "hint": "Read this aloud", "icon": "speaker.svg" }
     },
     "from-here": {
       "module": "narrate.js",
       "export": "fromHere",
-      "on": ["section"],
+      "on": ["section", "subsection"],
       "accepts": ["text/markdown"],
-      "words": { "label": "From here", "hint": "Read this section and the ones after it aloud" }
+      "words": { "label": "From here", "hint": "Read from this heading to the document's end aloud" }
     },
     "pause": { "module": "narrate.js", "export": "pause", "words": { "label": "Pause listening", "hint": "Hold the narration where it is, to go on from there" } },
     "resume": { "module": "narrate.js", "export": "resume", "words": { "label": "Resume listening", "hint": "Go on reading from where it was paused" } },

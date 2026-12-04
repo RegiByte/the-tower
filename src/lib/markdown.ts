@@ -10,4 +10,5 @@ export {
   /** @provisional */ sectionLabels,
   /** @provisional */ sectionsHtml,
   /** @provisional */ sectionsOf,
+  /** @provisional */ subsectionsOf,
 } from '../shared/markdown.ts'
