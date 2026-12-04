@@ -7,15 +7,15 @@
   "scenes": [
     {
       "name": "tab", "open": "#$WORKER_1", "size": "1180x560",
-      "steps": [{ "click": "button", "text": "field-notes.md" }, { "until": ".doc-gutter" }],
+      "steps": [{ "click": "button", "text": "field-notes.md" }, { "until": ".doc-more:not([hidden])" }],
       "crop": ".tab-row"
     },
     {
       "name": "sections", "open": "#$WORKER_1", "size": "1180x640",
       "steps": [
         { "click": "button", "text": "field-notes.md" },
-        { "click": ".doc-row button", "text": "From here" },
-        { "until": ".doc-row", "text": "Listening" },
+        { "click": ".doc-more:not([hidden])" },
+        { "until": ".doc-more-pop button", "text": "From here" },
         { "eval": "document.querySelector('.toasts').style.visibility = 'hidden'" }
       ],
       "crop": ".doc-split", "pad": 0
@@ -24,8 +24,10 @@
       "name": "player", "open": "#$WORKER_1", "size": "1180x640",
       "steps": [
         { "click": "button", "text": "field-notes.md" },
-        { "click": ".doc-row button", "text": "From here" },
+        { "click": ".doc-more:not([hidden])" },
+        { "click": ".doc-more-pop button", "text": "From here" },
         { "until": "[data-narrate-player]", "text": "Listening" },
+        { "until": ".doc-more.marked" },
         { "click": "[data-narrate-player] .speed" },
         { "until": "[data-narrate-player] .speeds[data-placed]", "text": "1.7" },
         { "eval": "document.querySelector('.toasts').style.visibility = 'hidden'" }

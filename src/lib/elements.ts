@@ -2,6 +2,7 @@
 export {
   choiceHtml,
   comboboxHtml,
+  drawerHtml,
   menuHtml,
   popoverButtonHtml,
   popoverHtml,
@@ -18,6 +19,7 @@ export type {
   Choice,
   ChoiceOption,
   Combobox,
+  DrawerSide,
   ComboboxOption,
   PopoverPlace,
   TabsTab,

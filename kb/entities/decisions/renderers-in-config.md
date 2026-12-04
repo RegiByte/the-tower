@@ -47,7 +47,7 @@ update of the core never touches it.
   undeclared name's lists the declared ones.
 - *One view in a tab of its own.* `doc` ([`doc.js`](ref:hub/renderers/doc/doc.js)) hosts the one view its hash names
   (`#v/<view>/<key>[/<read>]`, the page's grammar) on that subject as the board holds it, through the shared view host,
-  its section gutter drawn by the library's region of actions, its kit its own (toasts, confirm, a bus, `display`
+  its section menus drawn by the view host's toolbar region, any other region by the library's region of actions, its kit its own (toasts, confirm, a bus, `display`
   opening the page on the subject's worker). It draws in the page's themes (`themesOf`). A shown markdown file's
   "Open in a browser tab" leads there ([`shownTabHref`](ref:hub/src/shared/shown-tab.ts#shownTabHref), [[agent-show]]).
   A subject the board no longer holds is said, with a link to the file while the read its location names answers;

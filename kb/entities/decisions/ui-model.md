@@ -140,7 +140,7 @@ and a framed document's section are the same thing.
   conversation) and a section of a markdown document
   ([`sectionSubject`](ref:hub/src/shared/subjects.ts#sectionSubject), of the showing, item or shelf file it is part of)
   each carry their own text as `body` and their type; a section its heading, or for section 0 the `title` it opens
-  with, which is what its gutter row and narrate's notice name it by.
+  with, which is what its menu and narrate's notice name it by.
 - *The bus* ([`Bus`](ref:hub/src/shared/views.ts#Bus), [`busOf`](ref:hub/src/shared/views.ts#busOf)): the page holds
   one and lends it as `kit.bus`, and to commands. A view publishes what it drew under the subject it is of, and what it
   published is cleared as it closes, each publish cleared once, so one document in two grid cells stands until both
@@ -154,23 +154,26 @@ and a framed document's section are the same thing.
 - *Sections*: `tower/document`, and `tower/shelf` for an `md` entry's file, draw through
   [`drawSections`](ref:hub/src/shared/view-sections.ts#drawSections), which splits the source with
   [`sectionsOf`](ref:hub/src/shared/markdown.ts#sectionsOf) (before each heading of the shallowest level that occurs
-  more than once) and draws a gutter beside the frame, in the page's document: one row per section, labelled by
-  [`sectionLabels`](ref:hub/src/shared/markdown.ts#sectionLabels), each a `section.acts` region. The gutter holds
-  contributions only and is hidden while no row holds any; a marked section's row and its part of the frame are lit.
-  A toolbar spans the frame and the gutter: Contents, where the column sits in the frame (left, centre, right, one
+  more than once) and draws over the frame, in the page's document, a ⋯ level with each section offered something,
+  beside the column's text where its margin holds it, else inside it, the block padded clear. The ⋯ opens the
+  section's `section.acts` region, the toolbar arity (icons first, the label a tip), in a `<tower-popover>` on a fine
+  pointer and a `<tower-drawer>` from the window's foot on a coarse one, headed by
+  [`sectionLabels`](ref:hub/src/shared/markdown.ts#sectionLabels); a press closes it. A marked section's ⋯ and its
+  part of the frame are lit, its marks heading its menu. The ⋯ take no width from the document, which a gutter took
+  (up to 40% of a phone's). A toolbar spans the frame: Contents, where the column sits in the frame (left, centre, right, one
   860 px measure; left out under 560 px, where it moves nothing) and Copy, the whole markdown as written. A document whose contents hold three entries or more has them
-  ([`contentsShown`](ref:hub/src/shared/markdown.ts#contentsShown), over `contentsOf`: each section as its gutter
-  row reads it, then its headings one level below), a column beside the frame while the frame keeps 520 px, else a `<tower-popover>` from
-  the Contents button; the entry being read is marked as the gutter's rows are placed. The sides of the contents and
-  the gutter, the column and whether the contents show are the viewer's, in `tower.store`
+  ([`contentsShown`](ref:hub/src/shared/markdown.ts#contentsShown), over `contentsOf`: each section as its menu
+  is headed, then its headings one level below), a column beside the frame while the frame keeps 520 px, else a `<tower-popover>` from
+  the Contents button; the entry being read is marked as the ⋯ are placed. The sides of the contents and
+  of the ⋯, the column and whether the contents show are the viewer's, in `tower.store`
   ([`VIEWER_KEYS`](ref:hub/src/shared/viewer.ts#VIEWER_KEYS), the sides in Settings → Layout → Documents), followed live.
-  How the rows follow the frame, and why nothing is heard inside it, is [[markdown-safe]]'s. A body by type returns
+  How the ⋯ follow the frame, and why nothing is heard inside it, is [[markdown-safe]]'s. A body by type returns
   what it keeps ([`Drawn`](ref:hub/src/shared/view-item.ts#Drawn)), so both frames forward `show(section)`, which scrolls the
   frame, and `visible`. Links in a document frame are written where they go as it is drawn
   ([`writeLinks`](ref:hub/src/shared/view-frame.ts#writeLinks)). The narrate example
   ([`extension.json`](ref:hub/examples/extensions/narrate/extension.json)) is the proof: Listen on `section` and `said`,
   From here on `section`, reading the sections after it off the bus and marking the one it reads. A chord on a viewer
-  kind resolves only with the focus on that subject's own region (a gutter row, a bubble), never on the viewer subjects
+  kind resolves only with the focus on that subject's own region (a section's ⋯, a bubble), never on the viewer subjects
   under a subject in focus, which would be ambiguous with many sections standing; and `display` of a section of a
   `file` can't walk up, since [`displayed`](ref:hub/src/shared/views.ts#displayed) resolves parents on the board and a
   file is on neither the board nor the bus.
@@ -344,7 +347,7 @@ flowchart LR
   brief --> composer["card.composer: a view writing to the worker"]
   changes --> pick["lines.acts: views and commands on lines"]
   shown --> md["tower/document: a document frame"]
-  md --> sec["section.acts: commands on each section, in a gutter beside the frame"]
+  md --> sec["section.acts: what acts on each section, in a menu from its ⋯"]
 ```
 
 Display, a note's anchor opening its lines:

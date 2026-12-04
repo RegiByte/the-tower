@@ -79,6 +79,13 @@ export const popoverHtml = (id: string, label: string, place: PopoverPlace = {},
  */
 export const popoverButtonHtml = (id: string, button: string): string => `<tower-popover-button${attribute('for', id)}>${button}</tower-popover-button>`
 
+/** The edge a `<tower-drawer>` comes from. */
+export type DrawerSide = 'bottom' | 'top' | 'left' | 'right'
+
+/** A `<tower-drawer>` titled `label`, coming from `side`; fill its `body` once it is in the page. `cls` is a class for the page's own selectors. */
+export const drawerHtml = (label: string, side: DrawerSide, cls?: string): string =>
+  `<tower-drawer${attribute('class', cls)}${attribute('label', label)}${attribute('side', side)} data-owned="children"></tower-drawer>`
+
 /** A `<tower-toolbar>` named `label`: put its buttons in its `body` once it is in the page, each through `toolbarButtonHtml`. */
 export const toolbarHtml = (label: string, cls?: string): string => `<tower-toolbar${attribute('class', cls)}${attribute('label', label)} data-owned="children"></tower-toolbar>`
 
