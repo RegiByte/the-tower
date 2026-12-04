@@ -111,9 +111,18 @@ export const inboxHtml = (board, items, needs, deps) => {
   const needHtmls = need.map((i) => needHtml(i, board, deps)).filter(Boolean)
   return `<div class="scroll" data-scroller>${
     needHtmls.length ? `<h2 class="group-h">Needs you <span class="count">${needHtmls.length}</span></h2><div class="need-cards">${needHtmls.join('')}</div>` : ''
-  }${news.length ? `<h2 class="group-h">New <span class="count">${news.length}</span></h2><div>${news.map((i) => newsHtml(i, deps)).join('')}</div>` : ''}${
+  }${news.length ? `<div class="group-head"><h2 class="group-h">New <span class="count">${news.length}</span></h2><button type="button" class="clear" data-clear-news>Clear all</button></div><div>${news.map((i) => newsHtml(i, deps)).join('')}</div>` : ''}${
     needHtmls.length || news.length ? '' : '<p class="empty">Nothing waits on you, and nothing is new.</p>'
   }</div>`
+}
+
+/**
+ * What Clear all asks before it clears `news`: it can't be undone, a worker's mark never going back.
+ * @param {InboxItem[]} news
+ */
+export const clearAsk = (news) => {
+  const notes = news.filter((i) => i.t === 'note').length
+  return `Clear ${counted(news.length, 'new item')}?\n\nEvery worker is marked seen up to its turns, with what it showed${notes ? `, and ${notes === 1 ? 'the review note is' : `the ${notes} review notes are`} marked done` : ''}, on every device. What needs you stays.`
 }
 
 /** What the bar says under the Inbox's title. @param {InboxItem[]} items @param {(item: InboxItem) => boolean} needs */
