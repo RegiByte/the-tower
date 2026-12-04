@@ -72,7 +72,7 @@ const KEYBOARD_MIN_PX = 150
  */
 const fitViewport = () => {
   const vv = window.visualViewport
-  const uncovered = vv ? innerHeight - vv.height * vv.scale - vv.offsetTop : 0
+  const uncovered = vv ? innerHeight - vv.height * vv.scale : 0
   const keyboard = vv && uncovered >= KEYBOARD_MIN_PX ? vv : undefined
   document.documentElement.style.setProperty('--vvh', `${keyboard ? keyboard.height : innerHeight}px`)
   app.style.transform = keyboard?.offsetTop ? `translateY(${keyboard.offsetTop}px)` : ''
