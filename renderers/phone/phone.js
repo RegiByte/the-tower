@@ -13,8 +13,8 @@
 import '/lib-ui/drawer.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
-import { callOf, cardSubject, runVerb, shownSubject, subjectAt } from '/lib/board.js'
-import { archivedCard, archivesMoved, archiveWant, lampOf, shelfKind, shownTitle, statusWord, wordsOf } from '/lib/cards.js'
+import { callOf, cardSubject, runVerb, sentHome, shownSubject, subjectAt } from '/lib/board.js'
+import { archivedCard, archivesMoved, archiveWant, lampOf, sendHomeAsk, shelfKind, shownTitle, statusWord, verbLabel, wordsOf } from '/lib/cards.js'
 import { ask, closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { writesCss } from '/lib/diff.js'
@@ -22,10 +22,11 @@ import { placeIn, pushOnLinks } from '/lib/history.js'
 import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, isCommand, layoutKey, layoutOf, offeredIn, pickView, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
-import { componentsLayer, itemListCss, morphPanel, mountItemList, panelsCss, viewHost } from '/lib/view.js'
+import { componentsLayer, copyTelling, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { answerOf, askKind, callOfWait, ownWords, picked, readsWrites, refusalSaid, revising, sheetHtml, sheetOf, wholeWrites } from './ask.js'
 import { inboxHtml, inboxLine } from './inbox.js'
+import { menuHtml, workerMenu } from './menu.js'
 import { collectionRows, docHash, libraryHtml, listHash, listOfDoc, neighbours, rowHash, shelfRows } from './library.js'
 import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './workers.js'
 
@@ -333,7 +334,7 @@ const barHtml = (r) => {
   if (r.t === 'worker') {
     const c = cardOf(r.id)
     return c
-      ? `${BACK}<span class="title"><b>${esc(c.callsign)}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${esc(c.onDuty || c.live ? statusWord(c) : 'gone home')} · ${floorHtml(c.project)}</small></span>`
+      ? `${BACK}<span class="title"><b>${esc(c.callsign)}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${esc(c.onDuty || c.live ? statusWord(c) : 'gone home')} · ${floorHtml(c.project)}</small></span><button class="more" type="button" data-menu="${esc(c.id)}" aria-label="More on ${esc(c.callsign)}">${ICON.more}</button>`
       : `${BACK}${titleHtml(archives.state().held && Object.values(archives.state().held).some((h) => h.t === 'reading') ? 'Reading…' : 'Gone', '')}`
   }
   const s = subjectOf(r.key)
@@ -492,13 +493,21 @@ const drawDoc = (key, arg) => {
  */
 let asking
 
-/** The drawer an ask's sheet opens in over any screen, as an entry of its own. */
-const drawer = /** @type {HTMLElement & { open: boolean, body: HTMLElement }} */ (Object.assign(document.createElement('tower-drawer'), { id: 'ask-drawer' }))
-drawer.dataset.owned = 'children'
-document.body.append(drawer)
-drawer.addEventListener('openchange', (e) => {
-  if (!(/** @type {CustomEvent<{ value: boolean }>} */ (e).detail.value)) place.closeSheet()
-})
+/** A drawer over any screen, open while the entry stood on names its sheet: closing it closes the sheet. @param {string} id */
+const sheetDrawer = (id) => {
+  const el = /** @type {HTMLElement & { open: boolean, body: HTMLElement }} */ (Object.assign(document.createElement('tower-drawer'), { id }))
+  el.dataset.owned = 'children'
+  document.body.append(el)
+  el.addEventListener('openchange', (e) => {
+    if (!(/** @type {CustomEvent<{ value: boolean }>} */ (e).detail.value)) place.closeSheet()
+  })
+  return el
+}
+
+/** The drawer an ask's sheet opens in. */
+const drawer = sheetDrawer('ask-drawer')
+/** The drawer a worker's ⋯ menu opens in. */
+const menu = sheetDrawer('menu-drawer')
 
 /** The worker whose ask the drawer shows, by the sheet named on the entry stood on. */
 const sheetCard = () => {
@@ -575,6 +584,44 @@ const drawDrawer = () => {
   }
 }
 
+/** The worker whose ⋯ menu the entry stood on opens. */
+const menuCard = () => {
+  const sheet = place.entry().sheet
+  return sheet?.startsWith('menu:') ? sheet.slice('menu:'.length) : undefined
+}
+
+/** The menu drawer as the entry stood on names it: open on its worker's entries while that worker is found. */
+const drawMenu = () => {
+  const id = menuCard()
+  const c = id === undefined ? undefined : cardOf(id)
+  if (!c) return void (menu.open && (menu.open = false))
+  morphPanel(menu.body, menuHtml(workerMenu(c)))
+  if (menu.open) return
+  menu.setAttribute('label', c.callsign)
+  menu.open = true
+}
+
+/** Sends a worker home with everyone under it that runs, asked first. @param {Card} c */
+const sendHomeFrom = async (c) => {
+  const sent = sentHome(cards(), c)
+  if (!(await ask(sendHomeAsk(c, sent), verbLabel('card', 'send-home')))) return
+  try {
+    for (const call of callOf(c, 'send-home') ?? []) await tower.run(call)
+    toast(`Sent ${sent.map((h) => h.callsign).join(', ')} home`)
+  } catch (err) {
+    toast(/** @type {Error} */ (err).message)
+  }
+}
+
+/** Does what a press on a menu entry asks, the menu closed first. @param {string} act */
+const menuAct = (act) => {
+  const c = cardOf(menuCard() ?? '')
+  place.closeSheet()
+  if (!c) return
+  if (act === 'copy-id') void copyTelling(c.id, 'its id', toast)
+  else if (act === 'send-home') void sendHomeFrom(c)
+}
+
 /** Sends the answer a press on `press` makes, and says what the tower answered. @param {string} press */
 const answer = (press) => {
   if (!asking || asking.sheet.sending) return
@@ -645,6 +692,7 @@ function draw() {
   else if (r.t === 'library') drawHtml('library', libraryHtml(board(), floorHtml))
   else drawHtml('inbox', inboxHtml(board(), items(), inbox.needsYou, inboxDeps()))
   drawDrawer()
+  drawMenu()
   followBarColour()
 }
 
@@ -730,6 +778,10 @@ document.addEventListener('click', (e) => {
   if (step) return (place.replace(step.dataset.step ?? ''), draw())
   const floor = hit('[data-floor]')
   if (floor) return ((kept.floor = floor.dataset.floor ?? ''), draw())
+  const menuAt = hit('[data-menu]')
+  if (menuAt) return place.openSheet(`menu:${menuAt.dataset.menu}`)
+  const entry = hit('[data-menu-act]')
+  if (entry) return menuAct(entry.dataset.menuAct ?? '')
   const open = hit('[data-ask]')
   if (open) return place.openSheet(`ask:${open.dataset.ask}`)
   const row = hit('[data-row-answer]')

@@ -15,6 +15,8 @@ textarea, input { font-size: max(16px, 1em); }
 body[data-tabs] #bar .title:first-child { padding-left: var(--sp-m); }
 #bar .steps { flex: none; display: flex; }
 #bar .step { width: var(--tap); height: var(--tap); display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--accent); font-size: 1.6rem; line-height: 1; border-radius: var(--radius-control); cursor: pointer; }
+#bar .more { flex: none; width: var(--tap); height: var(--tap); display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--accent); border-radius: var(--radius-control); cursor: pointer; }
+#bar .more .icon { width: 22px; height: 22px; }
 #bar .step:disabled { color: var(--faint); opacity: .5; }
 #bar .title b { font: var(--name-weight, 700) var(--fs-xl)/1.2 var(--display); letter-spacing: var(--name-tracking); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #bar .title small { color: var(--muted); font-size: var(--fs-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -153,6 +155,17 @@ body[data-tabs] .scroll { padding-bottom: 0; }
 /* A sheet that ends in a field (a permission's Deny reason, a plan's feedback) keeps it clear of the screen's foot. */
 #ask-drawer .ask:not(:has(> .send)) { padding-bottom: calc(var(--sp-2xl) + env(safe-area-inset-bottom)); }
 #ask-drawer .ask .send { bottom: 0; margin: 0 calc(-1 * var(--sp-l)); padding: var(--sp-s) var(--sp-l) max(var(--sp-l), env(safe-area-inset-bottom)); background: var(--ui-background); }
+
+/* A worker's ⋯ menu: a row per entry, its icon and label, what it acts on below. */
+#menu-drawer [data-tower-drawer="body"] { padding: 0 0 calc(var(--sp-m) + env(safe-area-inset-bottom)); }
+#menu-drawer .menu { display: grid; }
+#menu-drawer .entry { display: flex; align-items: center; gap: var(--sp-l); min-height: 56px; padding: var(--sp-s) var(--sp-xl); border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#menu-drawer .entry:active { background: var(--hover); }
+#menu-drawer .entry .icon { flex: none; width: 22px; height: 22px; color: var(--accent); }
+#menu-drawer .entry.destructive, #menu-drawer .entry.destructive .icon { color: var(--needs-text, var(--needs)); }
+#menu-drawer .entry .label { min-width: 0; display: grid; }
+#menu-drawer .entry b { font-size: var(--fs-l); font-weight: 600; }
+#menu-drawer .entry small { color: var(--muted); font: var(--fs-s) var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 #toasts { position: fixed; left: var(--sp-l); right: var(--sp-l); width: auto; max-width: none; translate: none; bottom: calc(env(safe-area-inset-bottom) + 8px); z-index: 20; display: grid; gap: var(--sp-s); pointer-events: none; }
 #toasts > * { pointer-events: auto; }
