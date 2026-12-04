@@ -7,8 +7,8 @@ html, body { margin: 0; height: 100%; overscroll-behavior: none; }
 body { background: var(--wall); color: var(--ink); font: var(--fs-l)/1.45 var(--ui); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
 #app { position: fixed; inset: 0 0 auto 0; height: var(--vvh); display: flex; flex-direction: column; background: var(--panel); }
 button { font: inherit; color: inherit; }
-/* No pinch or double-tap zoom on the phone's screens, which are laid out for it; an image opened alone stays zoomable. */
-#bar, #tabs, tower-drawer, #screen > :not(.doc-host), .doc-host [data-view]:not([data-view="tower/image"]) { touch-action: pan-x pan-y; }
+/* No pinch or double-tap zoom anywhere: the phone's screens are laid out for its width. */
+#app, tower-drawer, dialog { touch-action: pan-x pan-y; }
 textarea, input { font-size: max(16px, 1em); }
 
 #bar { flex: none; display: flex; align-items: center; gap: var(--sp-s); min-height: var(--bar-h); padding: env(safe-area-inset-top) var(--sp-s) 0; border-bottom: 1px solid var(--line); background: var(--panel-2); }

@@ -52,10 +52,13 @@ const tabs = /** @type {HTMLElement} */ (document.getElementById('tabs'))
 const app = /** @type {HTMLElement} */ (document.getElementById('app'))
 document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + markdownCss + toastsCss + writesCss + itemListCss) }))
 watchTips(document)
-/** iOS Safari pinches the page whatever `touch-action` says on some elements: only an image opened alone zooms. */
-document.addEventListener('gesturestart', (e) => {
-  if (!(/** @type {Element} */ (e.target)).closest('[data-view="tower/image"]')) e.preventDefault()
-}, { passive: false })
+/**
+ * Nothing zooms the page: iOS Safari pinches it whatever `touch-action` says once a pinch outlasts its first gesture
+ * event, so every gesture event and every move of two fingers is refused.
+ */
+const unzoomed = (/** @type {Event} */ e) => e.preventDefault()
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, unzoomed, { passive: false })
+document.addEventListener('touchmove', (e) => e.touches.length > 1 && e.preventDefault(), { passive: false })
 
 /**
  * The least of the layout viewport the visual one leaves uncovered at its foot that is taken for a keyboard: less is a
