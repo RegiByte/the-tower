@@ -437,7 +437,7 @@ a { color: var(--accent); } li { margin: .2em 0; } article img { max-width: 100%
 code { font: .86em var(--mono); background: var(--panel-2); padding: .1em .35em; border-radius: var(--radius); }
 pre { background: var(--enamel); color: var(--term-fg); border-radius: var(--radius); padding: var(--sp-l) var(--sp-xl); overflow: auto; } pre code { background: none; padding: 0; color: inherit; }
 blockquote { margin: 0; padding: 0 1em; border-left: 3px solid var(--line); color: var(--muted); }
-table { display: block; max-width: max-content; overflow-x: auto; border-collapse: collapse; } th, td { border: 1px solid var(--line); padding: var(--sp-xs) var(--sp-l); } th { background: var(--panel-2); }`
+.table-scroll { max-width: 100%; overflow-x: auto; margin: 1em 0; } table { border-collapse: collapse; } th, td { border: 1px solid var(--line); padding: var(--sp-xs) var(--sp-l); } th { background: var(--panel-2); }`
 
 /**
  * How a view fits the pane holding it, declared on the view's element: the pane lends how far its content sits from its
