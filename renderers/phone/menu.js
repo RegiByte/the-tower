@@ -1,6 +1,6 @@
 /**
- * A worker's ⋯ menu: what the phone offers on the worker it shows, as entries drawn in a drawer from the bottom. Pure:
- * the entries from the card, and their html.
+ * The ⋯ menus: what the phone offers on the worker it shows, and on itself from its tabs' screens, as entries drawn in a
+ * drawer from the bottom. Pure: the entries, and their html.
  */
 import { callOf } from '/lib/board.js'
 import { verbLabel } from '/lib/cards.js'
@@ -9,7 +9,7 @@ import { esc } from '/lib/words.js'
 
 /**
  * @import { Card } from '/lib/board.js'
- * @typedef {'copy-id' | 'send-home'} MenuAct
+ * @typedef {'copy-id' | 'send-home' | 'scheme'} MenuAct
  * @typedef {{ act: MenuAct, icon: string, label: string, line?: string, destructive?: boolean }} MenuEntry
  */
 
@@ -18,6 +18,16 @@ export const workerMenu = (c) => [
   { act: 'copy-id', icon: ICON.copy, label: 'Copy its id', line: c.id },
   ...(callOf(c, 'send-home') ? [{ act: /** @type {const} */ ('send-home'), icon: ICON.sendHome, label: verbLabel('card', 'send-home'), destructive: true }] : []),
 ]
+
+/**
+ * What the phone's own menu offers: the other colour scheme than `drawn`, kept for this browser as the tower page's
+ * button keeps it.
+ * @param {'light' | 'dark'} drawn @returns {MenuEntry[]}
+ */
+export const phoneMenu = (drawn) => {
+  const to = drawn === 'dark' ? 'light' : 'dark'
+  return [{ act: 'scheme', icon: ICON[to], label: to === 'dark' ? 'Dark scheme' : 'Light scheme' }]
+}
 
 /** @param {MenuEntry[]} entries */
 export const menuHtml = (entries) =>
