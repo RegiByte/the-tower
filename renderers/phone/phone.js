@@ -26,7 +26,7 @@ import { componentsLayer, copyTelling, ICON, itemListCss, morphPanel, mountItemL
 import { esc } from '/lib/words.js'
 import { answerOf, askKind, callOfWait, ownWords, picked, readsWrites, refusalSaid, revising, sheetHtml, sheetOf, wholeWrites } from './ask.js'
 import { inboxHtml, inboxLine } from './inbox.js'
-import { confirmHtml, menuHtml, workerMenu } from './menu.js'
+import { confirmHtml, menuHtml, phoneMenu, workerMenu } from './menu.js'
 import { collectionRows, docHash, libraryHtml, listHash, listOfDoc, neighbours, rowHash, shelfRows } from './library.js'
 import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './workers.js'
 
@@ -347,11 +347,14 @@ const stepsHtml = (r) => {
   return `<span class="steps">${step(previous, 'Previous', '‹')}${step(next, 'Next', '›')}</span>`
 }
 
+/** The ⋯ of a tab's screen, which opens the phone's own menu. */
+const MORE = `<button class="more" type="button" data-menu="" aria-label="More">${ICON.more}</button>`
+
 /** @param {Route} r */
 const barHtml = (r) => {
-  if (r.t === 'inbox') return titleHtml('Inbox', esc(inboxLine(items(), inbox.needsYou)))
-  if (r.t === 'workers') return titleHtml('Workers', esc(workersLine(board())))
-  if (r.t === 'library') return titleHtml('Library', 'shown, shelves and collections')
+  if (r.t === 'inbox') return titleHtml('Inbox', esc(inboxLine(items(), inbox.needsYou)), MORE)
+  if (r.t === 'workers') return titleHtml('Workers', esc(workersLine(board())), MORE)
+  if (r.t === 'library') return titleHtml('Library', 'shown, shelves and collections', MORE)
   if (r.t === 'gone') return `${BACK}${titleHtml('Gone home', floorHtml(r.project))}`
   if (r.t === 'list') {
     const s = listSubject(r.key)
@@ -633,14 +636,18 @@ const menuCard = () => {
   return sheet?.startsWith('menu:') ? sheet.slice('menu:'.length) : undefined
 }
 
-/** The menu drawer as the entry stood on names it: open on its worker's entries while that worker is found. */
+/**
+ * The menu drawer as the entry stood on names it: the phone's own (`menu`), or a worker's (`menu:<id>`) while that worker
+ * is found.
+ */
 const drawMenu = () => {
   const id = menuCard()
   const c = id === undefined ? undefined : cardOf(id)
-  if (!c) return void (menu.open && shut(menu))
-  morphPanel(menu.body, menuHtml(workerMenu(c)))
+  const own = place.entry().sheet === 'menu'
+  if (!own && !c) return void (menu.open && shut(menu))
+  morphPanel(menu.body, menuHtml(c ? workerMenu(c) : phoneMenu(tower.scheme())))
   if (menu.open) return
-  menu.setAttribute('label', c.callsign)
+  menu.setAttribute('label', c ? c.callsign : 'The phone')
   delete menu.dataset.shutting
   menu.open = true
 }
@@ -663,6 +670,7 @@ const menuAct = (act) => {
   if (c && act === 'send-home') return void sendHomeFrom(c)
   place.closeSheet()
   if (c && act === 'copy-id') void copyTelling(c.id, 'its id', toast)
+  if (act === 'scheme') tower.prefs.set({ scheme: tower.scheme() === 'dark' ? 'light' : 'dark' })
 }
 
 /** The drawer a confirm opens in. */
@@ -863,7 +871,7 @@ document.addEventListener('click', (e) => {
   const floor = hit('[data-floor]')
   if (floor) return ((kept.floor = floor.dataset.floor ?? ''), draw())
   const menuAt = hit('[data-menu]')
-  if (menuAt) return place.openSheet(`menu:${menuAt.dataset.menu}`)
+  if (menuAt) return place.openSheet(menuAt.dataset.menu ? `menu:${menuAt.dataset.menu}` : 'menu')
   const confirmed = hit('[data-confirm]')
   if (confirmed) return (question?.answer(confirmed.dataset.confirm === 'yes'), place.closeSheet())
   const entry = hit('[data-menu-act]')
