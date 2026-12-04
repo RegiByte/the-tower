@@ -29,9 +29,9 @@ export const readsWrites = (call) => call?.ask.t === 'permission' && call.ask.wr
 /**
  * The sheet's own state, for one wait: the labels picked per question, the questions answered in words of the
  * viewer's own, whether a plan's "Keep planning" is open, whether what a permission writes is shown whole, whether an
- * answer is on its way or was taken, and why the last one was not sent or was refused, or why the call could not be
- * read.
- * @typedef {{ picks: string[][], own: boolean[], revising: boolean, whole: boolean, sending: boolean, sent: boolean, said: string | undefined }} Sheet
+ * answer is on its way or was taken, why the last one was not sent or was refused, and why what the call writes could
+ * not be read.
+ * @typedef {{ picks: string[][], own: boolean[], revising: boolean, whole: boolean, sending: boolean, sent: boolean, said: string | undefined, unread: string | undefined }} Sheet
  */
 
 /**
@@ -49,7 +49,7 @@ export const readsWrites = (call) => call?.ask.t === 'permission' && call.ask.wr
 /** A fresh sheet for a call: nothing picked. @param {Call | undefined} call @returns {Sheet} */
 export const sheetOf = (call) => {
   const n = questionsOf(call).length
-  return { picks: Array.from({ length: n }, () => []), own: Array.from({ length: n }, () => false), revising: false, whole: false, sending: false, sent: false, said: undefined }
+  return { picks: Array.from({ length: n }, () => []), own: Array.from({ length: n }, () => false), revising: false, whole: false, sending: false, sent: false, said: undefined, unread: undefined }
 }
 
 /** @param {Call | undefined} call @returns {AskQuestion[]} */
@@ -152,8 +152,8 @@ const writesLinesSaid = (writes) =>
 /** What a permission writes, its path and lines, until its texts are read, or why they couldn't be. @param {WritesLines} writes @param {Sheet} sheet */
 const writesPendingHtml = (writes, sheet) =>
   `<p class="q">${esc(writes.path)}</p><p class="note">${esc(writesLinesSaid(writes))}</p>${
-    sheet.said
-      ? '<div class="opts"><button type="button" class="opt" data-reread><b>Read it again</b><span>Or answer it in its terminal on the computer</span></button></div>'
+    sheet.unread
+      ? `<p class="said" role="alert">${esc(sheet.unread)}</p><div class="opts"><button type="button" class="opt" data-reread><b>Read it again</b><span>Or answer it in its terminal on the computer</span></button></div>`
       : '<p class="note">Reading what it writes…</p>'
   }`
 
