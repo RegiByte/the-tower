@@ -69,8 +69,8 @@ theirs; the core reads nothing in it.
   every repo that has them) whose record on the branch (`branch.<b>.towerName`, a kept branch's `tree` on the board)
   names a checkout going home. The record is written when the tower cuts the branch and outlives its worktree, so the
   branch is found after the worktree is removed and after a worker switched its worktree to another branch midway; a
-  branch a worker made itself has no record and is never autotidy's, left listed in Tidy for the user; reaps of their sessions and the extensions' entries naming their checkout only while nobody on
-  duty works in that checkout, since a process names no checkout and may serve a worker sharing it.
+  branch a worker made itself has no record and is never autotidy's, left listed in Tidy for the user; reaps of their
+  sessions and the extensions' entries naming their checkout only while nobody on duty works in that checkout, since a process names no checkout and may serve a worker sharing it.
 - *Only as it goes, asked once.* A trigger is pure and keeps nothing between boards, so it asks `tower/tidy` only for
   what the new board lists that the last did not ([`fresh`](ref:hub/extensions/autotidy/plan.ts#fresh)): a Tidy in
   flight is not asked for again as its own removals change the board. A worktree the last board did not list is never

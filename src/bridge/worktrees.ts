@@ -62,8 +62,9 @@ export const parseTowerRecords = (out: string): Map<string, TowerRecord> => {
 /**
  * Whether work could be lost here: `dirty` uncommitted files (tracked or not), `unpushed` commits on no remote. A
  * branch is `absorbed` when merging it into `against` would change nothing (merged, rebased or squashed in), or each of
- * its commits is in `against` as an equal patch, or either holds of origin's default. It is `carried` when it isn't absorbed but each of its commits is in
- * `against` as an equal patch or as a copy (`carriedOf`), some of them edited when they landed.
+ * its commits is in `against` as an equal patch, or either holds of origin's default. It is `carried` when it isn't
+ * absorbed but each of its commits is in `against` as an equal patch or as a copy (`carriedOf`), some of them edited
+ * when they landed.
  * `against` is its recorded base, or origin's default once that base is gone; `undefined` when there is neither.
  * `risk` names a few of the files and commits, for people.
  */
