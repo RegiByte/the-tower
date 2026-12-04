@@ -3,7 +3,7 @@
  * here into what it means. Every other reader of a log works on what this gives, so Claude's field names stay here.
  */
 import type { ClaudeHookInput, LogEvent, ModEvent, SessionHeader } from '../../shared/model.ts'
-import { listsQuestions, permissionAsk, type AskCall } from '../asks.ts'
+import { askOption, listsQuestions, permissionAsk, type AskCall } from '../asks.ts'
 import { claudeAsks } from './claude-asks.ts'
 import { towerFactOf, type AskKind, type Happening, type Normalizer, type RuntimeReader, type ToolFormat } from '../events.ts'
 import type { RateLimit, Tokens } from '../facts.ts'
@@ -226,7 +226,7 @@ export const claudeAskCall = (tool: string, input: Record<string, unknown>): Ask
     questions: (input.questions as ClaudeQuestion[]).map((q) => ({
       ...(q.header && { header: q.header }),
       text: q.question,
-      options: q.options.map(({ label, description }) => ({ label, ...(description && { description }) })),
+      options: q.options.map(askOption),
       many: q.multiSelect === true,
       typed: true,
     })),

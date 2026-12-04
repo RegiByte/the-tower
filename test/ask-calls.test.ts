@@ -28,7 +28,7 @@ const asked = (log: SessionLog): AskCall[] => {
   })
 }
 
-const options = (...labels: string[]) => labels.map((label) => ({ label, description: label }))
+const options = (...labels: string[]) => labels.map((label) => ({ label }))
 
 test("Claude's permissions read the path they write", async () => {
   assert.deepEqual(asked(await fixture('ask-permission')), [
@@ -37,7 +37,7 @@ test("Claude's permissions read the path they write", async () => {
   ])
 })
 
-test("Claude's questions read multiSelect as many, each with an answer of one's own", async () => {
+test("Claude's questions read multiSelect as many, each with an answer of one's own, and drop a description that repeats its label", async () => {
   assert.deepEqual(asked(await fixture('ask-questions')), [
     {
       t: 'question',
