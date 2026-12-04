@@ -76,7 +76,7 @@ const needHtml = (item, board, deps) => {
   if (item.t === 'offer') {
     const ask = /** @type {BoardAsk | undefined} */ (board.asks.find((a) => a.key === item.key))
     if (!ask) return ''
-    const acts = ask.actions.map((a, n) => btn(`data-offer="${esc(ask.key)}" data-n="${n}"`, actionWords(board, a).label)).join('')
+    const acts = ask.actions.map((a, n) => { const words = actionWords(board, a); return btn(`data-offer="${esc(ask.key)}" data-n="${n}"`, words.label, words.destructive ? 'deny' : '') }).join('')
     return `<article class="need offer" id="${domId('need', item.key)}"><p class="why">${esc(ask.title)}</p>${ask.hint ? `<p class="what">${esc(ask.hint)}</p>` : ''}${acts ? `<div class="acts">${acts}</div>` : ''}</article>`
   }
   const c = deps.card(item.subject.slice('card:'.length))
