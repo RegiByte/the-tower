@@ -121,8 +121,12 @@ await new Promise((resolve) =>
 const board = () => /** @type {Board} */ (boards.latest)
 /** @returns {Layout} */
 const layout = () => layoutOf(declaredLayout(board(), declared.layout ?? {}), CONFIG_LAYOUT, viewerLayout)
+/** The views a document's screen offers on `subject`. @param {Subject} subject */
+const offeredOn = (subject) => offeredIn(viewsOf(board()), SCREEN, layout(), declared.kit ?? [], subject)
+/** The view `id` where the screen offers it on `subject`, as a location naming it asks. @param {Subject} subject @param {string} id */
+const namedView = (subject, id) => offeredOn(subject).find((v) => v.id === id)
 /** The view a document's screen draws `subject` in. @param {Subject} subject */
-const viewFor = (subject) => pickView(board(), offeredIn(viewsOf(board()), SCREEN, layout(), declared.kit ?? [], subject), layout()[SCREEN.id]?.order, subject)
+const viewFor = (subject) => pickView(board(), offeredOn(subject), layout()[SCREEN.id]?.order, subject)
 
 /** A document's subject and arg from its route's `<key>[~<arg>]`. @param {string} at */
 const docRoute = (at) => {
@@ -229,14 +233,15 @@ const screenOf = (subject, opts = {}) => {
 }
 
 /**
- * A location's route: the document's, its view the phone's pick for the subject; or, for a location naming another
- * view (an image of a document, drawn alone by `tower/image`), the subject in that view.
+ * A location's route: the subject in the view it names, where that is another the screen offers on it than the
+ * phone's pick (an image of a document, drawn alone by `tower/image`); else the document's, in the phone's pick.
  * @param {Location} at
  */
 const hrefOf = (at) => {
   const key = at.subject ?? ''
   const s = subjectOf(key)
-  return !s || viewFor(s)?.id === at.view ? docHash(key, at.args?.[0]) : viewHash(at.view, key, at.args?.[0])
+  const named = s && viewFor(s)?.id !== at.view ? namedView(s, at.view) : undefined
+  return named ? viewHash(named.id, key, at.args?.[0]) : docHash(key, at.args?.[0])
 }
 
 /** Displays a subject on its screen; one the phone has no screen for is said so. @param {Subject | string} subject @param {DisplayOpts} [opts] */
@@ -389,7 +394,7 @@ const barHtml = (r) => {
   }
   const s = subjectOf(r.key)
   const of = listOfDoc(r.key, r.arg)
-  if (r.t === 'doc' && r.view !== undefined && r.arg !== undefined) return `${BACK}${titleHtml(r.arg.split('/').pop() ?? r.arg, '')}`
+  if (r.t === 'doc' && r.view !== undefined && r.arg !== undefined) return `${BACK}${titleHtml(decodeURIComponent(r.arg.split('/').pop() ?? r.arg), '')}`
   if (s?.kind === 'shown') {
     const shown = /** @type {CardShown} */ (s.value)
     return `${BACK}${titleHtml(shownTitle(shown), `shown by ${esc(cardOf(shown.session)?.callsign ?? 'a worker')}`)}`
@@ -531,7 +536,7 @@ const drawDoc = (key, arg, named) => {
   if (of) readList(of.list)
   if (enter(`d/${key}`)) screen.innerHTML = '<div class="doc-host"></div>'
   const host = /** @type {HTMLElement} */ (screen.querySelector('.doc-host'))
-  const view = named === undefined ? viewFor(subject) : viewsOf(board()).find((v) => v.id === named)
+  const view = named === undefined ? viewFor(subject) : namedView(subject, named)
   if (!view) return void (unmount(), (host.innerHTML = '<p class="empty">The tower offers no view this phone can draw it in: open it in the tower page.</p>'))
   mountOn(host, view, subject, arg)
 }
