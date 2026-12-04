@@ -25,6 +25,7 @@
     "../../src/lib/board.ts",
     "../../src/lib/words.ts",
     "../../src/lib/markdown.ts",
+    "../../src/lib/diff.ts",
     "../../src/lib/machine.ts",
     "../../src/lib/time.ts",
     "../../src/lib/files.ts",

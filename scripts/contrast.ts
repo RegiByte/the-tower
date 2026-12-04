@@ -37,6 +37,7 @@ const PAIRS: Pair[] = [
   ...on(['ink', 'muted'], [mix('accent', 12, 'panel')], 'text', 'a prompt in the brief'),
   ...on(['ink', 'muted'], [mix('ink', 6, 'panel')], 'text', 'a worker’s message in the brief'),
   ...on(['muted'], ['addedWash', 'removedWash'], 'text', "a diff line's +/- sign"),
+  ...on(['ink'], ['addedWash', 'removedWash'], 'text', "a diff line's code with no syntax colours (the phone's ask)"),
   ...on(['muted'], ['addedGutter', 'removedGutter', mix('accent', 10, 'panel')], 'text', 'diff line numbers, hunk headers'),
   ...on(['accent'], ['panel', 'panel2'], 'text', 'links, a note’s re'),
   ...on(['accent'], [mix('accent', 8, 'panel')], 'text', 'the entry being read in a document’s contents'),
