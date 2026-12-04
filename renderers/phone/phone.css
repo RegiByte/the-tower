@@ -102,7 +102,7 @@ body[data-tabs] .scroll { padding-bottom: 0; }
 .need { display: grid; gap: var(--sp-s); padding: var(--sp-l); border: 1px solid var(--line); border-left: 4px solid var(--needs); border-radius: 12px; background: var(--panel-2); }
 .need.broken, .need.offer { border-left-color: var(--broken, var(--needs)); }
 .need.offer { border-left-color: var(--accent); }
-.need .head { display: flex; align-items: baseline; gap: var(--sp-m); min-height: 28px; color: var(--ink); text-decoration: none; }
+.need .head { display: flex; align-items: center; gap: var(--sp-m); min-height: var(--tap); margin: calc(-1 * var(--sp-s)) 0; color: var(--ink); text-decoration: none; }
 .need .head .lamp { align-self: center; width: 10px; height: 10px; }
 .need .call { font: var(--name-weight, 700) var(--fs-l)/1.2 var(--display); letter-spacing: var(--name-tracking); }
 .need .floor, .row .floor { color: color-mix(in oklab, var(--p, var(--ink)) var(--p-text-mix, 70%), var(--ink)); font-size: var(--fs-s); white-space: nowrap; }
@@ -136,7 +136,7 @@ body[data-tabs] .scroll { padding-bottom: 0; }
 /* A list: its search stays put, its rows scroll. */
 .listing { position: absolute; inset: 0; display: flex; flex-direction: column; --item-list-bg: var(--panel); }
 .listing .item-search { margin: var(--sp-m) var(--sp-l); min-height: 44px; }
-.listing .item-search input { font-size: 16px; }
+.listing .item-search input { align-self: stretch; font-size: 16px; }
 .listing .rows { position: relative; flex: 1; inset: auto; min-height: 0; }
 .listing .item-row { padding: var(--sp-m) var(--sp-l); font-size: var(--fs-m); min-height: 56px; }
 .listing .item-row .line { font-size: var(--fs-s); }
@@ -149,7 +149,8 @@ body[data-tabs] .scroll { padding-bottom: 0; }
 
 /* The ask's sheet in the drawer: its own frame is the drawer's. */
 #ask-drawer .ask { border-top: 0; background: none; padding: 0 0 env(safe-area-inset-bottom); }
-#ask-drawer .ask .send { bottom: 0; margin: 0; padding: var(--sp-s) 0 env(safe-area-inset-bottom); }
+#ask-drawer [data-tower-drawer="body"] { padding-bottom: 0; }
+#ask-drawer .ask .send { bottom: 0; margin: 0 calc(-1 * var(--sp-l)); padding: var(--sp-s) var(--sp-l) max(var(--sp-l), env(safe-area-inset-bottom)); background: var(--ui-background); }
 
 #toasts { position: fixed; left: var(--sp-l); right: var(--sp-l); width: auto; max-width: none; translate: none; bottom: calc(env(safe-area-inset-bottom) + 8px); z-index: 20; display: grid; gap: var(--sp-s); pointer-events: none; }
 #toasts > * { pointer-events: auto; }
