@@ -173,10 +173,10 @@ export const publisher = defineResource({
     const boardOf = (): Board => {
       if (folding) throw new Error('ctx.board() was called inside a fold: a fold reads the board as its ctx.board')
       const view = viewOf()
-      const { core } = coreBuilt(view, keyOf(view))
+      const { core, cards } = coreBuilt(view, keyOf(view))
       folding = true
       try {
-        const folded = foldBoard({ board: core, callsignOf: callsignLookup(view), folders: extensions.folders(), subjects: extensions.subjects(), now: view.now, clock: () => performance.now() })
+        const folded = foldBoard({ board: core, cards, callsignOf: callsignLookup(view), folders: extensions.folders(), subjects: extensions.subjects(), now: view.now, clock: () => performance.now() })
         return { ...folded.board, extensions: extensions.folded(folded.problems, view.now) }
       } finally {
         folding = false
@@ -236,7 +236,7 @@ export const publisher = defineResource({
       const folders = extensions.folders().map((f) => ({ ...f, folds: Object.fromEntries(Object.entries(f.folds).filter(([kind]) => kind === 'card')) }))
       folding = true
       try {
-        const folded = foldBoard({ board: { ...core, floors }, callsignOf: callsignLookup(view), folders, subjects: extensions.subjects(), now, clock: () => performance.now() })
+        const folded = foldBoard({ board: { ...core, floors }, cards, callsignOf: callsignLookup(view), folders, subjects: extensions.subjects(), now, clock: () => performance.now() })
         for (const { id, problem } of folded.problems.filter((p) => p.problem.code !== 'slow')) console.error(`${id}: ${problem.message} (${problem.path}${problem.subject ? `, ${problem.subject}` : ''}), folding ${project}'s archive`)
         for (const [id, ms] of folded.spent) if (ms > SLOW_MS) console.error(`${id}: its card folds took ${Math.round(ms)} ms of one read of ${project}'s archive, over ${SLOW_MS} ms: the read waits on them`)
         const ids = new Set(archived.map((c) => c.id))

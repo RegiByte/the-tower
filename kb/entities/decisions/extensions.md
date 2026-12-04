@@ -208,7 +208,9 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   ([`extensions`](ref:hub/src/tower/extensions.ts#extensions)'s `folded`), never stored, so a failing fold can't make
   the board change on its own. `ctx.board()` inside a fold throws
   ([`boardOf`](ref:hub/src/tower/publisher.ts#boardOf)); `FoldCtx.callsignOf(session)` names the worker any session
-  the tower has known ran as, archived ones too ([`callsignLookup`](ref:hub/src/bridge/board.ts#callsignLookup)).
+  the tower has known ran as, archived ones too ([`callsignLookup`](ref:hub/src/bridge/board.ts#callsignLookup)), and
+  `FoldCtx.cards()` gives every card the core built for that board, archived ones too, frozen where they stand on the
+  first read ([`foldBoard`](ref:hub/src/bridge/folds.ts#foldBoard)): what a fold reads of a worker gone from the board.
 - **Commands and drawing.** A manifest's `client` folder is served at `/x/<cap>/` with CORS
   ([`clientFile`](ref:hub/src/tower/http.ts#clientFile)), a `.ts` module bundled at its name with `.js`
   ([`clientSource`](ref:hub/src/extensions.ts#clientSource)), so a client stays typechecked and importable from

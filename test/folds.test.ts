@@ -33,7 +33,7 @@ const folderOf = (cap: string, folds: Record<string, Fold>, over: Partial<Folder
 })
 
 const fold = (folders: Folder[], b = core(), subjects: Parameters<typeof foldBoard>[0]['subjects'] = new Map()) =>
-  foldBoard({ board: b, callsignOf: () => undefined, folders, subjects, now: 1000, clock: () => 0 })
+  foldBoard({ board: b, cards: [], callsignOf: () => undefined, folders, subjects, now: 1000, clock: () => 0 })
 
 /** A started extension as the board shows it, with only what a test reads. */
 const started = (provides: string, over: Partial<ExtensionView>): ExtensionView => ({
@@ -138,6 +138,7 @@ test("a fold's input is frozen, and a build's folds of one extension over the bo
   let t = 0
   const { problems, spent } = foldBoard({
     board: core(),
+    cards: [],
     callsignOf: () => undefined,
     folders: [folderOf('pulse', { card: (card) => ((t += SLOW_MS + 1), (card.status = 'done'), {}) })],
     subjects: new Map(),

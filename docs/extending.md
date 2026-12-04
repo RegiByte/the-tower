@@ -1306,7 +1306,7 @@ own kind's entry to the subject it was found in; `subjectAt(board, key)` finds a
 declares, per subject kind, the `x` schema of its own part and the `adds` it contributes (`actions`, `badges`, `tidy`
 on a floor, `lines` and `marks` on a card, `asks`), both optional: a fold that only contributes declares `adds` alone, with no
 part of its own, and is the common case. `start` returns a fold for each but a card's the manifest projects ([writable facts](#extensions)), `(subject, ctx) => part`, pure and synchronous
-over frozen inputs, `ctx` holding `now`, the floor's `settings`, the core's `board`, `callsignOf(session)` (the callsign of the worker any session the tower has known ran as, archived ones too, `undefined` for an id no log holds) and `own`, its stores as `ctx.own`
+over frozen inputs, `ctx` holding `now`, the floor's `settings`, the core's `board`, `callsignOf(session)` (the callsign of the worker any session the tower has known ran as, archived ones too, `undefined` for an id no log holds), `cards()` (every card the system holds, the ones the board leaves out included, as the core built them, frozen: when a worker gone from the board went home, since 2.75) and `own`, its stores as `ctx.own`
 reads them (on a card, its facts over the worker's lineage). After the core's board is built, each running extension
 folds in dependency order (card, conversations, showings, items, collections, shelf entries, floor, its own kinds,
 board), on floors where it is on, seeing
