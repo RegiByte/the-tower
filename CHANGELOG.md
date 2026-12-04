@@ -12,6 +12,17 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.34.0
+
+The Inbox forgets what workers long gone home left behind (#824). API 2.75, an addition. Nothing to restart beyond
+the tower (`tower update` does it).
+
+- **Retention.** A worker gone home for three days (the inbox's `retentionDays` setting) leaves nothing new in the
+  Inbox: its answers, what it showed, and its checkout's review notes once every worker there is past it. A pinned
+  worker keeps its items. What needs you is never dropped. It applies to the past too, so an old backlog clears on
+  its own (inbox 1.2).
+- **Extensions:** a fold reads every card, the archive's included, through `cards()`, as a call already could.
+
 ## v2.33.0
 
 The phone's next pass, wave one (#819, #821, #822), checked on a real iPhone. API 2.74, an addition. Nothing to
