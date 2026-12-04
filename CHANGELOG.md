@@ -12,6 +12,19 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.30.0
+
+Three fixes to the phone view (#806). API 2.67, an addition. Nothing to restart beyond the tower (`tower update` does
+it).
+
+- **A shown image draws as an image.** The phone opened every shown file as a document, so an image drew as its bytes.
+  It now picks the view by the file's type, as the page does.
+- **Back walks the whole way back.** Opening a markdown collection on the shelf left Back reloading the same document,
+  and a phone opened from a bookmark or the home screen could go back one step and no further.
+- **"Open its terminal" shows only where a terminal opens.** A renderer may lend `kit.displays(subject, { view })`:
+  whether `display` would show that subject here. `chat` offers its terminal link only where it says yes, so the
+  phone no longer shows a link that does nothing.
+
 ## v2.29.0
 
 The phone shows what an edit or write changes before you allow it, and three fixes from using it (#804). API 2.66, an
