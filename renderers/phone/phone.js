@@ -112,12 +112,12 @@ const runAction = async (command, on) => {
  */
 const screenOf = (subject, opts = {}) => {
   const key = typeof subject === 'string' ? subject : subject.key
-  const drawn = (/** @type {string} */ view) => opts.view === undefined || opts.view === view
-  if (key.startsWith('card:')) return drawn('tower/brief') ? `#w/${encodeURIComponent(key.slice('card:'.length))}` : undefined
+  const allows = (/** @type {string} */ view) => opts.view === undefined || opts.view === view
+  if (key.startsWith('card:')) return allows('tower/brief') ? `#w/${encodeURIComponent(key.slice('card:'.length))}` : undefined
   if (key === 'board') return opts.view === undefined ? '' : undefined
   const at = subjectAt(board(), key)
   const view = at && viewFor(at)
-  return view && drawn(view.id) ? docHash(key, undefined) : undefined
+  return view && allows(view.id) ? docHash(key, undefined) : undefined
 }
 
 /** Displays a subject on its screen; one the phone has no screen for is said so. @param {Subject | string} subject @param {DisplayOpts} [opts] */
@@ -128,15 +128,18 @@ const display = (subject, opts) => {
 }
 
 /**
- * Goes to a location a view names. One naming the file of the document on screen, where the route names none, is where
- * the phone stands already, the view having picked the file it shows first: the route's entry is named so in place, as
- * an entry added for it would lead Back to the document unnamed, whose view picks the same file and adds it again.
+ * Goes to a location a view names. The first a view mounted on a document names, a file of that document where the
+ * route names none, is where the phone stands already, the view having picked the file it shows first: the route's
+ * entry is named so in place, as an entry added for it would lead Back to the document unnamed, whose view picks the
+ * same file and adds it again. Every later one is the viewer moving, and adds an entry.
  * @param {Location} at
  */
 const goTo = (at) => {
   const hash = docHash(at.subject ?? '', at.args?.[0])
   const r = route()
-  if (!(r.t === 'doc' && r.key === at.subject && r.arg === undefined)) return void (location.hash = hash)
+  const first = !drawn.went
+  drawn.went = true
+  if (!(first && r.t === 'doc' && r.key === at.subject && r.arg === undefined)) return void (location.hash = hash)
   history.replaceState(history.state, '', hash)
   drawn.arg = at.args?.[0]
 }
@@ -281,8 +284,11 @@ const barHtml = (r) => {
   return `<span class="title home"><b>Tower</b><small>${live} at work · ${board().waiting.length} waiting</small></span>`
 }
 
-/** What is drawn: the screen's route key, the view mounted on it and the subject it is on, and the file it shows of it. */
-const drawn = { at: '', key: '', arg: /** @type {string | undefined} */ (undefined), hosted: /** @type {Hosted | undefined} */ (undefined) }
+/**
+ * What is drawn: the screen's route key, the view mounted on it and the subject it is on, the file it shows of it, and
+ * whether that view has gone anywhere yet.
+ */
+const drawn = { at: '', key: '', arg: /** @type {string | undefined} */ (undefined), went: false, hosted: /** @type {Hosted | undefined} */ (undefined) }
 const unmount = () => {
   drawn.hosted?.close()
   drawn.hosted = undefined
@@ -297,9 +303,10 @@ const mountOn = (el, view, subject, arg) => {
   unmount()
   const root = Object.assign(document.createElement('div'), { className: 'view-root' })
   el.replaceChildren(root)
-  drawn.hosted = hosting.mountView(view, root, subject, { scale: undefined, options: {}, args: arg === undefined ? undefined : [arg] })
   drawn.key = key
   drawn.arg = arg
+  drawn.went = false
+  drawn.hosted = hosting.mountView(view, root, subject, { scale: undefined, options: {}, args: arg === undefined ? undefined : [arg] })
 }
 
 /**
