@@ -12,6 +12,19 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.29.0
+
+The phone shows what an edit or write changes before you allow it, and three fixes from using it (#804). API 2.66, an
+addition. Nothing to restart beyond the tower (`tower update` does it).
+
+- **An edit or write asks with its change.** A permission for Claude's Edit and Write, and opencode's write, now
+  carries what it writes (`writes` on the ask), and the phone's ask sheet draws it as a line diff, 12 lines first,
+  Show all for the rest, long lines wrapped. Renderers draw it alike from `/lib/diff.js`.
+- **The phone view's offer fits a phone.** Narrow toasts and notices stack their words above their buttons, so the
+  tower page's offer no longer squeezes into a column at 390 px; the phone's own notices no longer sit half off-screen.
+- **No "Apple / Apple".** An option whose description repeats its label shows the label alone, in every renderer.
+- **The Answer button reads as live in dark.** The phone's filled buttons take the page's primary colours.
+
 ## v2.28.0
 
 The tower page is lighter on a worker that has resumed (#798, by Glauco Neves). API 2.65, an addition. Nothing to
