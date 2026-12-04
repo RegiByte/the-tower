@@ -87,7 +87,7 @@ body[data-tabs] #bar .title:first-child { padding-left: var(--sp-m); }
 .ask .plan :is(h1, h2, h3, h4) { margin: var(--sp-m) 0 var(--sp-s); font-size: var(--fs-l); line-height: 1.3; }
 .ask .plan :is(ol, ul) { margin: var(--sp-s) 0; padding-left: 1.3em; }
 .ask .plan p { margin: var(--sp-s) 0; }
-.ask .send { position: sticky; bottom: calc(-1 * (var(--sp-l) + env(safe-area-inset-bottom))); margin: 0 calc(-1 * var(--sp-l)) calc(-1 * (var(--sp-l) + env(safe-area-inset-bottom))); padding: var(--sp-s) var(--sp-l) calc(var(--sp-l) + env(safe-area-inset-bottom)); background: var(--panel-2); border-top: 1px solid var(--line); }
+.ask .send { position: sticky; bottom: 0; margin: 0 calc(-1 * var(--sp-l)) calc(-1 * (var(--sp-l) + env(safe-area-inset-bottom))); padding: var(--sp-s) var(--sp-l) calc(var(--sp-l) + env(safe-area-inset-bottom)); background: var(--panel-2); border-top: 1px solid var(--line); }
 .ask .send .opt { width: 100%; }
 .ask .revise { display: grid; gap: var(--sp-s); }
 .ask .revise .toggle { justify-self: start; min-height: 44px; padding: 0 var(--sp-s); border: 0; background: none; color: var(--needs-text, var(--needs)); font-weight: 700; cursor: pointer; }
