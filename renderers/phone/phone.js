@@ -668,9 +668,19 @@ const sendHomeFrom = async (c) => {
 const menuAct = (act) => {
   const c = cardOf(menuCard() ?? '')
   if (c && act === 'send-home') return void sendHomeFrom(c)
+  if (act === 'scheme') return void flipScheme()
   place.closeSheet()
   if (c && act === 'copy-id') void copyTelling(c.id, 'its id', toast)
-  if (act === 'scheme') tower.prefs.set({ scheme: tower.scheme() === 'dark' ? 'light' : 'dark' })
+}
+
+/**
+ * Draws the other colour scheme, kept for this browser, and loads the page again on the entry it stood on: iOS Safari
+ * tints its bars from the page as it loads and keeps that tint while the page stays, whatever the page then draws.
+ */
+const flipScheme = async () => {
+  tower.prefs.set({ scheme: tower.scheme() === 'dark' ? 'light' : 'dark' })
+  await moving(() => place.closeSheet())
+  location.reload()
 }
 
 /** The drawer a confirm opens in. */
