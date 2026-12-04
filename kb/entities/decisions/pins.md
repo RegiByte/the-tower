@@ -1,8 +1,8 @@
 ---
 {
   "type": "decision",
-  "name": "Pins: a worker pinned as a conversation worth coming back to, a bundled extension over a system stream",
-  "summary": "The bundled pins extension pins a worker with a note on why, through its verbs (`pin`, `unpin`) and their CLI words. Pins live in its own system stream, so its board fold lists every pin, archived workers included, for its section view in the page's board.sections; a card fold adds a `pinned` badge and a Pin to sidebar or Unpin from sidebar action; a read lists pins across floors with their session ids.",
+  "name": "Pins: a worker or a document it showed pinned to come back to, a bundled extension over a system stream",
+  "summary": "The bundled pins extension pins a worker, or a document a worker showed together with that worker, with a note on why, through its verbs (`pin`, `unpin`, `pin-shown`, `unpin-shown`) and their CLI words. Pins live in its own system stream, so its board fold lists every pin, archived workers included, for its section view in the page's board.sections, where a document's row opens its worker with the document; card and shown folds add a `pinned` badge and the pin or unpin action; a read lists pins across floors with their session ids.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-25",
@@ -12,6 +12,8 @@
     "hub/extensions/pins/server.ts",
     "hub/extensions/pins/pins.ts#step",
     "hub/extensions/pins/pins.ts#pinsOf",
+    "hub/extensions/pins/pins.ts#shownPinsOf",
+    "hub/renderers/phone/menu.js#shownMenu",
     "hub/extensions/pins/client/section.ts#mount",
     "hub/extensions/pins/client/section.ts#tab",
     "hub/src/shared/extensions.ts#BUNDLED"
@@ -69,6 +71,22 @@ page offers it from the start. A pin has to be listed once its worker went home,
   home, and its × calls `unpin`. Its [`tab`](ref:hub/extensions/pins/client/section.ts#tab) is the count, or none
   while nothing is pinned, which leaves the section undrawn.
 
+- **Documents.** A document a worker showed is pinned with the worker, so a pin has one place to go: `s` (`session`, a
+  session the worker ran as; `target`, the file's real path or the address as `tower show` recorded it; `project`;
+  `note`) and `x` unpin, keyed by session and target ([`shownPinsOf`](ref:hub/extensions/pins/pins.ts#shownPinsOf)).
+  Pinned by target, not by one showing, so showing the file again keeps it pinned; a worker is matched by any session
+  of its lineage, so a resume does too. Verbs `pin-shown {target, session?, note?}` and `unpin-shown {target,
+  session?}` (CLI `tower x pins pin-shown <file>`), separate from `pin` and `unpin` rather than a flag on them; a file
+  target is taken by its real path, and one the worker never showed is refused with what it did show. The board part
+  `board.x.pins.shown` carries each with its callsign, its title and `subject`, the key of its latest showing. A
+  `shown` fold adds the `pinned` badge and Pin document or Unpin document on every showing of it, which the page draws
+  beside the open document's tab and in its ⋯ menu, and the phone in the ⋯ sheet of a document's screen
+  ([`shownMenu`](ref:hub/renderers/phone/menu.js#shownMenu), which lists any extension's verbs on a showing). The
+  labels say "document" because the page draws them beside the worker's own Pin to sidebar. In the section a document
+  is its own row (a page glyph, its title, "shown by" its worker and the note), not a child of its worker's row: the
+  worker needn't be pinned, and one list by pin time stays one list. The row displays its `subject`, which the page
+  opens as the worker with that document's tab, its other tabs beside it.
+
 **Alternatives considered.**
 
 - *A writable fact in the worker's own log* (the first draft). The pin would travel with the session, but a board fold
@@ -76,7 +94,14 @@ page offers it from the start. A pin has to be listed once its worker went home,
   fold or a read the board subscribes to. The stream needs no core change.
 - *A kept item about the conversation.* A collection item already links back to the worker that kept it, but it is a
   document, not a mark on a worker, and a worker that kept nothing has none.
+- *A pinned document as a child row under its worker.* It needs a synthetic parent row when the worker itself isn't
+  pinned, two orders in one list, and a pinned document then reads as pinning the worker.
+- *Pinning one showing (`session` and `at`).* Precise, but a document shown again would read as unpinned, and a worker
+  pinning from the CLI knows its file, not the moment it showed it.
+- *A `shown` field on `pin` and `unpin`.* One verb doing two things, by an optional field.
 - *A pin icon in place of the badge.* Wanted later, once badges can carry icons.
 
-**Impact.** One bundled capability, `pins`, an API minor: a user's extension of that id is refused until renamed.
+**Impact.** Pinned documents (pins 1.1) need no core change; the Inbox keeps a pinned document's item when it forgets
+its worker ([[inbox]]). A worker's showings are folded only while its card is on the board, so a document of a worker
+long archived is pinned from the CLI with `--session`. One bundled capability, `pins`, an API minor: a user's extension of that id is refused until renamed.
 Nothing in the core changed beyond its name in [`BUNDLED`](ref:hub/src/shared/extensions.ts#BUNDLED).

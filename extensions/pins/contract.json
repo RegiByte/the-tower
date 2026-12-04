@@ -17,6 +17,17 @@
     "words.unpin.--session",
     "words.unpin.print.said",
     "words.list",
-    "words.list.print.said"
+    "words.list.print.said",
+    "verbs.pin-shown",
+    "verbs.unpin-shown",
+    "streams.pins.s",
+    "streams.pins.x",
+    "words.pin-shown",
+    "words.pin-shown.--session",
+    "words.pin-shown.--note",
+    "words.pin-shown.print.said",
+    "words.unpin-shown",
+    "words.unpin-shown.--session",
+    "words.unpin-shown.print.said"
   ]
 }
