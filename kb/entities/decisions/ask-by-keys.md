@@ -18,6 +18,8 @@
     "hub/src/bridge/runtimes/opencode-asks.ts#readOpencodeDialog",
     "hub/src/bridge/normalize.ts#asksOf",
     "hub/src/bridge/status.ts#Ask",
+    "hub/src/bridge/asks.ts#boardAskOf",
+    "hub/src/bridge/board.ts#firstAskOf",
     "hub/src/bridge/grid.ts",
     "hub/src/bridge/screen.ts#gridOf",
     "hub/src/tower/screens.ts#screens",
@@ -62,9 +64,16 @@ answer right matters more than always answering: a refusal leaves the dialog for
   permission's tool and what it touches (its whole input when no field names it: an MCP tool's), and for an edit or a
   write what it puts in the file ([`Writes`](ref:hub/src/bridge/asks.ts#Writes): an edit's old and new text, a write's
   text), a question tool's questions (options, a description only where it says more than its label, `many`, `typed`),
-  a plan's markdown; a question or plan whose input holds none has no `ask`, and only the terminal answers it. The
-  read is per call, so what a permission writes never reaches the board; every renderer draws it alike, as a line diff
-  clipped until opened whole ([`writesHtml`](ref:hub/src/shared/line-diff.ts#writesHtml)), the phone's ask sheet first.
+  a plan's markdown; a question or plan whose input holds none has no `ask`, and only the terminal answers it.
+- The board's wait carries it too, as `asked` ([`firstAskOf`](ref:hub/src/bridge/board.ts#firstAskOf), API 2.68), so
+  a renderer draws and answers an ask without a read: the session state's calls in flight keep the input each was
+  called with, and the runtime's reader reads the asked one as the per-call read does. What a permission writes is
+  said there by its path and its lines alone ([`boardAskOf`](ref:hub/src/bridge/asks.ts#boardAskOf),
+  [`WritesLines`](ref:hub/src/bridge/asks.ts#WritesLines)): the board reaches every client on every change, and a
+  write's text is a whole file. Its texts stay on the per-call read, and every renderer draws them alike, as a line
+  diff clipped until opened whole ([`writesHtml`](ref:hub/src/shared/line-diff.ts#writesHtml)), the phone's ask sheet
+  first. A plan's markdown rides on the board: a wait's change carries it once, as the wait appears (the board's
+  `waiting` changes by id), and it is what a plan's answer is decided on.
   Each runtime's reader fills it from its own input fields ([`claudeAskCall`](ref:hub/src/bridge/runtimes/claude.ts#claudeAskCall),
   [`opencodeAskCall`](ref:hub/src/bridge/runtimes/opencode.ts#opencodeAskCall), [[runtime-normalizers]]), so a renderer
   that answers never reads them. It reads the input the call was raised with: Claude's `ExitPlanMode` runs with none.
@@ -124,6 +133,7 @@ answer right matters more than always answering: a refusal leaves the dialog for
   it. Left to the terminal.
 - *Blind keys from a table, unchecked*: what the verb exists to prevent.
 
-**Impact.** A renderer answers a wait from the board (`Wait.ask`, `Wait.call`) and the call it names, read at
-`/conversations/<id>/tool/<call>` (API 2.63). No host change. A worker answered this way sees the same dialog its
+**Impact.** A renderer answers a wait from the board (`Wait.ask`, `Wait.call`, and since API 2.68 `Wait.asked`, what
+it asks), reading the call at `/conversations/<id>/tool/<call>` (API 2.63) only for what an edit or a write puts in
+its file. No host change. A worker answered this way sees the same dialog its
 terminal shows move as the keys arrive.

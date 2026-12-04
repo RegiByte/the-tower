@@ -17,6 +17,8 @@ import type { Peer, Resource } from './resources.ts'
 import { bucketStart, nextBucket, today, weeklyBudget, type Today } from './stats.ts'
 import { withLiveness, type Ask, type Status } from './status.ts'
 import type { AskKind } from './events.ts'
+import { boardAskOf, type BoardAskCall } from './asks.ts'
+import { askCallOf } from './normalize.ts'
 import { promptRefusal } from './composer.ts'
 import { awaitsResume, lifeOf, type Attention } from './life.ts'
 import type { BlockedKind } from './blocked.ts'
@@ -359,9 +361,14 @@ export type WaitReason = 'blocked' | 'asks' | 'failed' | 'done'
  * keys what it does about a wait (a notification, a dismissal, a visit) on it. `since`: epoch ms, the card's `enteredAt`.
  * `detail`: the screen that blocks it, or the tool it asks to run, when known. On an `asks` wait (@since 2.63), `ask`:
  * what it asks, and `call`: the tool call it asks about, read with `GET /conversations/<id>/tool/<call>`, absent when
- * the runtime named none; when it asks several at once, the first, which its screen shows.
+ * the runtime named none; when it asks several at once, the first, which its screen shows. `asked` (@since 2.68): that
+ * call as the ask about it, what the read's `ask` holds but what a permission writes, said by its lines; absent with
+ * `call`, and for a question or plan tool whose input holds none.
  */
-export type Wait = { id: string; key: string; reason: WaitReason; since: number; detail?: string; ask?: AskKind; call?: string }
+export type Wait = { id: string; key: string; reason: WaitReason; since: number; detail?: string; ask?: AskKind; call?: string; asked?: BoardAskCall }
+
+/** A worker's first ask, with the call it asks about as the board carries it. */
+export type FirstAsk = Ask & { asked?: BoardAskCall }
 
 /**
  * The renderer pages reading the board (`Board.viewers`): `active`, the viewer the user acted on last; `last`, by
@@ -470,23 +477,34 @@ const REASON_OF: Partial<Record<Status, WaitReason>> = { blocked: 'blocked', nee
 /** Nothing happens behind a screen or a question until you answer, so those come first, then failures, then answers. */
 const REASON_RANK: WaitReason[] = ['blocked', 'asks', 'failed', 'done']
 
-const waitOf = (c: Card, ask: Ask | undefined): Wait => {
+const waitOf = (c: Card, ask: FirstAsk | undefined): Wait => {
   const reason = REASON_OF[c.status]!
   const detail = reason === 'blocked' ? c.blocked : reason === 'asks' ? c.tool : undefined
   return {
     id: c.id, key: `${c.id}@${c.enteredAt}`, reason, since: c.enteredAt, ...(detail && { detail }),
-    ...(reason === 'asks' && ask && { ask: ask.kind, ...(ask.call !== undefined && { call: ask.call }) }),
+    ...(reason === 'asks' && ask && { ask: ask.kind, ...(ask.call !== undefined && { call: ask.call }), ...(ask.asked && { asked: ask.asked }) }),
   }
+}
+
+/**
+ * A session's first ask, with the call it asks about read as the ask about it from the input it was called with, while
+ * the call is in flight.
+ */
+export const firstAskOf = ({ header, facts: { state } }: Session): FirstAsk | undefined => {
+  const ask = state.asks?.[0]
+  const call = ask?.call !== undefined ? state.calls?.find((c) => c.call === ask.call) : undefined
+  const asked = call && askCallOf(header, call.tool, call.input)
+  return ask && (asked ? { ...ask, asked: boardAskOf(asked) } : ask)
 }
 
 /** Each session's first ask, by its id. */
 const asksOf = (sessions: Session[]) => {
-  const asks = new Map(sessions.flatMap((s) => (s.facts.state.asks ? [[s.header.id, s.facts.state.asks[0]] as const] : [])))
+  const asks = new Map(sessions.flatMap((s) => { const ask = firstAskOf(s); return ask ? [[s.header.id, ask] as const] : [] }))
   return (id: string) => asks.get(id)
 }
 
 /** The waits in the order to go to them: by reason, then whoever has waited longest. `askOf`: a worker's first ask. */
-export const waitingOrder = (cards: Card[], askOf: (id: string) => Ask | undefined): Wait[] =>
+export const waitingOrder = (cards: Card[], askOf: (id: string) => FirstAsk | undefined): Wait[] =>
   cards
     .filter((c) => c.waiting)
     .map((c) => waitOf(c, askOf(c.id)))

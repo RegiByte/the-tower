@@ -6,6 +6,7 @@
  */
 import type { AskKind } from './events.ts'
 import type { ScreenGrid } from './grid.ts'
+import { linesOf } from '../shared/line-diff.ts'
 
 export type { ScreenGrid }
 
@@ -84,6 +85,33 @@ export type AskCall =
   | { t: 'plan'; plan: string }
 
 export type PermissionAsk = { t: 'permission'; tool: string; touches: Touches; writes?: Writes; description?: string }
+
+/**
+ * What a call writes as the board says it, its texts left to the call's read (`GET /conversations/<id>/tool/<call>`):
+ * the file's path, and an edit's number of replacements with the lines of their old and of their new texts, or a
+ * write's lines. @since 2.68
+ */
+export type WritesLines = { path: string; edits: number; old: number; new: number } | { path: string; lines: number }
+
+/** What a call writes, said by its lines. */
+export const writesLines = (writes: Writes): WritesLines => {
+  if ('text' in writes) return { path: writes.path, lines: linesOf(writes.text).length }
+  const count = (texts: string[]) => texts.reduce((n, text) => n + linesOf(text).length, 0)
+  return { path: writes.path, edits: writes.edits.length, old: count(writes.edits.map((e) => e.old)), new: count(writes.edits.map((e) => e.new)) }
+}
+
+/**
+ * An ask as the board carries it on a wait (`Wait.asked`): a permission's `writes` said by its lines, every other part
+ * as the call's read gives it. @since 2.68
+ */
+export type BoardAskCall = (Omit<PermissionAsk, 'writes'> & { writes?: WritesLines }) | Exclude<AskCall, PermissionAsk>
+
+/** An ask as the board carries it. */
+export const boardAskOf = (ask: AskCall): BoardAskCall => {
+  if (ask.t !== 'permission') return ask
+  const { writes, ...rest } = ask
+  return writes ? { ...rest, writes: writesLines(writes) } : rest
+}
 
 /**
  * A permission ask, read from the input's fields a runtime names for what a call touches: the first that holds text,

@@ -20,7 +20,8 @@ prompt you typed it. Either way the card's attention ([`attentionOf`](ref:hub/sr
 ([`waitingOrder`](ref:hub/src/bridge/board.ts#waitingOrder)): `reason` (`blocked`, `asks`, `failed`, `done`, ranked
 in that order, then by the longest wait), `since` (the card's `enteredAt`), `detail` (the screen's kind, or the tool it
 asks to run), on an `asks` wait `ask` (`permission`, `question` or `plan`) and `call`, the tool call it asks about (the
-first of its asks, the one on screen, [[log-reductions]]), and `key`, `id@since`, which names that one wait: the worker's next wait has another (decision
+first of its asks, the one on screen, [[log-reductions]]), with `asked`, that call as what it asks, an edit's or a
+write's texts left to the call's read (decision [[ask-by-keys]]), and `key`, `id@since`, which names that one wait: the worker's next wait has another (decision
 [[attention-list]]).
 
 What renderers do about waits is shared (`src/shared/waits.ts` and `src/shared/rings.ts`, gathered in `cards.ts`), so every renderer acts on the

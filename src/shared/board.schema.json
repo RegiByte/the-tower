@@ -2615,6 +2615,9 @@
         },
         "call": {
           "type": "string"
+        },
+        "asked": {
+          "$ref": "#/definitions/BoardAskCall"
         }
       },
       "required": [
@@ -2624,7 +2627,7 @@
         "since"
       ],
       "additionalProperties": false,
-      "description": "One wait of one worker. `key` (`id@since`) names this wait alone: the worker's next wait has another, so a renderer keys what it does about a wait (a notification, a dismissal, a visit) on it. `since`: epoch ms, the card's `enteredAt`. `detail`: the screen that blocks it, or the tool it asks to run, when known. On an `asks` wait (@since 2.63), `ask`: what it asks, and `call`: the tool call it asks about, read with `GET /conversations/<id>/tool/<call>`, absent when the runtime named none; when it asks several at once, the first, which its screen shows."
+      "description": "One wait of one worker. `key` (`id@since`) names this wait alone: the worker's next wait has another, so a renderer keys what it does about a wait (a notification, a dismissal, a visit) on it. `since`: epoch ms, the card's `enteredAt`. `detail`: the screen that blocks it, or the tool it asks to run, when known. On an `asks` wait (@since 2.63), `ask`: what it asks, and `call`: the tool call it asks about, read with `GET /conversations/<id>/tool/<call>`, absent when the runtime named none; when it asks several at once, the first, which its screen shows. `asked` (@since 2.68): that call as the ask about it, what the read's `ask` holds but what a permission writes, said by its lines; absent with `call`, and for a question or plan tool whose input holds none."
     },
     "WaitReason": {
       "type": "string",
@@ -2644,6 +2647,196 @@
         "plan"
       ],
       "description": "What an ask waits on the user for: a tool's permission, a question tool's answers, or a plan's approval."
+    },
+    "BoardAskCall": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "writes": {
+              "$ref": "#/definitions/WritesLines"
+            },
+            "t": {
+              "type": "string",
+              "const": "permission"
+            },
+            "tool": {
+              "type": "string"
+            },
+            "touches": {
+              "$ref": "#/definitions/Touches"
+            },
+            "description": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "tool",
+            "touches"
+          ]
+        },
+        {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "t": {
+                  "type": "string",
+                  "const": "question"
+                },
+                "questions": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/AskQuestion"
+                  }
+                }
+              },
+              "required": [
+                "t",
+                "questions"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "t": {
+                  "type": "string",
+                  "const": "plan"
+                },
+                "plan": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "t",
+                "plan"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "description": "A tool call as the ask about it, in one shape for every runtime, which its reader fills from the call's own input: a `permission` to run `tool`, with what it touches, what it `writes` when it edits or writes a file, and the runtime's own `description` of the call when it gives one; a `question` tool's questions; a `plan`'s markdown. Its `t` is the kind the wait on it names (`Wait.ask`)."
+        }
+      ],
+      "description": "An ask as the board carries it on a wait (`Wait.asked`): a permission's `writes` said by its lines, every other part as the call's read gives it."
+    },
+    "WritesLines": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "edits": {
+              "type": "number"
+            },
+            "old": {
+              "type": "number"
+            },
+            "new": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "path",
+            "edits",
+            "old",
+            "new"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "lines": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "path",
+            "lines"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "description": "What a call writes as the board says it, its texts left to the call's read (`GET /conversations/<id>/tool/<call>`): the file's path, and an edit's number of replacements with the lines of their old and of their new texts, or a write's lines."
+    },
+    "Touches": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "type": "string",
+          "enum": [
+            "command",
+            "path",
+            "url",
+            "pattern",
+            "input"
+          ]
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "t",
+        "value"
+      ],
+      "additionalProperties": false,
+      "description": "What a permission is about: the command it runs, the path, url or pattern it reads or writes, or, for a tool whose input names none of them (an MCP tool's), its whole `input` as indented JSON. An edit's is its path alone: what it writes is its `Writes`."
+    },
+    "AskQuestion": {
+      "type": "object",
+      "properties": {
+        "header": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AskOption"
+          }
+        },
+        "many": {
+          "type": "boolean"
+        },
+        "typed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "text",
+        "options",
+        "many",
+        "typed"
+      ],
+      "additionalProperties": false,
+      "description": "One question of a question ask: its `header`, its `text` and its options in the order asked; `many`: it takes several answers; `typed`: it offers an answer of one's own."
+    },
+    "AskOption": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false,
+      "description": "An option of a question: its label, and its description where it says more than the label."
     },
     "CommandLimits": {
       "type": "object",
