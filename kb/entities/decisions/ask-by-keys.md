@@ -65,7 +65,7 @@ answer right matters more than always answering: a refusal leaves the dialog for
   write what it puts in the file ([`Writes`](ref:hub/src/bridge/asks.ts#Writes): an edit's old and new text, a write's
   text), a question tool's questions (options, a description only where it says more than its label, `many`, `typed`),
   a plan's markdown; a question or plan whose input holds none has no `ask`, and only the terminal answers it.
-- The board's wait carries it too, as `asked` ([`firstAskOf`](ref:hub/src/bridge/board.ts#firstAskOf), API 2.68), so
+- The board's wait carries it too, as `asked` ([`firstAskOf`](ref:hub/src/bridge/board.ts#firstAskOf), API 2.69), so
   a renderer draws and answers an ask without a read: the session state's calls in flight keep the input each was
   called with, and the runtime's reader reads the asked one as the per-call read does. What a permission writes is
   said there by its path and its lines alone ([`boardAskOf`](ref:hub/src/bridge/asks.ts#boardAskOf),
@@ -133,7 +133,7 @@ answer right matters more than always answering: a refusal leaves the dialog for
   it. Left to the terminal.
 - *Blind keys from a table, unchecked*: what the verb exists to prevent.
 
-**Impact.** A renderer answers a wait from the board (`Wait.ask`, `Wait.call`, and since API 2.68 `Wait.asked`, what
+**Impact.** A renderer answers a wait from the board (`Wait.ask`, `Wait.call`, and since API 2.69 `Wait.asked`, what
 it asks), reading the call at `/conversations/<id>/tool/<call>` (API 2.63) only for what an edit or a write puts in
 its file. No host change. A worker answered this way sees the same dialog its
 terminal shows move as the keys arrive.

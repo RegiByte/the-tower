@@ -853,7 +853,7 @@
           "since": "2.0"
         },
         "BoardAskCall": {
-          "since": "2.67"
+          "since": "2.69"
         },
         "Card": {
           "since": "2.0"
@@ -957,7 +957,7 @@
           "since": "2.66"
         },
         "WritesLines": {
-          "since": "2.67"
+          "since": "2.69"
         }
       }
     },
