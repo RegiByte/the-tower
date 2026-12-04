@@ -13,6 +13,7 @@
     "hub/extensions/inbox/marks.ts#step",
     "hub/extensions/inbox/marks.ts#baselineOf",
     "hub/extensions/inbox/inbox.ts#itemsOf",
+    "hub/extensions/inbox/inbox.ts#clearingOf",
     "hub/extensions/inbox/client/inbox.ts#inboxOf",
     "hub/extensions/inbox/client/inbox.ts#doneCall",
     "hub/src/shared/extensions.ts#BUNDLED"
@@ -73,7 +74,10 @@ kinds of state.
 - **The extensions' asks** (`board.asks`) are built beside the folds, so no board fold sees them:
   [`inboxOf`](ref:hub/extensions/inbox/client/inbox.ts#inboxOf) in `/x/inbox/inbox.js` adds them after the waits, as
   `offer` items. They leave by their own actions or `until`, so `done` refuses them.
-- **Verbs**: `seen {session, turns}`, the turns the viewer saw, writes only when it tells something new; `done {keys}`
+- **Verbs**: `seen {session, turns}`, the turns the viewer saw, writes only when it tells something new; `clear {}`
+  clears all the news at once ([`clearingOf`](ref:hub/extensions/inbox/inbox.ts#clearingOf)): every worker with news
+  seen up to its turns as one `s`, every review note in the Inbox done as one `d`, so a first look at a cluttered Inbox
+  costs one press; notes go with it since agents write most of them; `done {keys}`
   writes an answer's key as `a` and the rest as `d` ([`doneCall`](ref:hub/extensions/inbox/client/inbox.ts#doneCall)).
   It refuses as `not_found` a key no item of the Inbox has now (a typo, or an item gone since the viewer saw it: a
   renderer whose board is behind drops the item), except an answer's key while its worker has run those turns, since

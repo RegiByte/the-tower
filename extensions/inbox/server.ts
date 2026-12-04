@@ -7,7 +7,7 @@ import type { Board, Card } from '/lib/board.js'
 import { workerKeyOf } from '/lib/board.js'
 import { apiError, type CallCtx, type FoldCtx, type Part, type Start } from '/lib/extension.js'
 import { inboxOf } from './client/inbox.ts'
-import { answerRead, itemsOf, needsYou, noteKeysOf, type InboxItem } from './inbox.ts'
+import { answerRead, clearingOf, itemsOf, needsYou, noteKeysOf, type InboxItem } from './inbox.ts'
 import { baselineOf, isNews, MARKS, NO_MARKS, step, unreadOf, type Marks } from './marks.ts'
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
@@ -72,6 +72,14 @@ const start: Start = (ctx) => {
         if (answers.length) await c.streams.append(MARKS, {}, 'a', { workers: Object.fromEntries(answers.map((a) => [a.worker, a.turns])) })
         if (rest.length) await c.streams.append(MARKS, {}, 'd', { keys: rest })
         return { said: `${plural(keys.length, 'item')} done` }
+      },
+      clear: async (_input: Record<string, never>, c: CallCtx) => {
+        const { seen, notes } = clearingOf(c.board(), marks())
+        const workers = Object.keys(seen.workers).length
+        if (!workers && !notes.length) return { said: 'Nothing new to clear: the Inbox holds only what needs the user' }
+        if (workers) await c.streams.append(MARKS, {}, 's', seen)
+        if (notes.length) await c.streams.append(MARKS, {}, 'd', { keys: notes })
+        return { said: `${plural(workers, 'worker')} seen, ${plural(notes.length, 'review note')} done` }
       },
     },
     reads: {

@@ -34,5 +34,8 @@ export const unreadOn = (card: Card): number => (card.x?.inbox as CardPart | und
 /** The call that marks the worker on `card` seen up to the turns the viewer saw: a renderer makes it on opening its Brief. */
 export const seenCall = (card: Card) => ['inbox/seen', { session: card.id, turns: card.turns }] as const
 
+/** The call that clears the Inbox's news: every worker seen up to its turns, every review note done; what needs the viewer stays. */
+export const clearCall = () => ['inbox/clear', {}] as const
+
 /** The call that marks `items` done: an answer marks its worker seen up to its turns. Never an extension's ask (`offer`). */
 export const doneCall = (items: InboxItem[]) => ['inbox/done', { keys: items.filter((i) => i.t !== 'offer').map((i) => i.key) }] as const

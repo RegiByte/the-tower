@@ -1,6 +1,6 @@
 {
   "id": "inbox",
-  "version": "1.0",
+  "version": "1.1",
   "title": "Inbox",
   "description": "The user's Inbox, derived from the board: what waits on them (a worker's ask or failure, an extension's ask, a stranded worker) and what is new to them (answers past their read mark, documents shown since, review notes others left), with the read and Done marks it needs kept as facts, so every renderer on every device reads the same.",
   "requires": {
@@ -160,6 +160,34 @@
         "print": "said",
         "usage": "done <key>..."
       }
+    },
+    "clear": {
+      "scope": "system",
+      "description": "Clear the Inbox's news at once: every worker with news seen up to its turns, what it showed with it, and every review note in the Inbox done. What needs the user stays. Writes one fact of each it needs, none when there is no news.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "reply": {
+        "type": "object",
+        "required": [
+          "said"
+        ],
+        "properties": {
+          "said": {
+            "type": "string"
+          }
+        }
+      },
+      "words": {
+        "label": "Clear all",
+        "hint": "every worker seen and every review note done, on every device"
+      },
+      "cli": {
+        "print": "said",
+        "usage": "clear"
+      }
     }
   },
   "reads": {
@@ -312,6 +340,6 @@
   },
   "guidance": {
     "brief": "The user's Inbox, what waits on them and what is new to them: `tower x inbox list`. It is the user's: don't mark it done unless they ask.",
-    "full": "The Inbox is the user's: what waits on them (a worker's ask or failure, an extension's ask, a worker stranded on duty) and what is new to them (a worker's answers past their read mark, a document shown since they read its worker, the newest review note someone else left on a live thread). Renderers draw it; read marks and Done marks are kept as facts, shared by every renderer and device. `tower x inbox list` prints it, one line each, `!` when it waits on the user, the item's key last. Mark items done only when the user asks you to: `tower x inbox done <key>...`. `tower x inbox seen --session <id> --turns <n>` marks a worker seen up to its turns, as opening its Brief does."
+    "full": "The Inbox is the user's: what waits on them (a worker's ask or failure, an extension's ask, a worker stranded on duty) and what is new to them (a worker's answers past their read mark, a document shown since they read its worker, the newest review note someone else left on a live thread). Renderers draw it; read marks and Done marks are kept as facts, shared by every renderer and device. `tower x inbox list` prints it, one line each, `!` when it waits on the user, the item's key last. Mark items done only when the user asks you to: `tower x inbox done <key>...`. `tower x inbox clear` clears every piece of news at once (workers seen, review notes done), only when the user asks. `tower x inbox seen --session <id> --turns <n>` marks a worker seen up to its turns, as opening its Brief does."
   }
 }

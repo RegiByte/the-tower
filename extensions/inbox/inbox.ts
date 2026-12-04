@@ -8,7 +8,7 @@
 import type { Board, Card, CardShown, Floor } from '/lib/board.js'
 import { cardsOf, workerKeyOf } from '/lib/board.js'
 import { shownKey } from '/lib/cards.js'
-import { readSince, unreadOf, type Marks } from './marks.ts'
+import { isNews, readSince, unreadOf, type Marks, type Read } from './marks.ts'
 
 /**
  * One item of the Inbox. Every item has `key`, which names it alone and is what Done keeps; `at`, when it happened (epoch
@@ -86,6 +86,15 @@ export const itemsOf = (board: Board, marks: Marks): InboxItem[] => {
   const news = [...cards.flatMap((c) => newsOf(c, marks, waiting.has(c.id))), ...noteItems(board, board.user.name)].sort((a, b) => b.at - a.at)
   return [...waits, ...strandedItems(cards, waiting), ...news].filter((i) => !(i.key in marks.done))
 }
+
+/**
+ * What clearing the Inbox's news on `board` writes: every worker with news seen up to its turns, what it showed with it,
+ * and every review note in the Inbox done. What needs the viewer stays; an empty `seen` or `notes` writes nothing.
+ */
+export const clearingOf = (board: Board, marks: Marks): { seen: Read; notes: string[] } => ({
+  seen: { workers: Object.fromEntries(cardsOf(board).filter((c) => isNews(marks, c, c.turns)).map((c) => [workerKeyOf(c), c.turns])) },
+  notes: itemsOf(board, marks).flatMap((i) => (i.t === 'note' ? [i.key] : [])),
+})
 
 /** The keys of the review notes now on `board`: the baseline marks them done, so a new Inbox starts with no old notes. */
 export const noteKeysOf = (board: Board): string[] => noteItems(board, board.user.name).map((i) => i.key)

@@ -22,6 +22,10 @@
     "words.done.positional.0.keys",
     "words.done.print.said",
     "words.list",
-    "words.list.print.said"
+    "words.list.print.said",
+    "verbs.clear",
+    "client.inbox.js#clearCall",
+    "words.clear",
+    "words.clear.print.said"
   ]
 }
