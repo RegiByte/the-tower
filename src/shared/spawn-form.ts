@@ -325,9 +325,7 @@ export function spawnFormHtml(f: Floor, board: Board, { sign, draft, fields = []
   return `<form class="spawn-form"${f.color ? ` style="--p:${esc(f.color)}"` : ''}>
   <header>${sign}<h2>New worker</h2>${draft ? `<span class="draft">on the draft <b>${esc(draft)}</b>, deleted once it starts</span>` : ''}</header>
   <div class="cols">
-    <div class="task"><label>${labelHtml('First prompt', true)}
-      <textarea name="prompt" spellcheck="false" placeholder="${esc(promptPlaceholder(label))}">${esc(v.prompt)}</textarea></label>
-      ${attachHtml('images or files: their paths go in the prompt')}</div>
+    ${taskHtml(label)}
     <div class="setup">
       <fieldset class="where"><legend>${labelHtml('Where')}</legend>
         ${choiceHtml('new', 'New worktree', `its own branch, in ${esc(repos.map(base).join(' + '))}`, { checked: v.where === 'new', disabled: !can(f, 'cut'), aside: esc(cutWhy(f) ?? isDefault('new')) })}
@@ -351,8 +349,30 @@ export function spawnFormHtml(f: Floor, board: Board, { sign, draft, fields = []
       </div>
     </div>
   </div>
-  <p class="spawn-error" role="alert" data-spawn-error></p>
-  <footer><p class="summary" data-summary>${spawnSummaryHtml(f, v, board.runtimes[v.runtime], fields)}</p>
-    <button type="button" data-close="cancel">Cancel</button><button type="button" class="primary" data-close="start">Start <kbd>⌘⏎</kbd></button></footer>
+  ${footerHtml(spawnSummaryHtml(f, v, board.runtimes[v.runtime], fields), '')}
 </form>`
 }
+
+/** The first prompt's field and its Attach, for the runtime `label`. */
+const taskHtml = (label: string) => `<div class="task"><label>${labelHtml('First prompt', true)}
+      <textarea name="prompt" spellcheck="false" placeholder="${esc(promptPlaceholder(label))}"></textarea></label>
+      ${attachHtml('images or files: their paths go in the prompt')}</div>`
+
+/** The error line, then the summary `summary` over Cancel and Start; `disabled`, Start's attribute while it can't start. */
+const footerHtml = (summary: string, disabled: '' | ' disabled') => `<p class="spawn-error" role="alert" data-spawn-error></p>
+  <footer><p class="summary" data-summary>${summary}</p>
+    <button type="button" data-close="cancel">Cancel</button><button type="button" class="primary" data-close="start"${disabled}>Start <kbd>⌘⏎</kbd></button></footer>`
+
+/**
+ * The new-worker form before a floor is picked: the first prompt, typed while the floor is still to choose, and Start
+ * disabled until one is. Where and how the worker starts follow the floor, so they are drawn once it is
+ * (`spawnFormHtml`). `label`: the runtime the prompt's placeholder names.
+ */
+export const floorlessFormHtml = (label: string): string => `<form class="spawn-form floorless">
+  <header><h2>New worker</h2></header>
+  <div class="cols">
+    ${taskHtml(label)}
+    <div class="setup"><p class="floorless-note">Pick a floor: where the worker starts and how follow from it.</p></div>
+  </div>
+  ${footerHtml('<span>pick a floor to start</span>', ' disabled')}
+</form>`
