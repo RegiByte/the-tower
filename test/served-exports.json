@@ -3423,8 +3423,14 @@
           }
         },
         "events": {
+          "closed": {
+            "since": "2.77"
+          },
           "openchange": {
             "since": "2.71"
+          },
+          "opened": {
+            "since": "2.77"
           }
         },
         "states": {}
