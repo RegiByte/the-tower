@@ -14,7 +14,7 @@
 import '/lib-ui/drawer.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
-import { callOf, cardSubject, runVerb, sentHome, shownSubject, subjectAt } from '/lib/board.js'
+import { callOf, can, cardSubject, runVerb, sentHome, shownSubject, subjectAt } from '/lib/board.js'
 import { archivedCard, archivesMoved, archiveWant, lampOf, sendHomeAsk, shelfKind, shownTitle, statusWord, verbLabel, wordsOf } from '/lib/cards.js'
 import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
@@ -23,6 +23,7 @@ import { placeIn, pushOnLinks } from '/lib/history.js'
 import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, isCommand, layoutKey, layoutOf, offeredIn, ordered, pickView, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
+import { closedIn, spawnIn } from '/lib/spawn.js'
 import { componentsLayer, copyTelling, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { answerOf, askKind, callOfWait, ownWords, picked, readsWrites, refusalSaid, revising, sheetHtml, sheetOf, wholeWrites } from './ask.js'
@@ -39,7 +40,9 @@ import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './wor
  * @import { Headline } from './library.js'
  * @import { HistoryEntry } from '/lib/history.js'
  * @import { Call, Sheet } from './ask.js'
+ * @import { Draft } from '../../extensions/drafts/client/drafts.ts'
  * @typedef {typeof import('/x/inbox/inbox.js')} InboxClient
+ * @typedef {typeof import('/x/drafts/drafts.js')} DraftsClient
  */
 
 /**
@@ -101,6 +104,17 @@ const bus = busOf()
 
 /** The Inbox as the bundled `inbox` extension derives it; empty, and nothing marked, where it doesn't run. */
 const inbox = await /** @type {typeof clientOf<InboxClient>} */ (clientOf)('/x/inbox/inbox.js', { inboxOf: () => [], needsYou: () => false, unreadOn: () => 0 })
+
+/** Drafts as the bundled `drafts` extension keeps them: a new worker's prompt kept in one, or started from one. None where it doesn't run. */
+const drafts = await /** @type {typeof clientOf<DraftsClient>} */ (clientOf)('/x/drafts/drafts.js', { draftsOf: () => undefined, draftItem: () => undefined })
+/** The drafts collection's reads and writes. */
+const draftIo = {
+  call: tower.call,
+  /** @param {string} project @param {string} id */
+  read: (project, id) => tower.text(drafts.draftPath(project, id)),
+  /** @param {Error} err */
+  failed: (err) => toast(err.message),
+}
 
 const declared = /** @type {Renderer} */ ((await tower.get('renderers')).renderers.find((/** @type {Renderer} */ r) => r.name === 'phone'))
 /** The region a document's screen is: a shown file or a shelf entry opens there in the view the tower picks for its type. */
@@ -291,7 +305,7 @@ const kit = {
   toast: (text, action) => toast(text, action),
   notice: (text, action) => notice(text, action, () => {}),
   confirm: (text, verb) => confirm(text, verb),
-  run: runAction,
+  run: (command, on) => (command === 'spawn' ? spawnFrom(on) : runAction(command, on)),
   go: (at) => afterClose(() => goTo(at)),
   href: (at) => ('kind' in at ? docHash(at.key) : hrefOf(at)),
   bus,
@@ -862,6 +876,87 @@ const drawConfirm = () => {
   confirming.open = true
 }
 
+/** The drawer the new-worker form opens in. */
+const spawnSheet = sheetDrawer('spawn-drawer')
+spawnSheet.setAttribute('label', 'New worker')
+
+/**
+ * The new-worker form (`spawnIn`) in its sheet, an entry of its own (`spawn`): a prompt it closes on is kept as a draft,
+ * or in the draft it was opened on, which is deleted once a worker starts on it; the phone then opens the new worker, in
+ * place of the draft's screen when it started from one, so Back finds no draft gone.
+ * Opened, it leaves the caret alone, so the keyboard rises only once the viewer taps a field.
+ */
+const spawning = spawnIn(
+  {
+    root: spawnSheet.body,
+    open: () => (place.entry().sheet === 'spawn' ? draw() : place.openSheet('spawn')),
+    close: () => place.entry().sheet === 'spawn' && ((closing = true), place.closeSheet()),
+    focus: () => {},
+  },
+  {
+    board,
+    run: (call, body) => tower.run(call, body),
+    sign: (f) => `<span class="sign"${f.color ? ` style="--p:${esc(f.color)}"` : ''}><span class="name">${esc(f.name)}</span></span>`,
+    drafts: { draftsOf: drafts.draftsOf, keepUnsent: drafts.keepUnsent, titleOf: drafts.titleOf },
+    draftIo,
+    held: async (/** @type {Draft} */ d) => d,
+    kept: () => {},
+    shown: () => {},
+    started: (id, /** @type {Draft | undefined} */ d) => {
+      afterClose(() => (d ? (place.replace(workerHash(id, undefined)), draw()) : place.push(workerHash(id, undefined))))
+      if (d) void drafts.discard(draftIo, d)
+    },
+    toast,
+    upload: (name, data) => tower.call('upload', { name, data }).then((r) => r.path),
+  },
+)
+
+/**
+ * Opens the new-worker form on `project`, on the draft `sent` when given, taking the place of any sheet open.
+ * @param {string} project @param {{ d: Draft, text: string }} [sent]
+ */
+const openSpawn = async (project, sent) => {
+  await new Promise((resolve) => afterClose(() => resolve(undefined)))
+  const sheet = place.entry().sheet
+  if (sheet !== undefined && sheet !== 'spawn') await moving(() => place.closeSheet())
+  spawning.dispatch({ type: 'open', project, on: sent?.d, text: sent?.text ?? '' })
+}
+
+/**
+ * The new-worker form on `on`: its floor, and the draft when it is one, its text read as it is on disk now. Answers
+ * whether it opened; a draft that can't be read is said so.
+ * @param {Subject | undefined} on
+ */
+const spawnFrom = async (on) => {
+  const f = on?.project === undefined ? undefined : board().floors.find((f) => f.id === on.project)
+  if (!on || !f || !can(f, 'spawn')) return false
+  if (on.kind !== `item.${drafts.DRAFTS}`) return (void openSpawn(f.id), true)
+  const item = drafts.draftItem(board().floors, f.id, /** @type {{ id: string }} */ (on.value).id)
+  const d = item && (await drafts.openDraft(draftIo, f.id, item).catch((/** @type {Error} */ err) => (toast(err.message), null)))
+  if (d === null) return true
+  if (!d) return (toast('That draft is gone'), true)
+  void openSpawn(f.id, { d, text: d.text })
+  return true
+}
+
+/**
+ * The form's drawer as the entry stood on names it: open while the form is (`spawn`), closed otherwise, the form told
+ * it closed however it went (Back, a swipe, Cancel); an entry naming a form that no longer stands is stepped off.
+ */
+const drawSpawn = () => {
+  const on = place.entry().sheet === 'spawn'
+  const st = spawning.state()
+  if (on && st.t === 'closed' && !closing) return void ((closing = true), place.closeSheet())
+  if (!on) {
+    if (spawnSheet.open) shut(spawnSheet)
+    if (st.t === 'editing' || (st.t === 'starting' && st.shown)) spawning.dispatch(closedIn(spawnSheet.body))
+    return
+  }
+  if (spawnSheet.open || st.t === 'closed') return
+  delete spawnSheet.dataset.shutting
+  spawnSheet.open = true
+}
+
 /** Sends the answer a press on `press` makes, and says what the tower answered. @param {string} press */
 const answer = (press) => {
   if (!asking || asking.sheet.sending) return
@@ -934,6 +1029,7 @@ function draw() {
   drawDrawer()
   drawMenu()
   drawConfirm()
+  drawSpawn()
   drawViewSheet()
   followBarColour()
 }
@@ -1030,6 +1126,8 @@ document.addEventListener('click', (e) => {
   if (step) return (place.replace(step.dataset.step ?? ''), draw())
   const floor = hit('[data-floor]')
   if (floor) return ((kept.floor = floor.dataset.floor ?? ''), draw())
+  const spawnAt = hit('[data-spawn]')
+  if (spawnAt) return void openSpawn(spawnAt.dataset.spawn ?? '')
   const menuAt = hit('[data-menu]')
   if (menuAt) return place.openSheet(menuAt.dataset.menu ? `menu:${menuAt.dataset.menu}` : 'menu')
   const confirmed = hit('[data-confirm]')

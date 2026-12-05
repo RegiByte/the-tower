@@ -3,8 +3,10 @@
  * tool line and how long ago it was heard; and a floor's past workers, from its archive, found by callsign, prompt or
  * answer. Pure: html from the board, the floor picked and the archive read.
  */
+import { can } from '/lib/board.js'
 import { gistLine, lampOf, pastCount, pastCrews, pastMatching } from '/lib/cards.js'
 import { domId } from '/lib/morph.js'
+import { ICON } from '/lib/view.js'
 import { esc, plain, when } from '/lib/words.js'
 import { ago } from './inbox.js'
 
@@ -44,8 +46,18 @@ const chipsHtml = (floors, picked) =>
         .map(([id, name]) => `<button type="button" data-floor="${esc(id)}" aria-pressed="${id === picked}">${esc(name)}</button>`)
         .join('')}</nav>`
 
+/** A ➕ per floor shown that can start a worker, each opening the new-worker sheet on it. @param {Floor[]} floors */
+const spawnsHtml = (floors) => {
+  const open = floors.filter((f) => can(f, 'spawn'))
+  return open.length
+    ? `<nav class="spawns" aria-label="New worker"><span class="lbl">New worker</span>${open
+        .map((f) => `<button type="button" data-spawn="${esc(f.id)}" style="${f.color ? `--p:${esc(f.color)}` : ''}" aria-label="New worker on ${esc(f.name)}">${ICON.plus}<span>${esc(f.name)}</span></button>`)
+        .join('')}</nav>`
+    : ''
+}
+
 /**
- * The Workers screen: the floor chips, the workers on duty by group, and the way to each floor's past workers.
+ * The Workers screen: the floor chips, a ➕ per floor for a new worker, the workers on duty by group, and the way to each floor's past workers.
  * @param {Board} board @param {string} picked the floor shown, empty for all @param {(project: string) => string} floorHtml @param {(c: Card) => number} unread
  */
 export const workersHtml = (board, picked, floorHtml, unread) => {
@@ -59,7 +71,7 @@ export const workersHtml = (board, picked, floorHtml, unread) => {
     .filter((f) => pastCount(f))
     .map((f) => `<a class="row" id="${domId('gone', f.id)}" href="#g/${encodeURIComponent(f.id)}"><span class="main"><span class="top"><span class="call">${esc(f.name)}</span></span><span class="gist">its past workers, and what they showed</span></span><span class="count">${pastCount(f)}</span><span class="chev" aria-hidden="true">›</span></a>`)
     .join('')
-  return `<div class="scroll" data-scroller>${chipsHtml(board.floors, picked)}${groups || '<p class="empty">No worker is on duty.</p>'}${gone ? `<h2 class="group-h">Gone home</h2><div>${gone}</div>` : ''}</div>`
+  return `<div class="scroll" data-scroller>${chipsHtml(board.floors, picked)}${spawnsHtml(floors)}${groups || '<p class="empty">No worker is on duty.</p>'}${gone ? `<h2 class="group-h">Gone home</h2><div>${gone}</div>` : ''}</div>`
 }
 
 /** What the bar says under the Workers' title. @param {Board} board */
