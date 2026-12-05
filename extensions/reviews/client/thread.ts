@@ -237,7 +237,7 @@ const threadMount = (placeOf: (board: Board, subject: Subject) => ThreadPlace): 
 
   host.addEventListener('keydown', (e) => {
     const target = e.target as Element
-    if (target.matches('[data-note-text]') && commandOf(board.keys, e, 'field') === 'submit') (e.preventDefault(), void addWritten(host.querySelector<HTMLElement>('[data-note-add]')!))
+    if (target.matches('[data-note-text]') && commandOf(board.keys, e, 'field') === 'submit') (e.preventDefault(), void addWritten(target.closest('.composer')!.querySelector<HTMLElement>('[data-note-add]')!))
   })
 
   draw()
