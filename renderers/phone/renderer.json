@@ -1,6 +1,7 @@
 {
   "regions": [
     { "id": "board.main", "subject": "board", "holds": ["views"], "scale": "pane", "arity": "one", "description": "the screen a shown file or a shelf entry opens on, in the view the tower picks for its type: a document, an image, a page" },
+    { "id": "card.panes", "subject": "card", "holds": ["views"], "scale": "pane", "arity": "tabs", "description": "the worker's screens, as segments under its header: its Brief, what it showed, its changes, its review thread, and any view on a card an extension adds" },
     { "id": "card.composer", "subject": "card", "holds": ["views"], "scale": "row", "arity": "one", "description": "at the foot of the worker's Brief, under its latest turn: what writes to the worker" },
     { "id": "conversation.head", "subject": "conversation", "holds": ["badges", "verbs", "commands"], "description": "the conversation's heading in the Brief", "overflows": ["wrap"] },
     { "id": "said.acts", "subject": "said", "holds": ["commands"], "description": "beside a prompt's or an answer's copy in the Brief", "overflows": ["wrap"] },
@@ -9,6 +10,7 @@
     { "id": "passage.acts", "subject": "passage", "holds": ["commands", "views"], "scale": "row", "arity": "toolbar", "description": "over a markdown document, at text picked in it: what acts on the passage, as a toolbar", "overflows": ["wrap"] },
     { "id": "item.head", "subject": "item.*", "holds": ["badges", "verbs", "commands"], "description": "the item's view, the drafts editor for a draft", "overflows": ["wrap"] }
   ],
+  "layout": { "card.panes": { "order": ["tower/brief", "tower/shown", "tower/changes", "reviews/thread"], "hidden": ["tower/terminal"] } },
   "kit": ["region", "run", "display", "displays", "go", "href", "bus", "toast", "notice", "confirm"],
   "themesOf": "page"
 }

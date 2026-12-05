@@ -187,4 +187,14 @@ tower-drawer[data-shutting] :is(.opt, .act).primary { visibility: hidden; }
 /* Toasts stand under the screen's header, clear of the answers and the composer at its foot. */
 #toasts { position: fixed; left: var(--sp-l); right: var(--sp-l); width: auto; max-width: none; translate: none; top: calc(env(safe-area-inset-top) + var(--bar-h) + var(--sp-s)); bottom: auto; z-index: 20; display: grid; gap: var(--sp-s); pointer-events: none; }
 #toasts > * { pointer-events: auto; }
+
+/* A worker's screens: a segment each under its header, the view of the current one below. */
+.worker .segs { flex: none; display: flex; gap: 2px; padding: var(--sp-s) var(--sp-l); background: var(--panel-2); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.worker .segs:empty { display: none; }
+.worker .seg { flex: 1 0 auto; position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 0 var(--sp-m); border-radius: 9px; color: var(--muted); font-size: var(--fs-s); font-weight: 700; text-decoration: none; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+.worker .seg[aria-current] { background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 1px 2px color-mix(in oklab, black 12%, transparent); }
+.worker .seg .n { color: var(--faint); font-weight: 600; font-variant-numeric: tabular-nums; }
+.worker .seg .n.unseen { min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; display: inline-grid; place-items: center; background: var(--needs); color: #fff; font-size: .6875rem; }
+/* While a field has the keyboard up, the screen is the field's. */
+body[data-keyboard] .worker .segs { display: none; }
 }

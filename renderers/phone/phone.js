@@ -20,7 +20,7 @@ import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { writesCss } from '/lib/diff.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
-import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, isCommand, layoutKey, layoutOf, offeredIn, pickView, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
+import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, isCommand, layoutKey, layoutOf, offeredIn, ordered, pickView, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
 import { componentsLayer, copyTelling, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost } from '/lib/view.js'
@@ -34,7 +34,7 @@ import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './wor
 /**
  * @import { Board, Card, CardShown, FloorCollection, Renderer, ShelfEntry, Subject, Wait } from '/lib/board.js'
  * @import { ArchiveReads } from '/lib/cards.js'
- * @import { CommandKit, DisplayOpts, Hosted, Kit, ListRow, Location, View } from '/lib/view.js'
+ * @import { CommandKit, DisplayOpts, Hosted, Kit, ListRow, Location, Tab, View } from '/lib/view.js'
  * @import { Layout, Region } from '/lib/layout.js'
  * @import { Headline } from './library.js'
  * @import { HistoryEntry } from '/lib/history.js'
@@ -44,7 +44,7 @@ import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './wor
 
 /**
  * Where the phone stands.
- * @typedef {{ t: 'inbox' } | { t: 'workers' } | { t: 'library' } | { t: 'list', key: string } | { t: 'gone', project: string } | { t: 'worker', id: string } | { t: 'doc', key: string, arg: string | undefined, view: string | undefined }} Route
+ * @typedef {{ t: 'inbox' } | { t: 'workers' } | { t: 'library' } | { t: 'list', key: string } | { t: 'gone', project: string } | { t: 'worker', id: string, pane: string | undefined } | { t: 'doc', key: string, arg: string | undefined, view: string | undefined }} Route
  */
 
 const bar = /** @type {HTMLElement} */ (document.getElementById('bar'))
@@ -84,6 +84,7 @@ const fitViewport = () => {
   const height = vv && typing() ? vv.height : innerHeight
   if (scrollX || scrollY) scrollTo(0, 0)
   root.setProperty('--vvh', `${height}px`)
+  document.body.toggleAttribute('data-keyboard', height < innerHeight)
   if (height < before && typing()) caret()?.scrollIntoView({ block: 'nearest' })
 }
 window.visualViewport?.addEventListener('resize', fitViewport)
@@ -104,6 +105,8 @@ const inbox = await /** @type {typeof clientOf<InboxClient>} */ (clientOf)('/x/i
 const declared = /** @type {Renderer} */ ((await tower.get('renderers')).renderers.find((/** @type {Renderer} */ r) => r.name === 'phone'))
 /** The region a document's screen is: a shown file or a shelf entry opens there in the view the tower picks for its type. */
 const SCREEN = /** @type {Region} */ ((declared.regions ?? []).find((r) => r.id === 'board.main'))
+/** The region a worker's screens are, its segments: its Brief first, and every other view on its card the layout keeps. */
+const PANES = /** @type {Region} */ ((declared.regions ?? []).find((r) => r.id === 'card.panes'))
 const LAYOUT_KEY = layoutKey('phone')
 const CONFIG_LAYOUT = usableConfigLayout(declared)
 /** @type {Layout | undefined} */
@@ -139,7 +142,10 @@ const docRoute = (at) => {
 const routeOf = (hash) => {
   const at = hash.replace(/^#/, '')
   const rest = (/** @type {number} */ n) => decodeURIComponent(at.slice(n))
-  if (at.startsWith('w/')) return { t: 'worker', id: rest(2) }
+  if (at.startsWith('w/')) {
+    const [id, pane] = rest(2).split('~')
+    return { t: 'worker', id, pane }
+  }
   if (at.startsWith('l/')) return { t: 'list', key: rest(2) }
   if (at.startsWith('g/')) return { t: 'gone', project: rest(2) }
   if (at.startsWith('d/')) return { ...docRoute(at.slice(2)), view: undefined }
@@ -530,8 +536,43 @@ const drawGone = (project) => {
   morphPanel(/** @type {HTMLElement} */ (screen.querySelector('.rows')), goneRowsHtml(f, archive, wordsOf(kept.query)))
 }
 
-/** @param {string} id */
-const drawWorker = (id) => {
+/** The hash of a worker's screen on its view `pane`, its Brief when none. @param {string} id @param {string | undefined} pane */
+const workerHash = (id, pane) => `#w/${encodeURIComponent(id)}${pane === undefined ? '' : `~${pane}`}`
+
+/**
+ * The views a worker's screen offers as its segments, in the layout's order: those the tower offers on its card in
+ * `card.panes` that the phone can host, a view that itself holds the region (the page's worker view) not among them.
+ * @param {Subject} s
+ */
+const panesOn = (s) =>
+  ordered(
+    offeredIn(viewsOf(board()), PANES, layout(), declared.kit ?? [], s).filter((v) => v.module && !v.regions?.includes(PANES.id)),
+    layout()[PANES.id]?.order,
+  )
+
+/** What a segment says of `v` on `s`, by its module's `tab`: `undefined` where the view draws no tab there; its label alone until its module is here. @param {View} v @param {Subject} s */
+const paneWords = (v, s) => {
+  if (!v.tab) return {}
+  const module = hosting.loaded(v)
+  if (!module) return (void hosting.moduleOf(v).then(() => draw()), {})
+  return /** @type {Tab} */ (module[v.tab])(board(), s)
+}
+
+/** A worker's segments, the one on `at` current. @param {Card} c @param {View[]} panes @param {View} at */
+const segmentsHtml = (c, panes, at) =>
+  panes
+    .flatMap((v) => {
+      const words = paneWords(v, cardSubject(c))
+      if (!words) return []
+      const n = words.text ? `<span class="n${words.tone === 'unseen' ? ' unseen' : ''}">${esc(words.text)}</span>` : ''
+      return [`<a href="${workerHash(c.id, v.id === BRIEF ? undefined : v.id)}" class="seg"${v.id === at.id ? ' aria-current="page"' : ''}${words.tip ? ` title="${esc(words.tip)}"` : ''}>${esc(v.words.label)}${n}</a>`]
+    })
+    .join('')
+
+const BRIEF = 'tower/brief'
+
+/** @param {string} id @param {string | undefined} pane */
+const drawWorker = (id, pane) => {
   const c = cardOf(id)
   if (!c) {
     readArchives()
@@ -539,14 +580,16 @@ const drawWorker = (id) => {
     const reading = Object.values(archives.state().held).some((h) => h.t === 'reading')
     return drawHtml(`gone:w/${id}`, `<p class="empty">${reading ? 'Reading the archive…' : 'No worker of this id is on the board or in its archive.'}</p>`)
   }
-  if (enter(`w/${id}`)) screen.innerHTML = '<div class="worker"><div class="brief-host"></div><div class="ask-host"></div></div>'
-  const brief = viewsOf(board()).find((v) => v.id === 'tower/brief')
-  if (!brief) throw new Error('the tower offers no tower/brief view, which every worker screen draws')
-  mountOn(/** @type {HTMLElement} */ (screen.querySelector('.brief-host')), brief, cardSubject(c), undefined)
-  if (!drawer.open) {
-    const waits = askIn(c)
-    screen.querySelector('.worker')?.classList.toggle('asks', waits)
-  }
+  const subject = cardSubject(c)
+  const panes = panesOn(subject)
+  const at = panes.find((v) => v.id === (pane ?? BRIEF))
+  if (!at) return drawHtml(`gone:w/${id}~${pane}`, `<p class="empty">The phone offers no ${esc(pane ?? BRIEF)} on a worker.</p>`)
+  if (enter(`w/${id}~${at.id}`)) screen.innerHTML = '<div class="worker"><nav class="segs" aria-label="Its screens"></nav><div class="brief-host"></div><div class="ask-host"></div></div>'
+  const worker = /** @type {HTMLElement} */ (screen.querySelector('.worker'))
+  morphPanel(/** @type {HTMLElement} */ (worker.querySelector('.segs')), segmentsHtml(c, panes, at))
+  worker.dataset.pane = at.id
+  mountOn(/** @type {HTMLElement} */ (worker.querySelector('.brief-host')), at, subject, undefined)
+  if (!drawer.open) worker.classList.toggle('asks', at.id === BRIEF && askIn(c))
 }
 
 /** Draws the subject `key` in `named`, the view its route names, or the view the phone picks for it. @param {string} key @param {string | undefined} arg @param {string | undefined} named */
@@ -881,7 +924,7 @@ function draw() {
   document.body.dataset.route = r.t
   document.body.toggleAttribute('data-tabs', tabOf(r) !== undefined)
   if (r.t !== 'worker' && !drawer.open) asking = undefined
-  if (r.t === 'worker') drawWorker(r.id)
+  if (r.t === 'worker') drawWorker(r.id, r.pane)
   else if (r.t === 'doc') drawDoc(r.key, r.arg, r.view)
   else if (r.t === 'list') drawList(r.key)
   else if (r.t === 'gone') drawGone(r.project)
