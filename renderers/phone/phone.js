@@ -912,6 +912,14 @@ const spawning = spawnIn(
 )
 
 /**
+ * A press on the form's buttons leaves the focus in the field typed in: iOS takes its keyboard down as the field loses
+ * it, the sheet grows back under the finger, and the click lands on whatever is there by then.
+ */
+spawnSheet.addEventListener('mousedown', (e) => {
+  if (typing() && /** @type {Element} */ (e.target).closest('footer button')) e.preventDefault()
+})
+
+/**
  * Opens the new-worker form on `project`, on the draft `sent` when given, taking the place of any sheet open.
  * @param {string} project @param {{ d: Draft, text: string }} [sent]
  */

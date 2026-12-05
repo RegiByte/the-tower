@@ -218,7 +218,7 @@ body[data-keyboard] .worker .segs { display: none; }
 #spawn-drawer .spawn-form .setup { padding: 0 var(--sp-l) var(--sp-l); overflow: visible; }
 #spawn-drawer .spawn-form .fields { grid-template-columns: 1fr; }
 #spawn-drawer .spawn-form .choice { min-height: var(--tap); }
-#spawn-drawer .spawn-form .attach-btn { min-height: var(--tap); padding: 0 var(--sp-l); }
+#spawn-drawer .spawn-form :is(footer button, .attach-btn) { min-height: var(--tap); padding: 0 var(--sp-l); border-radius: 10px; border: 1px solid var(--line-strong, var(--line)); background: var(--panel); color: var(--ink); font: inherit; font-weight: 700; -webkit-tap-highlight-color: transparent; }
 #spawn-drawer .spawn-form .pick { min-height: var(--tap); align-items: center; }
 #spawn-drawer .spawn-form .spawn-error { padding: var(--sp-m) var(--sp-l); }
 #spawn-drawer .spawn-form footer { position: sticky; bottom: 0; flex-wrap: wrap; padding: var(--sp-m) var(--sp-l) calc(var(--sp-m) + env(safe-area-inset-bottom)); }
@@ -227,3 +227,6 @@ body[data-keyboard] .worker .segs { display: none; }
 #spawn-drawer .spawn-form footer kbd { display: none; }
 #spawn-drawer .spawn-form footer .primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 tower-drawer[data-shutting] .spawn-form footer .primary { visibility: hidden; }
+/* With the keyboard up a sheet fits above it, and the form's summary gives its room to the field typed in. */
+body[data-keyboard] tower-drawer [data-slot="drawer-content"] { max-height: calc(var(--vvh) - env(safe-area-inset-top) - var(--sp-l)); }
+body[data-keyboard] #spawn-drawer .spawn-form .summary { display: none; }
