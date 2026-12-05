@@ -59,8 +59,9 @@ worker that made it.
   ([`shownTitles`](ref:hub/src/tower/http.ts#shownTitles), derived from the files on each read), an image's thumbnail
   from `thumbnail/<id>/<path>`, drawn by the platform's thumbnailer (macOS's `sips`; none on WSL, where the row keeps its
   type label, [[platforms]]) at most 480 px and kept in the system's cache by what made it
-  ([`thumbnailOf`](ref:hub/src/thumbnails.ts#thumbnailOf)), safe to delete. It is one of a worker's tabs on the page
-  and a segment on the phone.
+  ([`thumbnailOf`](ref:hub/src/thumbnails.ts#thumbnailOf)), safe to delete. It is a segment on the phone, and offered in
+  every renderer's `card.panes`; the page's own layout hides it there, since each showing is already one of its tabs
+  (a user's `renderers.page.layout` naming it in the region's `order` shows it again).
 - The tower page adds a tab per showing beside the worker's other tabs, opening a new one when you are on that
   worker and notifying when you are not. Each tab is drawn by the view its type picks, the same views by type as a
   kept item's ([[ui-model]]): markdown renders, each of its sections offering what acts on it from a ⋯ on its heading, an image opens fitted to the pane and zooms in it (`<tower-zoom>`, [[tower-elements]]), text is drawn as written, a

@@ -45,6 +45,7 @@
     "board.sign": { "hidden": ["guides/open"] },
     "floor.section": { "hidden": ["policies/policies"] },
     "floor.trays": { "order": ["drafts/tray", "reviews/tray", "policies/tray"] },
+    "card.panes": { "hidden": ["tower/shown"] },
     "card.head": { "lines": 1 },
     "card.row": { "lines": 1, "badges": 2 },
     "shown.tab": { "pinned": ["out", "reveal", "edit"], "actions": 0 }
