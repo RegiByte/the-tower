@@ -12,6 +12,23 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.38.0
+
+The phone starts workers, and files attach from any composer (#836). API 2.79, an addition. Nothing to restart
+beyond the tower (`tower update` does it).
+
+- **New worker from the phone.** Workers has one New worker button; the form opens in a sheet, Start opens the new
+  worker, and closing it keeps the prompt as a draft. A draft's Start session works on the phone too.
+- **A floor picker that scales.** Workers filters by a "Floor" row that opens a searchable list, floors with workers
+  on duty first. In the New worker sheet the floor is always shown and can be changed at any time; it starts on the
+  floor you filtered to, or waits for you to pick one.
+- **Attach.** A paperclip in the New worker form and the chat composer, on the page and the phone, uploads files
+  (on iOS: photos, camera, files) and types their paths where the caret is.
+- **Fixes.** A picker inside a phone sheet no longer closes the sheet, and an open sheet no longer resets the
+  Workers floor filter.
+- **For renderers:** `spawnIn` and `closedIn` on `/lib/spawn.js`; `attachHtml`, `wireAttach`, `typeAtCaret` and the
+  floor picker on `/lib/view.js`.
+
 ## v2.37.0
 
 A worker's side screens on the phone (#834). API 2.78, an addition. Nothing to restart beyond the tower
