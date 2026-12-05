@@ -630,13 +630,17 @@ const drawDoc = (key, arg, named) => {
  */
 let asking
 
-/** A drawer over any screen, open while the entry stood on names its sheet: closing it closes the sheet. @param {string} id */
+/**
+ * A drawer over any screen, open while the entry stood on names its sheet: closing it closes the sheet. Only its own
+ * `openchange` says so: a combobox's list inside it fires one too, which bubbles up through it.
+ * @param {string} id
+ */
 const sheetDrawer = (id) => {
   const el = /** @type {HTMLElement & { open: boolean, body: HTMLElement }} */ (Object.assign(document.createElement('tower-drawer'), { id }))
   el.dataset.owned = 'children'
   document.body.append(el)
   el.addEventListener('openchange', (e) => {
-    if ((/** @type {CustomEvent<{ value: boolean }>} */ (e).detail.value)) return
+    if (e.target !== el || (/** @type {CustomEvent<{ value: boolean }>} */ (e).detail.value)) return
     el.dataset.shutting = ''
     place.closeSheet()
   })
