@@ -6,7 +6,7 @@
 import { can } from '/lib/board.js'
 import { gistLine, lampOf, pastCount, pastCrews, pastMatching } from '/lib/cards.js'
 import { domId } from '/lib/morph.js'
-import { ICON } from '/lib/view.js'
+import { floorPickHtml, ICON } from '/lib/view.js'
 import { esc, plain, when } from '/lib/words.js'
 import { ago } from './inbox.js'
 
@@ -38,26 +38,21 @@ export const workerRowHtml = (c, floorHtml, unread) =>
     <span class="top"><span class="call">${esc(c.callsign)}</span>${floorHtml(c.project)}${unread ? `<span class="unread" aria-label="${unread} unread">${unread}</span>` : ''}<span class="age">${esc(ago(c.heardAt ?? c.enteredAt))}</span></span>
     <span class="gist">${esc(c.tool ?? gistLine(c))}</span></span></a>`
 
-/** @param {Floor[]} floors @param {string} picked */
-const chipsHtml = (floors, picked) =>
-  floors.length < 2
-    ? ''
-    : `<nav class="chips" aria-label="Floor">${[['', 'All floors'], ...floors.map((f) => [f.id, f.name])]
-        .map(([id, name]) => `<button type="button" data-floor="${esc(id)}" aria-pressed="${id === picked}">${esc(name)}</button>`)
-        .join('')}</nav>`
-
-/** A ➕ per floor shown that can start a worker, each opening the new-worker sheet on it. @param {Floor[]} floors */
-const spawnsHtml = (floors) => {
-  const open = floors.filter((f) => can(f, 'spawn'))
-  return open.length
-    ? `<nav class="spawns" aria-label="New worker"><span class="lbl">New worker</span>${open
-        .map((f) => `<button type="button" data-spawn="${esc(f.id)}" style="${f.color ? `--p:${esc(f.color)}` : ''}" aria-label="New worker on ${esc(f.name)}">${ICON.plus}<span>${esc(f.name)}</span></button>`)
-        .join('')}</nav>`
+/**
+ * The head of the Workers screen: the floor shown, all of them unless one is picked, and New worker, opening the sheet
+ * on that floor when it can start one there, on no floor yet otherwise.
+ * @param {Floor[]} floors @param {Floor | undefined} chosen
+ */
+const headHtml = (floors, chosen) => {
+  const pick = floors.length < 2 ? '' : floorPickHtml(chosen, 'All floors')
+  const spawn = floors.some((f) => can(f, 'spawn'))
+    ? `<button type="button" class="new-worker" data-spawn="${esc(chosen && can(chosen, 'spawn') ? chosen.id : '')}">${ICON.plus}<span>New worker</span></button>`
     : ''
+  return pick || spawn ? `<div class="workers-head">${pick}${spawn}</div>` : ''
 }
 
 /**
- * The Workers screen: the floor chips, a ➕ per floor for a new worker, the workers on duty by group, and the way to each floor's past workers.
+ * The Workers screen: the floor shown and New worker, the workers on duty by group, and the way to each floor's past workers.
  * @param {Board} board @param {string} picked the floor shown, empty for all @param {(project: string) => string} floorHtml @param {(c: Card) => number} unread
  */
 export const workersHtml = (board, picked, floorHtml, unread) => {
@@ -71,7 +66,7 @@ export const workersHtml = (board, picked, floorHtml, unread) => {
     .filter((f) => pastCount(f))
     .map((f) => `<a class="row" id="${domId('gone', f.id)}" href="#g/${encodeURIComponent(f.id)}"><span class="main"><span class="top"><span class="call">${esc(f.name)}</span></span><span class="gist">its past workers, and what they showed</span></span><span class="count">${pastCount(f)}</span><span class="chev" aria-hidden="true">›</span></a>`)
     .join('')
-  return `<div class="scroll" data-scroller>${chipsHtml(board.floors, picked)}${spawnsHtml(floors)}${groups || '<p class="empty">No worker is on duty.</p>'}${gone ? `<h2 class="group-h">Gone home</h2><div>${gone}</div>` : ''}</div>`
+  return `<div class="scroll" data-scroller>${headHtml(board.floors, board.floors.find((f) => f.id === picked))}${groups || '<p class="empty">No worker is on duty.</p>'}${gone ? `<h2 class="group-h">Gone home</h2><div>${gone}</div>` : ''}</div>`
 }
 
 /** What the bar says under the Workers' title. @param {Board} board */

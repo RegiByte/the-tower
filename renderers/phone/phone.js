@@ -24,7 +24,7 @@ import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayou
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
 import { closedIn, spawnIn } from '/lib/spawn.js'
-import { componentsLayer, copyTelling, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost } from '/lib/view.js'
+import { allFloorsRow, componentsLayer, copyTelling, floorPickCss, floorPickHtml, floorRows, floorSheet, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { answerOf, askKind, callOfWait, ownWords, picked, readsWrites, refusalSaid, revising, sheetHtml, sheetOf, wholeWrites } from './ask.js'
 import { clearAsk, inboxHtml, inboxLine } from './inbox.js'
@@ -53,7 +53,7 @@ import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './wor
 const bar = /** @type {HTMLElement} */ (document.getElementById('bar'))
 const screen = /** @type {HTMLElement} */ (document.getElementById('screen'))
 const tabs = /** @type {HTMLElement} */ (document.getElementById('tabs'))
-document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + markdownCss + toastsCss + writesCss + itemListCss) }))
+document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + markdownCss + toastsCss + writesCss + itemListCss + floorPickCss) }))
 watchTips(document)
 /**
  * Nothing zooms the page: iOS Safari pinches it whatever `touch-action` says once a pinch outlasts its first gesture
@@ -631,19 +631,26 @@ const drawDoc = (key, arg, named) => {
 let asking
 
 /**
- * A drawer over any screen, open while the entry stood on names its sheet: closing it closes the sheet. Only its own
- * `openchange` says so: a combobox's list inside it fires one too, which bubbles up through it.
+ * Makes the viewer closing `el` (a swipe, a press outside, Escape) close the sheet the entry stood on names. Only its
+ * own `openchange` says so: a combobox's list or a drawer stacked inside it fires one too, which bubbles up through it.
+ * @param {HTMLElement} el
+ */
+const closesSheet = (el) =>
+  el.addEventListener('openchange', (e) => {
+    if (e.target !== el || (/** @type {CustomEvent<{ value: boolean }>} */ (e).detail.value)) return
+    el.dataset.shutting = ''
+    place.closeSheet()
+  })
+
+/**
+ * A drawer over any screen, open while the entry stood on names its sheet: closing it closes the sheet.
  * @param {string} id
  */
 const sheetDrawer = (id) => {
   const el = /** @type {HTMLElement & { open: boolean, body: HTMLElement }} */ (Object.assign(document.createElement('tower-drawer'), { id }))
   el.dataset.owned = 'children'
   document.body.append(el)
-  el.addEventListener('openchange', (e) => {
-    if (e.target !== el || (/** @type {CustomEvent<{ value: boolean }>} */ (e).detail.value)) return
-    el.dataset.shutting = ''
-    place.closeSheet()
-  })
+  closesSheet(el)
   return el
 }
 
@@ -880,9 +887,12 @@ const drawConfirm = () => {
   confirming.open = true
 }
 
-/** The drawer the new-worker form opens in. */
+/** The drawer the new-worker form opens in: the floor it is on, then the form. */
 const spawnSheet = sheetDrawer('spawn-drawer')
 spawnSheet.setAttribute('label', 'New worker')
+const spawnHead = Object.assign(document.createElement('div'), { className: 'spawn-head' })
+const spawnRoot = document.createElement('div')
+spawnSheet.body.append(spawnHead, spawnRoot)
 
 /**
  * The new-worker form (`spawnIn`) in its sheet, an entry of its own (`spawn`): a prompt it closes on is kept as a draft,
@@ -892,7 +902,7 @@ spawnSheet.setAttribute('label', 'New worker')
  */
 const spawning = spawnIn(
   {
-    root: spawnSheet.body,
+    root: spawnRoot,
     open: () => (place.entry().sheet === 'spawn' ? draw() : place.openSheet('spawn')),
     close: () => place.entry().sheet === 'spawn' && ((closing = true), place.closeSheet()),
     focus: () => {},
@@ -920,12 +930,12 @@ const spawning = spawnIn(
  * it, the sheet grows back under the finger, and the click lands on whatever is there by then.
  */
 spawnSheet.addEventListener('mousedown', (e) => {
-  if (typing() && /** @type {Element} */ (e.target).closest(':is(footer button, [data-attach])')) e.preventDefault()
+  if (typing() && /** @type {Element} */ (e.target).closest(':is(footer button, [data-attach], [data-floor-pick])')) e.preventDefault()
 })
 
 /**
- * Opens the new-worker form on `project`, on the draft `sent` when given, taking the place of any sheet open.
- * @param {string} project @param {{ d: Draft, text: string }} [sent]
+ * Opens the new-worker form on `project`, or on no floor yet, on the draft `sent` when given, taking the place of any sheet open.
+ * @param {string | undefined} project @param {{ d: Draft, text: string }} [sent]
  */
 const openSpawn = async (project, sent) => {
   await new Promise((resolve) => afterClose(() => resolve(undefined)))
@@ -950,21 +960,54 @@ const spawnFrom = async (on) => {
 }
 
 /**
- * The form's drawer as the entry stood on names it: open while the form is (`spawn`), closed otherwise, the form told
- * it closed however it went (Back, a swipe, Cancel); an entry naming a form that no longer stands is stepped off.
+ * The form's drawer as the entry stood on names it: open while the form is (`spawn`, or `spawn/floor` with the floors
+ * over it), closed otherwise, the form told it closed however it went (Back, a swipe, Cancel); an entry naming a form
+ * that no longer stands is stepped off. Its head names the floor it is on.
  */
 const drawSpawn = () => {
-  const on = place.entry().sheet === 'spawn'
+  const sheet = place.entry().sheet
+  const on = sheet === 'spawn' || sheet === 'spawn/floor'
   const st = spawning.state()
   if (on && st.t === 'closed' && !closing) return void ((closing = true), place.closeSheet())
   if (!on) {
     if (spawnSheet.open) shut(spawnSheet)
-    if (st.t === 'editing' || (st.t === 'starting' && st.shown)) spawning.dispatch(closedIn(spawnSheet.body))
+    if (st.t === 'editing' || (st.t === 'starting' && st.shown)) spawning.dispatch(closedIn(spawnRoot))
     return
   }
-  if (spawnSheet.open || st.t === 'closed') return
+  if (st.t === 'closed') return
+  morphPanel(spawnHead, floorPickHtml(board().floors.find((f) => f.id === st.project), 'Pick a floor'))
+  if (spawnSheet.open) return
   delete spawnSheet.dataset.shutting
   spawnSheet.open = true
+}
+
+/**
+ * The floors' sheets, each an entry of its own so Back closes it and only it: one over the Workers screen picking the
+ * floor it shows (`floors`), and one stacked over the new-worker form picking the floor it starts on (`spawn/floor`),
+ * which keeps everything typed in the form. A floor picked for the screen is written once the phone stands on the
+ * screen's entry again, which would otherwise bring back the floor it kept.
+ */
+const filterFloors = floorSheet(document.body, (key) => void moving(() => place.closeSheet()).then(() => ((kept.floor = key), draw())))
+const spawnFloors = floorSheet(spawnSheet.body, (key) => (spawning.dispatch({ type: 'floor', project: key }), place.closeSheet()))
+closesSheet(filterFloors.drawer)
+closesSheet(spawnFloors.drawer)
+
+/**
+ * A floors' sheet as the entry stood on names it: opened on `rows()` with `chosen` marked while `on`, closed otherwise.
+ * @param {ReturnType<typeof floorSheet>} s @param {boolean} on @param {() => ListRow[]} rows @param {string | undefined} chosen
+ */
+const drawFloorSheet = (s, on, rows, chosen) => {
+  if (!on) return void (s.drawer.open && shut(s.drawer))
+  if (s.drawer.open) return
+  delete s.drawer.dataset.shutting
+  s.show(rows(), chosen)
+}
+
+const drawFloors = () => {
+  const sheet = place.entry().sheet
+  const st = spawning.state()
+  drawFloorSheet(filterFloors, sheet === 'floors', () => [allFloorsRow, ...floorRows(board().floors)], kept.floor)
+  drawFloorSheet(spawnFloors, sheet === 'spawn/floor' && st.t === 'editing', () => floorRows(board().floors.filter((f) => can(f, 'spawn'))), st.t === 'editing' ? st.project : undefined)
 }
 
 /** Sends the answer a press on `press` makes, and says what the tower answered. @param {string} press */
@@ -1040,6 +1083,7 @@ function draw() {
   drawMenu()
   drawConfirm()
   drawSpawn()
+  drawFloors()
   drawViewSheet()
   followBarColour()
 }
@@ -1134,10 +1178,10 @@ document.addEventListener('click', (e) => {
   if (hit('[data-back]')) return back()
   const step = hit('[data-step]')
   if (step) return (place.replace(step.dataset.step ?? ''), draw())
-  const floor = hit('[data-floor]')
-  if (floor) return ((kept.floor = floor.dataset.floor ?? ''), draw())
+  const floorPick = hit('[data-floor-pick]')
+  if (floorPick) return place.openSheet(spawnSheet.contains(floorPick) ? 'spawn/floor' : 'floors')
   const spawnAt = hit('[data-spawn]')
-  if (spawnAt) return void openSpawn(spawnAt.dataset.spawn ?? '')
+  if (spawnAt) return void openSpawn(spawnAt.dataset.spawn || undefined)
   const menuAt = hit('[data-menu]')
   if (menuAt) return place.openSheet(menuAt.dataset.menu ? `menu:${menuAt.dataset.menu}` : 'menu')
   const confirmed = hit('[data-confirm]')

@@ -136,15 +136,12 @@ body[data-tabs] .scroll { padding-bottom: 0; }
 .news .done { flex: none; width: 56px; border: 0; background: none; color: var(--muted); font-size: 1.25rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .news .done:active { background: var(--hover); }
 
-/* Workers: the floor chips, a row's unread count. */
-.chips { display: flex; gap: var(--sp-s); padding: var(--sp-l) var(--sp-l) 0; overflow-x: auto; scrollbar-width: none; }
-.chips button { flex: none; min-height: var(--tap); padding: 0 var(--sp-l); border-radius: 22px; border: 1px solid var(--line); background: none; color: var(--ink); font-weight: 700; cursor: pointer; }
-.chips button[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
-.spawns { display: flex; align-items: center; gap: var(--sp-s); padding: var(--sp-l) var(--sp-l) 0; overflow-x: auto; scrollbar-width: none; }
-.spawns .lbl { flex: none; color: var(--muted); font-size: var(--fs-s); }
-.spawns button { flex: none; display: inline-flex; align-items: center; gap: var(--sp-xs); min-height: var(--tap); padding: 0 var(--sp-l) 0 var(--sp-m); border-radius: 22px;
-  border: 1px solid color-mix(in oklab, var(--p, var(--accent)) 55%, var(--line)); background: none; color: var(--ink); font-weight: 700; cursor: pointer; }
-.spawns button svg { width: 16px; height: 16px; color: var(--p, var(--accent)); }
+/* Workers: the floor shown and New worker, a row's unread count. */
+.workers-head { display: flex; gap: var(--sp-s); padding: var(--sp-l) var(--sp-l) 0; }
+.workers-head .floor-pick { flex: 1; min-width: 0; min-height: var(--tap); border-radius: 10px; }
+.new-worker { flex: none; display: inline-flex; align-items: center; gap: var(--sp-xs); min-height: var(--tap); padding: 0 var(--sp-l) 0 var(--sp-m); border-radius: 10px;
+  border: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.new-worker svg { width: 16px; height: 16px; color: var(--accent); }
 .row .unread { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; display: inline-grid; place-items: center; align-self: center; background: var(--accent); color: var(--on-primary, #fff); font-size: .6875rem; font-weight: 700; }
 .row .shown { color: var(--faint); font-size: var(--fs-s); white-space: nowrap; }
 .row .gist { overflow-wrap: anywhere; }
@@ -226,6 +223,17 @@ body[data-keyboard] .worker .segs { display: none; }
 #spawn-drawer .spawn-form footer button { flex: 1; min-height: var(--tap); }
 #spawn-drawer .spawn-form footer kbd { display: none; }
 #spawn-drawer .spawn-form footer .primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+#spawn-drawer .spawn-head { padding: 0 var(--sp-l) var(--sp-m); }
+#spawn-drawer .spawn-head .floor-pick { min-height: var(--tap); border-radius: 10px; font-size: var(--fs-m); }
+#spawn-drawer .spawn-form header .sign { display: none; }
+#spawn-drawer .spawn-form header:not(:has(.draft)) { display: none; }
+#spawn-drawer .spawn-form .floorless-note { margin: 0; color: var(--muted); font-size: var(--fs-s); }
+/* The floors' sheet: its search stays at the top as the floors scroll under it. */
+.floor-sheet [data-tower-drawer="body"] { padding: 0 0 env(safe-area-inset-bottom); --item-list-bg: var(--panel); }
+.floor-sheet .item-search { position: sticky; top: 0; z-index: 2; margin: 0 var(--sp-l) var(--sp-s); min-height: 44px; box-shadow: 0 0 0 var(--sp-s) var(--panel); }
+.floor-sheet .item-search input { align-self: stretch; font-size: 16px; }
+.floor-sheet .item-row { padding: var(--sp-m) var(--sp-l); font-size: var(--fs-m); min-height: 52px; }
+.floor-sheet .item-row .line { font-size: var(--fs-s); }
 tower-drawer[data-shutting] .spawn-form footer .primary { visibility: hidden; }
 /* With the keyboard up a sheet fits above it, and the form's summary gives its room to the field typed in. */
 body[data-keyboard] tower-drawer [data-slot="drawer-content"] { max-height: calc(var(--vvh) - env(safe-area-inset-top) - var(--sp-l)); }
