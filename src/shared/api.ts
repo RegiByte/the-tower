@@ -525,7 +525,7 @@ export const QUERIES = {
         .default('all')
         .describe("`all`: everything since the branch's base; `uncommitted`: only what isn't committed (since `HEAD`); a commit of the repo's `commits`: that commit's own changes."),
     })
-    .describe("What changed in each of the session's repos, as git reads it now, with the commits since each repo's base."),
+    .describe("What changed in each of the session's repos, as git reads it now, with the commits since each repo's base. Once its worktree is gone, its branch's commits in each repo that still holds the branch, nothing uncommitted (@since 2.78)."),
   stats: z
     .object({
       from: z.coerce.number().int().optional().describe("The window's start; the local day's start six days before `to` when left out."),

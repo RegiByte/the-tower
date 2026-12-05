@@ -13,7 +13,7 @@ import { git, gitBytes, run } from './git.ts'
 import { throughCopy } from './private-index.ts'
 import { WORKTREES_DIR } from './shared/repos.ts'
 import type { Commit, DiffFile, RepoChanges } from './shared/repo-changes.ts'
-import { againstFor, isRepo } from './worktrees.ts'
+import { againstFor, againstForBranch, isRepo } from './worktrees.ts'
 
 /** Commits listed since the base past this many are a branch that was never rebased, not a review. */
 const MAX_COMMITS = 200
@@ -28,8 +28,8 @@ const untrackedDiff = async (dir: string, file: string): Promise<string> => {
   return r.stdout
 }
 
-const commitsSince = async (dir: string, since: string): Promise<Commit[]> =>
-  (await git(dir, ['log', `--max-count=${MAX_COMMITS}`, '--format=%H%x00%s%x00%aI%x00', `${since}..HEAD`]))
+const commitsSince = async (dir: string, since: string, head: string): Promise<Commit[]> =>
+  (await git(dir, ['log', `--max-count=${MAX_COMMITS}`, '--format=%H%x00%s%x00%aI%x00', `${since}..${head}`]))
     .split('\0\n').filter(Boolean).map((line) => {
       const [sha, subject, at] = line.split('\0')
       return { sha, subject, at }
@@ -207,23 +207,67 @@ const treeDiff = async (dir: string, from: string) => {
 const parentOf = async (dir: string, sha: string): Promise<string> =>
   (await git(dir, ['rev-list', '--parents', '-n', '1', sha])).trim().split(' ')[1] ?? (await git(dir, ['hash-object', '-t', 'tree', '/dev/null'])).trim()
 
+type Counted = Pick<RepoChanges, 'dir' | 'against' | 'since' | 'commits'>
+
+/** The commits of `head` since its base, the base being what `against` names. */
+const counted = async (dir: string, against: string, head: string): Promise<Counted> => {
+  const since = await sinceOf(dir, against, head)
+  if (since === undefined) throw new Error(`${head} in ${dir} shares no history with ${against}: there is nothing to count its changes from`)
+  return { dir, against, since, commits: await commitsSince(dir, since, head) }
+}
+
+/** The files committed between `from` and `to`. */
+const committedFiles = async (dir: string, from: string, to: string) => byPath(await withBeforeAll(parseDiff(await git(dir, [...DIFF, from, to])), commitFiles(dir, from, to)))
+
+/** One commit's own changes among `base`'s commits: none, in a repo without that commit. */
+const commitChanges = async (base: Counted, commit: string): Promise<RepoChanges> => {
+  const found = base.commits.find((c) => c.sha.startsWith(commit))
+  if (!found) return { ...base, shows: commit, files: [], more: 0 }
+  return { ...base, shows: found.sha, files: await committedFiles(base.dir, await parentOf(base.dir, found.sha), found.sha), more: 0 }
+}
+
 const repoChanges = async (dir: string, scope: ChangesScope): Promise<RepoChanges> => {
-  const against = await againstFor(dir)
-  const since = await sinceOf(dir, against, 'HEAD')
-  if (since === undefined) throw new Error(`${dir} shares no history with ${against}: there is nothing to count its changes from`)
-  const commits = await commitsSince(dir, since)
-  const base = { dir, against, since, commits }
-  if (scope === 'all') return { ...base, shows: 'all', ...(await treeDiff(dir, since)) }
+  const base = await counted(dir, await againstFor(dir), 'HEAD')
+  if (scope === 'all') return { ...base, shows: 'all', ...(await treeDiff(dir, base.since)) }
   if (scope === 'uncommitted') return { ...base, shows: 'uncommitted', ...(await treeDiff(dir, 'HEAD')) }
-  const commit = commits.find((c) => c.sha.startsWith(scope.commit))
-  if (!commit) return { ...base, shows: scope.commit, files: [], more: 0 }
-  const parent = await parentOf(dir, commit.sha)
-  const files = parseDiff(await git(dir, [...DIFF, parent, commit.sha]))
-  return { ...base, shows: commit.sha, files: byPath(await withBeforeAll(files, commitFiles(dir, parent, commit.sha))), more: 0 }
+  return commitChanges(base, scope.commit)
+}
+
+/** A branch's changes in its repo at `dir`, read from its commits alone: no working tree holds it, so nothing is uncommitted. */
+const branchRepoChanges = async (dir: string, branch: string, scope: ChangesScope): Promise<RepoChanges> => {
+  const head = `refs/heads/${branch}`
+  const base = await counted(dir, await againstForBranch(dir, branch), head)
+  if (scope === 'all') return { ...base, shows: 'all', files: await committedFiles(dir, base.since, head), more: 0 }
+  if (scope === 'uncommitted') return { ...base, shows: 'uncommitted', files: [], more: 0 }
+  return commitChanges(base, scope.commit)
 }
 
 /** The changes in each of a session's dirs that is a repo, in its order, as `scope` shows them. */
 export const changesIn = async (dirs: string[], scope: ChangesScope = 'all'): Promise<RepoChanges[]> => {
   const repos = await Promise.all(dirs.map(async (dir) => ((await isRepo(dir)) ? dir : undefined)))
   return Promise.all(repos.filter((dir): dir is string => dir !== undefined).map((dir) => repoChanges(dir, scope)))
+}
+
+/** The branches of the repo at `dir` the tower cut under worktree `name` (`branch.<b>.towerName`) that git still holds. */
+const cutUnder = async (dir: string, name: string): Promise<string[]> => {
+  const r = await run(dir, ['config', '--get-regexp', '^branch\\..*\\.towername$'])
+  if (r.code > 1) throw new Error(`git config --get-regexp in ${dir}: ${r.stderr.trim()}`)
+  const named = r.stdout.split('\n').flatMap((line) => {
+    const at = line.indexOf(' ')
+    return at > 0 && line.slice(at + 1) === name ? [line.slice('branch.'.length, at - '.towername'.length)] : []
+  })
+  const held = await Promise.all(named.map(async (b) => ((await run(dir, ['show-ref', '--verify', '--quiet', `refs/heads/${b}`])).code === 0 ? b : undefined)))
+  return held.filter((b): b is string => b !== undefined)
+}
+
+/**
+ * What a worktree `name` changed, its folders gone, in each of `dirs` (a project's main checkouts) whose repo still holds
+ * the branch the tower cut under that name, in their order, as `scope` shows them: its commits alone, nothing being left
+ * uncommitted. A repo where several branches were cut under the name is an error naming them.
+ */
+export const goneChangesIn = async (dirs: string[], name: string, scope: ChangesScope = 'all'): Promise<RepoChanges[]> => {
+  const repos = await Promise.all(dirs.map(async (dir) => ((await isRepo(dir)) ? { dir, branches: await cutUnder(dir, name) } : undefined)))
+  const several = repos.find((r) => r && r.branches.length > 1)
+  if (several) throw new Error(`Several branches of ${several.dir} were cut as "${name}" (${several.branches.join(', ')}): delete the ones that aren't its work`)
+  return Promise.all(repos.flatMap((r) => (r?.branches.length ? [branchRepoChanges(r.dir, r.branches[0], scope)] : [])))
 }

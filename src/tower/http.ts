@@ -34,7 +34,8 @@
  *                                         and `ask`, the call as the ask about it, one shape for every runtime
  *   GET  /archive/<project>  the project's cards the board leaves out, newest first (src/bridge/board.ts `onBoard`)
  *   GET  /landing?project&branch  what landing changed on a branch: each commit landed as an edited copy, and git range-diff
- *   GET  /changes/<id>  what changed in each of the session's repos, as git reads it now, `?scope=all|uncommitted|<commit>` (src/changes.ts)
+ *   GET  /changes/<id>  what changed in each of the session's repos, as git reads it now, `?scope=all|uncommitted|<commit>`; once its
+ *                       worktree's folders are gone, the commits of the branch cut under its name in each repo still holding it (src/changes.ts)
  *   GET  /stats?from&to&bucket&project   stats over every session's log and what landed on each project's default
  *                                        branches, read from git now (src/bridge/stats.ts), the query by its schema
  *   GET  /shell/<id>    SSE: a snapshot of the shell's screen, then its output, from the terms daemon
@@ -98,7 +99,7 @@ import { eventStream, sendBody } from './encoding.ts'
 import { withLiveness } from '../bridge/status.ts'
 import { briefOf, toolCallOf, wholeConversation } from '../bridge/turns.ts'
 import { isLive } from '../bridge/verbs.ts'
-import { changesIn } from '../changes.ts'
+import { changesIn, goneChangesIn } from '../changes.ts'
 import { itemPath, itemsIn, itemText, itemVersion } from '../collections.ts'
 import { readLanded } from '../landed.ts'
 import { originUrl } from '../machine.ts'
@@ -119,7 +120,7 @@ import { MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated } f
 import { bundledClient, clientSource } from '../extensions.ts'
 import { fileVersions } from '../file-versions.ts'
 import { placedOn } from '../bridge/board.ts'
-import { briefConfig, callsignsOf, ConfigError, outsideProject, projectDirs, sessionDirs, shelfItem, towerHosts, type Config, type Project, type Renderer, type SessionLog, type ShelfEntry } from '../shared/model.ts'
+import { briefConfig, callsignsOf, ConfigError, outsideProject, projectDirs, sessionDirs, shelfItem, towerHosts, worktreeName, type Config, type Project, type Renderer, type SessionLog, type ShelfEntry } from '../shared/model.ts'
 import type { Reads, ScreenMsg, TerminalMsg, VersionMsg } from '../shared/shelf-page.ts'
 import type { ShellStream } from '../shared/terms.ts'
 import { MEDIA_TYPES, mediaTypeOf, UNKNOWN_TYPE } from '../shared/media.ts'
@@ -348,9 +349,13 @@ export const httpServer = defineResource({
       const config = readConfig()
       const { project, cwd } = placedOn(config)(session).header
       if (!Object.hasOwn(config.projects, project)) return failed('not_found', `No project "${project}" in the config`)
+      const read = scope === 'all' || scope === 'uncommitted' ? scope : { commit: scope }
       const outside = outsideProject(config.projects[project], cwd)
       if (outside) return failed('not_found', outside)
-      return json(await changesIn(sessionDirs(config.projects[project], cwd), scope === 'all' || scope === 'uncommitted' ? scope : { commit: scope }))
+      if (existsSync(cwd)) return json(await changesIn(sessionDirs(config.projects[project], cwd), read))
+      const name = worktreeName(config.projects[project], cwd)
+      if (name === undefined) return failed('not_found', `${cwd} is gone, and it is no worktree whose branch could be read instead`)
+      return json(await goneChangesIn(projectDirs(config.projects[project]), name, read))
     }
 
     const DAY_MS = 86_400_000

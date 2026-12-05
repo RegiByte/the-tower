@@ -256,11 +256,14 @@ const branchRead = async (round: Round, branch: string, head: string, record: To
   return { branch, head, base: record.base, tree: record.name, against, unpushed: unpushed.count, absorbed, ...(carried && { carried }), ...(into && { into }), own: await ownCommits(round.dir, created, head), risk: unpushed.named }
 }
 
-/** The branch checked out in `dir`'s upstream, `origin/<x>`; `undefined` on a detached HEAD or a branch tracking nothing. */
-export const upstreamOf = async (dir: string) => {
-  const r = await run(dir, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}'])
+/** The upstream of `rev` (`@{upstream}` for HEAD's, `<branch>@{upstream}` for a branch's), `origin/<x>`; `undefined` when it tracks nothing. */
+const upstreamAt = async (dir: string, rev: string) => {
+  const r = await run(dir, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', rev])
   return r.code === 0 ? r.stdout.trim() : undefined
 }
+
+/** The branch checked out in `dir`'s upstream, `origin/<x>`; `undefined` on a detached HEAD or a branch tracking nothing. */
+export const upstreamOf = (dir: string) => upstreamAt(dir, '@{upstream}')
 
 /**
  * The ref a checkout's work is counted from: its branch's recorded `base` while `commits` holds a commit for it, else
@@ -272,8 +275,13 @@ export const againstChoice = (base: string | undefined, commits: Map<string, str
 /** The ref the checkout at `dir` counts its work from (`againstChoice`), as git reads it now. */
 export const againstFor = async (dir: string): Promise<string> => {
   const branch = (await run(dir, ['symbolic-ref', '-q', '--short', 'HEAD'])).stdout.trim()
-  const base = (branch && (await run(dir, ['config', '--get', `branch.${branch}.towerBase`])).stdout.trim()) || undefined
-  const [commits, originHead, upstream] = await Promise.all([commitsOf(dir, [base]), originHeadOf(dir), upstreamOf(dir)])
+  return branch ? againstForBranch(dir, branch) : 'HEAD'
+}
+
+/** The ref `branch` counts its work from (`againstChoice`), as git reads it now in its repo at `dir`, wherever it is checked out, if anywhere. */
+export const againstForBranch = async (dir: string, branch: string): Promise<string> => {
+  const base = (await run(dir, ['config', '--get', `branch.${branch}.towerBase`])).stdout.trim() || undefined
+  const [commits, originHead, upstream] = await Promise.all([commitsOf(dir, [base]), originHeadOf(dir), upstreamAt(dir, `${branch}@{upstream}`)])
   return againstChoice(base, commits, originHead, upstream)
 }
 
