@@ -1,5 +1,5 @@
 import { toast } from './kit.js'
-import { DRAFTS, discard, draftItem, draftPath, draftTitles, openDraft as loadDraft } from './clients.js'
+import { DRAFTS, discard, draftPath, draftTitles, draftToStart } from './clients.js'
 
 /**
  * @import { Board } from '/lib/board.js'
@@ -47,10 +47,8 @@ export function draft(deps) {
    * @param {string} project @param {string} id @returns {Promise<{ d: Draft, text: string } | undefined>}
    */
   async function sentOf(project, id) {
-    const item = draftItem(board().floors, project, id)
-    const d = item && (await loadDraft(draftIo, project, item).catch((err) => (toast(err.message), null)))
-    if (d === null) return undefined
-    if (!d) return void toast('That draft is gone')
+    const d = await draftToStart(draftIo, board().floors, project, id)
+    if (typeof d === 'string') return void toast(d)
     return { d, text: d.text }
   }
 
