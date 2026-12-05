@@ -245,12 +245,21 @@ const hrefOf = (at) => {
   return named ? viewHash(named.id, key, at.args?.[0]) : docHash(key, at.args?.[0])
 }
 
+/**
+ * Runs `fn` once the phone stands where a sheet close on its way lands, at once when none is on its way: a view that
+ * closes its sheet and then opens another or moves, in one press, does so after the browser has stepped off the sheet's
+ * entry, which it does later.
+ * @param {() => void} fn
+ */
+const afterClose = (fn) => (closing ? void arrivals.push(fn) : fn())
+
 /** Displays a subject on its screen; one the phone has no screen for is said so. @param {Subject | string} subject @param {DisplayOpts} [opts] */
-const display = (subject, opts) => {
-  const hash = screenOf(subject, opts)
-  if (hash === undefined) toast('The phone has no screen for this: open it in the tower page.')
-  else place.push(hash)
-}
+const display = (subject, opts) =>
+  afterClose(() => {
+    const hash = screenOf(subject, opts)
+    if (hash === undefined) toast('The phone has no screen for this: open it in the tower page.')
+    else place.push(hash)
+  })
 
 /**
  * Goes to a location a view names. The first a view mounted on a document names, a file of that document where the
@@ -277,7 +286,7 @@ const kit = {
   notice: (text, action) => notice(text, action, () => {}),
   confirm: (text, verb) => confirm(text, verb),
   run: runAction,
-  go: (at) => goTo(at),
+  go: (at) => afterClose(() => goTo(at)),
   href: (at) => ('kind' in at ? docHash(at.key) : hrefOf(at)),
   bus,
 }
@@ -707,14 +716,20 @@ const drawMenu = () => {
  */
 let viewSheet
 screen.addEventListener('opened', (e) => {
-  viewSheet = /** @type {HTMLElement & { open: boolean }} */ (e.target)
-  delete viewSheet.dataset.shutting
-  if (place.entry().sheet !== 'view') place.openSheet('view')
+  const el = /** @type {HTMLElement & { open: boolean }} */ (e.target)
+  afterClose(() => {
+    if (!el.open || !el.isConnected) return
+    viewSheet = el
+    delete el.dataset.shutting
+    if (place.entry().sheet !== 'view') place.openSheet('view')
+  })
 })
 screen.addEventListener('closed', (e) => {
   if (e.target !== viewSheet) return
   viewSheet = undefined
-  if (place.entry().sheet === 'view') place.closeSheet()
+  if (place.entry().sheet !== 'view') return
+  closing = true
+  place.closeSheet()
 })
 
 /**
