@@ -6,6 +6,7 @@ import { scene as zoom } from './scenes/zoom.js'
 import { scene as choice } from './scenes/choice.js'
 import { scene as combobox } from './scenes/combobox.js'
 import { scene as defined } from './scenes/defined.js'
+import { scene as floorPicker } from './scenes/floor-picker.js'
 import { scene as dialog } from './scenes/dialog.js'
 import { scene as drawer } from './scenes/drawer.js'
 import { scene as documentView } from './scenes/document.js'
@@ -39,4 +40,4 @@ import { scene as writes } from './scenes/writes.js'
  */
 
 /** Every scene, in the playground's order: the elements, then the behaviors. @type {Scene[]} */
-export const SCENES = [menu, combobox, dialog, drawer, split, popover, toolbar, collapsible, choice, tabs, zoom, markdownEditor, settings, documentView, shelf, shown, defined, tips, toasts, attach, ask, writes, brief, fit, framePress, escapeOut]
+export const SCENES = [menu, combobox, dialog, drawer, split, popover, toolbar, collapsible, choice, tabs, zoom, markdownEditor, settings, documentView, shelf, shown, defined, tips, toasts, floorPicker, attach, ask, writes, brief, fit, framePress, escapeOut]
