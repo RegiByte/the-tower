@@ -7,8 +7,8 @@ import { loop, type Handlers, type Loop, type StateEffect } from './loop.ts'
 import { base64Of, uploadRefusal } from './uploads.ts'
 
 /**
- * The new-worker dialog as a machine, every renderer's: `spawnHandlers` its steps, `wireSpawn` the dialog element it
- * runs in. A prompt it closes on without starting a worker is kept as a draft; one a worker started on never is.
+ * The new-worker dialog as a machine, every renderer's: `spawnHandlers` its steps, `spawnIn` the shell it runs in
+ * (`wireSpawn`, a modal dialog). A prompt it closes on without starting a worker is kept as a draft; one a worker started on never is.
  */
 
 /**
@@ -112,18 +112,34 @@ export type SpawnIo<D, I, K extends KeptDraft> = {
 }
 
 /**
- * Runs the new-worker dialog in `dialog`, opened by dispatching `open`. The form's summary, branch placeholder and callsign's
- * refusal follow its fields; Start (or the `submit` key) starts a worker once the form is valid, and Cancel or Esc
- * closes it, except while Start waits on the tower. The dialog closes from its buttons, never by a form submit: a
- * shelf page runs sandboxed without `allow-forms`. Files dropped or pasted on the prompt land in it as their paths, as
- * on a terminal, when the renderer gives `upload`: a screenshot dragged in reaches Claude as its file.
+ * Where the form is drawn and shown: a modal dialog on a fine pointer, a sheet on a phone. `root` holds the form and
+ * hears its events; `open` shows it and `close` hides it, its owner then dispatching what `closedIn` makes; `focus`
+ * puts the caret where typing starts, or leaves it where a touch screen would raise its keyboard unasked.
  */
-export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, io: SpawnIo<D, I, K>): Loop<Spawning<D>, SpawnEvent<D>> {
+export type SpawnShell = {
+  root: HTMLElement
+  open(): void
+  close(): void
+  focus(prompt: HTMLTextAreaElement): void
+}
+
+/** The event a shell's owner dispatches once the shell closed, however it closed: with the prompt it held. */
+export const closedIn = <D>(root: HTMLElement): SpawnEvent<D> => ({ type: 'closed', text: root.querySelector<HTMLTextAreaElement>('[name=prompt]')!.value })
+
+/**
+ * Runs the new-worker form in `shell`, opened by dispatching `open`. The form's summary, branch placeholder and callsign's
+ * refusal follow its fields; Start (or the `submit` key) starts a worker once the form is valid, and Cancel
+ * closes it, except while Start waits on the tower. The shell closes from its buttons, never by a form submit: a
+ * shelf page runs sandboxed without `allow-forms`. Files dropped or pasted on the prompt land in it as their paths, as on
+ * a terminal, when the renderer gives `upload`: a screenshot dragged in reaches Claude as its file.
+ */
+export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnIo<D, I, K>): Loop<Spawning<D>, SpawnEvent<D>> {
+  const { root } = shell
   const floorOf = (project: string) => io.board().floors.find((f) => f.id === project)
-  const field = (name: string) => dialog.querySelector<HTMLInputElement>(`[name=${name}]`)!
-  const form = () => dialog.querySelector<HTMLFormElement>('form')!
-  const prompt = () => dialog.querySelector<HTMLTextAreaElement>('[name=prompt]')!
-  const startButton = () => dialog.querySelector<HTMLElement>('[data-close=start]')!
+  const field = (name: string) => root.querySelector<HTMLInputElement>(`[name=${name}]`)!
+  const form = () => root.querySelector<HTMLFormElement>('form')!
+  const prompt = () => root.querySelector<HTMLTextAreaElement>('[name=prompt]')!
+  const startButton = () => root.querySelector<HTMLElement>('[data-close=start]')!
   const shownFloor = () => {
     const s = machine.state()
     return floorOf(s.t === 'closed' ? '' : s.project)!
@@ -131,14 +147,14 @@ export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, 
   /** The runtime's part of the form, drawn again when another runtime is picked; its efforts and model note follow the model. */
   const syncProvider = (f: Floor, v: SpawnForm) => {
     const runtime = io.board().runtimes[v.runtime]
-    const part = dialog.querySelector<HTMLElement>('[data-provider]')!
+    const part = root.querySelector<HTMLElement>('[data-provider]')!
     if (part.dataset.provider !== v.runtime) {
       part.outerHTML = providerHtml(f, v.runtime, runtime)
       prompt().placeholder = promptPlaceholder(runtime.label)
       return spawnForm(f, new FormData(form()))
     }
-    dialog.querySelector('tower-combobox[name=effort]')!.setAttribute('options', JSON.stringify(effortChoices(runtime, v.model)))
-    const note = dialog.querySelector('[data-model-note]')
+    root.querySelector('tower-combobox[name=effort]')!.setAttribute('options', JSON.stringify(effortChoices(runtime, v.model)))
+    const note = root.querySelector('[data-model-note]')
     if (note) note.textContent = modelNote(runtime, v.model)
     return v
   }
@@ -148,8 +164,8 @@ export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, 
     const refused = callsignRefusal(io.board(), v)
     field('branch').placeholder = branchPlaceholder(f, cutNameOf(v))
     field('callsign').setCustomValidity(refused)
-    dialog.querySelector('[data-callsign-why]')!.textContent = refused
-    dialog.querySelector('[data-summary]')!.innerHTML = spawnSummaryHtml(f, v, io.board().runtimes[v.runtime], formFields(io.board(), f))
+    root.querySelector('[data-callsign-why]')!.textContent = refused
+    root.querySelector('[data-summary]')!.innerHTML = spawnSummaryHtml(f, v, io.board().runtimes[v.runtime], formFields(io.board(), f))
     return v
   }
   const keep = async ({ project, on, text }: Extract<SpawnEffect<D>, { type: 'keep' }>) => {
@@ -191,21 +207,21 @@ export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, 
     execute: {
       show: ({ project, text, on }) => {
         const f = floorOf(project)!
-        dialog.innerHTML = spawnFormHtml(f, io.board(), { sign: io.sign(f), draft: on === undefined ? undefined : io.drafts?.titleOf(text), fields: formFields(io.board(), f) })
+        root.innerHTML = spawnFormHtml(f, io.board(), { sign: io.sign(f), draft: on === undefined ? undefined : io.drafts?.titleOf(text), fields: formFields(io.board(), f) })
         prompt().value = text
         sync()
-        dialog.showModal()
+        shell.open()
         io.shown()
-        prompt().focus()
+        shell.focus(prompt())
       },
-      reshow: () => (dialog.showModal(), io.shown()),
+      reshow: () => (shell.open(), io.shown()),
       draw: () => {
         const s = machine.state()
         if (s.t === 'starting') startButton().setAttribute('aria-busy', 'true')
         else startButton().removeAttribute('aria-busy')
-        dialog.querySelector('[data-spawn-error]')!.textContent = s.t === 'editing' ? s.error : ''
+        root.querySelector('[data-spawn-error]')!.textContent = s.t === 'editing' ? s.error : ''
       },
-      close: () => dialog.close(),
+      close: () => shell.close(),
       run: ({ project, form }, dispatch) =>
         void io.run(...spawnCall(floorOf(project)!, form)).then(
           (reply) => dispatch({ type: 'started', reply }),
@@ -217,29 +233,35 @@ export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, 
       dismissed: () => io.dismissed?.(),
     },
   })
-  dialog.addEventListener('input', sync)
+  root.addEventListener('input', sync)
   /** A choice in a combobox is no `input`: its value reaches the form once its `valuechange` is through. */
-  dialog.addEventListener('valuechange', () => queueMicrotask(sync))
-  /** Files dropped anywhere on the dialog go to the prompt, so a drop that misses it never opens the file in place of the page. */
-  dialog.addEventListener('dragover', (e) => {
+  root.addEventListener('valuechange', () => queueMicrotask(sync))
+  /** Files dropped anywhere on the form go to the prompt, so a drop that misses it never opens the file in place of the page. */
+  root.addEventListener('dragover', (e) => {
     if (!io.upload || !e.dataTransfer?.types.includes('Files') || machine.state().t !== 'editing') return
     e.preventDefault()
     e.dataTransfer.dropEffect = 'copy'
   })
-  dialog.addEventListener('drop', (e) => takeFiles(e, e.dataTransfer?.files))
+  root.addEventListener('drop', (e) => takeFiles(e, e.dataTransfer?.files))
   /** A paste on the prompt with text in it is the text's (a sheet's or a document's copy carries a picture of itself too): the textarea's. */
-  dialog.addEventListener('paste', (e) => {
+  root.addEventListener('paste', (e) => {
     if ((e.target as Element).matches('[name=prompt]') && !e.clipboardData?.types.includes('text/plain')) takeFiles(e, e.clipboardData?.files)
   })
-  dialog.addEventListener('click', (e) => {
+  root.addEventListener('click', (e) => {
     const close = (e.target as Element).closest<HTMLElement>('[data-close]')
     if (close?.dataset.close === 'cancel') return machine.dispatch({ type: 'cancel' })
     if (close && form().reportValidity()) machine.dispatch({ type: 'start', form: sync() })
   })
-  dialog.addEventListener('cancel', (e) => (e.preventDefault(), machine.dispatch({ type: 'cancel' })))
-  dialog.addEventListener('close', () => machine.dispatch({ type: 'closed', text: prompt().value }))
-  dialog.addEventListener('keydown', (e) => {
+  root.addEventListener('keydown', (e) => {
     if (commandOf(io.board().keys, e, 'field') === 'submit') (e.preventDefault(), startButton().click())
   })
+  return machine
+}
+
+/** Runs the new-worker form in a modal `dialog` (`spawnIn`), Esc as Cancel. */
+export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, io: SpawnIo<D, I, K>): Loop<Spawning<D>, SpawnEvent<D>> {
+  const machine = spawnIn({ root: dialog, open: () => dialog.showModal(), close: () => dialog.close(), focus: (prompt) => prompt.focus() }, io)
+  dialog.addEventListener('cancel', (e) => (e.preventDefault(), machine.dispatch({ type: 'cancel' })))
+  dialog.addEventListener('close', () => machine.dispatch(closedIn(dialog)))
   return machine
 }

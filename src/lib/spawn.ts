@@ -1,4 +1,4 @@
-/** The library's `/lib/spawn.js`: the new-worker dialog and its form. */
+/** The library's `/lib/spawn.js`: the new-worker form, in a dialog or any shell a renderer gives it. */
 export {
   /** @provisional */ cutLine,
   /** @provisional */ defaultWhere,
@@ -8,6 +8,8 @@ export {
   /** @provisional */ spawnDefaults,
 } from '../shared/spawn-form.ts'
 export {
+  closedIn,
+  spawnIn,
   wireSpawn,
 } from '../shared/spawn.ts'
 export type {
@@ -16,5 +18,6 @@ export type {
 } from '../shared/spawn-form.ts'
 export type {
   /** @provisional */ SpawnEvent,
+  SpawnShell,
   /** @provisional */ Spawning,
 } from '../shared/spawn.ts'
