@@ -12,6 +12,22 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.37.0
+
+A worker's side screens on the phone (#834). API 2.78, an addition. Nothing to restart beyond the tower
+(`tower update` does it).
+
+- **The phone: Brief, Shown, Changes, Reviews.** Under a worker's header, a row of segments, each with its count,
+  drawn from the views the tower offers on a worker (an extension's included). Back walks them and each comes back
+  where you left it.
+- **Shown:** everything a worker showed, as a list by day with titles, first lines and thumbnails, or a grid. On the
+  desktop page each shown document is already a tab, so the page leaves this view out; naming `tower/shown` in the
+  `card.panes` order of `renderers.page.layout` brings it back.
+- **Changes** of a worker whose worktree is gone are read from its kept branch, and fit a phone's width.
+- **Reviews** fit a narrow pane, and a reply or a new note is written in a sheet.
+- **For renderers:** `titles/shown/<id>` and `thumbnail/<id>/<path>` (macOS only; elsewhere it answers
+  `unavailable`).
+
 ## v2.36.0
 
 Back on the phone goes where you expect (#832). API 2.77, an addition. Nothing to restart beyond the tower
