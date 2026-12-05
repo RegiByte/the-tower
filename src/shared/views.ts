@@ -42,6 +42,8 @@ export type Pane = { view: string; subject?: string; shows?: string; args?: stri
  * scale of the region it is mounted in, where that region declares one (@since 1.112); `args`, its location's (a shelf entry's file).
  * `scope` names this mount, unique on the page (`v7`), and stays its own across its redraws: a view that can be mounted
  * twice at once puts it first in each id's place, `domId(scope + '/row', key)` spelling `v7/row:<key>` (@since 2.18).
+ * `kept` is what the view answered `Mounted.kept` with when the viewer last left it where it is mounted again (Back to a
+ * document), which it draws as it was, where the renderer keeps such a thing (@since 2.77).
  */
 export type ViewCtx = {
   tower: Tower
@@ -53,12 +55,18 @@ export type ViewCtx = {
   scale?: Scale
   scope: string
   args?: string[]
+  kept?: unknown
 }
 
 /**
  * A mounted view. `update`: each board while it is mounted, its subject as it stands now; `show`: display handed it a
  * subject below the one it is on, true when it took it; `visible`: another tab was shown over it, or it came back;
  * `options`: its options as they stand now, drawn in place (@since 1.113). A view without `options` is mounted afresh.
+ * `kept`: what it keeps of itself to be drawn as the viewer left it, plain data a structured clone keeps (a scroll, the
+ * folds open), handed back as `ctx.kept` when it is mounted there again; a renderer with history keeps it on the entry
+ * the viewer leaves. A view that can be left without the renderer hearing it (a link pressed in a frame where nothing
+ * runs) dispatches a bubbling `kept` event on its host once what it keeps settles, for the renderer to read it then
+ * (@since 2.77).
  */
 export type Mounted = {
   update(board: Board, subject: Subject): void
@@ -66,6 +74,7 @@ export type Mounted = {
   visible?(on: boolean): void
   tab?(): TabWords | undefined
   options?(options: Record<string, unknown>): void
+  kept?(): unknown
   close(): void
 }
 

@@ -54,7 +54,11 @@ export type HostDeps = {
 }
 
 /** Where a view is mounted: its scale, its options, and `showing`, told what it shows below its subject, where a renderer names that. */
-export type Placed = { scale: Scale | undefined; options: Record<string, unknown>; showing?: (subject: Subject) => void; args?: string[] }
+/**
+ * Where a view is mounted: its region's scale, its options, `showing` (`kit.showing`), its location's `args`, and
+ * `kept`, what it kept of itself when the viewer last left it there (`Mounted.kept`), handed as `ctx.kept`.
+ */
+export type Placed = { scale: Scale | undefined; options: Record<string, unknown>; showing?: (subject: Subject) => void; args?: string[]; kept?: unknown }
 
 /** What a hosted view was asked while it isn't mounted, handed to it once it is: `seen` only once told, `pending` the subjects `show` was handed. */
 type Asked = { subject: Subject; options: Record<string, unknown>; seen: boolean | undefined; pending: Subject[] }
@@ -248,7 +252,7 @@ export function viewHost(deps: HostDeps) {
    * `showing`; `show` handed before the mount settles waits for it; new options are handed to its `options`, else it is
    * mounted afresh.
    */
-  function mountView(view: View, el: HTMLElement, subject: Subject, { scale, options, showing, args }: Placed) {
+  function mountView(view: View, el: HTMLElement, subject: Subject, { scale, options, showing, args, kept }: Placed) {
     el.dataset.view = view.id
     el.classList.add('tower-fit')
     const scope = `v${++mounts}`
@@ -321,7 +325,7 @@ export function viewHost(deps: HostDeps) {
         mount: ({ mount, subject, options }, dispatch) => {
           const broke = (err: Error) => dispatch({ type: 'broke', why: err.message })
           try {
-            const ctx = { tower, board: board(), subject, kit, state: stateOf(view.id), options, scale, scope, ...(args && { args }) }
+            const ctx = { tower, board: board(), subject, kit, state: stateOf(view.id), options, scale, scope, ...(args && { args }), ...(kept !== undefined && { kept }) }
             Promise.resolve(mount(el, ctx)).then((done) => dispatch({ type: 'settled', done }), broke)
           } catch (err) {
             broke(err as Error)
@@ -369,6 +373,11 @@ export function viewHost(deps: HostDeps) {
       tab: () => {
         const now = machine.state()
         return now.t === 'mounted' ? now.done.tab?.() : undefined
+      },
+      /** What it keeps of itself to be found as the viewer left it (`Mounted.kept`); what it was mounted with until it is mounted. */
+      kept: (): unknown => {
+        const now = machine.state()
+        return now.t === 'mounted' ? now.done.kept?.() : now.t === 'closed' || now.t === 'failed' ? undefined : kept
       },
       /** Whether it is mounted and answers `tab()` itself, so `tab` says what the view read rather than nothing yet. */
       tallies: () => {

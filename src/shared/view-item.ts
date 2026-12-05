@@ -72,13 +72,13 @@ export const versioned = ({ url, version }: Body) => (version === undefined ? es
  * kept is closed, where it was scrolled to handed to the newer; the one drawn is handed the board, a subject below, and whether it
  * is seen; `close` ends them all.
  */
-const draws = (spec: TypeViewSpec, el: HTMLElement) => {
+const draws = (spec: TypeViewSpec, el: HTMLElement, from: number | undefined) => {
   let n = 0
   let closed = false
   let seen = true
   let drawn: Drawn | undefined
   /** Where the last body drawn was scrolled to, carried past draws that drew nothing: one still reading, or one that failed. */
-  let scroll: number | undefined
+  let scroll = from
   const end = () => {
     drawn?.close()
     drawn = undefined
@@ -98,6 +98,11 @@ const draws = (spec: TypeViewSpec, el: HTMLElement) => {
     },
     update: () => drawn?.update?.(),
     show: (subject: Subject) => drawn?.show?.(subject) ?? false,
+    /** What the frame keeps of itself: where its body is scrolled to, once it is known. */
+    kept: () => {
+      const at = drawn?.scroll?.() ?? scroll
+      return at === undefined ? undefined : { scroll: at }
+    },
     visible: (on: boolean) => {
       seen = on
       drawn?.visible?.(on)
@@ -109,8 +114,14 @@ const draws = (spec: TypeViewSpec, el: HTMLElement) => {
   }
 }
 
+/** Where a frame's body was scrolled to, as its `kept` said it. */
+const keptScroll = (kept: unknown) => {
+  const at = (kept as { scroll?: unknown } | undefined)?.scroll
+  return typeof at === 'number' ? at : undefined
+}
+
 /** A kept item's frame: its head over its body, drawn again when the item changes. */
-const itemFrame = (spec: TypeViewSpec): Mount => (host, { tower, board: first, subject, kit }) => {
+const itemFrame = (spec: TypeViewSpec): Mount => (host, { tower, board: first, subject, kit, kept }) => {
   let board = first
   const { project, collection, id: itemId } = subject.value as FloorItem & { project: string; collection: string }
   const floor = () => board.floors.find((f) => f.id === project) as Floor
@@ -123,7 +134,7 @@ const itemFrame = (spec: TypeViewSpec): Mount => (host, { tower, board: first, s
   const [lead, own, body] = [host.querySelector('.lead')!, host.querySelector('.own')!, host.querySelector<HTMLElement>('.shelf-body')!]
   const addsEl = host.querySelector<HTMLElement>('.adds')!
   const adds = kit.region(addsEl, 'item.head', subject)
-  const bodies = draws(spec, body)
+  const bodies = draws(spec, body, keptScroll(kept))
 
   const { title } = keptTitles((project, collection, id) => tower.text(itemPath(project, collection, id)), () => drawHead())
 
@@ -192,6 +203,7 @@ const itemFrame = (spec: TypeViewSpec): Mount => (host, { tower, board: first, s
     },
     show: (s) => bodies.show(s),
     visible: (on) => bodies.visible(on),
+    kept: () => bodies.kept(),
     close() {
       bodies.close()
       adds.close()
@@ -240,10 +252,10 @@ const versionedRead = (subject: Subject) => {
  * strip's, drawn again, where it was scrolled to, each time a shown file changes on disk. A video it shows plays as it
  * opens and pauses while hidden.
  */
-const bareFrame = (spec: TypeViewSpec): Mount => (host, { tower, subject, kit }) => {
+const bareFrame = (spec: TypeViewSpec): Mount => (host, { tower, subject, kit, kept }) => {
   host.innerHTML = `<style>${viewCss(spec.id, `${spec.rules}\n${SHOWN_RULES}`)}</style><div class="shown-body"></div>`
   const body = host.querySelector<HTMLElement>('.shown-body')!
-  const bodies = draws(spec, body)
+  const bodies = draws(spec, body, keptScroll(kept))
   /** The file's version as last said, undefined until the watch says one: the body drawn as the view opens is of it. */
   let version: number | null | undefined
   const drawBody = () => {
@@ -271,6 +283,7 @@ const bareFrame = (spec: TypeViewSpec): Mount => (host, { tower, subject, kit })
   return {
     update: () => bodies.update(),
     show: (s) => bodies.show(s),
+    kept: () => bodies.kept(),
     visible(on) {
       bodies.visible(on)
       if (!on) for (const video of body.querySelectorAll('video')) video.pause()

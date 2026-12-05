@@ -36,6 +36,9 @@ import { frameSource, PASSAGE_RULES, pickPassages, type Picks, type Where } from
 const CONTENTS_PX = 208
 const FRAME_MIN_PX = 520
 
+/** How long a frame's scroll rests before it counts as settled, in ms. */
+const SETTLE_MS = 300
+
 /** How far below the frame's top a heading is still the one being read, in pixels: one scrolled to sits at the top. */
 const READING_PX = 16
 
@@ -164,7 +167,8 @@ const lineOf = (block: Element) => {
  * column's text (`moreSpots`), and tells `reading` which of `entries`, the elements the contents go to, is the one
  * being read (`readingAt`), when there are any. Nothing is heard inside a frame where nothing runs, so each animation
  * frame while seen reads the frame's scroll position, and when it or the size of the frame's body changed, reads
- * every anchor and entry, then writes every ⋯. `left` says the side the ⋯ stand on. `visible(false)` stops until
+ * every anchor and entry, then writes every ⋯; once the scroll rests, it fires a bubbling `kept` on the frame for the
+ * renderer to keep where it is. `left` says the side the ⋯ stand on. `visible(false)` stops until
  * `visible(true)`, which places them again; `close` ends it.
  */
 function followSections(frame: HTMLIFrameElement, blocks: HTMLElement[], buttons: HTMLElement[], entries: HTMLElement[], reading: (i: number) => void, left: () => boolean) {
@@ -193,9 +197,17 @@ function followSections(frame: HTMLIFrameElement, blocks: HTMLElement[], buttons
     const atEnd = height > win.innerHeight && win.scrollY + win.innerHeight >= height - 1
     reading(atEnd ? readingAtEnd(entryTops, win.innerHeight) : readingAt(entryTops, READING_PX))
   }
+  /** Says where the frame is scrolled to has settled, by a bubbling `kept` (`Mounted.kept`): a link pressed in it leaves unheard. */
+  let settling = 0
+  const settled = () => frame.dispatchEvent(new Event('kept', { bubbles: true }))
   const look = () => {
     tick = requestAnimationFrame(look)
-    if (win.scrollY !== scrolled) (scrolled = win.scrollY), (moved = true)
+    if (win.scrollY !== scrolled) {
+      scrolled = win.scrollY
+      moved = true
+      clearTimeout(settling)
+      settling = window.setTimeout(settled, SETTLE_MS)
+    }
     if (moved) (moved = false), place()
   }
   const resized = new ResizeObserver(() => void (moved = true))
@@ -208,6 +220,7 @@ function followSections(frame: HTMLIFrameElement, blocks: HTMLElement[], buttons
   const stop = () => {
     resized.disconnect()
     cancelAnimationFrame(tick)
+    clearTimeout(settling)
   }
   start()
   return {

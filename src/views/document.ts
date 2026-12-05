@@ -1,7 +1,7 @@
 import { type CheckoutFile, fileSubject, linkedFile } from '/lib/board.js'
 import { relativeHref } from '/lib/markdown.js'
 import type { Kit } from '/lib/view.js'
-import { decoded, linkTo, type LinkTo, NO_HREF, scrollToFragment } from '../shared/view-frame.ts'
+import { decoded, holdScroll, linkTo, type LinkTo, NO_HREF, scrollToFragment } from '../shared/view-frame.ts'
 import { type Body, bodyText, type Drawn, typeView } from '../shared/view-item.ts'
 import { drawSections, SECTIONS_RULES } from '../shared/view-sections.ts'
 
@@ -43,7 +43,7 @@ async function draw(el: HTMLElement, at: Body): Promise<Drawn | undefined> {
     docCss,
     links: (doc) => (file ? linkedFrom(doc, file, kit) : () => undefined),
     opened: (doc) => {
-      if (at.scroll !== undefined) return doc.defaultView!.scrollTo(0, at.scroll)
+      if (at.scroll !== undefined) return holdScroll(doc, at.scroll)
       if (file?.fragment && !scrollToFragment(doc, file.fragment)) kit.toast(`#${file.fragment} names no heading in ${file.path}`)
     },
   })

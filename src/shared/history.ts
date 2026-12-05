@@ -93,6 +93,11 @@ export function placeIn(win: HistoryWindow, capture: () => Record<string, unknow
   return {
     /** The entry stood on now. */
     entry: () => entry() ?? OPENED,
+    /**
+     * Writes what the screen keeps of itself onto the entry stood on now, for a part that can be left without a word: a
+     * link pressed in a frame where nothing runs moves the page before anything hears it. @since 2.77
+     */
+    keep: save,
     /** What the part `part` of the screen kept of itself on the entry stood on now. */
     view: (part: string): unknown => entry()?.view[part],
     /**

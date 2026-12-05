@@ -1,5 +1,5 @@
 import { can, type Card, conversationSubject, saidSubject, shownSubject, type Subject } from '/lib/board.js'
-import { type Brief, briefCss, briefKey, type BriefMarkdown, briefNewCss, briefNewHtml, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead } from '/lib/brief.js'
+import { type Brief, briefCss, type Follow, briefKey, type BriefMarkdown, briefNewCss, briefNewHtml, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead } from '/lib/brief.js'
 import { loop } from '/lib/machine.js'
 import { addedActions } from '/lib/layout.js'
 import { fenceText, markdownCss, markdownKept } from '/lib/markdown.js'
@@ -21,10 +21,15 @@ import { saidOf } from '../shared/brief.ts'
  * and answer drawn is a viewer subject on the page's bus (`said`), and holds the commands offered on it beside its copy
  * (`said.acts`). What the worker showed is drawn where it showed it, and a tap displays it where the renderer displays a
  * showing (`kit.displays`). Its foot, under the scroll, holds the view that writes to the worker (`card.composer`), at its natural
- * height up to a cap, then scrolling; with no view there it takes no room.
+ * height up to a cap, then scrolling; with no view there it takes no room. Left and mounted again (Back to it), it is
+ * drawn as the viewer left it (`BriefKept`): where it was read, whether it followed its end, the folds, answers and
+ * tool calls open.
  */
 
 const ID = 'tower/brief'
+
+/** What a brief keeps of itself to be drawn as the viewer left it (`Mounted.kept`). */
+type BriefKept = { scroll: number; follow: Follow; folds: string[]; expanded: string[]; tools: string[] }
 
 /** A set of folds as one string, to tell whether it changed. */
 const foldsKey = (open: ReadonlySet<string>) => [...open].sort().join(' ')
@@ -45,7 +50,7 @@ const CSS = `:where([data-view="${ID}"]) {
 /** A worker has a Brief tab wherever the board offers its brief: every worker, whatever its state. */
 export const tab: Tab = (_board, subject) => (can(subject.value as Card, 'brief') ? {} : undefined)
 
-export const mount: Mount = (host, { tower, board: first, subject: at, kit, scope }) => {
+export const mount: Mount = (host, { tower, board: first, subject: at, kit, scope, kept }) => {
   let board = first
   let subject = at
   let card = at.value as Card
@@ -66,7 +71,9 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
   let seen = true
   const pill = host.querySelector<HTMLElement>('[data-brief-new]')!
   /** Whether the viewer follows the brief's end, or reads above it counting the messages since. */
-  const follow = loop({ state: FOLLOWING, handlers: followHandlers, execute: followExecutors(el, () => pill) })
+  /** What it kept when the viewer last left it, drawn by its first draw. */
+  let restoring = kept as BriefKept | undefined
+  const follow = loop({ state: restoring?.follow ?? FOLLOWING, handlers: followHandlers, execute: followExecutors(el, () => pill) })
   const unwatch = watchFollow(el, follow.dispatch)
 
   /** The view writing to the worker (`card.composer`): the region picks it, and hides the foot while it has none. */
@@ -95,10 +102,12 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
   /** Draws the brief read; `same`, a redraw of what is drawn, keeps its folds and opened answers. */
   function draw(same: boolean) {
     if (!threads) return
-    const open = same ? openFolds(body) : new Set<string>()
+    const back = restoring
+    restoring = undefined
+    const open = same ? openFolds(body) : new Set<string>(back?.folds)
     foldsDrawn = foldsKey(open)
-    const expanded = same ? expandedSaid(body) : new Set<string>()
-    const opened = same ? openTools(body) : new Set<string>()
+    const expanded = same ? expandedSaid(body) : new Set<string>(back?.expanded)
+    const opened = same ? openTools(body) : new Set<string>(back?.tools)
     for (const s of said.values()) kit.bus.clear(s.key)
     said = new Map(saidOf(threads, board.runtimes[card.runtime].label).map(({ key, text, what: _, ...s }) => [key, saidSubject({ ...s, card: card.id, project: card.project, body: text })]))
     for (const s of said.values()) kit.bus.publish(s, at.key)
@@ -112,7 +121,8 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
     morphPanel(body, foldedBriefHtml({ briefs: threads, agent: board.runtimes[card.runtime].label, callsign: card.callsign, said: markdownKept, promptBy, open, expanded, markdown, working: card.status === 'working', adds, acts, openTools: opened, tools: (key) => tools.get(key), opens, scope }))
     placeRegions()
     follow.dispatch({ type: 'drawn', said: saidKeys(threads) })
-    if (!same) follow.dispatch({ type: 'jump' })
+    if (back?.follow.t === 'reading') el.scrollTop = back.scroll
+    else if (!same) follow.dispatch({ type: 'jump' })
     for (const details of body.querySelectorAll<HTMLDetailsElement>('details[data-tool][open]')) readTool(details.dataset.tool!)
   }
 
@@ -241,6 +251,7 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
       read()
       composer.visible?.(on)
     },
+    kept: (): BriefKept => restoring ?? { scroll: el.scrollTop, follow: follow.state(), folds: [...openFolds(body)], expanded: [...expandedSaid(body)], tools: [...openTools(body)] },
     close() {
       offStore()
       unwatch()
