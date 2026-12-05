@@ -25,7 +25,6 @@ export type {
 export {
   attachHtml,
   typeAtCaret,
-  UPLOAD_LIMIT,
   wireAttach,
 } from '../shared/uploads.ts'
 export type {
