@@ -1113,12 +1113,18 @@ const place = placeIn(
   (/** @type {HistoryEntry} */ entry) => arrive(entry),
 )
 
-/** Draws the entry stood on as it was left. @param {HistoryEntry} entry */
+/**
+ * Draws the entry stood on as it was left. A sheet's entry keeps nothing of the screen under it, which stays as it
+ * stood: its floor and search are left as they are.
+ * @param {HistoryEntry} entry
+ */
 const arrive = (entry) => {
   closing = false
   const was = drawn.at
-  kept.floor = typeof entry.view.floor === 'string' ? entry.view.floor : ''
-  kept.query = typeof entry.view.query === 'string' ? entry.view.query : ''
+  if (entry.sheet === undefined) {
+    kept.floor = typeof entry.view.floor === 'string' ? entry.view.floor : ''
+    kept.query = typeof entry.view.query === 'string' ? entry.view.query : ''
+  }
   draw()
   if (drawn.at !== was) markSeen(route())
   restore(entry)
