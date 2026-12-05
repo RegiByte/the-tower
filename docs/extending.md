@@ -495,12 +495,15 @@ Everything a renderer can do is an HTTP route on `http://127.0.0.1:<port>`:
   too while no tower page has been acted on since the tower started (`last` comes from `viewer/active` alone, and
   after a restart only the page with focus says it): a consumer that wants an answer then can take the one entry of
   `viewers.selected` when it holds exactly one, which today is a tower page's, since no other renderer says a selection.
-- **Reads**: `GET /board` (SSE: `{v, board}`, again on every change), `GET /board/changes` (SSE: `/board`'s first event, then `{v, served, change}` per change, a whole board again starting the chain over), `/renderers`, `/stats`, `/changes/<id>` (`?scope=all`, the default, `uncommitted` or a commit),
+- **Reads**: `GET /board` (SSE: `{v, board}`, again on every change), `GET /board/changes` (SSE: `/board`'s first event, then `{v, served, change}` per change, a whole board again starting the chain over), `/renderers`, `/stats`, `/changes/<id>` (`?scope=all`, the default, `uncommitted` or a commit; once the worker's worktree is gone, the commits of the branch cut under its name, while git keeps it: 2.78),
   `/conversations/<id>` (each turn with Claude's `steps`: its words, its tool calls and the messages it sent), `/conversations/<id>/<conversation>` (one
   conversation, every turn) and `/conversations/<id>/tool/<call>` (one tool call: its input, its permission check, how
   it ended), `/archive/<project>`, `/collection/<project>/<collection>/<item>`, `/titles/collection/<project>/<collection>`
   and `/titles/shelf/<project>/<n>` (each file's title, its first line after the title and when it last changed, read from
-  the files, to list and search them: 2.71), the bundled extensions' reads
+  the files, to list and search them: 2.71), `/titles/shown/<id>` (the same of each file a worker showed) and
+  `/thumbnail/<id>/<path>` (an image a worker showed as a PNG at most 480 px on its longer side, drawn once and cached:
+  2.78; macOS only, elsewhere it answers `unavailable`: draw the type label, or read `/shown/<id><path>`), the bundled
+  extensions' reads
   (`/reviews/history/<project>`, `/quota/reads`, and `/policies/runs/<project>?policy&limit`, a policy's runs, newest
   first, each with its worker as it is now), `/landing?project&branch` (what
   landing changed on a branch: each commit landed as an edited copy, with `git range-diff`), `/origins`, `/patterns` (what users found doing with the tower, one story each, from the checkout's `docs/patterns/`), `/extensions` (the extensions the tower runs, none yet, and its resources as braided orders them: layers, start and halt order, dependents, and the graph as Mermaid text; the chain around each verb or hook, each hook's answerers, and the verbs the core's composites call). `/stats?from&to&bucket&project` (epoch ms, `bucket` `hour` or `day`) answers `Stats`
@@ -1607,7 +1610,10 @@ changes. `show(subject)` reaches a tab through the card: `display` of a conversa
 (`linesSubject` in `/lib/board.js`, a viewer subject: a card's repo, path and line range) Changes at them, of a showing
 its tab. The tower page fills a region in the elements of the host marked `data-holds` when it has them: `card.head`'s
 badges, lines and actions each where `tower/card` places them, `card.panes`' tab strip (`tabs`) and its views
-(`views`). It keeps the last four workers left drawn and hidden, told `visible(false)`, so one is as it was left when
+(`views`). The core's `tower/shown`, everything a worker showed in one list, is offered there too, and the page's own
+layout hides it, since each showing is already a tab: naming it in `card.panes`' `order` in `renderers.page.layout`
+shows it again. The phone draws its own `card.panes` as segments under a worker's header, Brief first, Shown among
+them, one view mounted at a time and each segment an entry of its history. The page keeps the last four workers left drawn and hidden, told `visible(false)`, so one is as it was left when
 gone back to.
 
 **Picked lines.** Lines picked in a worker's Changes are a `lines` subject (`linesSubject` in `/lib/board.js`:
