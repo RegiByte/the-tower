@@ -28,8 +28,9 @@ const actsOnLines = (board: Board, c: Card) =>
   viewsOf(board).some((v) => v.on.includes('lines') && v.scales.includes('row') && !v.off?.includes(c.project)) || addedActions(board, anyLines(c)).length > 0
 
 const CSS = `:where([data-view="${ID}"]) {
-  position: absolute; inset: 0;
+  position: absolute; inset: 0; container-type: size;
   & > .changes { position: absolute; inset: 0; overflow: auto; padding: 0 var(--sp-xl) 48px; background: var(--panel); color: var(--ink); scrollbar-gutter: stable; }
+  @container (max-width: 560px) { & > .changes { padding-inline: var(--sp-m); } }
 }`
 
 /** The files a worker's checkout changed, as the board counts them, until its Changes are read and tally files viewed of them. */
