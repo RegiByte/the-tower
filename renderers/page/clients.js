@@ -13,8 +13,8 @@ import { clientOf } from '/lib/client.js'
 
 const [quota, drafts] = await Promise.all([
   /** @type {typeof clientOf<Quota>} */ (clientOf)('/x/quota/quota.js', { commandProbes: () => [] }),
-  /** @type {typeof clientOf<Drafts>} */ (clientOf)('/x/drafts/drafts.js', { draftsOf: () => undefined, draftItem: () => undefined, draftTitles: () => ({ title: () => '', prune: () => {} }) }),
+  /** @type {typeof clientOf<Drafts>} */ (clientOf)('/x/drafts/drafts.js', { draftsOf: () => undefined, draftTitles: () => ({ title: () => '', prune: () => {} }) }),
 ])
 
 export const { commandProbes, PROBE_ATTENTION, probedLines, probeLine, probeTitle } = quota
-export const { DRAFTS, discard, draftItem, draftPath, draftsOf, draftTitles, keepUnsent, openDraft, titleOf } = drafts
+export const { DRAFTS, discard, draftPath, draftsOf, draftTitles, draftToStart, keepUnsent, titleOf } = drafts

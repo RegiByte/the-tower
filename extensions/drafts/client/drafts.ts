@@ -72,6 +72,16 @@ export async function openDraft(io: DraftIo, project: string, item: Item): Promi
   return text === undefined ? undefined : { ...newDraft(project), id: item.id, text, saved: text, modifiedAt: item.modifiedAt }
 }
 
+/**
+ * The draft kept as `id` as a new worker's form opens on it, its text read as it is on disk now; else why not, for the
+ * renderer to say: it is gone, or it can't be read.
+ */
+export async function draftToStart(io: DraftIo, floors: Floor[], project: string, id: string): Promise<Draft | string> {
+  const item = draftItem(floors, project, id)
+  const d = item && (await openDraft(io, project, item).catch((err: Error) => err.message))
+  return d ?? 'That draft is gone'
+}
+
 export const isEdited = (d: Draft) => d.text !== d.saved
 
 /** A draft open is saved this long after its last keystroke. */
