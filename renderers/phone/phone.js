@@ -106,7 +106,7 @@ const bus = busOf()
 const inbox = await /** @type {typeof clientOf<InboxClient>} */ (clientOf)('/x/inbox/inbox.js', { inboxOf: () => [], needsYou: () => false, unreadOn: () => 0 })
 
 /** Drafts as the bundled `drafts` extension keeps them: a new worker's prompt kept in one, or started from one. None where it doesn't run. */
-const drafts = await /** @type {typeof clientOf<DraftsClient>} */ (clientOf)('/x/drafts/drafts.js', { draftsOf: () => undefined, draftItem: () => undefined })
+const drafts = await /** @type {typeof clientOf<DraftsClient>} */ (clientOf)('/x/drafts/drafts.js', { draftsOf: () => undefined })
 /** The drafts collection's reads and writes. */
 const draftIo = {
   call: tower.call,
@@ -916,7 +916,7 @@ const spawning = spawnIn(
  * it, the sheet grows back under the finger, and the click lands on whatever is there by then.
  */
 spawnSheet.addEventListener('mousedown', (e) => {
-  if (typing() && /** @type {Element} */ (e.target).closest('footer button')) e.preventDefault()
+  if (typing() && /** @type {Element} */ (e.target).closest(':is(footer button, [data-attach])')) e.preventDefault()
 })
 
 /**
@@ -939,10 +939,8 @@ const spawnFrom = async (on) => {
   const f = on?.project === undefined ? undefined : board().floors.find((f) => f.id === on.project)
   if (!on || !f || !can(f, 'spawn')) return false
   if (on.kind !== `item.${drafts.DRAFTS}`) return (void openSpawn(f.id), true)
-  const item = drafts.draftItem(board().floors, f.id, /** @type {{ id: string }} */ (on.value).id)
-  const d = item && (await drafts.openDraft(draftIo, f.id, item).catch((/** @type {Error} */ err) => (toast(err.message), null)))
-  if (d === null) return true
-  if (!d) return (toast('That draft is gone'), true)
+  const d = await drafts.draftToStart(draftIo, board().floors, f.id, /** @type {{ id: string }} */ (on.value).id)
+  if (typeof d === 'string') return (toast(d), true)
   void openSpawn(f.id, { d, text: d.text })
   return true
 }
