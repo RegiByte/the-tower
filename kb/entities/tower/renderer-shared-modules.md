@@ -50,8 +50,9 @@ behavior ([[renderer-is-disposable]]):
   root it draws in, `open`, `close`, and where the caret starts); `wireSpawn` is the modal dialog's shell, and the
   phone's is a `<tower-drawer>` sheet, so its fields, extension fields, defaults and validation are one model. It
   opens on a floor or on none yet, Start disabled until a `floor` event picks one; that event, at any time, draws the
-  form again on the new floor with every text typed kept (the prompt, the callsign, a cut's name and branch), its
-  choices back at the new floor's defaults. A renderer's way of picking the floor is its own: the floor picker of
+  form again on the new floor with every text typed kept (the prompt, the callsign, a cut's name and branch) and
+  each choice the new floor still offers (runtime, model, effort, an extension's field), where it starts back at the
+  new floor's default. A renderer's way of picking the floor is its own: the floor picker of
   `/lib/view.js` ([`floorSheet`](ref:hub/src/shared/floor-picker.ts#floorSheet), `floorPickHtml`, `floorRows`), a
   row naming the floor and a `<tower-drawer>` over the item list's search, is the phone's.
   Given `io.upload` (API 1.169), a file dropped anywhere on the dialog, or pasted on its prompt without plain text, is

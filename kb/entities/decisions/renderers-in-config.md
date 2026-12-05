@@ -62,7 +62,7 @@ update of the core never touches it.
   in a `<tower-drawer>`, its news as rows with Done; Workers, those on duty by attention (a lamp, the last tool line,
   how long ago it was heard, its unread turns from `card.x.inbox.unread`), the floor shown picked in a sheet of floors
   to search ([`floorSheet`](ref:hub/src/shared/floor-picker.ts#floorSheet), those with workers on duty first), one New
-  worker button opening the shared new-worker form in a sheet (`spawnIn`) on the floor shown, or on none when all are,
+  worker button opening the shared new-worker form in a sheet (`spawnIn`) on the floor shown, or on the only floor that can start one, or else on none,
   Start waiting until one is picked; the form's floor is changed in the same sheet of floors stacked over the form,
   keeping what was typed, and the phone then opens the worker it starts; and each floor's past workers read from
   `GET /archive/<project>` ([`workers.js`](ref:hub/renderers/phone/workers.js)); a view's `run('spawn')` opens the same
