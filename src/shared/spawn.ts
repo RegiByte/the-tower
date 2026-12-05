@@ -4,7 +4,7 @@ import { branchPlaceholder, callsignRefusal, cutLine, cutNameOf, effortChoices, 
 import { commandOf } from './keymap.ts'
 import { tagOf } from './tags.ts'
 import { loop, type Handlers, type Loop, type StateEffect } from './loop.ts'
-import { base64Of, uploadRefusal } from './uploads.ts'
+import { typeAtCaret, wireAttach } from './uploads.ts'
 
 /**
  * The new-worker dialog as a machine, every renderer's: `spawnHandlers` its steps, `spawnIn` the shell it runs in
@@ -130,8 +130,8 @@ export const closedIn = <D>(root: HTMLElement): SpawnEvent<D> => ({ type: 'close
  * Runs the new-worker form in `shell`, opened by dispatching `open`. The form's summary, branch placeholder and callsign's
  * refusal follow its fields; Start (or the `submit` key) starts a worker once the form is valid, and Cancel
  * closes it, except while Start waits on the tower. The shell closes from its buttons, never by a form submit: a
- * shelf page runs sandboxed without `allow-forms`. Files dropped or pasted on the prompt land in it as their paths, as on
- * a terminal, when the renderer gives `upload`: a screenshot dragged in reaches Claude as its file.
+ * shelf page runs sandboxed without `allow-forms`. Files dropped or pasted on the prompt, or picked with its Attach, land
+ * in it as their paths, as on a terminal, when the renderer gives `upload`: a screenshot dragged in reaches Claude as its file.
  */
 export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnIo<D, I, K>): Loop<Spawning<D>, SpawnEvent<D>> {
   const { root } = shell
@@ -178,28 +178,22 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
     io.kept(kept)
     io.toast(`${from ? 'Your edits were kept in the draft' : 'Your prompt was kept as a draft'}: ${drafts.titleOf(kept.text)} (${tagOf(kept.id!)})`)
   }
-  /**
-   * Files given to the prompt, uploaded one by one, their paths typed at the caret a space apart and from the text
-   * around them. Refused whole, said in a toast, when one is over the tower's bound.
-   */
-  async function typePaths(upload: NonNullable<SpawnIo<D, I, K>['upload']>, files: File[]) {
-    const refusal = files.map((file) => uploadRefusal(file.name, file.size)).find(Boolean)
-    if (refusal) throw new Error(refusal)
-    const paths = []
-    for (const file of files) paths.push(await upload(file.name, await base64Of(file)))
-    if (machine.state().t !== 'editing') return
-    const area = prompt()
-    const { selectionStart: at, selectionEnd: end, value } = area
-    const before = at && !/\s/.test(value[at - 1]) ? ' ' : ''
-    const after = end < value.length && !/\s/.test(value[end]) ? ' ' : ''
-    area.focus()
-    area.setRangeText(`${before}${paths.join(' ')}${after}`, at, end, 'end')
-    sync()
-  }
+  /** Files given to the prompt: their paths typed at its caret once they are up, while the form is still being filled in. */
+  const attach =
+    io.upload &&
+    wireAttach(
+      root,
+      io.upload,
+      (paths) => {
+        if (machine.state().t !== 'editing') return
+        typeAtCaret(prompt(), paths.join(' '))
+        sync()
+      },
+    )
   const takeFiles = (e: Event, list: FileList | undefined) => {
-    if (!io.upload || !list?.length || machine.state().t !== 'editing') return
+    if (!attach || !list?.length || machine.state().t !== 'editing') return
     e.preventDefault()
-    typePaths(io.upload, [...list]).catch((err: Error) => io.toast(err.message))
+    attach([...list])
   }
   const machine = loop({
     state: spawnClosed<D>(),
@@ -209,6 +203,7 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
         const f = floorOf(project)!
         root.innerHTML = spawnFormHtml(f, io.board(), { sign: io.sign(f), draft: on === undefined ? undefined : io.drafts?.titleOf(text), fields: formFields(io.board(), f) })
         prompt().value = text
+        if (!io.upload) root.querySelector('.attach')!.remove()
         sync()
         shell.open()
         io.shown()
@@ -238,7 +233,7 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
   root.addEventListener('valuechange', () => queueMicrotask(sync))
   /** Files dropped anywhere on the form go to the prompt, so a drop that misses it never opens the file in place of the page. */
   root.addEventListener('dragover', (e) => {
-    if (!io.upload || !e.dataTransfer?.types.includes('Files') || machine.state().t !== 'editing') return
+    if (!attach || !e.dataTransfer?.types.includes('Files') || machine.state().t !== 'editing') return
     e.preventDefault()
     e.dataTransfer.dropEffect = 'copy'
   })

@@ -1,6 +1,6 @@
 import { callOf, cardSubject } from '/lib/board.js'
 import { chordLabel, commandOf } from '/lib/keys.js'
-import { viewLayer } from '/lib/view.js'
+import { attachHtml, typeAtCaret, viewLayer, wireAttach } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 
 /**
@@ -9,7 +9,8 @@ import { esc } from '/lib/words.js'
  * prompt with nothing typed in its terminal; Enter is a newline. The tower checks again as the text arrives: a refusal
  * leaves the text in the box and says why under it. Text starting with `/` or `!` is not sent: plain text only. Text sent
  * clears the box, and the prompt shows in the Brief from the log. What is typed is kept per worker in the view's
- * state, so a reload or another renderer finds it.
+ * state, so a reload or another renderer finds it. Attach puts the paths of files picked (on a phone, its photos, its
+ * camera or its files) at the caret once they are uploaded, as a terminal takes a file pasted in.
  */
 
 const ID = 'chat/input'
@@ -22,13 +23,15 @@ const STYLE = `:where([data-view="${ID}"]) {
   & textarea::placeholder { color: var(--faint); }
   & .foot { display: flex; align-items: center; gap: var(--sp-s); font-size: var(--fs-s); color: var(--muted); }
   & .say { flex: 1; min-width: 0; }
+  & .attach { flex: 0 1 auto; }
+  & .attach-status:empty { display: none; }
   & .say.refused { color: var(--ink); }
   & .say button { min-height: 0; margin-left: var(--sp-s); padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
   & .hint { color: var(--faint); font-size: var(--fs-xs); white-space: nowrap; }
   @media (pointer: coarse) {
     & textarea { font-size: max(16px, 1em); }
     & .hint { display: none; }
-    & [data-chat-send] { min-width: 64px; min-height: 44px; }
+    & :is([data-chat-send], .attach-btn) { min-width: 64px; min-height: 44px; }
   }
 }`
 
@@ -81,7 +84,7 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
 
   host.innerHTML = `<style>${viewLayer(STYLE)}</style><div class="chat">
     <textarea data-chat-text rows="2"></textarea>
-    <div class="foot"><span class="say" aria-live="polite"></span><span class="hint"></span><button class="primary" data-chat-send>Send</button></div>
+    <div class="foot">${attachHtml('images or files: their paths go in the prompt')}<span class="say" aria-live="polite"></span><span class="hint"></span><button class="primary" data-chat-send>Send</button></div>
   </div>`
   const text = host.querySelector('[data-chat-text]')
   const say = host.querySelector('.say')
@@ -152,6 +155,15 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
     }
     draw()
   }
+
+  wireAttach(
+    host,
+    (name, data) => tower.call('upload', { name, data }).then((r) => r.path),
+    (paths) => {
+      typeAtCaret(text, paths.join(' '))
+      text.dispatchEvent(new Event('input'))
+    },
+  )
 
   text.addEventListener('input', () => {
     if (said.t === 'refused') said = { t: 'none' }

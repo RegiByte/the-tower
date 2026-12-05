@@ -13,6 +13,10 @@ The box clears once the prompt is sent, and the turn then shows in the Brief abo
 | --- | --- |
 | ![A worker's Brief with the chat box at its foot](shots/brief-light.png) | ![A worker's Brief with the chat box at its foot](shots/brief-dark.png) |
 
+**Attach** picks images or files (on a phone: a photo, the camera or Files). Each is uploaded to the tower and its
+path goes in the box where the caret was, as pasting a file into a terminal does, so Claude reads it from there. A
+file over the tower's upload limit is refused and the line under the box says why.
+
 **Send only while the worker waits at its prompt.** At other times the box still takes typing, but Send is off, and
 the line under the box says why: it is working, it asks you something, or one of Claude's screens holds it.
 
