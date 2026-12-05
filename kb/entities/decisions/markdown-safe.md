@@ -6,7 +6,7 @@
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-04",
+  "reviewed": "2026-12-05",
   "refs": [
     "hub/src/shared/markdown.ts",
     "hub/src/shared/markdown.ts#markdownHtml",
@@ -106,7 +106,9 @@ would reach for a markdown library's `parse` and draw it inline.
   frame: a section's ⋯, which opens what acts on it (`section.acts`), is drawn over the frame in the page's own
   document, kept level with its section's first block ([`followSections`](ref:hub/src/shared/view-sections.ts#followSections):
   each animation frame while the view is seen it reads the frame's `scrollY`, and when that or the body's size changed
-  reads every anchor and writes every ⋯), so a file's CSS, SVG, top layer or `inert` can't cover, move or click
+  reads every anchor and writes every ⋯; once the scroll rests it fires a bubbling `kept`, since a link pressed in the
+  frame leaves unheard, and a frame put back where it was read is held there through its first layouts,
+  [`holdScroll`](ref:hub/src/shared/view-frame.ts#holdScroll)), so a file's CSS, SVG, top layer or `inert` can't cover, move or click
   through one: an iframe paints only inside its own box, and the ⋯ is painted over it. The only thing the view writes
   into the frame for it is room: a section with a ⋯ inside the column's text has its first block padded clear of it.
   Document frames keep `documentHtml`'s full fidelity, author CSS included. A menu acts on the section whose key and
