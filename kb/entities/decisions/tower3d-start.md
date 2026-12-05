@@ -2,11 +2,11 @@
 {
   "type": "decision",
   "name": "Tower 3D starts under a loading screen, its shaders compiled before the first draw",
-  "summary": "index.html draws the elevator's panel before the bundle runs, a button per stage of the start (settings, models and the kit, the board, building the floors, lighting the scene) lit as the page reaches it. A live page draws nothing until its first board is built and every program its first frame uses is compiled off the main thread (renderer.compileAsync); that frame is drawn under the screen, which then fades. A fixture page drops the screen as it boots and draws as before.",
+  "summary": "index.html draws the elevator's panel before the bundle runs, a button per stage of the start (settings, models and the kit, the board, building the floors, lighting the scene) lit as the page reaches it. A live page draws nothing until its first board is built and every program its first frame uses is compiled off the main thread (renderer.compileAsync); that frame is drawn under the screen, which then fades. A fixture page drops the screen as it boots and draws from its start.",
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-11",
-  "reviewed": "2026-11-29",
+  "reviewed": "2026-12-05",
   "refs": [
     "hub/renderers/tower3d/index.html",
     "hub/renderers/tower3d/src/loading.ts",
@@ -55,7 +55,7 @@ thread with the GPU's program cache cold.
 - *A failed start says why.* A resource of the system that fails to start, and every one skipped for it, is written
   on the loading screen by name by [`boot.ts`](ref:hub/renderers/tower3d/src/boot.ts), which rejects the door's
   `ready()` with them ([[tower3d-system]]). Past that, [`failStart`](ref:hub/renderers/tower3d/src/feed.ts#failStart)
-  toasts what fails past it (the models' load, building the first board), writes it on the loading screen and rejects
+  toasts what fails later (the models' load, building the first board), writes it on the loading screen and rejects
   `ready()` with it ([[tower3d-door]]).
 
 **Alternatives considered.**

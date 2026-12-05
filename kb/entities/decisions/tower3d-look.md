@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-10",
-  "reviewed": "2026-11-28",
+  "reviewed": "2026-12-05",
   "refs": [
     "hub/renderers/tower3d/src/system.ts",
     "hub/renderers/tower3d/src/toon.ts#lightRamp",
@@ -45,8 +45,8 @@ way to turn it off.
   ([`skyline`](ref:hub/renderers/tower3d/src/exterior/skyline.ts#skyline), drawn by
   [`buildings`](ref:hub/renderers/tower3d/src/outside.ts#buildings)) is tiered towers seeded per site. A building
   leaves out what is thinner than a pixel from the nearest a viewer at the glass comes to it: drawn thinner, it
-  blinks as the view moves. Behind the roof's big screen the city gives way to a neighbourhood of houses and street
-  trees ([`neighbourhood`](ref:hub/renderers/tower3d/src/exterior/neighbourhood.ts#neighbourhood)), which the city
+  blinks as the view moves. On one side, between the ring road and the towers, the city gives way to a neighbourhood
+  of houses and street trees ([`neighbourhood`](ref:hub/renderers/tower3d/src/exterior/neighbourhood.ts#neighbourhood)), which the city
   skips ([`inNeighbourhood`](ref:hub/renderers/tower3d/src/exterior/neighbourhood.ts#inNeighbourhood)). The shell
   ([`frame`](ref:hub/renderers/tower3d/src/exterior/shell.ts#frame)) is mullions, spandrels and a coping, a floor's
   glass the height of its storey ([[floor-plan]]); the roof plant
@@ -63,7 +63,8 @@ way to turn it off.
   material's own shader patch, so the windows keep their hours with the lighting on.
 - *The lighting is one setting.* [`startLighting`](ref:hub/renderers/tower3d/src/light/setting.ts#startLighting)
   reads `tower.store` under [`LIGHTING_KEY`](ref:hub/renderers/tower3d/src/light/setting.ts#LIGHTING_KEY) (on
-  unless `false`) as the first resource of the page's system ([[tower3d-system]]), before anything draws. Every
+  unless `false`), a resource of the page's system the stage depends on ([[tower3d-system]]), so it is read before
+  anything draws. Every
   lighting path reads the one value it returns, `lit`, handed to the stage and the page; lit, it bands the toon ramp
   by the rig's ([`lightRamp`](ref:hub/renderers/tower3d/src/toon.ts#lightRamp)):
   - [`riseRig`](ref:hub/renderers/tower3d/src/light/rig.ts#riseRig) takes over the outside's lights and turns on a

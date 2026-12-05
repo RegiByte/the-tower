@@ -2,11 +2,11 @@
 {
   "type": "decision",
   "name": "Workers as KayKit characters on KayKit's rigs, posed by clips on the sim clock",
-  "summary": "Tower 3D's workers are KayKit characters (CC0) on KayKit's rigs, one skeleton per rig kind with its clips (the large rig's retargeted by the packer), posed through a mixer of their own set from sim time each frame, so stepped frames repeat. Looks are data, the wardrobe: fits, outfits and a mix that hashes each worker's id (or its callsign's name) into a body, paint and a part per slot by rendezvous. New parts are modelled by hand in a Blender kit (parts/parts.blend) and join a look's slots by their names, with no code.",
+  "summary": "Tower 3D's workers are KayKit characters (CC0) on KayKit's rigs, one skeleton per rig kind with its clips (the large rig's retargeted by the packer), posed through a mixer of their own set from sim time each frame, so stepped frames repeat. Looks are data, the wardrobe: fits, outfits and a mix that hashes each worker's id into a body, paint and a part per slot by rendezvous, after any outfit the mix names for its callsign's name. New parts are modelled by hand in a Blender kit (parts/parts.blend) and join a look's slots by their names, with no code.",
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-11",
-  "reviewed": "2026-11-29",
+  "reviewed": "2026-12-05",
   "refs": [
     "hub/renderers/tower3d/src/life.ts#moveTo",
     "hub/scripts/tower3d-characters.ts",
