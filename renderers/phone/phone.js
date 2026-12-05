@@ -7,8 +7,9 @@
  *
  * The hash is the route: empty for the Inbox, `#workers`, `#library`, `#l/<collection or shelf entry>` a list,
  * `#g/<project>` a floor's past workers, `#w/<id>` a worker, `#d/<subject>[~<file>]` a document (a shelf entry's file
- * after the `~`). Each screen keeps its scroll, its floor and its search on its history entry, and the drawer is an
- * entry of its own, so Back and the OS gesture find everything as it was left.
+ * after the `~`). Each screen keeps its scroll, its floor and its search on its history entry, and each sheet, the
+ * phone's own and every drawer a view opens, is an entry of its own, so Back and the OS gesture close it first and
+ * find everything as it was left.
  */
 import '/lib-ui/drawer.js'
 import '/lib-ui/popover.js'
@@ -686,6 +687,37 @@ const drawMenu = () => {
   menu.open = true
 }
 
+/**
+ * The drawer a view opened over the screen (a document's ⋯ section menu, a draft's actions), while one is: an entry of
+ * its own (`view`), so Back and the OS back gesture close it, and nothing else.
+ * @type {(HTMLElement & { open: boolean }) | undefined}
+ */
+let viewSheet
+screen.addEventListener('opened', (e) => {
+  viewSheet = /** @type {HTMLElement & { open: boolean }} */ (e.target)
+  delete viewSheet.dataset.shutting
+  if (place.entry().sheet !== 'view') place.openSheet('view')
+})
+screen.addEventListener('closed', (e) => {
+  if (e.target !== viewSheet) return
+  viewSheet = undefined
+  if (place.entry().sheet === 'view') place.closeSheet()
+})
+
+/**
+ * A view's drawer as the entry stood on names it: closed once the entry leaves it (Back, the OS gesture, another sheet
+ * taking its place); an entry naming one that no longer stands (the view closed under it, a reload) is stepped off.
+ */
+const drawViewSheet = () => {
+  if (viewSheet && !viewSheet.isConnected) viewSheet = undefined
+  const on = place.entry().sheet === 'view'
+  if (on && !viewSheet && !closing) return void ((closing = true), place.closeSheet())
+  if (on || !viewSheet) return
+  const was = viewSheet
+  viewSheet = undefined
+  shut(was)
+}
+
 /** Sends a worker home with everyone under it that runs, asked first. @param {Card} c */
 const sendHomeFrom = async (c) => {
   const sent = sentHome(cards(), c)
@@ -831,6 +863,7 @@ function draw() {
   drawDrawer()
   drawMenu()
   drawConfirm()
+  drawViewSheet()
   followBarColour()
 }
 

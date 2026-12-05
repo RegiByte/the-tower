@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-04",
+  "reviewed": "2026-12-05",
   "refs": ["hub/src/shared/model.ts#ShelfEntry", "hub/src/renderers.ts#BUILT_INS", "hub/renderers/doc/doc.js", "hub/renderers/doc/renderer.json", "hub/renderers/phone/phone.js", "hub/renderers/phone/inbox.js", "hub/renderers/phone/workers.js", "hub/renderers/phone/library.js", "hub/renderers/phone/renderer.json", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/renderers.ts#renderersOf", "hub/src/renderers.ts#defaultRenderer", "hub/src/renderers.ts#rendererFile", "hub/src/shelf.ts#hiddenBelow", "hub/src/shared/model.ts#RendererConfig", "hub/src/tower/http.ts#rendered", "hub/src/tower/http.ts#home", "hub/src/tower/http.ts#renderersRead", "hub/src/tower/tower.js", "hub/src/shared/shelf-words.ts#renderersHtml", "hub/renderers/tower3d/src/acts.ts#catName", "hub/src/renderers.ts#declaredAt", "hub/src/shared/regions.ts#Region", "hub/src/shared/regions.ts#landing", "hub/src/shared/regions.ts#CLI_REGIONS", "hub/renderers/page/renderer.json", "hub/renderers/tower3d/renderer.json", "hub/renderers/week/renderer.json", "hub/src/renderers.ts#layoutProblems", "hub/src/renderers.ts#withLayoutProblems", "hub/src/renderers.ts#rendererRegions", "hub/src/shared/regions.ts#landingLine", "hub/src/bridge/extensions.ts#contributedRenderers", "hub/src/renderers.ts#themesOf"]
 }
 ---
@@ -62,7 +62,9 @@ update of the core never touches it.
   floor's shelf and its collections, a collection or a markdown shelf entry a searchable list (`mountItemList` over the
   titles reads) whose document steps to its neighbours in the list ([`library.js`](ref:hub/renderers/phone/library.js)).
   The tabs hide inside a subject. Every screen stands on the shared history helper: each keeps its scroll, floor and
-  search on its entry, and the ask's drawer is an entry of its own, so the OS gesture closes it first. A worker opened
+  search on its entry, and each sheet, its own (the ask, a ⋯ menu, a confirm) and every `<tower-drawer>` a view opens
+  on its screen (heard by its `opened` and `closed`), is an entry of its own, so Back and the OS gesture close it
+  first and nothing else. A worker opened
   is marked seen through the inbox's `seen`; Done goes through its `done`, both only on the user's taps. A worker's
   Brief has its `card.composer` region at the foot; a shown file or a shelf entry is drawn on a screen that is its
   `board.main` region, in the view the tower picks for its type (`pickView`: a markdown file in `tower/document`, an

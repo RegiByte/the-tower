@@ -25,6 +25,8 @@ export const elements = {
     },
     events: {
       openchange: '`detail.value`: whether it opens or closes, `detail.reason` why (`escape-key`, `outside-press`, `swipe`, `close-press`). `preventDefault()` keeps it as it is. Setting `open` fires none.',
+      opened: 'It opened, however: its `open` set, or the viewer. Bubbles, so a renderer hears every drawer a view opens inside its own element, as one with history gives each an entry of its own. @since 2.77',
+      closed: 'It closed, however: its `open` set, or the viewer (Escape, a press outside, a swipe). Bubbles. @since 2.77',
     },
     states: {},
   },
@@ -42,6 +44,8 @@ class TowerDrawer extends HTMLElement {
   #inner?: UiDrawerElement
   #body?: HTMLElement
   #open = false
+  /** Whether it last said it was open. */
+  #was = false
 
   connectedCallback() {
     if (this.#inner) return
@@ -52,7 +56,18 @@ class TowerDrawer extends HTMLElement {
     this.#title()
     this.#side()
     relay(inner, this, ['openchange'])
+    inner.addEventListener('openchange', (e) => {
+      const { value } = (e as CustomEvent<{ value: boolean }>).detail
+      if (e.target === inner && !e.defaultPrevented) this.#told(value)
+    })
     if (this.#open) inner.open = true
+  }
+
+  /** Says it opened or closed, once per change, however it came. */
+  #told(open: boolean) {
+    if (open === this.#was) return
+    this.#was = open
+    this.dispatchEvent(new Event(open ? 'opened' : 'closed', { bubbles: true }))
   }
 
   attributeChangedCallback(name: string) {
@@ -82,6 +97,7 @@ class TowerDrawer extends HTMLElement {
   set open(open: boolean) {
     this.#open = open
     if (this.#inner) this.#inner.open = open
+    this.#told(open)
   }
 }
 
