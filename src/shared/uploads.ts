@@ -64,8 +64,9 @@ export const attachHtml = (tip: string): string =>
 
 /**
  * Runs the attach button `attachHtml` drew in `root`: the files picked go up through `upload`, its status saying so
- * while they go, and their paths to `take`. An upload refused or failed is said in the status, beside the button
- * pressed, until the next. Answers the same for files given otherwise (dropped, pasted).
+ * while they go, and each batch's paths to `take` as it is through. An upload refused or failed is said in the status,
+ * beside the button pressed, until the next. Answers the same for files given otherwise (dropped, pasted), a batch given
+ * while another goes up counted with it.
  */
 export function wireAttach(root: HTMLElement, upload: Upload, take: (paths: string[]) => void): (files: File[]) => void {
   const button = () => root.querySelector<HTMLButtonElement>('[data-attach]')!
@@ -75,17 +76,24 @@ export function wireAttach(root: HTMLElement, upload: Upload, take: (paths: stri
     status().textContent = text
     status().classList.toggle('refused', refused)
   }
+  /** Files on their way up, of every batch given: the button is busy until the last is through. */
+  let going = 0
   const attach = (files: File[]) => {
+    going += files.length
     button().setAttribute('aria-busy', 'true')
-    say(uploadingLine(files.length), false)
+    say(uploadingLine(going), false)
+    const through = () => {
+      going -= files.length
+      if (!going) button().removeAttribute('aria-busy')
+    }
     void uploadAll(files, upload).then(
       (paths) => {
-        button().removeAttribute('aria-busy')
-        say('', false)
+        through()
+        say(going ? uploadingLine(going) : '', false)
         take(paths)
       },
       (err: Error) => {
-        button().removeAttribute('aria-busy')
+        through()
         say(err.message, true)
       },
     )
