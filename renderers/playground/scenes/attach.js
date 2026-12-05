@@ -34,6 +34,21 @@ export const scene = {
         if (!field.value.includes('shot.png')) fail("the file's path should be typed at the caret", field.value)
         return field.value
       },
+      /** Gives a second file while the first goes up: the button stays busy, and the status says the upload, until both are through. */
+      overlap: async () => {
+        const wait = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms))
+        const button = /** @type {HTMLElement} */ (host.querySelector('[data-attach]'))
+        const status = /** @type {HTMLElement} */ (host.querySelector('[data-attach-status]'))
+        give(3, 'first.png')
+        await wait(300)
+        give(3, 'second.png')
+        if (status.textContent !== 'Uploading 2 files…') fail('both files should be said while they go up', status.textContent)
+        await wait(450)
+        if (!button.hasAttribute('aria-busy') || status.textContent !== 'Uploading a file…') fail('the second still going up should keep the button busy and be said', status.textContent)
+        await wait(500)
+        if (button.hasAttribute('aria-busy') || status.textContent) fail('once both are through, nothing should be said', status.textContent)
+        return field.value
+      },
       /** Gives a file over the bound and answers what the status says. */
       refuse: async () => {
         give(25_000_000, 'big.mov')
