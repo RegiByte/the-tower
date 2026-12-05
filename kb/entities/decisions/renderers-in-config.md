@@ -60,14 +60,17 @@ update of the core never touches it.
   `inbox` extension's `inboxOf` ([`inbox.js`](ref:hub/renderers/phone/inbox.js)), its asks as cards answered in place only
   where one tap answers them (a permission that writes nothing, the trust screen), anything more opening the ask's sheet
   in a `<tower-drawer>`, its news as rows with Done; Workers, those on duty by attention (a lamp, the last tool line,
-  how long ago it was heard, its unread turns from `card.x.inbox.unread`), a ➕ per floor opening the shared new-worker
-  form in a sheet (`spawnIn`), the phone then opening the worker it starts, and each floor's past workers read from
+  how long ago it was heard, its unread turns from `card.x.inbox.unread`), the floor shown picked in a sheet of floors
+  to search ([`floorSheet`](ref:hub/src/shared/floor-picker.ts#floorSheet), those with workers on duty first), one New
+  worker button opening the shared new-worker form in a sheet (`spawnIn`) on the floor shown, or on none when all are,
+  Start waiting until one is picked; the form's floor is changed in the same sheet of floors stacked over the form,
+  keeping what was typed, and the phone then opens the worker it starts; and each floor's past workers read from
   `GET /archive/<project>` ([`workers.js`](ref:hub/renderers/phone/workers.js)); a view's `run('spawn')` opens the same
   sheet, on a draft from the drafts editor's Start session, the draft deleted once a worker starts on it; the Library, what was shown, each
   floor's shelf and its collections, a collection or a markdown shelf entry a searchable list (`mountItemList` over the
   titles reads) whose document steps to its neighbours in the list ([`library.js`](ref:hub/renderers/phone/library.js)).
   The tabs hide inside a subject. Every screen stands on the shared history helper: each keeps its scroll, floor and
-  search on its entry, and each sheet, its own (the ask, a ⋯ menu, a confirm) and every `<tower-drawer>` a view opens
+  search on its entry, and each sheet, its own (the ask, a ⋯ menu, a confirm, the floors, the floors over the form) and every `<tower-drawer>` a view opens
   on its screen (heard by its `opened` and `closed`), is an entry of its own, so Back and the OS gesture close it
   first and nothing else. A worker opened
   is marked seen through the inbox's `seen`; Done goes through its `done`, both only on the user's taps. A worker's

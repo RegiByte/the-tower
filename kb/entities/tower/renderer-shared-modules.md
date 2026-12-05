@@ -48,7 +48,12 @@ behavior ([[renderer-is-disposable]]):
   palette its `draftsOf` in its context, from the renderer, so a page runs only the drafts client its provider serves.
   The new-worker form runs in any shell a renderer gives it ([`spawnIn`](ref:hub/src/shared/spawn.ts#spawnIn): a
   root it draws in, `open`, `close`, and where the caret starts); `wireSpawn` is the modal dialog's shell, and the
-  phone's is a `<tower-drawer>` sheet, so its fields, extension fields, defaults and validation are one model.
+  phone's is a `<tower-drawer>` sheet, so its fields, extension fields, defaults and validation are one model. It
+  opens on a floor or on none yet, Start disabled until a `floor` event picks one; that event, at any time, draws the
+  form again on the new floor with every text typed kept (the prompt, the callsign, a cut's name and branch), its
+  choices back at the new floor's defaults. A renderer's way of picking the floor is its own: the floor picker of
+  `/lib/view.js` ([`floorSheet`](ref:hub/src/shared/floor-picker.ts#floorSheet), `floorPickHtml`, `floorRows`), a
+  row naming the floor and a `<tower-drawer>` over the item list's search, is the phone's.
   Given `io.upload` (API 1.169), a file dropped anywhere on the dialog, or pasted on its prompt without plain text, is
   uploaded as a terminal's is (below) and its path typed at the prompt's caret, so a screenshot dragged in reaches
   Claude as its file; a drop that misses the prompt never opens the file in place of the page. Its Attach button picks
