@@ -1,6 +1,6 @@
 import { type Card, type CardShown, shownSubject } from '/lib/board.js'
 import { shownTitle } from '/lib/cards.js'
-import { mediaTypeOf } from '/lib/files.js'
+import { mediaTypeOf, THUMBNAIL_TYPES } from '/lib/files.js'
 import { type Mount, morphPanel, type Tab, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import type { Headline } from '../shared/titles.ts'
@@ -18,9 +18,6 @@ type As = 'list' | 'grid'
 
 /** What it keeps of itself to be drawn as the viewer left it (`Mounted.kept`). */
 type ShownKept = { top: number }
-
-/** The images a thumbnail is drawn of, as the tower's `THUMBNAIL_TYPES` names them. */
-const THUMBNAILED = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/heic', 'image/tiff', 'image/bmp'])
 
 const CSS = `:where([data-view="${ID}"]) {
   position: absolute; inset: 0;
@@ -62,9 +59,10 @@ export const tab: Tab = (_board, subject) => {
   return n ? { text: String(n) } : {}
 }
 
-const isImage = (s: CardShown) => s.kind === 'file' && THUMBNAILED.has(mediaTypeOf(s.target))
+const isImage = (s: CardShown) => s.kind === 'file' && THUMBNAIL_TYPES.has(mediaTypeOf(s.target))
 const extOf = (s: CardShown) => (s.kind === 'file' ? (/\.([^./]+)$/.exec(s.target)?.[1] ?? 'file') : 'link')
-const thumbnailUrl = (s: CardShown) => `/thumbnail/${s.session}${s.target.split('/').map(encodeURIComponent).join('/')}`
+/** A thumbnail's address, `'` encoded too: it is written into a quoted CSS `url()`. */
+const thumbnailUrl = (s: CardShown) => `/thumbnail/${s.session}${s.target.split('/').map((part) => encodeURIComponent(part).replaceAll("'", '%27')).join('/')}`
 const dayOf = (at: number) => new Date(at).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
 const timeOf = (at: number) => new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
 
@@ -78,6 +76,8 @@ export const mount: Mount = (host, { tower, subject, kit, kept }) => {
   host.innerHTML = `<style>${viewLayer(CSS)}</style><div class="shown"></div>`
   const el = host.querySelector<HTMLElement>('.shown')!
   let restoring = kept as ShownKept | undefined
+  /** Whether the viewer's list or grid was read: nothing is drawn before, so a kept scroll is restored in the layout it was left in. */
+  let laidOut = false
 
   const readHeadlines = () => {
     const counts = new Map<string, number>()
@@ -105,6 +105,7 @@ export const mount: Mount = (host, { tower, subject, kit, kept }) => {
 
   let items: CardShown[] = []
   const draw = () => {
+    if (!laidOut) return
     items = shownOnce(card.shown)
     if (!items.length) return morphPanel(el, `<p class="empty">${esc(card.callsign)} hasn't shown anything yet. What it shows with <code>tower show</code> lands here.</p>`)
     const images = items.filter(isImage).length
@@ -152,10 +153,10 @@ export const mount: Mount = (host, { tower, subject, kit, kept }) => {
   })
   void tower.store.get(AS_KEY).then((v) => {
     if (v === 'list' || v === 'grid') as = v
+    laidOut = true
     draw()
   })
   readHeadlines()
-  draw()
   return {
     update(_board, next) {
       card = next.value as Card
