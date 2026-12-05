@@ -1991,6 +1991,9 @@
         "MAIN_CHECKOUT": {
           "since": "2.0"
         },
+        "THUMBNAIL_TYPES": {
+          "since": "2.78"
+        },
         "checkoutDirs": {
           "since": "2.0"
         },

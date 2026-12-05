@@ -5,7 +5,7 @@
  * again, and the folder is safe to delete.
  */
 import { execFile } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, renameSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { promisify } from 'node:util'
@@ -16,8 +16,8 @@ const run = promisify(execFile)
 export const THUMBNAIL_PX = 480
 const DRAWN_BY = 1
 
-/** The media types `sips` reads: a thumbnail is drawn only of these. */
-export const THUMBNAIL_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/heic', 'image/tiff', 'image/bmp'])
+/** The draws under way, by key: a second request for a thumbnail being drawn waits on the same draw. */
+const drawing = new Map<string, Promise<string>>()
 
 /** The longer side of the image at `file`, in pixels. */
 const longerSide = async (file: string): Promise<number> => {
@@ -34,10 +34,19 @@ export const thumbnailOf = async (cache: string, file: string): Promise<string> 
   const dir = path.join(cache, 'thumbnails')
   const out = path.join(dir, `${key}.png`)
   if (existsSync(out)) return out
+  const under = drawing.get(key)
+  if (under) return under
+  const draw = drawn(file, dir, key, out).finally(() => drawing.delete(key))
+  drawing.set(key, draw)
+  return draw
+}
+
+/** Draws the thumbnail of `file` to `out`, through a file of its own in `dir` renamed into place once whole. */
+const drawn = async (file: string, dir: string, key: string, out: string): Promise<string> => {
   mkdirSync(dir, { recursive: true })
-  const drawing = path.join(dir, `${key}.${process.pid}.drawing.png`)
+  const partial = path.join(dir, `${key}.${randomUUID()}.drawing.png`)
   const scale = (await longerSide(file)) > THUMBNAIL_PX ? ['-Z', String(THUMBNAIL_PX)] : []
-  await run('sips', [...scale, '-s', 'format', 'png', file, '--out', drawing])
-  renameSync(drawing, out)
+  await run('sips', [...scale, '-s', 'format', 'png', file, '--out', partial])
+  renameSync(partial, out)
   return out
 }

@@ -44,6 +44,9 @@ export const MEDIA_TYPES: Record<string, string> = {
 /** The type of a file of any other extension. */
 export const UNKNOWN_TYPE = 'application/octet-stream'
 
+/** The image types the tower draws a thumbnail of (`thumbnail/<id>/<path>`): what `sips` reads among `MEDIA_TYPES`. */
+export const THUMBNAIL_TYPES: ReadonlySet<string> = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
+
 /** The media type of the file at `path`, by its extension. */
 export const mediaTypeOf = (path: string): string => {
   const name = path.slice(path.lastIndexOf('/') + 1)
