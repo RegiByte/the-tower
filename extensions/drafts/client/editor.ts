@@ -227,7 +227,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
     acts.open = false
     drawHead()
   }
-  acts.addEventListener('openchange', (e) => !(e as CustomEvent<{ value: boolean }>).detail.value && closeActs())
+  acts.addEventListener('openchange', (e) => e.target === acts && !(e as CustomEvent<{ value: boolean }>).detail.value && closeActs())
 
   text.addEventListener('input', () => {
     edit(d, text.value)
