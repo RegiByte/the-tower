@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-06",
   "reviewed": "2026-12-05",
-  "refs": ["hub/src/bridge/checkouts.ts#checkoutState", "hub/src/changed-files.ts#changedSince", "hub/src/changed-files.ts#sinceOf", "hub/src/worktrees.ts#againstChoice", "hub/src/shared/checkouts.ts#changedIn", "hub/src/views/changes.ts#tab", "hub/test/against.test.ts", "hub/src/changes.ts#changesIn", "hub/src/private-index.ts#throughCopy", "hub/src/shared/api.ts#QUERIES", "hub/src/shared/changes-reads.ts#viewedKey", "hub/src/shared/changes-reads.ts#liveScope", "hub/src/bridge/diff.ts#parseDiff", "hub/src/bridge/diff.ts#withBefore", "hub/src/shared/changes-panel.ts#readsWhole", "hub/src/tower/http.ts#changes", "hub/src/worktrees.ts#againstFor", "hub/src/shared/changes-panel.ts#markedChangesHtml", "hub/src/views/changes.ts#mount", "hub/src/shared/changes-lines.ts#splitRows", "hub/src/shared/changes-panel.ts#treeHtml", "hub/src/shared/words.ts#wordRanges", "hub/test/diff.test.ts", "hub/src/shared/changes-reads.ts#changesHandlers", "hub/src/shared/changes-reads.ts#readChanges"],
+  "refs": ["hub/src/changes.ts#goneChangesIn", "hub/src/worktrees.ts#againstForBranch", "hub/src/bridge/checkouts.ts#checkoutState", "hub/src/changed-files.ts#changedSince", "hub/src/changed-files.ts#sinceOf", "hub/src/worktrees.ts#againstChoice", "hub/src/shared/checkouts.ts#changedIn", "hub/src/views/changes.ts#tab", "hub/test/against.test.ts", "hub/src/changes.ts#changesIn", "hub/src/private-index.ts#throughCopy", "hub/src/shared/api.ts#QUERIES", "hub/src/shared/changes-reads.ts#viewedKey", "hub/src/shared/changes-reads.ts#liveScope", "hub/src/bridge/diff.ts#parseDiff", "hub/src/bridge/diff.ts#withBefore", "hub/src/shared/changes-panel.ts#readsWhole", "hub/src/tower/http.ts#changes", "hub/src/worktrees.ts#againstFor", "hub/src/shared/changes-panel.ts#markedChangesHtml", "hub/src/views/changes.ts#mount", "hub/src/shared/changes-lines.ts#splitRows", "hub/src/shared/changes-panel.ts#treeHtml", "hub/src/shared/words.ts#wordRanges", "hub/test/diff.test.ts", "hub/src/shared/changes-reads.ts#changesHandlers", "hub/src/shared/changes-reads.ts#readChanges"],
   "links": [
     { "to": "tower-server", "verb": "uses", "carries": "GET /changes/<id>?scope: each of the session's repos with its commits since its base, and its files and hunks as the scope shows them" }
   ]
@@ -70,7 +70,10 @@ request, never kept:
 - **Landed or gone.** Once a worker's work no longer goes on (`card.checkoutState`, [[review-threads]]), its Changes
   say so in place of an empty diff: landed on its base (for [[carried]] work, with what landing changed), or the
   worktree removed. A diff git still reads is shown under that line, its lines pickable only while the checkout is
-  live.
+  live. Once a worktree's folders are gone, the read finds in each of the floor's repos the branch the tower cut under
+  its name (`branch.<b>.towerName`, [`goneChangesIn`](ref:hub/src/changes.ts#goneChangesIn)) and answers its commits
+  since its base ([`againstForBranch`](ref:hub/src/worktrees.ts#againstForBranch)), nothing uncommitted, while git
+  keeps the branch. Under 560 px its gutters narrow, and each diff box scrolls sideways inside itself, never the pane.
 
 Every renderer draws it through the shared Changes panel ([[shared-panels]]): the tower page as `tower/changes`
 ([`mount`](ref:hub/src/views/changes.ts#mount)), a tab beside Terminal and Brief, Tower 3D at a desk. Lines are marked

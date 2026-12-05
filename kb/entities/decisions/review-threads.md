@@ -6,8 +6,8 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-04",
-  "refs": [
+  "reviewed": "2026-12-05",
+  "refs": ["hub/extensions/reviews/client/thread.ts#threadMount", 
     "hub/extensions/reviews/extension.json",
     "hub/extensions/reviews/server.ts",
     "hub/src/bridge/checkouts.ts#checkoutState",
@@ -105,6 +105,10 @@ checkout's unlanded work, sometimes pointing at code. One primitive covers all o
   unknown `re`, a note with neither body nor anchor, and a body that would break the parse (a heading outside a
   fence, a fence left open). Authorship is declared in the heading: same-user processes are trusted. This narrows
   [[workers-edit-kept-items]] for this collection: anyone appends, nobody rewrites.
+- *A narrow thread writes in a sheet* (reviews 2.1): under 560 px the thread view tightens, puts a note's reply and
+  resolve on a row of their own, and writes a reply or a new note in a bottom sheet (`<tower-drawer>`,
+  [`threadMount`](ref:hub/extensions/reviews/client/thread.ts#threadMount)), through the same `reviews/append`. A
+  renderer with history gives the sheet an entry, so Back closes it.
 - *No states but resolved, and it is a note.* No status or kinds: "fixed in 3f2a" is a reply, and a reviewer's
   finding is a note. `reviews/resolve` (the reviews collection's edit door) appends a note like any other whose body
   opens `**Resolved:** n3, n4` ([`resolvesOf`](ref:hub/extensions/reviews/client/reviews.ts#resolvesOf)), so a thread holding one
