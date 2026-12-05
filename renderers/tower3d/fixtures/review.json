@@ -980,7 +980,7 @@
             "untested": [],
             "tested": {
               "lowest": "2.1.292",
-              "highest": "2.1.335"
+              "highest": "2.1.337"
             },
             "statuses": [
               "booting",
@@ -2025,7 +2025,7 @@
             "untested": [],
             "tested": {
               "lowest": "2.1.292",
-              "highest": "2.1.335"
+              "highest": "2.1.337"
             },
             "statuses": [
               "booting",
@@ -3070,7 +3070,7 @@
             "untested": [],
             "tested": {
               "lowest": "2.1.292",
-              "highest": "2.1.335"
+              "highest": "2.1.337"
             },
             "statuses": [
               "booting",
