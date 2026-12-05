@@ -448,6 +448,19 @@ const enter = (at) => {
   return true
 }
 
+/** The view, subject and file a hosted view's kept state is of. @param {string} key @param {string | undefined} arg */
+const hostedAt = (key, arg) => (arg === undefined ? key : `${key}~${arg}`)
+
+/**
+ * What the view `key` (`<view>|<subject>`) on the file `arg` kept of itself on the entry stood on, where the entry
+ * kept it of that view: a step through a list names the entry another document in place.
+ * @param {string} key @param {string | undefined} arg
+ */
+const keptFor = (key, arg) => {
+  const held = /** @type {{ at?: unknown, kept?: unknown } | undefined} */ (place.view('hosted'))
+  return held?.at === hostedAt(key, arg) ? held.kept : undefined
+}
+
 /** Mounts the view on `subject` in `el`, or hands the mounted one its subject again. @param {HTMLElement} el @param {View} view @param {Subject} subject @param {string | undefined} arg */
 const mountOn = (el, view, subject, arg) => {
   const key = `${view.id}|${subject.key}`
@@ -458,7 +471,7 @@ const mountOn = (el, view, subject, arg) => {
   drawn.key = key
   drawn.arg = arg
   drawn.went = false
-  drawn.hosted = hosting.mountView(view, root, subject, { scale: undefined, options: {}, args: arg === undefined ? undefined : [arg] })
+  drawn.hosted = hosting.mountView(view, root, subject, { scale: undefined, options: {}, args: arg === undefined ? undefined : [arg], kept: keptFor(key, arg) })
 }
 
 /**
@@ -882,12 +895,13 @@ const markSeen = (r) => {
 }
 
 /**
- * Where the phone stands in the tab's history: each screen keeps its scroll, the floor picked and its search on its
- * entry as the viewer leaves it, and finds them there again on Back, a back gesture or a reload.
+ * Where the phone stands in the tab's history: each screen keeps its scroll, the floor picked, its search and what the
+ * view it hosts keeps of itself (a Brief's place and open tool calls, a document's scroll) on its entry as the viewer
+ * leaves it, and finds them there again on Back, a back gesture or a reload.
  */
 const place = placeIn(
   window,
-  () => ({ scroll: scroller()?.scrollTop, floor: kept.floor, query: kept.query }),
+  () => ({ scroll: scroller()?.scrollTop, floor: kept.floor, query: kept.query, hosted: drawn.hosted && { at: hostedAt(drawn.key, drawn.arg), kept: drawn.hosted.kept() } }),
   (/** @type {HistoryEntry} */ entry) => arrive(entry),
 )
 
@@ -913,6 +927,7 @@ const restore = (entry) => {
 /** Back goes where the viewer came from in this tab, or up from the screen the phone opened on. */
 const back = () => place.back(() => place.push(parentOf(route())))
 pushOnLinks(document, place)
+screen.addEventListener('kept', () => place.keep())
 
 /** Revives a worker stranded on duty from its Inbox card: carries its cut-off turn on, or resumes it. @param {HTMLElement} at */
 const revive = (at) => {
