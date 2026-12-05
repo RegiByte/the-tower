@@ -50,7 +50,8 @@ update of the core never touches it.
   its section menus drawn by the view host's toolbar region, any other region by the library's region of actions, its kit its own (toasts, confirm, a bus, `display`
   opening the page on the subject's worker in a tab of its own; `go` and `href` to a location in this tab, by its hash,
   while it can draw it, a view the tower offers on a subject the board holds, so a shelf entry's rows and a document's
-  images work there and Back returns, and to the page at that location, in this tab too, otherwise). It draws in the page's themes (`themesOf`). A shown markdown file's
+  images work there and Back returns, and to the page at that location, in this tab too, otherwise). What its view
+  keeps of itself (`kept`, a document's scroll) is kept on the history entry of its location, so Back draws it as left. It draws in the page's themes (`themesOf`). A shown markdown file's
   "Open in a browser tab" leads there ([`shownTabHref`](ref:hub/src/shared/shown-tab.ts#shownTabHref), [[agent-show]]).
   A subject the board no longer holds is said, with a link to the file while the read its location names answers;
   with no location it says what it is for. Its board stream says `renderer=doc`, so the page's viewer stays the page.
