@@ -1,4 +1,4 @@
-/** The library's `/lib/view.js`: a view's types and chrome, the host that mounts views, the clipboard, panels drawn and kept, controls pressed, files and items, attaching files to a field, icons, highlighted code. */
+/** The library's `/lib/view.js`: a view's types and chrome, the host that mounts views, the clipboard, panels drawn and kept, controls pressed, files and items, picking a floor, attaching files to a field, icons, highlighted code. */
 export {
   copyTelling,
   copyText,
@@ -31,6 +31,13 @@ export {
 export type {
   Upload,
 } from '../shared/uploads.ts'
+export {
+  allFloorsRow,
+  floorPickCss,
+  floorPickHtml,
+  floorRows,
+  floorSheet,
+} from '../shared/floor-picker.ts'
 export {
   byMonth,
   dateInName,
