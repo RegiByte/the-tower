@@ -4,7 +4,7 @@
     { "id": "subsection.acts", "subject": "subsection", "holds": ["commands", "views"], "scale": "row", "arity": "toolbar", "description": "in a menu from a ⋯ level with each heading below a markdown document's sections: what acts on that sub-section, from its heading to the next at its level or above, as a toolbar", "overflows": ["wrap"] },
     { "id": "passage.acts", "subject": "passage", "holds": ["commands", "views"], "scale": "row", "arity": "toolbar", "description": "over a markdown document, at text picked in it: what acts on the passage, as a toolbar", "overflows": ["wrap"] }
   ],
-  "kit": ["region", "run", "display", "bus", "toast", "notice", "confirm"],
+  "kit": ["region", "run", "display", "go", "href", "bus", "toast", "notice", "confirm"],
   "themesOf": "page",
   "listed": false
 }
