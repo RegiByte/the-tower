@@ -36,7 +36,8 @@ export type SpawnEvent<D> =
 
 /**
  * `show` draws the form on `project` with `text` as its prompt (`on`: the draft it was opened on, titled on the form) and
- * opens it; `refloor` draws it on `project` again, what was typed kept; `draw` redraws Start's busy and the error line from the state; `run` starts a worker on `form`; `keep`
+ * opens it; `refloor` draws it on `project` again, what was typed kept and each choice the new floor still offers
+ * (runtime, model, effort, an extension's field), where it starts back at the new floor's default; `draw` redraws Start's busy and the error line from the state; `run` starts a worker on `form`; `keep`
  * keeps `text` as a draft (`keepUnsent`); `started` hands the new worker to the renderer; `dismissed`, the dialog closed
  * without starting one (after `keep`), never while Start waits, whose worker may still come.
  */
@@ -206,6 +207,12 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
     e.preventDefault()
     attach([...list])
   }
+  /** Chooses `value` in the form's choice `name` where it still offers it: an option of its, or any text where it takes text typed. */
+  const choose = ([name, value]: string[]) => {
+    const box = root.querySelector(`tower-combobox[name="${CSS.escape(name)}"]`)
+    const options = JSON.parse(box?.getAttribute('options') ?? '[]') as { value?: string }[]
+    if (box && (box.hasAttribute('custom') || options.some((o) => o.value === value))) box.setAttribute('value', value)
+  }
   /** Draws the form on `project` with `text` as its prompt, or the form before a floor is picked when `project` is undefined. */
   const drawOn = (project: string | undefined, text: string, on: D | undefined) => {
     const f = project === undefined ? undefined : floorOf(project)!
@@ -229,12 +236,19 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
       refloor: ({ project }) => {
         const s = machine.state()
         const typed = [...root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea[name], input[name]:not([type=radio], [type=checkbox], [type=file])')].map((el) => [el.name, el.value])
+        const chosen = [...root.querySelectorAll('tower-combobox[name][value]')].map((el) => [el.getAttribute('name')!, el.getAttribute('value')!])
         drawOn(project, prompt().value, s.t === 'editing' ? s.on : undefined)
         for (const [name, value] of typed) {
           const el = root.querySelector<HTMLInputElement | HTMLTextAreaElement>(`:is(textarea, input)[name="${CSS.escape(name)}"]`)
           if (el) el.value = value
         }
-        sync()
+        const [runtime, rest] = [chosen.filter(([name]) => name === 'runtime'), chosen.filter(([name]) => name !== 'runtime')]
+        runtime.forEach(choose)
+        queueMicrotask(() => {
+          sync()
+          rest.forEach(choose)
+          queueMicrotask(sync)
+        })
       },
       reshow: () => (shell.open(), io.shown()),
       draw: () => {
