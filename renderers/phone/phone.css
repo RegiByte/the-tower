@@ -140,6 +140,11 @@ body[data-tabs] .scroll { padding-bottom: 0; }
 .chips { display: flex; gap: var(--sp-s); padding: var(--sp-l) var(--sp-l) 0; overflow-x: auto; scrollbar-width: none; }
 .chips button { flex: none; min-height: var(--tap); padding: 0 var(--sp-l); border-radius: 22px; border: 1px solid var(--line); background: none; color: var(--ink); font-weight: 700; cursor: pointer; }
 .chips button[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.spawns { display: flex; align-items: center; gap: var(--sp-s); padding: var(--sp-l) var(--sp-l) 0; overflow-x: auto; scrollbar-width: none; }
+.spawns .lbl { flex: none; color: var(--muted); font-size: var(--fs-s); }
+.spawns button { flex: none; display: inline-flex; align-items: center; gap: var(--sp-xs); min-height: var(--tap); padding: 0 var(--sp-l) 0 var(--sp-m); border-radius: 22px;
+  border: 1px solid color-mix(in oklab, var(--p, var(--accent)) 55%, var(--line)); background: none; color: var(--ink); font-weight: 700; cursor: pointer; }
+.spawns button svg { width: 16px; height: 16px; color: var(--p, var(--accent)); }
 .row .unread { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; display: inline-grid; place-items: center; align-self: center; background: var(--accent); color: var(--on-primary, #fff); font-size: .6875rem; font-weight: 700; }
 .row .shown { color: var(--faint); font-size: var(--fs-s); white-space: nowrap; }
 .row .gist { overflow-wrap: anywhere; }
@@ -198,3 +203,26 @@ tower-drawer[data-shutting] :is(.opt, .act).primary { visibility: hidden; }
 /* While a field has the keyboard up, the screen is the field's. */
 body[data-keyboard] .worker .segs { display: none; }
 }
+
+/* The new-worker form in its sheet: one column at the sheet's width, its buttons kept at the sheet's foot. */
+#spawn-drawer [data-tower-drawer="body"] { padding: 0; }
+#spawn-drawer .spawn-form, #spawn-drawer .spawn-form * { box-sizing: border-box; }
+#spawn-drawer .spawn-form { display: block; width: auto; height: auto; min-height: 0; max-height: none; overflow: visible; font-size: var(--fs-m); }
+#spawn-drawer .spawn-form header { gap: var(--sp-m); padding: 0 var(--sp-l) var(--sp-m); border-bottom: 0; flex-wrap: wrap; }
+#spawn-drawer .spawn-form h2 { display: none; }
+#spawn-drawer .spawn-form .draft { margin-left: 0; white-space: normal; }
+#spawn-drawer .spawn-form .cols { display: block; overflow: visible; }
+#spawn-drawer .spawn-form .task { padding: 0 var(--sp-l) var(--sp-l); border: 0; }
+#spawn-drawer .spawn-form textarea { min-height: 140px; font-size: max(16px, var(--fs-m)); padding: var(--sp-m); }
+#spawn-drawer .spawn-form :is(input:not([type=radio]), select) { font-size: max(16px, 1em); min-height: var(--tap); }
+#spawn-drawer .spawn-form .setup { padding: 0 var(--sp-l) var(--sp-l); overflow: visible; }
+#spawn-drawer .spawn-form .fields { grid-template-columns: 1fr; }
+#spawn-drawer .spawn-form .choice { min-height: var(--tap); }
+#spawn-drawer .spawn-form .pick { min-height: var(--tap); align-items: center; }
+#spawn-drawer .spawn-form .spawn-error { padding: var(--sp-m) var(--sp-l); }
+#spawn-drawer .spawn-form footer { position: sticky; bottom: 0; flex-wrap: wrap; padding: var(--sp-m) var(--sp-l) calc(var(--sp-m) + env(safe-area-inset-bottom)); }
+#spawn-drawer .spawn-form .summary { flex-basis: 100%; margin-bottom: var(--sp-xs); font-size: var(--fs-xs); }
+#spawn-drawer .spawn-form footer button { flex: 1; min-height: var(--tap); }
+#spawn-drawer .spawn-form footer kbd { display: none; }
+#spawn-drawer .spawn-form footer .primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+tower-drawer[data-shutting] .spawn-form footer .primary { visibility: hidden; }
