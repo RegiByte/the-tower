@@ -12,6 +12,20 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.36.0
+
+Back on the phone goes where you expect (#832). API 2.77, an addition. Nothing to restart beyond the tower
+(`tower update` does it).
+
+- **Back closes a sheet.** On the phone, Back (Safari's button or the edge swipe) closes a sheet a view opened, such
+  as a document's contents or ⋯, and leaves you on the screen beneath it.
+- **Back returns you where you were.** A Brief comes back at its scroll with the same tool runs open, and a document
+  at its scroll, after opening one of its images alone, for example.
+- **The doc renderer (`/r/doc`) follows links.** Picking a row in the shelf view there opens it, and a document's
+  images open alone; what it can't draw opens on the tower page.
+- **For renderers:** `<tower-drawer>` fires `opened` and `closed`; a view's `kept` hands back where it was left, and
+  `place.keep` saves it on the history entry.
+
 ## v2.35.0
 
 Autotidy finds more landed work, and documents can be pinned (#826-#828). API 2.76, an addition. Nothing to restart
