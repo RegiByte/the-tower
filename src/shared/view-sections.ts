@@ -489,7 +489,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
   }
   for (const sheet of [morePop, drawer]) {
     sheet.addEventListener('openchange', (e) => {
-      if ((e as CustomEvent<{ value: boolean }>).detail.value) return
+      if (e.target !== sheet || (e as CustomEvent<{ value: boolean }>).detail.value) return
       sheet.open = false
       menuClosed()
     })
@@ -512,14 +512,14 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
 
   popover?.addEventListener('openchange', (e) => {
     const { value, reason } = (e as CustomEvent<{ value: boolean; reason: string }>).detail
-    if (!value || reason !== 'trigger-press') return
+    if (e.target !== popover || !value || reason !== 'trigger-press') return
     if (narrow && !coarse()) return
     e.preventDefault()
     if (narrow && contentsDrawer) contentsDrawer.open = true
     else tower.store.set(VIEWER_KEYS.docContents, !layout.docContents)
   })
   contentsDrawer?.addEventListener('openchange', (e) => {
-    if (!(e as CustomEvent<{ value: boolean }>).detail.value) contentsDrawer.open = false
+    if (e.target === contentsDrawer && !(e as CustomEvent<{ value: boolean }>).detail.value) contentsDrawer.open = false
   })
 
   view.addEventListener('click', (e) => {
