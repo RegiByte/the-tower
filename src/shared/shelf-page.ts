@@ -70,10 +70,21 @@ export type Reads = {
   'titles/shelf/<project>/<n>': Headline[]
   /** Each item of a collection as a list names it, by id (`Headline`): what the board's items carry no content to say. @since 2.71 */
   'titles/collection/<project>/<collection>': Headline[]
+  /**
+   * Each file a worker showed as a list names it, newest first, each once (`Headline`, `id` its absolute path, as
+   * `card.shown` names it); a file since gone is left out. @since 2.78
+   */
+  'titles/shown/<id>': Headline[]
   /** One of a collection's files, as text (a `.json` item as data); the board lists them. */
   'collection/<project>/<collection>/<item>': string
   /** A file a worker showed (`card.shown`, its absolute path), anything beside or below an html one, or an image beside or below a markdown one. */
   'shown/<id>/<path>': string
+  /**
+   * An image a worker showed (as `shown/<id>/<path>` serves it) as a PNG, its longer side at most 480 px, never larger
+   * than the image: drawn once and cached by what made it. Refused (`invalid`) for a type it isn't drawn of (an SVG,
+   * a document): read the file whole. @since 2.78
+   */
+  'thumbnail/<id>/<path>': string
   /**
    * Every extension the tower found, as `board.extensions` shows them, and its resources as braided starts them, each
    * extension's as `x:<cap>`: the order, the layers by depth, who depends on whom. `chains`: the capabilities whose
