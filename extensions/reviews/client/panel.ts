@@ -188,9 +188,9 @@ function sendHtml(v: ThreadView) {
     `${menuHtml(sendMenuId(v), 'send-menu')}</span>`
 }
 
-const composerHtml = (v: ThreadView) => `<div class="composer">${v.re ? `<div class="re-chip">answering <code>n${v.re}</code><button class="icon-btn" data-reply-clear aria-label="not an answer" data-tip="not an answer">${ICON.close}</button></div>` : ''}
+export const composerHtml = (v: ThreadView) => `<div class="composer">${v.re ? `<div class="re-chip">answering <code>n${v.re}</code><button class="icon-btn" data-reply-clear aria-label="not an answer" data-tip="not an answer">${ICON.close}</button></div>` : ''}
       <textarea id="${esc(domId(`${v.scope}/note-text`, threadKey(v)))}" data-note-text placeholder="a note on ${esc(v.checkout)} as a whole, as ${esc(v.user)} (⌘⏎ adds it)"></textarea>
-      <div class="actions"><button class="primary" data-note-add>Add note</button></div></div>`
+      <div class="actions"><button class="primary" data-note-add>Add note</button></div></div><button class="write" data-note-write>Write a note</button>`
 
 /** When Tidy filed the thread of landed work, said under the line saying the work landed. */
 const filedHtml = (state: ThreadState) =>

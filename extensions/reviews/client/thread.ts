@@ -1,3 +1,4 @@
+import '/lib-ui/drawer.js'
 import { type Board, type Card, type Floor, type Subject, linesSubject, noLongerOffered, offeredCall, runVerb, sendTarget } from '/lib/board.js'
 import { CHANGES_POLL_MS } from '/lib/changes.js'
 import { commandOf } from '/lib/keys.js'
@@ -7,7 +8,7 @@ import { plural } from '/lib/words.js'
 import { anchorOf } from './anchors.ts'
 import type { FloorThread, NoteCall } from '../threads.ts'
 import { reviewsPanelCss } from './panel-css.ts'
-import { type ThreadPlace, cardReviews, cardThread, floorThread, floorThreadsOf, heldThread, readThread, resolveAction, reviewsHtml, sendMenuItems, threadCheckout, threadFailure, threadViewAt, threadWant } from './panel.ts'
+import { type ThreadPlace, cardReviews, composerHtml, cardThread, floorThread, floorThreadsOf, heldThread, readThread, resolveAction, reviewsHtml, sendMenuItems, threadCheckout, threadFailure, threadViewAt, threadWant } from './panel.ts'
 import { THE_USER, sendText, unseenBy, type AnchorStates, type AppendInput, type Appended, type ReviewThread } from './reviews.ts'
 
 /**
@@ -22,7 +23,24 @@ const CSS = `:where([data-view="reviews/thread"], [data-view="reviews/checkout-t
   position: absolute; inset: 0;
   & > .reviews { position: absolute; inset: 0; overflow: auto; padding: 0 var(--sp-xl) 48px; background: var(--panel); color: var(--ink); scrollbar-gutter: stable; }
 }
-:where([data-view="reviews/checkout-thread"]) > .reviews { border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer) var(--fit-outer) var(--fit-inner) var(--fit-inner); }`
+:where([data-view="reviews/checkout-thread"]) > .reviews { border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer) var(--fit-outer) var(--fit-inner) var(--fit-inner); }
+:where([data-view="reviews/thread"], [data-view="reviews/checkout-thread"]) {
+  & .write { display: none; }
+  & > .reviews[data-narrow] { padding: 0 var(--sp-m) 48px; }
+  & > .reviews[data-narrow] .reviews-head { flex-wrap: wrap; row-gap: var(--sp-s); }
+  & > .reviews[data-narrow] .reviews-head .send { margin-left: 0; }
+  & > .reviews[data-narrow] .note > header { flex-wrap: wrap; row-gap: var(--sp-xs); }
+  & > .reviews[data-narrow] .note > header::after { content: ''; order: 1; flex-basis: 100%; }
+  & > .reviews[data-narrow] .note > header button:is([data-reply], [data-resolve]) { order: 2; margin-left: 0; min-height: 40px; padding: 0 var(--sp-l); font-size: var(--fs-s); }
+  & > .reviews[data-narrow] .reviews-panel > .composer { display: none; }
+  & > .reviews[data-narrow] .write { display: block; width: 100%; min-height: 44px; margin-top: var(--sp-l); font-weight: 700; }
+  & > tower-drawer .composer { margin: 0; padding-bottom: env(safe-area-inset-bottom); }
+  & > tower-drawer .composer textarea { box-sizing: border-box; min-height: 120px; font-size: max(16px, 1em); }
+  & > tower-drawer .composer .actions .primary { flex: 1; min-height: 44px; border-color: var(--primary); background: var(--primary); color: var(--on-primary); font-weight: 700; }
+}`
+
+/** Under this width a thread writes its notes in a sheet, the composer at its foot a button opening it. */
+const NARROW_PX = 560
 
 /**
  * The note being written on each checkout, by `<project>/<checkout>`, and the worker picked to send its notes to: this
@@ -54,6 +72,25 @@ const threadMount = (placeOf: (board: Board, subject: Subject) => ThreadPlace): 
   let re: number | undefined
   host.innerHTML = `<style>${componentsLayer(panelsCss)}${viewLayer(CSS + reviewsPanelCss)}</style><div class="reviews"></div>`
   const el = host.querySelector<HTMLElement>('.reviews')!
+  const narrow = () => host.clientWidth < NARROW_PX
+  const sized = new ResizeObserver(() => el.toggleAttribute('data-narrow', narrow()))
+  sized.observe(host)
+  /** The sheet a narrow thread writes a note in, made as it first opens. */
+  let sheet: (HTMLElement & { open: boolean; body: HTMLElement }) | undefined
+  function openSheet() {
+    if (!sheet) {
+      sheet = Object.assign(document.createElement('tower-drawer'), { className: 'note-sheet' }) as HTMLElement & { open: boolean; body: HTMLElement }
+      sheet.dataset.owned = 'children'
+      host.append(sheet)
+    }
+    sheet.setAttribute('label', re ? `Answer n${re}` : `A note on ${place().checkout}`)
+    sheet.body.innerHTML = `<div class="reviews-panel">${composerHtml(viewNow())}</div>`
+    const box = sheet.body.querySelector<HTMLTextAreaElement>('[data-note-text]')!
+    box.removeAttribute('id')
+    box.value = noteDrafts.get(draftKey(place())) ?? ''
+    sheet.open = true
+    box.focus()
+  }
 
   const threadReads = loop({
     state: noReads<ReviewThread>(),
@@ -105,6 +142,7 @@ const threadMount = (placeOf: (board: Board, subject: Subject) => ThreadPlace): 
   function draw() {
     const at = place()
     morphPanel(el, reviewsHtml(viewNow()))
+    el.toggleAttribute('data-narrow', narrow())
     /** The box shows its thread's draft, which every view of the thread shares: a box made anew, or one another view typed into, takes it. */
     const box = el.querySelector<HTMLTextAreaElement>('[data-note-text]')
     const draft = noteDrafts.get(draftKey(at)) ?? ''
@@ -126,6 +164,7 @@ const threadMount = (placeOf: (board: Board, subject: Subject) => ThreadPlace): 
     kit.toast(`n${reply.n} is on the thread of ${at.checkout}`)
     noteDrafts.delete(draftKey(at))
     re = undefined
+    if (sheet) sheet.open = false
     draw()
   }
 
@@ -153,8 +192,9 @@ const threadMount = (placeOf: (board: Board, subject: Subject) => ThreadPlace): 
     const add = target.closest<HTMLElement>('[data-note-add]')
     if (add) return void addWritten(add)
     const reply = target.closest<HTMLElement>('[data-reply]')?.dataset.reply
-    if (reply) return ((re = Number(reply)), draw(), el.querySelector<HTMLElement>('[data-note-text]')?.focus())
-    if (target.closest('[data-reply-clear]')) return ((re = undefined), draw())
+    if (reply) return ((re = Number(reply)), draw(), narrow() ? openSheet() : el.querySelector<HTMLElement>('[data-note-text]')?.focus())
+    if (target.closest('[data-note-write]')) return openSheet()
+    if (target.closest('[data-reply-clear]')) return ((re = undefined), draw(), sheet?.open && openSheet())
     const resolve = target.closest<HTMLElement>('[data-resolve]')
     if (resolve) return void resolveNote(resolve, Number(resolve.dataset.resolve))
     const toNote = target.closest<HTMLElement>('[data-to-note]')?.dataset.toNote
@@ -216,6 +256,7 @@ const threadMount = (placeOf: (board: Board, subject: Subject) => ThreadPlace): 
     },
     close() {
       clearInterval(poll)
+      sized.disconnect()
     },
   }
 }
