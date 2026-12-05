@@ -49,6 +49,8 @@
  *   GET  /collection/<project>/<collection>/<item>   one of a collection's files
  *   GET  /shown/<id>/<path>   a file the session showed (its absolute path), or what a page it showed pulls in: anything
  *                             beside or below an html file, an image beside or below a markdown one, none of it hidden
+ *   GET  /thumbnail/<id>/<path>   an image the session showed, drawn small and cached (src/thumbnails.ts)
+ *   GET  /titles/shown/<id>   each file the session showed as a list names it: title, first line, when it changed
  *   GET  /design.css    the design tokens as variables, and the faces
  *   GET  /lib/<module>.js   the library: what code outside the core builds on, each module a file of `src/lib/` naming its
  *                       re-exports, served like the files below and held by test/served-exports.json; `/lib/extension.js`
@@ -100,6 +102,7 @@ import { withLiveness } from '../bridge/status.ts'
 import { briefOf, toolCallOf, wholeConversation } from '../bridge/turns.ts'
 import { isLive } from '../bridge/verbs.ts'
 import { changesIn, goneChangesIn } from '../changes.ts'
+import { THUMBNAIL_TYPES, thumbnailOf } from '../thumbnails.ts'
 import { itemPath, itemsIn, itemText, itemVersion } from '../collections.ts'
 import { readLanded } from '../landed.ts'
 import { originUrl } from '../machine.ts'
@@ -819,6 +822,26 @@ export const httpServer = defineResource({
       return { t: 'file', file }
     }
 
+    /** A file the session showed, as `shownFile` serves it, drawn small (`thumbnailOf`): an image of a type `sips` reads. */
+    async function shownThumbnail(id: string, file: string): Promise<ReadReply> {
+      const shown = shownFile(id, file)
+      if (shown.t !== 'file') return shown
+      if (!THUMBNAIL_TYPES.has(mediaTypeOf(file))) return failed('invalid', `"${file}" is no image a thumbnail is drawn of (${[...THUMBNAIL_TYPES].join(', ')}): read it whole at /shown/${id}${file}`)
+      return { t: 'file', file: await thumbnailOf(paths.cache, file) }
+    }
+
+    /** Each file the session showed as a list names it, by its path (`Headline`), newest first, each once; a file since gone left out. */
+    function shownTitles(id: string): ReadReply {
+      const session = system.session(id)
+      if (!session) return failed('not_found', `No session "${id}"`)
+      const targets = [...new Set(session.facts.shown.filter((s) => s.kind === 'file').map((s) => s.target).reverse())]
+      return json(
+        targets.flatMap((file): Headline[] =>
+          existsSync(file) ? [headlineOf(file, path.basename(file).replace(/\.[^.]+$/, ''), titled(file) ? readFileSync(file, 'utf8') : undefined, itemVersion(file))] : [],
+        ) satisfies Reads['titles/shown/<id>'],
+      )
+    }
+
     /** An item's file: the store's, or else the one an extension contributes under its id; `undefined` with neither. */
     const itemFile = (project: string, collection: string, id: string): string | undefined => {
       const own = itemPath(paths, project, collection, id)
@@ -1114,6 +1137,8 @@ export const httpServer = defineResource({
       plain('page', { path: /^\/r\/(?<name>[\w-]+(?:\.[\w-]+)?)(?:\/(?<file>.*))?$/, serve: ({ req, res, params, search }) => rendered(req, res, params.name!, params.file, search) }),
       plain('page', { path: /^\/x\/(?<cap>[a-z][a-z0-9-]*)\/(?<file>.+)$/, serve: ({ req, res, params }) => clientFile(req, res, params.cap!, params.file!) }),
       apiRead('shown/<id>/<path>', { path: /^\/shown\/(?<id>[\w-]+)(?<path>\/.+)$/, answer: ({ params }) => shownFile(params.id!, params.path!) }),
+      apiRead('thumbnail/<id>/<path>', { path: /^\/thumbnail\/(?<id>[\w-]+)(?<path>\/.+)$/, answer: ({ params }) => shownThumbnail(params.id!, params.path!) }),
+      apiRead('titles/shown/<id>', { path: /^\/titles\/shown\/(?<id>[\w-]+)$/, answer: ({ params }) => shownTitles(params.id!) }),
     ] as const satisfies readonly Read[]
 
     /** A route's pattern as a client reads it: its named groups as `{name}`, an optional tail in brackets. */
