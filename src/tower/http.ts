@@ -102,6 +102,7 @@ import { withLiveness } from '../bridge/status.ts'
 import { briefOf, toolCallOf, wholeConversation } from '../bridge/turns.ts'
 import { isLive } from '../bridge/verbs.ts'
 import { changesIn, goneChangesIn } from '../changes.ts'
+import { platform } from '../platform.ts'
 import { thumbnailOf } from '../thumbnails.ts'
 import { itemPath, itemsIn, itemText, itemVersion } from '../collections.ts'
 import { readLanded } from '../landed.ts'
@@ -827,7 +828,9 @@ export const httpServer = defineResource({
       const shown = shownFile(id, file)
       if (shown.t !== 'file') return shown
       if (!THUMBNAIL_TYPES.has(mediaTypeOf(file))) return failed('invalid', `"${file}" is no image a thumbnail is drawn of (${[...THUMBNAIL_TYPES].join(', ')}): read it whole at /shown/${id}${file}`)
-      return { t: 'file', file: await thumbnailOf(paths.cache, file) }
+      const { name, drawThumbnail } = platform()
+      if (!drawThumbnail) return failed('unavailable', `The tower draws no thumbnails on ${name}, which has no thumbnailer it counts on: read the image whole at /shown/${id}${file}`)
+      return { t: 'file', file: await thumbnailOf(drawThumbnail, paths.cache, file) }
     }
 
     /** Each file the session showed as a list names it, by its path (`Headline`), newest first, each once; a file since gone left out. */

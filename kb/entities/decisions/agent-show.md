@@ -57,7 +57,8 @@ worker that made it.
 - `tower/shown` ([`mount`](ref:hub/src/views/shown.ts#mount)) lists everything a worker showed on its card, each
   target once, newest first, by day or as a grid: a document's title and first line from `titles/shown/<id>`
   ([`shownTitles`](ref:hub/src/tower/http.ts#shownTitles), derived from the files on each read), an image's thumbnail
-  from `thumbnail/<id>/<path>`, drawn by `sips` at most 480 px and kept in the system's cache by what made it
+  from `thumbnail/<id>/<path>`, drawn by the platform's thumbnailer (macOS's `sips`; none on WSL, where the row keeps its
+  type label, [[platforms]]) at most 480 px and kept in the system's cache by what made it
   ([`thumbnailOf`](ref:hub/src/thumbnails.ts#thumbnailOf)), safe to delete. It is one of a worker's tabs on the page
   and a segment on the phone.
 - The tower page adds a tab per showing beside the worker's other tabs, opening a new one when you are on that

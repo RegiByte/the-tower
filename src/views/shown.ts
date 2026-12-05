@@ -31,13 +31,14 @@ const CSS = `:where([data-view="${ID}"]) {
   .day { margin: 0; padding: var(--sp-l) var(--sp-l) var(--sp-s); color: var(--muted); font-size: var(--fs-s); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
   .item { display: flex; align-items: center; gap: var(--sp-l); width: 100%; min-height: 64px; padding: var(--sp-m) var(--sp-l); border: 0; border-bottom: 1px solid color-mix(in oklab, var(--line) 60%, transparent); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .item:hover, .item:active { background: var(--hover); }
-  .thumb { flex: none; width: 48px; height: 48px; box-sizing: border-box; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2) center / cover no-repeat; display: grid; place-items: center; color: var(--muted); font: 700 .625rem/1 var(--mono); text-transform: uppercase; overflow: hidden; }
+  .thumb { position: relative; flex: none; width: 48px; height: 48px; box-sizing: border-box; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); display: grid; place-items: center; color: var(--muted); font: 700 .625rem/1 var(--mono); text-transform: uppercase; overflow: hidden; }
+  img.thumbnail { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .main { flex: 1; min-width: 0; display: grid; gap: 2px; }
   .main b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .main .line { color: var(--muted); font-size: var(--fs-s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .main small { color: var(--faint); font-size: var(--fs-xs); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 3px; padding: 0 3px var(--sp-xl); }
-  .tile { position: relative; aspect-ratio: 1; padding: var(--sp-s); box-sizing: border-box; border-radius: 4px; border: 1px solid color-mix(in oklab, var(--line) 70%, transparent); background: var(--panel-2) center / cover no-repeat; color: var(--ink); font: inherit; text-align: left; cursor: pointer; display: grid; align-content: space-between; overflow: hidden; }
+  .tile { position: relative; aspect-ratio: 1; padding: var(--sp-s); box-sizing: border-box; border-radius: 4px; border: 1px solid color-mix(in oklab, var(--line) 70%, transparent); background: var(--panel-2); color: var(--ink); font: inherit; text-align: left; cursor: pointer; display: grid; align-content: space-between; overflow: hidden; }
   .tile .ext { justify-self: start; padding: 2px 6px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); font: 700 .625rem/1.3 var(--mono); text-transform: uppercase; }
   .tile b { font-size: var(--fs-s); line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .empty { padding: var(--sp-2xl) var(--sp-xl); color: var(--muted); text-align: center; }
@@ -61,8 +62,12 @@ export const tab: Tab = (_board, subject) => {
 
 const isImage = (s: CardShown) => s.kind === 'file' && THUMBNAIL_TYPES.has(mediaTypeOf(s.target))
 const extOf = (s: CardShown) => (s.kind === 'file' ? (/\.([^./]+)$/.exec(s.target)?.[1] ?? 'file') : 'link')
-/** A thumbnail's address, `'` encoded too: it is written into a quoted CSS `url()`. */
-const thumbnailUrl = (s: CardShown) => `/thumbnail/${s.session}${s.target.split('/').map((part) => encodeURIComponent(part).replaceAll("'", '%27')).join('/')}`
+/**
+ * An image's thumbnail, over the type label it falls back to: a thumbnail the tower doesn't draw (no thumbnailer on
+ * its platform, a file since gone) fails to load, is taken away and isn't asked for again (`dropFailed`).
+ */
+const thumbnailPath = (s: CardShown) => `/thumbnail/${s.session}${s.target.split('/').map(encodeURIComponent).join('/')}`
+const thumbnailImg = (path: string) => `<img class="thumbnail" alt="" loading="lazy" src="${esc(path)}">`
 const dayOf = (at: number) => new Date(at).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
 const timeOf = (at: number) => new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
 
@@ -92,16 +97,25 @@ export const mount: Mount = (host, { tower, subject, kit, kept }) => {
     }
   }
 
+  /** A thumbnail that fails to load leaves the type label and title under it. */
+  const failed = new Set<string>()
+  const dropFailed = (e: Event) => {
+    const img = e.target as HTMLImageElement
+    if (!img.matches?.('img.thumbnail')) return
+    failed.add(new URL(img.src).pathname)
+    img.remove()
+  }
+  /** The thumbnail of `s`, where one is drawn and hasn't failed. */
+  const thumbnailOf = (s: CardShown) => (isImage(s) && !failed.has(thumbnailPath(s)) ? thumbnailImg(thumbnailPath(s)) : '')
+
   const rowHtml = (s: CardShown, i: number) => {
     const h = s.kind === 'file' ? headlines.get(s.target) : undefined
-    const thumb = isImage(s) ? `<span class="thumb" style="background-image:url('${esc(thumbnailUrl(s))}')"></span>` : `<span class="thumb">${esc(extOf(s))}</span>`
+    const thumb = `<span class="thumb">${esc(extOf(s))}${thumbnailOf(s)}</span>`
     return `<button type="button" class="item" data-at="${i}">${thumb}<span class="main"><b>${esc(s.title ?? h?.title ?? shownTitle(s))}</b>${h?.line ? `<span class="line">${esc(h.line)}</span>` : ''}<small>${esc(extOf(s))} · ${esc(timeOf(s.at))}</small></span></button>`
   }
 
   const tileHtml = (s: CardShown, i: number) =>
-    isImage(s)
-      ? `<button type="button" class="tile" data-at="${i}" style="background-image:url('${esc(thumbnailUrl(s))}')" aria-label="${esc(shownTitle(s))}"></button>`
-      : `<button type="button" class="tile" data-at="${i}"><span class="ext">${esc(extOf(s))}</span><b>${esc(s.title ?? headlines.get(s.target)?.title ?? shownTitle(s))}</b></button>`
+    `<button type="button" class="tile" data-at="${i}"><span class="ext">${esc(extOf(s))}</span><b>${esc(s.title ?? headlines.get(s.target)?.title ?? shownTitle(s))}</b>${thumbnailOf(s)}</button>`
 
   let items: CardShown[] = []
   const draw = () => {
@@ -134,6 +148,7 @@ export const mount: Mount = (host, { tower, subject, kit, kept }) => {
     clearTimeout(settle)
     settle = setTimeout(() => host.dispatchEvent(new Event('kept', { bubbles: true })), 200)
   })
+  el.addEventListener('error', dropFailed, true)
   el.addEventListener('click', (e) => {
     const target = e.target as HTMLElement
     const pick = target.closest<HTMLElement>('[data-as]')
