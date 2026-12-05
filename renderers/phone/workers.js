@@ -40,14 +40,14 @@ export const workerRowHtml = (c, floorHtml, unread) =>
 
 /**
  * The head of the Workers screen: the floor shown, all of them unless one is picked, and New worker, opening the sheet
- * on that floor when it can start one there, on no floor yet otherwise.
+ * on that floor when it can start one there, on the only floor that can when there is one, on no floor yet otherwise.
  * @param {Floor[]} floors @param {Floor | undefined} chosen
  */
 const headHtml = (floors, chosen) => {
   const pick = floors.length < 2 ? '' : floorPickHtml(chosen, 'All floors')
-  const spawn = floors.some((f) => can(f, 'spawn'))
-    ? `<button type="button" class="new-worker" data-spawn="${esc(chosen && can(chosen, 'spawn') ? chosen.id : '')}">${ICON.plus}<span>New worker</span></button>`
-    : ''
+  const spawnable = floors.filter((f) => can(f, 'spawn'))
+  const preset = chosen && can(chosen, 'spawn') ? chosen.id : spawnable.length === 1 ? spawnable[0].id : ''
+  const spawn = spawnable.length ? `<button type="button" class="new-worker" data-spawn="${esc(preset)}">${ICON.plus}<span>New worker</span></button>` : ''
   return pick || spawn ? `<div class="workers-head">${pick}${spawn}</div>` : ''
 }
 
