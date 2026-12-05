@@ -33,6 +33,9 @@ difference fits in a few fields.
   or a subreaper. The environment can't tell this, because Apple platform binaries such as a session's shell hide it.
 - **The doctor** ([`supported`](ref:hub/src/doctor.ts#supported)) names the platform, fails any other, and checks
   `lsof`, which a Mac always has and a Linux may not.
+- **Thumbnails** (`drawThumbnail`): macOS draws a shown image's thumbnail with `sips`, which it ships; WSL has no
+  thumbnailer the tower can count on, so `thumbnail/<id>/<path>` answers `unavailable` there, saying why, and
+  `tower/shown` draws the type label in its place, as for any thumbnail that fails to load. No dependency is added.
 - **Not covered:** `tower app` is a Mac app ([[macos-app]]). The panels still say Finder where a file is revealed.
 
 **Alternatives considered.**

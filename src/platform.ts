@@ -22,6 +22,11 @@ export type Platform = {
   reveal: (target: string) => Promise<void>
   /** A running process's working directory; rejects when it can't be read. */
   cwdOf: (pid: number) => Promise<string>
+  /**
+   * Draws the image at `file` as a PNG at `out`, its longer side at most `px` and never larger than the image; absent
+   * where the platform has no thumbnailer the tower can count on.
+   */
+  drawThumbnail?: (file: string, out: string, px: number) => Promise<void>
 }
 
 const run = promisify(execFile)
@@ -56,6 +61,12 @@ const MACOS: Platform = {
   openUrl: async (url) => void (await run('open', [url])),
   reveal: async (target) => void (await run('open', ['-R', target])),
   cwdOf: lsofCwd,
+  drawThumbnail: async (file, out, px) => {
+    const { stdout } = await run('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', file])
+    const sides = [...stdout.matchAll(/pixel(?:Width|Height): (\d+)/g)].map((m) => Number(m[1]))
+    if (sides.length !== 2) throw new Error(`sips read no size of ${file}: ${stdout.trim()}`)
+    await run('sips', [...(Math.max(...sides) > px ? ['-Z', String(px)] : []), '-s', 'format', 'png', file, '--out', out])
+  },
 }
 
 const WSL: Platform = {
