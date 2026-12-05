@@ -218,6 +218,7 @@ body[data-keyboard] .worker .segs { display: none; }
 #spawn-drawer .spawn-form .setup { padding: 0 var(--sp-l) var(--sp-l); overflow: visible; }
 #spawn-drawer .spawn-form .fields { grid-template-columns: 1fr; }
 #spawn-drawer .spawn-form .choice { min-height: var(--tap); }
+#spawn-drawer .spawn-form .attach-btn { min-height: var(--tap); padding: 0 var(--sp-l); }
 #spawn-drawer .spawn-form .pick { min-height: var(--tap); align-items: center; }
 #spawn-drawer .spawn-form .spawn-error { padding: var(--sp-m) var(--sp-l); }
 #spawn-drawer .spawn-form footer { position: sticky; bottom: 0; flex-wrap: wrap; padding: var(--sp-m) var(--sp-l) calc(var(--sp-m) + env(safe-area-inset-bottom)); }

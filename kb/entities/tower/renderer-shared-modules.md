@@ -51,7 +51,10 @@ behavior ([[renderer-is-disposable]]):
   phone's is a `<tower-drawer>` sheet, so its fields, extension fields, defaults and validation are one model.
   Given `io.upload` (API 1.169), a file dropped anywhere on the dialog, or pasted on its prompt without plain text, is
   uploaded as a terminal's is (below) and its path typed at the prompt's caret, so a screenshot dragged in reaches
-  Claude as its file; a drop that misses the prompt never opens the file in place of the page.
+  Claude as its file; a drop that misses the prompt never opens the file in place of the page. Its Attach button picks
+  files (on a phone, a photo, the camera or Files) to the same end: `attachHtml` and
+  [`wireAttach`](ref:hub/src/shared/uploads.ts#wireAttach) of `/lib/view.js` (API 2.79), which the bundled chat
+  composer runs too, say the upload's progress and a refusal (one over the bound) beside the button.
 - `items.ts`: any collection's items as rows and trays (title, tag, keeper, age), whole or bounded to the newest, how an item is read by its type,
   and what to ask before deleting one ([[collection-trays]]); a collection's tray as a view (`mountKeptTray`, the shape of
   `tower/tray` and `drafts/tray`, [[ui-model]]).

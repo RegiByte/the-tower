@@ -536,6 +536,7 @@ ${reduced("button[aria-busy='true']::after, .icon-btn[aria-busy='true']::after",
 .spawn-form .draft b { color: var(--ink); }
 .spawn-form .cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); min-height: 0; }
 .spawn-form .task { display: flex; flex-direction: column; gap: var(--sp-m); padding: var(--sp-xl) var(--sp-2xl); border-right: 1px solid var(--line); min-height: 0; }
+.spawn-form .task > label { flex: 1; display: flex; flex-direction: column; gap: var(--sp-m); min-height: 0; }
 .spawn-form .setup { display: grid; align-content: start; gap: var(--sp-xl); padding: var(--sp-xl) var(--sp-2xl); overflow: auto; scrollbar-gutter: stable; }
 .spawn-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .spawn-form legend { padding: 0; margin-bottom: var(--sp-m); }
@@ -580,6 +581,11 @@ ${reduced("button[aria-busy='true']::after, .icon-btn[aria-busy='true']::after",
 .spawn-form .if-new, .spawn-form .if-worktree, .spawn-form .if-main { display: none; margin-top: calc(-1 * var(--sp-s)); padding-left: var(--sp-xl); border-left: 2px solid color-mix(in oklab, var(--pp) 45%, transparent); }
 .spawn-form:has([name=where][value=new]:checked) .if-new, .spawn-form:has([name=where][value=worktree]:checked) .if-worktree,
   .spawn-form:has([name=where][value=main]:checked) .if-main { display: grid; }
+.attach { display: flex; align-items: center; gap: var(--sp-m); min-width: 0; color: var(--muted); font-size: var(--fs-s); }
+.attach-btn { flex: none; display: inline-flex; align-items: center; gap: var(--sp-xs); }
+.attach-btn .icon { width: var(--icon-m); height: var(--icon-m); }
+.attach-status { min-width: 0; overflow-wrap: anywhere; }
+.attach-status.refused { color: var(--broken-text); }
 .spawn-form .spawn-error { margin: 0; padding: var(--sp-m) var(--sp-2xl); border-top: 1px solid var(--broken-text); color: var(--broken-text); font-size: var(--fs-s); }
 .spawn-form .spawn-error:empty { display: none; }
 .spawn-form footer { display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-l) var(--sp-2xl); border-top: 1px solid var(--line); background: color-mix(in oklab, var(--sunk) 40%, var(--panel)); }

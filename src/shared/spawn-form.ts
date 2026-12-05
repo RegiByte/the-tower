@@ -7,6 +7,7 @@ import { base, esc, modelName } from './format.ts'
 import type { SpawnOption, Words } from './extensions.ts'
 import { domId } from './dom-id.ts'
 import { can, offeredCall } from './offered.ts'
+import { attachHtml } from './uploads.ts'
 import { WORKTREE_STATE_NAME, worktreeBranch } from './worktree-words.ts'
 
 /**
@@ -324,8 +325,9 @@ export function spawnFormHtml(f: Floor, board: Board, { sign, draft, fields = []
   return `<form class="spawn-form"${f.color ? ` style="--p:${esc(f.color)}"` : ''}>
   <header>${sign}<h2>New worker</h2>${draft ? `<span class="draft">on the draft <b>${esc(draft)}</b>, deleted once it starts</span>` : ''}</header>
   <div class="cols">
-    <label class="task">${labelHtml('First prompt', true)}
+    <div class="task"><label>${labelHtml('First prompt', true)}
       <textarea name="prompt" spellcheck="false" placeholder="${esc(promptPlaceholder(label))}">${esc(v.prompt)}</textarea></label>
+      ${attachHtml('images or files: their paths go in the prompt')}</div>
     <div class="setup">
       <fieldset class="where"><legend>${labelHtml('Where')}</legend>
         ${choiceHtml('new', 'New worktree', `its own branch, in ${esc(repos.map(base).join(' + '))}`, { checked: v.where === 'new', disabled: !can(f, 'cut'), aside: esc(cutWhy(f) ?? isDefault('new')) })}

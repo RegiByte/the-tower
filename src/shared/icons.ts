@@ -36,6 +36,7 @@ export const ICON = {
   letGo: stroke('<path d="M6.5 4.5H5a3.5 3.5 0 0 0 0 7h1.5M9.5 4.5H11a3.5 3.5 0 0 1 0 7H9.5"/><path d="M8 1.5v1.6M8 12.9v1.6"/>', 1.4),
   sendHome: stroke('<path d="M1.5 7.2 8 1.8l6.5 5.4"/><path d="M8 7.6V5.8"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5 7.6h6a1.2 1.2 0 0 1 1.2 1.2v4a1.2 1.2 0 0 1-1.2 1.2H5a1.2 1.2 0 0 1-1.2-1.2v-4A1.2 1.2 0 0 1 5 7.6zM5.8 9.4v1.7h1.6V9.4zM8.6 9.4v1.7h1.6V9.4z"/>'),
   plus: stroke('<path d="M8 3v10M3 8h10"/>', 1.6),
+  attach: stroke('<path d="M13.2 7.6 8 12.8a3.3 3.3 0 0 1-4.7-4.7l5.6-5.6a2.2 2.2 0 0 1 3.1 3.1L6.4 11.2a1.1 1.1 0 0 1-1.6-1.6L9.9 4.5"/>', 1.4),
   search: stroke('<circle cx="7" cy="7" r="4.6"/><path d="m10.4 10.4 3.6 3.6"/>', 1.5),
   caret: stroke('<path d="m4 6 4 4 4-4"/>', 1.6),
   back: stroke('<path d="m10 4-4 4 4 4"/>', 1.6),
