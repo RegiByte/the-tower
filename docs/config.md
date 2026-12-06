@@ -139,7 +139,7 @@ Each project is a floor. Its sessions start in the hub; the repos are the other 
 ## Runtimes
 
 `runtimes` holds what serves one runtime's own harness, keyed by the runtime, at the top level and in each project.
-The tower runs `claude`, whose entry is required, and `opencode` (v2, tested on 2.2.5), whose entry turns it on: a
+The tower runs `claude`, whose entry is required, and `opencode` (v2, tested on 2.2.5 to 2.4.5), whose entry turns it on: a
 spawn of a runtime the config leaves out is refused. `env` stays at the top level, since it reaches every session.
 
 | Key | Takes | Unset |

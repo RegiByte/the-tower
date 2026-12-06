@@ -4,7 +4,7 @@
   "name": "opencode",
   "summary": "The opencode v2 TUI, the tower's second runtime: one standalone server per session in a real PTY, configured through its env and read through the tower's plugin on its event bus.",
   "in": "tower",
-  "reviewed": "2026-12-05",
+  "reviewed": "2026-12-06",
   "refs": ["hub/src/shared/opencode.ts#OPENCODE_TESTED", "hub/src/shared/launch-opencode.ts", "hub/src/mod/opencode/tui.ts", "hub/src/opencode-state.ts#sweepOpencodeStates", "hub/src/bridge/runtimes/opencode.ts#normalizeOpencode", "hub/test/opencode.test.ts", "hub/src/doctor.ts#readiness", "hub/src/shared/spawn-form.ts#modelNote", "hub/src/bridge/runtimes/opencode-asks.ts#opencodeAsks", "hub/src/bridge/runtimes/opencode-asks.ts#readOpencodeDialog", "hub/scripts/runtime-check.opencode.scenarios.ts"],
   "links": [
     { "to": "tower-mod", "verb": "triggers", "carries": "bus events to the tower's opencode plugin (session.*, permission.*, form.*, mcp.status.changed) and its tool, shell and session context hooks" }
