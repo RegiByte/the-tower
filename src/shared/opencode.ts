@@ -6,7 +6,7 @@
 import type { TestedRange } from './claude.ts'
 
 /** The releases recorded with every surface below checked, both included: 2.2.5 is the one the fixtures hold. */
-export const OPENCODE_TESTED: TestedRange = { lowest: '2.2.5', highest: '2.2.5' }
+export const OPENCODE_TESTED: TestedRange = { lowest: '2.2.5', highest: '2.4.5' }
 
 /** What a renderer prints for opencode's runtime instead of naming it. */
 export const OPENCODE_LABEL = 'opencode'
