@@ -202,7 +202,7 @@ opencode lets a worker run on any model opencode supports, picked by hand: the n
 once more than one is configured, and `tower hire runtime opencode model <provider/model>` does the same from a
 worker. It needs:
 
-- opencode 2.2.5 (the v2 line; the tested range is `OPENCODE_TESTED` in `src/shared/opencode.ts`)
+- opencode 2.2.5 to 2.4.5 (the v2 line; the tested range is `OPENCODE_TESTED` in `src/shared/opencode.ts`)
 - a provider connected in opencode itself (`opencode auth login`), or one defined in your `opencode.json`
 - `"opencode": {"argv": ["opencode"]}` under `runtimes` in the config ([docs/config.md](docs/config.md#runtimes))
 
