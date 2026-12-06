@@ -12,6 +12,14 @@ the entries it passes. A change is flagged when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.38.1
+
+Attach in the New worker form works in Tower.app (#838). Nothing to restart beyond the tower (`tower update` does
+it); `tower app` rebuilds Tower.app with its file picker.
+
+- **Fixes.** A click on Attach no longer closes the New worker form in Tower.app, and closing the file picker without
+  choosing a file no longer closes it in a browser. Tower.app shows a file picker, so Attach can pick files there.
+
 ## v2.38.0
 
 The phone starts workers, and files attach from any composer (#836). API 2.79, an addition. Nothing to restart
