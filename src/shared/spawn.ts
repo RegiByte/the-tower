@@ -295,10 +295,17 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
   return machine
 }
 
-/** Runs the new-worker form in a modal `dialog` (`spawnIn`), Esc as Cancel. */
+/**
+ * Runs the new-worker form in a modal `dialog` (`spawnIn`), Esc as Cancel. The `cancel` of Attach's file input, its
+ * picker closed with nothing picked, bubbles to the dialog too, and is not Esc.
+ */
 export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, io: SpawnIo<D, I, K>): Loop<Spawning<D>, SpawnEvent<D>> {
   const machine = spawnIn({ root: dialog, open: () => dialog.showModal(), close: () => dialog.close(), focus: (prompt) => prompt.focus() }, io)
-  dialog.addEventListener('cancel', (e) => (e.preventDefault(), machine.dispatch({ type: 'cancel' })))
+  dialog.addEventListener('cancel', (e) => {
+    if (e.target !== dialog) return
+    e.preventDefault()
+    machine.dispatch({ type: 'cancel' })
+  })
   dialog.addEventListener('close', () => machine.dispatch(closedIn(dialog)))
   return machine
 }
