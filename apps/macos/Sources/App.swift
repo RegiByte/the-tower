@@ -345,6 +345,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     alert.beginSheetModal(for: window) { completionHandler($0 == .alertFirstButtonReturn ? field.stringValue : nil) }
   }
 
+  /** A file input's picker (Attach). Without this method WebKit shows none and the input reads as cancelled at once. */
+  func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+    let panel = NSOpenPanel()
+    panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+    panel.canChooseDirectories = parameters.allowsDirectories
+    panel.canChooseFiles = true
+    panel.beginSheetModal(for: webView.window ?? window) { completionHandler($0 == .OK ? panel.urls : nil) }
+  }
+
   /**
    * Pointer lock (Tower 3D's mouse-look) for the window's page and its frames. WebKit denies it to a page unless the
    * UI delegate grants it through this private method, and words every denial as the window lacking focus.
