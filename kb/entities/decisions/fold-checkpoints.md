@@ -6,14 +6,14 @@
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-07",
-  "reviewed": "2026-12-03",
+  "reviewed": "2026-12-07",
   "refs": ["hub/src/checkpoints.ts#foldLog", "hub/src/checkpoints.ts#FOLD", "hub/src/checkpoints.ts#sourceHash", "hub/src/checkpoints.ts#writeCheckpoint", "hub/src/tail.ts#readHeader", "hub/src/tail.ts#readEvents", "hub/src/tail.ts#factEvents", "hub/src/system.ts#watchSystem", "hub/src/cli.ts", "hub/src/archive.ts#archiveLog", "hub/src/shared/paths.ts#systemPaths", "hub/test/checkpoints.test.ts"],
   "links": [
     { "to": "system-root", "verb": "writes", "carries": "cache/facts/<id>.v8: a checkpoint per log, moved to its last full line by each fold that read past it" }
   ]
 }
 ---
-**Problem.** The [[live-system]] at every tower start, and `tower ls` and `tower kill`, need every log's facts.
+**Problem.** The [[live-system]] at every tower start, and `tower ls`, `tower kill` and `tower down`, need logs' facts.
 Folding every log from byte 0 grows with history, yet nearly all of those logs have exited and never change.
 
 **Why.** The facts of a closed file are a pure function of it and of the code that folds it; keep the result under
@@ -33,9 +33,8 @@ to the new offset when it read anything. A checkpoint is `{fold, header, offset,
   A change to any of them retires every checkpoint at the next start; a comment or type change in one does too,
   costing one cold start. Imports are read from statements at a line's start and from dynamic `import('./…')`, so a
   path quoted in a comment is not one. A type-only statement (`import type`, `export type … from`) is erased before the
-  code runs and is not followed: through one (`keymap.ts`'s `Board`) the hash reached the board and `API_VERSION`, so
-  nearly every landing retired every checkpoint, and a cold start of a few hundred logs, slowed by a busy machine,
-  outran `tower up`'s wait. An import mixing types and values (`import { type A, b }`) is followed.
+  code runs and is not followed, so a type reaching the board and `API_VERSION` doesn't retire every checkpoint at
+  nearly every landing. An import mixing types and values (`import { type A, b }`) is followed.
 - **Resuming on a line boundary**: the fold continues with [`readEvents`](ref:hub/src/tail.ts#readEvents) from the
   offset, its filter ([`factEvents`](ref:hub/src/tail.ts#factEvents)) seeded with the checkpoint's state, so it skips
   exactly what a fold from the start skips. A live log's tail goes on from where its fold stopped.
@@ -49,7 +48,8 @@ to the new offset when it read anything. A checkpoint is `{fold, header, offset,
 - **Archived logs**: [`archiveLog`](ref:hub/src/archive.ts#archiveLog) folds a log to its end before gzipping it, and
   that checkpoint holds without inflating the archive ([[log-retention]]).
 - **Readers**: [`watchSystem`](ref:hub/src/system.ts#watchSystem), `tower ls` and `tower kill`
-  ([`src/cli.ts`](ref:hub/src/cli.ts)) and `archiveLog`. Screens and single-log reads (`tower resume`, a brief)
+  ([`readSessions`](ref:hub/src/cli.ts#readSessions)), bare `tower down` checking for a session mid-turn
+  ([`refuseCuttingOff`](ref:hub/src/cli.ts#refuseCuttingOff)), and `archiveLog`. Screens and single-log reads (`tower resume`, a brief)
   read the log whole and keep no checkpoint.
 
 [`test/checkpoints.test.ts`](ref:hub/test/checkpoints.test.ts) resumes every fixture from a checkpoint at every event
