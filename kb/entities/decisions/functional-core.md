@@ -2,11 +2,11 @@
 {
   "type": "decision",
   "name": "Functional core, imperative shell: pure functions over tagged plain data",
-  "summary": "The tower's logic is pure functions over plain data, its messages, events and effects plain objects tagged by a t; I/O and mutable state sit at the edges, named and isolated, and a class only extends a native type, an Error carrying a code or a fix.",
+  "summary": "The tower's logic is pure functions over plain data, its messages, events and effects plain objects tagged by a t; I/O and mutable state sit at the edges, named and isolated, and a class only extends a native type (an Error carrying a code or a fix, a custom element's HTMLElement) or a base a library requires.",
   "in": "tower",
   "status": "accepted",
   "date": "unknown",
-  "reviewed": "2026-12-03",
+  "reviewed": "2026-12-07",
   "refs": [
     "hub/PRINCIPLES.md",
     "hub/src/bridge/facts.ts#factsOf",
@@ -40,9 +40,12 @@ which is what lets [[fold-checkpoints]] cache it by the fold code's source.
 - *Tagged plain data.* A log event, a protocol message, an effect or an API reply is a plain object or tuple tagged by
   its `t` or code ([`LogEvent`](ref:hub/src/shared/model.ts#LogEvent)), so it serializes as it is and a `switch` on
   the tag is checked for exhaustiveness.
-- *Classes only extend natives.* The only classes in `src/` are `Error`s that carry what a catcher needs
+- *Classes only extend natives.* The classes in `src/` are `Error`s that carry what a catcher needs
   ([`ConfigError`](ref:hub/src/shared/model.ts#ConfigError), [`CliError`](ref:hub/src/cli-error.ts#CliError) and its
-  `fix`). State with a lifecycle is a machine, not an object ([[machines]]).
+  `fix`), the custom elements of [[tower-elements]], which the platform makes extend `HTMLElement`
+  ([`TowerDialog`](ref:hub/src/lib-ui/dialog.ts#TowerDialog)), and the markdown editor's widgets and view plugins, which
+  CodeMirror takes only as classes ([`Bullet`](ref:hub/src/lib-ui/markdown-engine.ts#Bullet)). None holds the tower's
+  data or logic. State with a lifecycle is a machine, not an object ([[machines]]).
 
 **Alternatives considered.** *Objects with methods as the unit* (a `Session` class owning its PTY, its log and its
 status): it couples the facts to the process that holds them, and the status would live where the host is, the one
