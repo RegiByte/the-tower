@@ -2,12 +2,12 @@
 {
   "type": "decision",
   "name": "Jobs run in a daemon of their own, which writes their facts",
-  "summary": "A long-lived command (a clone, an install, a build) runs as a job in the jobs daemon, not as the tower's child: the daemon is the one writer of the jobs log, which keeps each job's start, cancel and end, its argv but never its env or output; running, ended and lost are derived from the log and the daemon's list.",
+  "summary": "A long-lived command (a clone, an install, a build) runs as a job in the jobs daemon, not as the tower's child: the daemon is the one writer of the jobs log, which keeps each job's start, cancel and end, its argv but never its env or output; running, ended, cancelled and lost are derived from the log and the daemon's list.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-04",
-  "reviewed": "2026-12-01",
-  "refs": ["hub/src/jobs/main.ts", "hub/src/shared/jobs.ts#JobStart", "hub/src/shared/jobs.ts#JobFact", "hub/src/bridge/jobs.ts#jobState", "hub/src/machine.ts#daemons", "hub/src/update.ts#updateJobs"]
+  "reviewed": "2026-12-07",
+  "refs": ["hub/src/jobs/main.ts", "hub/src/shared/jobs.ts#JobStart", "hub/src/shared/jobs.ts#JobFact", "hub/src/bridge/jobs.ts#jobState", "hub/src/machine.ts#daemons", "hub/src/update.ts#updateJobs", "hub/src/tower/dispatch.ts#L1140-L1141"]
 }
 ---
 **Problem.** Some work outlives a request: a `git clone`, a dependency install for a new floor, a build. Run as a
@@ -35,10 +35,8 @@ and read back like every other fact ([[logs-are-facts]]).
 - **What a job leads to is its reader's.** A reaction reads the ended jobs, acts through a verb of its own, and
   records what it did, keyed by the job, in its own stream: no core fact says a job was handled, and several readers
   may react to one job, each idempotent on its own record.
-- **Updates.** `tower update` restarts the jobs daemon when its code changed since it started and it runs no job, and
-  says so otherwise, as it does for the host ([`updateJobs`](ref:hub/src/update.ts#updateJobs)): a restart ends every
-  running job.
-
+- **Updates.** A restart ends every running job, so `tower update` restarts the daemon only while it runs none
+  ([[releases]]).
 - **The tower's verbs.** `job/start` and `job/cancel` act for their caller, who owns the job. They do no more than
   `spawn` can, so the same-user trust and the Origin rules cover them ([[agents-have-every-capability]]). Extensions
   start jobs through `ctx.jobs`, owned by their capability; `ctx.run` stays for short commands.
