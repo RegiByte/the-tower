@@ -4,7 +4,7 @@ import { floorPolicies } from './policies.ts'
 
 /**
  * `policies/tray`, the policies collection in a floor's row of trays: how many policies, how many slots are offered,
- * how many need the user and how many are invalid, pressed while the floor's Policies are open, which a press opens.
+ * how many need the user, how many are invalid and how many are paused, pressed while the floor's Policies are open, which a press opens.
  * A floor with no policies draws nothing.
  */
 
@@ -21,8 +21,9 @@ export const mount: Mount = (host, { board: first, subject, kit }) => {
     const { policies, offers } = floorPolicies(board.floors.find((f) => f.id === project) as Floor)
     const needs = policies.filter((p) => p.needs).length
     const invalid = policies.filter((p) => !p.header && !p.needs).length
+    const paused = policies.filter((p) => p.paused).length
     const at = kit.location?.()
-    const label = `${ICON.resume} <b>${policies.length}</b> ${policies.length === 1 ? 'policy' : 'policies'}${offers.length ? `, ${offers.length} offered` : ''}${needs ? ` <i class="needs">${needs} need${needs === 1 ? 's' : ''} you</i>` : ''}${invalid ? ` <i>${invalid} invalid</i>` : ''}`
+    const label = `${ICON.resume} <b>${policies.length}</b> ${policies.length === 1 ? 'policy' : 'policies'}${offers.length ? `, ${offers.length} offered` : ''}${needs ? ` <i class="needs">${needs} need${needs === 1 ? 's' : ''} you</i>` : ''}${invalid ? ` <i>${invalid} invalid</i>` : ''}${paused ? ` <i>${paused} paused</i>` : ''}`
     const html = !policies.length
       ? ''
       : `<style>${viewLayer(`:where([data-view="${ID}"]) { ${itemsCss} }`)}</style>${pressTrayHtml(at?.view === VIEW && at.subject === floorKey, label, 'standing work the tower runs at its slots: rules, standing, Run now and Approve, in the main pane')}`

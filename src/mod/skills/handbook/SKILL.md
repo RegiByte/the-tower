@@ -92,7 +92,8 @@ A **policy** is standing work a floor keeps in its `policies` collection: the to
 
 - `tower x policies list`: each policy's rule in words, approval, live runs, last run and where it stands now, the same reason the tower acts on. A slot a run on duty holds (`live` full) shows as `needs you`: end that run for the next slot to start.
 - `tower x policies approve-now <tag>`: approves its words as they are now. Read it first (`tower read <tag>`): you approve what you read. Only when the user asks.
-- `tower x policies run-now <tag>`: starts it now, or takes its open offer.
+- `tower x policies run-now <tag>`: starts it now, or takes its open offer. A paused policy runs once and stays paused.
+- `tower x policies pause-now <tag> [--for 7d]`: its slots pass without running until `tower x policies resume-now <tag>`, or for the length given. Only when the user asks.
 
 Write a policy with `tower keep policies` (markdown on stdin) and edit it in place like any item.
 

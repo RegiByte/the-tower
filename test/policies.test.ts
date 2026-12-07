@@ -6,7 +6,7 @@ import { liveRuns, NO_POLICY_FACTS, offersOf, policyFacts, policyViews, slotName
 import { hashOf, parsePolicy } from '../extensions/policies/policy-file.ts'
 import { decide, nextSlot, ruleWords, slotsBetween, slotWords, standing } from '../extensions/policies/client/policies.ts'
 import type { When } from '../src/shared/slots.ts'
-import { callsOf } from './actions.ts'
+import { callsOf, verbsOf } from './actions.ts'
 
 const MIN = 60_000
 const policyText = (header: string, prose = 'Do the work.') => `# Bug hunt\n\n\`\`\`json\n${header}\n\`\`\`\n\n${prose}\n`
@@ -110,4 +110,29 @@ test("a policy's last run names its worker by callsign when the worker has left 
   const facts = policyFacts([[NOW, 'r', { policy: 'hand.md', hash: hand.hash, id: 'archived-session', start: 'hand', slot: null }]], [])
   const [view] = policyViews('lab', [hand], facts, [], (id) => (id === 'archived-session' ? 'GONE-01' : undefined), true, NOW)
   assert.equal(view.last?.callsign, 'GONE-01')
+})
+
+test('a paused policy passes its slots unchecked and offers nothing; Run now still runs it and leaves it paused; a pause ends when resumed or at its until', () => {
+  const auto = file('auto.md', header(', "start": "auto", "check": "true"'))
+  const approved: [number, string, unknown] = [0, 'a', { policy: auto.id, hash: auto.hash }]
+  const offered: [number, string, unknown] = [SLOT - 24 * 60 * MIN, 's', { policy: auto.id, hash: auto.hash, slot: slotName(SLOT - 24 * 60 * MIN), outcome: 'offered' }]
+  const paused = policyFacts([offered], [approved, [NOW - MIN, 'p', { policy: auto.id }]])
+  const [view] = viewsOf([auto], paused)
+  assert.deepEqual(view.paused, { since: NOW - MIN })
+  assert.equal(view.offer, undefined, 'its open offer is withdrawn')
+  assert.deepEqual(offersOf('lab', [view]), [])
+  assert.deepEqual(verbsOf(view), ['run', 'resume'], 'Run now stays, Resume replaces Pause')
+  assert.deepEqual(decide({ policies: [view] }, new Map(), NOW), [{ t: 'pass', policy: auto.id, slot: SLOT, outcome: 'paused' }], 'its check is not run')
+  const ran = policyFacts([offered, [NOW, 'r', { policy: auto.id, hash: auto.hash, id: 'by-hand', start: 'hand', slot: null }]], [approved, [NOW - MIN, 'p', { policy: auto.id }]])
+  assert.ok(viewsOf([auto], ran)[0].paused, 'a run by hand leaves it paused')
+  const resumed = policyFacts([offered], [approved, [NOW - 2 * MIN, 'p', { policy: auto.id }], [NOW - MIN, 'u', { policy: auto.id }]])
+  const [back] = viewsOf([auto], resumed)
+  assert.equal(back.paused, undefined)
+  assert.deepEqual(verbsOf(back), ['run', 'pause'])
+  assert.deepEqual(decide({ policies: [back] }, new Map(), NOW), [{ t: 'check', policy: auto.id, slot: SLOT, line: 'true' }])
+  const lapsed = policyFacts([], [approved, [NOW - 2 * MIN, 'p', { policy: auto.id, until: slotName(NOW - MIN) }]])
+  assert.equal(viewsOf([auto], lapsed)[0].paused, undefined, 'a pause past its until is over')
+  const later = policyFacts([], [approved, [NOW - 2 * MIN, 'p', { policy: auto.id, until: slotName(SLOT + 60 * MIN) }]])
+  const [short] = viewsOf([auto], later)
+  assert.deepEqual(standing(short, NOW + 10 * MIN), { t: 'paused', paused: { since: NOW - 2 * MIN, until: SLOT + 60 * MIN }, next: SLOT + 24 * 60 * MIN, step: 'check' }, "a slot after the pause's end is decided as before")
 })
