@@ -530,7 +530,7 @@
         ],
         "additionalProperties": false
       },
-      "description": "Start a run of a policy: its file parsed now, a worker spawned on its prose with its `hire`, and a run fact appended to the project's `runs` stream (a worker whose fact can't be appended is killed). It needs no approval (the caller consents), except `auto`, refused unless the file's words as read now are approved. Refused for an invalid policy, another runner's, a slot already run, or the host down; `limited` while as many of its runs run as its `live`. A policy's runs, passes and approvals are taken one at a time.",
+      "description": "Start a run of a policy: its file parsed now, a worker spawned on its prose with its `hire`, and a run fact appended to the project's `runs` stream (a worker whose fact can't be appended is killed). It needs no approval (the caller consents), except `auto`, refused unless the file's words as read now are approved. A slot's run (`auto`, `offer`) is refused while the policy is paused; a run by hand starts and leaves it paused. Refused for an invalid policy, another runner's, a slot already run, or the host down; `limited` while as many of its runs run as its `live`. A policy's runs, passes and approvals are taken one at a time.",
       "words": {
         "label": "Run now",
         "hint": "start a run of the policy now"
@@ -828,7 +828,7 @@
           "until": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991,
+            "maximum": 8640000000000000,
             "description": "When the pause ends on its own, epoch ms, later than now. Left out, it lasts until resumed."
           },
           "by": {
@@ -856,7 +856,7 @@
         ],
         "additionalProperties": false
       },
-      "description": "Pause a policy: each of its slots passes as `paused` (its check not run, nothing offered, its open offer withdrawn) until it is resumed or `until` comes. A run by hand still starts and leaves it paused; runs on duty go on. A pause while paused replaces the one in force. Refused for another runner's policy.",
+      "description": "Pause a policy: each of its slots passes as `paused` (its check not run, nothing offered, its open offer withdrawn for good) until it is resumed or `until` comes. A run by hand still starts and leaves it paused; runs on duty go on. A pause while paused replaces the one in force. Refused for another runner's policy.",
       "words": {
         "label": "Pause",
         "hint": "pause the policy: its slots pass without running until you resume it"

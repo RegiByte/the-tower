@@ -108,7 +108,7 @@ restarts too; approvals, pauses and resumes are facts in its `approvals` stream.
 
 - **Only on days there is work**: a `check` that exits 1 when there's nothing to do, so the slot passes quietly.
 - **On hold for a while**: **Pause** in the panel, or `tower x policies pause-now <tag> --for 7d`. Each slot passes as
-  `paused`: no check, no offer, no run, and an open offer is withdrawn. **Run now** still runs it once and leaves it
+  `paused`: no check, no offer, no run, and an open offer is withdrawn for good. **Run now** still runs it once and leaves it
   paused; runs already on duty go on. **Resume**, or the end of `--for`, brings its slots back. The pause is a fact,
   not an edit, so an `auto` policy keeps its approval.
 - **Started without asking**: `"start": "auto"`, then approve its words in the panel or with `tower x policies approve-now`.

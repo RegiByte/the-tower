@@ -196,6 +196,8 @@ const start: Start = (ctx) => {
         const refused = slotRefusal(policy, file.parsed, slot)
         if (refused) return refused
         const { header, prompt } = file.parsed as Extract<Parsed, { ok: true }>
+        if (input.start !== 'hand' && pausedOf(policy, facts(project), Date.now()))
+          return apiError('refused', `${tagOf(policy)} is paused: its slots pass until it is resumed (\`tower x policies resume-now ${tagOf(policy)}\`); a run by hand still starts`)
         if (input.start === 'auto' && !facts(project).approvals.some(([, a]) => a.policy === policy && a.hash === file.hash))
           return apiError('refused', `${tagOf(policy)} is not approved as it is now (${shortHash(file.hash)}): it starts on its own only on approved words`)
         if (slot !== undefined && facts(project).runs.some(([, r]) => r.policy === policy && r.slot === slotName(slot))) return apiError('refused', `${tagOf(policy)} already ran for ${slotName(slot)}`)
