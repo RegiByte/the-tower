@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-11-30",
+  "reviewed": "2026-12-07",
   "refs": [
     "hub/renderers/tower3d/src/dress.ts#dress",
     "hub/renderers/tower3d/src/dress.ts#pileState",
@@ -25,7 +25,7 @@
   ]
 }
 ---
-**Problem.** A desk said little about its worker beyond the tag, the strip and the worker's pose.
+**Problem.** Undressed, a desk says little about its worker beyond the tag, the strip and the worker's pose.
 
 **Why.** A desk can tell how long a session has run, what it is doing and what it showed, at a glance and without
 text, while the status colours stay the loudest thing on the floor. The state already exists on the card.
@@ -51,8 +51,8 @@ text, while the status colours stay the loudest thing on the floor. The state al
   itself, is the document's guide by name, so the prefab editor draws it ([[prefab-editor]]).
 - [`dress`](ref:hub/renderers/tower3d/src/dress.ts#dress) answers the models in desk space: the document's in the
   card's states, then what is counted in code: a pizza box per finished turn (`card.turns`) on the floor behind the
-  desk, nudged by the worker's id so no two stacks are clones, and a standing frame per `trophy_<n>` slot for what the
-  worker showed. Nothing placed by hand is nudged: a nudge moves what a person placed.
+  desk, nudged by the worker's id so no two stacks are clones, and a standing frame for each thing the worker showed, up
+  to one per `trophy_<n>` slot. Nothing placed by hand is nudged: a nudge moves what a person placed.
 - Slots and props are in desk space and the desk's group carries its turn ([[workstations]]), so a turned desk turns
   its dressing with it; `desk_dress.json` knows nothing of the turn.
 - Every workstation is an L: a KayKit cabinet return off the desk's right end
@@ -60,7 +60,7 @@ text, while the status colours stay the loudest thing on the floor. The state al
   desk's wood; free stations draw only the document's shared items.
 - The dressing goes through the office's one KayKit path ([[office-kaykit]]): what `dress` places in code becomes a
   scene item in the desk's frame, its scale from [`PROPS`](ref:hub/renderers/tower3d/src/dress.ts#PROPS) on top of
-  the catalog's norms, and every board refills each level's dressing layer
+  the catalog's norms, and each level's dressing layer is refilled on every board
   ([`dressLevels`](ref:hub/renderers/tower3d/src/building.ts#dressLevels),
   [`fillLayer`](ref:hub/renderers/tower3d/src/kit.ts#fillLayer)).
 

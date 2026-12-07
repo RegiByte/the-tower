@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-20",
-  "reviewed": "2026-11-30",
+  "reviewed": "2026-12-07",
   "refs": [
     "hub/scripts/tower3d-kit.ts#vendorForge",
     "hub/scripts/tower3d-kit.ts#checkBinding",
@@ -44,8 +44,8 @@ placed prop shows a decal.
 
 **How.**
 - Vendored whole: [`vendorForge`](ref:hub/scripts/tower3d-kit.ts#vendorForge) (`npm run tower3d:kit --
-  vendor-forge <dist>`) replaces `renderers/tower3d/forge/` with a copy of the forge's `dist/`, its CC0
-  `License.txt` and a README. It fails first ([`checkBinding`](ref:hub/scripts/tower3d-kit.ts#checkBinding)) when
+  vendor-forge <dist>`) replaces `renderers/tower3d/forge/` with a copy of the forge's `dist/`, a CC0
+  `License.txt` and a README, both written by the script. It fails first ([`checkBinding`](ref:hub/scripts/tower3d-kit.ts#checkBinding)) when
   the catalog's `materials` name others than the kit binds, or its glass opacity or decal cut differ from
   [`FORGE_BINDING`](ref:hub/renderers/kaykit/src/catalog.ts#FORGE_BINDING). Ask the forge before changing either:
   `dist/` is a cross-repo API.
