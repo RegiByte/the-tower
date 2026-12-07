@@ -83,7 +83,7 @@ function policyHtml(v: PoliciesView, p: PolicyView) {
   const run = call ? callHtml(call, 'Run now', 'start a run now, by hand: no slot, the file as it is', 'primary') : `<button disabled data-tip="${esc(runHeld(p))}">Run now</button>`
   const next = p.next === undefined ? 'no slot ahead' : `next ${slotWords(p.next, tzOf(p), v.now)}`
   const live = `<span>live ${p.live.length}/${p.header.live}${p.live.length ? `: ${p.live.map((id) => workerHtml(v.board, id)).join(', ')}` : ''}</span>`
-  const paused = p.paused ? `<span class="paused">${esc(pausedWords(p.paused, v.board, tzOf(p), v.now))}</span>` : ''
+  const paused = p.paused ? `<span class="paused" data-tip="${esc(pausedWords(p.paused, v.board, tzOf(p), v.now))}">paused</span>` : ''
   return `<article class="policy${p.paused ? ' is-paused' : ''}" id="${id}">${policyHeadHtml(v, p, approveHtml(p) + pauseHtml(p) + run)}
     <p class="rule">${esc(p.rule)} · ${esc(next)}</p>
     <p class="now">${esc(standingWords(p, v.board, v.now))}</p>
