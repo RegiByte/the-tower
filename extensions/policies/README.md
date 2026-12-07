@@ -10,7 +10,7 @@ it ran, offered or skipped recorded and said in words.
 **The Policies panel**, opened from the floor's policies tray. On top, what **needs you**: an `auto` policy edited
 since its approval, an invalid one, or a slot held because its runs are still on duty. Then the slots **offered** now,
 each with **Accept** and ✕. Then every policy: its rule and next slot in words, its approval, its runs, with
-**Approve** and **Run now**.
+**Approve**, **Pause** (or **Resume**) and **Run now**.
 
 | Light | Dark |
 | --- | --- |
@@ -41,7 +41,8 @@ lone-pelican  Release notes draft  Fridays at 16:00 (UTC)
 ```
 
 `tower x policies approve-now <tag>` approves a policy's words as they are now, `tower x policies run-now <tag>` starts
-it now or takes its open offer, and `tower x policies runs [<tag>]` lists a policy's latest runs.
+it now or takes its open offer, `tower x policies pause-now <tag> [--for 30m|2h|7d]` pauses it and `resume-now <tag>`
+ends the pause, and `tower x policies runs [<tag>]` lists a policy's latest runs.
 
 ### The workers
 
@@ -99,12 +100,17 @@ Any other key makes the policy invalid, said in the panel and in `tower x polici
 
 At each slot, the tower's slot loop fires the extension, which decides from the board alone: held while `live` is
 full; else the check first, when there is one; then a run when the policy is `auto` and approved, else an offer.
+A paused policy's slots pass as `paused` before anything else.
 Every slot it sees gets exactly one fact, in the floor's `runs` stream, so a slot is never decided twice, across
-restarts too; approvals are facts in its `approvals` stream.
+restarts too; approvals, pauses and resumes are facts in its `approvals` stream.
 
 ## Make it yours
 
 - **Only on days there is work**: a `check` that exits 1 when there's nothing to do, so the slot passes quietly.
+- **On hold for a while**: **Pause** in the panel, or `tower x policies pause-now <tag> --for 7d`. Each slot passes as
+  `paused`: no check, no offer, no run, and an open offer is withdrawn. **Run now** still runs it once and leaves it
+  paused; runs already on duty go on. **Resume**, or the end of `--for`, brings its slots back. The pause is a fact,
+  not an edit, so an `auto` policy keeps its approval.
 - **Started without asking**: `"start": "auto"`, then approve its words in the panel or with `tower x policies approve-now`.
 - **Your own runner**: name it in a policy's `runner`, put its data under `x`, and have it run or pass slots through
   the same verbs (`tower x policies run`, `tower x policies pass`).

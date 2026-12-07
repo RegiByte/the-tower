@@ -1,6 +1,6 @@
 {
   "id": "policies",
-  "version": "2.0",
+  "version": "2.1",
   "title": "Policies",
   "description": "Standing work the tower starts at its slots: a markdown file with a json header and the prose a run starts on.",
   "requires": {
@@ -182,7 +182,8 @@
                   "offered",
                   "no-work",
                   "held",
-                  "check-failed"
+                  "check-failed",
+                  "paused"
                 ]
               },
               "check": {
@@ -257,7 +258,7 @@
     },
     "approvals": {
       "scope": "project",
-      "description": "Each policy's approved hashes: kept in the folder approvals/.",
+      "description": "Each policy's approved hashes, pauses and resumes: kept in the folder approvals/.",
       "facts": {
         "a": {
           "schema": {
@@ -280,6 +281,46 @@
             "additionalProperties": false
           },
           "description": "A policy's hash approved for the runner to start on its own."
+        },
+        "p": {
+          "schema": {
+            "type": "object",
+            "required": [
+              "policy"
+            ],
+            "properties": {
+              "policy": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              },
+              "until": {
+                "type": "string",
+                "description": "When the pause ends on its own: an ISO instant. Left out, it lasts until resumed."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "A policy paused: its slots pass as `paused` until it is resumed or `until` comes. A later pause replaces it. A run by hand still starts."
+        },
+        "u": {
+          "schema": {
+            "type": "object",
+            "required": [
+              "policy"
+            ],
+            "properties": {
+              "policy": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "A policy's pause ended."
         }
       },
       "doors": {
@@ -583,7 +624,8 @@
               "offered",
               "no-work",
               "held",
-              "check-failed"
+              "check-failed",
+              "paused"
             ]
           },
           "check": {
@@ -668,7 +710,7 @@
         ],
         "additionalProperties": false
       },
-      "description": "Record a slot of a policy the runner saw and didn't start, and why: `offered`, `no-work`, `held` (live was full), `check-failed`. Refused once the slot has a fact."
+      "description": "Record a slot of a policy the runner saw and didn't start, and why: `offered`, `no-work`, `held` (live was full), `check-failed`, `paused`. Refused once the slot has a fact."
     },
     "approve": {
       "scope": "project",
@@ -767,6 +809,203 @@
         ],
         "print": "said",
         "usage": "approve-now <policy>"
+      }
+    },
+    "pause": {
+      "scope": "project",
+      "input": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "minLength": 1
+          },
+          "policy": {
+            "type": "string",
+            "pattern": "^[^./\\\\][^/\\\\]*$",
+            "description": "The policy: its item's id in the project's `policies` collection."
+          },
+          "until": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "When the pause ends on its own, epoch ms, later than now. Left out, it lasts until resumed."
+          },
+          "by": {
+            "description": "The worker that makes the request, by session id: named on the pause fact. Left out, the user makes it.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "project",
+          "policy"
+        ],
+        "additionalProperties": false
+      },
+      "reply": {
+        "type": "object",
+        "properties": {
+          "t": {
+            "type": "string",
+            "const": "ok"
+          }
+        },
+        "required": [
+          "t"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Pause a policy: each of its slots passes as `paused` (its check not run, nothing offered, its open offer withdrawn) until it is resumed or `until` comes. A run by hand still starts and leaves it paused; runs on duty go on. A pause while paused replaces the one in force. Refused for another runner's policy.",
+      "words": {
+        "label": "Pause",
+        "hint": "pause the policy: its slots pass without running until you resume it"
+      }
+    },
+    "resume": {
+      "scope": "project",
+      "input": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "minLength": 1
+          },
+          "policy": {
+            "type": "string",
+            "pattern": "^[^./\\\\][^/\\\\]*$",
+            "description": "The policy: its item's id in the project's `policies` collection."
+          },
+          "by": {
+            "description": "The worker that makes the request, by session id: named on the resume fact. Left out, the user makes it.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "project",
+          "policy"
+        ],
+        "additionalProperties": false
+      },
+      "reply": {
+        "type": "object",
+        "properties": {
+          "t": {
+            "type": "string",
+            "const": "ok"
+          }
+        },
+        "required": [
+          "t"
+        ],
+        "additionalProperties": false
+      },
+      "description": "End a policy's pause: its next slot is decided as before. Refused unless it is paused.",
+      "words": {
+        "label": "Resume",
+        "hint": "end the pause: its next slot runs, is offered or checked as before"
+      }
+    },
+    "pause-now": {
+      "scope": "project",
+      "description": "Pause a policy, named by its tag or id, until resumed or `for` a while. `pause` is the same for a caller that holds the policy's call, as a renderer does.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "minLength": 1
+          },
+          "policy": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The policy: its tag or its id."
+          },
+          "for": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,3}[mhd]$",
+            "description": "How long the pause lasts: minutes, hours or days, as 30m, 2h or 7d. Left out, until resumed."
+          }
+        },
+        "required": [
+          "project",
+          "policy"
+        ],
+        "additionalProperties": false
+      },
+      "reply": {
+        "type": "object",
+        "properties": {
+          "t": {
+            "type": "string",
+            "const": "ok"
+          },
+          "said": {
+            "type": "string",
+            "description": "What it came to, in words."
+          }
+        },
+        "required": [
+          "t",
+          "said"
+        ],
+        "additionalProperties": false
+      },
+      "cli": {
+        "positional": [
+          "policy"
+        ],
+        "print": "said",
+        "usage": "pause-now <policy> [--for 30m|2h|7d]"
+      }
+    },
+    "resume-now": {
+      "scope": "project",
+      "description": "End a policy's pause, named by its tag or id. `resume` is the same for a caller that holds the policy's call, as a renderer does.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "minLength": 1
+          },
+          "policy": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The policy: its tag or its id."
+          }
+        },
+        "required": [
+          "project",
+          "policy"
+        ],
+        "additionalProperties": false
+      },
+      "reply": {
+        "type": "object",
+        "properties": {
+          "t": {
+            "type": "string",
+            "const": "ok"
+          },
+          "said": {
+            "type": "string",
+            "description": "What it came to, in words."
+          }
+        },
+        "required": [
+          "t",
+          "said"
+        ],
+        "additionalProperties": false
+      },
+      "cli": {
+        "positional": [
+          "policy"
+        ],
+        "print": "said",
+        "usage": "resume-now <policy>"
       }
     }
   },
@@ -921,6 +1160,6 @@
   },
   "guidance": {
     "brief": "Standing work the tower starts on a schedule: write one with `tower keep policies`, see where each stands with `tower x policies list`.",
-    "full": "A policy is standing work the floor keeps in its `policies` collection: one markdown file, a `# Title`, a fenced json header (when it fires, whether each slot is offered to the user or started on its own, how many runs may run at once, where its worker starts), then the prose that is the worker's whole prompt.\n\nUse it when the user asks about work that recurs: what is scheduled, when something next runs, why it did or didn't start, or to set something up to run on its own. Not for one-off work: hire a worker for that.\n\n- `tower x policies list`: each policy's rule in words, its approval, its live runs, its last run and where it stands now, the same reason the tower acts on. `needs you` means a run on duty holds a slot: end that run for the next slot to start.\n- `tower x policies run-now <tag>`: starts it now, or takes its open offer.\n- `tower x policies approve-now <tag>`: approves its words as they are now. Approving is the user's: read it first with `tower read <tag>`, and don't approve unless asked.\n- `tower x policies runs [<tag>] [--limit <n>]`: a policy's latest runs, each with its worker, what it showed and its latest answer cut short (5 unless told, 20 at most). `tower agent <CALLSIGN>` reads one in full.\n\nThe tag is the first column of `list`. `run`, `pass` and `approve` are the renderers' calls, which take a slot or a hash: use the words above.\n\nWrite a policy with `tower keep policies` (markdown on stdin) and edit it in place; an edit to the words of an auto policy needs the user's approval again.\n\nWhen you are a run, `tower whoami` says which policy and slot you are, and `tower x policies runs` lists what earlier runs did and left: read it before you start, and end with what the next run needs to know. The handbook's Policies section has the header's keys."
+    "full": "A policy is standing work the floor keeps in its `policies` collection: one markdown file, a `# Title`, a fenced json header (when it fires, whether each slot is offered to the user or started on its own, how many runs may run at once, where its worker starts), then the prose that is the worker's whole prompt.\n\nUse it when the user asks about work that recurs: what is scheduled, when something next runs, why it did or didn't start, or to set something up to run on its own. Not for one-off work: hire a worker for that.\n\n- `tower x policies list`: each policy's rule in words, its approval, its live runs, its last run and where it stands now, the same reason the tower acts on. `needs you` means a run on duty holds a slot: end that run for the next slot to start.\n- `tower x policies run-now <tag>`: starts it now, or takes its open offer.\n- `tower x policies pause-now <tag> [--for 7d]`: pauses it: its slots pass without running until `tower x policies resume-now <tag>`, or until the length given. `run-now` still runs a paused policy once and leaves it paused. Pause or resume when the user asks.\n- `tower x policies approve-now <tag>`: approves its words as they are now. Approving is the user's: read it first with `tower read <tag>`, and don't approve unless asked.\n- `tower x policies runs [<tag>] [--limit <n>]`: a policy's latest runs, each with its worker, what it showed and its latest answer cut short (5 unless told, 20 at most). `tower agent <CALLSIGN>` reads one in full.\n\nThe tag is the first column of `list`. `run`, `pass`, `approve`, `pause` and `resume` are the renderers' calls, which take a slot or a hash: use the words above.\n\nWrite a policy with `tower keep policies` (markdown on stdin) and edit it in place; an edit to the words of an auto policy needs the user's approval again.\n\nWhen you are a run, `tower whoami` says which policy and slot you are, and `tower x policies runs` lists what earlier runs did and left: read it before you start, and end with what the next run needs to know. The handbook's Policies section has the header's keys."
   }
 }

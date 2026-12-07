@@ -19,6 +19,8 @@ export const policiesPanelCss = `
 .policies-panel .need p { color: var(--muted); }
 .policies-panel .facts { display: flex; flex-wrap: wrap; gap: var(--sp-xs) var(--sp-l); color: var(--faint); font-size: var(--fs-s); }
 .policies-panel .unapproved { color: var(--needs-text); }
+.policies-panel .policy.is-paused { border-style: dashed; }
+.policies-panel .paused { color: var(--muted); font-weight: 600; }
 .policies-panel .worker { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
 .policies-panel .worker:hover { text-decoration: underline; }
 .policies-panel .problems { margin: var(--sp-s) 0 0; padding-left: var(--sp-xl); color: var(--broken-text); font-size: var(--fs-s); }

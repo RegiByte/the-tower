@@ -743,6 +743,7 @@ test('server: policies kept before the policies extension keep their approvals, 
   const DAY = 24 * 60 * MIN
   const runByHand = (id: string) => ['run', ['policies/run', { project: 'lab', policy: id, start: 'hand' }]] as const
   const approve = (id: string, text: string) => ['approve', ['policies/approve', { project: 'lab', policy: id, hash: sha(text) }]] as const
+  const pause = (id: string) => ['pause', ['policies/pause', { project: 'lab', policy: id }]] as const
   const offering = (...pairs: (readonly [string, unknown])[]) => ({ actions: pairs.map(([verb, call]) => ({ verb, call })) })
   const rule = (at: number) => `daily at ${new Date(at).toISOString().slice(11, 16)} (UTC)`
   const { sweep, triage, digest, broken } = KEPT
@@ -759,7 +760,7 @@ test('server: policies kept before the policies extension keep their approvals, 
         problems: [{ path: 'guards', message: "unknown key (this tower doesn't know it: update the tower, or put a runner's own data under x)" }],
         needs: { kind: 'invalid' },
         live: [],
-        ...offering(),
+        ...offering(pause(broken.id)),
       },
       {
         id: digest.id,
@@ -773,7 +774,7 @@ test('server: policies kept before the policies extension keep their approvals, 
         live: [],
         last: { n: 1, at: RAN_AT, slot: digest.slot, id: SESSION, callsign: worker.callsign },
         seen: digest.slot,
-        ...offering(runByHand(digest.id)),
+        ...offering(runByHand(digest.id), pause(digest.id)),
       },
       {
         id: sweep.id,
@@ -785,7 +786,7 @@ test('server: policies kept before the policies extension keep their approvals, 
         next: sweep.slot,
         approved: { at: SEEDED - 2 * 60 * MIN },
         live: [],
-        ...offering(runByHand(sweep.id)),
+        ...offering(runByHand(sweep.id), pause(sweep.id)),
       },
       {
         id: triage.id,
@@ -799,7 +800,7 @@ test('server: policies kept before the policies extension keep their approvals, 
         passed: { at: OFFERED_AT, slot: triage.slot, outcome: 'offered' },
         seen: triage.slot,
         offer: triageOffer,
-        ...offering(runByHand(triage.id), approve(triage.id, triage.text)),
+        ...offering(runByHand(triage.id), approve(triage.id, triage.text), pause(triage.id)),
       },
     ],
   )

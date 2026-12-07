@@ -123,8 +123,10 @@ worker on it, or, for an `ask` policy, offers the slot to you: offers come after
 (`N`). An `auto` policy runs on its own only while you have approved its words; any edit asks for a new approval.
 
 Each floor's policies are in its sidebar tray, which opens the Policies panel: each rule in words, where it stands,
-its runs, and Run now, Approve and Accept. Workers read the same with `tower x policies list` (`approve-now` and `run-now`
-act on one) and `tower x policies runs` (a policy's latest runs, and what each left for the next).
+its runs, and Run now, Approve, Pause and Accept. A paused policy's slots pass without running until you resume it (Run
+now still runs it once and leaves it paused). Workers read the same with `tower x policies list` (`approve-now`,
+`run-now`, `pause-now` and `resume-now` act on one) and `tower x policies runs` (a policy's latest runs, and what each
+left for the next).
 
 ## The shelf
 

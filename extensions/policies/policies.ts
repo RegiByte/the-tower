@@ -16,8 +16,8 @@ import { tagOf } from '/lib/words.js'
  */
 export type CheckResult = { exit: number; ms: number; out?: string; stderr?: string } | { error: string; ms: number; stderr?: string }
 
-/** Why the runner passed a slot: offered it, the check found no work, live was full, or the check failed. */
-export type Outcome = 'offered' | 'no-work' | 'held' | 'check-failed'
+/** Why the runner passed a slot: offered it, the check found no work, live was full, the check failed, or the policy was paused. */
+export type Outcome = 'offered' | 'no-work' | 'held' | 'check-failed' | 'paused'
 
 /** How a run started: on its own at its slot, an offer accepted, or by hand with no slot. */
 export type RunStart = 'auto' | 'offer' | 'hand'
@@ -45,8 +45,8 @@ export type PolicyHeader = {
 /** What makes a file no policy, at its path as `tower config check` prints one: `when.cron[1]`, `header`, `prose`. */
 export type Problem = { path: string; message: string }
 
-/** What the runner does with a slot of the policy as it stands: hold it (live is full), check first, run it, or offer it. */
-export type Step = 'held' | 'check' | 'run' | 'offer'
+/** What the runner does with a slot of the policy as it stands: pass it (paused), hold it (live is full), check first, run it, or offer it. */
+export type Step = 'paused' | 'held' | 'check' | 'run' | 'offer'
 
 /** The hash as people read it: its first 8 hex. */
 export const shortHash = (hash: string) => hash.replace(/^sha256:/, '').slice(0, 8)
@@ -70,7 +70,11 @@ export type PolicyFields = {
   passed?: { at: number; slot: number; outcome: Outcome; check?: CheckResult }
   seen?: number
   offer?: { slot: number; since: number; until: number; check?: CheckResult }
+  paused?: Paused
 }
+
+/** A pause in force: since when (epoch ms), by whom (a worker's session; absent, the user), and until when, if it ends on its own. */
+export type Paused = { since: number; by?: string; until?: number }
 
 /** What an offer says of its slot, its calls aside. */
 export type OfferFields = { key: string; project: string; policy: string; tag: string; title?: string; slot: number; since: number; until: number; check?: CheckResult }
@@ -108,17 +112,46 @@ export type PassFact = { policy: string; hash: string; slot: string; outcome: Ou
 /** `a` in `approvals`: a policy's hash approved for the runner to start on its own. `by`: the approving worker's session (absent: the user). */
 export type ApprovalFact = { policy: string; hash: string; by?: string }
 
-/** A project's policy facts, each at its moment (epoch ms), oldest first. */
-export type PolicyFacts = { runs: [at: number, run: RunFact][]; passes: [at: number, pass: PassFact][]; approvals: [at: number, approval: ApprovalFact][] }
+/**
+ * `p` in `approvals`: a policy paused, its slots passed as `paused` until it is resumed or `until` (an ISO instant)
+ * comes. A later `p` replaces it. `by`: the pausing worker's session (absent: the user). A run by hand still starts.
+ */
+export type PauseFact = { policy: string; by?: string; until?: string }
 
-export const NO_POLICY_FACTS: PolicyFacts = { runs: [], passes: [], approvals: [] }
+/** `u` in `approvals`: a policy's pause ended. `by`: the resuming worker's session (absent: the user). */
+export type ResumeFact = { policy: string; by?: string }
+
+/** A pause or a resume, tagged by its stream code. */
+export type PauseChange = ({ t: 'p' } & PauseFact) | ({ t: 'u' } & ResumeFact)
+
+/** A project's policy facts, each at its moment (epoch ms), oldest first. */
+export type PolicyFacts = { runs: [at: number, run: RunFact][]; passes: [at: number, pass: PassFact][]; approvals: [at: number, approval: ApprovalFact][]; pauses: [at: number, change: PauseChange][] }
+
+export const NO_POLICY_FACTS: PolicyFacts = { runs: [], passes: [], approvals: [], pauses: [] }
+
+/** A pause or a resume from an `approvals` fact, none for an approval. */
+export const pauseChange = (code: string, fact: unknown): PauseChange | undefined =>
+  code === 'p' ? { t: 'p', ...(fact as PauseFact) } : code === 'u' ? { t: 'u', ...(fact as ResumeFact) } : undefined
 
 /** A project's policy facts from its streams' facts. */
 export const policyFacts = (runs: StreamFact[], approvals: StreamFact[]): PolicyFacts => ({
   runs: runs.flatMap(([at, code, fact]) => (code === 'r' ? [[at, fact as RunFact]] : [])),
   passes: runs.flatMap(([at, code, fact]) => (code === 's' ? [[at, fact as PassFact]] : [])),
   approvals: approvals.flatMap(([at, code, fact]) => (code === 'a' ? [[at, fact as ApprovalFact]] : [])),
+  pauses: approvals.flatMap(([at, code, fact]) => [pauseChange(code, fact)].flatMap((c) => (c ? [[at, c] as [number, PauseChange]] : []))),
 })
+
+/** The pause of a policy in force at `now`: its latest change a pause whose `until`, if any, is still to come. */
+export const pausedOf = (policy: string, facts: PolicyFacts, now: number): Paused | undefined => {
+  const latest = facts.pauses.findLast(([, c]) => c.policy === policy)
+  if (latest?.[1].t !== 'p') return undefined
+  const until = latest[1].until === undefined ? undefined : Date.parse(latest[1].until)
+  if (until !== undefined && until <= now) return undefined
+  return { since: latest[0], ...(latest[1].by && { by: latest[1].by }), ...(until !== undefined && { until }) }
+}
+
+/** Whether a pause still holds at `at`: it has no end, or ends later. */
+export const pausedAt = (paused: Paused | undefined, at: number) => paused !== undefined && (paused.until === undefined || paused.until > at)
 
 /** A slot as a fact names it: an ISO instant to the second. */
 export const slotName = (slot: number): string => new Date(slot).toISOString().replace(/\.\d{3}Z$/, 'Z')
@@ -138,6 +171,12 @@ export type PassInput = { project: string; policy: string; slot: number; outcome
 /** What `policies/approve` takes. */
 export type ApproveInput = { project: string; policy: string; hash: string; by?: string }
 
+/** What `policies/pause` takes: `until`, when it ends on its own (epoch ms). */
+export type PauseInput = { project: string; policy: string; until?: number; by?: string }
+
+/** What `policies/resume` takes. */
+export type ResumeInput = { project: string; policy: string; by?: string }
+
 /** What `policies/run` answers: the worker's session, the run's number among the policy's runs, and the hash it ran on. */
 export type RunReply = { t: 'ran'; id: string; n: number; hash: string }
 
@@ -145,18 +184,26 @@ export type RunReply = { t: 'ran'; id: string; n: number; hash: string }
 export type ApproveReply = { t: 'ok' }
 
 /** The verbs a policy's and an offer's calls name: the extension's own. */
-export const VERB_NAMES = { run: 'policies/run', approve: 'policies/approve' } as const
+export const VERB_NAMES = { run: 'policies/run', approve: 'policies/approve', pause: 'policies/pause', resume: 'policies/resume' } as const
 
 /** A verb offered now, with its call. */
 type Action<V extends string, C> = { [K in V]: K extends keyof C ? { verb: K; call: Exclude<C[K], undefined> } : { verb: K } }[V]
 
-/** `run` starts a run of a policy now, by hand, while it may (`runnable`); `approve` approves its current hash, until approved. */
-export type PolicyVerb = 'run' | 'approve'
-export type PolicyCalls = { run?: ['policies/run', Partial<RunInput>]; approve?: ['policies/approve', Partial<ApproveInput>] }
+/**
+ * `run` starts a run of a policy now, by hand, while it may (`runnable`), paused or not; `approve` approves its current
+ * hash, until approved; `pause` pauses it with no end, while it isn't paused; `resume` ends its pause, while it is.
+ */
+export type PolicyVerb = 'run' | 'approve' | 'pause' | 'resume'
+export type PolicyCalls = {
+  run?: ['policies/run', Partial<RunInput>]
+  approve?: ['policies/approve', Partial<ApproveInput>]
+  pause?: ['policies/pause', Partial<PauseInput>]
+  resume?: ['policies/resume', Partial<ResumeInput>]
+}
 export type PolicyAction = Action<PolicyVerb, PolicyCalls>
 
-/** What the extension's verbs `policies/run` and `policies/approve` answer. */
-export type PolicyReplies = { 'policies/run': RunReply; 'policies/approve': ApproveReply }
+/** What the extension's verbs a policy's calls name answer. */
+export type PolicyReplies = { 'policies/run': RunReply; 'policies/approve': ApproveReply; 'policies/pause': ApproveReply; 'policies/resume': ApproveReply }
 
 /** `accept` starts the run an open offer's slot offers. */
 export type OfferVerb = 'accept'
@@ -167,9 +214,10 @@ export type OfferAction = Action<OfferVerb, OfferCalls>
  * A policy on its floor: valid, with its `header`, `rule` and `next`, or invalid, with its `problems`. `rule`: its crons in words; `next`: its next slot
  * (epoch ms); `approved`: the approval of its current hash; `live`: the current cards of its runs that run; `last`: its
  * latest run, `n` its number; `passed`: its latest pass, for why; `seen`: the newest slot any of its facts names;
- * `offer`: its open offer; `needs`: an `auto` policy that lost the right to run on its own (edited since its approval,
- * or invalid once approved), else a slot held while it is still open (`HeldBy`). `actions`: `run` it now, by hand, and
- * `approve` its current hash, each with its call.
+ * `offer`: its open offer, none while paused; `paused`: its pause in force; `needs`: an `auto` policy that lost the
+ * right to run on its own (edited since its approval, or invalid once approved), else a slot held while it is still
+ * open (`HeldBy`) and it isn't paused. `actions`: `run` it now, by hand, `approve` its current hash, `pause` or
+ * `resume` it, each with its call.
  */
 export type PolicyView = PolicyFields & { actions: PolicyAction[] } & (ValidPolicy | InvalidPolicy)
 
@@ -234,8 +282,8 @@ const heldSlot = (header: PolicyHeader, runs: [number, RunFact][], passes: [numb
   return by.length >= header.live ? { kind: 'held', slot, by } : undefined
 }
 
-const validNeeds = (header: PolicyHeader, approval: [number, ApprovalFact] | undefined, approvals: [number, ApprovalFact][], runs: [number, RunFact][], passes: [number, PassFact][], cards: Card[], live: string[], now: number): ValidPolicy['needs'] =>
-  header.start === 'auto' && !approval && approvals.length ? { kind: 'reapprove', approved: approvals.at(-1)![1].hash } : heldSlot(header, runs, passes, cards, live, now)
+const validNeeds = (header: PolicyHeader, approval: [number, ApprovalFact] | undefined, approvals: [number, ApprovalFact][], runs: [number, RunFact][], passes: [number, PassFact][], cards: Card[], live: string[], paused: boolean, now: number): ValidPolicy['needs'] =>
+  header.start === 'auto' && !approval && approvals.length ? { kind: 'reapprove', approved: approvals.at(-1)![1].hash } : paused ? undefined : heldSlot(header, runs, passes, cards, live, now)
 
 /**
  * The views of a floor's policies. `cards`: the floor's, which a run's live worker is looked up among. `callsignOf`: any session's worker's name. `canSpawn`: the host runs, so a run can start.
@@ -251,7 +299,8 @@ export const policyViews = (project: string, files: PolicyFile[], facts: PolicyF
     const approval = approvals.findLast(([, a]) => a.hash === hash)
     const slots = [...runs.flatMap(([, r]) => (r.slot ? [slotOf(r.slot)] : [])), ...passes.map(([, p]) => slotOf(p.slot))]
     const header = parsed.ok ? parsed.header : undefined
-    const needs = parsed.ok ? validNeeds(parsed.header, approval, approvals, runs, passes, cards, live, now) : undefined
+    const paused = pausedOf(id, facts, now)
+    const needs = parsed.ok ? validNeeds(parsed.header, approval, approvals, runs, passes, cards, live, paused !== undefined, now) : undefined
     const body: ValidPolicy | InvalidPolicy = parsed.ok
       ? { header: parsed.header, rule: ruleWords(parsed.header.when), next: nextSlot(parsed.header.when, now), ...(needs && { needs }) }
       : { problems: parsed.problems, ...(approvals.length && { needs: { kind: 'invalid' as const } }) }
@@ -267,10 +316,16 @@ export const policyViews = (project: string, files: PolicyFile[], facts: PolicyF
       ...(last && { last: { n: runs.length, at: last[0], slot: runSlot(last[1].slot), id: last[1].id, callsign: callsignOf(last[1].id) } }),
       ...(passed && { passed: { at: passed[0], slot: slotOf(passed[1].slot), outcome: passed[1].outcome, ...(passed[1].check && { check: passed[1].check }) } }),
       ...(slots.length > 0 && { seen: Math.max(...slots) }),
-      ...(header && { offer: openOffer(header, runs.map(([, r]) => r), passes, now) }),
+      ...(header && !paused && { offer: openOffer(header, runs.map(([, r]) => r), passes, now) }),
+      ...(paused && { paused }),
       actions: [
         ...(runnable ? [{ verb: 'run' as const, call: [VERB_NAMES.run, { project, policy: id, start: 'hand' }] as NonNullable<PolicyCalls['run']> }] : []),
         ...(header && !approval ? [{ verb: 'approve' as const, call: [VERB_NAMES.approve, { project, policy: id, hash }] as NonNullable<PolicyCalls['approve']> }] : []),
+        ...(paused
+          ? [{ verb: 'resume' as const, call: [VERB_NAMES.resume, { project, policy: id }] as NonNullable<PolicyCalls['resume']> }]
+          : header?.runner === undefined
+            ? [{ verb: 'pause' as const, call: [VERB_NAMES.pause, { project, policy: id }] as NonNullable<PolicyCalls['pause']> }]
+            : []),
       ],
     }
   })

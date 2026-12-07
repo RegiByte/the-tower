@@ -28,6 +28,7 @@ const policyLines = (board: Board, p: PolicyView, cards: Card[], width: number[]
   const last = p.last && cards.find((c) => c.lineage.some((l) => l.id === p.last!.id) && !c.continuedBy)
   const facts = [
     p.header.runner !== undefined ? `runner "${p.header.runner}"` : p.header.start,
+    ...(p.paused ? ['PAUSED'] : []),
     ...(p.header.start === 'auto' ? [approvalWords(p, cards)] : []),
     `live ${p.live.length}/${p.header.live}`,
     ...(p.last ? [`last: run ${p.last.n}, ${p.last.slot === null ? 'by hand' : slotWords(p.last.slot, p.header.when.tz, now)}${last ? `, ${last.callsign} ${statusName(last)}` : ''}`] : []),
