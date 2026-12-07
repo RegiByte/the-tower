@@ -8,7 +8,7 @@ import { domId } from '/lib/morph.js'
 import { fileButtonsHtml, ICON } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { shortHash, type Offer, type PolicyReplies, type PolicyView, type ValidPolicyView } from '../policies.ts'
-import { floorPolicies, heldWords, offerAskKey, offeredWords, POLICIES, slotWords, standingWords, type Problem } from './policies.ts'
+import { floorPolicies, heldWords, offerAskKey, offeredWords, pausedWords, POLICIES, slotWords, standingWords, type Problem } from './policies.ts'
 
 /** A floor's policies as the panel draws them, at `now`, and the asks this viewer dismissed (`DISMISSED_KEY`): an offer's is `offerAskKey`. */
 export type PoliciesView = { board: Board; floor: Floor; now: number; dismissed: ReadonlySet<string> }
@@ -48,7 +48,7 @@ const lastHtml = (board: Board, p: PolicyView, now: number) =>
 const runHeld = (p: ValidPolicyView) =>
   p.header.runner !== undefined ? `left to the runner "${p.header.runner}"` : p.live.length >= p.header.live ? `live is full: ${p.live.length} of ${p.header.live} run` : 'the host is down'
 
-/** A press of one of the policies' calls: `policies/run` or `policies/approve`, and its input. */
+/** A press of one of the policies' calls: `policies/run`, `approve`, `pause` or `resume`, and its input. */
 export type PolicyCall = [verb: string, input: object]
 
 const callHtml = (call: PolicyCall, label: string, tip: string, cls = '') =>
@@ -57,6 +57,14 @@ const callHtml = (call: PolicyCall, label: string, tip: string, cls = '') =>
 const approveHtml = (p: PolicyView) => {
   const call = callOf(p, 'approve')
   return call ? callHtml(call, 'Approve', `approve these words (${shortHash(p.hash)}): ${p.header?.start === 'auto' ? 'its slots then start on their own, until it is edited' : 'they start on their own once start is "auto"'}`) : ''
+}
+
+/** Pause while it isn't paused, Resume while it is. */
+const pauseHtml = (p: PolicyView) => {
+  const pause = callOf(p, 'pause')
+  if (pause) return callHtml(pause, 'Pause', 'pause it: its slots pass without running until you resume it; Run now still runs it once')
+  const resume = callOf(p, 'resume')
+  return resume ? callHtml(resume, 'Resume', 'end the pause: its next slot runs, is offered or checked as before') : ''
 }
 
 const problemsHtml = (problems: Problem[]) =>
@@ -70,15 +78,16 @@ const policyHeadHtml = (v: PoliciesView, p: PolicyView, acts: string) => {
 
 function policyHtml(v: PoliciesView, p: PolicyView) {
   const id = esc(domId('policy', p.id))
-  if (!p.header) return `<article class="policy invalid" id="${id}">${policyHeadHtml(v, p, '')}<p class="rule">invalid: it never runs until fixed</p>${problemsHtml(p.problems)}</article>`
+  if (!p.header) return `<article class="policy invalid" id="${id}">${policyHeadHtml(v, p, pauseHtml(p))}<p class="rule">invalid: it never runs until fixed</p>${problemsHtml(p.problems)}</article>`
   const call = callOf(p, 'run')
   const run = call ? callHtml(call, 'Run now', 'start a run now, by hand: no slot, the file as it is', 'primary') : `<button disabled data-tip="${esc(runHeld(p))}">Run now</button>`
   const next = p.next === undefined ? 'no slot ahead' : `next ${slotWords(p.next, tzOf(p), v.now)}`
   const live = `<span>live ${p.live.length}/${p.header.live}${p.live.length ? `: ${p.live.map((id) => workerHtml(v.board, id)).join(', ')}` : ''}</span>`
-  return `<article class="policy" id="${id}">${policyHeadHtml(v, p, approveHtml(p) + run)}
+  const paused = p.paused ? `<span class="paused">${esc(pausedWords(p.paused, v.board, tzOf(p), v.now))}</span>` : ''
+  return `<article class="policy${p.paused ? ' is-paused' : ''}" id="${id}">${policyHeadHtml(v, p, approveHtml(p) + pauseHtml(p) + run)}
     <p class="rule">${esc(p.rule)} · ${esc(next)}</p>
     <p class="now">${esc(standingWords(p, v.board, v.now))}</p>
-    <p class="facts">${approvalHtml(v.board, p)}${live}${lastHtml(v.board, p, v.now)}</p></article>`
+    <p class="facts">${paused}${approvalHtml(v.board, p)}${live}${lastHtml(v.board, p, v.now)}</p></article>`
 }
 
 /** A policy that needs you: Approve for an auto policy edited since its approval, its problems for an invalid file, the holding runs for a slot held while live is full. Nothing rings for it. */
@@ -116,4 +125,10 @@ export function policiesHtml(v: PoliciesView) {
 
 /** What a press of `data-policy-call` did, as a toast says it. */
 export const policyDoneLine = (call: PolicyCall, title: string, reply: PolicyReplies[keyof PolicyReplies]) =>
-  call[0].endsWith('/approve') ? `Approved ${title}` : `Started run ${(reply as PolicyReplies['policies/run']).n} of ${title}`
+  call[0].endsWith('/approve')
+    ? `Approved ${title}`
+    : call[0].endsWith('/pause')
+      ? `Paused ${title}: its slots pass until you resume it`
+      : call[0].endsWith('/resume')
+        ? `Resumed ${title}`
+        : `Started run ${(reply as PolicyReplies['policies/run']).n} of ${title}`

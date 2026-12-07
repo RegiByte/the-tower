@@ -6,7 +6,7 @@
  */
 import type { Board, Card, Floor } from '/lib/board.js'
 import { listed, nextSlot, onTimeSlot, ruleWords, slotWords } from '/lib/time.js'
-import type { CardRun, CheckResult, FloorPolicies, InvalidPolicy, Outcome, PolicyFields, PolicyHeader, Problem, Step, ValidPolicy } from '../policies.ts'
+import { pausedAt, type CardRun, type CheckResult, type FloorPolicies, type InvalidPolicy, type Outcome, type Paused, type PolicyFields, type PolicyHeader, type Problem, type Step, type ValidPolicy } from '../policies.ts'
 
 export type { Hire, PolicyHeader, Problem, Step } from '../policies.ts'
 
@@ -33,25 +33,38 @@ export const offerAskKey = (offer: { key: string }) => `${POLICIES}:${offer.key}
 
 /**
  * Where a policy stands at `now`: `invalid`; left to another runner; `due`, a slot on time with no fact yet, and the
- * step the runner takes at its next tick; `offered`, an open offer until the next slot; or `waits` for its next slot,
- * and the step that slot will take as things stand.
+ * step the runner takes at its next tick; `paused`, its pause, and its next slot with the step that slot will take;
+ * `offered`, an open offer until the next slot; or `waits` for its next slot, and the step that slot will take as
+ * things stand.
  */
 export type Standing =
   | { t: 'invalid' }
   | { t: 'elsewhere'; runner: string }
   | { t: 'due'; slot: number; step: Step }
+  | { t: 'paused'; paused: Paused; next?: number; step: Step }
   | { t: 'offered'; slot: number; until: number }
   | { t: 'waits'; next?: number; step: Step }
 
-const stepOf = (policy: ValidPolicyView): Step =>
-  policy.live.length >= policy.header.live ? 'held' : policy.header.check ? 'check' : policy.header.start === 'auto' && policy.approved ? 'run' : 'offer'
+/** The step a slot at `at` takes: passed while the pause holds then; else held, checked, run or offered. */
+const stepOf = (policy: ValidPolicyView, at: number): Step =>
+  pausedAt(policy.paused, at)
+    ? 'paused'
+    : policy.live.length >= policy.header.live
+      ? 'held'
+      : policy.header.check
+        ? 'check'
+        : policy.header.start === 'auto' && policy.approved
+          ? 'run'
+          : 'offer'
 
 export const standingOf = (policy: ValidPolicyView, now: number): Exclude<Standing, { t: 'invalid' }> => {
   if (policy.header.runner !== undefined) return { t: 'elsewhere', runner: policy.header.runner }
   const slot = onTimeSlot(policy.header.when, now)
-  if (slot !== undefined && !(policy.seen !== undefined && policy.seen >= slot)) return { t: 'due', slot, step: stepOf(policy) }
+  if (slot !== undefined && !(policy.seen !== undefined && policy.seen >= slot)) return { t: 'due', slot, step: stepOf(policy, now) }
+  const next = nextSlot(policy.header.when, now)
+  if (pausedAt(policy.paused, now)) return { t: 'paused', paused: policy.paused!, next, step: next === undefined ? 'paused' : stepOf(policy, next) }
   if (policy.offer && now < policy.offer.until) return { t: 'offered', slot: policy.offer.slot, until: policy.offer.until }
-  return { t: 'waits', next: nextSlot(policy.header.when, now), step: stepOf(policy) }
+  return { t: 'waits', next, step: next === undefined ? stepOf(policy, now) : stepOf(policy, next) }
 }
 
 export const standing = (policy: PolicyView, now: number): Standing => (policy.header ? standingOf(policy, now) : { t: 'invalid' })
@@ -67,7 +80,7 @@ export type Action =
 
 /**
  * What the runner does at `now` for each policy of the floor it acts on (valid, naming no runner) whose slot is due:
- * held while live is full; a check first, from `checked` once it ran (exit 1: no work; another exit, a timeout or no
+ * passed while paused, its check not run; held while live is full; a check first, from `checked` once it ran (exit 1: no work; another exit, a timeout or no
  * start: failed); then a run while `auto` and approved, else an offer. It reads the board, nothing else.
  */
 export const decide = (floor: { policies: PolicyView[] }, checked: Map<string, CheckResult>, now: number): Action[] =>
@@ -77,6 +90,7 @@ export const decide = (floor: { policies: PolicyView[] }, checked: Map<string, C
     if (stands.t !== 'due') return []
     const { slot, step } = stands
     const auto = policy.header.start === 'auto' && policy.approved !== undefined
+    if (step === 'paused') return [{ t: 'pass', policy: policy.id, slot, outcome: 'paused' }]
     if (step === 'held') return [{ t: 'pass', policy: policy.id, slot, outcome: 'held' }]
     if (step === 'run') return [{ t: 'run', policy: policy.id, slot }]
     if (step === 'offer') return [{ t: 'pass', policy: policy.id, slot, outcome: 'offered' }]
@@ -102,6 +116,7 @@ const OUTCOME_WORDS: Record<Outcome, (check: CheckResult | undefined) => string>
   'no-work': () => 'no work',
   held: () => 'held: live was full',
   'check-failed': (check) => `check failed (${checkWhy(check!)})`,
+  paused: () => 'paused',
 }
 
 /** Who holds a policy's live runs, by callsign: `run 6 (SADDIE-12)` when it is the last run. */
@@ -115,8 +130,15 @@ const holders = (policy: PolicyView, board: Board) => {
 /** What the runner will do with a slot: a slot due waits for its next tick, a next slot for its moment. */
 const stepWords = (step: Step, policy: ValidPolicyView, board: Board) => {
   const after = policy.header.start === 'auto' && policy.approved ? 'start on its own' : 'be offered'
-  return step === 'held' ? `will be held: ${holders(policy, board)}` : step === 'check' ? `will check for work, then ${after}` : `will ${after}`
+  return step === 'paused' ? 'will pass: paused' : step === 'held' ? `will be held: ${holders(policy, board)}` : step === 'check' ? `will check for work, then ${after}` : `will ${after}`
 }
+
+/** Who paused a policy, by callsign: `the user` for none. */
+const pauserOf = (board: Board, by: string | undefined) => (by === undefined ? board.user.name : (board.floors.flatMap((f) => f.cards).find((c) => c.id === by)?.callsign ?? by))
+
+/** A pause in words: `paused by HOLMES-93 since Tue 18:52, until Mon 09:00`. */
+export const pausedWords = (paused: Paused, board: Board, tz: string | undefined, now: number) =>
+  `paused by ${pauserOf(board, paused.by)} since ${slotWords(paused.since, tz, now)}${paused.until === undefined ? '' : `, until ${slotWords(paused.until, tz, now)}`}`
 
 const problemsWords = (problems: Problem[]) => problems.map((p) => `${p.path}: ${p.message}`).join(' · ')
 
@@ -131,6 +153,11 @@ export const standingWords = (policy: PolicyView, board: Board, now: number): st
   const tz = policy.header.when.tz
   if (stands.t === 'due') return `${slotWords(stands.slot, tz, now)} is due: ${stepWords(stands.step, policy, board)}`
   if (stands.t === 'offered') return `${slotWords(stands.slot, tz, now)} is offered, until ${slotWords(stands.until, tz, now)}`
+  if (stands.t === 'paused') {
+    const running = policy.live.length ? ` · ${holders(policy, board)}` : ''
+    const next = stands.next === undefined ? 'no slot ahead' : `${slotWords(stands.next, tz, now)} ${stepWords(stands.step, policy, board)}`
+    return `${pausedWords(stands.paused, board, tz, now)}${running} · ${next}`
+  }
   const passed = policy.passed && (!policy.last || policy.passed.at > policy.last.at) ? `${slotWords(policy.passed.slot, tz, now)} passed, ${OUTCOME_WORDS[policy.passed.outcome](policy.passed.check)}` : undefined
   const next = stands.next === undefined ? 'no slot ahead' : `${slotWords(stands.next, tz, now)} ${stepWords(stands.step, policy, board)}`
   return [passed, next].filter(Boolean).join(' · ')

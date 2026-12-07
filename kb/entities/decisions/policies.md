@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "Policies: standing work kept as items, run at its slots by the bundled policies extension, its facts in project streams",
-  "summary": "A policy is a markdown item of a floor's policies collection (a title, a strict json header, the prose a run's worker starts on); the bundled extension policies, fired at each slot by the core's slot loop, decides each due slot from the board alone (held, checked, run, offered) and writes one fact per slot it saw through policies/run or policies/pass, approvals through policies/approve, in the folders runs/ and approvals/ of streams/projects/<project>/; offers (as asks), approval, live runs, needs and a worker's run are its folds' part of the board, under floor.x.policies and card.x.policies.",
+  "summary": "A policy is a markdown item of a floor's policies collection (a title, a strict json header, the prose a run's worker starts on); the bundled extension policies, fired at each slot by the core's slot loop, decides each due slot from the board alone (held, checked, run, offered) and writes one fact per slot it saw through policies/run or policies/pass, approvals, pauses and resumes through policies/approve, policies/pause and policies/resume, in the folders runs/ and approvals/ of streams/projects/<project>/; offers (as asks), approval, live runs, needs and a worker's run are its folds' part of the board, under floor.x.policies and card.x.policies.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-13",
@@ -25,6 +25,7 @@
     "hub/extensions/policies/policies.ts#policyViews",
     "hub/extensions/policies/policies.ts#offersOf",
     "hub/extensions/policies/policies.ts#cardRun",
+    "hub/extensions/policies/policies.ts#pausedOf",
     "hub/extensions/policies/policies.ts#liveRuns",
     "hub/extensions/policies/policies.ts#runsRead",
     "hub/extensions/policies/check.ts#runCheck",
@@ -75,8 +76,9 @@ user may replace it by providing `policies`.
   spring-forward time is skipped, a repeated one runs once. On time means within 5 minutes; a later slot is missed,
   and nothing records it.
 - *One fact per slot seen.* The extension's project streams `runs` (`r`, a run: policy, hash, slot or `null` by hand,
-  the worker's id, `start` auto | offer | hand, `by`, the check; `s`, a pass: offered, no-work, held, check-failed,
-  with the check) and `approvals` (`a`, a hash approved, `by`), kept in the folders `streams/projects/<project>/runs/`
+  the worker's id, `start` auto | offer | hand, `by`, the check; `s`, a pass: offered, no-work, held, check-failed, paused,
+  with the check) and `approvals` (`a`, a hash approved, `by`; `p`, a pause, `by`, `until` an ISO instant or none, a
+  later one replacing it; `u`, its end, `by`), kept in the folders `streams/projects/<project>/runs/`
   and `approvals/` they had before the move, for good (the streams `policies.runs` and `policies.approvals` are
   `LEGACY`'s stream rows,
   [`LEGACY`](ref:hub/src/shared/extensions.ts#LEGACY)). The extension is the one writer, through one verb each
@@ -84,14 +86,18 @@ user may replace it by providing `policies`.
   prose through `tower/spawn`, appends `r`, kills the worker if the append fails, and is taken once the board holds the
   worker; refuses an invalid policy, another runner's, a slot already run, runs past `live`; needs no approval, since
   the caller consents, except `start: auto`, refused unless the hash read now is approved), `policies/pass` (refused once
-  the slot has a fact) and `policies/approve` (refused unless the hash is the file's now). A policy's verbs are taken
+  the slot has a fact), `policies/approve` (refused unless the hash is the file's now), `policies/pause` (refused for
+  another runner's policy or an `until` past) and `policies/resume` (refused unless paused). `policies/run` reads no
+  pause: a run by hand starts on a paused policy and leaves it paused. A policy's verbs are taken
   one at a time, each until the tower folds its fact.
 - *Its part of the board.* The floor fold ([`policyViews`](ref:hub/extensions/policies/policies.ts#policyViews)):
   `floor.x.policies.policies` (rule, next slot, approval of the current hash, live runs followed through resumes by the
   worker's lineage among the floor's cards ([`liveRuns`](ref:hub/extensions/policies/policies.ts#liveRuns)), last run (its worker's callsign by `ctx.callsignOf`, archived workers too),
   last pass, the newest slot with a fact, the open offer, `needs`: `reapprove` for an auto policy edited since its
   approval, `invalid` for one approved once, `held` for the latest pass's slot while it is open and a run still runs;
-  shown, never rung), with `run` and `approve` as its `actions`, calling `policies/*`; `floor.x.policies.offers`
+  shown, never rung; `held` never while paused), the pause in force
+  ([`pausedOf`](ref:hub/extensions/policies/policies.ts#pausedOf), none once its `until` is past, and no open offer
+  while it holds), with `run`, `approve` and `pause` or `resume` as its `actions`, calling `policies/*`; `floor.x.policies.offers`
   ([`offersOf`](ref:hub/extensions/policies/policies.ts#offersOf)), each also an ask (`sound: 'offer'`, `until` the next
   slot, about the policy's item, its hint the slot offered and until when, its action Accept) in `board.asks`, the
   attention order's only offers
@@ -106,7 +112,7 @@ user may replace it by providing `policies`.
   worker types, naming a policy by its tag: `run` and `approve` take the slot or the hash a renderer holds.
 - *The runner.* [`standing`](ref:hub/extensions/policies/client/policies.ts#standing) says where a policy stands, and
   [`decide`](ref:hub/extensions/policies/client/policies.ts#decide) what a runner does with a due slot, from the board
-  alone: held while live is full; the check first; run when `auto` and approved; else offered. The core's slot loop
+  alone: passed as `paused` while a pause holds at the slot, its check not run; held while live is full; the check first; run when `auto` and approved; else offered. The core's slot loop
   ([`extensionSlots`](ref:hub/src/slots.ts#extensionSlots)) fires each folded slot once per tower process while it is
   on time; the extension's `slots['*']` decides it, runs the check
   ([`runCheck`](ref:hub/extensions/policies/check.ts#runCheck): `sh -c` from the hub through `ctx.run`, the parent
@@ -119,7 +125,8 @@ user may replace it by providing `policies`.
   [`policiesHtml`](ref:hub/extensions/policies/client/panel.ts#policiesHtml), `/x/policies/panel.js`) is what the tower
   page draws with, the panel as the extension's view `policies/policies` on a floor since 1.108
   ([`mount`](ref:hub/extensions/policies/client/view.ts#mount)), an offer dismissed there kept in the viewer's
-  `tower.store` as a wait's is. `tower x policies list`, `run-now`, `approve-now`, `runs` and `tower whoami`'s run lines;
+  `tower.store` as a wait's is. `tower x policies list`, `run-now`, `approve-now`, `pause-now` (`--for` 30m, 2h, 7d), `resume-now`, `runs` and
+  `tower whoami`'s run lines;
   the handbook's "Policies and runs".
 - *What the core keeps of it.* The slot loop and the two stream rows of `LEGACY`; nothing of a policy's shape. The
   extension owns its shapes, in its `policies.ts`, and imports only the library. The names 1.x kept for it in the core
@@ -136,7 +143,8 @@ user may replace it by providing `policies`.
   the approval, its id and hash the same. Its `check` runs at each slot before any approval, as trusted as the
   extension's own code, which enabling it already runs.
 
-**Alternatives considered.** Offers as stored state with an expiry (derivable from the passes). Check results
+**Alternatives considered.** A pause as a header key (an edit changes the hash, so resuming an `auto` policy would
+need a new approval, and an extension's policy can't be edited in place): it is a fact like an approval. Offers as stored state with an expiry (derivable from the passes). Check results
 in the runner's memory alone (lost on restart, a check run twice in a slot). Generic `spawn` plus a separate fact
 verb (a run could go unrecorded between the two). A new `Wait.reason` for offers (a wait is a worker's; an API
 major). Ignoring unknown header keys (fails open on the keys that restrict). A version key. A cron-to-English
