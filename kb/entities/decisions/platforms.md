@@ -2,12 +2,12 @@
 {
   "type": "decision",
   "name": "macOS and WSL 2",
-  "summary": "The tower runs on macOS and on Linux under WSL 2. What differs between them is one record per platform in platform.ts: the ps flag that prints a process's environment, how a process's working directory is read, what installs a missing tool, and how a URL or a file is shown on the desktop. Leftovers are orphaned when their parent is outside the host's process tree, whatever adopted them. Any other platform fails tower doctor.",
+  "summary": "The tower runs on macOS and on Linux under WSL 2. What differs between them is one record per platform in platform.ts: the ps flag that prints a process's environment, how a process's working directory is read, what installs a missing tool, how a URL or a file is shown on the desktop, and the image thumbnailer, which only macOS has. Leftovers are orphaned when their parent is outside the host's process tree, whatever adopted them. Any other platform fails tower doctor.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-31",
-  "reviewed": "2026-11-30",
-  "refs": ["hub/src/platform.ts#Platform", "hub/src/platform.ts#detected", "hub/src/platform.ts#platform", "hub/src/platform.ts#startWindows", "hub/src/platform.ts#lsofCwd", "hub/src/doctor.ts#supported", "hub/src/doctor.ts#readiness", "hub/src/machine.ts#scanProcesses", "hub/src/machine.ts#servesConfig", "hub/src/machine.ts#reveal", "hub/src/bridge/resources.ts#underHosts", "hub/src/bridge/resources.ts#resources", "hub/scripts/setup.ts"]
+  "reviewed": "2026-12-07",
+  "refs": ["hub/src/platform.ts#Platform", "hub/src/platform.ts#detected", "hub/src/platform.ts#platform", "hub/src/platform.ts#startWindows", "hub/src/platform.ts#lsofCwd", "hub/src/platform.ts#MACOS", "hub/src/tower/http.ts#L829-L834", "hub/src/doctor.ts#supported", "hub/src/doctor.ts#readiness", "hub/src/machine.ts#scanProcesses", "hub/src/machine.ts#servesConfig", "hub/src/machine.ts#reveal", "hub/src/bridge/resources.ts#underHosts", "hub/src/bridge/resources.ts#resources", "hub/scripts/setup.ts"]
 }
 ---
 **Problem.** A few of the machine reads the tower makes differ between macOS and WSL 2, while everything else (PTYs,

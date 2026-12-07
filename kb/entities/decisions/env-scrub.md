@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-09-29",
-  "reviewed": "2026-12-01",
+  "reviewed": "2026-12-07",
   "refs": ["hub/src/shared/env.ts#withoutParentSession", "hub/src/shared/env.ts#withoutTerminal", "hub/src/terms/main.ts", "hub/src/jobs/main.ts#startJob", "hub/src/host/session.ts#sessionEnv", "hub/src/machine.ts#startDetached", "hub/src/git.ts", "hub/src/run.ts#runProcess", "hub/extensions/policies/check.ts#runCheck", "hub/src/update.ts#update", "hub/src/shared/launch-opencode.ts#envOf"]
 }
 ---
@@ -30,7 +30,8 @@ caller's `env` is set over it ([`startJob`](ref:hub/src/jobs/main.ts#startJob));
 extension's `ctx.run` (the quota extension's Claude, the policies extension's checks) and the doctor's checks; the
 doctor's runtime probes ([`binariesOf`](ref:hub/src/doctor.ts#binariesOf)); `lsof`
 ([`lsofCwd`](ref:hub/src/platform.ts#lsofCwd)); and `tower update`'s npm. Other one-shot reads (`ps`, `open`, the
-editor command, [`runEditor`](ref:hub/src/machine.ts#runEditor)) run with the caller's environment.
+editor command, [`runEditor`](ref:hub/src/machine.ts#runEditor), the image thumbnailer
+[`drawThumbnail`](ref:hub/src/platform.ts#MACOS)) run with the caller's environment.
 
 An opencode session goes through the same [`sessionEnv`](ref:hub/src/host/session.ts#sessionEnv): the env its
 launch gives ([`envOf`](ref:hub/src/shared/launch-opencode.ts#envOf): the contributors' env, the composed config as
