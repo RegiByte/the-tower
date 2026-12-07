@@ -26,7 +26,7 @@ export const mount: Mount = (host, { board: first, subject, kit }) => {
     const label = `${ICON.resume} <b>${policies.length}</b> ${policies.length === 1 ? 'policy' : 'policies'}${offers.length ? `, ${offers.length} offered` : ''}${needs ? ` <i class="needs">${needs} need${needs === 1 ? 's' : ''} you</i>` : ''}${invalid ? ` <i>${invalid} invalid</i>` : ''}${paused ? ` <i>${paused} paused</i>` : ''}`
     const html = !policies.length
       ? ''
-      : `<style>${viewLayer(`:where([data-view="${ID}"]) { ${itemsCss} }`)}</style>${pressTrayHtml(at?.view === VIEW && at.subject === floorKey, label, 'standing work the tower runs at its slots: rules, standing, Run now and Approve, in the main pane')}`
+      : `<style>${viewLayer(`:where([data-view="${ID}"]) { ${itemsCss} }`)}</style>${pressTrayHtml(at?.view === VIEW && at.subject === floorKey, label, 'standing work the tower runs at its slots: rules, standing, Run now, Approve and Pause, in the main pane')}`
     morphPanel(host, html)
   }
 

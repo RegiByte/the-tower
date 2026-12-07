@@ -87,8 +87,8 @@ user may replace it by providing `policies`.
   worker; refuses an invalid policy, another runner's, a slot already run, runs past `live`; needs no approval, since
   the caller consents, except `start: auto`, refused unless the hash read now is approved), `policies/pass` (refused once
   the slot has a fact), `policies/approve` (refused unless the hash is the file's now), `policies/pause` (refused for
-  another runner's policy or an `until` past) and `policies/resume` (refused unless paused). `policies/run` reads no
-  pause: a run by hand starts on a paused policy and leaves it paused. A policy's verbs are taken
+  another runner's policy or an `until` past) and `policies/resume` (refused unless paused). `policies/run` refuses a
+  slot's run (`auto`, `offer`) while paused; a run by hand reads no pause, and leaves it paused. A policy's verbs are taken
   one at a time, each until the tower folds its fact.
 - *Its part of the board.* The floor fold ([`policyViews`](ref:hub/extensions/policies/policies.ts#policyViews)):
   `floor.x.policies.policies` (rule, next slot, approval of the current hash, live runs followed through resumes by the
@@ -97,7 +97,7 @@ user may replace it by providing `policies`.
   approval, `invalid` for one approved once, `held` for the latest pass's slot while it is open and a run still runs;
   shown, never rung; `held` never while paused), the pause in force
   ([`pausedOf`](ref:hub/extensions/policies/policies.ts#pausedOf), none once its `until` is past, and no open offer
-  while it holds), with `run`, `approve` and `pause` or `resume` as its `actions`, calling `policies/*`; `floor.x.policies.offers`
+  offered before the latest pause: a pause withdraws it for good), with `run`, `approve` and `pause` or `resume` as its `actions`, calling `policies/*`; `floor.x.policies.offers`
   ([`offersOf`](ref:hub/extensions/policies/policies.ts#offersOf)), each also an ask (`sound: 'offer'`, `until` the next
   slot, about the policy's item, its hint the slot offered and until when, its action Accept) in `board.asks`, the
   attention order's only offers
@@ -112,7 +112,7 @@ user may replace it by providing `policies`.
   worker types, naming a policy by its tag: `run` and `approve` take the slot or the hash a renderer holds.
 - *The runner.* [`standing`](ref:hub/extensions/policies/client/policies.ts#standing) says where a policy stands, and
   [`decide`](ref:hub/extensions/policies/client/policies.ts#decide) what a runner does with a due slot, from the board
-  alone: passed as `paused` while a pause holds at the slot, its check not run; held while live is full; the check first; run when `auto` and approved; else offered. The core's slot loop
+  alone: passed as `paused` while a pause holds when the slot is decided, its check not run; held while live is full; the check first; run when `auto` and approved; else offered. The core's slot loop
   ([`extensionSlots`](ref:hub/src/slots.ts#extensionSlots)) fires each folded slot once per tower process while it is
   on time; the extension's `slots['*']` decides it, runs the check
   ([`runCheck`](ref:hub/extensions/policies/check.ts#runCheck): `sh -c` from the hub through `ctx.run`, the parent

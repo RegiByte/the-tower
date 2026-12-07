@@ -136,3 +136,12 @@ test('a paused policy passes its slots unchecked and offers nothing; Run now sti
   const [short] = viewsOf([auto], later)
   assert.deepEqual(standing(short, NOW + 10 * MIN), { t: 'paused', paused: { since: NOW - 2 * MIN, until: SLOT + 60 * MIN }, next: SLOT + 24 * 60 * MIN, step: 'check' }, "a slot after the pause's end is decided as before")
 })
+
+test('a slot due while paused and live full passes as paused, needing no one', () => {
+  const full = file('full.md', header(''))
+  const card = { id: 'running', callsign: 'RUNNER-01', live: true, lineage: [{ id: 'running', startedAt: 0 }] } as unknown as Card
+  const facts = policyFacts([[NOW - 60 * MIN, 'r', { policy: full.id, hash: full.hash, id: 'running', start: 'hand', slot: null }]], [[NOW - MIN, 'p', { policy: full.id }]])
+  const [view] = policyViews('lab', [full], facts, [card], () => undefined, true, NOW)
+  assert.deepEqual(decide({ policies: [view] }, new Map(), NOW), [{ t: 'pass', policy: full.id, slot: SLOT, outcome: 'paused' }])
+  assert.equal(view.needs, undefined)
+})

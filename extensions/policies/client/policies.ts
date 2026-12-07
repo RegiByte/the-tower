@@ -133,12 +133,12 @@ const stepWords = (step: Step, policy: ValidPolicyView, board: Board) => {
   return step === 'paused' ? 'will pass: paused' : step === 'held' ? `will be held: ${holders(policy, board)}` : step === 'check' ? `will check for work, then ${after}` : `will ${after}`
 }
 
-/** Who paused a policy, by callsign: `the user` for none. */
-const pauserOf = (board: Board, by: string | undefined) => (by === undefined ? board.user.name : (board.floors.flatMap((f) => f.cards).find((c) => c.id === by)?.callsign ?? by))
+/** Who paused a policy, by callsign: the user for none. */
+const pauserOf = (board: Board, paused: Paused) => (paused.by === undefined ? board.user.name : (paused.callsign ?? paused.by))
 
 /** A pause in words: `paused by HOLMES-93 since Tue 18:52, until Mon 09:00`. */
 export const pausedWords = (paused: Paused, board: Board, tz: string | undefined, now: number) =>
-  `paused by ${pauserOf(board, paused.by)} since ${slotWords(paused.since, tz, now)}${paused.until === undefined ? '' : `, until ${slotWords(paused.until, tz, now)}`}`
+  `paused by ${pauserOf(board, paused)} since ${slotWords(paused.since, tz, now)}${paused.until === undefined ? '' : `, until ${slotWords(paused.until, tz, now)}`}`
 
 const problemsWords = (problems: Problem[]) => problems.map((p) => `${p.path}: ${p.message}`).join(' · ')
 
