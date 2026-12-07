@@ -73,8 +73,8 @@ export type PolicyFields = {
   paused?: Paused
 }
 
-/** A pause in force: since when (epoch ms), by whom (a worker's session; absent, the user), and until when, if it ends on its own. */
-export type Paused = { since: number; by?: string; until?: number }
+/** A pause in force: since when (epoch ms), by whom (a worker's session and its callsign; absent, the user), and until when, if it ends on its own. */
+export type Paused = { since: number; by?: string; callsign?: string; until?: number }
 
 /** What an offer says of its slot, its calls aside. */
 export type OfferFields = { key: string; project: string; policy: string; tag: string; title?: string; slot: number; since: number; until: number; check?: CheckResult }
@@ -255,10 +255,10 @@ export const slotSeen = (policy: string, slot: number, facts: PolicyFacts): bool
   return facts.runs.some(([, r]) => r.policy === policy && r.slot === name) || facts.passes.some(([, p]) => p.policy === policy && p.slot === name)
 }
 
-/** The open offer of a policy's facts: its latest offered slot, before the next slot and with no run. */
-const openOffer = (header: PolicyHeader, runs: RunFact[], passes: [number, PassFact][], now: number): PolicyView['offer'] => {
+/** The open offer of a policy's facts: its latest offered slot, before the next slot, with no run, and offered after its latest pause (a pause withdraws it for good). */
+const openOffer = (header: PolicyHeader, runs: RunFact[], passes: [number, PassFact][], pausedSince: number | undefined, now: number): PolicyView['offer'] => {
   const offered = passes.findLast(([, p]) => p.outcome === 'offered')
-  if (!offered) return undefined
+  if (!offered || (pausedSince !== undefined && offered[0] <= pausedSince)) return undefined
   const slot = slotOf(offered[1].slot)
   const until = nextSlot(header.when, slot)
   if (until === undefined || now >= until || runs.some((r) => r.slot === offered[1].slot)) return undefined
@@ -299,7 +299,9 @@ export const policyViews = (project: string, files: PolicyFile[], facts: PolicyF
     const approval = approvals.findLast(([, a]) => a.hash === hash)
     const slots = [...runs.flatMap(([, r]) => (r.slot ? [slotOf(r.slot)] : [])), ...passes.map(([, p]) => slotOf(p.slot))]
     const header = parsed.ok ? parsed.header : undefined
-    const paused = pausedOf(id, facts, now)
+    const found = pausedOf(id, facts, now)
+    const paused = found?.by ? { ...found, ...(callsignOf(found.by) && { callsign: callsignOf(found.by) }) } : found
+    const pausedSince = facts.pauses.findLast(([, c]) => c.policy === id && c.t === 'p')?.[0]
     const needs = parsed.ok ? validNeeds(parsed.header, approval, approvals, runs, passes, cards, live, paused !== undefined, now) : undefined
     const body: ValidPolicy | InvalidPolicy = parsed.ok
       ? { header: parsed.header, rule: ruleWords(parsed.header.when), next: nextSlot(parsed.header.when, now), ...(needs && { needs }) }
@@ -316,7 +318,7 @@ export const policyViews = (project: string, files: PolicyFile[], facts: PolicyF
       ...(last && { last: { n: runs.length, at: last[0], slot: runSlot(last[1].slot), id: last[1].id, callsign: callsignOf(last[1].id) } }),
       ...(passed && { passed: { at: passed[0], slot: slotOf(passed[1].slot), outcome: passed[1].outcome, ...(passed[1].check && { check: passed[1].check }) } }),
       ...(slots.length > 0 && { seen: Math.max(...slots) }),
-      ...(header && !paused && { offer: openOffer(header, runs.map(([, r]) => r), passes, now) }),
+      ...(header && !paused && { offer: openOffer(header, runs.map(([, r]) => r), passes, pausedSince, now) }),
       ...(paused && { paused }),
       actions: [
         ...(runnable ? [{ verb: 'run' as const, call: [VERB_NAMES.run, { project, policy: id, start: 'hand' }] as NonNullable<PolicyCalls['run']> }] : []),
