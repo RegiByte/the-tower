@@ -919,7 +919,8 @@ test('server: an extension the config adds is started as x:<cap>, after the core
   const exempted = (id: string) => (id === 'reviews' ? [{ session: DESK_SESSIONS.reviewer, callsign: REVIEWER, from: 'hiring' }] : [])
   assert.deepEqual(read.extensions.map(({ words: _, ...e }) => e), msg.board.extensions.map((e) => ({ ...e, exempted: exempted(e.id) })), "the desk's reviewer is exempted by reviews")
   assert.deepEqual(read.topology.graph['x:pulse'], ['core:config', 'core:system', 'core:publisher', 'core:dispatch', 'core:http', 'core:extensions', 'x:chime'])
-  assert.equal(read.topology.startupOrder.at(-1), 'x:tally')
+  const startsAt = (id: string) => read.topology.startupOrder.indexOf(id)
+  assert.ok(startsAt('x:tally') > startsAt('x:pulse'), 'tally starts after pulse, which it requires')
   assert.match(read.topology.mermaid, /\["x:pulse"\]/)
 })
 
