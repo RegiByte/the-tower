@@ -5,12 +5,14 @@
  * shapes (`test/<runtime>-shapes.json`), each recording's statuses against its fixture's, and the surfaces no fixture
  * covers, which are the runtime's own (`runtime-check.<runtime>.ts`).
  *
- *   npm run tool:runtime-check -- <claude|opencode> <command>    `tool:claude-check` and `tool:opencode-check` name the
- *                                                              runtime for you: `npm run tool:opencode-check -- due`
+ *   npm run tool:runtime-check -- <claude|opencode|codex> <command>  `tool:claude-check`, `tool:opencode-check` and
+ *                                                              `tool:codex-check` name the runtime for you:
+ *                                                              `npm run tool:opencode-check -- due`
  *   run [--only <scenario,...>] [--retries <n>]                start a throwaway system, record, stop it, report.
  *                                                              Claude: about 30 Haiku sessions, 5 at a time, ~6
  *                                                              minutes; opencode: 12 sessions on its model and 4 on a
- *                                                              local fake provider, ~5 minutes. A scenario that
+ *                                                              local fake provider, ~5 minutes; Codex: 8 sessions on
+ *                                                              its fast model, ~3 minutes. A scenario that
  *                                                              stopped short, replays differently or misses a check of
  *                                                              its own sessions is recorded again, up to `--retries`
  *                                                              times (default 1), before the report, which reads its
@@ -56,17 +58,18 @@ import { releaseRange } from '../src/shared/claude.ts'
 import type { Config, LogEvent } from '../src/shared/model.ts'
 import { sessionLogPath, systemPaths } from '../src/shared/paths.ts'
 import { CLAUDE } from './runtime-check.claude.ts'
+import { CODEX } from './runtime-check.codex.ts'
 import { OPENCODE } from './runtime-check.opencode.ts'
 import { mergedShapes, shapesOf, type Baseline } from './runtime-check.read.ts'
 import { scenarioDifferences } from './runtime-check.report.ts'
 import type { Act, Launch, Live, On, Run, Runtime, Scenario, ScenarioRun, Step, Tail } from './runtime-check.scenario.ts'
 
-const RUNTIMES: Record<string, unknown> = { claude: CLAUDE, opencode: OPENCODE }
+const RUNTIMES: Record<string, unknown> = { claude: CLAUDE, opencode: OPENCODE, codex: CODEX }
 
 const REPO = path.join(import.meta.dirname, '..')
 const AT_ONCE = 5
 const STEP_TIMEOUT_MS = 180_000
-const USAGE = 'usage: npm run tool:runtime-check -- <claude|opencode> run [--only <scenario,...>] [--retries <n>] | report | due | accept   [--root <dir>] [--port <n>]'
+const USAGE = 'usage: npm run tool:runtime-check -- <claude|opencode|codex> run [--only <scenario,...>] [--retries <n>] | report | due | accept   [--root <dir>] [--port <n>]'
 
 const { positionals: [runtimeId, command], values } = parseArgs({
   allowPositionals: true,

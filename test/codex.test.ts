@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { conversationsOf } from '../src/bridge/conversation.ts'
+import { factsOf, killedByHost } from '../src/bridge/facts.ts'
+import { turnsByConversation, type Step } from '../src/bridge/turns.ts'
+import { CODEX_HOOK, codexHookHash } from '../src/shared/launch-codex.ts'
+import type { SessionLog } from '../src/shared/model.ts'
+import { asksTimeline, fixture, timeline } from './replay.ts'
+
+const turnsOf = (log: SessionLog) => Object.values(turnsByConversation(log)).flat()
+
+const stepWords = (steps: Step[]) => steps.map((s) => (s.t === 'tool' ? `${s.tool} ${s.outcome}: ${s.line}` : s.t))
+
+const THREAD = '00000000-0000-7000-8000-000000000001'
+
+test("codex: the hook trust hash is Codex 0.174.0's, the timeout it gives an event declared without one included", () => {
+  assert.equal(codexHookHash('Stop', CODEX_HOOK), 'sha256:11c2cfe530a327b37c999ccdd745e34e7a07e522f8bf258329a91c871451f181')
+  assert.equal(codexHookHash('SessionEnd', CODEX_HOOK), 'sha256:ab0361f63a4d99ec7410b0875a9054f66da0713a4d395f725391853af13d795d')
+})
+
+test('codex: a turn with tools runs from idle to done, with its model, tokens, context and final answer', () => {
+  const log = fixture('codex-basic')
+  assert.deepEqual(timeline(log), [['idle', 0.272], ['working', 3.191], ['done', 7.4], ['exited', 10.276]])
+  const facts = factsOf(log)
+  assert.deepEqual([facts.model, facts.effort, facts.context, facts.turns], ['gpt-6.2-sol', undefined, 4, 1])
+  assert.deepEqual(facts.tokens.map(([, , tokens]) => tokens), [
+    { input: 18233, output: 55, cacheRead: 0, cacheWrite: 0 },
+    { input: 1073, output: 12, cacheRead: 18048, cacheWrite: 0 },
+  ])
+  assert.deepEqual(conversationsOf(log).map(({ id, prompt, answer, resumed }) => [id, prompt, answer, resumed]), [
+    [THREAD, 'Run `ls` in the shell, then reply with one short sentence.', '`ls` returned `README.md`.', false],
+  ])
+  assert.deepEqual(turnsOf(log).map((t) => stepWords(t.steps)), [['Bash ok: tower whoami', 'Bash ok: ls']])
+})
+
+test("codex: the models a spawn can name are those Codex listed as the session started, each with its efforts", () => {
+  const models = factsOf(fixture('codex-basic')).models!
+  assert.ok(models.length > 0)
+  assert.deepEqual(models.find((m) => m.id === 'gpt-6.2-sol'), { id: 'gpt-6.2-sol', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], context: 500000 })
+})
+
+test('codex: a permission holds the worker until its call runs', () => {
+  const log = fixture('codex-permission')
+  assert.deepEqual(timeline(log), [['idle', 0.274], ['working', 2.42], ['needs_input', 6.982], ['working', 8.671], ['done', 10.662], ['exited', 13.57]])
+  assert.deepEqual(asksTimeline(log), [[6.982, ['permission']], [8.671, []]])
+  assert.deepEqual(turnsOf(log).map((t) => stepWords(t.steps)), [['Bash ok: tower whoami', 'Bash ok: touch /var/tmp/tower-codex-check/allowed.txt']])
+})
+
+test('codex: a denied permission interrupts the turn, which ends idle with no answer, its call never ended', () => {
+  const log = fixture('codex-deny')
+  assert.deepEqual(timeline(log), [['idle', 0.278], ['working', 2.432], ['needs_input', 7.559], ['idle', 9.237], ['exited', 12.217]])
+  assert.deepEqual(asksTimeline(log), [[7.559, ['permission']], [9.237, []]])
+  const [turn] = turnsOf(log)
+  assert.equal(turn.answer, undefined)
+  assert.deepEqual(stepWords(turn.steps), ['Bash ok: tower whoami', 'Bash running: touch /var/tmp/tower-codex-check/denied.txt'])
+})
+
+test('codex: a question is its tool call, asked about until the call ends', () => {
+  const log = fixture('codex-question')
+  assert.deepEqual(timeline(log), [['idle', 0.276], ['working', 2.423], ['needs_input', 7.011], ['working', 9.807], ['done', 11.174], ['exited', 14.098]])
+  const [[at, [ask]]] = asksTimeline(log)
+  assert.deepEqual([at, ask.startsWith('question call_')], [7.011, true])
+  const [turn] = turnsOf(log)
+  assert.deepEqual([turn.answer, stepWords(turn.steps)], ['Blue', ['Bash ok: tower whoami', 'request_user_input ok: Colour: Which colour do you prefer, red or blue?']])
+})
+
+test('codex: a worker sent home reads as killed by the tower', () => {
+  const log = fixture('codex-sent-home')
+  assert.deepEqual(timeline(log), [['idle', 0.27], ['working', 2.247], ['done', 8.26], ['exited', 9.304]])
+  assert.ok(killedByHost(factsOf(log)))
+})
+
+test('codex: a worker spawned without a prompt is at its prompt once its composer is drawn, and takes one by keys', () => {
+  const log = fixture('codex-boot')
+  assert.deepEqual(timeline(log), [['idle', 0.279], ['working', 2.181], ['done', 7.317], ['exited', 10.75]])
+  assert.deepEqual(conversationsOf(log).map(({ id, prompt }) => [id, prompt]), [[THREAD, 'Run `ls` in the shell, then reply with one short sentence.']])
+})
+
+test('codex: a manual /compact works between turns and leaves the worker idle', () => {
+  const log = fixture('codex-compact')
+  assert.deepEqual(timeline(log), [['idle', 0.277], ['working', 2.392], ['done', 7.336], ['working', 9.216], ['idle', 11.832], ['exited', 15.061]])
+  assert.deepEqual(factsOf(log).turns, 1)
+})
+
+test('codex: an automatic compaction runs inside the turn, and one at the next prompt opens that turn', () => {
+  const log = fixture('codex-compact-auto')
+  assert.deepEqual(timeline(log), [['idle', 0.28], ['working', 4.275], ['done', 11.131], ['working', 15.164], ['done', 21.138], ['exited', 23.954]])
+  assert.deepEqual(turnsOf(log).map((t) => [t.prompt, stepWords(t.steps)]), [
+    ['Run `ls` in the shell, then reply with one short sentence.', ['Bash ok: ls', 'Bash ok: tower whoami']],
+    ['Run `cat README.md` in the shell, then reply with one short sentence.', ['Bash ok: cat README.md']],
+  ])
+})
