@@ -13,7 +13,8 @@
 ---
 A session runs Codex when its spawn names `runtime: 'codex'` and the config has a `runtimes.codex` key; a session's
 runtime is fixed for its life and its resume chain. The releases the tower is tested on are
-[`CODEX_TESTED`](ref:hub/src/shared/codex.ts#CODEX_TESTED): a session outside the range is flagged on the board.
+[`CODEX_TESTED`](ref:hub/src/shared/codex.ts#CODEX_TESTED): a session outside the range is flagged on the board, and
+how the range moves is [[new-codex-release]].
 
 **How a session starts** ([`launch-codex.ts`](ref:hub/src/shared/launch-codex.ts)). Codex's TUI runs in the host's
 PTY with `--no-daemon`, so each session runs its own backend (any `-c` forces one anyway; the flag keeps Codex's
