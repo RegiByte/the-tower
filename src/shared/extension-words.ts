@@ -16,7 +16,7 @@ export const PROBLEM_FIX: Record<ProblemCode, string> = {
   invalid: 'fix what it names, in its extension.json or its config entry; tower config check shows the config side',
   mismatch: 'make start return only what its manifest declares',
   'too-new': 'tower update',
-  'too-old': "read the CHANGELOG's notes for extensions at this major, then raise requires.tower",
+  'too-old': "read the tower's release notes for extensions at this major, then raise requires.tower",
   unmet: 'add an extension that provides what it requires, or turn it off: extensions.<id>.off',
   cycle: 'drop one requires or wants of the cycle, or one before or after of a chain',
   conflict: 'turn all providers but one off: extensions.<id>.off',

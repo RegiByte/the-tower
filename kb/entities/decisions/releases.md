@@ -1,13 +1,13 @@
 ---
 {
   "type": "decision",
-  "name": "Releases, a changelog, and tower update",
-  "summary": "A release is a tag vX.Y.Z cut by hand, with an entry in CHANGELOG.md that flags what it asks of the user (host restart, API major, config) and a CI check on the tag; tower update moves a checkout to the newest release, restarts the tower and never the host, says when the running host is older than the checkout, and refuses while the tower or the jobs daemon runs from another checkout.",
+  "name": "Releases, their notes, and tower update",
+  "summary": "A release is an annotated tag vX.Y.Z cut by hand, its message holding the notes that flag what it asks of the user (host restart, API major, config), with a CI check on the tag; CHANGELOG.md is frozen history; tower update moves a checkout to the newest release, restarts the tower and never the host, says when the running host is older than the checkout, and refuses while the tower or the jobs daemon runs from another checkout.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-07",
-  "refs": ["hub/src/update.ts#update", "hub/src/update.ts#moveTo", "hub/src/update.ts#leftBehindNote", "hub/src/update.ts#releasesBetween", "hub/src/update.ts#releasesOf", "hub/src/update.ts#notesFor", "hub/src/update.ts#sourcesOf", "hub/src/update.ts#changedSince", "hub/src/update.ts#updateJobs", "hub/src/cli.ts", "hub/CHANGELOG.md#L3-L13", "hub/.github/workflows/release.yml", "hub/src/machine.ts#REPO", "hub/src/checkouts.ts#updateRefusal", "hub/src/machine.ts#runningCheckouts"]
+  "reviewed": "2026-12-08",
+  "refs": ["hub/src/update.ts#update", "hub/src/update.ts#moveTo", "hub/src/update.ts#leftBehindNote", "hub/src/update.ts#releasesBetween", "hub/src/update.ts#releasesOf", "hub/src/update.ts#notesFor", "hub/src/update.ts#sourcesOf", "hub/src/update.ts#changedSince", "hub/src/update.ts#updateJobs", "hub/src/cli.ts", "hub/CHANGELOG.md#L3-L15", "hub/.github/workflows/release.yml", "hub/src/machine.ts#REPO", "hub/src/checkouts.ts#updateRefusal", "hub/src/machine.ts#runningCheckouts"]
 }
 ---
 **Problem.** A `git pull` says nothing about whether it changed the host, whose restart ends every session, and gives
@@ -17,11 +17,20 @@ a renderer kept outside the repo no stable version to follow ([[renderer-api-con
 their sessions; an update has to tell them what it asks of them, and never end their work on its own.
 
 **How.**
-- **Releases are tags.** `vX.Y.Z`, cut by hand, each with an entry in `CHANGELOG.md` (newest first, `## vX.Y.Z`
-  headings) that flags what it asks: **host restart**, **API major** (and what broke), **config** (a new or changed
-  key). Commit messages hold the detail. A workflow on a pushed tag runs `npm ci`, the typecheck, the tests, the
-  Tower 3D build and the Mac app's Swift typecheck on macOS, and checks the changelog has the tag's entry
-  ([`release.yml`](ref:hub/.github/workflows/release.yml)).
+- **Releases are tags.** `vX.Y.Z`, annotated, cut by hand. The tag's message is the release's notes: the version on
+  the first line, a blank line, then the notes, which flag what the release asks: **host restart**, **API major** (what
+  broke, and what to use instead), **config** (a new or changed key). Commit messages hold the detail. Whoever releases
+  writes them into a file and runs, on the commit being released:
+
+  ```sh
+  git tag -a vX.Y.Z --cleanup=whitespace -F notes.md   # notes.md starts with the vX.Y.Z line
+  git push origin vX.Y.Z
+  ```
+
+  `--cleanup=whitespace` keeps the lines that start with `#`, markdown's headings, which git otherwise drops as
+  comments. A workflow on a pushed tag checks the message has notes, then runs `npm ci`, the typecheck, the tests, the
+  Tower 3D build and the Mac app's Swift typecheck on macOS ([`release.yml`](ref:hub/.github/workflows/release.yml)).
+  [`CHANGELOG.md`](ref:hub/CHANGELOG.md#L3-L15) holds the releases up to the last one that wrote there.
 - **`tower update`** ([`update`](ref:hub/src/update.ts#update)), on the checkout the command runs from
   ([`REPO`](ref:hub/src/machine.ts#REPO)):
   1. refuses, before anything else, while the tower or the jobs daemon, the two it restarts, runs from another checkout
@@ -53,6 +62,8 @@ their sessions; an update has to tell them what it asks of them, and never end t
      it names the files and says to restart the host when no session is mid-turn.
 
 **Alternatives considered.**
+- The notes in `CHANGELOG.md`, an entry per release: the file grows without end, and an entry needs a commit of its own
+  before the tag. A tag's message names exactly the release it is on, and `git fetch --tags` brings it.
 - A GitHub release per merge with generated notes: a release no one chose to cut, and notes that flag nothing.
 - The host check as the diff between the commits this update crosses: a host left running through two updates would
   be warned about once. Times on disk see every update since the host started, a `git pull` too.
@@ -68,4 +79,4 @@ their sessions; an update has to tell them what it asks of them, and never end t
   way back ([[bring-up]]), so it only says what runs elsewhere.
 
 **Impact.** A user updates with one command and learns what the release asks of them. The host's dependencies
-(node-pty) are not in its sources: a release that bumps one flags **host restart** in its entry.
+(node-pty) are not in its sources: a release that bumps one flags **host restart** in its notes.

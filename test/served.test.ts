@@ -112,7 +112,7 @@ test('the served modules keep every export renderers may import, until the API m
         `What the tower serves no longer has what renderers may build on (listed in ${path.relative(process.cwd(), LIST)}):`,
         ...gone,
         'A renderer kept outside this checkout breaks on each. Either keep the name (an alias of what replaces it, marked',
-        '@deprecated, will do), or move the major of API_VERSION in src/shared/api.ts and add a CHANGELOG line saying what to',
+        '@deprecated, will do), or move the major of API_VERSION in src/shared/api.ts and say in the release notes what to',
         `use instead (decision renderer-api-contract). Then \`${UPDATE}\` writes the new list.`,
       ].join('\n'),
     )

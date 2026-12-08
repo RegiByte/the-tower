@@ -194,7 +194,8 @@ tower types <dir>                    # type an extension outside the checkout ag
 ```
 
 Stopping the host ends its sessions (they can be resumed); the tower itself restarts freely. Releases are tags
-`vX.Y.Z`, each with an entry in [CHANGELOG.md](CHANGELOG.md) saying what it asks of you.
+`vX.Y.Z`, each tag's message saying what it asks of you (`git tag -n99 vX.Y.Z`; earlier releases are in
+[CHANGELOG.md](CHANGELOG.md)).
 
 ### opencode, an optional second runtime
 

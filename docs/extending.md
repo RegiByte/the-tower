@@ -527,8 +527,8 @@ language learns the contract from the tower. `tower api` lists the verbs and the
 each, and `tower api <name>` prints one's schema (a read's reply is typed in the module its route's line names). Every route is listed in the header of `src/tower/http.ts`.
 
 The version is `major.minor`, the same on the board, `/schema` and `/tower.js`. An addition an older client reads past
-moves the minor; a rename, a removal or a changed meaning moves the major, with a line in `CHANGELOG.md` saying what to
-do. The tower makes a best effort to avoid majors.
+moves the minor; a rename, a removal or a changed meaning moves the major, with a line in the release's notes saying
+what to do. The tower makes a best effort to avoid majors.
 
 **View state** (marks, a remembered tab, a viewer's preference) goes in `tower.store`: `tower.store.set(key, value)`,
 `await tower.store.get(key)`. It lives in the viewer's browser under keys every page shares, the tower page
@@ -630,8 +630,8 @@ that loads it gets an error saying so, and a client takes its types with `import
 in; outside a checkout, the declarations `tower types` writes carry `@since` on a name whose source says one. Adding a
 name is a minor. Removing, renaming or changing the meaning of
 one is a major, after a deprecation: the name stays as an alias marked `@deprecated`, with its replacement, until that
-major. A name marked `@provisional` has met one consumer: it may change in a minor, with a `CHANGELOG.md` line saying
-what to use, and is never removed without a replacement before a major. A second consumer promotes it, for good. A
+major. A name marked `@provisional` has met one consumer: it may change in a minor, with a line in the release's notes
+saying what to use, and is never removed without a replacement before a major. A second consumer promotes it, for good. A
 member can be provisional in a type that isn't: `Loop` of `/lib/machine.js` is stable, its `until` provisional.
 `npm test` holds the tower to the list: any difference fails, and `npm run served:update` rewrites it for a change you
 meant (commit it).
@@ -2037,7 +2037,7 @@ client file out, and the tower page goes on without what that file drew: with no
 `drafts.js` drafts in the palette, a prompt kept from a closed new-worker form, and starting a worker on a draft.
 
 A bundled extension's id is its capability's: no other extension takes it. A new bundled extension that does nothing
-until its settings turn it on arrives at an API minor, and the changelog names it: a user's extension of that id is
+until its settings turn it on arrives at an API minor, and the release's notes name it: a user's extension of that id is
 refused from then on, until it is renamed or sets `provides` to replace the bundled one on purpose. One that acts once
 it ships arrives at a major.
 
@@ -2246,6 +2246,6 @@ contract above; anything else may move on any merge. A few habits keep the merge
   number. A number of your own claims a version upstream will later give another meaning, and git shows no conflict
   when both sides reach it.
 - **Regenerate generated files** (`npm run schema:board`, `npm run served:update`), never merge them by hand.
-- **Leave `CHANGELOG.md`, the tags and the kb's `reviewed` dates to upstream.** A `reviewed` date says someone checked
+- **Leave `CHANGELOG.md`, the release tags and the kb's `reviewed` dates to upstream.** A `reviewed` date says someone checked
   an entity's claims, which a merge doesn't. Keep yours on the entities you own, and take upstream's when a date
   conflicts.

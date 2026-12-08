@@ -115,7 +115,10 @@ CI (`.github/workflows/ci.yml`) runs these; run the same before pushing, and lea
   renderers use instead.
 - One concern per commit. A UI change carries screenshots and says what was and wasn't run. A host change says it
   kills running sessions when the host restarts.
-- `CHANGELOG.md`, tags and releases are the maintainer's: leave them.
+- Tags and releases are the maintainer's: leave them unless asked to release. A release's notes are its annotated
+  tag's message (`CHANGELOG.md` is frozen): `vX.Y.Z`, a blank line, then the notes, flagging **host restart**, **API
+  major** and **config**. `git tag -a vX.Y.Z --cleanup=whitespace -F notes.md`, then `git push origin vX.Y.Z`; without
+  `--cleanup`, git drops the lines that start with `#`.
 
 ## Who's who
 
