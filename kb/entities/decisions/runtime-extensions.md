@@ -88,7 +88,8 @@ declaration, were closed.
   no entry, which readers pass ([`runtimeLabel`](ref:hub/src/shared/health.ts#runtimeLabel)). A spawn or resume is
   refused naming why: no extension declares it, it isn't running, it is off on the floor, or the config names no
   command ([`unstartable`](ref:hub/src/tower/dispatch.ts#unstartable)). `runtimes.<id>` for an id nothing declares is
-  a config fail, naming an off or refused extension that does ([`runtimesIn`](ref:hub/src/config-check.ts#runtimesIn)).
+  a config fail; one whose extension is off or refused is no problem, since an edit is refused for any problem it
+  brings and turning the extension off must stay a config edit ([`runtimesIn`](ref:hub/src/config-check.ts#runtimesIn)).
   `tower extensions check` loads the module as the tower would ([`extension-start.ts`](ref:hub/src/extension-start.ts)).
 - **Readiness is a hook.** `tower doctor` runs each command of the config's `argv` with `version.args` and places the
   release against `tested`, then runs the optional doctor module ([`RuntimeDoctor`](ref:hub/src/shared/runtimes.ts#RuntimeDoctor),

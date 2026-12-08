@@ -282,9 +282,10 @@ const runtimesIn = (at: string, value: unknown, known: readonly string[], runtim
   if (value === undefined || !isObject(value)) return value === undefined ? [] : [fail(at, 'takes an object by runtime, such as {"claude": {...}}')]
   return Object.entries(value).flatMap(([id, entry]) => {
     const key = `${at}.${id}`
-    if (!isCoreRuntime(id) && !runtimes.contributed.includes(id)) {
-      const off = runtimes.off.includes(id) ? ` the extension ${id} contributes it, and is off or refused (tower extensions):` : ''
-      return [fail(key, `names no runtime the tower runs:${off} it runs ${[...CORE_RUNTIMES, ...runtimes.contributed].join(', ')}, and a runtime of an extension's under the extension's id`)]
+    // A runtime whose extension is off or refused is no problem: an edit that turns the extension off brings none, and
+    // the board and the spawn refuse its sessions, saying why.
+    if (!isCoreRuntime(id) && !runtimes.contributed.includes(id) && !runtimes.off.includes(id)) {
+      return [fail(key, `names no runtime the tower runs: it runs ${[...CORE_RUNTIMES, ...runtimes.contributed].join(', ')}, and a runtime of an extension's under the extension's id`)]
     }
     if (!isObject(entry)) return [fail(key, `takes an object: ${known.join(', ')}`)]
     return [...unknownKeys(`${key}.`, entry, known), ...each(key, entry, id)]

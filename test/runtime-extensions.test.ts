@@ -8,6 +8,7 @@ import { conversationsOf } from '../src/bridge/conversation.ts'
 import { factsOf } from '../src/bridge/facts.ts'
 import { turnsByConversation } from '../src/bridge/turns.ts'
 import { foldLog } from '../src/checkpoints.ts'
+import { checkedEdit } from '../src/config-edit.ts'
 import { loadRuntime } from '../src/runtime-modules.ts'
 import { Manifest } from '../src/shared/extensions.ts'
 import { runtimeLabel } from '../src/shared/health.ts'
@@ -131,4 +132,10 @@ test("an extension's next version replaces its runtime before the last one halts
   assert.equal(contributedRuntime('echo'), next)
   withdrawRuntime(next)
   assert.equal(contributedRuntime('echo'), undefined)
+})
+
+test("turning off the extension that contributes a runtime the config names is a config edit like any other", () => {
+  const config = { runtimes: { claude: { argv: ['claude'] }, echo: { argv: ['node', 'agent.mjs'] } }, extensions: { echo: { path: ECHO } } } as unknown as Config
+  assert.equal(checkedEdit(config, { t: 'add', key: ['extensions', 'echo', 'off'], value: true }).t, 'added')
+  assert.match(JSON.stringify(checkedEdit(config, { t: 'add', key: ['runtimes', 'gemini'], value: { argv: ['gemini'] } })), /runtimes\.gemini: names no runtime the tower runs/)
 })

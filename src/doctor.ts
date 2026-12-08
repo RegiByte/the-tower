@@ -261,8 +261,8 @@ const contributedVerdicts = async (a: Accepted, binary: Command): Promise<Verdic
 
 /**
  * Each runtime the config runs that an extension contributes, from the manifest of the extension the config accepts:
- * every command of its `argv`, as `contributedVerdicts` checks it. A runtime no accepted extension contributes is the
- * config check's to name.
+ * every command of its `argv`, as `contributedVerdicts` checks it. A runtime nothing declares is the config check's to
+ * name; one whose extension is off is checked once it runs.
  */
 const contributedRuntimes = async (config: Config | undefined): Promise<Verdict[]> => {
   if (!config) return []

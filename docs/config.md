@@ -145,8 +145,9 @@ The tower runs `claude`, whose entry is required, and `opencode` (v2, tested on 
 CLI, tested on 0.174.0 to 0.177.3), whose entries turn them on: a spawn of a runtime the config leaves out is refused. An extension
 can contribute a runtime of its own, under its id ([An extension's runtime](extending/extensions.md#an-extensions-runtime)):
 `runtimes.<id>.argv` names its command as for the core's, and a worker of it starts on floors where the extension is
-on. An id that is neither the core's nor one an extension the tower runs declares is a fail, naming the extension when
-one declares it but is off or refused. `env` stays at the top level, since it reaches every session.
+on. An id that is neither the core's nor one an extension declares is a fail. One whose extension is off or refused is
+no problem, so turning the extension off stays a config edit: the tower starts none of its sessions until the extension
+runs, and a spawn of one says why. `env` stays at the top level, since it reaches every session.
 
 | Key | Takes | Unset |
 |---|---|---|
