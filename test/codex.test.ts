@@ -46,13 +46,13 @@ test('codex: a permission holds the worker until its call runs', () => {
   assert.deepEqual(turnsOf(log).map((t) => stepWords(t.steps)), [['Bash ok: tower whoami', 'Bash ok: touch /var/tmp/tower-codex-check/allowed.txt']])
 })
 
-test('codex: a denied permission interrupts the turn, which ends idle with no answer, its call never ended', () => {
+test('codex: a denied permission interrupts the turn, which ends idle with no answer, its call abandoned', () => {
   const log = fixture('codex-deny')
   assert.deepEqual(timeline(log), [['idle', 0.278], ['working', 2.432], ['needs_input', 7.559], ['idle', 9.237], ['exited', 12.217]])
   assert.deepEqual(asksTimeline(log), [[7.559, ['permission']], [9.237, []]])
   const [turn] = turnsOf(log)
   assert.equal(turn.answer, undefined)
-  assert.deepEqual(stepWords(turn.steps), ['Bash ok: tower whoami', 'Bash running: touch /var/tmp/tower-codex-check/denied.txt'])
+  assert.deepEqual(stepWords(turn.steps), ['Bash ok: tower whoami', 'Bash abandoned: touch /var/tmp/tower-codex-check/denied.txt'])
 })
 
 test('codex: a question is its tool call, asked about until the call ends', () => {

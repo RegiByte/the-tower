@@ -102,7 +102,8 @@ type LineOf = ToolFormat['line']
 
 /**
  * A turn's steps from its work: a step's words come before the calls it made, which Claude logs first since they run
- * while it streams; the turn's answer, its last words, is left out. A message to another worker is a `sent` step and
+ * while it streams; the turn's answer, its last words, is left out. A turn that ended aborted (an Esc, a denial)
+ * abandoned the calls it left running, for a runtime that names none as it interrupts (Codex). A message to another worker is a `sent` step and
  * its `SendMessage` call is not drawn again; one to a subagent is the call, its address no worker's.
  */
 const stepsOf = ({ work, answer }: Opened, agents: Agents, lineOf: LineOf): Step[] => {
@@ -130,6 +131,7 @@ const stepsOf = ({ work, answer }: Opened, agents: Agents, lineOf: LineOf): Step
       case 'said':
         return { done: [...done, ...pending, ...(happening.text ? [{ t: 'text' as const, at, text: happening.text }] : [])], pending: [] }
       case 'turn.ended':
+        if (happening.reason === 'aborted') for (const [id, call] of calls) if (call.outcome === 'running') calls.set(id, { ...call, outcome: 'abandoned' })
         return { done: [...done, ...pending], pending: [] }
       case 'tool.result':
       case 'tool.abandoned':
