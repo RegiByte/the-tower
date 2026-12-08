@@ -1,5 +1,5 @@
-# A release is a tag vX.Y.Z pushed by hand (CHANGELOG.md has its entry). This checks the tagged tree builds and passes
-# on the platform the tower runs on.
+# A release is an annotated tag vX.Y.Z pushed by hand, its message holding the release's notes. This checks the notes
+# are there and the tagged tree builds and passes on the platform the tower runs on.
 name: release
 on:
   push:
@@ -9,6 +9,13 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
+      - name: The tag's message has notes
+        run: |
+          notes=$(git for-each-ref "refs/tags/${GITHUB_REF_NAME}" --format='%(if:equals=tag)%(objecttype)%(then)%(contents:body)%(end)')
+          if [ -z "$notes" ]; then
+            echo "::error::${GITHUB_REF_NAME} has no notes. An annotated tag holds them after its version line and a blank line (kb decision releases)."
+            exit 1
+          fi
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -19,5 +26,3 @@ jobs:
       - run: npm run tower3d
       - name: Tower.app's Swift sources compile
         run: xcrun swiftc -typecheck -swift-version 5 apps/macos/Sources/*.swift
-      - name: CHANGELOG.md has an entry for the tag
-        run: grep -q "^## ${GITHUB_REF_NAME}$" CHANGELOG.md
