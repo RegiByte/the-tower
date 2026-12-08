@@ -23,7 +23,7 @@ With nothing typed, it opens on what the selected worker offers, who waits on yo
 
 ## Shortcut Keys, and changing them
 
-Typing `?` (a.k.a `Shift+?`) (outside a terminal or a text field) lists every key and what it does. Some commands have no key until you give them one, such as **New worker** (`spawn`) and **New worker on a floor** (`spawn-pick`).
+Typing `?` (`Shift+/` on most keyboards), outside a terminal or a text field, lists every key and what it does. Some commands have no key until you give them one, such as **New worker** (`spawn`) and **New worker on a floor** (`spawn-pick`).
 
 Rebind any command in the config's `keys`, by its id: a chord, a list of chords, or `null` to unbind it. Ask a worker, or edit it yourself in your tower config file:
 
