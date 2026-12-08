@@ -30,7 +30,7 @@
     "hub/src/shared/layout-choices.ts#withShown",
     "hub/src/shared/layout-choices.ts#withFolded",
     "hub/src/views/settings.ts#sections",
-    "hub/docs/extending.md",
+    "hub/docs/extending/views.md",
     "hub/docs/config.md"
   ]
 }

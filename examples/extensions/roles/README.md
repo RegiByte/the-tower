@@ -118,5 +118,5 @@ sets a default model.
 
 Your roles and `hireDefault` are settings, and the prompts are your floor's files: rename, drop or add roles freely.
 In your copy, reword the gate's refusal in `server.ts`. Its server imports only types from
-[the library](../../../docs/extending.md#the-library), and [`tower types .`](../../../docs/extending.md#types-outside-the-checkout)
+[the library](../../../docs/extending/library.md#the-library), and [`tower types .`](../../../docs/extending/library.md#types-outside-the-checkout)
 in your copy types them.

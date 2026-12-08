@@ -94,8 +94,8 @@ key `TOWER_TABLINE_REMIND=prompt`. `runtimes.claude.plugins` names its Claude pl
 In your copy: reword the brief in `server.ts` (`HOW`) and the reminder in `plugin/hooks/remind.md`; drop `self` or
 `user` from `facts.line.writable` to say who may write a line.
 
-Its server imports only types, from [the library](../../../docs/extending.md#the-library) (`/lib/*.js`), and
-[`tower types .`](../../../docs/extending.md#types-outside-the-checkout) in your copy types them.
+Its server imports only types, from [the library](../../../docs/extending/library.md#the-library) (`/lib/*.js`), and
+[`tower types .`](../../../docs/extending/library.md#types-outside-the-checkout) in your copy types them.
 
 ## Pictures
 

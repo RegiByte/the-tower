@@ -140,10 +140,11 @@ const TABLE_DRAWERS: [string, Region[]][] = [
   ['The `tower` command (`cli`)', CLI_REGIONS],
 ]
 
-const DOCS = path.join(REPO, 'docs/extending.md')
+const REGIONS_DOC = path.join(REPO, 'docs/extending/extensions.md')
+const LIBRARY_DOC = path.join(REPO, 'docs/extending/library.md')
 const TABLE = /(<!-- regions: [^\n]*-->\n)[\s\S]*?(<!-- \/regions -->)/
 
-/** docs/extending.md's table of where each renderer draws each subject kind, as their declarations say. */
+/** docs/extending/extensions.md's table of where each renderer draws each subject kind, as their declarations say. */
 const regionsTable = (): string => {
   const cell = (regions: Region[], kind: string) =>
     regions
@@ -157,17 +158,17 @@ const regionsTable = (): string => {
   ].join('\n')
 }
 
-test("docs/extending.md's renderers table is the renderers' declarations", () => {
-  const docs = readFileSync(DOCS, 'utf8')
-  assert.match(docs, TABLE, 'docs/extending.md has no <!-- regions: … --> … <!-- /regions --> block')
+test("docs/extending/extensions.md's renderers table is the renderers' declarations", () => {
+  const docs = readFileSync(REGIONS_DOC, 'utf8')
+  assert.match(docs, TABLE, 'docs/extending/extensions.md has no <!-- regions: … --> … <!-- /regions --> block')
   const written = docs.replace(TABLE, (_, open: string, close: string) => `${open}${regionsTable()}\n${close}`)
-  if (process.env.UPDATE_SERVED) return writeFileSync(DOCS, written)
-  assert.equal(docs, written, `docs/extending.md's renderers table is stale: a renderer.json or cli.regions changed. Run \`${UPDATE}\` and commit it.`)
+  if (process.env.UPDATE_SERVED) return writeFileSync(REGIONS_DOC, written)
+  assert.equal(docs, written, `docs/extending/extensions.md's renderers table is stale: a renderer.json or cli.regions changed. Run \`${UPDATE}\` and commit it.`)
 })
 
 const ELEMENTS = /(<!-- lib-ui: [^\n]*-->\n)[\s\S]*?(<!-- \/lib-ui -->)/
 
-/** docs/extending.md's table of the tower's elements: each tag's attributes, properties, events and states, as its module's `elements` says. */
+/** docs/extending/library.md's table of the tower's elements: each tag's attributes, properties, events and states, as its module's `elements` says. */
 async function elementsTable(): Promise<string> {
   const cell = (names: Record<string, string>) => Object.entries(names).map(([name, means]) => `\`${name}\`: ${means.replace(/\|/g, '\\|')}`).join('<br>') || 'none'
   const rows = await Promise.all(
@@ -178,13 +179,13 @@ async function elementsTable(): Promise<string> {
   return ['| Element | Attributes | Properties | Events | States |', '|---|---|---|---|---|', ...rows.flat()].join('\n')
 }
 
-test("docs/extending.md's table of the tower's elements is what their modules export", async () => {
-  const docs = readFileSync(DOCS, 'utf8')
-  assert.match(docs, ELEMENTS, 'docs/extending.md has no <!-- lib-ui: … --> … <!-- /lib-ui --> block')
+test("docs/extending/library.md's table of the tower's elements is what their modules export", async () => {
+  const docs = readFileSync(LIBRARY_DOC, 'utf8')
+  assert.match(docs, ELEMENTS, 'docs/extending/library.md has no <!-- lib-ui: … --> … <!-- /lib-ui --> block')
   const table = await elementsTable()
   const written = docs.replace(ELEMENTS, (_, open: string, close: string) => `${open}${table}\n${close}`)
-  if (process.env.UPDATE_SERVED) return writeFileSync(DOCS, written)
-  assert.equal(docs, written, `docs/extending.md's elements table is stale: an element's contract changed. Run \`${UPDATE}\` and commit it.`)
+  if (process.env.UPDATE_SERVED) return writeFileSync(LIBRARY_DOC, written)
+  assert.equal(docs, written, `docs/extending/library.md's elements table is stale: an element's contract changed. Run \`${UPDATE}\` and commit it.`)
 })
 
 test("a bundled client's imports of the library, /tower.js and an extension's client stay those URLs, in the checkout or out of it", async () => {

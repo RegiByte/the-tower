@@ -55,7 +55,7 @@ system fallbacks elsewhere.
 
 Stack a stylesheet of your own over the one you picked: the config's `renderers.page.themes` takes absolute paths
 and loads them after it. To make a theme of your own, copy one of these files into an extension of yours
-(docs/extending.md, "Write a theme").
+(docs/extending/renderers.md, "Write a theme").
 
 ## Pictures
 

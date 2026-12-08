@@ -782,7 +782,7 @@ const oldShapeProblems = (raw: unknown): LoadProblem[] => [
     ? Object.entries(raw.themes)
         .filter(([, themes]) => Array.isArray(themes))
         .map(([renderer]) =>
-          error('invalid', `themes is now { <renderer>: { <name>: { title, file } } }: a list of files was the 2.30 form. Write "${renderer}": { "<name>": { "title": "<what a picker calls it>", "file": "<its stylesheet>" } }, and users pick it with renderers.${renderer}.theme (docs/extending.md, "Write a theme")`, `themes.${renderer}`),
+          error('invalid', `themes is now { <renderer>: { <name>: { title, file } } }: a list of files was the 2.30 form. Write "${renderer}": { "<name>": { "title": "<what a picker calls it>", "file": "<its stylesheet>" } }, and users pick it with renderers.${renderer}.theme (docs/extending/renderers.md, "Write a theme")`, `themes.${renderer}`),
         )
     : []),
 ]
