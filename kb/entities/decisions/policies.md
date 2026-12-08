@@ -88,7 +88,8 @@ user may replace it by providing `policies`.
   the caller consents, except `start: auto`, refused unless the hash read now is approved), `policies/pass` (refused once
   the slot has a fact), `policies/approve` (refused unless the hash is the file's now), `policies/pause` (refused for
   another runner's policy or an `until` past) and `policies/resume` (refused unless paused). `policies/run` refuses a
-  slot's run (`auto`, `offer`) while paused; a run by hand reads no pause, and leaves it paused. A policy's verbs are taken
+  slot's run (`auto`, `offer`) while paused, and an offer's once a pause withdrew it; `policies/pass` refuses any
+  outcome but `paused` while paused, so a slot decided before a pause is decided again; a run by hand reads no pause, and leaves it paused. A policy's verbs are taken
   one at a time, each until the tower folds its fact.
 - *Its part of the board.* The floor fold ([`policyViews`](ref:hub/extensions/policies/policies.ts#policyViews)):
   `floor.x.policies.policies` (rule, next slot, approval of the current hash, live runs followed through resumes by the

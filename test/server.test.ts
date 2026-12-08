@@ -878,6 +878,8 @@ test('server: policies kept before the policies extension keep their approvals, 
   assert.deepEqual(floorPolicies(((await firstEvent('/board')) as Extract<BoardMsg, { board: unknown }>).board.floors.find((f) => f.id === 'lab')).offers, [], 'the pause withdraws the offer')
   await post('policies/resume-now', { project: 'lab', policy: 'muddy-thistle' })
   assert.deepEqual(floorPolicies(((await firstEvent('/board')) as Extract<BoardMsg, { board: unknown }>).board.floors.find((f) => f.id === 'lab')).offers, [], 'for good: resuming brings it back no more')
+  const late = await post(accept[0] as string, accept[1])
+  assert.match(JSON.parse(late.body).message, /offer of .* was withdrawn by a pause/, 'an Accept kept from before the pause is refused after the resume too')
   const guided = whoami.indexOf('Extensions you can use (`tower x <name>` says when and how):')
   assert.ok(guided > 0, whoami.join('\n'))
   assert.ok(whoami.slice(guided + 1).includes('  tabline  ·  Set a short line under your card saying what you are on, when that changes.'), whoami.join('\n'))
