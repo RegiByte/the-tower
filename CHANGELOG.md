@@ -15,6 +15,11 @@ A change is flagged, here as in the tags, when it asks something of you:
 
 Commit messages hold the detail.
 
+## v2.39.0
+
+The last entry here: from this release on, each release's notes are the message of its tag. `tower update` from
+v2.39.0 on prints them; read this release's with `git tag -n99 v2.39.0`, and every later one's the same way.
+
 ## v2.38.1
 
 Attach in the New worker form works in Tower.app (#838). Nothing to restart beyond the tower (`tower update` does
