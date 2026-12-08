@@ -23,8 +23,19 @@ their sessions; an update has to tell them what it asks of them, and never end t
   writes them into a file and runs, on the commit being released:
 
   ```sh
-  git tag -a vX.Y.Z --cleanup=whitespace -F notes.md   # notes.md starts with the vX.Y.Z line
+  git tag -a vX.Y.Z --cleanup=whitespace -F notes.md
   git push origin vX.Y.Z
+  ```
+
+  `notes.md`, its sub-headings `###` or a bold lead, since `tower update` heads each release with `##`:
+
+  ```markdown
+  vX.Y.Z
+
+  What the release brings, the API version, and what to restart.
+
+  - **Fixes.** What now works.
+  - **config**: the new or changed key.
   ```
 
   `--cleanup=whitespace` keeps the lines that start with `#`, markdown's headings, which git otherwise drops as
