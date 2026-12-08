@@ -70,7 +70,7 @@ its floor's preferred one.
 
 | Key | Takes | Unset |
 |---|---|---|
-| `runtimes` | What serves each runtime's own harness, by runtime: `claude` and `opencode`; a runtime the tower doesn't know is a fail. See [Runtimes](#runtimes). | required, with `claude.argv` |
+| `runtimes` | What serves each runtime's own harness, by runtime: `claude`, `opencode` and `codex`; a runtime the tower doesn't know is a fail. See [Runtimes](#runtimes). | required, with `claude.argv` |
 | `env` | Variables added to every session's environment. They are scrubbed with the parent session's: a parent session's markers (`CLAUDECODE`, `CLAUDE_CODE_SESSION*`, `TOWER_SESSION_ID`, …) set here are dropped. | none |
 | `projects` | The floors, by id (letters, digits, `_`, `-`; never `_tower`, the tower-wide collections' folder): see [Projects](#projects). | required |
 | `collections` | The collections every project has, by id: see [Collections](#collections). | none |
@@ -139,8 +139,8 @@ Each project is a floor. Its sessions start in the hub; the repos are the other 
 ## Runtimes
 
 `runtimes` holds what serves one runtime's own harness, keyed by the runtime, at the top level and in each project.
-The tower runs `claude`, whose entry is required, and `opencode` (v2, tested on 2.2.5 to 2.4.5), whose entry turns it on: a
-spawn of a runtime the config leaves out is refused. `env` stays at the top level, since it reaches every session.
+The tower runs `claude`, whose entry is required, and `opencode` (v2, tested on 2.2.5 to 2.4.5) and `codex` (the Codex
+CLI, tested on 0.174.0), whose entries turn them on: a spawn of a runtime the config leaves out is refused. `env` stays at the top level, since it reaches every session.
 
 | Key | Takes | Unset |
 |---|---|---|
@@ -149,6 +149,7 @@ spawn of a runtime the config leaves out is refused. `env` stays at the top leve
 | `projects.<id>.runtimes.claude.plugins` | Absolute plugin directories this floor's Claude sessions load, beside every session's. | none |
 | `runtimes.opencode.argv` | The command every opencode session starts with: `["opencode"]`, or several named ones as for Claude. The tower adds `--standalone`, so each session runs its own server, and gives it its config through `OPENCODE_CONFIG_CONTENT` (the tower plugin and skills, the model), the worker's callsign as `TOWER_CALLSIGN` for the plugin's TUI part to show above the composer, and a fresh `XDG_STATE_HOME`; the user's own opencode config, credentials and sessions are left as they are. | opencode not started |
 | `runtimes.opencode.plugins` | Absolute directories of opencode v2 plugins (each holding its `index.js`) every opencode session loads, named in its config's `plugins`. | none |
+| `runtimes.codex.argv` | The command every Codex session starts with: `["codex"]`, or several named ones as for Claude. The tower adds `--no-daemon`, so each session runs its own backend, and gives everything else as `-c` overrides: its hooks and their trust, the session's folder trusted, the question tool on, and the tower's brief and skills as `developer_instructions`, which replaces any of the user's own. Nothing is written under the user's `CODEX_HOME`: their auth, config, MCP servers and `codex resume` list stay theirs, and list the worker's conversation. Codex's sandbox and approvals are the user's config's: by default a worker asks before a command that writes outside its folder or reaches the network, `tower` among them; `-c` overrides placed here, such as `["codex", "-c", "sandbox_workspace_write.network_access=true"]`, apply to every session. | Codex not started |
 | `projects.<id>.runtimes.claude.command` | The `argv` command this floor's workers start with unless told otherwise, by name: a fail if `argv` names more than one and none of them is this, a warning (ignored) if `argv` names only one (or is a single command's array). | `argv`'s first |
 
 ## Extensions

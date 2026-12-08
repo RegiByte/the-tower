@@ -1,0 +1,77 @@
+---
+{
+  "type": "external",
+  "name": "Codex",
+  "summary": "The Codex CLI's TUI, the tower's third runtime: one session per worker in a real PTY, configured by -c overrides alone and read through hooks the tower declares and trusts per session.",
+  "in": "tower",
+  "reviewed": "2026-12-08",
+  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/codex.ts#modSkills", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
+  "links": [
+    { "to": "host-daemon", "verb": "posts to", "carries": "every hook event Codex raises, by the same curl command Claude's hooks use, on the hooks socket" }
+  ]
+}
+---
+A session runs Codex when its spawn names `runtime: 'codex'` and the config has a `runtimes.codex` key; a session's
+runtime is fixed for its life and its resume chain. The releases the tower is tested on are
+[`CODEX_TESTED`](ref:hub/src/shared/codex.ts#CODEX_TESTED): a session outside the range is flagged on the board.
+
+**How a session starts** ([`launch-codex.ts`](ref:hub/src/shared/launch-codex.ts)). Codex's TUI runs in the host's
+PTY with `--no-daemon`, so each session runs its own backend (any `-c` forces one anyway; the flag keeps Codex's
+warning about it off the status line), and everything the tower gives it is a `-c` override: nothing is written under
+the user's `CODEX_HOME`, whose auth, config, MCP servers and `codex resume` list stay theirs and list the worker's
+conversation too. The overrides:
+
+- **Hooks**, one `hooks.<Event>` per event the tower hears, each the same command Claude's hooks run: curl posts what
+  Codex writes on stdin to the host, the session read from the env the host gives. The host logs it as it logs
+  Claude's, a `PostToolUse`'s `tool_response` left out ([[host-daemon]]).
+- **Their trust**: Codex runs a hook only once it is trusted by the hash of its declaration, so
+  [`codexHookHash`](ref:hub/src/shared/launch-codex.ts#codexHookHash) computes it at spawn, a port of Codex's own
+  (sha256 over the key-sorted JSON of the event's declaration), and passes every hash as one inline table
+  `hooks.state={…}`: a dotted `hooks.state."<key>"` is split on the dots of the key's `config.toml` and dropped. The
+  command never changes per session, so neither do the hashes. A Codex release that changes its hash brings back its
+  "Hooks need review" screen; the runtime check says so.
+- **The session's folder**, trusted under its realpath for that session only (`projects={…}`), so Codex's folder
+  trust screen never shows.
+- **The question tool** (`--enable default_mode_request_user_input`), which Codex ships as under development, its
+  startup warning silenced: without it the model asks in prose and no question is an ask.
+- **The brief and the skills**, as `developer_instructions`: the tower's brief, the worktree line, what contributors
+  add, and the tower mod's skills listed by file in Codex's own `<skills_instructions>` form, which the model reads
+  when one matches ([`modSkills`](ref:hub/src/codex.ts#modSkills) reads their names and descriptions once). Codex
+  loads skills only from folders it scans and plugins installed in its home, so they are not in its `/skills` list.
+  The key replaces any `developer_instructions` of the user's own.
+- **The model**, `--model`, and its effort, `model_reasoning_effort`; the first prompt is the positional argument,
+  after `--`. A resume runs `codex resume <thread>` with the same overrides.
+
+The `tower` command comes from the PATH every runtime inherits (`npm link` at setup): Codex has no plugin to put the
+mod's `bin` on it. Codex's sandbox and approvals stay the user's: by default a worker asks before a command that
+writes outside its folder or reaches the network, `tower` among them. A contributor may pass no `-c` on Codex, since
+the core composes the flag; the config's `argv` may ([[extensions]]).
+
+**What the tower reads** ([`normalizeCodex`](ref:hub/src/bridge/runtimes/codex.ts#normalizeCodex),
+[[runtime-normalizers]]). Codex raises no hook before its first prompt: a session spawned without one has no
+conversation, and is read as at its prompt once its screen draws the empty composer (`composer.drawn`, read only
+while it boots). A positional prompt starts the conversation as Codex boots. Its `session_id` is its thread id, the
+conversation a resume continues. `UserPromptSubmit` opens a turn; a sampling `PostModelRequest` is a step, with its
+model and tokens (a compaction's request is the compaction's); `Stop` ends the turn with its final answer;
+`Interrupt` (Esc, or a denied permission) ends it idle. `PreCompact` and `PostCompact` bound a compaction, manual or
+automatic. The models a spawn can name are those `codex debug models` lists, logged as a fact as each session starts
+([`codexModelsFact`](ref:hub/src/codex.ts#codexModelsFact)); with their context windows, a step's tokens give its
+context use.
+
+**Its asks.** A permission is `PermissionRequest`, which names no call and adds a `description` to the call's input:
+the ask is keyed by the call's tool and input, and the call's `PostToolUse` answers it; a denial ends the turn. A
+question is the question tool's own call (`request_user_input`), its dialog up while the call runs. Codex's dialogs are
+not answered by keys yet: `ask/answer` refuses them, and the user answers in the terminal.
+
+**What it can't offer** ([`DECLARED`](ref:hub/src/bridge/board.ts#DECLARED)): no `watching` or `failed` status; no
+rate limits; no messages between workers; no callsign in its TUI; no slash commands in the log; a model list that may
+miss the user's own providers (`modelList`); a failed turn's end (`PostModelRequest` fails and nothing follows until
+the next prompt, so the worker reads as working; `failedTurns`); the commentary between tool calls, only the final
+answer (`commentary`); who sent a prompt (`promptOrigin`); subagents, not yet recorded (`subagents`); and answering
+its asks by keys (`askAnswers`). Codex names its thread itself, in its own store, which the tower doesn't read.
+`runtimes.codex.plugins` is refused by the config check ([`codexPlugins`](ref:hub/src/config-check.ts#codexPlugins)):
+a Codex plugin loads only once installed into the user's home.
+
+The recorded fixtures `test/fixtures/codex-*.jsonl`, with [their expectations](ref:hub/test/codex.test.ts), are the
+reference for what the bridge expects of it, and the runtime check's
+[scenarios](ref:hub/scripts/runtime-check.codex.scenarios.ts) record them again on a new release.
