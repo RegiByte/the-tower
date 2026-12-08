@@ -32,7 +32,7 @@ export const CLI_VERBS = {
   update: {
     of: 'user',
     usage: 'update',
-    help: 'move this checkout to the newest release (a tag vX.Y.Z), refused while the tower or the jobs daemon runs from another checkout: show its CHANGELOG entries, check it out, install, rebuild Tower 3D if built, restart the tower if running; say when the host needs a restart, never restart it',
+    help: 'move this checkout to the newest release (a tag vX.Y.Z), refused while the tower or the jobs daemon runs from another checkout: show the notes in the release tags it passes, check it out, install, rebuild Tower 3D if built, restart the tower if running; say when the host needs a restart, never restart it',
   },
   spawn: {
     of: 'user',
