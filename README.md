@@ -4,7 +4,8 @@
 terminal in a real PTY, kept alive by a small host process and recorded to a log. Everything you see is derived from
 those logs, so the presentation is swappable: three views ship with it, and you can write your own without losing a
 single capability. Claude Code is the default runtime and the one the tower is built around; [opencode](https://opencode.ai)
-can run beside it as an optional second runtime, for workers on any model opencode supports.
+and [Codex](https://github.com/openai/codex) can run beside it as optional runtimes, for workers on any model opencode
+supports or on OpenAI's models through your own Codex login.
 
 ![The tower page: three projects as floors in the sidebar, one worker asking permission to run a migration in the main pane](docs/tower-page.png)
 
@@ -170,7 +171,7 @@ Requirements:
 - `git` 2.38 or later, `curl` and `lsof` (Xcode's command line tools on a Mac; `apt` under WSL)
 - Optional: VS Code's `code` on the PATH, or another editor set in the config, to open projects and files from the
   tower
-- Optional: opencode, as a second runtime beside Claude Code (see below)
+- Optional: opencode or Codex, as further runtimes beside Claude Code (see below)
 
 Claude Code is required either way: it is the default runtime, and every worker starts on it unless told otherwise.
 
@@ -210,13 +211,21 @@ worker. It needs:
 Some of the tower's features are Claude Code's own and opencode workers go without them: messages between workers,
 rate limits, and slash commands other than `/compact`. The board says which (`board.runtimes.opencode.absent`).
 
+### Codex, an optional third runtime
+
+Codex runs its own TUI per worker, on your Codex login and config, with everything the tower adds passed per session:
+nothing is written under `~/.codex`. It needs codex-cli 0.174.0 (`CODEX_TESTED` in `src/shared/codex.ts`) and
+`"codex": {"argv": ["codex"]}` under `runtimes` ([docs/config.md](docs/config.md#runtimes)). Codex workers go without
+messages between workers, rate limits and a failed turn's end (`board.runtimes.codex.absent`).
+
 ## A note on stability
 
 The tower is a personal project in daily use. It drives Claude Code's terminal, hooks and plugin system, and a
 future Claude Code release may break it before the tower catches up; `tower doctor` says when you are outside the
 tested range. The same holds for opencode: the tower reads its v2 plugin API and bus events, which change between
 releases, so a future opencode release may break its support before the tower catches up; `tower doctor` says when
-your opencode is outside the tested range.
+your opencode is outside the tested range. Codex's hooks and dialogs change between releases too; the board flags a
+Codex worker outside its tested range.
 
 ## Read more
 
