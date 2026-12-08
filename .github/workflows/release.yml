@@ -11,9 +11,11 @@ jobs:
       - uses: actions/checkout@v7
       - name: The tag's message has notes
         run: |
+          # The subject is the whole first paragraph: it equals the tag only for a version line followed by a blank one.
+          subject=$(git for-each-ref "refs/tags/${GITHUB_REF_NAME}" --format='%(contents:subject)')
           notes=$(git for-each-ref "refs/tags/${GITHUB_REF_NAME}" --format='%(if:equals=tag)%(objecttype)%(then)%(contents:body)%(end)')
-          if [ -z "$notes" ]; then
-            echo "::error::${GITHUB_REF_NAME} has no notes. An annotated tag holds them after its version line and a blank line (kb decision releases)."
+          if [ "$subject" != "$GITHUB_REF_NAME" ] || [ -z "$notes" ]; then
+            echo "::error::${GITHUB_REF_NAME}'s message must be an annotated tag's: the line ${GITHUB_REF_NAME}, a blank line, then the notes. A pushed tag is never moved: release again under the next version (kb decision releases)."
             exit 1
           fi
       - uses: actions/setup-node@v7
