@@ -53,7 +53,7 @@ test('a flag, env key, defaults member or crew edge given twice refuses, naming 
 
 test('a part the runtime cannot place is no part: a positional among the flags, a runtime it does not know, a key it does not read', () => {
   assert.equal(placeable({ args: { claude: ['--ok', 'positional'] } }).ok, false)
-  assert.equal(placeable({ args: { codex: ['--ok'] } }).ok, false)
+  assert.equal(placeable({ args: { gemini: ['--ok'] } }).ok, false)
   assert.equal(placeable({ settings: {} }).ok, false)
   assert.deepEqual(placeable(undefined), { ok: true, parts: {} })
 })

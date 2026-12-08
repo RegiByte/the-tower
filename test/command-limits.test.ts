@@ -107,5 +107,5 @@ test('limitsOf and defaultLimits find an entry', () => {
 test('runtimeCommands: every command in order with the env, none named for the single array, an unknown runtime refused', () => {
   assert.deepEqual(runtimeCommands(TWO, 'claude'), [{ name: 'work', argv: ['claude'], env: { A: '1' } }, { name: 'home', argv: ['claude-home'], env: { A: '1' } }])
   assert.deepEqual(runtimeCommands(ONE, 'claude'), [{ argv: ['claude'], env: {} }])
-  assert.throws(() => runtimeCommands(ONE, 'codex' as Runtime), /runtime "codex" is none the tower knows: it runs claude/)
+  assert.throws(() => runtimeCommands(ONE, 'gemini' as Runtime), /runtime "gemini" is none the tower knows: it runs claude/)
 })
