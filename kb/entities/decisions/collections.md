@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-05",
+  "reviewed": "2026-12-08",
   "refs": ["hub/extensions/drafts/client/editor.ts#mount", "hub/extensions/guides/extension.json", 
     "hub/src/shared/model.ts#CollectionType",
     "hub/src/shared/model.ts#projectCollections",
@@ -102,7 +102,8 @@ primitives every renderer can reach.
   in the project's streams, never beside the file ([[policies]]).
 - `guides` is the bundled guides extension's tower-wide collection: its own guides and any extension's arrive through
   `items`, each a markdown file with a `# Title` line and a json header, read by its view `guides/center` and by the
-  `tower:guide` skill's tour.
+  `tower:guide` skill's tour. Every bundled extension that offers a gesture ships its own guides that way, a `guides/`
+  folder named by `items` beside a `wants` on guides, so turning guides off leaves it running.
 - Drafts are the bundled drafts extension's ([[extensions]]): an open collection, so its doors are the generic
   verbs, declared by `extensions/drafts` and on every floor where the capability is on, with no server code. A
   config's `collections.drafts` line overrides its label and description; on a floor with
