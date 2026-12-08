@@ -11,7 +11,7 @@ import type { Restored } from './launch.ts'
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
  * a read, a stream. The major moves, and the minor returns to 0, when a change breaks a renderer: a rename, a removal, a
- * changed meaning; CHANGELOG.md says why.
+ * changed meaning; the release's notes say why.
  */
 export const API_VERSION = '2.79'
 

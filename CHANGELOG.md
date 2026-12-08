@@ -1,7 +1,10 @@
 # Changelog
 
-One entry per release, a tag `vX.Y.Z`, newest first. `tower update` moves a checkout to the newest release and shows
-the entries it passes. A change is flagged when it asks something of you:
+**Frozen.** The releases below are the history. From the release after the newest one here, each release's notes are
+the message of its annotated tag `vX.Y.Z`: `tower update` prints the ones it passes, `git tag -n99 vX.Y.Z` shows one,
+and `git for-each-ref refs/tags --sort=-v:refname --format='%(contents)'` shows them all, newest first.
+
+A change is flagged, here as in the tags, when it asks something of you:
 
 - **host restart**: the host's code changed. It updates when restarted (`tower down`, then `tower up`), which ends
   every session and shell; sessions can be resumed. `tower update` says when the running host is older.

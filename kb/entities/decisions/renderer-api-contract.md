@@ -56,12 +56,12 @@ went wrong, and know which changes can break it.
   ([`towerClient`](ref:hub/src/tower/served.ts#towerClient)), and carried by `GET /board`, `GET /board/changes` and the tunnel's `board`
   message alike. Two pull requests that set the same number merge with no conflict, so CI refuses one whose own diff moves it
   without passing the base's ([`api-version-check`](ref:hub/scripts/api-version-check.ts)), against the base as of that run: a green check stays green after main moves, so a landing re-runs it against the fresh base. An addition an older renderer reads past (a board field, a verb, a read, a stream) moves the minor; a
-  rename, a removal or a changed meaning moves the major, and CHANGELOG.md says why. `tower.js` reads a board from a
+  rename, a removal or a changed meaning moves the major, and the release's notes say why ([[releases]]). `tower.js` reads a board from a
   tower of its own major at its own minor or newer. A renderer kept apart from the tower pins the version it was
   written against in its script URL (`/tower.js?v=2.0`), and the script refuses to load into a tower of another major
   or an older minor; a page that names none moves with the tower. `tower.version` is the full version. A new
   reserved first segment ([`RESERVED`](ref:hub/src/shared/extensions.ts#RESERVED)) is an addition too: a user's
-  extension of that name is refused until renamed, the refusal and the changelog saying so (`config`, 1.147).
+  extension of that name is refused until renamed, the refusal and the release's notes saying so (`config`, 1.147).
 - **The board's changes are part of the contract.** `GET /board/changes` and `tower.onChange` carry a change in three
   node shapes, `{to}`, `{keys, gone}` and `{items, order}`, with one rule for which a part takes: a list whose every
   element has a unique string `id` is diffed by id, by that key alone, forever ([`board-patch.ts`](ref:hub/src/shared/board-patch.ts#change),
@@ -72,7 +72,7 @@ went wrong, and know which changes can break it.
   properties, events and custom states, never the SDK parts it builds inside, [[tower-elements]]),
   `/design.css` (its custom properties and classes) and `/tower.js` (the members of `window.tower`) are imported by URL
   by a renderer copied out of the checkout, so they are versioned with the API: removing or renaming a name is a major,
-  with a CHANGELOG line saying what to use instead; adding one is a minor; a name on its way out stays `@deprecated`
+  with a line in the release's notes saying what to use instead; adding one is a minor; a name on its way out stays `@deprecated`
   until a major. The libraries served beside them (`/xterm.js`, `/marked.js`…) are those libraries' own APIs, outside
   the contract, and so are the internal URLs each served module's files and packages are loaded from (`/shared/…`,
   `/src/…`, `/vendor/…`, `/lib-ui/sdk.js`, [[renderer-shared-modules]]): a library module names what it re-exports from those files,
