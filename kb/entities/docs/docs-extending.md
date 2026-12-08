@@ -20,11 +20,11 @@ and import in it uses the library.
 
 Nothing in it is deprecated: what 2.0 removed is told by `docs/migrating-to-2.md`, not here.
 
-It names an API version only where a sample needs one (`/tower.js?v=2.0`, `requires`), and beside a thing whose
-version the tower says nowhere else. Every manifest requires 2.0 or later, so a 1.x version it names beside a thing is
-in every tower that loads it. It says that once, in `docs/extending/extensions.md`, together with where to ask for the rest: a manifest
-key's and a core hook's `x-since` at `/schema`, the `under-declared` warning of `tower extensions check`, and the
-`@since` in the declarations `tower types` writes.
+It names an API version only where a sample needs one (`/tower.js?v=2.0`, `requires`) or where the tower says it
+nowhere else (the character tokens of `/design.css`). A version that a manifest key's or a core hook's `x-since` at
+`/schema`, or an `@since` in the declarations `tower types` writes, already carries is left to them, and so are the
+shapes `/schema` describes: the references say what a thing is for and point there. `docs/extending/extensions.md`
+says once where to ask, together with the `under-declared` warning of `tower extensions check`.
 
 `docs/extending/extensions.md` also holds the standard every extension's `README.md` keeps (a title line and what it adds, a picture per surface
 it reaches, and the other headings only where they say something true and recommended), whose pictures [`tool:extension-shots`](ref:hub/scripts/extension-shots.ts) takes from a throwaway sandbox
