@@ -28,10 +28,12 @@ const EFFORT = 'low'
 const ESC = '\x1b'
 const ENTER = '\r'
 const DOWN = '\x1b[B'
+const TAB = '\t'
 
 const DONE: On = { status: 'done' }
 const IDLE: On = { status: 'idle' }
 const ASKED: On = { event: 'PermissionRequest' }
+const QUESTION: On = { event: 'PreToolUse', where: { tool_name: 'request_user_input' } }
 
 const README = { 'README.md': '# lab\n\nA folder for trying things.\n' }
 
@@ -76,6 +78,30 @@ export const SCENARIOS: Scenario[] = [
     launch: LAUNCHES.autocompact,
     prompt: LS,
     steps: [{ on: DONE, pause: 1000, do: { atPrompt: 'Run `cat README.md` in the shell, then reply with one short sentence.' } }, { on: { event: 'PostCompact' } }, { on: DONE }, ...exit()],
+  }),
+  one('ask-permission', {
+    prompt: OUTSIDE('allowed.txt'),
+    steps: [
+      { on: ASKED, pause: 1500, do: { answer: { t: 'deny', reason: 'not now' }, refused: 'not_offered' } },
+      { pause: 500, do: { answer: { t: 'allow' } } },
+      { on: DONE, pause: 1000, do: { atPrompt: 'Now create denied.txt beside allowed.txt the same way, with escalated permissions. Then reply with one short sentence.' } },
+      { on: ASKED, pause: 1500, do: { answer: { t: 'deny' } } },
+      { on: IDLE },
+      ...exit(),
+    ],
+  }),
+  one('ask-questions', {
+    prompt: 'Use your question tool once with two questions: which colour I prefer (red or blue), then which size (small or large). Then reply with my answers in one short sentence.',
+    steps: [
+      { on: QUESTION, pause: 2500, do: { keys: TAB } },
+      { pause: 900, do: { keys: 'Hi' } },
+      { pause: 900, do: { answer: { t: 'pick', answers: [{ labels: ['Purple'] }, { labels: ['Large'] }] }, refused: 'no_option' } },
+      { pause: 500, do: { answer: { t: 'pick', answers: [{ labels: ['Blue'] }, { labels: ['Large'] }] } } },
+      { on: DONE, pause: 1000, do: { atPrompt: 'Use your question tool once more, with one question: which colour I prefer (red or blue). Then reply with my answer in one word.' } },
+      { on: QUESTION, pause: 2500, do: { answer: { t: 'pick', answers: [{ labels: [], other: 'Teal' }] } } },
+      { on: DONE },
+      ...exit(),
+    ],
   }),
   one('sent-home', { prompt: LS, steps: [{ on: DONE, pause: 1000, do: { kill: true } }] }),
 ]

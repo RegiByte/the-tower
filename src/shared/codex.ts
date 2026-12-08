@@ -19,4 +19,5 @@ export const CODEX_SURFACES: { surface: string; read: string }[] = [
   { surface: 'the flags --no-daemon, --model, --enable default_mode_request_user_input and the resume subcommand', read: 'src/shared/launch-codex.ts' },
   { surface: '`codex debug models` and its fields slug, visibility, supported_reasoning_levels, context_window', read: 'src/codex.ts' },
   { surface: 'the screens drawn before the first prompt: the composer, sign-in, hook review', read: 'src/bridge/runtimes/codex.ts' },
+  { surface: 'the permission dialog and the question dialog (its notes, "None of the above") as drawn, and the keys each takes', read: 'src/bridge/runtimes/codex-asks.ts' },
 ]

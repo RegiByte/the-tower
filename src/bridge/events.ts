@@ -55,8 +55,11 @@ export type Neutral =
   | { t: 'turn.retrying'; agent?: string; at: number }
   /** The main loop stopped; `wakes`, something it started can start its next turn without the user. */
   | { t: 'turn.stopped'; agent?: string; wakes: boolean }
-  /** How the call reads in words is the runtime's `ToolFormat`, derived where it is drawn. */
-  | { t: 'tool.call'; agent?: string; id: string; tool: string; input: Record<string, unknown> }
+  /**
+   * How the call reads in words is the runtime's `ToolFormat`, derived where it is drawn. `askable`: the runtime may
+   * ask about it with no check saying so first (Codex's sandbox decides as the call runs).
+   */
+  | { t: 'tool.call'; agent?: string; id: string; tool: string; input: Record<string, unknown>; askable?: true }
   | { t: 'tool.started'; agent?: string }
   | { t: 'tool.checked'; id: string; result: Record<string, unknown> }
   | { t: 'tool.result'; agent?: string; id: string; deny?: unknown; isError?: unknown }

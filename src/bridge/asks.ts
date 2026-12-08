@@ -148,25 +148,28 @@ export const ANSWERS: Record<AskKind, Answer['t'][]> = { permission: ['allow', '
  * An option as the screen draws it. `text`: an option the user types into (a question's own answer, a plan's
  * feedback, a denial's reason), what it holds, `''` while it shows its placeholder. `checked`: on a question taking
  * several answers. `submit`: the option that sends a question's answers on. `open`: an own answer being edited, where
- * the runtime edits it only while open (`DialogKeys.close`).
+ * the runtime edits it only while open (`DialogKeys.close`). `notes`: its text is the question's notes, sent with
+ * whichever option is picked, so an option picked by its label goes with them empty.
  */
-export type DialogOption = { label: string; text?: string; checked?: boolean; submit?: true; open?: true }
+export type DialogOption = { label: string; text?: string; checked?: boolean; submit?: true; open?: true; notes?: true }
 
 /**
  * A dialog as read off the screen: its options in the order drawn and the highlighted one's index. `tabs`: on a dialog
- * of several questions, the one shown and how many there are, the last being the review. `review`: on the review,
+ * of several questions, the one shown and how many there are, the last being the review, or, `unreviewed`, the last
+ * being a question whose answer sends them all. `review`: on the review,
  * each question's answers as it draws them, in the order asked. `several`: the question shown takes several answers.
  * `clipped`: the screen is too short to draw every option, so one not read may still be there.
  */
-export type Dialog = { options: DialogOption[]; at: number; tabs?: { at: number; count: number }; review?: string[]; several?: true; clipped?: true }
+export type Dialog = { options: DialogOption[]; at: number; tabs?: { at: number; count: number; unreviewed?: true }; review?: string[]; several?: true; clipped?: true }
 
 /**
  * The keys a runtime's dialogs take. `nextQuestion`: to the next question, where a key moves there (else its submit
  * option). `close`: where a question's own answer is edited only while open, and typing on it closed, or toggling it
  * closed and unchecked, opens it checked (a toggle on it closed and checked unchecks it, leaving it closed), the keys
- * that close it and come back onto it, its check put back when it holds what it held when opened.
+ * that close it and come back onto it, its check put back when it holds what it held when opened. `open`: where only a
+ * key opens it, that key, and `close` then closes it emptied.
  */
-export type DialogKeys = { prev: string; next: string; confirm: string; toggle: string; erase: string; amend?: string; nextQuestion?: string; close?: string }
+export type DialogKeys = { prev: string; next: string; confirm: string; toggle: string; erase: string; amend?: string; nextQuestion?: string; close?: string; open?: string }
 
 /**
  * A runtime's dialogs: how its screen reads as the dialog of an ask, the keys it takes, the labels of the options an
@@ -226,7 +229,8 @@ const toward = (dialog: Dialog, index: number, keys: DialogKeys): Move => (index
  */
 const typeInto = (option: DialogOption, want: string, keys: DialogKeys): Move => {
   if (option.text) return press(keys.erase.repeat([...option.text].length), option.text)
-  const opened = keys.close !== undefined && !option.open
+  if (keys.open !== undefined && !option.open) return press(keys.open, keys.close!)
+  const opened = keys.close !== undefined && keys.open === undefined && !option.open
   return press(want, keys.erase.repeat([...want].length) + (opened ? keys.close : ''))
 }
 
@@ -304,26 +308,33 @@ const severalMove = (pick: Pick, dialog: Dialog, table: AskTable, last: boolean)
   return submit === dialog.at ? onward(keys.confirm, last) : toward(dialog, submit, keys)
 }
 
-/** A question taking one answer: its option, or its own answer typed, then picked. */
+/**
+ * A question taking one answer: its option, or its own answer typed, then picked. Notes a label would be sent with are
+ * emptied first, undone by opening them and typing them back.
+ */
 const oneMove = (pick: Pick, dialog: Dialog, table: AskTable, final: boolean): Move => {
   const keys = table.keys.question
   if (pick.labels.length + (pick.other === undefined ? 0 : 1) !== 1) return refuse('no_option', 'This question takes one answer: pick one label, or give your own')
   const done = onward(keys.confirm, final)
-  if (pick.other === undefined) return onto(dialog, pick.labels[0], keys, () => done)
   const other = otherOf(dialog)
+  if (pick.other === undefined) {
+    if (indexOf(dialog, pick.labels[0]) === -1) return missing(dialog, `"${pick.labels[0]}"`)
+    if (other?.notes && other.text && keys.open !== undefined && keys.close !== undefined) return press(keys.close, keys.open + other.text)
+    return onto(dialog, pick.labels[0], keys, () => done)
+  }
   if (!other) return refuse('not_offered', 'This question takes no answer of your own')
   return typed(dialog, other.label, pick.other, keys, () => done)
 }
 
 /**
  * Questions: each answered on its own tab, then the review checked against every answer before it is sent. A single
- * question has no tabs and is sent as its answer is picked.
+ * question has no tabs and is sent as its answer is picked, as is the last of several that no review follows.
  */
 const pickMove = (answer: Extract<Answer, { t: 'pick' }>, dialog: Dialog, table: AskTable): Move => {
   const { tabs } = dialog
-  const count = tabs ? tabs.count - 1 : 1
+  const count = !tabs ? 1 : tabs.unreviewed ? tabs.count : tabs.count - 1
   if (answer.answers.length !== count) return refuse('no_option', `The dialog asks ${count} question${count === 1 ? '' : 's'}: give ${count} answer${count === 1 ? '' : 's'}`)
-  if (tabs && tabs.at === tabs.count - 1) {
+  if (tabs && !tabs.unreviewed && tabs.at === tabs.count - 1) {
     const review = dialog.review ?? []
     const wrong = answer.answers.findIndex((pick, i) => review[i] === undefined || !same(review[i], reviewed(pick)))
     if (wrong !== -1) return refuse('mismatch', `The review reads "${review[wrong] ?? ''}" for question ${wrong + 1}, not "${reviewed(answer.answers[wrong])}": nothing was sent`)
@@ -333,7 +344,8 @@ const pickMove = (answer: Extract<Answer, { t: 'pick' }>, dialog: Dialog, table:
     return send === dialog.at ? confirm(keys) : toward(dialog, send, keys)
   }
   const pick = answer.answers[tabs?.at ?? 0]
-  return dialog.several ? severalMove(pick, dialog, table, !tabs) : oneMove(pick, dialog, table, !tabs)
+  const final = !tabs || (tabs.unreviewed === true && tabs.at === tabs.count - 1)
+  return dialog.several ? severalMove(pick, dialog, table, final) : oneMove(pick, dialog, table, final)
 }
 
 /** The next key towards `answer` on the dialog the screen shows, or why there is none. */

@@ -5,7 +5,7 @@
   "summary": "The Codex CLI's TUI, the tower's third runtime: one session per worker in a real PTY, configured by -c overrides alone and read through hooks the tower declares and trusts per session.",
   "in": "tower",
   "reviewed": "2026-12-08",
-  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/codex.ts#modSkills", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
+  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/codex.ts#modSkills", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
   "links": [
     { "to": "host-daemon", "verb": "posts to", "carries": "every hook event Codex raises, by the same curl command Claude's hooks use, on the hooks socket" }
   ]
@@ -59,16 +59,19 @@ automatic. The models a spawn can name are those `codex debug models` lists, log
 context use.
 
 **Its asks.** A permission is `PermissionRequest`, which names no call and adds a `description` to the call's input:
-the ask is keyed by the call's tool and input, and the call's `PostToolUse` answers it; a denial ends the turn. A
-question is the question tool's own call (`request_user_input`), its dialog up while the call runs. Codex's dialogs are
-not answered by keys yet: `ask/answer` refuses them, and the user answers in the terminal.
+the ask is keyed by the call's tool and input, tied to the call in flight with them (any of Codex's calls may ask, its
+sandbox deciding as it runs), and the call's `PostToolUse` answers it; a denial ends the turn. A question is the
+question tool's own call (`request_user_input`), its dialog up while the call runs. Both are answered by keys
+([`codexAsks`](ref:hub/src/bridge/runtimes/codex-asks.ts#codexAsks), [[ask-by-keys]]): a permission's "Yes, proceed"
+or its "No", never its "don't ask again", which writes a rule into the user's own Codex config and stays the
+terminal's; a denial takes no reason. A question's own answer is its notes on the "None of the above" Codex adds to
+every question; several questions are answered one after another, the last sending them all with no review.
 
 **What it can't offer** ([`DECLARED`](ref:hub/src/bridge/board.ts#DECLARED)): no `watching` or `failed` status; no
 rate limits; no messages between workers; no callsign in its TUI; no slash commands in the log; a model list that may
 miss the user's own providers (`modelList`); a failed turn's end (`PostModelRequest` fails and nothing follows until
 the next prompt, so the worker reads as working; `failedTurns`); the commentary between tool calls, only the final
-answer (`commentary`); who sent a prompt (`promptOrigin`); subagents, not yet recorded (`subagents`); and answering
-its asks by keys (`askAnswers`). Codex names its thread itself, in its own store, which the tower doesn't read.
+answer (`commentary`); who sent a prompt (`promptOrigin`); and subagents, not yet recorded (`subagents`). Codex names its thread itself, in its own store, which the tower doesn't read.
 `runtimes.codex.plugins` is refused by the config check ([`codexPlugins`](ref:hub/src/config-check.ts#codexPlugins)):
 a Codex plugin loads only once installed into the user's home.
 
