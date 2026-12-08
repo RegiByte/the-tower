@@ -15,6 +15,7 @@ import { API_VERSION, isApiError, type ApiError } from './shared/api.ts'
 import type { Check, RunResult } from './shared/extensions.ts'
 import { extensionLine, PROBLEM_FIX, problemLine } from './shared/cards.ts'
 import { CLAUDE_TESTED, releaseRange, type TestedRange } from './shared/claude.ts'
+import { CODEX_TESTED } from './shared/codex.ts'
 import { OPENCODE_TESTED } from './shared/opencode.ts'
 import { configProblems } from './config-check.ts'
 import { ConfigError, commandNames, configuredRuntimes, editorArgv, resolveCommand, towerPort, type Config, type Runtime } from './shared/model.ts'
@@ -104,6 +105,7 @@ const binaryLabel = ({ runtime, file, names }: Binary): string => (names.length 
 const INSTALL: Record<Runtime, string> = {
   claude: 'install Claude Code (https://docs.claude.com/en/docs/claude-code/setup)',
   opencode: `install opencode ${OPENCODE_TESTED.highest} (https://opencode.ai)`,
+  codex: `install Codex CLI ${CODEX_TESTED.highest} (https://github.com/openai/codex)`,
 }
 
 const missing = (binary: Binary): Verdict => ({
@@ -138,6 +140,12 @@ const claudeVersion = (claude: Binary, printed: string): Verdict => versionVerdi
 const opencodeVersion = (opencode: Binary, printed: string): Verdict => {
   const named = /\d+\.\d+\.\d+\S*/.exec(printed)?.[0] ?? printed.trim()
   return versionVerdict(opencode, named, OPENCODE_TESTED, `${opencode.file} upgrade ${OPENCODE_TESTED.highest}`, 'opencode v2')
+}
+
+/** A Codex's version, from its `--version` (`codex-cli 0.174.0`): the release it names, against the tested range. */
+const codexVersion = (codex: Binary, printed: string): Verdict => {
+  const named = /\d+\.\d+\.\d+\S*/.exec(printed)?.[0] ?? printed.trim()
+  return versionVerdict(codex, named, CODEX_TESTED, `upgrade ${codex.file} to ${CODEX_TESTED.highest}`, 'the Codex CLI')
 }
 
 /** `claude auth status` exits 1 when no one is signed in. */
@@ -175,6 +183,12 @@ const opencodeVerdicts = async (opencode: Binary): Promise<Verdict[]> => {
   return ['level' in version ? version : opencodeVersion(opencode, version.stdout)]
 }
 
+/** A Codex's version, or the one line that says it can't run. */
+const codexVerdicts = async (codex: Binary): Promise<Verdict[]> => {
+  const version = await versionRun(codex)
+  return ['level' in version ? version : codexVersion(codex, version.stdout)]
+}
+
 /**
  * The config the checks that read it run on: read, and with no failure `tower config check` would name, so no check
  * meets a shape it can't read. `undefined` until it is fixed, `configValid` saying how.
@@ -194,6 +208,10 @@ const claudes = async (config: Config | undefined): Promise<Verdict[]> =>
 /** The opencode each of `runtimes.opencode.argv`'s commands starts, its version against the tested range; nothing when the config doesn't run opencode. */
 const opencodes = async (config: Config | undefined): Promise<Verdict[]> =>
   config && configuredRuntimes(config).includes('opencode') ? (await Promise.all(binariesOf(config, 'opencode').map(opencodeVerdicts))).flat() : []
+
+/** The Codex each of `runtimes.codex.argv`'s commands starts, its version against the tested range; nothing when the config doesn't run Codex. */
+const codexes = async (config: Config | undefined): Promise<Verdict[]> =>
+  config && configuredRuntimes(config).includes('codex') ? (await Promise.all(binariesOf(config, 'codex').map(codexVerdicts))).flat() : []
 
 const writable = (paths: SystemPaths): Verdict => {
   const root = path.dirname(paths.config)
@@ -317,7 +335,7 @@ const readable = (paths: SystemPaths): Config | Error => {
   }
 }
 
-/** What the tower needs before it starts: the machine, Claude, opencode when the config runs it, and the config. */
+/** What the tower needs before it starts: the machine, Claude, opencode and Codex when the config runs them, and the config. */
 export const readiness = async (paths: SystemPaths): Promise<Verdict[]> => {
   const config = readable(paths)
   const checked = checkable(config)
@@ -326,6 +344,7 @@ export const readiness = async (paths: SystemPaths): Promise<Verdict[]> => {
     node(),
     ...(await claudes(checked)),
     ...(await opencodes(checked)),
+    ...(await codexes(checked)),
     await gitVersion(),
     await onPath('curl', ['--version'], installs('curl')),
     await onPath('lsof', ['-h'], installs('lsof')),

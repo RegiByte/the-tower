@@ -6,6 +6,7 @@ import { current } from '../shared/status-words.ts'
 import { crewsOf } from '../shared/crews.ts'
 import { HOST_PROTOCOL, type HostLive } from '../shared/protocol.ts'
 import { CLAUDE_EFFORTS, CLAUDE_LABEL, CLAUDE_MODELS, CLAUDE_TESTED, releaseRange, type TestedRange } from '../shared/claude.ts'
+import { CODEX_LABEL, CODEX_TESTED } from '../shared/codex.ts'
 import { OPENCODE_LABEL, OPENCODE_TESTED } from '../shared/opencode.ts'
 import type { SessionHeader, SystemPaths } from '../shared/model.ts'
 import { shellActivity, type Shell } from '../shared/terms.ts'
@@ -281,9 +282,14 @@ export type BoardRuntime = {
  * A feature a runtime's workers may lack: rate limits read, `watching` (a turn that wakes itself), messages between
  * workers, the callsign shown in its own TUI, slash commands seen in the log, and a model list that holds every model
  * it runs (`modelList`): without one, a model missing from `models` may still run, such as one the user defined, so a
- * form takes any id typed.
+ * form takes any id typed. Since 2.80: `failedTurns`, a turn that fails seen to end (without it the worker reads as
+ * working until its next event); `commentary`, what the agent says between its tool calls, beside each turn's final
+ * answer; `promptOrigin`, who sent a prompt; `subagents`, the subagents it runs; `askAnswers`, its asks answered by
+ * keys (`ask/answer`).
  */
-export type RuntimeFeature = 'rateLimits' | 'watching' | 'peers' | 'callsignInTui' | 'slashCommands' | 'modelList'
+export type RuntimeFeature =
+  | 'rateLimits' | 'watching' | 'peers' | 'callsignInTui' | 'slashCommands' | 'modelList'
+  | 'failedTurns' | 'commentary' | 'promptOrigin' | 'subagents' | 'askAnswers'
 
 /** A floor's part of one runtime (`floor.runtimes`). */
 export type FloorRuntime = {
@@ -553,6 +559,11 @@ const DECLARED: Record<Runtime, Pick<BoardRuntime, 'label' | 'tested' | 'statuse
     label: OPENCODE_LABEL, tested: OPENCODE_TESTED,
     statuses: EVERY_STATUS.filter((s) => s !== 'blocked' && s !== 'watching'),
     absent: ['rateLimits', 'watching', 'peers', 'slashCommands', 'modelList'],
+  },
+  codex: {
+    label: CODEX_LABEL, tested: CODEX_TESTED,
+    statuses: EVERY_STATUS.filter((s) => s !== 'watching' && s !== 'failed'),
+    absent: ['rateLimits', 'watching', 'peers', 'callsignInTui', 'slashCommands', 'modelList', 'failedTurns', 'commentary', 'promptOrigin', 'subagents', 'askAnswers'],
   },
 }
 

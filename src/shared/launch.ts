@@ -254,11 +254,16 @@ const startArgs = (s: Start): string[] => [
  */
 export type HostStart = { id: string; project: string; cwd: string; runtime: Runtime; args: string[]; env: Record<string, string>; command?: string; facts: ModEvent[] }
 
+/** One of the tower mod's skills: its name and description, as its `SKILL.md` says them, and that file's absolute path. */
+export type ModSkill = { name: string; description: string; file: string }
+
 /**
  * Where a session's runtime finds what the tower gives it: `mod`, the tower mod's directory (`src/mod`); `state`, the
- * session's own state directory, for a runtime whose own state would otherwise outrank what the tower composes.
+ * session's own state directory, for a runtime whose own state would otherwise outrank what the tower composes;
+ * `skills`, the mod's skills, for a runtime told of them by file; `real`, the session's folder as its realpath, for a
+ * runtime that keys a folder by it.
  */
-export type Place = { mod: string; state: string }
+export type Place = { mod: string; state: string; skills: ModSkill[]; real: string }
 
 /**
  * The fact a session's callsign is logged as, before the session starts, for every runtime: the tower's surfaces name
@@ -311,4 +316,4 @@ export const EVERY_PART: Start = {
   worktree: { name: 'name', branch: 'branch', dirs: ['dir'], mains: ['main'], links: ['link'] }, plugins: ['plugin'], contributed: NOTHING_CONTRIBUTED, facts: [],
 }
 
-export const EVERY_PLACE: Place = { mod: 'mod', state: 'state' }
+export const EVERY_PLACE: Place = { mod: 'mod', state: 'state', skills: [{ name: 'skill', description: 'description', file: 'file' }], real: 'real' }

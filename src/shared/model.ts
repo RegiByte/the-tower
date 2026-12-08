@@ -490,7 +490,7 @@ export const runtimePlugins = (config: Config, projectId: string, runtime: Runti
 ]
 
 /** The agent runtimes the tower launches: a session runs one, fixed for its life and its whole resume chain. */
-export const RUNTIMES = ['claude', 'opencode'] as const
+export const RUNTIMES = ['claude', 'opencode', 'codex'] as const
 export type Runtime = (typeof RUNTIMES)[number]
 
 export const isRuntime = (runtime: string): runtime is Runtime => (RUNTIMES as readonly string[]).includes(runtime)

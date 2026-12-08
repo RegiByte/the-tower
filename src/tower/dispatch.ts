@@ -32,7 +32,9 @@ import { callOf, can, hireRefusal, workerNamed } from '../shared/cards.ts'
 import { uploadRefusal } from '../shared/uploads.ts'
 import { hostSpawn, newSessionId, restoredPrompt, worktreeBrief, type HostStart, type Launch, type Place, type SpawnLaunch } from '../shared/launch.ts'
 import { resumeRequest, spawnRequest } from '../shared/launches.ts'
+import { codexModelsFact, modSkills } from '../codex.ts'
 import { opencodeStateDir, sweepOpencodeStates } from '../opencode-state.ts'
+import { withoutParentSession } from '../shared/env.ts'
 import { FACT_DOOR, nestedIn, qualifiedOf, tooDeep, type Answered, type Caller, type LaunchRequest, type SessionFact } from '../shared/extensions.ts'
 import {
   callsignsOf,
@@ -57,6 +59,7 @@ import {
   type Config,
   type EditorAction,
   type ModEvent,
+  type SessionCommand,
   type Project,
   type Runtime,
 } from '../shared/model.ts'
@@ -78,6 +81,8 @@ import { asksOf } from '../bridge/normalize.ts'
 
 /** The tower mod (`src/mod`), loaded by every session the tower starts: it posts Claude's events to the host. */
 const MOD_DIR = path.join(import.meta.dirname, '..', 'mod')
+
+const MOD_SKILLS = modSkills(MOD_DIR)
 
 /** How long a spawn waits for the host to write its session's header; the host opens the log as it answers. */
 const TRACK_TIMEOUT_MS = 5000
@@ -191,11 +196,20 @@ export const dispatch = defineResource({
       const refused = hostRefused('start a session')
       if (refused) return refused
       if (s.runtime === 'opencode') await sweepOpencodeStates(paths)
-      return host(hostSpawn(s, sessionCommand(readConfig(), s.runtime, s.command)))
+      const command = sessionCommand(readConfig(), s.runtime, s.command)
+      const facts = s.runtime === 'codex' ? [...s.facts, ...(await codexModels(command))] : s.facts
+      return host(hostSpawn({ ...s, facts }, command))
     }
 
-    /** Where session `id`'s runtime finds the tower mod and its own state dir. */
-    const placeOf = (id: string): Place => ({ mod: MOD_DIR, state: opencodeStateDir(paths, id) })
+    /**
+     * The models a Codex can run, as the fact its session logs; none when it can't say, and the session starts anyway:
+     * a Codex that can't run says so on its card as it exits.
+     */
+    const codexModels = (command: SessionCommand): Promise<ModEvent[]> =>
+      codexModelsFact(command, withoutParentSession({ ...process.env, ...readConfig().env })).then((fact) => [fact], () => [])
+
+    /** Where session `id`, in `cwd`, finds the tower mod, its own state dir and the mod's skills. */
+    const placeOf = (id: string, cwd: string): Place => ({ mod: MOD_DIR, state: opencodeStateDir(paths, id), skills: MOD_SKILLS, real: realpathSync(cwd) })
 
     /** Why the config can't start a session of `runtime`, when it leaves the runtime out. */
     const unconfigured = (config: Config, runtime: Runtime): ApiError | undefined =>
@@ -626,7 +640,7 @@ export const dispatch = defineResource({
               prompt: restored ? restoredPrompt(restored, prompt) : prompt,
               command: source.header.command,
               ran: { model: source.facts.model, effort: source.facts.effort },
-            }, placeOf(heir)),
+            }, placeOf(heir, cwd)),
           )
           if (answer.t !== 'spawned' || !restored) return answer
           await system.refreshLive()
@@ -798,7 +812,7 @@ export const dispatch = defineResource({
         const worker = await newWorker(config, typed)
         if ('t' in worker) return worker
         const started = await newLaunch(config, projectId, { id: worker.id, name: worker.callsign, cwd, dirs: sessionDirs(project, cwd), worktree: await briefFor(project, worktreesConfig(config, projectId).links, cwd) }, launch, spawn)
-        return 't' in started ? started : start(spawnRequest(started, placeOf(started.id)))
+        return 't' in started ? started : start(spawnRequest(started, placeOf(started.id, started.cwd)))
       })
 
     /** Callsigns until one names a worktree, default branch and recorded name the floor doesn't have: of a hundred per name, few are taken. */
@@ -842,7 +856,7 @@ export const dispatch = defineResource({
           const started = await newLaunch(config, projectId, { id, name: callsign, cwd, dirs: sessionDirs(project, cwd), worktree: worktreeBrief(project, cwd, branch, linkedSources(project, links)) }, launch, spawn)
           if ('t' in started) return started
           const made = await (request.from !== undefined ? fork(project, links, { name, branch, from: request.from }) : cut(project, links, { name, branch, base: request.base }))
-          const answer = await start(spawnRequest(started, placeOf(started.id)))
+          const answer = await start(spawnRequest(started, placeOf(started.id, started.cwd)))
           if (answer.t === 'error') {
             await rollback(made.made)
             return apiError('worktree_failed', `The session didn't start in ${cwd}, so the cut was rolled back: ${(answer as ApiError).message}`)

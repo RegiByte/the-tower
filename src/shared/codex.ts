@@ -1,0 +1,22 @@
+/**
+ * The Codex releases the tower is tested on, and the surfaces of Codex's it reads. Codex's hook events, its hook trust
+ * hash and its `-c` overrides change between releases, so a session outside the range is flagged
+ * (`card.runtimeUntested`, `board.runtimes.codex.untested`).
+ */
+import type { TestedRange } from './claude.ts'
+
+/** The releases recorded with every surface below checked, both included: 0.174.0 is the one the fixtures hold. */
+export const CODEX_TESTED: TestedRange = { lowest: '0.174.0', highest: '0.174.0' }
+
+/** What a renderer prints for Codex's runtime instead of naming it. */
+export const CODEX_LABEL = 'Codex'
+
+/** What the tower reads of Codex's, each where it is read: what to check again before the range moves. */
+export const CODEX_SURFACES: { surface: string; read: string }[] = [
+  { surface: 'hook events and their payload fields (SessionStart … SessionEnd)', read: 'src/bridge/runtimes/codex.ts' },
+  { surface: 'the hook trust hash (hooks/src/engine/discovery.rs hook_hash) and its key /<session-flags>/config.toml:<event>:0:0', read: 'src/shared/launch-codex.ts' },
+  { surface: 'the -c keys hooks.<Event>, hooks.state, projects, developer_instructions, model_reasoning_effort, suppress_unstable_features_warning', read: 'src/shared/launch-codex.ts' },
+  { surface: 'the flags --no-daemon, --model, --enable default_mode_request_user_input and the resume subcommand', read: 'src/shared/launch-codex.ts' },
+  { surface: '`codex debug models` and its fields slug, visibility, supported_reasoning_levels, context_window', read: 'src/codex.ts' },
+  { surface: 'the screens drawn before the first prompt: the composer, sign-in, hook review', read: 'src/bridge/runtimes/codex.ts' },
+]

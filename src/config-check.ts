@@ -253,15 +253,19 @@ const floorExtensions = (config: Config, at: string, project: Project, { found, 
  * The `runtimes` object at `at`: each entry a runtime the tower knows and an object of `known` keys, checked further
  * by `each`.
  */
-const runtimesIn = (at: string, value: unknown, known: readonly string[], each: (key: string, entry: Record<string, unknown>) => ConfigProblem[]): ConfigProblem[] => {
+const runtimesIn = (at: string, value: unknown, known: readonly string[], each: (key: string, entry: Record<string, unknown>, id: string) => ConfigProblem[]): ConfigProblem[] => {
   if (value === undefined || !isObject(value)) return value === undefined ? [] : [fail(at, 'takes an object by runtime, such as {"claude": {...}}')]
   return Object.entries(value).flatMap(([id, entry]) => {
     const key = `${at}.${id}`
     if (!isRuntime(id)) return [fail(key, `names no runtime the tower knows: it runs ${RUNTIMES.join(', ')}`)]
     if (!isObject(entry)) return [fail(key, `takes an object: ${known.join(', ')}`)]
-    return [...unknownKeys(`${key}.`, entry, known), ...each(key, entry)]
+    return [...unknownKeys(`${key}.`, entry, known), ...each(key, entry, id)]
   })
 }
+
+/** Codex loads a plugin only once it is installed into the user's `CODEX_HOME`, which the tower never writes. */
+const codexPlugins = (key: string, id: string, plugins: unknown): ConfigProblem[] =>
+  id === 'codex' && plugins !== undefined ? [fail(`${key}.plugins`, "Codex loads no plugin the tower names: install it with Codex's own `codex plugin add`, and drop this key")] : []
 
 /** A project's `command` of Claude's: one of `runtimes.claude.argv`'s names, ignored when it names only one. */
 const projectCommand = (config: Config, key: string, command: unknown): ConfigProblem[] => {
@@ -312,8 +316,9 @@ const projectProblems = (config: Config, id: string, project: Project, renderers
     ...worktrees(`${at}.worktrees`, project.worktrees),
     ...counts(`${at}.hiring`, project.hiring, HIRING_KEYS),
     ...counts(`${at}.brief`, project.brief, BRIEF_KEYS),
-    ...runtimesIn(`${at}.runtimes`, project.runtimes, PROJECT_RUNTIME_KEYS, (key, r) => [
+    ...runtimesIn(`${at}.runtimes`, project.runtimes, PROJECT_RUNTIME_KEYS, (key, r, id) => [
       ...directories(`${key}.plugins`, r.plugins, 'absolute plugin directories'),
+      ...codexPlugins(key, id, r.plugins),
       ...projectCommand(config, `${key}.command`, r.command),
     ]),
     ...floorExtensions(config, at, project, extensions),
@@ -366,9 +371,10 @@ export const configProblems = (config: Config): ConfigProblem[] => {
     ...('probes' in config ? [fail('probes', probesGone(config.probes))] : []),
     ...moved.map((m) => fail(m.key, movedLine(m))),
     ...(isObject(config.runtimes) || moved.some((m) => m.key === 'argv') ? [] : [fail('runtimes', 'takes an object of runtimes, with claude.argv at least: {"claude": {"argv": ["claude"]}}')]),
-    ...runtimesIn('runtimes', config.runtimes, RUNTIME_KEYS, (key, r) => [
+    ...runtimesIn('runtimes', config.runtimes, RUNTIME_KEYS, (key, r, id) => [
       ...(validArgv(r.argv) ? [] : [fail(`${key}.argv`, 'takes the command sessions start with (["claude"]), or several named ones ({"claude": ["claude"], "mom": ["claude-mom"]})')]),
       ...directories(`${key}.plugins`, r.plugins, 'absolute plugin directories'),
+      ...codexPlugins(key, id, r.plugins),
     ]),
     ...(isObject(config.runtimes) && !isObject(config.runtimes.claude) ? [fail('runtimes.claude', 'takes an object with argv, the command Claude sessions start with')] : []),
     ...(config.env === undefined || (isObject(config.env) && Object.values(config.env).every((v) => typeof v === 'string')) ? [] : [fail('env', 'takes an object of strings, {} for none')]),
