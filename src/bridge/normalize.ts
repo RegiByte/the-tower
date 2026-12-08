@@ -2,9 +2,10 @@ import { runtimeOf, type SessionHeader, type SessionLog } from '../shared/model.
 import type { AskCall, AskTable } from './asks.ts'
 import type { NormalEvent, Normalizer, RuntimeReader, ToolFormat } from './events.ts'
 import { claude } from './runtimes/claude.ts'
+import { codex } from './runtimes/codex.ts'
 import { opencode } from './runtimes/opencode.ts'
 
-const READERS: Record<string, RuntimeReader> = { claude, opencode }
+const READERS: Record<string, RuntimeReader> = { claude, opencode, codex }
 
 /**
  * A session's log read by the runtime its header names. One the bridge has no reader for breaks wherever it is
@@ -22,7 +23,7 @@ const readerOf = (header: SessionHeader): Omit<RuntimeReader, 'asks'> => {
 
 export const normalizerOf = (header: SessionHeader): Normalizer => readerOf(header).normalizer(header)
 
-/** How the session's runtime draws and takes its dialogs, for a runtime the bridge reads. */
+/** How the session's runtime draws and takes its dialogs, for a runtime the bridge reads and answers them on. */
 export const asksOf = (header: SessionHeader): AskTable | undefined => READERS[runtimeOf(header)]?.asks
 
 /** A tool call of the session as the ask about it, read by its runtime. */

@@ -28,6 +28,11 @@ export const towerFactOf = ({ hook_event_name: name, ...fields }: ModEvent): Tow
 export type Neutral =
   /** The runtime is at its prompt, ready for one: it booted, or a conversation started. */
   | { t: 'ready'; agent?: string }
+  /**
+   * The runtime drew its empty composer, which it draws again whenever the composer empties: at its prompt only while
+   * it boots, for a runtime that raises nothing before its first prompt.
+   */
+  | { t: 'composer.drawn' }
   | { t: 'conversation.entered'; agent?: string; id: string; resumed: boolean }
   | { t: 'compaction.started'; agent?: string; trigger: 'manual' | 'auto' }
   /** `conversation`: the one it continues under, when compacting moves it to a new id. */
@@ -118,11 +123,11 @@ export type ToolFormat = {
 /**
  * A runtime as the bridge reads it: its log, its tool calls in words, a tool call as the ask about it
  * (`askCall`, read from its own input fields, `undefined` for a question or plan whose input doesn't hold one), and its
- * dialogs, answered by keys.
+ * dialogs, answered by keys, for a runtime the tower answers them on.
  */
 export type RuntimeReader = {
   normalizer: (header: SessionHeader) => Normalizer
   tools: (header: SessionHeader) => ToolFormat
   askCall: (tool: string, input: Record<string, unknown>) => AskCall | undefined
-  asks: AskTable
+  asks?: AskTable
 }
