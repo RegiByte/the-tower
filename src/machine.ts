@@ -143,22 +143,25 @@ const claudeSessionFiles = (dir: string): string[] => {
   try {
     return readdirSync(dir)
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return []
+    if (SKIPPED.has((err as NodeJS.ErrnoException).code ?? '')) return []
     throw err
   }
 }
 
+/** A dir that is gone, no dir or not readable has no registrations: a config dir the tower didn't make is not its to fail on. */
+const SKIPPED = new Set(['ENOENT', 'ENOTDIR', 'EACCES'])
+
 /** A Claude that exits between the listing and the read takes its file with it; a pid in two config dirs counts once. */
 export const claudeRegistrationsIn = (configDirs: string[]): ClaudeRegistration[] => {
   const byPid = new Map<number, ClaudeRegistration>()
-  for (const configDir of configDirs) {
+  for (const configDir of configDirs.filter((d) => path.isAbsolute(d))) {
     const dir = path.join(configDir, 'sessions')
     for (const file of claudeSessionFiles(dir).filter((f) => f.endsWith('.json'))) {
       try {
         const { pid, name } = JSON.parse(readFileSync(path.join(dir, file), 'utf8'))
         if (!byPid.has(pid)) byPid.set(pid, { pid, name })
       } catch (err) {
-        if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+        if (!(err instanceof SyntaxError) && !SKIPPED.has((err as NodeJS.ErrnoException).code ?? '')) throw err
       }
     }
   }

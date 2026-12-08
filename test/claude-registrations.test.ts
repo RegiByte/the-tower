@@ -18,7 +18,8 @@ test('registrations are read from every config dir, once per pid, and a missing 
   registered(a, 11, 'two')
   registered(b, 11, 'two-again')
   registered(b, 12, 'three')
-  const read = claudeRegistrationsIn([a, path.join(root, 'missing'), b])
+  writeFileSync(path.join(b, 'sessions', 'broken.json'), '{')
+  const read = claudeRegistrationsIn([a, path.join(root, 'missing'), 'relative/dir', b])
   assert.deepEqual(
     read.map(({ pid, name }) => [pid, name]),
     [[10, 'one'], [11, 'two'], [12, 'three']],
