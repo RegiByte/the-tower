@@ -45,8 +45,8 @@ conversation too. The overrides:
 
 The `tower` command comes from the PATH every runtime inherits (`npm link` at setup): Codex has no plugin to put the
 mod's `bin` on it. Codex's sandbox and approvals stay the user's: by default a worker asks before a command that
-writes outside its folder or reaches the network, `tower` among them, which the sandbox stops twice (the unix socket
-tsx's launcher binds, then the tower's loopback port). The user lets it through with a rule of their own,
+writes outside its folder or reaches the network, `tower` among them, which the sandbox stops at the tower's
+loopback port. The user lets it through with a rule of their own,
 `prefix_rule(pattern=["tower"], decision="allow")` in `~/.codex/rules/default.rules`: Codex then runs a command made
 of `tower …` alone outside its sandbox. Rules load only from files, so no `-c` carries one per session; a per-session
 permission profile could allow one unix socket, but only on Codex's experimental network proxy and with the tower's API
