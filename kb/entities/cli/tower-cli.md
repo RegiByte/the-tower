@@ -27,6 +27,11 @@ directory (`src/directory.ts`, [[agent-directory]]); among them `tower job start
 over `job/start`, `job/cancel` and `GET /jobs`, its env given by `--env`, never logged. The tower mod puts the command on every session's PATH; `npm link`
 puts it on the user's (`bin` in `package.json`).
 
+Both run [`src/mod/bin/tower`](ref:hub/src/mod/bin/tower), a shell script that follows its symlinks to the checkout and
+becomes one node process: `node --import` of the checkout's own tsx loader (ESM and CommonJS, as the daemons load it),
+by its file URL, so the caller's folder resolves nothing. It runs no tsx CLI, which binds an IPC socket under `$TMPDIR`
+that a sandbox may forbid.
+
 The verbs are data: one table, [`CLI_VERBS`](ref:hub/src/cli-verbs.ts#CLI_VERBS), each entry's name, whose it is
 (`of`: `user` or `worker`), what it takes (`usage`) and what it does (`help`). `tower --help` prints it, the user's then
 the workers'; `tower <verb> --help` prints one's usage; an unknown verb lists every name, unless it is a capability's

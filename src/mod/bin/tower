@@ -6,4 +6,7 @@ while [ -L "$self" ]; do
   case "$link" in /*) self="$link" ;; *) self="$(dirname "$self")/$link" ;; esac
 done
 root="$(cd "$(dirname "$self")/../../.." && pwd)"
-exec "$root/node_modules/.bin/tsx" "$root/src/cli.ts" "$@"
+# One node process with tsx as its loader: the tsx CLI binds an IPC socket, which a sandbox may forbid. The loader is
+# named by its URL under this checkout, since a bare `tsx` resolves from the caller's folder.
+url="$(printf '%s' "$root" | sed 's/%/%25/g; s/#/%23/g; s/?/%3F/g')"
+exec node --import "file://$url/node_modules/tsx/dist/loader.mjs" "$root/src/cli.ts" "$@"
