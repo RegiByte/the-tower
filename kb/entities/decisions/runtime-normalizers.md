@@ -6,7 +6,7 @@
   "in": "bridge",
   "status": "accepted",
   "date": "2026-11-15",
-  "reviewed": "2026-12-04",
+  "reviewed": "2026-12-08",
   "refs": [
     "hub/src/bridge/events.ts#NormalEvent",
     "hub/src/bridge/events.ts#Happening",
@@ -24,6 +24,8 @@
     "hub/src/bridge/turns.ts#toolCallOf",
     "hub/src/bridge/runtimes/opencode.ts#normalizeOpencode",
     "hub/src/bridge/runtimes/opencode.ts#opencodeTools",
+    "hub/src/bridge/runtimes/codex.ts#normalizeCodex",
+    "hub/src/bridge/status.ts#nextState",
     "hub/src/bridge/runtimes/claude.ts#claudeAskCall",
     "hub/src/bridge/asks.ts#AskCall"
   ]
@@ -76,6 +78,13 @@ end, a child's spawn on its call, a session's cost with its subagents') or in a 
 `charged`, [[log-reductions]]). [`opencodeTools`](ref:hub/src/bridge/runtimes/opencode.ts#opencodeTools) words its
 calls, a path shown relative to the session's cwd under either of its spellings (opencode reports the realpath).
 opencode raises no extras.
+
+[`normalizeCodex`](ref:hub/src/bridge/runtimes/codex.ts#normalizeCodex) reads Codex's hooks, which the tower
+declares per session ([[codex]]), and the models fact its launch logs. Codex raises nothing before its first prompt,
+so its normalizer also reads output: a write that draws its empty composer is `composer.drawn`, which
+[`nextState`](ref:hub/src/bridge/status.ts#nextState) reads as at its prompt only while the session boots, since the
+composer is drawn again whenever it empties. Its permission names no call, so the ask carries a `request` keyed by the
+call's tool and input, which the call's end answers. Codex raises no extras.
 
 The tail's skim of a `PostToolUse` line, read
 by its bytes without parsing its tool's input, is Claude's line format too, kept apart in
