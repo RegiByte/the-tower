@@ -49,6 +49,10 @@ Each piece, and the kb entity that holds the rest:
 State lives in the system root, `~/.tower/` (`system-root`): `config.json` (every key: `docs/config.md`), the logs
 (`sessions/`, `streams/`), `collections/`, and `cache/`, which is never authoritative (`logs-are-facts`).
 
+The docs: `docs/usage.md` says what the tower does, `docs/config.md` every config key, `docs/extending.md` each
+extension point, with one reference per topic in `docs/extending/`. The contract itself is `/schema` (`tower api
+<name>`) and the library's JSDoc (`tower types`).
+
 ## Knowledge base
 
 `kb/` is the project's working theory: systems, flows, decisions and terms, each backed by refs into the code (schema:
