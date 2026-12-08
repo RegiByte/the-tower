@@ -17,7 +17,7 @@ name belongs to which callsign, floor or task.
 
 **Decision.**
 - The board joins each card to its Claude's peer name (`card.peer`). Claude Code registers every running Claude in
-  `~/.claude/sessions/<pid>.json` with its `name`. A registration whose pid is a host's child carrying the
+  `<config dir>/sessions/<pid>.json` (the default `~/.claude`, or the `CLAUDE_CONFIG_DIR` of the tower or of that session's Claude) with its `name`. A registration whose pid is a host's child carrying the
   session's `TOWER_SESSION_ID` belongs to that session's own Claude ([`peers`](ref:hub/src/bridge/resources.ts#peers)),
   read by the live system with the leftovers, from the same `ps` scan.
 - Every Claude spawn and resume passes the worker's [[callsign]] as Claude's `--name` ([[host-owns-ptys]]), so a worker's
@@ -70,5 +70,5 @@ name belongs to which callsign, floor or task.
   "reach out" first.
 
 **Consequences.** The directory depends on a file format Claude Code doesn't document: a change in the
-fields of `~/.claude/sessions/*.json` leaves `peer` empty. With the tower down, `tower` fails and says how to
+fields of `sessions/*.json` leaves `peer` empty. With the tower down, `tower` fails and says how to
 start it. Claudes started outside the tower are not on the board; `ListAgents` still lists them.

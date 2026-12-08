@@ -16,7 +16,7 @@
     { "to": "host-daemon", "verb": "calls", "carries": "live (ids of running sessions and the host protocol it speaks) every 1 s" },
     { "to": "terms-daemon", "verb": "calls", "carries": "list (shells with foreground process and title) every 1 s" },
     { "to": "jobs-daemon", "verb": "calls", "carries": "list (the jobs it holds, running or kept) every 1 s, and after every job request" },
-    { "to": "claude-code", "verb": "reads", "carries": "~/.claude/sessions/<pid>.json, each running Claude's registration (pid, peer name), every 5 s while observed" },
+    { "to": "claude-code", "verb": "reads", "carries": "<config dir>/sessions/<pid>.json (~/.claude, plus the CLAUDE_CONFIG_DIR of the tower and of each session's Claude), each running Claude's registration (pid, peer name), every 5 s while observed" },
     { "to": "log-reductions", "verb": "uses", "carries": "factsAfter as the fold step for each event" },
     { "to": "system-root", "verb": "reads", "carries": "config.json, for the project dirs whose git it reads; its directory watched for the config changing" },
     { "to": "worktrees", "verb": "uses", "carries": "rereadRefs then rereadCheckouts, each project dir's git read again for the parts a change made stale, while observed" }
