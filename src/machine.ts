@@ -9,7 +9,7 @@ import { promisify } from 'node:util'
 import { CliError } from './cli-error.ts'
 import type { DaemonCheckout } from './checkouts.ts'
 import { run as runGit } from './git.ts'
-import { parseListening, parseProcesses, peers, resources, type ClaudeRegistration, type Peer, type Process, type Resource } from './bridge/resources.ts'
+import { claudeConfigDirs, parseListening, parseProcesses, peers, resources, type ClaudeRegistration, type Peer, type Process, type Resource } from './bridge/resources.ts'
 import { connectHost, connectJobs, connectTerms } from './shared/client.ts'
 import { withoutParentSession } from './shared/env.ts'
 import { platform } from './platform.ts'
@@ -139,33 +139,33 @@ export const resourcesIn = async ({ procs, hosts }: ProcessScan): Promise<Resour
 
 export const resourcesOf = async (): Promise<Resource[]> => resourcesIn(await scanProcesses())
 
-const CLAUDE_SESSIONS = path.join(os.homedir(), '.claude', 'sessions')
-
-/** Claude registers its first session on this account as it runs one. */
-const claudeSessionFiles = (): string[] => {
+const claudeSessionFiles = (dir: string): string[] => {
   try {
-    return readdirSync(CLAUDE_SESSIONS)
+    return readdirSync(dir)
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return []
     throw err
   }
 }
 
-/** A Claude that exits between the listing and the read takes its file with it. */
-const claudeRegistrations = (): ClaudeRegistration[] =>
-  claudeSessionFiles()
-    .filter((file) => file.endsWith('.json'))
-    .flatMap((file) => {
+/** A Claude that exits between the listing and the read takes its file with it; a pid in two config dirs counts once. */
+export const claudeRegistrationsIn = (configDirs: string[]): ClaudeRegistration[] => {
+  const byPid = new Map<number, ClaudeRegistration>()
+  for (const configDir of configDirs) {
+    const dir = path.join(configDir, 'sessions')
+    for (const file of claudeSessionFiles(dir).filter((f) => f.endsWith('.json'))) {
       try {
-        const { pid, name } = JSON.parse(readFileSync(path.join(CLAUDE_SESSIONS, file), 'utf8'))
-        return [{ pid, name }]
+        const { pid, name } = JSON.parse(readFileSync(path.join(dir, file), 'utf8'))
+        if (!byPid.has(pid)) byPid.set(pid, { pid, name })
       } catch (err) {
-        if ((err as NodeJS.ErrnoException).code === 'ENOENT') return []
-        throw err
+        if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
       }
-    })
+    }
+  }
+  return [...byPid.values()]
+}
 
-export const peersIn = ({ procs, hosts }: ProcessScan): Peer[] => peers(procs, claudeRegistrations(), hosts)
+export const peersIn = ({ procs, hosts }: ProcessScan): Peer[] => peers(procs, claudeRegistrationsIn(claudeConfigDirs(procs, hosts, os.homedir(), process.env.CLAUDE_CONFIG_DIR)), hosts)
 
 /** Sends each process SIGTERM and returns the ones signalled: a process that exited since it was listed is skipped. */
 export const reap = (doomed: Resource[]): Resource[] =>
