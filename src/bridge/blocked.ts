@@ -18,10 +18,11 @@ const SCREENS: [BlockedKind, RegExp][] = [
 
 const ESCAPES = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-9;?<>=]*[ -/]*[@-~]|\x1b[()][0-9A-Za-z]|\x1b[^[\]()]/g
 
-const compact = (output: string) => output.replace(ESCAPES, '').replace(/\s+/g, '')
+/** Output as the screen reads it, escapes and whitespace removed: a TUI draws the spaces between words as cursor moves. */
+export const screenText = (output: string) => output.replace(ESCAPES, '').replace(/\s+/g, '')
 
 /** The screen an output write draws, if it is one that blocks the session. */
 export const blockedBy = (output: string): BlockedKind | undefined => {
-  const text = compact(output)
+  const text = screenText(output)
   return SCREENS.find(([, screen]) => screen.test(text))?.[0]
 }
