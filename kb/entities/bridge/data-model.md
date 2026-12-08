@@ -4,13 +4,14 @@
   "name": "Data model",
   "summary": "The shared types and pure builders: projects and config, the session header and log events, the host and terms protocols, and spawn/resume requests.",
   "in": "bridge",
-  "reviewed": "2026-12-04",
+  "reviewed": "2026-12-08",
   "refs": ["hub/src/shared/launch.ts#launchOf", "hub/src/shared/model.ts", "hub/src/shared/model.ts#projectCollections", "hub/src/shared/protocol.ts#ToHost", "hub/src/shared/protocol.ts#HOST_PROTOCOL", "hub/src/shared/protocol.ts#promptPastes", "hub/src/shared/terms.ts#ToTerms", "hub/src/shared/launches.ts#spawnRequest", "hub/src/shared/launch-opencode.ts#opencodeSpawn", "hub/src/shared/model.ts#configuredRuntimes", "hub/src/shared/model.ts#runtimeConfig", "hub/src/shared/env.ts#withoutParentSession", "hub/src/shared/model.ts#sessionDirs", "hub/src/shared/model.ts#inProject", "hub/src/shared/model.ts#worktreesConfig", "hub/src/shared/launch.ts#worktreeBrief", "hub/src/shared/model.ts#runtimePlugins", "hub/src/shared/model.ts#runtimeOf", "hub/src/moved-keys.ts#movedKeys", "hub/src/shared/model.ts#editorArgv", "hub/src/shared/model.ts#configuredCallsigns", "hub/src/shared/model.ts#callsignsOf"]
 }
 ---
 `src/shared`. Every client builds host requests with [`spawnRequest`](ref:hub/src/shared/launches.ts#spawnRequest)
 and [`resumeRequest`](ref:hub/src/shared/launches.ts#resumeRequest), which hand the launch to its runtime's composer,
-given a `Place`: where the session finds the tower mod and its own state dir. Claude's flags (model, effort, the first
+given a `Place`: where the session finds the tower mod and its own state dir, the mod's skills, and the session's folder
+as its realpath (Codex's composer, [[codex]], reads the last two). Claude's flags (model, effort, the first
 prompt after `--`, `--resume`, `--name`) are composed in `launch.ts`; opencode's
 ([`opencodeSpawn`](ref:hub/src/shared/launch-opencode.ts#opencodeSpawn): `--standalone`, `-s`, `--prompt`, and its
 config and state dir as env, [[opencode]]) in `launch-opencode.ts`; never in the host. A request carries its `env`
