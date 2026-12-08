@@ -35,6 +35,7 @@ import { configPath } from './shared/paths.ts'
 import { readConfig } from './system.ts'
 import { mediaTypeOf } from './shared/media.ts'
 import { contributedRefusal } from './bridge/stores.ts'
+import { isMidTurn } from './bridge/status.ts'
 import { CliError } from './cli-error.ts'
 import { checkFolder, freezeFolder } from './extension-check.ts'
 import { plural, when } from './shared/format.ts'
@@ -267,7 +268,14 @@ const conversationLine = (thread: Brief): string =>
 const dialogLines = (turn: Turn): string[] =>
   turn.steps.flatMap((s) => (s.t === 'tool' && s.tool === 'AskUserQuestion' ? [`  asked: ${s.line}`] : []))
 
-const threadLines = (thread: Brief, promptBy: string | undefined): string[] => [
+/**
+ * A turn's answer, or what stands in for it: the worker still on it, when `working` (its latest turn, the worker mid-turn,
+ * working or waiting on a dialog), else none given, as a turn that ended without a reply.
+ */
+const answerOf = (turn: Turn, working: boolean) => turn.answer ?? (working ? '(working on it)' : '(no answer)')
+
+/** `working`: the worker is mid-turn now, and on this conversation's latest turn. */
+const threadLines = (thread: Brief, promptBy: string | undefined, working: boolean): string[] => [
   conversationLine(thread),
   ...(thread.turns.length
     ? thread.turns.toReversed().flatMap((turn, i, turns) => [
@@ -275,20 +283,23 @@ const threadLines = (thread: Brief, promptBy: string | undefined): string[] => [
         turn.prompt,
         ...dialogLines(turn),
         `${GIST_MARK.answer} ${i === 0 ? 'Latest answer' : 'Answer'}:`,
-        turn.answer ?? '(working on it)',
+        answerOf(turn, working && i === 0),
       ])
     : ['(no prompt yet)']),
 ]
 
-/** Every turn of a conversation, oldest first, so the prompt that set its goal comes first. `hirer`: who gave that prompt, when a hire did. */
-const wholeLines = (thread: Brief, hirer: string | undefined): string[] => [
+/**
+ * Every turn of a conversation, oldest first, so the prompt that set its goal comes first. `hirer`: who gave that
+ * prompt, when a hire did; `working`, as for `threadLines`.
+ */
+const wholeLines = (thread: Brief, hirer: string | undefined, working: boolean): string[] => [
   conversationLine(thread),
   ...thread.turns.flatMap((turn, i) => [
     `${GIST_MARK.prompt} ${i === 0 ? 'First prompt' : 'Prompt'} from ${turn.from ? `${turn.from.callsign}, another worker` : i === 0 && hirer ? `${hirer}, which hired it` : 'the user'}:`,
     turn.prompt,
     ...dialogLines(turn),
     `${GIST_MARK.answer} Answer:`,
-    turn.answer ?? '(working on it)',
+    answerOf(turn, working && i === thread.turns.length - 1),
   ]),
 ]
 
@@ -329,7 +340,9 @@ const agent = (board: Board, card: Card, cards: Card[], briefs: Brief[], now: nu
     ...(card.crew ? [`  in ${card.crew.callsign}'s crew, by ${card.crew.by}`] : []),
     ...(card.exempt ?? []).map((e) => `  ${exemptionWords(e)}`),
     ...(hires.length ? [`  under it: ${hires.map((h) => `${h.callsign} (${[statusName(h), ...(h.project === card.project ? [] : [`on ${h.project}`])].join(', ')})`).join(', ')}`] : []),
-    ...(current ? current.threads.flatMap((t) => ['', ...threadLines(t, card.conversations.find((conv) => conv.id === t.id)?.promptBy), ...(t.earlier ? ['', leftOutLine(card.id, t)] : [])]) : ['', 'No saved conversation yet.']),
+    ...(current
+      ? current.threads.flatMap((t) => ['', ...threadLines(t, card.conversations.find((conv) => conv.id === t.id)?.promptBy, isMidTurn(card.status) && t === current.threads.at(-1)), ...(t.earlier ? ['', leftOutLine(card.id, t)] : [])])
+      : ['', 'No saved conversation yet.']),
     ...(earlier.length ? ['', `Earlier sessions of ${card.callsign}, each conversation's command printing every turn:`, ...earlier.flatMap(earlierLines)] : []),
   ]
 }
@@ -798,8 +811,10 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     if (conversation) {
       const briefs = await readThreads(card.id)
       const whole = await wholeThread(card, briefs, conversation)
-      const opening = briefParts(briefs).at(-1)?.threads[0]
-      console.log(wholeLines(whole, opening?.id === conversation ? card.hiredBy?.callsign : undefined).join('\n'))
+      const parts = briefParts(briefs)
+      const opening = parts.at(-1)?.threads[0]
+      const latest = parts[0]?.threads.at(-1)
+      console.log(wholeLines(whole, opening?.id === conversation ? card.hiredBy?.callsign : undefined, isMidTurn(card.status) && latest?.id === conversation).join('\n'))
       return
     }
     const floor = board.floors.find((f) => f.id === card.project)!

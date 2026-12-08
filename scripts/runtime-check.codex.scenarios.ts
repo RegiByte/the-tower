@@ -103,6 +103,7 @@ export const SCENARIOS: Scenario[] = [
       ...exit(),
     ],
   }),
+  one('no-reply', { prompt: 'Testing a note. Do nothing, and reply with nothing at all.', steps: [{ on: DONE }, ...exit()] }),
   one('sent-home', { prompt: LS, steps: [{ on: DONE, pause: 1000, do: { kill: true } }] }),
 ]
 
