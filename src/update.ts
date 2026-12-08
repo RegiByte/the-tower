@@ -1,7 +1,7 @@
 /**
  * `tower update`: moves this checkout to the newest release, a tag `vX.Y.Z` here or on `origin`, and refuses while
- * the tower or the jobs daemon, which it restarts, runs from another checkout (`updateRefusal`). It shows the
- * CHANGELOG.md entries it passes, moves the checkout there (refused while tracked files have changes): a branch the
+ * the tower or the jobs daemon, which it restarts, runs from another checkout (`updateRefusal`). It shows the notes
+ * of the releases it passes, from their tags' messages, moves the checkout there (refused while tracked files have changes): a branch the
  * release descends from is fast-forwarded, anything else is checked out at the tag. It installs, rebuilds
  * Tower 3D when it was built, and restarts the tower when it was running. The host is never restarted, since that
  * ends every session: when a file the host's code is built from changed after the running host started (its control
@@ -26,9 +26,24 @@ const RELEASE = 'v*.*.*'
 export const releasesBetween = (tags: string[], from: string | undefined, to: string): string[] =>
   tags.slice(from === undefined ? 0 : tags.indexOf(from) + 1, tags.indexOf(to) + 1)
 
-/** The changelog's entries for `releases`, newest first as written: each its `## <tag>` heading and what follows. */
-export const entriesFor = (changelog: string, releases: string[]): string[] =>
-  changelog.split(/^(?=## )/m).filter((section) => releases.includes(section.split('\n')[0].slice('## '.length).trim()))
+/** A release's tag, and its notes: empty for a tag whose message is one line, or that has no message of its own. */
+export type Release = { tag: string; notes: string }
+
+// A lightweight tag's `contents` are its commit's message, so only an annotated tag's are read.
+const RELEASE_FORMAT = '%(refname:short)%00%(if:equals=tag)%(objecttype)%(then)%(contents:body)%(end)%00'
+
+/** `git for-each-ref` output in `RELEASE_FORMAT`, in its order. */
+export const releasesOf = (refs: string): Release[] => {
+  const fields = refs.split('\0')
+  return Array.from({ length: (fields.length - 1) / 2 }, (_, i) => ({ tag: fields[2 * i].trim(), notes: fields[2 * i + 1].trim() }))
+}
+
+/** What the update shows of `releases`, given oldest first: newest first, each under its tag. */
+export const notesFor = (releases: Release[]): string =>
+  releases
+    .toReversed()
+    .map(({ tag, notes }) => `## ${tag}\n\n${notes || `Notes in CHANGELOG.md at this tag: git show ${tag}:CHANGELOG.md`}`)
+    .join('\n\n')
 
 /** Commits the release lacks, on the branch the checkout is on or on the detached HEAD it is at (`sha`). */
 export type LeftBehind = { t: 'branch'; branch: string; ahead: number } | { t: 'detached'; sha: string; ahead: number }
@@ -79,14 +94,15 @@ export async function update(paths: SystemPaths): Promise<void> {
   if ((await run(REPO, ['remote', 'get-url', 'origin'])).code !== 0)
     throw new CliError(`No origin remote in ${REPO}: tower update reads the releases from origin`, 'git remote add origin <the tower repository URL>, or rename the remote that is the tower repository to origin')
   await git(REPO, ['fetch', 'origin', '--tags', '--quiet'])
-  const tags = (await git(REPO, ['tag', '--list', RELEASE, '--sort=v:refname'])).split('\n').filter(Boolean)
+  const releases = releasesOf(await git(REPO, ['for-each-ref', `refs/tags/${RELEASE}`, '--sort=v:refname', `--format=${RELEASE_FORMAT}`]))
+  const tags = releases.map((release) => release.tag)
   const newest = tags.at(-1)
   if (newest === undefined) throw new CliError(`No release tag (${RELEASE}) in ${REPO} or on origin`)
   if ((await run(REPO, ['merge-base', '--is-ancestor', newest, 'HEAD'])).code === 0) return console.log(`Up to date: this checkout has ${newest}, the newest release.`)
   const described = await run(REPO, ['describe', '--tags', '--abbrev=0', '--match', RELEASE])
   const from = described.code === 0 ? described.stdout.trim() : undefined
-  const changelog = await git(REPO, ['show', `${newest}:CHANGELOG.md`])
-  console.log(`${from ?? 'this checkout'} → ${newest}\n\n${entriesFor(changelog, releasesBetween(tags, from, newest)).join('').trim()}\n`)
+  const passed = releasesBetween(tags, from, newest)
+  console.log(`${from ?? 'this checkout'} → ${newest}\n\n${notesFor(releases.filter((release) => passed.includes(release.tag)))}\n`)
   if ((await git(REPO, ['status', '--porcelain', '--untracked-files=no'])).trim()) throw new CliError(`${REPO} has uncommitted changes: commit or stash them, then update again`)
 
   const branch = await run(REPO, ['symbolic-ref', '--short', '--quiet', 'HEAD'])

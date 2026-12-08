@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-08",
   "reviewed": "2026-12-07",
-  "refs": ["hub/src/update.ts#update", "hub/src/update.ts#moveTo", "hub/src/update.ts#leftBehindNote", "hub/src/update.ts#releasesBetween", "hub/src/update.ts#entriesFor", "hub/src/update.ts#sourcesOf", "hub/src/update.ts#changedSince", "hub/src/update.ts#updateJobs", "hub/src/cli.ts", "hub/CHANGELOG.md#L3-L13", "hub/.github/workflows/release.yml", "hub/src/machine.ts#REPO", "hub/src/checkouts.ts#updateRefusal", "hub/src/machine.ts#runningCheckouts"]
+  "refs": ["hub/src/update.ts#update", "hub/src/update.ts#moveTo", "hub/src/update.ts#leftBehindNote", "hub/src/update.ts#releasesBetween", "hub/src/update.ts#releasesOf", "hub/src/update.ts#notesFor", "hub/src/update.ts#sourcesOf", "hub/src/update.ts#changedSince", "hub/src/update.ts#updateJobs", "hub/src/cli.ts", "hub/CHANGELOG.md#L3-L13", "hub/.github/workflows/release.yml", "hub/src/machine.ts#REPO", "hub/src/checkouts.ts#updateRefusal", "hub/src/machine.ts#runningCheckouts"]
 }
 ---
 **Problem.** A `git pull` says nothing about whether it changed the host, whose restart ends every session, and gives
@@ -34,8 +34,10 @@ their sessions; an update has to tell them what it asks of them, and never end t
      branch's upstream, and a branch tracking a fork would see only the fork's tags and call itself up to date. A
      clone without `origin` is refused, saying to add or rename it; up to date when the newest release is already in `HEAD`'s history (a checkout ahead of a
      release is left alone);
-  3. shows the changelog entries after the release `HEAD` descends from
-     ([`releasesBetween`](ref:hub/src/update.ts#releasesBetween), [`entriesFor`](ref:hub/src/update.ts#entriesFor));
+  3. shows the notes of the releases after the one `HEAD` descends from
+     ([`releasesBetween`](ref:hub/src/update.ts#releasesBetween)), newest first, read from their tags' messages
+     ([`releasesOf`](ref:hub/src/update.ts#releasesOf), [`notesFor`](ref:hub/src/update.ts#notesFor)). A release with
+     no notes there (a one-line message, or a lightweight tag) says to read `CHANGELOG.md` at that tag;
   4. refuses while tracked files have changes, then stops the tower if it runs, moves the checkout to the tag
      ([`moveTo`](ref:hub/src/update.ts#moveTo), derived from its state): a branch the tag descends from is
      fast-forwarded with `merge --ff-only`, so it stays a branch; a detached `HEAD` or a diverged branch is checked
