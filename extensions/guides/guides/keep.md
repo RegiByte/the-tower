@@ -1,7 +1,7 @@
 # Keep a prompt for later
 
 ```json
-{ "keywords": ["drafts", "keep", "later", "collections", "kept", "tag", "save"], "category": "Keeping things", "order": 10 }
+{ "keywords": ["drafts", "keep", "later", "collections", "kept", "tag", "save"], "category": "Keeping things", "order": 50 }
 ```
 
 An idea that isn't for now goes in the floor's **drafts**: a prompt kept for later, which starts a worker when you are ready, and is then deleted.
