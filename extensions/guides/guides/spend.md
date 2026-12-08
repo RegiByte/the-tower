@@ -4,7 +4,7 @@
 { "keywords": ["stats", "spend", "cost", "tokens", "budget", "usage", "limits", "week", "money", "background"], "category": "Getting around", "order": 6 }
 ```
 
-**Stats**, in the row above the floors in the sidebar, reads what your workers did over any window of time: spend, tokens, turns, how long they waited on you, how many ran at once, the weekly budget's pace, and what landed. A floor's own Stats is in its menu and in the palette ("Open Stats").
+**Stats**, in the row above the floors in the sidebar, reads what your workers did over any window of time: spend, tokens, turns, how long they waited on you, how many ran at once, the weekly budget's pace, and what landed. A floor's own Stats is in its menu as a button and in the palette ("Open Stats").
 
 **The Week** (`/r/week/`) reads the budget week as a yearbook: totals, every worker by floor, the rhythm of the hours.
 

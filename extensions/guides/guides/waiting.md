@@ -4,9 +4,9 @@
 { "keywords": ["waiting", "waits", "next", "attention", "notify", "ring", "question", "permission", "N"], "category": "Getting around", "order": 4 }
 ```
 
-A worker **waits on you** when it asks you a question, holds a permission dialog, is stuck on one of Claude's screens, or finished a turn you haven't answered. The tower page marks it in the sidebar, notifies you and can ring.
+A worker **waits on you** when it asks you a question, holds a permission dialog, is stuck on one of the agent's screens, or finished a turn you haven't answered. The tower page marks it in the sidebar, notifies you and can ring.
 
-**N** (outside a terminal or a text field) or **⌥J** (anywhere) goes to the next one: a question first, then whoever has waited longest. After the workers come what the extensions ask of you, such as a scheduled policy waiting for your go.
+`N` (outside a terminal or a text field) or `⌥J` (anywhere) goes to the next one: a question first, then whoever has waited longest. After the workers come what the extensions ask of you, such as a scheduled policy waiting for your go to run.
 
 In the sidebar a floor folds to one line by its sign, with what waits on you there. A floor where a worker needs you starts open.
 
