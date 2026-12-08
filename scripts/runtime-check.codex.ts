@@ -65,7 +65,7 @@ const report: Runtime<CodexLaunch>['report'] = ({ run, recordings, baseline, fix
   return { markdown, clean }
 }
 
-/** Codex, 8 sessions on its fast model at low effort, on the user's own account, ~3 minutes a run. */
+/** Codex, 11 sessions on its fast model at low effort, on the user's own account, ~3 minutes a run. */
 export const CODEX: Runtime<CodexLaunch> = {
   id: 'codex',
   word: 'Codex',
