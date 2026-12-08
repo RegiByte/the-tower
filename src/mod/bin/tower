@@ -8,5 +8,5 @@ done
 root="$(cd "$(dirname "$self")/../../.." && pwd)"
 # One node process with tsx as its loader: the tsx CLI binds an IPC socket, which a sandbox may forbid. The loader is
 # named by its URL under this checkout, since a bare `tsx` resolves from the caller's folder.
-url="$(printf '%s' "$root" | sed 's/%/%25/g; s/#/%23/g; s/?/%3F/g')"
+url="$(printf '%s' "$root" | sed 's/%/%25/g; s/#/%23/g')"
 exec node --import "file://$url/node_modules/tsx/dist/loader.mjs" "$root/src/cli.ts" "$@"
