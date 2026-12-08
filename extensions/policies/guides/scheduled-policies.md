@@ -19,6 +19,6 @@ Each floor's **Policies** tray in the sidebar opens the Policies panel: each pol
 
 You can ask a worker too: "Which scheduled policies does this floor have, and when did they last run?"
 
-Each time a policy runs, it's session ID is recorded on a stream file the tower keeps, you can use this to your advantage by telling workers to check the latest runs for context, insights, deduplication, etc. 
+Each time a policy runs, its session ID is recorded on a stream file the tower keeps, you can use this to your advantage by telling workers to check the latest runs for context, insights, deduplication, etc. 
 
 E.g in a policy MD file "Check the latest runs for the bugs we reported already, report only new ones."
