@@ -4,8 +4,10 @@
   "title": "Autotidy",
   "description": "Tidies by itself what a worker leaves as it goes home: its processes, its worktree, the kept branches cut under it and the extensions' entries for its checkout, each as Tidy lists them then. What is not safe to remove as it goes is left for Tidy's press.",
   "requires": {
-    "tower": "2.0"
+    "tower": "2.13"
   },
+  "wants": { "guides": "1.0" },
+  "items": { "guides": "guides" },
   "server": "server.ts",
   "settings": {
     "type": "object",

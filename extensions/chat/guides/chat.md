@@ -1,0 +1,13 @@
+# Type to a worker without its terminal
+
+```json
+{ "keywords": ["chat", "message", "prompt", "type", "brief", "send", "attach", "image", "phone"], "category": "Working with workers", "order": 23 }
+```
+
+At the foot of a worker's **Brief** is a plain text box. Type your prompt there and press **⌘↵** or **Send**. **Enter** makes a new line. **Attach** adds images or files, which the worker reads from the tower.
+
+The box sends only while the worker waits at its prompt. At other times you can still type, and the line under the box says why it can't send yet: the worker is busy, it asks you something, or one of Claude's screens holds it.
+
+For a slash command (`/…`) or a shell command (`!…`), and for answering Claude's own screens, use the terminal.
+
+The same box is on the phone, under each worker's Brief.

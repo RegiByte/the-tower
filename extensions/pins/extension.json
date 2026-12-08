@@ -6,6 +6,8 @@
   "requires": {
     "tower": "2.75"
   },
+  "wants": { "guides": "1.0" },
+  "items": { "guides": "guides" },
   "server": "server.ts",
   "client": "client",
   "streams": {
