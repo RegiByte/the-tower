@@ -5,7 +5,8 @@ project. Each worker knows the tower: the `tower` command is on its PATH and the
 to use it. So most of what follows starts as a plain sentence to a worker. What it can do, you can do from the tower
 page or the `tower` command, and the reverse.
 
-Nothing here is a prescribed workflow. These are primitives; combine them the way your work goes.
+Nothing here is a prescribed workflow. These are primitives; combine them the way your work goes. Each gesture is
+also a short guide in the Learning center (`tower kept guides` lists them, the files are under `extensions/*/guides/`).
 
 ## Setting up your floors
 
@@ -22,20 +23,16 @@ Shelf paths are relative to the hub.
 > "Add a floor for my-app: the hub is ~/code/my-app, with ~/code/my-app-api and ~/code/my-app-web as its repos."
 > "Put the notes folder on this floor's shelf."
 
-New floor, beside Floors in the tower page's sidebar, adds a floor for a folder already on your machine, with its
-repos, a repository cloned from its URL (as a job that outlives a tower restart), or a new project started from
-scratch; a floor's Repos view adds and removes its repos (a worker asked for one
-does the same, `tower x floors`).
+New floor, beside Floors in the tower page's sidebar, adds a floor for a folder on your machine, a repository cloned
+from its URL, or a new project ([Add a floor](../extensions/floors/guides/add-floor.md)).
 
 The floors live in `~/.tower/config.json`, which you can also edit by hand (a worker edits it when you ask). The tower
 reads it again on every save. `tower config check` reads it the way the tower does and prints each problem at its
 key; `tower doctor` checks that and everything else the tower needs. Every key is in [config.md](config.md).
 
 **Worktrees.** By default each new worker gets a git worktree of its own, cut in every repo of the floor at
-`<repo>/.worktrees/<name>` on a branch `tower/<name>`, so parallel workers never step on each other's files. Turn it
-off per floor (`worktrees.cutByDefault`), or pick per worker in the New worker dialog: a new worktree, one the floor
-already has, or the main checkout. Ignored files a worktree needs (`.env`, local notes) can be linked into every cut
-with `worktrees.links`.
+`<repo>/.worktrees/<name>` on a branch `tower/<name>`, so parallel workers never step on each other's files
+([Worktrees: each worker its own](../extensions/guides/guides/worktrees.md)).
 
 ## Seeing what a worker made
 
@@ -61,10 +58,9 @@ on that floor with `tower hire … floor <id>`: the hire works there and still r
 `+` on a floor starts a worker, and a kept draft can start one too. Send home on a worker (⌥W for the selected one,
 asked first) ends it and everyone under it that runs; each can be resumed.
 
-A worker's callsign is drawn at random unless you type one as it starts: the New worker dialog's Callsign,
-`tower hire … callsign ZECA` or `tower spawn <project> --callsign ZECA`. A name typed without a number gets one
-(`ZECA-63`) and is refused while a worker on duty has that name; a name typed with its number is refused only when
-that exact callsign is on duty. The callsign is kept for good, across resumes.
+A worker's callsign is drawn at random unless you type one as it starts (the New worker dialog's Callsign,
+`tower hire … callsign ZECA`), and it is kept for good, across resumes. More in the guide
+[Hire workers, and crews](../extensions/guides/guides/hire.md).
 
 ## Checking on a worker
 
@@ -93,10 +89,9 @@ and its reviewers discuss the work before it lands.
   `tower x reviews review <its callsign> --tell`, then answer each note.
 - A hired worker reports to whoever hired it once it has answered the notes, and its reviewer tells that hirer
   the verdict, so a coordinator hears the review loop close without you relaying it.
-- `tower x reviews note` writes a note, `tower x reviews thread` reads one, and `tower x reviews send <CALLSIGN>` points a worker at its new notes.
-- A note that is dealt with can be **resolved**: **resolve** on a note in the Reviews tab, or
-  `tower x reviews resolve 3 4`, appends a note marking those resolved. Resolved notes are dimmed and no longer count as
-  new to anyone; the thread stays append-only, so it still reads as the conversation it was.
+- A note that is dealt with can be **resolved**, from the Reviews tab or `tower x reviews resolve`; the thread stays
+  append-only. `tower x reviews` lists the rest of its words, and [extensions/reviews](../extensions/reviews/README.md)
+  says how it works.
 
 ## Keeping things for later
 
@@ -152,15 +147,10 @@ turns it off; the tower leaves it as Claude sets it.
 
 ## The command palette
 
-⌘K opens the command palette anywhere in the tower page, a terminal included. Type to go to a worker (by callsign,
-task or floor), a floor, a shelf entry or a draft; to run a command, shown with its key; or to do what the selected
-worker and the floors offer: resume, review, send home, a new worker or shell, Tidy. ↑↓ move, Enter picks, Esc
-closes. A pick runs exactly what its button runs, a verb that can't be taken back asking first, and a pick that
-needs words (a prompt, a note) opens the form that takes them. With nothing typed it opens on what the selected worker
-offers, who waits on you and what you picked lately, and below them, to scroll through, everything else: the workers
-on your floor, then on the others, the commands, each floor's verbs, the floors, the shelf, the drafts, and last what
-the tower can teach (the tips) with "Patterns users are discovering", which opens a sheet of the patterns. A typed
-word finds the tips too, two at most. The config's `keys` rebinds ⌘K as `palette`.
+⌘K opens the command palette anywhere in the tower page, a terminal included. Type to go to a worker, a floor, a
+shelf entry or a draft, to run a command, or to do what the selected worker and the floors offer. A pick runs exactly
+what its button runs, asking first for what can't be taken back. More in the guide
+[The command palette](../extensions/guides/guides/palette.md).
 
 ## A worker's brief
 
@@ -172,10 +162,8 @@ held (after each `/clear`, and across resumes), without scrolling its terminal. 
 ## Resume and carry on
 
 Every session's log is kept, so a worker that ended (killed, sent home, its terminal closed) can be **resumed**: a
-new session continuing the same Claude conversation. A floor's past workers are in its archive, by crew, each
-resumable. When the host stops while workers are mid-turn (a restart, a crash), they show as stranded (stopped mid-turn, on
-hover) and offer **carry on**: a resume with a prompt to pick up where they were, or **let go** (⌥W for the selected
-one, as Send home): off duty without resuming, still resumable from the archive (`tower let-go <CALLSIGN>`).
+new session continuing the same Claude conversation. A worker stopped mid-turn when the host stopped (a restart, a
+crash) offers **carry on** or **let go** ([Send home, let go, resume](../extensions/guides/guides/send-home.md)).
 
 > "Resume ODIN-07 and ask it to finish the migration."
 
@@ -184,10 +172,8 @@ From a terminal: `tower ls`, `tower resume <id>`.
 ## Tidy
 
 Each floor's **Tidy** lists what can go: worktrees whose work landed, absorbed branches, review threads of landed
-checkouts (filed, still readable), processes left by sessions no longer running, hires done with their purpose, and
-old logs to archive (`retention.days`). Nothing goes until you press, all of it or one row at a time. Work that
-never landed is only thrown away on purpose (**discard**), after the floor's recovery record (a note on its review
-thread, with reviews on) names how to get it back: where nothing would record it, discard is refused.
+checkouts, leftover processes, finished hires and old logs. Nothing goes until you press, and work that never landed
+goes only on purpose (**discard**) ([Tidy a floor](../extensions/guides/guides/tidy.md)).
 
 > "What would Tidy remove on this floor?"
 
@@ -220,12 +206,9 @@ floor's shelf (`{ "label": "Tower 3D", "renderer": "tower3d" }`).
 
 ## Tips and patterns
 
-The tower page shows one tip at a time in the free end of the shells strip, the next every few minutes. A tip is a
-capability, one line on what the tower lets you do, or a pattern, a short story of what users found doing with it
-that no feature is named for. A tip that names a key shows its chord, and clicking it runs that key. The × dismisses
-a tip for good, and settings turn tips off or bring the dismissed ones back.
-
-The command palette (⌘K) finds them too: a capability that names a key is that command's hint there, and the rest show when what you type matches them. Capabilities are `CAPABILITIES` in `src/shared/capabilities.ts`. Patterns are markdown files in
+The tower page shows one tip at a time in the free end of the shells strip: a capability, one line on what the tower
+lets you do, or a pattern, a short story of what users found doing with it that no feature is named for. The palette
+finds them too ([Tips, and asking the tower](../extensions/guides/guides/tips.md)). Capabilities are `CAPABILITIES` in `src/shared/capabilities.ts`. Patterns are markdown files in
 [patterns/](patterns/), one per story: a `# Title`, a one-paragraph summary, then the story, with invented first names
 and no real companies or numbers. A pull request adds one. Any renderer reads them, the capabilities from
 `/lib/capabilities.js` and the patterns at `GET /patterns`.
