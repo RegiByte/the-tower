@@ -4,7 +4,7 @@
   "name": "Session stuck on booting",
   "summary": "A session that stays booting is Claude on a startup screen the bridge does not recognize (an external CLAUDE.md imports prompt, new dialog copy), or a launch that never drew Claude; recognized screens (trust, login) show as blocked.",
   "in": "host",
-  "reviewed": "2026-12-04",
+  "reviewed": "2026-12-08",
   "refs": ["hub/src/bridge/status.ts#BOOTING", "hub/src/bridge/status.ts#statusOf", "hub/src/bridge/blocked.ts#blockedBy", "hub/src/bridge/composer.ts#AT_COMPOSER", "hub/src/cli.ts"]
 }
 ---
@@ -21,7 +21,8 @@ from the log) or `tower attach <id>` ([`cli.ts`](ref:hub/src/cli.ts)). Its log h
 **Likely causes.**
 - Every session starts [`booting`](ref:hub/src/bridge/status.ts#BOOTING) and leaves it on the first
   `SessionStart` ([`statusOf`](ref:hub/src/bridge/status.ts#statusOf)). Startup dialogs come before
-  `SessionStart`, so no hook fires while one waits.
+  `SessionStart`, so no hook fires while one waits. A Codex session raises no hook before its first prompt and
+  leaves `booting` when its screen draws its empty composer ([[codex]]); one left booting shows another screen.
 - The workspace trust dialog, shown the first time Claude runs in a directory outside a trusted one. It preselects
   "No, exit". A worktree, inside its trusted repo's
   [`.worktrees/`](ref:hub/src/shared/repos.ts#WORKTREES_DIR), doesn't raise it; a new hub does.
