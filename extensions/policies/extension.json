@@ -530,7 +530,7 @@
         ],
         "additionalProperties": false
       },
-      "description": "Start a run of a policy: its file parsed now, a worker spawned on its prose with its `hire`, and a run fact appended to the project's `runs` stream (a worker whose fact can't be appended is killed). It needs no approval (the caller consents), except `auto`, refused unless the file's words as read now are approved. A slot's run (`auto`, `offer`) is refused while the policy is paused; a run by hand starts and leaves it paused. Refused for an invalid policy, another runner's, a slot already run, or the host down; `limited` while as many of its runs run as its `live`. A policy's runs, passes and approvals are taken one at a time.",
+      "description": "Start a run of a policy: its file parsed now, a worker spawned on its prose with its `hire`, and a run fact appended to the project's `runs` stream (a worker whose fact can't be appended is killed). It needs no approval (the caller consents), except `auto`, refused unless the file's words as read now are approved. A slot's run (`auto`, `offer`) is refused while the policy is paused, and an offer's after a pause withdrew it; a run by hand starts and leaves it paused. Refused for an invalid policy, another runner's, a slot already run, or the host down; `limited` while as many of its runs run as its `live`. A policy's runs, passes and approvals are taken one at a time.",
       "words": {
         "label": "Run now",
         "hint": "start a run of the policy now"
@@ -710,7 +710,7 @@
         ],
         "additionalProperties": false
       },
-      "description": "Record a slot of a policy the runner saw and didn't start, and why: `offered`, `no-work`, `held` (live was full), `check-failed`, `paused`. Refused once the slot has a fact."
+      "description": "Record a slot of a policy the runner saw and didn't start, and why: `offered`, `no-work`, `held` (live was full), `check-failed`, `paused`. Refused once the slot has a fact. Refused, but for `paused`, while the policy is paused: the runner decides the slot again."
     },
     "approve": {
       "scope": "project",

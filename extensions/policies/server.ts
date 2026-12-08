@@ -141,6 +141,14 @@ type NamedInput = { project: string; policy: string }
 /** The policies extension's part of a floor, as the board holds it. */
 export const policiesOf = (floor: Floor | undefined): FloorPolicies | undefined => floor?.x?.policies as FloorPolicies | undefined
 
+/** Whether a pause since a slot's offer withdrew it: its latest offered pass is no later than the policy's latest pause. */
+const withdrawn = (policy: string, slot: number, facts: PolicyFacts): boolean => {
+  const name = slotName(slot)
+  const offered = facts.passes.findLast(([, p]) => p.policy === policy && p.slot === name && p.outcome === 'offered')
+  const paused = facts.pauses.findLast(([, c]) => c.policy === policy && c.t === 'p')
+  return offered !== undefined && paused !== undefined && offered[0] <= paused[0]
+}
+
 const start: Start = (ctx) => {
   const facts = (project: string): PolicyFacts => factsOf({ runs: ctx.own.streams(RUNS, project) as Runs, approvals: ctx.own.streams(APPROVALS, project) as Approvals })
 
@@ -198,6 +206,8 @@ const start: Start = (ctx) => {
         const { header, prompt } = file.parsed as Extract<Parsed, { ok: true }>
         if (input.start !== 'hand' && pausedOf(policy, facts(project), Date.now()))
           return apiError('refused', `${tagOf(policy)} is paused: its slots pass until it is resumed (\`tower x policies resume-now ${tagOf(policy)}\`); a run by hand still starts`)
+        if (input.start === 'offer' && withdrawn(policy, slot!, facts(project)))
+          return apiError('refused', `${tagOf(policy)}'s offer of ${slotName(slot!)} was withdrawn by a pause: \`tower x policies run-now ${tagOf(policy)}\` runs it by hand`)
         if (input.start === 'auto' && !facts(project).approvals.some(([, a]) => a.policy === policy && a.hash === file.hash))
           return apiError('refused', `${tagOf(policy)} is not approved as it is now (${shortHash(file.hash)}): it starts on its own only on approved words`)
         if (slot !== undefined && facts(project).runs.some(([, r]) => r.policy === policy && r.slot === slotName(slot))) return apiError('refused', `${tagOf(policy)} already ran for ${slotName(slot)}`)
@@ -229,6 +239,7 @@ const start: Start = (ctx) => {
       const refused = slotRefusal(policy, file.parsed, slot)
       if (refused) return refused
       if (slotSeen(policy, slot, facts(project))) return apiError('refused', `${slotName(slot)} of ${tagOf(policy)} already has a fact`)
+      if (outcome !== 'paused' && pausedOf(policy, facts(project), Date.now())) return apiError('refused', `${tagOf(policy)} was paused since the slot was decided: decide it again, it passes as paused`)
       const fact: PassFact = { policy, hash: file.hash, slot: slotName(slot), outcome, ...(check && { check }) }
       await append(project, RUNS, 's', fact, (held) => slotSeen(policy, slot, held))
       return { t: 'ok' }
