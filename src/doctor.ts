@@ -104,7 +104,6 @@ const binariesOf = (config: Config, runtime: Runtime): Binary[] => {
   return [...byFile].map(([file, names]) => ({ runtime, file, names, env }))
 }
 
-/** How a line names a binary: itself, and the commands that start it when `argv` names several. */
 /**
  * Each distinct command the config's `runtimes.<runtime>.argv` names, for a runtime an extension contributes: its
  * binary and the arguments it passes before the tower's (`node agent.mjs`), so one under several names is checked once.
@@ -120,6 +119,7 @@ const commandsOf = (config: Config, runtime: Runtime): Command[] => {
   return [...byArgv.values()].map(({ argv: [file, ...args], names }) => ({ runtime, file, args, names, env }))
 }
 
+/** How a line names a binary: itself, and the commands that start it when `argv` names several. */
 const binaryLabel = ({ runtime, file, names }: Binary): string => (names.length ? `${file} (${names.map((n) => `runtimes.${runtime}.argv.${n}`).join(', ')})` : file)
 
 /** What installs each core runtime. */
