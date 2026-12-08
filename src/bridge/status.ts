@@ -92,6 +92,7 @@ const statusAfter = (status: Unblocked, compaction: Compaction | undefined, even
   if (happening.t === 'compaction.started') return happening.trigger === 'manual' ? 'working' : status
   if (happening.t === 'compaction.ended' || happening.t === 'compaction.failed') return compaction?.trigger === 'manual' ? (compaction.resumes ?? 'idle') : status
   if (happening.t === 'turn.stopped' && status === 'idle') return status
+  if (happening.t === 'composer.drawn') return status === 'booting' ? 'idle' : status
   return statusOf(happening) ?? status
 }
 
