@@ -126,6 +126,7 @@ export function gistOf(c: Card): Gist | undefined {
   if (c.startFailure) return { kind: 'broken', text: c.startFailure }
   if (c.eventsLost) return { kind: 'broken', text: c.eventsLost }
   if (c.failure) return { kind: 'broken', text: c.failure }
+  if (c.unready) return { kind: 'blocked', text: c.unready }
   if (c.blocked) return { kind: 'blocked', text: BLOCKED_TEXT[c.blocked] }
   if (c.status === 'needs_input' && c.tool) return { kind: 'asks', text: askedFor(c) ?? c.tool }
   if (c.compacting) return { kind: 'compacts', text: 'compacting the conversation' }

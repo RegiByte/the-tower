@@ -58,8 +58,9 @@ facts fold and the brief read the extras they need too, and the brief keeps log 
 internal to the bridge (it never reaches the board, the API or a log). Besides the events both runtimes share, it holds: `ready` (the session can take a prompt; Claude's `SessionStart` other than after a
 compaction), prompts and their delivery carrying an `id` (a prompt sent during a turn waits and is delivered inside
 it), `said` (a step's text logged apart from the step), `permission.answered`, `compaction.failed`, `turn.retrying`,
-`conversation.titled`, `runtime.models`, and `charged` (what one request cost, for a runtime that says it besides its
-running total).
+`conversation.titled`, `runtime.models`, `charged` (what one request cost, for a runtime that says it besides its
+running total), and `runtime.unready` (the runtime can't run a turn, and why: the card says it, `card.unready`, until a
+step answers).
 
 [`normalizeClaude`](ref:hub/src/bridge/runtimes/claude.ts#normalizeClaude) reads Claude's classic hooks and its mod's
 events. How a tool call reads in words is presentation, not what happened, so the normalizer leaves it out: a

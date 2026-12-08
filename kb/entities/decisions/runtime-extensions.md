@@ -93,7 +93,8 @@ declaration, were closed.
 - **Readiness is a hook.** `tower doctor` runs each command of the config's `argv` with `version.args` and places the
   release against `tested`, then runs the optional doctor module ([`RuntimeDoctor`](ref:hub/src/shared/runtimes.ts#RuntimeDoctor),
   [`contributedVerdicts`](ref:hub/src/doctor.ts#contributedVerdicts)), which says whether the agent can run a turn
-  (a provider signed in) and prints no secret.
+  (a provider signed in) and prints no secret. At run time, a runtime that can't run a turn posts what its reader
+  turns into the neutral `runtime.unready`, which the card says while the session lives and `tower hire` fails with.
 
 [`examples/extensions/echo`](ref:hub/examples/extensions/echo/extension.json) holds the contract to its word: an agent
 of a few lines, its sessions recorded on a sandbox and replayed through the registry

@@ -1035,6 +1035,7 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     const hired = await readBoard()
     const card = hired.floors.flatMap((f) => f.cards).find((c) => c.id === reply.id)!
     if (card.startFailure) throw new CliError(`Hired ${card.callsign}, session ${reply.id}, and it never started: ${card.startFailure}`)
+    if (card.unready) throw new CliError(`Hired ${card.callsign}, session ${reply.id}, and it can't work: ${card.unready}`)
     const note = modelNote(board.runtimes[form.runtime], form.model)
     console.log([...hiredLines(hired, floor, reply, form), ...(note ? [`${form.model}: ${note}`] : [])].join('\n'))
   },

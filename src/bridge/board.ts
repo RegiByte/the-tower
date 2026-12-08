@@ -93,6 +93,11 @@ export type Card = {
    * `failed`: absent for a runtime whose log doesn't say (Claude). A failed turn holds it whole (`Turn.error`). @since 2.83
    */
   failure?: string
+  /**
+   * Why its runtime can't run a turn, as the runtime said it, in words that name the fix: no provider it can reach,
+   * say. Gone once a step of it answers. @since 2.92
+   */
+  unready?: string
   /** The Claude session name its peers message it by (`SendMessage`'s `to`), while its Claude runs. */
   peer?: string
   /** The runtime it runs, the key of its entry in `board.runtimes` (`runtimeOf`): any string, so a renderer reads past one it doesn't know. @since 2.0 */
@@ -708,6 +713,7 @@ const card = (
     ...(startFailed(facts) && { startFailure: startFailure(header, labelOf(runtime), facts.exitCode!) }),
     ...(facts.eventsLost !== undefined && { eventsLost: eventsLost(labelOf(runtime), facts.eventsLost, life.live) }),
     ...(life.status === 'failed' && facts.error !== undefined && { failure: facts.error }),
+    ...(facts.unready !== undefined && life.live && { unready: `${labelOf(runtime)} can't run a turn: ${facts.unready}` }),
     peer: peers.find((p) => p.session === header.id)?.name,
     runtime,
     project: header.project,

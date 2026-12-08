@@ -90,6 +90,8 @@ export type Neutral =
   | { t: 'runtime.models'; models: RuntimeModel[] }
   /** The runtime's events stopped reaching the tower: what posts them failed, with its error. */
   | { t: 'events.lost'; error: string }
+  /** The runtime can't run a turn, and `why`, in its own words naming the fix: no provider it can reach, say. */
+  | { t: 'runtime.unready'; why: string }
   /** The runtime named the conversation. */
   | { t: 'conversation.titled'; agent?: string; title: string }
   /** Something the runtime raised that no fold reads: it still says the session was heard from. */

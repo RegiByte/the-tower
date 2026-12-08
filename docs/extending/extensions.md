@@ -431,6 +431,8 @@ echo/
 - **`doctor`**, optional, names a module whose default export (`RuntimeDoctor`) `tower doctor` runs on each command of
   the config's `argv` once its release is read (`argv` and `version.args` run as one command), such as whether the
   agent has a provider it can reach. It runs the command as it likes and prints no secret.
+- **A runtime that can't run a turn** says so with the neutral `runtime.unready` and why, naming the fix: the card
+  says it (`card.unready`) while the session lives, and `tower hire` fails with it.
 - **While it runs.** The tower imports the module as the extension starts and drops it as it halts, so a restart or a
   toggle takes effect without restarting the tower; `tower extensions check` loads it as the tower would. Each session
   of the runtime is read again whenever it changes: its fold's checkpoint is keyed by the module's source. While the
