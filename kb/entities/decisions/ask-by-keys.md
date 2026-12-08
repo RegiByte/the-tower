@@ -129,7 +129,7 @@ answer right matters more than always answering: a refusal leaves the dialog for
   it. The runtime-check scenarios `ask-permission`, `ask-questions`, `ask-plan`, `ask-parallel` and `trust-dialog` (Claude) and
   `ask-permission`, `ask-questions`, `ask-undo` (opencode) and `ask-permission`, `ask-questions` (Codex) call the verbs on
   each new release, refusals included, so a release that moves a dialog fails its check ([[new-claude-release]],
-  [[new-opencode-release]]).
+  [[new-opencode-release]], [[new-codex-release]]).
 
 **Alternatives considered.**
 - *Claude's `PermissionRequest` hook decides*: the mod would hold the request open and answer it with the verb's
