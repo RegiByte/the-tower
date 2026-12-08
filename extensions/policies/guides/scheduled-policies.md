@@ -19,6 +19,12 @@ Each floor's **Policies** tray in the sidebar opens the Policies panel: each pol
 
 You can ask a worker too: "Which scheduled policies does this floor have, and when did they last run?"
 
-Each time a policy runs, its session ID is recorded on a stream file the tower keeps, you can use this to your advantage by telling workers to check the latest runs for context, insights, deduplication, etc. 
+**Each run can read the runs before it.** The tower records every run with its worker, so a run can see what earlier runs did. The command is:
 
-E.g in a policy MD file "Check the latest runs for the bugs we reported already, report only new ones."
+```
+tower x policies runs
+```
+
+It lists the policy's latest runs, newest first (five unless told `--limit <n>`, twenty at most): each with its worker, what it showed and its latest answer. `tower agent <CALLSIGN>` reads one run in full. Every run is already told to read them before it starts and to end with what the next run needs to know. Say in the policy what to use them for, such as context, insights or not repeating itself. For example, a policy's prose can say:
+
+> "Run `tower x policies runs` first, and report only the bugs no earlier run reported."
