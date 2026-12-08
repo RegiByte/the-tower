@@ -39,17 +39,17 @@ test("codex: the models a spawn can name are those Codex listed as the session s
   assert.deepEqual(models.find((m) => m.id === 'gpt-6.2-sol'), { id: 'gpt-6.2-sol', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], context: 500000 })
 })
 
-test('codex: a permission holds the worker until its call runs', () => {
+test('codex: a permission holds the worker until its call runs, tied to the call in flight with its tool and input', () => {
   const log = fixture('codex-permission')
   assert.deepEqual(timeline(log), [['idle', 0.274], ['working', 2.42], ['needs_input', 6.982], ['working', 8.671], ['done', 10.662], ['exited', 13.57]])
-  assert.deepEqual(asksTimeline(log), [[6.982, ['permission']], [8.671, []]])
+  assert.deepEqual(asksTimeline(log), [[6.982, ['permission exec-0c9e6d2f-6f4d-4850-9bca-27c3a7b5b049']], [8.671, []]])
   assert.deepEqual(turnsOf(log).map((t) => stepWords(t.steps)), [['Bash ok: tower whoami', 'Bash ok: touch /var/tmp/tower-codex-check/allowed.txt']])
 })
 
 test('codex: a denied permission interrupts the turn, which ends idle with no answer, its call abandoned', () => {
   const log = fixture('codex-deny')
   assert.deepEqual(timeline(log), [['idle', 0.278], ['working', 2.432], ['needs_input', 7.559], ['idle', 9.237], ['exited', 12.217]])
-  assert.deepEqual(asksTimeline(log), [[7.559, ['permission']], [9.237, []]])
+  assert.deepEqual(asksTimeline(log), [[7.559, ['permission exec-84cac0e9-1dfa-4599-bf1d-4a8034f9412d']], [9.237, []]])
   const [turn] = turnsOf(log)
   assert.equal(turn.answer, undefined)
   assert.deepEqual(stepWords(turn.steps), ['Bash ok: tower whoami', 'Bash abandoned: touch /var/tmp/tower-codex-check/denied.txt'])

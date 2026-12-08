@@ -4,12 +4,15 @@
  *
  * Codex raises no hook before its first prompt: a session spawned without one is read as at its prompt from its
  * screen, once its composer is drawn. A tool's permission (`PermissionRequest`) names no call, and its input carries a
- * `description` its call's doesn't; a question is the question tool's call itself, its dialog up until the call ends.
+ * `description` its call's doesn't: it is about the call in flight with its tool and the rest of its input, any of
+ * which Codex's sandbox may ask about as it runs. A question is the question tool's call itself, its dialog up until
+ * the call ends.
  * A model request is a step of the turn only when it samples: a compaction's request is the compaction's.
  */
 import type { LogEvent, ModEvent, SessionHeader } from '../../shared/model.ts'
 import { screenText } from '../blocked.ts'
 import { askOption, listsQuestions, permissionAsk, type AskCall } from '../asks.ts'
+import { codexAsks } from './codex-asks.ts'
 import { RESUMES, towerFactOf, type Happening, type Normalizer, type RuntimeModel, type RuntimeReader, type ToolFormat } from '../events.ts'
 import type { Tokens } from '../facts.ts'
 import { identityOf } from '../status.ts'
@@ -32,10 +35,12 @@ const tokensOf = (u: Usage): Tokens => ({ input: u.input_tokens - u.cached_input
  * What a permission asks about, as the call it holds would end with it: its tool and its input without the
  * `description` Codex adds to the request. Its call's end answers it.
  */
-const requestOf = (tool: unknown, input: unknown): string => {
+const calledOf = (input: unknown): Record<string, unknown> => {
   const { description: _, ...called } = input as Record<string, unknown>
-  return identityOf(String(tool), called)
+  return called
 }
+
+const requestOf = (tool: unknown, input: unknown): string => identityOf(String(tool), calledOf(input))
 
 /** What one hook line means: none, one or several events. */
 const happeningsOf = (hook: ModEvent): Happening[] => {
@@ -51,13 +56,13 @@ const happeningsOf = (hook: ModEvent): Happening[] => {
     case 'PostModelRequest':
       return hook.kind === 'sampling' && hook.status === 'completed' ? [{ t: 'turn.step', model: String(hook.model), tokens: tokensOf(hook.token_usage as Usage) }] : [{ t: 'heard' }]
     case 'PreToolUse': {
-      const call: Happening = { t: 'tool.call', id: String(hook.tool_use_id), tool: String(hook.tool_name), input: hook.tool_input as Record<string, unknown> }
+      const call = { t: 'tool.call', id: String(hook.tool_use_id), tool: String(hook.tool_name), input: hook.tool_input as Record<string, unknown> } as const
       return hook.tool_name === QUESTION_TOOL
         ? [call, { t: 'tool.started' }, { t: 'permission.requested', kind: 'question', call: String(hook.tool_use_id) }]
-        : [call, { t: 'tool.started' }]
+        : [{ ...call, askable: true }, { t: 'tool.started' }]
     }
     case 'PermissionRequest':
-      return [{ t: 'permission.requested', kind: 'permission', request: requestOf(hook.tool_name, hook.tool_input) }]
+      return [{ t: 'permission.requested', kind: 'permission', request: requestOf(hook.tool_name, hook.tool_input), asked: { tool: String(hook.tool_name), input: calledOf(hook.tool_input) } }]
     case 'PostToolUse':
       return [
         { t: 'tool.done', id: String(hook.tool_use_id) },
@@ -144,5 +149,4 @@ export const codexAskCall = (tool: string, input: Record<string, unknown>): AskC
         })),
       }
 
-/** Codex's dialogs are not answered by keys yet: `ask/answer` refuses its asks, which its terminal answers. */
-export const codex: RuntimeReader = { normalizer: normalizeCodex, tools: codexTools, askCall: codexAskCall }
+export const codex: RuntimeReader = { normalizer: normalizeCodex, tools: codexTools, askCall: codexAskCall, asks: codexAsks }

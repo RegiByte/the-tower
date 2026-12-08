@@ -27,7 +27,8 @@ export type Ask = { kind: AskKind; since: number; call?: string; request?: strin
 
 /**
  * A tool call in flight: its tool and the input it was called with, which is what an ask about it asks, the subagent
- * whose loop called it, and whether its permission check said the user will be asked.
+ * whose loop called it, and whether the user may be asked about it: its permission check said so, or its runtime asks
+ * with no check.
  */
 export type CallInFlight = { call: string; tool: string; input: Record<string, unknown>; agent?: string; asked?: true }
 
@@ -183,7 +184,7 @@ const asksAfter = ({ asks, calls }: SessionState, event: NormalEvent): Pick<Sess
   const happening = event[2]
   switch (happening.t) {
     case 'tool.call':
-      return { asks, calls: [...(calls ?? []), { call: happening.id, tool: happening.tool, input: happening.input, ...(happening.agent !== undefined && { agent: happening.agent }) }] }
+      return { asks, calls: [...(calls ?? []), { call: happening.id, tool: happening.tool, input: happening.input, ...(happening.agent !== undefined && { agent: happening.agent }), ...(happening.askable && { asked: true as const }) }] }
     case 'tool.checked': {
       if (happening.result.decision === 'ask') return { asks, calls: calls?.map((c) => (c.call === happening.id ? { ...c, asked: true } : c)) }
       const left = calls?.filter((c) => c.call !== happening.id)
