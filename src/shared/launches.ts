@@ -1,6 +1,7 @@
 /** Each runtime's composer of the sessions the host starts, and the flags each composes, which no contributor may pass. */
 import type { Runtime } from './model.ts'
 import { claudeResume, claudeSpawn, EVERY_PART, EVERY_PLACE, flagName, type HostStart, type Place, type ResumeLaunch, type SpawnLaunch } from './launch.ts'
+import { codexResume, codexSpawn } from './launch-codex.ts'
 import { opencodeResume, opencodeSpawn } from './launch-opencode.ts'
 
 type Composer = { spawn: (s: SpawnLaunch, place: Place) => HostStart; resume: (s: ResumeLaunch, place: Place) => HostStart }
@@ -8,6 +9,7 @@ type Composer = { spawn: (s: SpawnLaunch, place: Place) => HostStart; resume: (s
 const COMPOSERS: Record<Runtime, Composer> = {
   claude: { spawn: claudeSpawn, resume: claudeResume },
   opencode: { spawn: opencodeSpawn, resume: opencodeResume },
+  codex: { spawn: codexSpawn, resume: codexResume },
 }
 
 export const spawnRequest = (s: SpawnLaunch, place: Place): HostStart => COMPOSERS[s.runtime].spawn(s, place)
@@ -28,4 +30,4 @@ const flagsOf = (runtime: Runtime): string[] => [
  * The flags the core composes, by runtime: a contributor may pass none of them. Claude's `--` ends the flags before a
  * prompt; its `--plugin-dir` also loads the tower mod.
  */
-export const CORE_FLAGS: Record<Runtime, string[]> = { claude: flagsOf('claude'), opencode: flagsOf('opencode') }
+export const CORE_FLAGS: Record<Runtime, string[]> = { claude: flagsOf('claude'), opencode: flagsOf('opencode'), codex: flagsOf('codex') }

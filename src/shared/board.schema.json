@@ -1037,7 +1037,7 @@
         "trust",
         "login"
       ],
-      "description": "Claude's screens that hold a session before it starts: nothing happens until the user answers on the screen, and no hook is raised while they show. `trust`: the workspace trust dialog, raised in every folder Claude hasn't been told to trust (every new worktree). `login`: first-run setup and sign-in, raised when Claude has no account on this machine."
+      "description": "The screens that hold a session before it starts: nothing happens until the user answers on the screen, and no hook is raised while they show. `trust`: Claude's workspace trust dialog, raised in every folder Claude hasn't been told to trust (every new worktree). `login`: first-run setup and sign-in, raised when Claude or Codex has no account on this machine."
     },
     "Attention": {
       "type": "string",
@@ -4435,9 +4435,14 @@
         "peers",
         "callsignInTui",
         "slashCommands",
-        "modelList"
+        "modelList",
+        "failedTurns",
+        "commentary",
+        "promptOrigin",
+        "subagents",
+        "askAnswers"
       ],
-      "description": "A feature a runtime's workers may lack: rate limits read, `watching` (a turn that wakes itself), messages between workers, the callsign shown in its own TUI, slash commands seen in the log, and a model list that holds every model it runs (`modelList`): without one, a model missing from `models` may still run, such as one the user defined, so a form takes any id typed."
+      "description": "A feature a runtime's workers may lack: rate limits read, `watching` (a turn that wakes itself), messages between workers, the callsign shown in its own TUI, slash commands seen in the log, and a model list that holds every model it runs (`modelList`): without one, a model missing from `models` may still run, such as one the user defined, so a form takes any id typed. Since 2.80: `failedTurns`, a turn that fails seen to end (without it the worker reads as working until its next event); `commentary`, what the agent says between its tool calls, beside each turn's final answer; `promptOrigin`, who sent a prompt; `subagents`, the subagents it runs; `askAnswers`, its asks answered by keys (`ask/answer`)."
     },
     "Job": {
       "type": "object",
