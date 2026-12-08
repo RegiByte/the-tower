@@ -6,6 +6,7 @@ import { briefKey, briefNewHtml, expandedSaid, followExecutors, FOLLOWING, follo
 import { type StatsRange, STATS_ALL, statsHtml } from '/lib/stats.js'
 import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
+import { runtimeLabel } from '/lib/cards.js'
 import { keepShownTabs, morphPanel, keepingFocus, failedHtml, fileCall, pressing, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
 import { readViewer, seenOf } from '/lib/viewer.js'
 import { actionId, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
@@ -1658,7 +1659,7 @@ export function startPanels(started: PanelsDeps) {
       const atDesk = el.closest('#desk-brief')
       const threads = atDesk ? deskBrief?.threads : panelAs('logbook')?.threads
       const of = atDesk ? deskBrief && findCard(boardNow()!, deskBrief.id) : panelAs('logbook')?.card
-      if (said && threads && of) return copiedAs(saidText(threads, said)!, saidWhat(threads, said, boardNow()!.runtimes[of.runtime].label)!)
+      if (said && threads && of) return copiedAs(saidText(threads, said)!, saidWhat(threads, said, runtimeLabel(boardNow()!, of.runtime))!)
       const shown = el.closest<HTMLElement>('[data-brief-shown]')?.dataset.briefShown
       const sh = shown && of?.shown.find((s) => s.target === shown)
       if (sh) return atDesk ? openShown(sh) : goShown(of!.id, sh.target)

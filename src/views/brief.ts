@@ -229,7 +229,7 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
     if (target.closest('[data-region]') && host.contains(target.closest('[data-region]'))) return
     if (target.closest('[data-brief-new]')) return follow.dispatch({ type: 'jump' })
     const said = target.closest<HTMLElement>('[data-copy-said]')?.dataset.copySaid
-    if (said && threads) return copy(saidText(threads, said)!, saidWhat(threads, said, board.runtimes[card.runtime].label)!)
+    if (said && threads) return copy(saidText(threads, said)!, saidWhat(threads, said, runtimeLabel(board, card.runtime))!)
     const shown = target.closest<HTMLElement>('[data-brief-shown]')?.dataset.briefShown
     if (target.closest('[data-open-terminal]')) return kit.display(subject, { view: 'tower/terminal' })
     if (shown) return kit.display(shownSubject(card, shownOf(shown)!))
