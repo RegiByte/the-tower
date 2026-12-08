@@ -53,7 +53,7 @@ conversation, and is read as at its prompt once its screen draws the empty compo
 while it boots). A positional prompt starts the conversation as Codex boots. Its `session_id` is its thread id, the
 conversation a resume continues. `UserPromptSubmit` opens a turn; a sampling `PostModelRequest` is a step, with its
 model and tokens (a compaction's request is the compaction's); `Stop` ends the turn with its final answer;
-`Interrupt` (Esc, or a denied permission) ends it idle. `PreCompact` and `PostCompact` bound a compaction, manual or
+`Interrupt` (Esc, or a denied permission) ends it idle, and the calls it cut off read abandoned in the Brief. `PreCompact` and `PostCompact` bound a compaction, manual or
 automatic. The models a spawn can name are those `codex debug models` lists, logged as a fact as each session starts
 ([`codexModelsFact`](ref:hub/src/codex.ts#codexModelsFact)); with their context windows, a step's tokens give its
 context use.
