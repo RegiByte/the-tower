@@ -90,3 +90,10 @@ test('codex: an automatic compaction runs inside the turn, and one at the next p
     ['Run `cat README.md` in the shell, then reply with one short sentence.', ['Bash ok: cat README.md']],
   ])
 })
+
+test('codex: a turn that ends with no reply, its Stop carrying none, ends done with no answer', () => {
+  const log = fixture('codex-no-reply')
+  assert.deepEqual(timeline(log), [['idle', 0.273], ['working', 2.587], ['done', 6.025], ['exited', 8.844]])
+  const [turn] = turnsOf(log)
+  assert.deepEqual([turn.answer, turn.answeredAt, stepWords(turn.steps)], [undefined, undefined, ['Bash ok: tower whoami']])
+})
