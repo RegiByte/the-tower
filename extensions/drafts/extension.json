@@ -3,7 +3,9 @@
   "version": "1.1",
   "title": "Drafts",
   "description": "Prompts kept for later: edited in a renderer, then sent to a new session or typed into a worker, and deleted.",
-  "requires": { "tower": "2.0" },
+  "requires": { "tower": "2.13" },
+  "wants": { "guides": "1.0" },
+  "items": { "guides": "guides" },
   "server": "server.ts",
   "client": "client",
   "commands": {

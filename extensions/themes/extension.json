@@ -4,6 +4,8 @@
   "title": "Themes",
   "description": "Two looks for the tower page, offered and not loaded until picked: Aqua (themes/aqua), the horizon from a beach, and Flamingo (themes/flamingo), a coastal city in neon. Set renderers.page.theme to one.",
   "requires": { "tower": "2.34" },
+  "wants": { "guides": "1.0" },
+  "items": { "guides": "guides" },
   "themes": {
     "page": {
       "aqua": { "title": "Aqua", "file": "aqua.css" },

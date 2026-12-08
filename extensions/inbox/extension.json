@@ -6,7 +6,9 @@
   "requires": {
     "tower": "2.75"
   },
+  "items": { "guides": "guides" },
   "wants": {
+    "guides": "1.0",
     "reviews": "2.0",
     "pins": "1.1"
   },

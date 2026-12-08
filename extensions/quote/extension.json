@@ -4,6 +4,8 @@
   "title": "Quote to worker",
   "description": "Pick text in a markdown, text, code or html file a worker showed and write the worker a prompt about it: the prompt quotes the passage and says where it is in the file.",
   "requires": { "tower": "2.49" },
+  "wants": { "guides": "1.0" },
+  "items": { "guides": "guides" },
   "client": "client",
   "views": {
     "composer": {
