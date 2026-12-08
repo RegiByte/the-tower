@@ -105,7 +105,8 @@ renderer can draw the brief alike, inline.
   its prompt and its answer, read from the log by [`stepsOf`](ref:hub/src/bridge/turns.ts#stepsOf): its words between
   tool calls (`turn.step`'s `answer`), each main-loop tool call in one line
   ([`lineOf`](ref:hub/src/bridge/runtimes/claude.ts#lineOf): its telling field, a path relative to the session's folder)
-  with how it ended (`tower.tool.result`, `tower.tool.abandoned`) and how long it ran (`PostToolUse`), and each message
+  with how it ended (`tower.tool.result`, `tower.tool.abandoned`, or abandoned when its turn ended aborted with it still
+  running, for a runtime whose interrupt names no call) and how long it ran (`PostToolUse`), and each message
   it sent another worker (`session.send`, its recipient named through
   [`deliveries`](ref:hub/src/bridge/messages.ts#deliveries); its `SendMessage` call is not drawn again). Since 2.68, each
   file or address it showed the user (`tower.show`, [[agent-show]]) is a `shown` step, after the calls of the message
