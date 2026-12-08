@@ -45,7 +45,7 @@ test('spawnCall: the runtime picked is sent; runtimeRefusal names the fix for on
   assert.equal(spawnCall(floor, { ...spawnDefaults(floor), runtime: 'opencode' })[1].runtime, 'opencode')
   assert.equal(runtimeRefusal(boardOf(WITH_OPENCODE), 'opencode', RUNTIMES), '')
   assert.match(runtimeRefusal(boardOf(SINGLE), 'opencode', RUNTIMES), /add "runtimes": \{"opencode"/)
-  assert.match(runtimeRefusal(boardOf(SINGLE), 'codex', RUNTIMES), /knows no runtime "codex"/)
+  assert.match(runtimeRefusal(boardOf(SINGLE), 'gemini', RUNTIMES), /knows no runtime "gemini"/)
 })
 
 test('modelNote: any model id is taken where the list may miss some, said when it is not in the list', () => {

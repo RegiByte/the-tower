@@ -133,7 +133,7 @@ test("A wait's ask on the board is its call's read, what a permission writes sai
       runtimes.add(log.header.runtime ?? 'claude')
     }
   }
-  assert.deepEqual([...runtimes].sort(), ['claude', 'opencode'])
+  assert.deepEqual([...runtimes].sort(), ['claude', 'codex', 'opencode'])
 })
 
 test("The board says an edit by its replacements' lines and a write by its own, never their text", () => {
