@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-04",
   "reviewed": "2026-12-08",
-  "refs": ["hub/src/cli-verbs.ts#CLI_VERBS", "hub/src/directory.ts#cardAt", "hub/src/directory.ts#cardFacts", "hub/src/shared/crews.ts#workerAt", "hub/src/shared/crews.ts#holdersOf", "hub/src/mod/bin/tower", "hub/src/mod/skills/handbook/SKILL.md", "hub/src/bridge/resources.ts#peers", "hub/src/machine.ts#peersIn", "hub/src/bridge/board.ts#board", "hub/src/shared/launches.ts#resumeRequest", "hub/src/bridge/chains.ts#resumeName", "hub/src/shared/callsign.ts#callsigns", "hub/src/shared/launches.ts#spawnRequest", "hub/src/shared/spawn-form.ts#spawnCall"]
+  "refs": ["hub/src/cli-verbs.ts#CLI_VERBS", "hub/src/directory.ts#cardAt", "hub/src/directory.ts#cardFacts", "hub/src/shared/crews.ts#workerAt", "hub/src/shared/crews.ts#holdersOf", "hub/src/mod/bin/tower", "hub/src/mod/skills/handbook/SKILL.md", "hub/src/bridge/resources.ts#sessionClaudes", "hub/src/bridge/resources.ts#registrationFile", "hub/src/machine.ts#peersIn", "hub/src/bridge/board.ts#board", "hub/src/shared/launches.ts#resumeRequest", "hub/src/bridge/chains.ts#resumeName", "hub/src/shared/callsign.ts#callsigns", "hub/src/shared/launches.ts#spawnRequest", "hub/src/shared/spawn-form.ts#spawnCall"]
 }
 ---
 **Problem.** The user names workers by [[callsign]] ("reach out to DAEDALUS-88"), but a worker knew neither its
@@ -16,10 +16,11 @@ own callsign nor anyone else's. Claude Code already carries messages between ses
 name belongs to which callsign, floor or task.
 
 **Decision.**
-- The board joins each card to its Claude's peer name (`card.peer`). Claude Code registers every running Claude in
-  `<config dir>/sessions/<pid>.json` (the default `~/.claude`, or the `CLAUDE_CONFIG_DIR` of the tower or of that session's Claude) with its `name`. A registration whose pid is a host's child carrying the
-  session's `TOWER_SESSION_ID` belongs to that session's own Claude ([`peers`](ref:hub/src/bridge/resources.ts#peers)),
-  read by the live system with the leftovers, from the same `ps` scan.
+- The board joins each card to its Claude's peer name (`card.peer`). A session's own Claude is the host's child carrying the
+  session's `TOWER_SESSION_ID` ([`sessionClaudes`](ref:hub/src/bridge/resources.ts#sessionClaudes)). Claude Code registers it in
+  `<config dir>/sessions/<pid>.json` with its `name`, the config dir being that Claude's own `CLAUDE_CONFIG_DIR` (read from
+  the same `ps` scan) or `~/.claude` ([`registrationFile`](ref:hub/src/bridge/resources.ts#registrationFile)). The live
+  system reads it with the leftovers.
 - Every Claude spawn and resume passes the worker's [[callsign]] as Claude's `--name` ([[host-owns-ptys]]), so a worker's
   peer name is its callsign, across resumes too: a resume that carries a worker on runs under its callsign
   ([`resumeName`](ref:hub/src/bridge/chains.ts#resumeName)), a fork under its own.

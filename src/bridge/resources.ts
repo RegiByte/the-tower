@@ -79,22 +79,17 @@ export const resources = (procs: Process[], listening: Map<number, number[]>, ho
   )
 }
 
-/** What Claude Code registers for each running Claude in `<config dir>/sessions/<pid>.json`, read for its name: the config dir is `~/.claude` unless the Claude's `CLAUDE_CONFIG_DIR` says otherwise. */
-export type ClaudeRegistration = { pid: number; name: string }
-
 /** `name`: the session name Claude Code's other sessions message this session's Claude by. */
 export type Peer = { session: string; name: string }
 
-/** A session's own Claude is the host's child that carries the session's marker. */
-export const peers = (procs: Process[], registrations: ClaudeRegistration[], hosts: Set<number>): Peer[] => {
-  const byPid = new Map(procs.map((proc) => [proc.pid, proc]))
-  return registrations.flatMap(({ pid, name }) => {
-    const proc = byPid.get(pid)
-    return proc?.session !== undefined && hosts.has(proc.ppid) ? [{ session: proc.session, name }] : []
-  })
-}
+export type SessionClaude = Process & { session: string }
 
-/** Every config dir a registration can be in: the default, the tower's own `CLAUDE_CONFIG_DIR`, and each session's Claude's. */
-export const claudeConfigDirs = (procs: Process[], hosts: Set<number>, home: string, own: string | undefined): string[] => [
-  ...new Set([`${home}/.claude`, ...(own ? [own] : []), ...procs.flatMap((proc) => (hosts.has(proc.ppid) && proc.configDir ? [proc.configDir] : []))]),
-]
+/** A session's own Claude is the host's child that carries the session's marker. */
+export const sessionClaudes = (procs: Process[], hosts: Set<number>): SessionClaude[] =>
+  procs.filter((proc): proc is SessionClaude => proc.session !== undefined && hosts.has(proc.ppid))
+
+/**
+ * Where Claude Code registers a running Claude with its `name`: `<config dir>/sessions/<pid>.json`, the config dir
+ * being the Claude's own `CLAUDE_CONFIG_DIR`, or `~/.claude` without one.
+ */
+export const registrationFile = (claude: Process, home: string): string => `${claude.configDir ?? `${home}/.claude`}/sessions/${claude.pid}.json`

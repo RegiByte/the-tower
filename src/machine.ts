@@ -1,7 +1,7 @@
 /** The machine outside the logs: the host's live sessions, the terms daemon's shells, the jobs daemon's jobs, processes, git remotes, and the editor. */
 import { execFile, execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -9,7 +9,7 @@ import { promisify } from 'node:util'
 import { CliError } from './cli-error.ts'
 import type { DaemonCheckout } from './checkouts.ts'
 import { run as runGit } from './git.ts'
-import { claudeConfigDirs, parseListening, parseProcesses, peers, resources, type ClaudeRegistration, type Peer, type Process, type Resource } from './bridge/resources.ts'
+import { parseListening, parseProcesses, registrationFile, resources, sessionClaudes, type Peer, type Process, type Resource } from './bridge/resources.ts'
 import { connectHost, connectJobs, connectTerms } from './shared/client.ts'
 import { withoutParentSession } from './shared/env.ts'
 import { platform } from './platform.ts'
@@ -139,36 +139,28 @@ export const resourcesIn = async ({ procs, hosts }: ProcessScan): Promise<Resour
 
 export const resourcesOf = async (): Promise<Resource[]> => resourcesIn(await scanProcesses())
 
-const claudeSessionFiles = (dir: string): string[] => {
+/** No file, no dir or no access: the config dir is the user's, not the tower's to fail on. */
+const UNREGISTERED = new Set(['ENOENT', 'ENOTDIR', 'EACCES'])
+
+/**
+ * A Claude registers once it is up and takes its file with it when it exits, so a missing file is a Claude not
+ * named yet. A broken file, or a relative config dir (Claude's own cwd is unknown here), names no one.
+ */
+export const registeredName = (file: string): string | undefined => {
+  if (!path.isAbsolute(file)) return undefined
   try {
-    return readdirSync(dir)
+    return JSON.parse(readFileSync(file, 'utf8')).name
   } catch (err) {
-    if (SKIPPED.has((err as NodeJS.ErrnoException).code ?? '')) return []
+    if (err instanceof SyntaxError || UNREGISTERED.has((err as NodeJS.ErrnoException).code ?? '')) return undefined
     throw err
   }
 }
 
-/** A dir that is gone, no dir or not readable has no registrations: a config dir the tower didn't make is not its to fail on. */
-const SKIPPED = new Set(['ENOENT', 'ENOTDIR', 'EACCES'])
-
-/** A Claude that exits between the listing and the read takes its file with it; a pid in two config dirs counts once. */
-export const claudeRegistrationsIn = (configDirs: string[]): ClaudeRegistration[] => {
-  const byPid = new Map<number, ClaudeRegistration>()
-  for (const configDir of configDirs.filter((d) => path.isAbsolute(d))) {
-    const dir = path.join(configDir, 'sessions')
-    for (const file of claudeSessionFiles(dir).filter((f) => f.endsWith('.json'))) {
-      try {
-        const { pid, name } = JSON.parse(readFileSync(path.join(dir, file), 'utf8'))
-        if (!byPid.has(pid)) byPid.set(pid, { pid, name })
-      } catch (err) {
-        if (!(err instanceof SyntaxError) && !SKIPPED.has((err as NodeJS.ErrnoException).code ?? '')) throw err
-      }
-    }
-  }
-  return [...byPid.values()]
-}
-
-export const peersIn = ({ procs, hosts }: ProcessScan): Peer[] => peers(procs, claudeRegistrationsIn(claudeConfigDirs(procs, hosts, os.homedir(), process.env.CLAUDE_CONFIG_DIR)), hosts)
+export const peersIn = ({ procs, hosts }: ProcessScan): Peer[] =>
+  sessionClaudes(procs, hosts).flatMap((claude) => {
+    const name = registeredName(registrationFile(claude, os.homedir()))
+    return name === undefined ? [] : [{ session: claude.session, name }]
+  })
 
 /** Sends each process SIGTERM and returns the ones signalled: a process that exited since it was listed is skipped. */
 export const reap = (doomed: Resource[]): Resource[] =>
