@@ -117,8 +117,8 @@ CI (`.github/workflows/ci.yml`) runs these; run the same before pushing, and lea
   kills running sessions when the host restarts.
 - Tags and releases are the maintainer's: leave them unless asked to release. A release's notes are its annotated
   tag's message (`CHANGELOG.md` is frozen): `vX.Y.Z`, a blank line, then the notes, flagging **host restart**, **API
-  major** and **config**. `git tag -a vX.Y.Z --cleanup=whitespace -F notes.md`, then `git push origin vX.Y.Z`; without
-  `--cleanup`, git drops the lines that start with `#`.
+  major** and **config**, with `###` or bold for sub-headings. `git tag -a vX.Y.Z --cleanup=whitespace -F notes.md`,
+  then `git push origin vX.Y.Z`; without `--cleanup`, git drops the lines that start with `#`.
 
 ## Who's who
 
