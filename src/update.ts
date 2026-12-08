@@ -30,7 +30,7 @@ export const releasesBetween = (tags: string[], from: string | undefined, to: st
 export type Release = { tag: string; notes: string }
 
 // A lightweight tag's `contents` are its commit's message, so only an annotated tag's are read.
-const RELEASE_FORMAT = '%(refname:short)%00%(if:equals=tag)%(objecttype)%(then)%(contents:body)%(end)%00'
+const RELEASE_FORMAT = '%(refname:lstrip=2)%00%(if:equals=tag)%(objecttype)%(then)%(contents:body)%(end)%00'
 
 /** `git for-each-ref` output in `RELEASE_FORMAT`, in its order. */
 export const releasesOf = (refs: string): Release[] => {
