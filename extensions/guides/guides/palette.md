@@ -1,7 +1,7 @@
 # The command palette
 
 ```json
-{ "keywords": ["palette", "search", "cmd k", "commands", "find", "go to", "keys"], "category": "Getting around", "order": 1 }
+{ "keywords": ["palette", "search", "cmd k", "commands", "find", "go to", "keys", "shortcut", "rebind", "keyboard"], "category": "Getting around", "order": 1 }
 ```
 
 **⌘K** opens the command palette anywhere in the tower page, inside a terminal too. It is the fastest way to anything.
@@ -18,4 +18,14 @@ With nothing typed, it opens on what the selected worker offers, who waits on yo
 
 **Try it:** press ⌘K and type the name of one of your floors.
 
-The config's `keys` rebinds ⌘K as `palette`; `?` lists every key.
+## Keys, and changing them
+
+**?** (outside a terminal or a text field) lists every key and what it does. Some commands have no key until you give them one, such as **New worker** (`spawn`) and **New worker on a floor** (`spawn-pick`).
+
+Rebind any command in the config's `keys`, by its id: a chord, a list of chords, or `null` to unbind it. Ask a worker, or edit it yourself:
+
+```json
+"keys": { "next-waiting": ["Alt+J", "Alt+K"], "sidebar": "Ctrl+B", "help": null }
+```
+
+The page follows the change as soon as the config is saved. In a browser tab, the browser keeps some keys for itself, such as ⌘W and ⌘N, and never hands them to the page.
