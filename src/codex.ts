@@ -42,12 +42,15 @@ export const modelsOf = (printed: string): RuntimeModel[] =>
 
 const run = promisify(execFile)
 
+/** How long a spawn waits on `codex debug models`, which reads a cache but may refresh it over the network. */
+const MODELS_TIMEOUT_MS = 5000
+
 /**
  * The models the Codex `command` starts can run, as the fact a spawn logs. `codex debug models` reads the user's own
  * account and cache, and writes nothing.
  */
 export const codexModelsFact = async (command: SessionCommand, env: NodeJS.ProcessEnv): Promise<ModEvent> => {
   const [file, ...args] = command.argv
-  const { stdout } = await run(file, [...args, 'debug', 'models'], { env: { ...env, ...command.env }, maxBuffer: 16 * 1024 * 1024 })
+  const { stdout } = await run(file, [...args, 'debug', 'models'], { env: { ...env, ...command.env }, maxBuffer: 16 * 1024 * 1024, timeout: MODELS_TIMEOUT_MS })
   return { hook_event_name: CODEX_MODELS, models: modelsOf(stdout) }
 }

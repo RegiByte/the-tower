@@ -202,14 +202,24 @@ export const dispatch = defineResource({
     }
 
     /**
-     * The models a Codex can run, as the fact its session logs; none when it can't say, and the session starts anyway:
-     * a Codex that can't run says so on its card as it exits.
+     * The models a Codex can run, as the fact its session logs. When it can't say, the session starts anyway, with no
+     * models, and the tower's log says why: a Codex that can't run says so on its card as it exits, and one whose
+     * `debug models` changed shape is a surface to read again (`CODEX_SURFACES`).
      */
     const codexModels = (command: SessionCommand): Promise<ModEvent[]> =>
-      codexModelsFact(command, withoutParentSession({ ...process.env, ...readConfig().env })).then((fact) => [fact], () => [])
+      codexModelsFact(command, withoutParentSession({ ...process.env, ...readConfig().env })).then(
+        (fact) => [fact],
+        (err: Error) => {
+          console.error(`codex debug models failed, so this Codex session starts with no model list: ${err.message}`)
+          return []
+        },
+      )
 
     /** Where session `id`, in `cwd`, finds the tower mod, its own state dir and the mod's skills. */
-    const placeOf = (id: string, cwd: string): Place => ({ mod: MOD_DIR, state: opencodeStateDir(paths, id), skills: MOD_SKILLS, real: realpathSync(cwd) })
+    const placeOf = (id: string, cwd: string): Place => ({ mod: MOD_DIR, state: opencodeStateDir(paths, id), skills: MOD_SKILLS, real: realOf(cwd) })
+
+    /** A folder's realpath; a folder that is gone as itself, for the host to refuse the start that names it. */
+    const realOf = (cwd: string) => (existsSync(cwd) ? realpathSync(cwd) : cwd)
 
     /** Why the config can't start a session of `runtime`, when it leaves the runtime out. */
     const unconfigured = (config: Config, runtime: Runtime): ApiError | undefined =>
