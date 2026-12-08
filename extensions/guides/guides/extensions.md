@@ -19,3 +19,6 @@ The tower picks up the edit without a restart. Extensions others share are folde
 **Check them.** `tower extensions` lists each one with its state and any problem, and `tower doctor --all` adds their warnings.
 
 **Build one.** Describe what you want to a worker: "Make an extension that adds an Open in editor button on each worker." The tower's `docs/extending.md` is its recipe.
+
+Extensions are at the center of the tower's philosophy, powered by a small core of built-in features. 
+It is not the tower's objective to support every workflow in existence. You are empowered to build your own extensions with your agents and add your own workflows to the tower without asking for permission. And if you've built something really useful, consider sharing it with the community by submitting it to the tower's example extensions repository.

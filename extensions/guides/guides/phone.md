@@ -7,7 +7,7 @@
 The tower has a page made for a phone, at `/r/phone/`. It has three tabs:
 
 - **Inbox**: what waits on you and what is new since you last looked;
-- **Workers**: how everyone is, and who went home;
+- **Workers**: how everyone is, and who went home, a.k.a "the archive".
 - **Library**: what your workers made and kept.
 
 Open a worker to read its Brief and type to it from the box at the foot. Open a document it showed to read it.

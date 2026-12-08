@@ -8,6 +8,6 @@ The **Inbox** gathers in one list what waits on you (a worker's question, a fail
 
 On the phone it is the **Inbox** tab. Reading a worker's answers marks them read, and **Done** clears an item. Read and Done marks are kept by the tower, so clearing an item on one device clears it on every other.
 
-What waits on you never leaves on its own. News from a worker that went home some days ago is forgotten, unless that worker is pinned.
+What waits on you never leaves on its own. News from a worker that went home some days ago is dismissed, unless that worker is pinned.
 
 Ask a worker to read it for you: "What's in my Inbox?"
