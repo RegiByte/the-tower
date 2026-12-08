@@ -117,8 +117,8 @@ code (`settingsOf`, `floorSettingsOf`) and the bar's button writes through the c
 In your copy, `client/grid.js` holds it all: `MAX` and `STYLE` for how many cells and how they sit, `ACTS` for what a
 cell's head offers, `FLASH` for which attentions flash and how fast, `CAP` for the id a renamed copy goes by, `seed` for which workers a new grid opens with.
 
-Its imports come from [the library](../../../docs/extending.md#the-library) (`/lib/*.js`), so a copy loads at any path. To have your editor read them in a
-copy, run [`tower types .`](../../../docs/extending.md#types-outside-the-checkout) in it and write a `tsconfig.json` of
+Its imports come from [the library](../../../docs/extending/library.md#the-library) (`/lib/*.js`), so a copy loads at any path. To have your editor read them in a
+copy, run [`tower types .`](../../../docs/extending/library.md#types-outside-the-checkout) in it and write a `tsconfig.json` of
 `{ "extends": "./.tower/tsconfig.json", "compilerOptions": { "allowJs": true } }`, and add `@types/node`.
 
 ## Pictures

@@ -80,8 +80,8 @@ test('library: nothing outside the core reaches into it', () => {
   assert.deepEqual(reachNow(), [], 'these reach into the core: import from /lib/ (or an extension\'s client from /x/<cap>/), never src/ by relative path, and add a name the library lacks to src/lib/')
 })
 
-test("library: docs/extending.md's table names each module and where it runs", () => {
-  const docs = readFileSync(path.join(REPO, 'docs', 'extending.md'), 'utf8')
+test("library: docs/extending/library.md's table names each module and where it runs", () => {
+  const docs = readFileSync(path.join(REPO, 'docs', 'extending', 'library.md'), 'utf8')
   for (const runtime of RUNTIMES) for (const url of modulesOf(runtime)) assert.ok(docs.includes(`| \`${url}\` | ${runtime} |`), `${url} (${runtime})`)
 })
 

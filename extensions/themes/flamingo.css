@@ -4,7 +4,7 @@
  * strongest, the others softly, a little more under the pointer, and the main pane more while focus is in it.
  * The bundled themes extension offers it as themes/flamingo: set renderers.page.theme to it. Tokens first, in both schemes
  * and in more contrast; then the best-effort rules, which reach the page's own classes and may need a change when the
- * page changes (docs/extending.md, "Write a theme").
+ * page changes (docs/extending/renderers.md, "Write a theme").
  */
 
 :root {

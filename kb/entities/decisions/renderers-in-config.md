@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-05",
+  "reviewed": "2026-12-08",
   "refs": ["hub/src/shared/model.ts#ShelfEntry", "hub/src/renderers.ts#BUILT_INS", "hub/renderers/doc/doc.js", "hub/renderers/doc/renderer.json", "hub/renderers/phone/phone.js", "hub/renderers/phone/inbox.js", "hub/renderers/phone/workers.js", "hub/renderers/phone/library.js", "hub/renderers/phone/renderer.json", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/renderers.ts#renderersOf", "hub/src/renderers.ts#defaultRenderer", "hub/src/renderers.ts#rendererFile", "hub/src/shelf.ts#hiddenBelow", "hub/src/shared/model.ts#RendererConfig", "hub/src/tower/http.ts#rendered", "hub/src/tower/http.ts#home", "hub/src/tower/http.ts#renderersRead", "hub/src/tower/tower.js", "hub/src/shared/shelf-words.ts#renderersHtml", "hub/renderers/tower3d/src/acts.ts#catName", "hub/src/renderers.ts#declaredAt", "hub/src/shared/regions.ts#Region", "hub/src/shared/regions.ts#landing", "hub/src/shared/regions.ts#CLI_REGIONS", "hub/renderers/page/renderer.json", "hub/renderers/tower3d/renderer.json", "hub/renderers/week/renderer.json", "hub/src/renderers.ts#layoutProblems", "hub/src/renderers.ts#withLayoutProblems", "hub/src/renderers.ts#rendererRegions", "hub/src/shared/regions.ts#landingLine", "hub/src/bridge/extensions.ts#contributedRenderers", "hub/src/renderers.ts#themesOf"]
 }
 ---
@@ -104,7 +104,7 @@ update of the core never touches it.
   `/schema` ([`CLI_REGIONS`](ref:hub/src/shared/regions.ts#CLI_REGIONS)). An ask lands in the board's regions only
   when folded on the board, since one folded on another kind is about a floor's things. [`landing`](ref:hub/src/shared/regions.ts#landing)
   (`cards.ts`) answers which regions of each draw an extension's commands and fold contributions; `tower extensions
-  check` prints it, and `docs/extending.md`'s table is generated from the shipped declarations by `npm run
+  check` prints it, and `docs/extending/extensions.md`'s table is generated from the shipped declarations by `npm run
   served:update`, its staleness failing `npm test`. A file that doesn't parse declares nothing and carries its `problem`, which `tower config check` warns of; the renderer, and every other, serves all the same. The tower reads
   `keeps` for extensions' chords; a renderer hosting views reads its `kit` and `layout`, the config's
   `renderers.<name>.layout` over its own and the viewer's over both ([[ui-model]]); `GET /renderers` serves the

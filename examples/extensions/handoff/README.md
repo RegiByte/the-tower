@@ -30,4 +30,4 @@ Edit `plugin/skills/note/SKILL.md`: its `description` says when a worker reaches
 plugin holds any number of skills, each a folder under `plugin/skills/`. Off on a floor
 (`"projects": { "<floor>": { "capabilities": { "handoff": { "off": true } } } }`), its sessions don't load it. How this
 works:
-[Claude plugins](../../../docs/extending.md#an-extensions-claude-plugin).
+[Claude plugins](../../../docs/extending/extensions.md#an-extensions-claude-plugin).

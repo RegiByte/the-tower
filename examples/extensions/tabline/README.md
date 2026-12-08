@@ -80,8 +80,8 @@ a resumed worker keeps its line.
 
 In your copy: drop `self` or `user` from `facts.line.writable` in `extension.json` to say who may write a line.
 
-It imports nothing. A client or server you add imports from [the library](../../../docs/extending.md#the-library) (`/lib/*.js`), and
-[`tower types .`](../../../docs/extending.md#types-outside-the-checkout) in your copy types those imports.
+It imports nothing. A client or server you add imports from [the library](../../../docs/extending/library.md#the-library) (`/lib/*.js`), and
+[`tower types .`](../../../docs/extending/library.md#types-outside-the-checkout) in your copy types those imports.
 
 ## Pictures
 

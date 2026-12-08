@@ -85,7 +85,7 @@ touches, the same for the user's config and for an extension that ships a look.
   author's and loads only what it links.
 
 Only tokens are promised to a theme. The page's classes and state classes and the elements' `data-slot` parts are
-reached at best effort and may change in any release (`docs/extending.md`, "Write a theme"). The example,
+reached at best effort and may change in any release (`docs/extending/renderers.md`, "Write a theme"). The example,
 [`harbor.css`](ref:hub/examples/extensions/harbor/harbor.css), is a theme and an extension at once; the bundled
 [`themes`](ref:hub/extensions/themes/extension.json) extension offers Aqua and Flamingo, loaded only when picked.
 
@@ -115,7 +115,7 @@ reached at best effort and may change in any release (`docs/extending.md`, "Writ
   picked.
 - *Theme JSON (palettes as data)*: the stylesheet is the data, and the terminal reads the tokens it computes.
 
-**Impact.** The copy-the-page recipe is gone from `docs/extending.md`; a restyle is a theme. API 2.30 adds the
+**Impact.** The copy-the-page recipe is gone from `docs/extending/renderers.md`; a restyle is a theme. API 2.30 adds the
 config key, the manifest key, `board.themes`, `tower.onThemes` and the two routes. 2.34 names a manifest's themes,
 adds `renderers.<name>.theme` and `board.offeredThemes`, and stops loading an extension's themes unpicked: a fix to
 2.30's model rather than a major, two days after it shipped. An author moves its list into named entries; its users

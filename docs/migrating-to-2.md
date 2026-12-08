@@ -105,7 +105,7 @@ Do these in order when you update:
   1.x read it in a layout's `order` as leaving showings to their type's pick and in `hidden` as hiding each view
   that draws them. 2.0 reads it as any other id no view has: nothing. Remove it from `order`, and in `hidden` name
   the views by type you meant (`tower/document`, `tower/link`, `tower/text` and their kin, listed in
-  [Views](extending.md#views)).
+  [Views](extending/views.md#views)).
 
 ### The CLI
 
@@ -167,7 +167,7 @@ Do these in order when you update:
 - **A renderer or extension copied out of the checkout is a 1.x copy.** The tower page, Tower 3D, a bundled extension
   or an example you copied and changed still imports and declares what 1.x did. Copy it again from the 2.0 checkout
   and reapply your changes to the new copy, or move a restyle of the tower page into a theme
-  ([Write a theme](extending.md#write-a-theme)), which no release touches; or port your copy by the rest of this
+  ([Write a theme](extending/renderers.md#write-a-theme)), which no release touches; or port your copy by the rest of this
   section, as any extension or renderer of yours.
 - **`requires.tower` is `"2.0"`.** A manifest that requires a 1.x tower is refused as `too-old` before any other key
   is read, and the tower says so on the board and in `tower extensions check`. Set `"requires": { "tower": "2.0" }`,

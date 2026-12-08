@@ -20,7 +20,7 @@
     "hub/renderers/page/regions.js#regions",
     "hub/renderers/page/page.js#paintNav",
     "hub/src/shared/fill.ts#fill",
-    "hub/docs/extending.md"
+    "hub/docs/extending/views.md"
   ]
 }
 ---

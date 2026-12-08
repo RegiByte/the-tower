@@ -1,7 +1,7 @@
 /*
  * The tower's look for the UI SDK's parts inside its elements. Only /lib-ui/ targets those parts: a page reaches the
  * look through the design's tokens, which the --ui-* variables below read, or by setting a --ui-* variable on a
- * tower-* element. docs/extending.md lists the variables this sheet reads. They are set in the design's cascade layer, so
+ * tower-* element. docs/extending/library.md lists the variables this sheet reads. They are set in the design's cascade layer, so
  * a component of the design can re-point one on an element inside it; the parts' rules are in the elements' layer.
  */
 

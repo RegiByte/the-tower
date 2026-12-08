@@ -5,7 +5,7 @@
  *
  * Load it as an extension (extensions.harbor.path, this folder), which offers it as harbor/harbor, and pick it with
  * renderers.page.theme; or with the config alone (renderers.page.themes, the absolute path of this file):
- * docs/extending.md, "Write a theme".
+ * docs/extending/renderers.md, "Write a theme".
  */
 
 /* The palette, per scheme: the scheme the viewer picked (data-scheme), else the system's. */
