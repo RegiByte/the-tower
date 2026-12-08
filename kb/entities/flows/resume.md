@@ -4,7 +4,7 @@
   "name": "Resume",
   "summary": "A new session continues one of the conversations an earlier session saved; which session resumes which is derived from Claude's session_id, never stored.",
   "in": "tower",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-17",
   "involves": ["operator", "tower-server", "host-daemon", "claude-code", "system-root", "log-reductions"],
   "refs": ["hub/src/shared/launches.ts#resumeRequest", "hub/src/shared/launch.ts#CARRY_ON", "hub/src/tower/dispatch.ts#resume", "hub/src/tower/dispatch.ts#resumeOnce", "hub/src/tower/dispatch.ts#gate", "hub/src/cli.ts#towerCommand", "hub/src/bridge/chains.ts#heldBy", "hub/src/bridge/chains.ts#runsAs", "hub/src/system.ts#watchSystem", "hub/src/bridge/board.ts#checkoutGone", "hub/src/bridge/conversation.ts#conversationsAfter", "hub/src/bridge/chains.ts#resumes", "hub/src/bridge/chains.ts#resumedBy", "hub/src/bridge/chains.ts#continues", "hub/src/bridge/chains.ts#lineage", "hub/src/bridge/chains.ts#resumeName", "hub/src/worktrees.ts#briefFor", "hub/src/bridge/board.ts#unresumableAt", "hub/src/shared/status-words.ts#UNRESUMABLE_NAME", "hub/src/bridge/worktrees.ts#restoreOf", "hub/src/bridge/worktrees.ts#readsSince", "hub/src/worktrees.ts#restoreWorktree", "hub/src/shared/launch.ts#Restored"]
 }
@@ -42,7 +42,8 @@ sequenceDiagram
 - **Same command.** A resume or fork starts under the `argv` command its source's header names, since each command
   may run Claude under its own account and config dir, where its conversations live. One whose command the config no
   longer names is refused (`config`), saying to bring it back; a header with none, from before named commands or a
-  single-command `argv`, resumes under `argv`'s first.
+  single-command `argv`, resumes under `argv`'s first. A runtime an extension contributes resumes only while the
+  extension runs and is on the floor, else it is refused naming why ([[runtime-extensions]]).
 - **Same directory.** Claude files conversations by directory, so the resume runs in the source's `cwd`
   under the same project ([`resumeRequest`](ref:hub/src/shared/launches.ts#resumeRequest)). In a [[worktree]] the
   directories follow from `cwd` and the worktree line of the system prompt is composed again, with the branch read

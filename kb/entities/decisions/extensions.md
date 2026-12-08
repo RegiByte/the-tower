@@ -338,6 +338,8 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
 - **Launch.** A manifest's `spawn.fields` each take a value's `schema`, `words`, `form` (drawn on every spawn form
   unless `false`) and `options.from`, a path into its own floor part where its floor fold's `x` declares an array
   ([`compileFields`](ref:hub/src/bridge/extensions.ts#compileFields)); `runtimes.<id>.plugins` is keyed by a runtime: the core's, or one an extension contributes.
+  A manifest's `runtime` contributes one runtime under the extension's id, its module in the tower's registry from
+  the extension's start to its halt ([[runtime-extensions]]).
   A spawn's `x.<cap>.<field>` is parsed by the field's schema
   ([`spawnFields`](ref:hub/src/tower/dispatch.ts#spawnFields): a capability nobody provides, off on the floor, or a
   field it doesn't declare is `invalid`, one that doesn't run `unavailable`) and logged as `tower.x.<cap>.<field>` in

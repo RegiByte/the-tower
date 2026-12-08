@@ -4,7 +4,7 @@
   "name": "Log reductions",
   "summary": "Pure functions over session logs and streams: status, facts, screens, conversations, briefs, resume chains, messages, leftovers and peer names, rate-limit readings, stats, and the board that gathers them for every renderer.",
   "in": "bridge",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-17",
   "refs": ["hub/src/bridge/defaults.ts#runtimeDefaults", "hub/src/bridge/defaults.ts#reportedModels", "hub/src/bridge/status.ts#nextState", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/status.ts#tied", "hub/src/bridge/status.ts#identityOf", "hub/src/bridge/blocked.ts#blockedBy", "hub/src/bridge/facts.ts#factsAfter", "hub/src/bridge/rate-limits.ts#accountLimits", "hub/src/bridge/stats.ts#stats", "hub/src/bridge/messages.ts#deliveries", "hub/src/bridge/messages.ts#delivered", "hub/src/bridge/messages.ts#receipts", "hub/test/stats.test.ts", "hub/src/bridge/screen.ts#snapshot", "hub/src/bridge/screen.ts#lastFrame", "hub/src/bridge/status.ts#withLiveness", "hub/src/bridge/turns.ts#briefOf", "hub/src/bridge/screen.ts#mirrorOf", "hub/src/bridge/screen.ts#headlessTerminal", "hub/test/screen.test.ts", "hub/src/bridge/conversation.ts#conversationsAfter", "hub/src/bridge/chains.ts#threads", "hub/src/bridge/resources.ts#resources", "hub/src/bridge/resources.ts#sessionClaudes", "hub/src/bridge/resources.ts#registrationFile", "hub/src/bridge/board.ts#board", "hub/src/bridge/folds.ts#foldBoard", "hub/src/bridge/life.ts#lifeOf", "hub/src/bridge/verbs.ts", "hub/src/bridge/checkouts.ts", "hub/src/bridge/worktrees.ts", "hub/src/bridge/retention.ts", "hub/src/bridge/landed.ts"]
 }
 ---
@@ -66,7 +66,9 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   an event of its own, not a tower fact); a session that exited non-zero by itself before that gets the card's
   `startFailure`, naming the command and `tower doctor`, as a command that isn't installed does. While a session stands `failed`,
   the card's `failure` says why, clipped, and the failed turn's `error` in the Brief says it whole, for a runtime whose log
-  holds the error (`turn.error`: Codex and opencode; Claude's `turn.complete` has only its reason). Context is a step's tokens over its model's window,
+  holds the error (`turn.error`: Codex and opencode; Claude's `turn.complete` has only its reason). `unready` is why the
+  runtime said it can't run a turn (`runtime.unready`), kept until a step answers: a live card says it as `unready`,
+  its gist blocked ([[runtime-normalizers]]). Context is a step's tokens over its model's window,
   for a runtime that reports its models' windows (`runtime.models`, opencode). Spend is each cost reading's increase on
   its conversation's running total, a resumed conversation's first reading carrying what was spent before; for a
   runtime that says what each request cost (opencode's steps and compactions, `charged`), spend is each charge at its

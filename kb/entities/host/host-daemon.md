@@ -4,7 +4,7 @@
   "name": "Host daemon",
   "summary": "The detached Node process that spawns Claude sessions in PTYs, relays control requests, and appends output, input, hooks and exits to each session's log.",
   "in": "host",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-17",
   "refs": ["hub/src/host/main.ts#spawnSession", "hub/src/host/main.ts#handle", "hub/src/host/main.ts#appendFact", "hub/src/host/main.ts#checkFact", "hub/src/host/session.ts#checkSpawn", "hub/src/host/session.ts#sessionEnv", "hub/src/shared/launch.ts#hostSpawn", "hub/src/tower/dispatch.ts#start", "hub/src/tower/dispatch.ts#hostRefused", "hub/src/shared/protocol.ts#ToHost", "hub/src/shared/protocol.ts#jsonObject", "hub/src/shared/protocol.ts#checkSize", "hub/src/host/main.ts#LOG_BUFFER_BYTES", "hub/src/host/session.ts#hookFact"],
   "links": [
     { "to": "claude-code", "verb": "triggers", "carries": "a PTY running the spawn's whole argv (the config's argv command, then the runtime's args, for Claude starting with --plugin-dir for the tower mod), with the cwd checked by sessionDirs, the spawn's env over the host's, scrubbed, plus TOWER_SESSION_ID and TOWER_HOOKS_SOCKET" },
@@ -23,7 +23,7 @@
   own, scrubbed ([`sessionEnv`](ref:hub/src/host/session.ts#sessionEnv), [[env-scrub]]); it takes no other spawn shape
   and refuses one with `args`, from a tower older than itself, naming the restart ([`checkSpawn`](ref:hub/src/host/session.ts#checkSpawn)).
   `runtime` and `command` are labels it copies to the header and never reads: the tower sends the session's runtime
-  (`claude`, `opencode`) and the name of the config's `argv` command it composed from
+  (`claude`, `opencode`, `codex`, or the id of the extension that contributes it, [[runtime-extensions]]) and the name of the config's `argv` command it composed from
   ([`hostSpawn`](ref:hub/src/shared/launch.ts#hostSpawn)); a log with no `runtime`, from an older host, is Claude's
   ([`runtimeOf`](ref:hub/src/shared/model.ts#runtimeOf)). The env is never logged. A spawn's `facts`, `tower.*` events only
   ([`checkFact`](ref:hub/src/host/main.ts#checkFact)), are logged as `h` events right after the header, in the same

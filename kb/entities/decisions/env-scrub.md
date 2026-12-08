@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-09-29",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-17",
   "refs": ["hub/src/shared/env.ts#withoutParentSession", "hub/src/shared/env.ts#withoutTerminal", "hub/src/terms/main.ts", "hub/src/jobs/main.ts#startJob", "hub/src/host/session.ts#sessionEnv", "hub/src/machine.ts#startDetached", "hub/src/git.ts", "hub/src/run.ts#runProcess", "hub/extensions/policies/check.ts#runCheck", "hub/src/update.ts#update", "hub/src/shared/launch-opencode.ts#envOf"]
 }
 ---
@@ -28,7 +28,8 @@ by hand: the host's sessions, after the env the spawn gives (the config's `env`,
 caller's `env` is set over it ([`startJob`](ref:hub/src/jobs/main.ts#startJob)); git
 ([`git.ts`](ref:hub/src/git.ts)); whatever runs through [`runProcess`](ref:hub/src/run.ts#runProcess): every
 extension's `ctx.run` (the quota extension's Claude, the policies extension's checks) and the doctor's checks; the
-doctor's runtime probes ([`binariesOf`](ref:hub/src/doctor.ts#binariesOf)); `lsof`
+doctor's runtime probes ([`binariesOf`](ref:hub/src/doctor.ts#binariesOf), and for a runtime an extension contributes
+[`commandsOf`](ref:hub/src/doctor.ts#commandsOf), whose env its doctor module is handed, [[runtime-extensions]]); `lsof`
 ([`lsofCwd`](ref:hub/src/platform.ts#lsofCwd)); and `tower update`'s npm. Other one-shot reads (`ps`, `open`, the
 editor command, [`runEditor`](ref:hub/src/machine.ts#runEditor), the image thumbnailer
 [`drawThumbnail`](ref:hub/src/platform.ts#MACOS)) run with the caller's environment.
