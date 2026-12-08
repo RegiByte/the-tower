@@ -1,7 +1,7 @@
 # Changelog
 
-**Frozen.** The releases below are the history. From the release after the newest one here, each release's notes are
-the message of its annotated tag `vX.Y.Z`: `tower update` prints the ones it passes, `git tag -n99 vX.Y.Z` shows one,
+**Frozen.** The entries below are history. A release's notes are now the message of its annotated tag `vX.Y.Z`:
+`tower update` prints the ones it passes, `git tag -n99 vX.Y.Z` shows one,
 and `git for-each-ref refs/tags --sort=-v:refname --format='%(contents)'` shows them all, newest first.
 
 A change is flagged, here as in the tags, when it asks something of you:
