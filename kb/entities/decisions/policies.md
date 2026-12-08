@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-13",
-  "reviewed": "2026-12-05",
+  "reviewed": "2026-12-08",
   "refs": [
     "hub/extensions/policies/client/policies.ts#stepOf",
     "hub/src/shared/slots.ts#cronFields",
