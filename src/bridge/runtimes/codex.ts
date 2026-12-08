@@ -8,6 +8,7 @@
  * A model request is a step of the turn only when it samples: a compaction's request is the compaction's.
  */
 import type { LogEvent, ModEvent, SessionHeader } from '../../shared/model.ts'
+import { screenText } from '../blocked.ts'
 import { askOption, listsQuestions, permissionAsk, type AskCall } from '../asks.ts'
 import { RESUMES, towerFactOf, type Happening, type Normalizer, type RuntimeModel, type RuntimeReader, type ToolFormat } from '../events.ts'
 import type { Tokens } from '../facts.ts'
@@ -19,8 +20,8 @@ const MODELS = 'tower.codex.models'
 /** The question tool, raised as a tool call whose dialog shows until the call ends. */
 const QUESTION_TOOL = 'request_user_input'
 
-/** What Codex's empty composer shows: drawn once it boots, and again whenever the composer empties. */
-const COMPOSER = 'Ask Codex to do anything'
+/** What Codex's empty composer shows, as `screenText` reads it: drawn once it boots, and again whenever the composer empties. */
+const COMPOSER = 'AskCodextodoanything'
 
 type Usage = { input_tokens: number; cached_input_tokens: number; cache_write_input_tokens: number; output_tokens: number }
 
@@ -77,7 +78,7 @@ const happeningsOf = (hook: ModEvent): Happening[] => {
 }
 
 /** Output means something only while the session boots: its composer drawn, before any hook. */
-const outputOf = (output: string): Happening[] => (output.includes(COMPOSER) ? [{ t: 'composer.drawn' }] : [])
+const outputOf = (output: string): Happening[] => (screenText(output).includes(COMPOSER) ? [{ t: 'composer.drawn' }] : [])
 
 export const normalizeCodex = (_header: SessionHeader): Normalizer => (event: LogEvent) => {
   if (event[1] === 'h') return happeningsOf(event[2]).map((happening) => [event[0], 'e', happening])
