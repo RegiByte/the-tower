@@ -290,7 +290,7 @@ const page = loop({
     unnotify: ({ key }) => (alerts.get(key)?.close(), alerts.delete(key)),
     sound: ({ sound }) => playSound(SOUNDS[sound]),
     keep: ({ field, value }) => tower.store.set(VIEWER_KEYS[field], value),
-    'attend-to': ({ to }) => (isAsk(to) ? openAsk(to) : moveTo(/** @type {Wait} */ (to).id)),
+    'attend-to': ({ to }) => (isAsk(to) ? openAsk(to) : attendTo(/** @type {Wait} */ (to).id)),
     toast: ({ message }) => toast(message),
     leave: ({ view: v }) => {
       $('main').classList.remove(mainClass(v))
@@ -320,6 +320,15 @@ const select = (id) => go(cardView(id))
 
 /** A worker's view naming no tab: the one it was left on while it is kept drawn, else its default. @param {string} id @returns {MainView} */
 const cardView = (id) => ({ t: 'view', location: { view: WORKER, subject: `card:${id}` } })
+
+/**
+ * A worker waiting on the viewer: on its terminal while it drives, where a prompt is answered, whatever tab it was left
+ * on; else as `cardView`. @param {string} id @returns {MainView}
+ */
+const waitingView = (id) => {
+  const c = findCard(id)
+  return c && can(c, 'drive') ? { t: 'view', location: { view: WORKER, subject: `card:${id}`, pane: { view: 'tower/terminal' } } } : cardView(id)
+}
 
 const goHome = () => go(HOME)
 
@@ -378,7 +387,7 @@ const { showLanding, showKeys } = dialogs({ board })
 
 
 
-const { alerts, playSound, showShownAlert, showAskAlert, showAlert } = alerting({ callsign, select, openShown: (c, s) => display(shownSubject(c, s)), floorOf, board, openAsk })
+const { alerts, playSound, showShownAlert, showAskAlert, showAlert } = alerting({ callsign, attend: attendTo, openShown: (c, s) => display(shownSubject(c, s)), floorOf, board, openAsk })
 
 /** The scheme a press of the brand row's button draws: the other one than drawn now. */
 const otherScheme = () => (tower.scheme() === 'dark' ? 'light' : 'dark')
@@ -1756,6 +1765,17 @@ const runAddedAt = (el, { subject: key, action }) => runAdded(pressOf(el), subje
 /** The worker a key moved to, its sidebar row scrolled into view when it is out of sight. @param {string} id */
 function moveTo(id) {
   select(id)
+  rowInView(id)
+}
+
+/** The worker waiting on the viewer, gone to as `waitingView` has it, its sidebar row scrolled into view. @param {string} id */
+function attendTo(id) {
+  go(waitingView(id))
+  rowInView(id)
+}
+
+/** Scrolls worker `id`'s sidebar row into view when it is out of sight. @param {string} id */
+function rowInView(id) {
   $('floors').querySelector(`.sess[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest' })
 }
 

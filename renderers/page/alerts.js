@@ -12,7 +12,7 @@ import { shownKey } from './kit.js'
 /**
  * @typedef {{
  *   callsign: (id: string) => string,
- *   select: (id: string) => void,
+ *   attend: (id: string) => void,
  *   openShown: (c: Card, s: CardShown) => void,
  *   floorOf: (project: string) => Floor | undefined,
  *   board: () => Board,
@@ -26,7 +26,7 @@ import { shownKey } from './kit.js'
  * @param {AlertingDeps} deps
  */
 export function alerting(deps) {
-  const { callsign, select, openShown, floorOf, board, openAsk } = deps
+  const { callsign, attend, openShown, floorOf, board, openAsk } = deps
   /**
    * One notification per wait or offer that begins (`/lib/attend.js`), closed once it is over or dismissed.
    * @type {Map<string, Notification>}
@@ -62,7 +62,7 @@ export function alerting(deps) {
     const n = new Notification(`${callsign(c.id)} · ${statusName(c)}`, {
       body: `${c.project}: ${gistLine(c)}`, tag: c.id, requireInteraction: w.reason === 'blocked' || w.reason === 'asks',
     })
-    n.onclick = () => (window.focus(), select(c.id), n.close())
+    n.onclick = () => (window.focus(), attend(c.id), n.close())
     return n
   }
 
