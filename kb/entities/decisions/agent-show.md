@@ -44,8 +44,8 @@ worker that made it.
 - `GET /shown/<id>/<path>` serves a file the session showed, anything beside or below an html file it showed
   (the shelf's rule), or an image beside or below a markdown one ([[blob-reads]]), none of it hidden: no file whose
   path below the page's folder has a part starting with `.` ([`shownServes`](ref:hub/src/shelf.ts#shownServes)).
-  It is served with the shelf's CSP `sandbox` (a video or a sound with `nosniff` instead; a video both renderers play in a
-  `<video>` with controls).
+  It is served with the shelf's CSP `sandbox` (a video, a sound or a PDF with `nosniff` instead; a video both renderers play in a
+  `<video>` with controls, a PDF they frame unsandboxed in the browser's own viewer, `tower/pdf`).
 - Who can read it bounds the route, more than what it serves. The answer carries no CORS header, so a page at
   another origin can load it as an `<img>` or a frame but never read it; the tower answers only its own Host names,
   so DNS rebinding gets a 403 ([[agents-have-every-capability]]); a shown page runs at an opaque origin and reads
@@ -97,7 +97,7 @@ worker that made it.
 - *Snapshot the file's content when shown.* Logs stay small, and a worker updates a file and shows it
   again.
 - *Serve only the types a page can pull in* (the tower's web types). A page at an opaque origin pulls in audio,
-  AVIF or PDF frames the tower serves as `application/octet-stream`, and secrets are named by where they live more
+  AVIF or a file of a type the tower doesn't name, served as `application/octet-stream`, and secrets are named by where they live more
   than by their extension.
 - *Refuse links that leave the page's folder.* Breaks pages whose assets are linked in, and guards against no reader
   the origin doesn't already stop.

@@ -231,7 +231,7 @@ place, keeping its tab, scroll and terminal.
 
 **Views by type.** A kept item, a thing a worker showed and a checkout file are drawn by the view that accepts their
 type (`value.type`, `mediaTypeOf` in `/lib/files.js`). The core's (`tower/document`, `tower/html`, `tower/image`,
-`tower/video`, `tower/text`, the fallback `tower/file`, and `tower/link` for an address on `shown`) are on `item.*`,
+`tower/video`, `tower/pdf` (since 2.81), `tower/text`, the fallback `tower/file`, and `tower/link` for an address on `shown`) are on `item.*`,
 `shown` and `file`; `viewsOf` lists what each accepts. `pickView` decides among the views a region offers. So a view for
 a type no core view takes draws it by being installed, and one for a type the core draws takes it over through the
 layout, in the main pane for items and in the worker's tabs for showings, the region's whole list since `order` also

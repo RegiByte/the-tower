@@ -128,8 +128,9 @@ API's contract ([[renderer-api-contract]]); the internal URLs are not.
 
 Shelf entries are served only when declared in the config or contributed by an extension on the floor, indexed
 config's first, with a CSP `sandbox` header
-([`sandboxed`](ref:hub/src/tower/http.ts#sandboxed)); a video or a sound (a `video/*` or `audio/*` media type) gets
-`nosniff` instead: it runs no script, and Chrome plays no media document under a sandbox. A page a renderer frames is
+([`sandboxed`](ref:hub/src/tower/http.ts#sandboxed)); a video, a sound or a PDF (a `video/*`, `audio/*` or `application/pdf` media type) gets
+`nosniff` instead: it runs no script at the tower's origin, and Chrome plays no media document and opens no PDF viewer
+under a sandbox. A page a renderer frames is
 held by that header and by its iframe's own `sandbox` attribute at once, so it gets what the two share: a new
 permission goes in the header and in each frame that needs it
 ([`tower/shelf`](ref:hub/src/views/shelf.ts#showPage), [`tower/html`](ref:hub/src/views/html.ts#mount), Tower 3D's
