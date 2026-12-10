@@ -318,7 +318,7 @@ const reopen = (view) => page.dispatch({ type: 'reopen', view })
 /** @param {string} id */
 const select = (id) => go(cardView(id))
 
-/** A worker's view on its default tab. @param {string} id @returns {MainView} */
+/** A worker's view naming no tab: the one it was left on while it is kept drawn, else its default. @param {string} id @returns {MainView} */
 const cardView = (id) => ({ t: 'view', location: { view: WORKER, subject: `card:${id}` } })
 
 const goHome = () => go(HOME)

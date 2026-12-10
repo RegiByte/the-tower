@@ -188,7 +188,7 @@ export function regions(deps) {
    * The tab strip is drawn in the element marked `data-holds="tabs"`, the views in `data-holds="views"`. A tab is
    * mounted the first time it shows, then stays under the one shown, hidden by visibility (a hidden terminal would refit
    * the PTY to nothing). The tab open is the location's for the main pane's worker (`scope`), else the region's own;
-   * none named, the terminal while the worker drives, else its brief.
+   * none named, the one the location named last, else the terminal while the worker drives, else its brief.
    * @param {HTMLElement} host @param {Region} region @param {Subject} subject @param {Record<string, Record<string, unknown>>} options @param {PaneScope | undefined} scope
    * @returns {RegionHandle & { tabs: () => { views: string[], open: string | undefined, at: { view: string, subject: string } | undefined }, toPane: (id: string) => boolean, focusTerminal: () => void }}
    */
@@ -238,7 +238,7 @@ export function regions(deps) {
       })
       const closedHere = unshown()
       const at = scope?.pane()
-      if (at?.on) seenPane = at.pane
+      if (at?.on && at.pane) seenPane = at.pane
       const pane = scope ? seenPane : picked
       const showings = card.shown.filter((s) => !closedHere.has(shownKey(s))).flatMap((s) => {
         const shown = shownSubject(card, s)
@@ -344,11 +344,18 @@ export function regions(deps) {
       return `${holds.includes('badges') ? badgesHtml(board(), on) : ''}${drawn(board(), on, actions)}`
     }
 
-    /** The tab to open: the location's while its worker is on screen, else the one picked here, else the default; none newly opened while its worker is hidden. @param {TabOf[]} all */
+    /**
+     * The tab to open: the location's while its worker is on screen, else the one picked here, else the default; none
+     * newly opened while its worker is hidden. A location on screen naming no tab (the worker gone back to by its row)
+     * keeps the tab it last named, and is told it a microtask later, so the address says what is open.
+     * @param {TabOf[]} all
+     */
     function wanted(all) {
       const at = scope?.pane()
       if (at && !at.on) return all.find((t) => t.key === open)
-      return named(all, at ? at.pane : picked) ?? byDefault(all)
+      const back = at && !at.pane ? named(all, seenPane) : undefined
+      if (back) queueMicrotask(() => scope?.pane().on && !scope.pane().pane && pick(back))
+      return back ?? named(all, at ? at.pane : picked) ?? byDefault(all)
     }
 
     /** A showing shown is the most recently shown; past `SHOWN_KEPT`, the least recently shown is closed. @param {string} key */
