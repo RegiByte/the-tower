@@ -18,6 +18,8 @@ two spaces, beside the file's real path when it is a link. An editor holding uns
 write the tower made when it saves: the tower can't see that, so save or reload the file before editing it through the
 tower.
 
+On the command line, `tower config get [key]` reads from the running tower (`GET /config`), and `tower config add <key> [json]`, `append <key> [json]`, `set <key> [json] --was <json>`, and `remove <key> --was <json>` call the verbs above (`--was` takes the JSON `get` printed; `add`, `append` and `set` read the JSON value from stdin when omitted; keys are dotted by default, with `--key-json '["a","b.c"]'` for segments holding a dot, such as `renderers.page.layout` region ids).
+
 `tower config check` reads the config the way the tower does and prints each problem at its key path
 (`projects.my-app.shelf[0]`), exiting 1 on any the tower can't take. A key the tower doesn't know, at any depth, is a warning: the tower ignores it, and
 it is often a misspelled one. A key 2.0 moved under `runtimes` (`argv`, `plugins`, a project's `plugins` and `command`)

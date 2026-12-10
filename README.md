@@ -187,7 +187,7 @@ builds Tower 3D (or `npm run tower3d` any time later, then open `/r/tower3d/`).
 ```sh
 tower up | down [host|terms|jobs|tower] # start or stop the host, the shell and jobs daemons, and the tower
 tower doctor                         # check what the tower needs, with a fix for each failure
-tower config check                   # check the config as the tower reads it
+tower config check | get | add | append | set | remove # check, read or edit the config through the tower
 tower update                         # move to the newest release; says if the host needs a restart
 tower spawn <project> [-- <prompt>]  # start a worker
 tower app                            # open the tower as a Mac app

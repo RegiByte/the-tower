@@ -64,6 +64,13 @@ const childOf = (parent: unknown, k: string): { value: unknown } | undefined => 
 const valueAt = (config: Config, key: readonly string[]): { value: unknown } | undefined =>
   key.reduce<{ value: unknown } | undefined>((at, k) => at && childOf(at.value, k), { value: config })
 
+/** The value at `key` in `config`, or `invalid` / `not_found`. Pure. */
+export const configValueAt = (config: Config, key: readonly string[]): { value: unknown } | ApiError => {
+  const unsafe = key.find((k) => UNSAFE.has(k))
+  if (unsafe !== undefined) return apiError('invalid', `key: "${unsafe}" can't name a config key`)
+  return valueAt(config, key) ?? notFound(key)
+}
+
 /** `parent` with its child at `k` replaced by `value`, or removed when `value` is `undefined`: a new array or object. */
 const replaced = (parent: unknown[] | Record<string, unknown>, k: string, value: unknown): unknown[] | Record<string, unknown> => {
   if (Array.isArray(parent)) return value === undefined ? parent.toSpliced(Number(k), 1) : parent.with(Number(k), value)

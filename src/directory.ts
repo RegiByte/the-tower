@@ -53,13 +53,13 @@ const now = Date.now()
  * Whether stdin carries text: a pipe or a file (a heredoc, `|`, `<`). A terminal, a character device or a socket gives
  * none, since a socket may never end: Claude Code's Bash tool holds one open as stdin when the command contains `<<`.
  */
-const textOnStdin = (): boolean => {
+export const textOnStdin = (): boolean => {
   const stdin = fstatSync(0)
   return stdin.isFIFO() || stdin.isFile()
 }
 
 /** Stdin read as a stream to its end: a pipe whose writer hasn't written yet is waited on. */
-const readStdin = async (): Promise<string> => {
+export const readStdin = async (): Promise<string> => {
   const chunks: Buffer[] = []
   for await (const chunk of process.stdin) chunks.push(chunk)
   return Buffer.concat(chunks).toString('utf8')
@@ -186,7 +186,7 @@ const whoami = (board: Board, me: string | undefined): string[] => {
     ...collectionsLines(floor),
     ...towerCollectionsLines(board),
     ...guidanceLines(board, floor),
-    `The tower's config is ${board.config}: \`tower config check\` checks it.`,
+    `The tower's config is ${board.config}: \`tower config get|add|append|set|remove\` reads and edits it through the tower, and \`tower config check\` checks it.`,
   ]
 }
 

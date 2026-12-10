@@ -9,8 +9,10 @@ import { openApp } from './app.ts'
 import { attach } from './attach.ts'
 import { CliError, reported } from './cli-error.ts'
 import { helpLines, movedLine, unknownLine, usageLine, verbNamed, type Run, type VerbName, type VerbOf } from './cli-verbs.ts'
-import { WORKER_RUNS, wordOwners } from './directory.ts'
+import { readStdin, textOnStdin, WORKER_RUNS, wordOwners } from './directory.ts'
 import { checkConfigFile, CONFIG_DOCS, problemLines } from './config-check.ts'
+import { configErrorFix, configReplyLine, parseConfigArgs, resolveConfigValue, type ConfigReply } from './config-cli.ts'
+import { configValueAt } from './config-edit.ts'
 import { doctor, verdictLines } from './doctor.ts'
 import { init } from './init.ts'
 import { writeTypes } from './types.ts'
@@ -26,7 +28,7 @@ import type { Resource } from './bridge/resources.ts'
 import { lastFrame, screenAt } from './bridge/screen.ts'
 import { withLiveness } from './bridge/status.ts'
 import { callsignsOf, towerPort, towerUrl, type Config, type SessionLog } from './shared/model.ts'
-import { callerHeaders } from './shared/api.ts'
+import { callerHeaders, isApiError, type ApiError } from './shared/api.ts'
 import { readConfig } from './system.ts'
 import { span } from './shared/cards.ts'
 import { CARRY_ON } from './shared/launch.ts'
@@ -81,14 +83,35 @@ const print = (reply: FromHost) => {
   if (reply.t === 'live') console.log(reply.ids.join('\n'))
 }
 
-/** A verb asked of the tower, which builds every session's launch and holds its callsigns and conversations. */
-const towerCommand = async (verb: 'spawn' | 'resume' | 'submit', body: unknown): Promise<FromHost> => {
+/** A request to the running tower, refused with `tower up` when nothing listens. */
+const towerFetch = async (route: string, init?: RequestInit): Promise<Response> => {
   const tower = towerUrl(readConfig(paths.config))
-  const res = await fetch(`${tower}/${verb}`, { method: 'POST', headers: { origin: tower, 'content-type': 'application/json', ...callerHeaders(process.env.TOWER_SESSION_ID) }, body: JSON.stringify(body) }).catch((err) => {
+  return fetch(`${tower}${route}`, {
+    ...init,
+    headers: { ...(init?.method === 'POST' ? { origin: tower, 'content-type': 'application/json' } : {}), ...callerHeaders(process.env.TOWER_SESSION_ID), ...init?.headers },
+  }).catch((err) => {
     if (err.cause?.code === 'ECONNREFUSED') throw new CliError(`The tower is not running: no tower answers at ${tower}`, 'tower up')
     throw err
   })
-  return res.json()
+}
+
+/** A verb asked of the tower, which builds every session's launch and holds its callsigns and conversations. */
+const towerCommand = async (verb: 'spawn' | 'resume' | 'submit', body: unknown): Promise<FromHost> => (await towerFetch(`/${verb}`, { method: 'POST', body: JSON.stringify(body) })).json()
+
+/** Reads the config from the running tower (`GET /config`). */
+const readTowerConfig = async (): Promise<Config> => {
+  if (!existsSync(paths.config)) throw new CliError(`No config at ${paths.config}`, 'tower init [hub] [repos...]: a first project from a directory')
+  const res = await towerFetch('/config')
+  const body: unknown = await res.json()
+  if (!res.ok || isApiError(body))
+    throw new CliError(`The tower couldn't read the config: ${isApiError(body) ? body.message : `HTTP ${res.status}`}`, '`tower config check` lists every problem in the config')
+  return body as Config
+}
+
+/** Sends one checked config edit to the running tower. */
+const postTowerConfig = async (verb: 'config/add' | 'config/append' | 'config/set' | 'config/remove', body: unknown): Promise<ConfigReply | ApiError> => {
+  if (!existsSync(paths.config)) throw new CliError(`No config at ${paths.config}`, 'tower init [hub] [repos...]: a first project from a directory')
+  return (await (await towerFetch(`/${verb}`, { method: 'POST', body: JSON.stringify(body) })).json()) as ConfigReply | ApiError
 }
 
 
@@ -207,13 +230,45 @@ const USER_RUNS: Record<VerbOf<'user'>, Run> = {
     if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) throw new CliError(`No folder at ${dir}`, 'name an extension\'s folder: `tower types .` from inside it')
     console.log(writeTypes(paths.cache, path.resolve(dir)).join('\n'))
   },
-  config: async ([sub]) => {
-    if (sub !== 'check') throw new CliError(usageLine('config'), 'it checks the config as the tower reads it, and changes nothing')
-    if (!existsSync(paths.config)) throw new CliError(`No config at ${paths.config}`, 'tower init [hub] [repos...]: a first project from a directory')
-    const problems = checkConfigFile(paths.config)
-    const fails = problems.filter((p) => p.level === 'fail').length
-    console.log([`${paths.config}: ${fails ? `${fails} problem${fails === 1 ? '' : 's'} the tower can't take` : `the tower takes it, ${checkedSummary(readConfig(paths.config))}`}${problems.length > fails ? `, ${problems.length - fails} key${problems.length - fails === 1 ? '' : 's'} it ignores` : ''}.`, ...problemLines(problems), `Every key is documented in ${CONFIG_DOCS}. The tower reads the file again on every change, so an edit needs no restart, but for port.`].join('\n'))
-    if (fails) process.exitCode = 1
+  config: async (args) => {
+    const parsed = parseConfigArgs(args)
+    if (parsed.t === 'help') {
+      console.log(parsed.usage)
+      return
+    }
+    if (parsed.t === 'bad') throw new CliError(parsed.message, parsed.fix)
+    if (parsed.t === 'check') {
+      if (!existsSync(paths.config)) throw new CliError(`No config at ${paths.config}`, 'tower init [hub] [repos...]: a first project from a directory')
+      const problems = checkConfigFile(paths.config)
+      const fails = problems.filter((p) => p.level === 'fail').length
+      console.log([`${paths.config}: ${fails ? `${fails} problem${fails === 1 ? '' : 's'} the tower can't take` : `the tower takes it, ${checkedSummary(readConfig(paths.config))}`}${problems.length > fails ? `, ${problems.length - fails} key${problems.length - fails === 1 ? '' : 's'} it ignores` : ''}.`, ...problemLines(problems), `Every key is documented in ${CONFIG_DOCS}. The tower reads the file again on every change, so an edit needs no restart, but for port.`].join('\n'))
+      if (fails) process.exitCode = 1
+      return
+    }
+    if (parsed.t === 'get') {
+      const config = await readTowerConfig()
+      if (!parsed.target) {
+        console.log(JSON.stringify(config, null, 2))
+        return
+      }
+      const found = configValueAt(config, parsed.target.key)
+      if (isApiError(found)) throw new CliError(found.message, configErrorFix(found.code, parsed.target, CONFIG_DOCS))
+      console.log(JSON.stringify(found.value, null, 2))
+      return
+    }
+    const verb = `config/${parsed.t}` as const
+    let payload: unknown
+    if (parsed.t === 'remove') {
+      payload = { key: parsed.target.key, was: parsed.was }
+    } else {
+      const raw = parsed.rawValue ?? (textOnStdin() ? await readStdin() : undefined)
+      const resolved = resolveConfigValue(raw, parsed.t)
+      if (!resolved.ok) throw new CliError(resolved.message, resolved.fix)
+      payload = parsed.t === 'set' ? { key: parsed.target.key, value: resolved.value, was: parsed.was } : { key: parsed.target.key, value: resolved.value }
+    }
+    const reply = await postTowerConfig(verb, payload)
+    if (isApiError(reply)) throw new CliError(`The tower refused ${verb}: ${reply.message}`, configErrorFix(reply.code, parsed.target, CONFIG_DOCS))
+    console.log(configReplyLine(reply, parsed.target.key))
   },
 }
 

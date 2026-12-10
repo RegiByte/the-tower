@@ -18,7 +18,11 @@ export type CliVerb = {
 export const CLI_VERBS = {
   init: { of: 'user', usage: 'init [hub] [repos...]', help: 'write a first config: one project, its hub here or at [hub], beside [repos]' },
   doctor: { of: 'user', usage: 'doctor [--all]', help: "check what the tower needs, with a fix for each failure; exits 1 on any. --all adds the extensions' warnings" },
-  config: { of: 'user', usage: 'config check', help: 'check the config as the tower reads it, each problem at its key; exits 1 on any' },
+  config: {
+    of: 'user',
+    usage: 'config check | get [key] | add <key> [json] | append <key> [json] | set <key> [json] --was <json> | remove <key> --was <json>',
+    help: 'check the config as the tower reads it, or read and edit it through the running tower (checked, compare-and-set on set and remove); dotted keys by default, --key-json for a JSON array of segments',
+  },
   up: {
     of: 'user',
     usage: 'up [host|terms|jobs|tower...]',
