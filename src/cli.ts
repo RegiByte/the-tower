@@ -98,11 +98,21 @@ const towerFetch = async (route: string, init?: RequestInit): Promise<Response> 
 /** A verb asked of the tower, which builds every session's launch and holds its callsigns and conversations. */
 const towerCommand = async (verb: 'spawn' | 'resume' | 'submit', body: unknown): Promise<FromHost> => (await towerFetch(`/${verb}`, { method: 'POST', body: JSON.stringify(body) })).json()
 
+/** Parses a tower HTTP response as JSON, turning a non-JSON reply (such as another service on `port`) into a CliError. */
+const readTowerJson = async (res: Response, what: string): Promise<unknown> => {
+  const text = await res.text()
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw new CliError(`The tower answered non-JSON (HTTP ${res.status}) for ${what}`, 'check `port` in config.json and run `tower doctor`')
+  }
+}
+
 /** Reads the config from the running tower (`GET /config`). */
 const readTowerConfig = async (): Promise<Config> => {
   if (!existsSync(paths.config)) throw new CliError(`No config at ${paths.config}`, 'tower init [hub] [repos...]: a first project from a directory')
   const res = await towerFetch('/config')
-  const body: unknown = await res.json()
+  const body = await readTowerJson(res, 'GET /config')
   if (!res.ok || isApiError(body))
     throw new CliError(`The tower couldn't read the config: ${isApiError(body) ? body.message : `HTTP ${res.status}`}`, '`tower config check` lists every problem in the config')
   return body as Config
@@ -111,7 +121,10 @@ const readTowerConfig = async (): Promise<Config> => {
 /** Sends one checked config edit to the running tower. */
 const postTowerConfig = async (verb: 'config/add' | 'config/append' | 'config/set' | 'config/remove', body: unknown): Promise<ConfigReply | ApiError> => {
   if (!existsSync(paths.config)) throw new CliError(`No config at ${paths.config}`, 'tower init [hub] [repos...]: a first project from a directory')
-  return (await (await towerFetch(`/${verb}`, { method: 'POST', body: JSON.stringify(body) })).json()) as ConfigReply | ApiError
+  const res = await towerFetch(`/${verb}`, { method: 'POST', body: JSON.stringify(body) })
+  const reply = await readTowerJson(res, `POST /${verb}`)
+  if (!res.ok && !isApiError(reply)) throw new CliError(`The tower answered HTTP ${res.status} for ${verb}`, '`tower doctor` checks the running tower')
+  return reply as ConfigReply | ApiError
 }
 
 
