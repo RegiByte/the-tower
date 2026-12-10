@@ -6,8 +6,8 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-04",
-  "reviewed": "2026-12-08",
-  "refs": ["hub/src/config-edit.ts#edited", "hub/src/config-edit.ts#checkedEdit", "hub/src/config-edit.ts#newProblems", "hub/src/config-edit.ts#editConfig", "hub/src/tower/dispatch.ts#configEdited", "hub/src/shared/api.ts#CONFIG_WRITE", "hub/src/shared/api.ts#ERROR_CODES", "hub/src/tower/http.ts#READS", "hub/src/shared/extensions.ts#RESERVED", "hub/test/config-edit.test.ts", "hub/test/server.test.ts", "hub/docs/config.md"]
+  "reviewed": "2026-12-10",
+  "refs": ["hub/src/config-edit.ts#edited", "hub/src/config-edit.ts#configValueAt", "hub/src/config-edit.ts#checkedEdit", "hub/src/config-edit.ts#newProblems", "hub/src/config-edit.ts#editConfig", "hub/src/config-cli.ts#parseConfigArgs", "hub/src/tower/dispatch.ts#configEdited", "hub/src/shared/api.ts#CONFIG_WRITE", "hub/src/shared/api.ts#ERROR_CODES", "hub/src/tower/http.ts#READS", "hub/src/shared/extensions.ts#RESERVED", "hub/test/config-edit.test.ts", "hub/test/server.test.ts", "hub/docs/config.md"]
 }
 ---
 **Problem.** The config is the user's intent ([[logs-are-facts]]), and only a hand edit changed it. A user wants to add
@@ -51,6 +51,10 @@ leave the config worse than it found it, since the tower is what still stands wh
   write into a link's target folder raises no event in the folder the tower watches.
 - **`GET /config`** answers the file as it holds it, parsed: the values a `was` names. A read, so it passes on its
   Host alone and without CORS headers ([[hosts-in-config]]). Extensions reach it with `ctx.read('tower/config')`.
+- **On the command line.** `tower config get|add|append|set|remove`
+  ([`parseConfigArgs`](ref:hub/src/config-cli.ts#parseConfigArgs)) wraps `GET /config` and the four verbs so the user
+  and workers take the checked, compare-and-set path from the shell (`--was <json>` required on `set` and `remove`,
+  never auto-read; dotted keys with `--key-json` for segments holding a dot; JSON value on stdin when omitted).
 - **`config` is a reserved name** at a minor ([`RESERVED`](ref:hub/src/shared/extensions.ts#RESERVED)): a user's
   extension of that id is refused until renamed, the refusal saying so ([[extensions]], [[renderer-api-contract]]).
 - **Same-user trust** ([[agents-have-every-capability]]). These verbs can write `argv` or `extensions.<x>.path`, and

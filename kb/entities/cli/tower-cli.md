@@ -2,10 +2,10 @@
 {
   "type": "container",
   "name": "tower",
-  "summary": "tower init | doctor | config check | up | down | update | spawn | resume | submit | kill | live | ls | ps | reap | screen | attach | app | types, beside the workers' verbs of the same command.",
+  "summary": "tower init | doctor | config | up | down | update | spawn | resume | submit | kill | live | ls | ps | reap | screen | attach | app | types, beside the workers' verbs of the same command.",
   "in": "cli",
-  "reviewed": "2026-12-08",
-  "refs": ["hub/src/cli.ts", "hub/src/cli-verbs.ts#CLI_VERBS", "hub/src/cli-verbs.ts#movedLine", "hub/src/directory.ts#wordOwners", "hub/src/cli.ts#USER_RUNS", "hub/src/directory.ts#WORKER_RUNS", "hub/src/shared/api.ts#callerHeaders", "hub/src/cli.ts#towerCommand", "hub/src/cli.ts#readSessions", "hub/src/mod/bin/tower", "hub/package.json", "hub/src/checkpoints.ts#foldLog", "hub/src/attach.ts#attach", "hub/src/machine.ts#bringUp", "hub/src/machine.ts#bringDown", "hub/src/init.ts#init", "hub/src/doctor.ts#doctor", "hub/src/update.ts#update", "hub/src/config-check.ts#configProblems", "hub/src/cli-error.ts#reported", "hub/src/app.ts#openApp", "hub/src/types.ts#writeTypes", "hub/docs/config.md"],
+  "reviewed": "2026-12-10",
+  "refs": ["hub/src/cli.ts", "hub/src/cli-verbs.ts#CLI_VERBS", "hub/src/cli-verbs.ts#movedLine", "hub/src/directory.ts#wordOwners", "hub/src/cli.ts#USER_RUNS", "hub/src/directory.ts#WORKER_RUNS", "hub/src/shared/api.ts#callerHeaders", "hub/src/cli.ts#towerCommand", "hub/src/cli.ts#readSessions", "hub/src/mod/bin/tower", "hub/package.json", "hub/src/checkpoints.ts#foldLog", "hub/src/attach.ts#attach", "hub/src/machine.ts#bringUp", "hub/src/machine.ts#bringDown", "hub/src/init.ts#init", "hub/src/doctor.ts#doctor", "hub/src/update.ts#update", "hub/src/config-check.ts#configProblems", "hub/src/config-cli.ts#parseConfigArgs", "hub/src/config-edit.ts#configValueAt", "hub/src/cli-error.ts#reported", "hub/src/app.ts#openApp", "hub/src/types.ts#writeTypes", "hub/docs/config.md"],
   "links": [
     { "to": "host-daemon", "verb": "calls", "carries": "write, resize, kill, live and fact (a worker's kill named in the target's log) over control.sock" },
     { "to": "host-daemon", "verb": "triggers", "carries": "tower up: starts it detached, unless its socket already answers" },
@@ -16,7 +16,7 @@
     { "to": "system-root", "verb": "reads", "carries": "every session log from its checkpoint on for ls and kill, a whole log for screen and resume's conversation; tails one for attach (ps reads the process table only; reap reads it and checks each session's log in the root)" },
     { "to": "system-root", "verb": "writes", "carries": "cache/facts/<id>.v8, the checkpoints of the logs ls and kill fold" },
     { "to": "system-root", "verb": "writes", "carries": "cache/types/<API_VERSION>-<hash>/, the declarations tower types builds" },
-    { "to": "tower-server", "verb": "calls", "carries": "tower spawn and tower resume: POST /spawn and POST /resume, so every session is started by the tower; refused with the fix `tower up` when it is not running" },
+    { "to": "tower-server", "verb": "calls", "carries": "tower spawn, resume and config get|add|append|set|remove: POST /spawn, POST /resume, GET /config and POST /config/*, refused with the fix `tower up` when it is not running" },
     { "to": "tower-server", "verb": "triggers", "carries": "tower update: stops it, moves the checkout to the newest release, starts it again" },
     { "to": "log-reductions", "verb": "uses", "carries": "foldLog, withLiveness, screenAt, snapshot, conversationsOf" }
   ]
@@ -80,6 +80,13 @@ floor's, parsed by its manifest's settings schema ([[extensions]]), each problem
 `fail` (exit 1); a key it doesn't know, at any depth, is a `warn`. The known keys (`CONFIG_KEYS`, `PROJECT_KEYS` and
 each nested object's, in `src/shared/model.ts`) are held to their types by the typecheck. `tower doctor` sums up the
 same check. Every key is documented in `docs/config.md`, whose path the check prints.
+
+`tower config get [key]`, `add <key> [json]`, `append <key> [json]`, `set <key> [json] --was <json>` and
+`remove <key> --was <json>` ([`parseConfigArgs`](ref:hub/src/config-cli.ts#parseConfigArgs)) drive `GET /config` and
+the four config verbs of the running tower ([[config-writes]]), so the user and workers edit the config through its
+checked, compare-and-set path and the tower rereads it at once. Keys are dotted by default, with `--key-json` for a
+JSON array of segments when a key holds a dot; `get` looks up a key with [`configValueAt`](ref:hub/src/config-edit.ts#configValueAt)
+and prints JSON ready for `--was`; `add`, `append` and `set` take their JSON value on stdin when omitted.
 
 Every verb, the workers' too, fails one of two ways ([`reported`](ref:hub/src/cli-error.ts#reported)): an expected
 failure (a usage slip, a name nothing has, a refusal by the host or the tower, a config the tower can't take) is a

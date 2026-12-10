@@ -1527,6 +1527,55 @@ test("server: a floor config/add adds is on the board at once, though the config
   }
 })
 
+test('server: tower config get|add|append|set|remove drives the config verbs over HTTP, with --key-json and stdin', async () => {
+  const run = (...args: string[]) => towerWith('pipe', undefined, ['config', ...args])
+
+  const got = run('get', 'projects.bare.name')
+  assert.equal(got.status, 0, got.stderr)
+  assert.equal(JSON.parse(got.stdout), 'bare')
+
+  const added = run('add', 'projects.bare.color', '"#7fb069"')
+  assert.equal(added.status, 0, added.stderr)
+  assert.match(added.stdout, /Added projects\.bare\.color\./)
+  assert.equal(configNow().projects.bare.color, '#7fb069')
+
+  const stale = run('set', 'projects.bare.color', '"#123456"', '--was', '"#000000"')
+  assert.equal(stale.status, 1)
+  assert.match(stale.stderr, /changed/)
+  assert.match(stale.stderr, /tower config get projects\.bare\.color/)
+
+  const fromGet = run('get', 'projects.bare.color')
+  const updated = onStdin('"#123456"\n', (fd) => towerWith(fd, undefined, ['config', 'set', 'projects.bare.color', '--was', fromGet.stdout.trim()]))
+  assert.equal(updated.status, 0, updated.stderr)
+  assert.match(updated.stdout, /Set projects\.bare\.color\./)
+  assert.equal(configNow().projects.bare.color, '#123456')
+
+  const removed = run('remove', 'projects.bare.color', '--was', '"#123456"')
+  assert.equal(removed.status, 0, removed.stderr)
+  assert.equal(configNow().projects.bare.color, undefined)
+
+  const report = JSON.stringify(configNow().projects.lab.shelf[0])
+  const same = run('append', 'projects.lab.shelf', report)
+  assert.equal(same.status, 0, same.stderr)
+  assert.match(same.stdout, /Unchanged/)
+
+  const dotted = '["renderers","page","layout","card.head"]'
+  const addDotted = run('add', '--key-json', dotted, '{"pinned":[]}')
+  assert.equal(addDotted.status, 0, addDotted.stderr)
+  const getDotted = run('get', '--key-json', dotted)
+  assert.equal(getDotted.status, 0, getDotted.stderr)
+  assert.deepEqual(JSON.parse(getDotted.stdout), { pinned: [] })
+  const rmDotted = run('remove', '--key-json', dotted, '--was', getDotted.stdout.trim())
+  assert.equal(rmDotted.status, 0, rmDotted.stderr)
+  assert.equal(run('remove', 'renderers.page.layout', '--was', '{}').status, 0)
+  assert.equal(run('remove', 'renderers.page', '--was', '{}').status, 0)
+
+  const badKey = run('add', 'projects.bare.colour', '"red"')
+  assert.equal(badKey.status, 1)
+  assert.match(badKey.stderr, /reads no "colour"/)
+  assert.match(badKey.stderr, /docs\/config\.md/)
+})
+
 test('server: what comes from outside the tower is refused', async () => {
   const draft = JSON.stringify({ project: 'lab', collection: 'drafts', ext: 'md', content: '' })
   const json = { 'content-type': 'application/json' }
