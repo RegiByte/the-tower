@@ -285,8 +285,9 @@ and a framed document's section are the same thing.
   the workers left last drawn and hidden ([`CARDS_KEPT`](ref:hub/renderers/page/regions.js#CARDS_KEPT)), each told
   `visible(false)`, so a worker is as it was left when gone back to, its terminal focused as on its first opening
   when that is the tab open. Gone back to by a location naming no tab (its row), it keeps the tab it was left on, and
-  the location is told it, so the address names what is open.
-  A worker the board left is a read subject the page
+  the location is told it, so the address names what is open. A wait gone to (its notification, the next-waiting
+  key) names the terminal while the worker drives ([`waitingView`](ref:hub/renderers/page/page.js#waitingView)), since
+  a prompt is answered there. A worker the board left is a read subject the page
   holds ([`archive`](ref:hub/renderers/page/archive.js#archive)).
 - *The grid* ([`examples/extensions/grid`](ref:hub/examples/extensions/grid/extension.json)) proves the model: reloaded
   at its location, its cells and head toggle kept in its state, each cell its own region `card.cell`, holding
