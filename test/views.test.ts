@@ -85,6 +85,7 @@ test('views: a file of a checkout is drawn by the views by type, a view for a ty
   assert.equal(pick('a.html', 'text/html', ['files/code']), 'tower/html')
   assert.equal(pick('a.png', 'image/png', ['files/code']), 'tower/image')
   assert.equal(pick('a.mp4', 'video/mp4', ['files/code']), 'tower/video')
+  assert.equal(pick('a.pdf', 'application/pdf', ['files/code']), 'tower/pdf')
   assert.equal(pick('a.bin', 'application/octet-stream', ['files/code']), 'tower/file')
 })
 
@@ -103,6 +104,7 @@ test("views: a worker's showing is drawn by the views by type, an address by tow
   assert.equal(pick({ kind: 'file', target: '/r/a.html' }), 'tower/html')
   assert.equal(pick({ kind: 'file', target: '/r/a.svg' }), 'tower/image')
   assert.equal(pick({ kind: 'file', target: '/r/a.mp4' }), 'tower/video')
+  assert.equal(pick({ kind: 'file', target: '/r/a.pdf' }), 'tower/pdf')
   assert.equal(pick({ kind: 'file', target: '/r/a.bin' }), 'tower/file')
   assert.equal(pick({ kind: 'url', target: 'http://localhost:5173/' }), 'tower/link')
   assert.equal(pick({ kind: 'link', target: 'https://example.com/' }), 'tower/link')
