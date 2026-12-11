@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-25",
-  "reviewed": "2026-12-10",
+  "reviewed": "2026-12-11",
   "refs": [
     "hub/src/shared/regions.ts#SCALES",
     "hub/src/shared/regions.ts#Region",
