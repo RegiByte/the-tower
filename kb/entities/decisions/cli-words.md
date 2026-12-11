@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-05",
-  "reviewed": "2026-12-08",
+  "reviewed": "2026-12-11",
   "refs": ["hub/src/shared/cli-words.ts#wordsOf", "hub/src/shared/cli-words.ts#parseWord", "hub/src/shared/cli-words.ts#missingLine", "hub/src/shared/cli-words.ts#jsonRefusal", "hub/src/shared/extensions.ts#Manifest", "hub/src/bridge/extensions.ts#cliProblems", "hub/src/bridge/extensions.ts#contractNames", "hub/src/directory.ts#runWord", "hub/src/directory.ts#withCallerFloor", "hub/src/directory.ts#textOnStdin", "hub/src/cli-verbs.ts#movedLine", "hub/test/cli-words.test.ts"]
 }
 ---
@@ -35,7 +35,7 @@ with a core word by construction, so there is nothing to reserve.
   the worker's floor unless `--project` names one. Defaults that depend on who calls are the verb's: it knows the
   caller and reads the board.
 - **Stdin is text only from a pipe or a file.** [`textOnStdin`](ref:hub/src/directory.ts#textOnStdin) reads the
-  `cli.stdin` field, and `keep`'s and `hire`'s text, only when stdin is a FIFO or a regular file: a heredoc, `|` or
+  `cli.stdin` field, `keep`'s and `hire`'s text and `tower config`'s value, only when stdin is a FIFO or a regular file: a heredoc, `|` or
   `<`. A terminal, `/dev/null` or a socket gives none, so a word whose text is optional runs without it and one that
   needs it says so. A socket may never end: Claude Code's Bash tool holds one open as stdin whenever the command
   contains `<<`, and a word reading it to its end waited forever. The cost falls on a program that spawns the command

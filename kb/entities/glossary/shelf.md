@@ -4,7 +4,7 @@
   "name": "Shelf",
   "summary": "A project's pages kept beside its sessions, in the config or contributed by the extensions on its floor: a built html page, a markdown glob, a url shown in place by the tower page, a link opened in a new tab, a declared renderer, or an item of one of its collections.",
   "in": "tower",
-  "reviewed": "2026-12-08",
+  "reviewed": "2026-12-11",
   "refs": ["hub/src/shared/model.ts#ShelfEntry", "hub/src/views/shelf.ts#mount", "hub/src/shelf.ts#shelfProblem", "hub/docs/config.md"]
 }
 ---
@@ -23,6 +23,6 @@ matching the glob shows once it is opened again. It is a list to search, each fi
 phone).
 
 The shelf is not a [[collection]]. Workers learn it from the handbook (the user's word "shelf" means this), see the
-floor's entries in `tower whoami`, and check an edit with `tower config check`, which names an entry that can't show
-([`shelfProblem`](ref:hub/src/shelf.ts#shelfProblem)). Sessions may edit their floor's shelf in the config: renderers
-re-read the config, so an edit shows without a restart ([[system-root]]).
+floor's entries in `tower whoami`, and edit them through `tower config` ([[config-writes]]), which refuses an entry
+`tower config check` would name as one that can't show ([`shelfProblem`](ref:hub/src/shelf.ts#shelfProblem)). The
+tower re-reads the config, so an edit shows without a restart ([[system-root]]).

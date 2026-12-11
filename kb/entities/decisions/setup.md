@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-08",
+  "reviewed": "2026-12-11",
   "refs": ["hub/scripts/setup.ts", "hub/src/init.ts#initialConfig", "hub/src/init.ts#init", "hub/src/doctor.ts#readiness", "hub/src/doctor.ts#claudes", "hub/src/doctor.ts#supported", "hub/src/doctor.ts#running", "hub/src/doctor.ts#doctor", "hub/src/doctor.ts#checkable", "hub/src/shared/claude.ts#releaseRange", "hub/src/machine.ts#daemons", "hub/src/cli.ts", "hub/package.json", "hub/README.md", "hub/docs/config.md"]
 }
 ---
@@ -50,8 +50,8 @@ command should reach a running tower with a worker to spawn.
 
 **Alternatives considered.**
 
-- *An interactive wizard.* One first project is all a config needs to run, and `docs/config.md` documents the rest.
-  Questions in a terminal are a second way to edit the config.
+- *An interactive wizard.* One first project is all a config needs to run, `docs/config.md` documents the rest, and
+  `tower config` edits it key by key ([[config-writes]]).
 - *`doctor --fix`.* Every fix touches the user's machine (installing Node, signing in, the editor command), which is
   theirs to run.
 - *A curl | sh installer with release tarballs.* The audience clones repos and has Node.
