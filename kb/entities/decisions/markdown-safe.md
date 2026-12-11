@@ -6,7 +6,7 @@
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-10",
+  "reviewed": "2026-12-11",
   "refs": [
     "hub/src/shared/markdown.ts",
     "hub/src/shared/markdown.ts#markdownHtml",
@@ -59,8 +59,8 @@ would reach for a markdown library's `parse` and draw it inline.
   [`safeHref`](ref:hub/src/shared/markdown.ts#safeHref) allows it and otherwise draws its words, and the `image`
   renderer keeps only an image that resolves to the tower's own origin (a path), drawing any other as a link to it.
   Markdown syntax emits only a fixed set of tags, so with raw HTML escaped and URLs allowlisted the output is safe by
-  construction, in any element. [`markdownKept`](ref:hub/src/shared/markdown.ts#markdownKept) (since 2.22) is the
-  same function remembered for the 500 texts the page drew most lately: a brief at work is drawn on every event, its
+  construction, in any element. [`markdownKept`](ref:hub/src/shared/markdown.ts#markdownKept) is the
+  same function remembered for the texts the page drew most lately: a brief at work is drawn on every event, its
   words mostly the same, and the page's Brief and Tower 3D's logbook draw through it.
 - [`documentHtml`](ref:hub/src/shared/markdown.ts#documentHtml), for a file a worker showed or a shelf keeps: raw HTML
   stays (the user's documents may use it), relative images are read beside the file
@@ -123,8 +123,9 @@ would reach for a markdown library's `parse` and draw it inline.
   page registers on the frame's window, not by an element written into the document, and what acts on it is drawn
   in a box in the page's own document over the frame. [`sectionsHtml`](ref:hub/src/shared/markdown.ts#sectionsHtml)
   writes a comment naming each top-level block's source lines before its html, which draws nothing.
-- *Links are data* ([`writeLinks`](ref:hub/src/shared/view-frame.ts#writeLinks), one rule every document frame shares,
-  [`linkTo`](ref:hub/src/shared/view-frame.ts#linkTo)). As the view draws a document it writes each `a` and `area` (an SVG
+- *Links are data* ([`writeLinks`](ref:hub/src/shared/view-frame.ts#writeLinks), one rule,
+  [`linkTo`](ref:hub/src/shared/view-frame.ts#linkTo)), in a document drawn by sections (`tower/document`,
+  [`drawSections`](ref:hub/src/shared/view-sections.ts#drawSections)). As the view draws a document it writes each `a` and `area` (an SVG
   link's `xlink:href` read as its href) where it goes, so pressing one needs nothing heard: a `#fragment` naming an
   element (headings get their GitHub slug as an id) stays in the frame, written as `about:srcdoc#…` since a srcdoc
   resolves a bare `#` against the page's address; a link the view places itself takes the page to one of its
@@ -139,7 +140,10 @@ would reach for a markdown library's `parse` and draw it inline.
   it and why. The frame is sandboxed with `allow-top-navigation-by-user-activation`
   ([`DOCUMENT_SANDBOX`](ref:hub/src/shared/view-frame.ts#DOCUMENT_SANDBOX)): still no script runs, and only a click takes
   the page anywhere. Every link's target is written by the rule and nested frames are emptied, so the page goes only
-  to its own address; in Tower.app a web address in the main frame opens in the default browser anyway.
+  to its own address; in Tower.app a web address in the main frame opens in the default browser anyway. The page's other document frames
+  (`tower/text`, `tower/link`) and Tower 3D's are sandboxed without top navigation and write no links: a
+  `<base target="_blank">` opens each link in a tab of its own
+  ([`mount`](ref:hub/src/views/text.ts#mount), [`docHtml`](ref:hub/renderers/tower3d/src/ui.ts#docHtml)).
 - *An image opens alone* ([`writeImageLinks`](ref:hub/src/shared/view-frame.ts#writeImageLinks)). In a document drawn
   by sections, each image the tower serves that no link holds is made a link, by the same rule: to the page location
   the kit's `href` gives `tower/image` on the document's subject with the image's read as its arg, `target="_top"`, so

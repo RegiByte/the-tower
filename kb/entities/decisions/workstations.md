@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-05",
+  "reviewed": "2026-12-11",
   "refs": [
     "hub/renderers/tower3d/src/layout.ts#AwaySlot",
     "hub/renderers/tower3d/src/layout.ts#plan",
@@ -36,7 +36,8 @@ defaults, and the new-worker form as the optional path.
 
 **How.**
 - [`plan`](ref:hub/renderers/tower3d/src/layout.ts#plan) gives each floor its occupied `desks` and its `free`
-  workstations: the building's rows of four, two rows at least and as many as the highest seat on any floor needs.
+  workstations: the building's rows of desks, as many as the highest seat on any floor needs, never fewer than a
+  minimum.
   A full floor has no open desk.
 - Seats stay derived: a worker takes the lowest free desk when it comes on duty, replayed by Tower 3D
   ([`seatsOf`](ref:hub/renderers/tower3d/src/seating.ts#seatsOf): `{n}`, a workstation, or `{beside}`, the lead's id)
@@ -67,14 +68,14 @@ defaults, and the new-worker form as the optional path.
 - A floor hires one worker at a time ([`hiringHandlers`](ref:hub/renderers/tower3d/src/hiring.ts#hiringHandlers)).
   A hire that cuts a worktree takes seconds, and the world shows nothing until the new desk does, so a press in that
   gap would start a second worker. From the press until the board shows the worker it started, the open workstation
-  reads HIRING ([`syncStation`](ref:hub/renderers/tower3d/src/desk.ts#syncStation)), and E, the carried draft's hire
-  and the new-worker form start nothing on that floor, saying so in a toast. The form's own Start waits in the shared
+  reads HIRING ([`syncStation`](ref:hub/renderers/tower3d/src/desk.ts#syncStation)), and the quick hire, the carried
+  draft's hire and the new-worker form start nothing on that floor, saying so in a toast. The form's own Start waits in the shared
   spawn machine ([[renderer-shared-modules]]), and its worker holds the floor the same way until it sits down. A
   failed hire, a worker that ended before its desk showed, or a lost tower ends the hold, each said in a toast. The
   hold is a Tower 3D machine because only the world hires without the form.
 - A free desk is a `station` in the stations layer ([`stationsOf`](ref:hub/renderers/tower3d/src/layers.ts#stationsOf)),
-  keyed by floor and number, made from the hires in flight it is handed: the world's furnishing gets them from the
-  app loop as it applies a board, and the hiring machine's own draw passes its state. An occupied one stays a worker's `Desk`, keyed by session, with its own copy of
+  keyed by floor and number, dressed from the hires in flight. An occupied one stays a worker's `Desk`, keyed by
+  session, with its own copy of
   the same furniture ([`makeStation`](ref:hub/renderers/tower3d/src/desk.ts#makeStation) shares it). When a
   worker comes or goes, one gives way to the other at the same spot, so nothing visibly changes but the
   occupant. A worker away from its desk keeps its workstation: a station again, dressed as its worker's and saying

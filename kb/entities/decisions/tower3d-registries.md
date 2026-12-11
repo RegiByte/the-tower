@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-04",
+  "reviewed": "2026-12-11",
   "refs": ["hub/renderers/tower3d/src/app.ts#Db", "hub/renderers/tower3d/src/layers.ts#reconcile", "hub/renderers/tower3d/src/acts.ts#byKind", "hub/renderers/tower3d/src/panels.ts", "hub/renderers/tower3d/src/stage.ts#startStage", "hub/renderers/tower3d/src/door.ts#installDoor"]
 }
 ---
@@ -19,7 +19,7 @@ must be handed every closure.
 shape of a mod. These shapes extract; they are not a plugin API.
 
 **How.**
-- **State with its owners**: the shared record (`state.ts`, `s`) is gone, folded field by field into its owners, and
+- **State with its owners**: no shared state record; each field lives with its owner, and
   each type lives in the module that owns its field (`Panel`, `View`, `Hold` and `Standing` beside the app's
   [`Db`](ref:hub/renderers/tower3d/src/app.ts#Db), `Spot` in the keeper); the building as built, its level roots, its counts,
   its keyed layers' maps and the workers on their way are the world's cells ([[tower3d-system]]); the simulated clock and the walker, written from several resources, are leaf resources
@@ -36,7 +36,8 @@ shape of a mod. These shapes extract; they are not a plugin API.
   `Act['kind']` to a function given its own kind. `OFFERS` (pure, in `acts.ts`) and `RUN` (the shell, in
   `panels.ts`) are both total, so a new kind fails the typecheck until it has both. The building's own verbs
   (`next`, `overview`, `stop`) run before the table.
-- **Ticks**: a frame is `TICKS`, an ordered list of functions over one `Frame` (`dt`, `t`, the turn taken).
+- **Ticks**: a frame is `TICKS`, an ordered list of functions over one `Frame` (`dt`, `t`, the turn taken), in the
+  frames resource ([`startFrames`](ref:hub/renderers/tower3d/src/frames.ts#startFrames)).
 - **The door out** ([`installDoor`](ref:hub/renderers/tower3d/src/door.ts#installDoor)): it reads the app's db and the resources it is handed, and
   drives an `Engine`, the functions the page's own input and frames call. The three.js setup is the stage resource
   ([`startStage`](ref:hub/renderers/tower3d/src/stage.ts#startStage), [[tower3d-system]]), which layers and the door
@@ -47,10 +48,9 @@ A refactor of these shapes is checked with `npm run tool:frames` ([[tower3d-door
 **Alternatives considered.**
 - State passed explicitly to every function: more functional on paper, but every call site and handler changes
   and the shell stays imperative (three.js objects, the DOM).
-- A full split by concern (navigation, panels, aim in their own modules): a cleaner end state, but cycles between
-  panels and navigation to untangle first. `RUN` stayed in one module for the same reason: its entries call
-  navigation and panels. Superseded by [[tower3d-system]], which carried a split out by resource, wired as data, with
-  no import cycles allowed: `RUN` is the panels resource's, and calls navigation, started before it.
+- A split by concern with modules importing each other: cycles between panels and navigation. The split is by
+  resource instead ([[tower3d-system]]), wired as data with no import cycles: `RUN` is the panels resource's, and
+  calls navigation, started before it.
 
 **Impact.** Adding a layer, an act kind or a tick is one entry each; the page around them is split by resource
 ([[tower3d-system]]).

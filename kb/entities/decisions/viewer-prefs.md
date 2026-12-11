@@ -6,7 +6,7 @@
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-10",
+  "reviewed": "2026-12-11",
   "refs": [
     "hub/src/shared/prefs.ts",
     "hub/src/shared/prefs.ts#PREFS_DEFAULT",
@@ -34,7 +34,6 @@
     "hub/src/shared/design.ts#reduced",
     "hub/src/shared/design.ts#designCss",
     "hub/src/shared/shelf-page.ts",
-    "hub/src/shared/changes-panel.ts#scopeHtml",
     "hub/renderers/page/index.html", "hub/renderers/page/page.js",
     "hub/renderers/page/calls.js#watchCalls", "hub/src/views/skyline.ts#mount", "hub/renderers/tower3d/src/frames.ts#tickLamps",
     "hub/src/shared/term-view.ts",
@@ -95,7 +94,7 @@ they are written once in shared code and a next renderer gets them by importing 
   ([`checkedSetting`](ref:hub/src/shared/settings-offered.ts#checkedSetting)), written to the config by
   [`settingWrite`](ref:hub/src/shared/settings-offered.ts#settingWrite), an emptied field taking an unrequired key out
   ([`settingUnset`](ref:hub/src/shared/settings-offered.ts#settingUnset)), a floor's own value said with its key path
-  and changed in the config alone. The playground's settings scene mounts the dialog on a fixture board.
+  and changed in the config alone.
   [`PREF_SECTIONS`](ref:hub/src/shared/settings.ts#PREF_SECTIONS) describes each appearance setting by kind;
   [`prefSections`](ref:hub/src/shared/settings.ts#prefSections) draws them and
   [`wirePrefs`](ref:hub/src/shared/settings.ts#wirePrefs) wires them, so a next setting is a descriptor with no
@@ -138,9 +137,9 @@ they are written once in shared code and a next renderer gets them by importing 
   passage), and [`placeOnOpen`](ref:hub/src/shared/tips.ts#placeOnOpen) stands a popover by its
   button the same way.
 - *Every explanation through it*: renderers and shared views say what a control does with `data-tip`, a control with
-  no visible name carries an `aria-label`. `title` stays only where no tip can show: an `<iframe>`'s accessible name,
-  a native `<option>` ([`scopeHtml`](ref:hub/src/shared/changes-panel.ts#scopeHtml)) and a markdown link's title in framed
-  documents that run no `watchTips`. The status counts' and host lamp's words live in `cards.ts`
+  no visible name carries an `aria-label`. `title` stays only where no tip can show: an `<iframe>`'s accessible name
+  and a markdown link's title in framed documents that run no `watchTips`. The status counts' and host lamp's words
+  live in `status-words.ts` and `health.ts`, served in `/lib/cards.js`
   ([`ATTENTION_MEANS`](ref:hub/src/shared/status-words.ts#ATTENTION_MEANS),
   [`statusLegendHtml`](ref:hub/src/shared/status-words.ts#statusLegendHtml), [`hostState`](ref:hub/src/shared/health.ts#hostState),
   [`HOST_MEANS`](ref:hub/src/shared/health.ts#HOST_MEANS)), read by their tooltips and the `?` sheet alike.

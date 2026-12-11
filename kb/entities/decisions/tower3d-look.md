@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-10",
-  "reviewed": "2026-12-05",
+  "reviewed": "2026-12-11",
   "refs": [
     "hub/renderers/tower3d/src/system.ts",
     "hub/renderers/tower3d/src/toon.ts#lightRamp",
@@ -41,7 +41,8 @@ way to turn it off.
 
 **How.**
 - *The exterior is always drawn.* [`exterior/`](ref:hub/renderers/tower3d/src/exterior/geo.ts) is geometry as
-  plain data, built by pure functions and turned into one BufferGeometry per material. The city
+  plain data, built by pure functions and turned into a BufferGeometry once
+  ([`geometry`](ref:hub/renderers/tower3d/src/exterior/geo.ts#geometry)). The city
   ([`skyline`](ref:hub/renderers/tower3d/src/exterior/skyline.ts#skyline), drawn by
   [`buildings`](ref:hub/renderers/tower3d/src/outside.ts#buildings)) is tiered towers seeded per site. A building
   leaves out what is thinner than a pixel from the nearest a viewer at the glass comes to it: drawn thinner, it
@@ -77,8 +78,9 @@ way to turn it off.
     [`glows`](ref:hub/renderers/tower3d/src/toon.ts#glows) and adds it to the canvas, as strong as the night is dark.
 
   [`lightFrame`](ref:hub/renderers/tower3d/src/frames.ts#lightFrame) runs the passes before the scene is drawn. With
-  the camera within your level's storey (walking, seated, or flying between a desk and your eye) the sun's shadow
-  fits that level and the contact shadows are drawn; anywhere else (the overview, the elevator) the sun's shadow
+  the camera within your level's storey and out of the elevator (walking, seated, petting, or flying between those)
+  the sun's shadow
+  fits that level and the contact shadows are drawn; anywhere else (the overview, a ride) the sun's shadow
   fits the whole building and there are none.
 - *It applies on reload.* The ramp and the shader patches are fixed as materials are made, and the shadow map is
   renderer state. The popover's section
