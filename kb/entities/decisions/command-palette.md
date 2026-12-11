@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-21",
-  "reviewed": "2026-12-10",
+  "reviewed": "2026-12-11",
   "refs": ["hub/src/shared/duty.ts#offDutyVerb", "hub/src/shared/palette.ts#paletteEntries", "hub/src/shared/palette.ts#addedEntries", "hub/src/shared/adds.ts#unboundCommands", "hub/src/shared/palette.ts#rankPalette", "hub/src/shared/palette.ts#spawnPickEntries", "hub/src/shared/palette.ts#rankSpawnPick", "hub/src/shared/palette.ts#WEIGHTS", "hub/src/shared/palette.ts#matchScore", "hub/src/shared/waits.ts#heededWaits", "hub/src/shared/verb-words.ts#VERB_WORDS", "hub/src/shared/keymap.ts#COMMANDS", "hub/src/shared/capabilities.ts#CAPABILITIES", "hub/renderers/page/palette.js#palette", "hub/renderers/page/page.js#doPick", "hub/renderers/page/page.js#runAddedAt", "hub/test/palette.test.ts"]
 }
 ---
@@ -34,8 +34,7 @@ same palette, and only the drawing is a renderer's.
   Each entry's `does` is a tagged message the renderer runs; an extension's is `added`, its subject's key and the
   action, which a renderer that can't import modules leaves out when it is a command. The palette reads no layout,
   so it lists what a region hides or tucks too: it is the complete path to an extension's actions on the subjects it
-  lists, which lets a full region tuck them ([[region-overflow]]). A showing's, a said's and a section's actions are
-  not among its subjects yet, so those regions don't offer `count`.
+  lists, which lets a full region tuck them ([[region-overflow]]).
 - No arguments, no forms: an entry runs something ready or opens the UI that exists for it (the new-worker form, a
   draft, a confirm). A pick goes through the same handler as its button or key, so destructive verbs ask through the
   same confirm and the palette can't drift from the buttons. A verb a keymap command does runs as that command and

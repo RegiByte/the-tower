@@ -6,7 +6,7 @@
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-11-03",
-  "reviewed": "2026-12-10",
+  "reviewed": "2026-12-11",
   "refs": [
     "hub/src/tower/served.ts#servedCode",
     "hub/src/tower/served.ts#servedVersion",
@@ -69,7 +69,7 @@ progress.
   renderers; the checkout's code is a cheap superset, read once at start, whose only cost is an offer after a change
   only the server or the host saw.
 - Watching the files while the tower runs: renderer files are read live, but the tower's own code changes only on a
-  restart, which is the case the user hit; a renderer edited in place is reloaded by whoever edits it.
+  restart; a renderer edited in place is reloaded by whoever edits it.
 - Reloading by itself when nothing unsaved is on screen: decided against, since no renderer can tell for certain.
 
 **Impact.** `served` on every board message, `tower.served`, `tower.stale()`, `tower.onStale`,

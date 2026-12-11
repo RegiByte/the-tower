@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-04",
+  "reviewed": "2026-12-11",
   "refs": ["hub/renderers/tower3d/src/acts.ts#offersOf", "hub/renderers/tower3d/src/acts.ts#OFFERS", "hub/renderers/tower3d/src/acts.ts#KEY", "hub/renderers/tower3d/src/acts.ts#HELD", "hub/renderers/tower3d/src/acts.ts#heldWhy", "hub/src/shared/health.ts#whyNot", "hub/renderers/tower3d/src/controls.ts#onKey", "hub/renderers/tower3d/src/ui.ts#promptHtml", "hub/renderers/tower3d/index.html"]
 }
 ---
@@ -21,9 +21,8 @@ appear in a corner, each on its own button, consequential ones are held, and the
 **How.**
 - [`offersOf`](ref:hub/renderers/tower3d/src/acts.ts#offersOf) derives an aimed object's offers, primary first, from
   the board on every frame. The mesh stores only the object's identity, so offers never go stale between boards.
-- Each verb has one key everywhere ([`KEY`](ref:hub/renderers/tower3d/src/acts.ts#KEY)), grouped by meaning (E
-  uses, F goes on, Q looks closer, X ends, H hands over). Keys are bound to verbs, never to objects, and
-  verbs sharing a key are never offered together.
+- Each verb has one key everywhere ([`KEY`](ref:hub/renderers/tower3d/src/acts.ts#KEY)), keys grouped by meaning.
+  Keys are bound to verbs, never to objects, and verbs sharing a key are never offered together.
 - [`HELD`](ref:hub/renderers/tower3d/src/acts.ts#HELD) verbs, those that end something, run only after the key or
   mouse button is held ([`HOLD_MS`](ref:hub/renderers/tower3d/src/acts.ts#HOLD_MS)), a ring filling on the key cap;
   releasing early cancels. The hold is the confirmation.
