@@ -17,7 +17,7 @@ schema.
   what it asks as `ask`, one shape for every runtime (`AskCall` in `/lib/board.js`): draw from it, never from a
   runtime's own input fields. A question or plan whose input holds none has no `ask`: only its terminal can answer it.
   `POST /ask/answer {id, call, answer}` answers by keys into the dialog, the answer an intent; `POST /ask/trust {id}`
-  trusts the folder on Claude's trust screen. "Always allow" is left to the terminal.
+  trusts the folder, and the git repository it is in, on Claude's trust screen. "Always allow" is left to the terminal.
 - **Which page the user is at**: a page names itself and its renderer on its board stream,
   `GET /board?viewer=<id>&renderer=<name>` (its own id, new on every load), and calls `POST /viewer/active {viewer}`
   when it gains focus and as the user acts. The board's `viewers` (`Viewers` in `src/bridge/board.ts`) then says the viewer

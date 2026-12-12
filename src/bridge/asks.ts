@@ -179,8 +179,8 @@ export type DialogKeys = { prev: string; next: string; confirm: string; toggle: 
 export type AskTable = {
   read: (kind: AskKind, grid: ScreenGrid) => Dialog | undefined
   keys: Record<AskKind, DialogKeys>
-  /** Its trust screen, for the runtime that has one: the dialog, and the label that trusts. */
-  trust?: { read: (grid: ScreenGrid) => Dialog | undefined; label: string; keys: DialogKeys }
+  /** Its trust screen, for the runtime that has one: the dialog, and the labels that trust, each as drawn whole. */
+  trust?: { read: (grid: ScreenGrid) => Dialog | undefined; labels: string[]; keys: DialogKeys }
   labels: { allow: string[]; deny: string[]; auto: string[]; manual: string[]; revise: string[] }
   /** Denying with a reason: the option takes it once `amend` is pressed on it. */
   reasons: boolean
@@ -357,8 +357,9 @@ export const moveOf = (kind: AskKind, answer: Answer, dialog: Dialog | undefined
   return pickMove(answer, dialog, table)
 }
 
-/** The next key towards trusting the folder on a trust screen. */
-export const trustMove = (dialog: Dialog | undefined, label: string, keys: DialogKeys): Move => {
+/** The next key towards the option that trusts on a trust screen: one of `labels`, never another that reads like it. */
+export const trustMove = (dialog: Dialog | undefined, labels: string[], keys: DialogKeys): Move => {
   if (!dialog) return refuse('not_shown', "Its screen doesn't show the trust screen in full: widen its terminal, or answer it there")
-  return onto(dialog, label, keys, () => confirm(keys))
+  const label = firstOffered(dialog, labels)
+  return label ? onto(dialog, label, keys, () => confirm(keys)) : missing(dialog, labels.map((l) => `"${l}"`).join(' or '))
 }

@@ -194,10 +194,16 @@ const ESC = '\x1b'
 
 const KEYS: DialogKeys = { prev: `${ESC}[A`, next: `${ESC}[B`, confirm: '\r', toggle: '\r', erase: '\x7f', amend: '\t' }
 
+/**
+ * The trust screen's option that trusts: the second where the folder is a linked worktree or a folder inside a
+ * repository. Either one, in a repository, has Claude record trust of the repository's root, which covers all of it.
+ */
+const TRUSTS = ['Yes, I trust this folder', 'Yes, I trust this folder and its repository']
+
 export const claudeAsks: AskTable = {
   read: readClaudeDialog,
   keys: { permission: KEYS, question: KEYS, plan: KEYS },
-  trust: { read: readClaudeTrust, label: 'Yes, I trust this folder', keys: KEYS },
+  trust: { read: readClaudeTrust, labels: TRUSTS, keys: KEYS },
   labels: {
     allow: ['Yes'],
     deny: ['No'],

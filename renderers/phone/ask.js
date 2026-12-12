@@ -180,7 +180,7 @@ export const sheetHtml = (card, wait, call, sheet) => {
   const off = sheet.sending
   if (kind === 'login') return `<section class="ask">${headHtml("Claude's sign-in")}<p class="q">Claude needs a sign-in on the computer the tower runs on.</p><p class="note">It opens a browser there, so it can't be done from a phone.</p></section>`
   if (kind === 'trust')
-    return `<section class="ask">${headHtml("Claude's trust screen")}<p class="q">Do you trust the files in ${esc(card.cwd.split('/').pop() ?? card.cwd)}?</p><div class="opts">${actHtml('trust', 'Yes, I trust this folder', 'Claude starts working there', 'primary', off)}</div>${saidHtml(sheet)}</section>`
+    return `<section class="ask">${headHtml("Claude's trust screen")}<p class="q">Do you trust the files in ${esc(card.cwd.split('/').pop() ?? card.cwd)}?</p><p class="note">In a git repository this trusts all of it, anything added later included, and its settings can run commands.</p><div class="opts">${actHtml('trust', 'Yes, I trust it', 'Claude starts working there', 'primary', off)}</div>${saidHtml(sheet)}</section>`
   if (kind === 'terminal') return `<section class="ask">${headHtml('Asks you')}<p class="q">It asks in a way the phone can't answer.</p><p class="note">Answer it in its terminal on the computer.</p></section>`
   if (!call) return `<section class="ask">${headHtml('Asks you')}<p class="note">Answer it in its terminal on the computer.</p></section>`
   if (kind === 'question') {

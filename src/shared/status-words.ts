@@ -101,7 +101,7 @@ export const statusTitle = (c: Card) => (c.broken ? `${brokenText(c)}. ${c.broke
 
 /** What a screen that blocks a worker asks of you. */
 export const BLOCKED_TEXT: Record<BlockedKind, string> = {
-  trust: 'Claude asks whether to trust this folder: answer on its screen',
+  trust: 'Claude asks whether to trust this folder and any repository it is in: answer on its screen',
   login: 'Claude needs signing in on this machine: answer on its screen',
 }
 
