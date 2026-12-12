@@ -85,7 +85,8 @@ answer right matters more than always answering: a refusal leaves the dialog for
   (`auto` or `manual`), `revise` (feedback). `POST /ask/trust {id}` trusts the folder on the trust screen, its own verb
   rather than a mode of the first. It picks one of the two options Claude is known to offer, by its exact words: "Yes, I
   trust this folder", or, in a linked worktree or a folder inside a repository, "Yes, I trust this folder and its
-  repository". Any other is refused `no_option`. In a repository both do the same: Claude records trust of the
+  repository", which a terminal under 47 columns (on 2.1.346) draws as the short one, so the short one says nothing of
+  where the folder is. Any other is refused `no_option`. In a repository both do the same: Claude records trust of the
   repository's root (seen on 2.1.346), which covers its worktrees and its settings, so what asks the user says so.
 - A session's dialog is answered by one verb at a time, `ask/answer` and `ask/trust` alike: two answerers (a phone
   and the page) would each read a screen the other's keys are moving.

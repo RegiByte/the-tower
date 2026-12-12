@@ -196,7 +196,9 @@ const KEYS: DialogKeys = { prev: `${ESC}[A`, next: `${ESC}[B`, confirm: '\r', to
 
 /**
  * The trust screen's option that trusts: the second where the folder is a linked worktree or a folder inside a
- * repository. Either one, in a repository, has Claude record trust of the repository's root, which covers all of it.
+ * repository, in a terminal wide enough for it (47 columns on 2.1.346), the first in a narrower one, so the first says
+ * nothing of where the folder is. Either one, in a repository, has Claude record trust of the repository's root, which
+ * covers all of it.
  */
 const TRUSTS = ['Yes, I trust this folder', 'Yes, I trust this folder and its repository']
 
