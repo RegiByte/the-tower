@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-04",
-  "reviewed": "2026-12-05",
+  "reviewed": "2026-12-12",
   "refs": ["hub/src/shared/item-list.ts#mountItemList", "hub/src/shared/item-list.ts#byMonth", "hub/src/shared/item-list.ts#dateInName", "hub/src/shared/titles.ts#headlineOf", "hub/src/shared/titles.ts#firstLineIn", "hub/src/tower/http.ts#shelfTitles", "hub/src/tower/http.ts#collectionTitles", "hub/src/views/collection.ts#mount", "hub/src/views/shelf.ts#mount"]
 }
 ---
