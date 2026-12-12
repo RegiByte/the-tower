@@ -4,7 +4,7 @@
   "name": "tower mod",
   "summary": "The Claude Code mod loaded into every Claude session, and its opencode plugin loaded into every opencode session, posting the runtime's events and a few derived ones to the host, and teaching the session the tower: the tower command on its PATH and two skills, tower:handbook and tower:guide.",
   "in": "host",
-  "reviewed": "2026-12-11",
+  "reviewed": "2026-12-12",
   "refs": ["hub/src/mod/hooks/register.js#register", "hub/src/mod/hooks/register.js#forward", "hub/src/mod/hooks/hooks.json", "hub/src/mod/.claude-plugin/plugin.json", "hub/src/mod/bin/tower", "hub/src/mod/skills/handbook/SKILL.md", "hub/src/mod/skills/guide/SKILL.md", "hub/src/mod/opencode/index.js", "hub/src/mod/opencode/tui.ts", "hub/src/shared/launch-opencode.ts#configOf", "hub/src/shared/launch.ts#WHOAMI_LINE"],
   "links": [
     { "to": "host-daemon", "verb": "sends", "carries": "from the opencode plugin: opencode's bus events under their own types (tool output left out, a child session's lines with its parentID, a step's end with its model, a subagent call's first progress with the child it spawned, a session's usage with the total of it and its subagents), plugin.started (release, reloaded, models), tool.execute.before, mcp.status and plugin.failed, POST /hooks/<id> on hooks.sock" },
@@ -14,7 +14,7 @@
   ]
 }
 ---
-The plugin `tower`, loaded add-only with `--plugin-dir src/mod`: its skills are `tower:handbook` and `tower:guide`. An event under Claude's name carries Claude's payload; what the
+The plugin `tower`, loaded add-only with `--plugin-dir src/mod`: its skills are `tower:handbook` and `tower:guide`, the names every runtime gives them ([[extension-skills]]). An event under Claude's name carries Claude's payload; what the
 mod derives is posted under `tower.*`, a namespace Claude's own events never use. Payloads that would repeat the
 conversation are cut: `tool.check` leaves out the tool input its `tool.call` carries, and `session.compact`
 posts `trigger`, `instructions` and a `messageCount` in place of the messages it summarizes (the whole
@@ -43,15 +43,15 @@ guesses it), and the `tower:handbook` skill is the handbook beside it ([[brief-f
 to show the user a page ([[agent-show]]) or open a file on their desktop ([[open-files]]), keep an item ([[workers-edit-kept-items]]), answer review notes and report to its hirer after ([[review-threads]]), hire
 a reviewer ([[reviewer]]) or a worker, within the floor's limits ([[hiring-limits]]), and send a crew home ([[crews]]); and, in a worktree the tower cut,
 how to keep to it ([[tower-cuts-worktrees]]). A reviewer starts on the reviews extension's own skill,
-`/reviews:review <CALLSIGN> [tell]`, not on one of the mod's. Its `guide` skill is for the user, not for work: when they ask how to use the
+`reviews:review`, not on one of the mod's. Its `guide` skill is for the user, not for work: when they ask how to use the
 tower or for a tour, the session reads [[docs-usage]] from the checkout, the capabilities and patterns the tips show
 (`src/shared/capabilities.ts`, `docs/patterns/`), and the live system (`whoami`, `agents --all`, `kept`), tours their
 own floors, and offers one live demo.
 
 **The opencode plugin.** [`src/mod/opencode/index.js`](ref:hub/src/mod/opencode/index.js) is a v2 opencode plugin
 that an opencode session loads through the config its launch composes
-([`configOf`](ref:hub/src/shared/launch-opencode.ts#configOf), [[opencode]]), with the tower's brief as its option and
-the same `skills/` folder. It subscribes to opencode's bus and posts each event as it is, skipping the streaming
+([`configOf`](ref:hub/src/shared/launch-opencode.ts#configOf), [[opencode]]), with the tower's brief as its option; the mod's
+skills reach it beside the extensions' ([[extension-skills]]). It subscribes to opencode's bus and posts each event as it is, skipping the streaming
 deltas and the boot's list-changed events, and leaving out a tool's output (what it read, most of a log's bytes, kept
 in opencode's database). What the bus doesn't say it posts or joins on the line, since the normalizer reads one line
 at a time ([[runtime-normalizers]]): its release, whether it was reloaded mid-session and the models it can run

@@ -13,7 +13,7 @@ import type { Restored } from './launch.ts'
  * a read, a stream. The major moves, and the minor returns to 0, when a change breaks a renderer: a rename, a removal, a
  * changed meaning; the release's notes say why.
  */
-export const API_VERSION = '2.81'
+export const API_VERSION = '2.82'
 
 const id = z.string().min(1)
 
@@ -112,6 +112,13 @@ export const SPAWN_FIELDS = z.strictObject({
     .optional()
     .describe("The runtime the worker runs, one the config's `runtimes` names: `claude` when left out. @since 2.3"),
   ...launch,
+  skill: z
+    .strictObject({
+      name: z.string().min(1).describe("The skill's full name, `<capability>:<skill>` (`reviews:review`): one the tower gives the floor's workers, its own or a running extension's."),
+      args: z.string().optional().describe('What the skill is given to work on, as text.'),
+    })
+    .optional()
+    .describe("A skill the worker starts on, in place of `prompt`: worded for its runtime, a slash command on Claude, a sentence naming the skill elsewhere. A skill the tower doesn't give workers on the floor is `invalid`, the refusal naming those it does. @since 2.82"),
   x: z
     .record(z.string(), z.record(z.string(), z.unknown()))
     .optional()
@@ -178,7 +185,8 @@ export const VERBS = {
     input: SPAWN_FIELDS
       .refine((s) => s.cwd === undefined || s.cut === undefined, { message: 'A spawn takes `cwd` or `cut`, not both', path: ['cut'] })
       .refine((s) => !s.hire || s.by !== undefined, { message: 'A hire names its hirer: `by`', path: ['by'] })
-      .meta({ not: { required: ['cwd', 'cut'] } })
+      .refine((s) => s.prompt === undefined || s.skill === undefined, { message: 'A spawn takes `prompt` or `skill`, not both', path: ['skill'] })
+      .meta({ allOf: [{ not: { required: ['cwd', 'cut'] } }, { not: { required: ['prompt', 'skill'] } }] })
       .describe(
         "Start a session in one of the project's directories or one of their worktrees (`cwd`, the hub when left out), or in a new worktree (`cut`); whatever else is left out is Claude's own default.",
       ),

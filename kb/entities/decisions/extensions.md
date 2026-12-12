@@ -348,7 +348,8 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   (`exempted`). A resume logs nothing again; a fork carries copies of its lineage's `tower.x.*` facts and neither core
   fact ([`forkFacts`](ref:hub/src/bridge/launch.ts#forkFacts)). Each running extension's `runtimes.claude.plugins` joins the
   config's plugins on its floors ([[plugins]]); a folder that isn't a Claude plugin is a warning
-  ([`claudePluginProblems`](ref:hub/src/bridge/extensions.ts#claudePluginProblems)). The spawn form draws the fields
+  ([`claudePluginProblems`](ref:hub/src/bridge/extensions.ts#claudePluginProblems)), and so is a skills folder that
+  gives none: `skills` reach every runtime's sessions ([[extension-skills]]). The spawn form draws the fields
   ([`formFields`](ref:hub/src/shared/spawn-form.ts#formFields)). The reviews extension
   is the bundled user: its spawn field `of` (`form: false`, set by `reviews/hire`) and a launch contributor returning
   `reportsTo: of` and `exempt: ['hiring']` make a reviewer's crew and exemption these core facts ([[reviewer]]).

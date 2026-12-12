@@ -376,5 +376,5 @@ the config's `argv` command passes, an env key the config's `env` sets, and a fl
 10 s, or returns what the runtime can't place refuses a spawn that carries its fields (an undeclared field or a value
 off its schema drops every part it gave), and otherwise is left out with a `launch` problem. `exempt` and `reportsTo`
 are logged as core facts (`tower.exempt`, `tower.reports-to`) before the worker starts, shown on its card and by `tower
-whoami`. `runtimes.claude.plugins` names a Claude plugin folder in the extension, loaded into every session on floors
-where it is on: [An extension's Claude plugin](extensions.md#an-extensions-claude-plugin).
+whoami`. `skills` gives every session on floors where it is on the extension's skills, whatever its runtime:
+[An extension's skills](extensions.md#an-extensions-skills).

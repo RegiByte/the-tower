@@ -5,7 +5,7 @@
   "summary": "The Codex CLI's TUI, the tower's third runtime: one session per worker in a real PTY, configured by -c overrides alone and read through hooks the tower declares and trusts per session.",
   "in": "tower",
   "reviewed": "2026-12-12",
-  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/codex.ts#modSkills", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex.ts#FAILED", "hub/src/bridge/runtimes/codex-lines.ts#failedLine", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
+  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex.ts#FAILED", "hub/src/bridge/runtimes/codex-lines.ts#failedLine", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
   "links": [
     { "to": "host-daemon", "verb": "posts to", "carries": "every hook event Codex raises, by the same curl command Claude's hooks use, on the hooks socket" }
   ]
@@ -36,8 +36,9 @@ conversation too. The overrides:
 - **The question tool** (`--enable default_mode_request_user_input`), which Codex ships as under development, its
   startup warning silenced: without it the model asks in prose and no question is an ask.
 - **The brief and the skills**, as `developer_instructions`: the tower's brief, the worktree line, what contributors
-  add, and the tower mod's skills listed by file in Codex's own `<skills_instructions>` form, which the model reads
-  when one matches ([`modSkills`](ref:hub/src/codex.ts#modSkills) reads their names and descriptions once). Codex
+  add, and the session's skills, the tower's and its floor's extensions', listed by file in Codex's own
+  `<skills_instructions>` form ([`skillsBlock`](ref:hub/src/shared/launch-codex.ts#skillsBlock)), which the model reads
+  when one matches or a prompt names it ([[extension-skills]]). Codex
   loads skills only from folders it scans and plugins installed in its home, so they are not in its `/skills` list.
   The key replaces any `developer_instructions` of the user's own.
 - **The model**, `--model`, and its effort, `model_reasoning_effort`; the first prompt is the positional argument,
@@ -87,7 +88,7 @@ or its "No", never its "don't ask again", which writes a rule into the user's ow
 terminal's; a denial takes no reason. A question's own answer is its notes on the "None of the above" Codex adds to
 every question; several questions are answered one after another, the last sending them all with no review.
 
-**What it can't offer** ([`DECLARED`](ref:hub/src/bridge/board.ts#DECLARED)): no `watching` status; no rate limits; no messages between workers; no callsign in its TUI; no slash commands in the log; a model list that may
+**What it can't offer** ([`DECLARED`](ref:hub/src/bridge/board.ts#DECLARED)): no `watching` status; no rate limits; no messages between workers; no callsign in its TUI; no slash commands in the log (a worker starts on a skill by a sentence naming it); a model list that may
 miss the user's own providers (`modelList`); the commentary between tool calls, only the final
 answer (`commentary`); who sent a prompt (`promptOrigin`); and subagents, not yet recorded (`subagents`). Codex names its thread itself, in its own store, which the tower doesn't read.
 `runtimes.codex.plugins` is refused by the config check ([`codexPlugins`](ref:hub/src/config-check.ts#codexPlugins)):

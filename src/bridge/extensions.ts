@@ -22,9 +22,9 @@ import { offOn, type ContributedItems, type ExtensionStores } from './stores.ts'
 /**
  * An extension folder the tower found: a bundled one, or one the config names. `text`: its `extension.json`, when there
  * is one; `contract`: its `contract.json`, when there is one; `claudePluginLack`: what the Claude plugin its manifest
- * names lacks, when it lacks anything.
+ * names lacks, when it lacks anything; `skillLacks`: why its skills folder, or a folder in it, gives no skill.
  */
-export type Found = { id: string; bundled: boolean; dir?: string; text?: string; contract?: string; client?: ClientRead; claudePluginLack?: 'folder' | 'plugin.json'; items?: ContributedItems }
+export type Found = { id: string; bundled: boolean; dir?: string; text?: string; contract?: string; client?: ClientRead; claudePluginLack?: 'folder' | 'plugin.json'; skillLacks?: string[]; items?: ContributedItems }
 
 /**
  * A client folder's modules as discovery read them: each by the path it is served at below `/x/<cap>/` (a `.ts` as
@@ -527,6 +527,9 @@ const claudePluginProblems = (found: Found, manifest: Manifest): LoadProblem[] =
   return []
 }
 
+/** Why a session isn't given a skill the folder `skills` names should hold: a warning, since the rest of the extension works without it. */
+const skillProblems = (found: Found): LoadProblem[] => (found.skillLacks ?? []).map((why) => warn('invalid', why, 'skills'))
+
 /** A `cli` declares words for workers to type, and a worker learns a word from the guidance `tower whoami` lists. */
 const unguidedWords = (manifest: Manifest, guided: Guided | undefined): LoadProblem[] => {
   const typed = [...Object.values(manifest.verbs ?? {}), ...Object.values(manifest.reads ?? {})].some((call) => call.cli)
@@ -912,6 +915,7 @@ export const readOne = (found: Found, entry: ExtensionConfig | undefined, tower:
     ...Object.entries(found.client?.unreadable ?? {}).map(([module, why]) => warn('invalid', `client module ${module} doesn't parse: ${why}`, 'client')),
     ...shadowedReads(manifest),
     ...claudePluginProblems(found, manifest),
+    ...skillProblems(found),
     ...unguidedWords(manifest, guided),
     ...underDeclared(raw, manifest.requires.tower),
   ]

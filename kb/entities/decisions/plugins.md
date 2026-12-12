@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-08",
+  "reviewed": "2026-12-12",
   "refs": ["hub/src/shared/model.ts#runtimePlugins", "hub/src/moved-keys.ts#movedKeys", "hub/src/shared/launch.ts#pluginArgs", "hub/src/shared/launches.ts#spawnRequest", "hub/src/shared/launches.ts#resumeRequest", "hub/src/shared/launch.ts#hostSpawn", "hub/src/tower/extensions.ts#extensions", "hub/src/shared/launch-opencode.ts#configOf"]
 }
 ---
@@ -37,7 +37,8 @@ touching any repo.
 - *Codex's.* None: a Codex plugin loads only once installed into the user's `CODEX_HOME`, which the tower never
   writes, so the config check refuses `runtimes.codex.plugins` ([[codex]]).
 - *An extension's.* A manifest's `runtimes.<runtime>.plugins` names a folder inside the extension; each running extension's joins
-  the list after the config's, on floors where it is on, for every spawn, resume and fork ([[extensions]]).
+  the list after the config's, on floors where it is on, for every spawn, resume and fork ([[extensions]]). It is for
+  what only that harness loads, hooks among it: an extension's skills go to every runtime ([[extension-skills]]).
 - *What goes in a plugin.* Commands and skills that describe a workflow only. What a project adds (its knowledge base,
   its repos, its rules) stays in its CLAUDE.md, AGENTS.md or its own skills, which the workflow names by convention
   ("when the project keeps a knowledge base, its instructions say how to query it"). A plugin's commands are

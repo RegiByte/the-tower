@@ -729,6 +729,7 @@ const sinceAt =
 const since = sinceAt(SINCE)
 const since213 = sinceAt('2.13')
 const since230 = sinceAt('2.30')
+const since282 = sinceAt('2.82')
 
 const Name = z
   .string()
@@ -1140,12 +1141,17 @@ export const Manifest = z
     ),
     checks: since(z.record(Word, Check).optional().describe('Lines `tower doctor` prints: a command, or one of its reads.')),
     spawn: since(Spawn.optional().describe('Its spawn fields, and whether it contributes to launches.')),
+    skills: since282(
+      Path.optional().describe(
+        "Its folder of skills, each `<name>/SKILL.md` with a name and a description in its frontmatter: given to every session, whatever its runtime, as `<provides>:<name>`, on floors where it is on.",
+      ),
+    ),
     runtimes: since(
       z
         .partialRecord(
           z.enum(RUNTIMES),
           z.strictObject({
-            plugins: Path.optional().describe("What teaches a session of the runtime the extension: for claude, a Claude plugin's folder, passed with --plugin-dir on floors where it is on."),
+            plugins: Path.optional().describe("What only the runtime's own harness loads, such as hooks: for claude, a Claude plugin's folder, passed with --plugin-dir on floors where it is on. Skills go in `skills`."),
           }),
         )
         .optional()

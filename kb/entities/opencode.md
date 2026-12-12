@@ -21,7 +21,7 @@ server (`--standalone`): opencode applies its config when its server starts, so 
 server would read that server's config, another session's brief or no plugin, without a word. The config reaches it
 as `OPENCODE_CONFIG_CONTENT`, which opencode merges over the user's and the project's own: the tower's plugin with the
 brief as its option, the plugins the config and the floor's extensions name
-([`configOf`](ref:hub/src/shared/launch-opencode.ts#configOf)), the tower's skills, and the model, its effort as the model's variant
+([`configOf`](ref:hub/src/shared/launch-opencode.ts#configOf)), the session's skills under their full names ([[extension-skills]]), and the model, its effort as the model's variant
 (`provider/model#effort`). The user's config dir, credentials and saved conversations stay theirs, and the skills and
 global instructions opencode loads by default (its own, and the user's `~/.claude` ones) keep loading. The first
 prompt goes as `--prompt`, which opencode submits once it is ready; a resume opens the saved conversation with `-s`.

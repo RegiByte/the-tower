@@ -19,7 +19,7 @@ first.
 | [The library](extending/library.md#the-library) | what the tower's own renderers and extensions draw and read alike, for yours to import | `/lib/<module>.js`, the API's version: removing a name is a major |
 | [Collections](#collections) | your own kinds of files, kept per floor | files; what they mean is yours |
 | [Extensions](extending/extensions.md#extensions) | code the tower starts and stops beside its own pieces | `extension.json`, versioned with the API, `extension` at `/schema` |
-| [Claude plugins](#claude-plugins) | your commands and skills in every session the tower starts | config `runtimes.claude.plugins` |
+| [Claude plugins](#claude-plugins) | your commands and skills in every Claude session the tower starts; for every runtime, [an extension's skills](extending/extensions.md#an-extensions-skills) | config `runtimes.claude.plugins` |
 | [The `tower` command](#the-tower-command) | the system from a shell, for you and your workers | `tower` with no verb lists them |
 | [The logs](#the-logs) | everything that happened, to read | JSONL, written only by the host |
 
@@ -47,7 +47,7 @@ Each extension point has its reference in `docs/extending/`, one file per topic:
 - [api.md](extending/api.md): verbs, reads, streams, errors, view state and preferences, scripts as clients.
 - [library.md](extending/library.md): the library's modules, the tower's elements, what is served beside them, types
   outside the checkout.
-- [extensions.md](extending/extensions.md): the manifest, `start` and its `ctx`, contributions, an extension's plugin
+- [extensions.md](extending/extensions.md): the manifest, `start` and its `ctx`, contributions, an extension's skills
   and README.
 - [views.md](extending/views.md): views, the kits renderers lend them, the bus, middleware and hooks, flows, launch.
 
@@ -95,8 +95,10 @@ it owns carries `owner` and `doors` too, and refuses the generic writes, naming 
 
 `runtimes.claude.plugins`, at the top level or under a project, lists absolute plugin directories every session the
 tower starts loads, each passed to Claude as `--plugin-dir`. Your commands and skills live in one plugin outside your repos and
-reach every worker as `/<plugin>:<command>`. A changed plugin reaches the next session started. An extension
-brings its own with [`runtimes.claude.plugins`](extending/extensions.md#an-extensions-claude-plugin). The bundled `extensions/reviews` is the full example: guidance, a `cli` word per verb, and skills whose descriptions carry the triggers.
+reach every Claude worker as `/<plugin>:<command>`. A changed plugin reaches the next session started. Skills meant for
+workers on every runtime go in an extension's [`skills`](extending/extensions.md#an-extensions-skills): the bundled
+`extensions/reviews` is the full example, with guidance, a `cli` word per verb, and skills whose descriptions carry the
+triggers.
 
 ```json
 { "runtimes": { "claude": { "plugins": ["/Users/you/code/my-workflow"] } } }
