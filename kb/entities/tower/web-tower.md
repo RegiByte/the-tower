@@ -4,7 +4,7 @@
   "name": "Tower page",
   "summary": "The tower page, the renderer / opens by default: projects as floors, sessions as terminals, shells docked as tabs, and each project's shelf.",
   "in": "tower-core",
-  "reviewed": "2026-12-11",
+  "reviewed": "2026-12-12",
   "refs": ["hub/renderers/page/index.html", "hub/renderers/page/clients.js", "hub/renderers/page/page.js", "hub/renderers/page/page.js#pageHandlers", "hub/renderers/page/kit.js", "hub/renderers/page/board.js#boardKit", "hub/renderers/page/sidebar.js#sidebar", "hub/src/lib-ui/split.ts#elements", "hub/renderers/page/added.js#drawCount", "hub/renderers/page/regions.js#regions", "hub/renderers/page/extensions-entry.js#extensionsEntry", "hub/renderers/page/view.js#hashOf", "hub/renderers/page/view.js#viewOf", "hub/renderers/page/page.js#go", "hub/tsconfig.page.json", "hub/scripts/page-boot.ts", "hub/src/shared/items.ts#collectionTrayHtml", "hub/src/shared/panel-kit.ts#keepingFocus", "hub/src/shared/waits.ts#waitsBeganLine", "hub/src/shared/press.ts#pressing", "hub/src/shared/toasts.ts#toaster", "hub/src/views/card.ts#mount", "hub/renderers/page/page.js#kitRegion", "hub/renderers/page/added.js#regionActionHtml", "hub/src/shared/panel-kit.ts#morphPanel", "hub/renderers/page/page.js#markSeen", "hub/renderers/page/fit.js#lineWidth", "hub/renderers/page/page.js#pinIn", "hub/renderers/page/page.js#pinChecks", "hub/renderers/page/page.js#screenIn", "hub/src/shared/settings.ts#screenSection", "hub/renderers/page/subject-menus.js#placedKey", "hub/src/shared/adds.ts#rankedActions", "hub/src/shared/viewer.ts#seenOf", "hub/renderers/page/page.js#subjectLeft", "hub/renderers/page/subject-menus.js#subjectMenus", "hub/renderers/page/page.js#doMenuPick", "hub/renderers/page/page.js#MENU_PICKS", "hub/src/shared/subject-menu.ts#subjectMenu", "hub/src/shared/spawn-form.ts#spawnFormHtml", "hub/src/shared/action-region.ts#addedButtonHtml"]
 }
 ---
@@ -64,7 +64,7 @@ choices (from, runtime, command, model, effort, an extension's field with option
 ([[tower-elements]], [`spawnFormHtml`](ref:hub/src/shared/spawn-form.ts#spawnFormHtml)), each named by its own label
 through `labelledby`; a field left to its default is empty, its placeholder saying what the default is. Tower 3D draws
 the same form. A
-worker whose command never started its runtime says why in its gist, as every renderer draws it (`card.startFailure`). A floor's policy offers sit above its workers as its
+worker whose command never started its runtime says why in its gist, as every renderer draws it (`card.startFailure`), and a failed one what its turn failed with (`card.failure`). A floor's policy offers sit above its workers as its
 other asks do ([[policies]], [[attention-list]]). The shell dock starts a shell in any directory of a floor. The
 sidebar and the shell dock are each a `<tower-split>` ([[tower-elements]]): the sidebar's width and an open shell's
 height are the viewer's, kept in `tower.store` (`side.width`, `shells.height`) once dragged and forgotten on a

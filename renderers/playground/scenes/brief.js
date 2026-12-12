@@ -3,7 +3,7 @@
  * writes a bubble, its tool calls a trail between them, long paths and commands kept inside the width. Scrolled up, what
  * arrives is counted on the "N new" button; a press, or reaching the end, follows again. Opening a tool call at the end
  * keeps it in view. The session it resumed is folded at the top, drawn as its summary alone until opened: the scene
- * draws again on the fold's `toggle`, as a renderer does, so opening it draws its turns and closing it lets them go.
+ * draws again on the fold's `toggle`, as a renderer does, so opening it draws its turns, the last one failed, and closing it lets them go.
  * What the worker showed sits among its steps, a chip with its icon and name: a button where a tap opens it (the
  * files), its name alone where the renderer opens none (the address).
  */
@@ -51,13 +51,19 @@ const turn = (/** @type {number} */ n, session = SESSION) => {
   }
 }
 
+/** A turn that failed partway: no answer, and the error in its runtime's words. @returns {any} */
+const failed = (/** @type {number} */ n, session = SESSION) => {
+  const { answer: _, answeredAt: __, ...cut } = turn(n, session)
+  return { ...cut, error: '{"error":{"type":"rate_limit_exceeded","message":"The model is rate limited: try again in a minute."}}' }
+}
+
 /** The conversations as read after `n` turns: the session's, then the earlier one's, with two. @returns {any[]} */
 const briefs = (/** @type {number} */ n) => [{
   id: 'scene-conversation', at: 0, resumed: false, saved: true, prompt: '', answer: '', earlier: false, session: SESSION,
   turns: Array.from({ length: n }, (_, i) => turn(i)),
 }, {
   id: 'scene-earlier-conversation', at: 0, resumed: false, saved: true, prompt: '', answer: '', earlier: false, session: EARLIER,
-  turns: [turn(0, EARLIER), turn(1, EARLIER)],
+  turns: [turn(0, EARLIER), failed(1, EARLIER)],
 }]
 
 /** @type {import('../scenes.js').Scene} */

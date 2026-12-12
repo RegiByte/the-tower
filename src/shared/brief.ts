@@ -157,22 +157,23 @@ export const expandedSaid = (root: ParentNode | null | undefined): Set<string> =
 export const openTools = (root: ParentNode | null | undefined): Set<string> =>
   new Set([...(root?.querySelectorAll<HTMLElement>('details[data-tool][open], details[data-tool-run][open]') ?? [])].map((el) => el.dataset.tool ?? el.dataset.toolRun!))
 
-/** A prompt, an answer, or one of a turn's steps by its place among them (`step.<n>`). */
-type Side = 'prompt' | 'answer' | `step.${number}`
+/** A prompt, an answer, what the turn failed with, or one of a turn's steps by its place among them (`step.<n>`). */
+type Side = 'prompt' | 'answer' | 'error' | `step.${number}`
 /** A prompt's or answer's key: a resumed conversation's turns are drawn again in the session that resumed it. */
 const saidKey = (t: Brief, turn: Turn, side: Side) => `${t.session.id}:${t.id}:${turn.startedAt}:${side}`
 
-/** What a turn's words are: its prompt, the agent's words or a message it sent on the way, its answer. */
-type SaidKind = 'prompt' | 'words' | 'sent' | 'answer'
+/** What a turn's words are: its prompt, the agent's words or a message it sent on the way, its answer, what it failed with. */
+type SaidKind = 'prompt' | 'words' | 'sent' | 'answer' | 'error'
 
 /** A kind of words, said: the agent's words by `agent`, its runtime's label. */
-const saidWords = (kind: SaidKind, agent: string) => ({ prompt: 'the prompt', words: `${agent}'s words`, sent: 'the message', answer: 'the answer' })[kind]
+const saidWords = (kind: SaidKind, agent: string) => ({ prompt: 'the prompt', words: `${agent}'s words`, sent: 'the message', answer: 'the answer', error: 'the error' })[kind]
 
-/** A turn's words in reading order: its prompt, the agent's words and messages on the way, its answer. */
+/** A turn's words in reading order: its prompt, the agent's words and messages on the way, its answer, what it failed with. */
 const turnSaid = (turn: Turn): { side: Side; text: string; kind: SaidKind }[] => [
   { side: 'prompt', text: turn.prompt, kind: 'prompt' },
   ...turn.steps.flatMap((s, n) => (s.t === 'tool' || s.t === 'shown' ? [] : [{ side: `step.${n}` as const, text: s.text, kind: s.t === 'sent' ? ('sent' as const) : ('words' as const) }])),
   ...(turn.answer === undefined ? [] : [{ side: 'answer' as const, text: turn.answer, kind: 'answer' as const }]),
+  ...(turn.error === undefined ? [] : [{ side: 'error' as const, text: turn.error, kind: 'error' as const }]),
 ]
 
 const keyedSaid = (briefs: Brief[]) =>
@@ -300,14 +301,14 @@ type Drawing = {
 /** An element's `id` attribute, by the morph's rule (`domId`), its place under the brief's scope. */
 const idAttr = (d: Pick<Drawing, 'scope'>, place: string, key: string) => ` id="${esc(domId(d.scope === undefined ? place : `${d.scope}/${place}`, key))}"`
 
-/** Who a bubble is: the user's prompt, another worker's message, the agent's answer, its words on the way, or a message it sent. */
-type Speaker = 'you' | 'peer' | 'agent' | 'words' | 'sent'
+/** Who a bubble is: the user's prompt, another worker's message, the agent's answer, its words on the way, a message it sent, or the error its turn failed with, always as written. */
+type Speaker = 'you' | 'peer' | 'agent' | 'words' | 'sent' | 'failed'
 
 /** `what` names it for its copy button; `folds`, whether a long one folds to its start. */
 const bubbleHtml = (what: string, speaker: Speaker, key: string, text: string, who: string, d: Drawing, folds: boolean) => {
   const long = folds && isLong(text)
   const whole = !folds && isLong(text) ? ` data-said-whole="${esc(key)}"` : ''
-  const words = d.raw ? `<div class="raw">${esc(text)}</div>` : `<div class="md">${d.said(text)}</div>`
+  const words = d.raw || speaker === 'failed' ? `<div class="raw">${esc(text)}</div>` : `<div class="md">${d.said(text)}</div>`
   return `<div class="bubble ${speaker}${long ? ' long' : ''}"${idAttr(d, 'bubble', key)}${whole}><header><span class="who">${who}</span><span class="acts">${d.acts?.(key) ?? ''}<button type="button" data-copy-said="${esc(key)}" aria-label="copy ${esc(what)} as written">copy</button></span></header>${words}${
     long ? `<label class="more"><input type="checkbox"${idAttr(d, 'expand', key)} data-expand="${esc(key)}"${d.expanded.has(key) ? ' checked' : ''}><span class="show">show all</span><span class="hide">fold</span></label>` : ''}</div>`
 }
@@ -375,7 +376,7 @@ const agentHead = (d: Pick<Drawing, 'agent' | 'callsign'>) =>
 /** Who gave a turn's prompt: the worker that sent it, the hirer `by` whose launch prompt it is, or the user. */
 const askedBy = (turn: Turn, by: string | undefined) => (turn.from ? esc(turn.from.callsign) : by ? `FROM ${esc(by)}, WHICH HIRED IT` : 'YOU')
 
-/** A turn's prompt and what came of it: Claude's steps, then its answer, its work under way on the brief's latest prompt, or no answer. */
+/** A turn's prompt and what came of it: Claude's steps, then its answer, its work under way on the brief's latest prompt, or no answer, and the error it failed with. */
 function turnHtml(t: Brief, turn: Turn, by: string | undefined, d: Drawing) {
   const since = t.session.startedAt + t.at * 1000
   const asked = `${askedBy(turn, by)} · ${esc(clockAt(turn.startedAt, since))}`
@@ -384,10 +385,12 @@ function turnHtml(t: Brief, turn: Turn, by: string | undefined, d: Drawing) {
   const steps = stepsHtml(t, turn, since, d)
   const working = latest && d.working
   const at = idAttr(d, 'turn', `${conversationKey(t)}:${turn.startedAt}`)
+  const failed = turn.error === undefined ? '' : bubbleHtml('the error', 'failed', saidKey(t, turn, 'error'), turn.error, `${agentHead(d)} · failed`, d, true)
+  if (turn.answer === undefined && failed) return `<div class="turn"${at}>${prompt}${steps}${failed}</div>`
   if (turn.answer === undefined)
     return `<div class="turn"${at}>${prompt}${steps}<div class="bubble agent ${working ? 'working' : 'none'}"${idAttr(d, 'bubble', saidKey(t, turn, 'answer'))}><header><span class="who">${agentHead(d)}${working ? ' · <span class="lamp"></span> working on it' : ' · no answer'}</span></header></div></div>`
   const answered = `${agentHead(d)} · ${esc(clockAt(turn.answeredAt!, since))} · took ${esc(ago(turn.answeredAt! - turn.startedAt))}`
-  return `<div class="turn"${at}>${prompt}${steps}${bubbleHtml('the answer', 'agent', saidKey(t, turn, 'answer'), turn.answer, answered, d, !latest)}</div>`
+  return `<div class="turn"${at}>${prompt}${steps}${bubbleHtml('the answer', 'agent', saidKey(t, turn, 'answer'), turn.answer, answered, d, !latest)}${failed}</div>`
 }
 
 /** A session a conversation resumes or is resumed by: by its number when the brief holds it, else by its worker. */
@@ -456,8 +459,9 @@ export const briefCss = `.brief-view { display: flex; flex-direction: column; ga
 .brief-view .bubble { box-sizing: border-box; min-width: 0; padding: var(--sp-m) var(--sp-xl) var(--sp-l); border-radius: 12px; border: 1px solid var(--line); }
 .brief-view .bubble.you { justify-self: end; max-width: min(82%, 760px); background: color-mix(in oklab, var(--accent) 12%, var(--panel)); border-color: color-mix(in oklab, var(--accent) 40%, var(--panel)); border-bottom-right-radius: 3px; }
 .brief-view .bubble.peer { justify-self: end; max-width: min(82%, 760px); background: color-mix(in oklab, var(--ink) 6%, var(--panel)); border-style: dashed; border-color: var(--muted); border-bottom-right-radius: 3px; }
-.brief-view .bubble:is(.agent, .words) { justify-self: start; max-width: 100%; background: var(--panel-2); border-bottom-left-radius: 3px; }
+.brief-view .bubble:is(.agent, .words, .failed) { justify-self: start; max-width: 100%; background: var(--panel-2); border-bottom-left-radius: 3px; }
 .brief-view .bubble > header { display: flex; align-items: center; gap: var(--sp-m); min-height: 20px; margin-bottom: var(--sp-xs); font: 700 var(--fs-xs)/1.3 var(--ui); letter-spacing: .06em; color: var(--muted); }
+.brief-view .bubble.failed { border-color: color-mix(in oklab, var(--broken) 45%, var(--panel)); } .brief-view .bubble.failed > header .who { color: var(--broken-text); }
 .brief-view .bubble.working > header, .brief-view .bubble.none > header { margin: 0; }
 .brief-view .bubble > header .runtime { margin-left: var(--sp-2xs); padding: 0 var(--sp-xs); border: 1px solid var(--line); border-radius: var(--radius-s); font-weight: 600; letter-spacing: 0; color: var(--faint); }
 .brief-view .bubble.working .lamp { margin: 0 var(--sp-2xs) 0 var(--sp-xs); vertical-align: -1px; }

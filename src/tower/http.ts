@@ -132,7 +132,7 @@ import { tagOf } from '../shared/tags.ts'
 import { headlineOf, titled, type Headline } from '../shared/titles.ts'
 import { shelfFiles, shelfServes, shownServes } from '../shelf.ts'
 import { readConfig as readConfigFile } from '../system.ts'
-import { hookEvents, logFileOf, readLog } from '../tail.ts'
+import { logFileOf, readLog, turnEvents } from '../tail.ts'
 import { landingOf, WorktreeError } from '../worktrees.ts'
 import { errorOf, OK, type Answer } from './answers.ts'
 import { DispatchResource } from './dispatch.ts'
@@ -317,10 +317,10 @@ export const httpServer = defineResource({
       return json(archivedCards(project, Date.now()))
     }
 
-    /** Each session's log as read for one request, read once: its hook events alone, all a brief or a tool call reads. */
+    /** Each session's log as read for one request, read once: only the events a brief or a tool call reads. */
     const logsRead = () => {
       const logs = new Map<string, SessionLog>()
-      return (sessionId: string) => logs.get(sessionId) ?? logs.set(sessionId, readLog(logFileOf(paths, sessionId), hookEvents).log).get(sessionId)!
+      return (sessionId: string) => logs.get(sessionId) ?? logs.set(sessionId, readLog(logFileOf(paths, sessionId), turnEvents(system.session(sessionId)!.header)).log).get(sessionId)!
     }
 
     function conversations(id: string): ReadReply {

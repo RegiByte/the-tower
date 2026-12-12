@@ -74,12 +74,14 @@ error or a dropped connection is tried up to six times, while a refused request,
 fails at the first. Codex's terminal does say it: by the program status protocol (OSC 7501) it writes
 `state=error:app=codex` once, after the last attempt, and never for a request it tries again. The normalizer reads
 that escape as the turn's end with an error ([`FAILED`](ref:hub/src/bridge/runtimes/codex.ts#FAILED)),
-so the worker is `failed` until its next prompt; the error's text is not shown. It is the one line of a started
+so the worker is `failed` until its next prompt. The failed attempt's hook holds the error in Codex's words
+(`turn.error`): the latest is what the card and the turn say it failed with. A resume
+writes no escape again: the worker is idle, and its Brief keeps the error on the turn that failed, read from the log of
+the session that ran it. It is the one line of a started
 session's output its facts read, found in the log's bytes without parsing any other
 ([`failedLine`](ref:hub/src/bridge/runtimes/codex-lines.ts#failedLine)). Known limit: an escape cut across two of the
-terminal's reads is missed, and the worker reads as working until its next event. A turn that fails with a prompt
-queued behind it writes none: Codex starts that prompt at once, so the worker goes on working and the failed turn is
-never reported.
+terminal's reads is missed, and the worker reads as working until its next event. A prompt queued behind a
+request that fails for good joins its turn, which carries on and answers it, so nothing failed and Codex writes none.
 
 **Its asks.** A permission is `PermissionRequest`, which names no call and adds a `description` to the call's input:
 the ask is keyed by the call's tool and input, tied to the call in flight with them (any of Codex's calls may ask, its

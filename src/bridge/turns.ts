@@ -28,10 +28,11 @@ export type Step =
 
 /**
  * What the user asked, or another worker sent (`from`), and Claude's latest answer in the turn that followed, with when
- * each was given (epoch ms); no answer while Claude still works on it. `session` is the session whose log holds it and
+ * each was given (epoch ms); no answer while Claude still works on it. `error`: what the turn failed with, in its
+ * runtime's words, for a runtime whose log says (@since 2.83). `session` is the session whose log holds it and
  * `steps` what Claude did on the way to its answer (both @since 1.133).
  */
-export type Turn = { startedAt: number; prompt: string; from?: PeerFrom; answer?: string; answeredAt?: number; session: string; steps: Step[] }
+export type Turn = { startedAt: number; prompt: string; from?: PeerFrom; answer?: string; answeredAt?: number; error?: string; session: string; steps: Step[] }
 
 /** A session of a worker's lineage: its id, its worker's callsign, and when it started (epoch ms). */
 export type BriefSession = SessionRef & { startedAt: number }
@@ -68,7 +69,7 @@ const opened = (kind: string, text: string, at: number, session: string): Opened
 }
 
 /** The events a turn's steps are read from; a subagent's are left out, its steps counted on the call that started it. */
-const WORK = new Set(['tool.call', 'tool.result', 'tool.abandoned', 'tool.done', 'tool.failed', 'turn.step', 'said', 'turn.ended', 'claude.sent', 'tower.show'])
+const WORK = new Set(['tool.call', 'tool.result', 'tool.abandoned', 'tool.done', 'tool.failed', 'turn.step', 'said', 'turn.error', 'turn.ended', 'claude.sent', 'tower.show'])
 const ofMainLoop = (happening: Happening) => !('agent' in happening) || happening.agent === undefined
 
 /** How a tool call stands after one of its events: an event that says nothing of how it ended leaves it as it was. */
@@ -92,6 +93,15 @@ const lastSaid = (work: Opened['work']): string | undefined => {
     if (happening.t === 'said') return happening.text
   }
   return undefined
+}
+
+/**
+ * What a turn that ends in an error failed with: its latest failed request. A turn that had already ended is not what
+ * failed: a `/compact` after it opens no turn of its own.
+ */
+const failedWith = (work: Opened['work']): string | undefined => {
+  if (work.some(([, happening]) => happening.t === 'turn.ended')) return undefined
+  return work.flatMap(([, happening]) => (happening.t === 'turn.error' ? [happening.error] : [])).at(-1)
 }
 
 /** What a turn's steps read of the rest of its log: the steps each `Agent` call's subagent took, and whether an address is a subagent's. */
@@ -193,7 +203,8 @@ export const turnsByConversation = (log: SessionLog): Record<string, Turn[]> => 
         if (data.agent !== undefined) break
         return withLatest(tally, (turn) => {
           const answer = data.answer ?? lastSaid(turn.work)
-          return answer ? { ...turn, answer, answeredAt: at, work: [...turn.work, [at, data]] } : { ...turn, work: [...turn.work, [at, data]] }
+          const error = data.reason === 'error' ? failedWith(turn.work) : undefined
+          return { ...turn, ...(answer && { answer, answeredAt: at }), ...(error !== undefined && { error }), work: [...turn.work, [at, data]] }
         })
       }
     }

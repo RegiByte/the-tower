@@ -186,7 +186,7 @@ what a view published is cleared when it closes. `busOf()` makes one for a rende
 
 The viewer subjects, each made by its function in `/lib/board.js`:
 
-- `said` (`saidSubject`): a prompt, an answer or a step of a turn in the Brief, keyed
+- `said` (`saidSubject`): a prompt, an answer, a step of a turn or what it failed with (`error`, since 2.83) in the Brief, keyed
   `said:<session>:<conversation>:<startedAt>:<side>`. The Brief asks the kit for `said.acts` beside each copy button,
   where anything is offered on `said`, and takes `show(said)`, scrolling to it.
 - `section` (`sectionSubject`): a section of a markdown document, keyed `section:<of key>#<n>`. A document splits before
