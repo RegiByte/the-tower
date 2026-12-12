@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-07",
-  "reviewed": "2026-12-11",
+  "reviewed": "2026-12-12",
   "refs": ["hub/src/shared/launch.ts#towerBrief", "hub/src/shared/launch-opencode.ts#opencodeSpawn", "hub/extensions/drafts/server.ts", "hub/src/mod/skills/handbook/SKILL.md"]
 }
 ---
