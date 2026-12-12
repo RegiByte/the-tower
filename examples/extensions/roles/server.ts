@@ -1,13 +1,21 @@
 /**
- * Roles: a worker's role names its default model and effort, a prompt from the floor's `roles.prompts`, and flags the
+ * Roles: a worker's role names its default model and effort on each runtime, a prompt from the floor's `roles.prompts`, and flags the
  * tower reads. A worker's role is its `role` fact, the newest over its lineage: the one its spawn named, or the floor's
  * `hireDefault`, which `launch` gives a hire naming none as a field the tower logs.
  */
 import type { Card, Floor } from '/lib/board.js'
 import type { CallCtx, FoldCtx, LaunchParts, LaunchRequest, Start } from '/lib/extension.js'
 
-/** A role as the settings hold it. `hires` is true and `consultable` false unless set. */
-export type Role = { model?: string; effort?: string; hires?: boolean; consultable?: boolean }
+/** The model and effort a role's workers default to on one runtime. */
+export type RoleModel = { model?: string; effort?: string }
+
+/**
+ * A role as the settings hold it. Its own `model` and `effort` are Claude's, `runtimes` another runtime's: a model's
+ * name means nothing outside its runtime. `hires` is true and `consultable` false unless set.
+ */
+export type Role = RoleModel & { runtimes?: Partial<Record<OtherRuntime, RoleModel>>; hires?: boolean; consultable?: boolean }
+
+type OtherRuntime = Exclude<LaunchRequest['runtime'], 'claude'>
 
 /** The manifest's settings, a floor's value winning. */
 export type Settings = { roles: Record<string, Role>; hireDefault?: string }
@@ -33,14 +41,26 @@ const roleIn = (settings: Settings, name: string): Role => {
   return role
 }
 
-/** What a role's spawn defaults to: its model and effort, each only when it sets one. */
-export const defaultsOf = (role: Role): LaunchParts['defaults'] => {
-  const defaults = { ...(role.model && { model: role.model }), ...(role.effort && { effort: role.effort }) }
+/** What a role's spawn on `runtime` defaults to: the model and effort it sets for that runtime, none when it sets neither. */
+export const defaultsOf = (role: Role, runtime: LaunchRequest['runtime']): LaunchParts['defaults'] => {
+  const { model, effort }: RoleModel = (runtime === 'claude' ? role : role.runtimes?.[runtime]) ?? {}
+  const defaults = { ...(model && { model }), ...(effort && { effort }) }
   return Object.keys(defaults).length ? defaults : undefined
 }
 
-/** A role's hint in the spawn form's choices: its model and effort, and its flags when set. */
-const hintOf = (role: Role) => [role.model, role.effort, role.hires === false && "doesn't hire", role.consultable && 'consulted'].filter(Boolean).join(' · ')
+/** The runtimes a role can name a model for, in the order its hint says them. */
+const RUNTIMES: LaunchRequest['runtime'][] = ['claude', 'codex', 'opencode']
+
+/** A role's hint in the spawn form's choices, the same whichever runtime is picked: each runtime's model and effort, and its flags when set. */
+export const hintOf = (role: Role) =>
+  [
+    ...RUNTIMES.flatMap((runtime) => {
+      const defaults = defaultsOf(role, runtime)
+      return defaults ? [[runtime, defaults.model, defaults.effort].filter(Boolean).join(' ')] : []
+    }),
+    role.hires === false && "doesn't hire",
+    role.consultable && 'consulted',
+  ].filter(Boolean).join(' · ')
 
 /** A floor's badge when its `hireDefault` names no role it lists: such a hire's launch throws, and it starts unroled. */
 export const misnamedDefault = (settings: Settings) =>
@@ -80,7 +100,7 @@ const start: Start = (ctx) => {
       const s = settings as Settings
       const role = launchRole(s, request)
       if (!role) return {}
-      const defaults = defaultsOf(roleIn(s, role.name))
+      const defaults = defaultsOf(roleIn(s, role.name), request.runtime)
       const file = `${role.name}.md`
       const prompt = collections.list(request.project, PROMPTS).some((i) => i.id === file) ? [await collections.read(request.project, PROMPTS, file)] : undefined
       return { ...(defaults && { defaults }), ...(prompt && { systemPrompt: prompt }), ...(role.filled && { fields: { role: role.name } }) }

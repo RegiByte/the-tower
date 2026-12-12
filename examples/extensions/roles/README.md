@@ -1,14 +1,15 @@
 # Roles
 
-Give each worker a role: a default model and effort, a prompt saying what it is for, and whether it hires or is
+Give each worker a role: a default model and effort on each runtime, a prompt saying what it is for, and whether it hires or is
 consulted. A hire that names no role can take a default one.
 
 ## What it adds
 
 ### The tower page
 
-**Role in every spawn form**, its choices the roles your settings list, each with its model and effort beside it. The
-role's model and effort fill in only where the spawn names none: a model you pick still wins.
+**Role in every spawn form**, its choices the roles your settings list, each also found by typing a model it
+gives. The role's model and effort for the worker's runtime fill in only where the spawn names none: a model you pick
+still wins.
 
 **The role as a badge on the worker's card**, in its row in the sidebar and in its header. Tower 3D draws it on the
 worker's desk.
@@ -54,20 +55,25 @@ by its absolute path, with your roles (below):
 
 ## What it needs from you
 
-**The roles**, in `settings.roles`: each a name, with an optional `model` and `effort`, `hires` (true unless set) and
-`consultable` (false unless set). A floor's `roles` replaces the system's whole.
+**The roles**, in `settings.roles`: each a name, with an optional `model` and `effort` for Claude, `runtimes`
+for the others, `hires` (true unless set) and `consultable` (false unless set). A floor's `roles` replaces the system's whole.
 
 ```json
 "settings": {
   "roles": {
     "coordinator": { "model": "opus" },
     "worker":      { "model": "sonnet" },
-    "reviewer":    { "model": "sonnet" },
+    "reviewer":    { "model": "sonnet", "runtimes": { "codex": { "model": "gpt-6.2-sol", "effort": "high" } } },
     "advisor":     { "model": "fable", "effort": "high", "hires": false, "consultable": true }
   },
   "hireDefault": "worker"
 }
 ```
+
+**A role's models on other runtimes** go under `runtimes.codex` and `runtimes.opencode`, each a `model` and an `effort` as
+that runtime names them (opencode's effort is a variant of its model, so name the model too). A worker hired in the role
+on a runtime it says nothing for gets no default: the runtime starts on its own. The role's prompt and flags hold on every
+runtime.
 
 **`hireDefault`** is the role of a hire that names none. It is logged on the hire as if the hire had named it, so the
 worker keeps it through resumes, and changing `hireDefault` later doesn't change the role of a worker already hired. Without `hireDefault`, a hire that names no role launches exactly as it would without this
@@ -97,7 +103,7 @@ resumed.
 [`server.ts`](server.ts) holds every piece, and each reads a worker's role the same way: its `role` fact.
 
 - **The field**, `spawn.fields.role`, its choices from a floor fold of the settings, logged as `tower.x.roles.role`.
-- **`launch`** gives the role's model and effort as `defaults` and its prompt file as `systemPrompt`. On a hire naming
+- **`launch`** gives the role's model and effort for the launch's runtime as `defaults` and its prompt file as `systemPrompt`. On a hire naming
   no role, it returns `fields: { role: hireDefault }`, which the tower logs as the spawn's own field. A role the
   settings don't list refuses a spawn that named it, naming the roles there are. On a hire that named none, a
   `hireDefault` the floor's `roles` doesn't list (a typo, or a floor's `roles` that dropped it) can't refuse: the hire
