@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-11",
+  "reviewed": "2026-12-12",
   "refs": ["hub/extensions/reviews/client/thread.ts#threadMount", 
     "hub/extensions/reviews/extension.json",
     "hub/extensions/reviews/server.ts",
