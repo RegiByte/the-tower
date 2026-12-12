@@ -139,10 +139,15 @@ const pathsOf = (tree: string, dir: string): Record<string, string[]> => ({
   ),
 })
 
-/** Whether a folder holds code Node runs: an extension whose manifest names a `server`, or a folder with no manifest to say. */
+/**
+ * Whether a folder holds code Node runs: an extension whose manifest names a `server` or a runtime's `doctor`, or a
+ * folder with no manifest to say.
+ */
 const holdsServer = (dir: string): boolean => {
   const manifest = path.join(dir, MANIFEST_FILE)
-  return !existsSync(manifest) || 'server' in JSON.parse(readFileSync(manifest, 'utf8'))
+  if (!existsSync(manifest)) return true
+  const read = JSON.parse(readFileSync(manifest, 'utf8'))
+  return 'server' in read || (typeof read.runtime === 'object' && read.runtime !== null && 'doctor' in read.runtime)
 }
 
 /**
@@ -172,7 +177,7 @@ export const advice = (dir: string, paths: Record<string, string[]>): string[] =
   return [
     ...(text === undefined ? ['Write a tsconfig.json in the folder: { "extends": "./.tower/tsconfig.json" }'] : extending ? [] : ['Add to the folder\'s tsconfig.json: "extends": "./.tower/tsconfig.json"']),
     ...(text && /"paths"\s*:/.test(text) ? ['Warning: its tsconfig.json has paths, which replace the ones it extends. Copy these into them:', ...Object.entries(paths).map(([from, to]) => `  ${JSON.stringify(from)}: ${JSON.stringify(to)},`)] : []),
-    ...(holdsServer(dir) ? ['Server code needs @types/node in the folder: npm install --save-dev @types/node'] : []),
+    ...(holdsServer(dir) ? ['Code Node runs, a server or a runtime\'s doctor, needs @types/node in the folder: npm install --save-dev @types/node'] : []),
   ]
 }
 

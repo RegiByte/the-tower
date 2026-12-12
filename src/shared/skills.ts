@@ -4,9 +4,10 @@
  * (`launch.ts`, `launch-opencode.ts`, `launch-codex.ts`).
  */
 
+/** The file each skill's folder holds, its name and description in its frontmatter. */
 export const SKILL_FILE = 'SKILL.md'
 
-/** `cap`: the capability it comes with, `tower` for the tower's own. `name`: its folder's. `dir`: that folder, absolute. */
+/** A skill the tower gives a session. `cap`: the capability it comes with, `tower` for the tower's own. `name`: its folder's. `dir`: that folder, absolute. */
 export type Skill = { cap: string; name: string; description: string; dir: string }
 
 /** The name a skill goes by on every runtime. */

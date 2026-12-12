@@ -394,6 +394,53 @@ is on. [`tabline-remind`](../../examples/extensions/tabline-remind/) ships a hoo
 has no `plugin.json` is a warning on the extension: Claude would skip it and say nothing. Skills in it load on Claude
 alone, so put them in `skills`.
 
+## An extension's runtime
+
+An extension can give the tower a runtime of its own, a coding agent other than Claude Code, opencode and Codex, whose workers
+are workers like any other: a callsign, a card with its status, a brief, a resume (decision `runtime-extensions`, API
+2.92). [`examples/extensions/echo`](../../examples/extensions/echo/) is the one to copy: an agent of a few lines that
+answers each prompt with what it said. One extension contributes one runtime, under the extension's own id.
+
+```
+echo/
+  extension.json    "runtime": { "module": "runtime.ts", "label": "Echo", "tested": {…}, "statuses": […], "absent": […],
+                                 "version": { "args": ["--version"] }, "install": "…", "doctor"?: "doctor.ts" }
+  runtime.ts        export default { reader: { normalizer, tools, askCall }, spawn, resume } satisfies RuntimeModule
+  agent.mjs         the agent: it posts what it does to the tower host
+```
+
+- **The manifest declares** what the board says of the runtime (`board.runtimes.<id>`): its `label`, the releases it
+  is `tested` on, the `statuses` its workers can be in, what the tower can't offer for them (`absent`), and `models`
+  when its sessions report none. `version.args` is how `tower doctor` reads its release, `install` the fix for a
+  missing binary.
+- **The module** (`RuntimeModule` of [`/lib/runtime.js`](library.md#the-library)) is pure: it imports the library and files of
+  its own folder, and does no I/O. Its `reader` turns each line its sessions post into what happened (the neutral
+  events of decision `runtime-normalizers`), and words its tool calls. `spawn` and `resume` compose a session's
+  arguments after the config's `argv`, and its environment: the core adds the command, the callsign's fact and the
+  launch's facts, and refuses a contributor's flag that the module composes. `askCall` says a tool call as the ask
+  about it, `undefined` for a runtime with no dialogs; `asks`, the keys that answer them, only for one that has some.
+- **Skills.** `spawn` and `resume` are handed the session's skills (`ModPlace.skills`: the tower's own and its floor's
+  extensions', each a folder holding `SKILL_FILE`, named `skillId`), and hand them to the agent as it loads skills,
+  by file or in its instructions. A worker started on a skill is asked in words to use it (`skillAsked`).
+- **The agent posts** what it does as any runtime's hook or plugin does: one JSON object per event, naming it in
+  `hook_event_name`, to `POST /hooks/$TOWER_SESSION_ID` on the socket `$TOWER_HOOKS_SOCKET`, in order. The host logs
+  each line as it came; the module says what it means, so the meaning can change without touching a log. Leave a
+  tool's output out: it can hold anything the tool read, and is most of a log's bytes.
+- **No credentials.** The arguments and environment a module composes are logged in the session's header, and the
+  config reaches every client: a key stays in the agent's own store or the user's environment.
+- **`doctor`**, optional, names a module whose default export (`RuntimeDoctor`) `tower doctor` runs on each command of
+  the config's `argv` once its release is read (`argv` and `version.args` run as one command), such as whether the
+  agent has a provider it can reach. It runs the command as it likes and prints no secret.
+- **While it runs.** The tower imports the module as the extension starts and drops it as it halts, so a restart or a
+  toggle takes effect without restarting the tower; `tower extensions check` loads it as the tower would. Each session
+  of the runtime is read again whenever it changes: its fold's checkpoint is keyed by the module's source. While the
+  extension is off or gone its sessions break, naming it, and are read again from their start when it returns. A
+  worker of it starts on a floor where the extension is on and the config names its command (`runtimes.<id>.argv`).
+
+Claude Code, opencode and Codex are the core's own runtimes and stay so. opencode could move onto this contract once
+it can declare a state folder the core sweeps before each start and its composer can refuse a launch (an effort with no
+model); Codex, once a runtime can have the core gather facts before a start (its model list).
+
 ## An extension's README
 
 Every extension, bundled or an example, carries a `README.md` that lets a reader decide in a minute whether it does

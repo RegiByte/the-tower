@@ -378,6 +378,19 @@
       "renderers.*.root",
       "renderers.*.settings",
       "requires",
+      "runtime",
+      "runtime.absent",
+      "runtime.doctor",
+      "runtime.install",
+      "runtime.label",
+      "runtime.models",
+      "runtime.module",
+      "runtime.statuses",
+      "runtime.tested",
+      "runtime.tested.highest",
+      "runtime.tested.lowest",
+      "runtime.version",
+      "runtime.version.args",
       "runtimes",
       "runtimes.*.plugins",
       "server",
@@ -1440,6 +1453,9 @@
         },
         "risky": {
           "since": "2.0"
+        },
+        "runtimeLabel": {
+          "since": "2.92"
         },
         "satellitesOf": {
           "since": "2.0",
@@ -2653,6 +2669,130 @@
         "SubjectMenu": {
           "since": "2.16",
           "stability": "provisional"
+        }
+      }
+    },
+    "/lib/runtime.js": {
+      "runtime": "generic",
+      "values": {
+        "HANDBOOK_LINE": {
+          "since": "2.92"
+        },
+        "KEPT_LINE": {
+          "since": "2.92"
+        },
+        "RESUMES": {
+          "since": "2.92"
+        },
+        "RUNTIME_FEATURES": {
+          "since": "2.92"
+        },
+        "RUNTIME_STATUSES": {
+          "since": "2.92"
+        },
+        "SHOWING_LINE": {
+          "since": "2.92"
+        },
+        "SKILL_FILE": {
+          "since": "2.92"
+        },
+        "STOPPING_LINE": {
+          "since": "2.92"
+        },
+        "WHOAMI_LINE": {
+          "since": "2.92"
+        },
+        "opening": {
+          "since": "2.92"
+        },
+        "promptOf": {
+          "since": "2.92"
+        },
+        "skillAsked": {
+          "since": "2.92"
+        },
+        "skillId": {
+          "since": "2.92"
+        },
+        "towerFactOf": {
+          "since": "2.92"
+        },
+        "worktreeLine": {
+          "since": "2.92"
+        }
+      },
+      "types": {
+        "Composed": {
+          "since": "2.92"
+        },
+        "DoctorLine": {
+          "since": "2.92"
+        },
+        "Happening": {
+          "since": "2.92"
+        },
+        "Launch": {
+          "since": "2.92"
+        },
+        "LogEvent": {
+          "since": "2.92"
+        },
+        "ModEvent": {
+          "since": "2.92"
+        },
+        "ModPlace": {
+          "since": "2.92"
+        },
+        "NormalEvent": {
+          "since": "2.92"
+        },
+        "Normalizer": {
+          "since": "2.92"
+        },
+        "Ran": {
+          "since": "2.92"
+        },
+        "ResumeLaunch": {
+          "since": "2.92"
+        },
+        "RuntimeBinary": {
+          "since": "2.92"
+        },
+        "RuntimeDeclared": {
+          "since": "2.92"
+        },
+        "RuntimeDoctor": {
+          "since": "2.92"
+        },
+        "RuntimeModel": {
+          "since": "2.92"
+        },
+        "RuntimeModule": {
+          "since": "2.92"
+        },
+        "RuntimeReader": {
+          "since": "2.92"
+        },
+        "SessionHeader": {
+          "since": "2.92"
+        },
+        "Skill": {
+          "since": "2.92"
+        },
+        "SkillCall": {
+          "since": "2.92"
+        },
+        "SpawnLaunch": {
+          "since": "2.92"
+        },
+        "ToolFormat": {
+          "since": "2.92"
+        },
+        "TowerFact": {
+          "since": "2.92"
+        },
+        "WorktreeBrief": {
+          "since": "2.92"
         }
       }
     },

@@ -13,7 +13,7 @@ import { BUNDLED, capabilityOf, GuidanceConfig, type Guided, matchRead, STARTED_
 import { EXTENSION_STATE_NAME, PROBLEM_FIX, problemLine } from '../shared/extension-words.ts'
 import { HOOKS, VERBS, type Query } from '../shared/api.ts'
 import { wordsOf, type Word, type WordField } from '../shared/cli-words.ts'
-import { BUILT_IN_RENDERERS, RUNTIMES, type ContributedRenderer } from '../shared/model.ts'
+import { BUILT_IN_RENDERERS, type ContributedRenderer } from '../shared/model.ts'
 import { USER_LAYOUT_KEYS, type RendererRegions } from '../shared/regions.ts'
 import { FACT_KINDS } from '../shared/rate-limits.ts'
 import type { Config, ExtensionConfig } from '../shared/model.ts'
@@ -23,9 +23,10 @@ import { offOn, type ContributedItems, type ExtensionStores } from './stores.ts'
 /**
  * An extension folder the tower found: a bundled one, or one the config names. `text`: its `extension.json`, when there
  * is one; `contract`: its `contract.json`, when there is one; `claudePluginLack`: what the Claude plugin its manifest
- * names lacks, when it lacks anything; `skillLacks`: why its skills folder, or a folder in it, gives no skill.
+ * names lacks, when it lacks anything; `skillLacks`: why its skills folder, or a folder in it, gives no skill;
+ * `runtimeLack`: the keys of its `runtime` naming a file it doesn't hold.
  */
-export type Found = { id: string; bundled: boolean; dir?: string; text?: string; contract?: string; client?: ClientRead; claudePluginLack?: 'folder' | 'plugin.json'; skillLacks?: string[]; items?: ContributedItems }
+export type Found = { id: string; bundled: boolean; dir?: string; text?: string; contract?: string; client?: ClientRead; claudePluginLack?: 'folder' | 'plugin.json'; skillLacks?: string[]; runtimeLack?: string[]; items?: ContributedItems }
 
 /**
  * A client folder's modules as discovery read them: each by the path it is served at below `/x/<cap>/` (a `.ts` as
@@ -572,6 +573,13 @@ const claudePluginProblems = (found: Found, manifest: Manifest): LoadProblem[] =
 /** Why a session isn't given a skill the folder `skills` names should hold: a warning, since the rest of the extension works without it. */
 const skillProblems = (found: Found): LoadProblem[] => (found.skillLacks ?? []).map((why) => warn('invalid', why, 'skills'))
 
+/**
+ * Why the runtime it declares can't run: a module its `runtime` names that its folder doesn't hold. An error, since no
+ * session of the runtime could start or be read without it.
+ */
+const runtimeProblems = (found: Found): LoadProblem[] =>
+  (found.runtimeLack ?? []).map((key) => error('invalid', `runtime.${key} names no file of this extension: add it, or fix runtime.${key}`, `runtime.${key}`))
+
 /** A `cli` declares words for workers to type, and a worker learns a word from the guidance `tower whoami` lists. */
 const unguidedWords = (manifest: Manifest, guided: Guided | undefined): LoadProblem[] => {
   const typed = [...Object.values(manifest.verbs ?? {}), ...Object.values(manifest.reads ?? {})].some((call) => call.cli)
@@ -922,11 +930,9 @@ export const readOne = (found: Found, entry: ExtensionConfig | undefined, tower:
   const parsed = Manifest.safeParse(raw)
   if (!parsed.success) {
     const unknown = (i: { path: string; message: string }) =>
-      /^runtimes\.[^.]+$/.test(i.path)
-        ? `${i.message}: runtimes are keyed by a runtime this tower knows, ${RUNTIMES.join(', ')}`
-        : USER_LAYOUT_KEY.test(i.path)
-          ? `${i.message}: ${USER_LAYOUT_KEYS.join(', ')} are the user's: a manifest's layout gives order, hidden and options`
-          : `${i.message}: this tower is ${tower}. If the key is newer, raise requires.tower; otherwise it's a typo`
+      USER_LAYOUT_KEY.test(i.path)
+        ? `${i.message}: ${USER_LAYOUT_KEYS.join(', ')} are the user's: a manifest's layout gives order, hidden and options`
+        : `${i.message}: this tower is ${tower}. If the key is newer, raise requires.tower; otherwise it's a typo`
     return { found, claims, problems: issuesOf(parsed.error.issues).map((i) => error('invalid', i.message.startsWith('unknown key') ? unknown(i) : i.message, i.path)) }
   }
   const manifest = parsed.data
@@ -958,6 +964,7 @@ export const readOne = (found: Found, entry: ExtensionConfig | undefined, tower:
     ...shadowedReads(manifest),
     ...claudePluginProblems(found, manifest),
     ...skillProblems(found),
+    ...runtimeProblems(found),
     ...unguidedWords(manifest, guided),
     ...underDeclared(raw, manifest.requires.tower),
   ]

@@ -149,14 +149,13 @@ export const spawnForm = (f: Floor, entries: Iterable<[string, unknown]>): Spawn
 }
 
 /**
- * Why `runtime` can't start a worker: the tower knows no such runtime, or the config doesn't run it. Empty when it
- * can. `known`: every runtime the tower knows (`RUNTIMES`).
+ * Why `runtime` can't start a worker: the board lists every runtime the tower runs now (`board.runtimes`), so one
+ * missing is one the config doesn't name, or one no running extension contributes. Empty when it can.
  */
-export const runtimeRefusal = (board: Board, runtime: string, known: readonly string[]): string => {
-  if (board.runtimes[runtime]) return ''
-  if (!known.includes(runtime)) return `The tower knows no runtime "${runtime}": it runs ${known.join(', ')}.`
-  return `The config doesn't run ${runtime}: add "runtimes": {"${runtime}": {"argv": ["${runtime}"]}} to config.json (docs/config.md), then \`tower config check\`.`
-}
+export const runtimeRefusal = (board: Board, runtime: string): string =>
+  board.runtimes[runtime]
+    ? ''
+    : `The tower runs no runtime "${runtime}" now: it runs ${Object.keys(board.runtimes).join(', ')}. Add "runtimes": {"${runtime}": {"argv": ["${runtime}"]}} to config.json (docs/config.md), then \`tower config check\`; a runtime an extension contributes, under its id, runs once the extension does too (\`tower extensions\`).`
 
 /** The efforts a form offers on `model`: that model's when it is listed, else every listed model's. */
 export const effortsOn = (runtime: BoardRuntime, model: string): string[] => {

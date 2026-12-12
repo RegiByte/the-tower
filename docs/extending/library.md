@@ -22,6 +22,7 @@ the library joins it as a minor the day something uses it.
 |---|---|---|---|
 | `/lib/board.js` | generic | authors | the board's types and pure readings of it: subjects, what is offered and its calls, crews, checkouts, each command's limits, each extension's settings |
 | `/lib/extension.js` | server | server | server code's types (Start, ctx, folds, parts, the shape of tower/config), API errors, and checking a spawn's fields |
+| `/lib/runtime.js` | generic | server | a runtime an extension contributes: its module's and its doctor's types, what its reader returns, and the brief's lines and helpers its composer builds on |
 | `/lib/words.js` | generic | authors | text: escaping, plurals, spans, times, tags and item titles |
 | `/lib/view.js` | browser | authors | a view's types and chrome, the cascade layers a renderer's and a view's CSS go in, the clipboard, panels drawn and kept, controls pressed, files and items, icons, highlighted code |
 | `/lib/markdown.js` | generic | authors | markdown as safe html, and its stylesheet |
@@ -364,9 +365,9 @@ to the folder's own `tsconfig.json`, which `tower types` also prints:
   extension's client, so an extension that `wants` drafts is typed against drafts' client.
 - **The `tower` global** has a type once a file of yours imports `/tower.js`, which a page loads with a `<script>`. Take
   the type alone, in one file: `import type {} from '/tower.js'`, or in JavaScript `/** @import {} from '/tower.js' */`.
-- **What you bring:** `@types/node`, in the folder, when it holds server code: an extension whose `extension.json` names
-  a `server`, or a folder with no `extension.json`. The tsconfig names it there and nowhere else, so run `tower types`
-  again once an extension gains a server.
+- **What you bring:** `@types/node`, in the folder, when it holds code Node runs: an extension whose `extension.json`
+  names a `server` or a runtime's `doctor`, or a folder with no `extension.json`. The tsconfig names it there and
+  nowhere else, so run `tower types` again once an extension gains either.
 - **`paths` of your own** replace the ones you extend, as a tsconfig's `paths` always do. `tower types` warns when your
   tsconfig has them and prints the lines to copy in.
 - **Refreshing:** run it again after the tower moves. `.tower/types/stamp.json` names the API version the folder was

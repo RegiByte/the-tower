@@ -10,6 +10,7 @@ import { extensionsSummary } from '/lib/extensions-panel.js'
 import { repoName } from '/lib/files.js'
 import { loop } from '/lib/machine.js'
 import { markdownHtml } from '/lib/markdown.js'
+import { RUNTIME_STATUSES, type RuntimeModule } from '/lib/runtime.js'
 import { hours } from '/lib/stats.js'
 import { nextSlot } from '/lib/time.js'
 import { esc } from '/lib/words.js'
@@ -18,7 +19,10 @@ import { esc } from '/lib/words.js'
 type Typed<T> = 0 extends 1 & T ? never : T
 const typed = <T>(value: Typed<T>) => value
 
-export const reach = [boardSubject, tipsOf, BLOCKED_TEXT, palettes, lineDiff, repoName, loop, markdownHtml, hours, extensionsSummary, nextSlot]
+export const reach = [boardSubject, tipsOf, BLOCKED_TEXT, palettes, lineDiff, repoName, loop, markdownHtml, hours, extensionsSummary, nextSlot, RUNTIME_STATUSES]
+
+/** A runtime's module type, reached outside the checkout. */
+export type Runtime = RuntimeModule
 
 const start: Start = (ctx) => {
   const board: Board = typed(ctx.board())

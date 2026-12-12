@@ -25,6 +25,9 @@ each one as `tower extensions check` does, so every example here works with the 
 - [`roles`](roles/): a worker's role, its default model and effort, its prompt from a collection of the floor's and
   whether it hires or is consulted: a spawn field, a launch contributor that fills the field on a hire naming none, a
   `tower/spawn.gate` answer and a read for who to consult.
+- [`echo`](echo/): a runtime of its own, workers run by an agent of a few lines that answers each prompt with what it
+  said: a manifest's `runtime` and the pure module that reads its sessions and composes their launch, the one to copy
+  for a coding agent the tower doesn't run.
 
 How extensions work: [docs/extending.md](../../docs/extending/extensions.md#extensions). What an extension's README holds, and how
 its pictures are taken: [An extension's README](../../docs/extending/extensions.md#an-extensions-readme).

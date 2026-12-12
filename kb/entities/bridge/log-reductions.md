@@ -99,7 +99,8 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   registers its peer name ([[agent-directory]]).
 - [`board`](ref:hub/src/bridge/board.ts#board): the whole system as one view for renderers: projects as floors of
   cards, who waits on you ([[waiting-on-you]]), the verbs each card, conversation and floor offers ([[board-verbs]]),
-  each floor's hiring limits, every runtime the config starts sessions of as `runtimes[id]` (its label, its tested
+  each floor's hiring limits, every runtime the config starts sessions of and the tower can start as `runtimes[id]` (the
+  core's, or one an extension contributes and runs now, [[runtime-extensions]]: its label, its tested
   range, its commands, the releases live workers run outside that range, the statuses its workers can be in, what it
   can't offer (`absent`, [`DECLARED`](ref:hub/src/bridge/board.ts#DECLARED)), the models it
   can start a worker on with their efforts (Claude's declared, opencode's as its latest session reported them:

@@ -26,8 +26,11 @@ export type Folding = { folding: string }
 /** What it says once every fold has run: what hangs after it, such as `halt`, is no fold. */
 export type Folded = { folded: true }
 
-/** What the throwaway start says last: `{mismatch?}` and its folds' problems, why its server module can't be imported, or why start threw. */
-export type StartVerdict = { mismatch?: string; folds: LoadProblem[] } | { unloadable: string } | { threw: string }
+/**
+ * What the throwaway start says last: `{mismatch?}` and its folds' problems, why its server module can't be imported,
+ * why start threw, or why its runtime module doesn't load.
+ */
+export type StartVerdict = { mismatch?: string; folds: LoadProblem[] } | { unloadable: string } | { threw: string } | { runtime: string }
 
 const REPO = path.join(import.meta.dirname, '..')
 const START_SCRIPT = path.join(import.meta.dirname, 'extension-start.ts')
@@ -74,6 +77,7 @@ const startProblems = async (dir: string, settings: unknown, running: Running | 
   const line = ran.stdout.trim().split('\n').at(-1)
   if (ran.exit !== 0 || !line) return [unsaid(ran, line)]
   const verdict: StartVerdict = JSON.parse(line)
+  if ('runtime' in verdict) return [problem('error', 'failed', `its runtime can't be loaded, so the tower can neither read nor start its sessions: ${verdict.runtime}`, 'runtime.module')]
   if ('unloadable' in verdict) return [problem('error', 'failed', `its server can't be imported, so the tower can't start it: ${verdict.unloadable}`)]
   if ('threw' in verdict) return [problem('warn', 'threw', `start threw with a ctx that reaches nothing, so its names are unchecked: ${verdict.threw}`)]
   return [...(verdict.mismatch ? [problem('error', 'mismatch', verdict.mismatch)] : []), ...verdict.folds]

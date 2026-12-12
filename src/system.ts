@@ -16,7 +16,8 @@ import type { FirstRead, RepoRead } from './bridge/worktrees.ts'
 import { scanCollections } from './collections.ts'
 import { ReaderStopped, watchRepos, type ReaderAsk, type RepoReader } from './repo-watch.ts'
 import { heldJobs, hostLive, peersIn, resourcesIn, scanProcesses, termsShells } from './machine.ts'
-import { ConfigError, projectDirs, type CollectionItem, type Config } from './shared/model.ts'
+import { ConfigError, projectDirs, runtimeOf, type CollectionItem, type Config } from './shared/model.ts'
+import { onRuntimesChange } from './shared/runtimes.ts'
 import { projectsStreamsPath, systemStreamsPath } from './shared/paths.ts'
 import type { SystemPaths } from './shared/model.ts'
 import type { HostLive } from './shared/protocol.ts'
@@ -555,6 +556,21 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
   }
   await subscribed(paths.sessions, sessionsChanged)
   trackNew()
+  /** A runtime contributed or withdrawn: each of its sessions is folded again from its log, by the reader it has now. */
+  const runtimeChanged = (runtime: string) => {
+    let changed = false
+    for (const file of logFilesIn(readdirSync(paths.sessions))) {
+      const id = logIdOf(file)
+      const session = sessions.get(id)
+      if (!session || runtimeOf(session.header) !== runtime) continue
+      tails.get(id)?.()
+      tails.delete(id)
+      track(file)
+      changed = true
+    }
+    if (changed) onChange()
+  }
+  const unheardRuntimes = onRuntimesChange(runtimeChanged)
   await subscribed(paths.collections, scheduleRescan)
   items = scanCollections(paths)
   await subscribed(systemStreamsPath(paths), scheduleStreams)
@@ -639,6 +655,7 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
     watchMachine,
     stop: async () => {
       stopped = true
+      unheardRuntimes()
       repoWatch.pause()
       await Promise.all(subscriptions.map((s) => s.close()))
       for (const stopTail of tails.values()) stopTail()

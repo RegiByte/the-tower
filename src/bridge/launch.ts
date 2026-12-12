@@ -8,8 +8,8 @@ import { z } from 'zod'
 import type { LaunchParts } from '../shared/extensions.ts'
 import { withoutParentSession } from '../shared/env.ts'
 import { flagName, type Contributed, type Launch, type ResumeLaunch, type SpawnLaunch } from '../shared/launch.ts'
-import { CORE_FLAGS } from '../shared/launches.ts'
-import { RUNTIMES, type ModEvent, type Runtime } from '../shared/model.ts'
+import { coreFlags } from '../shared/launches.ts'
+import type { ModEvent, Runtime } from '../shared/model.ts'
 import { ASKED, EXEMPT, PROMPTED_BY, REPORTS_TO, STARTED_FROM, type Session, type StartedFrom } from './facts.ts'
 import { RESUMES, towerFact } from './events.ts'
 import type { CompiledField } from './extensions.ts'
@@ -23,9 +23,7 @@ const Parts = z.strictObject({
   prompt: z.array(z.string()).optional(),
   env: z.record(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/, 'an environment variable name'), z.string()).optional(),
   defaults: z.strictObject({ model: z.string().min(1).optional(), effort: z.string().min(1).optional() }).optional(),
-  args: z
-    .strictObject(Object.fromEntries(RUNTIMES.map((runtime) => [runtime, z.array(z.string().regex(FLAG, 'one flag: --flag or --flag=value')).optional()])))
-    .optional(),
+  args: z.record(z.string(), z.array(z.string().regex(FLAG, 'one flag: --flag or --flag=value'))).optional(),
   exempt: z.array(z.literal('hiring')).optional(),
   reportsTo: z.string().min(1).optional(),
   fields: z.record(z.string(), z.unknown()).optional(),
@@ -80,7 +78,7 @@ export type TakenParts = { flags: Taken[]; env: Taken[] }
 
 /** The flags no contributor may pass on `runtime`: the core's, and those the command of its config's `argv` passes. */
 export const takenFlags = (runtime: Runtime, argv: string[]): Taken[] => [
-  ...CORE_FLAGS[runtime].map((name) => ({ name, by: 'the tower' })),
+  ...coreFlags(runtime).map((name) => ({ name, by: 'the tower' })),
   ...argv.flatMap((arg, i) => (i > 0 && arg.startsWith('-') ? [{ name: flagName(arg), by: `the config's runtimes.${runtime}.argv[${i}] (${arg})` }] : [])),
 ]
 

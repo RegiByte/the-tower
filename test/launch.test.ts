@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { factsOf, type Session } from '../src/bridge/facts.ts'
 import { coreFacts, forkFacts, mergeParts, placeable, takenEnv, takenFlags, type Merged } from '../src/bridge/launch.ts'
 import { EVERY_PART, EVERY_PLACE, hostSpawn, type HostStart } from '../src/shared/launch.ts'
-import { CORE_FLAGS, resumeRequest, skillLinks, skillPrompt, spawnRequest } from '../src/shared/launches.ts'
+import { coreFlags, resumeRequest, skillLinks, skillPrompt, spawnRequest } from '../src/shared/launches.ts'
 import { sessionCommand, type Config, type LogEvent, type SessionHeader } from '../src/shared/model.ts'
 import { UnsettledError, within } from '../src/tower/extensions.ts'
 
@@ -15,7 +15,7 @@ const merged = (result: ReturnType<typeof mergeParts>): Merged => {
 }
 
 test("the core's flags are read from what it composes: a spawn's and a resume's, the host's --plugin-dir among them", () => {
-  assert.deepEqual([...CORE_FLAGS.claude].sort(), ['--', '--append-system-prompt', '--effort', '--model', '--name', '--plugin-dir', '--resume', '--settings'])
+  assert.deepEqual([...coreFlags('claude')].sort(), ['--', '--append-system-prompt', '--effort', '--model', '--name', '--plugin-dir', '--resume', '--settings'])
 })
 
 test('parts merge in fold order: text concatenated, flags kept in order, env scrubbed of a parent session, defaults and exemptions by capability', () => {
@@ -51,9 +51,8 @@ test('a flag, env key, defaults member or crew edge given twice refuses, naming 
   assert.deepEqual(conflict({ env: { HTTPS_PROXY: 'http://other' } }, {}), { t: 'conflict', message: "roles sets HTTPS_PROXY in env, which the config's env.HTTPS_PROXY sets", caps: ['roles'] })
 })
 
-test('a part the runtime cannot place is no part: a positional among the flags, a runtime it does not know, a key it does not read', () => {
+test('a part the runtime cannot place is no part: a positional among the flags, a key it does not read', () => {
   assert.equal(placeable({ args: { claude: ['--ok', 'positional'] } }).ok, false)
-  assert.equal(placeable({ args: { gemini: ['--ok'] } }).ok, false)
   assert.equal(placeable({ settings: {} }).ok, false)
   assert.deepEqual(placeable(undefined), { ok: true, parts: {} })
 })
@@ -103,7 +102,7 @@ test('resumeRequest: carries the command it is given straight through to the hos
 })
 
 test('opencode: its own server, the config, its callsign and a fresh state dir by env, the model with its effort as a variant, the user config dir left alone', () => {
-  assert.deepEqual([...CORE_FLAGS.opencode].sort(), ['--prompt', '--standalone', '-s'])
+  assert.deepEqual([...coreFlags('opencode')].sort(), ['--prompt', '--standalone', '-s'])
   const part = { ...EVERY_PART, runtime: 'opencode' as const, contributed: { systemPrompt: ['more'], prompt: [], env: { A: '1' }, args: ['--auto'] } }
   const spawned = spawnRequest({ ...part, kind: 'spawn', launch: { model: 'openrouter/m', effort: 'high', prompt: 'go' } }, EVERY_PLACE)
   assert.deepEqual(spawned.args, ['--standalone', '--auto', '--prompt', 'go'])

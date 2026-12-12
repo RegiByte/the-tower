@@ -11,7 +11,7 @@
 import { createHash } from 'node:crypto'
 import {
   HANDBOOK_LINE, hostStart, KEPT_LINE, opening, promptOf, SHOWING_LINE, STOPPING_LINE, WHOAMI_LINE, worktreeLine,
-  type HostStart, type Place, type ResumeLaunch, type SpawnLaunch, type Start,
+  type HostStart, type ModPlace, type ResumeLaunch, type SpawnLaunch, type Start,
 } from './launch.ts'
 import { SKILL_FILE, skillId } from './skills.ts'
 
@@ -91,7 +91,7 @@ const towerBrief = (user: string | undefined) =>
  * The session's skills, listed the way Codex lists its own: Codex loads skills only from folders it scans, so the model is
  * told each one's file and reads it when its description matches or a prompt names it. An entry is one line.
  */
-const skillsBlock = ({ skills }: Place) =>
+const skillsBlock = ({ skills }: ModPlace) =>
   [
     '<skills_instructions>',
     "## The tower's skills",
@@ -101,7 +101,7 @@ const skillsBlock = ({ skills }: Place) =>
   ].join('\n')
 
 /** The tower's brief, the worktree line, what contributors add, and the skills: Codex reads them on every request. */
-const instructionsArgs = (s: Start, place: Place) => [
+const instructionsArgs = (s: Start, place: ModPlace) => [
   '-c',
   `developer_instructions=${toml([towerBrief(s.user), ...(s.worktree ? [worktreeLine(s.worktree)] : []), ...s.contributed.systemPrompt, skillsBlock(place)].join('\n\n'))}`,
 ]
@@ -118,13 +118,13 @@ const promptArgs = (prompt: string | undefined) => (prompt ? ['--', prompt] : []
 const NO_DAEMON = '--no-daemon'
 
 /** What every launch passes, spawn and resume alike, after the contributors' flags. */
-const startArgs = (s: Start, place: Place) => [NO_DAEMON, ...folderArgs(place.real), ...hookArgs(), ...trustArgs(), ...QUESTION_ARGS, ...instructionsArgs(s, place)]
+const startArgs = (s: Start, place: ModPlace) => [NO_DAEMON, ...folderArgs(place.real), ...hookArgs(), ...trustArgs(), ...QUESTION_ARGS, ...instructionsArgs(s, place)]
 
 /**
  * Codex submits a positional prompt as it boots, which also starts its conversation: a session spawned without one has
  * no conversation and raises no hook until it gets a prompt.
  */
-export const codexSpawn = (s: SpawnLaunch, place: Place): HostStart =>
+export const codexSpawn = (s: SpawnLaunch, place: ModPlace): HostStart =>
   hostStart(
     s,
     [...s.contributed.args, ...startArgs(s, place), ...modelArgs(s.launch.model, s.launch.effort), ...promptArgs(promptOf(s.launch.prompt, s.contributed.prompt))],
@@ -133,5 +133,5 @@ export const codexSpawn = (s: SpawnLaunch, place: Place): HostStart =>
   )
 
 /** `resume <thread>` opens the conversation from the user's `CODEX_HOME`; Codex keeps the model it last ran on. */
-export const codexResume = (s: ResumeLaunch, place: Place): HostStart =>
+export const codexResume = (s: ResumeLaunch, place: ModPlace): HostStart =>
   hostStart(s, [...s.contributed.args, 'resume', ...startArgs(s, place), s.conversation, ...promptArgs(s.prompt)], s.contributed.env, s.command)

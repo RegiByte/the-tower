@@ -32,8 +32,8 @@ import {
   PROJECT_KEYS,
   PROJECT_RUNTIME_KEYS,
   RUNTIME_KEYS,
-  RUNTIMES,
-  isRuntime,
+  CORE_RUNTIMES,
+  isCoreRuntime,
   RENDERER_KEYS,
   RETENTION_KEYS,
   towerHosts,
@@ -253,14 +253,39 @@ const floorExtensions = (config: Config, at: string, project: Project, { found, 
 }
 
 /**
+ * The runtimes the extensions contribute: `contributed`, those of the extensions the config accepts; `off`, those whose
+ * extension declares one and is off or refused, so the config's key for it is said to wait on it.
+ */
+type Runtimes = { contributed: string[]; off: string[] }
+
+/** Whether a manifest's text declares a runtime: one that isn't JSON declares none. */
+const declaresRuntime = (text: string | undefined): boolean => {
+  try {
+    const raw: unknown = text === undefined ? undefined : JSON.parse(text)
+    return isObject(raw) && raw.runtime !== undefined
+  } catch {
+    return false
+  }
+}
+
+const runtimesOf = ({ found, resolved }: Extensions): Runtimes => {
+  const contributed = [...resolved.accepted.values()].filter((a) => a.manifest.runtime !== undefined).map((a) => a.id)
+  const declaring = found.filter((f) => declaresRuntime(f.text)).map((f) => f.id)
+  return { contributed, off: declaring.filter((id) => !contributed.includes(id)) }
+}
+
+/**
  * The `runtimes` object at `at`: each entry a runtime the tower knows and an object of `known` keys, checked further
  * by `each`.
  */
-const runtimesIn = (at: string, value: unknown, known: readonly string[], each: (key: string, entry: Record<string, unknown>, id: string) => ConfigProblem[]): ConfigProblem[] => {
+const runtimesIn = (at: string, value: unknown, known: readonly string[], runtimes: Runtimes, each: (key: string, entry: Record<string, unknown>, id: string) => ConfigProblem[]): ConfigProblem[] => {
   if (value === undefined || !isObject(value)) return value === undefined ? [] : [fail(at, 'takes an object by runtime, such as {"claude": {...}}')]
   return Object.entries(value).flatMap(([id, entry]) => {
     const key = `${at}.${id}`
-    if (!isRuntime(id)) return [fail(key, `names no runtime the tower knows: it runs ${RUNTIMES.join(', ')}`)]
+    if (!isCoreRuntime(id) && !runtimes.contributed.includes(id)) {
+      const off = runtimes.off.includes(id) ? ` the extension ${id} contributes it, and is off or refused (tower extensions):` : ''
+      return [fail(key, `names no runtime the tower runs:${off} it runs ${[...CORE_RUNTIMES, ...runtimes.contributed].join(', ')}, and a runtime of an extension's under the extension's id`)]
+    }
     if (!isObject(entry)) return [fail(key, `takes an object: ${known.join(', ')}`)]
     return [...unknownKeys(`${key}.`, entry, known), ...each(key, entry, id)]
   })
@@ -326,7 +351,7 @@ const projectProblems = (config: Config, id: string, project: Project, renderers
     ...worktrees(`${at}.worktrees`, project.worktrees),
     ...counts(`${at}.hiring`, project.hiring, HIRING_KEYS),
     ...counts(`${at}.brief`, project.brief, BRIEF_KEYS),
-    ...runtimesIn(`${at}.runtimes`, project.runtimes, PROJECT_RUNTIME_KEYS, (key, r, id) => [
+    ...runtimesIn(`${at}.runtimes`, project.runtimes, PROJECT_RUNTIME_KEYS, runtimesOf(extensions), (key, r, id) => [
       ...directories(`${key}.plugins`, r.plugins, 'absolute plugin directories'),
       ...codexPlugins(key, id, r.plugins),
       ...projectCommand(config, `${key}.command`, r.command),
@@ -396,7 +421,7 @@ export const configProblems = (config: Config): ConfigProblem[] => {
     ...('probes' in config ? [fail('probes', probesGone(config.probes))] : []),
     ...moved.map((m) => fail(m.key, movedLine(m))),
     ...(isObject(config.runtimes) || moved.some((m) => m.key === 'argv') ? [] : [fail('runtimes', 'takes an object of runtimes, with claude.argv at least: {"claude": {"argv": ["claude"]}}')]),
-    ...runtimesIn('runtimes', config.runtimes, RUNTIME_KEYS, (key, r, id) => [
+    ...runtimesIn('runtimes', config.runtimes, RUNTIME_KEYS, runtimesOf(extensions), (key, r, id) => [
       ...(validArgv(r.argv) ? [] : [fail(`${key}.argv`, 'takes the command sessions start with (["claude"]), or several named ones ({"claude": ["claude"], "mom": ["claude-mom"]})')]),
       ...directories(`${key}.plugins`, r.plugins, 'absolute plugin directories'),
       ...codexPlugins(key, id, r.plugins),

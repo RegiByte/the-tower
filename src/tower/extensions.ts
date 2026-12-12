@@ -15,6 +15,8 @@ import { discover, newestIn } from '../extensions.ts'
 import { skillsIn } from '../skills.ts'
 import type { Skill } from '../shared/skills.ts'
 import { importFresh } from '../fresh-imports.ts'
+import { loadRuntime } from '../runtime-modules.ts'
+import { contributeRuntime, withdrawRuntime } from '../shared/runtimes.ts'
 import { rendererRegions } from '../renderers.ts'
 import '../lent-modules.ts'
 import { runProcess } from '../run.ts'
@@ -483,6 +485,7 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
       .then(() => (typeof started?.halt === 'function' ? started.halt() : undefined))
       .catch((err) => console.error(`${a.id}: halt:`, err))
   try {
+    const runtime = a.manifest.runtime && (await loadRuntime(a, hash))
     const start = await startOf(a, hash)
     const started = await within('start', SETTLE_MS, Promise.resolve().then(() => start(ctx)), haltLate)
     const mismatch = mismatchOf(started, a.manifest)
@@ -528,6 +531,7 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
       slot: async (name, slot, caller) => started.slots![name](slot, { ...ctx, caller, cards, ...callsOf(caller) }),
       halt: async () => {
         instance.halting = true
+        if (runtime) withdrawRuntime(runtime)
         try {
           await started.halt?.()
         } catch (err) {
@@ -537,6 +541,7 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
         }
       },
     }
+    if (runtime) contributeRuntime(runtime)
     return instance
   } catch (err) {
     dispose()

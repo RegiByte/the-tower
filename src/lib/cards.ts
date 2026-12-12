@@ -26,6 +26,7 @@ export {
   HOST_MEANS,
   HOST_NAME,
   hostState,
+  runtimeLabel,
   /** @provisional */ untestedFlagHtml,
   untestedHtml,
   whyNot,

@@ -18,11 +18,13 @@ export const opening = (user: string | undefined, sessions: string) =>
   `You are a worker in the tower, the HQ where the user${user ? ` (${user})` : ''} runs their ${sessions} sessions, ` +
   'and the `tower` command on your PATH is how you work with it.'
 
+/** The brief's line on `tower whoami`: run once as a worker starts, for its callsign, floor, directories and hirer. */
 export const WHOAMI_LINE =
   '- Who you are: run `tower whoami` once as you start: your callsign (like HOLMES-42), your floor, your ' +
   'directories, who hired you, if anyone, and the address of the tower\'s page and API. Your context use is there ' +
   'too, and each worker\'s in `tower agents`: read it, don\'t guess it.'
 
+/** The brief's line on showing the user what a worker made: `tower show <file>`, kept where it lasts. */
 export const SHOWING_LINE =
   '- Showing what you made: the user watches you from the tower and sees only what you show. Every file or page you ' +
   'make for the user (a report, a plan, a picture, an html page) gets `tower show <file>`, which puts it beside ' +
@@ -30,13 +32,16 @@ export const SHOWING_LINE =
   "user's instructions name), not a temporary folder, unless it is truly throwaway. Show it again after you " +
   'change it. Make pages as local html files; publish a claude.ai artifact only when the user asks for one.'
 
+/** The brief's line on stopping only what a worker started, by its PID, never by a pattern. */
 export const STOPPING_LINE =
   "- Stopping what you started: other workers' command lines carry their briefs and paths, so `pkill -f` or " +
   '`killall` with a pattern can end them. Save the PID of anything you start (`… & echo $! > server.pid`) and ' +
   'stop it with `kill <pid>`.'
 
+/** The brief's line on kept items: edited in place, never copied. */
 export const KEPT_LINE = '- Kept items: to change one, edit its file in place (`tower kept` gives the path): never keep a second copy.'
 
+/** The brief's line pointing at the tower:handbook skill for everything else. */
 export const HANDBOOK_LINE =
   '- Everything else is in the tower:handbook skill: review threads and notes, hiring workers and sending them ' +
   "home, crews, the floor's shelf (the pages the user means by \"shelf\"), the tower's config, worktrees and the " +
@@ -77,6 +82,7 @@ export const worktreeBrief = (project: Project, cwd: string, branch: string | un
 
 const list = (paths: string[]) => paths.map((p) => `\`${p}\``).join(', ')
 
+/** The brief's line telling a worker in a worktree which directories are its own copies, and that the main checkouts aren't. */
 export const worktreeLine = ({ name, branch, dirs, mains }: WorktreeBrief): string =>
   `You work in worktree \`${name}\`${branch ? ` on branch \`${branch}\`` : ', on a detached HEAD'}. Your directories are ${list(dirs)}. ` +
   `They are your copies of ${list(mains)}. Paths that point to those main checkouts mean your copies: edit only yours, ` +
@@ -255,12 +261,12 @@ const startArgs = (s: Start): string[] => [
 export type HostStart = { id: string; project: string; cwd: string; runtime: Runtime; args: string[]; env: Record<string, string>; command?: string; facts: ModEvent[] }
 
 /**
- * Where a session's runtime finds what the tower gives it: `mod`, the tower mod's directory (`src/mod`); `state`, the
+ * Where a session's runtime finds what the tower gives it. `mod`: the tower mod's directory; `state`: the
  * session's own state directory, for a runtime whose own state would otherwise outrank what the tower composes;
- * `skills`, the skills the session is given, the tower's own first; `links`, the folder holding the links its runtime
- * loads them from (`skillLinks`); `real`, the session's folder as its realpath, for a runtime that keys a folder by it.
+ * `skills`: the skills the session is given, the tower's own first; `links`: the folder holding the links its runtime
+ * loads them from (`skillLinks`); `real`: the session's folder as its realpath, for a runtime that keys a folder by it.
  */
-export type Place = { mod: string; state: string; skills: Skill[]; links: string; real: string }
+export type ModPlace = { mod: string; state: string; skills: Skill[]; links: string; real: string }
 
 /**
  * The fact a session's callsign is logged as, before the session starts, for every runtime: the tower's surfaces name
@@ -292,12 +298,12 @@ export const claudeSkillPrompt = ({ name, args }: SkillCall): string => (args ? 
  * The plugins the tower gives each Claude, read as it starts: the tower mod, which posts Claude's events to the host,
  * then one per extension with skills.
  */
-const modArgs = ({ mod, skills, links }: Place) => pluginArgs([mod, ...new Set(linkedOnClaude(skills).map(({ cap }) => `${links}/${cap}`))])
+const modArgs = ({ mod, skills, links }: ModPlace) => pluginArgs([mod, ...new Set(linkedOnClaude(skills).map(({ cap }) => `${links}/${cap}`))])
 
-export const claudeSpawn = (s: SpawnLaunch, place: Place): HostStart =>
+export const claudeSpawn = (s: SpawnLaunch, place: ModPlace): HostStart =>
   hostStart(s, [...modArgs(place), ...startArgs(s), ...launchArgs({ ...s.launch, prompt: promptOf(s.launch.prompt, s.contributed.prompt) })], {}, s.launch.command)
 
-export const claudeResume = (s: ResumeLaunch, place: Place): HostStart => hostStart(s, [...modArgs(place), ...startArgs(s), ...resumeArgs(s.conversation, s.prompt)], {}, s.command)
+export const claudeResume = (s: ResumeLaunch, place: ModPlace): HostStart => hostStart(s, [...modArgs(place), ...startArgs(s), ...resumeArgs(s.conversation, s.prompt)], {}, s.command)
 
 /**
  * `start` as a whole command line: `command`'s argv, then its own args, which for Claude can end with `-- <prompt>`,
@@ -325,4 +331,4 @@ export const EVERY_PART: Start = {
   worktree: { name: 'name', branch: 'branch', dirs: ['dir'], mains: ['main'], links: ['link'] }, plugins: ['plugin'], contributed: NOTHING_CONTRIBUTED, facts: [],
 }
 
-export const EVERY_PLACE: Place = { mod: 'mod', state: 'state', skills: [{ cap: 'cap', name: 'skill', description: 'description', dir: 'dir' }], links: 'links', real: 'real' }
+export const EVERY_PLACE: ModPlace = { mod: 'mod', state: 'state', skills: [{ cap: 'cap', name: 'skill', description: 'description', dir: 'dir' }], links: 'links', real: 'real' }

@@ -1,5 +1,5 @@
 import { addedKeys, type AddedDefaults, type DroppedKey, type Keys } from '../shared/keymap.ts'
-import { MAIN_CHECKOUT, floorOf, inProject, sessionDirs, projectDirs, worktreeName, worktreesConfig, hiringConfig, userName, configuredKeys, callsignsOf, commandNames, projectPreferredCommand, runtimeOf, isRuntime, configuredRuntimes, type Runtime, type CollectionItem, type Config, type FloorShelfEntry, type HiringConfig, type Project } from '../shared/model.ts'
+import { MAIN_CHECKOUT, floorOf, inProject, sessionDirs, projectDirs, worktreeName, worktreesConfig, hiringConfig, userName, configuredKeys, callsignsOf, commandNames, projectPreferredCommand, runtimeOf, configuredRuntimes, isCoreRuntime, type CoreRuntime, type Runtime, type CollectionItem, type Config, type FloorShelfEntry, type HiringConfig, type Project } from '../shared/model.ts'
 import { launchOf } from '../shared/launch.ts'
 import { tagOf } from '../shared/tags.ts'
 import { current } from '../shared/status-words.ts'
@@ -8,6 +8,7 @@ import { HOST_PROTOCOL, type HostLive } from '../shared/protocol.ts'
 import { CLAUDE_EFFORTS, CLAUDE_LABEL, CLAUDE_MODELS, CLAUDE_TESTED, releaseRange, type TestedRange } from '../shared/claude.ts'
 import { CODEX_LABEL, CODEX_TESTED } from '../shared/codex.ts'
 import { OPENCODE_LABEL, OPENCODE_TESTED } from '../shared/opencode.ts'
+import { contributedRuntime, type RuntimeDeclared } from '../shared/runtimes.ts'
 import type { SessionHeader, SystemPaths } from '../shared/model.ts'
 import { shellActivity, type Shell } from '../shared/terms.ts'
 import { reportedModels, runtimeDefaults, type ModelChoice, type RuntimeDefaults } from './defaults.ts'
@@ -584,11 +585,11 @@ const cardWorktree = (project: Project | undefined, cwd: string, reads: RepoRead
 const EVERY_STATUS: Status[] = ['booting', 'blocked', 'idle', 'working', 'needs_input', 'watching', 'done', 'failed', 'exited', 'lost']
 
 /**
- * What the tower declares of each runtime it knows: the name a renderer prints, the releases it is tested on, the
+ * What the core declares of each runtime of its own: the name a renderer prints, the releases it is tested on, the
  * statuses and features its sessions show, and the models when the runtime reports none. opencode has no screen that
  * blocks before its prompt and nothing that wakes a turn by itself.
  */
-const DECLARED: Record<Runtime, Pick<BoardRuntime, 'label' | 'tested' | 'statuses' | 'absent'> & { models?: ModelChoice[] }> = {
+const DECLARED: Record<CoreRuntime, RuntimeDeclared> = {
   claude: { label: CLAUDE_LABEL, tested: CLAUDE_TESTED, statuses: EVERY_STATUS, absent: [], models: CLAUDE_MODELS.map((id) => ({ id, efforts: CLAUDE_EFFORTS })) },
   opencode: {
     label: OPENCODE_LABEL, tested: OPENCODE_TESTED,
@@ -602,6 +603,12 @@ const DECLARED: Record<Runtime, Pick<BoardRuntime, 'label' | 'tested' | 'statuse
   },
 }
 
+/** What `runtime` declares: the core's, or the manifest of the extension that contributes it now; none for a runtime the tower doesn't run. */
+const declaredOf = (runtime: string): RuntimeDeclared | undefined => (isCoreRuntime(runtime) ? DECLARED[runtime] : contributedRuntime(runtime)?.declared)
+
+/** The name a renderer prints for `runtime`: its declared label, else its id. */
+const labelOf = (runtime: string): string => declaredOf(runtime)?.label ?? runtime
+
 /** The session's process exited with an error, by itself, before its runtime printed anything or raised an event. */
 const startFailed = (facts: Session['facts']): boolean =>
   facts.ran === undefined && facts.exitCode !== undefined && facts.exitCode !== 0 && facts.signal === undefined && !facts.hostStopped && facts.killedAt === undefined
@@ -614,13 +621,18 @@ const startFailure = (header: SessionHeader, label: string, exitCode: number): s
   `${header.argv[0]} exited with code ${exitCode} before ${label} started: is it installed, and does the config's argv name it? \`tower doctor\` checks.`
 
 /** A release of `runtime` outside its tested range; a runtime the tower doesn't know has none it is tested on to compare. */
-const untested = (runtime: string, release: string | undefined): boolean =>
-  release !== undefined && isRuntime(runtime) && releaseRange(DECLARED[runtime].tested, release) !== 'tested'
+const untested = (runtime: string, release: string | undefined): boolean => {
+  const declared = declaredOf(runtime)
+  return release !== undefined && declared !== undefined && releaseRange(declared.tested, release) !== 'tested'
+}
 
 /** The board's entry for `runtime`: what it declares, the defaults and untested releases its sessions show, its commands. */
-const boardRuntime = (config: Config, runtime: Runtime, sessions: Session[], cards: Card[]): BoardRuntime => ({
-  ...DECLARED[runtime],
-  models: DECLARED[runtime].models ?? reportedModels(sessions, runtime),
+const boardRuntime = (config: Config, runtime: Runtime, declared: RuntimeDeclared, sessions: Session[], cards: Card[]): BoardRuntime => ({
+  label: declared.label,
+  tested: declared.tested,
+  statuses: declared.statuses,
+  absent: declared.absent,
+  models: declared.models ?? reportedModels(sessions, runtime),
   defaults: runtimeDefaults(sessions, runtime),
   untested: [...new Set(cards.filter((c) => c.live && c.runtime === runtime && c.runtimeUntested).map((c) => c.runtimeRelease!))],
   ...(commandNames(config, runtime) !== undefined && { commands: commandNames(config, runtime) }),
@@ -693,8 +705,8 @@ const card = (
   return {
     id: header.id,
     callsign,
-    ...(startFailed(facts) && { startFailure: startFailure(header, isRuntime(runtime) ? DECLARED[runtime].label : runtime, facts.exitCode!) }),
-    ...(facts.eventsLost !== undefined && { eventsLost: eventsLost(isRuntime(runtime) ? DECLARED[runtime].label : runtime, facts.eventsLost, life.live) }),
+    ...(startFailed(facts) && { startFailure: startFailure(header, labelOf(runtime), facts.exitCode!) }),
+    ...(facts.eventsLost !== undefined && { eventsLost: eventsLost(labelOf(runtime), facts.eventsLost, life.live) }),
     ...(life.status === 'failed' && facts.error !== undefined && { failure: facts.error }),
     peer: peers.find((p) => p.session === header.id)?.name,
     runtime,
@@ -1079,7 +1091,7 @@ export const boardOf = (view: SystemView, cards: Card[]): Board => {
         cutByDefault: worktreesConfig(config, id).cutByDefault,
         hiring: hiringConfig(config, id),
         tidy,
-        runtimes: Object.fromEntries(configuredRuntimes(config).map((r) => [r, floorRuntime(config, id, r)])),
+        runtimes: Object.fromEntries(configuredRuntimes(config).filter((r) => declaredOf(r) !== undefined).map((r) => [r, floorRuntime(config, id, r)])),
         ...(reading.length && { reading }),
         ...floorOffers(id, host !== undefined, shells !== undefined, cuttable(refs), tidy),
       }
@@ -1093,7 +1105,10 @@ export const boardOf = (view: SystemView, cards: Card[]): Board => {
     today: today(sessions, weeklyBudget(accounts[0].sessions, accounts[0].streams, now), now),
     hostUp: host !== undefined,
     hostOutdated: host !== undefined && host.protocol !== HOST_PROTOCOL,
-    runtimes: Object.fromEntries(configuredRuntimes(config).map((r) => [r, boardRuntime(config, r, sessions, cards)])),
+    runtimes: Object.fromEntries(configuredRuntimes(config).flatMap((r) => {
+      const declared = declaredOf(r)
+      return declared ? [[r, boardRuntime(config, r, declared, sessions, cards)]] : []
+    })),
     shells: (shells ?? []).map((shell) => ({ ...shell, activity: shellActivity(shell) })),
     termsUp: shells !== undefined,
     jobs: recentJobs(jobsNow(view.jobs, view.heldJobs && new Set(view.heldJobs.map((j) => j.id))), now),

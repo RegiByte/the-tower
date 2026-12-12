@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { board } from '../src/bridge/board.ts'
-import { RUNTIMES, type Config } from '../src/shared/model.ts'
+import type { Config } from '../src/shared/model.ts'
 import { can } from '../src/shared/offered.ts'
 import { cutWhy, hireBlocked, modelNote, runtimeRefusal, spawnCall, spawnDefaults, spawnFormHtml } from '../src/shared/spawn-form.ts'
 import type { FirstRead } from '../src/bridge/worktrees.ts'
@@ -43,9 +43,9 @@ test('spawnFormHtml: a runtime is picked only when the config runs more than one
 test('spawnCall: the runtime picked is sent; runtimeRefusal names the fix for one the config does not run', () => {
   const floor = floorOf(WITH_OPENCODE)
   assert.equal(spawnCall(floor, { ...spawnDefaults(floor), runtime: 'opencode' })[1].runtime, 'opencode')
-  assert.equal(runtimeRefusal(boardOf(WITH_OPENCODE), 'opencode', RUNTIMES), '')
-  assert.match(runtimeRefusal(boardOf(SINGLE), 'opencode', RUNTIMES), /add "runtimes": \{"opencode"/)
-  assert.match(runtimeRefusal(boardOf(SINGLE), 'gemini', RUNTIMES), /knows no runtime "gemini"/)
+  assert.equal(runtimeRefusal(boardOf(WITH_OPENCODE), 'opencode'), '')
+  assert.match(runtimeRefusal(boardOf(SINGLE), 'opencode'), /Add "runtimes": \{"opencode"/)
+  assert.match(runtimeRefusal(boardOf(SINGLE), 'gemini'), /runs no runtime "gemini" now: it runs claude\..*an extension contributes/)
 })
 
 test('modelNote: any model id is taken where the list may miss some, said when it is not in the list', () => {

@@ -48,8 +48,8 @@ Each extension point has its reference in `docs/extending/`, one file per topic:
 - [library-names.md](extending/library-names.md): every name of the library, its module and what it is
 - [library.md](extending/library.md): the library's modules, the tower's elements, the design tokens, what is served beside them, types
   outside the checkout.
-- [extensions.md](extending/extensions.md): the manifest, `start` and its `ctx`, contributions, an extension's skills
-  and README.
+- [extensions.md](extending/extensions.md): the manifest, `start` and its `ctx`, contributions, an extension's skills,
+  its runtime and README.
 - [views.md](extending/views.md): views, the kits renderers lend them, the bus, middleware and hooks, flows, launch.
 
 ## Collections
@@ -133,8 +133,11 @@ A stream keeps its old folder for good: the quota stream's facts stay in `probe.
 
 - **The host** (`src/host`). It owns every session's terminal, and changing it ends every running session. It stays
   small and knows no Claude flags; what sessions start with is the config's `env` and each runtime's own part,
-  `runtimes.<id>` (`argv`, `plugins`, a floor's `command`). A runtime is a core module, not an extension: the runtimes
-  the tower knows are the ids of `board.runtimes`, and a renderer draws one from its entry there, never by its id.
+  `runtimes.<id>` (`argv`, `plugins`, a floor's `command`). A new runtime needs no host change: an extension
+  contributes it ([An extension's runtime](extending/extensions.md#an-extensions-runtime)). The runtimes the tower can
+  start are the ids of `board.runtimes`, and a renderer draws one from its entry there, never by its id. A card's
+  runtime can be one the board has no entry for, its extension off or gone: read past it (`runtimeLabel` of
+  `/lib/cards.js`).
 - **Writing to the log files.** A log holds facts the host observed. A line written into one by anyone else is a fact
   that never happened, and every view computed from it inherits the lie. To say something on a session's log, declare
   a [fact](extending/extensions.md#extensions): the host writes it. Keep other data of your own in a stream or a collection.

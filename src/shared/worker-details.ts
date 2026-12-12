@@ -1,5 +1,6 @@
 import type { Board, Card, CardSubagent, Floor, HiredBy } from '../bridge/board.ts'
 import { base, commandName, modelName, tokenCount } from './format.ts'
+import { runtimeLabel } from './health.ts'
 import { can } from './offered.ts'
 import { current, UNRESUMABLE_TITLE } from './status-words.ts'
 import { subagentEnd, subagentTokens } from './subagents.ts'
@@ -66,7 +67,7 @@ export const resumesRow = (c: Card, when: (ms: number) => string): [string, stri
 export const detailsOf = (c: Card, runtimes: Board['runtimes']): [string, string][] =>
   ([
     ['model', [modelName(c.model), c.effort].filter(Boolean).join(' · ')],
-    ...(c.runtimeRelease ? [[runtimes[c.runtime].label, `${c.runtimeRelease}${c.runtimeUntested ? ' · untested' : ''}`]] : []),
+    ...(c.runtimeRelease ? [[runtimeLabel({ runtimes }, c.runtime), `${c.runtimeRelease}${c.runtimeUntested ? ' · untested' : ''}`]] : []),
     ['context', c.context !== undefined ? `${c.context}% of the window` : ''],
     ['cost', c.costUsd != null ? `$${c.costUsd.toFixed(2)}` : ''],
     ['subagents', c.subagents ? [String(c.subagents), ...c.subagentRuns.map(subagentRow)].join('\n') : ''],
