@@ -72,7 +72,10 @@ const statusOf = (event: Happening): Unblocked | undefined => {
 /** Only the main loop's events move the status: a subagent's, its compactions included, are left out. */
 const ofMainLoop = (event: Happening) => !('agent' in event) || event.agent === undefined
 
-/** Only a session that hasn't started reads its output: a blocking screen shows before Claude raises any hook. */
+/**
+ * Only a session that hasn't started has its output read for a blocking screen, which shows before its runtime raises
+ * any hook. What a runtime's output says past that is its normalizer's (Codex's failed turn).
+ */
 export const readsOutput = ({ status }: SessionState) => status === 'booting' || status === 'blocked'
 
 const screenAfter = (state: SessionState, event: NormalEvent): BlockedKind | undefined =>
