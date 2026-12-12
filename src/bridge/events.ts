@@ -53,6 +53,11 @@ export type Neutral =
   | { t: 'turn.ended'; agent?: string; reason: string; answer?: string }
   /** The model's request failed and is tried again at `at` (epoch ms): an outage or a provider's limit. */
   | { t: 'turn.retrying'; agent?: string; at: number }
+  /**
+   * A model request failed, in the runtime's words. The turn may go on, the request tried again: it failed only once
+   * it ends with the reason `error`, this its latest error.
+   */
+  | { t: 'turn.error'; agent?: string; error: string }
   /** The main loop stopped; `wakes`, something it started can start its next turn without the user. */
   | { t: 'turn.stopped'; agent?: string; wakes: boolean }
   /**

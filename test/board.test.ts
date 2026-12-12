@@ -175,6 +175,19 @@ test('attention: working at a turn, needs you on a question, ready on an answer,
   assert.deepEqual(cardsOf([answered], hostWith(answered.header.id)).map((c) => [c.waiting, c.attention]), [[true, 'ready']])
 })
 
+test('a failed worker says what its turn failed with, when its runtime says, until its next prompt', () => {
+  const until = (log: SessionLog, t: number) => ({ ...log, events: log.events.filter((e) => e[0] <= t) })
+  const failureAt = (name: string, t: number) => {
+    const { header, events } = until(fixture(name), t)
+    return cardsOf([{ header: { ...header, project: fixture('api-error').header.project }, events }], hostWith(header.id))[0].failure
+  }
+  assert.match(failureAt('codex-failed', 1)!, /The fixture model refuses this request/)
+  assert.equal(failureAt('codex-failed', 3), undefined)
+  assert.equal(failureAt('codex-retried', 2), undefined)
+  assert.equal(failureAt('opencode-failed', 5), 'The fixture model refuses every request.')
+  assert.equal(failureAt('api-error', 20), undefined)
+})
+
 test('a resumed session shows its conversation’s last prompt and answer until it has its own', () => {
   const [source, resumed] = [fixture('resume-source'), fixture('resumed')]
   const until = (t: number) => cardsOf([source, { ...resumed, events: resumed.events.filter((e) => e[0] < t) }]).find((c) => c.id === resumed.header.id)!

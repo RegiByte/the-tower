@@ -63,7 +63,8 @@ const happeningsOf = (hook: ModEvent): Happening[] => {
     case 'UserPromptSubmit':
       return [{ t: 'prompt', origin: 'composer', text: String(hook.prompt) }, { t: 'prompt.accepted' }, { t: 'turn.started' }]
     case 'PostModelRequest':
-      return hook.kind === 'sampling' && hook.status === 'completed' ? [{ t: 'turn.step', model: String(hook.model), tokens: tokensOf(hook.token_usage as Usage) }] : [{ t: 'heard' }]
+      if (hook.status === 'failed') return [{ t: 'turn.error', error: String(hook.error) }]
+      return hook.kind === 'sampling' ? [{ t: 'turn.step', model: String(hook.model), tokens: tokensOf(hook.token_usage as Usage) }] : [{ t: 'heard' }]
     case 'PreToolUse': {
       const call = { t: 'tool.call', id: String(hook.tool_use_id), tool: String(hook.tool_name), input: hook.tool_input as Record<string, unknown> } as const
       return hook.tool_name === QUESTION_TOOL

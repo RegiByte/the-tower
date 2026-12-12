@@ -83,8 +83,17 @@ export const afterBreak: EventFilter = (line) => (codeOf(line) === 'h' && line.i
 /** What draws a session's screen, and the exit that ends it. */
 export const screenEvents: EventFilter = (line) => ('orx'.includes(codeOf(line)) ? parseWhole(line) : undefined)
 
-/** What a worker's brief and its tool calls are read from (`turns.ts`): its runtime's hook lines, its output and input unread. */
-export const hookEvents: EventFilter = (line) => (codeOf(line) === 'h' ? parseWhole(line) : undefined)
+/** The hook lines alone. */
+const hookEvents: EventFilter = (line) => (codeOf(line) === 'h' ? parseWhole(line) : undefined)
+
+/**
+ * What a worker's brief and its tool calls are read from (`turns.ts`): its runtime's hook lines, and the output lines
+ * its runtime says something in (`SAID_IN_OUTPUT`); the rest of its output and its input unread.
+ */
+export const turnEvents = (header: SessionHeader): EventFilter => {
+  const said = SAID_IN_OUTPUT[runtimeOf(header)]
+  return (line) => hookEvents(line) ?? (codeOf(line) === 'o' && said?.(line) ? parseWhole(line) : undefined)
+}
 
 /**
  * Everything a session's facts fold from, for one log read on from where its state was `state` (`BOOTING` at its

@@ -83,7 +83,10 @@ const needHtml = (item, board, deps) => {
   if (!c) return ''
   const head = (/** @type {string} */ why) => workerHead(c, item.at, why).replace('<span class="floors"></span>', deps.floorHtml(c.project))
   const open = `<article class="need ${esc(lampOf(c))}" id="${domId('need', item.key)}">`
-  if (item.t === 'failed') return `${open}${head('failed')}${c.broken ? `<p class="what">${esc(c.broken.message)}</p>` : ''}</article>`
+  if (item.t === 'failed') {
+    const said = c.broken?.message ?? c.failure
+    return `${open}${head('failed')}${said ? `<p class="what">${esc(said)}</p>` : ''}</article>`
+  }
   if (item.t === 'stranded') {
     const how = c.actions.some((a) => a.verb === 'carry-on') ? 'carry-on' : 'resume'
     return `${open}${head(c.cutOff ? 'stopped mid-turn' : 'stopped while on duty')}<div class="acts">${btn(`data-revive="${esc(c.id)}" data-verb="${how}"`, how === 'carry-on' ? 'Carry on' : 'Resume', 'wide')}</div></article>`

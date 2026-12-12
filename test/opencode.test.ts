@@ -168,6 +168,7 @@ test('opencode: the effort a step ran at is its variant', () => {
 
 test('opencode: a provider error fails the turn; a retry keeps it working until its answer', () => {
   assert.deepEqual(timeline(fixture('opencode-failed')), [['idle', 0.374], ['working', 1.319], ['failed', 1.356], ['exited', 17.189]])
+  assert.deepEqual(turnsOf(fixture('opencode-failed')).map((t) => [t.answer, t.error]), [[undefined, 'The fixture model refuses every request.']])
   const retry = fixture('opencode-retry')
   assert.deepEqual(timeline(retry), [['idle', 0.376], ['working', 1.33], ['done', 7.414], ['exited', 16.85]])
   assert.deepEqual(normalized(retry).flatMap((e) => (e[1] === 'e' && e[2].t === 'turn.retrying' ? [e[2].at] : [])), [1794757390718, 1794757394738])

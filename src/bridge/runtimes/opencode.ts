@@ -80,7 +80,7 @@ const happeningsOf = (line: Line): Happening[] => {
     case 'session.execution.interrupted':
       return [{ t: 'turn.ended', ...agent, reason: 'aborted' }]
     case 'session.execution.failed':
-      return [{ t: 'turn.ended', ...agent, reason: 'error' }]
+      return [{ t: 'turn.error', ...agent, error: (data.error as { message: string }).message }, { t: 'turn.ended', ...agent, reason: 'error' }]
     case 'session.step.ended':
       return heardIfNone([...(line.model ? [{ t: 'turn.step', ...agent, ...modelOf(line.model), tokens: tokensOf(data.tokens as StepTokens) } as const] : []), ...chargedBy(data)])
     case 'session.step.failed':

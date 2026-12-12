@@ -268,11 +268,16 @@ const conversationLine = (thread: Brief): string =>
 const dialogLines = (turn: Turn): string[] =>
   turn.steps.flatMap((s) => (s.t === 'tool' && s.tool === 'AskUserQuestion' ? [`  asked: ${s.line}`] : []))
 
+/** A provider's error can hold a whole page: past this it is cut, and the Brief holds the rest. */
+const ERROR_CHARS = 1000
+const clippedError = (error: string) => (error.length > ERROR_CHARS ? `${error.slice(0, ERROR_CHARS)}… ${error.length - ERROR_CHARS} more characters in its Brief` : error)
+
 /**
  * A turn's answer, or what stands in for it: the worker still on it, when `working` (its latest turn, the worker mid-turn,
- * working or waiting on a dialog), else none given, as a turn that ended without a reply.
+ * working or waiting on a dialog), else none given, as a turn that ended without a reply. What it failed with follows.
  */
-const answerOf = (turn: Turn, working: boolean) => turn.answer ?? (working ? '(working on it)' : '(no answer)')
+const answerOf = (turn: Turn, working: boolean) =>
+  turn.error === undefined ? turn.answer ?? (working ? '(working on it)' : '(no answer)') : [turn.answer ?? '(no answer)', `(failed: ${clippedError(turn.error)})`].join('\n')
 
 /** `working`: the worker is mid-turn now, and on this conversation's latest turn. */
 const threadLines = (thread: Brief, promptBy: string | undefined, working: boolean): string[] => [

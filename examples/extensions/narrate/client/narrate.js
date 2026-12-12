@@ -48,7 +48,7 @@ const nameOf = (subject) => {
   if (subject.kind === 'passage') return `a passage of ${v.file?.split('/').pop() ?? 'the document'}${v.from === undefined ? '' : v.from === v.to ? ` (line ${v.from})` : ` (lines ${v.from}–${v.to})`}`
   if (subject.kind === 'section') return v.heading ?? v.title ?? 'the opening'
   if (subject.kind === 'subsection') return v.heading
-  if (subject.kind === 'said') return v.side === 'prompt' ? 'the prompt' : v.side === 'answer' ? 'the answer' : "Claude's words"
+  if (subject.kind === 'said') return v.side === 'prompt' ? 'the prompt' : v.side === 'answer' ? 'the answer' : v.side === 'error' ? 'the error' : "Claude's words"
   if (subject.kind === 'shown') return v.target.split('/').pop()
   return v.tag ?? v.id ?? subject.key
 }

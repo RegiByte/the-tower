@@ -25,7 +25,7 @@
     "hub/src/shared/brief.ts#saidWhat",
     "hub/src/tower/http.ts#conversation",
     "hub/src/tower/http.ts#toolCall",
-    "hub/src/tail.ts#hookEvents",
+    "hub/src/tail.ts#turnEvents",
     "hub/src/bridge/turns.ts#briefOf",
     "hub/src/bridge/turns.ts#Turn",
     "hub/src/bridge/turns.ts#BriefSession",
@@ -90,11 +90,13 @@ renderer can draw the brief alike, inline.
   last that many, with `earlier` when it holds turns before them. A whole conversation costs little: the fold reads
   every turn of a log whatever the count, and a 300-turn brief is drawn again on a new turn in about 40 ms. A turn ([`Turn`](ref:hub/src/bridge/turns.ts#Turn)) is a
   user prompt or a message another worker sent, with Claude's latest main-loop answer before the next prompt; a turn
-  with no answer is still being worked on. [`turnsByConversation`](ref:hub/src/bridge/turns.ts#turnsByConversation)
+  with no answer is still being worked on, or ended without one. A turn that failed holds what it failed with (`error`,
+  since 2.83), for a runtime whose log says: drawn as a bubble of its own, always as written, folded when long.
+  [`turnsByConversation`](ref:hub/src/bridge/turns.ts#turnsByConversation)
   reads them from the log, and [`turnsOf`](ref:hub/src/bridge/turns.ts#turnsOf) continues a resumed conversation into
   its source session's log only while the count falls short. Every read of a brief, a conversation or a tool call
-  parses only the log's hook lines ([`hookEvents`](ref:hub/src/tail.ts#hookEvents)), all they fold from: the
-  terminal's output, most of a log's bytes, is skipped unparsed, so a read stays cheap on a long session.
+  parses only what they fold from ([`turnEvents`](ref:hub/src/tail.ts#turnEvents)), the log's hook lines and the output
+  line that says a Codex turn failed ([[codex]]): the rest of the output, most of a log's bytes, is skipped unparsed, so a read stays cheap on a long session.
   [`wholeConversation`](ref:hub/src/bridge/turns.ts#wholeConversation) gives every turn of one conversation, at
   `GET /conversations/<id>/<conversation>` ([`conversation`](ref:hub/src/tower/http.ts#conversation)). `tower agent`
   prints the brief, and where a conversation's `earlier` is set, the exact `tower agent <session> <conversation>` that

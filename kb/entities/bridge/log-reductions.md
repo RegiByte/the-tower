@@ -62,7 +62,9 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   name who typed or killed ([[worker-prompts]]), `tower.leave` a worker asking to go home ([[leave]]). A stop while
   idle counts no turn, and a manual compaction opens no turn span. `ran` notes the runtime showed it runs (output, or
   an event of its own, not a tower fact); a session that exited non-zero by itself before that gets the card's
-  `startFailure`, naming the command and `tower doctor`, as a command that isn't installed does. Context is a step's tokens over its model's window,
+  `startFailure`, naming the command and `tower doctor`, as a command that isn't installed does. While a session stands `failed`,
+  the card's `failure` says why, clipped, and the failed turn's `error` in the Brief says it whole, for a runtime whose log
+  holds the error (`turn.error`: Codex and opencode; Claude's `turn.complete` has only its reason). Context is a step's tokens over its model's window,
   for a runtime that reports its models' windows (`runtime.models`, opencode). Spend is each cost reading's increase on
   its conversation's running total, a resumed conversation's first reading carrying what was spent before; for a
   runtime that says what each request cost (opencode's steps and compactions, `charged`), spend is each charge at its

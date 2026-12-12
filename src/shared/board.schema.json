@@ -603,6 +603,10 @@
           "type": "string",
           "description": "Why the tower stopped hearing the runtime's events while its process ran on, in words that name the error, and the fix while it still runs: its status, tool and answers stand where the events stopped."
         },
+        "failure": {
+          "type": "string",
+          "description": "What its latest turn or compaction failed with, in its runtime's words, clipped to a line or two, while it stands `failed`: absent for a runtime whose log doesn't say (Claude). A failed turn holds it whole (`Turn.error`)."
+        },
         "peer": {
           "type": "string",
           "description": "The Claude session name its peers message it by (`SendMessage`'s `to`), while its Claude runs."

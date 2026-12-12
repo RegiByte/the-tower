@@ -100,11 +100,11 @@ export const linkedFile = (from: CheckoutFile, href: string): CheckoutFile | und
 
 /**
  * A prompt or an answer of a worker's conversation, or Claude's words or a message it sent on the way (`step.<n>`, its
- * place among the turn's steps, @since 1.133), as a renderer drew it in a brief: the session it was drawn in (a
+ * place among the turn's steps, @since 1.133), or what a turn failed with (`error`, @since 2.83), as a renderer drew it in a brief: the session it was drawn in (a
  * resumed conversation's turns are drawn again in the session that resumed it), its conversation, when its turn
  * started, its side, and its words as written. @since 1.118
  */
-export type Said = { session: string; conversation: string; startedAt: number; side: 'prompt' | 'answer' | `step.${number}`; card: string; project: string; body: string }
+export type Said = { session: string; conversation: string; startedAt: number; side: 'prompt' | 'answer' | 'error' | `step.${number}`; card: string; project: string; body: string }
 
 /** A prompt or an answer as a renderer draws it, a child of its conversation: a viewer subject, never on the board. @since 1.118 */
 export const saidSubject = (said: Said): Subject => ({

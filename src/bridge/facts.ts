@@ -96,6 +96,8 @@ export type Facts = {
   ran?: true
   /** The error that stopped the runtime's events reaching the tower (`events.lost`): nothing after it is heard. */
   eventsLost?: string
+  /** The latest failed request of the main loop's turn or `/compact` (`turn.error`), clipped: why it failed, while it stands failed. */
+  error?: string
   /** The code the session's process exited with. */
   exitCode?: number
   /** The signal that ended the session's process, when it didn't catch it. */
@@ -368,9 +370,9 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, 
         : { ...prompted, waits: [...facts.waits, [at, t - facts.stoppedAt]], stoppedAt: undefined }
     }
     case 'turn.started':
-      return mainLoop ? { ...facts, tool: undefined, says: [], turnStartedAt: t, stoppedAt: undefined } : facts
+      return mainLoop ? { ...facts, tool: undefined, says: [], error: undefined, turnStartedAt: t, stoppedAt: undefined } : facts
     case 'compaction.started':
-      return mainLoop && happening.trigger === 'manual' ? { ...facts, turnStartedAt: undefined } : facts
+      return mainLoop && happening.trigger === 'manual' ? { ...facts, error: undefined, turnStartedAt: undefined } : facts
     case 'tool.call':
       return mainLoop ? { ...facts, tool: label(happening.tool, happening.input) } : facts
     case 'claude.sent':
@@ -405,6 +407,8 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, 
         : { ...facts, says: [], turnSpans: [...facts.turnSpans, [startedAt + facts.turnStartedAt * 1000, t - facts.turnStartedAt]], turnStartedAt: undefined }
     case 'turn.stopped':
       return facts.state.status === 'idle' ? facts : { ...facts, turns: facts.turns + 1, stoppedAt: t }
+    case 'turn.error':
+      return mainLoop ? { ...facts, error: clip(happening.error.trim()) } : facts
     case 'runtime.release':
       return { ...facts, runtimeRelease: happening.version }
     case 'runtime.models':
