@@ -46,6 +46,8 @@ test('spawnCall: the runtime picked is sent; runtimeRefusal names the fix for on
   assert.equal(runtimeRefusal(boardOf(WITH_OPENCODE), 'opencode'), '')
   assert.match(runtimeRefusal(boardOf(SINGLE), 'opencode'), /Add "runtimes": \{"opencode"/)
   assert.match(runtimeRefusal(boardOf(SINGLE), 'gemini'), /runs no runtime "gemini" now: it runs claude\..*an extension contributes/)
+  const off = { ...boardOf(SINGLE), extensions: [{ ...boardOf(SINGLE).extensions[0], id: 'pi', state: 'off' as const }] }
+  assert.equal(runtimeRefusal(off, 'pi'), 'The tower runs no runtime "pi" now: it runs claude. The extension pi is off (`tower extensions`): a runtime it contributes runs once it does.')
 })
 
 test('modelNote: any model id is taken where the list may miss some, said when it is not in the list', () => {
