@@ -8,6 +8,8 @@
  * which Codex's sandbox may ask about as it runs. A question is the question tool's call itself, its dialog up until
  * the call ends.
  * A model request is a step of the turn only when it samples: a compaction's request is the compaction's.
+ * Codex raises no hook as a turn or a `/compact` fails. Each failed attempt raises a `PostModelRequest` that doesn't
+ * say whether Codex tries again; its terminal says it gave up, once, after the last one (`FAILED`).
  */
 import type { LogEvent, ModEvent, SessionHeader } from '../../shared/model.ts'
 import { screenText } from '../blocked.ts'
@@ -25,6 +27,13 @@ const QUESTION_TOOL = 'request_user_input'
 
 /** What Codex's empty composer shows, as `screenText` reads it: drawn once it boots, and again whenever the composer empties. */
 const COMPOSER = 'AskCodextodoanything'
+
+/**
+ * What Codex's terminal writes as its work fails, by the program status protocol (OSC 7501, `ESC ] 7501 ;
+ * state=<state>:app=codex ST`). It is read within one output event: an escape the terminal's reads cut in two is missed,
+ * and the session reads as working until its next event.
+ */
+export const FAILED = '\x1b]7501;state=error:app=codex'
 
 type Usage = { input_tokens: number; cached_input_tokens: number; cache_write_input_tokens: number; output_tokens: number }
 
@@ -82,8 +91,11 @@ const happeningsOf = (hook: ModEvent): Happening[] => {
   }
 }
 
-/** Output means something only while the session boots: its composer drawn, before any hook. */
-const outputOf = (output: string): Happening[] => (screenText(output).includes(COMPOSER) ? [{ t: 'composer.drawn' }] : [])
+/** What output says that no hook does: the composer drawn, which counts only while the session boots, and a turn that failed. */
+const outputOf = (output: string): Happening[] => [
+  ...(screenText(output).includes(COMPOSER) ? [{ t: 'composer.drawn' } as const] : []),
+  ...(output.includes(FAILED) ? [{ t: 'turn.ended', reason: 'error' } as const] : []),
+]
 
 export const normalizeCodex = (_header: SessionHeader): Normalizer => (event: LogEvent) => {
   if (event[1] === 'h') return happeningsOf(event[2]).map((happening) => [event[0], 'e', happening])

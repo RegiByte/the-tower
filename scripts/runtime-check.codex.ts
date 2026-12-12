@@ -1,6 +1,7 @@
 /**
  * Codex's part of `scripts/runtime-check.ts`: its tested range, its config with Codex beside Claude, a session started
- * once its first hook or its composer says so, and its report: the shared sections and the surfaces only Codex shows:
+ * once its first hook or its composer says so, the local provider its failure scenarios run on
+ * (`runtime-check.codex.fakes.ts`), and its report: the shared sections and the surfaces only Codex shows:
  * every session's hooks run trusted by the hashes the tower computes, so its hook review screen never shows, and the
  * tower tells a worker it killed.
  */
@@ -10,6 +11,7 @@ import { factsOf, killedByHost } from '../src/bridge/facts.ts'
 import { releaseRange } from '../src/shared/claude.ts'
 import { CODEX_TESTED } from '../src/shared/codex.ts'
 import type { SessionLog } from '../src/shared/model.ts'
+import { fakes } from './runtime-check.codex.fakes.ts'
 import { LAUNCHES, MODEL, SCENARIOS, UNRECORDED, type CodexLaunch } from './runtime-check.codex.scenarios.ts'
 import { chainCheck, checkLines, headLines, replayLines, replaysOf, scenarioLines, shapeLines, shapesAgainst, unrecordedLines, type Check } from './runtime-check.report.ts'
 import type { Difference, Run, Runtime } from './runtime-check.scenario.ts'
@@ -65,7 +67,7 @@ const report: Runtime<CodexLaunch>['report'] = ({ run, recordings, baseline, fix
   return { markdown, clean }
 }
 
-/** Codex, 11 sessions on its fast model at low effort, on the user's own account, ~3 minutes a run. */
+/** Codex, 11 sessions on its fast model at low effort, on the user's own account, and 2 on the local fake provider, ~3 minutes a run. */
 export const CODEX: Runtime<CodexLaunch> = {
   id: 'codex',
   word: 'Codex',
@@ -85,6 +87,7 @@ export const CODEX: Runtime<CodexLaunch> = {
     const started = events.find((e) => e[1] === 'h' && e[2].hook_event_name === 'SessionStart')
     return started && String((started[2] as { session_id?: unknown }).session_id)
   },
+  services: fakes,
   differences,
   report,
 }

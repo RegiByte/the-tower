@@ -5,11 +5,11 @@
   "summary": "A Codex release outside the tested range: the board flags each worker on it, and the range moves only after `tool:codex-check` records the scenarios again on it and reads clean against the baseline and the fixtures.",
   "in": "tower",
   "reviewed": "2026-12-08",
-  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/codex.ts#CODEX_SURFACES", "hub/scripts/runtime-check.ts", "hub/scripts/runtime-check.ts#due", "hub/scripts/runtime-check.codex.ts#CODEX", "hub/scripts/runtime-check.codex.scenarios.ts#SCENARIOS", "hub/scripts/runtime-check.codex.scenarios.ts#MODEL", "hub/scripts/runtime-check.report.ts#scenarioDifferences", "hub/test/codex-shapes.json", "hub/test/codex.test.ts", "hub/test/asks.test.ts", "hub/test/fixtures/"]
+  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/codex.ts#CODEX_SURFACES", "hub/scripts/runtime-check.ts", "hub/scripts/runtime-check.ts#due", "hub/scripts/runtime-check.codex.ts#CODEX", "hub/scripts/runtime-check.codex.scenarios.ts#SCENARIOS", "hub/scripts/runtime-check.codex.scenarios.ts#MODEL", "hub/scripts/runtime-check.codex.fakes.ts#fakes", "hub/scripts/runtime-check.report.ts#scenarioDifferences", "hub/test/codex-shapes.json", "hub/test/codex.test.ts", "hub/test/asks.test.ts", "hub/test/fixtures/"]
 }
 ---
 **Symptom.** The tower reads [[codex]]'s hook events, the hash it trusts a hook by, a few `-c` keys and flags, its
-model list and the dialogs it answers by keys, each listed with where it is read in
+model list, the escape it writes as a turn fails and the dialogs it answers by keys, each listed with where it is read in
 [`CODEX_SURFACES`](ref:hub/src/shared/codex.ts#CODEX_SURFACES); they change between releases, and Codex ships often.
 When one drifts, nothing crashes: the board goes quietly wrong, or a changed hook hash brings back Codex's "Hooks need
 review" screen and the tower's hooks stop running. A card whose session runs a Codex outside
@@ -28,6 +28,10 @@ offers the run on each new release. It reads only the installed Codex (`codex --
   ([`MODEL`](ref:hub/scripts/runtime-check.codex.scenarios.ts#MODEL)), on the user's own Codex login: no key is passed,
   and each run spends that account's usage. A model the release no longer lists fails every scenario at spawn: name
   the release's fast model there.
+- **Failures.** `failed` and `retried` run on a local provider
+  ([`fakes`](ref:hub/scripts/runtime-check.codex.fakes.ts#fakes)) that refuses their requests, so they cost nothing. A
+  release that no longer writes the escape the tower reads a failure by ([[codex]]) stops `failed` short, waiting on
+  the status.
 - **Asks.** `ask-permission` and `ask-questions` answer Codex's dialogs through `POST /ask/answer`, refusals included,
   so a release that redraws a dialog or moves its keys fails its check ([[ask-by-keys]]); their fixtures are what
   [`asks.test.ts`](ref:hub/test/asks.test.ts) replays key by key.

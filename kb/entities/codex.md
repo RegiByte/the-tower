@@ -5,7 +5,7 @@
   "summary": "The Codex CLI's TUI, the tower's third runtime: one session per worker in a real PTY, configured by -c overrides alone and read through hooks the tower declares and trusts per session.",
   "in": "tower",
   "reviewed": "2026-12-08",
-  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/codex.ts#modSkills", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
+  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/codex.ts#modSkills", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex.ts#FAILED", "hub/src/bridge/runtimes/codex-lines.ts#failedLine", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
   "links": [
     { "to": "host-daemon", "verb": "posts to", "carries": "every hook event Codex raises, by the same curl command Claude's hooks use, on the hooks socket" }
   ]
@@ -59,10 +59,22 @@ conversation, and is read as at its prompt once its screen draws the empty compo
 while it boots). A positional prompt starts the conversation as Codex boots. Its `session_id` is its thread id, the
 conversation a resume continues. `UserPromptSubmit` opens a turn; a sampling `PostModelRequest` is a step, with its
 model and tokens (a compaction's request is the compaction's); `Stop` ends the turn with its final answer;
-`Interrupt` (Esc, or a denied permission) ends it idle, and the calls it cut off read abandoned in the Brief. `PreCompact` and `PostCompact` bound a compaction, manual or
+`Interrupt` (Esc, or a denied permission) ends it idle, and the calls it cut off read abandoned in the Brief.
+`PreCompact` and `PostCompact` bound a compaction, manual or
 automatic. The models a spawn can name are those `codex debug models` lists, logged as a fact as each session starts
 ([`codexModelsFact`](ref:hub/src/codex.ts#codexModelsFact)); with their context windows, a step's tokens give its
 context use.
+
+**A turn that fails.** Codex raises no hook as a turn, or a `/compact`, fails. Each failed attempt of its request raises
+`PostModelRequest` with `status: failed`, and nothing in it says whether Codex tries again: a rate limit, a server
+error or a dropped connection is tried up to six times, while a refused request, a spent usage limit or a full context
+fails at the first. Codex's terminal does say it: by the program status protocol (OSC 7501) it writes
+`state=error:app=codex` once, after the last attempt, and never for a request it tries again. The normalizer reads
+that escape as the turn's end with an error ([`FAILED`](ref:hub/src/bridge/runtimes/codex.ts#FAILED)),
+so the worker is `failed` until its next prompt; the error's text is not shown. It is the one line of a started
+session's output its facts read, found in the log's bytes without parsing any other
+([`failedLine`](ref:hub/src/bridge/runtimes/codex-lines.ts#failedLine)). Known limit: an escape cut across two of the
+terminal's reads is missed, and the worker reads as working until its next event.
 
 **Its asks.** A permission is `PermissionRequest`, which names no call and adds a `description` to the call's input:
 the ask is keyed by the call's tool and input, tied to the call in flight with them (any of Codex's calls may ask, its
@@ -73,10 +85,8 @@ or its "No", never its "don't ask again", which writes a rule into the user's ow
 terminal's; a denial takes no reason. A question's own answer is its notes on the "None of the above" Codex adds to
 every question; several questions are answered one after another, the last sending them all with no review.
 
-**What it can't offer** ([`DECLARED`](ref:hub/src/bridge/board.ts#DECLARED)): no `watching` or `failed` status; no
-rate limits; no messages between workers; no callsign in its TUI; no slash commands in the log; a model list that may
-miss the user's own providers (`modelList`); a failed turn's end (`PostModelRequest` fails and nothing follows until
-the next prompt, so the worker reads as working; `failedTurns`); the commentary between tool calls, only the final
+**What it can't offer** ([`DECLARED`](ref:hub/src/bridge/board.ts#DECLARED)): no `watching` status; no rate limits; no messages between workers; no callsign in its TUI; no slash commands in the log; a model list that may
+miss the user's own providers (`modelList`); the commentary between tool calls, only the final
 answer (`commentary`); who sent a prompt (`promptOrigin`); and subagents, not yet recorded (`subagents`). Codex names its thread itself, in its own store, which the tower doesn't read.
 `runtimes.codex.plugins` is refused by the config check ([`codexPlugins`](ref:hub/src/config-check.ts#codexPlugins)):
 a Codex plugin loads only once installed into the user's home.

@@ -83,7 +83,8 @@ opencode raises no extras.
 declares per session ([[codex]]), and the models fact its launch logs. Codex raises nothing before its first prompt,
 so its normalizer also reads output: a write that draws its empty composer is `composer.drawn`, which
 [`nextState`](ref:hub/src/bridge/status.ts#nextState) reads as at its prompt only while the session boots, since the
-composer is drawn again whenever it empties. Its permission names no call, so the ask carries a `request` keyed by the
+composer is drawn again whenever it empties; and the escape its terminal writes as a turn fails, which no hook says,
+is `turn.ended` with an error. Its permission names no call, so the ask carries a `request` keyed by the
 call's tool and input, which the call's end answers. Codex raises no extras.
 
 The tail's skim of a `PostToolUse` line, read

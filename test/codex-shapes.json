@@ -71,6 +71,14 @@
       "SessionStart": ["cwd", "hook_event_name", "model", "permission_mode", "session_id", "source", "transcript_path"],
       "UserPromptSubmit": ["cwd", "hook_event_name", "model", "permission_mode", "prompt", "session_id", "transcript_path", "turn_id"]
     },
+    "failed": {
+      "PostModelRequest": ["attempt_number", "cwd", "error", "hook_event_name", "kind", "model", "request_id", "response_id", "session_id", "status", "thread_id", "token_usage", "token_usage.cache_write_input_tokens?", "token_usage.cached_input_tokens?", "token_usage.input_tokens?", "token_usage.output_tokens?", "token_usage.reasoning_output_tokens?", "token_usage.total_tokens?", "transcript_path", "turn_id"],
+      "PreCompact": ["cwd", "hook_event_name", "model", "session_id", "transcript_path", "trigger", "turn_id"],
+      "SessionEnd": ["cwd", "hook_event_name", "reason", "session_id", "transcript_path"],
+      "SessionStart": ["cwd", "hook_event_name", "model", "permission_mode", "session_id", "source", "transcript_path"],
+      "Stop": ["cwd", "hook_event_name", "last_assistant_message", "model", "permission_mode", "session_id", "stop_hook_active", "transcript_path", "turn_id"],
+      "UserPromptSubmit": ["cwd", "hook_event_name", "model", "permission_mode", "prompt", "session_id", "transcript_path", "turn_id"]
+    },
     "no-reply": {
       "PostModelRequest": ["attempt_number", "cwd", "error", "hook_event_name", "kind", "model", "request_id", "response_id", "session_id", "status", "thread_id", "token_usage", "token_usage.cache_write_input_tokens", "token_usage.cached_input_tokens", "token_usage.input_tokens", "token_usage.output_tokens", "token_usage.reasoning_output_tokens", "token_usage.total_tokens", "transcript_path", "turn_id"],
       "PostToolUse": ["cwd", "hook_event_name", "model", "permission_mode", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path", "turn_id"],
@@ -94,6 +102,13 @@
       "PostModelRequest": ["attempt_number", "cwd", "error", "hook_event_name", "kind", "model", "request_id", "response_id", "session_id", "status", "thread_id", "token_usage", "token_usage.cache_write_input_tokens", "token_usage.cached_input_tokens", "token_usage.input_tokens", "token_usage.output_tokens", "token_usage.reasoning_output_tokens", "token_usage.total_tokens", "transcript_path", "turn_id"],
       "PostToolUse": ["cwd", "hook_event_name", "model", "permission_mode", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path", "turn_id"],
       "PreToolUse": ["cwd", "hook_event_name", "model", "permission_mode", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path", "turn_id"],
+      "SessionEnd": ["cwd", "hook_event_name", "reason", "session_id", "transcript_path"],
+      "SessionStart": ["cwd", "hook_event_name", "model", "permission_mode", "session_id", "source", "transcript_path"],
+      "Stop": ["cwd", "hook_event_name", "last_assistant_message", "model", "permission_mode", "session_id", "stop_hook_active", "transcript_path", "turn_id"],
+      "UserPromptSubmit": ["cwd", "hook_event_name", "model", "permission_mode", "prompt", "session_id", "transcript_path", "turn_id"]
+    },
+    "retried": {
+      "PostModelRequest": ["attempt_number", "cwd", "error", "hook_event_name", "kind", "model", "request_id", "response_id", "session_id", "status", "thread_id", "token_usage", "token_usage.cache_write_input_tokens?", "token_usage.cached_input_tokens?", "token_usage.input_tokens?", "token_usage.output_tokens?", "token_usage.reasoning_output_tokens?", "token_usage.total_tokens?", "transcript_path", "turn_id"],
       "SessionEnd": ["cwd", "hook_event_name", "reason", "session_id", "transcript_path"],
       "SessionStart": ["cwd", "hook_event_name", "model", "permission_mode", "session_id", "source", "transcript_path"],
       "Stop": ["cwd", "hook_event_name", "last_assistant_message", "model", "permission_mode", "session_id", "stop_hook_active", "transcript_path", "turn_id"],
