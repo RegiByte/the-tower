@@ -6,7 +6,7 @@
   "in": "bridge",
   "status": "accepted",
   "date": "2026-11-15",
-  "reviewed": "2026-12-08",
+  "reviewed": "2026-12-12",
   "refs": [
     "hub/src/bridge/events.ts#NormalEvent",
     "hub/src/bridge/events.ts#Happening",
