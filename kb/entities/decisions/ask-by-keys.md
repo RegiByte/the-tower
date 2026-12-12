@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-03",
-  "reviewed": "2026-12-08",
+  "reviewed": "2026-12-12",
   "refs": [
     "hub/src/bridge/asks.ts",
     "hub/src/bridge/asks.ts#moveOf",
