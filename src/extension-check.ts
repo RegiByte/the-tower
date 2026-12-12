@@ -10,6 +10,7 @@ import { CliError } from './cli-error.ts'
 import { BUNDLED_DIR, contributedIn, CONTRACT_FILE, foundIn, MANIFEST_FILE } from './extensions.ts'
 import { rendererRegions } from './renderers.ts'
 import { runProcess } from './run.ts'
+import { claudeOnlyIn, skillsIn } from './skills.ts'
 import { API_VERSION } from './shared/api.ts'
 import { BUNDLED, capabilityOf, Manifest, meets, type ExtensionView } from './shared/extensions.ts'
 import type { Config } from './shared/model.ts'
@@ -46,6 +47,10 @@ export const runningProblems = (manifest: Manifest, id: string, views: Extension
   ]
 }
 
+/** What in its skills only Claude understands, though every runtime's workers are given them. */
+const claudeOnlyProblems = (dir: string, { skills }: Manifest): LoadProblem[] =>
+  skills === undefined ? [] : skillsIn(path.join(dir, skills)).skills.flatMap((s) => claudeOnlyIn(s.dir).map((why) => problem('warn', 'invalid', `${skills}/${s.name}: ${why}`, 'skills')))
+
 /** `start` run in a throwaway process, its verdict as problems. */
 const startProblems = async (dir: string, settings: unknown): Promise<LoadProblem[]> => {
   const ran = await runProcess([process.execPath, '--import', 'tsx', START_SCRIPT, dir, JSON.stringify(settings ?? null)], { cwd: REPO, timeoutMs: START_PROCESS_MS })
@@ -59,7 +64,7 @@ const startProblems = async (dir: string, settings: unknown): Promise<LoadProble
 
 /**
  * Every problem the tower would find in the folder: its manifest and settings (the config's, when it names the
- * extension), a layout of a region a renderer declares, its contract and, replacing a bundled capability, the bundled one's; against the running tower's
+ * extension), what in its skills only Claude understands, a layout of a region a renderer declares, its contract and, replacing a bundled capability, the bundled one's; against the running tower's
  * registry when `views` are given; then its start. A manifest that doesn't load isn't started; one that does is answered with them.
  */
 export const checkFolder = async (dir: string, config: Config, views: ExtensionView[] | undefined): Promise<{ id: string; problems: LoadProblem[]; manifest?: Manifest }> => {
@@ -71,7 +76,7 @@ export const checkFolder = async (dir: string, config: Config, views: ExtensionV
   if (!read.manifest || read.problems.some((p) => p.level === 'error')) return { id, problems: read.problems }
   const cap = capabilityOf(read.manifest)
   const replaced = (BUNDLED as readonly string[]).includes(cap) ? replacementProblem(read.manifest, found, foundIn(cap, true, path.join(BUNDLED_DIR, cap))) : undefined
-  const problems = [...read.problems, ...rendererLayoutProblems(read.manifest, rendererRegions(config, contributedIn(config))), ...(replaced ? [replaced] : []), ...(views ? runningProblems(read.manifest, id, views) : [])]
+  const problems = [...read.problems, ...claudeOnlyProblems(dir, read.manifest), ...rendererLayoutProblems(read.manifest, rendererRegions(config, contributedIn(config))), ...(replaced ? [replaced] : []), ...(views ? runningProblems(read.manifest, id, views) : [])]
   return { id, problems: [...problems, ...(await startProblems(dir, read.settings))], manifest: read.manifest }
 }
 

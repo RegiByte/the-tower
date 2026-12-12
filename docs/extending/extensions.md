@@ -325,30 +325,45 @@ floor. `tower config check` checks each contributed shelf entry on each floor, a
 }
 ```
 
-## An extension's Claude plugin
+## An extension's skills
 
-An extension teaches a Claude session with a plugin of its own: skills whose descriptions tell the worker when to reach
-for them. `guidance` is the neutral text every runtime's worker reads; a plugin is Claude's, so it sits under
-`runtimes`, keyed by runtime as the config's `runtimes` is.
-[`examples/extensions/handoff`](../../examples/extensions/handoff/) is the smallest: an extension that is only a skill.
+An extension teaches a worker with skills: each a folder holding a `SKILL.md`, whose description tells the worker when
+to reach for it. `skills` names the folder that holds them, and every session on a floor where the extension is on is
+given them, whatever its runtime. [`examples/extensions/handoff`](../../examples/extensions/handoff/) is the smallest: an
+extension that is only a skill. The bundled [`reviews`](../../extensions/reviews/) is the full one.
 
 ```
 handoff/
-  extension.json                     "runtimes": { "claude": { "plugins": "plugin" } }
-  plugin/
-    .claude-plugin/plugin.json       { "name": "handoff", "version": "1.0.0" }
-    skills/note/SKILL.md             name, description, then what it teaches
+  extension.json          "skills": "skills"
+  skills/note/SKILL.md    name, description, then what it teaches
 ```
 
-- **The folder** is relative to the extension's and holds `.claude-plugin/plugin.json`, with any number of skills.
-- **Names:** a skill is `<plugin>:<skill>`, here `handoff:note`, the plugin's name from its `plugin.json`.
+- **Names:** a skill is `<capability>:<skill>` on every runtime, here `handoff:note`: what the extension provides, then
+  the skill's folder, which its frontmatter's `name` repeats.
 - **What triggers it** is the skill's `description`: write the words a user says. Worth a line in the extension's
   `guidance` too, so `tower whoami` names it.
-- **When it arrives:** Claude reads its plugins as a session starts, so a change reaches the next session started. It
-  loads on floors where the extension is on, passed to Claude as `--plugin-dir` beside the tower's own.
-- **Checked at load.** Claude skips a plugin folder it can't read and says nothing, so a folder that is missing or has
-  no `.claude-plugin/plugin.json` is a warning on the extension, in `tower extensions` and `tower extensions check`. The
-  rest of the extension runs.
+- **How it arrives:** Claude loads it as a plugin's skill and runs it as `/handoff:note`, opencode lists it beside its
+  own, and Codex, which loads skills only from folders of its own, is told of its file in its instructions. The folder
+  is read as each session starts or resumes, so a change reaches the next one. Claude and opencode read it through links
+  the tower keeps under `cache/skills/`, safe to delete.
+- **Write it for every runtime.** Only Claude fills in `$ARGUMENTS` and `${CLAUDE_PLUGIN_ROOT}` or runs an inline
+  `` !`command` ``: elsewhere the worker reads them as they are written. Say that the arguments come in the prompt (Claude adds them
+  after a skill that has no `$ARGUMENTS`), tell the worker which commands to run, and keep what a skill reads in its own
+  folder, named by a relative path. A step only some runtimes can do (messaging another worker) says what to do on the
+  others. `tower extensions check` warns about each of the three.
+- **Starting a worker on one:** `tower/spawn` takes `skill: {"name": "handoff:note", "args": "…"}` in place of `prompt`,
+  worded for the runtime. A skill the tower doesn't give workers on that floor is refused, naming those it does.
+- **Checked at load.** A folder that is missing or holds no skill, and a skill with no name or description, or whose
+  frontmatter isn't YAML, is a warning on the extension, in `tower extensions` and `tower extensions check`. The rest of the
+  extension runs, its other skills included.
+
+### An extension's Claude plugin
+
+`runtimes.claude.plugins` names a Claude plugin's folder in the extension, for what only Claude loads: hooks, commands,
+agents. It holds `.claude-plugin/plugin.json` and is passed to Claude as `--plugin-dir`, on floors where the extension
+is on. [`tabline-remind`](../../examples/extensions/tabline-remind/) ships a hook this way. A folder that is missing or
+has no `plugin.json` is a warning on the extension: Claude would skip it and say nothing. Skills in it load on Claude
+alone, so put them in `skills`.
 
 ## An extension's README
 

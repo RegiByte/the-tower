@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { factsOf, type Session } from '../src/bridge/facts.ts'
 import { coreFacts, forkFacts, mergeParts, placeable, takenEnv, takenFlags, type Merged } from '../src/bridge/launch.ts'
 import { EVERY_PART, EVERY_PLACE, hostSpawn, type HostStart } from '../src/shared/launch.ts'
-import { CORE_FLAGS, resumeRequest, spawnRequest } from '../src/shared/launches.ts'
+import { CORE_FLAGS, resumeRequest, skillLinks, skillPrompt, spawnRequest } from '../src/shared/launches.ts'
 import { sessionCommand, type Config, type LogEvent, type SessionHeader } from '../src/shared/model.ts'
 import { UnsettledError, within } from '../src/tower/extensions.ts'
 
@@ -110,8 +110,38 @@ test('opencode: its own server, the config, its callsign and a fresh state dir b
   assert.deepEqual(Object.keys(spawned.env).sort(), ['A', 'OPENCODE_CONFIG_CONTENT', 'TOWER_CALLSIGN', 'XDG_STATE_HOME'])
   assert.deepEqual([spawned.env.XDG_STATE_HOME, spawned.env.TOWER_CALLSIGN], ['state', EVERY_PART.name])
   const config = JSON.parse(spawned.env.OPENCODE_CONFIG_CONTENT)
-  assert.deepEqual([config.model, config.skills, config.plugins.map((p: { package?: string } | string) => (typeof p === 'string' ? p : p.package))], ['openrouter/m#high', ['mod/skills'], ['mod/opencode', 'plugin']])
+  assert.deepEqual([config.model, config.skills, config.plugins.map((p: { package?: string } | string) => (typeof p === 'string' ? p : p.package))], ['openrouter/m#high', ['links'], ['mod/opencode', 'plugin']])
   assert.match(config.plugins[0].options.brief, /tower whoami[\s\S]*Your directories are[\s\S]*more$/)
   const resumed = resumeRequest({ ...part, kind: 'resume', conversation: 'ses_1', prompt: undefined, ran: { model: 'openrouter/m' } }, EVERY_PLACE)
   assert.deepEqual([resumed.args, JSON.parse(resumed.env.OPENCODE_CONFIG_CONTENT).model, resumed.env.TOWER_CALLSIGN], [['--standalone', '--auto', '-s', 'ses_1'], 'openrouter/m', EVERY_PART.name])
+})
+
+test('each runtime is given every skill as <capability>:<name>, at spawn and resume: Claude by a plugin per extension, opencode by links of that name, Codex by a list', () => {
+  const skills = [
+    { cap: 'tower', name: 'guide', description: 'Tours.', dir: '/mod/skills/guide' },
+    { cap: 'reviews', name: 'review', description: 'Reviews\n  one worker.', dir: '/reviews/skills/review' },
+    { cap: 'reviews', name: 'threads', description: 'Answers notes.', dir: '/reviews/skills/threads' },
+    { cap: 'other', name: 'review', description: 'Another.', dir: '/other/skills/review' },
+  ]
+  const place = { ...EVERY_PLACE, skills }
+  const starts = (runtime: 'claude' | 'codex') => [
+    spawnRequest({ ...EVERY_PART, runtime, kind: 'spawn', launch: {} }, place).args,
+    resumeRequest({ ...EVERY_PART, runtime, kind: 'resume', conversation: 'c', prompt: undefined, ran: {} }, place).args,
+  ]
+  for (const args of starts('claude')) assert.deepEqual(args.flatMap((arg, i) => (args[i - 1] === '--plugin-dir' ? [arg] : [])), ['mod', 'links/reviews', 'links/other', 'plugin'])
+  assert.deepEqual(skillLinks('claude', skills), [
+    { at: 'reviews/skills/review', to: '/reviews/skills/review' },
+    { at: 'reviews/skills/threads', to: '/reviews/skills/threads' },
+    { at: 'other/skills/review', to: '/other/skills/review' },
+  ])
+  assert.deepEqual(skillLinks('opencode', skills).map(({ at }) => at), ['tower:guide', 'reviews:review', 'reviews:threads', 'other:review'])
+  assert.deepEqual(skillLinks('codex', skills), [])
+  for (const args of starts('codex')) assert.ok(args.find((arg) => arg.startsWith('developer_instructions='))!.includes('- reviews:review: Reviews one worker. (file: /reviews/skills/review/SKILL.md)'))
+})
+
+test('a worker starts on a skill by a slash command on Claude, by a sentence naming it elsewhere', () => {
+  const call = { name: 'reviews:review', args: 'ODIN-07 tell' }
+  assert.equal(skillPrompt('claude', call), '/reviews:review ODIN-07 tell')
+  assert.equal(skillPrompt('opencode', call), 'Use the reviews:review skill with the arguments: ODIN-07 tell')
+  assert.equal(skillPrompt('codex', { name: 'tower:guide' }), 'Use the tower:guide skill.')
 })

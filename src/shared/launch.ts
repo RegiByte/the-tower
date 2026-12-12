@@ -1,5 +1,6 @@
 import { sessionDirs, worktreeName, worktreePath, type ModEvent, type Project, type Runtime, type SessionCommand } from './model.ts'
 import type { ToHost } from './protocol.ts'
+import type { Skill, SkillCall, SkillLink } from './skills.ts'
 
 /** What a new session is asked for. Whatever is left out is Claude's own default. */
 export type Launch = { model?: string; effort?: string; prompt?: string; command?: string }
@@ -36,9 +37,8 @@ export const STOPPING_LINE =
 
 export const KEPT_LINE = '- Kept items: to change one, edit its file in place (`tower kept` gives the path): never keep a second copy.'
 
-/** The handbook line, naming the skill as the runtime loads it. */
-export const handbookLine = (skill: string) =>
-  `- Everything else is in the ${skill} skill: review threads and notes, hiring workers and sending them ` +
+export const HANDBOOK_LINE =
+  '- Everything else is in the tower:handbook skill: review threads and notes, hiring workers and sending them ' +
   "home, crews, the floor's shelf (the pages the user means by \"shelf\"), the tower's config, worktrees and the " +
   "tower's API. Load it when the task touches any of them. Don't create or remove " +
   'git worktrees unless the user asks.'
@@ -53,7 +53,7 @@ const towerBrief = (user: string | undefined) =>
     SHOWING_LINE,
     STOPPING_LINE,
     KEPT_LINE,
-    handbookLine('tower:handbook'),
+    HANDBOOK_LINE,
   ].join('\n')
 
 /**
@@ -254,16 +254,13 @@ const startArgs = (s: Start): string[] => [
  */
 export type HostStart = { id: string; project: string; cwd: string; runtime: Runtime; args: string[]; env: Record<string, string>; command?: string; facts: ModEvent[] }
 
-/** One of the tower mod's skills: its name and description, as its `SKILL.md` says them, and that file's absolute path. */
-export type ModSkill = { name: string; description: string; file: string }
-
 /**
  * Where a session's runtime finds what the tower gives it: `mod`, the tower mod's directory (`src/mod`); `state`, the
  * session's own state directory, for a runtime whose own state would otherwise outrank what the tower composes;
- * `skills`, the mod's skills, for a runtime told of them by file; `real`, the session's folder as its realpath, for a
- * runtime that keys a folder by it.
+ * `skills`, the skills the session is given, the tower's own first; `links`, the folder holding the links its runtime
+ * loads them from (`skillLinks`); `real`, the session's folder as its realpath, for a runtime that keys a folder by it.
  */
-export type Place = { mod: string; state: string; skills: ModSkill[]; real: string }
+export type Place = { mod: string; state: string; skills: Skill[]; links: string; real: string }
 
 /**
  * The fact a session's callsign is logged as, before the session starts, for every runtime: the tower's surfaces name
@@ -282,8 +279,20 @@ export const hostStart = (s: Start, args: string[], env: Record<string, string>,
   facts: [{ hook_event_name: NAMED, callsign: s.name }, ...s.facts],
 })
 
-/** The tower mod, which posts Claude's events to the host and is read by each Claude as it starts. */
-const modArgs = ({ mod }: Place) => ['--plugin-dir', mod]
+/** The skills Claude is given by link: the extensions'. The tower's own come with the mod, a Claude plugin of that name. */
+const linkedOnClaude = (skills: Skill[]) => skills.filter((s) => s.cap !== 'tower')
+
+/** Claude names a plugin with no `plugin.json`, and so its skills, by its folder: one plugin per capability, linking its skills. */
+export const claudeSkillLinks = (skills: Skill[]): SkillLink[] => linkedOnClaude(skills).map(({ cap, name, dir }) => ({ at: `${cap}/skills/${name}`, to: dir }))
+
+/** Claude runs a skill as a command, its arguments after its name. */
+export const claudeSkillPrompt = ({ name, args }: SkillCall): string => (args ? `/${name} ${args}` : `/${name}`)
+
+/**
+ * The plugins the tower gives each Claude, read as it starts: the tower mod, which posts Claude's events to the host,
+ * then one per extension with skills.
+ */
+const modArgs = ({ mod, skills, links }: Place) => pluginArgs([mod, ...new Set(linkedOnClaude(skills).map(({ cap }) => `${links}/${cap}`))])
 
 export const claudeSpawn = (s: SpawnLaunch, place: Place): HostStart =>
   hostStart(s, [...modArgs(place), ...startArgs(s), ...launchArgs({ ...s.launch, prompt: promptOf(s.launch.prompt, s.contributed.prompt) })], {}, s.launch.command)
@@ -316,4 +325,4 @@ export const EVERY_PART: Start = {
   worktree: { name: 'name', branch: 'branch', dirs: ['dir'], mains: ['main'], links: ['link'] }, plugins: ['plugin'], contributed: NOTHING_CONTRIBUTED, facts: [],
 }
 
-export const EVERY_PLACE: Place = { mod: 'mod', state: 'state', skills: [{ name: 'skill', description: 'description', file: 'file' }], real: 'real' }
+export const EVERY_PLACE: Place = { mod: 'mod', state: 'state', skills: [{ cap: 'cap', name: 'skill', description: 'description', dir: 'dir' }], links: 'links', real: 'real' }

@@ -6,9 +6,10 @@
  * preferences that outrank the config (a model's variant) in its state dir, so each session gets a fresh one.
  */
 import {
-  handbookLine, hostStart, KEPT_LINE, opening, promptOf, SHOWING_LINE, STOPPING_LINE, WHOAMI_LINE, worktreeLine,
+  HANDBOOK_LINE, hostStart, KEPT_LINE, opening, promptOf, SHOWING_LINE, STOPPING_LINE, WHOAMI_LINE, worktreeLine,
   type HostStart, type Place, type ResumeLaunch, type SpawnLaunch, type Start,
 } from './launch.ts'
+import { skillId, type Skill, type SkillLink } from './skills.ts'
 
 /** What every opencode worker is told on every request, through the tower plugin's context hook. */
 const towerBrief = (user: string | undefined) =>
@@ -20,7 +21,7 @@ const towerBrief = (user: string | undefined) =>
     SHOWING_LINE,
     STOPPING_LINE,
     KEPT_LINE,
-    handbookLine('handbook'),
+    HANDBOOK_LINE,
   ].join('\n')
 
 const briefOf = (s: Start) => [towerBrief(s.user), ...(s.worktree ? [worktreeLine(s.worktree)] : []), ...s.contributed.systemPrompt].join('\n\n')
@@ -28,13 +29,16 @@ const briefOf = (s: Start) => [towerBrief(s.user), ...(s.worktree ? [worktreeLin
 /** opencode names a model's effort as its variant: `provider/model#variant`. */
 const modelOf = (model: string | undefined, effort: string | undefined): string | undefined => (model === undefined ? undefined : effort ? `${model}#${effort}` : model)
 
+/** opencode names a skill by its folder alone, and of two with one name keeps one: each link carries the full name. */
+export const opencodeSkillLinks = (skills: Skill[]): SkillLink[] => skills.map((s) => ({ at: skillId(s), to: s.dir }))
+
 /**
  * The session's config: the tower plugin with the brief as its option, the plugins the config and the floor's
- * extensions name, the tower's skills, and the model when the launch names one.
+ * extensions name, the session's skills, and the model when the launch names one.
  */
 const configOf = (s: Start, place: Place, model: string | undefined) => ({
   plugins: [{ package: `${place.mod}/opencode`, options: { brief: briefOf(s) } }, ...s.plugins],
-  skills: [`${place.mod}/skills`],
+  skills: [place.links],
   ...(model !== undefined && { model }),
 })
 

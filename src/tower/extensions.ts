@@ -12,6 +12,8 @@ import path from 'node:path'
 import { contributedRenderers, mismatchOf, NO_EXTENSIONS, PROBLEMS_SHOWN, registry, resolve, settingsOn, withProblem, withRendererLayouts, type Accepted, type CompiledField, type Outcome, type Registry, type Resolved } from '../bridge/extensions.ts'
 import type { Folder, FoldProblem, OwnAt, SubjectDecl } from '../bridge/folds.ts'
 import { discover, newestIn } from '../extensions.ts'
+import { skillsIn } from '../skills.ts'
+import type { Skill } from '../shared/skills.ts'
 import { importFresh } from '../fresh-imports.ts'
 import { rendererRegions } from '../renderers.ts'
 import '../lent-modules.ts'
@@ -161,6 +163,10 @@ export const extensions = defineResource({
       shown = registry(held.resolved, held.outcomes, held.at, calls, restarting())
       for (const listener of listeners) listener()
     }
+    const record = (id: string, problem: Omit<ExtensionProblem, 'count'>) => {
+      calls = new Map(calls).set(id, withProblem(calls.get(id) ?? [], problem))
+      changed()
+    }
     return {
       registry: () => shown,
       /** What `GET /extensions` reads beside the board: every extension as it stands, and the tower's resources as braided orders them. */
@@ -209,11 +215,23 @@ export const extensions = defineResource({
         running().flatMap(({ a, instance }) =>
           instance.launch && !a.off.includes(project) ? [{ id: a.id, cap: a.provides, fields: a.fields, launch: instance.launch }] : [],
         ),
-      /** The plugin folders the running extensions on a floor teach a session of `runtime` with, in resolved order. */
+      /** The plugin folders the running extensions on a floor have a session of `runtime` load, in resolved order. */
       plugins: (project: string, runtime: Runtime): string[] =>
         running().flatMap(({ a }) => {
           const dir = a.manifest.runtimes?.[runtime]?.plugins
           return dir !== undefined && !a.off.includes(project) ? [path.join(a.dir, dir)] : []
+        }),
+      /**
+       * The skills the running extensions on a floor give its sessions, in resolved order, read from their folders as they
+       * are now. One broken since its extension was read is a problem of the extension.
+       */
+      skills: (project: string): Skill[] =>
+        running().flatMap(({ a }) => {
+          const dir = a.manifest.skills
+          if (dir === undefined || a.off.includes(project)) return []
+          const { skills, lacks } = skillsIn(path.join(a.dir, dir))
+          for (const message of lacks) if (!a.problems.some((p) => p.message === message)) record(a.id, { lane: 'launch', level: 'warn', code: 'invalid', message, at: Date.now(), path: 'skills' })
+          return skills.map((s) => ({ cap: a.provides, ...s }))
         }),
       /** Where each running extension's own subject kinds sit, by kind, `<cap>.<kind>`. */
       subjects: (): Map<string, SubjectDecl> =>
@@ -272,10 +290,7 @@ export const extensions = defineResource({
       /** Every extension that runs now, and isn't halting. */
       running: (): { a: Accepted; instance: Instance }[] => running(),
       /** A problem a call found in extension `id`. */
-      problem: (id: string, problem: Omit<ExtensionProblem, 'count'>) => {
-        calls = new Map(calls).set(id, withProblem(calls.get(id) ?? [], problem))
-        changed()
-      },
+      problem: record,
       /** Calls `listener` after each `set` and each problem, until the returned function is called. */
       onChange: (listener: () => void) => {
         listeners.add(listener)

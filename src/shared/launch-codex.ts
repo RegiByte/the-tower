@@ -10,9 +10,10 @@
  */
 import { createHash } from 'node:crypto'
 import {
-  handbookLine, hostStart, KEPT_LINE, opening, promptOf, SHOWING_LINE, STOPPING_LINE, WHOAMI_LINE, worktreeLine,
+  HANDBOOK_LINE, hostStart, KEPT_LINE, opening, promptOf, SHOWING_LINE, STOPPING_LINE, WHOAMI_LINE, worktreeLine,
   type HostStart, type Place, type ResumeLaunch, type SpawnLaunch, type Start,
 } from './launch.ts'
+import { SKILL_FILE, skillId } from './skills.ts'
 
 /** The events the tower hears, in the order Codex declares them. */
 export const CODEX_HOOK_EVENTS = [
@@ -73,19 +74,19 @@ const towerBrief = (user: string | undefined) =>
     SHOWING_LINE,
     STOPPING_LINE,
     KEPT_LINE,
-    handbookLine('tower:handbook'),
+    HANDBOOK_LINE,
   ].join('\n')
 
 /**
- * The tower's skills, listed the way Codex lists its own: Codex loads skills only from folders it scans, so the model is
- * told each one's file and reads it when its description matches.
+ * The session's skills, listed the way Codex lists its own: Codex loads skills only from folders it scans, so the model is
+ * told each one's file and reads it when its description matches or a prompt names it. An entry is one line.
  */
 const skillsBlock = ({ skills }: Place) =>
   [
     '<skills_instructions>',
     "## The tower's skills",
-    'Each is a SKILL.md to read and follow when its description matches the task.',
-    ...skills.map(({ name, description, file }) => `- tower:${name}: ${description} (file: ${file})`),
+    'Each is a SKILL.md to read and follow when its description matches the task or a prompt names it. A path it gives is from the folder it is in.',
+    ...skills.map((s) => `- ${skillId(s)}: ${s.description.replace(/\s+/g, ' ')} (file: ${s.dir}/${SKILL_FILE})`),
     '</skills_instructions>',
   ].join('\n')
 

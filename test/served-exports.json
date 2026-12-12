@@ -378,6 +378,7 @@
       "server",
       "settings",
       "shelf",
+      "skills",
       "slots",
       "slots.*.scope",
       "slots.*.when",

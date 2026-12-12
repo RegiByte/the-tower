@@ -31,8 +31,10 @@ import { callsignRefused, freshId, nameIn, typedCallsign } from '../shared/calls
 import { callOf, can, hireRefusal, workerNamed } from '../shared/cards.ts'
 import { uploadRefusal } from '../shared/uploads.ts'
 import { hostSpawn, newSessionId, restoredPrompt, worktreeBrief, type HostStart, type Launch, type Place, type SpawnLaunch } from '../shared/launch.ts'
-import { resumeRequest, spawnRequest } from '../shared/launches.ts'
-import { codexModelsFact, modSkills } from '../codex.ts'
+import { resumeRequest, skillLinks, skillPrompt, spawnRequest } from '../shared/launches.ts'
+import { skillId, type Skill, type SkillCall } from '../shared/skills.ts'
+import { codexModelsFact } from '../codex.ts'
+import { linkedSkills, skillsIn } from '../skills.ts'
 import { opencodeStateDir, sweepOpencodeStates } from '../opencode-state.ts'
 import { withoutParentSession } from '../shared/env.ts'
 import { FACT_DOOR, nestedIn, qualifiedOf, tooDeep, type Answered, type Caller, type LaunchRequest, type SessionFact } from '../shared/extensions.ts'
@@ -82,7 +84,14 @@ import { asksOf } from '../bridge/normalize.ts'
 /** The tower mod (`src/mod`), loaded by every session the tower starts: it posts Claude's events to the host. */
 const MOD_DIR = path.join(import.meta.dirname, '..', 'mod')
 
-const MOD_SKILLS = modSkills(MOD_DIR)
+/** The tower's own skills, which every worker is given: one it can't read is the tower's bug, so it doesn't start. */
+const modSkills = (): Skill[] => {
+  const { skills, lacks } = skillsIn(path.join(MOD_DIR, 'skills'))
+  if (lacks.length) throw new Error(`the tower mod's skills: ${lacks.join('; ')}`)
+  return skills.map((s) => ({ cap: 'tower', ...s }))
+}
+
+const MOD_SKILLS = modSkills()
 
 /** How long a spawn waits for the host to write its session's header; the host opens the log as it answers. */
 const TRACK_TIMEOUT_MS = 5000
@@ -215,11 +224,20 @@ export const dispatch = defineResource({
         },
       )
 
-    /** Where session `id`, in `cwd`, finds the tower mod, its own state dir and the mod's skills. */
-    const placeOf = (id: string, cwd: string): Place => ({ mod: MOD_DIR, state: opencodeStateDir(paths, id), skills: MOD_SKILLS, real: realOf(cwd) })
+    /** The skills the tower gives a project's workers: its own, then those of the extensions on its floor. */
+    const skillsOn = (projectId: string): Skill[] => [...MOD_SKILLS, ...holder.skills(projectId)]
 
-    /** A folder's realpath; a folder that is gone as itself, for the host to refuse the start that names it. */
-    const realOf = (cwd: string) => (existsSync(cwd) ? realpathSync(cwd) : cwd)
+    /** Where a session finds the tower mod, its own state dir and its skills, read and linked now; its folder may not be cut yet. */
+    const placeOf = ({ id, cwd, project, runtime }: Pick<SpawnLaunch, 'id' | 'cwd' | 'project' | 'runtime'>): Place => {
+      const skills = skillsOn(project)
+      return { mod: MOD_DIR, state: opencodeStateDir(paths, id), skills, links: linkedSkills(paths, skillLinks(runtime, skills)), real: real(cwd) }
+    }
+
+    /** The first prompt of a worker of `runtime` that starts on the skill `call` names, refused when the project's workers aren't given it. */
+    const startingOn = (projectId: string, runtime: Runtime, call: SkillCall): { prompt: string } | ApiError => {
+      const names = skillsOn(projectId).map(skillId)
+      return names.includes(call.name) ? { prompt: skillPrompt(runtime, call) } : apiError('invalid', `skill.name: the tower gives ${projectId}'s workers no skill ${call.name}: they have ${names.join(', ')}`)
+    }
 
     /** Why the config can't start a session of `runtime`, when it leaves the runtime out. */
     const unconfigured = (config: Config, runtime: Runtime): ApiError | undefined =>
@@ -650,7 +668,7 @@ export const dispatch = defineResource({
               prompt: restored ? restoredPrompt(restored, prompt) : prompt,
               command: source.header.command,
               ran: { model: source.facts.model, effort: source.facts.effort },
-            }, placeOf(heir, cwd)),
+            }, placeOf({ id: heir, cwd, project: projectId, runtime })),
           )
           if (answer.t !== 'spawned' || !restored) return answer
           await system.refreshLive()
@@ -822,7 +840,7 @@ export const dispatch = defineResource({
         const worker = await newWorker(config, typed)
         if ('t' in worker) return worker
         const started = await newLaunch(config, projectId, { id: worker.id, name: worker.callsign, cwd, dirs: sessionDirs(project, cwd), worktree: await briefFor(project, worktreesConfig(config, projectId).links, cwd) }, launch, spawn)
-        return 't' in started ? started : start(spawnRequest(started, placeOf(started.id, started.cwd)))
+        return 't' in started ? started : start(spawnRequest(started, placeOf(started)))
       })
 
     /** Callsigns until one names a worktree, default branch and recorded name the floor doesn't have: of a hundred per name, few are taken. */
@@ -865,8 +883,9 @@ export const dispatch = defineResource({
           const cwd = worktreePath(project.hub, name)
           const started = await newLaunch(config, projectId, { id, name: callsign, cwd, dirs: sessionDirs(project, cwd), worktree: worktreeBrief(project, cwd, branch, linkedSources(project, links)) }, launch, spawn)
           if ('t' in started) return started
+          const place = placeOf(started)
           const made = await (request.from !== undefined ? fork(project, links, { name, branch, from: request.from }) : cut(project, links, { name, branch, base: request.base }))
-          const answer = await start(spawnRequest(started, placeOf(started.id, started.cwd)))
+          const answer = await start(spawnRequest(started, place))
           if (answer.t === 'error') {
             await rollback(made.made)
             return apiError('worktree_failed', `The session didn't start in ${cwd}, so the cut was rolled back: ${(answer as ApiError).message}`)
@@ -1122,11 +1141,14 @@ export const dispatch = defineResource({
       })
 
     const HANDLERS: { [R in Verb]: (input: RouteInput[R], caller: Caller) => Answer | Promise<Answer> } = {
-      spawn: ({ project, cwd, cut, callsign, runtime, model, effort, prompt, command, x, by, hire }, caller) => {
+      spawn: ({ project, cwd, cut, callsign, runtime = 'claude', model, effort, prompt: typed, skill, command, x, by, hire }, caller) => {
         const fields = spawnFields(project, x ?? {})
         if ('t' in fields) return fields
+        const starting = skill ? startingOn(project, runtime, skill) : { prompt: typed }
+        if ('t' in starting) return starting
+        const { prompt } = starting
         const launch = spawnLaunchOf({ model, effort, prompt, command })
-        const spawn: Spawn = { ...fields, runtime: runtime ?? 'claude', by, hire: hire ?? false, prompt, within: nestedIn(caller, 'tower/spawn') }
+        const spawn: Spawn = { ...fields, runtime, by, hire: hire ?? false, prompt, within: nestedIn(caller, 'tower/spawn') }
         const spawning = () => fromWorker(by, () => (cut ? spawnCut(project, cut, callsign, launch, spawn) : spawnIn(project, cwd, callsign, launch, spawn)))
         return hire ? hired(project, by!, spawning) : spawning()
       },
