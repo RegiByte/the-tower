@@ -27,7 +27,7 @@ contributes carries its name after its title. A file that doesn't read as a guid
 
 **Take the tour** (`guides/tour`) starts a worker on the first floor in board order, in its hub, asked "Give me a
 tour of the tower.", and goes to it. The worker follows the `tower:guide` skill, which reads the guides as the gestures
-to teach. The tour runs on Claude whatever the floor's runtime, since the skill ships with Claude's plugin.
+to teach. The tour runs on Claude whatever the floor's runtime, since Claude is the one runtime every tower has.
 
 ### Workers
 

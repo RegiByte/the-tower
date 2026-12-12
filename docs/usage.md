@@ -222,7 +222,7 @@ and no real companies or numbers. A pull request adds one. Any renderer reads th
 **Learning center**, in the skyline's greeting and the palette, lists short guides to the tower's gestures by
 category, searchable, each drawn beside the list. **Take the tour**, beside it, starts a worker on your first floor
 that shows you the tower on your own floors, from the same guides. The tour runs on Claude whatever the floor's
-runtime: the guide skill it follows ships with Claude's plugin, and other runtimes don't load it yet.
+runtime, since every tower has it.
 
 The guides are the tower-wide `guides` collection: the bundled `guides` extension ships its own, any extension adds
 its own, and `tower keep guides` keeps yours. Each is a markdown file with a `# Title` line, a json header with its

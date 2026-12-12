@@ -28,7 +28,7 @@ const arrival = (tower: Tower, id: string) =>
 
 /**
  * `guides/tour`, on the board: a worker on the first floor in board order that gives the tour, then that worker. It
- * runs on Claude whatever the floor's runtime, since the `tower:guide` skill it follows ships with Claude's plugin.
+ * runs on Claude whatever the floor's runtime, since Claude is the one runtime every tower has.
  */
 export const startTour = async ({ tower, board, kit }: { tower: Tower; board: Board; target: Subject; kit: CommandKit }) => {
   const floor = board.floors[0]
