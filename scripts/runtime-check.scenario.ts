@@ -72,11 +72,13 @@ export type Launch = { name: string }
 
 /**
  * `recordings`: each session it records, by name, with the fixture its timeline replays against and what that leaves
- * out. `fresh`: it runs in a directory the runtime has never trusted.
+ * out. `fresh`: it runs in a directory the runtime has never trusted. `worktree`: that directory is a linked worktree of
+ * a repository seeded beside it, where a runtime can ask to trust more than the folder.
  */
 export type Scenario<L extends Launch = Launch> = {
   name: string
   fresh?: true
+  worktree?: true
   launch: L
   seed: Record<string, string>
   recordings: Record<string, { fixture?: string; ignore?: Ignore[] }>

@@ -117,6 +117,14 @@ const git = (dir: string, ...args: string[]) => execFileSync('git', ['-C', dir, 
 /** The run's places as seeds, prompts and launches name them: `{root}`, and each of `vars` (`{dir}`, `{provider}`). */
 const expand = (text: string, vars: Record<string, string>) => Object.entries({ root: ROOT, ...vars }).reduce((t, [name, value]) => t.replaceAll(`{${name}}`, value), text)
 
+/** `dir` as a linked worktree of a repository seeded beside it. */
+function seedWorktree(dir: string, seed: Record<string, string>, vars: Record<string, string>) {
+  const repo = `${dir}.repo`
+  rmSync(dir, { recursive: true, force: true })
+  seedDir(repo, seed, vars)
+  git(repo, 'worktree', 'add', '-q', '-b', 'linked', dir)
+}
+
 function seedDir(dir: string, seed: Record<string, string>, vars: Record<string, string>) {
   rmSync(dir, { recursive: true, force: true })
   for (const [file, text] of Object.entries(seed)) {
@@ -389,7 +397,7 @@ async function pooled<T>(jobs: (() => Promise<T>)[], limit: number): Promise<T[]
 async function recorded(hub: string, group: Scenario[], vars: Record<string, string>): Promise<ScenarioRun[]> {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)
   const dirOf = (s: Scenario) => (s.fresh ? path.join(ROOT, 'fresh', stamp, s.name) : path.join(ROOT, KEPT, s.name))
-  for (const s of group) seedDir(dirOf(s), s.seed, vars)
+  for (const s of group) (s.worktree ? seedWorktree : seedDir)(dirOf(s), s.seed, vars)
   RUNTIME.prepare?.(ROOT)
   const dirs = group.map(dirOf)
   const scenarios: ScenarioRun[] = []

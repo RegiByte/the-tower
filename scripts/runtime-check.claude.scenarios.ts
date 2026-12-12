@@ -70,9 +70,10 @@ const DONE: On = { status: 'done' }
 const TURN: On = { event: 'turn.complete' }
 
 /** A scenario of one session, named and recorded as its fixture. */
-const one = (name: string, s: { fresh?: true; launch?: Launch; seed?: Record<string, string>; fixture?: false; ignore?: Ignore[]; prompt?: string; model?: string; blocked?: BlockedKind; steps: Step[] }): Scenario => ({
+const one = (name: string, s: { fresh?: true; worktree?: true; launch?: Launch; seed?: Record<string, string>; fixture?: false; ignore?: Ignore[]; prompt?: string; model?: string; blocked?: BlockedKind; steps: Step[] }): Scenario => ({
   name,
   ...(s.fresh && { fresh: s.fresh }),
+  ...(s.worktree && { worktree: s.worktree }),
   launch: s.launch ?? LAUNCHES.plain,
   seed: s.seed ?? FILES,
   recordings: { [name]: { ...(s.fixture !== false && { fixture: name }), ...(s.ignore && { ignore: s.ignore }) } },
@@ -240,6 +241,7 @@ export const SCENARIOS: Scenario[] = [
     steps: [{ on: DONE, do: { submit: LONG_SUBMIT } }, { on: { event: 'prompt.submit', where: { text: LONG_SUBMIT } } }, { on: DONE }],
   }),
   one('trust-dialog', { fresh: true, steps: [{ on: { event: 'SessionStart' }, pause: 3000 }] }),
+  one('trust-worktree', { fresh: true, worktree: true, steps: [{ on: { event: 'SessionStart' }, pause: 3000 }] }),
   one('login-screen', { launch: LAUNCHES.signedOut, prompt: 'say hi', blocked: 'login', steps: [{ pause: 3000 }] }),
   {
     name: 'peers',

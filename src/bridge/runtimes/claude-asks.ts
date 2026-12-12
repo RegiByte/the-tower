@@ -185,7 +185,7 @@ export const readClaudeTrust = ({ rows }: ScreenGrid): Dialog | undefined => {
     for (let i = y + step; i >= 0 && i < rows.length && rows[i].text.trim() && !NUMBERED.test(rows[i].text); i += step) found.push(i)
     return found
   }
-  const ys = [...block(-1).reverse(), y, ...block(1)].filter((i) => /^\s*(?:❯\s+|\s\s)\S/.test(rows[i].text) && !rows[i].text.includes('Enter to confirm'))
+  const ys = [...block(-1).reverse(), y, ...block(1)].filter((i) => /^\s*(?:❯\s+|\s\s)\S/.test(rows[i].text) && !/enter to confirm/i.test(rows[i].text))
   const options = ys.map((i) => ({ label: rows[i].text.replace(/^\s*❯?\s*/, '').trim() }))
   return { options, at: ys.indexOf(y) }
 }
