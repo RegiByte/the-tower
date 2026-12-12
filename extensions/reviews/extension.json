@@ -1,10 +1,10 @@
 {
   "id": "reviews",
-  "version": "2.1",
+  "version": "2.2",
   "title": "Review threads",
   "description": "One markdown thread of notes per checkout, where the user, the workers in it and its reviewers talk about its unlanded work.",
   "requires": {
-    "tower": "2.13"
+    "tower": "2.82"
   },
   "wants": { "guides": "1.0" },
   "items": { "guides": "guides" },
@@ -12,11 +12,9 @@
   "client": "client",
   "guidance": {
     "brief": "Review threads: get your work reviewed, read and answer notes. `tower x reviews thread` reads yours, `tower x reviews review <CALLSIGN> --tell` hires a reviewer.",
-    "full": "Every checkout has one review thread: your worktree, or `main` for the main checkouts. The user, the checkout's workers and reviewers append notes about work that hasn't landed, often quoting lines.\n\nUse it when your task asks for a review or the user says \"get yourself reviewed\", when told of new notes, or when you want a note on your own work for the next reader of the diff: a non-obvious choice, a risk, something left undone. Not a place for write-ups, and not for work that has landed.\n\n- `tower x reviews review <CALLSIGN> --tell`: hires a reviewer in a fork of that worker's checkout, uncommitted work included. It reviews once and leaves notes; `--tell` also sends them to the worker. It takes `tower hire`'s launch options, validated as a hire's: `--model`, `--effort`, `--runtime` (one with slash commands), `--callsign`, `--command`, and other extensions' spawn fields as `--x '{\"roles\": {\"role\": \"reviewer\"}}'`; what it is cut from and starts on are its own, so `--cut`, `--cwd`, `--prompt` and `--project` are refused. To get yourself reviewed, first leave a note stating the goal and what was agreed, then name your own callsign. A review is never limited by the floor's hiring limits.\n- `tower x reviews thread [checkout]`: the thread of your checkout (a reviewer's: its author's), then the notes new to you and the repo names its anchors take.\n- `tower x reviews note [--on <checkout>] [--re <k>] [--at <repo>:<path>:<from>-<to> …] <<'EOF'` … `EOF`: appends a note under your callsign, the body on stdin. `--re 3` or `--re n3` answers n3. Each `--at` anchors it to lines, quoted from your checkout as they are now.\n- `tower x reviews resolve <k> … [--on <checkout>]`: marks those notes resolved with a note of its own; anything on stdin is said under the mark. Resolve a note once it is dealt with: the fix landed, or its author agreed it stays.\n- `tower x reviews send <CALLSIGN>`: submits into that worker a pointer to the notes new to it.\n\nWhen told of new notes: read the thread, act on each (change the code, or decide it stays), and answer each with `--re`: what you changed, with the commit, or why it stays. Then, when a worker hired you, report to it: what changed and whether the work is ready. The thread alone is no report: your hirer isn't watching it. Only these words write the thread: never edit its file."
+    "full": "Every checkout has one review thread: your worktree, or `main` for the main checkouts. The user, the checkout's workers and reviewers append notes about work that hasn't landed, often quoting lines.\n\nUse it when your task asks for a review or the user says \"get yourself reviewed\", when told of new notes, or when you want a note on your own work for the next reader of the diff: a non-obvious choice, a risk, something left undone. Not a place for write-ups, and not for work that has landed.\n\n- `tower x reviews review <CALLSIGN> --tell`: hires a reviewer in a fork of that worker's checkout, uncommitted work included. It reviews once and leaves notes; `--tell` also sends them to the worker. It takes `tower hire`'s launch options, validated as a hire's: `--model`, `--effort`, `--runtime`, `--callsign`, `--command`, and other extensions' spawn fields as `--x '{\"roles\": {\"role\": \"reviewer\"}}'`; what it is cut from and starts on are its own, so `--cut`, `--cwd`, `--prompt` and `--project` are refused. To get yourself reviewed, first leave a note stating the goal and what was agreed, then name your own callsign. A review is never limited by the floor's hiring limits.\n- `tower x reviews thread [checkout]`: the thread of your checkout (a reviewer's: its author's), then the notes new to you and the repo names its anchors take.\n- `tower x reviews note [--on <checkout>] [--re <k>] [--at <repo>:<path>:<from>-<to> …] <<'EOF'` … `EOF`: appends a note under your callsign, the body on stdin. `--re 3` or `--re n3` answers n3. Each `--at` anchors it to lines, quoted from your checkout as they are now.\n- `tower x reviews resolve <k> … [--on <checkout>]`: marks those notes resolved with a note of its own; anything on stdin is said under the mark. Resolve a note once it is dealt with: the fix landed, or its author agreed it stays.\n- `tower x reviews send <CALLSIGN>`: submits into that worker a pointer to the notes new to it.\n\nWhen told of new notes: read the thread, act on each (change the code, or decide it stays), and answer each with `--re`: what you changed, with the commit, or why it stays. Then, when a worker hired you, report to it: what changed and whether the work is ready. The thread alone is no report: your hirer isn't watching it. Only these words write the thread: never edit its file."
   },
-  "runtimes": {
-    "claude": { "plugins": "plugin" }
-  },
+  "skills": "skills",
   "collections": {
     "reviews": {
       "label": "Reviews",
@@ -521,7 +519,7 @@
           "runtime": {
             "type": "string",
             "minLength": 1,
-            "description": "The runtime the reviewer runs, as `tower/spawn` takes it: one the config's `runtimes` names (`board.runtimes`); Claude when left out. Refused on a runtime without slash commands (`absent: slashCommands`), which can't start the review skill."
+            "description": "The runtime the reviewer runs, as `tower/spawn` takes it: one the config's `runtimes` names (`board.runtimes`); Claude when left out."
           },
           "model": {
             "type": "string",
@@ -736,7 +734,7 @@
           "runtime": {
             "type": "string",
             "minLength": 1,
-            "description": "The runtime the reviewer runs, as `tower/spawn` takes it: one the config's `runtimes` names (`board.runtimes`); Claude when left out. Refused on a runtime without slash commands (`absent: slashCommands`), which can't start the review skill."
+            "description": "The runtime the reviewer runs, as `tower/spawn` takes it: one the config's `runtimes` names (`board.runtimes`); Claude when left out."
           },
           "model": {
             "type": "string",

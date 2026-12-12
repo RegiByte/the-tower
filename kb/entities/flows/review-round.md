@@ -4,9 +4,9 @@
   "name": "Review round",
   "summary": "One review end to end: a worker (or the user) hires a reviewer in a fork of the author's checkout, the reviewer leaves notes on the checkout's thread, delivers a pointer to them, and the author answers each note on the same thread.",
   "in": "tower",
-  "reviewed": "2026-12-11",
+  "reviewed": "2026-12-12",
   "involves": ["tower-mod", "tower-server", "host-daemon", "system-root"],
-  "refs": ["hub/extensions/reviews/server.ts#workerOf", "hub/extensions/reviews/server.ts#hireReviewer", "hub/src/tower/dispatch.ts#hired", "hub/extensions/reviews/server.ts#said", "hub/extensions/reviews/server.ts#unreviewable", "hub/extensions/reviews/server.ts#launch", "hub/extensions/reviews/client/reviews.ts#sendText", "hub/extensions/reviews/client/reviews.ts#unseenBy", "hub/src/tower/dispatch.ts#spawnCut", "hub/extensions/reviews/server.ts#append", "hub/src/worktrees.ts#fork", "hub/src/worktrees.ts#snapshot", "hub/extensions/reviews/plugin/skills/review/SKILL.md", "hub/src/mod/skills/handbook/SKILL.md"]
+  "refs": ["hub/extensions/reviews/server.ts#workerOf", "hub/extensions/reviews/server.ts#hireReviewer", "hub/src/tower/dispatch.ts#hired", "hub/extensions/reviews/server.ts#said", "hub/extensions/reviews/server.ts#unreviewable", "hub/extensions/reviews/server.ts#launch", "hub/extensions/reviews/client/reviews.ts#sendText", "hub/extensions/reviews/client/reviews.ts#unseenBy", "hub/src/tower/dispatch.ts#spawnCut", "hub/extensions/reviews/server.ts#append", "hub/src/worktrees.ts#fork", "hub/src/worktrees.ts#snapshot", "hub/extensions/reviews/skills/review/SKILL.md", "hub/src/mod/skills/handbook/SKILL.md"]
 }
 ---
 ```mermaid
@@ -19,7 +19,7 @@ sequenceDiagram
   A->>M: tower x reviews review <CALLSIGN> [--tell]
   M->>T: POST /reviews/review {of: CALLSIGN, tell?}, as the caller
   T->>T: reviews: finds the author (workerOf), the caller is the hirer
-  T->>T: reviews: tower/spawn {cut: {from: checkout}, prompt: /reviews:review <CALLSIGN> [tell], x: {reviews: {of}}, by, hire: true}
+  T->>T: reviews: tower/spawn {cut: {from: checkout}, skill: reviews:review <CALLSIGN> [tell], x: {reviews: {of}}, by, hire: true}
   T->>T: reviews' launch: reportsTo CALLSIGN, exempt hiring, so the limits skip it
   T->>T: fork: a worktree per repo from a snapshot of the author's checkout
   T->>H: spawn in the fork, its facts first (tower.x.reviews.of, tower.exempt, tower.reports-to), started on the review skill
@@ -32,10 +32,10 @@ sequenceDiagram
   M->>T: POST /reviews/send {to: author}, as the caller
   T->>T: reviews: tower/submit {id: author, text: sendText(...)}
   T->>H: the pointer typed into the author's composer
-  Note over H: reviewer, when the author was hired: SendMessage the author's hirer the verdict
+  Note over H: reviewer, when the author was hired: the verdict to the author's hirer, by SendMessage, or in its last answer where workers have no messages
   A->>T: tower x reviews note --on <checkout> --re <k> (one answer per note)
   T->>R: reviews/append
-  Note over A: when hired: SendMessage its hirer what changed and whether it is ready
+  Note over A: when hired: tells its hirer what changed and whether it is ready
 ```
 
 - **Who starts it.** Any worker with `tower x reviews review <CALLSIGN>` (the extension's `review` verb, which hires

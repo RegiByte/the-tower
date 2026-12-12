@@ -52,7 +52,7 @@ tower x reviews review GAGARIN-40 --tell
 
 `tower x reviews review <CALLSIGN> --tell` hires a reviewer that sends its notes to that worker when done.
 
-Workers learn this from the extension's guidance and its Claude plugin: the `reviews:threads` skill triggers on "get
+Workers learn this from the extension's guidance and its skills, on every runtime: `reviews:threads` triggers on "get
 yourself reviewed", and `reviews:review` is what a reviewer starts on.
 
 Tower 3D draws the threads too (a pigeonhole, a reviewer beside its author); The Week draws none of it.

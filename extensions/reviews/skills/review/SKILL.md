@@ -1,13 +1,13 @@
 ---
 name: review
 allowed-tools: Bash(tower *), Bash(git *)
-description: Review another tower worker's unlanded work, once, and leave the findings as notes on its checkout's review thread. Use when started as `/reviews:review <CALLSIGN> [tell]`, or when the user or a worker asks you to review a worker's work yourself. To get your own work reviewed, or have someone else review a worker, use `reviews:threads`.
+description: Review another tower worker's unlanded work, once, and leave the findings as notes on its checkout's review thread. Use when started on this skill with a callsign (`/reviews:review <CALLSIGN> [tell]` on Claude, a prompt naming the skill elsewhere), or when the user or a worker asks you to review a worker's work yourself. To get your own work reviewed, or have someone else review a worker, use `reviews:threads`.
 argument-hint: <CALLSIGN> [tell]
 ---
 
 # Review
 
-You review the work of tower worker **$ARGUMENTS** (its callsign first; `tell` after it means you deliver your notes to it when done). Read the `tower:handbook` skill first if it isn't loaded: callsigns and `tower agent` are explained there, and `tower x reviews` lists the words below.
+You review the work of one tower worker, the author. Your prompt names it: the skill's arguments are its callsign, `<CALLSIGN>` below, then `tell` when you are to deliver your notes to it once done. Read the `tower:handbook` skill first if it isn't loaded: callsigns and `tower agent` are explained there, and `tower x reviews` lists the words below.
 
 ## Where you are
 
@@ -29,7 +29,7 @@ You review the work of tower worker **$ARGUMENTS** (its callsign first; `tell` a
 5. **The review.**
    - Does it do what the goal asked? Is anything missing, or anything added that wasn't asked for?
    - Does it keep the project's stated rules? A repo names its rules in its CLAUDE.md or AGENTS.md, or a file they point to (the tower's own: `PRINCIPLES.md`). Hold the diff against each that applies; a breach is a finding that names the rule.
-   - Bugs: trace each changed path with concrete inputs. Claude Code's `/code-review` can help with the bug hunt.
+   - Bugs: trace each changed path with concrete inputs. On Claude Code, `/code-review` can help with the bug hunt.
    - Prove what you can. A failing test or a command that shows the bug is worth more than prose: commit it on your branch and name the commit in the note.
    - Skip style unless those rules call for it.
 
@@ -53,6 +53,6 @@ EOF
 
 - With `tell`: once at least one note was written, `tower x reviews send <CALLSIGN>` submits a pointer to your notes into the author. If a note was refused, fix it and write it again before sending; never send after a failed note.
 - Without it, leave them: the user reads them in the Reviews tab and sends them on.
-- When the author was hired (`hired by` in `tower agent <CALLSIGN>`), also tell its hirer the verdict, in one line with `SendMessage` to its **message as** name (`tower agent <HIRER>` gives it): your callsign, the author's, the verdict and the thread (`tower x reviews thread`). The hirer then knows the review is in even if the author stalls.
+- When the author was hired (`hired by` in `tower agent <CALLSIGN>`), also tell its hirer the verdict, in one line: your callsign, the author's, the verdict and the thread (`tower x reviews thread`). The hirer then knows the review is in even if the author stalls. Send it with `SendMessage` to the hirer's **message as** name (`tower agent <HIRER>` gives it). On a runtime where workers can't message each other (you have no `SendMessage`), end your last answer with that line: the hirer reads it with `tower agent <your callsign>`.
 
 Then stop. A review is one round: never wait for the author's answers, and never review again unless you are asked. A re-review is a new request.
