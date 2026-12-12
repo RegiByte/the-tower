@@ -49,7 +49,9 @@ mod's `bin` on it. Codex's sandbox and approvals stay the user's: by default a w
 writes outside its folder or reaches the network, `tower` among them, which the sandbox stops at the tower's
 loopback port. The user lets it through with a rule of their own,
 `prefix_rule(pattern=["tower"], decision="allow")` in `~/.codex/rules/default.rules`: Codex then runs a command made
-of `tower …` alone outside its sandbox. Rules load only from files, so no `-c` carries one per session; a per-session
+of `tower …` alone outside its sandbox. The rule matches only what Codex can split into plain words (asked of 0.174.0): a
+heredoc, a redirect, `$(…)` or an escape inside a quote still asks, so the reviews skills have a Codex worker pass a note
+in one pair of single quotes. Rules load only from files, so no `-c` carries one per session; a per-session
 permission profile could allow one unix socket, but only on Codex's experimental network proxy and with the tower's API
 on a socket, so the tower doesn't. A contributor may pass no `-c` on Codex, since
 the core composes the flag; the config's `argv` may ([[extensions]]).
