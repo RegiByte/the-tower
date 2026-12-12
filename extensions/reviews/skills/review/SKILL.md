@@ -45,6 +45,7 @@ The fix, if it is clear.
 EOF
 ```
 
+- **On Codex**, which asks for approval before a heredoc, pass the note in single quotes, one command per note, with ’ for every apostrophe in it: `tower x reviews note --at <repo>:<path>:<from>-<to> --body '…'`.
 - The severity comes first: **bug** (wrong behavior), **risk** (breaks under conditions worth naming), **nit** (worth a line, not a blocker). The category comes after it: correctness, goal, tests, simplification, efficiency.
 - The lines are quoted from your fork, the version you read. Anchor the smallest range that shows the problem.
 - Then one closing note with no anchor: the verdict (**ship**, **fix first** or **rethink**), what you checked and ran, and the snapshot you reviewed (`git rev-parse --short HEAD` in each repo).

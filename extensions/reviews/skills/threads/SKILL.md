@@ -8,6 +8,8 @@ description: Get a worker's work reviewed and deal with review notes. Use when t
 
 Every checkout has one thread of notes, worked with `tower x reviews`. Run `tower x reviews` for what it tells workers in full, and `tower x reviews <word> --help` for a word's flags.
 
+**On Codex**, which asks for approval before a heredoc, pass a note in single quotes, one command per note, with ’ for every apostrophe in it: `tower x reviews note --body '…'`.
+
 ## Get yourself reviewed
 
 1. Commit your work: the reviewer forks your checkout, uncommitted work included, but a commit is what you will be answering for.
