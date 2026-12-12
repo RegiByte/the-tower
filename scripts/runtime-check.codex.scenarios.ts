@@ -10,14 +10,26 @@
  */
 import type { On, Scenario as AnyScenario, Step } from './runtime-check.scenario.ts'
 
-/** A launch is the config's `argv` for Codex: `autocompact` lowers the token limit that triggers a compaction. */
+/**
+ * A launch is the config's `argv` for Codex: `autocompact` lowers the token limit that triggers a compaction, `refused`
+ * and `limited` run on the local provider that fails their requests (`runtime-check.codex.fakes.ts`).
+ */
 export type CodexLaunch = { name: string; argv: string[] }
 
 type Scenario = AnyScenario<CodexLaunch>
 
+/** Codex on the local provider at `{provider}`, its requests taken as `how` says. */
+const onFixture = (how: string) => [
+  'codex',
+  '-c', `model_providers.fixture={name="fixture",base_url="http://127.0.0.1:{provider}/${how}/v1",wire_api="responses"}`,
+  '-c', 'model_provider="fixture"',
+]
+
 export const LAUNCHES = {
   plain: { name: 'plain', argv: ['codex'] },
   autocompact: { name: 'autocompact', argv: ['codex', '-c', 'model_auto_compact_token_limit=8000'] },
+  refused: { name: 'refused', argv: onFixture('refused') },
+  limited: { name: 'limited', argv: onFixture('limited') },
 } satisfies Record<string, CodexLaunch>
 
 /** The model every scenario runs on: the fast one of the release the fixtures hold, at its lowest effort. */
@@ -32,6 +44,7 @@ const TAB = '\t'
 
 const DONE: On = { status: 'done' }
 const IDLE: On = { status: 'idle' }
+const FAILED: On = { status: 'failed' }
 const ASKED: On = { event: 'PermissionRequest' }
 const QUESTION: On = { event: 'PreToolUse', where: { tool_name: 'request_user_input' } }
 
@@ -104,6 +117,18 @@ export const SCENARIOS: Scenario[] = [
     ],
   }),
   one('no-reply', { prompt: 'Testing a note. Do nothing, and reply with nothing at all.', steps: [{ on: DONE }, ...exit()] }),
+  one('failed', {
+    launch: LAUNCHES.refused,
+    prompt: LS,
+    steps: [
+      { on: FAILED, pause: 1000, do: { atPrompt: 'Try once more.' } },
+      { on: DONE, pause: 1000, do: { keys: '/compact' } },
+      { pause: 700, do: { keys: ENTER } },
+      { on: FAILED },
+      ...exit(),
+    ],
+  }),
+  one('retried', { launch: LAUNCHES.limited, prompt: LS, steps: [{ on: DONE }, ...exit()] }),
   one('sent-home', { prompt: LS, steps: [{ on: DONE, pause: 1000, do: { kill: true } }] }),
 ]
 

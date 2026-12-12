@@ -64,6 +64,19 @@ test('codex: a question is its tool call, asked about until the call ends', () =
   assert.deepEqual([turn.answer, stepWords(turn.steps)], ['Blue', ['Bash ok: tower whoami', 'request_user_input ok: Colour: Which colour do you prefer, red or blue?']])
 })
 
+test('codex: a turn or a /compact that fails reads as failed until the next prompt, and a failed turn has no answer', () => {
+  const log = fixture('codex-failed')
+  assert.deepEqual(timeline(log), [['idle', 0.323], ['working', 0.506], ['failed', 0.523], ['working', 1.656], ['done', 1.687], ['working', 3.555], ['failed', 3.576], ['exited', 6.277]])
+  assert.equal(factsOf(log).turns, 1)
+  assert.deepEqual(turnsOf(log).map((t) => t.answer), [undefined, 'Fine, this time.'])
+})
+
+test('codex: a request Codex tries again never reads as failed', () => {
+  const log = fixture('codex-retried')
+  assert.deepEqual(log.events.flatMap((e) => (e[1] === 'h' && e[2].hook_event_name === 'PostModelRequest' ? [e[2].status] : [])), ['failed', 'failed', 'completed'])
+  assert.deepEqual(timeline(log), [['idle', 0.273], ['working', 0.398], ['done', 2.461], ['exited', 5.162]])
+})
+
 test('codex: a worker sent home reads as killed by the tower', () => {
   const log = fixture('codex-sent-home')
   assert.deepEqual(timeline(log), [['idle', 0.27], ['working', 2.247], ['done', 8.26], ['exited', 9.304]])

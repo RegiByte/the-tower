@@ -12,7 +12,8 @@
  *                                                              Claude: about 30 Haiku sessions, 5 at a time, ~6
  *                                                              minutes; opencode: 12 sessions on its model and 4 on a
  *                                                              local fake provider, ~5 minutes; Codex: 11 sessions on
- *                                                              its fast model, ~3 minutes. A scenario that
+ *                                                              its fast model and 2 on a local fake provider, ~3
+ *                                                              minutes. A scenario that
  *                                                              stopped short, replays differently or misses a check of
  *                                                              its own sessions is recorded again, up to `--retries`
  *                                                              times (default 1), before the report, which reads its

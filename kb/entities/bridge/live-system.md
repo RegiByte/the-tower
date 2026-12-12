@@ -32,8 +32,8 @@ go ([[let-go]]) or broke ([[broken-logs]]) is not tailed. A watch of the session
 archived one, and an exited one that grew (a `tower.letGo`, folded again): each log among a batch's changed files is
 refolded if its size moved, and every log when FSEvents can't say what changed. Logs are read through
 [`factEvents`](ref:hub/src/tail.ts#factEvents), a filter that tells from a line's bytes what the fold ignores: output
-once the session has started (output holds a fact only while it is `booting` or `blocked`) and a `PostToolUse` past
-its name. It folds the session's state over what it keeps, seeded with the state the read starts at, so a fold
+once the session has started (output holds a fact only while it is `booting` or `blocked`, but for the escape Codex
+writes as a turn fails, [[codex]]) and a `PostToolUse` past its name. It folds the session's state over what it keeps, seeded with the state the read starts at, so a fold
 resumed from a checkpoint skips exactly what one from the start skips; an event it can't follow, or a line that isn't
 JSON, is kept for the fold to break on.
 

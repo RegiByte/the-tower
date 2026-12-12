@@ -5,6 +5,7 @@ import { nextState, readsOutput, type SessionState } from './bridge/status.ts'
 import { towerFactBytes } from './bridge/events.ts'
 import { normalizerOf } from './bridge/normalize.ts'
 import { skimClaude } from './bridge/runtimes/claude-lines.ts'
+import { failedLine } from './bridge/runtimes/codex-lines.ts'
 import { LET_GO } from './bridge/facts.ts'
 import type { Broken, FoldEvent, Unreadable } from './bridge/facts.ts'
 import { runtimeOf, type LogEvent, type SessionHeader } from './shared/model.ts'
@@ -73,6 +74,9 @@ const SKIMS: Record<string, EventFilter> = { claude: skimClaude }
 
 const skimOf = (header: SessionHeader): EventFilter => SKIMS[runtimeOf(header)] ?? (() => undefined)
 
+/** The output lines a runtime's facts need once its session has started, told from their bytes: a runtime with none reads no more output. */
+const SAID_IN_OUTPUT: Record<string, (line: Buffer) => boolean> = { codex: failedLine }
+
 /** What a broken session's facts fold from: only the user letting it go (`tower.letGo`), as nothing else after its break is folded. */
 export const afterBreak: EventFilter = (line) => (codeOf(line) === 'h' && line.includes(towerFactBytes(LET_GO)) ? parseWhole(line) : undefined)
 
@@ -84,14 +88,15 @@ export const hookEvents: EventFilter = (line) => (codeOf(line) === 'h' ? parseWh
 
 /**
  * Everything a session's facts fold from, for one log read on from where its state was `state` (`BOOTING` at its
- * start): output only until the session starts (a blocking screen is the only fact output holds), and of a hook line
- * what its runtime's skim keeps (Claude's `PostToolUse`, only its name). The filter folds the session's state over what
+ * start): output until the session starts (a blocking screen), then only the lines its runtime says something in
+ * (`SAID_IN_OUTPUT`), and of a hook line what its runtime's skim keeps (Claude's `PostToolUse`, only its name). The filter folds the session's state over what
  * it keeps to know when it has started. An event whose state it can't follow is kept, and a line that holds no event
  * is read as `Unreadable`, for the fold to break on it (`factsAfter`); after it, only what `afterBreak` keeps.
  */
 export const factEvents = (header: SessionHeader, from: SessionState): EventFilter<FoldEvent> => {
   const normalize = normalizerOf(header)
   const skim = skimOf(header)
+  const said = SAID_IN_OUTPUT[runtimeOf(header)]
   let state: SessionState | undefined = from
   const keep = (event: FoldEvent) => {
     try {
@@ -103,7 +108,7 @@ export const factEvents = (header: SessionHeader, from: SessionState): EventFilt
   }
   const follow = (line: Buffer): FoldEvent | undefined => {
     const code = codeOf(line)
-    if (code === 'o') return readsOutput(state!) ? keep(eventOf(line)) : undefined
+    if (code === 'o') return readsOutput(state!) || said?.(line) ? keep(eventOf(line)) : undefined
     const skimmed = code === 'h' ? skim(line) : undefined
     return keep(skimmed ?? eventOf(line))
   }

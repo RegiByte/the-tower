@@ -14,7 +14,8 @@ never a runtime's raw fields ([[runtime-normalizers]]):
 
 - [`nextState`](ref:hub/src/bridge/status.ts#nextState): `booting | blocked | idle | working | needs_input | watching |
   done | failed | exited`, with `since`. Until Claude raises its first hook, output is read for a screen that holds
-  the session before it starts ([`blockedBy`](ref:hub/src/bridge/blocked.ts#blockedBy), [[attention-list]]). Classic
+  the session before it starts ([`blockedBy`](ref:hub/src/bridge/blocked.ts#blockedBy), [[attention-list]]); after it, only for the escape a Codex
+  writes as its turn fails ([[codex]]). Classic
   hooks decide most transitions; a `Stop` listing a running background task or a cron is `watching`, any other
   `done` ([[watching-status]]); the mod's `turn.complete` and `tower.tool.abandoned` decide interrupts and failures (a
   turn ending in an error or a refusal is `failed`). A compaction runs from its `PreCompact` to its `SessionStart`

@@ -562,8 +562,8 @@ const DECLARED: Record<Runtime, Pick<BoardRuntime, 'label' | 'tested' | 'statuse
   },
   codex: {
     label: CODEX_LABEL, tested: CODEX_TESTED,
-    statuses: EVERY_STATUS.filter((s) => s !== 'watching' && s !== 'failed'),
-    absent: ['rateLimits', 'watching', 'peers', 'callsignInTui', 'slashCommands', 'modelList', 'failedTurns', 'commentary', 'promptOrigin', 'subagents'],
+    statuses: EVERY_STATUS.filter((s) => s !== 'watching'),
+    absent: ['rateLimits', 'watching', 'peers', 'callsignInTui', 'slashCommands', 'modelList', 'commentary', 'promptOrigin', 'subagents'],
   },
 }
 
