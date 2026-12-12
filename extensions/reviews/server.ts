@@ -91,8 +91,8 @@ type Spawned = { t: 'spawned'; id: string; cut: { name: string } }
 /** A note's number as a worker types it, `3` or `n3`. */
 const noteNumber = (typed: string) => Number(typed.replace(/^n/, ''))
 
-/** A reviewer's first prompt: this extension's skill, on the callsign of the worker it reviews. With `tell`, it sends its notes to that worker when done. */
-const reviewerPrompt = (callsign: string, tell: boolean) => `/reviews:review ${callsign}${tell ? ' tell' : ''}`
+/** What a reviewer starts on: this extension's skill, on the callsign of the worker it reviews. With `tell`, it sends its notes to that worker when done. */
+const reviewerSkill = (callsign: string, tell: boolean) => ({ name: `${CAP}:review`, args: `${callsign}${tell ? ' tell' : ''}` })
 
 /** Whose anchors: the worker whose card's thread they are on, among whose changes they stand. */
 type AnchorsQuery = { card: string }
@@ -165,13 +165,11 @@ const start: Start = (ctx) => {
     const why = unreviewable(author, floor, ofCard(author))
     if (why) return apiError('refused', `${author.callsign}'s work can't be reviewed: ${why}${landedFix(author)}`)
     if (!floor.cards.some((c) => c.id === author.id)) return apiError('refused', `${author.callsign} is off the board, so a reviewer can't join its crew: resume it first (\`tower resume ${author.id}\`)`)
-    const runtime = launch.runtime === undefined ? undefined : ctx.board().runtimes[launch.runtime]
-    if (runtime?.absent.includes('slashCommands')) return apiError('refused', `A reviewer starts on the slash command of the reviews:review skill, which ${runtime.label} can't run: hire it on a runtime with slash commands, Claude when left out`)
     const reply = (await call('tower/spawn', {
       ...launch,
       project: author.project,
       cut: { from: author.checkout },
-      prompt: reviewerPrompt(author.callsign, tell === true),
+      skill: reviewerSkill(author.callsign, tell === true),
       x: { ...launch.x, [CAP]: { of: author.callsign } },
       ...(by !== undefined && { by, hire: true }),
     })) as Spawned | ApiError

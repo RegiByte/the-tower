@@ -20,7 +20,7 @@
     "hub/src/bridge/board.ts#withReports",
     "hub/extensions/reviews/client/reviews.ts#reviewerOf",
     "hub/src/shared/worker-details.ts#pairLineOf",
-    "hub/extensions/reviews/plugin/skills/review/SKILL.md",
+    "hub/extensions/reviews/skills/review/SKILL.md",
     "hub/src/directory.ts",
     "hub/renderers/page/index.html", "hub/renderers/page/page.js",
     "hub/renderers/tower3d/src/acts.ts#KEY",
@@ -66,10 +66,10 @@ and how its findings reach the author.
   a git repo (`floor.git`) and its checkout's work goes on (`card.checkoutState` live: a fork needs the checkout, and
   work that landed has nothing left to review), unless it is itself a reviewer
   ([`unreviewable`](ref:hub/extensions/reviews/server.ts#unreviewable)). `reviews/hire {project, of, by?, tell?}` refuses
-  with the same reason, else spawns `{cut: {from: <author's checkout>}, prompt: '/reviews:review <CALLSIGN> [tell]',
-  x: {reviews: {of: <CALLSIGN>}}}`, a hire when `by` is given. Workers run it as `tower x reviews review <CALLSIGN> [--tell]`, a verb of its own over the same function, its caller the hirer. Both take `tower hire`'s launch options and pass them to the spawn as given, validated there as a hire's: `runtime`, `model`, `effort`, `callsign`, the named `argv` `command`, and other extensions' spawn fields in `x` (`--x '{"roles": {"role": "reviewer"}}'`). What a review means stays its own: the floor (the author's), the fork, the prompt and `x.reviews.of`; `cwd`, `cut`, `prompt`, `project` (on `review`) or an `x.reviews` given are refused as `invalid`, naming why ([`pinnedRefusal`](ref:hub/extensions/reviews/server.ts#pinnedRefusal)). A runtime whose board entry lists `slashCommands` among its `absent` features is refused: the prompt is the skill's slash command, which it can't run. The skill is the extension's, `reviews:review` in its Claude plugin; the core's card has no `review` verb and the
+  with the same reason, else spawns `{cut: {from: <author's checkout>}, skill: {name: 'reviews:review', args: '<CALLSIGN> [tell]'},
+  x: {reviews: {of: <CALLSIGN>}}}`, a hire when `by` is given. Workers run it as `tower x reviews review <CALLSIGN> [--tell]`, a verb of its own over the same function, its caller the hirer. Both take `tower hire`'s launch options and pass them to the spawn as given, validated there as a hire's: `runtime`, `model`, `effort`, `callsign`, the named `argv` `command`, and other extensions' spawn fields in `x` (`--x '{"roles": {"role": "reviewer"}}'`). What a review means stays its own: the floor (the author's), the fork, the skill and `x.reviews.of`; `cwd`, `cut`, `prompt`, `project` (on `review`) or an `x.reviews` given are refused as `invalid`, naming why ([`pinnedRefusal`](ref:hub/extensions/reviews/server.ts#pinnedRefusal)). A reviewer runs on any runtime: the spawn names the skill, and the runtime words it, a slash command on Claude and a sentence elsewhere ([[extension-skills]]). The skill is the extension's, `reviews:review` among its `skills`; the core's card has no `review` verb and the
   mod ships no review skill.
-- *The skill* (`extensions/reviews/plugin/skills/review/SKILL.md`): read the goal (`tower agent`), the thread so far, and the diff
+- *The skill* (`extensions/reviews/skills/review/SKILL.md`): read the goal (`tower agent`), the thread so far, and the diff
   (`git diff <towerBase>...HEAD` in the fork, the same change the author's Changes pane shows); run the project's
   checks if cheap; review against the goal and the project's stated rules (those its CLAUDE.md or AGENTS.md name,
   the tower's own [[principles]]), a breach a finding naming the rule; prove what it can with a test committed in the fork. It never edits the
@@ -80,11 +80,11 @@ and how its findings reach the author.
   own worktree forked are quoted from your fork, the version read, so the Reviews tab marks them "changed since" once
   the author moves on.
 - *Delivery.* By default the notes wait on the thread for the user, who reads them in the Reviews tab and sends them on.
-  With `tell` (`/reviews:review <CALLSIGN> tell`), the reviewer runs `tower x reviews send <CALLSIGN>`, which submits
+  With `tell` after the callsign, the reviewer runs `tower x reviews send <CALLSIGN>`, which submits
   [`sendText`](ref:hub/extensions/reviews/client/reviews.ts#sendText): a pointer naming the reviewer's callsign and the notes new to
   the author, and, when the author was hired, its hirer to report to once they are answered. `submit` takes the reviewer as `by` and names it in the author's log first ([[worker-prompts]]). An author hiring its own reviewer
   passes `tell`. When the author was hired, the reviewer also tells the author's hirer the verdict in one line
-  (`SendMessage`), so the hirer knows the review is in even if the author stalls; the author, once it has answered
+  (`SendMessage`, or at the end of its last answer on a runtime where workers can't message each other), so the hirer knows the review is in even if the author stalls; the author, once it has answered
   the notes, reports to its hirer what changed and whether the work is ready (the handbook's Reviews).
 - *A hire.* `tower x reviews review` calls `reviews/review`, which shares `reviews/hire`'s function, with the calling worker as `by`, a spawn with `hire` like `tower hire`, so the tower logs
   `tower.hire` in the hirer's log and the reviewer's card names who hired it; the floor's hiring limits never refuse a
@@ -118,10 +118,9 @@ and how its findings reach the author.
 - *A review that also takes a prompt or a cut.* Composition over optionality: a review is a spawn plus the fields it
   pins, and the raw `spawn` is there for anything else. Pinned fields are refused, never dropped, so a caller learns
   what the review owns.
-- *An opencode reviewer started on the skill's slash command.* opencode runs no slash command but `/compact`, and is
-  given the mod's skills only, not an extension's. On a sandbox one called the skill, got "Unable to load skill
-  reviews:review", then globbed the tower's own source for `SKILL.md` and reviewed from it: it worked only by luck,
-  so such runtimes are refused until extensions can give a runtime their skills.
+- *The skill's slash command as every runtime's prompt.* opencode and Codex run no such command. Before extensions
+  gave every runtime their skills, an opencode reviewer started so failed to load the skill, globbed the tower's own
+  source for `SKILL.md` and reviewed from it: it worked by luck, and such runtimes were refused until 2.82.
 - *The reviewer works in the author's worktree.* Sees exactly the author's files, but its tests and builds write
   there while the author works. Rejected after the user's comment on the draft.
 - *A worktree on the author's branch.* Misses uncommitted work, which the Changes pane includes, and `cut` only
@@ -138,6 +137,6 @@ and how its findings reach the author.
 - *Gate Review on `floor.bases`*: a fork needs no base on origin, so floors of local repos would lose it; `floor.git`
   says what the fork needs.
 
-**Impact.** API: `spawn.cut.from`; `reviews/hire` and `floor.git` (1.95); the review verbs' launch options (2.6). Git: branch records `towerFork` and
+**Impact.** API: `spawn.cut.from`; `reviews/hire` and `floor.git` (1.95); the review verbs' launch options (2.6), on every runtime (2.82). Git: branch records `towerFork` and
 `towerFrom`; a fork's exposure counts only commits beyond its snapshot. Board: `card.x.reviews.of`, `card.crew`,
-`card.exempt`, `card.worktree.from`, the Review action. The reviews extension's plugin: the `review` and `threads` skills. Its words `review` and `send`.
+`card.exempt`, `card.worktree.from`, the Review action. The reviews extension's `skills`: `review` and `threads`. Its words `review` and `send`.
