@@ -79,8 +79,8 @@ What a throwaway recording of real Claude needs, all in the tool: a short root o
 run but for its `scenarios/`) and port; a git repo per scenario directory, seeded again on each run, since Claude
 keeps folder trust per repo root; each directory the same on every run (`<root>/scenarios/<scenario>`), since Claude
 remembers a trusted path, so it asks once and `~/.claude.json` stops gaining an entry per scenario per run, the
-replays leaving the trust screen out; the one scenario that needs the screen (`fresh`, `trust-dialog`) in a directory
-named for the run; the trust screen answered once its output goes quiet (down, then
+replays leaving the trust screen out; the scenarios that need the screen (`fresh`: `trust-dialog` in a folder,
+`trust-worktree` in a linked worktree, where Claude words its option otherwise) in directories named for the run; the trust screen answered once its output goes quiet (down, then
 enter, as two writes); one writer of the config, which `spawn` needs to list each directory; scenarios with the same
 Claude flags and environment run together, a few at a time; and every step waiting on an event read from the session's log, never on a
 sleep or the board. Compaction takes `autoCompactEnabled` in the directory's `.claude/settings.local.json`,

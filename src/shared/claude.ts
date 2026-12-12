@@ -27,6 +27,7 @@ export const CLAUDE_SURFACES: { surface: string; read: string }[] = [
   { surface: 'the mods API: $.env, $.http.fetch over a unix socket, $.session.version', read: 'src/mod/hooks/register.js' },
   { surface: 'classic hook events and their payload fields (session_id, source, trigger, notification_type, background_tasks, session_crons)', read: 'src/mod/hooks/hooks.json, src/bridge/runtimes/claude.ts, src/bridge/runtimes/claude-lines.ts' },
   { surface: "the trust and sign-in screens' text", read: 'src/bridge/blocked.ts' },
+  { surface: "the trust screen's options, in a folder and in a worktree, and the keys it takes", read: 'src/bridge/runtimes/claude-asks.ts' },
   { surface: 'bracketed pastes kept short enough to stay out of the pasted-content wrapping', read: 'src/shared/protocol.ts' },
   { surface: 'the peer registry ~/.claude/sessions/<pid>.json', read: 'src/machine.ts, src/bridge/resources.ts' },
   { surface: 'a transcript saved with the first prompt, so a conversation can be resumed', read: 'src/bridge/runtimes/claude.ts, src/bridge/conversation.ts' },
