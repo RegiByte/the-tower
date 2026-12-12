@@ -247,7 +247,7 @@ export const VERBS = {
   },
   'ask/trust': {
     input: z.object({ id, by: actor('named in the session\'s log as `tower.keys`, as the keys it types are.') }).describe(
-      "Answer Claude's trust screen for the worker's folder, trusting it, as its user would: refused `moved` unless the worker is blocked on it, `not_shown` when its screen doesn't draw it in full, `mismatch` when the screen doesn't come to show the folder trusted before Enter. Its default is to exit, so Enter alone never answers it. @since 2.63",
+      "Answer Claude's trust screen for the worker's folder, trusting it, as its user would. In a git repository Claude trusts the whole repository by it, anything added later included, whose settings can run commands. Refused `moved` unless the worker is blocked on it, `not_shown` when its screen doesn't draw it in full, `no_option` when it offers neither option known to trust, `mismatch` when the screen doesn't come to show the folder trusted before Enter. Its default is to exit, so Enter alone never answers it. @since 2.63",
     ),
     reply: ok,
   },

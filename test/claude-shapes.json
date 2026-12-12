@@ -614,6 +614,13 @@
       "session.start": ["cwd", "hook_event_name", "isInteractive", "surface"],
       "SessionEnd": ["cwd", "hook_event_name", "reason", "scratchpad_dir", "session_id", "transcript_path"],
       "SessionStart": ["cwd", "hook_event_name", "model", "scratchpad_dir", "session_id", "session_title", "source", "transcript_path"]
+    },
+    "trust-worktree": {
+      "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
+      "session.measure": ["changed", "context", "context.window", "cost", "cost.usd", "hook_event_name", "rateLimits"],
+      "session.start": ["cwd", "hook_event_name", "isInteractive", "surface"],
+      "SessionEnd": ["cwd", "hook_event_name", "reason", "scratchpad_dir", "session_id", "transcript_path"],
+      "SessionStart": ["cwd", "hook_event_name", "model", "scratchpad_dir", "session_id", "session_title", "source", "transcript_path"]
     }
   }
 }

@@ -520,7 +520,7 @@ export const dispatch = defineResource({
           if (!blocked()) return apiError('moved', `${nameOf(id)} isn't on its trust screen`)
           const named = await nameKeys(id, by)
           if (named.t === 'error') return named
-          return keyed(id, (grid) => grid && screen.read(grid), (dialog) => trustMove(dialog, screen.label, screen.keys), blocked)
+          return keyed(id, (grid) => grid && screen.read(grid), (dialog) => trustMove(dialog, screen.labels, screen.keys), blocked)
         })),
       )
 
