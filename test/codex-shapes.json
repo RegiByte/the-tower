@@ -1,5 +1,5 @@
 {
-  "release": "0.174.0",
+  "release": "0.177.3",
   "recordings": {
     "ask-permission": {
       "Interrupt": ["cwd", "hook_event_name", "model", "permission_mode", "session_id", "transcript_path", "turn_id"],
