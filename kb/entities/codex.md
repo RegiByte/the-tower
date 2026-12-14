@@ -86,11 +86,15 @@ request that fails for good joins its turn, which carries on and answers it, so 
 **Its asks.** A permission is `PermissionRequest`, which names no call and adds a `description` to the call's input:
 the ask is keyed by the call's tool and input, tied to the call in flight with them (any of Codex's calls may ask, its
 sandbox deciding as it runs), and the call's `PostToolUse` answers it; a denial ends the turn. A question is the
-question tool's own call (`request_user_input`), its dialog up while the call runs. Both are answered by keys
-([`codexAsks`](ref:hub/src/bridge/runtimes/codex-asks.ts#codexAsks), [[ask-by-keys]]): a permission's "Yes, proceed"
-or its "No", never its "don't ask again", which writes a rule into the user's own Codex config and stays the
-terminal's; a denial takes no reason. A question's own answer is its notes on the "None of the above" Codex adds to
-every question; several questions are answered one after another, the last sending them all with no review.
+question tool's own call (`request_user_input`), its dialog up while the call runs. Codex's other question tool,
+`request_user_input_async`, is the only one it lists to the model up front (seen on 0.177.4): it returns at once, its
+question queued under the composer while the worker goes on, and dropped if the turn ends unanswered. The tower reads
+no ask from it, so the brief tells workers to find and use the one that waits, or to end their turn with the question.
+Both are answered by keys ([`codexAsks`](ref:hub/src/bridge/runtimes/codex-asks.ts#codexAsks), [[ask-by-keys]]): a
+permission's "Yes, proceed" or its "No", never its "don't ask again", which writes a rule into the user's own Codex
+config and stays the terminal's; a denial takes no reason. A question's own answer is its notes on the "None of the
+above" Codex adds to every question; several questions are answered one after another, the last sending them all with
+no review.
 
 **What it can't offer** ([`DECLARED`](ref:hub/src/bridge/board.ts#DECLARED)): no `watching` status; no rate limits; no messages between workers; no callsign in its TUI; no slash commands in the log (a worker starts on a skill by a sentence naming it); a model list that may
 miss the user's own providers (`modelList`); the commentary between tool calls, only the final
