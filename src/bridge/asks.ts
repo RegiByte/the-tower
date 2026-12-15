@@ -158,18 +158,22 @@ export type DialogOption = { label: string; text?: string; checked?: boolean; su
  * of several questions, the one shown and how many there are, the last being the review, or, `unreviewed`, the last
  * being a question whose answer sends them all. `review`: on the review,
  * each question's answers as it draws them, in the order asked. `several`: the question shown takes several answers.
- * `clipped`: the screen is too short to draw every option, so one not read may still be there.
+ * `clipped`: the screen is too short to draw every option, so one not read may still be there. `closed`: a queued
+ * question the runtime draws as a line until a key opens it (`DialogKeys.show`), with no option to read before.
+ * `question`: the text of the question shown, or its last lines, where the runtime moves on to the next one before it
+ * says the last was answered.
  */
-export type Dialog = { options: DialogOption[]; at: number; tabs?: { at: number; count: number; unreviewed?: true }; review?: string[]; several?: true; clipped?: true }
+export type Dialog = { options: DialogOption[]; at: number; tabs?: { at: number; count: number; unreviewed?: true }; review?: string[]; several?: true; clipped?: true; closed?: true; question?: string }
 
 /**
  * The keys a runtime's dialogs take. `nextQuestion`: to the next question, where a key moves there (else its submit
  * option). `close`: where a question's own answer is edited only while open, and typing on it closed, or toggling it
  * closed and unchecked, opens it checked (a toggle on it closed and checked unchecks it, leaving it closed), the keys
  * that close it and come back onto it, its check put back when it holds what it held when opened. `open`: where only a
- * key opens it, that key, and `close` then closes it emptied.
+ * key opens it, that key, and `close` then closes it emptied. `show`, `hide`: the keys that open a queued question and
+ * put it back (`Dialog.closed`).
  */
-export type DialogKeys = { prev: string; next: string; confirm: string; toggle: string; erase: string; amend?: string; nextQuestion?: string; close?: string; open?: string }
+export type DialogKeys = { prev: string; next: string; confirm: string; toggle: string; erase: string; amend?: string; nextQuestion?: string; close?: string; open?: string; show?: string; hide?: string }
 
 /**
  * A runtime's dialogs: how its screen reads as the dialog of an ask, the keys it takes, the labels of the options an
@@ -332,6 +336,7 @@ const oneMove = (pick: Pick, dialog: Dialog, table: AskTable, final: boolean): M
  */
 const pickMove = (answer: Extract<Answer, { t: 'pick' }>, dialog: Dialog, table: AskTable): Move => {
   const { tabs } = dialog
+  if (dialog.closed) return press(table.keys.question.show!, table.keys.question.hide!)
   const count = !tabs ? 1 : tabs.unreviewed ? tabs.count : tabs.count - 1
   if (answer.answers.length !== count) return refuse('no_option', `The dialog asks ${count} question${count === 1 ? '' : 's'}: give ${count} answer${count === 1 ? '' : 's'}`)
   if (tabs && !tabs.unreviewed && tabs.at === tabs.count - 1) {
@@ -346,6 +351,16 @@ const pickMove = (answer: Extract<Answer, { t: 'pick' }>, dialog: Dialog, table:
   const pick = answer.answers[tabs?.at ?? 0]
   const final = !tabs || (tabs.unreviewed === true && tabs.at === tabs.count - 1)
   return dialog.several ? severalMove(pick, dialog, table, final) : oneMove(pick, dialog, table, final)
+}
+
+const squeezed = (text: string) => text.replace(/\s+/g, '')
+
+/** Why the dialog on screen isn't the one that asks `asked`, where it says which question it shows. */
+export const otherQuestion = (dialog: Dialog | undefined, asked: BoardAskCall | undefined): Move | undefined => {
+  if (dialog?.question === undefined || asked?.t !== 'question') return undefined
+  return asked.questions.some((q) => squeezed(q.text).endsWith(squeezed(dialog.question!)))
+    ? undefined
+    : refuse('not_shown', `Its screen shows another question, "${dialog.question}": this one may be answered already`)
 }
 
 /** The next key towards `answer` on the dialog the screen shows, or why there is none. */

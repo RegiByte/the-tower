@@ -12,7 +12,8 @@ import type { On, Scenario as AnyScenario, Step } from './runtime-check.scenario
 
 /**
  * A launch is the config's `argv` for Codex: `autocompact` lowers the token limit that triggers a compaction, `refused`
- * and `limited` run on the local provider that fails their requests (`runtime-check.codex.fakes.ts`).
+ * and `limited` run on the local provider that fails their requests (`runtime-check.codex.fakes.ts`), `queued` on the
+ * same provider asking by the queued question tool, which a model told by the tower's brief not to seldom does.
  */
 export type CodexLaunch = { name: string; argv: string[] }
 
@@ -28,6 +29,7 @@ const onFixture = (how: string) => [
 export const LAUNCHES = {
   plain: { name: 'plain', argv: ['codex'] },
   autocompact: { name: 'autocompact', argv: ['codex', '-c', 'model_auto_compact_token_limit=8000'] },
+  queued: { name: 'queued', argv: onFixture('queued') },
   refused: { name: 'refused', argv: onFixture('refused') },
   limited: { name: 'limited', argv: onFixture('limited') },
 } satisfies Record<string, CodexLaunch>
@@ -47,6 +49,8 @@ const IDLE: On = { status: 'idle' }
 const FAILED: On = { status: 'failed' }
 const ASKED: On = { event: 'PermissionRequest' }
 const QUESTION: On = { event: 'PreToolUse', where: { tool_name: 'request_user_input' } }
+
+const QUEUED: On = { event: 'PreToolUse', where: { tool_name: 'request_user_input_async' } }
 
 const README = { 'README.md': '# lab\n\nA folder for trying things.\n' }
 
@@ -112,6 +116,19 @@ export const SCENARIOS: Scenario[] = [
       { pause: 500, do: { answer: { t: 'pick', answers: [{ labels: ['Blue'] }, { labels: ['Large'] }] } } },
       { on: DONE, pause: 1000, do: { atPrompt: 'Use your question tool once more, with one question: which colour I prefer (red or blue). Then reply with my answer in one word.' } },
       { on: QUESTION, pause: 2500, do: { answer: { t: 'pick', answers: [{ labels: [], other: 'Teal' }] } } },
+      { on: DONE },
+      ...exit(),
+    ],
+  }),
+  one('queued', {
+    launch: LAUNCHES.queued,
+    prompt: 'Ask two questions, and wait for both answers.',
+    steps: [
+      { on: QUEUED, pause: 4000, do: { answer: { t: 'pick', answers: [{ labels: ['Purple'] }] }, refused: 'no_option' } },
+      { pause: 500, do: { answer: { t: 'pick', answers: [{ labels: ['Blue'] }] } } },
+      { on: { event: 'UserPromptSubmit', where: { prompt: /send_user_message_question_reply/ } }, pause: 1500, do: { answer: { t: 'pick', answers: [{ labels: [], other: 'Medium' }] } } },
+      { on: DONE, pause: 1000, do: { atPrompt: 'Ask one, and end your turn.' } },
+      { on: QUEUED },
       { on: DONE },
       ...exit(),
     ],

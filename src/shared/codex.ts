@@ -21,5 +21,7 @@ export const CODEX_SURFACES: { surface: string; read: string }[] = [
   { surface: '`codex debug models` and its fields slug, visibility, supported_reasoning_levels, context_window', read: 'src/codex.ts' },
   { surface: 'the screens drawn before the first prompt: the composer, sign-in, hook review', read: 'src/bridge/runtimes/codex.ts' },
   { surface: 'the program status escape written to the terminal as a turn or a /compact fails, after its last attempt (OSC 7501, state=error:app=codex)', read: 'src/bridge/runtimes/codex.ts' },
+  { surface: 'the queued question tool request_user_input_async: its questions (title, options), the reply it submits as a prompt (send_user_message_question_reply, questionItemId), dropping those left as a turn ends', read: 'src/bridge/runtimes/codex.ts' },
+  { surface: 'a queued question as drawn, closed and open, and its keys (Shift+Left, Shift+Right)', read: 'src/bridge/runtimes/codex-asks.ts' },
   { surface: 'the permission dialog and the question dialog (its notes, "None of the above") as drawn, and the keys each takes', read: 'src/bridge/runtimes/codex-asks.ts' },
 ]

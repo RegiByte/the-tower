@@ -67,11 +67,11 @@ const QUESTION_ARGS = ['--enable', 'default_mode_request_user_input', '-c', 'sup
 
 /**
  * Codex lists only its queued question tool to the model, and loads the one that waits on demand. A queued question
- * raises no dialog, so the tower reads no ask, and Codex drops it if the turn ends first.
+ * doesn't hold the worker, and Codex drops it if the turn ends first.
  */
 const ASKING_LINE =
   "- Asking the user: ask with `request_user_input`, the question tool that waits for the answer (search your tools for it: it isn't listed up front), " +
-  "or end your turn with the question. Never ask with `request_user_input_async`: the tower doesn't show its questions, and one still open " +
+  "or end your turn with the question. Never ask with `request_user_input_async`: a question still open " +
   'when your turn ends is dropped.'
 
 const towerBrief = (user: string | undefined) =>
