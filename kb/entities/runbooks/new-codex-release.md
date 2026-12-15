@@ -32,6 +32,8 @@ offers the run on each new release. It reads only the installed Codex (`codex --
   ([`fakes`](ref:hub/scripts/runtime-check.codex.fakes.ts#fakes)) that refuses their requests, so they cost nothing. A
   release that no longer writes the escape the tower reads a failure by ([[codex]]) stops `failed` short, waiting on
   the status.
+- **Queued questions.** `queued` runs on the same provider, which asks by Codex's queued question tool: the brief sends
+  workers away from it, so a real model seldom uses it on cue ([[codex]]).
 - **Asks.** `ask-permission` and `ask-questions` answer Codex's dialogs through `POST /ask/answer`, refusals included,
   so a release that redraws a dialog or moves its keys fails its check ([[ask-by-keys]]); their fixtures are what
   [`asks.test.ts`](ref:hub/test/asks.test.ts) replays key by key.

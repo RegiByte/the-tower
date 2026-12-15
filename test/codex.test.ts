@@ -64,6 +64,25 @@ test('codex: a question is its tool call, asked about until the call ends', () =
   assert.deepEqual([turn.answer, stepWords(turn.steps)], ['Blue', ['Bash ok: tower whoami', 'request_user_input ok: Colour: Which colour do you prefer, red or blue?']])
 })
 
+test('codex: a queued question is asked about after its call returns, until its own answer names it or the turn drops it', () => {
+  const log = fixture('codex-queued')
+  assert.deepEqual(timeline(log), [['idle', 0.282], ['working', 0.801], ['needs_input', 0.819], ['working', 8.576], ['done', 8.614], ['working', 9.782], ['needs_input', 9.802], ['done', 9.841], ['exited', 15.07]])
+  const [colour, size] = ['question call_resp_0-0', 'question call_resp_0-1']
+  assert.deepEqual(asksTimeline(log), [[0.819, [colour, size]], [6.303, [size]], [8.576, []], [9.802, ['question call_resp_4-0']], [9.841, []]])
+  const turns = turnsOf(log)
+  assert.deepEqual(turns.map((t) => [t.prompt, t.answer]), [['Ask two questions, and wait for both answers.', 'Both answered.'], ['Ask one, and end your turn.', 'Asked.']])
+  assert.deepEqual(stepWords(turns[1].steps), ['request_user_input_async ok: Which shape do you prefer?'])
+})
+
+test('codex: a permission asked while a question is queued comes before it, and the question is asked again once it is answered', () => {
+  const log = fixture('codex-queued')
+  const asked = log.events.filter((e) => e[0] < 1)
+  const hook = (hook_event_name: string) => ({ hook_event_name, tool_name: 'Bash', tool_use_id: 'exec-1', tool_input: { command: 'touch /tmp/a', ...(hook_event_name === 'PermissionRequest' && { description: 'May I?' }) } })
+  const events = [...asked, [2, 'h', hook('PreToolUse')], [3, 'h', hook('PermissionRequest')], [4, 'h', hook('PostToolUse')]] as SessionLog['events']
+  const queued = ['question call_resp_0-0', 'question call_resp_0-1']
+  assert.deepEqual(asksTimeline({ ...log, events }).slice(1), [[3, ['permission exec-1', ...queued]], [4, queued]])
+})
+
 test('codex: a turn or a /compact that fails reads as failed until the next prompt, and a failed turn has no answer', () => {
   const log = fixture('codex-failed')
   assert.deepEqual(timeline(log), [['idle', 0.323], ['working', 0.506], ['failed', 0.523], ['working', 1.656], ['done', 1.687], ['working', 3.555], ['failed', 3.576], ['exited', 6.277]])

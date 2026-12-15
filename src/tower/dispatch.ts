@@ -9,7 +9,7 @@ import { defineResource, type StartedResource } from 'braided'
 import { existsSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { archiveLog, archiveStream, monthPath } from '../archive.ts'
-import { occupantsOf, placedOn, type TidyPlan } from '../bridge/board.ts'
+import { firstAskOf, occupantsOf, placedOn, type TidyPlan } from '../bridge/board.ts'
 import type { Occupant } from '../bridge/worktrees.ts'
 import { carriesOn, chainsOf, continues, heldBy, heldCallsigns, lineage, resumeName, runsAs } from '../bridge/chains.ts'
 import { AT_COMPOSER, isPlain, promptRefusal } from '../bridge/composer.ts'
@@ -78,7 +78,7 @@ import { UnsettledError, type ExtensionsResource } from './extensions.ts'
 import { PUBLISH_DEBOUNCE_MS, type PublisherResource } from './publisher.ts'
 import type { ScreensResource } from './screens.ts'
 import type { ConfigResource, SystemResource } from './spine.ts'
-import { moveOf, trustMove, type Answer as AskAnswer, type Dialog, type Move, type ScreenGrid } from '../bridge/asks.ts'
+import { moveOf, otherQuestion, trustMove, type Answer as AskAnswer, type Dialog, type Move, type ScreenGrid } from '../bridge/asks.ts'
 import { asksOf } from '../bridge/normalize.ts'
 
 /** The tower mod (`src/mod`), loaded by every session the tower starts: it posts Claude's events to the host. */
@@ -505,9 +505,10 @@ export const dispatch = defineResource({
           const ask = askOf(id)
           if (ask && ask.call === undefined) return apiError('moved', `${nameOf(id)}'s ask names no tool call its dialog can be tied to (calls alike in flight at once, or a form no tool raised): answer it in its terminal`)
           if (ask?.call !== call) return apiError('moved', `${nameOf(id)} doesn't wait on call "${call}" now${ask?.call ? `: it asks about "${ask.call}"` : ''}`)
+          const asked = firstAskOf(system.session(id)!)?.asked
           const named = await nameKeys(id, by)
           if (named.t === 'error') return named
-          return keyed(id, (grid) => grid && table.read(ask.kind, grid), (dialog) => moveOf(ask.kind, answer, dialog, table), () => askOf(id)?.call === call)
+          return keyed(id, (grid) => grid && table.read(ask.kind, grid), (dialog) => otherQuestion(dialog, asked) ?? moveOf(ask.kind, answer, dialog, table), () => askOf(id)?.call === call)
         })),
       )
 

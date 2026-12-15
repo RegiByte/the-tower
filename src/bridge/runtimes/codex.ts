@@ -6,7 +6,7 @@
  * screen, once its composer is drawn. A tool's permission (`PermissionRequest`) names no call, and its input carries a
  * `description` its call's doesn't: it is about the call in flight with its tool and the rest of its input, any of
  * which Codex's sandbox may ask about as it runs. A question is the question tool's call itself, its dialog up until
- * the call ends.
+ * the call ends. Its other question tool queues what it asks and returns at once (`QUEUED_TOOL`).
  * A model request is a step of the turn only when it samples: a compaction's request is the compaction's.
  * Codex raises no hook as a turn or a `/compact` fails. Each failed attempt raises a `PostModelRequest` that doesn't
  * say whether Codex tries again; its terminal says it gave up, once, after the last one (`FAILED`).
@@ -24,6 +24,36 @@ const MODELS = 'tower.codex.models'
 
 /** The question tool, raised as a tool call whose dialog shows until the call ends. */
 const QUESTION_TOOL = 'request_user_input'
+
+/**
+ * The question tool whose call returns at once: each of its questions waits under the composer, answered on its own,
+ * while the worker goes on, and Codex drops those left as the turn ends. So each is read as a call of its own, named by
+ * its place in Codex's (`queuedId`).
+ */
+const QUEUED_TOOL = 'request_user_input_async'
+
+/** A question of the queued tool's input: its whole text and the answers it suggests, none when only an own one is asked. */
+type QueuedQuestion = { title: string; options?: string[] }
+
+const queuedId = (call: string, index: number) => `${call}-${index}`
+
+const queuedCalls = (hook: ModEvent) =>
+  (hook.tool_input as { questions: QueuedQuestion[] }).questions.map((question, i) => ({ id: queuedId(String(hook.tool_use_id), i), input: { questions: [question] } }))
+
+/**
+ * The answer to a queued question, which Codex submits as a prompt: a JSON list in its own tags, each entry naming its
+ * question by the tool, the call and the question's place in it.
+ */
+const QUEUED_REPLY = /^\s*<send_user_message_question_reply>(.*)<\/send_user_message_question_reply>\s*$/s
+
+const repliedIds = (prompt: string): string[] | undefined => {
+  const replies = QUEUED_REPLY.exec(prompt)
+  if (!replies) return undefined
+  return (JSON.parse(replies[1]) as { questionItemId: string }[]).map(({ questionItemId }) => {
+    const [, call, index] = JSON.parse(questionItemId) as [string, string, number]
+    return queuedId(call, index)
+  })
+}
 
 /** What Codex's empty composer shows, as `screenText` reads it: drawn once it boots, and again whenever the composer empties. */
 const COMPOSER = 'AskCodextodoanything'
@@ -60,12 +90,21 @@ const happeningsOf = (hook: ModEvent): Happening[] => {
       return [towerFactOf(hook)!, { t: 'conversation.entered', id: String(hook.conversation), resumed: true }]
     case 'SessionStart':
       return hook.source === 'compact' ? [{ t: 'heard' }] : [{ t: 'ready' }, { t: 'conversation.entered', id: String(hook.session_id), resumed: hook.source === 'resume' }]
-    case 'UserPromptSubmit':
+    case 'UserPromptSubmit': {
+      const replied = repliedIds(String(hook.prompt))
+      if (replied) return replied.map((request) => ({ t: 'permission.answered', reply: 'answered', request }))
       return [{ t: 'prompt', origin: 'composer', text: String(hook.prompt) }, { t: 'prompt.accepted' }, { t: 'turn.started' }]
+    }
     case 'PostModelRequest':
       if (hook.status === 'failed') return [{ t: 'turn.error', error: String(hook.error) }]
       return hook.kind === 'sampling' ? [{ t: 'turn.step', model: String(hook.model), tokens: tokensOf(hook.token_usage as Usage) }] : [{ t: 'heard' }]
     case 'PreToolUse': {
+      if (hook.tool_name === QUEUED_TOOL) {
+        return [
+          { t: 'tool.started' },
+          ...queuedCalls(hook).flatMap(({ id, input }): Happening[] => [{ t: 'tool.call', id, tool: QUEUED_TOOL, input }, { t: 'permission.requested', kind: 'question', queued: true, call: id, request: id }]),
+        ]
+      }
       const call = { t: 'tool.call', id: String(hook.tool_use_id), tool: String(hook.tool_name), input: hook.tool_input as Record<string, unknown> } as const
       return hook.tool_name === QUESTION_TOOL
         ? [call, { t: 'tool.started' }, { t: 'permission.requested', kind: 'question', call: String(hook.tool_use_id) }]
@@ -74,6 +113,7 @@ const happeningsOf = (hook: ModEvent): Happening[] => {
     case 'PermissionRequest':
       return [{ t: 'permission.requested', kind: 'permission', request: requestOf(hook.tool_name, hook.tool_input), asked: { tool: String(hook.tool_name), input: calledOf(hook.tool_input) } }]
     case 'PostToolUse':
+      if (hook.tool_name === QUEUED_TOOL) return queuedCalls(hook).flatMap(({ id }): Happening[] => [{ t: 'tool.done', id }, { t: 'tool.result', id }])
       return [
         { t: 'tool.done', id: String(hook.tool_use_id) },
         { t: 'tool.result', id: String(hook.tool_use_id) },
@@ -127,14 +167,18 @@ const argOf = (tool: string, input: Record<string, unknown>): string | undefined
 const questionsLine = (input: Record<string, unknown>) =>
   (input.questions as CodexQuestion[]).map((q) => `${q.header ? `${q.header}: ` : ''}${q.question}`).join(' · ')
 
+/** What a question call asks, in one line: `undefined` for any other call. */
+const askedLine = (tool: string, input: Record<string, unknown>): string | undefined =>
+  tool === QUEUED_TOOL ? (input.questions as QueuedQuestion[]).map((q) => q.title).join(' · ') : tool === QUESTION_TOOL && listsQuestions(input) ? questionsLine(input) : undefined
+
 /** Codex's tool calls in words: a path under the session's folder relative to it, under either spelling of it. */
 export const codexTools = ({ cwd }: SessionHeader): ToolFormat => {
   const roots = [`${cwd}/`, `/private${cwd}/`]
   const relative = (line: string) => roots.reduce((text, root) => text.replaceAll(root, ''), line)
   return {
-    line: (tool, input) => clipped(tool === QUESTION_TOOL && listsQuestions(input) ? questionsLine(input) : relative((argOf(tool, input) ?? '').split('\n')[0]), LINE_CHARS),
+    line: (tool, input) => clipped(askedLine(tool, input) ?? relative((argOf(tool, input) ?? '').split('\n')[0]), LINE_CHARS),
     label: (tool, input) => {
-      const arg = argOf(tool, input)
+      const arg = askedLine(tool, input) ?? argOf(tool, input)
       return arg === undefined ? tool : clipped(`${tool} ${arg}`, LABEL_CHARS)
     },
   }
@@ -146,8 +190,9 @@ type CodexQuestion = { id: string; header?: string; question: string; options: {
 const TOUCHES = [['command', 'command']] as const
 
 /** A Codex tool call as the ask about it. */
-export const codexAskCall = (tool: string, input: Record<string, unknown>): AskCall | undefined =>
-  tool !== QUESTION_TOOL
+export const codexAskCall = (tool: string, input: Record<string, unknown>): AskCall | undefined => {
+  if (tool === QUEUED_TOOL) return { t: 'question', questions: (input.questions as QueuedQuestion[]).map((q) => ({ text: q.title, options: (q.options ?? []).map((label) => ({ label })), many: false, typed: true })) }
+  return tool !== QUESTION_TOOL
     ? permissionAsk(tool, input, TOUCHES)
     : !listsQuestions(input)
       ? undefined
@@ -161,5 +206,6 @@ export const codexAskCall = (tool: string, input: Record<string, unknown>): AskC
           typed: true,
         })),
       }
+}
 
 export const codex: RuntimeReader = { normalizer: normalizeCodex, tools: codexTools, askCall: codexAskCall, asks: codexAsks }

@@ -11,6 +11,7 @@
     "hub/src/bridge/asks.ts",
     "hub/src/bridge/asks.ts#moveOf",
     "hub/src/bridge/asks.ts#trustMove",
+    "hub/src/bridge/asks.ts#otherQuestion",
     "hub/src/bridge/asks.ts#AskTable",
     "hub/src/bridge/runtimes/claude-asks.ts#claudeAsks",
     "hub/src/bridge/runtimes/claude-asks.ts#readClaudeDialog",
@@ -117,6 +118,10 @@ answer right matters more than always answering: a refusal leaves the dialog for
   back.
 - Several questions without a review (Codex's: `tabs.unreviewed`, Enter on the last sends them all) are answered one
   after another; each is checked before the key that moves on, and only the last one's key is `final`.
+- A queued question (Codex's, [[codex]]) is drawn as a line until a key opens it (`Dialog.closed`, `DialogKeys.show`),
+  undone by the key that puts it back. Codex shows the next one before it says the last was answered, so its dialog says
+  which question it shows, and [`otherQuestion`](ref:hub/src/bridge/asks.ts#otherQuestion) refuses one that isn't the
+  one answered.
 - Codes: `moved` (it no longer waits on that call), `not_shown` (the screen doesn't draw the dialog in full: widen
   the terminal), `no_option` (no option the answer names; the message lists those offered), `not_offered` (an answer
   this runtime can't give by keys, an opencode reason), `mismatch` (the screen doesn't come to show the answer).
@@ -131,7 +136,7 @@ answer right matters more than always answering: a refusal leaves the dialog for
 - A worker's keys into a dialog are named in its log before the first, as any keys are ([[worker-prompts]]).
 - [Tests](ref:hub/test/asks.test.ts) replay each recorded dialog and check every key against the screen just before
   it. The runtime-check scenarios `ask-permission`, `ask-questions`, `ask-plan`, `ask-parallel`, `trust-dialog` and `trust-worktree` (Claude) and
-  `ask-permission`, `ask-questions`, `ask-undo` (opencode) and `ask-permission`, `ask-questions` (Codex) call the verbs on
+  `ask-permission`, `ask-questions`, `ask-undo` (opencode) and `ask-permission`, `ask-questions`, `queued` (Codex) call the verbs on
   each new release, refusals included, so a release that moves a dialog fails its check ([[new-claude-release]],
   [[new-opencode-release]], [[new-codex-release]]).
 

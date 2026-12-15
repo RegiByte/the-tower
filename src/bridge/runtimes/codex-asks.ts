@@ -11,6 +11,12 @@
  * the highlight and keep them; Enter sends the highlighted option with them. Typing while they are closed does
  * nothing. Several questions are answered one after another, Enter moving to the next, and Enter on the last sends
  * them all: no review. Arrows stop at the ends; Esc answers (denies, or interrupts a question), so it never backs out.
+ *
+ * A queued question (`request_user_input_async`) is a line under the composer, `? <n> question(s)`, until Shift+Left
+ * opens it, and Shift+Right puts it back. Open, it draws its suggested answers as numbered rows and, last, `Other`,
+ * which typing on it replaces with the text, above a hint of keys: `enter submit`, `skip`, and where Shift+Right goes,
+ * `main prompt` from the first queued and `prev question` from any later one. Each is sent on its own, the next shown.
+ *
  * A denial takes no reason. A digit or a permission's letter picks and confirms at once, so neither is sent.
  */
 import type { AskTable, Dialog, DialogKeys, DialogOption, ScreenGrid } from '../asks.ts'
@@ -93,13 +99,42 @@ const readQuestion = (rows: Row[]): Dialog | undefined => {
   return { options, at, ...tabs }
 }
 
-export const readCodexDialog = (kind: AskKind, { rows }: ScreenGrid): Dialog | undefined => (kind === 'permission' ? readPermission(rows) : kind === 'question' ? readQuestion(rows) : undefined)
+const QUEUE_LINE = /^\s*\?\s+\d+ questions?\b/
+const QUEUED_HINT = /\bsubmit\b.*\bskip\b/
+/** What is drawn right above a queued question's text: the queue's title, or its place among several. */
+const QUEUE_ABOVE = /^(?:• .*|\d+ of \d+)$/
+const QUEUED_OTHER = /^Other(?: \(write an answer\))?$/
+
+/** The first queued question, open: a later one, or options scrolled out of view, is left to the terminal. */
+const readQueued = (rows: Row[]): Dialog | undefined => {
+  const hint = rows.findLastIndex((row) => QUEUED_HINT.test(row.text))
+  if (hint === -1) return rows.some((row) => QUEUE_LINE.test(row.text)) ? { options: [], at: 0, closed: true } : undefined
+  if (!rows.slice(hint).some((row) => row.text.includes('main prompt'))) return undefined
+  const numbered = numberedAbove(rows, hint, 0)
+  if (!numbered) return undefined
+  const at = highlighted(numbered)
+  if (at === -1) return undefined
+  const texts = numbered.map((o, i) => {
+    const end = numbered[i + 1]?.y ?? hint
+    const wrapped = rows.slice(o.y + 1, end).map((row) => row.text.trim()).filter(Boolean)
+    return [o.label, ...wrapped].join(' ')
+  })
+  const above = rows.slice(0, numbered[0].y).map((row) => row.text.trim())
+  const asked = above.slice(0, above.findLastIndex(Boolean) + 1)
+  const question = asked.slice(asked.findLastIndex((text) => !text || QUEUE_ABOVE.test(text)) + 1).join(' ')
+  if (!question) return undefined
+  const own = numbered.at(-1)!
+  const placeholder = QUEUED_OTHER.test(texts.at(-1)!) && (!own.marked || dim(rows[own.y], rows[own.y].text.indexOf(own.label)))
+  return { options: [...texts.slice(0, -1).map((label) => ({ label })), { label: 'Other', text: placeholder ? '' : texts.at(-1)!, open: true }], at, question }
+}
+
+export const readCodexDialog = (kind: AskKind, { rows }: ScreenGrid): Dialog | undefined => (kind === 'permission' ? readPermission(rows) : kind === 'question' ? (readQuestion(rows) ?? readQueued(rows)) : undefined)
 
 const ESC = '\x1b'
 
 const ARROWS = { prev: `${ESC}[A`, next: `${ESC}[B`, confirm: '\r', toggle: '\r', erase: '\x7f' }
 
-const QUESTION_KEYS: DialogKeys = { ...ARROWS, open: '\t', close: '\t' }
+const QUESTION_KEYS: DialogKeys = { ...ARROWS, open: '\t', close: '\t', show: `${ESC}[1;2D`, hide: `${ESC}[1;2C` }
 
 /**
  * Codex raises no plan dialog: its plan keys are never pressed. A permission's second option, which writes a rule

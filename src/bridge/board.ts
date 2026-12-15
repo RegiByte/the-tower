@@ -19,7 +19,7 @@ import { bucketStart, nextBucket, today, weeklyBudget, type Today } from './stat
 import { withLiveness, type Ask, type Status } from './status.ts'
 import type { AskKind } from './events.ts'
 import { boardAskOf, type BoardAskCall } from './asks.ts'
-import { askCallOf } from './normalize.ts'
+import { askCallOf, toolFormatOf } from './normalize.ts'
 import { promptRefusal } from './composer.ts'
 import { awaitsResume, lifeOf, type Attention } from './life.ts'
 import type { BlockedKind } from './blocked.ts'
@@ -508,6 +508,13 @@ export const firstAskOf = ({ header, facts: { state } }: Session): FirstAsk | un
   return ask && (asked ? { ...ask, asked: boardAskOf(asked) } : ask)
 }
 
+/** The call a session's first ask is about, as a card words a call: the loop may have called others since. */
+const askedLabel = ({ header, facts: { state } }: Session): string | undefined => {
+  const call = state.asks?.[0]?.call
+  const asked = call === undefined ? undefined : state.calls?.find((c) => c.call === call)
+  return asked && toolFormatOf(header).label(asked.tool, asked.input)
+}
+
 /** Each session's first ask, by its id. */
 const asksOf = (sessions: Session[]) => {
   const asks = new Map(sessions.flatMap((s) => { const ask = firstAskOf(s); return ask ? [[s.header.id, ask] as const] : [] }))
@@ -683,7 +690,7 @@ const card = (
     startedAt: header.startedAt,
     context: facts.context,
     costUsd: facts.costUsd,
-    tool: facts.tool,
+    tool: askedLabel(session) ?? facts.tool,
     says: facts.says,
     subagents: facts.subagentRuns.length,
     subagentRuns: facts.subagentRuns.filter((run): run is SubagentRun & { id: string } => run.id !== undefined).map((run) => ({ ...run, running: life.live && run.endedAt === undefined })),

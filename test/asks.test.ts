@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { moveOf, trustMove, type Answer, type AskTable, type Pick } from '../src/bridge/asks.ts'
+import { moveOf, otherQuestion, trustMove, type Answer, type AskTable, type Pick } from '../src/bridge/asks.ts'
 import { factsAfter, initialFacts } from '../src/bridge/facts.ts'
 import { gridAt } from '../src/bridge/screen.ts'
 import { claudeAsks } from '../src/bridge/runtimes/claude-asks.ts'
@@ -143,4 +143,20 @@ test('Codex: notes typed in its terminal emptied before two questions are answer
   assert.deepEqual(dialog?.tabs, { at: 0, count: 2, unreviewed: true })
   assert.equal((moveOf('question', { t: 'pick', answers: [{ labels: ['Purple'] }, { labels: ['Large'] }] }, dialog, codexAsks) as { code: string }).code, 'no_option')
   assert.equal((moveOf('question', { t: 'pick', answers: [{ labels: ['Blue'] }] }, dialog, codexAsks) as { code: string }).code, 'no_option')
+})
+
+test('Codex: a queued question opened by a key, put back when refused, then answered by label, and the next with your own', async () => {
+  const log = fixture('codex-queued')
+  const at = (nth: number) => gridAt(log, log.events.filter((e) => e[1] === 'i')[nth][0] - 0.001)
+  const blue: Answer = { t: 'pick', answers: [{ labels: ['Blue'] }] }
+  const pairs = await replayed({ ...log, events: log.events.filter((e) => e[0] > 5.5 && e[0] < 9 || e[1] !== 'i') }, codexAsks, [blue, { t: 'pick', answers: [{ labels: [], other: 'Medium' }] }])
+  keysMatch(pairs)
+  assert.deepEqual(pairs.map(([, sent]) => sent), ['\x1b[1;2D', '\x1b[B', '\r', '\x1b[B', '\x1b[B', 'Medium', '\r'])
+  assert.deepEqual(codexAsks.read('question', await at(0)), { options: [], at: 0, closed: true })
+  const open = codexAsks.read('question', await at(1))
+  assert.deepEqual(open, { options: [{ label: 'Red' }, { label: 'Blue' }, { label: 'Other', text: '', open: true }], at: 0, question: 'Which colour do you prefer?' })
+  assert.equal((moveOf('question', { t: 'pick', answers: [{ labels: ['Purple'] }] }, open, codexAsks) as { code: string }).code, 'no_option')
+  const asks = (text: string) => ({ t: 'question' as const, questions: [{ text, options: [], many: false, typed: true }] })
+  assert.equal(otherQuestion(open, asks('Which colour do you prefer?')), undefined)
+  assert.equal((otherQuestion(open, asks('Which size do you prefer?')) as { code: string }).code, 'not_shown')
 })
