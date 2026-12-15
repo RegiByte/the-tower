@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-12",
+  "reviewed": "2026-12-15",
   "refs": [
     "hub/src/bridge/turns.ts#turnsByConversation",
     "hub/src/bridge/turns.ts#turnsOf",
@@ -211,7 +211,7 @@ renderer can draw the brief alike, inline.
   session. A redraw keeps what the viewer opened, read back from what it drew
   ([`openFolds`](ref:hub/src/shared/brief.ts#openFolds), [`expandedSaid`](ref:hub/src/shared/brief.ts#expandedSaid),
   [`openTools`](ref:hub/src/shared/brief.ts#openTools)), kept no longer than the open brief. The page's Brief reads
-  again as the worker calls each tool (`card.tool` moves), so steps arrive while it works.
+  again as the worker calls each tool (`heardAt` moves), so steps arrive while it works.
 
 **Alternatives considered.**
 - *Fold every turn into `Conversation`.* Full prompt text of every turn of every session would sit in memory and in
