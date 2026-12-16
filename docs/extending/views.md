@@ -62,7 +62,8 @@ location leaves or its subject leaves the board. The rules a view keeps:
   inside it. What it keeps in the viewer's record (a dismissal) goes through `tower.store.set`.
 
 A view whose module doesn't load, lacks its export, throws or hasn't mounted in 10 s is one line where it would draw,
-and the page goes on.
+and the page goes on. What it threw is reported to the page (`reportError`, since 2.88), so the console has its stack:
+an error in a renderer's own fill, called by the view, is drawn under the view's name, and the stack says whose it is.
 
 **The core's views** are modules too, served at `/x/tower/<name>.js`, each an entry of `viewsOf(board)` in
 `/lib/layout.js` (the core's first) with its `module`, `export` and `needs`: a renderer whose kit lends those hosts it

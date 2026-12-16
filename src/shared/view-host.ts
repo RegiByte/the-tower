@@ -88,14 +88,14 @@ export type ViewCall =
 
 /**
  * `open`: the view was mounted, its module yet to import; `imported`: its module arrived; `unlinked`: the module doesn't
- * link against the modules this page holds; `broke`: its import, mount or a call into it threw; `settled`: its mount
+ * link against the modules this page holds; `broke`: its import, mount or a call into it threw `err`; `settled`: its mount
  * resolved; `late`: its mount hadn't settled in `MOUNT_MS`. The rest are what the renderer asks of it.
  */
 export type HostedEvent =
   | { type: 'open' }
   | { type: 'imported'; module: Record<string, unknown> }
-  | { type: 'unlinked'; why: string }
-  | { type: 'broke'; why: string }
+  | { type: 'unlinked'; err: Error }
+  | { type: 'broke'; err: Error }
   | { type: 'settled'; done: Mounted }
   | { type: 'late' }
   | { type: 'update'; subject: Subject }
@@ -107,7 +107,8 @@ export type HostedEvent =
 /**
  * `import` the view's module; `mount` it in its element; `call` makes `calls` into the mounted view in order, the first
  * that throws ending the rest; `close` ends it; `release` closes what its kit opened (terminals, inner regions, what it
- * published on the bus); `failed` and `stale` draw the one line saying why it isn't there.
+ * published on the bus); `failed` and `stale` draw the one line saying why it isn't there, and `report` hands what it
+ * threw to the page's error handling, its stack in the console.
  */
 export type HostedEffect =
   | StateEffect<HostedView>
@@ -117,6 +118,7 @@ export type HostedEffect =
   | { type: 'call'; done: Mounted; calls: ViewCall[] }
   | { type: 'close'; done: Mounted }
   | { type: 'release' }
+  | { type: 'report'; err: Error }
   | Drawn
 
 export const hostedImporting = (subject: Subject, options: Record<string, unknown>): HostedView => ({ t: 'importing', subject, options, seen: undefined, pending: [] })
@@ -156,8 +158,8 @@ export const hostedHandlers = (view: View): Handlers<HostedView, HostedEvent, Ho
       { type: 'mount', mount: mount as Mount, subject: s.subject, options: s.options },
     ]
   },
-  unlinked: (s, { why }) => (live(s) ? fails(s, { type: 'stale', why }) : []),
-  broke: (s, { why }) => (live(s) ? fails(s, { type: 'failed', why }) : []),
+  unlinked: (s, { err }) => (live(s) ? [...fails(s, { type: 'stale', why: err.message }), { type: 'report', err }] : []),
+  broke: (s, { err }) => (live(s) ? [...fails(s, { type: 'failed', why: err.message }), { type: 'report', err }] : []),
   late: (s) => (s.t === 'mounting' ? fails(s, { type: 'failed', why: `its mount hadn't settled in ${MOUNT_MS / 1000} s` }) : []),
   settled: (s, { done }) => {
     if (s.t !== 'mounting') return [{ type: 'close', done }, { type: 'release' }, ...(s.t === 'failed' ? [s.drawn] : [])]
@@ -321,10 +323,10 @@ export function viewHost(deps: HostDeps) {
           void moduleOf(view).then(
             (module) => dispatch({ type: 'imported', module }),
             // A module that doesn't link (a SyntaxError from its import) is newer than the modules the page holds.
-            (err: Error) => dispatch(err instanceof SyntaxError ? { type: 'unlinked', why: err.message } : { type: 'broke', why: err.message }),
+            (err: Error) => dispatch({ type: err instanceof SyntaxError ? 'unlinked' : 'broke', err }),
           ),
         mount: ({ mount, subject, options }, dispatch) => {
-          const broke = (err: Error) => dispatch({ type: 'broke', why: err.message })
+          const broke = (err: Error) => dispatch({ type: 'broke', err })
           try {
             const ctx = { tower, board: board(), subject, kit, state: stateOf(view.id), options, scale, scope, ...(args && { args }), ...(kept !== undefined && { kept }) }
             Promise.resolve(mount(el, ctx)).then((done) => dispatch({ type: 'settled', done }), broke)
@@ -337,7 +339,7 @@ export function viewHost(deps: HostDeps) {
           try {
             for (const call of calls) callInto(done, call)
           } catch (err) {
-            dispatch({ type: 'broke', why: (err as Error).message })
+            dispatch({ type: 'broke', err: err as Error })
           }
         },
         // The page stays standing: a view that throws as it closes is said and reported, and what it opened is still released.
@@ -350,6 +352,7 @@ export function viewHost(deps: HostDeps) {
           }
         },
         release,
+        report: ({ err }) => reportError(err),
         failed: ({ why }) => failed(el, view.id, why),
         stale: ({ why }) => stale(el, view.id, why),
       },
