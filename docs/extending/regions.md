@@ -23,7 +23,7 @@ The ranking is shared code, so every renderer orders a region alike. Each functi
 | `rankedActions`, `rankedLines`, `rankedBadges` | `/lib/layout.js` | each kind ranked: hidden out, pinned first |
 | `exemptionsOf`, `badgesOf` | `/lib/layout.js` | a card's exemptions, and every badge in drawing order |
 | `drawnActions`, `addedButtonHtml` | `/lib/layout.js` | what a region draws of ranked actions, one action as a button |
-| `actionRegion` | `/lib/layout.js` | a whole `wrap` region of actions, for a renderer's `kit.region` |
+| `actionRegion` | `/lib/layout.js` | a whole `wrap` region of actions, for a renderer's `kit.region`, drawn into the element the view marked to hold them, else into the one it is handed (since 2.88) |
 | `menuPins` | `/lib/palette.js` | what a region beside a subject can pin of its menu (`subjectMenu`, `MENU_LINE_IDS`) |
 | `placedEntries` | `/lib/layout.js` | in a region that `opens` its views elsewhere, the entries in place and behind its menu |
 | `headRanked` | `/lib/layout.js` | a head's fill order |

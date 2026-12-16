@@ -33,22 +33,29 @@ export const addedButtonHtml = (board: Board, key: string, action: Added<Action>
   return `<button class="added${words.destructive ? ' danger' : ''}${classes}" data-added="${esc(JSON.stringify({ subject: key, action }))}"${words.hint ? ` data-tip="${esc(words.hint)}"` : ''}${more}>${esc(words.label)}</button>`
 }
 
+/** The element inside `el` a view marked to hold `what` (`data-holds`), in the same view as `el`; none where it marked none. */
+export const heldIn = (el: HTMLElement, what: string): HTMLElement | undefined =>
+  [...el.querySelectorAll<HTMLElement>(`[data-holds~="${what}"]`)].find((held) => held.closest('[data-view]') === el.closest('[data-view]'))
+
 /** What a region of actions reads as it draws: the board, its layout entry as the viewer has it, and what it holds. */
 export type ActionRegionOf = { board: () => Board; entry: () => LayoutEntry | undefined; holds: readonly Hold[] }
 
 /**
  * A region of what extensions add on `subject`, in the `wrap` form: the actions `of.holds` takes, in the layout's
- * order (`drawnActions`), drawn as buttons (`addedButtonHtml`) into `el` and redrawn on each `update`. A press runs
+ * order (`drawnActions`), drawn as buttons (`addedButtonHtml`) and redrawn on each `update`: into the element the view
+ * marked to hold them (`data-holds="actions"`) when `el` has one, the rest of `el` being the view's own, else into `el`,
+ * which then holds nothing else. `close` empties what it drew into. A press runs
  * its action on the subject as the region last drew it: a command through `runCommandWith` with `kit`, a verb as the
  * tower's call, a destructive one confirmed first, the button busy meanwhile and a failure toasted. It draws no menu,
  * no badges, no lines and no mark of what is new to the viewer.
  */
 export function actionRegion(el: HTMLElement, subject: Subject, of: ActionRegionOf, kit: CommandKit): RegionHandle {
   let at = subject
+  const into = heldIn(el, 'actions') ?? el
   const draw = () => {
     const board = of.board()
     const actions = drawnActions(of.entry(), heldActions(of.holds, addedActions(board, at)))
-    morphPanel(el, actions.map((a) => addedButtonHtml(board, at.key, a, '', '')).join(''))
+    morphPanel(into, actions.map((a) => addedButtonHtml(board, at.key, a, '', '')).join(''))
   }
   const press = async (button: HTMLElement) => {
     const { action } = JSON.parse(button.dataset.added!) as { action: Added<Action> }
@@ -59,9 +66,9 @@ export function actionRegion(el: HTMLElement, subject: Subject, of: ActionRegion
   }
   const clicked = (e: MouseEvent) => {
     const button = (e.target as Element).closest<HTMLElement>('[data-added]')
-    if (button && el.contains(button)) void press(button)
+    if (button && into.contains(button)) void press(button)
   }
-  el.addEventListener('click', clicked)
+  into.addEventListener('click', clicked)
   draw()
   return {
     update(next) {
@@ -69,8 +76,8 @@ export function actionRegion(el: HTMLElement, subject: Subject, of: ActionRegion
       draw()
     },
     close() {
-      el.removeEventListener('click', clicked)
-      el.replaceChildren()
+      into.removeEventListener('click', clicked)
+      into.replaceChildren()
     },
   }
 }
