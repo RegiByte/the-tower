@@ -62,6 +62,7 @@ dialog h2 { margin: 0 0 var(--sp-l); color: var(--heading); font: var(--display-
 .limits .account:has(.asof.stale) > div:not([data-slot-of]) { opacity: .5; }
 .limits .asof.stale { color: var(--ink); }
 .limits [data-slot-of="limits.foot"] { margin-top: calc(-1 * var(--sp-s)); }
+.limits [data-slot-of="limits.foot"]:not(:has(.view-root > :not(style))) { display: none; }
 .limits .extra { margin-top: calc(-1 * var(--sp-s)); color: var(--faint); }
 .limits .extra.spent { color: var(--broken-text); }
 .side-sections { display: grid; grid-template-columns: minmax(0, 1fr); border-bottom: 1px solid var(--line); }
