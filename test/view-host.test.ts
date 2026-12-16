@@ -66,7 +66,9 @@ test('view host: a mount that never settles fails, and settling after is closed 
   for (const e of [{ type: 'show', subject: below }, { type: 'options', options }, { type: 'update', subject: below }] as HostedEvent[])
     assert.deepEqual(run(failed, e), [failed, []])
   assert.deepEqual(run(failed, { type: 'close' }), [{ t: 'closed' }, []])
-  assert.deepEqual(run(failed, { type: 'broke', err: new Error('its options threw') }), [failed, []])
+  const why = new Error('its read failed')
+  assert.deepEqual(run(failed, { type: 'broke', err: why }), [failed, [{ type: 'report', err: why }]])
+  assert.deepEqual(run({ t: 'closed' }, { type: 'broke', err: why }), [{ t: 'closed' }, []])
 })
 
 test('view host: a module without its export fails naming it, one that no longer links says so, and a call that throws ends the view', () => {

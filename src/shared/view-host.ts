@@ -147,7 +147,8 @@ const fails = (s: HostedView, drawn: Drawn): HostedEffect[] => [
 
 /**
  * The steps of a hosted view, `view`'s. A mount that settles once its view failed or closed is closed at once, and a
- * failed view's line drawn again over what the view drew. A view that failed stays failed until closed: it takes no
+ * failed view's line drawn again over what the view drew. One that breaks after it failed is still reported: a mount too
+ * late to settle says then why it was. A view that failed stays failed until closed: it takes no
  * subject, options or `show`.
  */
 export const hostedHandlers = (view: View): Handlers<HostedView, HostedEvent, HostedEffect> => ({
@@ -163,7 +164,7 @@ export const hostedHandlers = (view: View): Handlers<HostedView, HostedEvent, Ho
     ]
   },
   unlinked: (s, { err }) => (live(s) ? [...fails(s, { type: 'stale', why: err.message }), { type: 'report', err }] : []),
-  broke: (s, { err }) => (live(s) ? [...fails(s, { type: 'failed', why: err.message }), { type: 'report', err }] : []),
+  broke: (s, { err }) => (live(s) ? [...fails(s, { type: 'failed', why: err.message }), { type: 'report', err }] : s.t === 'failed' ? [{ type: 'report', err }] : []),
   late: (s) => (s.t === 'mounting' ? fails(s, { type: 'failed', why: `its mount hadn't settled in ${MOUNT_MS / 1000} s` }) : []),
   settled: (s, { done }) => {
     if (s.t !== 'mounting') return [{ type: 'close', done }, { type: 'release' }, ...(s.t === 'failed' ? [s.drawn] : [])]
