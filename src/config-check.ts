@@ -291,10 +291,9 @@ const projectProblems = (config: Config, id: string, project: Project, renderers
   ]
   if (shape.some((p) => p.key === `${at}.hub`)) return [...unknownKeys(`${at}.`, project, PROJECT_KEYS), ...shape]
   const served = renderers?.map((r) => r.name)
-  const known = served && [...new Set([...served, ...Object.keys(held)])]
-  /** Why an entry naming the renderer of an extension that doesn't run shows nothing: the tower takes it, and shows it once that runs. */
-  const heldEntry = (entry: ShelfEntry): string[] =>
-    'renderer' in entry && served && !served.includes(entry.renderer) && Object.hasOwn(held, entry.renderer) ? [heldLine(entry.renderer, held[entry.renderer])] : []
+  /** The renderer an entry names, while the extension it is of doesn't run: the tower takes the entry, and shows it once that runs. */
+  const heldIn = (entry: ShelfEntry): string | undefined =>
+    'renderer' in entry && served && !served.includes(entry.renderer) && Object.hasOwn(held, entry.renderer) ? entry.renderer : undefined
   const collectionIds = [config.collections, project.collections].flatMap((c) => (isObject(c) ? Object.keys(c) : []))
   const shelf =
     project.shelf === undefined
@@ -304,15 +303,17 @@ const projectProblems = (config: Config, id: string, project: Project, renderers
         : project.shelf.flatMap((entry, n) => {
             if (!isObject(entry)) return [fail(`${at}.shelf[${n}]`, `takes an object: a label and one of ${SHELF_KINDS.join(', ')}`)]
             const key = `${at}.shelf[${n}]`
-            const problem = known && shelfProblem(project, entry, known, collectionIds)
-            return [...unknownKeysAt(key, entry, shelfKeys(entry)), ...(problem ? [fail(key, problem)] : heldEntry(entry).map((why) => warn(key, why)))]
+            const name = heldIn(entry)
+            const problem = served && shelfProblem(project, entry, name ? [...served, name] : served, collectionIds)
+            return [...unknownKeysAt(key, entry, shelfKeys(entry)), ...(problem ? [fail(key, problem)] : name ? [warn(key, heldLine(name, held[name]))] : [])]
           })
   const onFloor = [...extensions.resolved.accepted.values()].filter((a) => !a.off.includes(id))
   const floorCollectionIds = [...collectionIds, ...onFloor.flatMap((a) => Object.entries(a.manifest.collections ?? {}).flatMap(([c, { scope }]) => (scope === 'system' ? [] : [c])))]
   const contributedShelf = onFloor.flatMap((a) =>
     (a.manifest.shelf ?? []).flatMap((entry, n) => {
-      const problem = known && shelfProblem(project, entry, known, floorCollectionIds)
-      return (problem ? [problem] : heldEntry(entry)).map((why) => warn(`extensions.${a.id}.shelf[${n}]`, `on ${id}'s shelf: ${why}`))
+      const name = heldIn(entry)
+      const problem = name ? heldLine(name, held[name]) : served && shelfProblem(project, entry, served, floorCollectionIds)
+      return problem ? [warn(`extensions.${a.id}.shelf[${n}]`, `on ${id}'s shelf: ${problem}`)] : []
     }),
   )
   return [

@@ -422,8 +422,11 @@ export const heldRenderers = (refused: Iterable<Refusal>): Record<string, HeldRe
       .flatMap((r) => r.renderers.map((name) => [name, heldBy(r)])),
   )
 
-/** Why the config's `name` of a renderer shows nothing while its extension doesn't run, in a line. */
-export const heldLine = (name: string, { why, fix }: HeldRenderer): string => `renderer "${name}" isn't served: ${why}. What to do: ${fix}`
+/**
+ * Why the config's `name` of a renderer shows nothing while its extension doesn't run, in a line, with both ways out:
+ * an edit that turns the extension off is refused with this line too, and there the way out is dropping the name.
+ */
+export const heldLine = (name: string, { why, fix }: HeldRenderer): string => `renderer "${name}" isn't served: ${why}. What to do: drop this mention of it from the config, or ${fix}`
 
 const heldBy = ({ id, state, problems }: Refusal): HeldRenderer => {
   const whose = `it is the extension ${id}'s, which is ${EXTENSION_STATE_NAME[state]}`
