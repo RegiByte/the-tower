@@ -4,7 +4,7 @@
   "name": "Codex",
   "summary": "The Codex CLI's TUI, the tower's third runtime: one session per worker in a real PTY, configured by -c overrides alone and read through hooks the tower declares and trusts per session.",
   "in": "tower",
-  "reviewed": "2026-12-14",
+  "reviewed": "2026-12-16",
   "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex.ts#FAILED", "hub/src/bridge/runtimes/codex-lines.ts#failedLine", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/runtimes/codex-asks.ts#readCodexDialog", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
   "links": [
     { "to": "host-daemon", "verb": "posts to", "carries": "every hook event Codex raises, by the same curl command Claude's hooks use, on the hooks socket" }
@@ -60,8 +60,9 @@ the core composes the flag; the config's `argv` may ([[extensions]]).
 [[runtime-normalizers]]). Codex raises no hook before its first prompt: a session spawned without one has no
 conversation, and is read as at its prompt once its screen draws the empty composer (`composer.drawn`, read only
 while it boots). A positional prompt starts the conversation as Codex boots. Its `session_id` is its thread id, the
-conversation a resume continues. `UserPromptSubmit` opens a turn; a sampling `PostModelRequest` is a step, with its
-model and tokens (a compaction's request is the compaction's); `Stop` ends the turn with its final answer;
+conversation a resume continues. `UserPromptSubmit` opens a turn. A sampling `PostModelRequest` gives the step and
+its model even when `token_usage` is null. That step leaves token totals and the last context reading unchanged.
+A compaction's request belongs to the compaction. `Stop` ends the turn with its final answer.
 `Interrupt` (Esc, or a denied permission) ends it idle, and the calls it cut off read abandoned in the Brief.
 `PreCompact` and `PostCompact` bound a compaction, manual or
 automatic. The models a spawn can name are those `codex debug models` lists, logged as a fact as each session starts
