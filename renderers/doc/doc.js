@@ -10,10 +10,10 @@
  */
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
-import { parentOf, runVerb, subjectAt } from '/lib/board.js'
+import { parentOf, subjectAt } from '/lib/board.js'
 import { shownTitle } from '/lib/cards.js'
 import { ask, closableNoticer, closePopoversOnFramePress, toaster, toastsCss, watchTips } from '/lib/chrome.js'
-import { actionId, actionWords, actionRegion, addedActions, busOf, declaredLayout, hashOf, isCommand, layoutKey, layoutOf, locationOf, regionsOf, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
+import { actionRegion, busOf, declaredLayout, hashOf, layoutKey, layoutOf, locationOf, regionsOf, runActionOn, usableConfigLayout, viewsOf } from '/lib/layout.js'
 import { entryOf, keeping, OPENED, stateWith } from '/lib/history.js'
 import { markdownCss } from '/lib/markdown.js'
 import { componentsLayer, panelsCss, viewHost, writeSince } from '/lib/view.js'
@@ -95,20 +95,6 @@ const board = () => /** @type {Board} */ (boards.latest)
 const layout = () => layoutOf(declaredLayout(board(), declared.layout ?? {}), CONFIG_LAYOUT, viewerLayout)
 
 /**
- * Runs an extension's action `<cap>/<name>` on `on`, as a press of its button would: a command with this tab's kit, a
- * verb as the tower's call. Answers whether the subject offers it.
- * @param {string} command @param {Subject | undefined} on
- */
-const runAction = async (command, on) => {
-  const action = on && addedActions(board(), on).find((a) => actionId(a) === command)
-  if (!action || !on) return false
-  const words = actionWords(board(), action)
-  if (words.destructive && !(await ask(`${words.label}?`, words.label))) return true
-  await (isCommand(action) ? runCommandWith(board(), action, on, kit) : runVerb(action))
-  return true
-}
-
-/**
  * The tower's page on the worker `subject` is of, or at its home when it is of none.
  * @param {Subject | string} subject
  */
@@ -141,7 +127,7 @@ const kit = {
   toast: (text, action) => toast(text, action),
   notice: (text, action) => notice(text, action, () => {}),
   confirm: (text, verb) => ask(text, verb),
-  run: runAction,
+  run: (command, on) => runActionOn(board(), command, on, kit),
   bus,
 }
 

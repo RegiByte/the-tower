@@ -39,6 +39,7 @@ export {
 } from '../shared/regions.ts'
 export {
   /** @provisional */ NO_KIT,
+  runActionOn,
   /** @provisional */ runCommandWith,
 } from '../shared/run-command.ts'
 export {

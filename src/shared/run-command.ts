@@ -1,6 +1,6 @@
 import type { Board } from '../bridge/board.ts'
 import { commandOf, towerOf } from './added-commands.ts'
-import { commandUrl } from './adds.ts'
+import { actionId, actionWords, addedActions, commandUrl, isCommand, runVerb } from './adds.ts'
 import type { Added, CommandAction } from './extensions.ts'
 import { importServed } from './import-served.ts'
 import type { Subject } from './subjects.ts'
@@ -19,6 +19,20 @@ export const runCommandWith = async (board: Board, action: Added<CommandAction>,
   const run = module[command.export]
   if (typeof run !== 'function') throw new Error(`${commandUrl(action.cap, command.module)} exports no function ${command.export}`)
   return run({ tower: towerOf(), board, target: subject, args: action.args, kit })
+}
+
+/**
+ * Runs the action extensions offer on `on` by its id, `<cap>/<name>`, as a press of its button does: a destructive one
+ * confirmed first (`kit.confirm`), a command through `runCommandWith` with `kit`, a verb as the tower's call. Answers
+ * whether `on` offers it, once it has run or been refused. For a renderer's `kit.run`. @since 2.89
+ */
+export const runActionOn = async (board: Board, id: string, on: Subject | undefined, kit: CommandKit): Promise<boolean> => {
+  const action = on && addedActions(board, on).find((a) => actionId(a) === id)
+  if (!action) return false
+  const words = actionWords(board, action)
+  if (words.destructive && !(await kit.confirm(`${words.label}?`, words.label))) return true
+  await (isCommand(action) ? runCommandWith(board, action, on, kit) : runVerb(action))
+  return true
 }
 
 /** The kit of a renderer that lends a command nothing: every member fails, naming itself. */
