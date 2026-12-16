@@ -227,6 +227,8 @@ const NAMES_DOC = path.join(REPO, 'docs/extending/library-names.md')
 test('docs/extending/library-names.md lists every library name, its module and its line', () => {
   const names = libraryNames()
   assert.deepEqual(names.filter((n) => !n.line).map((n) => `${n.name} (${n.url})`), [], 'these say nothing of themselves: write a JSDoc over each declaration, its first sentence the line')
+  const pointing = names.filter((n) => /\bsrc\/|\w\.ts\b|^`\w+`: /.test(n.line!)).map((n) => `${n.name} (${n.url}): ${n.line}`)
+  assert.deepEqual(pointing, [], 'these name a source file an author does not have, or open on one member: name the library module, and say what the whole is first')
   const docs = readFileSync(NAMES_DOC, 'utf8')
   const written = withTable(docs, 'names', ['| Name | Module | What it is |', '|---|---|---|', ...names.map((n) => `| \`${n.name}\` | \`${n.url}\` | ${n.line!.replaceAll('|', '\\|')} |`)].join('\n'))
   if (process.env.UPDATE_SERVED) return writeFileSync(NAMES_DOC, written)

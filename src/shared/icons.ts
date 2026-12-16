@@ -74,7 +74,7 @@ export const originIcon = (url: string) => (new URL(url).hostname === 'github.co
 /** A shelf entry's icon by its kind. */
 export const SHELF_ICON = { html: ICON.page, md: ICON.doc, url: ICON.globe, link: ICON.remote, renderer: ICON.tower }
 
-/** The icon a gist's kind draws before its words, for `GIST_MARK`'s text marks (cards.ts). */
+/** The icon a gist's kind draws before its words, for `GIST_MARK`'s text marks (`/lib/cards.js`). */
 export const GIST_ICON: Record<Gist['kind'], string> = {
   broken: ICON.close, blocked: ICON.warn, asks: ICON.warn, compacts: ICON.compact, runs: ICON.settings, answer: ICON.answer, prompt: ICON.prompt,
 }

@@ -2,7 +2,9 @@ import type { AskKind, Happening, NormalEvent } from './events.ts'
 import { blockedBy, type BlockedKind } from './blocked.ts'
 
 /**
- * `blocked`: held before it starts by one of Claude's screens (`blocked.ts`) until the user answers it. `watching`: the
+ * What a worker does now.
+ *
+ * `blocked`: held before it starts by one of Claude's screens until the user answers it. `watching`: the
  * main loop's turn ended while something it started can start its next turn without the user (a background task, a
  * `/loop`, a cron); `done`: it ended with nothing but the user to wake it. `failed`: the main loop's last turn ended in
  * an API error or a refusal, with no answer to review.

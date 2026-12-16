@@ -228,7 +228,7 @@ export type HiredBy = { session: string; callsign: string; project: string }
 /** The worker that kept an item (`tower keep`), in the conversation it was in. An item made any other way has none. */
 export type KeptBy = { session: string; callsign: string; conversation?: string }
 
-/** `tag`: what the item is called on screen and by workers (`tagOf`). */
+/** An item of a floor's collection, as the board lists it. `tag`: what the item is called on screen and by workers (`tagOf`). */
 export type FloorItem = Pick<CollectionItem, 'id' | 'size' | 'modifiedAt'> & {
   tag: string
   keptBy?: KeptBy

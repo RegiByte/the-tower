@@ -62,6 +62,8 @@ export type Spawning<D> =
 type Opened<D> = { on: D | undefined; from?: SpawnSource; again?: true }
 
 /**
+ * What moves the new-worker form.
+ *
  * `open`: on a floor, or none yet (`project` undefined), `from` what it is opened on (@since 2.85); `floor`: another
  * floor picked while it is filled in; `cancel`: Cancel or Esc asked to close; `closed`: the dialog closed, with the
  * prompt it held; `unkept`: the words a closed form held could not be kept, and why (@since 2.85).

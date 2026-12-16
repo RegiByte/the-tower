@@ -1055,7 +1055,7 @@
         "exited",
         "lost"
       ],
-      "description": "`blocked`: held before it starts by one of Claude's screens (`blocked.ts`) until the user answers it. `watching`: the main loop's turn ended while something it started can start its next turn without the user (a background task, a `/loop`, a cron); `done`: it ended with nothing but the user to wake it. `failed`: the main loop's last turn ended in an API error or a refusal, with no answer to review."
+      "description": "What a worker does now.\n\n`blocked`: held before it starts by one of Claude's screens until the user answers it. `watching`: the main loop's turn ended while something it started can start its next turn without the user (a background task, a `/loop`, a cron); `done`: it ended with nothing but the user to wake it. `failed`: the main loop's last turn ended in an API error or a refusal, with no answer to review."
     },
     "BlockedKind": {
       "type": "string",
@@ -1827,7 +1827,7 @@
         "size",
         "tag"
       ],
-      "description": "`tag`: what the item is called on screen and by workers (`tagOf`)."
+      "description": "An item of a floor's collection, as the board lists it. `tag`: what the item is called on screen and by workers (`tagOf`)."
     },
     "KeptBy": {
       "type": "object",

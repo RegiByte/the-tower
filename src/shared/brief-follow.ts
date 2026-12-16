@@ -15,6 +15,8 @@ export type Follow =
 export const FOLLOWING: Follow = { t: 'following', last: undefined }
 
 /**
+ * What moves a brief's following of its end.
+ *
  * `drawn`: the brief was drawn, with the keys of its messages in reading order (`saidKeys` of `/lib/brief.js`). `scrolled`: the scroller
  * scrolled, ending at the end or not, toward the top (`up`: the viewer, since growing content never scrolls up) or not. `grew`: the scroller or its content changed size outside a draw (a tool call
  * opened, an image loaded, the foot grew). `jump`: follow from the end now (the button pressed, another brief shown). @since 2.56
@@ -25,7 +27,7 @@ export type FollowEvent =
   | { type: 'grew' }
   | { type: 'jump' }
 
-/** `pin`: scroll to the end. `pill`: the "N new" button says `n`, hidden at 0. @since 2.56 */
+/** What following calls for. `pin`: scroll to the end. `pill`: the "N new" button says `n`, hidden at 0. @since 2.56 */
 export type FollowEffect = StateEffect<Follow> | { type: 'pin' } | { type: 'pill'; n: number }
 
 /** How near its end, in pixels, a viewer reads for the brief to count as read at its end. */
@@ -36,7 +38,7 @@ const newAfter = (said: readonly string[], seen: string | undefined) => said.len
 
 const followed = (last: string | undefined): FollowEffect[] => [{ type: 'state', state: { t: 'following', last } }, { type: 'pin' }, { type: 'pill', n: 0 }]
 
-/** The machine of a brief's following of its end, on `loop.ts`. @since 2.56 */
+/** The machine of a brief's following of its end, for `loop` of `/lib/machine.js`. @since 2.56 */
 export const followHandlers: Handlers<Follow, FollowEvent, FollowEffect> = {
   drawn: (s, { said }) => {
     const last = said.at(-1)
