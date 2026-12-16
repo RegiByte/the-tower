@@ -659,6 +659,10 @@
           },
           "description": "What launch contributors exempted this worker from at its spawn (`tower.exempt`), each by its capability."
         },
+        "startedFrom": {
+          "$ref": "#/definitions/StartedFrom",
+          "description": "The subject its first prompt came from, by its key, with the version its text was read at: what the spawn said (`startedFrom`), kept through resumes. The subject may have changed since, or be gone."
+        },
         "reportsTo": {
           "type": "string",
           "description": "The card of the worker this one reports to, as it runs now (carried on through resumes): the worker of its `crew` edge, else its hirer. Only a worker's current card reports; nobody's when it reports to none."
@@ -961,6 +965,22 @@
       ],
       "additionalProperties": false,
       "description": "An exemption a launch contributor gave a spawn: `from` the floor's hiring limits, `by` its capability."
+    },
+    "StartedFrom": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string"
+        },
+        "modifiedAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "subject"
+      ],
+      "additionalProperties": false,
+      "description": "The subject a spawn's prompt came from: its key, and its version as its text was read, when it has one."
     },
     "CheckoutState": {
       "anyOf": [

@@ -26,7 +26,7 @@ import { renderersOf } from './renderers.ts'
 import { contributedIn } from './extensions.ts'
 import { layoutOf } from './shared/views.ts'
 import type { BoardMsg, Reads } from './shared/shelf-page.ts'
-import { ago, CLI_REGIONS, exemptionWords, landing, landingLine, linesOf, sizeOf, hiresBy, extensionLine, EXTENSION_STATE_NAME, problemLine, base, callOf, can, crewOf, crewTree, GIST_MARK, gistLine, hirerName, hiresOf, holdersOf, workerAt, modelName, hireBlocked, modelNote, runtimeRefusal, spawnCall, spawnForm, shelfSource, statusName, UNRESUMABLE_TITLE, type SpawnForm } from './shared/cards.ts'
+import { ago, CLI_REGIONS, exemptionWords, landing, landingLine, linesOf, sizeOf, hiresBy, extensionLine, EXTENSION_STATE_NAME, problemLine, base, callOf, can, crewOf, crewTree, GIST_MARK, gistLine, hirerName, itemKey, hiresOf, holdersOf, workerAt, modelName, hireBlocked, modelNote, runtimeRefusal, spawnCall, spawnForm, shelfSource, statusName, UNRESUMABLE_TITLE, type SpawnForm } from './shared/cards.ts'
 import { RUNTIMES, TOWER_WIDE, towerUrl, type Renderer, type ShelfEntry } from './shared/model.ts'
 import { tagOf } from './shared/tags.ts'
 import { titled, titleIn } from './shared/titles.ts'
@@ -1026,7 +1026,8 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     const unrun = runtimeRefusal(board, form.runtime, RUNTIMES)
     if (unrun) throw new CliError(unrun)
     const [[verbName, body], given] = spawnCall(floor, form)
-    const reply = await ask<Replies['spawn']>(verbName, { ...body, ...given, by: me, hire: true })
+    const startedFrom = named && { subject: itemKey(named.collection.project, named.collection.id, named.item.id), modifiedAt: named.item.modifiedAt }
+    const reply = await ask<Replies['spawn']>(verbName, { ...body, ...given, ...(startedFrom && { startedFrom }), by: me, hire: true })
     if (isFailure(reply) && reply.code === 'limited') throw new CliError(`${reply.message}. Tell the user what you would hire and why. A review, \`tower x reviews review\`, is never limited.`)
     if (isFailure(reply)) throw new CliError(refusedLine(verbName, reply))
     const hired = await readBoard()

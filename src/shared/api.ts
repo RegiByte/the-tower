@@ -13,7 +13,7 @@ import type { Restored } from './launch.ts'
  * a read, a stream. The major moves, and the minor returns to 0, when a change breaks a renderer: a rename, a removal, a
  * changed meaning; the release's notes say why.
  */
-export const API_VERSION = '2.84'
+export const API_VERSION = '2.85'
 
 const id = z.string().min(1)
 
@@ -96,6 +96,12 @@ const restoredReply = z.object({
   repos: z.array(z.object({ dir: z.string(), from: z.string(), commit: z.string() })),
 }) satisfies z.ZodType<Restored>
 
+/** What a prompt came from. `modifiedAt` is a version, as `collection/write` takes one: whoever owns the subject can tell it moved on since. */
+const startedFrom = z.strictObject({
+  subject: id.describe("The subject's key: `item.drafts:<project>/<id>`, `said:…`."),
+  modifiedAt: modifiedAt.optional().describe("The subject's `modifiedAt` as its text was read, for one that has a version."),
+})
+
 /** A spawn's fields, before the rules between them. */
 export const SPAWN_FIELDS = z.strictObject({
   project: id,
@@ -124,6 +130,11 @@ export const SPAWN_FIELDS = z.strictObject({
     .optional()
     .describe(
       "Extensions' spawn fields, by capability then field (`{roles: {role: 'builder'}}`): each value parsed by its field's schema and logged as `tower.x.<cap>.<field>` before the worker starts. A field no extension on the floor declares is `invalid`.",
+    ),
+  startedFrom: startedFrom
+    .optional()
+    .describe(
+      "The subject `prompt` came from, such as the kept item a worker is started on: logged as `tower.started-from` before the worker starts, and on its card as `startedFrom`. An extension reads it there to act on what it owns: drafts deletes a draft once a worker took it as its prompt. Needs a `prompt`. The subject may be gone. @since 2.85",
     ),
   by,
   hire: z
@@ -186,7 +197,8 @@ export const VERBS = {
       .refine((s) => s.cwd === undefined || s.cut === undefined, { message: 'A spawn takes `cwd` or `cut`, not both', path: ['cut'] })
       .refine((s) => !s.hire || s.by !== undefined, { message: 'A hire names its hirer: `by`', path: ['by'] })
       .refine((s) => s.prompt === undefined || s.skill === undefined, { message: 'A spawn takes `prompt` or `skill`, not both', path: ['skill'] })
-      .meta({ allOf: [{ not: { required: ['cwd', 'cut'] } }, { not: { required: ['prompt', 'skill'] } }] })
+      .refine((s) => !s.startedFrom || s.prompt?.trim(), { message: '`startedFrom` says what the prompt came from: give `prompt`', path: ['startedFrom'] })
+      .meta({ allOf: [{ not: { required: ['cwd', 'cut'] } }, { not: { required: ['prompt', 'skill'] } }, { dependentRequired: { startedFrom: ['prompt'] } }] })
       .describe(
         "Start a session in one of the project's directories or one of their worktrees (`cwd`, the hub when left out), or in a new worktree (`cut`); whatever else is left out is Claude's own default.",
       ),

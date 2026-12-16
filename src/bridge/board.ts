@@ -13,7 +13,7 @@ import { shellActivity, type Shell } from '../shared/terms.ts'
 import { reportedModels, runtimeDefaults, type ModelChoice, type RuntimeDefaults } from './defaults.ts'
 import { chainsOf, continuations, lineage, namer, threads, type Chains, type SessionRef, type Thread } from './chains.ts'
 import { accountsOf, commandLimits, type ExtraUsage, type LimitFacts, type LimitsFrom } from './rate-limits.ts'
-import { killedByHost, killedOutside, type CrewEdge, type Exemption, type RateLimit, type Session, type Shown, type SubagentRun } from './facts.ts'
+import { killedByHost, killedOutside, type CrewEdge, type Exemption, type RateLimit, type Session, type Shown, type StartedFrom, type SubagentRun } from './facts.ts'
 import type { Peer, Resource } from './resources.ts'
 import { bucketStart, nextBucket, today, weeklyBudget, type Today } from './stats.ts'
 import { withLiveness, type Ask, type Status } from './status.ts'
@@ -113,6 +113,11 @@ export type Card = {
    * What launch contributors exempted this worker from at its spawn (`tower.exempt`), each by its capability. @since 1.85
    */
   exempt?: Exemption[]
+  /**
+   * The subject its first prompt came from, by its key, with the version its text was read at: what the spawn said
+   * (`startedFrom`), kept through resumes. The subject may have changed since, or be gone. @since 2.85
+   */
+  startedFrom?: StartedFrom
   /**
    * The card of the worker this one reports to, as it runs now (carried on through resumes): the worker of its `crew`
    * edge, else its hirer. Only a worker's current card reports; nobody's when it reports to none.
@@ -681,6 +686,7 @@ const card = (
     hiredBy,
     crew: worker[0].facts.reportsTo,
     ...(exempt.length && { exempt }),
+    ...(worker[0].facts.startedFrom && { startedFrom: worker[0].facts.startedFrom }),
     checkout,
     ...life,
     enteredAt,
