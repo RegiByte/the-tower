@@ -85,6 +85,10 @@ const one = (name: string, s: { fresh?: true; worktree?: true; launch?: Launch; 
 /** Longer than a row of the terminal a scenario runs in. */
 const LONG_LABEL = 'Nuts that are roasted slowly in a heavy pan with a little salt, a spoon of butter and a few leaves of the sage that grows by the door'
 
+/** Text with no space to wrap at, longer than a row too: it breaks inside a word. */
+const UNSPACED_LABEL = '沿着河边的小路一直走到旧石桥，过桥以后向左转，穿过苹果园和麦田，再经过白色的小教堂，最后从村子北边的木门进去，把自行车停在院子里的大树下面'
+const UNSPACED_ANSWER = `https://example.com/${'abcdefghij'.repeat(12)}`
+
 const PERMISSION: On = { event: 'PermissionRequest' }
 
 export const SCENARIOS: Scenario[] = [
@@ -165,6 +169,11 @@ export const SCENARIOS: Scenario[] = [
       { pause: 1000, do: { answer: { t: 'pick', answers: [{ labels: ['Blue'] }] } } },
       { on: TURN },
     ],
+  }),
+  one('ask-questions-breaks', {
+    launch: LAUNCHES.dialogs,
+    prompt: String.raw`Use the AskUserQuestion tool once, with two questions, their options these exact JSON strings. First: "Which speed?", header "Speed", multiSelect true, options {"label":"Fast\nlane","description":"First line.\nSecond line.\n\n- a bullet"} and {"label":"Slow","description":"One.\n  Two\tindented."}. Second: "Which way?", header "Way", options {"label":"Left","description":"The left."} and {"label":"${UNSPACED_LABEL}","description":"The long way."}. Each \n is a real line break and \t a real tab. Then reply with just: done.`,
+    steps: [{ on: PERMISSION, pause: 3000, do: { answer: { t: 'pick', answers: [{ labels: ['Fast\nlane'], other: UNSPACED_ANSWER }, { labels: [UNSPACED_LABEL] }] } } }, { on: TURN }],
   }),
   one('ask-plan', {
     prompt: 'Call the EnterPlanMode tool. Then write a two-step plan for adding a CONTRIBUTING.md to this folder to your plan file, and call ExitPlanMode. Once the plan is approved, write CONTRIBUTING.md to this folder. Do not read any files.',

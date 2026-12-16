@@ -86,6 +86,13 @@ test('Claude: questions drawn while the terminal is unfocused, labels and descri
   assert.equal(claudeAsks.read('question', grid, undefined), undefined)
 })
 
+test('Claude: line breaks, drawn as �, and text wrapped inside a word read as what was asked and typed, on the options and on the review', async () => {
+  const other = `https://example.com/${'abcdefghij'.repeat(12)}`
+  const pairs = await replayed(fixture('ask-questions-breaks'), claudeAsks, [{ t: 'pick', answers: [{ labels: ['Fast\nlane'], other }, { labels: ['沿着河边的小路一直走到旧石桥，过桥以后向左转，穿过苹果园和麦田，再经过白色的小教堂，最后从村子北边的木门进去，把自行车停在院子里的大树下面'] }] }])
+  keysMatch(pairs)
+  assert.deepEqual(pairs.map(([, sent]) => sent), ['\r', '\x1b[B', '\x1b[B', other, '\x1b[B', '\r', '\x1b[B', '\r', '\r'])
+})
+
 test('Claude: a plan sent back with feedback, approved as manual, then its first edit denied', async () => {
   keysMatch(await replayed(fixture('ask-plan'), claudeAsks, [{ t: 'revise', feedback: 'Make it three steps' }, { t: 'approve', mode: 'manual' }, { t: 'deny' }]))
 })
