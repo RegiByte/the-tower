@@ -16,6 +16,9 @@ import { skillsIn } from './skills.ts'
 /** Where the bundled extensions live: one folder each, named by its id. */
 export const BUNDLED_DIR = path.join(import.meta.dirname, '..', 'extensions')
 
+/** Whether `dir` is a bundled extension's: what ships built there, `npm run build` builds in this checkout. */
+export const isBundledDir = (dir: string): boolean => dir.startsWith(BUNDLED_DIR + path.sep)
+
 export const MANIFEST_FILE = 'extension.json'
 
 export const CONTRACT_FILE = 'contract.json'

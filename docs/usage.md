@@ -204,8 +204,9 @@ reports it. `tower x quota limits` says how much is used, `tower x quota probes`
 
 A first-person tower with the tower page's full feature set: a floor per project, a desk per worker with its live
 screen, the elevator between floors, the shelf along the wall and the drafts on a corkboard. Sit at a desk to drive
-its worker through a real terminal. Build it once with `npm run tower3d`, then open `/r/tower3d/`, or put it on a
-floor's shelf (`{ "label": "Tower 3D", "renderer": "tower3d" }`).
+its worker through a real terminal. Open `/r/tower3d/`, or put it on a floor's shelf (`{ "label": "Tower 3D",
+"renderer": "tower3d" }`). It is a bundled extension: what it draws, its settings and how to turn it off are in
+[its README](../extensions/tower3d/README.md).
 
 ## Tips and patterns
 

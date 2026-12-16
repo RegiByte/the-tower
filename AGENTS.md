@@ -41,8 +41,8 @@ Each piece, and the kb entity that holds the rest:
   agent-readiness yield to PRINCIPLES.md. `tower-elements`
 - **tower** (`src/tower`): the renderer API at the config's `port`, the slot loop, the served modules. `tower-server`,
   `spine`
-- **renderers** (`renderers/`): the tower page, The Week and Tower 3D, disposable, served at `/r/<name>/`.
-  `renderers-in-config`, `web-tower`, `tower3d`; writing one: `docs/extending.md`
+- **renderers** (`renderers/`): the tower page, The Week and doc, disposable, served at `/r/<name>/`; the phone and
+  Tower 3D come from bundled extensions. `renderers-in-config`, `web-tower`, `phone`, `tower3d`; writing one: `docs/extending.md`
 - **extensions** (`extensions/`, `examples/extensions/`): one capability each, a manifest and optional server code.
   `extensions`
 
@@ -67,7 +67,7 @@ re-renders (`kb.mjs render`). `/kb verify` for a full check; `/kb build` to docu
   written through JSDoc (`tsconfig.client.json`, `tsconfig.page.json`). It is TypeScript 7: `tsc` only, no JS
   compiler API.
 - A fresh clone runs with `npm run setup`, which also configures and starts the real system. A worktree installs
-  with `npm ci` only, and first: without its own `node_modules`, typecheck quietly resolves the hub's install and
+  with `npm ci` only, which also builds the renderers that ship built (`npm run build`), and first: without its own `node_modules`, typecheck quietly resolves the hub's install and
   tests fail in about a millisecond (a stale install fails on `@types/node`).
 - Tests replay recorded session logs (`test/fixtures/*.jsonl`) through the bridge, check Tower 3D's models against
   their contract, and drive the tower's API over HTTP once (`test/server.test.ts`): `npm test`. Fixtures are real

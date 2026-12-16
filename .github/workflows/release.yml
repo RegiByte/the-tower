@@ -25,6 +25,6 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npm run tower3d
+      - run: npm run build
       - name: Tower.app's Swift sources compile
         run: xcrun swiftc -typecheck -swift-version 5 apps/macos/Sources/*.swift

@@ -42,10 +42,11 @@ update of the core never touches it.
   which lets any site read them too: a root that is a repo or a project folder would otherwise give the web its
   `.git` and `.env`. `/` redirects to the configured renderer ([`home`](ref:hub/src/tower/http.ts#home)), keeping
   the query, and the browser keeps the fragment (`/#<id>`).
-- *Available, derived.* A renderer is available while its entry exists. The core never builds a renderer: `npm run
-  tower3d` copies Tower 3D's pages into `out/` beside its bundle, so its root is built output and exists only once
-  built. An unbuilt renderer's URL shows a page naming the missing entry and linking those that are built; an
-  undeclared name's lists the declared ones.
+- *Available, derived.* A renderer is available while its entry exists. The core never builds a renderer: `npm ci`
+  builds those that ship built ([[bundled-renderer]]), Tower 3D's pages copied into `out/` beside its bundle, so its
+  root is built output. An unbuilt renderer's URL shows a page naming the missing entry and linking those that are
+  built, and for a bundled extension's ([`isBundledDir`](ref:hub/src/extensions.ts#isBundledDir)) the command that
+  builds it; an undeclared name's lists the declared ones.
 - *Its extension off or refused* (since 2.86). [`heldRenderers`](ref:hub/src/bridge/extensions.ts#heldRenderers) names
   the renderers of the extensions that don't run, read from each manifest as far as it goes, with why and the fix: the
   address answers that, as unbuilt does (`unavailable`), and so a shelf entry framing it. The entry costs only itself:

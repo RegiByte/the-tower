@@ -106,7 +106,7 @@ import { platform } from '../platform.ts'
 import { thumbnailOf } from '../thumbnails.ts'
 import { itemPath, itemsIn, itemText, itemVersion } from '../collections.ts'
 import { readLanded } from '../landed.ts'
-import { originUrl } from '../machine.ts'
+import { originUrl, REPO } from '../machine.ts'
 import { fontFile, packageDir } from '../packages.ts'
 import { readPatterns } from '../patterns.ts'
 import { declaredOf, defaultName, defaultRenderer, layoutReachOf, pickedThemeUrls, rendererFile, renderersOf, themeFile, themesOf, themesPicking, themeSheet, themeUrls, withLayoutProblems, type Themes } from '../renderers.ts'
@@ -121,7 +121,7 @@ import { jobsNow } from '../bridge/jobs.ts'
 import type { JobStream } from '../shared/jobs.ts'
 import { designCss, fonts } from '../shared/design.ts'
 import { MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated } from '../shared/extensions.ts'
-import { bundledClient, clientSource } from '../extensions.ts'
+import { bundledClient, clientSource, isBundledDir } from '../extensions.ts'
 import { fileVersions } from '../file-versions.ts'
 import { placedOn } from '../bridge/board.ts'
 import { briefConfig, callsignsOf, ConfigError, outsideProject, projectDirs, sessionDirs, shelfItem, towerHosts, worktreeName, type Config, type Project, type Renderer, type SessionLog, type ShelfEntry } from '../shared/model.ts'
@@ -645,7 +645,8 @@ export const httpServer = defineResource({
         if (file === undefined) return res.writeHead(302, { location: `/r/${name}/${query}`, ...FRESH }).end()
         if (!renderer.available) {
           const entry = path.join(renderer.root, renderer.entry)
-          return htmlPage(res, ERROR_STATUS.unavailable, problemPage(`${name} isn't built`, `${entry} doesn't exist`, `Build the renderer into its root and reload this page, or open one that is built: ${built}.`))
+          const how = isBundledDir(renderer.root) ? `Run <code>npm run build</code> in <code>${esc(REPO)}</code>` : 'Build the renderer into its root'
+          return htmlPage(res, ERROR_STATUS.unavailable, problemPage(`${name} isn't built`, `${entry} doesn't exist`, `${how} and reload this page, or open one that is built: ${built}.`))
         }
         const full = rendererFile(renderer, file || renderer.entry)
         if (!full || !statSync(full, { throwIfNoEntry: false })?.isFile()) return fail(res, 'not_found', `The renderer "${name}" serves no "${file}"`)
