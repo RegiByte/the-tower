@@ -151,9 +151,20 @@ test("views: the layout takes each field from the highest layer that sets it; hi
   assert.deepEqual(layout['floor.section'], { order: ['grid/grid'], hidden: ['policies/policies'] })
   assert.deepEqual(layout['card.panes'], { order: ['b/b'], options: { 'b/b': { x: 1 }, 'c/c': { y: 2 } } })
   assert.deepEqual(layoutOf({ r: { hidden: ['v/v'] } }, {}, { r: { order: ['v/v'] } }).r, { order: ['v/v'] })
-  const declaring = { extensions: [{ state: 'started', layout: { 'file.open': { order: ['files/code'], hidden: ['tower/text'] } } }, { state: 'failed', layout: { 'x.y': { order: ['x/x'] } } }] } as unknown as Board
+  const declaring = { extensions: [{ state: 'started', views: [], commands: [], layout: { 'file.open': { order: ['files/code'], hidden: ['tower/text'] } } }, { state: 'failed', views: [], commands: [], layout: { 'x.y': { order: ['x/x'] } } }] } as unknown as Board
   assert.deepEqual(declaredLayout(declaring, { 'card.panes': { order: ['a/a'] } }), { 'file.open': { order: ['files/code'], hidden: ['tower/text'] }, 'card.panes': { order: ['a/a'] } }, "a started extension's region defaults lie under the renderer's own")
   assert.deepEqual(layoutOf(declaredLayout(declaring, {}), { 'file.open': { order: ['tower/text'] } }, undefined)['file.open'], { order: ['tower/text'] }, 'a higher layer orders a view the default hid')
+})
+
+test('views: a view and a command are hidden in the regions they opt out of, until the config or the viewer orders or pins them there', () => {
+  const extension = (cap: string, state: string) => ({ provides: cap, state, views: [{ id: `${cap}/view`, optsOut: ['floor.section'] }, { id: `${cap}/other` }], commands: [{ name: 'open', optsOut: ['board.sign', 'floor.section'] }, { name: 'run' }] })
+  const board = { extensions: [extension('a', 'started'), extension('b', 'started'), extension('c', 'failed')] } as unknown as Board
+  const declared = declaredLayout(board, { 'board.sign': { hidden: ['x/x'] } })
+  assert.deepEqual(declared, { 'floor.section': { hidden: ['a/view', 'a/open', 'b/view', 'b/open'] }, 'board.sign': { hidden: ['a/open', 'b/open', 'x/x'] } })
+  assert.deepEqual(layoutOf(declared, { 'board.sign': { pinned: ['a/open'] } }, { 'floor.section': { order: ['b/view'] } }), {
+    'floor.section': { order: ['b/view'], hidden: ['a/view', 'a/open', 'b/open'] },
+    'board.sign': { pinned: ['a/open'], hidden: ['b/open', 'x/x'] },
+  })
 })
 
 test('views: display places a card on its worker view, its children in its tabs, and a view showing cards on the floor', () => {

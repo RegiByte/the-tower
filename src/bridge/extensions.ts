@@ -1202,6 +1202,7 @@ const commandsOf = (manifest: Manifest | undefined): ExtensionView['commands'] =
     ...(c.on && { on: c.on }),
     ...(c.accepts && { accepts: c.accepts }),
     ...(c.keys && { keys: c.keys }),
+    ...(c.optsOut && { optsOut: c.optsOut }),
     ...(c.deprecated && { deprecated: c.deprecated }),
   }))
 /** A region's fields in one order, compared across the manifests that declare it. */

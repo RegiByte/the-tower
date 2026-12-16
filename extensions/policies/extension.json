@@ -1,10 +1,10 @@
 {
   "id": "policies",
-  "version": "2.1",
+  "version": "2.2",
   "title": "Policies",
   "description": "Standing work the tower starts at its slots: a markdown file with a json header and the prose a run starts on.",
   "requires": {
-    "tower": "2.13"
+    "tower": "2.84"
   },
   "wants": { "guides": "1.0" },
   "items": { "guides": "guides" },
@@ -27,7 +27,10 @@
       "words": {
         "label": "Policies",
         "hint": "standing work the tower runs at its slots: rules, standing, Run now and Approve"
-      }
+      },
+      "optsOut": [
+        "floor.section"
+      ]
     },
     "tray": {
       "module": "tray.js",

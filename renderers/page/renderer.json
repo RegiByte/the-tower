@@ -43,8 +43,6 @@
     "board.main": { "hidden": ["tower/themes"] },
     "board.dialog": { "hidden": ["tower/themes"] },
     "board.nav": { "order": ["tower/stats"], "views": 4 },
-    "board.sign": { "hidden": ["guides/open"] },
-    "floor.section": { "hidden": ["policies/policies"] },
     "floor.trays": { "order": ["drafts/tray", "reviews/tray", "policies/tray"] },
     "card.panes": { "hidden": ["tower/shown"] },
     "card.head": { "lines": 1 },

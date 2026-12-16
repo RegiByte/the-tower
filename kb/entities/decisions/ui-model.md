@@ -204,7 +204,9 @@ and a framed document's section are the same thing.
   ([[region-overflow]]). Under the three, the defaults an extension gives the regions it declares
   (`regions.<id>.layout` in its manifest: `order`, `hidden` and `options` alone) are laid by
   [`declaredLayout`](ref:hub/src/shared/views.ts#declaredLayout): a region only its extension knows has a default only
-  that extension can give, and the user takes it back with a config line. An extension lays out only its own regions:
+  that extension can give, and the user takes it back with a config line. At the very bottom, each view and command is
+  hidden in the regions it opts out of (`optsOut`, the mirror of `optsInto`: [[region-overflow]]). An extension lays
+  out only its own regions:
   the tower drops its layout of a region any renderer declares as it resolves
   ([`withRendererLayouts`](ref:hub/src/bridge/extensions.ts#withRendererLayouts)).
 - *Picking a view* ([`pickView`](ref:hub/src/shared/views.ts#pickView)): for a typed subject, the first in the layout's
@@ -348,9 +350,9 @@ flowchart LR
   board --> fsec["floor.section: badges, verbs, asks, tidy"]
   fsec --> row["card.row: badges, lines"]
   board --> trays["floor.trays: views of collection, row"]
+  board --> foot["limits.foot: every view of a command's limits, row"]
   main --> card["tower/card on card"]
   main --> grid["grid/grid on floor"]
-  board --> foot["limits.foot: every view of a command's limits, row"]
   main --> others["tower/skyline · tower/archive · tower/collection<br/>tower/shelf · policies/policies · drafts/editor<br/>an item: the view its type picks"]
   grid --> cell["card.cell: tower/card, head shown or hidden"]
 ```

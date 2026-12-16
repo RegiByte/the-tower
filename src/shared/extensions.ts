@@ -210,9 +210,10 @@ export type SpawnOption = { value: string; label: string; hint?: string }
 /**
  * One of an extension's client commands as the board shows it: the export of a module served at `/x/<cap>/<module>`,
  * and `on`, the subject kinds every subject of which is offered it (`item.*`: every collection's items), those whose
- * `value.type` is one of `accepts` (since 1.98) when it has one.
+ * `value.type` is one of `accepts` (since 1.98) when it has one; `optsOut`, the regions it asks to be left out of, as a
+ * view's (since 2.84).
  */
-export type ExtensionCommand = { name: string; module: string; export: string; words: CommandWords; on?: string[]; accepts?: string[]; keys?: string[]; deprecated?: Deprecated }
+export type ExtensionCommand = { name: string; module: string; export: string; words: CommandWords; on?: string[]; accepts?: string[]; keys?: string[]; optsOut?: string[]; deprecated?: Deprecated }
 
 /**
  * One of an extension's views as the board shows it: `id`, `<provides>/<name>`, the export of a module served at
@@ -235,6 +236,8 @@ export type ExtensionViewEntry = {
   tab?: string
   /** The opt-in regions it asks to be offered in (`Region.optIn`): `board.nav`, the tower page's sidebar entries. @since 2.35 */
   optsInto?: string[]
+  /** The regions it asks to be left out of, hidden there under every layout (`declaredLayout`): `floor.section`. @since 2.84 */
+  optsOut?: string[]
 }
 
 /** What a fold may contribute beside its own part: the `adds` a manifest's fold declares. */
@@ -793,6 +796,13 @@ const Deprecated = z.strictObject({
   use: since(z.string().optional().describe('What to use instead, qualified: chime/ring.')),
   why: since(z.string().optional()),
 })
+const OptsOut = sinceAt('2.84')(
+  z
+    .array(z.string().regex(REGION_ID))
+    .min(1)
+    .optional()
+    .describe('The regions it is not offered in, by id, though they would draw it: where its extension already has a way in, or it would crowd the rest. A user whose layout orders or pins it there has it drawn.'),
+)
 const Cli = z.strictObject({
   stdin: since(z.string().min(1).optional().describe('The string field that receives stdin verbatim when it is a pipe or a file; without it the word takes nothing on stdin.')),
   positional: since(z.array(z.string().min(1)).min(1).optional().describe('The fields taken without a flag, in order; only the last may be an array, which takes all that is left.')),
@@ -968,6 +978,7 @@ const Command = z.strictObject({
       .describe("The media types of the subjects it is offered on, matched against a subject's value.type: a subject with no type isn't offered it."),
   ),
   keys: since(Chords.optional().describe("Default chords that run it on the subject in focus: the config's keys replace them.")),
+  optsOut: OptsOut,
   deprecated: since(Deprecated.optional()),
 })
 
@@ -1013,6 +1024,7 @@ const View = z.strictObject({
       .optional()
       .describe("The opt-in regions it asks to be offered in, by id: a region a renderer declares opt-in offers only the views that name it here, as the tower page's board.nav, the sidebar's entries, does."),
   ),
+  optsOut: OptsOut,
 })
 const RegionDecl = z.strictObject({
   subject: since(z.union([SubjectKind, ViewerKind])),

@@ -160,6 +160,12 @@ offers each as "Open <label>". The view's `tab` export is the entry's tally. Its
 `views` and `overflow` arrange it. A renderer of your own lists the entries with `placedEntries(placing, region)`, and
 `offeredIn` already applies `optIn`.
 
+**Leaving a region.** `optsOut` (since 2.84) on a view or a command names the regions it is not offered in though they
+would draw it, where its extension already has a way in: the policies view is on a floor, which its tray opens, so it
+names `floor.section` and the floor draws no second button for it. It hides that view or command alone, in every
+renderer with a region of that id, at the bottom of the layout (`declaredLayout`): a user whose layout orders or pins it
+there has it drawn. The palette still offers it.
+
 **The settings dialog.** `tower/settings` is a core view in `board.dialog`, a tab per region it declares
 (`settings.appearance`, `settings.access`, `settings.alerts`, `settings.layout`, `settings.extensions`), each of arity
 `all` at `list` and `optIn`, on a `settings` subject (`settingsSubject(tab)` in `/lib/board.js`), so a view for it is

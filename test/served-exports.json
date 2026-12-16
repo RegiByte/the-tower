@@ -307,6 +307,7 @@
       "commands.*.keys",
       "commands.*.module",
       "commands.*.on",
+      "commands.*.optsOut",
       "commands.*.words",
       "commands.*.words.destructive",
       "commands.*.words.hint",
@@ -447,6 +448,7 @@
       "views.*.on",
       "views.*.options",
       "views.*.optsInto",
+      "views.*.optsOut",
       "views.*.regions",
       "views.*.scales",
       "views.*.shows",
@@ -760,12 +762,12 @@
         "limitsOf": {
           "since": "2.0"
         },
-        "linesAt": {
-          "since": "2.0",
         "limitsSubject": {
           "since": "2.84",
           "stability": "provisional"
         },
+        "linesAt": {
+          "since": "2.0",
           "stability": "provisional"
         },
         "linesSubject": {
