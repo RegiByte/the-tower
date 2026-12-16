@@ -1555,7 +1555,10 @@ export function startPanels(started: PanelsDeps) {
     const d = draft
     if (d) {
       if (keepsApart(d)) toast('Your edits were kept as a new draft')
+      saving.draft = d
+      const { id } = d
       saving.last = leave(draftIo, d)
+      void saving.last.then(() => id && d.id !== id && toast('That draft is gone: your edits were kept as a new draft'))
     }
     draftDropped()
   }
@@ -1563,6 +1566,7 @@ export function startPanels(started: PanelsDeps) {
   function saveDraft() {
     clearTimeout(saveTimer)
     const d = draft!
+    saving.draft = d
     saving.last = save(draftIo, d)
     saving.last.then(() => draft === d && renderPanel())
   }
@@ -1571,6 +1575,7 @@ export function startPanels(started: PanelsDeps) {
     const outcome = await follow(draftIo, d, draftItem(boardNow()!.floors, d.project, d.id!))
     if (draft !== d) return
     if (outcome === 'gone') return (dropDraftPanel(), toast('The draft was deleted elsewhere'))
+    if (outcome === 'apart') toast('That draft is gone: your edits were kept as a new draft')
     if (outcome === 'replaced') draftText.value = d.text
     renderPanel()
   }
@@ -1606,6 +1611,7 @@ export function startPanels(started: PanelsDeps) {
     const what = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act
     const d = draft
     if (!d || (what !== 'take' && what !== 'keep')) return
+    saving.draft = d
     saving.last = settle(draftIo, d, what === 'take')
     if (what === 'take') draftText.value = d.text
     renderPanel()

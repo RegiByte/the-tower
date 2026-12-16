@@ -11,6 +11,7 @@ export {
   closedIn,
   spawnIn,
   spawnSource,
+  startedFrom,
   wireSpawn,
 } from '../shared/spawn.ts'
 export type {

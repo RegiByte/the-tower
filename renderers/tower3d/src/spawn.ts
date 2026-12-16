@@ -1,7 +1,7 @@
-import type { DraftIo } from '../../../extensions/drafts/client/drafts.ts'
+import type { Draft, DraftIo } from '../../../extensions/drafts/client/drafts.ts'
 import type { Call } from '/lib/extension.js'
 import { type Held } from './acts.ts'
-import { type SpawnSource, wireSpawn } from '/lib/spawn.js'
+import { type SpawnSource, startedFrom, wireSpawn } from '/lib/spawn.js'
 import '/lib-ui/combobox.js'
 import { hiringHandlers, noHires } from './hiring.ts'
 import type { Tower } from './api.ts'
@@ -49,15 +49,15 @@ export function startSpawn(started: SpawnDeps) {
     return d.t === 'starting' ? d.project : undefined
   }
 
-  /** A worker with `form` on a floor, on the carried note `on` if given (`hiring`). */
-  const hireWith = (project: string, form: SpawnForm, on: Held | undefined) =>
-    hiring.dispatch({ type: 'hire', project, name: floorOf(project).name, form, on, starting: dialogStarting() })
+  /** A worker with `form` on a floor, on the carried note if given (`hiring`). */
+  const hireWith = (project: string, form: SpawnForm, draft: Sent | undefined) =>
+    hiring.dispatch({ type: 'hire', project, name: floorOf(project).name, form, on: draft?.note, ...(draft && { from: sourceOf(draft) }), starting: dialogStarting() })
 
   /** A worker where the floor starts one unless told, its own worktree or the hub: you sit down at it once its desk shows. */
   const hire = (project: string) => hireWith(project, spawnDefaults(floorOf(project)), undefined)
 
-  /** The editor's last save, which a note's text is read after. */
-  const saving = { last: Promise.resolve(true) }
+  /** The editor's last save, which a note's text is read after, and the draft it saved. */
+  const saving: { last: Promise<boolean>; draft?: Draft } = { last: Promise.resolve(true) }
 
   /** The draft in your hand now: the verbs that send it are offered only while you hold one. */
   const inHand = () => heldIn(port.state().hand)!
@@ -70,6 +70,19 @@ export function startSpawn(started: SpawnDeps) {
 
   /** Empty hands, if `note` is still in them. */
   const dropIfHeld = (note: Held) => holding(note) && port.dispatch({ type: 'hand/drop' })
+
+  /**
+   * `note` as a worker starts on it. The board may not carry the editor's last save yet, so a text that is that save's
+   * takes its version; any other takes the one the board showed before the text was read, never a newer one than it has.
+   */
+  async function carried(note: Held): Promise<Sent | undefined> {
+    const shown = draftItem(boardNow()!.floors, note.project, note.id)
+    const text = await carriedText(note)
+    if (!shown || text === undefined) return undefined
+    const d = saving.draft
+    const justSaved = d?.project === note.project && d.id === note.id && d.saved === text
+    return { note, text, modifiedAt: justSaved ? d.modifiedAt! : shown.modifiedAt }
+  }
 
   /** `note`'s text as it is on disk now, `undefined` when it can't be sent: a note that can't be read stays in hand. */
   async function carriedText(note: Held) {
@@ -105,13 +118,13 @@ export function startSpawn(started: SpawnDeps) {
 
   const handOver = (c: Call<'submit'>) => sendCarried(async (text) => (await offered(c, { text }))?.t === 'ok')
 
-  /** A worker hired on the carried note goes to work on it alone: you stay where you are, and the note leaves your hand once it started. */
+  /** A worker hired on the carried note goes to work on it alone: you stay where you are, and the note leaves your hand once it started. The drafts extension deletes it once the worker takes it. */
   async function hireOnNote(project: string) {
     const note = inHand()
     if (hiredOn(note)) return toast(HIRED_ON_NOTE)
     if (handing) return
-    const prompt = await carriedText(note)
-    if (prompt !== undefined) hireWith(project, spawnDefaults(floorOf(project), prompt), note)
+    const draft = await carried(note)
+    if (draft) hireWith(project, spawnDefaults(floorOf(project), draft.text), draft)
   }
 
   const HIRED_ON_NOTE = 'A worker is being hired on the draft in your hand'
@@ -159,13 +172,18 @@ export function startSpawn(started: SpawnDeps) {
     state: noHires<Held>(),
     handlers: hiringHandlers<Held>(),
     execute: {
-      run: ({ project, form }, dispatch) =>
-        void Promise.resolve().then(() => tower.run(...spawnCall(floorOf(project), form))).then(
-          (reply) => dispatch({ type: 'replied', project, reply }),
-          (err: Error) => dispatch({ type: 'failed', project, message: err.message }),
-        ),
+      run: ({ project, form, from }, dispatch) =>
+        void Promise.resolve()
+          .then(() => {
+            const [call, body] = spawnCall(floorOf(project), form)
+            return tower.run(call, { ...body, ...(from && { startedFrom: startedFrom(from) }) })
+          })
+          .then(
+            (reply) => dispatch({ type: 'replied', project, reply }),
+            (err: Error) => dispatch({ type: 'failed', project, message: err.message }),
+          ),
       started: ({ id, on }, dispatch) => {
-        if (on) void sent(on)
+        if (on) dropIfHeld(on)
         else port.dispatch({ type: 'pend', pending: { desk: id } })
         dispatch({ type: 'board', board: boardNow()! })
       },
@@ -179,9 +197,8 @@ export function startSpawn(started: SpawnDeps) {
 
   async function openSpawnOnNote(project: string, note: Held) {
     if (hiredOn(note)) return toast(HIRED_ON_NOTE)
-    const item = draftItem(boardNow()!.floors, note.project, note.id)
-    const text = await carriedText(note)
-    if (item && text !== undefined) openSpawn(project, { note, text, modifiedAt: item.modifiedAt })
+    const draft = await carried(note)
+    if (draft) openSpawn(project, draft)
   }
 
   return { draftIo, hire, saving, handOver, hireOnNote, spawn, openSpawn, hiring, openSpawnOnNote }
