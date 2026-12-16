@@ -535,6 +535,7 @@
       "hook.tower/discard.done",
       "hook.tower/discard.record",
       "hook.tower/spawn.gate",
+      "hook.tower/spawn.unsent",
       "hook.tower/tidy.apply",
       "kind.tower/rate-limits",
       "problem.cli",

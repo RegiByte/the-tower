@@ -54,6 +54,12 @@ const discardRecorded = z.object({
   note: z.string().optional().describe('What the answerer recorded, in words.'),
   item: z.object({ collection: z.string(), id: z.string() }).optional().describe('The collection item the record is in, as it stands after the answer. @since 1.94'),
 })
+/** A failed answer, as a verb's reply names it: first in its union, since an answer whose every field is optional takes any object. */
+const answerFailed = z.object({ code: z.string(), message: z.string() })
+const unsentKept = z.object({
+  note: z.string().optional().describe('What was kept and where, in words for the user.'),
+  item: z.object({ project: id, collection: id, id }).optional().describe('The collection item the words are in.'),
+})
 const launch = {
   model: z.string().optional(),
   effort: z.string().optional(),
@@ -203,6 +209,21 @@ export const VERBS = {
         "Start a session in one of the project's directories or one of their worktrees (`cwd`, the hub when left out), or in a new worktree (`cut`); whatever else is left out is Claude's own default.",
       ),
     reply: spawned.extend({ cut: cutReply.optional() }),
+  },
+  'spawn/unsent': {
+    input: z
+      .strictObject({
+        project: id.describe('The floor they were typed for.'),
+        text: z.string().refine((text) => text.trim() !== '', 'words: a blank prompt has nothing to keep'),
+        startedFrom: startedFrom.optional().describe('The subject the form was opened on, when it was opened on one.'),
+      })
+      .describe(
+        "Words typed for a new worker that never started, as its form closes: handed to every extension on the floor that offers to keep them (it answers `tower/spawn.unsent`), drafts among them. The reply's `x` says what each did; with none there, the words are kept nowhere. @since 2.85",
+      ),
+    reply: z.object({
+      t: z.literal('unsent'),
+      x: z.record(z.string(), z.union([answerFailed.describe("Why it couldn't keep them."), unsentKept])).describe('What each extension that answered did with them, by capability.'),
+    }),
   },
   resume: {
     input: z
@@ -690,6 +711,16 @@ const hooks = {
     description:
       "Raised by spawn, resume and fork once the launch contributors merged, before the crew edge, the cut and the host: the core answers first with the floor's hiring limits, then each answerer in fold order, and the first refusal refuses the verb. A failed answer (down, a throw, an `ApiError`, off the schema, none within 10 s) is a problem on its answerer, and the verb goes on.",
     since: '1.107',
+  },
+  'spawn.unsent': {
+    payload: z.object({ project: id, text: z.string(), startedFrom: startedFrom.optional() }),
+    answer: unsentKept,
+    combine: 'report',
+    field: 'x',
+    deadline: 10,
+    description:
+      "Raised by spawn/unsent with the words of a new-worker form that closed without starting one, and the subject it was opened on: each answerer may keep them, and says where; `{}` keeps nothing. Every answerer is asked, so two that keep words both do. A failed answer is named in the reply's `x.<cap>`.",
+    since: '2.85',
   },
   'tidy.apply': {
     payload: z.object({ project: id, keys: z.array(z.string()) }),

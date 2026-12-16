@@ -63,7 +63,7 @@
  *                       core view or client reaches, transpiled alone with its imports as URLs, and each npm package one
  *                       imports, bundled as one module; every page gets one instance of each (src/tower/served.ts). At
  *                       `<url>.<hash>.js`, the text a renderer page's import map named, cached as immutable
- *   POST /spawn {project, cwd? | cut: {name?, branch?, base? | from}, model?, effort?, prompt?, startedFrom?, by?, hire?} | /resume {id, conversation, prompt?} | /keys {id, data, by?}
+ *   POST /spawn {project, cwd? | cut: {name?, branch?, base? | from}, model?, effort?, prompt?, startedFrom?, by?, hire?} | /spawn/unsent {project, text, startedFrom?} | /resume {id, conversation, prompt?} | /keys {id, data, by?}
  *        | /resize {id, cols, rows} | /kill {id, by?}   relayed to the host; a `cut` first cuts (or forks) a worktree in every dir of the project
  *   POST /worktree/recut {project, name} | /worktree/prune {project, name} | /worktree/remove {project, name}
  *        | /worktree/discard {project, name, author, held}
