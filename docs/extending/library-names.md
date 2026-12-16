@@ -542,6 +542,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `saidWhat` | `/lib/brief.js` | What a prompt, answer or step of a brief is, in words, by its key: "the prompt", "the message", the agent's words by `agent`, its runtime's label. |
 | `satellitesOf` | `/lib/cards.js` | The worker's subagents to draw at `now`: those running, and those that ended a turn under `SUBAGENT_FADE_MS` ago, oldest first. |
 | `sawAll` | `/lib/viewer.js` | `seen` with `ids` added, or `undefined` when it holds them all already, so a renderer writes only on a change. |
+| `sayAnswering` | `/lib/view.js` | Says that the view in `host` shows, or no longer shows, where its worker is answered: a bubbling `answering` event, its `detail` whether it does. |
 | `Scale` | `/lib/layout.js` | The room a view is drawn in, from a `chip` to a `pane`. |
 | `Scheme` | `/lib/design.js` | A colour scheme: `light` or `dark`. |
 | `scopeOf` | `/lib/changes.js` | The scope a worker's changes are read at: `all` until the viewer picks another. |

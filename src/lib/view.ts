@@ -97,6 +97,7 @@ export {
   paintOnce,
   rendererLayer,
   viewCss,
+  sayAnswering,
   viewLayer,
 } from '../shared/view-parts.ts'
 export {

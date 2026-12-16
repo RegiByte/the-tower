@@ -143,12 +143,12 @@ its button looks dead. Answer each of these:
 
 | Call | Made by | What it asks |
 |---|---|---|
-| `run('pane-terminal', card)` | the worker view's "Open terminal", while the worker waits on an answer | open the worker's terminal, the tab of `tower/terminal` |
+| `run('pane-terminal', card)` | the worker view's "Open terminal", while the worker waits on an answer and its tab shown isn't where it is answered | open the worker's terminal, the tab of `tower/terminal` |
 | `run('spawn', on)` | the skyline, on a floor; the drafts editor, on a draft | open your new-worker form on `on.project`, filled from `on` (`spawnSource`) |
 | `run('<cap>/<name>', on)` | any view | run an extension's action: `runActionOn(board, name, on, kit)` of `/lib/layout.js` (since 2.89) finds it, confirms a destructive one and runs it |
 | `display('board')` | the worker view's ✕, with no `view` | show whatever your page shows with no worker open |
 | `display(subject)` | any view | show the subject; one below a worker, hand to the worker view's `show` |
-| `display(subject, { view })` | the Brief's composer, with `tower/terminal`; Stats, a collection's, an item's and a shelf entry's own ways on; extensions' trays and commands | show it in that view, whatever the subject: for a worker, open that view's tab; on the board, that view in place of your page with no worker open |
+| `display(subject, { view })` | the Brief's composer, with `tower/terminal`; the worker view's "Open Brief", with `tower/brief`; Stats, a collection's, an item's and a shelf entry's own ways on; extensions' trays and commands | show it in that view, whatever the subject: for a worker, open that view's tab; on the board, that view in place of your page with no worker open |
 
 `spawn` and `pane-terminal` are commands of the tower's keymap, the only two its views run.
 
@@ -167,6 +167,15 @@ only while seen stops there. A view on `card` has a tab where its `tab` export a
 host when that changes. `show(subject)` reaches a tab through the card: `display` of a conversation opens the Brief, of
 lines (`linesSubject`) Changes at them, of a showing its tab. The core's `tower/shown` is offered in `card.panes` too;
 the page's own layout hides it, and naming it in `card.panes`' `order` shows it again.
+
+**Answering a wait.** While its worker waits on a permission, a question, a plan or the trust screen, the Brief holds
+the form that answers it in its composer's place, with nothing for your renderer to write (since 2.90). The worker view
+draws its ask bar, with "Open Brief" and "Open terminal", only while the tab shown is not one that answers: a view of
+yours where the worker is answered says so with `sayAnswering(host, on)` of `/lib/view.js`, as it mounts, as its
+`visible` is told, and false as it closes. To draw the form elsewhere, `answerIn(el, { tower, terminal })` of
+`/lib/answer.js` runs it in an element of yours: `follow(card, wait)` it on every board, with the worker's entry of
+`board.waiting`, and style it with `answerCss` and `markdownCss`. `answerKind(card, wait)` is `undefined` where only the
+terminal answers.
 
 **Picked lines.** Lines picked in a worker's Changes are a `lines` subject (`linesSubject` in `/lib/board.js`), held
 only by the page that picked them. The Changes ask the kit for `lines.acts`, a region of commands and one view at `row`:

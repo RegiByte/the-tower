@@ -3,11 +3,11 @@
  * permission that writes nothing, Claude's trust screen); anything more opens the ask sheet. Then the news, one row
  * each, with Done. Pure: html from the board and the Inbox the `inbox` extension derives.
  */
+import { answerKind } from '/lib/answer.js'
 import { lampOf } from '/lib/cards.js'
 import { actionWords } from '/lib/layout.js'
 import { domId } from '/lib/morph.js'
 import { esc, span } from '/lib/words.js'
-import { askKind, callOfWait } from './ask.js'
 
 /**
  * @import { Board, Card, Wait } from '/lib/board.js'
@@ -21,6 +21,9 @@ import { askKind, callOfWait } from './ask.js'
  * @typedef {{ card: (id: string) => Card | undefined, floorHtml: (project: string) => string, hrefOf: (subject: string) => string | undefined, shownTitle: (subject: string) => string | undefined, sending: Set<string> }} InboxDeps
  */
 
+/** A worker's terminal, as the phone names it: it shows none. */
+export const TERMINAL = 'its terminal on the computer'
+
 /** @param {number} n @param {string} one */
 const counted = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
 
@@ -32,9 +35,9 @@ export const ago = (at) => {
 
 /** Why a worker waits on you, in a few words: what its wait asks, a permission by the tool it asks to run. @param {Card} c @param {Wait | undefined} w */
 export const whyOf = (c, w) => {
-  const kind = askKind(c, w)
+  const kind = answerKind(c, w)
   const ask = w?.asked
-  if (kind === 'login') return "held by Claude's sign-in"
+  if (c.blocked === 'login') return "held by Claude's sign-in"
   if (kind === 'trust') return "held by Claude's trust screen"
   if (kind === 'question') return ask?.t === 'question' && ask.questions.length > 1 ? `asks ${ask.questions.length} questions` : 'asks a question'
   if (kind === 'plan') return 'wants its plan approved'
@@ -50,14 +53,14 @@ const btn = (attrs, label, cls = '') => `<button type="button" class="act ${cls}
 
 /** The body of a worker's ask card: what it asks, and the one-tap answer or the way into the sheet. @param {Card} c @param {Wait | undefined} w @param {InboxDeps} deps */
 const askBody = (c, w, deps) => {
-  const kind = askKind(c, w)
+  const kind = answerKind(c, w)
   const off = w && deps.sending.has(w.key) ? ' disabled' : ''
   const id = esc(c.id)
   const open = (/** @type {string} */ label) => `<div class="acts">${btn(`data-ask="${id}"`, label, 'wide')}</div>`
   if (kind === 'trust') return `<p class="what">Trust the files in ${esc(c.cwd.split('/').pop() ?? c.cwd)}? In a git repository this trusts all of it, and its settings can run commands.</p><div class="acts">${btn(`data-row-answer="trust" data-card="${id}"${off}`, 'Yes, I trust it', 'primary wide')}</div>`
-  if (kind === 'login') return `<p class="what">Claude needs a sign-in on the computer the tower runs on.</p>`
-  if (kind === 'terminal') return `<p class="what">It asks in a way the phone can't answer: answer it in its terminal on the computer.</p>`
-  const ask = /** @type {NonNullable<Wait['asked']>} */ (callOfWait(w)?.ask)
+  if (c.blocked === 'login') return `<p class="what">Claude needs a sign-in on the computer the tower runs on.</p>`
+  if (!kind) return `<p class="what">It asks in a way the phone can't answer: answer it in ${TERMINAL}.</p>`
+  const ask = /** @type {NonNullable<Wait['asked']>} */ (w?.asked)
   if (ask.t === 'question') {
     const first = ask.questions[0]
     return `<p class="what">${esc(first?.text ?? '')}</p>${open(ask.questions.length > 1 ? `Answer ${ask.questions.length} questions` : 'Answer')}`

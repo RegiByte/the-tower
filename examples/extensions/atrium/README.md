@@ -8,7 +8,8 @@ its terminal and the buttons extensions add already drawn.
 ### A renderer, at `/r/atrium/`
 
 **Every floor and its workers**, live, beside **the worker you open**: its tabs, extensions' among them, its terminal to
-type in, and extensions' buttons in its header. It follows your scheme and theme, and says so when the tower stops
+type in, and extensions' buttons in its header. What a worker asks (a permission, a question, a plan) is answered there too:
+the Brief brings the form. It follows your scheme and theme, and says so when the tower stops
 answering.
 
 | Light | Dark |
@@ -63,7 +64,6 @@ For types in your editor, run [`tower types .`](../../../docs/extending/library.
 
 Left out, and where to look:
 
-- **Answering a wait** (a permission, a question): its "Open terminal" goes to where it is answered. [The API](../../../docs/extending/api.md#the-api) has the verb, `ask/answer`.
 - **The palette**: `paletteEntries` of `/lib/palette.js` ([every name](../../../docs/extending/library-names.md)).
 - **A ⋯ menu for buttons that don't fit**: here they wrap. [When a region is full](../../../docs/extending/regions.md).
 - **Shown files as tabs**: they open in a browser tab. [Views by type](../../../docs/extending/views.md#views).
