@@ -24,6 +24,7 @@ The ranking is shared code, so every renderer orders a region alike. Each functi
 | `exemptionsOf`, `badgesOf` | `/lib/layout.js` | a card's exemptions, and every badge in drawing order |
 | `drawnActions`, `addedButtonHtml` | `/lib/layout.js` | what a region draws of ranked actions, one action as a button |
 | `actionRegion` | `/lib/layout.js` | a whole `wrap` region of actions, for a renderer's `kit.region`, drawn into the element the view marked to hold them, else into the one it is handed (since 2.88) |
+| `heldIn` | `/lib/layout.js` | the element a view marked to hold one part of a region (since 2.88, [below](#the-marks-a-view-and-a-fill-share)) |
 | `menuPins` | `/lib/palette.js` | what a region beside a subject can pin of its menu (`subjectMenu`, `MENU_LINE_IDS`) |
 | `placedEntries` | `/lib/layout.js` | in a region that `opens` its views elsewhere, the entries in place and behind its menu |
 | `headRanked` | `/lib/layout.js` | a head's fill order |
@@ -57,8 +58,34 @@ in `/lib/viewer.js`). Mark them with a dot; newness never changes the ranking. W
 `seenOf(null, offeredIds(board))` once. Add to `seen` with `sawAll(seen, ids)` when the viewer runs, pins or hides an
 action, opens a menu that lists it, or sees it drawn in place in a focused window.
 
-A view and the renderer that fills a region inside it share one head. The view marks what the region's fit takes into
-account:
+## The marks a view and a fill share
+
+**What a fill is handed.** The element a view gives `kit.region`, and the host hands your `fills`, may hold the view's own
+parts: `tower/card` gives `card.head` its whole head and `card.panes` the element it is mounted in. So a fill never
+empties it, adds only what it removes on `close`, and looks for the places the view marked with `data-holds`, by
+`heldIn(el, what)` (since 2.88):
+
+| `data-holds` | What goes there |
+|---|---|
+| `badges`, `lines`, `actions` | what extensions add, by what it is; the three in `card.head` |
+| `tabs` | a tabs region's row of tabs |
+| `views` | the views its tabs open, which takes the room left |
+
+```js
+import { actionRegion, heldIn } from '/lib/layout.js'
+
+const fills = {
+  contributions: (el, id, subject) => actionRegion(el, subject, { board, entry: () => layout()[id], holds: holdsOf(id) }, kit),
+  tabs: (el, id, subject) => myTabs(heldIn(el, 'tabs') ?? el, heldIn(el, 'views') ?? el, subject),
+}
+```
+
+A view with a place for a part marks it; one that gives an element for the region alone marks nothing, and the fill
+draws in `el`. `actionRegion` does this for the actions. A view of yours marks its places the same way, with
+`data-owned` on each so its redraws leave what the fill drew ([Redrawing](library.md#the-library)).
+
+**What a region's fit takes into account.** A view and the renderer that fills a region inside it share one head, so the
+view also marks:
 
 - `data-tuck="<rank>"` with an `aria-label`: a control of the view's the region may tuck as a last resort, the lowest
   rank first, after every contribution. Its menu item calls the original's `click()`, so the view's handler runs

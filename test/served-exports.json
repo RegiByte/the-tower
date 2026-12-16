@@ -2209,6 +2209,9 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "heldIn": {
+          "since": "2.88"
+        },
         "isCommand": {
           "since": "2.0",
           "stability": "provisional"
