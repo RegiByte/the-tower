@@ -543,12 +543,12 @@ const workerHash = (id, pane) => `#w/${encodeURIComponent(id)}${pane === undefin
 
 /**
  * The views a worker's screen offers as its segments, in the layout's order: those the tower offers on its card in
- * `card.panes` that the phone can host, a view that itself holds the region (the page's worker view) not among them.
+ * `card.panes` that the phone can host.
  * @param {Subject} s
  */
 const panesOn = (s) =>
   ordered(
-    offeredIn(viewsOf(board()), PANES, layout(), declared.kit ?? [], s).filter((v) => v.module && !v.regions?.includes(PANES.id)),
+    offeredIn(viewsOf(board()), PANES, layout(), declared.kit ?? [], s).filter((v) => v.module),
     layout()[PANES.id]?.order,
   )
 

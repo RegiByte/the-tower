@@ -193,7 +193,6 @@ export function regions(deps) {
    * @returns {RegionHandle & { tabs: () => { views: string[], open: string | undefined, at: { view: string, subject: string } | undefined }, toPane: (id: string) => boolean, focusTerminal: () => void }}
    */
   function tabs(host, region, subject, options, scope) {
-    const hostView = /** @type {HTMLElement | null} */ (host.closest('[data-view]'))?.dataset.view
     /** The mount the strip is drawn in: its tabs' and panels' ids start with it, so a worker drawn twice repeats none. */
     const mountScope = /** @type {HTMLElement} */ (host.closest('[data-scope]')).dataset.scope
     const slot = (/** @type {string} */ name) => /** @type {HTMLElement} */ ([...host.querySelectorAll(`[data-holds~="${name}"]`)].find((el) => el.closest('[data-view]') === host.closest('[data-view]')) ?? host)
@@ -227,11 +226,11 @@ export function regions(deps) {
     }
 
     /** Whether a view offered here still waits for its module to say whether it has a tab: no tab opens before, so the default can't pick one it would pass over. */
-    const waiting = () => offeredIn(views(), region, layout(), deps.kit, subject).some((v) => v.id !== hostView && v.module && v.tab && !hosting.loaded(v))
+    const waiting = () => offeredIn(views(), region, layout(), deps.kit, subject).some((v) => v.module && v.tab && !hosting.loaded(v))
 
     /** @returns {TabOf[]} */
     function tabsOf() {
-      const offered = offeredIn(views(), region, layout(), deps.kit, subject).filter((v) => v.id !== hostView && v.module)
+      const offered = offeredIn(views(), region, layout(), deps.kit, subject).filter((v) => v.module)
       const own = ordered(offered, layout()[region.id]?.order).flatMap((v) => {
         const words = exported(v, subject)
         return words === undefined || words === 'waiting' ? [] : [{ key: tabKey(v.id, subject.key), view: v, subject, words }]

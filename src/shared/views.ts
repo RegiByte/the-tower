@@ -444,7 +444,8 @@ export const viewOn = (on: readonly string[], subject: Pick<Subject, 'kind' | 'v
 /**
  * The views `region` offers on `subject`: those on it (`viewOn`), at the region's scale, needing only what `kit`
  * lends, asking for it by name when it is opt-in (`Region.optIn`, since 2.35), not hidden there, on a floor their
- * extension is on.
+ * extension is on. A view that declares the region (`View.regions`) holds it, so it is never offered inside itself:
+ * a worker's tabs (`card.panes`) don't offer the worker view (since 2.88).
  */
 export const offeredIn = (views: View[], region: Region, layout: Layout, kit: readonly KitMember[], subject: Subject): View[] =>
   views.filter(
@@ -454,6 +455,7 @@ export const offeredIn = (views: View[], region: Region, layout: Layout, kit: re
       (v.needs ?? []).every((m) => (kit as readonly string[]).includes(m)) &&
       (!region.optIn || !!v.optsInto?.includes(region.id)) &&
       !layout[region.id]?.hidden?.includes(v.id) &&
+      !v.regions?.includes(region.id) &&
       !(subject.project !== undefined && v.off?.includes(subject.project)),
   )
 
@@ -557,6 +559,7 @@ const tabFor = (p: Placing, host: View, level: Subject, below: Subject, pick: (o
         (v) =>
           (viewOn(v.on, below) || (below.key !== level.key && onKind(v.shows ?? [], below.kind))) &&
           (!region.scale || v.scales.includes(region.scale)) &&
+          !v.regions?.includes(region.id) &&
           !p.layout[region.id]?.hidden?.includes(v.id),
       )
       const all = ordered(offered, p.layout[region.id]?.order)
