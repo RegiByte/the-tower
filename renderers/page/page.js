@@ -2297,8 +2297,7 @@ const forPhone = renderers.renderers.findLast((r) => r.madeFor === 'phone' && r.
 
 /** On a phone's screen, offers once the renderer made for one. */
 if (forPhone && matchMedia(PHONE_SCREEN).matches && !(await tower.store.get(PHONE_OFFER_KEY))) {
-  const title = forPhone.title ?? forPhone.name
-  closableNotice(`On a phone, ${title} fits better.`, { label: `Open ${title}`, run: () => location.assign(rendererUrl(forPhone.name)) }, () =>
+  closableNotice(`Made for a phone: ${forPhone.title ?? forPhone.name}.`, { label: 'Open it', run: () => location.assign(rendererUrl(forPhone.name)) }, () =>
     tower.store.set(PHONE_OFFER_KEY, 'closed'),
   )
 }
