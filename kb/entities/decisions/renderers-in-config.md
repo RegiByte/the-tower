@@ -2,12 +2,12 @@
 {
   "type": "decision",
   "name": "Renderers are declared in the config, served at /r/<name>/",
-  "summary": "A renderer is a directory of built files the tower serves at /r/<name>/ at its origin. The core declares page (the tower page), week (The Week), tower3d, doc (one view in a tab of its own) and phone (the workers, their Briefs and what was shown, on a phone); an extension contributes more in its manifest; the config's renderers add to them or override their fields, renderer picks what / opens, and each renderer's settings pass through unread. Available is derived: the entry exists. Each renderer declares in a renderer.json at its root the regions it draws contributions in, its kit, the chords it keeps, its default layout and whether it is listed, served with it, and landing says where an extension's contributions land. A shelf entry { renderer: <name> } frames a declared renderer in the tower page, settings and all.",
+  "summary": "A renderer is a directory of built files the tower serves at /r/<name>/ at its origin. The core declares page (the tower page), week (The Week), tower3d and doc (one view in a tab of its own); an extension contributes more in its manifest; the config's renderers add to them or override their fields, renderer picks what / opens, and each renderer's settings pass through unread. Available is derived: the entry exists. Each renderer declares in a renderer.json at its root the regions it draws contributions in, its kit, the chords it keeps, its default layout and whether it is listed, served with it, and landing says where an extension's contributions land. A shelf entry { renderer: <name> } frames a declared renderer in the tower page, settings and all.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
   "reviewed": "2026-12-16",
-  "refs": ["hub/src/shared/model.ts#ShelfEntry", "hub/src/renderers.ts#BUILT_INS", "hub/renderers/doc/doc.js", "hub/renderers/doc/renderer.json", "hub/renderers/phone/phone.js", "hub/renderers/phone/inbox.js", "hub/renderers/phone/workers.js", "hub/renderers/phone/library.js", "hub/renderers/phone/renderer.json", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/renderers.ts#renderersOf", "hub/src/renderers.ts#defaultRenderer", "hub/src/renderers.ts#rendererFile", "hub/src/shelf.ts#hiddenBelow", "hub/src/shared/model.ts#RendererConfig", "hub/src/tower/http.ts#rendered", "hub/src/tower/http.ts#home", "hub/src/tower/http.ts#renderersRead", "hub/src/tower/tower.js", "hub/src/shared/shelf-words.ts#renderersHtml", "hub/renderers/tower3d/src/acts.ts#catName", "hub/src/renderers.ts#declaredAt", "hub/src/shared/regions.ts#Region", "hub/src/shared/regions.ts#landing", "hub/src/shared/regions.ts#CLI_REGIONS", "hub/renderers/page/renderer.json", "hub/renderers/tower3d/renderer.json", "hub/renderers/week/renderer.json", "hub/src/renderers.ts#layoutProblems", "hub/src/renderers.ts#withLayoutProblems", "hub/src/renderers.ts#rendererRegions", "hub/src/shared/regions.ts#landingLine", "hub/src/bridge/extensions.ts#contributedRenderers", "hub/src/renderers.ts#themesOf"]
+  "refs": ["hub/src/shared/model.ts#ShelfEntry", "hub/src/renderers.ts#BUILT_INS", "hub/renderers/doc/doc.js", "hub/renderers/doc/renderer.json", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/renderers.ts#renderersOf", "hub/src/renderers.ts#defaultRenderer", "hub/src/renderers.ts#rendererFile", "hub/src/shelf.ts#hiddenBelow", "hub/src/shared/model.ts#RendererConfig", "hub/src/tower/http.ts#rendered", "hub/src/tower/http.ts#home", "hub/src/tower/http.ts#renderersRead", "hub/src/tower/tower.js", "hub/src/shared/shelf-words.ts#renderersHtml", "hub/renderers/tower3d/src/acts.ts#catName", "hub/src/renderers.ts#declaredAt", "hub/src/shared/regions.ts#Region", "hub/src/shared/regions.ts#landing", "hub/src/shared/regions.ts#CLI_REGIONS", "hub/renderers/page/renderer.json", "hub/renderers/tower3d/renderer.json", "hub/renderers/week/renderer.json", "hub/src/renderers.ts#layoutProblems", "hub/src/renderers.ts#withLayoutProblems", "hub/src/renderers.ts#rendererRegions", "hub/src/shared/regions.ts#landingLine", "hub/src/bridge/extensions.ts#contributedRenderers", "hub/src/renderers.ts#themesOf"]
 }
 ---
 **Problem.** A renderer living only on a project's shelf reaches the user only if their config puts a path into
@@ -20,7 +20,7 @@ update of the core never touches it.
 
 **How.**
 - *The config.* `renderers: { <name>: { root, entry?, settings? } }` and `renderer: <name>`. `root` is the absolute
-  directory of the renderer's built files, `entry` its page in it. The core declares `page`, `week`, `tower3d`, `doc` and `phone`
+  directory of the renderer's built files, `entry` its page in it. The core declares `page`, `week`, `tower3d` and `doc`
   ([`BUILT_INS`](ref:hub/src/renderers.ts#BUILT_INS)); a config entry under a built-in's name overrides its fields,
   so `{ "tower3d": { "settings": … } }` keeps the root ([`renderersOf`](ref:hub/src/renderers.ts#renderersOf)).
   `renderer` defaults to `page`; naming a renderer that isn't declared is a config error ([`defaultRenderer`](ref:hub/src/renderers.ts#defaultRenderer)).
@@ -33,7 +33,7 @@ update of the core never touches it.
   reads them from the accepted extensions with their roots made absolute, and `renderersOf` merges the built-ins,
   then those, then the config's: `renderers.<name>` in the config overrides an extension's fields as a built-in's, so
   its `settings` stay the user's. Each carries `from`, its capability, in `GET /renderers`. It serves while its
-  extension is accepted; enabling one is the extension's `path`, nothing in `renderers`.
+  extension is accepted; enabling one is the extension's `path`, nothing in `renderers`. The bundled [[phone]] is one.
 - *Serving.* [`/r/<name>/`](ref:hub/src/tower/http.ts#rendered) serves the entry, and `/r/<name>/<file>` anything
   below the root but a path with a part starting with `.` ([`rendererFile`](ref:hub/src/renderers.ts#rendererFile),
   [`hiddenBelow`](ref:hub/src/shelf.ts#hiddenBelow)), at the tower's origin, unsandboxed: a declared renderer is
@@ -55,38 +55,6 @@ update of the core never touches it.
   "Open in a browser tab" leads there ([`shownTabHref`](ref:hub/src/shared/shown-tab.ts#shownTabHref), [[agent-show]]).
   A subject the board no longer holds is said, with a link to the file while the read its location names answers;
   with no location it says what it is for. Its board stream says `renderer=doc`, so the page's viewer stays the page.
-- *A phone's own renderer.* `phone` ([`phone.js`](ref:hub/renderers/phone/phone.js)) is three tabs, each answering
-  one question, sized for a phone rather than the page made narrower: the Inbox, what wants the user, from the bundled
-  `inbox` extension's `inboxOf` ([`inbox.js`](ref:hub/renderers/phone/inbox.js)), its asks as cards answered in place only
-  where one tap answers them (a permission that writes nothing, the trust screen), anything more opening the ask's sheet
-  in a `<tower-drawer>`, its news as rows with Done; Workers, those on duty by attention (a lamp, the last tool line,
-  how long ago it was heard, its unread turns from `card.x.inbox.unread`), the floor shown picked in a sheet of floors
-  to search ([`floorSheet`](ref:hub/src/shared/floor-picker.ts#floorSheet), those with workers on duty first), one New
-  worker button opening the shared new-worker form in a sheet (`spawnIn`) on the floor shown, or on the only floor that can start one, or else on none,
-  Start waiting until one is picked; the form's floor is changed in the same sheet of floors stacked over the form,
-  keeping what was typed, and the phone then opens the worker it starts; and each floor's past workers read from
-  `GET /archive/<project>` ([`workers.js`](ref:hub/renderers/phone/workers.js)); a view's `run('spawn')` opens the same
-  sheet, on a draft from the drafts editor's Start session, the draft deleted once a worker starts on it; the Library, what was shown, each
-  floor's shelf and its collections, a collection or a markdown shelf entry a searchable list (`mountItemList` over the
-  titles reads) whose document steps to its neighbours in the list ([`library.js`](ref:hub/renderers/phone/library.js)).
-  The tabs hide inside a subject. Every screen stands on the shared history helper: each keeps its scroll, floor and
-  search on its entry, and each sheet, its own (the ask, a ⋯ menu, a confirm, the floors, the floors over the form) and every `<tower-drawer>` a view opens
-  on its screen (heard by its `opened` and `closed`), is an entry of its own, so Back and the OS gesture close it
-  first and nothing else. A worker opened
-  is marked seen through the inbox's `seen`; Done goes through its `done`, both only on the user's taps. A worker's
-  Brief has its `card.composer` region at the foot; a shown file or a shelf entry is drawn on a screen that is its
-  `board.main` region, in the view the tower picks for its type (`pickView`: a markdown file in `tower/document`, an
-  image in `tower/image`, a shelf entry in `tower/shelf`), through the shared view host; a location naming another
-  view than that pick (an image of a document, `tower/image` on the document with the image's read) has a route of its
-  own, `#v/<view>/<key>~<arg>`, so the image opens alone on its screen and Back returns to the document. While a worker waits on the
-  user, a sheet in the composer's place draws what it asks from its `board.waiting` entry (`ask`, `call`, and the
-  call as what it asks, `asked`, one shape for every runtime), reading the call (`toolCall`) only for what an edit or a
-  write puts in its file, which it shows before it offers Allow, and answers through `ask/answer`: a question's options by their labels,
-  a permission or a plan by intent; Claude's trust screen through `ask/trust`. A refusal is said in the sheet by its
-  code. A wait that names no call, or one that doesn't say what it asks, is left to the terminal. Its type is one step larger than
-  the tokens' (no field under 16 px, which iOS zooms into), it keeps its foot above the keyboard by the visual
-  viewport, and a web app manifest opens it full screen from a home screen. The tower page offers it once on a narrow,
-  coarse-pointer screen; it never sends a phone there on its own.
 - *Discovery.* `GET /renderers` ([`renderersRead`](ref:hub/src/tower/http.ts#renderersRead)), computed per request:
   the default and each renderer with its root, entry, `available` and `settings`. The tower page and Tower 3D list
   them with [`renderersHtml`](ref:hub/src/shared/shelf-words.ts#renderersHtml), each but one whose `renderer.json`
