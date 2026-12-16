@@ -65,7 +65,13 @@ export const scene = {
         form.follow(CARD, QUESTIONS)
         press('[data-label=South]')
         if (root.querySelector('[aria-pressed=true]')) fail('a pick as the next ask came picked in it', form.state())
+        const tabs = /** @type {HTMLElement & { value: string }} */ (root.querySelector('tower-tabs'))
+        const second = /** @type {HTMLElement} */ (tabs.querySelectorAll('ui-tabs-tab button')[1])
+        second.click()
+        if (tabs.value !== '0' || !root.querySelector('.said')) fail('a tab pressed as the next ask came should stay shut, and say why', { value: tabs.value })
         await new Promise((resolve) => setTimeout(resolve, 750))
+        second.click()
+        if (tabs.value !== '1' || root.querySelector('.said')) fail('a tab pressed later should open, and what was said of the press before go', { value: tabs.value })
         press('[data-own="1"]')
         const words = () => /** @type {HTMLInputElement} */ (root.querySelector('[name=other-1]'))
         words().value = 'In March'

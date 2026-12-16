@@ -213,7 +213,7 @@ export const answerHandlers = (terminal: string): Handlers<Answering, AnswerEven
     },
     read: (s, { key, writes }) => about(s, key, { writes, unread: undefined }),
     unread: (s, { key, why }) => about(s, key, { unread: `What it writes couldn't be read: ${why}` }),
-    reread: (s, { at }) => pressed(s, at, (s) => [...drawn({ ...s, unread: undefined }), reading(s)]),
+    reread: (s, { at }) => pressed(s, at, (s) => [...drawn({ ...s, unread: undefined, said: undefined }), reading(s)]),
     pick: (s, { q, label, at }) =>
       pressed(s, at, (s) => {
         if (justTurned(s, at)) return []
@@ -232,14 +232,14 @@ export const answerHandlers = (terminal: string): Handlers<Answering, AnswerEven
         return [...drawn({ ...s, own: s.own.with(q, on), picks, said: undefined }), ...(on ? [{ type: 'focus' as const, field: `other-${q}` }] : [])]
       }),
     type: (s, { field, text }) => (s.t === 'asking' ? drawn({ ...s, typed: { ...s.typed, [field]: text } }) : []),
-    show: (s, { q, at }) => pressed(s, at, (s) => drawn({ ...s, at: q, turned: undefined })),
+    show: (s, { q, at }) => pressed(s, at, (s) => drawn({ ...s, at: q, turned: undefined, said: undefined })),
     next: (s, { at }) =>
       pressed(s, at, (s) => {
         const to = nextOpen(s, s.at)
         return to === undefined || !answered(s, s.at) ? [] : [...drawn({ ...s, at: to, turned: undefined, said: undefined }), { type: 'ask', q: to }]
       }),
     revise: (s, { at }) => pressed(s, at, (s) => [...drawn({ ...s, revising: !s.revising, said: undefined }), ...(s.revising ? [] : [{ type: 'focus' as const, field: 'feedback' }])]),
-    whole: (s, { at }) => pressed(s, at, (s) => drawn({ ...s, whole: !s.whole })),
+    whole: (s, { at }) => pressed(s, at, (s) => drawn({ ...s, whole: !s.whole, said: undefined })),
     press: (s, { press, at }) =>
       pressed(s, at, (s) => {
         if (s.kind === 'trust') return [...drawn({ ...s, sending: true, said: undefined }), { type: 'trust', key: s.key, id: s.card.id }]
