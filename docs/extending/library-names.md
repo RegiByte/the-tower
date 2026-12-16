@@ -522,6 +522,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `risky` | `/lib/cards.js` | How many worktrees a floor holds that would lose work if removed, git can't read, or whose folder is gone. |
 | `rowsMatching` | `/lib/view.js` | The rows whose title, first line and meta hold every word of `query`, any case. |
 | `ruleWords` | `/lib/time.js` | A rule in words, every cron of it, or its period (`every 5 minutes`): `weekdays at 09:30 and 15:00 (New York)`, `hourly on the hour from 08:00 to 19:00 on weekdays`. |
+| `runActionOn` | `/lib/layout.js` | Runs the action extensions offer on `on` by its id, `<cap>/<name>`, as a press of its button does: a destructive one confirmed first (`kit.confirm`), a command through `runCommandWith` with `kit`, a verb as the tower's call. |
 | `runCommandWith` | `/lib/layout.js` | Runs a client command on `subject` with what the renderer running it lends (`kit`, since 1.104): imports its module from `/x/<cap>/` and calls its export with the tower, the board, `target`, the subject, the action's `args` and the kit. |
 | `RunResult` | `/lib/extension.js` | A command `ctx.run` ran to its end: `exit` its code, `null` when a signal ended it (`signal`); `timedOut` when the tower killed it at its timeout. |
 | `runVerb` | `/lib/board.js` | Calls a verb an extension offers, with its call: no subject needed, the call holds what it acts on. |

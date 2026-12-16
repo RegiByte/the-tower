@@ -20,7 +20,7 @@ import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { writesCss } from '/lib/diff.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
-import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, isCommand, layoutKey, layoutOf, offeredIn, ordered, pickView, regionsOf, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
+import { actionRegion, actionWords, addedActions, busOf, declaredLayout, isCommand, layoutKey, layoutOf, offeredIn, ordered, pickView, regionsOf, runActionOn, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
 import { closedIn, spawnIn, spawnSource } from '/lib/spawn.js'
@@ -215,19 +215,6 @@ const floorHtml = (project) => {
 }
 
 /**
- * Runs an extension's action `<cap>/<name>` on `on`, as a press of its button would. Answers whether the subject offers it.
- * @param {string} command @param {Subject | undefined} on
- */
-const runAction = async (command, on) => {
-  const action = on && addedActions(board(), on).find((a) => actionId(a) === command)
-  if (!action || !on) return false
-  const words = actionWords(board(), action)
-  if (words.destructive && !(await confirm(`${words.label}?`, words.label))) return true
-  await (isCommand(action) ? runCommandWith(board(), action, on, kit) : runVerb(action))
-  return true
-}
-
-/**
  * The hash of the screen that shows `subject` in the view `opts` names, or in the screen's own when it names none: a
  * worker on its Brief, the Inbox for the board, a collection or a markdown shelf entry as its list, a document in the
  * view picked for it. Undefined where the phone has none.
@@ -296,7 +283,7 @@ const kit = {
   toast: (text, action) => toast(text, action),
   notice: (text, action) => notice(text, action, () => {}),
   confirm: (text, verb) => confirm(text, verb),
-  run: (command, on) => (command === 'spawn' ? spawnFrom(on) : runAction(command, on)),
+  run: (command, on) => (command === 'spawn' ? spawnFrom(on) : runActionOn(board(), command, on, kit)),
   go: (at) => afterClose(() => goTo(at)),
   href: (at) => ('kind' in at ? docHash(at.key) : hrefOf(at)),
   bus,

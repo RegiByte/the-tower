@@ -138,7 +138,19 @@ fills it:
 .tab-body[hidden] { display: none; }
 ```
 
-The worker view's ✕ calls `kit.display('board')`: show whatever your page shows with no worker open.
+**What the core's views ask of `run` and `display`.** A view gets no answer it can draw when your kit does nothing, so
+its button looks dead. Answer each of these:
+
+| Call | Made by | What it asks |
+|---|---|---|
+| `run('pane-terminal', card)` | the worker view's "Open terminal", while the worker waits on an answer | open the worker's terminal, the tab of `tower/terminal` |
+| `run('spawn', on)` | the skyline, on a floor; the drafts editor, on a draft | open your new-worker form on `on.project`, filled from `on` (`spawnSource`) |
+| `run('<cap>/<name>', on)` | any view | run an extension's action: `runActionOn(board, name, on, kit)` of `/lib/layout.js` (since 2.89) finds it, confirms a destructive one and runs it |
+| `display('board')` | the worker view's ✕ | show whatever your page shows with no worker open |
+| `display(subject)` | any view | show the subject; one below a worker, hand to the worker view's `show` |
+| `display(subject, { view })` | the Brief's composer, with `tower/terminal`; extensions' trays and commands | show it in that view: for a worker, open that view's tab |
+
+`spawn` and `pane-terminal` are commands of the tower's keymap, the only two its views run.
 
 **A tab's words.** `host.tabWords(view, subject)` of your `viewHost` (since 2.88) says what the
 tab of a view not mounted yet says: its words, `undefined` for no tab there now, or `'waiting'` until its module has
