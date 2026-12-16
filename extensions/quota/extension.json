@@ -1,13 +1,23 @@
 {
   "id": "quota",
-  "version": "1.1",
+  "version": "1.2",
   "title": "Quota probe",
   "description": "Reads each command's account's rate limits from Claude while no turn of that command does.",
-  "requires": { "tower": "2.13" },
+  "requires": { "tower": "2.84" },
   "wants": { "guides": "1.0" },
   "items": { "guides": "guides" },
   "server": "server.ts",
   "client": "client",
+  "views": {
+    "probe": {
+      "module": "probe.js",
+      "export": "mount",
+      "on": ["limits"],
+      "scales": ["row", "chip"],
+      "needs": ["toast"],
+      "words": { "label": "Quota probe", "hint": "when the command's limits were last read, when they are read next, and a read now" }
+    }
+  },
   "settings": {
     "type": "object",
     "additionalProperties": false,

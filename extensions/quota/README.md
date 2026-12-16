@@ -10,7 +10,8 @@ names several commands, each is an account with its own limits and its own sched
 **A line under the rate limits** (the limits chip at the top of the sidebar opens them): when the probe last read,
 when it reads next, and **read now**. Its lamp takes the colour of how it stands (answering, failing, backing off,
 nothing to read), and hovering it says why its last read failed. The limits above it are the account's, as the probe
-or a worker's turn last read them, whichever is newer. Where `argv` names several commands, each has its limits and
+or a worker's turn last read them, whichever is newer. The line is the extension's view `quota/probe`, drawn wherever a
+renderer has a region for views on a command's `limits` (the page's `limits.foot`). Where `argv` names several commands, each has its limits and
 its line under its name, and the chip shows the tightest limit of any.
 
 | Light | Dark |
@@ -22,7 +23,7 @@ its line under its name, and the chip shows the tightest limit of any.
 ### Tower 3D
 
 A lamp named `quota` at the end of the limits chip in the HUD, the default command's, with the whole line on hover and
-a click that reads every command now.
+a click that reads that command now: the same view, at `chip` scale.
 
 ### The CLI
 

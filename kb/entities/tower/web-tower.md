@@ -4,7 +4,7 @@
   "name": "Tower page",
   "summary": "The tower page, the renderer / opens by default: projects as floors, sessions as terminals, shells docked as tabs, and each project's shelf.",
   "in": "tower-core",
-  "reviewed": "2026-12-12",
+  "reviewed": "2026-12-16",
   "refs": ["hub/renderers/page/index.html", "hub/renderers/page/clients.js", "hub/renderers/page/page.js", "hub/renderers/page/page.js#pageHandlers", "hub/renderers/page/kit.js", "hub/renderers/page/board.js#boardKit", "hub/renderers/page/sidebar.js#sidebar", "hub/src/lib-ui/split.ts#elements", "hub/renderers/page/added.js#drawCount", "hub/renderers/page/regions.js#regions", "hub/renderers/page/extensions-entry.js#extensionsEntry", "hub/renderers/page/view.js#hashOf", "hub/renderers/page/view.js#viewOf", "hub/renderers/page/page.js#go", "hub/tsconfig.page.json", "hub/scripts/page-boot.ts", "hub/src/shared/items.ts#collectionTrayHtml", "hub/src/shared/panel-kit.ts#keepingFocus", "hub/src/shared/waits.ts#waitsBeganLine", "hub/src/shared/press.ts#pressing", "hub/src/shared/toasts.ts#toaster", "hub/src/views/card.ts#mount", "hub/renderers/page/page.js#kitRegion", "hub/renderers/page/added.js#regionActionHtml", "hub/src/shared/panel-kit.ts#morphPanel", "hub/renderers/page/page.js#markSeen", "hub/renderers/page/fit.js#lineWidth", "hub/renderers/page/page.js#pinIn", "hub/renderers/page/page.js#pinChecks", "hub/renderers/page/page.js#screenIn", "hub/src/shared/settings.ts#screenSection", "hub/renderers/page/subject-menus.js#placedKey", "hub/src/shared/adds.ts#rankedActions", "hub/src/shared/viewer.ts#seenOf", "hub/renderers/page/page.js#subjectLeft", "hub/renderers/page/subject-menus.js#subjectMenus", "hub/renderers/page/page.js#doMenuPick", "hub/renderers/page/page.js#MENU_PICKS", "hub/src/shared/subject-menu.ts#subjectMenu", "hub/src/shared/spawn-form.ts#spawnFormHtml", "hub/src/shared/action-region.ts#addedButtonHtml"]
 }
 ---
@@ -42,8 +42,8 @@ that ended fading out on a row drawn once (`data-owned`, `sub:<agent id>`). The 
 ([`morphPanel`](ref:hub/src/shared/panel-kit.ts#morphPanel)), each floor, crew, directory and worktree by its id
 (`floor:floor:<p>`, `crew:<head's key>`, `dir:<path>`, `wt:<name>`), so focus on a row, a sign or a tray, what is
 unfolded and where the list is scrolled hold through boards. The
-rate limits fold into one chip naming the tightest limit, whose popover holds the limits and the probe that reads
-them ([[probes]]). The foot's Extensions entry ([`extensionsEntry`](ref:hub/renderers/page/extensions-entry.js#extensionsEntry))
+rate limits fold into one chip naming the tightest limit, whose popover holds each command's limits and, under
+them, what extensions draw there (`limits.foot`, [[ui-model]]): the probe that reads them ([[probes]]). The foot's Extensions entry ([`extensionsEntry`](ref:hub/renderers/page/extensions-entry.js#extensionsEntry))
 lamps as loud as the loudest extension: a pointer resting on it or a keyboard reaching it lists every extension with
 its problems, and a click or a tap opens `tower/extensions` in the main pane, a row of the list opening it on that
 extension ([[extensions]]). The rest of the foot, the config's path and the row of renderers, folds behind a button at the
@@ -94,9 +94,9 @@ worker, the view on it stays while it is looked up the same way, after any worke
 one sent home that started before today, or whose day ended on screen, leaves the board for its archive with its
 Resume, and goes home only when no archive holds it or the read fails, which a toast says.
 
-**Two bundled clients the page draws from** are loaded by [`clients.js`](ref:hub/renderers/page/clients.js), through the library's `clientOf`: quota's words
-and drafts'. A user's extension can replace either and serve no such file, and a `404` there leaves the page without
-what that file drew. Any other failure of those imports fails as an import does.
+**One bundled client the page draws from**, drafts', is loaded by [`clients.js`](ref:hub/renderers/page/clients.js), through the
+library's `clientOf`. A user's extension can replace it and serve no such file, and a `404` there leaves the page without
+what that file drew. Any other failure of that import fails as an import does.
 
 **A worker's head** ([`tower/card`](ref:hub/src/views/card.ts#mount)) never crops what identifies the worker: its
 density follows its own width through a container query, so a grid cell and a narrow window look alike. Its parts

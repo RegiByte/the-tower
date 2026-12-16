@@ -2,7 +2,7 @@ import type { Subject } from '/lib/board.js'
 import { declaredLayout, layoutOf, usableConfigLayout } from '/lib/layout.js'
 import type { Board, Tower } from './api.ts'
 import type { DeskRegion } from './desk-verbs.ts'
-import { deskViews, readerView, viewHosting } from './hosting.ts'
+import { deskViews, limitsFoot, readerView, viewHosting } from './hosting.ts'
 import type { Clock } from './clock.ts'
 import type { Port } from './port.ts'
 import { nowOf } from './now.ts'
@@ -15,7 +15,7 @@ export type ViewsDeps = { tower: Tower; clock: Clock; port: Port; toasts: Toasts
 export type Views = ReturnType<typeof startViews>
 
 /**
- * The page's mounted views (the kit's): the desk's and the reader's, and the layout they are drawn by. A view that
+ * The page's mounted views (the kit's): the desk's, the reader's and the HUD's, and the layout they are drawn by. A view that
  * changed or hands a subject to place tells the app through the port (`views/changed`, `display`).
  */
 export function startViews(started: ViewsDeps) {
@@ -49,6 +49,8 @@ export function startViews(started: ViewsDeps) {
   const desk = deskViews(viewDeps, hosting)
   /** The page's thread view the reader mounts, on a checkout's thread where no worker's desk is. */
   const reader = readerView(viewDeps, hosting)
+  /** What extensions draw at the end of the HUD's rate limits. */
+  const foot = limitsFoot(viewDeps, hosting)
 
-  return { desk, reader, layoutNow, deskNow }
+  return { desk, reader, foot, layoutNow, deskNow }
 }

@@ -7,6 +7,7 @@ import { closePopoversOnFramePress, placeOnOpen, watchTips, toastsCss, ask } fro
 import { componentsLayer, ICON, morphPanel, panelsCss, itemsCss } from '/lib/view.js'
 import { sawAll, seenOf } from '/lib/viewer.js'
 import { isFresh as isNewAction, offeredIds } from '/lib/layout.js'
+import { defaultLimits, limitsSubject } from '/lib/board.js'
 import { deskVerbs } from './desk-verbs.ts'
 import type { Board, Card, Tower } from './api.ts'
 import { untestedHtml, heededWaits, heededAsks, type Ring, type Sound, type DaemonVerb } from './cards.ts'
@@ -49,7 +50,7 @@ export function startHud(started: HudDeps) {
   const { boardNow, captured, unlock, panelNow, viewNow, motionNow, heed } = nowOf(port)
   const { toast } = started.toasts
   const { here, freshShown, planNow } = started.world
-  const { deskNow } = started.views
+  const { deskNow, foot } = started.views
   const { spawn } = started.spawn
 
   document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + briefCss + briefNewCss + markdownCss + settingsCss + toastsCss + itemsCss) }))
@@ -77,14 +78,13 @@ export function startHud(started: HudDeps) {
   /** The music played as `startMusic` would, or paused (the app's `music`). */
   const turnMusic = (on: boolean) => void (on ? startMusic() : pause())
 
-  let hudKey = ''
-
   function renderHud() {
     const waits = heededWaits(boardNow()!, heed())
     const asks = heededAsks(boardNow()!, heed())
     document.title = waits.length + asks.length ? `(${waits.length + asks.length}) The Tower` : 'The Tower'
-    const html = hudHtml(boardNow()!, here(), { music: !port.state().muted, sharing: sharing(), fresh: freshShown().length, waits, asks: asks.length, now: wallNow() }, started.clients)
-    if (html !== hudKey) ($('hud').innerHTML = hudKey = html)
+    const limits = limitsSubject(defaultLimits(boardNow()!))
+    morphPanel($('hud'), hudHtml(boardNow()!, here(), { music: !port.state().muted, sharing: sharing(), fresh: freshShown().length, waits, asks: asks.length, foot: foot.slotHtml(limits), now: wallNow() }))
+    foot.place($('hud'), limits)
     drawSettings()
     const notes = untestedHtml(boardNow()!) ?? ''
     if (notes !== $('hud-notes').innerHTML) $('hud-notes').innerHTML = notes

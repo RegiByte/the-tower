@@ -62,6 +62,7 @@ export {
   floorSubject,
   itemKey,
   itemSubject,
+  /** @provisional */ limitsSubject,
   /** @provisional */ linesAt,
   linesSubject,
   /** @provisional */ linkedFile,

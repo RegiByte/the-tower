@@ -12,7 +12,6 @@ import { actionId, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
 import { type Lines, type Subject } from '/lib/board.js'
 import { shelfFiles, shelfText, shelfUrl, type Board, type Brief, type Card, type Floor, type ShelfSelf, type Tower } from './api.ts'
 import { can, runVerb, pictureOf, rendererUrl, renderersHtml, shelfKind, shelfPage, tidiedLine, ago, cardsOf, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, sentHome, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
-import type { ReadAnswer } from '../../../extensions/quota/client/quota.ts'
 import { heldIn, threadSubjectKey, type AppEvent, type GamePanel, type Panel, type TabTo, type Threads } from './app.ts'
 import type { DeskTab } from './ui.ts'
 import { loop, timers, type Executors, type Handlers, type Loop, type StateEffect, type TimerEffect } from '/lib/machine.js'
@@ -65,7 +64,7 @@ export function startPanels(started: PanelsDeps) {
   const { now: simNow } = started.sim
   const { tower } = started
   const { port } = started
-  const { AUTOSAVE_MS, DRAFTS, discard: discardDraft, discardItem, restore: restoreDraft, draftItem, draftsOf, edit, follow, keepsApart, leave, newDraft, openDraft, readDraft, save, sendable, settle, titleOf, THE_USER, floorThreadsOf, threadCheckout, probedLines } = started.clients
+  const { AUTOSAVE_MS, DRAFTS, discard: discardDraft, discardItem, restore: restoreDraft, draftItem, draftsOf, edit, follow, keepsApart, leave, newDraft, openDraft, readDraft, save, sendable, settle, titleOf, THE_USER, floorThreadsOf, threadCheckout } = started.clients
   const { camera, scene } = started.stage
   const { keptText, keptTitle } = started.titles
   const { archivedOf, archiveFailure, archiveOf, drawersAt, rereadArchive } = started.archive
@@ -956,8 +955,6 @@ export function startPanels(started: PanelsDeps) {
     if (el.closest('[data-music]')) toggleMusic()
     if (el.closest('[data-stop-share]')) endShare()
     if (el.closest('[data-shown]')) lookAtNew()
-    const probeRun = el.closest<HTMLElement>('[data-probe-run]')
-    if (probeRun) void pressing(probeRun, () => tried(() => runVerb({ verb: 'quota/read-now', call: probeRun.dataset.probeCommand === undefined ? {} : { command: probeRun.dataset.probeCommand } }) as Promise<ReadAnswer>)).then((r) => r && toast(probedLines(r)))
   })
 
   $('watch').addEventListener('click', (e) => {

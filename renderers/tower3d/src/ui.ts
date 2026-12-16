@@ -18,9 +18,6 @@ import { gameItem, gamePath, gamesOf } from './games.ts'
 import { isImage, isMarkdown, isVideo, type Shown } from './showing.ts'
 import { LOBBY_BAND } from './sign.ts'
 
-/** What the HUD reads beyond the board: the quota extension's probes. */
-export type HudReads = Pick<Clients, 'commandProbes' | 'PROBE_ATTENTION' | 'PROBE_STATE_NAME' | 'probeTitle'>
-
 /** What the prompt reads beyond the board to name the aimed thing: the extensions' words, the archive's drawers, the titles. */
 export type PromptReads = Pick<Clients, 'draftItem' | 'draftsOf' | 'cardReviews' | 'floorThreadsOf' | 'reviewerOf'> & Pick<Archive, 'drawersAt'> & Pick<Titles, 'noteTitle' | 'gameTitle'>
 
@@ -57,9 +54,11 @@ const fillOf = (pct: number, hot: number) => (pct > hot ? 'var(--broken)' : 'var
 /** A rate limit's window, short: `five_hour` reads 5h, `seven_day_opus` 7d opus. */
 const limitName = (kind: string) => kind.replace('five_hour', '5h').replace('seven_day', '7d').replaceAll('_', ' ')
 
-/** The strip at the bottom-left: where you are, who works and the rate limits, each piece only while it says something. */
-export function hudHtml(board: Board, here: Level, { music, sharing, fresh, waits, asks, now }: { music: boolean; sharing: boolean; fresh: number; waits: Wait[]; asks: number; now: number }, reads: HudReads) {
-  const { commandProbes, PROBE_ATTENTION, PROBE_STATE_NAME, probeTitle } = reads
+/**
+ * The strip at the bottom-left: where you are, who works and the rate limits, each piece only while it says something.
+ * `foot`: where what extensions draw at the limits' end goes (`limits.foot`), empty when they draw nothing there.
+ */
+export function hudHtml(board: Board, here: Level, { music, sharing, fresh, waits, asks, foot, now }: { music: boolean; sharing: boolean; fresh: number; waits: Wait[]; asks: number; foot: string; now: number }) {
   const duty = cardsOf(board).filter((c) => c.onDuty)
   const count = (a: Card['attention']) => duty.filter((c) => c.attention === a).length
   const state = hostState(board)
@@ -86,18 +85,11 @@ export function hudHtml(board: Board, here: Level, { music, sharing, fresh, wait
   /** Extra usage only once it is spent from: the HUD stays short while the plan's limits hold. */
   const e = account.extraUsage
   const extra = e?.enabled && (e.used > 0 || e.reached) ? [`<small data-tip="${esc(extraUsageLine(e))}">extra ${esc(extraUsageAmounts(e))}</small>`] : []
-  /** The shown account's quota probe while it runs, as a lamp and its name, and its state while that asks for you: the whole line on hover. */
-  const probes = commandProbes(board).filter((p) => p.command === account.command).map((p) => {
-    const said = PROBE_ATTENTION[p.state] === 'quiet' ? p.name : `${p.name} ${PROBE_STATE_NAME[p.state]}`
-    const inner = `<span class="lamp"></span><small>${esc(said)}</small>`
-    const named = account.command === undefined ? '' : ` data-probe-command="${esc(account.command)}"`
-    return `<button class="hud-probe ${PROBE_ATTENTION[p.state]}" data-probe-run="${esc(p.name)}"${named} data-tip="${esc(`${probeTitle(p, now)}\n\nclick to read it now: at most once a minute`)}">${inner}</button>`
-  })
   return `<span class="chip hud-group">${host}${tune}${gear}</span>${sign(levelKey(here), here.name, tint(here))}
     ${waits.length ? `<button class="chip waits ${loudest(waits.map((w) => findCard(board, w.id)!))} some" data-next data-tip="next waiting (N)"><span class="lamp"></span><b>${waits.length}</b> waiting <kbd>N</kbd></button>` : ''}
     ${asks ? `<button class="chip offered some" data-next data-tip="what extensions ask of you that you haven't dismissed: next waiting (N) goes to them after the workers waiting on you"><span class="lamp"></span><b>${asks}</b> offered</button>` : ''}
     ${crew.length ? `<span class="chip hud-group">${crew.join('')}</span>` : ''}
-    ${limits.length || probes.length ? `<span class="chip hud-group hud-limits${stale ? ' stale' : ''}">${[...limits, ...asOf, ...extra, ...probes].join('')}</span>` : ''}
+    ${limits.length || foot ? `<span class="chip hud-group hud-limits${stale ? ' stale' : ''}">${[...limits, ...asOf, ...extra, foot].join('')}</span>` : ''}
     ${fresh ? `<button class="chip hud-shown" data-shown data-tip="look at the newest (V)"><b>${fresh}</b> new shown <kbd>V</kbd></button>` : ''}
     ${sharing ? '<button class="chip hud-share" data-stop-share data-tip="stop sharing the big screen">stop sharing</button>' : ''}`
 }
