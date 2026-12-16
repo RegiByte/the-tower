@@ -28,11 +28,12 @@ export type Size = { cols: number; rows: number }
 /**
  * The view: waiting for its snapshot, following the PTY at a font that fits, holding the PTY at the size it set, or a
  * PTY that no longer runs, read-only. `asked`: the sizes an owning view sent the PTY whose echo has yet to come back,
- * oldest first; an echo arrives behind the PTY's queued output, so one can land after a later size was asked.
+ * oldest first; `owed`: it asked to take the size while its pane had no box, so it does once the box is back, then sends
+ * these keys; an echo arrives behind the PTY's queued output, so one can land after a later size was asked.
  */
 export type TermView =
   | { t: 'opening' }
-  | { t: 'watching'; pty: Size }
+  | { t: 'watching'; pty: Size; owed?: string }
   | { t: 'owning'; pty: Size; asked: Size[] }
   | { t: 'exited'; pty: Size }
 
@@ -45,7 +46,8 @@ export type TermMode = { t: 'owning'; cols: number; rows: number } | { t: 'watch
  * xterm.js's own answers to the program, which a watching view takes the size for only when it is the user's text (`userText`);
  * `wheeled`: a wheel turned over it, as wheel reports; `pressed`: a key or a pointer pressed in the terminal, or a paste or files
  * dropped on it; `pane`: the view's box changed, `settled` once it has stopped; `font`: the viewer's face
- * or size changed and has loaded; `fitted`: the size the pane fits at the viewer's size, with the keys to send once it is taken.
+ * or size changed and has loaded; `fitted`: the size the pane fits at the viewer's size, with the keys to send once it is taken;
+ * `unfitted`: the pane has no box to fit, as one hidden with `display: none`.
  * @since 1.145 for `wheeled` and `pressed`, and for `typed` taking the size only for the user's text: a report (a mouse motion,
  * an answer to the program's query) from a watching view is dropped.
  */
@@ -60,6 +62,7 @@ export type TermEvent =
   | { type: 'settled' }
   | { type: 'font' }
   | { type: 'fitted'; cols: number; rows: number; then: string }
+  | { type: 'unfitted'; then: string }
 
 /**
  * `open` makes a fresh terminal at the snapshot; `fit` draws at the viewer's size and fits the pane, dispatching
@@ -111,7 +114,10 @@ const state = (s: TermView): StateEffect<TermView> => ({ type: 'state', state: s
 
 /** Draws again after the pane or the font changed: a held PTY is fitted again, a followed one drawn to fit. */
 const redraw = (s: TermView): TermEffect[] =>
-  s.t === 'owning' ? [{ type: 'fit', then: '' }] : s.t === 'opening' ? [] : [{ type: 'follow', ...s.pty }]
+  s.t === 'owning' ? [{ type: 'fit', then: '' }]
+  : s.t === 'opening' ? []
+  : s.t === 'watching' && s.owed !== undefined ? [{ type: 'fit', then: s.owed }]
+  : [{ type: 'follow', ...s.pty }]
 
 /**
  * Whether a view opening at a snapshot of `pty` takes the size: when it held it before the stream dropped and nobody
@@ -143,6 +149,8 @@ export const termHandlers = (): Handlers<TermView, TermEvent, TermEffect> => ({
   wheeled: (s, { data }) => (s.t === 'owning' || s.t === 'watching' ? [{ type: 'send', data }] : []),
   pressed: (s) => (s.t === 'watching' ? [{ type: 'fit', then: '' }] : []),
   pane: () => [{ type: 'timer/start', id: 'pane', ms: SETTLE_MS, fire: { type: 'settled' } }],
+  /** The PTY keeps its size: a pane with no box says nothing of the size the user reads it at. */
+  unfitted: (s, { then }) => (s.t === 'watching' ? [state({ ...s, owed: then })] : []),
   settled: redraw,
   font: redraw,
   fitted: (s, { cols, rows, then }) => {
@@ -333,6 +341,7 @@ export function mountTermView(host: HTMLElement, xterm: Xterm, io: TermViewIo): 
   let fontShown = io.font()
   /** Colours asked for while the box was out of the document, where no token resolves: taken when it is back. */
   let recolour = false
+  const hasBox = () => host.clientWidth > 0 && host.clientHeight > 0
   const typed = (data: string) => document.activeElement === term?.textarea && machine.dispatch({ type: 'typed', data })
   const timing = timers<TermEvent>()
   const machine = loop({
@@ -367,12 +376,14 @@ export function mountTermView(host: HTMLElement, xterm: Xterm, io: TermViewIo): 
         term.focus()
       },
       fit: ({ then }, dispatch) => {
+        if (!hasBox()) return dispatch({ type: 'unfitted', then })
         Object.assign(term!.options, { fontFamily: io.font().family, fontSize: io.font().size })
         fit!.fit()
         dispatch({ type: 'fitted', cols: term!.cols, rows: term!.rows, then })
       },
       follow: ({ cols, rows }) => {
         if (term!.cols !== cols || term!.rows !== rows) term!.resize(cols, rows)
+        if (!hasBox()) return
         Object.assign(term!.options, { fontFamily: io.font().family, fontSize: fitSize(host, cols, rows, io.font()) })
       },
       resize: (size) => void io.resize({ cols: size.cols, rows: size.rows }).catch(io.error),
