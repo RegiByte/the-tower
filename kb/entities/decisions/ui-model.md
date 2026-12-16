@@ -127,7 +127,9 @@ and a framed document's section are the same thing.
   throwing its name, and the regions a view asks for filled, one view, one beside contributions, every view offered (arity `all`, a stack: the
   settings dialog's tabs) or every view and action as a toolbar's buttons, a view mounted on its press (arity
   `toolbar`: [[passage-picks]]) by the host,
-  contributions and tabs by the renderer's `fills`. The host follows nothing: the renderer hands it each board, tells
+  contributions and tabs by the renderer's `fills`. Every renderer tells it the regions there are with
+  [`regionsOf`](ref:hub/src/shared/layout-choices.ts#regionsOf), its own and the started extensions': one a view asks for
+  that is not among them draws nothing, and the view goes on. The host follows nothing: the renderer hands it each board, tells
   it `visible` when it hides a view it keeps, and closes what it mounted. The page's
   [`regions`](ref:hub/renderers/page/regions.js#regions) is its user. Each view it mounts is a machine ([[machines]],
   [`hostedHandlers`](ref:hub/src/shared/view-host.ts#hostedHandlers)): importing, mounting under a timer, mounted,

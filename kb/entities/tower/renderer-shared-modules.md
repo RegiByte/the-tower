@@ -92,7 +92,8 @@ behavior ([[renderer-is-disposable]]):
   keeps a watching view watching and an owning one holding only while nobody resized the PTY meanwhile. A resize
   from anyone else hands it back, a pane or font change fits the
   PTY only while this viewer holds it, and a PTY that exits while viewed (its stream's `x`) leaves the view
-  read-only, as a past session opens: a view still mounted on it, a kept worker or a grid cell, sizes nothing. [`mountTermView`](ref:hub/src/shared/term-view.ts#mountTermView) runs it in
+  read-only, as a past session opens: a view still mounted on it, a kept worker or a grid cell, sizes nothing. Nor does a view whose pane has no box, a tab
+  hidden with `display: none`: it draws again when the box is back, and takes then the size it was owed. [`mountTermView`](ref:hub/src/shared/term-view.ts#mountTermView) runs it in
   xterm.js, whose constructors the renderer passes in; every terminal of the tower page and Tower 3D is one
   ([[machines]], [[tower3d-desk]]), a worker's through [`sessionIo`](ref:hub/src/shared/term-view.ts#sessionIo) and a
   shell's through [`shellIo`](ref:hub/src/shared/term-view.ts#shellIo). A web address it writes (given xterm's web-links addon) or a hyperlink a program
