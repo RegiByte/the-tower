@@ -94,6 +94,17 @@ export function regions(deps) {
   /** Every tabs region drawn, to draw again when a module it waits for arrives. @type {Set<{ draw: () => void }>} */
   const tabbed = new Set()
 
+  /** The views whose module broke importing: each has a tab, which says why once opened. @type {Set<string>} */
+  const unloadable = new Set()
+
+  /** Reports a view's module that broke importing, once, and draws the tabs that waited for it. @param {View} v @param {Error} err */
+  const broke = (v, err) => {
+    if (unloadable.has(v.id)) return
+    unloadable.add(v.id)
+    reportError(err)
+    tabbed.forEach((r) => r.draw())
+  }
+
   /** What a mounted tabs region reads from the page, by the element of the view it is in. @type {WeakMap<HTMLElement, PaneScope>} */
   const scopes = new WeakMap()
 
@@ -219,14 +230,14 @@ export function regions(deps) {
 
     /** The tab a view's `tab` export gives on `at`, once its module is here; `undefined` for none. @param {View} v @param {Subject} at @returns {TabWords | undefined | 'waiting'} */
     const exported = (v, at) => {
-      if (!v.tab) return {}
+      if (!v.tab || unloadable.has(v.id)) return {}
       const module = hosting.loaded(v)
-      if (!module) return (void hosting.moduleOf(v), 'waiting')
+      if (!module) return (hosting.moduleOf(v).catch((err) => broke(v, err)), 'waiting')
       return /** @type {Tab} */ (module[v.tab])(board(), at)
     }
 
     /** Whether a view offered here still waits for its module to say whether it has a tab: no tab opens before, so the default can't pick one it would pass over. */
-    const waiting = () => offeredIn(views(), region, layout(), deps.kit, subject).some((v) => v.module && v.tab && !hosting.loaded(v))
+    const waiting = () => offeredIn(views(), region, layout(), deps.kit, subject).some((v) => v.module && v.tab && !hosting.loaded(v) && !unloadable.has(v.id))
 
     /** @returns {TabOf[]} */
     function tabsOf() {
