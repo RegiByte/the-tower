@@ -6,18 +6,23 @@
 import type { Board, Card, Floor, FloorItem } from '../bridge/board.ts'
 import type { CardVerb, ConversationVerb, FloorVerb, ResourceVerb } from '../bridge/verbs.ts'
 import type { Capability } from './capabilities.ts'
-import { actionWords, addedActions, boardSubject, cardSubject, floorSubject, gistLine, itemSubject, heededWaits, offersReap, reapLine, unboundCommands, type Heed } from './cards.ts'
+import { actionWords, addedActions, boardSubject, cardSubject, floorSubject, gistLine, itemKey, itemSubject, heededWaits, offersReap, reapLine, unboundCommands, type Heed } from './cards.ts'
 import type { Action, Added, Words } from './extensions.ts'
 import type { Subject } from './subjects.ts'
 import { offDutyVerb } from './duty.ts'
 import { chordsOf, COMMANDS, panesOf } from './keymap.ts'
 import { earlierLabel, VERB_WORDS, verbHint, verbId, type VerbId } from './verb-words.ts'
 
+/**
+ * Where going takes the viewer: a worker, a floor, a shelf entry, or a kept item by its subject's key (@since 2.85).
+ * `draft` comes only of a context with `draftsOf`.
+ */
 export type GoTarget =
   | { t: 'worker'; id: string }
   | { t: 'floor'; project: string }
   | { t: 'shelf'; project: string; n: number }
   | { t: 'draft'; project: string; id: string }
+  | { t: 'item'; subject: string }
 
 export type ActionPick =
   | { t: 'action'; subject: 'card'; verb: CardVerb; id: string }
@@ -64,9 +69,9 @@ export type Entry = {
 
 /**
  * What the palette is drawn from: the board, the worker selected, the capabilities, the entry ids the viewer picked,
- * the latest first, the waits the viewer dismissed, a floor's drafts as the drafts extension's client finds them
- * (`draftsOf`, from `/x/drafts/drafts.js`; without it the palette lists no drafts, @since 1.89), and a draft's title as
- * the renderer has read it.
+ * the latest first, the waits the viewer dismissed, and a kept item's title as the renderer has read it (`itemTitle`,
+ * `keptTitles`' of `/lib/view.js`, @since 2.85), with which the palette lists the items of every collection that asks
+ * for it (`palette`).
  */
 export type PaletteContext = {
   board: Board
@@ -74,8 +79,11 @@ export type PaletteContext = {
   capabilities: readonly Capability[]
   recent: readonly string[]
   heed: { dismissed: Heed['dismissed'] }
+  itemTitle?: (project: string, collection: string, item: FloorItem) => string
+  /** A floor's drafts, listed where the context has no `itemTitle`. @deprecated since 2.85, read until 3.0: give `itemTitle`. */
   draftsOf?: (f: Floor) => { items: FloorItem[] } | undefined
-  draftTitle: (project: string, item: FloorItem) => string
+  /** A draft's title, for `draftsOf`. @deprecated since 2.85, read until 3.0: give `itemTitle`. */
+  draftTitle?: (project: string, item: FloorItem) => string
   /** The views the renderer offers to open where the viewer stands (`openable` in `views.ts`); none without it. @since 1.104 */
   opens?: readonly Openable[]
   /** Whether the page runs code the tower no longer serves (`tower.stale()`): the palette offers to reload it. @since 1.144 */
@@ -208,18 +216,35 @@ const floorEntries = (f: Floor): Entry[] =>
     return { id: `${verbId('floor', a.verb)}@${f.id}`, group: f.name, label: words.label, hint: words.hint, keywords: [f.name, a.verb, ...(words.keywords ?? [])], destructive: words.destructive, project: f.id, does: { t: 'action', subject: 'floor', verb: a.verb, project: f.id } }
   })
 
-const placeEntries = (f: Floor, { draftsOf, draftTitle }: { draftsOf?: PaletteContext['draftsOf']; draftTitle: PaletteContext['draftTitle'] }): Entry[] => [
-  { id: `floor:${f.id}`, group: 'Floors', label: f.name, hint: `${f.cards.filter((c) => c.onDuty).length} on duty`, keywords: [f.id], project: f.id, does: { t: 'go', target: { t: 'floor', project: f.id } } },
-  ...(f.shelf ?? []).map((entry, n): Entry => ({ id: `shelf:${f.id}/${n}`, group: 'Shelf', label: entry.label, hint: f.name, keywords: [f.name], project: f.id, does: { t: 'go', target: { t: 'shelf', project: f.id, n } } })),
-  ...(draftsOf?.(f)?.items ?? []).map((item): Entry => ({
+/** The items of the floor's collections that ask to be listed, a group per collection. */
+const itemEntries = (f: Floor, itemTitle: NonNullable<PaletteContext['itemTitle']>): Entry[] =>
+  f.collections.filter((c) => c.palette).flatMap((c) =>
+    c.items.map((item) => ({
+      id: itemKey(f.id, c.id, item.id),
+      group: c.label,
+      label: itemTitle(f.id, c.id, item),
+      hint: `${f.name} · ${item.tag}`,
+      keywords: [item.tag, f.name],
+      project: f.id,
+      does: { t: 'go', target: { t: 'item', subject: itemKey(f.id, c.id, item.id) } },
+    })),
+  )
+
+const draftEntries = (f: Floor, { draftsOf, draftTitle }: PaletteContext): Entry[] =>
+  (draftsOf?.(f)?.items ?? []).map((item) => ({
     id: `draft:${f.id}/${item.id}`,
     group: 'Drafts',
-    label: draftTitle(f.id, item),
+    label: draftTitle!(f.id, item),
     hint: `${f.name} · ${item.tag}`,
     keywords: [item.tag, f.name],
     project: f.id,
     does: { t: 'go', target: { t: 'draft', project: f.id, id: item.id } },
-  })),
+  }))
+
+const placeEntries = (f: Floor, ctx: PaletteContext): Entry[] => [
+  { id: `floor:${f.id}`, group: 'Floors', label: f.name, hint: `${f.cards.filter((c) => c.onDuty).length} on duty`, keywords: [f.id], project: f.id, does: { t: 'go', target: { t: 'floor', project: f.id } } },
+  ...(f.shelf ?? []).map((entry, n): Entry => ({ id: `shelf:${f.id}/${n}`, group: 'Shelf', label: entry.label, hint: f.name, keywords: [f.name], project: f.id, does: { t: 'go', target: { t: 'shelf', project: f.id, n } } })),
+  ...(ctx.itemTitle ? itemEntries(f, ctx.itemTitle) : draftEntries(f, ctx)),
 ]
 
 const workerEntry = (f: Floor, c: Card): Entry => ({
@@ -347,10 +372,10 @@ export type PaletteGroup = { group: string; entries: Entry[] }
 
 /**
  * The catalog's sections in order, below the opening groups: the reload a stale page offers, workers to go to, the commands, the floors' verbs and what
- * extensions offer, then the places (floors, shelf entries, drafts), and Learn last. Going to a worker is what the palette is opened for most;
+ * extensions offer, then the places (floors, shelf entries, kept items), and Learn last. Going to a worker is what the palette is opened for most;
  * commands are the same on every floor; places come after what can be done.
  */
-const SECTIONS = ['reload', 'go:worker', 'command', 'action', 'added', 'open', 'go:floor', 'go:shelf', 'go:draft', 'learn']
+const SECTIONS = ['reload', 'go:worker', 'command', 'action', 'added', 'open', 'go:floor', 'go:shelf', 'go:item', 'go:draft', 'learn']
 
 const sectionOf = (e: Entry) => SECTIONS.indexOf(e.learn ? 'learn' : e.does.t === 'go' ? `go:${e.does.target.t}` : e.does.t)
 

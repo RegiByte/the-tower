@@ -279,9 +279,9 @@ A page's terminal takes `--enamel` (its background), `--term-fg` (its text) and 
 block.
 
 A bundled extension's client holds what a renderer draws of that extension, and `clientOf(url, without)` of
-`/lib/client.js` imports one. `/x/drafts/drafts.js` edits a floor's drafts over the generic `collection/*` verbs; a
-renderer passes it to `wireSpawn` of `/lib/spawn.js` as `io.drafts` and its `draftsOf` to `paletteEntries` of
-`/lib/palette.js`, so a page runs only the drafts client its provider serves. `/x/reviews/reviews.js` holds the review
+`/lib/client.js` imports one. `/x/drafts/drafts.js` edits a floor's drafts over the generic `collection/*` verbs, for a
+renderer with a drafts editor of its own. The new-worker form and the palette need none of it ([The new-worker
+form](renderers.md#the-new-worker-form)). `/x/reviews/reviews.js` holds the review
 threads' format, and `/x/policies/policies.js` a policy's rule and slots in words.
 
 ## Types outside the checkout

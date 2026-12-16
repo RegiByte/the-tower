@@ -129,6 +129,37 @@ from it. A framed page gets the same error, relayed.
 **Draw what can't run, and why.** The board leaves out `spawn`, `cut` and `shell` while the daemon they need is down;
 `whyNot(board, verb)` in `/lib/cards.js` says why, for a control drawn inert with that tip.
 
+## The new-worker form
+
+`/lib/spawn.js` is the tower's own form, in a dialog (`wireSpawn`) or a sheet of yours (`spawnIn`). It needs to know no
+extension (since 2.85):
+
+```js
+import { spawnSource, wireSpawn } from '/lib/spawn.js'
+
+const form = wireSpawn(dialog, {
+  board: () => latest,
+  run: tower.run,
+  unsent: (words) => tower.call('spawn/unsent', words),
+  sign: (floor) => `<b>${floor.name}</b>`,
+  shown: () => {},
+  started: (id) => show(id),
+  toast,
+})
+
+const from = await spawnSource(tower, latest, subject)
+form.dispatch({ type: 'open', project: subject.project, on: undefined, text: from?.text ?? '', from })
+```
+
+`spawnSource` reads the text of a markdown or plain text subject, a draft, a note, an answer, and gives nothing for one
+with none, on which the form opens empty. The spawn then says what it was started from, so drafts deletes its draft,
+and `unsent` hands the words of a form closed without a worker to the extensions that keep them. The palette
+(`paletteEntries` of `/lib/palette.js`) lists the collections that ask for it once its context has `itemTitle`, the
+`title` of `keptTitles` in `/lib/view.js`, and `traysInOrder` there sorts a floor's trays.
+
+A renderer that passes the drafts client (`drafts`, `draftIo`, `held` and `kept` here, `draftsOf` and `draftTitle` to the
+palette) works as before until 3.0.
+
 ## Write a theme
 
 A theme is a stylesheet the tower loads into a renderer's pages after the renderer's own sheet and its views' styles.

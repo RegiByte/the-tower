@@ -238,6 +238,7 @@
       ".note",
       ".num",
       ".offered",
+      ".opened-on",
       ".page",
       ".pick",
       ".picks",
@@ -2790,6 +2791,9 @@
         "spawnIn": {
           "since": "2.79"
         },
+        "spawnSource": {
+          "since": "2.85"
+        },
         "wireSpawn": {
           "since": "2.0"
         }
@@ -2809,6 +2813,9 @@
         },
         "SpawnShell": {
           "since": "2.79"
+        },
+        "SpawnSource": {
+          "since": "2.85"
         },
         "Spawning": {
           "since": "2.0",

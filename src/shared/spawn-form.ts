@@ -306,16 +306,22 @@ export const promptPlaceholder = (label: string) => `What should it work on? Lef
 /** The options of the form's effort on `model` (`effortsOn`). */
 export const effortChoices = (runtime: BoardRuntime, model: string): ComboboxOption[] => plain(effortsOn(runtime, model))
 
+/** What the form was opened on, in words: its `title` and, for a kept item, its collection's label and description. */
+export type OpenedOn = { title: string; collection?: { label: string; description?: string } }
+
+const openedOnHtml = ({ title, collection }: OpenedOn) =>
+  `<span class="opened-on"${collection?.description ? ` data-tip="${esc(collection.description)}"` : ''}>on <b>${esc(title)}</b>${collection ? `, from ${esc(collection.label)}` : ''}</span>`
+
 /**
  * The new-worker form both renderers put in their dialog: the first prompt beside where and how the worker starts,
- * and a line saying what Start will do. `sign`: the floor's sign as the renderer draws it; `draft`: the draft it was
- * opened on. Its buttons carry `data-close` (`cancel`, `start`) and submit nothing; `[data-summary]` is the line to
+ * and a line saying what Start will do. `sign`: the floor's sign as the renderer draws it; `on`: what it was opened on
+ * (@since 2.85); `draft`: the title of a draft it was opened on, read until 3.0. Its buttons carry `data-close` (`cancel`, `start`) and submit nothing; `[data-summary]` is the line to
  * redraw from `spawnSummaryHtml` as the fields change, `[name=branch]`'s placeholder from `branchPlaceholder`, and
  * `[data-callsign-why]` and `[name=callsign]`'s validity from `callsignRefusal`. A choice of runtime is drawn when the
  * board has several, `[data-provider]` to redraw from `providerHtml` when it changes. `fields`: the extensions' spawn
  * fields on the floor (`formFields`), drawn below the runtime's.
  */
-export function spawnFormHtml(f: Floor, board: Board, { sign, draft, fields = [] }: { sign: string; draft?: string; fields?: FormField[] }): string {
+export function spawnFormHtml(f: Floor, board: Board, { sign, on, draft, fields = [] }: { sign: string; on?: OpenedOn; draft?: string; fields?: FormField[] }): string {
   const v = spawnDefaults(f)
   const { label } = board.runtimes[v.runtime]
   const runtimes = Object.entries(board.runtimes)
@@ -323,7 +329,7 @@ export function spawnFormHtml(f: Floor, board: Board, { sign, draft, fields = []
   const repos = [f.hub, ...f.repos]
   const isDefault = (w: Where) => (w === v.where ? 'default' : '')
   return `<form class="spawn-form"${f.color ? ` style="--p:${esc(f.color)}"` : ''}>
-  <header>${sign}<h2>New worker</h2>${draft ? `<span class="draft">on the draft <b>${esc(draft)}</b>, deleted once it starts</span>` : ''}</header>
+  <header>${sign}<h2>New worker</h2>${on ? openedOnHtml(on) : draft ? `<span class="draft">on the draft <b>${esc(draft)}</b>, deleted once it starts</span>` : ''}</header>
   <div class="cols">
     ${taskHtml(label)}
     <div class="setup">

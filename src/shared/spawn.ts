@@ -1,44 +1,85 @@
 import type { Board, Floor } from '../bridge/board.ts'
 import type { Call, Replies, Verbs } from './api.ts'
-import { branchPlaceholder, callsignRefusal, cutLine, cutNameOf, effortChoices, floorlessFormHtml, formFields, modelNote, promptPlaceholder, providerHtml, spawnCall, spawnForm, spawnFormHtml, spawnSummaryHtml, type SpawnForm } from './cards.ts'
+import { branchPlaceholder, callsignRefusal, cutLine, cutNameOf, effortChoices, floorlessFormHtml, formFields, modelNote, type OpenedOn, promptPlaceholder, providerHtml, spawnCall, spawnForm, spawnFormHtml, spawnSummaryHtml, type SpawnForm } from './cards.ts'
 import { commandOf } from './keymap.ts'
 import { tagOf } from './tags.ts'
 import { loop, type Handlers, type Loop, type StateEffect } from './loop.ts'
+import type { Subject, Text } from './subjects.ts'
+import { titleLine } from './titles.ts'
 import { typeAtCaret, wireAttach } from './uploads.ts'
 
 /**
  * The new-worker dialog as a machine, every renderer's: `spawnHandlers` its steps, `spawnIn` the shell it runs in
- * (`wireSpawn`, a modal dialog). A prompt it closes on without starting a worker is kept as a draft; one a worker started on never is.
+ * (`wireSpawn`, a modal dialog). It opens empty or on a subject's text (`spawnSource`), which the spawn then names as
+ * what it was started from. Words it closes on without starting a worker go to whatever extension keeps them
+ * (`spawn/unsent`); those a worker started on never do.
  */
+
+/**
+ * What the form is opened on: a subject's key, the version its `text` was read at when it has one, and how the form
+ * names it. @since 2.85
+ */
+export type SpawnSource = OpenedOn & { subject: string; modifiedAt?: number; text: string }
+
+/** The types of text the form takes as a prompt: an html page's or an image's source is none. */
+const PROMPT_TYPES: readonly string[] = ['text/markdown', 'text/plain']
+
+/**
+ * `on` as the form opens on it, its text read now; `undefined` for a subject with no text to prompt with (a floor, a
+ * worker, an image), on which the form opens empty. Rejects when the text can't be read, as once it is gone. The
+ * version is the one `on` carries, read before the text: text that moved on since is never taken for that version.
+ * @since 2.85
+ */
+export async function spawnSource(tower: { text(path: string): Promise<string> }, board: Board, on: Subject): Promise<SpawnSource | undefined> {
+  const { text: path, body, type, modifiedAt, tag } = on.value as Text & { modifiedAt?: number; tag?: string }
+  if (type === undefined || !PROMPT_TYPES.includes(type) || (body === undefined && path === undefined)) return undefined
+  const text = body ?? (await tower.text(path!))
+  const kept = board.floors.find((f) => f.id === on.project)?.collections.find((c) => on.kind === `item.${c.id}`)
+  return {
+    subject: on.key,
+    ...(modifiedAt !== undefined && { modifiedAt }),
+    text,
+    title: titleLine(text) ?? tag ?? on.key,
+    ...(kept && { collection: { label: kept.label, description: kept.description } }),
+  }
+}
+
+/** A source as the API takes it: the subject and its version. */
+const startedFromOf = ({ subject, modifiedAt }: SpawnSource) => ({ subject, ...(modifiedAt !== undefined && { modifiedAt }) })
 
 /**
  * The dialog: closed, filled in on a floor (`error`, why the last Start failed), or starting a worker while the tower
- * answers (`shown`: still open; a second Esc closes it whatever the page asks). `on`: the draft it was opened on, as
- * the renderer holds it. An editing form's `project` is `undefined` until a floor is picked, Start waiting on it.
+ * answers (`shown`: still open; a second Esc closes it whatever the page asks). `from`: what it was opened on (@since
+ * 2.85); `on`: a value of the renderer's own, handed back as a worker starts. `again`: open a second time on words that
+ * could not be kept, so it is not opened a third (@since 2.85). An editing form's `project` is `undefined` until a floor
+ * is picked, Start waiting on it.
  */
 export type Spawning<D> =
   | { t: 'closed' }
-  | { t: 'editing'; project: string | undefined; on: D | undefined; error: string }
-  | { t: 'starting'; project: string; on: D | undefined; shown: boolean }
+  | ({ t: 'editing'; project: string | undefined; error: string } & Opened<D>)
+  | ({ t: 'starting'; project: string; shown: boolean } & Opened<D>)
+
+type Opened<D> = { on: D | undefined; from?: SpawnSource; again?: true }
 
 /**
- * `open`: on a floor, or none yet (`project` undefined); `floor`: another floor picked while it is filled in;
- * `cancel`: Cancel or Esc asked to close; `closed`: the dialog closed, with the prompt it held.
+ * `open`: on a floor, or none yet (`project` undefined), `from` what it is opened on (@since 2.85); `floor`: another
+ * floor picked while it is filled in; `cancel`: Cancel or Esc asked to close; `closed`: the dialog closed, with the
+ * prompt it held; `unkept`: the words a closed form held could not be kept, and why (@since 2.85).
  */
 export type SpawnEvent<D> =
-  | { type: 'open'; project: string | undefined; on: D | undefined; text: string }
+  | { type: 'open'; project: string | undefined; on: D | undefined; text: string; from?: SpawnSource }
   | { type: 'floor'; project: string }
   | { type: 'start'; form: SpawnForm }
   | { type: 'cancel' }
   | { type: 'closed'; text: string }
   | { type: 'started'; reply: Replies['spawn'] }
   | { type: 'failed'; message: string }
+  | ({ type: 'unkept'; project: string | undefined; text: string; message: string } & Opened<D>)
 
 /**
- * `show` draws the form on `project` with `text` as its prompt (`on`: the draft it was opened on, titled on the form) and
- * opens it; `refloor` draws it on `project` again, what was typed kept and each choice the new floor still offers
+ * `show` draws the form on `project` with `text` as its prompt, titled with what it was opened on, and opens it; `refloor` draws it on `project` again, what was typed kept and each choice the new floor still offers
  * (runtime, model, effort, an extension's field), where it starts back at the new floor's default; `draw` redraws Start's busy and the error line from the state; `run` starts a worker on `form`; `keep`
- * keeps `text` as a draft (`keepUnsent`); `started` hands the new worker to the renderer; `dismissed`, the dialog closed
+ * hands `text` to what keeps unsent words; `started` hands the new worker to the renderer; `dismissed`, the dialog closed
  * without starting one (after `keep`), never while Start waits, whose worker may still come.
  */
 export type SpawnEffect<D> =
@@ -48,48 +89,55 @@ export type SpawnEffect<D> =
   | { type: 'reshow' }
   | { type: 'draw' }
   | { type: 'close' }
-  | { type: 'run'; project: string; form: SpawnForm }
-  | { type: 'keep'; project: string | undefined; on: D | undefined; text: string }
+  | { type: 'run'; project: string; form: SpawnForm; from?: SpawnSource }
+  | ({ type: 'keep'; project: string | undefined; text: string } & Opened<D>)
   | { type: 'toast'; text: string }
-  | { type: 'started'; id: string; on: D | undefined }
+  | { type: 'started'; id: string; on: D | undefined; from?: SpawnSource }
   | { type: 'dismissed' }
 
 export const spawnClosed = <D>(): Spawning<D> => ({ t: 'closed' })
 
-/** The dialog's steps. A dialog a second Esc closed while Start waits opens again as it was: when asked to open, or on the error of a start that failed. */
+/** What the form was opened on, carried from one state to the next. */
+const opened = <D>({ on, from, again }: Opened<D>): Opened<D> => ({ on, ...(from && { from }), ...(again && { again }) })
+
+/** The dialog's steps. A dialog a second Esc closed while Start waits opens again as it was: when asked to open, or on the error of a start that failed. A closed one opens once more on words that could not be kept, its error saying why. */
 export const spawnHandlers = <D>(): Handlers<Spawning<D>, SpawnEvent<D>, SpawnEffect<D>> => ({
-  open: (s, { project, on, text }) => {
+  open: (s, { project, on, text, from }) => {
     if (s.t === 'starting' && !s.shown) return [{ type: 'state', state: { ...s, shown: true } }, { type: 'reshow' }]
-    return s.t === 'closed' ? [{ type: 'state', state: { t: 'editing', project, on, error: '' } }, { type: 'show', project, text, on }] : []
+    return s.t === 'closed' ? [{ type: 'state', state: { t: 'editing', project, ...opened({ on, from }), error: '' } }, { type: 'show', project, text, on }] : []
   },
   floor: (s, { project }) => (s.t === 'editing' && project !== s.project ? [{ type: 'state', state: { ...s, project, error: '' } }, { type: 'refloor', project }] : []),
   start: (s, { form }) =>
     s.t === 'editing' && s.project !== undefined
-      ? [{ type: 'state', state: { t: 'starting', project: s.project, on: s.on, shown: true } }, { type: 'draw' }, { type: 'run', project: s.project, form }]
+      ? [{ type: 'state', state: { t: 'starting', project: s.project, ...opened(s), shown: true } }, { type: 'draw' }, { type: 'run', project: s.project, form, ...(s.from && { from: s.from }) }]
       : [],
   cancel: (s) => (s.t === 'editing' ? [{ type: 'close' }] : []),
   closed: (s, { text }) => {
-    if (s.t === 'editing') return [{ type: 'state', state: { t: 'closed' } }, { type: 'keep', project: s.project, on: s.on, text }, { type: 'dismissed' }]
+    if (s.t === 'editing') return [{ type: 'state', state: { t: 'closed' } }, { type: 'keep', project: s.project, ...opened(s), text }, { type: 'dismissed' }]
     return s.t === 'starting' && s.shown ? [{ type: 'state', state: { ...s, shown: false } }] : []
   },
   started: (s, { reply }) => {
     if (s.t !== 'starting') return []
-    return [{ type: 'state', state: { t: 'closed' } }, { type: 'draw' }, { type: 'close' }, ...(reply.cut ? [{ type: 'toast' as const, text: cutLine(reply.cut) }] : []), { type: 'started', id: reply.id, on: s.on }]
+    return [{ type: 'state', state: { t: 'closed' } }, { type: 'draw' }, { type: 'close' }, ...(reply.cut ? [{ type: 'toast' as const, text: cutLine(reply.cut) }] : []), { type: 'started', id: reply.id, on: s.on, ...(s.from && { from: s.from }) }]
   },
   failed: (s, { message }) => {
     if (s.t !== 'starting') return []
-    return [{ type: 'state', state: { t: 'editing', project: s.project, on: s.on, error: message } }, ...(s.shown ? [] : [{ type: 'reshow' as const }]), { type: 'draw' }]
+    return [{ type: 'state', state: { t: 'editing', project: s.project, ...opened(s), error: message } }, ...(s.shown ? [] : [{ type: 'reshow' as const }]), { type: 'draw' }]
   },
+  unkept: (s, { project, on, from, again, text, message }) =>
+    s.t === 'closed' && !again
+      ? [{ type: 'state', state: { t: 'editing', project, ...opened({ on, from, again: true }), error: message } }, { type: 'show', project, text, on }, { type: 'draw' }]
+      : [{ type: 'toast', text: message }],
 })
 
-/** A draft as the form keeps a prompt in it: its id once it is saved, and its text. */
+/** A draft as the form keeps a prompt in it: its id once it is saved, and its text. @deprecated since 2.85, read until 3.0: see `SpawnIo.unsent`. */
 export type KeptDraft = { id?: string; text: string }
 
 /**
  * The drafts client's functions the form keeps a prompt with, as the renderer imports them from the drafts extension
  * (`/x/drafts/drafts.js`), so the form runs whichever drafts provider the page runs: `draftsOf`, a floor's drafts while
  * the extension is on there; `keepUnsent`, a prompt kept in a draft over the renderer's `I`, its collection calls;
- * `titleOf`, a draft's title.
+ * `titleOf`, a draft's title. @deprecated since 2.85, read until 3.0: see `SpawnIo.unsent`.
  */
 export type SpawnDrafts<I, K extends KeptDraft> = {
   draftsOf(f: Floor): unknown
@@ -98,23 +146,31 @@ export type SpawnDrafts<I, K extends KeptDraft> = {
 }
 
 /**
- * What the dialog needs of its renderer. `sign`: the floor's sign as the renderer draws it; `drafts` and `draftIo`: the
- * drafts client and its collection calls, a page without `drafts` keeping no drafts, as a floor with drafts off (@since 1.89); `held`: the draft the form was opened on as the renderer holds it now, for
- * keeping a prompt in it; `kept`: a draft a prompt was kept in; `shown`: the dialog has just opened, before its prompt
- * takes focus; `started`: a worker started from the form, on the draft it was opened on, which the renderer deletes;
- * `dismissed`: the dialog closed without starting one (@since 1.146); `upload`: given, a file dropped or pasted on the
+ * What the dialog needs of its renderer. `sign`: the floor's sign as the renderer draws it; `unsent`: the verb
+ * `spawn/unsent`, which words the form closes on are handed to (@since 2.85), without it nothing keeps them; `shown`: the
+ * dialog has just opened, before its prompt takes focus; `started`: a worker started from the form, with the open
+ * event's `on` and, since 2.85, `from`; `dismissed`: the dialog closed without starting one (@since 1.146); `upload`: given, a file dropped or pasted on the
  * prompt is copied where Claude can read it, its bytes base64, and its path answered (`upload`, the verb) (@since 1.169).
+ *
+ * Until 3.0 a renderer may still give `drafts`, the drafts client (@since 1.89), with `draftIo`, its collection calls,
+ * `held`, the draft `on` is as the renderer holds it now, and `kept`, told which draft a prompt was kept in: without
+ * `unsent`, the form then keeps prompts as drafts itself, and the renderer deletes the one a worker started on.
  */
 export type SpawnIo<D, I, K extends KeptDraft> = {
   board(): Board
   run(call: Call<'spawn'>, body: Partial<Verbs['spawn']>): Promise<Replies['spawn']>
   sign(f: Floor): string
+  unsent?(words: Verbs['spawn/unsent']): Promise<Replies['spawn/unsent']>
+  /** @deprecated since 2.85, read until 3.0: give `unsent`. */
   drafts?: SpawnDrafts<I, K>
-  draftIo: I
-  held(on: D): Promise<K | undefined>
-  kept(d: K): void
+  /** @deprecated since 2.85, read until 3.0: give `unsent`. */
+  draftIo?: I
+  /** @deprecated since 2.85, read until 3.0: give `unsent`. */
+  held?(on: D): Promise<K | undefined>
+  /** @deprecated since 2.85, read until 3.0: give `unsent`. */
+  kept?(d: K): void
   shown(): void
-  started(id: string, on: D | undefined): void
+  started(id: string, on: D | undefined, from?: SpawnSource): void
   dismissed?(): void
   toast(text: string): void
   upload?(name: string, data: string): Promise<string>
@@ -179,15 +235,33 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
     root.querySelector('[data-summary]')!.innerHTML = spawnSummaryHtml(f, v, io.board().runtimes[v.runtime], formFields(io.board(), f))
     return v
   }
+  /**
+   * Hands the words a form closed on to what keeps them, each keeper's note said: words as they were opened on are
+   * still where they came from. Nothing keeps them when no extension answers; when those that did all failed, or the
+   * tower can't be reached, the form opens on them once more.
+   */
+  const handOver = async (unsent: NonNullable<typeof io.unsent>, words: Extract<SpawnEffect<D>, { type: 'keep' }>, dispatch: (e: SpawnEvent<D>) => void) => {
+    const { project, from, text } = words
+    if (!text.trim() || text === from?.text) return
+    if (project === undefined) return io.toast('Your prompt was not kept: no floor was picked.')
+    const unkept = (why: string) => dispatch({ ...words, type: 'unkept', project: floorOf(project) && project, message: `Your prompt was not kept: ${why}` })
+    const reply = await unsent({ project, text, ...(from && { startedFrom: startedFromOf(from) }) }).catch((err: Error) => err)
+    if (reply instanceof Error) return unkept(reply.message)
+    const answers = Object.entries(reply.x)
+    const failures = answers.flatMap(([cap, a]) => ('code' in a ? [`${cap}: ${a.message}`] : []))
+    const kept = answers.flatMap(([cap, a]) => ('code' in a || !(a.note || a.item) ? [] : [a.note ?? `Your prompt was kept by ${cap}`]))
+    if (failures.length && !kept.length) return unkept(failures.join('; '))
+    for (const line of [...kept, ...failures]) io.toast(line)
+  }
   const keep = async ({ project, on, text }: Extract<SpawnEffect<D>, { type: 'keep' }>) => {
     if (project === undefined) return void (text.trim() && io.toast('Your prompt was not kept: drafts are kept on a floor, and none was picked.'))
     const f = floorOf(project)
     const drafts = io.drafts
     if (!f || !drafts?.draftsOf(f)) return
-    const from = on === undefined ? undefined : await io.held(on)
-    const kept = await drafts.keepUnsent(io.draftIo, project, from, text)
+    const from = on === undefined ? undefined : await io.held!(on)
+    const kept = await drafts.keepUnsent(io.draftIo!, project, from, text)
     if (!kept) return
-    io.kept(kept)
+    io.kept?.(kept)
     io.toast(`${from ? 'Your edits were kept in the draft' : 'Your prompt was kept as a draft'}: ${drafts.titleOf(kept.text)} (${tagOf(kept.id!)})`)
   }
   /** Files given to the prompt: their paths typed at its caret once they are up, while the form is still being filled in. */
@@ -215,9 +289,11 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
   }
   /** Draws the form on `project` with `text` as its prompt, or the form before a floor is picked when `project` is undefined. */
   const drawOn = (project: string | undefined, text: string, on: D | undefined) => {
+    const s = machine.state()
+    const from = s.t === 'closed' ? undefined : s.from
     const f = project === undefined ? undefined : floorOf(project)!
     root.innerHTML = f
-      ? spawnFormHtml(f, io.board(), { sign: io.sign(f), draft: on === undefined ? undefined : io.drafts?.titleOf(text), fields: formFields(io.board(), f) })
+      ? spawnFormHtml(f, io.board(), { sign: io.sign(f), on: from, draft: on === undefined ? undefined : io.drafts?.titleOf(text), fields: formFields(io.board(), f) })
       : floorlessFormHtml(Object.values(io.board().runtimes)[0].label)
     prompt().value = text
     if (!io.upload) root.querySelector('.attach')!.remove()
@@ -258,14 +334,16 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
         root.querySelector('[data-spawn-error]')!.textContent = s.t === 'editing' ? s.error : ''
       },
       close: () => shell.close(),
-      run: ({ project, form }, dispatch) =>
-        void io.run(...spawnCall(floorOf(project)!, form)).then(
+      run: ({ project, form, from }, dispatch) => {
+        const [call, body] = spawnCall(floorOf(project)!, form)
+        void io.run(call, { ...body, ...(from && body.prompt && { startedFrom: startedFromOf(from) }) }).then(
           (reply) => dispatch({ type: 'started', reply }),
           (err: Error) => dispatch({ type: 'failed', message: err.message }),
-        ),
-      keep: (effect) => void keep(effect),
+        )
+      },
+      keep: (effect, dispatch) => void (io.unsent ? handOver(io.unsent, effect, dispatch) : keep(effect)),
       toast: ({ text }) => io.toast(text),
-      started: ({ id, on }) => io.started(id, on),
+      started: ({ id, on, from }) => io.started(id, on, from),
       dismissed: () => io.dismissed?.(),
     },
   })
