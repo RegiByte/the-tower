@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-04",
-  "reviewed": "2026-12-12",
+  "reviewed": "2026-12-16",
   "refs": [
     "hub/extensions/inbox/extension.json",
     "hub/extensions/inbox/server.ts",

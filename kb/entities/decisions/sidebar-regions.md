@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-25",
-  "reviewed": "2026-12-14",
+  "reviewed": "2026-12-16",
   "refs": [
     "hub/src/shared/regions.ts#SCALES",
     "hub/src/shared/regions.ts#Region",
@@ -46,8 +46,9 @@ missing was a region that draws every view it offers, not one of them.
 **How.**
 - *Arity `all`.* A region of arity `all` draws every view it offers on its subject, each on its own, in the layout's
   `order`, less its `hidden` ([`sectionViews`](ref:hub/src/shared/views.ts#sectionViews)). The page's is
-  `board.sections`, on the board, between the limits and the floors (`renderer.json`). A view never asks the kit for
-  such a region: the view host refuses it, naming it ([`viewHost`](ref:hub/src/shared/view-host.ts#viewHost)).
+  `board.sections`, on the board, between the limits and the floors (`renderer.json`). One inside a view (a tab of
+  the settings dialog) or inside html the renderer draws again (`limits.foot`) is stacked by the view host, with no
+  headings ([`viewHost`](ref:hub/src/shared/view-host.ts#viewHost), [[ui-model]]).
   An extension's own regions stay `one` or `tabs`.
 - *Scale `list`* ([`SCALES`](ref:hub/src/shared/regions.ts#SCALES)): a block in a stack of blocks, the region's width,
   a few rows high and scrolling past that. Sections at `row` would also be offered in `board.strip`, a `row` region of
