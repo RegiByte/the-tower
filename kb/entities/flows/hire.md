@@ -43,8 +43,9 @@ sequenceDiagram
   a new worktree when the floor cuts by default, else the hub. The fields given are the form's entries, gathered by
   [`spawnForm`](ref:hub/src/shared/spawn-form.ts#spawnForm), an extension's `x.<cap>.<field> <value>` among them,
   parsed by its schema on the tower as a form's is. The floor's launch contributors see the spawn with `hire: true` and
-  the hirer as `by` ([[extensions]]). The prompt is stdin or a kept item's text; an empty
-  one is refused.
+  the hirer as `by` ([[extensions]]). The prompt is stdin or a kept item's text, the
+  item then named as the spawn's `startedFrom`, so a draft goes once the worker takes it ([[extensions]]); an empty one
+  is refused.
 - **On another floor.** `floor <id>` ([`hireFloor`](ref:hub/src/directory.ts#hireFloor)) hires on that floor, with
   that floor's defaults, as the caller's hire; a kept item is still read from the hirer's floor, and an unknown id is
   refused with the floors listed. The spawn's `project` is that floor, so its `hiring` decides the hire, while the

@@ -172,6 +172,8 @@ export type Facts = {
   exempt: Exemption[]
   /** The worker it reports to, as a launch contributor gave it at its spawn (`tower.reports-to`). */
   reportsTo?: CrewEdge
+  /** What its first prompt came from (`tower.started-from`). */
+  startedFrom?: StartedFrom
   /** The first event the fold couldn't follow: the error it threw, the event's time and code. Nothing after it is folded. */
   broken?: Broken
 }
@@ -215,6 +217,12 @@ export const EXEMPT = 'tower.exempt'
 
 /** The fact a spawn's crew edge is logged as, before the worker starts. */
 export const REPORTS_TO = 'tower.reports-to'
+
+/** The fact the subject a spawn's prompt came from is logged as, before the worker starts. */
+export const STARTED_FROM = 'tower.started-from'
+
+/** The subject a spawn's prompt came from: its key, and its version as its text was read, when it has one. */
+export type StartedFrom = { subject: string; modifiedAt?: number }
 
 /** The fact the tower appends through the host when the user lets a stranded session go: the user's, not Claude's. */
 export const LET_GO = 'tower.letGo'
@@ -441,6 +449,8 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, 
       return { ...facts, leaveAt: t }
     case EXEMPT:
       return { ...facts, exempt: [...facts.exempt, { from: happening.from as Exemption['from'], by: String(happening.by) }] }
+    case STARTED_FROM:
+      return { ...facts, startedFrom: { subject: String(happening.subject), ...(happening.modifiedAt !== undefined && { modifiedAt: Number(happening.modifiedAt) }) } }
     case REPORTS_TO:
       return { ...facts, reportsTo: { callsign: String(happening.callsign), session: String(happening.session), by: String(happening.by) } }
     default: {

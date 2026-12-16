@@ -10,7 +10,7 @@ import { withoutParentSession } from '../shared/env.ts'
 import { flagName, type Contributed, type Launch, type ResumeLaunch, type SpawnLaunch } from '../shared/launch.ts'
 import { CORE_FLAGS } from '../shared/launches.ts'
 import { RUNTIMES, type ModEvent, type Runtime } from '../shared/model.ts'
-import { ASKED, EXEMPT, PROMPTED_BY, REPORTS_TO, type Session } from './facts.ts'
+import { ASKED, EXEMPT, PROMPTED_BY, REPORTS_TO, STARTED_FROM, type Session, type StartedFrom } from './facts.ts'
 import { RESUMES, towerFact } from './events.ts'
 import type { CompiledField } from './extensions.ts'
 import { extensionFactName } from './stores.ts'
@@ -182,6 +182,9 @@ export const resumesFact = (conversation: string): ModEvent => towerFact(RESUMES
  * runtime, as only Claude's argv says them.
  */
 export const askedFact = ({ model, effort }: Launch): ModEvent => towerFact(ASKED, { ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) })
+
+/** The fact of a spawn whose prompt came from a subject. */
+export const startedFromFacts = (from: StartedFrom | undefined): ModEvent[] => (from ? [towerFact(STARTED_FROM, from)] : [])
 
 /** A spawn's field values, by capability, as the facts the host logs: `tower.x.<cap>.<field>`. */
 export const fieldFacts = (x: Record<string, Record<string, unknown>>): ModEvent[] =>

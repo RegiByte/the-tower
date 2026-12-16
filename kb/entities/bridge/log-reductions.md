@@ -60,7 +60,7 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   [`stats`](ref:hub/src/bridge/stats.ts#stats) reduces over a window ([[stats]]), and the subagents it started. The
   tower's own facts fold here too: `tower.named` is the callsign the session was started under ([[callsign]]),
   `tower.asked` the model and effort a spawn asked its runtime for (every spawn logs it, as only Claude's argv says
-  them), `tower.prompt` makes a worker's typed prompt `peer`, `tower.keys` and `tower.kill`
+  them), `tower.started-from` the subject a spawn's prompt came from ([[extensions]]), `tower.prompt` makes a worker's typed prompt `peer`, `tower.keys` and `tower.kill`
   name who typed or killed ([[worker-prompts]]), `tower.leave` a worker asking to go home ([[leave]]). A stop while
   idle counts no turn, and a manual compaction opens no turn span. `ran` notes the runtime showed it runs (output, or
   an event of its own, not a tower fact); a session that exited non-zero by itself before that gets the card's

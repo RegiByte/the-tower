@@ -53,7 +53,7 @@ const typesSource = (): string => {
   return hash.digest('hex').slice(0, 16)
 }
 
-const SPECIFIER = /(?:(?<!['"])\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+|<reference\s+types=)["']([^"']+)["']/gm
+const SPECIFIER = /(?:(?<!['"-])\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+|<reference\s+types=)["']([^"']+)["']/gm
 
 /** The npm packages a declaration names, its comments set aside: their examples name packages nobody imports. */
 export const packagesNamed = (text: string): string[] =>
