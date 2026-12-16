@@ -1,3 +1,8 @@
+/* A button the library's views leave to the renderer: in the design's layer, so their classes and the phone's outweigh it. */
+@layer tower.design {
+button { font: inherit; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-control); padding: var(--button-pad); cursor: pointer; }
+button.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); border-radius: var(--radius-primary); }
+}
 @layer tower.page {
 /* One step larger than the tower's desktop scale: body text at 16 px, and no field under 16 px, which iOS zooms into
    on focus. */
@@ -7,7 +12,6 @@
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { background: var(--wall); color: var(--ink); font: var(--fs-l)/1.45 var(--ui); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
 #app { position: fixed; inset: 0 0 auto 0; height: var(--vvh); display: flex; flex-direction: column; background: var(--panel); }
-button { font: inherit; color: inherit; }
 /* No pinch or double-tap zoom anywhere: the phone's screens are laid out for its width. */
 #app, tower-drawer, dialog { touch-action: pan-x pan-y; }
 textarea, input { font-size: max(16px, 1em); }
