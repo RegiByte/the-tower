@@ -2,7 +2,7 @@ import { attending, attendNext, watchedIn } from '/lib/attend.js'
 import { boardSubject, callOf, can, cardSubject, limitsSubject, noLongerOffered, offeredCall, parentOf, projectOfKey, runVerb, sentHome, shownSubject, subjectAt } from '/lib/board.js'
 import { briefCss } from '/lib/brief.js'
 import { CAPABILITIES } from '/lib/capabilities.js'
-import { addedTidyOf, ATTENTION_MEANS, ATTENTION_NAME, attentionOrder, boardErrorTitle, untestedHtml, discardAsk, discardedLine, DISMISS_TITLE, heededAsks, heededWaits, heldActions, HOST_ATTENTION, HOST_MEANS, HOST_NAME, hostState, isAsk, keptLine, killShellAsk, letGoAsk, letGoneLine, loudest, neighboursIn, nextAttended, offDutyVerb, ON_DUTY_MEANS, reapAsk, resumeAllAsk, resumeStranded, sendHomeAsk, shownKey, SOUNDS, strandedOf, tidiedLine, tidyAllAsk, verbLabel, WAITING_MEANS, WAITING_NAME, WORKTREE_ASK, WORKTREE_DONE, WORKTREE_VERB_NAME } from '/lib/cards.js'
+import { addedTidyOf, ATTENTION_MEANS, ATTENTION_NAME, attentionOrder, boardErrorTitle, untestedHtml, discardAsk, discardedLine, DISMISS_TITLE, heededAsks, heededWaits, heldActions, HOST_ATTENTION, HOST_MEANS, HOST_NAME, hostState, isAsk, keptLine, killShellAsk, letGoAsk, letGoneLine, loudest, neighboursIn, nextAttended, offDutyVerb, ON_DUTY_MEANS, reapAsk, rendererUrl, resumeAllAsk, resumeStranded, sendHomeAsk, shownKey, SOUNDS, strandedOf, tidiedLine, tidyAllAsk, verbLabel, WAITING_MEANS, WAITING_NAME, WORKTREE_ASK, WORKTREE_DONE, WORKTREE_VERB_NAME } from '/lib/cards.js'
 import { ask, asking, closePopoversOnFramePress, toastsCss, watchTips } from '/lib/chrome.js'
 import { addedCommandOf, commandOf, COMMANDS, DEFAULT_KEYS, frameCommandOf, isAddedId, MOVE_COMMAND, PANES, panesOf, typedInto } from '/lib/keys.js'
 import { actionId, actionWords, addedActions, busOf, declaredLayout, displayed, offeredIn, drawnEntry, isOnScreen, exemptionsOf, fill, headRanked, isCommand, isFresh, layoutKey, layoutOf, lineId, offeredIds, openable, overflowOf, rankedActions, rankedBadges, rankedLines, runCommandWith, usableConfigLayout, viewOn, viewsOf, withFolded, withOnScreen } from '/lib/layout.js'
@@ -2287,11 +2287,18 @@ setInterval(tick, 1000)
 
 /** A phone's screen: narrow, and touched rather than pointed at. */
 const PHONE_SCREEN = '(max-width: 600px) and (pointer: coarse)'
-/** The viewer closed the phone view's offer on this screen: it isn't offered again here. */
+/** The viewer closed the offer of a renderer made for a phone on this screen: none is offered again here. */
 const PHONE_OFFER_KEY = 'phone.offer'
+/**
+ * The renderer made for a phone that the page offers: the last listed of those available. The tower lists its own
+ * first, then the extensions', then the config's, so one the user added comes before one that ships.
+ */
+const forPhone = renderers.renderers.findLast((r) => r.madeFor === 'phone' && r.available)
 
-/** On a phone's screen, offers once the phone renderer, which is made for it, while the tower serves it. */
-if (matchMedia(PHONE_SCREEN).matches && renderers.renderers.some((r) => r.name === 'phone' && r.available) && !(await tower.store.get(PHONE_OFFER_KEY)))
-  closableNotice('On a phone, the phone view fits better.', { label: 'Open the phone view', run: () => location.assign('/r/phone/') }, () =>
+/** On a phone's screen, offers once the renderer made for one. */
+if (forPhone && matchMedia(PHONE_SCREEN).matches && !(await tower.store.get(PHONE_OFFER_KEY))) {
+  const title = forPhone.title ?? forPhone.name
+  closableNotice(`On a phone, ${title} fits better.`, { label: `Open ${title}`, run: () => location.assign(rendererUrl(forPhone.name)) }, () =>
     tower.store.set(PHONE_OFFER_KEY, 'closed'),
   )
+}

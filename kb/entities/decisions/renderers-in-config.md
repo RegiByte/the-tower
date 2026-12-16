@@ -66,7 +66,8 @@ update of the core never touches it.
   the region its views open in as entries (`opens`: [[sidebar-nav]]), whether it offers only the views that ask for it
   (`optIn`), and words for where it is), its `kit`, the chords it `keeps`, its
   default `layout`, its `themeSample`, the module whose `sample()` draws its own parts for the Theme dialog
-  ([[themes]]), `themesOf`, the renderer whose themes it draws in, and `listed`, all served in `GET /renderers` beside its fields; a renderer with no file declares nothing. The
+  ([[themes]]), `themesOf`, the renderer whose themes it draws in, `listed`, and
+  (since 2.86) `madeFor`, the kind of screen it is sized for, with the `title` the tower page offers it by on one, all served in `GET /renderers` beside its fields; a renderer with no file declares nothing. The
   file declares for its `entry` (`index.html` unless set), so a second renderer on one root (Tower 3D's Lab) declares
   nothing from it. Tower 3D's build copies its file into `out/`. The `tower` command's regions are `cli.regions` in
   `/schema` ([`CLI_REGIONS`](ref:hub/src/shared/regions.ts#CLI_REGIONS)). An ask lands in the board's regions only
@@ -111,6 +112,9 @@ update of the core never touches it.
 
 - *Leaving an unlisted renderer out of `GET /renderers`.* The route is data: `doc` and `tower.renderer()` find
   themselves in it. "Unlisted" is about the lists drawn to the user.
+- *The page naming the renderer it offers on a phone.* A renderer of the user's own, made for a phone, could never be
+  offered, and the page would know an extension by name. The page takes the last listed that says `madeFor: "phone"`:
+  the config's come after the extensions', theirs after the core's, so one the user added wins over one that ships.
 - *An extension's renderer as an `html` shelf entry relative to the extension.* A second base-directory rule; the
   config's own `RendererConfig` with a relative `root` is the same data.
 

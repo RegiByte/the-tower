@@ -12,5 +12,7 @@
   ],
   "layout": { "card.panes": { "order": ["tower/brief", "tower/shown", "tower/changes", "reviews/thread"], "hidden": ["tower/terminal"] } },
   "kit": ["region", "run", "display", "displays", "go", "href", "bus", "toast", "notice", "confirm"],
-  "themesOf": "page"
+  "themesOf": "page",
+  "madeFor": "phone",
+  "title": "Phone view"
 }
