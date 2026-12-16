@@ -1153,6 +1153,12 @@ export const dispatch = defineResource({
         const spawning = () => fromWorker(by, () => (cut ? spawnCut(project, cut, callsign, launch, spawn) : spawnIn(project, cwd, callsign, launch, spawn)))
         return hire ? hired(project, by!, spawning) : spawning()
       },
+      'spawn/unsent': (words, caller) =>
+        withProject(words.project, async () => {
+          const answers = await chains.raise('tower/spawn.unsent', words, nestedIn(caller, 'tower/spawn/unsent'))
+          type Kept = Replies['spawn/unsent']['x'][string]
+          return { t: 'unsent', x: Object.fromEntries(answers.map((a) => [a.cap, a.ok ? (a.answer as Kept) : { code: a.code, message: a.message }])) }
+        }),
       resume: ({ id, conversation, prompt }, caller) => resume(id, conversation, prompt, nestedIn(caller, 'tower/resume')),
       keys: ({ id, data, by }) => keys(id, data, by),
       submit: ({ id, text, by }) => submit(id, text, by),

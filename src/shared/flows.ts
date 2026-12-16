@@ -91,6 +91,10 @@ const VERB_FLOWS: Record<Verb, FlowOf> = {
     sealed('prompted-by logged', LOGGED_BY),
     sealed('hire logged and counted', 'crews read tower.hired'),
   ]),
+  'spawn/unsent': flow('Keep unsent words', 'What was typed for a worker that never started, handed to the extensions that keep it.', [
+    sealed('the floor', 'words are typed for a floor that exists'),
+    hooked('unsent', 'spawn.unsent'),
+  ]),
   resume: flow('Resume', 'Continue a saved conversation as a new session: a resume, or a fork when another carries it on.', [
     sealed('one resume at a time', 'two resumes of a conversation would race'),
     sealed('the conversation saved and free', "Claude's own rule"),
