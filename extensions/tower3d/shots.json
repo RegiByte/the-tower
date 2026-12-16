@@ -1,0 +1,44 @@
+{
+  "workers": 0,
+  "scenes": [
+    {
+      "name": "outside",
+      "open": "r/tower3d/?board=busy&seed=1&stepped",
+      "size": "1120x630",
+      "schemes": [
+        "light"
+      ],
+      "steps": [
+        {
+          "eval": "(async () => { await tower3d.ready(); tower3d.capture(); tower3d.step(2); tower3d.key('KeyH'); tower3d.step(150); await tower3d.pictured() })()"
+        }
+      ]
+    },
+    {
+      "name": "desk",
+      "open": "r/tower3d/?board=busy&seed=1&stepped",
+      "size": "1120x630",
+      "schemes": [
+        "light"
+      ],
+      "steps": [
+        {
+          "eval": "(async () => { await tower3d.ready(); tower3d.capture(); tower3d.step(2); const desk = tower3d.acts('desk')[1]; const at = tower3d.locate(desk); tower3d.teleport({ level: at.level, x: at.x + 1.9, z: at.z - 1.6 }); tower3d.aimAt(desk); tower3d.step(30); await tower3d.pictured(); tower3d.step(2) })()"
+        }
+      ]
+    },
+    {
+      "name": "wall",
+      "open": "r/tower3d/?board=busy&seed=1&stepped",
+      "size": "1120x630",
+      "schemes": [
+        "light"
+      ],
+      "steps": [
+        {
+          "eval": "(async () => { await tower3d.ready(); tower3d.capture(); tower3d.step(2); tower3d.teleport({ level: 1, x: 10.3, z: -3.2, yaw: Math.PI, pitch: 0.08 }); tower3d.step(30); await tower3d.pictured(); tower3d.step(2) })()"
+        }
+      ]
+    }
+  ]
+}
