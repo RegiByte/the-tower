@@ -18,8 +18,8 @@ const latest = new Map<string, string>()
 /** The CommonJS modules Node keeps, by path: one record for the whole process. */
 const kept = createRequire(import.meta.url).cache
 
-/** Whether `url` is of a module inside `folder`, its `node_modules` aside. */
-const inside = (folder: string, url: string) => url.startsWith(folder) && !url.includes('/node_modules/')
+/** Whether `url` is of a module inside `folder`, its `node_modules` aside: the folder may itself stand in one, an extension installed as a package. */
+const inside = (folder: string, url: string) => url.startsWith(folder) && !url.slice(folder.length - 1).includes('/node_modules/')
 
 /** The version the importing module was loaded as: its URL's, or its folder's latest for a CommonJS one, whose URL carries none. */
 const versionOf = (parent: string | undefined) => {

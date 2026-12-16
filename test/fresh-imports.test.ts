@@ -8,8 +8,9 @@ import { importFresh } from '../src/fresh-imports.ts'
 /** What the folder's server module says after each of two edits of the module it imports, `lazy` by a dynamic import. */
 const twice = async (server: string, words: string, linked: boolean) => {
   const root = mkdtempSync(path.join(tmpdir(), 'fresh-'))
-  const folder = path.join(root, 'folder')
-  mkdirSync(folder)
+  // Linked as an installed package is: the folder the link names stands in a node_modules.
+  const folder = linked ? path.join(root, 'node_modules', 'folder') : path.join(root, 'folder')
+  mkdirSync(folder, { recursive: true })
   if (linked) symlinkSync(folder, path.join(root, 'link'))
   const dir = linked ? path.join(root, 'link') : folder
   const said: unknown[] = []
