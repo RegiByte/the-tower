@@ -13,59 +13,62 @@ import { esc } from '/lib/words.js'
  * and then stays, hidden, so a terminal keeps its scroll and a half-written note its words.
  * @param {HTMLElement} el the worker view's own element, with one place marked for the tabs and one for what they open
  * @param {Region} region @param {Subject} subject
- * @param {{ host: ViewHost, board: () => Board, layout: () => Layout, kit: readonly KitMember[] }} deps
- * @returns {RegionHandle}
+ * @param {{ host: ViewHost, board: () => Board, layout: () => Layout, kit: readonly KitMember[], first?: string }} deps `first`: the view whose tab to open on
+ * @returns {RegionHandle & { openTab: (id: string) => boolean }}
  */
-export const workerTabs = (el, region, subject, { host, board, layout, kit }) => {
+export const workerTabs = (el, region, subject, { host, board, layout, kit, first }) => {
   const row = heldIn(el, 'tabs') ?? el
   const bodies = heldIn(el, 'views') ?? el
   /** @type {Map<string, Hosted>} */
   const mounted = new Map()
-  let current = ''
+  /** The view whose tab is open, or is to open once it has one. */
+  let current = first ?? ''
 
-  /** What a tab says: from its view once mounted; before, from the view's module, `'waiting'` until that has loaded. @param {View} view */
-  const wordsOf = (view) => mounted.has(view.id) ? mounted.get(view.id)?.tab() ?? {} : host.tabWords(view, subject)
+  /** Whether a view has a tab on this worker now: what to write on it, `undefined` for none, `'waiting'` until its module has loaded. @param {View} view */
+  const tabOf = (view) => host.tabWords(view, subject)
 
-  /** A view that says nothing has no tab on this worker now. */
   const views = () => ordered(offeredIn(viewsOf(board()), region, layout(), kit, subject), layout()[region.id]?.order)
-    .filter((view) => wordsOf(view) !== undefined)
+    .filter((view) => tabOf(view) !== undefined)
 
-  /** @param {View} view */
+  /** A mounted view says its own tally, from what it has read. @param {View} view */
   const tabHtml = (view) => {
-    const words = wordsOf(view)
-    const tally = words !== 'waiting' && words?.text
-    return `<button type="button" data-tab="${esc(view.id)}" aria-pressed="${view.id === current}">${esc(view.words.label)}${tally ? ` <small>${esc(tally)}</small>` : ''}</button>`
-  }
-
-  const draw = () => {
-    const now = views()
-    if (!now.some((view) => view.id === current) && now[0]) return open(now[0])
-    morph(row, now.map(tabHtml).join(''))
+    const before = tabOf(view)
+    const words = mounted.get(view.id)?.tab() ?? (before === 'waiting' ? undefined : before)
+    return `<button type="button" data-tab="${esc(view.id)}" aria-pressed="${view.id === current}">${esc(view.words.label)}${words?.text ? ` <small>${esc(words.text)}</small>` : ''}</button>`
   }
 
   /** @param {View} view */
   const mount = (view) => {
     const body = Object.assign(document.createElement('div'), { className: 'tab-body' })
     bodies.append(body)
-    return host.mountView(view, body, subject, { scale: region.scale, options: layout()[region.id]?.options?.[view.id] ?? {} })
+    mounted.set(view.id, host.mountView(view, body, subject, { scale: region.scale, options: layout()[region.id]?.options?.[view.id] ?? {} }))
   }
 
-  /** @param {View} view */
-  const open = (view) => {
-    current = view.id
-    if (!mounted.has(view.id)) mounted.set(view.id, mount(view))
+  const draw = () => {
+    const now = views()
+    // A view that can't say yet may turn out to have no tab: none is picked for the reader until every one has said.
+    const picked = now.find((view) => view.id === current && tabOf(view) !== 'waiting') ?? (now.some((view) => tabOf(view) === 'waiting') ? undefined : now[0])
+    if (picked) current = picked.id
+    if (picked && !mounted.has(picked.id)) mount(picked)
     for (const [id, hosted] of mounted) {
-      hosted.el.hidden = id !== current
-      hosted.visible(id === current)
+      if (!now.some((view) => view.id === id)) (hosted.close(), hosted.el.remove(), mounted.delete(id))
+      else if (hosted.el.hidden === (id === current)) (hosted.el.hidden = id !== current, hosted.visible(id === current))
     }
+    morph(row, now.map(tabHtml).join(''))
+  }
+
+  /** Opens a view's tab, and answers whether it has one. @param {string} id */
+  const openTab = (id) => {
+    if (!views().some((view) => view.id === id)) return false
+    current = id
     draw()
+    return true
   }
 
   /** @param {MouseEvent} e */
   const pressed = (e) => {
     const id = /** @type {Element} */ (e.target).closest('button')?.dataset.tab
-    const view = views().find((v) => v.id === id)
-    if (view) open(view)
+    if (id) openTab(id)
   }
 
   row.addEventListener('click', pressed)
@@ -74,6 +77,7 @@ export const workerTabs = (el, region, subject, { host, board, layout, kit }) =>
   draw()
 
   return {
+    openTab,
     update(next) {
       subject = next
       for (const hosted of mounted.values()) hosted.update(subject)
@@ -82,9 +86,7 @@ export const workerTabs = (el, region, subject, { host, board, layout, kit }) =>
     // Something inside the worker, such as a conversation or a line of its changes, goes to the tab that shows its kind.
     show(inside) {
       const view = views().find((v) => v.shows?.includes(inside.kind))
-      if (!view) return false
-      open(view)
-      return mounted.get(view.id)?.show(inside) ?? false
+      return Boolean(view && openTab(view.id) && mounted.get(view.id)?.show(inside))
     },
     close() {
       stopArrivals()
