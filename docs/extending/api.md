@@ -1,8 +1,7 @@
 # The API
 
-Everything a renderer can do is an HTTP route on `http://127.0.0.1:<port>`. Every route is listed in the header of
-`src/tower/http.ts`; `tower api` lists the verbs and the json reads, one line each, and `tower api <name>` prints one's
-schema.
+Everything a renderer can do is an HTTP route on `http://127.0.0.1:<port>`. `tower api` lists every verb, read and
+stream, one line each, `tower api <name>` prints one's schema, and `GET /schema` serves them all.
 
 - **Verbs**: `POST /<verb>` with a JSON body: `spawn`, `resume`, `submit`, `keys`, `kill`, `collection/create`,
   `tidy`, the config verbs (`config/add`, `config/append`, `config/set`, `config/remove`, with `GET /config`: one
@@ -20,7 +19,7 @@ schema.
   trusts the folder, and the git repository it is in, on Claude's trust screen. "Always allow" is left to the terminal.
 - **Which page the user is at**: a page names itself and its renderer on its board stream,
   `GET /board?viewer=<id>&renderer=<name>` (its own id, new on every load), and calls `POST /viewer/active {viewer}`
-  when it gains focus and as the user acts. The board's `viewers` (`Viewers` in `src/bridge/board.ts`) then says the viewer
+  when it gains focus and as the user acts. The board's `viewers` (`Board['viewers']` in `/lib/board.js`) then says the viewer
   the user acted on last (`active`), the one of each renderer (`last`), for what only one page should do (play a
   sound, speak), and the worker each has selected (`selected`, said with `tower.select(id)`). The tower holds them in
   memory and never logs them. `tower.js` does all of it for a page, as `tower.viewer`.
@@ -40,13 +39,13 @@ schema.
   each time the file changes, `modifiedAt` null while it is gone: draw the read again on each. The tower watches the
   file's folder only while someone listens.
 - **Errors** are data: `{t: 'error', code, message}`. Branch on `code` (`invalid`, `not_found`, `refused`,
-  `unavailable`, `not_at_prompt`…, `ERROR_CODES` in `src/shared/api.ts`), never on `message`.
+  `unavailable`, `not_at_prompt`…, all of them in `/schema`'s `error`), never on `message`.
 
 `GET /schema` serves every verb's input and reply, and the error, as JSON Schema, and every GET route as a read
 (`reads`, keyed by name: its `path` with named params like `/screen/{id}`, its `kind`, `json`, `stream`, `page` or
 `schema`, and its `query` as JSON Schema when it takes one), and every core verb's stages as `flows`
 ([Flows](extensions.md#extensions)): a renderer or a script in any language learns the contract from the tower. A
-read's reply is typed in the module its route's line names.
+read's reply has its type in `Tower['get']` of `/lib/client.js`, which `tower.get('<read>')` answers with.
 
 The version is `major.minor`, the same on the board, `/schema` and `/tower.js`. An addition an older client reads past
 moves the minor; a rename, a removal or a changed meaning moves the major, with a line in the release's notes saying
@@ -57,7 +56,7 @@ what to do. The tower makes a best effort to avoid majors.
 shares, the tower page included, so the files you mark viewed in one renderer are viewed in the next.
 `tower.remember` and `tower.recall` keep one value for the page alone.
 
-**The viewer's appearance** is `tower.prefs` (`src/shared/prefs.ts` lists each pref and the root attribute it sets).
+**The viewer's appearance** is `tower.prefs` (`Tower['prefs']` in `/lib/client.js` types each pref).
 `tower.js` keeps it in the viewer's browser, shared by every page of theirs, and puts it on your page's root before it
 paints, so a page that links `/design.css` and draws with its variables follows it with no code. A document you draw in
 a frame without scripts takes it as `<html ${tower.prefs.attributes()}>`; a terminal takes its face and size with
