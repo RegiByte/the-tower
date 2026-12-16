@@ -9,6 +9,7 @@ export {
 export type {
   /** @provisional */ Entry,
   /** @provisional */ Openable,
+  /** @provisional */ PaletteContext,
   /** @provisional */ PaletteGroup,
   Pick,
 } from '../shared/palette.ts'

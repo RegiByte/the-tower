@@ -300,9 +300,12 @@ to the folder's own `tsconfig.json`, which `tower types` also prints:
 { "extends": "./.tower/tsconfig.json" }
 ```
 
-- **What it maps:** `/lib/*.js`, `/lib-ui/markdown-editor.js` (the other elements' declarations name the UI SDK's
-  internal types), `/tower.js` (`window.tower`, with its `tower` global) and `/x/<cap>/*.js` for each bundled
+- **What it maps:** `/lib/*.js`, `/lib-ui/*.js` (the markdown editor with its types; every other element imports and
+  types nothing, since its declarations name the UI SDK's internal types, so cast it to use its properties),
+  `/tower.js` (`window.tower`, with its `tower` global) and `/x/<cap>/*.js` for each bundled
   extension's client, so an extension that `wants` drafts is typed against drafts' client.
+- **The `tower` global** has a type once a file of yours imports `/tower.js`, which a page loads with a `<script>`. Take
+  the type alone, in one file: `import type {} from '/tower.js'`, or in JavaScript `/** @import {} from '/tower.js' */`.
 - **What you bring:** `@types/node`, in the folder. Server code needs it anyway, and the tsconfig names it.
 - **`paths` of your own** replace the ones you extend, as a tsconfig's `paths` always do. `tower types` warns when your
   tsconfig has them and prints the lines to copy in.

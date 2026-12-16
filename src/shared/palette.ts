@@ -69,7 +69,8 @@ export type Entry = {
 
 /**
  * What the palette is drawn from: the board, the worker selected, the capabilities, the entry ids the viewer picked,
- * the latest first, the waits the viewer dismissed, and a kept item's title as the renderer has read it (`itemTitle`,
+ * the latest first, the waits the viewer dismissed (`new Set(viewer.dismissed)`, of `readViewer`'s `Viewer` in
+ * `/lib/viewer.js`), and a kept item's title as the renderer has read it (`itemTitle`,
  * `keptTitles`' of `/lib/view.js`, @since 2.85), with which the palette lists the items of every collection that asks
  * for it (`palette`).
  */

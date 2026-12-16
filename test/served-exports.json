@@ -2600,6 +2600,10 @@
           "since": "2.16",
           "stability": "provisional"
         },
+        "PaletteContext": {
+          "since": "2.88",
+          "stability": "provisional"
+        },
         "PaletteGroup": {
           "since": "2.0",
           "stability": "provisional"

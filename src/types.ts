@@ -18,17 +18,21 @@ const EMIT_CONFIG = 'tsconfig.types.json'
 /** Declares what `/tower.js` defines on a page. It is a declaration already, so the compiler emits nothing for it. */
 const TOWER_GLOBAL = 'src/tower/client.d.ts'
 /**
- * The element modules authors get types for: `<tower-markdown-editor>`. The others its module reaches (the elements it
- * draws, its engine, the UI SDK's bundle) leave the tree with the imports that only define them, so neither the SDK
- * nor CodeMirror is vendored.
+ * The element modules authors get types for: `<tower-markdown-editor>`. Every other element's module is declared to
+ * import and to export nothing, its types naming the UI SDK's, and the bundles no page imports leave the tree, so
+ * neither the SDK nor CodeMirror is vendored.
  */
 const LIB_UI_TYPED = ['markdown-editor.d.ts']
+const LIB_UI_BUNDLES = ['sdk.d.ts', 'markdown-engine.d.ts']
+const UNTYPED = '/** Defines its element as it is imported. Its properties are in docs/extending/library.md: cast the element to use them. */\nexport {}\n'
 const LIB_UI_DIR = 'src/lib-ui'
 
-/** Takes from the tree every element module's declarations but `LIB_UI_TYPED`'s, and the side-effect imports of them in those. */
+/** Leaves the tree `LIB_UI_TYPED`'s declarations, the side-effect imports of other elements taken out of them, and an empty one for each other element. */
 const keepTypedElements = (tree: string) => {
   const dir = path.join(tree, LIB_UI_DIR)
   for (const file of readdirSync(dir)) if (!LIB_UI_TYPED.includes(file)) rmSync(path.join(dir, file))
+  const modules = readdirSync(path.join(REPO, LIB_UI_DIR)).filter((file) => file.endsWith('.ts') && !DECLARATION.test(file)).map((file) => file.replace(/\.ts$/, '.d.ts'))
+  for (const file of modules) if (![...LIB_UI_TYPED, ...LIB_UI_BUNDLES].includes(file)) writeFileSync(path.join(dir, file), UNTYPED)
   for (const file of LIB_UI_TYPED) {
     const at = path.join(dir, file)
     writeFileSync(at, readFileSync(at, 'utf8').replace(/^import '\.\/([\w-]+)\.ts';\n/gm, (line, name: string) => (LIB_UI_TYPED.includes(`${name}.d.ts`) ? line : '')))
