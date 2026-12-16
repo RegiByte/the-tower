@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atrium</title>
+<!-- First: it declares the cascade layers every later sheet goes in. -->
+<link rel="stylesheet" href="/design.css">
+<link rel="stylesheet" href="/xterm.css">
+<!-- The version this page was written against: an older tower, or another major, refuses to run it. -->
+<script src="/tower.js?v=2.89"></script>
+<script src="/xterm.js"></script>
+<script src="/addon-fit.js"></script>
+<script src="/addon-web-links.js"></script>
+<script src="/addon-unicode-graphemes.js"></script>
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<p id="stale" role="status" hidden></p>
+<nav id="floors" aria-label="Floors"></nav>
+<main id="worker"></main>
+<div id="toasts"></div>
+</body>
+</html>

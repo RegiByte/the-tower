@@ -1,0 +1,20 @@
+body { display: grid; grid-template: auto 1fr / 18rem 1fr; height: 100dvh; }
+#stale { grid-column: 1 / -1; margin: 0; padding: var(--sp-m) var(--sp-xl); background: var(--broken); color: var(--on-broken); }
+
+#floors { grid-row: 2; overflow-y: auto; padding: var(--sp-xl); background: var(--side-surface); border-right: 1px solid var(--side-rule); }
+#floors h2 { margin: var(--sp-l) 0 var(--sp-m); }
+#floors ul { margin: 0; padding: 0; list-style: none; }
+#floors a { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--sp-m); padding: var(--sp-m); border-radius: var(--radius-control); color: inherit; text-decoration: none; }
+#floors a:hover { background: var(--hover); }
+#floors a[aria-current] { background: var(--card-surface); box-shadow: inset 0 0 0 1px var(--line); }
+#floors b { font-weight: var(--name-weight); letter-spacing: var(--name-tracking); }
+#floors small { grid-column: 2; color: var(--muted); }
+
+/* A view at pane scale wants a flex column of a set height, and a terminal fills the nearest positioned parent. */
+#worker { grid-row: 2; position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--panel); }
+.pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tab-body { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.tab-body[hidden] { display: none; }
+[data-holds="tabs"] button[aria-pressed="true"] { border-color: var(--accent); }
+.empty { margin: auto; color: var(--muted); }
+.view-failed { padding: var(--sp-xl); color: var(--broken-text); }
