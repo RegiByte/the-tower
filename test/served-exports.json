@@ -2794,6 +2794,9 @@
         "spawnSource": {
           "since": "2.85"
         },
+        "startedFrom": {
+          "since": "2.85"
+        },
         "wireSpawn": {
           "since": "2.0"
         }

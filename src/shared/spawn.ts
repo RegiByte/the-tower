@@ -44,8 +44,8 @@ export async function spawnSource(tower: { text(path: string): Promise<string> }
   }
 }
 
-/** A source as the API takes it: the subject and its version. */
-const startedFromOf = ({ subject, modifiedAt }: SpawnSource) => ({ subject, ...(modifiedAt !== undefined && { modifiedAt }) })
+/** A source as `spawn` and `spawn/unsent` take it: the subject and its version. @since 2.85 */
+export const startedFrom = ({ subject, modifiedAt }: SpawnSource) => ({ subject, ...(modifiedAt !== undefined && { modifiedAt }) })
 
 /**
  * The dialog: closed, filled in on a floor (`error`, why the last Start failed), or starting a worker while the tower
@@ -245,7 +245,7 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
     if (!text.trim() || text === from?.text) return
     if (project === undefined) return io.toast('Your prompt was not kept: no floor was picked.')
     const unkept = (why: string) => dispatch({ ...words, type: 'unkept', project: floorOf(project) && project, message: `Your prompt was not kept: ${why}` })
-    const reply = await unsent({ project, text, ...(from && { startedFrom: startedFromOf(from) }) }).catch((err: Error) => err)
+    const reply = await unsent({ project, text, ...(from && { startedFrom: startedFrom(from) }) }).catch((err: Error) => err)
     if (reply instanceof Error) return unkept(reply.message)
     const answers = Object.entries(reply.x)
     const failures = answers.flatMap(([cap, a]) => ('code' in a ? [`${cap}: ${a.message}`] : []))
@@ -336,7 +336,7 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
       close: () => shell.close(),
       run: ({ project, form, from }, dispatch) => {
         const [call, body] = spawnCall(floorOf(project)!, form)
-        void io.run(call, { ...body, ...(from && body.prompt && { startedFrom: startedFromOf(from) }) }).then(
+        void io.run(call, { ...body, ...(from && body.prompt && { startedFrom: startedFrom(from) }) }).then(
           (reply) => dispatch({ type: 'started', reply }),
           (err: Error) => dispatch({ type: 'failed', message: err.message }),
         )

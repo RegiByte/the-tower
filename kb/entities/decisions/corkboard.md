@@ -51,9 +51,11 @@ tower page.
 - **Verbs** ([`OFFERS`](ref:hub/renderers/tower3d/src/acts.ts#OFFERS)), with H meaning "hand over what you carry":
   to a worker offering `submit`, or to the open desk, which hires a worker on the note.
 - **Sent, then deleted** ([`sendCarried`](ref:hub/renderers/tower3d/src/spawn.ts#sendCarried)): the text is read
-  after the editor's last save, then submitted or spawned as the prompt. Only a success deletes the draft and empties
-  your hand; a failure keeps the note in hand. Through the new-worker form, opened on the note, the spawn says what it
-  was started from and the drafts extension deletes it ([[extensions]]); the note leaves your hand as the worker starts.
+  after the editor's last save, then submitted or spawned as the prompt. Submitted to a worker, Tower 3D deletes the
+  draft. A hire on the note, at once or through the new-worker form, says what it was started from, and the drafts
+  extension deletes the draft once the worker takes it ([[extensions]]). The note leaves your hand on a success; a
+  failure keeps it there. Words still unsaved in an editor when its draft goes become a new draft
+  ([`follow`](ref:hub/extensions/drafts/client/drafts.ts#follow)).
 - **The panel** ([`openDraftPanel`](ref:hub/renderers/tower3d/src/panels.ts#openDraftPanel)) lies on the right like
   the reader, saving as you type, on leaving, and before a carry or a send; deleting offers Undo ([[press-feedback]]).
 

@@ -28,7 +28,7 @@ export const noHires = <D>(): Hiring<D> => ({})
  * dialog started; `board`: a board drawn; `lost`: the tower stopped answering.
  */
 export type HiringEvent<D> =
-  | { type: 'hire'; project: string; name: string; form: SpawnForm; on: D | undefined; starting: string | undefined }
+  | { type: 'hire'; project: string; name: string; form: SpawnForm; on: D | undefined; from?: SpawnSource; starting: string | undefined }
   | { type: 'open'; project: string; name: string; on: D | undefined; text: string; from?: SpawnSource }
   | { type: 'replied'; project: string; reply: Replies['spawn'] }
   | { type: 'failed'; project: string; message: string }
@@ -37,12 +37,12 @@ export type HiringEvent<D> =
   | { type: 'lost' }
 
 /**
- * `run` spawns; `started` hands over the worker a hire started, on the note it was hired on; `open` opens the dialog;
+ * `run` spawns, naming what its prompt came from (`from`); `started` hands over the worker a hire started, on the note it was hired on; `open` opens the dialog;
  * `draw` redraws the floors' open workstations.
  */
 export type HiringEffect<D> =
   | StateEffect<Hiring<D>>
-  | { type: 'run'; project: string; form: SpawnForm }
+  | { type: 'run'; project: string; form: SpawnForm; from?: SpawnSource }
   | { type: 'started'; id: string; on: D | undefined }
   | { type: 'open'; project: string; on: D | undefined; text: string; from?: SpawnSource }
   | { type: 'toast'; text: string }
@@ -53,13 +53,13 @@ const without = <D>(h: Hiring<D>, project: string): Hiring<D> => Object.fromEntr
 const already = (name: string) => ({ type: 'toast' as const, text: `Already hiring a worker on ${name}: wait for its desk` })
 
 export const hiringHandlers = <D>(): Handlers<Hiring<D>, HiringEvent<D>, HiringEffect<D>> => ({
-  hire: (h, { project, name, form, on, starting }) => {
+  hire: (h, { project, name, form, on, from, starting }) => {
     if (h[project] || starting === project) return [already(name)]
     return [
       { type: 'state', state: { ...h, [project]: { t: 'spawning', name, on } } },
       { type: 'toast', text: `Hiring a worker on ${name}` },
       { type: 'draw' },
-      { type: 'run', project, form },
+      { type: 'run', project, form, ...(from && { from }) },
     ]
   },
   open: (h, { project, name, on, text, from }) => (h[project] ? [already(name)] : [{ type: 'open', project, on, text, ...(from && { from }) }]),
