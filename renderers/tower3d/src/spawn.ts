@@ -1,11 +1,11 @@
-import type { Draft, DraftIo } from '../../../extensions/drafts/client/drafts.ts'
+import type { DraftIo } from '../../../extensions/drafts/client/drafts.ts'
 import type { Call } from '/lib/extension.js'
 import { type Held } from './acts.ts'
-import { wireSpawn } from '/lib/spawn.js'
+import { type SpawnSource, wireSpawn } from '/lib/spawn.js'
 import '/lib-ui/combobox.js'
 import { hiringHandlers, noHires } from './hiring.ts'
 import type { Tower } from './api.ts'
-import { type SpawnForm, spawnCall, spawnDefaults } from './cards.ts'
+import { itemKey, type SpawnForm, spawnCall, spawnDefaults } from './cards.ts'
 import { loop } from '/lib/machine.js'
 import { floorSignHtml } from './ui.ts'
 import type { Titles } from './titles.ts'
@@ -21,6 +21,9 @@ import type { Port } from './port.ts'
 /** What the hires are started with. */
 export type SpawnDeps = { tower: Tower; clients: Clients; titles: Titles; port: Port; toasts: Toasts; events: Events; world: World }
 
+/** A draft on its way to the form: its text, and the version that text was read at, or an older one. */
+type Sent = { note: Held; text: string; modifiedAt: number }
+
 export type Spawn = ReturnType<typeof startSpawn>
 
 /**
@@ -29,7 +32,7 @@ export type Spawn = ReturnType<typeof startSpawn>
  */
 export function startSpawn(started: SpawnDeps) {
   const { tower } = started
-  const { discardItem, draftItem, draftsOf, keepUnsent, openDraft, readDraft, titleOf } = started.clients
+  const { DRAFTS, discardItem, draftItem, draftsOf, readDraft, titleOf } = started.clients
   const { port } = started
   const { toast, offered } = started.toasts
   const { events } = started
@@ -118,8 +121,8 @@ export function startSpawn(started: SpawnDeps) {
 
   const spawn = $('spawn') as HTMLDialogElement
 
-  /** The new-worker dialog (`wireSpawn`), opened on a floor or on a draft: a prompt it closes on is kept in that draft, read again from disk, which is deleted once a worker starts on it. */
-  const spawning = wireSpawn<Held, DraftIo, Draft>(spawn, {
+  /** The new-worker dialog (`wireSpawn`), opened on a floor or on a draft, which leaves your hand once a worker starts on it. */
+  const spawning = wireSpawn<Held, never, never>(spawn, {
     board: () => boardNow()!,
     run: async (call, body) => {
       const reply = await tower.run(call, body)
@@ -129,17 +132,11 @@ export function startSpawn(started: SpawnDeps) {
       return reply
     },
     sign: (f) => floorSignHtml(planNow(), f.id),
-    drafts: { draftsOf, keepUnsent, titleOf },
-    draftIo,
-    held: async (note) => {
-      const item = draftItem(boardNow()!.floors, note.project, note.id)
-      return item && openDraft(draftIo, note.project, item).catch((err: Error) => (toast(err.message), undefined))
-    },
-    kept: () => {},
+    unsent: (words) => tower.call('spawn/unsent', words),
     shown: unlock,
     started: (id, note) => {
       port.dispatch({ type: 'pend', pending: { desk: id } })
-      if (note) void sent(note)
+      if (note) dropIfHeld(note)
     },
     toast,
     upload: (name, data) => tower.call('upload', { name, data }).then((r) => r.path),
@@ -147,8 +144,14 @@ export function startSpawn(started: SpawnDeps) {
 
   spawning.subscribe(events.listen('spawning'))
 
-  function openSpawn(project: string, draft?: { note: Held; text: string }) {
-    hiring.dispatch({ type: 'open', project, name: floorOf(project).name, on: draft?.note, text: draft?.text ?? '' })
+  /** A draft as the form opens on it. */
+  const sourceOf = ({ note, text, modifiedAt }: Sent): SpawnSource => {
+    const { label, description } = draftsOf(floorOf(note.project))!
+    return { subject: itemKey(note.project, DRAFTS, note.id), modifiedAt, text, title: titleOf(text), collection: { label, description } }
+  }
+
+  function openSpawn(project: string, draft?: Sent) {
+    hiring.dispatch({ type: 'open', project, name: floorOf(project).name, on: draft?.note, text: draft?.text ?? '', ...(draft && { from: sourceOf(draft) }) })
   }
 
   /** The hires in flight, one per floor (`hiring.ts`): the open workstation of a floor hiring reads so until the new worker's desk shows. */
@@ -166,7 +169,7 @@ export function startSpawn(started: SpawnDeps) {
         else port.dispatch({ type: 'pend', pending: { desk: id } })
         dispatch({ type: 'board', board: boardNow()! })
       },
-      open: ({ project, on, text }) => spawning.dispatch({ type: 'open', project, on, text }),
+      open: ({ project, on, text, from }) => spawning.dispatch({ type: 'open', project, on, text, from }),
       toast: ({ text }) => toast(text),
       draw: () => boardNow() && syncStations(hiring.state()),
     },
@@ -176,8 +179,9 @@ export function startSpawn(started: SpawnDeps) {
 
   async function openSpawnOnNote(project: string, note: Held) {
     if (hiredOn(note)) return toast(HIRED_ON_NOTE)
+    const item = draftItem(boardNow()!.floors, note.project, note.id)
     const text = await carriedText(note)
-    if (text !== undefined) openSpawn(project, { note, text })
+    if (item && text !== undefined) openSpawn(project, { note, text, modifiedAt: item.modifiedAt })
   }
 
   return { draftIo, hire, saving, handOver, hireOnNote, spawn, openSpawn, hiring, openSpawnOnNote }

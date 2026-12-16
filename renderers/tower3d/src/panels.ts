@@ -1599,7 +1599,7 @@ export function startPanels(started: PanelsDeps) {
     const text = await sendable(draftIo, d)
     if (text === undefined) return toast(d.conflict !== undefined ? 'Settle the change made on disk first' : 'The draft is empty')
     dropDraftPanel()
-    openSpawn(d.project, { note: { project: d.project, id: d.id! }, text })
+    openSpawn(d.project, { note: { project: d.project, id: d.id! }, text, modifiedAt: d.modifiedAt! })
   })
 
   $('draft-note').addEventListener('click', (e) => {
