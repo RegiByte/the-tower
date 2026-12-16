@@ -66,8 +66,8 @@ their sessions; an update has to tell them what it asks of them, and never end t
      ([`moveTo`](ref:hub/src/update.ts#moveTo), derived from its state): a branch the tag descends from is
      fast-forwarded with `merge --ff-only`, so it stays a branch; a detached `HEAD` or a diverged branch is checked
      out at the tag (detached), and either one's commits that the tag lacks are counted and named at the end of the
-     update (a branch, or the sha of the detached `HEAD` to keep with `git branch`); then `npm ci`, rebuilds Tower 3D when its
-     `out/` exists, and starts the tower again;
+     update (a branch, or the sha of the detached `HEAD` to keep with `git branch`); then `npm ci`, the
+     renderers that ship built (`npm run build`, [[bundled-renderer]]), and starts the tower again;
   5. restarts the jobs daemon only when its code changed since it started and it runs no job, since a restart ends
      every running job; otherwise it names the files and says to restart it once they end
      ([`updateJobs`](ref:hub/src/update.ts#updateJobs), [[jobs-own-daemon]]);

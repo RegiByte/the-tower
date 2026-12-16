@@ -1,7 +1,7 @@
 /**
  * Tower 3D boots: the built `extensions/tower3d/renderer/out/` opened on a fixture board in headless Chrome, through its door
  * (`window.tower3d.ready()`), builds its first board and draws a scene, with no page error, unhandled rejection,
- * console error or failed load on the way. CI runs it after `npm run tower3d`.
+ * console error or failed load on the way. CI runs it after `npm run build`.
  *
  *   npm run test:tower3d-boot
  *

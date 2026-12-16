@@ -181,8 +181,7 @@ npm run setup        # install, write a first config, check the machine, start e
 ```
 
 Setup ends with what to do next: `npm link` (puts the `tower` command on your PATH), a first worker, the tour, and the
-config. `npm run setup -- <dir> [repos...]` makes `<dir>` the first floor instead of this checkout; `--tower3d` also
-builds Tower 3D (or `npm run tower3d` any time later, then open `/r/tower3d/`).
+config. `npm run setup -- <dir> [repos...]` makes `<dir>` the first floor instead of this checkout.
 
 ```sh
 tower up | down [host|terms|jobs|tower] # start or stop the host, the shell and jobs daemons, and the tower

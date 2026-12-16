@@ -2,14 +2,14 @@
  * `tower update`: moves this checkout to the newest release, a tag `vX.Y.Z` here or on `origin`, and refuses while
  * the tower or the jobs daemon, which it restarts, runs from another checkout (`updateRefusal`). It shows the notes
  * of the releases it passes, from their tags' messages, moves the checkout there (refused while tracked files have changes): a branch the
- * release descends from is fast-forwarded, anything else is checked out at the tag. It installs, rebuilds
- * Tower 3D when it was built, and restarts the tower when it was running. The host is never restarted, since that
+ * release descends from is fast-forwarded, anything else is checked out at the tag. It installs, builds the renderers
+ * that ship built (`npm run build`), and restarts the tower when it was running. The host is never restarted, since that
  * ends every session: when a file the host's code is built from changed after the running host started (its control
  * socket was made), the update says so, after this update or any before it. The jobs daemon is restarted when its code
  * changed so and it runs no job, since a restart ends every running job; while one runs, the update says so instead.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, statSync } from 'node:fs'
+import { statSync } from 'node:fs'
 import path from 'node:path'
 import { updateRefusal } from './checkouts.ts'
 import { bringDown, bringUp, checkoutHere, daemonsNamed, heldJobs, hostLive, JOBS_SCRIPT, REPO, runningCheckouts, startedPid, type Daemon } from './machine.ts'
@@ -110,7 +110,6 @@ export async function update(paths: SystemPaths): Promise<void> {
   const move = moveTo(branch.code === 0 ? branch.stdout.trim() : undefined, (await git(REPO, ['rev-parse', '--short', 'HEAD'])).trim(), ahead)
 
   const towerUp = (await tower.holder()).t === 'ours' || (await startedPid(tower)) !== undefined
-  const tower3d = existsSync(path.join(REPO, 'renderers', 'tower3d', 'out'))
   if (towerUp) console.log(`tower: ${await bringDown(tower)}`)
   try {
     if (move.t === 'fast-forward') {
@@ -121,7 +120,8 @@ export async function update(paths: SystemPaths): Promise<void> {
       console.log(`checked out ${newest}`)
     }
     npm('ci')
-    if (tower3d) npm('run', 'tower3d')
+    // `npm ci` builds as it ends, unless the user's npm is set to run no scripts.
+    npm('run', '-s', 'build')
   } finally {
     if (towerUp) console.log(`tower: ${await bringUp(tower)} · ${tower.where}`)
   }

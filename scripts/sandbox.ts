@@ -28,7 +28,8 @@
  * Outside `run`, `tower` reads the real system: the sandbox's root names it only to these scripts and to `tool:frames`
  * and `tool:tour`, which find it as `up` does.
  *
- * Tower 3D runs at <the URL up prints>/r/tower3d/ once built (`npm run tower3d`), a fixture board at …/r/tower3d/?board=busy.
+ * Tower 3D runs at <the URL up prints>/r/tower3d/ (`npm ci` built it; `npm run tower3d` builds it again after a change), a
+ * fixture board at …/r/tower3d/?board=busy.
  *
  * Checking a change as an agent: one command (`npm run -s sandbox -- run tower extensions`), or several as a script on
  * stdin, its quotes kept as written:

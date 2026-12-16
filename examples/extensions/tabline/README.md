@@ -86,4 +86,4 @@ It imports nothing. A client or server you add imports from [the library](../../
 ## Pictures
 
 `npm run tool:extension-shots -- examples/extensions/tabline` retakes them from [`shots.json`](shots.json); the desk
-needs Tower 3D built first (`npm run tower3d`).
+needs Tower 3D built, which `npm ci` does.

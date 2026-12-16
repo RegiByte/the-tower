@@ -12,4 +12,4 @@ You don't have to read about the tower to learn it. Three ways in:
 
 The palette (`⌘K`, `Ctrl+K` on Windows and Linux) finds tips too. With nothing typed, scroll to its end for "Patterns users are discovering".
 
-**Tower 3D** is the same tower as a building you walk through: a floor per project, a desk per worker with its live screen. Build it once with `npm run tower3d` in the tower's checkout, then open `/r/tower3d/`, or ask a worker to put it on a floor's shelf.
+**Tower 3D** is the same tower as a building you walk through: a floor per project, a desk per worker with its live screen. Open `/r/tower3d/`, or ask a worker to put it on a floor's shelf.

@@ -43,10 +43,11 @@ command should reach a running tower with a worker to spawn.
   session.
 - **`npm run setup`** ([`setup.ts`](ref:hub/scripts/setup.ts)): `npm ci`, `init` unless a config exists (its project
   is the clone itself unless directories are given), the doctor's [`readiness`](ref:hub/src/doctor.ts#readiness)
-  checks (all but the daemons, which it is about to start), then `up`, then what to do next (the URL, `npm link`, a
-  first worker, the tour, the config and the commands that check and update it) for whoever ran it, a person or an
-  agent setting up for one, and the URL opened in the browser unless `--no-open`. `--tower3d` also builds Tower 3D
-  ([[renderers-in-config]]).
+  checks (all but the daemons, which it is about to start), the renderers that ship built (`npm run build`,
+  [[bundled-renderer]]), then `up`, then what to do next (the URL, `npm link`, a
+  first worker, the tour, the config, the commands that check and update it and the other renderers) for whoever ran it, a person or an
+  agent setting up for one, and the URL opened in the browser unless `--no-open`. `--tower3d`, which built Tower 3D while it was
+  optional, does nothing and says so; it goes at the next major.
 
 **Alternatives considered.**
 

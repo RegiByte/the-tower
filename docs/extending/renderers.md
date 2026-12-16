@@ -224,10 +224,10 @@ panel, a line on a card) is an extension's view or command ([Extensions](extensi
 Tower 3D is built from the checkout's sources: it imports the library and the extension clients at run time from the
 tower that serves it, a few of its files still import the core's TypeScript by relative path, and its build runs the
 checkout's scripts. Copy it as a clone of the tower at the release you start from, kept apart from the
-checkout that runs your tower: change `extensions/tower3d/renderer/` there in commits of your own, `npm ci`, `npm run tower3d`,
-and declare `<the clone>/extensions/tower3d/renderer/out` as your renderer's root: it holds the pages, their modules and the
-models they fetch (`out/assets/`). Taking an update is checking out the new
-tag and putting your commits on it.
+checkout that runs your tower: change `extensions/tower3d/renderer/` there in commits of your own, `npm ci` (it builds
+Tower 3D too; `npm run tower3d` builds it again after a change), and declare
+`<the clone>/extensions/tower3d/renderer/out` as your renderer's root: it holds the pages, their modules and the models
+they fetch (`out/assets/`). Taking an update is checking out the new tag and putting your commits on it.
 
 ## Shelf pages
 

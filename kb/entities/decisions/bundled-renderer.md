@@ -53,6 +53,20 @@ named by a hash of their bytes; each import is the file's URL relative to the pa
   gets a 304 while it is unchanged. An immutable header for hashed renderer names, which would save that request, is a
   server change to make only if a measurement asks for it.
 - *Staying in one file*: rejected for size, even with no build step.
+- *Building it only where it was built before, or on `setup --tower3d`* (until 2026-12-16): a user met "not built yet"
+  for a build of a second.
+- *`tower update` alone building it*: an update runs the code of the release it leaves, so the one that first needs the
+  build would not run it. That code does run `npm ci`, in the checkout it moved to.
+- *The tower building what isn't built as it starts*: the core would run a renderer's build, and a start would wait on it.
+- *A build declared in an extension's manifest*: one bundled extension builds, in this checkout, by this checkout's
+  scripts; a user's extension ships built or builds by its own.
+
+**Always built.** `npm run build` builds every renderer that ships built, and the package's `prepare` runs it, so `npm
+ci` leaves no checkout without them: a fresh clone, a worktree, CI. It takes about a second and 43 MB. `npm run setup`
+([[setup]]) and `tower update` ([[releases]]) also run it by name, since an npm set to run no scripts (`ignore-scripts`)
+skips `prepare`. Three.js is a runtime dependency, so an install without the dev ones builds. The build removes
+`renderers/tower3d/out`, where it stood before Tower 3D was an extension: git ignores it, so a checkout moving past that
+release would keep its stale files.
 
 **Consequences.** The renderer has a build step, and its output is git-ignored; `npm run tower3d` measures the
 KayKit kit into one file (`out/kaykit/kit.kaykit`, [[office-kaykit]]), then clears `out/assets/` so old hashes don't
