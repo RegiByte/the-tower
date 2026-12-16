@@ -1,16 +1,17 @@
 import { cardSubject, findCard, parentOf, subjectAt } from '/lib/board.js'
 import { boardErrorTitle } from '/lib/cards.js'
 import { toaster, watchTips } from '/lib/chrome.js'
-import { viewsOf } from '/lib/layout.js'
+import { shownTabHref, viewsOf } from '/lib/layout.js'
 import { morph } from '/lib/morph.js'
 import { writeSince } from '/lib/view.js'
 import { floorsHtml } from './floors.js'
 import { hostViews } from './host.js'
+import { newWorkers } from './spawn.js'
 import { addStyles } from './styles.js'
 
 /**
  * @import {} from '/tower.js'
- * @import { Board, Renderer, Subject } from '/lib/board.js'
+ * @import { Board, CardShown, Renderer, Subject } from '/lib/board.js'
  * @import { Hosted } from '/lib/view.js'
  */
 
@@ -27,6 +28,8 @@ let board
 let staleAt
 /** The worker open in the main pane. @type {{ id: string, hosted: Hosted } | undefined} */
 let shown
+/** A worker started here that no board has carried yet. @type {string | undefined} */
+let awaited
 
 /** The address says which worker is open, so a reload, a link and Back keep it. */
 const selected = () => decodeURIComponent(location.hash.slice(1))
@@ -43,7 +46,10 @@ const display = (target) => {
   if (!card) return void window.open('/', '_blank')
   location.hash = encodeURIComponent(card.id)
   draw()
-  if (subject.kind !== 'card' && !shown?.hosted.show(subject)) window.open(`/#${encodeURIComponent(card.id)}`, '_blank')
+  if (subject.kind === 'card' || shown?.hosted.show(subject)) return
+  // A file a worker showed opens in a browser tab of its own: hosting the views by type too would draw it here.
+  const href = subject.kind === 'shown' ? shownTabHref(card, /** @type {CardShown} */ (subject.value)) : `/#${encodeURIComponent(card.id)}`
+  window.open(href, '_blank')
 }
 
 /** The worker a subject belongs to, up its parents. @param {Subject} subject @returns {ReturnType<typeof findCard>} */
@@ -54,6 +60,22 @@ const cardOf = (subject) => {
 }
 
 const host = hostViews(self, { board: () => board, display, toast, stack: $('toasts') })
+
+const startOn = newWorkers(/** @type {HTMLDialogElement} */ ($('spawn')), {
+  board: () => board,
+  toast,
+  // The spawn answers before the board carries the worker: go to it on the first board that does.
+  started: (id) => {
+    awaited = id
+    toast('Starting a worker…')
+    follow()
+  },
+})
+const follow = () => {
+  if (!awaited || !findCard(board, awaited)) return
+  location.hash = encodeURIComponent(awaited)
+  awaited = undefined
+}
 
 const drawWorker = () => {
   const card = findCard(board, selected())
@@ -88,7 +110,12 @@ tower.onBoardError((err) => {
 tower.subscribe((next) => {
   board = next
   staleAt = undefined
+  follow()
   draw()
 })
 addEventListener('hashchange', draw)
+$('floors').addEventListener('click', (e) => {
+  const button = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-start]'))
+  if (button?.dataset.start && button.ariaDisabled !== 'true') startOn(button.dataset.start)
+})
 setInterval(tick, 1000)

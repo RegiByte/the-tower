@@ -77,7 +77,12 @@ A file that doesn't parse declares nothing, and the renderer serves all the same
 
 ## A new one
 
-Start from a page that includes `/tower.js`:
+Copy [`examples/extensions/atrium/`](../../examples/extensions/atrium/), a renderer in a few small files of plain
+JavaScript with no build: the floors and their workers, live; a worker with its tabs, extensions' included, and its
+terminal; extensions' buttons in its header; the new-worker form; light, dark and themes; times, and a stale board
+said so. Its README says what each file does and what it leaves out.
+
+A renderer that hosts no view needs less. The least is a page that includes `/tower.js`:
 
 ```html
 <!doctype html>
@@ -100,8 +105,8 @@ tower.subscribe((board) => {
 curl -s http://127.0.0.1:4317/tower.js | sed -n '/^ \* tower\.js: /,/^ \*\//p'
 ```
 
-`renderers/week/` in the checkout is a renderer of this kind grown up: two files and a stylesheet over the board,
-`/stats` and the archives, with no build.
+`renderers/week/` in the checkout is a renderer of this kind grown up, hosting nothing: two files and a stylesheet over
+the board, `/stats` and the archives, with no build.
 
 **Its own look, in its place.** Link `/design.css` before any other sheet: it declares the order of the tower's
 cascade layers, where a later layer outweighs an earlier one whatever its selectors weigh. Bring your sheet through
@@ -172,6 +177,14 @@ const form = wireSpawn(dialog, {
 
 const from = await spawnSource(tower, latest, subject)
 form.dispatch({ type: 'open', project: subject.project, on: undefined, text: from?.text ?? '', from })
+```
+
+The form brings its own look and sizes itself; the dialog around it is yours, and bare, it has the browser's border and
+background:
+
+```css
+dialog { padding: 0; width: fit-content; max-width: none; max-height: none; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); }
+dialog::backdrop { background: var(--backdrop); }
 ```
 
 `started` is told as the spawn answers, before the board carries the worker: `subjectAt(latest, 'card:' + id)` finds

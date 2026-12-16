@@ -2,7 +2,8 @@ body { display: grid; grid-template: auto 1fr / 18rem 1fr; height: 100dvh; }
 #stale { grid-column: 1 / -1; margin: 0; padding: var(--sp-m) var(--sp-xl); background: var(--broken); color: var(--on-broken); }
 
 #floors { grid-row: 2; overflow-y: auto; padding: var(--sp-xl); background: var(--side-surface); border-right: 1px solid var(--side-rule); }
-#floors h2 { margin: var(--sp-l) 0 var(--sp-m); }
+#floors header { display: flex; justify-content: space-between; align-items: center; margin: var(--sp-l) 0 var(--sp-m); }
+#floors h2 { margin: 0; }
 #floors ul { margin: 0; padding: 0; list-style: none; }
 #floors a { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--sp-m); padding: var(--sp-m); border-radius: var(--radius-control); color: inherit; text-decoration: none; }
 #floors a:hover { background: var(--hover); }

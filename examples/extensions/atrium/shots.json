@@ -1,0 +1,29 @@
+{
+  "workers": 3,
+  "scenes": [
+    {
+      "name": "worker",
+      "open": "r/atrium/#$WORKER_1",
+      "size": "1100x620",
+      "steps": [
+        { "until": "[data-holds=\"actions\"] button", "text": "Review" },
+        { "click": "[data-tab=\"tower/brief\"]" },
+        { "until": ".tab-body:not([hidden])", "text": "Hello from the sandbox" },
+        { "until": "#floors [data-since]", "text": "s" }
+      ],
+      "crop": "body",
+      "pad": 0
+    },
+    {
+      "name": "new-worker",
+      "open": "r/atrium/#$WORKER_1",
+      "size": "1200x820",
+      "steps": [
+        { "until": "[data-holds=\"actions\"] button", "text": "Review" },
+        { "click": "[data-start=\"lab\"]" },
+        { "until": "dialog[open] textarea" }
+      ],
+      "crop": "dialog[open]"
+    }
+  ]
+}
