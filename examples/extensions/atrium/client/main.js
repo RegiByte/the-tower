@@ -61,7 +61,7 @@ const cardOf = (subject) => {
   return parent && cardOf(parent)
 }
 
-const host = hostViews(self, { board: () => board, display, startOn: (floor) => startOn(floor), toast, stack: $('toasts') })
+const host = hostViews(self, { board: () => board, display, startOn: (subject) => startOn(subject), toast, stack: $('toasts') })
 
 const startOn = newWorkers(/** @type {HTMLDialogElement} */ ($('spawn')), {
   board: () => board,
@@ -118,6 +118,7 @@ tower.subscribe((next) => {
 addEventListener('hashchange', draw)
 $('floors').addEventListener('click', (e) => {
   const button = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-start]'))
-  if (button?.dataset.start && button.ariaDisabled !== 'true') startOn(button.dataset.start)
+  const floor = button?.ariaDisabled !== 'true' && subjectAt(board, `floor:${button?.dataset.start}`)
+  if (floor) void startOn(floor)
 })
 setInterval(tick, 1000)
