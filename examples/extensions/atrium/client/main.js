@@ -42,7 +42,7 @@ const selected = () => decodeURIComponent(location.hash.slice(1))
  */
 const display = (target, opts) => {
   const subject = typeof target === 'string' ? subjectAt(board, target) : target
-  if (subject?.kind === 'board') return void (location.hash = '') // the worker view's own ✕
+  if (subject?.kind === 'board' && !opts?.view) return void (location.hash = '') // the worker view's own ✕
   const card = subject && cardOf(subject)
   if (!card) return void window.open('/', '_blank')
   location.hash = encodeURIComponent(card.id)

@@ -146,9 +146,9 @@ its button looks dead. Answer each of these:
 | `run('pane-terminal', card)` | the worker view's "Open terminal", while the worker waits on an answer | open the worker's terminal, the tab of `tower/terminal` |
 | `run('spawn', on)` | the skyline, on a floor; the drafts editor, on a draft | open your new-worker form on `on.project`, filled from `on` (`spawnSource`) |
 | `run('<cap>/<name>', on)` | any view | run an extension's action: `runActionOn(board, name, on, kit)` of `/lib/layout.js` (since 2.89) finds it, confirms a destructive one and runs it |
-| `display('board')` | the worker view's ✕ | show whatever your page shows with no worker open |
+| `display('board')` | the worker view's ✕, with no `view` | show whatever your page shows with no worker open |
 | `display(subject)` | any view | show the subject; one below a worker, hand to the worker view's `show` |
-| `display(subject, { view })` | the Brief's composer, with `tower/terminal`; extensions' trays and commands | show it in that view: for a worker, open that view's tab |
+| `display(subject, { view })` | the Brief's composer, with `tower/terminal`; Stats, a collection's, an item's and a shelf entry's own ways on; extensions' trays and commands | show it in that view, whatever the subject: for a worker, open that view's tab; on the board, that view in place of your page with no worker open |
 
 `spawn` and `pane-terminal` are commands of the tower's keymap, the only two its views run.
 
