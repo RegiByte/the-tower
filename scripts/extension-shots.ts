@@ -22,7 +22,8 @@
  *                                                and files they read are kept in `shots/seed/`
  *     "scenes": [{
  *       "name": "strip",                         the file's name: shots/strip-light.png, shots/strip-dark.png
- *       "open": "#$WORKER_1",                    the tower page's hash to open (default the skyline), $VARs expanded
+ *       "open": "#$WORKER_1",                    the tower page's hash to open (default the skyline), $VARs expanded,
+ *                                                or another renderer's page: `r/phone/#w/$WORKER_1`
  *       "steps": [ … ],                          what to do before the picture, in order (below)
  *       "crop": ".side-strip",                   the region kept: a selector, or several, their union, padded by
  *       "pad": 8,                                `pad` CSS pixels (default 8) and clamped to the page
