@@ -140,6 +140,7 @@ export const subsectionSubject = (of: Subject, sub: { heading: string; depth: nu
 
 /** The tabs of the settings dialog (`tower/settings`), each the place of its region `settings.<tab>`. @since 2.47 */
 export const SETTINGS_TABS = ['appearance', 'access', 'alerts', 'layout', 'extensions'] as const
+/** A tab of the settings dialog. */
 export type SettingsTab = (typeof SETTINGS_TABS)[number]
 
 /**
@@ -182,8 +183,10 @@ export const shelfSubject = (project: string, entry: ShelfEntry, n: number): Sub
   value: { ...entry, n, project },
 })
 
+/** A floor as a subject. */
 export const floorSubject = (f: Floor): Subject => ({ kind: 'floor', key: `floor:${f.id}`, project: f.id, value: f })
 
+/** The board as a subject. */
 export const boardSubject = (b: Board): Subject => ({ kind: 'board', key: 'board', value: b })
 
 /**

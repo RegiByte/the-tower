@@ -36,6 +36,7 @@ const KINDS: [RegExp, ItemKind][] = [
   [/\.(txt|json|jsonl|edn|clj|cljs|csv|tsv|ya?ml|toml|xml|js|mjs|ts|tsx|css|sh|py|rb|go|rs|sql|log)$/i, 'text'],
 ]
 
+/** What a kept item is, by its name's ending. */
 export const itemKind = (id: string): ItemKind => KINDS.find(([ext]) => ext.test(id))?.[1] ?? 'file'
 
 /** Whether a renderer reads the item's text to show it. */
@@ -77,6 +78,7 @@ export const itemMeta = (item: FloorItem, title: string, now: number) =>
 
 /** The value of a row's `data-kept`: which item a click on it names, read back with `keptOf`. */
 export const keptKey = (project: string, collection: string, id: string) => `${project}|${collection}|${id}`
+/** The project, collection and item a `keptKey` names. */
 export const keptOf = (key: string) => {
   const [project, collection, ...id] = key.split('|')
   return { project, collection, id: id.join('|') }
@@ -173,8 +175,10 @@ export const itemsCss = `
 const trayButtonHtml = (state: string, on: boolean, label: string, tip: string) =>
   `<button class="tray${on ? ' on' : ''}" ${state}="${on}" data-tray data-tip="${esc(tip)}">${label}</button>`
 
+/** A tray's button that unfolds its part under the row. */
 export const foldTrayHtml = (unfolded: boolean, label: string, tip: string) => trayButtonHtml('aria-expanded', unfolded, label, tip)
 
+/** A tray's button that opens a view. */
 export const pressTrayHtml = (open: boolean, label: string, tip: string) => trayButtonHtml('aria-pressed', open, label, tip)
 
 /** The id of the item of `collection` on the floor `project` that a location is on, if it is on one. */

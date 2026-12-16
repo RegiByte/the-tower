@@ -8,6 +8,7 @@
  */
 import type { Prefs } from './prefs.ts'
 
+/** A terminal's face and its size in px. */
 export type TermFont = { family: string; size: number }
 
 /** A cell's width and height per px of font size. */

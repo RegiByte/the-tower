@@ -7,6 +7,7 @@
 import type { Writes } from '../bridge/asks.ts'
 import { esc } from './format.ts'
 
+/** A line of a diff: the same in both texts, or in one alone. */
 export type DiffLine = { t: 'same' | 'removed' | 'added'; text: string }
 
 /** A text's lines; a final newline ends the last line rather than starting an empty one. */

@@ -23,6 +23,7 @@ export const neighboursIn = (board: Board, order: readonly string[], id: string 
   const duty = dutyOrderIn(board, order)
   return { prev: stepFrom(duty, id, -1), next: stepFrom(duty, id, 1), waiting: to && findCard(board, to.id) }
 }
+/** A way of moving between workers: to the one before, the one after, or the next that waits. */
 export type Move = keyof ReturnType<typeof neighbours>
 
 /**
@@ -32,6 +33,7 @@ export type Move = keyof ReturnType<typeof neighbours>
  */
 export type Heed = { dismissed: ReadonlySet<string>; visited: ReadonlySet<string> }
 
+/** Where `tower.store` keeps the waits a viewer dismissed. */
 export const DISMISSED_KEY = VIEWER_KEYS.dismissed
 
 /** The waits a viewer hasn't dismissed, in the board's order. */
@@ -43,6 +45,7 @@ export const heededAsks = (board: Board, heed: Pick<Heed, 'dismissed'>) => board
 /** What asks for you: a worker's wait, or an extension's ask (`board.asks`), a policy's slot offered among them. */
 export type Attended = Wait | BoardAsk
 
+/** Whether what waits is an extension's ask, not a worker. */
 export const isAsk = (a: Attended): a is BoardAsk => 'cap' in a
 
 /** Everything asking for you that a viewer heeds, in the order to go to them: the workers' waits, then the extensions' asks, the policies' offers among them. */
@@ -102,11 +105,14 @@ export const WAIT_SAID: Record<WaitReason, string> = { blocked: 'held by a scree
 export const waitsBeganLine = (began: Wait[], callsignOf: (id: string) => string) =>
   began.map((w) => `${callsignOf(w.id)} is waiting on you: ${WAIT_SAID[w.reason]}.`).join(' ')
 
+/** The tip of a wait's dismiss. */
 export const DISMISS_TITLE = 'dismiss this wait: out of your way until the worker waits again'
 
+/** The tip of an offer's dismiss. */
 export const DISMISS_OFFER_TITLE = 'dismiss this offer: out of your way, still open until its next slot'
 
 /** What a renderer's polite live region says as `began` asks begin (`askTransitions`): one sentence per ask, empty for none. */
 export const asksBeganLine = (began: BoardAsk[]) => began.map((a) => `${a.title}, asked by ${a.cap}.`).join(' ')
 
+/** The tip of an ask's dismiss. */
 export const DISMISS_ASK_TITLE = 'dismiss this ask: out of your way while it stands'

@@ -25,7 +25,9 @@ import type { Board } from '../bridge/board.ts'
  * unchanged. A board's change is always a `KeysChange`; `{ to }` may stand at any node below it.
  */
 export type Change = { to: unknown } | KeysChange | ItemsChange
+/** An object's change: each key in `keys` changed as its node says, each in `gone` removed. */
 export type KeysChange = { keys: Record<string, Change>; gone?: string[] }
+/** A change of a list whose items have an `id`: each item in `items` changed or new, and `order` the list's ids when they moved. */
 export type ItemsChange = { items: Record<string, Change>; order?: string[] }
 
 type Json = Record<string, unknown>

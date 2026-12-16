@@ -11,6 +11,7 @@ export const REGION_ID = /^[a-z][a-z0-9-]*(\.([a-z][a-z0-9-]*|\*))*\.[a-z][a-z0-
 
 /** What a region draws: actions split into those calling a verb and those running a client command, and the other contributions. */
 export const HOLDS = ['verbs', 'commands', 'badges', 'lines', 'marks', 'tidy', 'asks', 'views'] as const
+/** What a region can hold. */
 export type Hold = (typeof HOLDS)[number]
 
 /**
@@ -18,10 +19,12 @@ export type Hold = (typeof HOLDS)[number]
  * the region, a few rows high and scrolling past that, where `row` is one line.
  */
 export const SCALES = ['chip', 'row', 'cell', 'pane', 'dialog', 'list'] as const
+/** The room a view is drawn in, from a `chip` to a `pane`. */
 export type Scale = (typeof SCALES)[number]
 
 /** What a renderer lends the views it hosts. */
 export const KIT_MEMBERS = ['terminal', 'region', 'run', 'display', 'displays', 'go', 'bus', 'toast', 'notice', 'confirm', 'href', 'showing', 'location', 'spawn', 'now'] as const
+/** A member of the kit a renderer lends the views it hosts. */
 export type KitMember = (typeof KIT_MEMBERS)[number]
 
 /**
@@ -30,6 +33,7 @@ export type KitMember = (typeof KIT_MEMBERS)[number]
  * the region growing; `scroll`, a strip with a visible edge that keeps the open item in view. @since 1.138
  */
 export const OVERFLOWS = ['menu', 'count', 'wrap', 'scroll'] as const
+/** A form a full region is drawn in: the rest behind a menu, a count, wrapped, or scrolled. */
 export type Overflow = (typeof OVERFLOWS)[number]
 
 /**

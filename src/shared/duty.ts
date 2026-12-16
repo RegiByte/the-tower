@@ -26,6 +26,7 @@ export const LET_GO_MEANS = "off duty, its desk freed: it moves to the floor's a
 
 /** What a renderer asks before letting a worker go, and tells once it is done. */
 export const letGoAsk = (c: Card) => `Let ${c.callsign} go?\n\nIt goes ${LET_GO_MEANS}.`
+/** What is said once a worker was let go. */
 export const letGoneLine = (c: Card) => `Let ${c.callsign} go: it is in the archive`
 
 /** What carrying on does, said where a renderer resumes a cut-off worker through its `carry-on`. */

@@ -44,6 +44,7 @@ export type OpenPick = { t: 'open'; subject: string; view: string }
 /** Reloading the page, which runs code the tower no longer serves (`tower.stale()`). @since 1.144 */
 export type ReloadPick = { t: 'reload' }
 
+/** What picking an entry does, for the renderer to carry out. */
 export type Pick = { t: 'command'; id: string } | ActionPick | AddedPick | OpenPick | ReloadPick | { t: 'go'; target: GoTarget } | { t: 'patterns' } | { t: 'learn'; id: string }
 
 /** A view a renderer offers to open on a subject, as "Open <label>" in `group` (where it opens), about the floor `project` when it has one. @since 1.104 */
@@ -369,6 +370,7 @@ export const entryScore = (e: Entry, query: string, r: Ranking): number => {
   return match && match * (e.learn ? WEIGHTS.learn : 1) + boostOf(e, r)
 }
 
+/** A group of the palette's entries, under its heading. */
 export type PaletteGroup = { group: string; entries: Entry[] }
 
 /**

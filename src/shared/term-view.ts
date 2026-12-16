@@ -271,6 +271,7 @@ export const shellIo = (tower: Tower, id: string, cwd: () => string): TowerIo =>
   ...filesIo(tower, cwd),
 })
 
+/** A terminal as `mountTermView` mounted it, for its renderer to focus, recolour and close. */
 export type TermViewHandle = {
   /** The terminal, once the snapshot has opened it. */
   term(): Terminal | undefined

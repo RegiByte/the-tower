@@ -24,6 +24,7 @@ export type Executors<F extends Tagged, E> = {
   [K in Exclude<F['type'], 'state'>]: (effect: Extract<F, { type: K }>, dispatch: (event: E) => void) => void
 }
 
+/** A machine running: its state now, events dispatched into it, and who follows them. */
 export type Loop<S, E> = {
   dispatch(event: E): void
   state(): S

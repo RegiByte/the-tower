@@ -60,6 +60,7 @@ export type CardConversation = Pick<Thread, 'id' | 'prompt' | 'answer' | 'resume
 /** A process a session left running: `orphan` when re-parented out of the host's tree. */
 export type CardResource = { pid: number; command: string; ports: number[]; orphan: boolean; actions: ResourceAction[] }
 
+/** A thing a worker showed, with when (`at`, epoch ms) and the session that showed it. */
 export type CardShown = Omit<Shown, 'at'> & { at: number; session: string }
 
 /** A subagent the session started whose loop the tower follows (`SubagentRun` with an `id`), running while its loop is mid-turn in a live session. */
@@ -72,6 +73,7 @@ export type CardSubagent = SubagentRun & { id: string; running: boolean }
  */
 export type Unresumable = 'outside' | 'gone'
 
+/** A worker as the board shows it: who it is, what it does now, and what can be done to it (`actions`). */
 export type Card = {
   id: string
   callsign: string
@@ -418,6 +420,7 @@ export type CommandLimits = {
   extraUsage?: ExtraUsage
 }
 
+/** The whole system as one value: the floors with their workers, what waits on the user, and what each can be asked to do. */
 export type Board = {
   /** The person running the tower: `name` signs the notes renderers write for them (`user.name` in the config). */
   user: { name: string }

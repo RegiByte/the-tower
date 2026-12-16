@@ -107,6 +107,32 @@ export function libraryNow(listed: Library, since: string): Library {
   )
 }
 
+/** The first sentence of the doc over `name`'s declaration in `file`, following a name it passes on to where it is declared; none where nothing is written. */
+function lineOf(file: string, name: string): string | undefined {
+  const text = readFileSync(file, 'utf8')
+  const declared = new RegExp(String.raw`(?:/\*\*((?:(?!\*/)[\s\S])*)\*/\n)?^export (?:async )?(?:const|function\*?|type|class) ${name.replaceAll('$', String.raw`\$`)}\b`, 'm').exec(text)
+  if (!declared) {
+    const passed = new RegExp(String.raw`^import (?:type )?\{[^}]*\b${name}\b[^}]*\} from '(\.[\w./-]+)'`, 'm').exec(text)
+    if (!passed) throw new Error(`${name} is declared nowhere ${file} says`)
+    return lineOf(path.join(path.dirname(file), passed[1]!), name)
+  }
+  const doc = declared[1]?.replace(/^\s*\* ?/gm, ' ').replace(/\s+/g, ' ').trim()
+  return doc && (/^.*?\.(?= [A-Z`]| @|$)/.exec(doc)?.[0] ?? doc)
+}
+
+/** Every library name, sorted, with its module and the line its source says of it. */
+export const libraryNames = (): { name: string; url: string; line: string | undefined }[] =>
+  libraryUrls()
+    .flatMap((url) => {
+      const file = urlSource(url)!
+      const text = readFileSync(file, 'utf8')
+      const reExported = [...text.matchAll(new RegExp(RE_EXPORT.source.slice(1), 'gm'))].flatMap(([, , names, from]) => names!.split(',').map((n) => NAME.exec(n.trim())?.[2]).filter((n) => n !== undefined).map((name) => ({ name, url, line: lineOf(path.join(path.dirname(file), from!), name) })))
+      const aliased = [...text.matchAll(new RegExp(ALIAS.source.slice(1), 'gm'))].map(([, , use, , name]) => ({ name: name!, url, line: `Deprecated: use \`${use}\`.` }))
+      return [...reExported, ...aliased]
+    })
+    .filter((n, at, all) => all.findIndex((m) => m.name === n.name) === at)
+    .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.name.localeCompare(b.name))
+
 const SKIPPED = new Set(['node_modules', 'dist', 'out', 'shots', 'assets', 'models', 'build', '.git'])
 const SOURCE = /\.(ts|tsx|js|mjs|html|swift)$/
 

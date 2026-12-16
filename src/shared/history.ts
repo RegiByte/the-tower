@@ -133,6 +133,7 @@ export function placeIn(win: HistoryWindow, capture: () => Record<string, unknow
   }
 }
 
+/** A renderer's place in the tab's history, as `placeIn` makes it. */
 export type Place = ReturnType<typeof placeIn>
 
 /**

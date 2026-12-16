@@ -1,8 +1,8 @@
 # The library
 
 The library is what code outside the core builds on: the modules at `/lib/<module>.js`, each a file of `src/lib/` that
-names what it re-exports and holds nothing else. One line works everywhere, so a module an extension's server and
-client share can use it:
+names what it re-exports and holds nothing else. [Every name](library-names.md) is listed with its module and what it
+is. One line works everywhere, so a module an extension's server and client share can use it:
 
 ```js
 import { esc } from '/lib/words.js'
@@ -235,9 +235,62 @@ The tower serves a few things next to the library, each on its own terms:
 | `/x/tower/<name>.js` | the core's views, which a renderer mounts by id ([Views](views.md#views)) | the view's id and what it `needs`, which a renderer relies on; the library holds no types for these modules |
 | `/xterm.js`, `/xterm.css`, `/addon-fit.js`, `/addon-web-links.js`, `/addon-unicode-graphemes.js`, `/marked.js` | the libraries the tower's own page uses, at the version it depends on | none: those are the libraries' APIs. Vendor your own copy when you need one to stay put |
 
+**The palette**, each token with its value in both schemes; more contrast moves some further apart:
+
+<!-- palette: written by `npm run served:update` from src/shared/design-words.ts -->
+| Token | What it sets | Light | Dark |
+|---|---|---|---|
+| `--wall` | the page's ground, behind every panel | `#d9d3bd` | `#1b2321` |
+| `--panel` | the surface of panels, cards and popovers | `#e9e2cc` | `#232d2a` |
+| `--panel-2` | a surface on a panel: buttons, chips, what is under the pointer | `#dfd7bf` | `#2b3632` |
+| `--sunk` | a surface set into a panel: a well, a field | `#d3c9ae` | `#19201e` |
+| `--line` | a divider | `#c4b89c` | `#36423e` |
+| `--line-strong` | a form field's edge, 3:1 on `--panel` | `#817966` | `#767e7b` |
+| `--p-edge-mix` | how much of a floor's colour, the rest ink, marks its focus ring and selected edge | `50%` | `100%` |
+| `--ink` | text | `#28322f` | `#ebe3cd` |
+| `--muted` | text that matters less | `#4c483c` | `#beb6a0` |
+| `--faint` | the faintest readable text | `#615b49` | `#a19b8a` |
+| `--deco` | what is never read: carets, an edge under the pointer | `#91886f` | `#746f61` |
+| `--accent` | links, focus rings and what is picked | `#2f647c` | `#86b9cc` |
+| `--enamel` | a terminal's background | `#28322f` | `#131917` |
+| `--enamel-2` | a surface on `--enamel` | `#36423e` | `#28322f` |
+| `--needs`, `--offered`, `--ready`, `--working`, `--quiet`, `--broken` | a worker's attention (`card.attention`), as a fill | `#d4413b`, `#2f647c`, `#5aa872`, `#e0921a`, `#99a197`, `#7a3530` | `#ee5a5a`, `#86b9cc`, `#6fbf8a`, `#e9a13a`, `#8e9891`, `#b65c54` |
+| `--needs-text`, `--ready-text`, `--working-text`, `--broken-text` | the same hues readable as text on `--panel` | `#a9302d`, `#356845`, `#82530a`, `#7a3530` | `#f47672`, `#6fbf8a`, `#e9a13a`, `#d48880` |
+| `--on-needs`, `--on-offered`, `--on-ready`, `--on-working`, `--on-quiet`, `--on-broken` | text on each of those fills | `#ffffff`, `#ffffff`, `#28322f`, `#28322f`, `#28322f`, `#ffffff` | `#131917`, `#131917`, `#131917`, `#131917`, `#131917`, `#ffffff` |
+| `--added`, `--removed` | a diff's added and removed lines, as text and marks | `#386938`, `#a03e35` | `#80b77c`, `#e28076` |
+| `--added-wash`, `--removed-wash` | behind an added or removed line of code | `#d2e6bf`, `#f3d2c6` | `#233922`, `#492825` |
+| `--added-gutter`, `--removed-gutter` | behind its line numbers | `#b9d8a2`, `#ebb9a9` | `#304f36`, `#663a36` |
+| `--added-word`, `--removed-word` | behind the words an edited line changed | `#b4d79a`, `#ecbdad` | `#135713`, `#842e29` |
+| `--syn-keyword`, `--syn-string`, `--syn-number`, `--syn-comment`, `--syn-title`, `--syn-type`, `--syn-attr`, `--syn-regexp` | code's syntax | `#7e2f83`, `#245c35`, `#853e06`, `#585240`, `#17507a`, `#6a4e00`, `#20596c`, `#912a50` | `#ddaaea`, `#acd58f`, `#f2ad75`, `#c1baa4`, `#8ec7ec`, `#e8c67f`, `#8fc3d6`, `#fca2ba` |
+| `--shadow` | the elevation of what stands a little over the page | `0 1px 0 #0000000d, 0 6px 16px -10px #28322f66` | `0 1px 0 #00000033, 0 6px 16px -10px #000000aa` |
+| `--shadow-pop` | the elevation of popovers and dialogs | `0 20px 50px -20px #1d262988` | `0 20px 50px -20px #000000cc` |
+| `--backdrop` | what covers the page behind a dialog | `#1f262866` | `#0000008c` |
+<!-- /palette -->
+
+**Faces, scales and the terminal**, alike in both schemes:
+
+<!-- scales: written by `npm run served:update` from src/shared/design-words.ts -->
+| Token | What it sets | Value |
+|---|---|---|
+| `--display` | the face of headings, signs and names | `'Overpass', system-ui, sans-serif` |
+| `--ui` | the face of text | `'Atkinson Hyperlegible', system-ui, sans-serif` |
+| `--mono` | the face of code | `'JetBrains Mono', ui-monospace, Menlo, monospace` |
+| `--fs-xs`, `--fs-s`, `--fs-m`, `--fs-l`, `--fs-xl`, `--fs-2xl`, `--fs-3xl` | text sizes, 11 to 26 px at the browser's default; they follow the viewer's `scale` | `.6875rem`, `.75rem`, `.8125rem`, `.875rem`, `1rem`, `1.25rem`, `1.625rem` |
+| `--sp-2xs`, `--sp-xs`, `--sp-s`, `--sp-m`, `--sp-l`, `--sp-xl`, `--sp-2xl`, `--sp-3xl` | spacing: every padding, margin and gap | `2px`, `4px`, `6px`, `8px`, `12px`, `16px`, `24px`, `32px` |
+| `--icon-s`, `--icon-m` | an icon's size, beside small text and alone in a control | `.75rem`, `1rem` |
+| `--radius`, `--radius-s`, `--radius-pill` | corners: the base every other follows, small marks, pills | `4px`, `2px`, `999px` |
+| `--control` | the least height and width of a small control | `24px` |
+| `--selected` | the ring inside the border of the selected card or tab | `inset 0 0 0 1px var(--ink)` |
+| `--p-text-mix`, `--p-wash-mix` | how much of a floor's colour is in its text and in its wash | `58%`, `14%` |
+| `--term-fg` | a terminal's text | `#e6e4dc` |
+| `--ansi-black`, `--ansi-red`, `--ansi-green`, `--ansi-yellow`, `--ansi-blue`, `--ansi-magenta`, `--ansi-cyan`, `--ansi-white` | a terminal's ANSI colours | `#2c3537`, `#e5676b`, `#8fc79a`, `#e8b45a`, `#6aa6c4`, `#c08fc9`, `#6fc1bb`, `#d8d4c8` |
+| `--ansi-bright-black`, `--ansi-bright-red`, `--ansi-bright-green`, `--ansi-bright-yellow`, `--ansi-bright-blue`, `--ansi-bright-magenta`, `--ansi-bright-cyan`, `--ansi-bright-white` | the same, bright | `#7d8682`, `#f08a8c`, `#a9d9b2`, `#f2c879`, `#8cc0da`, `#d4a9dc`, `#93d6cf`, `#f6f3ea` |
+<!-- /scales -->
+
 **Character.** Beside the palette and the scales, `/design.css` holds the tokens a theme sets to reshape every
 renderer at once, each defaulting to an existing token or a fixed value, alike in both schemes and in more contrast:
 
+<!-- character: written by `npm run served:update` from src/shared/design-words.ts -->
 | Token | What it sets | Default |
 |---|---|---|
 | `--primary`, `--on-primary` | the fill of the one emphasized action (`button.primary`), and its text | `var(--ink)`, `var(--panel)` |
@@ -248,7 +301,7 @@ renderer at once, each defaulting to an existing token or a fixed value, alike i
 | `--button-pad` | a button's padding where its place sets none (since 2.38) | `var(--sp-xs) var(--sp-l)` |
 | `--card-surface`, `--card-hover` | a worker's card, at rest and under the pointer (since 2.38) | `var(--panel)`, `var(--card-surface)` |
 | `--shadow-card` | a worker's card at rest | `none` |
-| `--shadow-lift`, `--shadow-head` | a worker's card under the pointer, and the heads of views (since 2.38) | `var(--shadow)` both |
+| `--shadow-lift`, `--shadow-head` | a worker's card under the pointer, and the heads of views (since 2.38) | `var(--shadow)` |
 | `--heading` | the colour of headings, signs, the brand and the greeting (since 2.38) | `var(--ink)` |
 | `--display-weight` | the display face's weight, a number (100 to 900): headings and signs | `800` |
 | `--name-weight`, `--label-weight`, `--brand-weight` | names, labels (chips and pills too), and the brand and the greeting, each a number (since 2.38) | `var(--display-weight)`, `var(--display-weight)`, `calc(var(--display-weight) + 100)` |
@@ -264,9 +317,10 @@ renderer at once, each defaulting to an existing token or a fixed value, alike i
 | `--dock-surface` | the main pane's foot, the shells' strip and their pane, rounded as the pane is (since 2.38) | `var(--panel)` |
 | `--status-edge`, `--status-ring-mix` | a worker card's status: the stroke's width on its leading side, and the percent of the status colour in its other sides' line (since 2.34) | `4px`, `0%` |
 | `--card-glow`, `--card-glow-mix` | a worker card's glow at rest: its blur, and the percent of its status colour (since 2.38) | `0px`, `0%` |
-| `--card-glow-hover`, `--card-glow-hover-mix`, `--card-glow-active`, `--card-glow-active-mix` | the same under the pointer, and on the selected worker's card (since 2.38) | the resting glow |
-| `--main-glow`, `--main-glow-mix`, `--main-glow-active`, `--main-glow-active-mix` | the main pane's glow, in the accent, at rest and while focus is in it (since 2.38) | `0px`, `0%`, then the resting glow |
+| `--card-glow-hover`, `--card-glow-hover-mix`, `--card-glow-active`, `--card-glow-active-mix` | the same under the pointer, and on the selected worker's card (since 2.38) | `var(--card-glow)`, `var(--card-glow-mix)`, `var(--card-glow)`, `var(--card-glow-mix)` |
+| `--main-glow`, `--main-glow-mix`, `--main-glow-active`, `--main-glow-active-mix` | the main pane's glow, in the accent, at rest and while focus is in it (since 2.38) | `0px`, `0%`, `var(--main-glow)`, `var(--main-glow-mix)` |
 | `--tree-line`, `--tree-radius` | a `.tree`'s lines, and the rounding of each elbow (since 2.40) | `color-mix(in oklab, var(--line-strong) 75%, transparent)`, `7px` |
+<!-- /character -->
 
 `.tree` (since 2.40) draws a list hung from the row above it, a trunk and a rounded elbow into each item, with the
 item's `::before`. The renderer sets its geometry: `--tree-indent`, `--tree-x` and `--tree-gap` on the list,

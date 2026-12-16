@@ -26,7 +26,9 @@ export const clipped = (text: string, chars: number) => {
 export const plain = (text: string) => text.replace(/\*\*|`/g, '')
 /** `claude-haiku-4-5-20251001` → `haiku 4.5` */
 export const modelName = (m?: string) => m?.replace(/^claude-([a-z]+)-(\d+)-(\d+).*$/, '$1 $2.$3') ?? ''
+/** A path's last part. */
 export const base = (p: string) => p.split('/').filter(Boolean).pop() ?? p
+/** Text escaped for html, in an element or a quoted attribute. */
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 /** A time gone by: `42s`, `4m 05s`, `3h 07m`, `2d`. The second unit is padded, so a ticking count keeps its width. */

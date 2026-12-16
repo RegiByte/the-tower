@@ -45,7 +45,8 @@ Each extension point has its reference in `docs/extending/`, one file per topic:
   pages.
 - [regions.md](extending/regions.md): when a region is full: overflow forms, ranking, budgets.
 - [api.md](extending/api.md): verbs, reads, streams, errors, view state and preferences, scripts as clients.
-- [library.md](extending/library.md): the library's modules, the tower's elements, what is served beside them, types
+- [library-names.md](extending/library-names.md): every name of the library, its module and what it is
+- [library.md](extending/library.md): the library's modules, the tower's elements, the design tokens, what is served beside them, types
   outside the checkout.
 - [extensions.md](extending/extensions.md): the manifest, `start` and its `ctx`, contributions, an extension's skills
   and README.

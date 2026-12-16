@@ -47,6 +47,7 @@ export type ChangesReads = {
   following: { id: string; status: Card['status'] } | undefined
 }
 
+/** No worker's changes read yet. */
 export const noChanges = (): ChangesReads => ({ reads: noReads(), scopes: {}, following: undefined })
 
 /**
@@ -64,6 +65,7 @@ export type ChangesEvent =
 /** `keep` keeps a repo's viewed marks under `key` in `tower.store`, for every renderer in this browser. */
 export type ChangesEffect = StateEffect<ChangesReads> | ReadEffect | TimerEffect<ChangesEvent> | { type: 'keep'; key: string; marks: Record<string, string> }
 
+/** The scope a worker's changes are read at: `all` until the viewer picks another. */
 export const scopeOf = (s: ChangesReads, id: string): ChangesScope => s.scopes[id] ?? 'all'
 /** A worker's Changes as last read under the scope it compares now. */
 export const changesOf = (s: ChangesReads, id: string) => valueAt(s.reads.held[id], scopeOf(s, id))

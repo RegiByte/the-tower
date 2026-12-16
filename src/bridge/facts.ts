@@ -8,6 +8,7 @@ import { isTyped } from './input.ts'
 import { delivered } from './messages.ts'
 import { BOOTING, nextState, type SessionState, type Status } from './status.ts'
 
+/** One of an account's limits: its window (`kind`), the percent used and when it starts again. */
 export type RateLimit = { kind: string; percentUsed: number; resetsAt?: string }
 
 /**
