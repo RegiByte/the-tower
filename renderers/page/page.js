@@ -476,6 +476,7 @@ function doPick(does, press) {
     if (to.t === 'worker') return moveTo(to.id)
     if (to.t === 'floor') return goToFloor(to.project)
     if (to.t === 'draft') return void openDraft(to.project, to.id)
+    if (to.t === 'item') return display(to.subject)
     const entry = /** @type {Floor} */ (floorOf(to.project)).shelf?.[to.n]
     return entry && 'link' in entry ? void window.open(entry.link, '_blank', 'noreferrer') : openShelf(to.project, to.n)
   }

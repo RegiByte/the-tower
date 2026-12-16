@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "The command palette: a new way in to what exists, its entries and ranking shared",
-  "summary": "⌘K opens a palette that goes to any worker, floor, shelf entry or draft, runs any global command, any verb the selected worker and the floors offer and anything extensions add to them, and finds what the tower can teach. Entries and their ranking are pure shared code (palette.ts), a verb's words come from verb-words.ts, and a pick runs the same handler as the button or key it stands for: the palette takes no arguments and opens no form of its own.",
+  "summary": "⌘K opens a palette that goes to any worker, floor, shelf entry or kept item of a collection that asks for it, runs any global command, any verb the selected worker and the floors offer and anything extensions add to them, and finds what the tower can teach. Entries and their ranking are pure shared code (palette.ts), a verb's words come from verb-words.ts, and a pick runs the same handler as the button or key it stands for: the palette takes no arguments and opens no form of its own.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-21",
@@ -20,7 +20,8 @@ same palette, and only the drawing is a renderer's.
 
 **How.**
 - Three kinds of entries ([`paletteEntries`](ref:hub/src/shared/palette.ts#paletteEntries)): **go to** (every worker
-  on duty by callsign, task and floor; floors; shelf entries; drafts), **do** (the global keymap commands by their
+  on duty by callsign, task and floor; floors; shelf entries; the items of each collection that asks to be listed, `palette`, as drafts does and a
+  user's own may, grouped under its label and titled as the renderer read them, `itemTitle`, [[collections]]), **do** (the global keymap commands by their
   `label` with their chords; what the selected worker and its earlier conversations offer, its processes one entry,
   "End <n> processes…", which asks with each listed and is offered only once the worker has stopped (in a turn, or
   watching, its processes are its own work in flight); every floor's verbs; what extensions add to the selected worker, the floors, the board and each floor's items, verbs and
@@ -48,7 +49,7 @@ same palette, and only the drawing is a renderer's.
   `board.waiting`'s order with dismissals left out, as ⌥J walks them ([`heededWaits`](ref:hub/src/shared/waits.ts#heededWaits)),
   and recent picks), then every other entry once, in sections
   ([`rankPalette`](ref:hub/src/shared/palette.ts#rankPalette)): workers, commands, verbs, what extensions add, views to
-  open, floors, shelf, drafts, Learn last. Going to a worker is what the palette is opened for most; places come after what can be done; Learn is
+  open, floors, shelf, kept items, Learn last. Going to a worker is what the palette is opened for most; places come after what can be done; Learn is
   reading matter, so it closes the list. A worker's earlier conversations are a group of their own, each by its first prompt on one line, so
   a worker `/clear`ed a dozen times doesn't push the waits below the fold. Within a section the viewer's floor comes
   first.
@@ -65,7 +66,7 @@ same palette, and only the drawing is a renderer's.
 - The tower page ([`palette`](ref:hub/renderers/page/palette.js#palette)) draws it as a `<dialog>`, opens it on the
   keymap command `palette` (⌘K, rebound by the config's `keys`, [[keymap]]), redraws its list through the morph,
   each row's id `pal:<entry id>`, and holds the active row by its entry: a redraw while the viewer moves through the
-  list (a draft's title arriving) leaves it on the entry it was on, and a keystroke moves it to the first match. It
+  list (an item's title arriving) leaves it on the entry it was on, and a keystroke moves it to the first match. It
   dispatches picks through
   [`doPick`](ref:hub/renderers/page/page.js#doPick) and keeps recent picks in `tower.store` as view state. A pick of
   an extension's action runs it through the handler its button runs

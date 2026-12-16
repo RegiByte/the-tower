@@ -10,6 +10,7 @@ export {
 export {
   closedIn,
   spawnIn,
+  spawnSource,
   wireSpawn,
 } from '../shared/spawn.ts'
 export type {
@@ -19,5 +20,6 @@ export type {
 export type {
   /** @provisional */ SpawnEvent,
   SpawnShell,
+  SpawnSource,
   /** @provisional */ Spawning,
 } from '../shared/spawn.ts'

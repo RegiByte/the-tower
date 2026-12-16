@@ -44,8 +44,9 @@ behavior ([[renderer-is-disposable]]):
   Claude's steps between its prompt and its answer, as a pure view over the `/conversations/<id>` read, and the label of the session a showing came from ([[brief-turns]]).
 - Drafts' editing moved into the bundled drafts extension's client, `/x/drafts/drafts.js`
   ([`drafts.ts`](ref:hub/extensions/drafts/client/drafts.ts), [[extensions]]); its old URL `/drafts.js` went at
-  2.0. No core module bundles it: `wireSpawn` takes its `draftsOf`, `keepUnsent` and `titleOf` as `io.drafts`, and the
-  palette its `draftsOf` in its context, from the renderer, so a page runs only the drafts client its provider serves.
+  2.0. No core module needs it: the new-worker form and the palette reach drafts as any extension ([[extensions]],
+  [[command-palette]]). Both still take its functions from a renderer until 3.0 (`SpawnIo.drafts`,
+  `PaletteContext.draftsOf`), and none of the tower's gives them.
   The new-worker form runs in any shell a renderer gives it ([`spawnIn`](ref:hub/src/shared/spawn.ts#spawnIn): a
   root it draws in, `open`, `close`, and where the caret starts); `wireSpawn` is the modal dialog's shell, and the
   phone's is a `<tower-drawer>` sheet, so its fields, extension fields, defaults and validation are one model. It

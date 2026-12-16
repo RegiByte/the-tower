@@ -175,7 +175,7 @@ export const busOf = (): Bus => {
  * file its Files tab opened), which the renderer's location then names, so a reload or a link lands on it (@since
  * 1.124); `location`, where the renderer is now, read-only, for a view that marks what is open (a tray's row), told
  * again through `update` as it changes (@since 1.125); `spawn`, the renderer's new-worker form on the floor `on` is or
- * is of (a draft: on that draft) for a view that keeps its place: the id of the worker it started, which the renderer
+ * is of (a subject with text to prompt with: on that text) for a view that keeps its place: the id of the worker it started, which the renderer
  * awaits as it arrives, or nothing once it closed without one or the view closed first (the renderer then goes to the
  * worker), or when `on` is of no floor on the board; a form already open is brought back, answering nothing (@since
  * 1.146); `run('spawn', on)` opens the same form and goes to the worker; `now`, the renderer's clock, in ms since the
