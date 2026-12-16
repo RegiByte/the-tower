@@ -39,8 +39,8 @@ export type Answer = Verbs['ask/answer']['answer']
  * couldn't be. `picks`: the labels picked per question; `own`: the questions answered in words of the viewer's own;
  * `typed`: the text of each field by its name; `at`: the question shown, and `turned`, when a pick brought it (epoch ms);
  * `revising`: a plan's "Keep planning" is open; `whole`: what a permission writes is shown whole; `sending`: an answer
- * is on its way or was taken (`sent`); `said`: why the last press sent nothing or was refused. `after`: when it took the
- * place of another ask (epoch ms).
+ * is on its way or was taken (`sent`); `said`: why the last press did nothing or was refused. `came`: when it came to a
+ * form already there, in place of another ask or of none (epoch ms).
  */
 export type Asking = {
   t: 'asking'
@@ -60,11 +60,11 @@ export type Asking = {
   sending: boolean
   sent: boolean
   said?: string
-  after?: number
+  came?: number
 }
 
-/** The form: on nothing, or on a wait. @since 2.90 */
-export type Answering = { t: 'none' } | Asking
+/** The form: on nothing (`followed` once it was told of a worker), or on a wait. @since 2.90 */
+export type Answering = { t: 'none'; followed?: true } | Asking
 
 /**
  * What moves the form. `follow`: the worker as the board has it now, with its wait; `read` and `unread`: what the call
@@ -76,14 +76,14 @@ export type AnswerEvent =
   | { type: 'follow'; card: Card; wait: Wait | undefined; at: number }
   | { type: 'read'; key: string; writes: Writes }
   | { type: 'unread'; key: string; why: string }
-  | { type: 'reread' }
+  | { type: 'reread'; at: number }
   | { type: 'pick'; q: number; label: string; at: number }
   | { type: 'own'; q: number; at: number }
   | { type: 'type'; field: string; text: string }
-  | { type: 'show'; q: number }
-  | { type: 'next' }
-  | { type: 'revise' }
-  | { type: 'whole' }
+  | { type: 'show'; q: number; at: number }
+  | { type: 'next'; at: number }
+  | { type: 'revise'; at: number }
+  | { type: 'whole'; at: number }
   | { type: 'press'; press: Press; at: number }
   | { type: 'taken'; key: string }
   | { type: 'refused'; key: string; code?: string; message: string }
@@ -109,7 +109,7 @@ const writesLinesOf = (s: Asking): WritesLines | undefined => (s.call?.ask.t ===
 /** Whether what a permission writes is still to be read: until it is drawn, it can't be allowed. */
 const unseen = (s: Asking) => writesLinesOf(s) !== undefined && s.writes === undefined
 
-const asking = (key: string, card: Card, kind: AnswerKind, wait: Wait, after: number | undefined): Asking => {
+const asking = (key: string, card: Card, kind: AnswerKind, wait: Wait, came: number | undefined): Asking => {
   const n = wait.asked?.t === 'question' ? wait.asked.questions.length : 0
   return {
     t: 'asking',
@@ -125,7 +125,7 @@ const asking = (key: string, card: Card, kind: AnswerKind, wait: Wait, after: nu
     whole: false,
     sending: false,
     sent: false,
-    after,
+    came,
   }
 }
 
@@ -176,7 +176,7 @@ const answerOf = (s: Asking, press: Press): { answer: Answer } | { missing: stri
   return { answer: { t: 'pick', answers } }
 }
 
-/** How long after an ask took another's place a press is taken as meant for the one before. */
+/** How long after an ask came to a form already there a press is taken as meant for what stood there before. */
 const SWAPPED_MS = 700
 
 /** How long after a pick turned to the next question another is taken as its double click, and picks nothing there. */
@@ -187,28 +187,35 @@ const drawn = (state: Answering): AnswerEffect[] => [{ type: 'state', state }, {
 /**
  * The form's steps. `terminal` names where else the worker is answered, as `answerIn` is given it. An answer names the
  * call it was made for and is sent once: while one is on its way, or was taken, nothing else is; and a press that lands
- * just as another ask takes the form over answers neither.
+ * just as an ask comes neither picks in it nor answers it. A field opened again holds the words it
+ * was closed on: what is sent is what is in sight.
  */
 export const answerHandlers = (terminal: string): Handlers<Answering, AnswerEvent, AnswerEffect> => {
-  /** A step on the wait shown, while no answer to it is on its way. */
-  const open = (s: Answering, step: (s: Asking) => AnswerEffect[]) => (s.t === 'asking' && !s.sending ? step(s) : [])
+  /**
+   * A step a press on the form asks for: none while an answer is on its way, nor when the ask came too lately for the
+   * press to be meant for it.
+   */
+  const pressed = (s: Answering, at: number, step: (s: Asking) => AnswerEffect[]) => {
+    if (s.t === 'none' || s.sending) return []
+    return s.came !== undefined && at - s.came < SWAPPED_MS ? drawn({ ...s, said: 'It asked this only just now, so that press did nothing. Read it, then answer.' }) : step(s)
+  }
   const justTurned = (s: Asking, at: number) => s.turned !== undefined && at - s.turned < TURNED_MS
   /** A step on what came back about the ask `key` names, dropped once another took its place. */
   const about = (s: Answering, key: string, change: Partial<Asking>) => (s.t === 'asking' && s.key === key ? drawn({ ...s, ...change }) : [])
   return {
     follow: (s, { card, wait, at }) => {
       const kind = answerKind(card, wait)
-      if (!wait || !kind) return s.t === 'none' ? [] : drawn({ t: 'none' })
+      if (!wait || !kind) return s.t === 'none' ? [{ type: 'state', state: { t: 'none', followed: true } }] : drawn({ t: 'none', followed: true })
       const key = `${wait.key}#${kind === 'trust' ? kind : wait.call}`
       if (s.t === 'asking' && s.key === key) return drawn({ ...s, card })
-      const next = asking(key, card, kind, wait, s.t === 'asking' ? at : undefined)
+      const next = asking(key, card, kind, wait, s.t === 'asking' || s.followed ? at : undefined)
       return [...drawn(next), ...(unseen(next) ? [reading(next)] : [])]
     },
     read: (s, { key, writes }) => about(s, key, { writes, unread: undefined }),
     unread: (s, { key, why }) => about(s, key, { unread: `What it writes couldn't be read: ${why}` }),
-    reread: (s) => open(s, (s) => [...drawn({ ...s, unread: undefined }), reading(s)]),
+    reread: (s, { at }) => pressed(s, at, (s) => [...drawn({ ...s, unread: undefined }), reading(s)]),
     pick: (s, { q, label, at }) =>
-      open(s, (s) => {
+      pressed(s, at, (s) => {
         if (justTurned(s, at)) return []
         const many = questionsOf(s)[q]!.many
         const was = s.picks[q]!
@@ -218,24 +225,23 @@ export const answerHandlers = (terminal: string): Handlers<Answering, AnswerEven
         return to === undefined ? drawn(next) : [...drawn({ ...next, at: to, turned: at }), { type: 'ask', q: to }]
       }),
     own: (s, { q, at }) =>
-      open(s, (s) => {
+      pressed(s, at, (s) => {
         if (justTurned(s, at)) return []
         const on = !s.own[q]
         const picks = on && !questionsOf(s)[q]!.many ? s.picks.with(q, []) : s.picks
         return [...drawn({ ...s, own: s.own.with(q, on), picks, said: undefined }), ...(on ? [{ type: 'focus' as const, field: `other-${q}` }] : [])]
       }),
-    type: (s, { field, text }) => open(s, (s) => drawn({ ...s, typed: { ...s.typed, [field]: text } })),
-    show: (s, { q }) => open(s, (s) => drawn({ ...s, at: q, turned: undefined })),
-    next: (s) =>
-      open(s, (s) => {
+    type: (s, { field, text }) => (s.t === 'asking' ? drawn({ ...s, typed: { ...s.typed, [field]: text } }) : []),
+    show: (s, { q, at }) => pressed(s, at, (s) => drawn({ ...s, at: q, turned: undefined })),
+    next: (s, { at }) =>
+      pressed(s, at, (s) => {
         const to = nextOpen(s, s.at)
         return to === undefined || !answered(s, s.at) ? [] : [...drawn({ ...s, at: to, turned: undefined, said: undefined }), { type: 'ask', q: to }]
       }),
-    revise: (s) => open(s, (s) => [...drawn({ ...s, revising: !s.revising, said: undefined }), ...(s.revising ? [] : [{ type: 'focus' as const, field: 'feedback' }])]),
-    whole: (s) => open(s, (s) => drawn({ ...s, whole: !s.whole })),
+    revise: (s, { at }) => pressed(s, at, (s) => [...drawn({ ...s, revising: !s.revising, said: undefined }), ...(s.revising ? [] : [{ type: 'focus' as const, field: 'feedback' }])]),
+    whole: (s, { at }) => pressed(s, at, (s) => drawn({ ...s, whole: !s.whole })),
     press: (s, { press, at }) =>
-      open(s, (s) => {
-        if (s.after !== undefined && at - s.after < SWAPPED_MS) return drawn({ ...s, said: 'It asks something else now: nothing was sent. Read it, then answer.' })
+      pressed(s, at, (s) => {
         if (s.kind === 'trust') return [...drawn({ ...s, sending: true, said: undefined }), { type: 'trust', key: s.key, id: s.card.id }]
         const made = answerOf(s, press)
         if ('missing' in made) return drawn({ ...s, said: made.missing })
