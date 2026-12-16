@@ -66,7 +66,8 @@ such as the order of a worker's screens:
 ## Turn it off
 
 `"extensions": { "phone": { "off": true } }`. `/r/phone/` then says the extension is off and how to turn it back on, and
-so does a home screen's icon or a shelf entry that opens it.
+so does a home screen's icon or a shelf entry that opens it. While the config still names the phone (`renderers.phone`, a
+shelf entry or `renderer`), the tower refuses that edit and says where: remove the mention first.
 
 ## How it works
 
