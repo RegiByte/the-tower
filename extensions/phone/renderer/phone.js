@@ -24,7 +24,7 @@ import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayou
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
 import { closedIn, spawnIn, spawnSource } from '/lib/spawn.js'
-import { allFloorsRow, componentsLayer, copyTelling, floorPickCss, floorPickHtml, floorRows, floorSheet, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost } from '/lib/view.js'
+import { allFloorsRow, componentsLayer, copyTelling, floorPickCss, floorPickHtml, floorRows, floorSheet, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost, writeSince } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { answerOf, askKind, callOfWait, ownWords, picked, readsWrites, refusalSaid, revising, sheetHtml, sheetOf, wholeWrites } from './ask.js'
 import { clearAsk, inboxHtml, inboxLine } from './inbox.js'
@@ -116,10 +116,13 @@ let viewerLayout = /** @type {Layout | undefined} */ (await tower.store.get(LAYO
 
 /** The board as the tower last sent it, and what each board after the first draws. */
 const boards = { latest: /** @type {Board | undefined} */ (undefined), next: () => {} }
+/** Since when there is no live board: the times drawn stop there until the next one. @type {number | undefined} */
+let staleAt
 await new Promise((resolve) =>
   tower.subscribe((/** @type {Board} */ next) => {
     const first = !boards.latest
     boards.latest = next
+    staleAt = undefined
     if (first) resolve(next)
     else boards.next()
   }),
@@ -1069,7 +1072,13 @@ function draw() {
   drawFloors()
   drawViewSheet()
   followBarColour()
+  tick()
 }
+
+/** The times the views drew, as they stand now. */
+const tick = () => writeSince(document, staleAt ?? Date.now())
+tower.onBoardError(() => void (staleAt ??= Date.now()))
+setInterval(tick, 1000)
 
 /** The screen's scroller, where it has one: a list's rows, or the screen's own. */
 const scroller = () => /** @type {HTMLElement | null} */ (screen.querySelector('.item-groups, [data-scroller]'))

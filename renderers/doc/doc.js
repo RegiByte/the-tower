@@ -16,7 +16,7 @@ import { ask, closableNoticer, closePopoversOnFramePress, toaster, toastsCss, wa
 import { actionId, actionWords, actionRegion, addedActions, busOf, declaredLayout, hashOf, isCommand, layoutKey, layoutOf, locationOf, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
 import { entryOf, keeping, OPENED, stateWith } from '/lib/history.js'
 import { markdownCss } from '/lib/markdown.js'
-import { componentsLayer, panelsCss, viewHost } from '/lib/view.js'
+import { componentsLayer, panelsCss, viewHost, writeSince } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 
 /**
@@ -79,10 +79,13 @@ let viewerLayout = /** @type {Layout | undefined} */ (await tower.store.get(LAYO
 
 /** The board as the tower last sent it, and what each board after the first draws. */
 const boards = { latest: /** @type {Board | undefined} */ (undefined), next: () => {} }
+/** Since when there is no live board: the times drawn stop there until the next one. @type {number | undefined} */
+let staleAt
 await new Promise((resolve) =>
   tower.subscribe((/** @type {Board} */ next) => {
     const first = !boards.latest
     boards.latest = next
+    staleAt = undefined
     if (first) resolve(next)
     else boards.next()
   }),
@@ -227,7 +230,12 @@ function draw() {
   drawn.mounted = { view: view.id, key: subject.key, arg, at: hash, hosted: hosting.mountView(view, el, subject, { scale: undefined, options: {}, ...(args && { args }), ...(kept !== undefined && { kept }) }) }
 }
 
-boards.next = draw
+/** The times the view drew, as they stand now. */
+const tick = () => writeSince(document, staleAt ?? Date.now())
+
+boards.next = () => (draw(), tick())
+tower.onBoardError(() => void (staleAt ??= Date.now()))
+setInterval(tick, 1000)
 window.addEventListener('hashchange', draw)
 viewEl.addEventListener('kept', keep)
 window.addEventListener('pagehide', keep)

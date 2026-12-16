@@ -17,9 +17,9 @@ import '/lib-ui/popover.js'
 import '/lib-ui/collapsible.js'
 import '/lib-ui/choice.js'
 import { loadTerminalFont } from '/lib/terminal.js'
-import { ICON, pressOf, componentsLayer, copyTelling, fileButtonsHtml, fileCall, itemPath, itemsCss, keptTitles, morphPanel, panelsCss, pressing, pressingAs, traysInOrder } from '/lib/view.js'
+import { ICON, pressOf, componentsLayer, copyTelling, fileButtonsHtml, fileCall, itemPath, itemsCss, keptTitles, morphPanel, panelsCss, pressing, pressingAs, traysInOrder, writeSince } from '/lib/view.js'
 import { readViewer, seenMarker, seenOf, VIEWER_KEYS } from '/lib/viewer.js'
-import { ago, esc, plural } from '/lib/words.js'
+import { esc, plural } from '/lib/words.js'
 import { domId } from '/lib/morph.js'
 import { subjectButtonHtml } from '/lib/elements.js'
 import { menuPins, subjectMenu as menuOf } from '/lib/palette.js'
@@ -144,11 +144,7 @@ function render() {
 function tick() {
   paintTip()
   paintLimits()
-  // Written only where the words changed: a text written, even the same, has the page laid out again.
-  for (const el of document.querySelectorAll('[data-since]')) {
-    const since = ago(pageNow() - Number(/** @type {HTMLElement} */ (el).dataset.since))
-    if (el.textContent !== since) el.textContent = since
-  }
+  writeSince(document, pageNow())
 }
 
 /**

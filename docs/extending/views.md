@@ -105,6 +105,20 @@ feet.place(panel, board.limits.map(limitsSubject))                              
 region offers no view; `place` mounts each subject's region in its place, updates those already there and closes those
 whose place is gone.
 
+**Times.** A view draws how long ago something was as an empty `<span data-since="<ms>">`, for your renderer to fill:
+`writeSince(root, now)` of `/lib/view.js` (since 2.89) does, after each draw of yours and every second. `now` is your clock,
+so it can stand still while the board is stale:
+
+```js
+let staleAt
+const tick = () => writeSince(document, staleAt ?? Date.now())
+tower.onBoardError(() => void (staleAt ??= Date.now()))
+tower.subscribe((board) => { staleAt = undefined; draw(board); tick() })
+setInterval(tick, 1000)
+```
+
+A view may redraw between your ticks, and its times come back on the next.
+
 Modules are imported by their whole address, so a host works in a classic script framed at an opaque origin.
 `ask(text, verb)` in `/lib/chrome.js` is a confirm dialog for any renderer (lend it as `confirm: ask`), and `asking()`
 says whether it waits, so your keys stand back.

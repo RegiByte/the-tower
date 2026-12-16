@@ -19,7 +19,7 @@
  *                              base): its `valuechange`'s value is a scope, `all`, `uncommitted` or a commit's hash; read
  *                              again at `changesPath`
  *   data-landing-of="<branch>" show what landing changed on the branch, of the worker's project (`tower.landing`)
- *   data-since="<ms>"          a time: the renderer writes how long ago it was, and keeps it current; the element carries
+ *   data-since="<ms>"          a time: the renderer writes how long ago it was and keeps it current (`writeSince`); the element carries
  *                              translate="no", or a page translator fights the rewrite every second
  *   data-file="<key>"          a file's section, by `fileKey`
  *   data-fold="<key>"          fold or unfold a file, for this viewer only (the file header; its caret is the button a keyboard reaches)
