@@ -401,13 +401,25 @@ export const layoutOf = (declared: Layout, configured: Layout, stored: Layout | 
   )
 }
 
+/** Each view and command of `extensions` hidden in the regions it names in its `optsOut`, by its id. */
+const optedOut = (extensions: Board['extensions']): Layout => {
+  const asked = extensions.flatMap((e) =>
+    [...e.views, ...e.commands.map((c) => ({ id: `${e.provides}/${c.name}`, optsOut: c.optsOut }))].flatMap(({ id, optsOut = [] }) => optsOut.map((region) => ({ region, id }))),
+  )
+  return Object.fromEntries([...Map.groupBy(asked, (a) => a.region)].map(([region, out]) => [region, { hidden: out.map((a) => a.id) }]))
+}
+
 /**
- * The layout a renderer declares, `declared` (its `renderer.json`'s), over the defaults that started extensions give the
- * regions they declare: the bottom layer, under the renderer's own, the config's and the viewer's (`layoutOf`). The
- * board carries no extension's layout of a region a renderer declares (since 1.138, decision `region-overflow`). @since 1.114
+ * The layout a renderer declares, `declared` (its `renderer.json`'s), over what started extensions say of it: at the
+ * bottom, each view and command hidden in the regions it opts out of (`optsOut`, @since 2.84), then the defaults they
+ * give the regions they declare. The config's and the viewer's lie over it (`layoutOf`), so a user who orders or pins
+ * what opted out has it drawn. The board carries no extension's layout of a region a renderer declares (since 1.138,
+ * decision `region-overflow`). @since 1.114
  */
-export const declaredLayout = (board: Board, declared: Layout): Layout =>
-  layoutOf(Object.assign({}, ...board.extensions.filter((e) => e.state === 'started').map((e) => e.layout ?? {})), declared, undefined)
+export const declaredLayout = (board: Board, declared: Layout): Layout => {
+  const started = board.extensions.filter((e) => e.state === 'started')
+  return layoutOf(optedOut(started), Object.assign({}, ...started.map((e) => e.layout ?? {})), declared)
+}
 
 /** Where `tower.store` keeps the viewer's own layout of renderer `name`'s regions: the top layer `layoutOf` lays. @since 1.142 */
 export const layoutKey = (name: string) => `layout.${name}`

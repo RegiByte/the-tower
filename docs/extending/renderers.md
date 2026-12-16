@@ -39,7 +39,7 @@ fields; a renderer with no file declares nothing. The tower page's is `renderers
   "regions": [{ "id": "card.head", "subject": "card", "holds": ["badges", "lines", "verbs", "commands"], "description": "the worker's header" }],
   "kit": ["terminal", "region", "run", "display", "displays", "go", "bus", "toast", "notice", "confirm", "href", "showing", "location", "spawn", "now"],
   "keeps": [],
-  "layout": { "floor.section": { "hidden": ["policies/policies"] } }
+  "layout": { "card.head": { "lines": 1 } }
 }
 ```
 
@@ -48,14 +48,17 @@ Its keys are `Declared` in `src/shared/regions.ts`, each region a `Region` and e
 
 - `regions`: each place it draws for one subject kind, `<kind>.<place>`, with what it `holds`; `tower extensions
   check` and the table under [Extensions](extensions.md#extensions) are read from them. A region holding views may
-  offer only the views that ask for it (`optIn`: [Views](views.md#views)); its `overflows` are
+  offer only the views that ask for it (`optIn`), and a view or a command may leave one (`optsOut`:
+  [Views](views.md#views)); its `overflows` are
   [When a region is full](regions.md#when-a-region-is-full).
 - `kit`: what it lends the views it hosts: a view is offered only where the kit holds every member it `needs`
   ([Views](views.md#views)).
 - `keeps`: the chords it takes for itself, as the config's `keys` writes them: no extension's default chord takes one.
 - `layout`: its own default arrangement of its regions, by region id. The config's `renderers.<name>.layout` lies over
-  it, and the viewer's, kept in `tower.store` under `layoutKey(name)`, over both: draw by `layoutOf(declared,
-  configured, stored)` of `/lib/layout.js`. `GET /renderers` serves the config's as `configLayout`, and what is wrong
+  it, and the viewer's, kept in `tower.store` under `layoutKey(name)`, over both: draw by
+  `layoutOf(declaredLayout(board, layout), configured, stored)` of `/lib/layout.js`, `layout` being your own:
+  `declaredLayout` lays it over what extensions say of their own (the regions a view opts out of, the defaults of the
+  regions they declare). `GET /renderers` serves the config's as `configLayout`, and what is wrong
   with it as `layoutProblems`: pass `usableConfigLayout(renderer)` as `configured`, never `configLayout` itself, so a
   region whose config entry fails is drawn by its default.
 - `themeSample`: a module in its root whose `sample()` returns `{ html, bodyClass }`, its own parts on sample data,

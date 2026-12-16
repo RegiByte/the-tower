@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-01",
-  "reviewed": "2026-12-12",
+  "reviewed": "2026-12-16",
   "refs": [
     "hub/src/shared/subject-menu.ts#MENU_LINE_IDS",
     "hub/src/shared/subject-menu.ts#menuPins",
@@ -98,7 +98,12 @@ one renderer ([[renderer-is-disposable]]). And the tower stores only intent, fac
 - *No extension priority.* A manifest declares no priority, budget or pin. An extension's layout is the bottom layer,
   and it lays out only the regions it declares: a renderer's region takes nothing from it, and both checks warn when
   a manifest tries ([`rendererLayoutProblems`](ref:hub/src/bridge/extensions.ts#rendererLayoutProblems)), since that
-  would be a priority field by the back door.
+  would be a priority field by the back door. What it may say of a renderer's region is that one of its own views or
+  commands stays out of it: `optsOut`, the regions it names, laid as `hidden` at the very bottom
+  ([`declaredLayout`](ref:hub/src/shared/views.ts#declaredLayout)). It takes room from nobody and moves nothing else, and a
+  user who orders or pins it there has it back. So policies, opened from its tray, keeps its button off
+  `floor.section`, and the guides' center, an entry of `board.nav`, keeps its icon off `board.sign`, with neither named
+  in a renderer's layout.
 - *Pins are a union* ([`layoutOf`](ref:hub/src/shared/views.ts#layoutOf)). `pinned` merges over the renderer's, the
   config's and the viewer's layers, the highest's first, each id once, less every id a higher layer lists in
   `unpinned`. So an agent can pin for the user through the config and see it take effect, and the user can drop that
@@ -155,6 +160,8 @@ one renderer ([[renderer-is-disposable]]). And the tower stores only intent, fac
   on it, and the order would depend on renderer state frozen into a served contract.
 - *Viewer pins replace the config's.* An agent's pin in the config would be silently overridden by any pin made on
   the page.
+- *The renderer hides what doesn't belong.* Its `renderer.json` would name extensions, every other renderer with the
+  region would have to learn the same names, and an extension of the user's own would have nobody to name it.
 - *Refusing an extension that lays out a renderer's region.* It would lose the extension's views and verbs over one
   layout key that the rule already makes inert; a warning says it.
 

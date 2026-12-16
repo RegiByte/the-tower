@@ -3453,6 +3453,12 @@
             "type": "string"
           }
         },
+        "optsOut": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "deprecated": {
           "$ref": "#/definitions/Deprecated"
         }
@@ -3464,7 +3470,7 @@
         "words"
       ],
       "additionalProperties": false,
-      "description": "One of an extension's client commands as the board shows it: the export of a module served at `/x/<cap>/<module>`, and `on`, the subject kinds every subject of which is offered it (`item.*`: every collection's items), those whose `value.type` is one of `accepts` (since 1.98) when it has one."
+      "description": "One of an extension's client commands as the board shows it: the export of a module served at `/x/<cap>/<module>`, and `on`, the subject kinds every subject of which is offered it (`item.*`: every collection's items), those whose `value.type` is one of `accepts` (since 1.98) when it has one; `optsOut`, the regions it asks to be left out of, as a view's (since 2.84)."
     },
     "CommandWords": {
       "type": "object",
@@ -3649,6 +3655,13 @@
             "type": "string"
           },
           "description": "The opt-in regions it asks to be offered in (`Region.optIn`): `board.nav`, the tower page's sidebar entries."
+        },
+        "optsOut": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The regions it asks to be left out of, hidden there under every layout (`declaredLayout`): `floor.section`."
         }
       },
       "required": [
