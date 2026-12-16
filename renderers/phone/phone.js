@@ -23,7 +23,7 @@ import { placeIn, pushOnLinks } from '/lib/history.js'
 import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, isCommand, layoutKey, layoutOf, offeredIn, ordered, pickView, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
-import { closedIn, spawnIn } from '/lib/spawn.js'
+import { closedIn, spawnIn, spawnSource } from '/lib/spawn.js'
 import { allFloorsRow, componentsLayer, copyTelling, floorPickCss, floorPickHtml, floorRows, floorSheet, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { answerOf, askKind, callOfWait, ownWords, picked, readsWrites, refusalSaid, revising, sheetHtml, sheetOf, wholeWrites } from './ask.js'
@@ -40,9 +40,8 @@ import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './wor
  * @import { Headline } from './library.js'
  * @import { HistoryEntry } from '/lib/history.js'
  * @import { Call, Sheet } from './ask.js'
- * @import { Draft } from '../../extensions/drafts/client/drafts.ts'
+ * @import { SpawnSource } from '/lib/spawn.js'
  * @typedef {typeof import('/x/inbox/inbox.js')} InboxClient
- * @typedef {typeof import('/x/drafts/drafts.js')} DraftsClient
  */
 
 /**
@@ -104,17 +103,6 @@ const bus = busOf()
 
 /** The Inbox as the bundled `inbox` extension derives it; empty, and nothing marked, where it doesn't run. */
 const inbox = await /** @type {typeof clientOf<InboxClient>} */ (clientOf)('/x/inbox/inbox.js', { inboxOf: () => [], needsYou: () => false, unreadOn: () => 0 })
-
-/** Drafts as the bundled `drafts` extension keeps them: a new worker's prompt kept in one, or started from one. None where it doesn't run. */
-const drafts = await /** @type {typeof clientOf<DraftsClient>} */ (clientOf)('/x/drafts/drafts.js', { draftsOf: () => undefined })
-/** The drafts collection's reads and writes. */
-const draftIo = {
-  call: tower.call,
-  /** @param {string} project @param {string} id */
-  read: (project, id) => tower.text(drafts.draftPath(project, id)),
-  /** @param {Error} err */
-  failed: (err) => toast(err.message),
-}
 
 const declared = /** @type {Renderer} */ ((await tower.get('renderers')).renderers.find((/** @type {Renderer} */ r) => r.name === 'phone'))
 /** The region a document's screen is: a shown file or a shelf entry opens there in the view the tower picks for its type. */
@@ -895,9 +883,8 @@ const spawnRoot = document.createElement('div')
 spawnSheet.body.append(spawnHead, spawnRoot)
 
 /**
- * The new-worker form (`spawnIn`) in its sheet, an entry of its own (`spawn`): a prompt it closes on is kept as a draft,
- * or in the draft it was opened on, which is deleted once a worker starts on it; the phone then opens the new worker, in
- * place of the draft's screen when it started from one, so Back finds no draft gone.
+ * The new-worker form (`spawnIn`) in its sheet, an entry of its own (`spawn`). Once a worker starts the phone opens it,
+ * in place of the screen of what it was started from, which may go with its start: Back finds nothing gone.
  * Opened, it leaves the caret alone, so the keyboard rises only once the viewer taps a field.
  */
 const spawning = spawnIn(
@@ -911,14 +898,10 @@ const spawning = spawnIn(
     board,
     run: (call, body) => tower.run(call, body),
     sign: (f) => `<span class="sign"${f.color ? ` style="--p:${esc(f.color)}"` : ''}><span class="name">${esc(f.name)}</span></span>`,
-    drafts: { draftsOf: drafts.draftsOf, keepUnsent: drafts.keepUnsent, titleOf: drafts.titleOf },
-    draftIo,
-    held: async (/** @type {Draft} */ d) => d,
-    kept: () => {},
+    unsent: (words) => tower.call('spawn/unsent', words),
     shown: () => {},
-    started: (id, /** @type {Draft | undefined} */ d) => {
-      afterClose(() => (d ? (place.replace(workerHash(id, undefined)), draw()) : place.push(workerHash(id, undefined))))
-      if (d) void drafts.discard(draftIo, d)
+    started: (id, _, from) => {
+      afterClose(() => (from ? (place.replace(workerHash(id, undefined)), draw()) : place.push(workerHash(id, undefined))))
     },
     toast,
     upload: (name, data) => tower.call('upload', { name, data }).then((r) => r.path),
@@ -934,28 +917,27 @@ spawnSheet.addEventListener('mousedown', (e) => {
 })
 
 /**
- * Opens the new-worker form on `project`, or on no floor yet, on the draft `sent` when given, taking the place of any sheet open.
- * @param {string | undefined} project @param {{ d: Draft, text: string }} [sent]
+ * Opens the new-worker form on `project`, or on no floor yet, on the text of `from` when given, taking the place of any sheet open.
+ * @param {string | undefined} project @param {SpawnSource} [from]
  */
-const openSpawn = async (project, sent) => {
+const openSpawn = async (project, from) => {
   await new Promise((resolve) => afterClose(() => resolve(undefined)))
   const sheet = place.entry().sheet
   if (sheet !== undefined && sheet !== 'spawn') await moving(() => place.closeSheet())
-  spawning.dispatch({ type: 'open', project, on: sent?.d, text: sent?.text ?? '' })
+  spawning.dispatch({ type: 'open', project, on: undefined, text: from?.text ?? '', from })
 }
 
 /**
- * The new-worker form on `on`: its floor, and the draft when it is one, its text read as it is on disk now. Answers
- * whether it opened; a draft that can't be read is said so.
+ * The new-worker form on `on`: its floor, and its text when it has one to prompt with, read now. Answers whether it is
+ * of a floor that can start a worker; a text that can't be read is said so.
  * @param {Subject | undefined} on
  */
 const spawnFrom = async (on) => {
   const f = on?.project === undefined ? undefined : board().floors.find((f) => f.id === on.project)
   if (!on || !f || !can(f, 'spawn')) return false
-  if (on.kind !== `item.${drafts.DRAFTS}`) return (void openSpawn(f.id), true)
-  const d = await drafts.draftToStart(draftIo, board().floors, f.id, /** @type {{ id: string }} */ (on.value).id)
-  if (typeof d === 'string') return (toast(d), true)
-  void openSpawn(f.id, { d, text: d.text })
+  const from = await spawnSource(tower, board(), on).catch((/** @type {Error} */ err) => err)
+  if (from instanceof Error) toast(from.message)
+  else void openSpawn(f.id, from)
   return true
 }
 
