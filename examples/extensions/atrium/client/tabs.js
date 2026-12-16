@@ -46,8 +46,8 @@ export const workerTabs = (el, region, subject, { host, board, layout, kit, firs
 
   const draw = () => {
     const now = views()
-    // A view that can't say yet may turn out to have no tab: none is picked for the reader until every one has said.
-    const picked = now.find((view) => view.id === current && tabOf(view) !== 'waiting') ?? (now.some((view) => tabOf(view) === 'waiting') ? undefined : now[0])
+    // A view that can't say yet may turn out to have no tab: but for one asked for, none opens until every one has said.
+    const picked = now.find((view) => view.id === current) ?? (now.some((view) => tabOf(view) === 'waiting') ? undefined : now[0])
     if (picked) current = picked.id
     if (picked && !mounted.has(picked.id)) mount(picked)
     for (const [id, hosted] of mounted) {
