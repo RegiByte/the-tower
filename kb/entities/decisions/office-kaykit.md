@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-07",
+  "reviewed": "2026-12-16",
   "refs": [
     "hub/scripts/tower3d-kit.ts",
     "hub/extensions/tower3d/kaykit/src/scene.ts#layTheme",
