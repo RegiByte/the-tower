@@ -61,6 +61,7 @@ export function answerIn(root: HTMLElement, { tower, terminal }: AnswerIo): Answ
         const tabs = root.querySelector<Tabs>('tower-tabs')
         questions.forEach((question, q) => morph(tabs!.panel(String(q)), question))
         if (held && key !== next) focus()
+        if (s.t === 'asking') for (const field of root.querySelectorAll<HTMLInputElement>('input')) if (field.value !== (s.typed[field.name] ?? '')) field.value = s.typed[field.name] ?? ''
         shown = all
         markMore()
         key = next
@@ -86,13 +87,14 @@ export function answerIn(root: HTMLElement, { tower, terminal }: AnswerIo): Answ
     const button = (e.target as Element).closest<HTMLElement>('button')
     if (!button) return
     const { pick, label, own, answer } = button.dataset
-    if (pick !== undefined) machine.dispatch({ type: 'pick', q: Number(pick), label: label!, at: Date.now() })
-    else if (own !== undefined) machine.dispatch({ type: 'own', q: Number(own), at: Date.now() })
-    else if (answer !== undefined) machine.dispatch({ type: 'press', press: answer as Press, at: Date.now() })
-    else if (button.matches('[data-next]')) machine.dispatch({ type: 'next' })
-    else if (button.matches('[data-revising]')) machine.dispatch({ type: 'revise' })
-    else if (button.matches('[data-whole]')) machine.dispatch({ type: 'whole' })
-    else if (button.matches('[data-reread]')) machine.dispatch({ type: 'reread' })
+    const at = Date.now()
+    if (pick !== undefined) machine.dispatch({ type: 'pick', q: Number(pick), label: label!, at })
+    else if (own !== undefined) machine.dispatch({ type: 'own', q: Number(own), at })
+    else if (answer !== undefined) machine.dispatch({ type: 'press', press: answer as Press, at })
+    else if (button.matches('[data-next]')) machine.dispatch({ type: 'next', at })
+    else if (button.matches('[data-revising]')) machine.dispatch({ type: 'revise', at })
+    else if (button.matches('[data-whole]')) machine.dispatch({ type: 'whole', at })
+    else if (button.matches('[data-reread]')) machine.dispatch({ type: 'reread', at })
   })
   root.addEventListener('input', (e) => {
     const field = e.target as HTMLInputElement
@@ -101,7 +103,10 @@ export function answerIn(root: HTMLElement, { tower, terminal }: AnswerIo): Answ
   root.addEventListener('valuechange', (e) => {
     if (!(e.target as Element).matches('tower-tabs')) return
     e.stopPropagation()
-    machine.dispatch({ type: 'show', q: Number((e as CustomEvent<{ value: string }>).detail.value) })
+    const q = Number((e as CustomEvent<{ value: string }>).detail.value)
+    machine.dispatch({ type: 'show', q, at: Date.now() })
+    const s = machine.state()
+    if (s.t === 'asking' && s.at !== q) e.preventDefault()
   })
   return { follow: (card, wait) => machine.dispatch({ type: 'follow', card, wait, at: Date.now() }), focus, state: machine.state }
 }

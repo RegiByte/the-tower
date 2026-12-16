@@ -27,7 +27,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `answerCss` | `/lib/answer.js` | The form's look, from the design's tokens, what a permission writes included (`writesCss`); a plan is drawn with `markdownCss`. |
 | `AnswerForm` | `/lib/answer.js` | The form, running: `follow` it the worker and its entry of `board.waiting` on every board, whether the form shows or not; `focus` its start, as a viewer opens it; `state` is what it is on, `none` once nothing is left to answer here. |
 | `answerIn` | `/lib/answer.js` | Runs the form in `root`, whose children are the form's alone. |
-| `Answering` | `/lib/answer.js` | The form: on nothing, or on a wait. |
+| `Answering` | `/lib/answer.js` | The form: on nothing (`followed` once it was told of a worker), or on a wait. |
 | `AnswerIo` | `/lib/answer.js` | What the form needs of its renderer: the tower it reads calls from and answers through, and `terminal`, the worker's terminal as it is named where the viewer is ("its terminal"), said wherever only it can answer. |
 | `answerKind` | `/lib/answer.js` | What the form answers for a worker, `undefined` when only its terminal does: Claude's sign-in, an ask that names no call, one whose call doesn't say what it asks, or a worker that waits on nothing. |
 | `AnswerKind` | `/lib/answer.js` | What the form answers: Claude's trust screen, or the ask a wait carries. |

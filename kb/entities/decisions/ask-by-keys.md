@@ -45,6 +45,7 @@
     "hub/src/shared/answer-form.ts#answerHandlers",
     "hub/src/shared/answer-form.ts#answerKind",
     "hub/src/shared/answer.ts#answerIn",
+    "hub/test/answer-form.test.ts",
     "hub/src/views/card.ts#mount",
     "hub/src/views/brief.ts#mount",
     "hub/src/views/terminal.ts#mount",
@@ -103,8 +104,8 @@ answer right matters more than always answering: a refusal leaves the dialog for
   ([`tower/brief`](ref:hub/src/views/brief.ts#mount)) holds it in its composer's place, so every renderer hosting that
   view answers, and the phone draws it in a sheet over its Inbox too. A permission that writes a file is allowed only
   once its texts are read and drawn. Each ask has a form of its own, by its wait and call: what was typed to one never
-  stays for the next, an answer goes once, and a press within 700 ms of another ask taking the form's place sends
-  nothing. Several questions are a tab each; a pick may turn to the next one and never sends. A wait
+  stays for the next, an answer goes once, and no press on the form counts within 700 ms of an ask coming to it, whatever stood there before
+  ([tests](ref:hub/test/answer-form.test.ts)). Several questions are a tab each; a pick may turn to the next one and never sends. A wait
   [`answerKind`](ref:hub/src/shared/answer-form.ts#answerKind) answers `undefined` for (the sign-in, an ask with no call)
   is the terminal's alone, and the Brief says so. The renderer names the terminal as its viewer would (`terminal`).
 - What is asked is shown once on a screen. The worker view ([`tower/card`](ref:hub/src/views/card.ts#mount)) has an ask
