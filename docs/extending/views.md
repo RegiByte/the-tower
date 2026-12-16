@@ -316,8 +316,8 @@ fact leaves the item kept and unannounced. `GET /extensions` lists each `chains`
 answer in fold order, `{cap, ok: true, answer}` or `{cap, ok: false, code, message}`, and the raising verb does what
 the hook's `failure` (`refuses` or `reported`) says with a failed one. An extension answers a hook by listing it in
 `answers` with `answers[<name>](payload, ctx)`; one that throws, answers off the schema or hasn't settled by the hook's
-deadline (10 s for `tower/spawn.gate`, 30 s for every other) is a failed answer and a `hook` problem, and what it
-answers later is ignored. The core's hooks (`tower/spawn.gate`, `tower/tidy.apply`, `tower/discard.record`,
+deadline (10 s for `tower/spawn.gate` and `tower/spawn.unsent`, 30 s for every other) is a failed answer and a `hook` problem, and what it
+answers later is ignored. The core's hooks (`tower/spawn.gate`, `tower/spawn.unsent`, `tower/tidy.apply`, `tower/discard.record`,
 `tower/discard.done`) are listed at `/schema` under `hooks`, each with its payload, answer, `description`, `combine`,
 `required`, `absent`, `field` and `deadline`. On a floor where no running extension answers a core hook with `absent`
 words, the core shows them as a badge on the floor (`cap: 'tower'`): with reviews off, "Discards refused" and
@@ -339,6 +339,17 @@ export default (ctx) => ({
   answers: { 'tower/spawn.gate': () => ((ctx.board().today.budget?.percentUsed ?? 0) > 95 ? { code: 'refused', message: 'the week is 95% spent' } : {}) },
 })
 ```
+
+**Started from, and unsent words** (since 2.85). A spawn may say what its prompt came from, `startedFrom: {subject,
+modifiedAt?}`: the key of a kept item, an answer, a document, and the version its text was read at. It is on the
+worker's card, through resumes, so a board trigger can act on what its extension owns. Wait for the worker to take the
+prompt (a conversation of its card has one), and act only while your item is at that version: one edited since holds
+words no worker has. Read it from `next` alone, and a worker that started while the tower was down counts on its return.
+
+`tower/spawn.unsent` is raised with the words of a new-worker form that closed without starting a worker, `{project,
+text, startedFrom?}`. An extension that offers to keep them answers where it put them, `{note?, item?}`, the note said
+to the user; `{}` keeps nothing. Every answerer is asked, so two that keep words both do. The bundled drafts extension
+does both, in `extensions/drafts/server.ts`.
 
 **Flows.** `tower flows` lists every core verb with the stages open to extensions, and `tower flows <verb> [--floor
 <project>]` prints its stages in order with who takes part there now: `open` (a hook, or a launch contributor),
