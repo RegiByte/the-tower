@@ -50,9 +50,11 @@ export type CapabilityConfig = { off?: boolean }
 /**
  * A kind of files a project keeps in the system root, `collections/<project>/<collection>/<item>`: the tower lists,
  * reads, writes and deletes them, and what they hold and mean is up to the renderers that use them. `description`:
- * what the collection is for, in a sentence or two, shown to the user and the workers wherever it is listed.
+ * what the collection is for, in a sentence or two, shown to the user and the workers wherever it is listed. `palette`:
+ * its items are listed in a renderer's palette, by title. `order`: where its tray sorts among its floor's, the lowest
+ * first, those with none after.
  */
-export type CollectionType = { label: string; description?: string }
+export type CollectionType = { label: string; description?: string; palette?: boolean; order?: number }
 
 /**
  * The folder under the collections root that holds the tower-wide collections, those of no one floor. It is never a
@@ -423,7 +425,7 @@ export const CONFIG_KEYS = keysOf<Config>()(['runtimes', 'env', 'projects', 'col
 export const PROJECT_KEYS = keysOf<Project>()(['name', 'hub', 'repos', 'color', 'shelf', 'collections', 'worktrees', 'hiring', 'brief', 'runtimes', 'extensions', 'capabilities'])
 
 /** The keys the tower reads in each object below the top level and a project's, by the type it is. */
-export const COLLECTION_KEYS = keysOf<CollectionType>()(['label', 'description'])
+export const COLLECTION_KEYS = keysOf<CollectionType>()(['label', 'description', 'palette', 'order'])
 export const WORKTREES_KEYS = keysOf<WorktreesConfig>()(['branchPrefix', 'links', 'cutByDefault'])
 export const HIRING_KEYS = keysOf<HiringConfig>()(['depth', 'live'])
 export const BRIEF_KEYS = keysOf<BriefConfig>()(['pairs'])

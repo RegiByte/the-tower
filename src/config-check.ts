@@ -100,7 +100,7 @@ const counts = (at: string, value: unknown, keys: readonly string[]): ConfigProb
           ...keys.filter((key) => value[key] !== undefined && !(Number.isInteger(value[key]) && (value[key] as number) >= 0)).map((key) => fail(`${at}.${key}`, `${JSON.stringify(value[key])} is no whole number of 0 or more`)),
         ]
 
-/** A set of collections by id, each with the `label` it is shown by and an optional `description`. */
+/** A set of collections by id, each with the `label` it is shown by and an optional `description`, `palette` and `order`. */
 const collections = (at: string, value: unknown): ConfigProblem[] => {
   if (value === undefined) return []
   if (!isObject(value)) return [fail(at, 'takes an object of collections by id, such as { "drafts": { "label": "Drafts" } }')]
@@ -110,6 +110,8 @@ const collections = (at: string, value: unknown): ConfigProblem[] => {
       ...unknownKeys(`${at}.${id}.`, collection, COLLECTION_KEYS),
       ...(typeof collection.label === 'string' && collection.label ? [] : [fail(`${at}.${id}.label`, 'takes the name the collection is shown by')]),
       ...(collection.description === undefined || typeof collection.description === 'string' ? [] : [fail(`${at}.${id}.description`, 'takes a sentence or two of text')]),
+      ...(collection.palette === undefined || typeof collection.palette === 'boolean' ? [] : [fail(`${at}.${id}.palette`, 'takes true or false')]),
+      ...(collection.order === undefined || typeof collection.order === 'number' ? [] : [fail(`${at}.${id}.order`, 'takes a number')]),
     ]
   })
 }

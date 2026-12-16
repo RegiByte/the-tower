@@ -4,7 +4,7 @@
   "title": "Policies",
   "description": "Standing work the tower starts at its slots: a markdown file with a json header and the prose a run starts on.",
   "requires": {
-    "tower": "2.84"
+    "tower": "2.85"
   },
   "wants": { "guides": "1.0" },
   "items": { "guides": "guides" },
@@ -53,7 +53,8 @@
   "collections": {
     "policies": {
       "label": "Policies",
-      "description": "Standing work the tower starts on a schedule: one markdown file each, a `# Title`, a JSON header, then the prompt. `tower x policies list` lists them."
+      "description": "Standing work the tower starts on a schedule: one markdown file each, a `# Title`, a JSON header, then the prompt. `tower x policies list` lists them.",
+      "order": 3
     }
   },
   "streams": {

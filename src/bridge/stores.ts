@@ -42,6 +42,8 @@ export type FloorCollectionType = CollectionType & { by?: string; owner?: string
 const declaredBy = (provides: string, c: Collection, words: CollectionType): FloorCollectionType => ({
   label: words.label,
   description: words.description,
+  ...(words.palette !== undefined && { palette: words.palette }),
+  ...(words.order !== undefined && { order: words.order }),
   by: provides,
   ...(c.owned && { owner: provides }),
   ...(c.doors && { doors: c.doors }),
@@ -52,7 +54,7 @@ const towerWide = (c: Collection): boolean => c.scope === 'system'
 
 /**
  * A floor's collections: the config's, then each of the extensions on that floor, tower-wide ones aside. A collection both declare takes the
- * config's label and description, and stays the extension's, owned when it says so; on a floor where the extension
+ * config's label, description, `palette` and `order` where it gives them, and stays the extension's, owned when it says so; on a floor where the extension
  * is off, it is the config's alone, open, and one only the extension declares isn't there.
  */
 export const floorCollections = (config: Config, project: string, extensions: ExtensionStores[]): Record<string, FloorCollectionType> => {
@@ -62,7 +64,7 @@ export const floorCollections = (config: Config, project: string, extensions: Ex
     .flatMap((x) =>
       Object.entries(x.collections)
         .filter(([, c]) => !towerWide(c))
-        .map(([id, c]): [string, FloorCollectionType] => [id, declaredBy(x.provides, c, { label: declared[id]?.label ?? c.label, description: declared[id]?.description ?? c.description })]),
+        .map(([id, c]): [string, FloorCollectionType] => [id, declaredBy(x.provides, c, { ...c, ...declared[id] })]),
     )
   return { ...declared, ...Object.fromEntries(added) }
 }

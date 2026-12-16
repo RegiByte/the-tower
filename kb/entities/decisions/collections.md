@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-04",
   "reviewed": "2026-12-16",
-  "refs": ["hub/extensions/drafts/client/editor.ts#mount", "hub/extensions/guides/extension.json", 
+  "refs": ["hub/src/shared/items.ts#traysInOrder", "hub/extensions/drafts/client/editor.ts#mount", "hub/extensions/guides/extension.json", 
     "hub/src/shared/model.ts#CollectionType",
     "hub/src/shared/model.ts#projectCollections",
     "hub/src/collections.ts",
@@ -104,8 +104,13 @@ primitives every renderer can reach.
   `items`, each a markdown file with a `# Title` line and a json header, read by its view `guides/center` and by the
   `tower:guide` skill's tour. Every bundled extension that offers a gesture ships its own guides that way, a `guides/`
   folder named by `items` beside a `wants` on guides, so turning guides off leaves it running.
+- A collection may ask for a place on a renderer's surfaces, in an extension's manifest or the config alike: `palette`,
+  its items listed in the palette by title, and `order`, where its tray sorts among its floor's
+  ([`traysInOrder`](ref:hub/src/shared/items.ts#traysInOrder)). The board carries both and keeps its own list in its
+  own order, which `tower whoami` and others print. A tower-wide collection takes neither: it is on no floor.
 - Drafts are the bundled drafts extension's ([[extensions]]): an open collection, so its doors are the generic
-  verbs, declared by `extensions/drafts` and on every floor where the capability is on, with no server code. A
+  verbs, declared by `extensions/drafts` and on every floor where the capability is on. Its server deletes
+  a draft a worker took as its prompt and keeps unsent words ([[extensions]], "Started from"). A
   config's `collections.drafts` line overrides its label and description; on a floor with
   `capabilities.drafts.off` that line stays a plain collection, which the board marks by no `by` and renderers draw
   as any kept one. Sending is a renderer's: send is read, then `spawn` with the text as `Launch.prompt`, then delete;

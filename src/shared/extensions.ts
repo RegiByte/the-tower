@@ -733,6 +733,7 @@ const since = sinceAt(SINCE)
 const since213 = sinceAt('2.13')
 const since230 = sinceAt('2.30')
 const since282 = sinceAt('2.82')
+const since285 = sinceAt('2.85')
 
 const Name = z
   .string()
@@ -848,6 +849,8 @@ const Collection = z
     description: since(z.string()),
     owned: since(z.boolean().optional().describe('Only its owner writes it: the generic writes are refused, naming the create door.')),
     doors: since(Doors.optional().describe('How others reach it: each a verb or read, or why the domain has none. An owned collection declares all five.')),
+    palette: since285(z.boolean().optional().describe("Its items are listed in a renderer's palette, by title, each opening where the renderer displays it.")),
+    order: since285(z.number().optional().describe("Where its tray sorts among its floor's: the lowest first, those with none after. The viewer's layout outweighs it.")),
     scope: since213(
       z
         .literal('system')
@@ -855,8 +858,9 @@ const Collection = z
         .describe("`system`: one tower-wide collection, kept under the collections root's `_tower/`, on no floor. Unset, it joins each floor the extension is on."),
     ),
   })
+  .refine((c) => c.scope === undefined || (c.palette === undefined && c.order === undefined), { message: 'a tower-wide collection is on no floor: it takes no palette and no order', path: ['scope'] })
   .refine((c) => !c.owned || c.doors !== undefined, { message: 'an owned collection declares its doors: list, read, create, edit, delete', path: ['doors'] })
-  .meta({ if: { properties: { owned: { const: true } }, required: ['owned'] }, then: { required: ['doors'] } })
+  .meta({ if: { properties: { owned: { const: true } }, required: ['owned'] }, then: { required: ['doors'] }, not: { required: ['scope'], anyOf: [{ required: ['palette'] }, { required: ['order'] }] } })
 const Stream = z.strictObject({
   scope: since(z.enum(['system', 'project']).describe("`system`: the tower's one stream; `project`: one per floor.")),
   description: since(z.string().optional()),

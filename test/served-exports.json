@@ -295,7 +295,9 @@
       "collections.*.doors.read",
       "collections.*.doors.read.none",
       "collections.*.label",
+      "collections.*.order",
       "collections.*.owned",
+      "collections.*.palette",
       "collections.*.scope",
       "commands",
       "commands.*.accepts",
@@ -3114,6 +3116,9 @@
         },
         "settledHtml": {
           "since": "2.0"
+        },
+        "traysInOrder": {
+          "since": "2.85"
         },
         "typeAtCaret": {
           "since": "2.79"

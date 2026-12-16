@@ -65,6 +65,7 @@ export {
   openItemOf,
   pressTrayHtml,
   /** @provisional */ readsText,
+  traysInOrder,
 } from '../shared/items.ts'
 export {
   failedHtml,

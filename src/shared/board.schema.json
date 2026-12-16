@@ -1702,6 +1702,15 @@
         "doors": {
           "$ref": "#/definitions/Doors"
         },
+        "palette": {
+          "type": "boolean",
+          "const": true,
+          "description": "Its items are listed in a renderer's palette, by title."
+        },
+        "order": {
+          "type": "number",
+          "description": "Where its tray sorts among the floor's, the lowest first, those with none after (`traysInOrder`)."
+        },
         "dir": {
           "type": "string"
         },

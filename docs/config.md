@@ -286,7 +286,9 @@ the config's on every floor where the extension is on, and `projects.<p>.capabil
 
 A collection is a kind of file a floor keeps in the system root, `collections/<project>/<collection>/<item>`, declared
 by id with a `label` (the name it is shown by) and an optional `description` (what it is for, in a sentence or two,
-shown to the user and the workers wherever it is listed). Workers add items with `tower keep <collection>` and see their counts and latest items with `tower kept`, and every item of one with `tower kept <collection>`, and delete items with `tower unkeep <tag>...` only when the user said to, for those items. The bundled
+shown to the user and the workers wherever it is listed). `"palette": true` lists its items in the palette (⌘K) by
+title, as drafts' are. `order`, a number, sorts its tray among the floor's in the sidebar: the lowest first, those with
+none after; drafts, reviews and policies are 1, 2 and 3, and your layout of `floor.trays` outweighs it. Workers add items with `tower keep <collection>` and see their counts and latest items with `tower kept`, and every item of one with `tower kept <collection>`, and delete items with `tower unkeep <tag>...` only when the user said to, for those items. The bundled
 extensions declare three. `reviews`, one review thread per checkout, written only through `tower x reviews note`, is
 declared by the bundled reviews extension, owned, on every floor where its capability is on: a `reviews` entry here
 overrides its `label` and `description`, and a floor with `capabilities.reviews.off` keeps the collection only where a config entry declares it, as a plain one. `tower init` writes no entry, so a first config has the collection only where the capability is on.
@@ -295,7 +297,7 @@ what a policy holds), is declared by the bundled policies extension, on every fl
 `policies` entry here overrides its `label` and `description`, and a floor with `capabilities.policies.off`, where nothing
 runs on a schedule, keeps the collection only where a config entry declares it, as a plain one. `drafts`, prompts
 waiting to start a worker or be sent to one, is declared by the bundled drafts extension, on every floor where its
-capability is on: a `drafts` entry here overrides its `label` and `description`, and a floor with
+capability is on: a `drafts` entry here overrides its `label`, `description`, `palette` and `order`, and a floor with
 `capabilities.drafts.off` keeps the collection only where a config entry declares it, as a plain one. A floor keeping `games` shows each item as an arcade cabinet in
 Tower 3D. An extension may also declare a tower-wide collection, kept for every floor alike under
 `collections/_tower/<collection>/` (which is why `_tower` is never a floor's id): a config entry of the same id, for
@@ -360,7 +362,7 @@ Modifiers match exactly: `Alt+J` doesn't fire on ⌥⇧J. Where a chord fires is
 | `settings` (the settings dialog, the palette's Settings…) | global | none |
 | `theme` (the settings dialog at Appearance, the palette's Theme…) | global | none |
 | `help` (the `?` sheet) | global | `?` |
-| `spawn` (the new-worker form on the floor in focus, or on the draft in focus) | global | none |
+| `spawn` (the new-worker form on the floor in focus, or on the text of the kept item, document or answer in focus) | global | none |
 | `send-home` (send the selected worker home with every worker under it that runs, or let it go when it is stranded, asked first) | global | `Alt+W` |
 | `spawn-pick` (the floors, picked by typing a name, then the new-worker form on the one picked) | global | none |
 | `pane-terminal`, `pane-brief`, `pane-changes` | global | `Ctrl+Shift+1` … `Ctrl+Shift+3` |
