@@ -4,7 +4,7 @@
   "name": "Session lifecycle",
   "summary": "One Claude session end to end: a renderer asks for it, the host runs it in a PTY and logs everything, and every renderer derives what to show from that log.",
   "in": "tower",
-  "reviewed": "2026-12-15",
+  "reviewed": "2026-12-16",
   "involves": ["operator", "web-tower", "tower-server", "host-daemon", "claude-code", "system-root", "live-system", "log-reductions"],
   "refs": ["hub/src/shared/launches.ts#spawnRequest", "hub/src/host/main.ts#spawnSession", "hub/src/host/session.ts#sessionEnv", "hub/src/system.ts#watchSystem", "hub/src/bridge/facts.ts#factsAfter", "hub/src/tower/http.ts#streamScreen", "hub/src/shared/model.ts#sessionDirs", "hub/src/tower/dispatch.ts#spawnCut", "hub/src/tower/dispatch.ts#newLaunch", "hub/src/tower/dispatch.ts#contribute"]
 }
@@ -29,7 +29,7 @@ sequenceDiagram
   T->>H: spawn {id, project, cwd, args, facts?} (composed by spawnRequest)
   H->>R: read config.json, sessionDirs(project, cwd)
   H->>C: pty.spawn(the spawn's argv: config argv + --plugin-dir (tower-mod, with the hooks) + args (--settings: the other session dirs, the fullscreen TUI))
-  H->>R: sessions/<id>.jsonl header {runtime: claude}, then the spawn's tower.* facts as h events (tower.x.<cap>.<field>, tower.exempt, tower.reports-to)
+  H->>R: sessions/<id>.jsonl header {runtime: claude}, then the spawn's tower.* facts as h events (tower.x.<cap>.<field>, tower.exempt, tower.reports-to, tower.started-from)
   H-->>T: spawned <id>
   R-->>L: the new log, tracked
   T-->>P: spawned <id>, once L tracks it
