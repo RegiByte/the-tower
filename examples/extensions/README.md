@@ -5,6 +5,8 @@ tower's helpers from [the library](../../docs/extending/library.md#the-library) 
 anywhere loads, and [`tower types`](../../docs/extending/library.md#types-outside-the-checkout) types a copy. `npm test` loads
 each one as `tower extensions check` does, so every example here works with the tower it ships with.
 
+- [`atrium`](atrium/): a renderer, the one to start yours from: the floors, and a worker with its tabs, its terminal and
+  the buttons extensions add, in plain JavaScript with no build.
 - [`narrate`](narrate/): Listen on drafts, shown files and sections, and workers' memos said aloud; the voice a command
   you choose, with samples for macOS `say` and ElevenLabs. Its README is the one other extensions' follow.
 - [`tabline`](tabline/): a line under a worker's card, written by the user or the worker itself: a manifest with a

@@ -1,5 +1,5 @@
-# Every pull request, and main, gets the checks a release gets (release.yml) and Tower 3D and the tower page booted in
-# headless Chrome, then proves they left the tree as committed and the knowledge base consistent. A pull request runs on
+# Every pull request, and main, gets the checks a release gets (release.yml) and Tower 3D, the tower page and the
+# example renderer booted in headless Chrome, then proves they left the tree as committed and the knowledge base consistent. A pull request runs on
 # its merge commit, whose first parent is the base it was merged onto: origin/<base> is set to it, so main moving during
 # the run leaves kb verify reading the same base.
 #
@@ -35,6 +35,8 @@ jobs:
         run: npm run test:tower3d-boot
       - name: The tower page boots in headless Chrome
         run: npm run test:page-boot
+      - name: The example renderer boots in headless Chrome
+        run: npm run test:atrium-boot
       - name: The morph keeps what the DOM holds, in headless Chrome
         run: npm run test:morph
       - name: Tests and builds added and rewrote no file

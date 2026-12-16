@@ -4,11 +4,12 @@ import { loadTerminalFont, mountTermView, sessionIo, terminalFont } from '/lib/t
 /**
  * @import {} from '/tower.js'
  * @import { Board } from '/lib/board.js'
- * @import { TermViewHandle } from '/lib/terminal.js'
+ * @import { TermViewHandle, Xterm } from '/lib/terminal.js'
  */
 
 // index.html loads xterm.js and its addons as globals, which have no types here.
 const { Terminal, FitAddon, WebLinksAddon, UnicodeGraphemesAddon } = /** @type {any} */ (window)
+/** @type {Xterm} */
 const xterm = {
   Terminal,
   FitAddon: FitAddon.FitAddon,
