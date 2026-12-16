@@ -6,7 +6,7 @@ import { terminals } from './terminal.js'
 
 /**
  * @import {} from '/tower.js'
- * @import { Board, Renderer } from '/lib/board.js'
+ * @import { Board, Renderer, Subject } from '/lib/board.js'
  * @import { Region } from '/lib/layout.js'
  * @import { CommandKit, ViewHost } from '/lib/view.js'
  */
@@ -14,7 +14,7 @@ import { terminals } from './terminal.js'
 /**
  * What mounts the tower's views and the extensions' in this page, and lends them what they ask for (the kit).
  * @param {Renderer} self this renderer, its renderer.json and what the config says of it
- * @param {{ board: () => Board, display: CommandKit['display'], startOn: (floor: string) => void, toast: CommandKit['toast'], stack: HTMLElement }} page
+ * @param {{ board: () => Board, display: CommandKit['display'], startOn: (subject: Subject) => Promise<void>, toast: CommandKit['toast'], stack: HTMLElement }} page
  * @returns {ViewHost & { openTab: (el: HTMLElement, view: string) => void }}
  */
 export const hostViews = (self, { board, display, startOn, toast, stack }) => {
@@ -36,7 +36,7 @@ export const hostViews = (self, { board, display, startOn, toast, stack }) => {
     // The two commands of the tower's keymap its own views run; any other name is an extension's action.
     async run(name, on) {
       if (name === 'pane-terminal' && on) return (display(on, { view: 'tower/terminal' }), true)
-      if (name === 'spawn' && on?.project) return (startOn(on.project), true)
+      if (name === 'spawn' && on) return (await startOn(on), true)
       return runActionOn(board(), name, on, kit)
     },
   }

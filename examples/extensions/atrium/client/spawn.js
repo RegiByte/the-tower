@@ -1,13 +1,14 @@
-import { wireSpawn } from '/lib/spawn.js'
+import { spawnSource, wireSpawn } from '/lib/spawn.js'
 import { esc } from '/lib/words.js'
 
 /**
  * @import {} from '/tower.js'
- * @import { Board } from '/lib/board.js'
+ * @import { Board, Subject } from '/lib/board.js'
  */
 
 /**
- * The tower's new-worker form in a dialog of this page's. Answers the function that opens it on a floor.
+ * The tower's new-worker form in a dialog of this page's. Answers the function that opens it on a subject: on its floor,
+ * its text as the first prompt when it has one (a draft, a note).
  * @param {HTMLDialogElement} dialog
  * @param {{ board: () => Board, started: (id: string) => void, toast: (text: string) => void }} page
  */
@@ -21,5 +22,8 @@ export const newWorkers = (dialog, { board, started, toast }) => {
     started,
     toast,
   })
-  return (/** @type {string} */ floor) => form.dispatch({ type: 'open', project: floor, on: undefined, text: '' })
+  return async (/** @type {Subject} */ subject) => {
+    const from = await spawnSource(tower, board(), subject)
+    form.dispatch({ type: 'open', project: subject.project, on: undefined, text: from?.text ?? '', from })
+  }
 }
