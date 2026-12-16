@@ -176,12 +176,13 @@ export type Dialog = { options: DialogOption[]; at: number; tabs?: { at: number;
 export type DialogKeys = { prev: string; next: string; confirm: string; toggle: string; erase: string; amend?: string; nextQuestion?: string; close?: string; open?: string; show?: string; hide?: string }
 
 /**
- * A runtime's dialogs: how its screen reads as the dialog of an ask, the keys it takes, the labels of the options an
+ * A runtime's dialogs: how its screen reads as the dialog of an ask (given what the call asks, for a screen
+ * that alone doesn't tell an option's label from its description), the keys it takes, the labels of the options an
  * answer that names no label picks (each a list, the first drawn winning: the options vary with the user's settings),
  * and whether a denial takes a reason.
  */
 export type AskTable = {
-  read: (kind: AskKind, grid: ScreenGrid) => Dialog | undefined
+  read: (kind: AskKind, grid: ScreenGrid, asked: BoardAskCall | undefined) => Dialog | undefined
   keys: Record<AskKind, DialogKeys>
   /** Its trust screen, for the runtime that has one: the dialog, and the labels that trust, each as drawn whole. */
   trust?: { read: (grid: ScreenGrid) => Dialog | undefined; labels: string[]; keys: DialogKeys }
@@ -289,9 +290,11 @@ const otherOf = (dialog: Dialog) => dialog.options.findLast((o) => o.text !== un
 
 /**
  * A question taking several answers: each option's check made what the answer says, the own answer typed and checked,
- * then on to the next question (or sent, when it is the only one).
+ * then on to the next question (or sent, when it is the only one). Refused where the screen cuts options: one out of
+ * sight may be checked.
  */
 const severalMove = (pick: Pick, dialog: Dialog, table: AskTable, last: boolean): Move => {
+  if (dialog.clipped) return refuse('not_shown', NOT_SHOWN)
   const keys = table.keys.question
   const other = otherOf(dialog)
   const absent = pick.labels.find((label) => indexOf(dialog, label) === -1)
@@ -326,7 +329,7 @@ const oneMove = (pick: Pick, dialog: Dialog, table: AskTable, final: boolean): M
     if (other?.notes && other.text && keys.open !== undefined && keys.close !== undefined) return press(keys.close, keys.open + other.text)
     return onto(dialog, pick.labels[0], keys, () => done)
   }
-  if (!other) return refuse('not_offered', 'This question takes no answer of your own')
+  if (!other) return dialog.clipped ? refuse('not_shown', NOT_SHOWN) : refuse('not_offered', 'This question takes no answer of your own')
   return typed(dialog, other.label, pick.other, keys, () => done)
 }
 

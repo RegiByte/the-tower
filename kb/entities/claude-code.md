@@ -36,19 +36,26 @@ tells the two apart; since then it carries `agent_id` and `agent_type`, and the 
 that ends in error when automatic compaction thrashes raises no `PreCompact` and no `Stop`; the mod's `turn.complete`
 still arrives, with `reason: error` (`compact-thrashing`).
 
-**Its dialogs** (recorded on 2.1.335; [`claudeAsks`](ref:hub/src/bridge/runtimes/claude-asks.ts#claudeAsks) answers
+**Its dialogs** (recorded on 2.1.335 and 2.1.349; [`claudeAsks`](ref:hub/src/bridge/runtimes/claude-asks.ts#claudeAsks) answers
 them by keys, [[ask-by-keys]]). A permission, a question and a plan approval draw numbered options, `N. <label>`,
 the highlighted one marked `❯` ([`readClaudeDialog`](ref:hub/src/bridge/runtimes/claude-asks.ts#readClaudeDialog));
 a long label wraps onto rows indented like it. ↑/↓ move (a permission's list stops at its ends), Enter confirms, a
 digit picks and confirms in one key, and Esc answers: it denies. A permission's options vary with the tool and the
 user's settings, `Yes` first and `No` last; Tab on `No` turns it into `No, and tell Claude what to do differently`,
-where a reason is typed inline. A question's last option before its rule takes an answer of its own ("Type
-something."); one taking several answers draws `[ ]`/`[✔]` and a `Submit` row; several questions are tabs (`☐`/`☒`,
-then `✔ Submit`), and the last tab reviews every answer (`→ <answers>`). A plan's options name approving with auto
+where a reason is typed inline. A question's label has its description on the rows
+below, indented alike; from 2.1.339 on both are drawn in one grey once the terminal loses focus (`ESC[O`, which a
+renderer's terminal sends as it is left; any key brings the colours back), so a question is read against its call's
+labels and descriptions (`ask-questions-unfocused`). The option after those asked takes an answer of its own ("Type
+something.", from 2.1.339 "Type something else"); one taking several answers draws `[ ]`/`[✔]` and a `Submit` row,
+`Next` before another question; several questions are tabs, and the last tab reviews every answer, quoting as JSON one
+that holds a comma or a quote where several were taken. Through 2.1.337 the tabs are `☐`/`☒` then `✔ Submit` and the
+review `→ <answers>`; from 2.1.339 on they are `Ask`, the headers (`✔` after one answered) and `Submit`, the one shown
+inverse, and the review has the answers beside each header in bold. 2.1.339 also dropped option previews and the "Chat
+about this" row. Text half typed at the prompt goes into the question's own answer as it opens (2.1.349). A plan's options name approving with auto
 mode or manually, and its third takes feedback ("Tell Claude what to change"). The trust screen
 ([`readClaudeTrust`](ref:hub/src/bridge/runtimes/claude-asks.ts#readClaudeTrust)) marks one of two unnumbered
 options with `❯`, wraps, and highlights "No, exit" first, so a blind Enter quits the worker. A short screen scrolls the
-list (`↑`/`↓` before the cut rows) and keeps the `❯` row on it. `PermissionRequest` names no tool call, only its `tool_name` and
+list (`↑`/`↓` before the cut rows, `+N more options` below them) and keeps the `❯` row on it. `PermissionRequest` names no tool call, only its `tool_name` and
 `tool_input`, which are its call's (as `tool.call` logged them, keys in another order); it follows the `tool.check` of
 that call. Calls run in parallel that each ask (two Reads outside the folder) raise
 check, request, check, request before any answer, and their dialogs show one after another in that order

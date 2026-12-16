@@ -18,6 +18,8 @@ type Launch = ClaudeLaunch
 const ESC = '\x1b'
 const ENTER = '\r'
 const DOWN = '\x1b[B'
+/** What a terminal sends Claude as it loses focus: a question's labels are then drawn in its descriptions' grey. */
+const FOCUS_OUT = '\x1b[O'
 
 const TOOLS = ['Bash', 'Monitor', 'CronCreate', 'CronDelete', 'CronList', 'ScheduleWakeup', 'TaskStop', 'Read', 'Skill', 'SendMessage']
 
@@ -79,6 +81,9 @@ const one = (name: string, s: { fresh?: true; worktree?: true; launch?: Launch; 
   recordings: { [name]: { ...(s.fixture !== false && { fixture: name }), ...(s.ignore && { ignore: s.ignore }) } },
   steps: [{ do: { spawn: name, ...(s.prompt && { prompt: s.prompt }), ...(s.model && { model: s.model }), ...(s.blocked && { blocked: s.blocked }) } }, ...s.steps],
 })
+
+/** Longer than a row of the terminal a scenario runs in. */
+const LONG_LABEL = 'Nuts that are roasted slowly in a heavy pan with a little salt, a spoon of butter and a few leaves of the sage that grows by the door'
 
 const PERMISSION: On = { event: 'PermissionRequest' }
 
@@ -148,6 +153,19 @@ export const SCENARIOS: Scenario[] = [
       { on: TURN },
     ],
   }),
+  one('ask-questions-unfocused', {
+    launch: LAUNCHES.dialogs,
+    prompt: `Use the AskUserQuestion tool once, with two questions in it. First: "Which toppings?", header "Toppings", multiSelect true, options Honey (description "The honey."), "${LONG_LABEL}" (description "The nuts.") and Cream (description "2. The cream."). Second: "Which fruit?", header "Fresh fruit", options Pear (description "tree fruit") and "Pear tree" (description "fruit"). Copy every label and description exactly. Then reply with just my answers.`,
+    steps: [
+      { on: PERMISSION, pause: 3000, do: { keys: FOCUS_OUT } },
+      { pause: 1000, do: { answer: { t: 'pick', answers: [{ labels: ['Cream (description)'] }, { labels: ['Pear'] }] }, refused: 'no_option' } },
+      { pause: 500, do: { answer: { t: 'pick', answers: [{ labels: [LONG_LABEL], other: 'Maple' }, { labels: ['Pear tree'] }] } } },
+      { on: TURN, do: { submit: 'Use the AskUserQuestion tool to ask me one question, "Which color?", header "Color", with the options Red (description "The red.") and Blue (description "The blue."). Copy every label and description exactly. Then reply with just my answer.' } },
+      { on: PERMISSION, pause: 3000, do: { keys: FOCUS_OUT } },
+      { pause: 1000, do: { answer: { t: 'pick', answers: [{ labels: ['Blue'] }] } } },
+      { on: TURN },
+    ],
+  }),
   one('ask-plan', {
     prompt: 'Call the EnterPlanMode tool. Then write a two-step plan for adding a CONTRIBUTING.md to this folder to your plan file, and call ExitPlanMode. Once the plan is approved, write CONTRIBUTING.md to this folder. Do not read any files.',
     steps: [
@@ -168,15 +186,13 @@ export const SCENARIOS: Scenario[] = [
     ignore: ['watching', 'repeats'],
     steps: [{ on: { event: 'PermissionRequest', agents: true }, pause: 1500, do: { keys: ENTER } }, { on: DONE }],
   }),
+  /** Its fixture answers the first question with a note on an option's preview, which Claude's terminal dropped in 2.1.339. */
   one('question-dialogs', {
     launch: LAUNCHES.dialogs,
-    prompt: 'Use the AskUserQuestion tool to ask me one question, "Which fruit?", header "Fruit", with the options Apple and Pear, each with a short preview field. Then reply with just my answer and any note I gave.',
+    prompt: 'Use the AskUserQuestion tool to ask me one question, "Which fruit?", header "Fruit", with the options Apple and Pear. Then reply with just my answer.',
     steps: [
-      { on: PERMISSION, pause: 3000, do: { keys: 'n' } },
-      { pause: 1500, do: { keys: 'sweet and green' } },
-      { pause: 1500, do: { keys: ESC } },
-      { pause: 1500, do: { keys: ENTER } },
-      { on: TURN, do: { submit: 'Use the AskUserQuestion tool to ask me one question, "Which color?", header "Color", with the options Red and Blue and no previews. Then reply with just my answer.' } },
+      { on: PERMISSION, pause: 3000, do: { keys: ENTER } },
+      { on: TURN, do: { submit: 'Use the AskUserQuestion tool to ask me one question, "Which color?", header "Color", with the options Red and Blue. Then reply with just my answer.' } },
       { on: PERMISSION, pause: 3000, do: { keys: `${DOWN}${DOWN}` } },
       { pause: 1500, do: { keys: 'teal, a mix' } },
       { pause: 1500, do: { keys: ENTER } },

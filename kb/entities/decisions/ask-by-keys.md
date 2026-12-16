@@ -122,6 +122,14 @@ answer right matters more than always answering: a refusal leaves the dialog for
   undone by the key that puts it back. Codex shows the next one before it says the last was answered, so its dialog says
   which question it shows, and [`otherQuestion`](ref:hub/src/bridge/asks.ts#otherQuestion) refuses one that isn't the
   one answered.
+- The table reads the dialog given what the call asks (`Wait.asked`), since a screen alone may not say where an
+  option's label ends: Claude draws a label and its description in one grey once its terminal is unfocused
+  ([[claude-code]]). [`readClaudeDialog`](ref:hub/src/bridge/runtimes/claude-asks.ts#readClaudeDialog) takes an option
+  as the one asked at its number only when its rows are that label, ending where a row ends, then that description and
+  nothing else. A question with an option drawn otherwise, whose input doesn't read, or whose tabs don't count its
+  questions, is refused `not_shown`: nothing then says which option is which.
+- A question taking several answers is refused `not_shown` where a short screen cuts its options: one out of sight may
+  be checked.
 - Codes: `moved` (it no longer waits on that call), `not_shown` (the screen doesn't draw the dialog in full: widen
   the terminal), `no_option` (no option the answer names; the message lists those offered), `not_offered` (an answer
   this runtime can't give by keys, an opencode reason), `mismatch` (the screen doesn't come to show the answer).
@@ -135,7 +143,8 @@ answer right matters more than always answering: a refusal leaves the dialog for
 - Digits are never sent: Claude's digit picks and confirms in one key, with no check between.
 - A worker's keys into a dialog are named in its log before the first, as any keys are ([[worker-prompts]]).
 - [Tests](ref:hub/test/asks.test.ts) replay each recorded dialog and check every key against the screen just before
-  it. The runtime-check scenarios `ask-permission`, `ask-questions`, `ask-plan`, `ask-parallel`, `trust-dialog` and `trust-worktree` (Claude) and
+  it. The runtime-check scenarios `ask-permission`, `ask-questions`, `ask-questions-unfocused`, `ask-plan`, `ask-parallel`, `trust-dialog` and
+  `trust-worktree` (Claude) and
   `ask-permission`, `ask-questions`, `ask-undo` (opencode) and `ask-permission`, `ask-questions`, `queued` (Codex) call the verbs on
   each new release, refusals included, so a release that moves a dialog fails its check ([[new-claude-release]],
   [[new-opencode-release]], [[new-codex-release]]).
@@ -146,6 +155,8 @@ answer right matters more than always answering: a refusal leaves the dialog for
 - *Answer opencode through its server's reply route* (`permission.replied`, `form.replied`), which could carry a
   reject reason: a second mechanism beside keys, for one answer keys can't give. Kept as the draft `balmy-lantern`,
   to build if users ask for reasons from the phone.
+- *Claude's colours tell a label from its description*: they do only while its terminal is focused. Sending it a
+  focus-in first would tell Claude that a terminal nobody looks at is looked at.
 - *An option's index, the label as a check*: an index means nothing once options change with the user's settings,
   and a renderer reads labels from the call's input anyway.
 - *"Always allow" from outside the terminal*: its scope differs per runtime and tool, and the asker would have to show

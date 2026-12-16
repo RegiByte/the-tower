@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { moveOf, otherQuestion, trustMove, type Answer, type AskTable, type Pick } from '../src/bridge/asks.ts'
+import { firstAskOf } from '../src/bridge/board.ts'
 import { factsAfter, initialFacts } from '../src/bridge/facts.ts'
 import { gridAt } from '../src/bridge/screen.ts'
 import { claudeAsks } from '../src/bridge/runtimes/claude-asks.ts'
@@ -25,7 +26,7 @@ const replayed = async (log: SessionLog, table: AskTable, answers: Answer[]) => 
     if (event[1] === 'i' && ask?.call) {
       if (!calls.includes(ask.call)) calls.push(ask.call)
       const grid = await gridAt(log, event[0] - 0.001)
-      const move = moveOf(ask.kind, answers[calls.indexOf(ask.call)], table.read(ask.kind, grid), table)
+      const move = moveOf(ask.kind, answers[calls.indexOf(ask.call)], table.read(ask.kind, grid, firstAskOf({ header: log.header, facts })?.asked), table)
       pairs.push(move.t === 'keys' ? [move.data, event[2], move.undo] : [move.code, event[2]])
     }
     facts = step(facts, event)
@@ -62,6 +63,29 @@ test('Claude: two questions, one taking several answers and one of your own, rea
   keysMatch(await replayed(fixture('ask-questions'), claudeAsks, [{ t: 'pick', answers: [{ labels: ['Pear'] }, { labels: ['Nuts'], other: 'Maple' }] }, { t: 'pick', answers: [{ labels: [], other: 'Teal' }] }]))
 })
 
+test('Claude: questions drawn while the terminal is unfocused, labels and descriptions in one grey, answered by the labels asked: one that wraps, one that starts as another does', async () => {
+  const nuts = 'Nuts that are roasted slowly in a heavy pan with a little salt, a spoon of butter and a few leaves of the sage that grows by the door'
+  const log = fixture('ask-questions-unfocused')
+  const focusOut = '\x1b[O'
+  const answered = { ...log, events: log.events.filter((e) => e[2] !== focusOut) }
+  const pairs = await replayed(answered, claudeAsks, [{ t: 'pick', answers: [{ labels: [nuts], other: 'Maple' }, { labels: ['Pear tree'] }] }, { t: 'pick', answers: [{ labels: ['Blue'] }] }])
+  keysMatch(pairs)
+  assert.deepEqual(pairs.map(([, sent]) => sent), ['\x1b[B', '\r', '\x1b[B', '\x1b[B', 'Maple', '\x1b[B', '\r', '\x1b[B', '\r', '\r', '\x1b[B', '\r'])
+
+  const last = log.events.findLast((e) => e[2] === focusOut)!
+  const grid = await gridAt(log, last[0] + 0.9)
+  const rowOf = (text: string) => grid.rows.findLast((row) => row.text.trimEnd().endsWith(text))!
+  const colourOf = (text: string) => rowOf(text).styles[rowOf(text).text.lastIndexOf(text)]
+  assert.equal(colourOf('Blue'), colourOf('The blue.'))
+  const option = (label: string, description?: string) => ({ label, ...(description && { description }) })
+  const asking = (...options: { label: string; description?: string }[]) => ({ t: 'question' as const, questions: [{ text: 'Which color?', options, many: false, typed: true }] })
+  const labels = (asked: ReturnType<typeof asking>) => claudeAsks.read('question', grid, asked)?.options.map((o) => o.label)
+  assert.deepEqual(labels(asking(option('Red', 'The red.'), option('Blue', 'The blue.'))), ['Red', 'Blue', 'Type something.'])
+  assert.deepEqual(labels(asking(option('Red The red.'), option('Blue', 'The blue.'))), ['Red The red.', 'Blue', 'Type something.'])
+  assert.equal(labels(asking(option('Red', 'The red.'), option('Blue', 'The sky.'))), undefined)
+  assert.equal(claudeAsks.read('question', grid, undefined), undefined)
+})
+
 test('Claude: a plan sent back with feedback, approved as manual, then its first edit denied', async () => {
   keysMatch(await replayed(fixture('ask-plan'), claudeAsks, [{ t: 'revise', feedback: 'Make it three steps' }, { t: 'approve', mode: 'manual' }, { t: 'deny' }]))
 })
@@ -70,11 +94,11 @@ test('an answer an ask does not take, or a label its dialog does not offer, is r
   const log = fixture('ask-permission')
   const asked = log.events.find((e) => e[1] === 'i')![0]
   const grid = await gridAt(log, asked - 0.001)
-  const dialog = claudeAsks.read('permission', grid)
+  const dialog = claudeAsks.read('permission', grid, undefined)
   assert.deepEqual(dialog?.options.map((o) => o.label), ['Yes', 'Yes, and switch to accept edits (auto-approve file edits and common file commands) for this session (shift+tab)', 'No'])
   assert.equal((moveOf('permission', { t: 'approve', mode: 'manual' }, dialog, claudeAsks) as { code: string }).code, 'no_option')
-  assert.equal((moveOf('question', { t: 'pick', answers: [{ labels: ['Plum'] }] }, claudeAsks.read('question', grid), claudeAsks) as { code: string }).code, 'no_option')
-  assert.equal((moveOf('permission', { t: 'deny', reason: 'why' }, opencodeAsks.read('permission', grid), opencodeAsks) as { code: string }).code, 'not_shown')
+  assert.equal(claudeAsks.read('question', grid, undefined), undefined)
+  assert.equal((moveOf('permission', { t: 'deny', reason: 'why' }, opencodeAsks.read('permission', grid, undefined), opencodeAsks) as { code: string }).code, 'not_shown')
 })
 
 test('opencode: two permissions asked at once, the first allowed and the second rejected, each read by the odd colour', async () => {
@@ -102,7 +126,7 @@ test('opencode: on a question taking several answers, a toggle is undone by togg
 test('opencode: an own answer typed, or opened by Enter, or unchecked, then undone, reads as it was on questions taking several answers and one', async () => {
   const log = fixture('opencode-ask-undo')
   const inputs = log.events.filter((e) => e[1] === 'i')
-  const dialogAt = async (i: number) => opencodeAsks.read('question', await gridAt(log, inputs[i][0] - 0.001))
+  const dialogAt = async (i: number) => opencodeAsks.read('question', await gridAt(log, inputs[i][0] - 0.001), undefined)
   const nth = (key: string, n = 0) => inputs.flatMap((e, i) => (e[2] === key ? [i] : []))[n]
   const undoes = async (i: number, answer?: Pick[]) => {
     const before = await dialogAt(i)
@@ -125,7 +149,7 @@ test('Codex: a permission allowed, then the next one denied by moving past "don\
   keysMatch(pairs)
   assert.deepEqual(pairs.map(([, sent]) => sent), ['\r', '\x1b[B', '\x1b[B', '\r'])
   const grid = await gridAt(log, log.events.find((e) => e[1] === 'i')![0] - 0.001)
-  const dialog = codexAsks.read('permission', grid)
+  const dialog = codexAsks.read('permission', grid, undefined)
   assert.deepEqual(dialog?.options.map((o) => o.label), ['Yes, proceed', "Yes, and don't ask again for commands that start with `touch /var/tmp/tower-codex-check/allowed.txt`", 'No, and tell Codex what to do differently'])
   assert.equal((moveOf('permission', { t: 'deny', reason: 'not now' }, dialog, codexAsks) as { code: string }).code, 'not_offered')
 })
@@ -138,7 +162,7 @@ test('Codex: notes typed in its terminal emptied before two questions are answer
   assert.deepEqual(typed[0], ['\t', '\t', '\tHi'])
   assert.deepEqual(typed.map(([, sent]) => sent), ['\t', '\x1b[B', '\r', '\x1b[B', '\r', '\x1b[B', '\x1b[B', '\t', 'Teal', '\r'])
   const notes = await gridAt(log, log.events.filter((e) => e[1] === 'i')[2][0] - 0.001)
-  const dialog = codexAsks.read('question', notes)
+  const dialog = codexAsks.read('question', notes, undefined)
   assert.deepEqual(dialog?.options.at(-1), { label: 'None of the above', text: 'Hi', notes: true, open: true })
   assert.deepEqual(dialog?.tabs, { at: 0, count: 2, unreviewed: true })
   assert.equal((moveOf('question', { t: 'pick', answers: [{ labels: ['Purple'] }, { labels: ['Large'] }] }, dialog, codexAsks) as { code: string }).code, 'no_option')
@@ -152,8 +176,8 @@ test('Codex: a queued question opened by a key, put back when refused, then answ
   const pairs = await replayed({ ...log, events: log.events.filter((e) => e[0] > 5.5 && e[0] < 9 || e[1] !== 'i') }, codexAsks, [blue, { t: 'pick', answers: [{ labels: [], other: 'Medium' }] }])
   keysMatch(pairs)
   assert.deepEqual(pairs.map(([, sent]) => sent), ['\x1b[1;2D', '\x1b[B', '\r', '\x1b[B', '\x1b[B', 'Medium', '\r'])
-  assert.deepEqual(codexAsks.read('question', await at(0)), { options: [], at: 0, closed: true })
-  const open = codexAsks.read('question', await at(1))
+  assert.deepEqual(codexAsks.read('question', await at(0), undefined), { options: [], at: 0, closed: true })
+  const open = codexAsks.read('question', await at(1), undefined)
   assert.deepEqual(open, { options: [{ label: 'Red' }, { label: 'Blue' }, { label: 'Other', text: '', open: true }], at: 0, question: 'Which colour do you prefer?' })
   assert.equal((moveOf('question', { t: 'pick', answers: [{ labels: ['Purple'] }] }, open, codexAsks) as { code: string }).code, 'no_option')
   const asks = (text: string) => ({ t: 'question' as const, questions: [{ text, options: [], many: false, typed: true }] })
