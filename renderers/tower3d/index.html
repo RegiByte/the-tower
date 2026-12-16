@@ -58,6 +58,7 @@ kbd { display: inline-grid; place-items: center; min-width: 1.7em; padding: var(
 .hud-limits .meter { width: 24px; height: 4px; }
 .hud-limits small { color: var(--faint); font-weight: 400; }
 .hud-limits.stale > span { opacity: .5; }
+.hud-limits:not(:has(> :not([data-slot-of]), .view-root > :not(style))), .hud-limits [data-slot-of]:not(:has(.view-root > :not(style))) { display: none; }
 .hud-limits [data-region="limits.foot"] { display: flex; align-items: center; gap: var(--sp-m); }
 .hud-music { color: var(--faint); }
 .hud-music.on { color: var(--ink); }

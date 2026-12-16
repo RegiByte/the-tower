@@ -56,7 +56,8 @@ const limitName = (kind: string) => kind.replace('five_hour', '5h').replace('sev
 
 /**
  * The strip at the bottom-left: where you are, who works and the rate limits, each piece only while it says something.
- * `foot`: where what extensions draw at the limits' end goes (`limits.foot`), empty when they draw nothing there.
+ * `foot`: where what extensions draw at the limits' end goes (`limits.foot`), empty when none offers a view there.
+ * One offered may still draw nothing: the page's styles then leave out its place, and the whole piece when nothing else is in it.
  */
 export function hudHtml(board: Board, here: Level, { music, sharing, fresh, waits, asks, foot, now }: { music: boolean; sharing: boolean; fresh: number; waits: Wait[]; asks: number; foot: string; now: number }) {
   const duty = cardsOf(board).filter((c) => c.onDuty)
