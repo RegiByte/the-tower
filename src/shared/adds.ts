@@ -131,7 +131,7 @@ export const actionWords = (board: Board, action: Added<Action>): Words => {
 /** Where a client command's module is served. */
 export const commandUrl = (cap: string, module: string) => `/x/${cap}/${module}`
 
-/** A command's glyph: one of the core's icons by name (`icons.ts`), or an SVG its extension serves at `href`. @since 1.130 */
+/** A command's glyph: one of the core's icons by name (`ICON` of `/lib/view.js`), or an SVG its extension serves at `href`. @since 1.130 */
 export type Glyph = { t: 'core'; name: keyof typeof ICON } | { t: 'svg'; href: string }
 
 /** The glyph `icon` names for the extension `cap`: one of the core's icons by name, else an SVG it serves. */

@@ -87,7 +87,7 @@ const marked = (h: Held<ChangesRead>, dir: string, marks: Record<string, string>
   return h.last ? { ...h, last: { ...h.last, value: mark(h.last.value) } } : h
 }
 
-/** The machine of a viewer's Changes, on `loop.ts`: a renderer runs it with its executors and `timers()`. */
+/** The machine of a viewer's Changes, for `loop` of `/lib/machine.js`: a renderer runs it with its executors and `timers()`. */
 export const changesHandlers: Handlers<ChangesReads, ChangesEvent, ChangesEffect> = {
   follow: (s, { card }) => {
     const was = s.following

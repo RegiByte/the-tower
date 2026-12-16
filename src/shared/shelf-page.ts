@@ -252,7 +252,7 @@ export type VersionMsg = { t: 'version'; modifiedAt: number | null } | { t: 'err
 /** What a watch hands its callback: a stream's messages, or the error that ended it. */
 export type StreamMsg = ScreenMsg | TerminalMsg | ShellStream
 
-/** `window.tower`, from `/tower.js` (src/tower/tower.js). */
+/** `window.tower`, from `/tower.js`. */
 export type Tower = {
   framed: boolean
   version: typeof API_VERSION
