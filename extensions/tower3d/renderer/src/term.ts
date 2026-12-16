@@ -2,7 +2,7 @@ import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { UnicodeGraphemesAddon } from '@xterm/addon-unicode-graphemes'
-import { modeText, mountTermView, type TermViewHandle, terminalFont } from '/lib/terminal.js'
+import { modeText, mountTermView, type TermViewHandle, terminalFont, type TowerIo } from '/lib/terminal.js'
 import type { Keys } from '/lib/keys.js'
 import type { StreamMsg, Tower } from './api.ts'
 
@@ -15,18 +15,11 @@ import type { StreamMsg, Tower } from './api.ts'
  */
 
 type Target = {
-  path: string
-  id: string
-  sendKeys: (id: string, data: string) => void
-  resizeVerb: 'resize' | 'shell/resize'
-  scrollback: number
-  /** Its program reads the wheel as wheel reports, as Claude's fullscreen does. */
-  wheelReports: boolean
+  /** What it does through the tower: a worker's (`sessionIo`) or a shell's (`shellIo`). */
+  io: TowerIo
   onEnd: (msg: StreamMsg) => void
   onMode: (text: string, owner: boolean) => void
   onError: (err: Error) => void
-  /** The directory the file paths written in the terminal are read from. */
-  cwd: () => string
   /** The board's keys now (`board.keys`). */
   keys: () => Keys
   /** Runs a keymap command from inside the terminal: true keeps its key from the PTY. */
@@ -47,19 +40,13 @@ export function startTerminal({ tower }: { tower: Tower }) {
     closeTerm(host)
     const box = host.appendChild(Object.assign(document.createElement('div'), { className: 'term-box' }))
     open = mountTermView(box, { Terminal, FitAddon, WebLinksAddon, UnicodeGraphemesAddon }, {
-      watch: (on) => tower.watch(t.path, on),
-      resize: (size) => tower.call(t.resizeVerb, { id: t.id, ...size }),
-      send: (data) => t.sendKeys(t.id, data),
-      wheelReports: t.wheelReports,
-      scrollback: t.scrollback,
+      ...t.io,
       font: () => terminalFont(tower.prefs.get()),
       keymap: t.keys,
       run: t.run,
       mode: (m) => t.onMode(modeText(m), m.t === 'owning'),
       end: t.onEnd,
       error: t.onError,
-      upload: (name, data) => tower.call('upload', { name, data }).then((r) => r.path),
-      files: { cwd: t.cwd, edit: (path, line) => tower.call('edit', { path, line }) },
     })
   }
 

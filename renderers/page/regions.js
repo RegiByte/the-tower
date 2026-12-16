@@ -6,17 +6,17 @@ import { addedActions, drawnActions, heldIn, offeredIn, ordered, overflowOf, pan
 import { panesOf } from '/lib/keys.js'
 import { domId } from '/lib/morph.js'
 import { menuPins, subjectMenu } from '/lib/palette.js'
-import { mountTermView } from '/lib/terminal.js'
+import { mountTermView, sessionIo, SHELL_SCROLLBACK, shellIo } from '/lib/terminal.js'
 import { ICON, keyedTip, morphPanel, viewHost } from '/lib/view.js'
 import { ago, esc } from '/lib/words.js'
 import { actionsHtml, badgesHtml, iconActionsHtml } from './added.js'
 
 /**
  * @import { Board, Card, CardShown, Subject } from '/lib/board.js'
- * @import { TerminalMsg, Tower } from '/lib/client.js'
+ * @import { Tower } from '/lib/client.js'
  * @import { Action, Added } from '/lib/extension.js'
  * @import { KitMember, Layout, Overflow, Region } from '/lib/layout.js'
- * @import { JobStream, ShellStream, TermFont, TermViewHandle } from '/lib/terminal.js'
+ * @import { JobStream, TermFont, TermViewHandle } from '/lib/terminal.js'
  * @import { Bus, CommandKit, Hosted, Location, Pane, RegionHandle, TabWords, View } from '/lib/view.js'
  * @import { MenuPin } from '/lib/palette.js'
  * @import { MenuItem, TowerMenu } from './kit.js'
@@ -53,9 +53,6 @@ let tabMenus = 0
  *   runLine: (subject: string, line: string) => void,
  * }} RegionsDeps
  */
-
-/** The lines a shell's terminal keeps, as the dock's does. */
-const SHELL_SCROLLBACK = 2000
 
 /** How many workers the main pane keeps drawn once left, the least recently left closed first. */
 const CARDS_KEPT = 4
@@ -133,22 +130,13 @@ export function regions(deps) {
     const shell = stream === 'shell'
     host.classList.toggle('claude-term', !shell)
     const handle = mountTermView(host, { Terminal, FitAddon: FitAddon.FitAddon, WebLinksAddon: WebLinksAddon.WebLinksAddon, UnicodeGraphemesAddon: UnicodeGraphemesAddon.UnicodeGraphemesAddon }, {
-      watch: (on) => tower.watch(path, (msg) => on(/** @type {TerminalMsg | ShellStream} */ (msg))),
-      resize: (size) => (shell ? tower.call('shell/resize', { id, ...size }) : tower.call('resize', { id, ...size })),
-      send: (data) => (shell ? tower.shellKeys(id, data) : tower.keys(id, data)),
-      wheelReports: !shell,
-      scrollback: shell ? SHELL_SCROLLBACK : 0,
+      ...(shell ? shellIo(tower, id, () => /** @type {string} */ (board().shells.find((sh) => sh.id === id)?.cwd)) : sessionIo(tower, id, () => /** @type {string} */ (findCard(board(), id)?.cwd))),
       font: termFont,
       keymap: () => board().keys,
       run,
       mode: () => {},
       end: () => {},
       error: (err) => commandKit.toast(err.message),
-      upload: (name, data) => tower.call('upload', { name, data }).then((r) => r.path),
-      files: {
-        cwd: () => /** @type {string} */ (shell ? board().shells.find((sh) => sh.id === id)?.cwd : findCard(board(), id)?.cwd),
-        edit: (path, line) => tower.call('edit', { path, line }),
-      },
     })
     terminals.add(handle)
     return { ...handle, close: () => (terminals.delete(handle), host.classList.remove('claude-term'), handle.close()) }
