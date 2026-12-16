@@ -52,7 +52,8 @@ hand-edited config: when one is wrong, the user or a worker can fix it once they
   a broken pipe's unheard `error` ends the process too.
 - *A renderer stays standing; the tower stays strict.* A renderer is what the user is looking at, so a view's failure
   is shown and reported there, never let take the page down: the view host draws a view that fails to import, mount
-  or answer as one line where it would draw, and a view whose `close` throws is toasted and handed to `reportError`
+  or answer as one line where it would draw and hands what it threw to `reportError`, its stack in the console, and a
+  view whose `close` throws is toasted and reported the same
   while what its kit opened is still released ([`hostedHandlers`](ref:hub/src/shared/view-host.ts#hostedHandlers),
   [[machines]]). The tower process is the other way round: an error there that something forgave would hide a bug
   every renderer and worker stands on, so it fails where it is met. A check: a renderer that catches a view's error

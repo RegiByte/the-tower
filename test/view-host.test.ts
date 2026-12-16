@@ -66,14 +66,15 @@ test('view host: a mount that never settles fails, and settling after is closed 
   for (const e of [{ type: 'show', subject: below }, { type: 'options', options }, { type: 'update', subject: below }] as HostedEvent[])
     assert.deepEqual(run(failed, e), [failed, []])
   assert.deepEqual(run(failed, { type: 'close' }), [{ t: 'closed' }, []])
-  assert.deepEqual(run(failed, { type: 'broke', why: 'its options threw' }), [failed, []])
+  assert.deepEqual(run(failed, { type: 'broke', err: new Error('its options threw') }), [failed, []])
 })
 
 test('view host: a module without its export fails naming it, one that no longer links says so, and a call that throws ends the view', () => {
   assert.deepEqual(run(opened, { type: 'imported', module: {} })[1], [{ type: 'release' }, { type: 'failed', why: '/x/demo/pane.js exports no function mount' }])
-  assert.deepEqual(run(opened, { type: 'unlinked', why: 'no export x' })[1], [{ type: 'release' }, { type: 'stale', why: 'no export x' }])
+  const [newer, boom] = [new Error('no export x'), new Error('boom')]
+  assert.deepEqual(run(opened, { type: 'unlinked', err: newer })[1], [{ type: 'release' }, { type: 'stale', why: 'no export x' }, { type: 'report', err: newer }])
   const [mounted] = run(opened, imported, { type: 'settled', done })
-  assert.deepEqual(run(mounted, { type: 'broke', why: 'boom' }), [{ t: 'failed', drawn: { type: 'failed', why: 'boom' } }, [{ type: 'close', done }, { type: 'release' }, { type: 'failed', why: 'boom' }]])
+  assert.deepEqual(run(mounted, { type: 'broke', err: boom }), [{ t: 'failed', drawn: { type: 'failed', why: 'boom' } }, [{ type: 'close', done }, { type: 'release' }, { type: 'failed', why: 'boom' }, { type: 'report', err: boom }]])
 })
 
 test('view host: closing ends what was mounted and releases its kit; a mount still running is closed when it settles', () => {
