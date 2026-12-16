@@ -96,6 +96,14 @@ test('term view: a pane settles before it redraws, and a pane or font change fit
   }
 })
 
+test('term view: a pane with no box sizes nothing, and takes the size it was owed once the box is back, unless someone else resized the PTY', () => {
+  const [hidden, effects] = run(termOpening(), snapshot(false), { type: 'unfitted', then: '' })
+  assert.deepEqual([hidden, effects], [{ t: 'watching', pty: { cols: 80, rows: 24 }, owed: '' }, []])
+  assert.deepEqual(run(hidden, { type: 'settled' })[1], [{ type: 'fit', then: '' }])
+  assert.deepEqual(run(hidden, { type: 'resized', cols: 90, rows: 20 }, { type: 'settled' })[1], [{ type: 'follow', cols: 90, rows: 20 }])
+  assert.deepEqual(run(owning, { type: 'unfitted', then: '' }), [owning, []])
+})
+
 test('term view: the echo of its own earlier resize, arriving after a later fit, keeps this view in control', () => {
   const [refit] = run(owning, { type: 'settled' }, { type: 'fitted', cols: 90, rows: 25, then: '' })
   assert.deepEqual(refit, { t: 'owning', pty: { cols: 90, rows: 25 }, asked: [{ cols: 100, rows: 30 }, { cols: 90, rows: 25 }] })
