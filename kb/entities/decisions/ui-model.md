@@ -104,7 +104,9 @@ and a framed document's section are the same thing.
   [`heldIn`](ref:hub/src/shared/action-region.ts#heldIn), as the library's
   [`actionRegion`](ref:hub/src/shared/action-region.ts#actionRegion) draws the actions alone. A region holding views
   mounts them by the layout, a tabs region its tabs as (view, subject) pairs, and is handed `show` and `visible`
-  ([`RegionHandle`](ref:hub/src/shared/views.ts#RegionHandle)); one holding a view beside contributions (`lines.acts`)
+  ([`RegionHandle`](ref:hub/src/shared/views.ts#RegionHandle)); what a tab says before its view is
+  mounted is the view host's to answer (`tabWords`, in [`viewHost`](ref:hub/src/shared/view-host.ts#viewHost)), a view
+  that breaks having a tab that says why; one holding a view beside contributions (`lines.acts`)
   draws both and is hidden while it holds neither ([`regions`](ref:hub/renderers/page/regions.js#regions)); a region of
   contributions may take `visible` too, which the page reads to forget the "new" dots it kept while the view is hidden
   ([[region-overflow]]); a region holding one view picks it again on every update, mounting it again when the pick
