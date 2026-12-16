@@ -96,7 +96,8 @@ and a framed document's section are the same thing.
   what it reads with and ages what it draws by, so a renderer with a pinned clock, Tower 3D on a fixture or under `?at`,
   shows an age the same on every load: the Changes stamp their read with it, a collection's items and the Policies
   panel's slots are aged by it), named in its `renderer.json`; a view is offered
-  only where the kit holds what it needs ([`offeredIn`](ref:hub/src/shared/views.ts#offeredIn)). `region` fills one of
+  only where the kit holds what it needs, and never in a region it declares itself
+  ([`offeredIn`](ref:hub/src/shared/views.ts#offeredIn)). `region` fills one of
   the renderer's regions inside a view (`item.head` in the drafts editor) with what extensions add to a subject, drawn
   and run the renderer's way ([`kitRegion`](ref:hub/renderers/page/page.js#kitRegion)), each hold in the element of the
   host marked to hold it (`data-holds="badges"`, `lines`, `actions`), as the library's

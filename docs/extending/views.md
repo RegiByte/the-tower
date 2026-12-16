@@ -67,7 +67,8 @@ an error in a renderer's own fill, called by the view, is drawn under the view's
 
 **The core's views** are modules too, served at `/x/tower/<name>.js`, each an entry of `viewsOf(board)` in
 `/lib/layout.js` (the core's first) with its `module`, `export` and `needs`: a renderer whose kit lends those hosts it
-as it hosts any extension's.
+as it hosts any extension's. A view is never offered in a region it declares itself (`regions`), so a worker's tabs
+don't list the worker view (since 2.88).
 
 **Trays.** A floor's collections are drawn in `floor.trays`, a region on the collection at `row` scale, once per
 collection. `tower/tray` draws any collection; an extension draws its own collection's tray with a view on
