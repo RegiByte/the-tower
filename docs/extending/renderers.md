@@ -115,6 +115,20 @@ import { rendererLayer } from '/lib/view.js'
 document.head.append(Object.assign(document.createElement('style'), { textContent: rendererLayer(myCss) }))
 ```
 
+**The rules a page starts from.** `/design.css` holds tokens, shared classes and a button's pressed, held and busy
+states, and leaves the elements' resting look to the page. The tower's views and the new-worker form are drawn over these,
+so bring them, through `componentsLayer`:
+
+```css
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; background: var(--wall); color: var(--ink); font: var(--fs-l)/var(--body-leading) var(--ui); letter-spacing: var(--body-tracking); }
+button { font: inherit; font-weight: 700; font-size: var(--fs-m); color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-control); padding: var(--button-pad); cursor: pointer; }
+button:hover { border-color: var(--deco); }
+button.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); border-radius: var(--radius-primary); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+a { color: var(--accent); }
+```
+
 The board is the whole system as one value, sent again whenever it changes: its type is `Board` in `/lib/board.js`,
 described as JSON Schema by `tower api board`. Each card, conversation, floor, policy and offer carries `actions`,
 what can be done to it now, each a `verb` with its `call` when it is a request of the API: `tower.run(callOf(card,
@@ -159,6 +173,9 @@ const form = wireSpawn(dialog, {
 const from = await spawnSource(tower, latest, subject)
 form.dispatch({ type: 'open', project: subject.project, on: undefined, text: from?.text ?? '', from })
 ```
+
+`started` is told as the spawn answers, before the board carries the worker: `subjectAt(latest, 'card:' + id)` finds
+nothing yet. Hold the id, say the worker is on its way, and go to it on the first board that has its card.
 
 `spawnSource` reads the text of a markdown or plain text subject, a draft, a note, an answer, and gives nothing for one
 with none, on which the form opens empty. The spawn then says what it was started from, so drafts deletes its draft,

@@ -208,13 +208,17 @@ export type ViewHost = ReturnType<typeof viewHost>
 
 /**
  * A view host (decision `ui-model`): what mounts views for a renderer, the page's and any sibling's. It imports a view's
- * module from `/x/<cap>/` by its whole address, lends it the kit, and fills the regions it asks for: one view, one view
- * beside contributions, or what `fills` draws. One that fails says so in one line where it would draw.
+ * module from `/x/<cap>/` by its whole address, lends it the kit, and fills the regions it asks for by what they hold
+ * (`Region`): views, by the region's `arity`, are its own to draw, the one the layout picks (`one`), that one beside
+ * contributions, every one offered, stacked (`all`), or a toolbar; `tabs`, and a region of contributions alone, are drawn
+ * by `fills`. Of a stack it draws the views alone: headings, folding and tallies (`tabWords`) are a renderer's that
+ * places each itself, over `sectionViews` and `mountView`. One that fails says so in one line where it would draw.
  *
  * The host follows nothing. The renderer that mounts hands each board to `update`, tells `visible(false)` a view it
  * hides and keeps (a view starts seen; a renderer that closes what it hides never calls it), and closes what it mounted:
  * `close` ends the view, its terminals, its inner regions and what it published on the bus. The element stays the
- * renderer's, to empty or remove, with `.view-failed`'s look and the layout a flex view wants from its parent.
+ * renderer's, to empty or remove, with `.view-failed`'s look and the layout a view wants of it: a flex column with
+ * `min-height: 0`, its parent positioned, since a terminal fills the nearest positioned parent.
  */
 export function viewHost(deps: HostDeps) {
   const { tower, board, views, layout, declared, lent, fills } = deps

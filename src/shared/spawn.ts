@@ -149,7 +149,7 @@ export type SpawnDrafts<I, K extends KeptDraft> = {
  * What the dialog needs of its renderer. `sign`: the floor's sign as the renderer draws it; `unsent`: the verb
  * `spawn/unsent`, which words the form closes on are handed to (@since 2.85), without it nothing keeps them; `shown`: the
  * dialog has just opened, before its prompt takes focus; `started`: a worker started from the form, with the open
- * event's `on` and, since 2.85, `from`; `dismissed`: the dialog closed without starting one (@since 1.146); `upload`: given, a file dropped or pasted on the
+ * event's `on` and, since 2.85, `from`, told as the spawn answers, so a board or more before the one that carries its card; `dismissed`: the dialog closed without starting one (@since 1.146); `upload`: given, a file dropped or pasted on the
  * prompt is copied where Claude can read it, its bytes base64, and its path answered (`upload`, the verb) (@since 1.169).
  *
  * Until 3.0 a renderer may still give `drafts`, the drafts client (@since 1.89), with `draftIo`, its collection calls,

@@ -337,8 +337,11 @@ export type FoldCtx = {
   own: { streams: Record<string, unknown>; collections: Record<string, ParsedItem[]>; facts?: SessionFact[] }
 }
 
-/** A fold of one subject kind: pure and synchronous, over frozen inputs. */
-export type Fold = (subject: any, ctx: FoldCtx) => Part
+/**
+ * A fold of one subject kind: pure and synchronous, over frozen inputs. `value` is the thing itself, as the board holds it
+ * (a `card` fold takes a `Card`, a `board` fold the `Board`), where a command's `target` is a `Subject` holding it.
+ */
+export type Fold = (value: any, ctx: FoldCtx) => Part
 
 /** An item of a collection, as `ctx.collections` lists it. `modifiedAt`: its version, epoch ms. */
 export type Item = { id: string; tag: string; size: number; modifiedAt: number }
