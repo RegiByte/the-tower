@@ -127,6 +127,20 @@ export function deskViews(deps: DeskViewsDeps, hosting: () => ViewHost) {
   }
 }
 
+/**
+ * Tower 3D's `limits.foot`: what extensions draw at the end of the HUD's rate limits. The HUD is drawn again and again,
+ * so `slotHtml` goes in its html and `place` puts the mounted views in it after each draw; nothing until Tower 3D's
+ * declaration has arrived, which names the region and its kit.
+ */
+export function limitsFoot(deps: Pick<DeskViewsDeps, 'declared'>, hosting: () => ViewHost) {
+  let made: ReturnType<ViewHost['slots']> | undefined
+  const slots = () => (made ??= deps.declared() && hosting().slots('limits.foot'))
+  return {
+    slotHtml: (limits: Subject) => slots()?.slotHtml(limits) ?? '',
+    place: (hud: HTMLElement, limits: Subject) => slots()?.place(hud, [limits]),
+  }
+}
+
 /** The reader's view: a checkout's review thread where no desk is, `reviews/checkout-thread` on its subject. */
 export function readerView(deps: Pick<DeskViewsDeps, 'board'>, hosting: () => ViewHost) {
   let held: { key: string; hosted: Hosted } | undefined

@@ -8,15 +8,13 @@
 import { clientOf } from '/lib/client.js'
 
 type Drafts = typeof import('/x/drafts/drafts.js')
-type Quota = typeof import('/x/quota/quota.js')
 type Reviews = typeof import('/x/reviews/reviews.js')
 type Panel = typeof import('/x/reviews/panel.js')
 
 /** Loads the clients: their words, one record. */
 export async function startClients() {
-  const [drafts, quota, reviews, panel] = await Promise.all([
+  const [drafts, reviews, panel] = await Promise.all([
     clientOf<Drafts>('/x/drafts/drafts.js', { draftsOf: () => undefined, draftItem: () => undefined, draftTitles: () => ({ title: () => '', prune: () => {} }) }),
-    clientOf<Quota>('/x/quota/quota.js', { commandProbes: () => [] }),
     clientOf<Reviews>('/x/reviews/reviews.js', { reviewerOf: () => undefined }),
     clientOf<Panel>('/x/reviews/panel.js', {
       cardReviews: () => undefined,
@@ -25,7 +23,7 @@ export async function startClients() {
       threadCheckout: (c) => c.checkout,
     }),
   ])
-  return { ...drafts, ...quota, ...reviews, ...panel }
+  return { ...drafts, ...reviews, ...panel }
 }
 
 export type Clients = Awaited<ReturnType<typeof startClients>>

@@ -1,5 +1,5 @@
 import { attending, attendNext, watchedIn } from '/lib/attend.js'
-import { boardSubject, callOf, can, cardSubject, noLongerOffered, offeredCall, parentOf, projectOfKey, runVerb, sentHome, shownSubject, subjectAt } from '/lib/board.js'
+import { boardSubject, callOf, can, cardSubject, limitsSubject, noLongerOffered, offeredCall, parentOf, projectOfKey, runVerb, sentHome, shownSubject, subjectAt } from '/lib/board.js'
 import { briefCss } from '/lib/brief.js'
 import { CAPABILITIES } from '/lib/capabilities.js'
 import { addedTidyOf, ATTENTION_MEANS, ATTENTION_NAME, attentionOrder, boardErrorTitle, untestedHtml, discardAsk, discardedLine, DISMISS_TITLE, heededAsks, heededWaits, heldActions, HOST_ATTENTION, HOST_MEANS, HOST_NAME, hostState, isAsk, keptLine, killShellAsk, letGoAsk, letGoneLine, loudest, neighboursIn, nextAttended, offDutyVerb, ON_DUTY_MEANS, reapAsk, resumeAllAsk, resumeStranded, sendHomeAsk, shownKey, SOUNDS, strandedOf, tidiedLine, tidyAllAsk, verbLabel, WAITING_MEANS, WAITING_NAME, WORKTREE_ASK, WORKTREE_DONE, WORKTREE_VERB_NAME } from '/lib/cards.js'
@@ -23,7 +23,6 @@ import { ago, esc, plural } from '/lib/words.js'
 import { domId } from '/lib/morph.js'
 import { subjectButtonHtml } from '/lib/elements.js'
 import { menuPins, subjectMenu as menuOf } from '/lib/palette.js'
-import { probedLines } from './clients.js'
 import { HOME, SKYLINE, cardIdOf, floorOfView, hashOf, isHome, located, mainClass, mainViewOf, sameRoom, viewOf } from './view.js'
 import { regions } from './regions.js'
 import { dialogs } from './dialogs.js'
@@ -59,7 +58,6 @@ import { gapBeside, isCut, lineWidth, roomOf } from './fit.js'
  * @import { Press, CommandKit, Placing } from '/lib/view.js'
  * @import { Viewer } from '/lib/viewer.js'
  * @import { AsideGroup, AsideLine, Beside, Pinning } from './subject-menus.js'
- * @import { ReadAnswer } from '../../extensions/quota/client/quota.ts'
  * @import { MainView } from './view.js'
  * @import { Draft } from '../../extensions/drafts/client/drafts.ts'
  */
@@ -128,6 +126,7 @@ function render() {
   paintKeys()
   morphPanel($('board-sign'), boardSignHtml())
   paintLimits()
+  limitsFoot.place($('limits'), board().limits.map(limitsSubject))
   const floors = $('floors')
   // The selected worker's row stays where a move or a click left it while in sight, so a move key's target stays in view.
   const anchor = sightAnchorOf(floors, selected())
@@ -446,7 +445,7 @@ function noticeShown(all) {
   shownPrimed = true
 }
 
-const { origins, wireCrewGrips, toggleSection, toggleCrewFold, forgetFold, toggleFloor, floorHtml, boardSignHtml, paintLimits, railHtml, paintKeys, closeDrawer, toggleSide } = await sidebar({ render, selected, callsign, heldWhy, heldHtml, letGoHtml, unresumableHtml, board, pageNow, floorOf, paint, viewer, keepViewer, findCard, at, trayRowsHtml: (f) => trayRowsHtml(f), heed, withKeys, opensHtml: (subject) => opensHtml(subject), holdsOf: (region) => placing().regions.find((r) => r.id === region)?.holds ?? [], regionLayout: (region) => { const p = placing(); return { region: p.regions.find((r) => r.id === region), entry: p.layout[region] } } })
+const { origins, wireCrewGrips, toggleSection, toggleCrewFold, forgetFold, toggleFloor, floorHtml, boardSignHtml, paintLimits, railHtml, paintKeys, closeDrawer, toggleSide } = await sidebar({ render, selected, callsign, heldWhy, heldHtml, letGoHtml, unresumableHtml, board, pageNow, floorOf, paint, viewer, keepViewer, findCard, at, trayRowsHtml: (f) => trayRowsHtml(f), limitsFootHtml: (limits) => limitsFoot.slotHtml(limitsSubject(limits)), heed, withKeys, opensHtml: (subject) => opensHtml(subject), holdsOf: (region) => placing().regions.find((r) => r.id === region)?.holds ?? [], regionLayout: (region) => { const p = placing(); return { region: p.regions.find((r) => r.id === region), entry: p.layout[region] } } })
 watchCalls(/** @type {HTMLElement} */ (document.querySelector('.side')))
 wireCrewGrips($('floors'))
 
@@ -1460,6 +1459,9 @@ const mainRegion = regions({
 /** A floor's trays, a view per collection (`floor.trays`), mounted by the main pane's region code and placed in the sidebar's paint. */
 const floorTrays = mainRegion.rows('floor.trays', 'tray')
 
+/** What extensions draw under each command's limits (`limits.foot`), placed in the limits' paint. */
+const limitsFoot = mainRegion.slots('limits.foot')
+
 /** The dialog over the page (`board.dialog`): a view display asks for there, the page going on behind it. */
 const boardDialog = mainRegion.dialog('board.dialog', $('toasts'))
 
@@ -1940,11 +1942,6 @@ document.addEventListener('click', async (e) => {
     const name = /** @type {string} */ (wtName)
     if (WORKTREE_ASK[verb] && !(await ask(WORKTREE_ASK[verb](name), WORKTREE_VERB_NAME[verb].replace(/^./, (l) => l.toUpperCase())))) return
     return told(pressing(wtCall, () => tower.run(JSON.parse(/** @type {string} */ (wtCall.dataset.wtCall))))).then((r) => r && toast(`${WORKTREE_DONE[verb]} ${name}${keptLine(r)}`))
-  }
-  const probeRun = target.closest('[data-probe-run]')
-  if (probeRun) {
-    const { probeCommand } = /** @type {HTMLElement} */ (probeRun).dataset
-    return told(pressing(probeRun, () => runVerb({ verb: 'quota/read-now', call: probeCommand === undefined ? {} : { command: probeCommand } }))).then((r) => r && toast(probedLines(/** @type {ReadAnswer} */ (r))))
   }
   const tidyCall = target.closest('[data-tidy-call]')
   if (tidyCall) return (await ask(/** @type {string} */ (tidyCall.dataset.tidyAsk), 'Tidy')) && told(pressing(tidyCall, () => tower.run(/** @type {Call<'tidy'>} */ (JSON.parse(/** @type {string} */ (tidyCall.dataset.tidyCall)))))).then((r) => r && toast(tidiedLine(r)))

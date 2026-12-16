@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-11",
-  "reviewed": "2026-12-12",
+  "reviewed": "2026-12-16",
   "refs": [
     "hub/extensions/quota/extension.json",
     "hub/extensions/quota/server.ts",
@@ -28,6 +28,7 @@
     "hub/src/bridge/rate-limits.ts#readingStreams",
     "hub/extensions/quota/client/quota.ts#quotaOf",
     "hub/extensions/quota/client/quota.ts#probeLine",
+    "hub/extensions/quota/client/probe.ts#mount",
     "hub/src/shared/paths.ts#systemStreamsPath",
     "hub/test/fixtures/probe-usage.out",
     "hub/test/fixtures/probe-quota.jsonl",
@@ -96,8 +97,13 @@ Facts go in a log ([[logs-are-facts]]); what they mean is folded.
 - *How it stands, derived.* The extension folds its stream ([`step`](ref:hub/extensions/quota/status.ts#step),
   [`statusOf`](ref:hub/extensions/quota/status.ts#statusOf)) into `x.quota` on the board: state, last read, last
   error and `nextAt`, a time rather than "due now", for the default command and for each in `commands`. Its client
-  draws it under the limits ([`quotaOf`](ref:hub/extensions/quota/client/quota.ts#quotaOf),
-  [`probeLine`](ref:hub/extensions/quota/client/quota.ts#probeLine)); its reads (`tower x quota limits`,
+  words it ([`quotaOf`](ref:hub/extensions/quota/client/quota.ts#quotaOf),
+  [`probeLine`](ref:hub/extensions/quota/client/quota.ts#probeLine)), and its view `quota/probe`
+  ([`mount`](ref:hub/extensions/quota/client/probe.ts#mount)) draws it in a renderer's region on a command's limits
+  (`limits.foot`, [[ui-model]]): a line at `row`, a lamp with its name at `chip`, each with a read now that says what it
+  came to. No renderer names quota. It is a view because the line says how long ago and how soon: the view words it
+  again every second from the renderer's clock while the board stays still, where a badge would go stale or bring every
+  renderer a kind of text that counts. Its reads (`tower x quota limits`,
   `tower x quota probes`) and the doctor's check `reading` answer from the same folds
   ([`commandLimitsLine`](ref:hub/extensions/quota/status.ts#commandLimitsLine)), and `quota/read-now` reads through the
   path a tick takes.

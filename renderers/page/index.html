@@ -59,15 +59,11 @@ dialog h2 { margin: 0 0 var(--sp-l); color: var(--heading); font: var(--display-
 .limits .asof { color: var(--faint); }
 .limits .account { display: grid; gap: var(--sp-m); }
 .limits .command { color: var(--ink); }
-.limits .account:has(.asof.stale) > div { opacity: .5; }
+.limits .account:has(.asof.stale) > div:not([data-slot-of]) { opacity: .5; }
 .limits .asof.stale { color: var(--ink); }
-.limits .probe { display: flex; align-items: center; gap: var(--sp-xs); margin-top: calc(-1 * var(--sp-s)); color: var(--faint); }
-.limits .probe .lamp { width: 7px; height: 7px; }
-.limits .probe-run { flex: none; margin-left: auto; padding: 0 var(--sp-xs); border: 0; background: none; color: var(--muted); font-size: inherit; text-decoration: underline dotted; cursor: pointer; }
-.limits .probe-run:hover { color: var(--ink); }
+.limits [data-slot-of="limits.foot"] { margin-top: calc(-1 * var(--sp-s)); }
 .limits .extra { margin-top: calc(-1 * var(--sp-s)); color: var(--faint); }
 .limits .extra.spent { color: var(--broken-text); }
-.limits .probe:is(.working, .broken) { color: var(--muted); }
 .side-sections { display: grid; grid-template-columns: minmax(0, 1fr); border-bottom: 1px solid var(--line); }
 .side-sections:not(:has(> .side-section:not([hidden]))) { display: none; }
 .side-section { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 var(--sp-l) var(--sp-s); }

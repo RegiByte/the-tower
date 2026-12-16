@@ -3,7 +3,8 @@
     { "id": "card.desk", "subject": "card", "holds": ["badges", "lines", "verbs"], "overflows": ["wrap"], "description": "the worker's panel at its desk" },
     { "id": "floor.console", "subject": "floor", "holds": ["tidy"], "overflows": ["wrap"], "description": "the floor's Tidy" },
     { "id": "conversation.head", "subject": "conversation", "holds": ["badges"], "overflows": ["wrap"], "description": "the conversation's heading in the logbook" },
-    { "id": "lines.acts", "subject": "lines", "holds": ["views"], "scale": "row", "arity": "one", "description": "under lines picked in a worker's Changes at its desk: what writes a note on them" }
+    { "id": "lines.acts", "subject": "lines", "holds": ["views"], "scale": "row", "arity": "one", "description": "under lines picked in a worker's Changes at its desk: what writes a note on them" },
+    { "id": "limits.foot", "subject": "limits", "holds": ["views"], "scale": "chip", "arity": "all", "description": "at the end of the HUD's rate limits, the default command's: every view offered, each a chip" }
   ],
   "kit": ["region", "toast", "display", "now"],
   "keeps": [

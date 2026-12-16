@@ -1809,6 +1809,43 @@
               }
             ],
             "regions": []
+          },
+          {
+            "id": "quota",
+            "provides": "quota",
+            "version": "1.2",
+            "title": "Quota probe",
+            "bundled": true,
+            "state": "started",
+            "problems": [],
+            "verbs": [],
+            "reads": [],
+            "facts": [],
+            "commands": [],
+            "slots": [],
+            "subjects": [],
+            "views": [
+              {
+                "id": "quota/probe",
+                "module": "probe.js",
+                "export": "mount",
+                "on": [
+                  "limits"
+                ],
+                "scales": [
+                  "row",
+                  "chip"
+                ],
+                "needs": [
+                  "toast"
+                ],
+                "words": {
+                  "label": "Quota probe",
+                  "hint": "when the command's limits were last read, when they are read next, and a read now"
+                }
+              }
+            ],
+            "regions": []
           }
         ],
         "viewers": {},
@@ -3770,6 +3807,43 @@
               }
             ],
             "regions": []
+          },
+          {
+            "id": "quota",
+            "provides": "quota",
+            "version": "1.2",
+            "title": "Quota probe",
+            "bundled": true,
+            "state": "started",
+            "problems": [],
+            "verbs": [],
+            "reads": [],
+            "facts": [],
+            "commands": [],
+            "slots": [],
+            "subjects": [],
+            "views": [
+              {
+                "id": "quota/probe",
+                "module": "probe.js",
+                "export": "mount",
+                "on": [
+                  "limits"
+                ],
+                "scales": [
+                  "row",
+                  "chip"
+                ],
+                "needs": [
+                  "toast"
+                ],
+                "words": {
+                  "label": "Quota probe",
+                  "hint": "when the command's limits were last read, when they are read next, and a read now"
+                }
+              }
+            ],
+            "regions": []
           }
         ],
         "viewers": {},
@@ -5704,6 +5778,43 @@
                 "words": {
                   "label": "Review threads",
                   "hint": "the floor's review threads by checkout, and those filed once their work landed"
+                }
+              }
+            ],
+            "regions": []
+          },
+          {
+            "id": "quota",
+            "provides": "quota",
+            "version": "1.2",
+            "title": "Quota probe",
+            "bundled": true,
+            "state": "started",
+            "problems": [],
+            "verbs": [],
+            "reads": [],
+            "facts": [],
+            "commands": [],
+            "slots": [],
+            "subjects": [],
+            "views": [
+              {
+                "id": "quota/probe",
+                "module": "probe.js",
+                "export": "mount",
+                "on": [
+                  "limits"
+                ],
+                "scales": [
+                  "row",
+                  "chip"
+                ],
+                "needs": [
+                  "toast"
+                ],
+                "words": {
+                  "label": "Quota probe",
+                  "hint": "when the command's limits were last read, when they are read next, and a read now"
                 }
               }
             ],

@@ -1160,6 +1160,7 @@ export function regions(deps) {
     onPick: (fn) => void (pickMain = fn),
     tabsAt,
     rows,
+    slots: hosting.slots,
     sections,
     entries,
     dialog,

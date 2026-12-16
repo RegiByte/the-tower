@@ -1,4 +1,4 @@
-import type { Board, Card, CardConversation, CardShown, Floor, FloorCollection, FloorItem } from '../bridge/board.ts'
+import type { Board, Card, CardConversation, CardShown, CommandLimits, Floor, FloorCollection, FloorItem } from '../bridge/board.ts'
 import type { ExtensionSubject } from './extensions.ts'
 import { mediaTypeOf } from './media.ts'
 import type { ShelfEntry } from './model.ts'
@@ -148,6 +148,13 @@ export type SettingsTab = (typeof SETTINGS_TABS)[number]
  */
 export const settingsSubject = (tab: SettingsTab): Subject => ({ kind: 'settings', key: `settings:${tab}`, value: { tab } })
 
+/**
+ * One command's limits, an entry of `board.limits`, a child of the board: `limits:<command>`, or `limits` alone in a
+ * single-command system. Views, commands and regions are on it (`limits.foot`, under the limits a renderer draws); no
+ * fold is. @since 2.84
+ */
+export const limitsSubject = (limits: CommandLimits): Subject => ({ kind: 'limits', key: limits.command === undefined ? 'limits' : `limits:${limits.command}`, value: limits })
+
 /** The key of a floor's collection's item. */
 export const itemKey = (project: string, collection: string, id: string) => `item.${collection}:${project}/${id}`
 
@@ -209,7 +216,7 @@ const ownParts = (rest: string): { instance: string; entry: string } => {
 }
 
 /**
- * The key of the subject `subject` belongs to: a floor's and a settings tab's the board, a card's, a collection's and a shelf entry's its
+ * The key of the subject `subject` belongs to: a floor's, a settings tab's and a command's limits' the board, a card's, a collection's and a shelf entry's its
  * floor, a conversation's, a showing's and lines' its card, an item's its collection, a said's its conversation, a
  * section's and a passage's the document it is part of, an own kind's the subject it was found in. The board belongs to
  * none. @since 1.98
@@ -218,7 +225,7 @@ export const parentOf = (subject: Subject): string | undefined => {
   const { kind, key, project } = subject
   const value = subject.value as { card?: string; collection?: string; conversation?: string; of?: string }
   if (kind === 'board') return undefined
-  if (kind === 'floor' || kind === 'settings') return 'board'
+  if (kind === 'floor' || kind === 'settings' || kind === 'limits') return 'board'
   if (kind === 'card' || kind === 'collection' || kind === 'shelf') return `floor:${project}`
   if (kind === 'conversation' || kind === 'shown' || kind === 'lines' || kind === 'file') return `card:${value.card}`
   if (kind === 'said') return `conversation:${value.conversation}`
@@ -262,7 +269,7 @@ const ownAt = (board: Board, kind: string, rest: string): Subject | undefined =>
 
 /**
  * The subject `key` names on the board now, as its constructor names it: a card, a conversation, a showing, an item, a
- * collection, a shelf entry, a floor, the board, or an entry of a running extension's own kind.
+ * collection, a shelf entry, a floor, a command's limits (@since 2.84), the board, or an entry of a running extension's own kind.
  */
 export const subjectAt = (board: Board, key: string): Subject | undefined => {
   if (key === 'board') return boardSubject(board)
@@ -286,6 +293,7 @@ export const subjectAt = (board: Board, key: string): Subject | undefined => {
     const f = board.floors.find((f) => f.id === rest)
     return f && floorSubject(f)
   }
+  if (kind === 'limits') return board.limits.map(limitsSubject).find((s) => s.key === key)
   if (isOwnKind(kind)) return ownAt(board, kind, rest)
   const slash = rest.indexOf('/')
   const floor = board.floors.find((f) => f.id === rest.slice(0, slash))

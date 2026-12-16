@@ -1,6 +1,7 @@
 import type { Board } from '../bridge/board.ts'
 import { actionId, actionWords, addedActions, commandUrl, glyphHtml, glyphOf, heldActions, isCommand, rankedActions, runVerb, viewGlyphOf } from './adds.ts'
 import { esc } from './cards.ts'
+import { domId } from './dom-id.ts'
 import { toolbarButtonHtml, toolbarHtml } from './elements.ts'
 import type { Action, Added } from './extensions.ts'
 import { importServed } from './import-served.ts'
@@ -641,9 +642,49 @@ export function viewHost(deps: HostDeps) {
     }
   }
 
+  /**
+   * The region `id` drawn inside html the renderer draws again and again with `morph`, once for each of many subjects
+   * (`limits.foot`, under each command's limits). `slotHtml` goes where a subject's region goes: an owned slot, which a
+   * morph leaves whole, or nothing while the region offers no view there. `place` then mounts each subject's region in the
+   * slot the html holds for it, updates those already there, and closes those whose slot is gone.
+   * @since 2.84
+   */
+  function slots(id: string) {
+    const held = new Map<string, { el: HTMLElement; region: RegionHandle }>()
+    const slotId = (subject: Subject) => domId(id.replaceAll('.', '-'), subject.key)
+    const offers = (subject: Subject) => {
+      const region = declared().find((r) => r.id === id)
+      return region !== undefined && offeredIn(views(), region, layout(), deps.kit, subject).length > 0
+    }
+
+    const mount = (subject: Subject) => {
+      const el = document.createElement('div')
+      const made = { el, region: regionIn(el, id, subject, {}) }
+      held.set(subject.key, made)
+      return made
+    }
+
+    return {
+      slotHtml: (subject: Subject) => (offers(subject) ? `<div id="${esc(slotId(subject))}" data-owned data-slot-of="${esc(id)}"></div>` : ''),
+      place(root: HTMLElement, subjects: Subject[]) {
+        const placed = subjects.flatMap((subject) => {
+          const slot = root.querySelector(`[id="${CSS.escape(slotId(subject))}"]`)
+          if (!slot) return []
+          const was = held.get(subject.key)
+          was?.region.update(subject)
+          const { el } = was ?? mount(subject)
+          if (el.parentElement !== slot) slot.replaceChildren(el)
+          return [subject.key]
+        })
+        for (const [key, { region }] of held) if (!placed.includes(key)) (region.close(), held.delete(key))
+      },
+    }
+  }
+
   return {
     mountView,
     region: regionIn,
+    slots,
     moduleOf,
     /** A view's module, when it has arrived. */
     loaded: (view: View) => modules.get(urlOf(view)),

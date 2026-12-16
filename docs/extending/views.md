@@ -88,6 +88,19 @@ const hosted = host.mountView(view, el, subject, { scale: 'pane', options: {} })
 const region = host.region(el, 'lines.acts', subject, {})                        // the one the layout picks
 ```
 
+A view mounted inside html your renderer writes again must not be written over. `host.slots(id)` (since 2.84) places a
+region there, once per subject:
+
+```js
+const feet = host.slots('limits.foot')
+morph(panel, board.limits.map((l) => limitsHtml(l) + feet.slotHtml(limitsSubject(l))).join('')) // on each draw
+feet.place(panel, board.limits.map(limitsSubject))                                              // on each board
+```
+
+`slotHtml` is the region's place in your html, which `morph` of `/lib/morph.js` leaves whole, and nothing while the
+region offers no view; `place` mounts each subject's region in its place, updates those already there and closes those
+whose place is gone.
+
 Modules are imported by their whole address, so a host works in a classic script framed at an opaque origin.
 `ask(text, verb)` in `/lib/chrome.js` is a confirm dialog for any renderer (lend it as `confirm: ask`), and `asking()`
 says whether it waits, so your keys stand back.
@@ -108,7 +121,15 @@ a command `on: ["lines"]` runs on them, and a view `on: ["lines"]` is drawn ther
 the lines dispatches a bubbling `done` event on its host, and the Changes let the pick go. Lines can be picked while
 the worker's checkout is live and something is offered on them. The viewer kinds (`lines`, `file`, `said`, `section`,
 `subsection`, `passage`, `settings`) are ones a view, a command or a region may be on; a fold on one is refused, since
-the board never carries the subject to fold.
+the board never carries the subject to fold. A command's `limits` take no fold either: the board carries them, with no
+place for an extension's part.
+
+**Under a command's limits.** A `limits` subject (`limitsSubject(entry)` in `/lib/board.js`, since 2.84) is one entry of
+`board.limits`: a command's rate limits, when they were read and its extra usage, `command` absent in a single-command
+system. The tower page draws `limits.foot` under each, at `row`, and Tower 3D at the end of its HUD's limits, the default
+command's, at `chip`; both draw every view offered. A view there that says how long ago or how soon words it again from
+`kit.now` on a timer of its own, since the board doesn't move with the clock, and clears the timer in `close`.
+[`extensions/quota`](../../extensions/quota/)'s `probe` is one to copy: a line and its "read now", at both scales.
 
 **The composer region.** At the foot of a worker's Brief the page asks the kit for `card.composer`, a region holding one
 view `on: ["card"]` at `row` scale: what writes to the worker. With none offered, or the layout hiding it, the Brief

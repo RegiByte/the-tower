@@ -762,6 +762,10 @@
         },
         "linesAt": {
           "since": "2.0",
+        "limitsSubject": {
+          "since": "2.84",
+          "stability": "provisional"
+        },
           "stability": "provisional"
         },
         "linesSubject": {

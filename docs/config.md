@@ -204,7 +204,7 @@ it was an extension.
 
 `"extensions": { "quota": { "off": true } }` turns it off: the limits then refresh only during sessions' turns. How it
 stands (its last read, why it failed, when it reads next) is the board's `x.quota`, the default command's with every
-command's in `commands`, drawn under the limits in both renderers (Tower 3D draws the default command's), in `tower x quota probes` and in `tower doctor` (its check, `quota/reading`); its latest reads are at
+command's in `commands`, drawn under the limits in both renderers by the extension's view `quota/probe` (Tower 3D draws the default command's), in `tower x quota probes` and in `tower doctor` (its check, `quota/reading`); its latest reads are at
 `GET /quota/reads`. A press of "read now" in either renderer, `tower x quota read-now` or
 `POST /quota/read-now` reads at once, each command at most once a minute: `{ "command": "work" }` reads one, and left
 out it reads every command in turn. The old spelling, `"probes": { "quota": { "off": true } }`, is refused since

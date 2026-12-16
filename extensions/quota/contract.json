@@ -10,6 +10,7 @@
     "streams.reads.u",
     "streams.reads.f",
     "streams.reads.p",
+    "client.probe.js#mount",
     "client.quota.js#PROBE_ATTENTION",
     "client.quota.js#PROBE_STATE_NAME",
     "client.quota.js#commandProbe",
