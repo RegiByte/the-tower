@@ -163,8 +163,9 @@ offers each as "Open <label>". The view's `tab` export is the entry's tally. Its
 **Leaving a region.** `optsOut` (since 2.84) on a view or a command names the regions it is not offered in though they
 would draw it, where its extension already has a way in: the policies view is on a floor, which its tray opens, so it
 names `floor.section` and the floor draws no second button for it. It hides that view or command alone, in every
-renderer with a region of that id, at the bottom of the layout (`declaredLayout`): a user whose layout orders or pins it
-there has it drawn. The palette still offers it.
+renderer with a region of that id, at the bottom of the layout (`declaredLayout`): a user whose layout names it in that
+region's `order` has it drawn, and so does a pin where the region pins what it is (a command in `board.sign`; not a view
+in `floor.section`, which `tower config check` refuses). The palette still offers it.
 
 **The settings dialog.** `tower/settings` is a core view in `board.dialog`, a tab per region it declares
 (`settings.appearance`, `settings.access`, `settings.alerts`, `settings.layout`, `settings.extensions`), each of arity
