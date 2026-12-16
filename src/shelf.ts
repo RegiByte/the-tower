@@ -2,7 +2,7 @@
 import { existsSync, globSync } from 'node:fs'
 import path from 'node:path'
 import type { Shown } from './bridge/facts.ts'
-import { shelfItem, type Project, type Renderer, type ShelfEntry } from './shared/model.ts'
+import { shelfItem, type Project, type ShelfEntry } from './shared/model.ts'
 
 /** Numbers in names count as numbers: session 10 comes after session 9. */
 const byName = (a: string, b: string): number => a.localeCompare(b, undefined, { numeric: true })
@@ -59,10 +59,10 @@ export const shownServes = (shown: Shown[], file: string): boolean =>
 export const SHELF_KINDS = ['html', 'md', 'url', 'link', 'renderer', 'item'] as const
 
 /**
- * What keeps an entry off the shelf, `undefined` when nothing does: `renderers` are the ones the tower serves,
+ * What keeps an entry off the shelf, `undefined` when nothing does: `renderers` are the names of those the tower knows,
  * `collections` the ids of the project's collections.
  */
-export const shelfProblem = (project: Project, entry: ShelfEntry, renderers: Renderer[], collections: string[]): string | undefined => {
+export const shelfProblem = (project: Project, entry: ShelfEntry, renderers: string[], collections: string[]): string | undefined => {
   if (typeof entry.label !== 'string' || !entry.label) return 'has no "label": the name the shelf shows it by'
   const kinds = SHELF_KINDS.filter((kind) => kind in entry)
   if (kinds.length !== 1) return `has ${kinds.length ? kinds.join(' and ') : `none of ${SHELF_KINDS.join(', ')}`}: an entry is exactly one of ${SHELF_KINDS.join(', ')}`
@@ -70,7 +70,7 @@ export const shelfProblem = (project: Project, entry: ShelfEntry, renderers: Ren
   if (typeof value !== 'string' || !value) return `has ${kinds[0]} ${JSON.stringify(value)}: it takes a string`
   if ('html' in entry && !existsSync(path.join(project.hub, entry.html))) return `html: no file at ${path.join(project.hub, entry.html)} (paths are relative to the hub)`
   if (('url' in entry || 'link' in entry) && !/^https?:\/\//.test(value)) return `${kinds[0]}: ${JSON.stringify(value)} is no http(s) URL`
-  if ('renderer' in entry && !renderers.some((r) => r.name === entry.renderer)) return `renderer: "${entry.renderer}" is none of the renderers: ${renderers.map((r) => r.name).join(', ')}`
+  if ('renderer' in entry && !renderers.includes(entry.renderer)) return `renderer: "${entry.renderer}" is none of the renderers: ${renderers.join(', ')}`
   if ('item' in entry) {
     if (!/^[^/]+\/[^/]+$/.test(entry.item)) return `item: "${entry.item}" is no "<collection>/<id>"`
     const { collection } = shelfItem(entry)

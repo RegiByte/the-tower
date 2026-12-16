@@ -319,6 +319,11 @@ shows after `tower extensions restart <id>`, as code does. Turning the capabilit
 (`projects.<p>.capabilities.<cap>.off`) hides its shelf entries and items there; its renderers are the tower's, on no
 floor. `tower config check` checks each contributed shelf entry on each floor, at `extensions.<id>.shelf[<n>]`.
 
+While an extension is off, or refused, its renderer's address answers a page naming the extension, why it doesn't run
+and what to do (since 2.86), and so does a shelf entry framing it: the floor's other entries are untouched, and `tower
+config check` warns of it. The config's `renderer` naming it leaves `/` saying the same, every other renderer still
+open at its own address.
+
 ```json
 {
   "id": "lobby", "version": "1.0", "title": "Lobby", "requires": { "tower": "2.13" },

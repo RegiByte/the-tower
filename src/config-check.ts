@@ -6,7 +6,7 @@
  */
 import { existsSync, statSync } from 'node:fs'
 import path from 'node:path'
-import { contributedRenderers, offeredThemes, guidanceOf, manifestOf, parseSettings, resolve, type Found, type OfferedTheme, type Resolved } from './bridge/extensions.ts'
+import { contributedRenderers, heldLine, heldRenderers, offeredThemes, guidanceOf, manifestOf, parseSettings, resolve, type Found, type HeldRenderer, type OfferedTheme, type Resolved } from './bridge/extensions.ts'
 import { zodOf } from './shared/json-schema.ts'
 import { discover } from './extensions.ts'
 import { API_VERSION } from './shared/api.ts'
@@ -45,6 +45,7 @@ import {
   type EditorAction,
   type Project,
   type Renderer,
+  type ShelfEntry,
 } from './shared/model.ts'
 import { keysProblems } from './shared/keymap.ts'
 import { isObject, probesGone, readConfig, validArgv } from './system.ts'
@@ -279,7 +280,7 @@ const projectCommand = (config: Config, key: string, command: unknown): ConfigPr
   return names.includes(command) ? [] : [fail(key, `names no command of runtimes.claude.argv: they are ${names.join(', ')}`)]
 }
 
-const projectProblems = (config: Config, id: string, project: Project, renderers: Renderer[] | undefined, extensions: Extensions): ConfigProblem[] => {
+const projectProblems = (config: Config, id: string, project: Project, renderers: Renderer[] | undefined, held: Record<string, HeldRenderer>, extensions: Extensions): ConfigProblem[] => {
   const at = `projects.${id}`
   if (id === TOWER_WIDE) return [fail(at, `"${TOWER_WIDE}" is the folder of the tower-wide collections, never a floor's id: pick another`)]
   if (!isObject(project)) return [fail(at, 'takes an object: name, hub and repos at least')]
@@ -289,6 +290,11 @@ const projectProblems = (config: Config, id: string, project: Project, renderers
     ...(project.repos === undefined ? [fail(`${at}.repos`, 'takes a list of absolute directories, [] for none')] : directories(`${at}.repos`, project.repos, 'absolute directories')),
   ]
   if (shape.some((p) => p.key === `${at}.hub`)) return [...unknownKeys(`${at}.`, project, PROJECT_KEYS), ...shape]
+  const served = renderers?.map((r) => r.name)
+  const known = served && [...new Set([...served, ...Object.keys(held)])]
+  /** Why an entry naming the renderer of an extension that doesn't run shows nothing: the tower takes it, and shows it once that runs. */
+  const heldEntry = (entry: ShelfEntry): string[] =>
+    'renderer' in entry && served && !served.includes(entry.renderer) && Object.hasOwn(held, entry.renderer) ? [heldLine(entry.renderer, held[entry.renderer])] : []
   const collectionIds = [config.collections, project.collections].flatMap((c) => (isObject(c) ? Object.keys(c) : []))
   const shelf =
     project.shelf === undefined
@@ -297,15 +303,16 @@ const projectProblems = (config: Config, id: string, project: Project, renderers
         ? [fail(`${at}.shelf`, 'takes a list of entries')]
         : project.shelf.flatMap((entry, n) => {
             if (!isObject(entry)) return [fail(`${at}.shelf[${n}]`, `takes an object: a label and one of ${SHELF_KINDS.join(', ')}`)]
-            const problem = renderers && shelfProblem(project, entry, renderers, collectionIds)
-            return [...unknownKeysAt(`${at}.shelf[${n}]`, entry, shelfKeys(entry)), ...(problem ? [fail(`${at}.shelf[${n}]`, problem)] : [])]
+            const key = `${at}.shelf[${n}]`
+            const problem = known && shelfProblem(project, entry, known, collectionIds)
+            return [...unknownKeysAt(key, entry, shelfKeys(entry)), ...(problem ? [fail(key, problem)] : heldEntry(entry).map((why) => warn(key, why)))]
           })
   const onFloor = [...extensions.resolved.accepted.values()].filter((a) => !a.off.includes(id))
   const floorCollectionIds = [...collectionIds, ...onFloor.flatMap((a) => Object.entries(a.manifest.collections ?? {}).flatMap(([c, { scope }]) => (scope === 'system' ? [] : [c])))]
   const contributedShelf = onFloor.flatMap((a) =>
     (a.manifest.shelf ?? []).flatMap((entry, n) => {
-      const problem = renderers && shelfProblem(project, entry, renderers, floorCollectionIds)
-      return problem ? [warn(`extensions.${a.id}.shelf[${n}]`, `on ${id}'s shelf: ${problem}`)] : []
+      const problem = known && shelfProblem(project, entry, known, floorCollectionIds)
+      return (problem ? [problem] : heldEntry(entry)).map((why) => warn(`extensions.${a.id}.shelf[${n}]`, `on ${id}'s shelf: ${why}`))
     }),
   )
   return [
@@ -360,6 +367,7 @@ export const configProblems = (config: Config): ConfigProblem[] => {
   const found = discover(isObject(config.extensions) ? config : { ...config, extensions: undefined })
   const extensions: Extensions = { found, resolved: resolve(found, { ...config, projects: Object.fromEntries(projects) }, API_VERSION) }
   const contributed = contributedRenderers(extensions.resolved.accepted.values())
+  const held = heldRenderers(extensions.resolved.refused.values())
   const renderers = (() => {
     try {
       return renderersOf(config, contributed)
@@ -390,9 +398,9 @@ export const configProblems = (config: Config): ConfigProblem[] => {
     ...unknownKeysEach('renderers', config.renderers, RENDERER_KEYS),
     ...checked('renderers', () => themesOf(config, {})),
     ...themeProblems(config, offeredThemes(extensions.resolved.accepted.values())),
-    ...unrooted(config, contributed).map((name): ConfigProblem => ({ level: 'warn', key: `renderers.${name}`, problem: 'sets no "root", and no accepted extension contributes it: it serves nothing until one does, or give it the directory its built files are in' })),
+    ...unrooted(config, contributed).map((name): ConfigProblem => ({ level: 'warn', key: `renderers.${name}`, problem: Object.hasOwn(held, name) ? heldLine(name, held[name]) : 'sets no "root", and no accepted extension contributes it: it serves nothing until one does, or give it the directory its built files are in' })),
     ...(renderers ?? []).flatMap((r): ConfigProblem[] => (r.problem ? [{ level: 'warn', key: `renderers.${r.name}`, problem: `${r.root}/${r.problem}: it declares no regions` }] : [])),
-    ...(renderers ? checked('renderer', () => defaultRenderer(config, renderers)) : []),
+    ...(renderers ? checked('renderer', () => defaultRenderer(config, renderers, held)) : []),
     ...(renderers ?? []).flatMap((r) => layoutOptionProblems(r.name, r.configLayout, extensions.resolved)),
     ...(renderers ?? []).flatMap((r) => {
       const declared = declaredOf(r)
@@ -408,7 +416,7 @@ export const configProblems = (config: Config): ConfigProblem[] => {
     ...(config.keys === undefined ? [] : keysProblems(config.keys, addedIds(extensions.resolved)).map(({ level, at, problem }) => ({ level, key: `keys${at}`, problem }))),
     ...extensionEntries(config, extensions),
     ...towerClashes(config, extensions),
-    ...projects.flatMap(([id, project]) => projectProblems(config, id, project, renderers, extensions)),
+    ...projects.flatMap(([id, project]) => projectProblems(config, id, project, renderers, held, extensions)),
   ].filter((p) => !isMoved(p))
 }
 
