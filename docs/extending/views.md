@@ -120,7 +120,7 @@ fills it:
 
 **A tab's words.** `host.tabWords(view, subject)` of your `viewHost` (since 2.88) says what the
 tab of a view not mounted yet says: its words, `undefined` for no tab there now, or `'waiting'` until its module has
-arrived. `host.onArrival(fn)` tells when to ask again, as a module arrives or breaks importing. One that breaks, or whose
+arrived. `host.onArrival(fn)` tells when to ask again, as a module arrives or breaks importing, and answers with what stops it. One that breaks, or whose
 `tab` throws, has a tab with nothing to say, so one broken view never holds the others back. Once mounted, the view says
 its own: `tab()` of what `mountView` returned.
 

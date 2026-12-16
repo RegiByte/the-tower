@@ -233,7 +233,8 @@ export function viewHost(deps: HostDeps) {
   const unloadable = new Set<string>()
   /** The views, by id, whose tab's words threw: each reported once, however many boards ask again. */
   const mute = new Set<string>()
-  let arrived = () => {}
+  const arrivals = new Set<() => void>()
+  const arrived = () => arrivals.forEach((fn) => fn())
 
   const urlOf = (view: View) => commandUrl(view.cap, view.module as string)
 
@@ -744,7 +745,11 @@ export function viewHost(deps: HostDeps) {
     /** A view's module, when it has arrived. */
     loaded: (view: View) => modules.get(urlOf(view)),
     failed,
-    /** `fn` told as each module arrives, and (since 2.88) as one that `tabWords` asked for breaks importing: for what waits on one. */
-    onArrival: (fn: () => void) => void (arrived = fn),
+    /**
+     * `fn` told as each module arrives, and (since 2.88) as one that `tabWords` asked for breaks importing: for what
+     * waits on one. Each listener is kept until the function it answers with is called (since 2.88; before, the last
+     * given replaced the others).
+     */
+    onArrival: (fn: () => void): (() => void) => (arrivals.add(fn), () => void arrivals.delete(fn)),
   }
 }
