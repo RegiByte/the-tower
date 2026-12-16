@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-08",
   "reviewed": "2026-12-16",
-  "refs": ["hub/src/shared/items.ts", "hub/src/shared/items.ts#collectionTrayHtml", "hub/src/shared/items.ts#collectionPeekHtml", "hub/src/shared/items.ts#itemKind", "hub/src/shared/items.ts#keptTitles", "hub/src/shared/items.ts#deleteAsk", "hub/extensions/reviews/client/reviews.ts#landedThreads", "hub/extensions/drafts/client/drafts.ts#keepUnsent", "hub/renderers/tower3d/src/kept.ts#keptText", "hub/renderers/tower3d/src/panels.ts#openKept", "hub/src/shared/spawn.ts#spawnHandlers", "hub/src/views/tray.ts#mount", "hub/src/shared/items.ts#mountKeptTray", "hub/src/shared/view-item.ts#typeView"]
+  "refs": ["hub/src/shared/items.ts#traysInOrder", "hub/src/shared/items.ts", "hub/src/shared/items.ts#collectionTrayHtml", "hub/src/shared/items.ts#collectionPeekHtml", "hub/src/shared/items.ts#itemKind", "hub/src/shared/items.ts#keptTitles", "hub/src/shared/items.ts#deleteAsk", "hub/extensions/reviews/client/reviews.ts#landedThreads", "hub/extensions/drafts/client/drafts.ts#keepUnsent", "hub/renderers/tower3d/src/kept.ts#keptText", "hub/renderers/tower3d/src/panels.ts#openKept", "hub/src/shared/spawn.ts#spawnHandlers", "hub/src/views/tray.ts#mount", "hub/src/shared/items.ts#mountKeptTray", "hub/src/shared/view-item.ts#typeView"]
 }
 ---
 **Problem.** A renderer that draws trays only for the collections it gives a meaning to hides the rest: what a worker
@@ -46,10 +46,14 @@ and reads items alike ([[renderer-is-disposable]]).
   (`reviews/checkout-thread`), with the threads Tidy filed in a fold below
   ([`landedThreads`](ref:hub/extensions/reviews/client/reviews.ts#landedThreads), read off the board's `reviews`
   items), each opened in its view by type; policies keep a count that opens their own panel (`policies/tray`).
-- A prompt in the new-worker form that closes without starting is kept
-  ([`keepUnsent`](ref:hub/extensions/drafts/client/drafts.ts#keepUnsent), run by the shared new-worker dialog's machine,
-  [`spawnHandlers`](ref:hub/src/shared/spawn.ts#spawnHandlers)): a new draft, or the draft the form was opened on, with
-  its edits. A blank prompt is never kept.
+- A prompt in the new-worker form that closes without starting is handed to the extensions that keep unsent words
+  (`tower/spawn.unsent`, [[extensions]]), by the shared dialog's machine,
+  [`spawnHandlers`](ref:hub/src/shared/spawn.ts#spawnHandlers). Drafts keeps it: a new draft, or the draft the form was
+  opened on, with its edits, while that draft is as the form found it. A blank prompt, or one left as it was opened, is
+  never handed over. When the tower can't be reached, or every extension that answered failed, the form opens on the
+  words once more with the reason; a second close lets them go, so a failure never traps the user in the form.
+- Trays are laid out by what each collection asks (`order`, [`traysInOrder`](ref:hub/src/shared/items.ts#traysInOrder)),
+  under the order a viewer's layout gives, so a renderer names no extension to lay them out.
 - A tray shows only while its collection holds items. An empty tray would sit under every floor for each collection
   declared at the top level; what a collection is for is said where items are made (`tower whoami`, `tower keep`).
 
@@ -63,7 +67,7 @@ and reads items alike ([[renderer-is-disposable]]).
 - One tray for every collection, drafts and threads included, with no special rows: drafts need making and the
   editor, threads the worker's Reviews pane; the shared rows serve both, their actions stay the renderer's.
 
-**Impact.** The core is untouched: the trays are shared exports a renderer composes over the board, verbs and reads.
+**Impact.** The trays need nothing of the core: the trays are shared exports a renderer composes over the board, verbs and reads.
 Tower 3D lists each collection that holds items in its floor panel, titled through
 [`keptText`](ref:hub/renderers/tower3d/src/kept.ts#keptText): a draft opens its editor, a game its cabinet
 ([[arcade]]), any other item the reader ([`openKept`](ref:hub/renderers/tower3d/src/panels.ts#openKept)); its spawn

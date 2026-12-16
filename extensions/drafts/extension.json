@@ -1,9 +1,9 @@
 {
   "id": "drafts",
-  "version": "1.1",
+  "version": "1.2",
   "title": "Drafts",
   "description": "Prompts kept for later: edited in a renderer, then sent to a new session or typed into a worker, and deleted.",
-  "requires": { "tower": "2.13" },
+  "requires": { "tower": "2.85" },
   "wants": { "guides": "1.0" },
   "items": { "guides": "guides" },
   "server": "server.ts",
@@ -38,8 +38,33 @@
   "collections": {
     "drafts": {
       "label": "Drafts",
-      "description": "Prompts kept for later: each starts a new session or is typed into a worker, then is deleted."
+      "description": "Prompts kept for later: each starts a new session or is typed into a worker, then is deleted.",
+      "palette": true,
+      "order": 1
     }
   },
+  "verbs": {
+    "taken": {
+      "scope": "project",
+      "description": "Delete a draft a worker took as its prompt, while it is still at the version it took: one edited or restored since stays.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "project": { "type": "string" },
+          "id": { "type": "string" },
+          "modifiedAt": { "type": "integer", "description": "The draft's `modifiedAt` as its text was read." }
+        },
+        "required": ["project", "id", "modifiedAt"],
+        "additionalProperties": false
+      },
+      "reply": {
+        "type": "object",
+        "properties": { "deleted": { "type": "boolean", "description": "Whether it was still there at that version." } },
+        "required": ["deleted"]
+      }
+    }
+  },
+  "triggers": { "board": {} },
+  "answers": { "tower/spawn.unsent": {} },
   "spawn": { "launch": true }
 }

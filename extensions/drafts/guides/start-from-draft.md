@@ -10,7 +10,9 @@ A draft opens in an editor in the main pane. Its first line names it. It saves a
 
 When it is ready:
 
-- **Start session** (**⌘↵**) opens the New worker form with the draft as its prompt. The draft is deleted once the worker starts.
+- **Start session** (**⌘↵**) opens the New worker form with the draft as its prompt. The draft is deleted once the worker takes it as its prompt; edited meanwhile, it stays.
 - **Send to worker…** types it into a worker that is already running and submits it, then deletes the draft.
 
 A prompt typed into the New worker form that you close without starting is kept as a draft, so nothing you wrote is lost. The palette (⌘K) finds drafts by their title.
+
+A worker can start others from a draft with `tower hire <tag>`. The draft goes once the first one takes it, so to start several on the same draft, ask for each to be given its text.
