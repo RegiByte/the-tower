@@ -35,7 +35,7 @@ import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './wor
 /**
  * @import { Board, Card, CardShown, FloorCollection, Renderer, ShelfEntry, Subject, Wait } from '/lib/board.js'
  * @import { ArchiveReads } from '/lib/cards.js'
- * @import { CommandKit, DisplayOpts, Hosted, Kit, ListRow, Location, Tab, View } from '/lib/view.js'
+ * @import { CommandKit, DisplayOpts, Hosted, Kit, ListRow, Location, View } from '/lib/view.js'
  * @import { Layout, Region } from '/lib/layout.js'
  * @import { Headline } from './library.js'
  * @import { HistoryEntry } from '/lib/history.js'
@@ -316,6 +316,9 @@ const hosting = viewHost({
   },
 })
 
+// A segment's words wait for its view's module.
+hosting.onArrival(() => draw())
+
 /** The Inbox now: what the extension derives, and the waits an answer from a row is on its way for. */
 const items = () => inbox.inboxOf(board())
 /** Answers from an Inbox row on their way, by the wait's key. @type {Set<string>} */
@@ -554,10 +557,8 @@ const panesOn = (s) =>
 
 /** What a segment says of `v` on `s`, by its module's `tab`: `undefined` where the view draws no tab there; its label alone until its module is here. @param {View} v @param {Subject} s */
 const paneWords = (v, s) => {
-  if (!v.tab) return {}
-  const module = hosting.loaded(v)
-  if (!module) return (void hosting.moduleOf(v).then(() => draw()), {})
-  return /** @type {Tab} */ (module[v.tab])(board(), s)
+  const words = hosting.tabWords(v, s)
+  return words === 'waiting' ? {} : words
 }
 
 /** A worker's segments, the one on `at` current. @param {Card} c @param {View[]} panes @param {View} at */

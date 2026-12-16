@@ -65,6 +65,12 @@ A view whose module doesn't load, lacks its export, throws or hasn't mounted in 
 and the page goes on. What it threw is reported to the page (`reportError`, since 2.88), so the console has its stack:
 an error in a renderer's own fill, called by the view, is drawn under the view's name, and the stack says whose it is.
 
+**A tab's words, in a renderer of yours.** `host.tabWords(view, subject)` of your `viewHost` (since 2.88) says what the
+tab of a view not mounted yet says: its words, `undefined` for no tab there now, or `'waiting'` until its module has
+arrived. `host.onArrival(fn)` tells when to ask again, as a module arrives or breaks importing. One that breaks, or whose
+`tab` throws, has a tab with nothing to say, so one broken view never holds the others back. Once mounted, the view says
+its own: `tab()` of what `mountView` returned.
+
 **The core's views** are modules too, served at `/x/tower/<name>.js`, each an entry of `viewsOf(board)` in
 `/lib/layout.js` (the core's first) with its `module`, `export` and `needs`: a renderer whose kit lends those hosts it
 as it hosts any extension's. A view is never offered in a region it declares itself (`regions`), so a worker's tabs
