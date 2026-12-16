@@ -1,6 +1,7 @@
 /** A client that runs anywhere but the checkout: the browser modules, `/tower.js` and an extension it wants. */
 import '/tower.js'
 import '/lib-ui/markdown-editor.js'
+import '/lib-ui/menu.js'
 import { attending } from '/lib/attend.js'
 import { briefHtml } from '/lib/brief.js'
 import { changedFiles } from '/lib/changes.js'

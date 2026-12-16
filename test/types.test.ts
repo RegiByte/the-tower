@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { after, test } from 'node:test'
 import { Manifest } from '../src/shared/extensions.ts'
-import { libraryUrls } from '../src/tower/served.ts'
+import { libraryUrls, libUiUrls } from '../src/tower/served.ts'
 import { advice, packagesNamed, writeTypes } from '../src/types.ts'
 import { REPO, typecheck } from './library.ts'
 
@@ -41,7 +41,7 @@ test('an extension typechecks against the emitted tree alone, every declaration 
   assert.equal(errors, '')
   assert.deepEqual(files.filter((file) => !file.startsWith(folder) && !/\/lib\.[\w.]+\.d\.ts$/.test(file)), [])
   assert.ok(files.some((file) => file.includes('/.tower/types/node_modules/zod/')), 'the tree holds zod')
-  assert.deepEqual(readdirSync(path.join(folder, '.tower', 'types', 'src', 'lib-ui')), ['markdown-editor.d.ts'], 'the elements\' engines and the UI SDK stay internal')
+  assert.deepEqual(readdirSync(path.join(folder, '.tower', 'types', 'src', 'lib-ui')), libUiUrls().map((url) => `${path.basename(url, '.js')}.d.ts`), 'the elements\' engines and the UI SDK stay internal')
 })
 
 test('a mistake against a library type is caught outside the checkout', () => {
