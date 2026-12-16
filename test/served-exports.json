@@ -3166,6 +3166,9 @@
         },
         "withIcons": {
           "since": "2.0"
+        },
+        "writeSince": {
+          "since": "2.89"
         }
       },
       "types": {

@@ -76,6 +76,7 @@ export {
   keepingFocus,
   /** @provisional */ keepShownTabs,
   /** @provisional */ morphPanel,
+  writeSince,
 } from '../shared/panel-kit.ts'
 export {
   panelsCss,

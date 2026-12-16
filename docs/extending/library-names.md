@@ -763,6 +763,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `writesCss` | `/lib/diff.js` | The look of `writesHtml`, from the design's tokens. |
 | `writesDiff` | `/lib/diff.js` | What a permission writes as diff lines: each edit's in the order given, or a write's text all added. |
 | `writesHtml` | `/lib/diff.js` | What a permission writes, as a diff under its path: each replacement after the first set off by a gap; past `CLIPPED_LINES` lines only those, unless `whole`, with a button (`data-whole`) the renderer wires to open or clip it. |
+| `writeSince` | `/lib/view.js` | Writes each time under `root` that a view drew as an empty `data-since="<ms>"` element: how long before `now` it was (`ago`). |
 | `WritesLines` | `/lib/board.js` | What a call writes as the board says it, its texts left to the call's read (`GET /conversations/<id>/tool/<call>`): the file's path, and an edit's number of replacements with the lines of their old and of their new texts, or a write's lines. |
 | `zoneCity` | `/lib/time.js` | The city of an IANA zone, as people say it: `America/New_York` → `New York`. |
 <!-- /names -->

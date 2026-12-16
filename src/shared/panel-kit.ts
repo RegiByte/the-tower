@@ -2,6 +2,7 @@
  * What every panel shares: drawing html into an element while keeping
  * what is being typed and what has focus, and a worker's tab row. Gathered by `panels.ts`.
  */
+import { ago } from './format.ts'
 import { morph } from './morph.ts'
 import { identityOf } from './press.ts'
 
@@ -130,4 +131,17 @@ export function keepShownTabs(row: HTMLElement, of: string) {
     e.preventDefault()
     strip.scrollLeft += e.deltaY
   }, { passive: false })
+}
+
+/**
+ * Writes each time under `root` that a view drew as an empty `data-since="<ms>"` element: how long before `now` it was
+ * (`ago`). Only a text whose words changed is written: writing even the same one has the page laid out again. Call it
+ * after each draw, since a redraw empties them, and every second, `now` standing still while the board is stale.
+ * @since 2.89
+ */
+export function writeSince(root: ParentNode, now: number) {
+  for (const el of root.querySelectorAll<HTMLElement>('[data-since]')) {
+    const since = ago(now - Number(el.dataset.since))
+    if (el.textContent !== since) el.textContent = since
+  }
 }

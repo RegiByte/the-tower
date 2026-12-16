@@ -17,6 +17,7 @@
     "hub/src/shared/stats-panel.ts#statsQuery",
     "hub/src/shared/panel-kit.ts#drawPanel",
     "hub/src/shared/panel-kit.ts#morphPanel",
+    "hub/src/shared/panel-kit.ts#writeSince",
     "hub/src/shared/changes-lines.ts#watchPickDrag",
     "hub/src/shared/panel-kit.ts#keepingFocus",
     "hub/src/shared/changes-panel.ts#keepingFileTop",
@@ -82,8 +83,9 @@ are the same view in every renderer; only where they sit, their state and a few 
   [`morphPanel`](ref:hub/src/shared/panel-kit.ts#morphPanel) is its twin on the morph, under the same rule of writing
   only when the html changed: the nodes the html still describes stay themselves, so boxes keep their text, caret and
   focus, and scroll stays, with no text handed in. Callers move onto it one at a time; `drawPanel` keeps its contract.
-  A time is an empty `data-since` span each renderer fills on its own clock, so the clock never forces a redraw that
-  would drop a text selection.
+  A time is an empty `data-since` span each renderer fills on its own clock with
+  [`writeSince`](ref:hub/src/shared/panel-kit.ts#writeSince), so the clock never forces a redraw that would drop a text
+  selection.
 - *A fold keeps the reader's place.* Folding or marking viewed a file the reader is inside redraws through
   [`keepingFileTop`](ref:hub/src/shared/changes-panel.ts#keepingFileTop), which scrolls the file back to its header so the
   next file follows it; marking a file viewed redraws through

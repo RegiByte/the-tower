@@ -6,12 +6,12 @@ import { briefKey, briefNewHtml, expandedSaid, followExecutors, FOLLOWING, follo
 import { type StatsRange, STATS_ALL, statsHtml } from '/lib/stats.js'
 import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
-import { keepShownTabs, morphPanel, keepingFocus, failedHtml, fileCall, pressing, itemKind, itemPath, keptOf, readsText } from '/lib/view.js'
+import { keepShownTabs, morphPanel, keepingFocus, failedHtml, fileCall, pressing, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
 import { readViewer, seenOf } from '/lib/viewer.js'
 import { actionId, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
 import { type Lines, type Subject } from '/lib/board.js'
 import { shelfFiles, shelfText, shelfUrl, type Board, type Brief, type Card, type Floor, type ShelfSelf, type Tower } from './api.ts'
-import { can, runVerb, pictureOf, rendererUrl, renderersHtml, shelfKind, shelfPage, tidiedLine, ago, cardsOf, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, sentHome, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
+import { can, runVerb, pictureOf, rendererUrl, renderersHtml, shelfKind, shelfPage, tidiedLine, cardsOf, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, sentHome, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
 import { heldIn, threadSubjectKey, type AppEvent, type GamePanel, type Panel, type TabTo, type Threads } from './app.ts'
 import type { DeskTab } from './ui.ts'
 import { loop, timers, type Executors, type Handlers, type Loop, type StateEffect, type TimerEffect } from '/lib/machine.js'
@@ -178,7 +178,7 @@ export function startPanels(started: PanelsDeps) {
       const { read: stats, failed, at, scope } = port.state().stats
       const range = port.state().viewer.statsRange
       morphPanel($('doc-body'), statsHtml({ stats, failed, at, range, projects, tabs, scope: tabs.some((t) => t.id === scope) ? scope : STATS_ALL }))
-      showSince($('doc-body'))
+      writeSince($('doc-body'), wallNow())
     }
     if (panel.kind === 'picture') {
       const picture = pictureOf(planNow().galleries, board, panel.id, panel.target)
@@ -1201,11 +1201,6 @@ export function startPanels(started: PanelsDeps) {
     show('desk-view', false)
   }
 
-  /** Each `data-since` time under `el`, as how long ago it was. */
-  const showSince = (el: HTMLElement) => {
-    for (const t of el.querySelectorAll<HTMLElement>('[data-since]')) t.textContent = ago(wallNow() - Number(t.dataset.since))
-  }
-
   /** The worker's review thread, the page's `reviews/thread` mounted at its desk over the terminal, like the brief. */
   const openReviews = () => port.dispatch({ type: 'tab', to: { tab: 'reviews' } })
 
@@ -1679,8 +1674,8 @@ export function startPanels(started: PanelsDeps) {
     })
 
     setInterval(() => {
-      if (panelNow()?.kind === 'desk' && deskTabNow() === 'changes') showSince($('desk-view'))
-      if (panelNow()?.kind === 'stats') showSince($('doc-body'))
+      if (panelNow()?.kind === 'desk' && deskTabNow() === 'changes') writeSince($('desk-view'), wallNow())
+      if (panelNow()?.kind === 'stats') writeSince($('doc-body'), wallNow())
     }, 1000)
 
     /** The settled line's "what landing changed", in a desk's Changes and Reviews and in a thread read away from any desk. */
