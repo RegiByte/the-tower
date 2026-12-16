@@ -1,7 +1,7 @@
 import { findCard, type Board } from '/lib/board.js'
 import type { Replies } from '/lib/extension.js'
 import type { Handlers, StateEffect } from '/lib/machine.js'
-import { cutLine, type SpawnForm } from '/lib/spawn.js'
+import { cutLine, type SpawnForm, type SpawnSource } from '/lib/spawn.js'
 
 /**
  * The hires in flight in the world, one at most per floor, as a machine: a hire takes seconds on a floor that cuts a
@@ -29,7 +29,7 @@ export const noHires = <D>(): Hiring<D> => ({})
  */
 export type HiringEvent<D> =
   | { type: 'hire'; project: string; name: string; form: SpawnForm; on: D | undefined; starting: string | undefined }
-  | { type: 'open'; project: string; name: string; on: D | undefined; text: string }
+  | { type: 'open'; project: string; name: string; on: D | undefined; text: string; from?: SpawnSource }
   | { type: 'replied'; project: string; reply: Replies['spawn'] }
   | { type: 'failed'; project: string; message: string }
   | { type: 'arriving'; project: string; name: string; id: string }
@@ -44,7 +44,7 @@ export type HiringEffect<D> =
   | StateEffect<Hiring<D>>
   | { type: 'run'; project: string; form: SpawnForm }
   | { type: 'started'; id: string; on: D | undefined }
-  | { type: 'open'; project: string; on: D | undefined; text: string }
+  | { type: 'open'; project: string; on: D | undefined; text: string; from?: SpawnSource }
   | { type: 'toast'; text: string }
   | { type: 'draw' }
 
@@ -62,7 +62,7 @@ export const hiringHandlers = <D>(): Handlers<Hiring<D>, HiringEvent<D>, HiringE
       { type: 'run', project, form },
     ]
   },
-  open: (h, { project, name, on, text }) => (h[project] ? [already(name)] : [{ type: 'open', project, on, text }]),
+  open: (h, { project, name, on, text, from }) => (h[project] ? [already(name)] : [{ type: 'open', project, on, text, ...(from && { from }) }]),
   replied: (h, { project, reply }) => {
     const hire = h[project]
     if (hire?.t !== 'spawning') return []
