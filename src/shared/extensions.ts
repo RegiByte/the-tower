@@ -801,7 +801,7 @@ const OptsOut = sinceAt('2.84')(
     .array(z.string().regex(REGION_ID))
     .min(1)
     .optional()
-    .describe('The regions it is not offered in, by id, though they would draw it: where its extension already has a way in, or it would crowd the rest. A user whose layout orders or pins it there has it drawn.'),
+    .describe('The regions it is not offered in, by id, though they would draw it: where its extension already has a way in, or it would crowd the rest. A user whose layout names it in that region\'s order has it drawn.'),
 )
 const Cli = z.strictObject({
   stdin: since(z.string().min(1).optional().describe('The string field that receives stdin verbatim when it is a pipe or a file; without it the word takes nothing on stdin.')),
