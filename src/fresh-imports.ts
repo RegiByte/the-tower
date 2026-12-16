@@ -1,23 +1,38 @@
 /**
- * Fresh imports of a folder's modules. Node keeps every module it loaded, by URL, until the process ends, so a module
- * is loaded again only under another URL: `?v=<version>`. A resolve hook carries the version of the importing module
- * to every module it imports inside the same folder, its `node_modules` aside, so a new version loads the folder's
- * whole graph again, and what lies outside it (the tower's own modules, packages) stays the one instance. Each old
- * graph stays in memory until the process ends.
+ * Fresh imports of a folder's modules. Node keeps every module it loaded until the process ends: an ES module by its
+ * URL, so it is loaded again only under another, `?v=<version>`, and a CommonJS one by its path, so it is loaded again
+ * only once let go of. tsx loads as CommonJS every `.js` and `.ts` under no `"type": "module"`, whatever it is written
+ * as, so a folder's graph can hold both. A resolve hook carries the version to every module imported inside the
+ * folder, its `node_modules` aside, so a new version loads the folder's whole graph again, and what lies outside it
+ * (the tower's own modules, packages) stays the one instance. Each old ES graph stays in memory until the process ends.
  */
-import { registerHooks } from 'node:module'
+import { realpathSync } from 'node:fs'
+import { createRequire, registerHooks } from 'node:module'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
-/** Each version's folder, as a URL ending in `/`. */
+/** Each version's folder, and each folder's latest version: folders as URLs ending in `/`. */
 const folders = new Map<string, string>()
+const latest = new Map<string, string>()
+
+/** The CommonJS modules Node keeps, by path: one record for the whole process. */
+const kept = createRequire(import.meta.url).cache
+
+/** Whether `url` is of a module inside `folder`, its `node_modules` aside. */
+const inside = (folder: string, url: string) => url.startsWith(folder) && !url.includes('/node_modules/')
+
+/** The version the importing module was loaded as: its URL's, or its folder's latest for a CommonJS one, whose URL carries none. */
+const versionOf = (parent: string | undefined) => {
+  if (!parent || !URL.canParse(parent)) return undefined
+  return new URL(parent).searchParams.get('v') ?? [...latest].find(([folder]) => inside(folder, parent))?.[1]
+}
 
 registerHooks({
   resolve: (specifier, context, nextResolve) => {
     const resolved = nextResolve(specifier, context)
-    const version = context.parentURL && URL.canParse(context.parentURL) ? new URL(context.parentURL).searchParams.get('v') : null
-    const folder = version === null ? undefined : folders.get(version)
-    if (!folder || !resolved.url.startsWith(folder) || resolved.url.includes('/node_modules/')) return resolved
+    const version = versionOf(context.parentURL)
+    const folder = version === undefined ? undefined : folders.get(version)
+    if (!folder || !inside(folder, resolved.url)) return resolved
     const url = new URL(resolved.url)
     url.searchParams.set('v', version!)
     return { ...resolved, url: url.href }
@@ -26,6 +41,10 @@ registerHooks({
 
 /** `file` of `dir`, and every module it imports inside `dir`, loaded as `version`: a version not seen before loads them again. */
 export const importFresh = (dir: string, file: string, version: string): Promise<Record<string, unknown>> => {
-  folders.set(version, `${pathToFileURL(dir).href.replace(/\/?$/, '/')}`)
-  return import(`${pathToFileURL(path.join(dir, file)).href}?v=${version}`)
+  // Node names a module by its real path, so a folder linked into place is known by the one the link names.
+  const folder = pathToFileURL(`${realpathSync(dir)}${path.sep}`).href
+  for (const at of Object.keys(kept)) if (inside(folder, pathToFileURL(at).href)) delete kept[at]
+  folders.set(version, folder)
+  latest.set(folder, version)
+  return import(`${pathToFileURL(path.join(fileURLToPath(folder), file)).href}?v=${version}`)
 }

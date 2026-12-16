@@ -66,7 +66,9 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   no tab, refuses the extension with the fix ([[viewer-prefs]]).
 - **Resources beside the core.** Each accepted extension is a braided resource `x:<cap>` after `core:config`,
   `core:system`, `core:publisher`, `core:dispatch`, `core:http` and `core:extensions` and its requires' providers, its
-  wants' optional ([[spine]]). Its start imports the server module afresh for its hash, builds ctx
+  wants' optional ([[spine]]). Its start imports the server module afresh for its hash
+  ([`importFresh`](ref:hub/src/fresh-imports.ts#importFresh): the folder's graph whole, its modules tsx loads as
+  CommonJS included), builds ctx
   ([`StartCtx`](ref:hub/src/shared/extensions.ts#StartCtx): who it is, its settings and a floor's, whether it is on
   there, timers, a log, a signal, the board, and its calls), and fails past 10 s; its halt calls the extension's, then
   clears the timers and aborts the signal ([`startExtension`](ref:hub/src/tower/extensions.ts#startExtension)). A
