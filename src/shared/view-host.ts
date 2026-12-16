@@ -33,7 +33,11 @@ export type Lent = Partial<Pick<Kit, 'terminal' | 'display' | 'displays' | 'toas
   spawn?(on: Subject, open: () => boolean): Promise<string | undefined>
 }
 
-/** A region the renderer draws its own way, in `host` on `subject`. */
+/**
+ * A region the renderer draws its own way, in `host` on `subject`. `host` is the element the view gave, and may hold the
+ * view's own parts: the places the view marked for the region are found by `heldIn` (`/lib/layout.js`), and `close`
+ * removes what the fill drew and nothing else.
+ */
 export type Fill = (host: HTMLElement, id: string, subject: Subject, options: RegionOptions) => RegionHandle
 
 /**

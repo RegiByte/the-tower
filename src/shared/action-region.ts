@@ -33,7 +33,10 @@ export const addedButtonHtml = (board: Board, key: string, action: Added<Action>
   return `<button class="added${words.destructive ? ' danger' : ''}${classes}" data-added="${esc(JSON.stringify({ subject: key, action }))}"${words.hint ? ` data-tip="${esc(words.hint)}"` : ''}${more}>${esc(words.label)}</button>`
 }
 
-/** The element inside `el` a view marked to hold `what` (`data-holds`), in the same view as `el`; none where it marked none. */
+/**
+ * The element inside `el` a view marked to hold `what` (`data-holds`: `badges`, `lines`, `actions`, `tabs` or `views`), in
+ * the same view as `el`; none where it marked none, and a fill then draws in `el` itself. @since 2.88
+ */
 export const heldIn = (el: HTMLElement, what: string): HTMLElement | undefined =>
   [...el.querySelectorAll<HTMLElement>(`[data-holds~="${what}"]`)].find((held) => held.closest('[data-view]') === el.closest('[data-view]'))
 

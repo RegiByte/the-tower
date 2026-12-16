@@ -2,7 +2,7 @@ import { can, findCard, parentOf, shownSubject } from '/lib/board.js'
 import { shownFrom } from '/lib/brief.js'
 import { subjectAreaHtml, subjectButtonHtml } from '/lib/elements.js'
 import { heldActions, shownKey, shownTitle } from '/lib/cards.js'
-import { addedActions, drawnActions, offeredIn, ordered, overflowOf, paneShows, pickView, placedEntries, sectionViews, shownOf } from '/lib/layout.js'
+import { addedActions, drawnActions, heldIn, offeredIn, ordered, overflowOf, paneShows, pickView, placedEntries, sectionViews, shownOf } from '/lib/layout.js'
 import { panesOf } from '/lib/keys.js'
 import { domId } from '/lib/morph.js'
 import { menuPins, subjectMenu } from '/lib/palette.js'
@@ -195,9 +195,8 @@ export function regions(deps) {
   function tabs(host, region, subject, options, scope) {
     /** The mount the strip is drawn in: its tabs' and panels' ids start with it, so a worker drawn twice repeats none. */
     const mountScope = /** @type {HTMLElement} */ (host.closest('[data-scope]')).dataset.scope
-    const slot = (/** @type {string} */ name) => /** @type {HTMLElement} */ ([...host.querySelectorAll(`[data-holds~="${name}"]`)].find((el) => el.closest('[data-view]') === host.closest('[data-view]')) ?? host)
-    const strip = slot('tabs')
-    const panels = slot('views')
+    const strip = heldIn(host, 'tabs') ?? host
+    const panels = heldIn(host, 'views') ?? host
     for (const el of new Set([strip, panels])) (el.dataset.region = region.id), (el.dataset.subject = subject.key)
     let card = /** @type {Card} */ (subject.value)
     /** The tab picked here, where no location names one. @type {Pane | undefined} */

@@ -100,7 +100,8 @@ and a framed document's section are the same thing.
   ([`offeredIn`](ref:hub/src/shared/views.ts#offeredIn)). `region` fills one of
   the renderer's regions inside a view (`item.head` in the drafts editor) with what extensions add to a subject, drawn
   and run the renderer's way ([`kitRegion`](ref:hub/renderers/page/page.js#kitRegion)), each hold in the element of the
-  host marked to hold it (`data-holds="badges"`, `lines`, `actions`), as the library's
+  host marked to hold it (`data-holds="badges"`, `lines`, `actions`; a tabs region's `tabs` and `views`), found by
+  [`heldIn`](ref:hub/src/shared/action-region.ts#heldIn), as the library's
   [`actionRegion`](ref:hub/src/shared/action-region.ts#actionRegion) draws the actions alone. A region holding views
   mounts them by the layout, a tabs region its tabs as (view, subject) pairs, and is handed `show` and `visible`
   ([`RegionHandle`](ref:hub/src/shared/views.ts#RegionHandle)); one holding a view beside contributions (`lines.acts`)

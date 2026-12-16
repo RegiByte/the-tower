@@ -23,6 +23,7 @@ export {
   actionRegion,
   addedButtonHtml,
   drawnActions,
+  heldIn,
 } from '../shared/action-region.ts'
 export type { ActionRegionOf } from '../shared/action-region.ts'
 export {
