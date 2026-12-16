@@ -1,0 +1,94 @@
+import { cardSubject, findCard, parentOf, subjectAt } from '/lib/board.js'
+import { boardErrorTitle } from '/lib/cards.js'
+import { toaster, watchTips } from '/lib/chrome.js'
+import { viewsOf } from '/lib/layout.js'
+import { morph } from '/lib/morph.js'
+import { writeSince } from '/lib/view.js'
+import { floorsHtml } from './floors.js'
+import { hostViews } from './host.js'
+import { addStyles } from './styles.js'
+
+/**
+ * @import {} from '/tower.js'
+ * @import { Board, Renderer, Subject } from '/lib/board.js'
+ * @import { Hosted } from '/lib/view.js'
+ */
+
+const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id))
+
+await addStyles()
+watchTips(document) // shows each `data-tip`, which the tower's views draw
+const toast = toaster($('toasts'))
+const self = /** @type {Renderer} */ (await tower.renderer())
+
+/** The whole system as the tower last sent it. Nothing here is kept beside it but what this page alone knows. @type {Board} */
+let board
+/** Since when the tower has sent no board: what is drawn is as it stood then. @type {number | undefined} */
+let staleAt
+/** The worker open in the main pane. @type {{ id: string, hosted: Hosted } | undefined} */
+let shown
+
+/** The address says which worker is open, so a reload, a link and Back keep it. */
+const selected = () => decodeURIComponent(location.hash.slice(1))
+
+/**
+ * Shows a subject wherever this page can: a worker in the main pane, what is inside one in the tab that shows it. The
+ * tower's own page shows the rest, in a tab of its own.
+ * @param {Subject | string} target a subject, or its key
+ */
+const display = (target) => {
+  const subject = typeof target === 'string' ? subjectAt(board, target) : target
+  if (subject?.kind === 'board') return void (location.hash = '') // the worker view's own ✕
+  const card = subject && cardOf(subject)
+  if (!card) return void window.open('/', '_blank')
+  location.hash = encodeURIComponent(card.id)
+  draw()
+  if (subject.kind !== 'card' && !shown?.hosted.show(subject)) window.open(`/#${encodeURIComponent(card.id)}`, '_blank')
+}
+
+/** The worker a subject belongs to, up its parents. @param {Subject} subject @returns {ReturnType<typeof findCard>} */
+const cardOf = (subject) => {
+  if (subject.kind === 'card') return findCard(board, subject.key.slice('card:'.length))
+  const parent = subjectAt(board, parentOf(subject) ?? '')
+  return parent && cardOf(parent)
+}
+
+const host = hostViews(self, { board: () => board, display, toast, stack: $('toasts') })
+
+const drawWorker = () => {
+  const card = findCard(board, selected())
+  if (shown && shown.id !== card?.id) {
+    shown.hosted.close()
+    shown = undefined
+    $('worker').replaceChildren()
+  }
+  if (!card) return void ($('worker').innerHTML = `<p class="empty">${selected() ? 'This worker is no longer on the board.' : 'Pick a worker.'}</p>`)
+  if (shown) return shown.hosted.update(cardSubject(card))
+  const view = viewsOf(board).find((v) => v.id === 'tower/card')
+  if (!view) throw new Error('the tower offers no worker view')
+  const el = Object.assign(document.createElement('div'), { className: 'pane' })
+  $('worker').replaceChildren(el)
+  shown = { id: card.id, hosted: host.mountView(view, el, cardSubject(card), { scale: 'pane', options: {} }) }
+}
+
+const tick = () => writeSince(document, staleAt ?? Date.now())
+
+function draw() {
+  $('stale').hidden = staleAt === undefined
+  morph($('floors'), floorsHtml(board, selected()))
+  drawWorker()
+  tick()
+}
+
+tower.onBoardError((err) => {
+  staleAt ??= Date.now()
+  $('stale').textContent = `${boardErrorTitle(err.code)}. ${err.message}`
+  $('stale').hidden = false
+})
+tower.subscribe((next) => {
+  board = next
+  staleAt = undefined
+  draw()
+})
+addEventListener('hashchange', draw)
+setInterval(tick, 1000)

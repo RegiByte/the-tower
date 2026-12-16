@@ -1,0 +1,8 @@
+/* The elements' resting look, which the tower's views are drawn over. /design.css leaves it to the page. */
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; background: var(--wall); color: var(--ink); font: var(--fs-l)/var(--body-leading) var(--ui); letter-spacing: var(--body-tracking); }
+button { font: inherit; font-weight: 700; font-size: var(--fs-m); color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-control); padding: var(--button-pad); cursor: pointer; }
+button:hover { border-color: var(--deco); }
+button.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); border-radius: var(--radius-primary); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+a { color: var(--accent); }
