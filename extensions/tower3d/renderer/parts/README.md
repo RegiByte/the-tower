@@ -42,7 +42,7 @@ select the boom's far end and the mic, rotate about the cup), export, and look a
 
 ## Making a part
 
-1. **Open** `renderers/tower3d/parts/parts.blend` in Blender (5.2).
+1. **Open** `extensions/tower3d/renderer/parts/parts.blend` in Blender (5.2).
 2. **Model** it on the Knight, in its slot's collection (click the collection in the Outliner first, and new
    objects land in it). Check it on the line-up: the heads differ in size, the bodies in girth.
 3. **Paint** it: give it one material, an adventurer's atlas (`knight_texture`, `mage_texture`, `rogue_texture`,
@@ -67,7 +67,7 @@ Each look hashes, from a worker's session id, whether it wears something in a sl
 pool: the part scoring highest for that worker (rendezvous hashing, `hashed.ts`). A new part takes about one in N+1 of
 the slot's wearers (N parts before it) and everyone else keeps what they wore; removing a part re-dresses only its
 wearers. How many workers wear something in a slot never changes with the pool. The chances, pools and named outfits
-are data in `renderers/tower3d/wardrobe.json` (`src/wardrobe.ts`), with each part's fit: a move, turn or scale over
+are data in `extensions/tower3d/renderer/wardrobe.json` (`src/wardrobe.ts`), with each part's fit: a move, turn or scale over
 where it was made to sit, by default and per head (or other part) it is worn with. The bots wear only the hats and
 glasses of `models/wear.py`. A part is drawn at the size it was made, under its fit: a worker's build scales it with
 the body.

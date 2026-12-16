@@ -8,16 +8,16 @@
   "date": "2026-10-17",
   "reviewed": "2026-12-16",
   "refs": [
-    "hub/renderers/tower3d/src/breaks.ts#breaksOf",
-    "hub/renderers/tower3d/src/breaks.ts#GRACE",
-    "hub/renderers/tower3d/src/breaks.ts#standingIn",
-    "hub/renderers/tower3d/src/breaks.ts#nextBreak",
-    "hub/renderers/tower3d/src/layout.ts#breakPlaces",
-    "hub/renderers/tower3d/src/layout.ts#plan",
-    "hub/renderers/tower3d/src/layout.ts#Plan",
-    "hub/renderers/tower3d/src/layout.ts#DeskSlot",
-    "hub/renderers/tower3d/src/frames.ts#update",
-    "hub/renderers/tower3d/src/desk.ts#standingPose",
+    "hub/extensions/tower3d/renderer/src/breaks.ts#breaksOf",
+    "hub/extensions/tower3d/renderer/src/breaks.ts#GRACE",
+    "hub/extensions/tower3d/renderer/src/breaks.ts#standingIn",
+    "hub/extensions/tower3d/renderer/src/breaks.ts#nextBreak",
+    "hub/extensions/tower3d/renderer/src/layout.ts#breakPlaces",
+    "hub/extensions/tower3d/renderer/src/layout.ts#plan",
+    "hub/extensions/tower3d/renderer/src/layout.ts#Plan",
+    "hub/extensions/tower3d/renderer/src/layout.ts#DeskSlot",
+    "hub/extensions/tower3d/renderer/src/frames.ts#update",
+    "hub/extensions/tower3d/renderer/src/desk.ts#standingPose",
     "hub/scripts/tower3d-fixtures.ts#breakroom",
     "hub/scripts/frames.scenario.js",
     "hub/src/bridge/board.ts#answerWait"
@@ -38,8 +38,8 @@ nobody has typed to it since, its latest prompt was its hirer's and the hirer ru
 3D's code ([[whereabouts]]'s reasoning); no board field was added.
 
 **How.**
-- *Who* ([`breaksOf`](ref:hub/renderers/tower3d/src/breaks.ts#breaksOf)). Every worker on duty with `waitsOn` whose
-  answer came at least [`GRACE`](ref:hub/renderers/tower3d/src/breaks.ts#GRACE) ago, by its `enteredAt`: a quick
+- *Who* ([`breaksOf`](ref:hub/extensions/tower3d/renderer/src/breaks.ts#breaksOf)). Every worker on duty with `waitsOn` whose
+  answer came at least [`GRACE`](ref:hub/extensions/tower3d/renderer/src/breaks.ts#GRACE) ago, by its `enteredAt`: a quick
   reply keeps it at its desk. A worker with no hirer waiting on it (a done lead, a hire whose hirer has gone) waits on
   the user, at its desk. A prompt from anyone, or going home, ends the break.
 - *A reviewer stays beside its author.* A reviewer works one round: its `waitsOn` means its verdict is delivered, not
@@ -50,17 +50,17 @@ nobody has typed to it since, its latest prompt was its hirer's and the hirer ru
   the meeting is kept, drawn as an empty chair, and it walks back to it when prompted. A lead never goes: it has no
   hirer.
 - *The grace without a timer.* The plan is made for a board at the wall clock's `now`
-  ([`plan`](ref:hub/renderers/tower3d/src/layout.ts#plan)) and says when it next changes by time alone
-  ([`nextBreak`](ref:hub/renderers/tower3d/src/breaks.ts#nextBreak), `Plan.until`); the page's
-  [`update`](ref:hub/renderers/tower3d/src/frames.ts#update) plans the board again once the wall clock passes it. So a
+  ([`plan`](ref:hub/extensions/tower3d/renderer/src/layout.ts#plan)) and says when it next changes by time alone
+  ([`nextBreak`](ref:hub/extensions/tower3d/renderer/src/breaks.ts#nextBreak), `Plan.until`); the page's
+  [`update`](ref:hub/extensions/tower3d/renderer/src/frames.ts#update) plans the board again once the wall clock passes it. So a
   quiet tower, whose board doesn't change, still sends the worker off, and every viewer and reload agree. Under `?at=`
   the clock is pinned, so a fixture draws the same frames.
-- *Places* ([`breakPlaces`](ref:hub/renderers/tower3d/src/layout.ts#breakPlaces)): before each cabinet, playing
-  ([`standingPose`](ref:hub/renderers/tower3d/src/desk.ts#standingPose)), then the game room prefab's `stand_<n>` slots
-  ([`standingIn`](ref:hub/renderers/tower3d/src/breaks.ts#standingIn)). Past them all, a worker stays where it was.
+- *Places* ([`breakPlaces`](ref:hub/extensions/tower3d/renderer/src/layout.ts#breakPlaces)): before each cabinet, playing
+  ([`standingPose`](ref:hub/extensions/tower3d/renderer/src/desk.ts#standingPose)), then the game room prefab's `stand_<n>` slots
+  ([`standingIn`](ref:hub/extensions/tower3d/renderer/src/breaks.ts#standingIn)). Past them all, a worker stays where it was.
   Workers take places in the order their breaks began, each the free one its id scores highest for (`rendezvous`), so
   one worker going back moves only the few later ones that score its place higher.
-- *Drawn as a meeting place.* A worker on a break gets the [`DeskSlot`](ref:hub/renderers/tower3d/src/layout.ts#DeskSlot)
+- *Drawn as a meeting place.* A worker on a break gets the [`DeskSlot`](ref:hub/extensions/tower3d/renderer/src/layout.ts#DeskSlot)
   a meeting gives (room `game`): its workstation reads AWAY "in Game room", and every move between desk, meeting seat
   and game room walks the floor's paths.
 

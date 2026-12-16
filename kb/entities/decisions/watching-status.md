@@ -13,8 +13,8 @@
     "hub/src/bridge/verbs.ts",
     "hub/src/shared/status-words.ts#lampOf",
     "hub/src/shared/design.ts",
-    "hub/renderers/tower3d/src/dress.ts",
-    "hub/renderers/tower3d/src/desk.ts#poseDesk",
+    "hub/extensions/tower3d/renderer/src/dress.ts",
+    "hub/extensions/tower3d/renderer/src/desk.ts#poseDesk",
     "hub/test/status.test.ts"
   ]
 }

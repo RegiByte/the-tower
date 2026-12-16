@@ -1,5 +1,5 @@
 /**
- * The dresser's tools (renderers/tower3d/dresser.html): serve it to dress workers by hand and save the wardrobe, and
+ * The dresser's tools (extensions/tower3d/renderer/dresser.html): serve it to dress workers by hand and save the wardrobe, and
  * shoot a look headless through the same page, so an agent checks a fit from a picture.
  *
  *   npm run tool:dresser -- serve [--port 4396] [--wardrobe <file>]
@@ -8,7 +8,7 @@
  *                                                      /wardrobe); its Save writes it (PUT /wardrobe, checked by
  *                                                      parseWardrobe and written by formatWardrobe; the page checks
  *                                                      it against the catalogue first). --wardrobe serves and saves
- *                                                      another file, renderers/tower3d/wardrobe.json by default: a
+ *                                                      another file, extensions/tower3d/renderer/wardrobe.json by default: a
  *                                                      copy, to try saving without touching the real one
  *   npm run tool:dresser -- shot <outfit|body|id|CALLSIGN> [--wear part,…] [--pose stand|sit|type|walk|wave|cheer|dance|<clip>]
  *                                [--at <s>] [--view front|side|face|three-quarter] [--heads all] [--size 1200x900] [--out file.png]
@@ -30,14 +30,14 @@ import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { designCss, fonts } from '../src/shared/design.ts'
 import { fontFile } from '../src/packages.ts'
-import { formatWardrobe, parseWardrobe } from '../renderers/tower3d/src/wardrobe.ts'
-import { CHARACTERS } from '../renderers/tower3d/src/contract.ts'
+import { formatWardrobe, parseWardrobe } from '../extensions/tower3d/renderer/src/wardrobe.ts'
+import { CHARACTERS } from '../extensions/tower3d/renderer/src/contract.ts'
 import { withPage } from './drive.ts'
 import { answerModule } from './served-modules.ts'
 
 const REPO = path.resolve(import.meta.dirname, '..')
-const OUT = path.join(REPO, 'renderers/tower3d/out')
-const WARDROBE = path.join(REPO, 'renderers/tower3d/wardrobe.json')
+const OUT = path.join(REPO, 'extensions/tower3d/renderer/out')
+const WARDROBE = path.join(REPO, 'extensions/tower3d/renderer/wardrobe.json')
 const wardrobe = () => parseWardrobe(JSON.parse(fs.readFileSync(WARDROBE, 'utf8')), path.relative(REPO, WARDROBE))
 
 /** Writes the wardrobe a page sends to `file`, if it is one, as its file holds it. */

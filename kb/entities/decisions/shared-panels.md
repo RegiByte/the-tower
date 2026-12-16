@@ -31,7 +31,7 @@
     "hub/src/shared/highlight.ts#highlightLines",
     "hub/src/shared/words.ts#markRanges",
     "hub/renderers/page/index.html", "hub/renderers/page/page.js",
-    "hub/renderers/tower3d/src/hosting.ts#readerView"
+    "hub/extensions/tower3d/renderer/src/hosting.ts#readerView"
   ],
   "links": [
     { "to": "changes-view", "verb": "uses", "carries": "a worker's Changes read, its viewed marks and the viewer's folds" },
@@ -62,7 +62,7 @@ are the same view in every renderer; only where they sit, their state and a few 
   anchors and marks lives beside them as pure functions. The tower page mounts Stats as the core `tower/stats` view and, in the core `tower/changes`
   view ([`mount`](ref:hub/src/views/changes.ts#mount)), Changes; Tower 3D draws Stats, mounts `tower/changes` and
   `reviews/thread` at its desk, and the reviews extension's `reviews/checkout-thread` view in its reader, on a
-  checkout's `reviews.thread` subject ([`hosting.ts`](ref:hub/renderers/tower3d/src/hosting.ts)). The Changes panel
+  checkout's `reviews.thread` subject ([`hosting.ts`](ref:hub/extensions/tower3d/renderer/src/hosting.ts)). The Changes panel
   knows nothing of review threads: it draws the card's `marks` on their lines, picks lines where a renderer says
   something acts on them, and leaves an element under the pick (`data-pick-acts`, owned and given an id, so a morph
   keeps what is mounted in it while the pick stays) the renderer fills with the `lines.acts` region ([[ui-model]]). Both draw through one core,

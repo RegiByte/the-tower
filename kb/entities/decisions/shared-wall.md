@@ -8,15 +8,15 @@
   "date": "2026-10-04",
   "reviewed": "2026-12-16",
   "refs": [
-    "hub/renderers/tower3d/src/layout.ts#wallFor",
-    "hub/renderers/tower3d/src/layout.ts#HANG",
-    "hub/renderers/tower3d/src/showings.ts#galleryOf",
-    "hub/renderers/tower3d/src/layout.ts#corkFor",
-    "hub/renderers/tower3d/src/gallery.ts",
-    "hub/renderers/tower3d/src/layers.ts#galleryAfter",
-    "hub/renderers/tower3d/src/desk.ts#heldUpAt",
-    "hub/renderers/tower3d/src/acts.ts#OFFERS",
-    "hub/renderers/tower3d/src/panels.ts#openPicture",
+    "hub/extensions/tower3d/renderer/src/layout.ts#wallFor",
+    "hub/extensions/tower3d/renderer/src/layout.ts#HANG",
+    "hub/extensions/tower3d/renderer/src/showings.ts#galleryOf",
+    "hub/extensions/tower3d/renderer/src/layout.ts#corkFor",
+    "hub/extensions/tower3d/renderer/src/gallery.ts",
+    "hub/extensions/tower3d/renderer/src/layers.ts#galleryAfter",
+    "hub/extensions/tower3d/renderer/src/desk.ts#heldUpAt",
+    "hub/extensions/tower3d/renderer/src/acts.ts#OFFERS",
+    "hub/extensions/tower3d/renderer/src/panels.ts#openPicture",
     "hub/scripts/tower3d-fixtures.ts#FIXTURES",
     "hub/scripts/frames.scenario.js"
   ]
@@ -30,24 +30,24 @@ wall makes that flow visible in one place, and keeps the history of what was sho
 it goes home.
 
 **How.**
-- **One wall per floor** ([`wallFor`](ref:hub/renderers/tower3d/src/layout.ts#wallFor)): a freestanding partition
+- **One wall per floor** ([`wallFor`](ref:hub/extensions/tower3d/renderer/src/layout.ts#wallFor)): a freestanding partition
   before the back glass, right of the elevator core, facing the desks, with its own collider. The corkboard
   ([[corkboard]]) hangs on its left only when the floor keeps drafts; the gallery keeps its right half either way.
 - **The gallery**: the floor's latest showings from every card on the floor, on duty or not, newest first: the
   Tower 3D gathers them from the floor's history, its board's and its archive's cards
-  ([`galleryOf`](ref:hub/renderers/tower3d/src/showings.ts#galleryOf), [[board-archive]], [[workstations]]),
-  and the wall hangs as many as [`HANG`](ref:hub/renderers/tower3d/src/layout.ts#HANG) has places, a fixed salon
+  ([`galleryOf`](ref:hub/extensions/tower3d/renderer/src/showings.ts#galleryOf), [[board-archive]], [[workstations]]),
+  and the wall hangs as many as [`HANG`](ref:hub/extensions/tower3d/renderer/src/layout.ts#HANG) has places, a fixed salon
   arrangement with the newest centred at eye level. All of it is in the plan, derived from the board. A card another
   continues (`continuedBy`) gives the gallery nothing: its showings hang once, under the worker as it is now.
-- **Pictures** ([`gallery.ts`](ref:hub/renderers/tower3d/src/gallery.ts)): the poster or typeset page of
+- **Pictures** ([`gallery.ts`](ref:hub/extensions/tower3d/renderer/src/gallery.ts)): the poster or typeset page of
   `posterOf`, or an image or a video bare at its own proportions once read ([[blob-reads]]), in a frame of the
   worker's own colour, over a plaque, with a NEW ribbon from the viewer's seen state.
-- **Arrival** ([`galleryAfter`](ref:hub/renderers/tower3d/src/layers.ts#galleryAfter)): on a new board the kept pictures slide
+- **Arrival** ([`galleryAfter`](ref:hub/extensions/tower3d/renderer/src/layers.ts#galleryAfter)): on a new board the kept pictures slide
   to their new places; a showing new since the last board waits while its worker holds it up at the desk, then flies
-  to the centre ([`heldUpAt`](ref:hub/renderers/tower3d/src/desk.ts#heldUpAt)).
-- **Verbs** ([`OFFERS`](ref:hub/renderers/tower3d/src/acts.ts#OFFERS)): a picture opens in the reader where you
-  stand ([`openPicture`](ref:hub/renderers/tower3d/src/panels.ts#openPicture)) or goes to its worker's desk while it is
-  on duty. A picture is looked up in the plan's galleries ([`pictureOf`](ref:hub/renderers/tower3d/src/cards.ts#pictureOf)),
+  to the centre ([`heldUpAt`](ref:hub/extensions/tower3d/renderer/src/desk.ts#heldUpAt)).
+- **Verbs** ([`OFFERS`](ref:hub/extensions/tower3d/renderer/src/acts.ts#OFFERS)): a picture opens in the reader where you
+  stand ([`openPicture`](ref:hub/extensions/tower3d/renderer/src/panels.ts#openPicture)) or goes to its worker's desk while it is
+  on duty. A picture is looked up in the plan's galleries ([`pictureOf`](ref:hub/extensions/tower3d/renderer/src/cards.ts#pictureOf)),
   its worker's card only while the board carries it.
 - **Checked by frames** ([`FIXTURES`](ref:hub/scripts/tower3d-fixtures.ts#FIXTURES)): a fixture is a list of
   boards, and the door's `advance()` delivers the next, so the walk

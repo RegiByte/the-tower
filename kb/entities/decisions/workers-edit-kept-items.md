@@ -27,7 +27,7 @@
     "hub/extensions/drafts/client/drafts.ts#follow",
     "hub/src/mod/skills/handbook/SKILL.md",
     "hub/renderers/page/index.html", "hub/renderers/page/page.js",
-    "hub/renderers/tower3d/src/ui.ts#draftHeadHtml"
+    "hub/extensions/tower3d/renderer/src/ui.ts#draftHeadHtml"
   ]
 }
 ---

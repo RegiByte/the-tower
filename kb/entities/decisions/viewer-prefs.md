@@ -35,10 +35,10 @@
     "hub/src/shared/design.ts#designCss",
     "hub/src/shared/shelf-page.ts",
     "hub/renderers/page/index.html", "hub/renderers/page/page.js",
-    "hub/renderers/page/calls.js#watchCalls", "hub/src/views/skyline.ts#mount", "hub/renderers/tower3d/src/frames.ts#tickLamps",
+    "hub/renderers/page/calls.js#watchCalls", "hub/src/views/skyline.ts#mount", "hub/extensions/tower3d/renderer/src/frames.ts#tickLamps",
     "hub/src/shared/term-view.ts",
-    "hub/renderers/tower3d/src/ui.ts#hudHtml",
-    "hub/renderers/tower3d/src/hud.ts#paintSettings"
+    "hub/extensions/tower3d/renderer/src/ui.ts#hudHtml",
+    "hub/extensions/tower3d/renderer/src/hud.ts#paintSettings"
   ],
   "links": [
     { "to": "shared-panels", "verb": "follows", "carries": "pure views, one stylesheet, data attributes each renderer wires" },
@@ -106,7 +106,7 @@ they are written once in shared code and a next renderer gets them by importing 
   ([`keepingTyped`](ref:hub/src/shared/settings.ts#keepingTyped)): leaving the field changed sets their text, the
   latest change winning as it does between any two windows, and leaving it as it was shows the other window's value.
   Tower 3D adds its own section
-  ([`paintSettings`](ref:hub/renderers/tower3d/src/hud.ts#paintSettings)) and offers no alerts: the page framing it
+  ([`paintSettings`](ref:hub/extensions/tower3d/renderer/src/hud.ts#paintSettings)) and offers no alerts: the page framing it
   sends the notifications.
 - *Terminals* ([`terminal.ts`](ref:hub/src/shared/terminal.ts), [`term-view.ts`](ref:hub/src/shared/term-view.ts))
   draw in `--mono` at `termSize` while their viewer holds the PTY, so a bigger font gives the session fewer columns
@@ -121,7 +121,7 @@ they are written once in shared code and a next renderer gets them by importing 
   out of sight, which scrolls to the nearest ([`watchCalls`](ref:hub/renderers/page/calls.js#watchCalls)). Every
   flash starts on one beat, wherever it is drawn, so they all blink together. The skyline blinks their windows and their
   building's beacon ([`mount`](ref:hub/src/views/skyline.ts#mount)); Tower 3D pulses a floor's lamp, its wall tile
-  and the roof's beacon for every such wait, as for a need ([`tickLamps`](ref:hub/renderers/tower3d/src/frames.ts#tickLamps)).
+  and the roof's beacon for every such wait, as for a need ([`tickLamps`](ref:hub/extensions/tower3d/renderer/src/frames.ts#tickLamps)).
   Reduced motion flashes them once, as every animation.
 - *Motion and contrast* live in `/design.css` ([`reduced`](ref:hub/src/shared/design.ts#reduced),
   [`designCss`](ref:hub/src/shared/design.ts#designCss)): the root's choice overrides the system's. Tower 3D's camera

@@ -1,40 +1,40 @@
 /**
  * Builds the KayKit models and forge props Tower 3D draws into the renderer's git-ignored `out/kaykit/`, through the
- * playground's own measuring (renderers/kaykit/src/measure.ts): the models a workstation may hold (`PROPS` in
- * renderers/tower3d/src/dress.ts), every model of the scene documents the office places (`PREFABS` in
- * renderers/tower3d/src/zones.ts) and the lobby city model's (`CITY_MODELS`): measured, their meshes packed, the
+ * playground's own measuring (extensions/tower3d/kaykit/src/measure.ts): the models a workstation may hold (`PROPS` in
+ * extensions/tower3d/renderer/src/dress.ts), every model of the scene documents the office places (`PREFABS` in
+ * extensions/tower3d/renderer/src/zones.ts) and the lobby city model's (`CITY_MODELS`): measured, their meshes packed, the
  * atlases of their packs, and each prefab (those and the desk's dressing, `DESK_DRESS`) flattened shared and in every
  * list of its states it can be drawn in (one of each of its groups), with its boxes, its slots and the footprints a walker bumps into, all in one file
- * (`out/kaykit/kit.kaykit`, laid out as `KitFile` in renderers/tower3d/src/kitfile.ts) that the bundle embeds.
+ * (`out/kaykit/kit.kaykit`, laid out as `KitFile` in extensions/tower3d/renderer/src/kitfile.ts) that the bundle embeds.
  *
- * It measures from renderers/tower3d/kaykit, the files of those models copied from the KayKit Bits Bundle 1 (CC0) in
- * the bundle's own layout, and from renderers/tower3d/forge, a snapshot of the forge's `dist/` (CC0). When the office
+ * It measures from extensions/tower3d/renderer/kaykit, the files of those models copied from the KayKit Bits Bundle 1 (CC0) in
+ * the bundle's own layout, and from extensions/tower3d/renderer/forge, a snapshot of the forge's `dist/` (CC0). When the office
  * takes a model that folder lacks, `vendor` copies the models it uses from a full bundle (https://kaylousberg.itch.io/)
  * over it; `vendor-forge` replaces the forge snapshot with a newer `dist/`. Only the forge props the office places are
  * measured, and the forge's 4096² decal sheet goes in the file only when one of them shows a decal.
  *
  *   npm run tower3d:kit                       build out/kaykit/kit.kaykit
- *   npm run tower3d:kit -- vendor <bundle>      replace the bundle files in renderers/tower3d/kaykit with the models
+ *   npm run tower3d:kit -- vendor <bundle>      replace the bundle files in extensions/tower3d/renderer/kaykit with the models
  *                                               the office uses (its Characters/ stay: scripts/tower3d-characters.ts)
- *   npm run tower3d:kit -- vendor-forge <dist>  replace renderers/tower3d/forge with the forge's dist/ at <dist>
+ *   npm run tower3d:kit -- vendor-forge <dist>  replace extensions/tower3d/renderer/forge with the forge's dist/ at <dist>
  */
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
-import { FORGE, FORGE_BINDING, fit, worldBox, type Vec3 } from '../renderers/kaykit/src/catalog.ts'
-import { flatFile, readScene } from '../renderers/kaykit/src/files.ts'
-import { groupsOf, picks } from '../renderers/kaykit/src/scene.ts'
-import { FORGE_SURFACES, forgeId, gltfOf, measureKit, readForge, sourceFiles } from '../renderers/kaykit/src/measure.ts'
-import { DESK_DRESS, PROPS } from '../renderers/tower3d/src/dress.ts'
-import type { KitFile } from '../renderers/tower3d/src/kitfile.ts'
-import { stateKey } from '../renderers/tower3d/src/prefab.ts'
-import { CITY_MODELS, PREFABS, type Prefab, type PrefabBox, type PrefabItem } from '../renderers/tower3d/src/zones.ts'
+import { FORGE, FORGE_BINDING, fit, worldBox, type Vec3 } from '../extensions/tower3d/kaykit/src/catalog.ts'
+import { flatFile, readScene } from '../extensions/tower3d/kaykit/src/files.ts'
+import { groupsOf, picks } from '../extensions/tower3d/kaykit/src/scene.ts'
+import { FORGE_SURFACES, forgeId, gltfOf, measureKit, readForge, sourceFiles } from '../extensions/tower3d/kaykit/src/measure.ts'
+import { DESK_DRESS, PROPS } from '../extensions/tower3d/renderer/src/dress.ts'
+import type { KitFile } from '../extensions/tower3d/renderer/src/kitfile.ts'
+import { stateKey } from '../extensions/tower3d/renderer/src/prefab.ts'
+import { CITY_MODELS, PREFABS, type Prefab, type PrefabBox, type PrefabItem } from '../extensions/tower3d/renderer/src/zones.ts'
 
 const REPO = path.resolve(import.meta.dirname, '..')
-const VENDORED = path.join(REPO, 'renderers/tower3d/kaykit')
-const FORGE_VENDORED = path.join(REPO, 'renderers/tower3d/forge')
-const SCENES = path.join(REPO, 'renderers/kaykit/scenes')
-const OUT = path.join(REPO, 'renderers/tower3d/out/kaykit')
+const VENDORED = path.join(REPO, 'extensions/tower3d/renderer/kaykit')
+const FORGE_VENDORED = path.join(REPO, 'extensions/tower3d/renderer/forge')
+const SCENES = path.join(REPO, 'extensions/tower3d/kaykit/scenes')
+const OUT = path.join(REPO, 'extensions/tower3d/renderer/out/kaykit')
 const { positionals } = parseArgs({ allowPositionals: true })
 
 /** Below this a placed model is stepped over (rugs, a tray): it bumps nobody. */

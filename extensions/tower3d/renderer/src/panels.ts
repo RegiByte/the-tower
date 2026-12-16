@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { Deleted, Draft } from '../../../extensions/drafts/client/drafts.ts'
+import type { Deleted, Draft } from '../../../drafts/client/drafts.ts'
 import type { Call, VerbAction } from '/lib/extension.js'
 import { byKind, keepsThreads, reviewAction, type Act, type ActOf, type ByKind, type Verb } from './acts.ts'
 import { briefKey, briefNewHtml, expandedSaid, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead, type BriefMarkdown, type Follow, type FollowEvent } from '/lib/brief.js'

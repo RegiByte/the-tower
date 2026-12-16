@@ -8,32 +8,32 @@
   "date": "2026-10-17",
   "reviewed": "2026-12-16",
   "refs": [
-    "hub/renderers/tower3d/src/meetings.ts#meetingsOf",
-    "hub/renderers/tower3d/src/meetings.ts#meetingKit",
-    "hub/renderers/tower3d/src/meetings.ts#stateFor",
-    "hub/renderers/tower3d/src/meetings.ts#GATHER",
-    "hub/renderers/tower3d/src/meetings.ts#placeNamed",
-    "hub/renderers/tower3d/src/layout.ts#plan",
-    "hub/renderers/tower3d/src/layout.ts#DeskSlot",
-    "hub/renderers/tower3d/src/layout.ts#AwaySlot",
-    "hub/renderers/tower3d/src/layout.ts#TableSlot",
-    "hub/renderers/tower3d/src/layout.ts#workstations",
-    "hub/renderers/tower3d/src/layout.ts#deskSpot",
-    "hub/renderers/tower3d/src/layers.ts#desksAfter",
-    "hub/renderers/tower3d/src/layers.ts#stationsOf",
-    "hub/renderers/tower3d/src/layout.ts#emptyChairs",
-    "hub/renderers/tower3d/src/chairs.ts#placeChairs",
-    "hub/renderers/tower3d/src/layout.ts#colliders",
-    "hub/renderers/tower3d/src/layout.ts#collidersOn",
-    "hub/renderers/tower3d/src/desk.ts#makeSeat",
-    "hub/renderers/tower3d/src/desk.ts#syncStation",
-    "hub/renderers/tower3d/src/screens.ts#awayScreen",
-    "hub/renderers/tower3d/src/life.ts#originOf",
-    "hub/renderers/tower3d/src/life.ts#moveTo",
-    "hub/renderers/tower3d/src/life.ts#walkIn",
-    "hub/renderers/kaykit/scenes/prefabs/meeting_long.json",
-    "hub/renderers/kaykit/scenes/prefabs/room_meeting_8.json",
-    "hub/renderers/kaykit/scenes/prefabs/room_meeting_4.json",
+    "hub/extensions/tower3d/renderer/src/meetings.ts#meetingsOf",
+    "hub/extensions/tower3d/renderer/src/meetings.ts#meetingKit",
+    "hub/extensions/tower3d/renderer/src/meetings.ts#stateFor",
+    "hub/extensions/tower3d/renderer/src/meetings.ts#GATHER",
+    "hub/extensions/tower3d/renderer/src/meetings.ts#placeNamed",
+    "hub/extensions/tower3d/renderer/src/layout.ts#plan",
+    "hub/extensions/tower3d/renderer/src/layout.ts#DeskSlot",
+    "hub/extensions/tower3d/renderer/src/layout.ts#AwaySlot",
+    "hub/extensions/tower3d/renderer/src/layout.ts#TableSlot",
+    "hub/extensions/tower3d/renderer/src/layout.ts#workstations",
+    "hub/extensions/tower3d/renderer/src/layout.ts#deskSpot",
+    "hub/extensions/tower3d/renderer/src/layers.ts#desksAfter",
+    "hub/extensions/tower3d/renderer/src/layers.ts#stationsOf",
+    "hub/extensions/tower3d/renderer/src/layout.ts#emptyChairs",
+    "hub/extensions/tower3d/renderer/src/chairs.ts#placeChairs",
+    "hub/extensions/tower3d/renderer/src/layout.ts#colliders",
+    "hub/extensions/tower3d/renderer/src/layout.ts#collidersOn",
+    "hub/extensions/tower3d/renderer/src/desk.ts#makeSeat",
+    "hub/extensions/tower3d/renderer/src/desk.ts#syncStation",
+    "hub/extensions/tower3d/renderer/src/screens.ts#awayScreen",
+    "hub/extensions/tower3d/renderer/src/life.ts#originOf",
+    "hub/extensions/tower3d/renderer/src/life.ts#moveTo",
+    "hub/extensions/tower3d/renderer/src/life.ts#walkIn",
+    "hub/extensions/tower3d/kaykit/scenes/prefabs/meeting_long.json",
+    "hub/extensions/tower3d/kaykit/scenes/prefabs/room_meeting_8.json",
+    "hub/extensions/tower3d/kaykit/scenes/prefabs/room_meeting_4.json",
     "hub/scripts/tower3d-fixtures.ts#crews",
     "hub/scripts/tower3d-fixtures.ts#growing"
   ],
@@ -53,42 +53,42 @@ It can be a pure function of one board: the board keeps today's sent-home cards 
 `onDuty` ([[crews]]), so a crew's history needs no renderer state and survives a reload.
 
 **How.**
-- *Crews and gathering* ([`meetingsOf`](ref:hub/renderers/tower3d/src/meetings.ts#meetingsOf)). A lead is a current
+- *Crews and gathering* ([`meetingsOf`](ref:hub/extensions/tower3d/renderer/src/meetings.ts#meetingsOf)). A lead is a current
   card reporting to no card on its floor; its crew is it and everyone under it ([[crews]]). A worker's time on duty
   runs from its latest session's start until it stops, so a resume is a new arrival (the board says when each session
   started, not when the one before it stopped): a lead resumed after its crew dispersed needs three on duty again. A
   crew gathers at the first moment three of it, its lead among them, are on duty at once
-  ([`GATHER`](ref:hub/renderers/tower3d/src/meetings.ts#GATHER)), and disperses only when its lead goes home, so
+  ([`GATHER`](ref:hub/extensions/tower3d/renderer/src/meetings.ts#GATHER)), and disperses only when its lead goes home, so
   members coming and going never march it back and forth.
 - *Rooms.* Gatherings and dispersals are replayed in time order: a gathering crew takes the first free room, largest
   first; with none free it waits at its desks for one to free. A crew never changes room while gathered.
 - *Places.* Replayed from the members' comings and goings since the crew took the room: the lead takes `head`, each
   member the first free `seat_<n>`, then `counter_<n>`, then `stand_<n>`, and one finding none stays at its desk. A
   reviewer takes a free seat next to its author's, else stands behind its author's chair, else (someone already
-  stands there) the first free place ([`placeNamed`](ref:hub/renderers/tower3d/src/meetings.ts#placeNamed)). A member going home frees its place and nobody
+  stands there) the first free place ([`placeNamed`](ref:hub/extensions/tower3d/renderer/src/meetings.ts#placeNamed)). A member going home frees its place and nobody
   else moves. A member on a break keeps its place ([[break-room]]).
 - *The table grows with the crew.* The long table has a state per size; a meeting draws the smallest that seats the
   most it has held at once, up to its room's `seats`, and an empty room its largest
-  ([`stateFor`](ref:hub/renderers/tower3d/src/meetings.ts#stateFor)). The table, its states and the rooms' counter and
+  ([`stateFor`](ref:hub/extensions/tower3d/renderer/src/meetings.ts#stateFor)). The table, its states and the rooms' counter and
   standing places are slots placed by hand in the [[prefab-editor]], read by
-  [`meetingKit`](ref:hub/renderers/tower3d/src/meetings.ts#meetingKit). A member keeps its place's name as the table
+  [`meetingKit`](ref:hub/extensions/tower3d/renderer/src/meetings.ts#meetingKit). A member keeps its place's name as the table
   grows, so seated members walk to the same-named seat in the new state and nobody swaps sides; the table never shrinks
   while the crew stays. At the day's turn a member sent home yesterday drops off the board, so the table can shrink a
   state and later members renumber: accepted, since the replay stays pure over one board and a once-a-day shuffle isn't
   worth stored state.
-- *One desk per worker, at its place.* [`plan`](ref:hub/renderers/tower3d/src/layout.ts#plan) gives a member a
+- *One desk per worker, at its place.* [`plan`](ref:hub/extensions/tower3d/renderer/src/layout.ts#plan) gives a member a
   `DeskSlot` at its place with `meeting` set, drawn as a seat
-  ([`makeSeat`](ref:hub/renderers/tower3d/src/desk.ts#makeSeat)) whose laptop shows its live terminal; sitting there is
+  ([`makeSeat`](ref:hub/extensions/tower3d/renderer/src/desk.ts#makeSeat)) whose laptop shows its live terminal; sitting there is
   sitting at its desk ([[tower3d-desk]]). Its own workstation stays, dressed as its worker's, as an
-  [`AwaySlot`](ref:hub/renderers/tower3d/src/layout.ts#AwaySlot) that reads where it is
-  ([`syncStation`](ref:hub/renderers/tower3d/src/desk.ts#syncStation)). Untaken sitting places draw empty chairs
-  ([`emptyChairs`](ref:hub/renderers/tower3d/src/layout.ts#emptyChairs)), instanced per level
-  ([`placeChairs`](ref:hub/renderers/tower3d/src/chairs.ts#placeChairs)), so a board moves instances.
+  [`AwaySlot`](ref:hub/extensions/tower3d/renderer/src/layout.ts#AwaySlot) that reads where it is
+  ([`syncStation`](ref:hub/extensions/tower3d/renderer/src/desk.ts#syncStation)). Untaken sitting places draw empty chairs
+  ([`emptyChairs`](ref:hub/extensions/tower3d/renderer/src/layout.ts#emptyChairs)), instanced per level
+  ([`placeChairs`](ref:hub/extensions/tower3d/renderer/src/chairs.ts#placeChairs)), so a board moves instances.
 - *Walked round and walked to.* The table's footprint is among the floor's
-  [`colliders`](ref:hub/renderers/tower3d/src/layout.ts#colliders); the room's chairs stop only you
-  ([`collidersOn`](ref:hub/renderers/tower3d/src/layout.ts#collidersOn)), since a worker pulls its chair out to sit.
+  [`colliders`](ref:hub/extensions/tower3d/renderer/src/layout.ts#colliders); the room's chairs stop only you
+  ([`collidersOn`](ref:hub/extensions/tower3d/renderer/src/layout.ts#collidersOn)), since a worker pulls its chair out to sit.
   Every change of place on a level walks the floor's grid
-  ([`originOf`](ref:hub/renderers/tower3d/src/life.ts#originOf), [`moveTo`](ref:hub/renderers/tower3d/src/life.ts#moveTo))
+  ([`originOf`](ref:hub/extensions/tower3d/renderer/src/life.ts#originOf), [`moveTo`](ref:hub/extensions/tower3d/renderer/src/life.ts#moveTo))
   on the sim clock.
 
 **Alternatives considered.**

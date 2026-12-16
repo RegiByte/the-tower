@@ -26,6 +26,7 @@
     "test"
   ],
   "exclude": [
+    "extensions/tower3d",
     "src/tower/client.d.ts",
     "test/runtimes",
     "test/outside"

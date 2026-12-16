@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-03",
   "reviewed": "2026-12-16",
-  "refs": ["hub/package.json", "hub/renderers/tower3d/tsconfig.json", "hub/renderers/tower3d/src/api.ts", "hub/renderers/tower3d/src/cards.ts", "hub/renderers/tower3d/src/clients.ts", "hub/renderers/tower3d/src/files.ts#bytesOf", "hub/src/tower/http.ts#ANY_ORIGIN", "hub/src/tower/served.ts#importMap", "hub/src/tower/served.ts#withImportMap", "hub/scripts/served-modules.ts#answerModule", "hub/scripts/tower3d-boot.ts"]
+  "refs": ["hub/package.json", "hub/extensions/tower3d/renderer/tsconfig.json", "hub/extensions/tower3d/renderer/src/api.ts", "hub/extensions/tower3d/renderer/src/cards.ts", "hub/extensions/tower3d/renderer/src/clients.ts", "hub/extensions/tower3d/renderer/src/files.ts#bytesOf", "hub/src/tower/http.ts#ANY_ORIGIN", "hub/src/tower/served.ts#importMap", "hub/src/tower/served.ts#withImportMap", "hub/scripts/served-modules.ts#answerModule", "hub/scripts/tower3d-boot.ts"]
 }
 ---
 **Context.** A first-person tower is too large for one html file. Framed in the tower, a page runs at an opaque
@@ -22,9 +22,9 @@ files carry CORS ([`ANY_ORIGIN`](ref:hub/src/tower/http.ts#ANY_ORIGIN), the rule
 extension clients are not: the build passes `--external:/lib/*` and `--external:/x/*`, so each `/lib/<module>.js`
 and `/x/<cap>/<file>.js` import stays a URL the browser resolves at run time. esbuild honours the tsconfig's `/lib/*`
 path, so without the flag it would quietly bundle a copy instead; `npm run test:tower3d-boot` fails when a built page
-imports nothing from `/lib/`, and on any import cycle among Tower 3D's modules ([[tower3d-system]]). The renderer's [`cards.ts`](ref:hub/renderers/tower3d/src/cards.ts) and
-[`api.ts`](ref:hub/renderers/tower3d/src/api.ts) re-export the library modules its files read. Extension clients come
-through [`clients.ts`](ref:hub/renderers/tower3d/src/clients.ts), which loads each with `clientOf`: a user extension
+imports nothing from `/lib/`, and on any import cycle among Tower 3D's modules ([[tower3d-system]]). The renderer's [`cards.ts`](ref:hub/extensions/tower3d/renderer/src/cards.ts) and
+[`api.ts`](ref:hub/extensions/tower3d/renderer/src/api.ts) re-export the library modules its files read. Extension clients come
+through [`clients.ts`](ref:hub/extensions/tower3d/renderer/src/clients.ts), which loads each with `clientOf`: a user extension
 that takes over a capability may serve no such file, and the renderer goes on without what it drew. The tower serves
 the four pages through its module-page path: an import map naming every served module at its hashed URL
 ([`importMap`](ref:hub/src/tower/served.ts#importMap), [`withImportMap`](ref:hub/src/tower/served.ts#withImportMap)),
@@ -32,7 +32,7 @@ with preloads, and the hashed files cached as immutable. The dresser and editor 
 URLs from the same source ([`answerModule`](ref:hub/scripts/served-modules.ts#answerModule)). Its binary files (the
 `.glb` models, the kit, the fixture boards' test video) are built with esbuild's `file` loader into `out/assets/`,
 named by a hash of their bytes; each import is the file's URL relative to the page, and
-[`bytesOf`](ref:hub/renderers/tower3d/src/files.ts#bytesOf) fetches each once per page.
+[`bytesOf`](ref:hub/extensions/tower3d/renderer/src/files.ts#bytesOf) fetches each once per page.
 
 **Alternatives considered.**
 - *One IIFE per page with the library bundled in* (the shape until 2026-11-08): it ran its own copy of the core's
@@ -58,14 +58,14 @@ named by a hash of their bytes; each import is the file's URL relative to the pa
 KayKit kit into one file (`out/kaykit/kit.kaykit`, [[office-kaykit]]), then clears `out/assets/` so old hashes don't
 pile up: a kit that fails leaves the last build whole. A first load fetches the library as separate modules (about
 135 on a busy board, 1.6 MB), which a later load takes from the browser's cache; the page's own module is fetched
-each time. Tower 3D's fixture boards are data (`renderers/tower3d/fixtures/*.json`, [[tower3d-door]]), copied to
+each time. Tower 3D's fixture boards are data (`extensions/tower3d/renderer/fixtures/*.json`, [[tower3d-door]]), copied to
 `out/fixtures/` by `npm run tower3d` and fetched only on a fixture page. No file of the core is bundled: what Tower 3D draws
 alike with the page comes from the library or is the page's own view, mounted ([[ui-model]]). Tower 3D sees code change under it as the page does, and
 standalone says so with a reload (framed, the page's own notice does). Models are files beside the pages or come
-from a CORS-enabled CDN, never shelf files; Tower 3D's own are Blender scripts (`renderers/tower3d/models/*.py`,
+from a CORS-enabled CDN, never shelf files; Tower 3D's own are Blender scripts (`extensions/tower3d/renderer/models/*.py`,
 `npm run tower3d:models`) exported to committed `.glb` files. The build copies the four pages into `out/` beside
 their modules, so `out/` is the built renderer ([[renderers-in-config]]); a page of it on a shelf is a `renderer`
 entry, never an `html` one, which can't fetch its models. Fixture frames stay byte for byte the same across loads
 because every model file is fetched before any is parsed: materials are made in parse order, and that order breaks
-ties in the draw order ([`loadModels`](ref:hub/renderers/tower3d/src/models.ts#loadModels)). A next renderer that
+ties in the draw order ([`loadModels`](ref:hub/extensions/tower3d/renderer/src/models.ts#loadModels)). A next renderer that
 grows past a file follows the same pattern.

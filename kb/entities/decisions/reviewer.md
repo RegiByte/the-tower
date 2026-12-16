@@ -23,11 +23,11 @@
     "hub/extensions/reviews/skills/review/SKILL.md",
     "hub/src/directory.ts",
     "hub/renderers/page/index.html", "hub/renderers/page/page.js",
-    "hub/renderers/tower3d/src/acts.ts#KEY",
-    "hub/renderers/tower3d/src/seating.ts#seatsOf",
-    "hub/renderers/tower3d/src/desk.ts#makeVisitor",
-    "hub/renderers/tower3d/src/life.ts#carryIn",
-    "hub/renderers/tower3d/src/life.ts#carryChair",
+    "hub/extensions/tower3d/renderer/src/acts.ts#KEY",
+    "hub/extensions/tower3d/renderer/src/seating.ts#seatsOf",
+    "hub/extensions/tower3d/renderer/src/desk.ts#makeVisitor",
+    "hub/extensions/tower3d/renderer/src/life.ts#carryIn",
+    "hub/extensions/tower3d/renderer/src/life.ts#carryChair",
     "hub/scripts/sandbox.ts"
   ],
   "links": [
@@ -106,13 +106,13 @@ and how its findings reach the author.
   `tower.reports-to` reads as a plain worker, whatever its first prompt says: no `x.reviews.of`, no crew edge by
   reviews, no hiring exemption. The core never reads a prompt to find a reviewer.
 - *In Tower 3D the reviewer sits beside its author* at the author's desk, on a notebook whose lid shows its
-  terminal ([`makeVisitor`](ref:hub/renderers/tower3d/src/desk.ts#makeVisitor)), all where the desk dressing's slots
+  terminal ([`makeVisitor`](ref:hub/extensions/tower3d/renderer/src/desk.ts#makeVisitor)), all where the desk dressing's slots
   place them ([[desk-dressing]]): its chair at `reviewer`, turned as that slot is, its notebook at `reviewer_notebook`, its subagents standing
   on the floor at `visitor_<n>`; which desk it sits at is derived like every seat ([[workstations]]). It brings that
   chair: coming, it rolls it in ahead of it from the elevator and sets it down at its seat
-  ([`carryIn`](ref:hub/renderers/tower3d/src/life.ts#carryIn)); going home, it stands up from it and rolls it ahead
+  ([`carryIn`](ref:hub/extensions/tower3d/renderer/src/life.ts#carryIn)); going home, it stands up from it and rolls it ahead
   of it the whole way into the elevator, where it stands deeper in the car than the reviewer
-  ([`carryChair`](ref:hub/renderers/tower3d/src/life.ts#carryChair)).
+  ([`carryChair`](ref:hub/extensions/tower3d/renderer/src/life.ts#carryChair)).
 
 **Alternatives considered.**
 - *A review that also takes a prompt or a cut.* Composition over optionality: a review is a spawn plus the fields it

@@ -99,7 +99,7 @@ also says how to act as a worker there).
   A new element or behavior adds its scene there.
 - A page change touching frames, focus or events also gets a WebKit run: `npm run tool:webkit -- <url> --click x,y …`
   (Safari and Tower.app call no listener inside a frame where nothing runs; Chrome does). The tower page opens a
-  session at `/#<id>`; Tower 3D has a door for agents (`window.tower3d`, `renderers/tower3d/src/door.ts`).
+  session at `/#<id>`; Tower 3D has a door for agents (`window.tower3d`, `extensions/tower3d/renderer/src/door.ts`).
 - A change to the phone renderer also gets a shot in real iOS Safari: `npm run tool:ios -- boot`, `open <url>`, `shot
   <file>` (taps, typing, pinches, the header of `scripts/ios.ts`); `shutdown` when done.
 - Around any Tower 3D change: `npm run tool:frames -- record before`, change, `record after`, `compare before after`.

@@ -30,8 +30,8 @@
     "hub/src/shared/tidy.ts#addedTidyOf",
     "hub/src/shared/tidy.ts#tidiedLine",
     "hub/src/shared/worktree-words.ts#editedRows",
-    "hub/renderers/tower3d/src/running.ts#buildRunning",
-    "hub/renderers/tower3d/src/cards.ts#landedRow",
+    "hub/extensions/tower3d/renderer/src/running.ts#buildRunning",
+    "hub/extensions/tower3d/renderer/src/cards.ts#landedRow",
     "hub/test/prunable.test.ts",
     "hub/test/board.test.ts"
   ]
@@ -116,7 +116,7 @@ Ending a worker is not undoable the way a removed worktree is recut: the user se
   still counts as landed for its kill; its worktree then waits for its own press.
 - Renderers draw the shared words ([`tidyLine`](ref:hub/src/shared/tidy.ts#tidyLine),
   [`tidyRows`](ref:hub/src/shared/tidy.ts#tidyRows)), and confirm the whole list or a row before it runs; Tower 3D's
-  Running board carries it too ([`buildRunning`](ref:hub/renderers/tower3d/src/running.ts#buildRunning),
+  Running board carries it too ([`buildRunning`](ref:hub/extensions/tower3d/renderer/src/running.ts#buildRunning),
   [[verb-prompts]]).
 
 **Alternatives considered.**

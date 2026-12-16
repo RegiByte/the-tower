@@ -70,7 +70,7 @@ export const RESERVED = [
  * policy that tidies, a fold that kills), arrives at an API major. A view that draws, and sends only on the user's
  * press, doesn't act: it arrives at a minor.
  */
-export const BUNDLED = ['reviews', 'policies', 'quota', 'drafts', 'autotidy', 'floors', 'guides', 'pins', 'themes', 'chat', 'inbox', 'phone'] as const
+export const BUNDLED = ['reviews', 'policies', 'quota', 'drafts', 'autotidy', 'floors', 'guides', 'pins', 'themes', 'chat', 'inbox', 'phone', 'tower3d'] as const
 
 
 /** Every problem an extension can have, by what it is. */
@@ -734,6 +734,7 @@ const since213 = sinceAt('2.13')
 const since230 = sinceAt('2.30')
 const since282 = sinceAt('2.82')
 const since285 = sinceAt('2.85')
+const since287 = sinceAt('2.87')
 
 const Name = z
   .string()
@@ -1104,6 +1105,7 @@ export const Manifest = z
             root: Path.describe('The folder of its built files, inside the extension: all served below /r/<name>/.'),
             entry: Path.optional().describe('Its page in the root, index.html unless set.'),
             settings: z.record(z.string(), z.unknown()).optional().describe('Its own configuration, passed through unread: the config\'s renderers.<name>.settings replaces it.'),
+            listed: since287(z.boolean().optional().describe("False leaves it out of the lists of renderers drawn to the user. Its root's renderer.json, where that declares for this entry, outweighs it.")),
           }),
         )
         .optional()
@@ -1114,7 +1116,7 @@ export const Manifest = z
     themes: since230(
       z
         .record(
-          z.string().regex(/^[\w-]+(\.[\w-]+)?$/, "a renderer's name: page, week, tower3d, doc or an extension's"),
+          z.string().regex(/^[\w-]+(\.[\w-]+)?$/, "a renderer's name: page, week, doc or an extension's"),
           z.record(
             z.string().regex(NAME, 'a theme name: lowercase words of letters and digits joined by single dashes'),
             z.strictObject({

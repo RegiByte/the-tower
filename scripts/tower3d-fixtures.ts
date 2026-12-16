@@ -1,6 +1,6 @@
 /**
  * Tower 3D's fixture boards (`?board=<name>`) as data: the states the renderer draws, with no host behind them and none
- * of the real system's text, built with the bridge's own functions and written to `renderers/tower3d/fixtures/`, which
+ * of the real system's text, built with the bridge's own functions and written to `extensions/tower3d/renderer/fixtures/`, which
  * the page fetches only when opened on a fixture. A test fails when the committed files differ from what this writes,
  * so a change to what the bridge derives (a card's verbs, its life, the seats) regenerates them.
  *
@@ -32,8 +32,8 @@ import { threadMarks } from '../extensions/reviews/client/anchors.ts'
 import type { CardPart, FloorPart, NoteCall } from '../extensions/reviews/threads.ts'
 import type { ProbeStatus } from '../extensions/quota/client/quota.ts'
 import type { QuotaPart } from '../extensions/quota/status.ts'
-import { GAMES } from '../renderers/tower3d/src/games.ts'
-import type { FixtureFile } from '../renderers/tower3d/src/fixture-file.ts'
+import { GAMES } from '../extensions/tower3d/renderer/src/games.ts'
+import type { FixtureFile } from '../extensions/tower3d/renderer/src/fixture-file.ts'
 
 
 const MIN = 60_000
@@ -781,7 +781,7 @@ const FIXTURES: Record<string, { at: string; boards: (now: number) => Built[] }>
 /** The zone the fixtures are built in: the bridge reads a day in local time, so another zone would write other files. */
 export const FIXTURE_ZONE = 'UTC'
 
-export const FIXTURES_DIR = path.join(import.meta.dirname, '..', 'renderers', 'tower3d', 'fixtures')
+export const FIXTURES_DIR = path.join(import.meta.dirname, '..', 'extensions', 'tower3d', 'renderer', 'fixtures')
 
 function fixtureFile({ at, boards }: (typeof FIXTURES)[string]): FixtureFile {
   const built = boards(Date.parse(at))

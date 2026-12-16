@@ -1,10 +1,10 @@
 /**
- * The KayKit playground's tools (renderers/kaykit): find models, check and render scenes, shoot one model. Rendering
+ * The KayKit playground's tools (extensions/tower3d/kaykit): find models, check and render scenes, shoot one model. Rendering
  * drives the playground page itself in headless Chrome, so an agent's picture is the one a human flies through.
  *
  *   npm run tool:kaykit -- build --source <dir>       measure the KayKit Bits Bundle 1 folder <dir>
  *                                                     (https://kaylousberg.itch.io/) and the forge's props vendored in
- *                                                     renderers/tower3d/forge into renderers/kaykit/out (catalog,
+ *                                                     extensions/tower3d/renderer/forge into extensions/tower3d/kaykit/out (catalog,
  *                                                     meshes, atlases)
  *   npm run tool:kaykit -- bundle                     the page's script and scene list (render and serve do it too)
  *   npm run tool:kaykit -- find [words…] [--pack p,…] [--category c,…] [--mount m,…] [--parts] [--min w,h,d] [--max w,h,d] [--json]
@@ -35,21 +35,21 @@ import os from 'node:os'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
-import { fit, type Catalog, type Mount, type Pack, type Vec3 } from '../renderers/kaykit/src/catalog.ts'
-import { checkFile } from '../renderers/kaykit/src/check-file.ts'
-import { find, type Query } from '../renderers/kaykit/src/find.ts'
-import { build } from '../renderers/kaykit/src/measure.ts'
-import type { Category } from '../renderers/kaykit/src/rules.ts'
-import { flatFile } from '../renderers/kaykit/src/files.ts'
-import { Scene, flatten, VIEWS, type Camera, type Flat, type Theme } from '../renderers/kaykit/src/scene.ts'
+import { fit, type Catalog, type Mount, type Pack, type Vec3 } from '../extensions/tower3d/kaykit/src/catalog.ts'
+import { checkFile } from '../extensions/tower3d/kaykit/src/check-file.ts'
+import { find, type Query } from '../extensions/tower3d/kaykit/src/find.ts'
+import { build } from '../extensions/tower3d/kaykit/src/measure.ts'
+import type { Category } from '../extensions/tower3d/kaykit/src/rules.ts'
+import { flatFile } from '../extensions/tower3d/kaykit/src/files.ts'
+import { Scene, flatten, VIEWS, type Camera, type Flat, type Theme } from '../extensions/tower3d/kaykit/src/scene.ts'
 import { designCss, fonts } from '../src/shared/design.ts'
 import { fontFile } from '../src/packages.ts'
 import { withPage } from './drive.ts'
 
 const REPO = path.resolve(import.meta.dirname, '..')
-const PAGE = path.join(REPO, 'renderers/kaykit')
+const PAGE = path.join(REPO, 'extensions/tower3d/kaykit')
 const OUT = path.join(PAGE, 'out')
-const FORGE = path.join(REPO, 'renderers/tower3d/forge')
+const FORGE = path.join(REPO, 'extensions/tower3d/renderer/forge')
 
 const catalog = () => {
   const file = path.join(OUT, 'catalog.json')

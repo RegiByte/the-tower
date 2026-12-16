@@ -12,7 +12,7 @@ export type Vec3 = [number, number, number]
 export const KAYKIT_PACKS = ['furniture', 'restaurant', 'prototype', 'halloween', 'city', 'space'] as const
 export type KayKitPack = (typeof KAYKIT_PACKS)[number]
 
-/** The forge's props (`renderers/tower3d/forge`): modelled at real size. */
+/** The forge's props (`extensions/tower3d/renderer/forge`): modelled at real size. */
 export const FORGE = 'forge'
 export const PACKS = [...KAYKIT_PACKS, FORGE] as const
 

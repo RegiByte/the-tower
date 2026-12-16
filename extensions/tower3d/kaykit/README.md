@@ -3,7 +3,7 @@
 The Tower's asset workshop: every model of the KayKit Bits Bundle 1 (628 models, six packs, CC0) laid out in
 Tower meters, and tools for agents to find, inspect, compose, check and render scenes from them. It is a sibling
 of Tower 3D: a disposable renderer on the shelf. The office draws through it: its desk
-dressing and its zones (scene documents in `scenes/prefabs/`, placed by `renderers/tower3d/src/zones.ts`) use this
+dressing and its zones (scene documents in `scenes/prefabs/`, placed by `extensions/tower3d/renderer/src/zones.ts`) use this
 catalog, its norms, themes and per-pack batches (decision `office-kaykit`).
 
 ## The model
@@ -77,7 +77,7 @@ that will one day dress the office are design artifacts. Any JSON file anywhere 
 
 The playground needs the whole KayKit Bits Bundle 1 (1.1), which the repo doesn't carry: download it from Kay
 Lousberg's itch.io page (https://kaylousberg.itch.io/, CC0) and unpack it anywhere. Tower 3D doesn't need it: the
-models the office uses are vendored in `renderers/tower3d/kaykit/`.
+models the office uses are vendored in `extensions/tower3d/renderer/kaykit/`.
 
 Build the assets once (they're derived, git-ignored, about 17 MB), then add a shelf entry to the tower project in
 `~/.tower/config.json`:
@@ -88,7 +88,7 @@ npm run kaykit                        # the page's bundle and scene list
 ```
 
 ```json
-{ "label": "KayKit", "html": "renderers/kaykit/index.html" }
+{ "label": "KayKit", "html": "extensions/tower3d/kaykit/index.html" }
 ```
 
 It opens in the tower from the shelf, and at `/run/<project>/<n>?scene=scenes/floor_overview.json` on its own.

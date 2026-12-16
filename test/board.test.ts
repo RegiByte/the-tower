@@ -9,7 +9,7 @@ import { board, placedOn, unresumableAt, type Card, type Floor } from '../src/br
 import { heldBy, resumeName } from '../src/bridge/chains.ts'
 import { CALLSIGNS, callsigns } from '../src/shared/callsign.ts'
 import { gistLine, statusName, statusTitle } from '../src/shared/cards.ts'
-import { speechOf } from '../renderers/tower3d/src/cards.ts'
+import { speechOf } from '../extensions/tower3d/renderer/src/cards.ts'
 import type { Config, SessionLog } from '../src/shared/model.ts'
 import type { BranchRead, RepoRead, TreeRead } from '../src/bridge/worktrees.ts'
 import { HOST_PROTOCOL, type HostLive } from '../src/shared/protocol.ts'

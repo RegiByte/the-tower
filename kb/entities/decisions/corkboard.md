@@ -9,14 +9,14 @@
   "reviewed": "2026-12-16",
   "refs": [
     "hub/extensions/drafts/client/drafts.ts",
-    "hub/renderers/tower3d/src/layout.ts#corkFor",
-    "hub/renderers/tower3d/src/cork.ts",
-    "hub/renderers/tower3d/src/layers.ts#notesOf",
-    "hub/renderers/tower3d/src/notes.ts",
-    "hub/renderers/tower3d/src/acts.ts#OFFERS",
-    "hub/renderers/tower3d/src/spawn.ts#sendCarried",
-    "hub/renderers/tower3d/src/panels.ts#openDraftPanel",
-    "hub/renderers/tower3d/src/hands.ts#holdNote",
+    "hub/extensions/tower3d/renderer/src/layout.ts#corkFor",
+    "hub/extensions/tower3d/renderer/src/cork.ts",
+    "hub/extensions/tower3d/renderer/src/layers.ts#notesOf",
+    "hub/extensions/tower3d/renderer/src/notes.ts",
+    "hub/extensions/tower3d/renderer/src/acts.ts#OFFERS",
+    "hub/extensions/tower3d/renderer/src/spawn.ts#sendCarried",
+    "hub/extensions/tower3d/renderer/src/panels.ts#openDraftPanel",
+    "hub/extensions/tower3d/renderer/src/hands.ts#holdNote",
     "hub/renderers/page/index.html", "hub/renderers/page/page.js",
     "hub/src/tower/http.ts#clientFile"
   ]
@@ -37,26 +37,26 @@ tower page.
   collection reads and writes passed in. It is the client file of the bundled drafts extension ([[extensions]]): the
   extension's own editor runs on it, and Tower 3D imports it as `/x/drafts/drafts.js` (served by
   [`clientFile`](ref:hub/src/tower/http.ts#clientFile)), going on without drafts when a replacing extension serves no such file
-  ([`clients.ts`](ref:hub/renderers/tower3d/src/clients.ts)). Each keeps its own textarea, layout and autosave timer. The tower's server never imports it:
+  ([`clients.ts`](ref:hub/extensions/tower3d/renderer/src/clients.ts)). Each keeps its own textarea, layout and autosave timer. The tower's server never imports it:
   what drafts mean stays with renderers.
-- **The corkboard** ([`corkFor`](ref:hub/renderers/tower3d/src/layout.ts#corkFor)): only on floors where the
+- **The corkboard** ([`corkFor`](ref:hub/extensions/tower3d/renderer/src/layout.ts#corkFor)): only on floors where the
   `drafts` collection is the drafts extension's (`draftsOf` reads its `by`: a plain one of that name is no drafts), on the left of the floor's shared wall ([[shared-wall]]). Each note is a paper card titled by
   its draft's first lines over its tag ([[item-tags]]), the text fetched once per `modifiedAt`
-  ([`notes.ts`](ref:hub/renderers/tower3d/src/notes.ts), through the shared
-  [`itemTitles`](ref:hub/src/shared/titles.ts#itemTitles)); a [`notesOf`](ref:hub/renderers/tower3d/src/layers.ts#notesOf)
+  ([`notes.ts`](ref:hub/extensions/tower3d/renderer/src/notes.ts), through the shared
+  [`itemTitles`](ref:hub/src/shared/titles.ts#itemTitles)); a [`notesOf`](ref:hub/extensions/tower3d/renderer/src/layers.ts#notesOf)
   layer keyed by project and id draws a note again when its title changes.
 - **Carrying** is renderer state, the app db's `hand` holding `{ project, id }` ([[tower3d-system]]), not kept across
   reloads: the file never moves, so a reload just puts the note back. A draft deleted while in your hand leaves it,
   with a toast. The carried note's title is derived from the cache wherever it shows.
-- **Verbs** ([`OFFERS`](ref:hub/renderers/tower3d/src/acts.ts#OFFERS)), with H meaning "hand over what you carry":
+- **Verbs** ([`OFFERS`](ref:hub/extensions/tower3d/renderer/src/acts.ts#OFFERS)), with H meaning "hand over what you carry":
   to a worker offering `submit`, or to the open desk, which hires a worker on the note.
-- **Sent, then deleted** ([`sendCarried`](ref:hub/renderers/tower3d/src/spawn.ts#sendCarried)): the text is read
+- **Sent, then deleted** ([`sendCarried`](ref:hub/extensions/tower3d/renderer/src/spawn.ts#sendCarried)): the text is read
   after the editor's last save, then submitted or spawned as the prompt. Submitted to a worker, Tower 3D deletes the
   draft. A hire on the note, at once or through the new-worker form, says what it was started from, and the drafts
   extension deletes the draft once the worker takes it ([[extensions]]). The note leaves your hand on a success; a
   failure keeps it there. Words still unsaved in an editor when its draft goes become a new draft
   ([`follow`](ref:hub/extensions/drafts/client/drafts.ts#follow)).
-- **The panel** ([`openDraftPanel`](ref:hub/renderers/tower3d/src/panels.ts#openDraftPanel)) lies on the right like
+- **The panel** ([`openDraftPanel`](ref:hub/extensions/tower3d/renderer/src/panels.ts#openDraftPanel)) lies on the right like
   the reader, saving as you type, on leaving, and before a carry or a send; deleting offers Undo ([[press-feedback]]).
 
 **Alternatives considered.**

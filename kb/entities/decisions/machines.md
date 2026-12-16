@@ -14,7 +14,7 @@
     "hub/src/shared/loop.ts#Executors",
     "hub/src/shared/loop.ts#TimerEffect",
     "hub/src/shared/loop.ts#timers",
-    "hub/renderers/tower3d/src/frames.ts#tickDoors",
+    "hub/extensions/tower3d/renderer/src/frames.ts#tickDoors",
     "hub/src/shared/loop.ts#Listener",
     "hub/test/loop.test.ts",
     "hub/src/shared/reads.ts#Held",
@@ -26,7 +26,7 @@
     "hub/src/shared/attend.ts#watching",
     "hub/renderers/page/view.js",
     "hub/renderers/page/page.js#pageHandlers",
-    "hub/renderers/tower3d/src/app.ts#appHandlers",
+    "hub/extensions/tower3d/renderer/src/app.ts#appHandlers",
     "hub/test/reads.test.ts",
     "hub/src/shared/term-view.ts#termHandlers",
     "hub/src/shared/brief-follow.ts#followHandlers",
@@ -65,7 +65,7 @@ I/O at the edge ([[renderer-is-disposable]]: what a next renderer would need is 
   `visible`, `watch`: [`attendHandlers`](ref:hub/src/shared/attend.ts#attendHandlers),
   [`watching`](ref:hub/src/shared/attend.ts#watching)); every handler that moves a renderer's view tells attention
   `watch` (the tower page's [`pageHandlers`](ref:hub/renderers/page/page.js#pageHandlers), [[web-tower]]; Tower 3D's
-  [`appHandlers`](ref:hub/renderers/tower3d/src/app.ts#appHandlers), the desk you sit at, [[tower3d-system]]), so the view and the
+  [`appHandlers`](ref:hub/extensions/tower3d/renderer/src/app.ts#appHandlers), the desk you sit at, [[tower3d-system]]), so the view and the
   rings follow one selection and replay the same from their events. An event enters as it happens, apart from
   drawing: Tower 3D hands a board to its machine as it arrives, before its first frame, which a hidden tab holds back.
 - *Time is data.* A timer is an effect carrying the event it fires
@@ -87,7 +87,7 @@ I/O at the edge ([[renderer-is-disposable]]: what a next renderer would need is 
   throws leaves the loop as it was, every queued event still handled, and its error rejects a promise of its own,
   for the page's or the process's unhandled-rejection handling.
 - *Animation a frame advances is not a machine.* State a frame writes every tick, even timed state with several
-  phases (Tower 3D's landing doors easing open and shut, [`tickDoors`](ref:hub/renderers/tower3d/src/frames.ts#tickDoors),
+  phases (Tower 3D's landing doors easing open and shut, [`tickDoors`](ref:hub/extensions/tower3d/renderer/src/frames.ts#tickDoors),
   workers walking in and out, the walker), is a cell its owner keeps and advances each frame, in place. Through the loop it
   would cost a handler, every listener and a record entry per frame; what such a cell starts or ends that the page
   decides on (a ride, a flight, a cut) is an event to the machine.

@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-03",
   "reviewed": "2026-12-16",
-  "refs": ["hub/src/shared/design.ts", "hub/src/shared/design.ts#size", "hub/src/shared/design.ts#space", "hub/src/shared/design.ts#controls", "hub/src/shared/design.ts#iconSize", "hub/src/shared/design.ts#roles", "hub/src/shared/design.ts#character", "hub/src/shared/icons.ts#ICON", "hub/src/shared/icons.ts#withIcons", "hub/src/shared/design.ts#fonts", "hub/src/shared/design.ts#terminalTheme", "hub/src/shared/design.ts#terminalThemeOn", "hub/src/shared/design.ts#ansi", "hub/src/shared/term-view.ts", "hub/src/shared/design.ts#designCss", "hub/src/shared/design.ts#skyAt", "hub/src/shared/design.ts#documentCss", "hub/src/bridge/board.ts", "hub/src/tower/http.ts#design", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/src/tower/tower.js", "hub/renderers/tower3d/src/outside.ts", "hub/renderers/tower3d/src/cards.ts#WORLD", "hub/renderers/tower3d/src/ui.ts", "hub/renderers/tower3d/src/toon.ts#loadFaces", "hub/src/shared/design.ts#projectTones", "hub/renderers/tower3d/src/sign.ts#paintSign", "hub/renderers/tower3d/src/palette.ts#floorPalette", "hub/scripts/contrast.ts"]
+  "refs": ["hub/src/shared/design.ts", "hub/src/shared/design.ts#size", "hub/src/shared/design.ts#space", "hub/src/shared/design.ts#controls", "hub/src/shared/design.ts#iconSize", "hub/src/shared/design.ts#roles", "hub/src/shared/design.ts#character", "hub/src/shared/icons.ts#ICON", "hub/src/shared/icons.ts#withIcons", "hub/src/shared/design.ts#fonts", "hub/src/shared/design.ts#terminalTheme", "hub/src/shared/design.ts#terminalThemeOn", "hub/src/shared/design.ts#ansi", "hub/src/shared/term-view.ts", "hub/src/shared/design.ts#designCss", "hub/src/shared/design.ts#skyAt", "hub/src/shared/design.ts#documentCss", "hub/src/bridge/board.ts", "hub/src/tower/http.ts#design", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/src/tower/tower.js", "hub/extensions/tower3d/renderer/src/outside.ts", "hub/extensions/tower3d/renderer/src/cards.ts#WORLD", "hub/extensions/tower3d/renderer/src/ui.ts", "hub/extensions/tower3d/renderer/src/toon.ts#loadFaces", "hub/src/shared/design.ts#projectTones", "hub/extensions/tower3d/renderer/src/sign.ts#paintSign", "hub/extensions/tower3d/renderer/src/palette.ts#floorPalette", "hub/scripts/contrast.ts"]
 }
 ---
 **Problem.** The tower page and Tower 3D looked generic and unlike each other, every status colour equally loud,
@@ -49,14 +49,14 @@ terminal that is a block of the ink colour.
   ([`terminalTheme`](ref:hub/src/shared/design.ts#terminalTheme)).
 - **Panels follow the scheme; the world doesn't.** Tower 3D's DOM chrome uses the shared components in the viewer's
   scheme. Everything drawn into the scene is a thing in the building and keeps one palette,
-  [`WORLD`](ref:hub/renderers/tower3d/src/cards.ts#WORLD) = `palettes.light`: the world has its own light (the sky
+  [`WORLD`](ref:hub/extensions/tower3d/renderer/src/cards.ts#WORLD) = `palettes.light`: the world has its own light (the sky
   by the clock), and a lamp's colour means one thing whatever the panels show. Canvas text waits for the faces
-  ([`loadFaces`](ref:hub/renderers/tower3d/src/toon.ts#loadFaces)). Text on an attention colour is a token too
+  ([`loadFaces`](ref:hub/extensions/tower3d/renderer/src/toon.ts#loadFaces)). Text on an attention colour is a token too
   (`on*`), read by CSS and canvas alike; a rendered markdown document's style is
   [`documentCss`](ref:hub/src/shared/design.ts#documentCss), shared by every renderer's readers.
 - **Project tones are mixed, never stored**: from the config colour in CSS (`color-mix` in oklab with ink or panel),
   and for canvas and WebGL by [`projectTones`](ref:hub/src/shared/design.ts#projectTones), the same mix in JS, so
-  Tower 3D's signs ([`paintSign`](ref:hub/renderers/tower3d/src/sign.ts#paintSign)) are the page's sign in `WORLD`.
+  Tower 3D's signs ([`paintSign`](ref:hub/extensions/tower3d/renderer/src/sign.ts#paintSign)) are the page's sign in `WORLD`.
   A floor sign is a plate tinted by its project, following the scheme like any panel.
 - **Diffs and code**: `added` and `removed` are text colours, with per-scheme washes behind a changed line, gutters
   behind its numbers and a deeper shade behind the words it changed ([[changes-view]]); code's syntax has its own
@@ -101,7 +101,7 @@ terminal that is a block of the ink colour.
   ([`iconSize`](ref:hub/src/shared/design.ts#iconSize)); one least control size
   ([`controls`](ref:hub/src/shared/design.ts#controls), `--control`, WCAG 2.5.8's target), `.icon-btn` for every
   close; one selected look for cards and tabs (`--selected`, an inset ink ring that keeps the attention edge). Tower
-  3D's HTML panels draw the same icons ([`ui.ts`](ref:hub/renderers/tower3d/src/ui.ts)); what it paints into
+  3D's HTML panels draw the same icons ([`ui.ts`](ref:hub/extensions/tower3d/renderer/src/ui.ts)); what it paints into
   textures keeps its own text.
 
 **Alternatives considered.**
@@ -116,4 +116,4 @@ terminal that is a block of the ink colour.
 
 **Impact.** A renderer or shelf page gets the look by linking `/design.css`, or importing `/lib/design.js` for data such
 as the terminal theme and the sky. Tower 3D imports the same module as `/lib/design.js`; its floors keep large planes neutral and the
-project colour on small things ([`floorPalette`](ref:hub/renderers/tower3d/src/palette.ts#floorPalette)).
+project colour on small things ([`floorPalette`](ref:hub/extensions/tower3d/renderer/src/palette.ts#floorPalette)).

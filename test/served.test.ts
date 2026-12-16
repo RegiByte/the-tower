@@ -135,7 +135,7 @@ function regionsAt(dir: string): Region[] {
 /** Who the renderers table names, by column: the shipped renderers' declarations from their sources, and the `tower` command's. */
 const TABLE_DRAWERS: [string, Region[]][] = [
   ['The tower page (`page`)', regionsAt('renderers/page')],
-  ['Tower 3D (`tower3d`)', regionsAt('renderers/tower3d')],
+  ['Tower 3D (`tower3d`)', regionsAt('extensions/tower3d/renderer')],
   ['The Week (`week`)', regionsAt('renderers/week')],
   ['The phone (`phone`)', regionsAt('extensions/phone/renderer')],
   ['The `tower` command (`cli`)', CLI_REGIONS],

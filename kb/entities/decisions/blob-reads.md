@@ -13,10 +13,10 @@
     "hub/src/shelf.ts#shownServes",
     "hub/src/shelf.ts#shelfServes",
     "hub/src/shared/markdown.ts#documentHtml",
-    "hub/renderers/tower3d/src/showing.ts#posterOf",
-    "hub/renderers/tower3d/src/showing.ts#pictured",
-    "hub/renderers/tower3d/src/gallery.ts#fitPicture",
-    "hub/renderers/tower3d/src/fixtures.ts#fixtureTower"
+    "hub/extensions/tower3d/renderer/src/showing.ts#posterOf",
+    "hub/extensions/tower3d/renderer/src/showing.ts#pictured",
+    "hub/extensions/tower3d/renderer/src/gallery.ts#fitPicture",
+    "hub/extensions/tower3d/renderer/src/fixtures.ts#fixtureTower"
   ]
 }
 ---
@@ -40,17 +40,17 @@ what.
   [`documentHtml`](ref:hub/src/shared/markdown.ts#documentHtml) rewrites a relative image's `href` to its served
   path as it parses; links are left alone, so in-page anchors and links between shelf docs keep working
   ([[markdown-safe]]).
-- **Tower 3D** ([`posterOf`](ref:hub/renderers/tower3d/src/showing.ts#posterOf)): an image showing is read as a
+- **Tower 3D** ([`posterOf`](ref:hub/extensions/tower3d/renderer/src/showing.ts#posterOf)): an image showing is read as a
   blob, put on a blob URL (same-origin to the page that made it, so the canvas stays clean), decoded by an `<img>`,
   which takes every format, SVG included, and drawn onto a canvas: letterboxed on the monitor's sheet, bare at its
-  own proportions in the gallery ([`fitPicture`](ref:hub/renderers/tower3d/src/gallery.ts#fitPicture)). A markdown
+  own proportions in the gallery ([`fitPicture`](ref:hub/extensions/tower3d/renderer/src/gallery.ts#fitPicture)). A markdown
   poster typesets its images. The poster stands until the read settles; a file gone keeps it. Videos go the same
   way, played on a blob URL with their frames painted into the world ([[agent-show]]). HTML pages and PDFs stay
   posters.
 - **Fixtures and the door.** On a fixture board every image reads as one plot drawn on a canvas
-  (the fixture's [tower](ref:hub/renderers/tower3d/src/fixtures.ts#fixtureTower) answers `blob`). Decoding runs in real time, outside the
+  (the fixture's [tower](ref:hub/extensions/tower3d/renderer/src/fixtures.ts#fixtureTower) answers `blob`). Decoding runs in real time, outside the
   stepped clock, so the door's `ready()` also waits for the first board's pictures
-  ([`pictured`](ref:hub/renderers/tower3d/src/showing.ts#pictured)) and the frames walk is the same on every run.
+  ([`pictured`](ref:hub/extensions/tower3d/renderer/src/showing.ts#pictured)) and the frames walk is the same on every run.
 
 **Alternatives considered.**
 - *CORS on `/shown` and `/shelf`.* Any web site open in the browser could read shown files over loopback.

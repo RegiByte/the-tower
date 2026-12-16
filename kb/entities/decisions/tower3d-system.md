@@ -8,76 +8,76 @@
   "date": "2026-11-16",
   "reviewed": "2026-12-16",
   "refs": [
-    "hub/renderers/tower3d/src/system.ts",
-    "hub/renderers/tower3d/src/sim.ts#startSim",
-    "hub/renderers/tower3d/src/walker.ts#startWalker",
-    "hub/renderers/tower3d/src/boot.ts",
-    "hub/renderers/tower3d/src/titles.ts#startTitles",
-    "hub/renderers/tower3d/src/archive.ts#startArchive",
-    "hub/renderers/tower3d/src/layers.ts#pigeonholesOf",
-    "hub/renderers/tower3d/src/acts.ts#OfferReads",
-    "hub/renderers/tower3d/src/clients.ts#startClients",
-    "hub/renderers/tower3d/src/light/setting.ts#startLighting",
-    "hub/renderers/tower3d/src/toon.ts#lightRamp",
-    "hub/renderers/tower3d/src/stage.ts#startStage",
-    "hub/renderers/tower3d/src/input.ts#startInput",
-    "hub/renderers/tower3d/src/music.ts#startMusic",
-    "hub/renderers/tower3d/src/term.ts#startTerminal",
-    "hub/renderers/tower3d/src/loads.ts#startAssets",
-    "hub/renderers/tower3d/src/tv.ts#screenMaterial",
-    "hub/renderers/tower3d/src/prefab.ts",
+    "hub/extensions/tower3d/renderer/src/system.ts",
+    "hub/extensions/tower3d/renderer/src/sim.ts#startSim",
+    "hub/extensions/tower3d/renderer/src/walker.ts#startWalker",
+    "hub/extensions/tower3d/renderer/src/boot.ts",
+    "hub/extensions/tower3d/renderer/src/titles.ts#startTitles",
+    "hub/extensions/tower3d/renderer/src/archive.ts#startArchive",
+    "hub/extensions/tower3d/renderer/src/layers.ts#pigeonholesOf",
+    "hub/extensions/tower3d/renderer/src/acts.ts#OfferReads",
+    "hub/extensions/tower3d/renderer/src/clients.ts#startClients",
+    "hub/extensions/tower3d/renderer/src/light/setting.ts#startLighting",
+    "hub/extensions/tower3d/renderer/src/toon.ts#lightRamp",
+    "hub/extensions/tower3d/renderer/src/stage.ts#startStage",
+    "hub/extensions/tower3d/renderer/src/input.ts#startInput",
+    "hub/extensions/tower3d/renderer/src/music.ts#startMusic",
+    "hub/extensions/tower3d/renderer/src/term.ts#startTerminal",
+    "hub/extensions/tower3d/renderer/src/loads.ts#startAssets",
+    "hub/extensions/tower3d/renderer/src/tv.ts#screenMaterial",
+    "hub/extensions/tower3d/renderer/src/prefab.ts",
     "hub/scripts/tower3d-boot.ts#importCycles",
     "hub/src/tower/spine.ts",
     "hub/package.json",
-    "hub/renderers/tower3d/src/app.ts",
-    "hub/renderers/tower3d/src/app.ts#Db",
-    "hub/renderers/tower3d/src/app.ts#appHandlers",
-    "hub/renderers/tower3d/src/app.ts#went",
-    "hub/renderers/tower3d/src/app.ts#subjectLeft",
-    "hub/renderers/tower3d/src/app.ts#AppReads",
-    "hub/renderers/tower3d/src/app.ts#Motion",
-    "hub/renderers/tower3d/src/app.ts#Arrival",
-    "hub/renderers/tower3d/src/app-loop.ts#ARRIVED",
-    "hub/renderers/tower3d/src/frames.ts#tickCamera",
-    "hub/renderers/tower3d/src/navigation.ts#travel",
-    "hub/renderers/tower3d/src/app.ts#Aim",
-    "hub/renderers/tower3d/src/app.ts#Capture",
-    "hub/renderers/tower3d/src/navigation.ts#offersNow",
-    "hub/renderers/tower3d/src/frames.ts#tickAim",
-    "hub/renderers/tower3d/src/frames.ts#tickHold",
-    "hub/renderers/tower3d/src/panels.ts#RUN",
-    "hub/renderers/tower3d/src/panels.ts#LEAVE",
-    "hub/renderers/tower3d/src/panels.ts#ENTER",
-    "hub/renderers/tower3d/src/panels.ts#TAB_ENTER",
-    "hub/renderers/tower3d/src/panels.ts#drawPending",
-    "hub/renderers/tower3d/src/panels.ts#deskEntered",
-    "hub/renderers/tower3d/src/panels.ts#docClosed",
-    "hub/renderers/tower3d/src/panels.ts#readerEntered",
-    "hub/renderers/tower3d/src/app.ts#followCabinet",
-    "hub/renderers/tower3d/src/app.ts#took",
-    "hub/renderers/tower3d/src/app.ts#settled",
-    "hub/renderers/tower3d/src/port.ts#startPort",
-    "hub/renderers/tower3d/src/archive.ts#settledArchives",
-    "hub/renderers/tower3d/src/app.ts#Building",
-    "hub/renderers/tower3d/src/building.ts#worldRebuilt",
-    "hub/renderers/tower3d/src/building.ts#worldFurnished",
-    "hub/renderers/tower3d/src/building.ts#planOf",
-    "hub/renderers/tower3d/src/archive.ts#archivedAt",
-    "hub/renderers/tower3d/src/layers.ts#desksAfter",
-    "hub/renderers/tower3d/src/layers.ts#galleryAfter",
-    "hub/renderers/tower3d/src/door.ts#Engine",
-    "hub/renderers/tower3d/src/views.ts#startViews",
-    "hub/renderers/tower3d/src/spawn.ts#startSpawn",
-    "hub/renderers/tower3d/src/hud.ts#startHud",
-    "hub/renderers/tower3d/src/navigation.ts#startNavigation",
-    "hub/renderers/tower3d/src/panels.ts#startPanels",
-    "hub/renderers/tower3d/src/app-loop.ts#startAppLoop",
-    "hub/renderers/tower3d/src/controls.ts#startControls",
-    "hub/renderers/tower3d/src/frames.ts#startFrames",
-    "hub/renderers/tower3d/src/feed.ts#startFeed",
-    "hub/renderers/tower3d/src/door.ts#startDoor",
-    "hub/renderers/tower3d/src/keeper.ts#startKeeper",
-    "hub/renderers/tower3d/src/building.ts#startWorld"
+    "hub/extensions/tower3d/renderer/src/app.ts",
+    "hub/extensions/tower3d/renderer/src/app.ts#Db",
+    "hub/extensions/tower3d/renderer/src/app.ts#appHandlers",
+    "hub/extensions/tower3d/renderer/src/app.ts#went",
+    "hub/extensions/tower3d/renderer/src/app.ts#subjectLeft",
+    "hub/extensions/tower3d/renderer/src/app.ts#AppReads",
+    "hub/extensions/tower3d/renderer/src/app.ts#Motion",
+    "hub/extensions/tower3d/renderer/src/app.ts#Arrival",
+    "hub/extensions/tower3d/renderer/src/app-loop.ts#ARRIVED",
+    "hub/extensions/tower3d/renderer/src/frames.ts#tickCamera",
+    "hub/extensions/tower3d/renderer/src/navigation.ts#travel",
+    "hub/extensions/tower3d/renderer/src/app.ts#Aim",
+    "hub/extensions/tower3d/renderer/src/app.ts#Capture",
+    "hub/extensions/tower3d/renderer/src/navigation.ts#offersNow",
+    "hub/extensions/tower3d/renderer/src/frames.ts#tickAim",
+    "hub/extensions/tower3d/renderer/src/frames.ts#tickHold",
+    "hub/extensions/tower3d/renderer/src/panels.ts#RUN",
+    "hub/extensions/tower3d/renderer/src/panels.ts#LEAVE",
+    "hub/extensions/tower3d/renderer/src/panels.ts#ENTER",
+    "hub/extensions/tower3d/renderer/src/panels.ts#TAB_ENTER",
+    "hub/extensions/tower3d/renderer/src/panels.ts#drawPending",
+    "hub/extensions/tower3d/renderer/src/panels.ts#deskEntered",
+    "hub/extensions/tower3d/renderer/src/panels.ts#docClosed",
+    "hub/extensions/tower3d/renderer/src/panels.ts#readerEntered",
+    "hub/extensions/tower3d/renderer/src/app.ts#followCabinet",
+    "hub/extensions/tower3d/renderer/src/app.ts#took",
+    "hub/extensions/tower3d/renderer/src/app.ts#settled",
+    "hub/extensions/tower3d/renderer/src/port.ts#startPort",
+    "hub/extensions/tower3d/renderer/src/archive.ts#settledArchives",
+    "hub/extensions/tower3d/renderer/src/app.ts#Building",
+    "hub/extensions/tower3d/renderer/src/building.ts#worldRebuilt",
+    "hub/extensions/tower3d/renderer/src/building.ts#worldFurnished",
+    "hub/extensions/tower3d/renderer/src/building.ts#planOf",
+    "hub/extensions/tower3d/renderer/src/archive.ts#archivedAt",
+    "hub/extensions/tower3d/renderer/src/layers.ts#desksAfter",
+    "hub/extensions/tower3d/renderer/src/layers.ts#galleryAfter",
+    "hub/extensions/tower3d/renderer/src/door.ts#Engine",
+    "hub/extensions/tower3d/renderer/src/views.ts#startViews",
+    "hub/extensions/tower3d/renderer/src/spawn.ts#startSpawn",
+    "hub/extensions/tower3d/renderer/src/hud.ts#startHud",
+    "hub/extensions/tower3d/renderer/src/navigation.ts#startNavigation",
+    "hub/extensions/tower3d/renderer/src/panels.ts#startPanels",
+    "hub/extensions/tower3d/renderer/src/app-loop.ts#startAppLoop",
+    "hub/extensions/tower3d/renderer/src/controls.ts#startControls",
+    "hub/extensions/tower3d/renderer/src/frames.ts#startFrames",
+    "hub/extensions/tower3d/renderer/src/feed.ts#startFeed",
+    "hub/extensions/tower3d/renderer/src/door.ts#startDoor",
+    "hub/extensions/tower3d/renderer/src/keeper.ts#startKeeper",
+    "hub/extensions/tower3d/renderer/src/building.ts#startWorld"
   ]
 }
 ---
@@ -97,11 +97,11 @@ of tolerating it, and gives later passes a place to put what `main.ts` holds tod
 - *Resources are plain functions.* Each module exports a start (`startStage`, `startInput`, `startMusic`,
   `startTerminal`, `startClients`, `startLighting`, `startAssets`) that does what its import used to and returns what
   its users call, with a stop where stopping is cheap. Nothing calls the stops yet.
-- *One record wires them.* [`system.ts`](ref:hub/renderers/tower3d/src/system.ts) is the only module that knows
+- *One record wires them.* [`system.ts`](ref:hub/extensions/tower3d/renderer/src/system.ts) is the only module that knows
   where each is implemented: `defineResource` calls with their dependencies (the stage needs the lighting, the input
   needs the stage's canvas), the record `tower3d`. [braided](ref:hub/package.json) is bundled into `tower3d.js` like
   three.js, not served at `/lib/`, so the renderer API is untouched.
-- *Boot starts it.* [`boot.ts`](ref:hub/renderers/tower3d/src/boot.ts) sets the placeholder door, then imports
+- *Boot starts it.* [`boot.ts`](ref:hub/extensions/tower3d/renderer/src/boot.ts) sets the placeholder door, then imports
   `system.ts` lazily and starts it. The placeholder must exist before three.js and the city evaluate: Chrome can fire
   the load event before a module that takes long to evaluate has run, and an agent awaits `tower3d.ready()` from the
   load event on ([[tower3d-door]]). braided collects each failed start and skips its dependents; boot writes every one
@@ -110,49 +110,49 @@ of tolerating it, and gives later passes a place to put what `main.ts` holds tod
   live page, handed to every resource that calls it; `api.ts` exports its type and helpers that take it
   (`shelfFiles(tower, …)`), never the object, so no module reaches the API except through the record.
 - *The clock is a resource.* The wall clock the page draws by, pinned by `?at=`, is the `clock` resource
-  ([`startClock`](ref:hub/renderers/tower3d/src/clock.ts#startClock)): `now` and whether it `moves`. The resources
+  ([`startClock`](ref:hub/extensions/tower3d/renderer/src/clock.ts#startClock)): `now` and whether it `moves`. The resources
   that stamp or draw an age read it from their start; the pure builders below them (`ui.ts`'s, the gallery's, the
   desks' dressing, the stats board) take the instant they draw at as an argument.
 - *The simulated clock is a resource too, apart from the wall clock.* What animations, holds, flights and cuts read
-  is the `sim` resource ([`startSim`](ref:hub/renderers/tower3d/src/sim.ts#startSim)), a leaf every reader depends
+  is the `sim` resource ([`startSim`](ref:hub/extensions/tower3d/renderer/src/sim.ts#startSim)), a leaf every reader depends
   on: the frames' `update` alone `advance`s it, each real frame and each frame the door's `step` runs once it
   has stopped it; `play` runs it again. Its start reads `?stepped`, as the clock's reads `?at=`: a query read at a start, never as a module loads,
   and only `?board=`, which picks the record, is read by `boot.ts`. A builder that hangs by it takes it as an
   argument beside the wall instant (`galleryAfter`).
 - *Where you stand is a resource.* The walker is the `walker` resource
-  ([`startWalker`](ref:hub/renderers/tower3d/src/walker.ts#startWalker)), kept in `walker.ts` beside the pure steps
+  ([`startWalker`](ref:hub/extensions/tower3d/renderer/src/walker.ts#startWalker)), kept in `walker.ts` beside the pure steps
   that move it: `me()` reads it and `set` replaces it whole. It is a leaf because four resources write it: the frames
   each frame, the app loop's `stand`, the world as a board is first built, and the door's `aimAt`.
 - *The world owns its caches.* The building as last built, its level roots, its counts of boards and rebuilds, its
   keyed layers' maps (`layers`, the cats among them) and the workers on their way (`people`: arrivals, leavers and
-  moves) are cells of [`startWorld`](ref:hub/renderers/tower3d/src/building.ts#startWorld), one record each
-  ([`Layers`](ref:hub/renderers/tower3d/src/building.ts#Layers), [`People`](ref:hub/renderers/tower3d/src/building.ts#People)),
+  moves) are cells of [`startWorld`](ref:hub/extensions/tower3d/renderer/src/building.ts#startWorld), one record each
+  ([`Layers`](ref:hub/extensions/tower3d/renderer/src/building.ts#Layers), [`People`](ref:hub/extensions/tower3d/renderer/src/building.ts#People)),
   handed to the resources after it; the builders in `layers.ts` take what they write or read of them as arguments
   (`desksAfter` the people, `galleryAfter` the desks). `people` has two writers: the world makes each entry, as its
   desk layer reconciles, and the frames advance them in place and remove them each frame, a per-frame lifecycle
   ([[machines]]). The frames never add one.
 - *A fixture page is a record, not a mode.* `system.ts` exports the live record (`liveTower3d`) and
   `fixtureTower3d(name)`, the live one with the resources that differ swapped: a `fixture` resource that reads the
-  file ([`startFixture`](ref:hub/renderers/tower3d/src/fixtures.ts#startFixture)), the `tower` that answers from it
-  with the live one's interface ([`fixtureTower`](ref:hub/renderers/tower3d/src/fixtures.ts#fixtureTower)), a clock
-  pinned at the instant it was built at ([`fixtureClock`](ref:hub/renderers/tower3d/src/clock.ts#fixtureClock)), the
+  file ([`startFixture`](ref:hub/extensions/tower3d/renderer/src/fixtures.ts#startFixture)), the `tower` that answers from it
+  with the live one's interface ([`fixtureTower`](ref:hub/extensions/tower3d/renderer/src/fixtures.ts#fixtureTower)), a clock
+  pinned at the instant it was built at ([`fixtureClock`](ref:hub/extensions/tower3d/renderer/src/clock.ts#fixtureClock)), the
   lighting `?lighting=off` gives, and a feed that delivers its boards
-  ([`startFixtureFeed`](ref:hub/renderers/tower3d/src/feed.ts#startFixtureFeed)) over the live feed's core, drawn
+  ([`startFixtureFeed`](ref:hub/extensions/tower3d/renderer/src/feed.ts#startFixtureFeed)) over the live feed's core, drawn
   from its start (the frames' `drawEachFrame`). A fixture page keeps what the viewer chooses in its own store, which
   fires on its own writes as the live one does, so the page reacts to them the same way. `boot.ts` reads `?board=` once and starts one record or the other, and no module asks which page
   it is on. What a fixture page writes stays in it: its store is kept in the page, its calls and runs are refused,
   and it recalls no kept spot, so the sandbox it is served by never reaches it.
 - *The lighting bands the ramp.* Lit, the lighting's start bands every toon material by the rig's ramp
-  ([`lightRamp`](ref:hub/renderers/tower3d/src/toon.ts#lightRamp)) before anything draws; the stage gets `lit` as an
+  ([`lightRamp`](ref:hub/extensions/tower3d/renderer/src/toon.ts#lightRamp)) before anything draws; the stage gets `lit` as an
   argument. The pages that never start it (the lab, the dresser, the editor) stay unlit.
 - *State built once is a resource; everything else is handed what it reads.* The titles read from notes', kept items'
-  and games' texts ([`startTitles`](ref:hub/renderers/tower3d/src/titles.ts#startTitles)) and every floor's archive
-  reads ([`startArchive`](ref:hub/renderers/tower3d/src/archive.ts#startArchive)) are caches made once, so each is a
+  and games' texts ([`startTitles`](ref:hub/extensions/tower3d/renderer/src/titles.ts#startTitles)) and every floor's archive
+  reads ([`startArchive`](ref:hub/extensions/tower3d/renderer/src/archive.ts#startArchive)) are caches made once, so each is a
   resource whose start makes it and tells the port as a read lands. A module of pure builders takes what it reads as
   arguments from the resource that calls it: an act's offers take their reads
-  ([`OfferReads`](ref:hub/renderers/tower3d/src/acts.ts#OfferReads): the clients' words and the archive's drawers),
+  ([`OfferReads`](ref:hub/extensions/tower3d/renderer/src/acts.ts#OfferReads): the clients' words and the archive's drawers),
   the panel builders in `ui.ts` take theirs, a layer that draws by a read is made from it
-  ([`pigeonholesOf`](ref:hub/renderers/tower3d/src/layers.ts#pigeonholesOf), `notesOf`, `cabinetsOf`, `filingsOf`),
+  ([`pigeonholesOf`](ref:hub/extensions/tower3d/renderer/src/layers.ts#pigeonholesOf), `notesOf`, `cabinetsOf`, `filingsOf`),
   built once by the world, and the levels hang on the scene they are handed. The monitors' streams and the pictures of
   what workers showed are caches too, so each is a resource (`screens`, `pictures`) the world, the panels, the frames and
   the door are handed, and the builders take what they paint by as arguments (a desk's `DeskReads`, `wallsOf`, `galleryAfter`). The world exposes `hang`, `reconcile`
@@ -161,17 +161,17 @@ of tolerating it, and gives later passes a place to put what `main.ts` holds tod
   module statically and evaluating one starts nothing.
 - *The page is split by resource.* What was one page module is twelve resources, each a start in its own module
   handed the resources it calls, in an order the dependencies give and the page's needs pin where nothing else does:
-  the views, the world ([`startWorld`](ref:hub/renderers/tower3d/src/building.ts#startWorld)), hiring
-  ([`startSpawn`](ref:hub/renderers/tower3d/src/spawn.ts#startSpawn)), the HUD
-  ([`startHud`](ref:hub/renderers/tower3d/src/hud.ts#startHud)), navigation
-  ([`startNavigation`](ref:hub/renderers/tower3d/src/navigation.ts#startNavigation)), the panels
-  ([`startPanels`](ref:hub/renderers/tower3d/src/panels.ts#startPanels)), the app loop
-  ([`startAppLoop`](ref:hub/renderers/tower3d/src/app-loop.ts#startAppLoop)), the controls
-  ([`startControls`](ref:hub/renderers/tower3d/src/controls.ts#startControls)), the frames
-  ([`startFrames`](ref:hub/renderers/tower3d/src/frames.ts#startFrames)), the feed of boards
-  ([`startFeed`](ref:hub/renderers/tower3d/src/feed.ts#startFeed)), the door
-  ([`startDoor`](ref:hub/renderers/tower3d/src/door.ts#startDoor)) and the keeper of your spot
-  ([`startKeeper`](ref:hub/renderers/tower3d/src/keeper.ts#startKeeper)). A resource calls only those started before
+  the views, the world ([`startWorld`](ref:hub/extensions/tower3d/renderer/src/building.ts#startWorld)), hiring
+  ([`startSpawn`](ref:hub/extensions/tower3d/renderer/src/spawn.ts#startSpawn)), the HUD
+  ([`startHud`](ref:hub/extensions/tower3d/renderer/src/hud.ts#startHud)), navigation
+  ([`startNavigation`](ref:hub/extensions/tower3d/renderer/src/navigation.ts#startNavigation)), the panels
+  ([`startPanels`](ref:hub/extensions/tower3d/renderer/src/panels.ts#startPanels)), the app loop
+  ([`startAppLoop`](ref:hub/extensions/tower3d/renderer/src/app-loop.ts#startAppLoop)), the controls
+  ([`startControls`](ref:hub/extensions/tower3d/renderer/src/controls.ts#startControls)), the frames
+  ([`startFrames`](ref:hub/extensions/tower3d/renderer/src/frames.ts#startFrames)), the feed of boards
+  ([`startFeed`](ref:hub/extensions/tower3d/renderer/src/feed.ts#startFeed)), the door
+  ([`startDoor`](ref:hub/extensions/tower3d/renderer/src/door.ts#startDoor)) and the keeper of your spot
+  ([`startKeeper`](ref:hub/extensions/tower3d/renderer/src/keeper.ts#startKeeper)). A resource calls only those started before
   it; one that reads the app's db or dispatches before the app starts does it through the port (`now.ts`). Window and
   document listeners register in the order they always did, so a resource that adds one on a target an earlier
   resource listens on starts after it (the controls after the app, for blur and visibility). A listener that reads the app's db
@@ -184,8 +184,8 @@ of tolerating it, and gives later passes a place to put what `main.ts` holds tod
   `waits/began` executor and read by the frames' lamps).
 - *No cycles.* [`importCycles`](ref:hub/scripts/tower3d-boot.ts#importCycles) in `test:tower3d-boot` walks the import
   graph esbuild reads for the four pages and fails, naming the modules, on any cycle. The one there was (`layout`,
-  `meetings`, `zones`, `breaks`) is broken by [`prefab.ts`](ref:hub/renderers/tower3d/src/prefab.ts).
-- *The loads are a resource that hands out a promise.* [`startAssets`](ref:hub/renderers/tower3d/src/loads.ts#startAssets)
+  `meetings`, `zones`, `breaks`) is broken by [`prefab.ts`](ref:hub/extensions/tower3d/renderer/src/prefab.ts).
+- *The loads are a resource that hands out a promise.* [`startAssets`](ref:hub/extensions/tower3d/renderer/src/loads.ts#startAssets)
   starts loading the models, the kit, the faces, the viewer's kept spot and the renderer's settings, and returns
   `loaded`, which settles once all are in, and `got`, what loaded once it has: `loaded` settles only after `got`
   holds it, so whatever runs on `loaded` reads `got` too. Its start does not wait for them: the page reads its viewer and subscribes
@@ -202,22 +202,22 @@ of tolerating it, and gives later passes a place to put what `main.ts` holds tod
   materials are made, many of them as their module is evaluated. A change to what is imported first renumbers them,
   which flips the draw order of any two surfaces within the depth buffer's precision of each other, so a refactor can
   change frames without changing what anything draws. A surface that must win such a tie says so itself, the way the
-  big screens' [material](ref:hub/renderers/tower3d/src/tv.ts#screenMaterial) and the contact shadows' floor take a
+  big screens' [material](ref:hub/extensions/tower3d/renderer/src/tv.ts#screenMaterial) and the contact shadows' floor take a
   polygon offset.
 - *Music alone.* The chimes keep their own audio context: muting suspends the band's.
 - *The reads that land reach the app through one port.* The archive reads and the titles read from notes', kept
   items' and games' texts start before the app that handles what they bring. They send their events to `port`
-  ([`startPort`](ref:hub/renderers/tower3d/src/port.ts#startPort)), a resource with no dependencies, and the `app`
+  ([`startPort`](ref:hub/extensions/tower3d/renderer/src/port.ts#startPort)), a resource with no dependencies, and the `app`
   resource attaches the app to it once it is made: the one late binding between the page's event sources and its app. An
   event sent before the app attached throws, naming the source. A resource that starts before the app and reads its
   db reads it through the port too (`state`), which throws the same way before the app attached.
 
 **The app loop.** The page's decisions live in one machine, `app` (the shared loop, [[machines]]), as the tower page's
-do in its `page` loop ([[web-tower]]). Its pure part is [`app.ts`](ref:hub/renderers/tower3d/src/app.ts); the
-`app` resource ([`startAppLoop`](ref:hub/renderers/tower3d/src/app-loop.ts#startAppLoop)) runs it with executors that call
+do in its `page` loop ([[web-tower]]). Its pure part is [`app.ts`](ref:hub/extensions/tower3d/renderer/src/app.ts); the
+`app` resource ([`startAppLoop`](ref:hub/extensions/tower3d/renderer/src/app-loop.ts#startAppLoop)) runs it with executors that call
 the resources started before it, where the DOM and the building are. Every panel kind moves through it; a filing
 cabinet's drawer still opens through a bridge (`openSide`), which shows the side its enter doesn't.
-- *The db* ([`Db`](ref:hub/renderers/tower3d/src/app.ts#Db)): what the building took (below), the panel open, attention, the view, the desk's tab,
+- *The db* ([`Db`](ref:hub/extensions/tower3d/renderer/src/app.ts#Db)): what the building took (below), the panel open, attention, the view, the desk's tab,
   what is pending for the next board (a desk or shell to go to, the tab or showing a desk opens on), a replay, and
   what moves on its own (`motion`), what is aimed at and held (`aim`), whether walking has the mouse (`capture`), each
   below, the board waiting for its floors' archives (`waiting`), the Stats panel's read (`stats`), and the view
@@ -227,15 +227,15 @@ cabinet's drawer still opens through a bridge (`openSide`), which shows the side
   (`visited`), the origin remotes' web pages (`origins/read`), your stored layout (`layout/stored`), and your record
   in `tower.store` (`viewer`). `stored` keeps that record whole as it is read, at the start and whenever another
   renderer of yours may have changed it, and once there is a building returns what its changes draw again
-  ([`stored`](ref:hub/renderers/tower3d/src/app.ts#stored): a Stats range fires `stats/range`, the brief's markdown
+  ([`stored`](ref:hub/extensions/tower3d/renderer/src/app.ts#stored): a Stats range fires `stats/range`, the brief's markdown
   `brief/redraw`, the dismissals `waits/redraw`); before one, nothing is drawn yet and the first board draws what the
   record says. `viewer/kept` sets a field chosen here and returns `keep`, which writes it to `tower.store`; attention's
   own `keep` (a dismissal, the ring) lands in the record in the same step. What is in your hand (`hand`,
-  [`Hand`](ref:hub/renderers/tower3d/src/app.ts#Hand)) is one value: nothing, a draft taken off a corkboard, or a beer
+  [`Hand`](ref:hub/extensions/tower3d/renderer/src/app.ts#Hand)) is one value: nothing, a draft taken off a corkboard, or a beer
   from the bar, so a note and a beer are never held at once. `hand/carry`, `hand/drop` and `hand/beer` set it and return
   a `notes` effect whenever a note goes into or out of your hand, so the corkboards are reconciled after the db holds
   the new hand. A draft deleted while in your hand is dropped by the step that takes the board
-  ([`took`](ref:hub/renderers/tower3d/src/app.ts#took), through `holdsDraft`), before `world/apply` runs, with a toast
+  ([`took`](ref:hub/extensions/tower3d/renderer/src/app.ts#took), through `holdsDraft`), before `world/apply` runs, with a toast
   after it; nothing writes the hand from inside an executor, where a dispatch would wait and a read would see the old one.
   The showings you have opened (`seen`, by `shownKey`, the most recent last, since the keeper keeps only the tail) are
   restored by `kept/landed`, which lands before the feed takes any board. When nothing seen was kept they stay
@@ -244,9 +244,9 @@ cabinet's drawer still opens through a bridge (`openSide`), which shows the side
   panel's enter, which moves it last and returns `sides` (each desk's second monitor and every gallery dressed again)
   and `hud`, so the dressing runs once the db holds it.
   Readers call `app.state()`, through the port (`panelNow`, `viewNow`, `deskTabNow`, `replayNow` in `now.ts`; the door through
-  [`Engine.app`](ref:hub/renderers/tower3d/src/door.ts#Engine)). Three.js objects, DOM handles, the walker and
+  [`Engine.app`](ref:hub/extensions/tower3d/renderer/src/door.ts#Engine)). Three.js objects, DOM handles, the walker and
   anything written every frame stay out of it.
-- *`go` moves a panel* ([`went`](ref:hub/renderers/tower3d/src/app.ts#went)), the page's `go` over Tower 3D's
+- *`go` moves a panel* ([`went`](ref:hub/extensions/tower3d/renderer/src/app.ts#went)), the page's `go` over Tower 3D's
   `Panel` union: the open panel is left unless the next stays in its room (desks, shells and the big screen share
   one, `ROOM`), the next is entered, and a `draw` follows; a kind entered again from itself is entered again, not
   left. Entering a desk, a shell, the big screen or a game focuses the view (`FOCUSES`); leaving one for a panel
@@ -256,15 +256,15 @@ cabinet's drawer still opens through a bridge (`openSide`), which shows the side
   never leaving or entering, and throws for a panel that isn't the open one's kind. A desk opens on its screen, then on the
   tab and the showing pending for it, all in the same transition. A desk's tabs move the same way inside it (`tab`,
   with `tab/leave` and `tab/enter`); a tab entered again is entered again, so the logbook is read again.
-- *Leave and enter are tables by kind* ([`LEAVE`](ref:hub/renderers/tower3d/src/panels.ts#LEAVE),
-  [`ENTER`](ref:hub/renderers/tower3d/src/panels.ts#ENTER), [`TAB_ENTER`](ref:hub/renderers/tower3d/src/panels.ts#TAB_ENTER)),
+- *Leave and enter are tables by kind* ([`LEAVE`](ref:hub/extensions/tower3d/renderer/src/panels.ts#LEAVE),
+  [`ENTER`](ref:hub/extensions/tower3d/renderer/src/panels.ts#ENTER), [`TAB_ENTER`](ref:hub/extensions/tower3d/renderer/src/panels.ts#TAB_ENTER)),
   total over `Panel['kind']`. An opener is a check and a `go`; a closer is a `go(undefined)`. The drawer's enter
   is empty (`opensItself`), its opener showing the side, and its leave hides it; the shell picker's leave is empty
   and the side hides it; the elevator's are empty, since it draws nothing of its own (`renderElevator` shows the car's
   panel from where you stand). So every enter still hides the side and the picker (`sideClosed`), as
-  [`deskEntered`](ref:hub/renderers/tower3d/src/panels.ts#deskEntered) does. The reader's kinds share one enter and
-  leave ([`readerEntered`](ref:hub/renderers/tower3d/src/panels.ts#readerEntered),
-  [`docClosed`](ref:hub/renderers/tower3d/src/panels.ts#docClosed)); entered again from its own kind, which isn't
+  [`deskEntered`](ref:hub/extensions/tower3d/renderer/src/panels.ts#deskEntered) does. The reader's kinds share one enter and
+  leave ([`readerEntered`](ref:hub/extensions/tower3d/renderer/src/panels.ts#readerEntered),
+  [`docClosed`](ref:hub/extensions/tower3d/renderer/src/panels.ts#docClosed)); entered again from its own kind, which isn't
   left, the reader is closed before it opens again, except a kept item, which keeps the body it shows until the new
   one is read. What a panel's keys go to once drawn is a `focus` effect from a table by kind (`FOCUS_ON`: the
   picker's first place, the archive's filter, the draft's text).
@@ -277,62 +277,62 @@ cabinet's drawer still opens through a bridge (`openSide`), which shows the side
   it finds, not by a flag: the draft editor's leave saves the draft open, and a close that must not save (a draft
   deleted, sent or gone) lets the draft go first.
 - *Draw is state to DOM, once a frame.* `draw` asks for the panels to be drawn at the next animation frame, however
-  many transitions asked; [`drawPending`](ref:hub/renderers/tower3d/src/panels.ts#drawPending) draws them now, which a
+  many transitions asked; [`drawPending`](ref:hub/extensions/tower3d/renderer/src/panels.ts#drawPending) draws them now, which a
   stepped door frame does as a real frame would, and which a `focus` effect does first, since it needs what the draw
   writes. An effect that needs the drawn DOM calls it first; a handler never does. Each visible change has its `draw` in `tower3d.events()`, so a missing one shows ([[tower3d-door]]).
 - *The building takes a board by an event.* `board/arrived` keeps the board in the db as `waiting`, a later one
   replacing it, and its `archives/read` effect reads each floor's archive at the board's keys, then dispatches
   `archives/asked`. That and every read landing or failing (`archive/landed`, sent through the port) take the board
   waiting once every floor's archive is read at its keys, or failed to be
-  ([`settled`](ref:hub/renderers/tower3d/src/app.ts#settled), through `AppReads.archivesSettled`), so no board is
+  ([`settled`](ref:hub/extensions/tower3d/renderer/src/app.ts#settled), through `AppReads.archivesSettled`), so no board is
   taken with an archive older than itself; `archive/landed` also files the cabinets again (`filings`) and draws. The
   first board reads its archives before it is dispatched
-  ([`settledArchives`](ref:hub/renderers/tower3d/src/archive.ts#settledArchives)), so it is taken within the
+  ([`settledArchives`](ref:hub/extensions/tower3d/renderer/src/archive.ts#settledArchives)), so it is taken within the
   start's own dispatch and a failure taking it fails the start ([[tower3d-start]]). What the building takes
-  ([`Building`](ref:hub/renderers/tower3d/src/app.ts#Building)) is the board, the shelf entry this page is, each
+  ([`Building`](ref:hub/extensions/tower3d/renderer/src/app.ts#Building)) is the board, the shelf entry this page is, each
   floor's archive as read for it (`AppReads.archivedAt`) and the wall time it is planned at, which the event that
-  settles it carries. Its pure handler ([`took`](ref:hub/renderers/tower3d/src/app.ts#took)) keeps it in the db first, then returns in order: a
+  settles it carries. Its pure handler ([`took`](ref:hub/extensions/tower3d/renderer/src/app.ts#took)) keeps it in the db first, then returns in order: a
   firework for each turn finished, `waits/began` for the lamps, an `asked` toast for each ask begun and not dismissed,
   `world/apply`, each showing arrived (opened on its tab at its open desk), the replay ended if its desk left, the
   panel closes below, `logbooks` and `elevator`, and the desk or shell pending gone to once the plan stands it.
   The `world/apply` executor has the `world` resource rebuild and reconcile the building and write what it shows
   outside the panels, in two steps with the hires told of the board between them, as the stations they open are
-  reconciled after the desks ([`worldRebuilt`](ref:hub/renderers/tower3d/src/building.ts#worldRebuilt),
-  [`worldFurnished`](ref:hub/renderers/tower3d/src/building.ts#worldFurnished)); the desk's views, the viewer's
+  reconciled after the desks ([`worldRebuilt`](ref:hub/extensions/tower3d/renderer/src/building.ts#worldRebuilt),
+  [`worldFurnished`](ref:hub/extensions/tower3d/renderer/src/building.ts#worldFurnished)); the desk's views, the viewer's
   record, a draft open in the editor and the HUD are told by the executor around them. It dispatches nothing: it reads the db the
   handler left, with the panel still the one open before the board, as the world did before the panels close. Steps
   run on the db the step before left (`steps`). `world/apply` dispatches nothing; what `desk/go` and
   `shell/go` dispatch (a close, a cut, an arrival) is handled after the transition.
 - *A panel whose subject left closes in the board handler, not the draw.* The board handler closes the panel whose
-  subject the board no longer holds ([`subjectLeft`](ref:hub/renderers/tower3d/src/app.ts#subjectLeft)): a desk's worker gone, a
+  subject the board no longer holds ([`subjectLeft`](ref:hub/extensions/tower3d/renderer/src/app.ts#subjectLeft)): a desk's worker gone, a
   shell ended, a floor removed, a shelf entry, a kept item, a game or a review thread gone, a floor no longer keeping
   drafts, a drawer its floor's archive no longer fills (`AppReads.drawersAt`, the archive's latest read), a picture
   its gallery, derived with the plan, no longer hangs. An archive read landing with no board to take checks the same
   (`archive/landed`), which only a drawer's subject can then fail. A kept item deleted says so in a `toast` effect. What it reads through an extension's client (a floor's
   review threads, whether it keeps drafts) is handed to the handlers once, as pure reads
-  ([`AppReads`](ref:hub/renderers/tower3d/src/app.ts#AppReads)), so `app.ts` holds no client. It drops what
+  ([`AppReads`](ref:hub/extensions/tower3d/renderer/src/app.ts#AppReads)), so `app.ts` holds no client. It drops what
   is pending that the board no longer holds (a tab of a worker gone, a showing withdrawn), so what a desk opens on is
   derived from the board it arrives on; the db keeps a showing's target, never a copy of it. A kept item whose file
   changed is entered again, so its body is read again (`drawn` names the `modifiedAt` it was read for); no draw
   reads a body or writes the db.
 - *Nothing in the board flow draws at once.* Each close is the handler's, so the draw only writes the DOM, at the
-  next frame. [`followCabinet`](ref:hub/renderers/tower3d/src/app.ts#followCabinet) is the handler's: it closes a game whose
+  next frame. [`followCabinet`](ref:hub/extensions/tower3d/renderer/src/app.ts#followCabinet) is the handler's: it closes a game whose
   cabinet the arcade no longer stands and frames again (`game/frame`) one a game kept since moved along.
 - *The plan is derived, the boards before it too.* The db keeps what the building's plan comes from, not the plan: the
-  board, each floor's archive as read for it ([`archivedAt`](ref:hub/renderers/tower3d/src/archive.ts#archivedAt))
-  and the wall time it was planned at; [`planOf`](ref:hub/renderers/tower3d/src/building.ts#planOf) derives the plan,
+  board, each floor's archive as read for it ([`archivedAt`](ref:hub/extensions/tower3d/renderer/src/archive.ts#archivedAt))
+  and the wall time it was planned at; [`planOf`](ref:hub/extensions/tower3d/renderer/src/building.ts#planOf) derives the plan,
   memoized on the identity of those three, not on their value: each board taken brings a fresh snapshot and instant,
   and each replan a fresh instant, so the memo misses then, as the stored plan was rebuilt then, and serves every read until the next; it is handed to the handlers as a read (`AppReads.planOf`). The archive is a snapshot taken with the board: read live, the standing board's archive
   goes undefined once a newer board's read lands, and its plan would lose its seats while that board waits. What
   changed since the board before (a turn finished, a showing arrived, the first board) is derived from that board,
   `was` in the handler and `world/apply`, and the desk and gallery layers are made over it
-  ([`desksAfter`](ref:hub/renderers/tower3d/src/layers.ts#desksAfter),
-  [`galleryAfter`](ref:hub/renderers/tower3d/src/layers.ts#galleryAfter)). The caches of what the walker bumps
+  ([`desksAfter`](ref:hub/extensions/tower3d/renderer/src/layers.ts#desksAfter),
+  [`galleryAfter`](ref:hub/extensions/tower3d/renderer/src/layers.ts#galleryAfter)). The caches of what the walker bumps
   into, what blocks a look and where the monitors stand stay keyed by the plan: they read the desks, the meeting
   chairs and the meshes, which change with any board, not only with the building's shape.
 - *The views mounted in panels tell the app.* A view that changed what it draws sends `views/changed`, whose
   handler returns a `draw`, and a subject it hands Tower 3D to place sends `display`, whose effect places it; both go
-  through the port, since the views ([`startViews`](ref:hub/renderers/tower3d/src/views.ts#startViews)) start before
+  through the port, since the views ([`startViews`](ref:hub/extensions/tower3d/renderer/src/views.ts#startViews)) start before
   the panels that draw them.
 - *Reads that land are events.* A title's text arriving (`titles/arrived`, through the port) draws the panels, and
   the notes' boards or the arcade's cabinets again (`notes`, `cabinets`). The Stats panel's read is the db's
@@ -341,16 +341,16 @@ cabinet's drawer still opens through a bridge (`openSide`), which shows the side
   on nothing. A range changed (`stats/range`) drops what is held; the scope shown is `stats/scope`.
 - *What sets the view outside a panel* (the overview) sends a `view` event; a pet sets it with the `pet` that starts it.
 - *Motion is timestamps.* A ride, a camera flight, a cut and a pet are plain data in the db
-  ([`Motion`](ref:hub/renderers/tower3d/src/app.ts#Motion)): when each started (simulated ms), vectors and rotations
+  ([`Motion`](ref:hub/extensions/tower3d/renderer/src/app.ts#Motion)): when each started (simulated ms), vectors and rotations
   as numbers, and the event a flight or a cut fires as it ends (`then`, as a timer's `fire`). The db changes as one
   starts and as it ends, never in between: a frame reads `app.state()`, derives how far along each is from
   `now - start`, and dispatches once when it is done (`cut-reached`, `ride-arrived`, `flight-landed`, `pet-done`).
-  No frame dispatches otherwise, and [`tickCamera`](ref:hub/renderers/tower3d/src/frames.ts#tickCamera) writes the
+  No frame dispatches otherwise, and [`tickCamera`](ref:hub/extensions/tower3d/renderer/src/frames.ts#tickCamera) writes the
   camera through vectors it keeps, allocating nothing. What a cut or a flight leaves you to do is an `arrived` event
-  ([`Arrival`](ref:hub/renderers/tower3d/src/app.ts#Arrival)): an ask's floor opened by `went`, the rest by
-  [`ARRIVED`](ref:hub/renderers/tower3d/src/app-loop.ts#ARRIVED), since whether a desk or a kiosk still stands, the mouse,
+  ([`Arrival`](ref:hub/extensions/tower3d/renderer/src/app.ts#Arrival)): an ask's floor opened by `went`, the rest by
+  [`ARRIVED`](ref:hub/extensions/tower3d/renderer/src/app-loop.ts#ARRIVED), since whether a desk or a kiosk still stands, the mouse,
   the orbit and a purr are the building's. A cut to where you already are fires its `then` at once
-  ([`travel`](ref:hub/renderers/tower3d/src/navigation.ts#travel)). The frames move the walker: riding turns it to the doors
+  ([`travel`](ref:hub/extensions/tower3d/renderer/src/navigation.ts#travel)). The frames move the walker: riding turns it to the doors
   and sets its level as the ride ends, before `ride-arrived`; a `place` stands it where a cut or the door says, the ride
   and flight ended. The pet's hearts are three.js sprites, kept beside the frames that place them. A flight an
   executor starts (`fly-home`, a big screen or a game entered) is dispatched from it, so it lands in the db once the
@@ -363,19 +363,19 @@ cabinet's drawer still opens through a bridge (`openSide`), which shows the side
   (`AppReads.clockMoves`). A replan plans the same board again at that instant and keeps the archive snapshot it was taken with: only a new board takes
   a new read, so a newer board's reads half landed can't unseat a floor's workers while it waits. The cost, accepted:
   a floor whose archive read failed for a board and was read again seats its workers only at the next board.
-- *Aim is written on change.* [`tickAim`](ref:hub/renderers/tower3d/src/frames.ts#tickAim) still raycasts every frame,
-  but dispatches `aimed` only when the act's key changes ([`Aim`](ref:hub/renderers/tower3d/src/app.ts#Aim)). The db
+- *Aim is written on change.* [`tickAim`](ref:hub/extensions/tower3d/renderer/src/frames.ts#tickAim) still raycasts every frame,
+  but dispatches `aimed` only when the act's key changes ([`Aim`](ref:hub/extensions/tower3d/renderer/src/app.ts#Aim)). The db
   keeps the act last aimed at and the act the prompt offers verbs for apart: the prompt empties when the view leaves
   walking, while the act last aimed at is kept (`offered`). A different act starts the wheel's mark and the hold over.
-  What the prompt offers is never kept: [`offersNow`](ref:hub/renderers/tower3d/src/navigation.ts#offersNow) derives it from
+  What the prompt offers is never kept: [`offersNow`](ref:hub/extensions/tower3d/renderer/src/navigation.ts#offersNow) derives it from
   the board and what you hold on every read, and the mark is read within it (`markedIn`). A hold is its start time:
-  [`tickHold`](ref:hub/renderers/tower3d/src/frames.ts#tickHold) writes the ring's `--hold` every frame, dispatches
+  [`tickHold`](ref:hub/extensions/tower3d/renderer/src/frames.ts#tickHold) writes the ring's `--hold` every frame, dispatches
   `hold-filled` once, then runs the verb itself, outside the loop, as a key does. A verb runs outside the loop because
   many verbs dispatch and then read the db, which inside an executor they would find stale.
-  [`RUN`](ref:hub/renderers/tower3d/src/panels.ts#RUN)'s entries that are transitions (a floor's panel, the
+  [`RUN`](ref:hub/extensions/tower3d/renderer/src/panels.ts#RUN)'s entries that are transitions (a floor's panel, the
   directory, the elevator) return their event, which `run` dispatches; the rest act at once.
 - *Capture is a fact reported to the app.* Pointer lock (`pointerlockchange`) and the door's capture each dispatch
-  `capture`, and `captured()` reads the db ([`Capture`](ref:hub/renderers/tower3d/src/app.ts#Capture)). `still`
+  `capture`, and `captured()` reads the db ([`Capture`](ref:hub/extensions/tower3d/renderer/src/app.ts#Capture)). `still`
   (the mouse let go with P) is written by `let-go`, cleared by `unlock` and by the mouse being taken. Entering any panel
   lets go of the mouse: `went` returns an `unlock` effect before the `enter`, so no enter unlocks itself. `lock` stays a
   plain function: it writes nothing to the db, and the door's capture comes back as a `capture` event. No `port` is
@@ -411,7 +411,7 @@ cabinet's drawer still opens through a bridge (`openSide`), which shows the side
 loads: the page's effects (its listeners, timers, the board's subscription) and its caches (the titles, the archive
 reads) are each in the start of the resource they belong to, and a module is handed what it reads, so importing one
 needs no resource started before it. Every panel changes state only through the app loop, and the draw writes nothing back. The spawn dialog is not a panel: a modal over whatever panel is open, run by its own machines (`hiring`,
-`spawning`, started as the `spawn` resource: [`startSpawn`](ref:hub/renderers/tower3d/src/spawn.ts#startSpawn)), it stays out
+`spawning`, started as the `spawn` resource: [`startSpawn`](ref:hub/extensions/tower3d/renderer/src/spawn.ts#startSpawn)), it stays out
 of the panel union. Motion, aim and capture are in the db as well. What is left outside it
 is the walker, its own resource, and a pointer press.
 [[tower3d-registries]] rejected a full split by concern for its cycles; this is where that changes.

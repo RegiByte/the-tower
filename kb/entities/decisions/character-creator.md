@@ -8,24 +8,24 @@
   "date": "2026-10-11",
   "reviewed": "2026-12-12",
   "refs": [
-    "hub/renderers/tower3d/dresser.html",
-    "hub/renderers/tower3d/src/dresser.ts",
-    "hub/renderers/tower3d/src/dresser.ts#poseAt",
-    "hub/renderers/tower3d/src/dresser.ts#fitOfObject",
-    "hub/renderers/tower3d/src/dresser.ts#restage",
-    "hub/renderers/tower3d/src/dresser.ts#outfitOf",
-    "hub/renderers/tower3d/src/dresser.ts#save",
-    "hub/renderers/tower3d/src/dresser.ts#changesOf",
-    "hub/renderers/tower3d/src/dresser.ts#based",
-    "hub/renderers/tower3d/src/dresser.ts#fitState",
-    "hub/renderers/tower3d/src/dresser.ts#cost",
-    "hub/renderers/tower3d/src/chair.ts#CHAIR",
+    "hub/extensions/tower3d/renderer/dresser.html",
+    "hub/extensions/tower3d/renderer/src/dresser.ts",
+    "hub/extensions/tower3d/renderer/src/dresser.ts#poseAt",
+    "hub/extensions/tower3d/renderer/src/dresser.ts#fitOfObject",
+    "hub/extensions/tower3d/renderer/src/dresser.ts#restage",
+    "hub/extensions/tower3d/renderer/src/dresser.ts#outfitOf",
+    "hub/extensions/tower3d/renderer/src/dresser.ts#save",
+    "hub/extensions/tower3d/renderer/src/dresser.ts#changesOf",
+    "hub/extensions/tower3d/renderer/src/dresser.ts#based",
+    "hub/extensions/tower3d/renderer/src/dresser.ts#fitState",
+    "hub/extensions/tower3d/renderer/src/dresser.ts#cost",
+    "hub/extensions/tower3d/renderer/src/chair.ts#CHAIR",
     "hub/scripts/dresser.ts",
     "hub/scripts/dresser.ts#saveWardrobe",
-    "hub/renderers/tower3d/src/avatar.ts#fitted",
-    "hub/renderers/tower3d/src/wardrobe.ts#fitFrom",
-    "hub/renderers/tower3d/src/wardrobe.ts#formatWardrobe",
-    "hub/renderers/tower3d/src/system.ts",
+    "hub/extensions/tower3d/renderer/src/avatar.ts#fitted",
+    "hub/extensions/tower3d/renderer/src/wardrobe.ts#fitFrom",
+    "hub/extensions/tower3d/renderer/src/wardrobe.ts#formatWardrobe",
+    "hub/extensions/tower3d/renderer/src/system.ts",
     "hub/package.json"
   ],
   "links": [
@@ -40,31 +40,31 @@ walk to the desk to look. The user wanted to move pieces, swap parts and scale t
 that data by eye, and the same surface for agents, so a fit is judged from a picture rather than guessed.
 
 **How.**
-- One page in Tower 3D's bundle, beside the lab ([`dresser.ts`](ref:hub/renderers/tower3d/src/dresser.ts),
-  [`dresser.html`](ref:hub/renderers/tower3d/dresser.html)). It dresses with `avatar(models, look, wardrobe)`, so what
+- One page in Tower 3D's bundle, beside the lab ([`dresser.ts`](ref:hub/extensions/tower3d/renderer/src/dresser.ts),
+  [`dresser.html`](ref:hub/extensions/tower3d/renderer/dresser.html)). It dresses with `avatar(models, look, wardrobe)`, so what
   it shows is what Tower 3D draws, and reads every list (bodies, each slot's parts, palettes, outfits) from the
   catalogue and the wardrobe, so a part made in the Blender kit appears with no code.
-- A look starts from a body ([`based`](ref:hub/renderers/tower3d/src/dresser.ts#based): a character of the contract
+- A look starts from a body ([`based`](ref:hub/extensions/tower3d/renderer/src/dresser.ts#based): a character of the contract
   or the bot, as it comes) or a random one, then each slot's part and each colour is picked or rolled. Colours are
   only the swatches of the mix's palettes (`skins`, `hairs`, `wears`), the curated set the shared atlas is tinted with.
-- Poses ([`poseAt`](ref:hub/renderers/tower3d/src/dresser.ts#poseAt)) are the layers Tower 3D plays, the seated ones
-  in the desk's own chair ([`CHAIR`](ref:hub/renderers/tower3d/src/chair.ts#CHAIR)).
+- Poses ([`poseAt`](ref:hub/extensions/tower3d/renderer/src/dresser.ts#poseAt)) are the layers Tower 3D plays, the seated ones
+  in the desk's own chair ([`CHAIR`](ref:hub/extensions/tower3d/renderer/src/chair.ts#CHAIR)).
 - Fitting is per head, because heads differ and one `*` fit cannot suit them all. A gizmo edit on a rigid piece writes
   only the field it moved into the override keyed by the head worn (`bot` on a bot). The line-up
-  ([`restage`](ref:hub/renderers/tower3d/src/dresser.ts#restage)) puts the look on every head, each tagged with whether
-  the piece is fitted on it, follows the default or is as made ([`fitState`](ref:hub/renderers/tower3d/src/dresser.ts#fitState));
+  ([`restage`](ref:hub/extensions/tower3d/renderer/src/dresser.ts#restage)) puts the look on every head, each tagged with whether
+  the piece is fitted on it, follows the default or is as made ([`fitState`](ref:hub/extensions/tower3d/renderer/src/dresser.ts#fitState));
   a click makes a head the one fitted, and "set as default" writes the fit as worn to `*`. Tower 3D's own
-  [`fitFrom`](ref:hub/renderers/tower3d/src/wardrobe.ts#fitFrom) says where each value comes from, and
-  [`fitOfObject`](ref:hub/renderers/tower3d/src/dresser.ts#fitOfObject), the inverse of
-  [`fitted`](ref:hub/renderers/tower3d/src/avatar.ts#fitted), turns the gizmo's placement back into a fit.
+  [`fitFrom`](ref:hub/extensions/tower3d/renderer/src/wardrobe.ts#fitFrom) says where each value comes from, and
+  [`fitOfObject`](ref:hub/extensions/tower3d/renderer/src/dresser.ts#fitOfObject), the inverse of
+  [`fitted`](ref:hub/extensions/tower3d/renderer/src/avatar.ts#fitted), turns the gizmo's placement back into a fit.
 - Outfits are kept, renamed (in the mix's `except` too) and deleted, the ones Tower 3D dresses by name (`STAFF`)
-  locked; an outfit kept here sets every slot, bare ones too ([`outfitOf`](ref:hub/renderers/tower3d/src/dresser.ts#outfitOf)).
+  locked; an outfit kept here sets every slot, bare ones too ([`outfitOf`](ref:hub/extensions/tower3d/renderer/src/dresser.ts#outfitOf)).
   The mix is edited as JSON, checked by the wardrobe's schema. The page shows the worker's draw calls and triangles
-  ([`cost`](ref:hub/renderers/tower3d/src/dresser.ts#cost)).
-- Saving ([`save`](ref:hub/renderers/tower3d/src/dresser.ts#save)) first lists what writing would change in the file
-  as it is now ([`changesOf`](ref:hub/renderers/tower3d/src/dresser.ts#changesOf)), checks the wardrobe's `problems`
+  ([`cost`](ref:hub/extensions/tower3d/renderer/src/dresser.ts#cost)).
+- Saving ([`save`](ref:hub/extensions/tower3d/renderer/src/dresser.ts#save)) first lists what writing would change in the file
+  as it is now ([`changesOf`](ref:hub/extensions/tower3d/renderer/src/dresser.ts#changesOf)), checks the wardrobe's `problems`
   against the page's catalogue, and PUTs it to [`tool:dresser serve`](ref:hub/scripts/dresser.ts), which parses it
-  and writes it through [`formatWardrobe`](ref:hub/renderers/tower3d/src/wardrobe.ts#formatWardrobe)
+  and writes it through [`formatWardrobe`](ref:hub/extensions/tower3d/renderer/src/wardrobe.ts#formatWardrobe)
   ([`saveWardrobe`](ref:hub/scripts/dresser.ts#saveWardrobe)), so a save diffs by what changed. With no serve behind
   it, the page asks for the JSON to be copied. The serve rebuilds Tower 3D on each load of the page.
 - Agents drive the same page through `window.dresser`, and `tool:dresser shot` renders a look, a pose or the line-up
@@ -83,5 +83,5 @@ that data by eye, and the same surface for agents, so a fit is judged from a pic
 
 **Impact.** Fits, outfits and the mix are adjusted by eye and saved as a reviewed diff of `wardrobe.json`; agents
 check a fit from a picture. Tower 3D reads `window.tower` only in its `tower` resource's start
-([`system.ts`](ref:hub/renderers/tower3d/src/system.ts)), and its modules are handed it, so a page that imports them
+([`system.ts`](ref:hub/extensions/tower3d/renderer/src/system.ts)), and its modules are handed it, so a page that imports them
 without starting Tower 3D loads where no tower serves it.

@@ -8,10 +8,10 @@
   "date": "2026-10-07",
   "reviewed": "2026-12-16",
   "refs": [
-    "hub/renderers/tower3d/src/meetings.ts#meetingsOf",
+    "hub/extensions/tower3d/renderer/src/meetings.ts#meetingsOf",
     "hub/src/bridge/board.ts#withReports",
     "hub/src/bridge/facts.ts#REPORTS_TO",
-    "hub/renderers/tower3d/src/seating.ts#seatsOf",
+    "hub/extensions/tower3d/renderer/src/seating.ts#seatsOf",
     "hub/src/bridge/board.ts#withCrews",
     "hub/src/bridge/board.ts#carriedOn",
     "hub/src/bridge/verbs.ts#sendHomeActions",
@@ -36,7 +36,7 @@
     "hub/src/shared/past.ts#pastMatching",
     "hub/src/shared/past.ts#pastSize",
     "hub/src/shared/past.ts#pastOf",
-    "hub/renderers/tower3d/src/ui.ts#archiveListHtml",
+    "hub/extensions/tower3d/renderer/src/ui.ts#archiveListHtml",
     "hub/test/past.test.ts",
     "hub/test/crew-order.test.ts"
   ],
@@ -67,7 +67,7 @@ coordinator handing out work, or a conversation that just says hi. The model is 
   carries none. A reviewer the user started has no hirer and
   still nests under its author: it works for that worker. A worker whose launch logged no edge reports to its hirer
   alone, or to nobody. A worker whose crew edge names a worker seated when it comes sits beside it
-  in Tower 3D ([`seatsOf`](ref:hub/renderers/tower3d/src/seating.ts#seatsOf)), a reviewer beside its author. A fork is a new worker with neither, so it heads its own crew.
+  in Tower 3D ([`seatsOf`](ref:hub/extensions/tower3d/renderer/src/seating.ts#seatsOf)), a reviewer beside its author. A fork is a new worker with neither, so it heads its own crew.
 - *Folds every renderer shares* (`src/shared/crews.ts`): `hiresOf` (who reports to a worker, by first start: the
   first session of its lineage, so a resumed worker keeps its place among its peers), `crewOf` (everyone under it, each
   before those under it) and `crewTree` (each worker on duty with nobody on duty above it heads a crew, by first start,

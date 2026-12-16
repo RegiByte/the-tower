@@ -27,7 +27,7 @@ BODY_PARTS = ("Body", "ArmLeft", "ArmRight", "LegLeft", "LegRight")
 LINEUP = {"Mage": -4.4, "Rogue": -2.2, "Rogue Hooded": 2.2, "Barbarian": 4.4}
 
 NOTE = """\
-TOWER 3D PARTS  (the full guide: renderers/tower3d/parts/README.md)
+TOWER 3D PARTS  (the full guide: extensions/tower3d/renderer/parts/README.md)
 
 The Knight on the stage is the real thing: model on it. The four beside it are
 instances of their body and of the Wardrobe collection: every part you make shows
