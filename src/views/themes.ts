@@ -84,6 +84,8 @@ export const mount: Mount = async (host, { tower, board: first, kit }) => {
   let scheme = tower.scheme()
   const renderer = await tower.renderer()
   if (!renderer) throw new Error(`${ID} draws a renderer's themes: open it from a page the tower serves at /r/<name>/`)
+  /** The renderer whose themes it draws in: its own, or the one its `renderer.json` names. */
+  const themedAs = renderer.themesOf ?? renderer.name
   const sampleOf: () => Sample = renderer.themeSample
     ? ((await import(`/r/${encodeURIComponent(renderer.name)}/${renderer.themeSample}`)) as { sample(): Sample }).sample
     : () => ({ html: '', bodyClass: '' })
@@ -91,7 +93,7 @@ export const mount: Mount = async (host, { tower, board: first, kit }) => {
   host.innerHTML = `<style>${STYLE}</style><div class="shelf-head"><span class="now"></span><span class="actions"></span></div><div class="themes"></div>`
   const $ = <T extends Element>(selector: string) => host.querySelector<T>(selector)!
 
-  const choices = (): Choice[] => [{ pick: null, title: 'Default' }, ...(board.offeredThemes[renderer.name] ?? []).map((t) => ({ pick: t.id, title: t.title }))]
+  const choices = (): Choice[] => [{ pick: null, title: 'Default' }, ...(board.offeredThemes[themedAs] ?? []).map((t) => ({ pick: t.id, title: t.title }))]
   const titleOf = (pick: ThemePick | undefined) =>
     pick === undefined ? "the tower's" : (choices().find((c) => c.pick === pick)?.title ?? `${pick}, which no extension offers now`)
 
@@ -178,8 +180,8 @@ export const mount: Mount = async (host, { tower, board: first, kit }) => {
    * URLs less the first, the config's pick, when it picks one.
    */
   const drawnFrom = () => {
-    const urls = board.themes[renderer.name] ?? []
-    return JSON.stringify([choices(), urls.slice(board.offeredThemes[renderer.name]?.some((t) => t.picked) ? 1 : 0)])
+    const urls = board.themes[themedAs] ?? []
+    return JSON.stringify([choices(), urls.slice(board.offeredThemes[themedAs]?.some((t) => t.picked) ? 1 : 0)])
   }
   let drawn = drawnFrom()
   frames()

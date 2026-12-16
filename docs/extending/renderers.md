@@ -221,7 +221,14 @@ stylesheets to link.
 
 Every renderer the tower serves at `/r/<name>/` takes its themes, a renderer of your own included: the tower links
 `/renderers/<name>/themes.css`, the stylesheet importing them, into the page it serves, and the board carries each
-renderer's themes (`board.themes`, by name) for `/tower.js` to follow. A behaviour rather than a look (a button, a
+renderer's themes (`board.themes`, by name) for `/tower.js` to follow. An extension offers a theme to one renderer by
+its name, though, and most are offered to `page`: the bundled two are. Put `"themesOf": "page"` in your `renderer.json`
+to draw in the page's themes, its offers, its config and the viewer's pick, which `tower.theme` then reads and sets.
+
+**A picker.** The core's view `tower/themes`, on the board at `pane` or `dialog` scale, is one: it previews each theme
+your renderer can draw, `themesOf`'s included (since 2.88), and picks it for the screen or the tower. Host it as any
+view ([Hosting views](views.md#views)). One of your own lists `board.offeredThemes[themesOf ?? name]`, each
+`{ id, title, picked }`, and calls `tower.theme.use(id)`, or `follow()` for the tower's. A behaviour rather than a look (a button, a
 panel, a line on a card) is an extension's view or command ([Extensions](extensions.md#extensions)), not a theme.
 
 ## A copy of Tower 3D
