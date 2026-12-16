@@ -64,10 +64,14 @@ const atEnd = (scroller: HTMLElement) => scroller.scrollHeight - scroller.scroll
  */
 export function watchFollow(scroller: HTMLElement, dispatch: (event: FollowEvent) => void): () => void {
   let was = scroller.scrollTop
+  let height = scroller.clientHeight
   const scrolled = () => {
     const top = scroller.scrollTop
-    dispatch({ type: 'scrolled', atEnd: atEnd(scroller), up: top < was })
+    // A scroller given more room moves up by itself to stay full: that is not the viewer scrolling.
+    const up = top < was && scroller.clientHeight === height
     was = top
+    height = scroller.clientHeight
+    dispatch({ type: 'scrolled', atEnd: atEnd(scroller), up })
   }
   scroller.addEventListener('scroll', scrolled, { passive: true })
   const sizes = new ResizeObserver(() => dispatch({ type: 'grew' }))
