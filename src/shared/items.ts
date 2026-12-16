@@ -65,6 +65,9 @@ export function keptTitles(read: (project: string, collection: string, id: strin
   return { title, prune }
 }
 
+/** A floor's collections as its trays are laid out: by `order`, the lowest first, those with none after, as the board lists them. @since 2.85 */
+export const traysInOrder = (collections: FloorCollection[]) => [...collections].sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity))
+
 /** A collection's items, the one changed last first. */
 export const newestFirst = (items: FloorItem[]) => [...items].sort((a, b) => b.modifiedAt - a.modifiedAt || b.id.localeCompare(a.id))
 

@@ -154,7 +154,8 @@ it makes carry that caller one step deeper; past 8 deep a call is refused.
 
 **Stores** are declared in the manifest and named by the capability. `collections` join the floors the extension is
 on, or with `"scope": "system"` are one tower-wide collection that `ctx.collections` reaches with the project
-`_tower`. One marked `owned` declares its five `doors`, each a verb or read of its own manifest, not deprecated, a read
+`_tower`. One on floors may ask for `"palette": true`, its items listed in a renderer's palette by title, and an `order`,
+where its tray sorts among the floor's (both since 2.85). One marked `owned` declares its five `doors`, each a verb or read of its own manifest, not deprecated, a read
 of the core's such as `tower/board`, or `{ "none": "<why the domain has no such act>" }`; the generic writes
 (`collection/*`, `tower keep`) are refused there, naming its create door. `streams` live at
 `streams/{system|projects/<p>}/<cap>.<name>/`, written only by the extension. `facts` are session facts logged as

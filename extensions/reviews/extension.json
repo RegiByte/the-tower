@@ -4,7 +4,7 @@
   "title": "Review threads",
   "description": "One markdown thread of notes per checkout, where the user, the workers in it and its reviewers talk about its unlanded work.",
   "requires": {
-    "tower": "2.82"
+    "tower": "2.85"
   },
   "wants": { "guides": "1.0" },
   "items": { "guides": "guides" },
@@ -19,6 +19,7 @@
     "reviews": {
       "label": "Reviews",
       "description": "One review thread per checkout, written only with `tower x reviews note`: not a place for write-ups.",
+      "order": 2,
       "owned": true,
       "doors": {
         "list": "reviews/history/<project>",

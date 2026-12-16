@@ -259,6 +259,10 @@ export type FloorCollection = {
   by?: string
   owner?: string
   doors?: Doors
+  /** Its items are listed in a renderer's palette, by title. @since 2.85 */
+  palette?: true
+  /** Where its tray sorts among the floor's, the lowest first, those with none after (`traysInOrder`). @since 2.85 */
+  order?: number
   dir: string
   /** Where each contributing extension's items are, by capability: a contributed item's file is `<sources[from]>/<id>`. @since 2.13 */
   sources?: Record<string, string>
@@ -779,7 +783,7 @@ const collectionsOf = (
   keptBy: Map<string, KeptBy>,
   contributed: (collection: string) => CollectionItem[],
 ): FloorCollection[] =>
-  Object.entries(collections).map(([id, { label, description, by, owner, doors }]) => {
+  Object.entries(collections).map(([id, { label, description, by, owner, doors, palette, order }]) => {
     const theirs = contributed(id)
     return {
       id,
@@ -788,6 +792,8 @@ const collectionsOf = (
       ...(by && { by }),
       ...(owner && { owner }),
       ...(doors && { doors }),
+      ...(palette && { palette }),
+      ...(order !== undefined && { order }),
       dir: `${root}/${projectId}/${id}`,
       ...(theirs.length && { sources: Object.fromEntries(theirs.map((i) => [i.from!, folderOf(i)])) }),
       items: collectionItems(
