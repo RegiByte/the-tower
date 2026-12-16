@@ -1,0 +1,18 @@
+{
+  "workers": 3,
+  "seed": [
+    "sleep 1; tower show \"$EXT/shots/seed/release-notes.md\"",
+    "tower keep drafts < \"$EXT/shots/seed/chart.md\"",
+    "npm run -s tool:act -- $WORKER_2 start-turn --prompt 'Migrate the database.'",
+    "npm run -s tool:act -- $WORKER_2 post '{\"hook_event_name\":\"tool.call\",\"tool\":\"Bash\",\"tool_use_id\":\"toolu_migrate\",\"command\":\"npm run migrate\",\"description\":\"Run the migration\"}'",
+    "npm run -s tool:act -- $WORKER_2 post '{\"hook_event_name\":\"tool.check\",\"tool\":\"Bash\",\"tool_use_id\":\"toolu_migrate\",\"result\":{\"decision\":\"ask\"}}'",
+    "npm run -s tool:act -- $WORKER_2 post '{\"hook_event_name\":\"PermissionRequest\",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"npm run migrate\",\"description\":\"Run the migration\"}}'",
+    "curl -sS --unix-socket \"$TOWER_SANDBOX/hooks.sock\" -H 'content-type: application/json' -d '{\"hook_event_name\":\"Stop\",\"background_tasks\":[],\"session_crons\":[]}' \"http://host/hooks/$WORKER_1\" >/dev/null"
+  ],
+  "scenes": [
+    { "name": "inbox", "open": "r/phone/", "size": "402x760", "steps": [{ "until": "#screen", "text": "release-notes" }, { "until": "#screen", "text": "MARPLE-17" }] },
+    { "name": "workers", "open": "r/phone/#workers", "size": "402x760", "steps": [{ "until": "#screen", "text": "POIROT-08" }] },
+    { "name": "library", "open": "r/phone/#library", "size": "402x760", "steps": [{ "until": "#screen", "text": "Drafts" }] },
+    { "name": "worker", "open": "r/phone/#w/$WORKER_1", "size": "402x760", "steps": [{ "until": "[data-chat-text]" }, { "until": "#screen", "text": "release-notes" }] }
+  ]
+}
