@@ -64,7 +64,7 @@ export {
 export {
   /** @provisional */ layoutBelow,
   /** @provisional */ layoutWith,
-  /** @provisional */ regionsOf,
+  regionsOf,
   /** @provisional */ screenGroups,
   /** @provisional */ sectionChoices,
   /** @provisional */ sectionRegions,

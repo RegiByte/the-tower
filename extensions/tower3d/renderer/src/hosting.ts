@@ -1,5 +1,5 @@
 import { cardSubject, linesSubject, subjectAt, type Board, type Card, type Lines, type Renderer, type Subject } from '/lib/board.js'
-import { viewsOf, type Layout } from '/lib/layout.js'
+import { regionsOf, viewsOf, type Layout } from '/lib/layout.js'
 import { viewHost, type Hosted, type TabWords, type View, type ViewHost } from '/lib/view.js'
 import type { Tower } from './api.ts'
 
@@ -44,7 +44,7 @@ export function viewHosting(deps: DeskViewsDeps) {
         board,
         views: () => viewsOf(board()),
         layout: deps.layout,
-        declared: () => deps.declared().regions ?? [],
+        declared: () => regionsOf(board(), deps.declared()),
         kit: deps.declared().kit ?? [],
         lent: { toast: deps.toast, display: deps.display, now: deps.now },
         fills: {

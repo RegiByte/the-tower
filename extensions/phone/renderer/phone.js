@@ -20,7 +20,7 @@ import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { writesCss } from '/lib/diff.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
-import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, isCommand, layoutKey, layoutOf, offeredIn, ordered, pickView, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
+import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, isCommand, layoutKey, layoutOf, offeredIn, ordered, pickView, regionsOf, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
 import { closedIn, spawnIn, spawnSource } from '/lib/spawn.js'
@@ -302,19 +302,21 @@ const kit = {
   bus,
 }
 
+/** The regions views may ask for: this renderer's, and those extensions declare for their own views. */
+const regions = () => regionsOf(board(), declared)
+
 const hosting = viewHost({
   tower,
   board,
   views: () => viewsOf(board()),
   layout,
-  declared: () => declared.regions ?? [],
+  declared: regions,
   kit: declared.kit ?? [],
   lent: kit,
   fills: {
     contributions: (el, id, subject) => {
-      const region = (declared.regions ?? []).find((r) => r.id === id)
-      if (!region) throw new Error(`phone declares no region ${id}`)
-      return actionRegion(el, subject, { board, entry: () => layout()[id], holds: region.holds }, kit)
+      const holds = regions().find((r) => r.id === id)?.holds ?? []
+      return actionRegion(el, subject, { board, entry: () => layout()[id], holds }, kit)
     },
   },
 })

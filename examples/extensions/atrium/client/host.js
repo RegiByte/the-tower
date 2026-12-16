@@ -1,6 +1,6 @@
 import { runVerb } from '/lib/board.js'
 import { ask, noticer } from '/lib/chrome.js'
-import { actionId, actionRegion, addedActions, busOf, declaredLayout, isCommand, layoutOf, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
+import { actionId, actionRegion, addedActions, busOf, declaredLayout, isCommand, layoutOf, regionsOf, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
 import { viewHost } from '/lib/view.js'
 import { workerTabs } from './tabs.js'
 import { terminals } from './terminal.js'
@@ -8,6 +8,7 @@ import { terminals } from './terminal.js'
 /**
  * @import {} from '/tower.js'
  * @import { Board, Renderer } from '/lib/board.js'
+ * @import { Region } from '/lib/layout.js'
  * @import { CommandKit, ViewHost } from '/lib/view.js'
  */
 
@@ -18,16 +19,13 @@ import { terminals } from './terminal.js'
  * @returns {ViewHost}
  */
 export const hostViews = (self, { board, display, toast, stack }) => {
-  const regions = self.regions ?? []
+  /** Our own regions, and those extensions declare for their own views. */
+  const regions = () => regionsOf(board(), self)
   const members = self.kit ?? []
   const layout = () => layoutOf(declaredLayout(board(), self.layout ?? {}), usableConfigLayout(self), undefined)
 
-  /** @param {string} id */
-  const regionOf = (id) => {
-    const region = regions.find((r) => r.id === id)
-    if (!region) throw new Error(`renderer.json declares no region ${id}`)
-    return region
-  }
+  /** The host asks only for a region among them. @param {string} id */
+  const regionOf = (id) => /** @type {Region} */ (regions().find((r) => r.id === id))
 
   /** @type {CommandKit} */
   const kit = {
@@ -50,7 +48,7 @@ export const hostViews = (self, { board, display, toast, stack }) => {
     board,
     views: () => viewsOf(board()),
     layout,
-    declared: () => regions,
+    declared: regions,
     kit: members,
     lent: { ...kit, terminal: terminals(board, toast) },
     fills: {

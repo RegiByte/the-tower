@@ -46,7 +46,11 @@ export type Fill = (host: HTMLElement, id: string, subject: Subject, options: Re
  */
 export type Fills = { contributions: Fill; tabs?: Fill }
 
-/** What a view host reads from its renderer. `kit`: the members its `renderer.json` names, which pick what a region offers. */
+/**
+ * What a view host reads from its renderer. `declared`: every region views may ask it for, its own and the started
+ * extensions' (`regionsOf` of `/lib/layout.js`): one left out draws nothing. `kit`: the members its `renderer.json`
+ * names, which pick what a region offers.
+ */
 export type HostDeps = {
   tower: Tower
   board: () => Board
@@ -449,11 +453,13 @@ export function viewHost(deps: HostDeps) {
 
   /**
    * A region a view asks for: one holding views mounts them by the layout; any other draws what extensions add to it,
-   * the renderer's way (`fills`).
+   * the renderer's way (`fills`). One `declared` doesn't hold draws nothing: a renderer needs no place for every region
+   * a view may ask for (since 2.89).
    */
   function regionIn(host: HTMLElement, id: string, subject: Subject, options: RegionOptions): RegionHandle {
     const region = declared().find((r) => r.id === id)
-    if (!region?.holds.includes('views')) return fills.contributions(host, id, subject, options)
+    if (!region) return { update: () => {}, close: () => {} }
+    if (!region.holds.includes('views')) return fills.contributions(host, id, subject, options)
     const byView = options as Record<string, Record<string, unknown>>
     if (region.arity === 'toolbar') return toolbar(host, region, subject, byView)
     if (region.holds.some((h) => h !== 'views')) return beside(host, region, subject, byView)

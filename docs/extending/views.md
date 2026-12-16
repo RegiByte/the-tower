@@ -82,8 +82,9 @@ button, and its unfolded part in an element of class `tray-open`; one with nothi
 what the renderer owes it (each board to `update`, `visible`, `close`, the element and its look):
 
 ```js
+const me = await tower.renderer()            // your renderer.json, and what the config says of it
 const host = viewHost({
-  tower, board: () => latest, views: () => viewsOf(latest), layout: () => layoutNow, declared: () => myRegions,
+  tower, board: () => latest, views: () => viewsOf(latest), layout: () => layoutNow, declared: () => regionsOf(latest, me),
   kit: ['region', 'toast'],                  // your renderer.json's kit: a view needing more isn't offered
   lent: { toast },                           // the kit members you have; one left out throws naming itself if called
   fills: { contributions: drawMyContributions }, // the regions you draw your way; `tabs` if you declare a tabs region
@@ -91,6 +92,9 @@ const host = viewHost({
 const hosted = host.mountView(view, el, subject, { scale: 'pane', options: {} }) // a view you picked
 const region = host.region(el, 'lines.acts', subject, {})                        // the one the layout picks
 ```
+
+`regionsOf` of `/lib/layout.js` is your regions and those extensions declare for their own views. A view that asks for a
+region not among them has nothing drawn there, and goes on.
 
 A view mounted inside html your renderer writes again must not be written over. `host.slots(id)` (since 2.84) places a
 region there, once per subject:
