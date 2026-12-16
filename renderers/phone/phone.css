@@ -207,7 +207,7 @@ body[data-keyboard] .worker .segs { display: none; }
 #spawn-drawer .spawn-form { display: block; width: auto; height: auto; min-height: 0; max-height: none; overflow: visible; font-size: var(--fs-m); }
 #spawn-drawer .spawn-form header { gap: var(--sp-m); padding: 0 var(--sp-l) var(--sp-m); border-bottom: 0; flex-wrap: wrap; }
 #spawn-drawer .spawn-form h2 { display: none; }
-#spawn-drawer .spawn-form .draft { margin-left: 0; white-space: normal; }
+#spawn-drawer .spawn-form .opened-on { margin-left: 0; white-space: normal; }
 #spawn-drawer .spawn-form .cols { display: block; overflow: visible; }
 #spawn-drawer .spawn-form .task { padding: 0 var(--sp-l) var(--sp-l); border: 0; }
 #spawn-drawer .spawn-form textarea { min-height: 140px; font-size: max(16px, var(--fs-m)); padding: var(--sp-m); }
@@ -226,7 +226,7 @@ body[data-keyboard] .worker .segs { display: none; }
 #spawn-drawer .spawn-head { padding: 0 var(--sp-l) var(--sp-m); }
 #spawn-drawer .spawn-head .floor-pick { min-height: var(--tap); border-radius: 10px; font-size: var(--fs-m); }
 #spawn-drawer .spawn-form header .sign { display: none; }
-#spawn-drawer .spawn-form header:not(:has(.draft)) { display: none; }
+#spawn-drawer .spawn-form header:not(:has(.opened-on)) { display: none; }
 #spawn-drawer .spawn-form .floorless-note { margin: 0; color: var(--muted); font-size: var(--fs-s); }
 /* The floors' sheet: its search stays at the top as the floors scroll under it. */
 .floor-sheet [data-tower-drawer="body"] { padding: 0 0 env(safe-area-inset-bottom); --item-list-bg: var(--panel); }
