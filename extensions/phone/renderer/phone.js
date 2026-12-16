@@ -216,14 +216,19 @@ const floorHtml = (project) => {
 
 /**
  * The hash of the screen that shows `subject` in the view `opts` names, or in the screen's own when it names none: a
- * worker on its Brief, the Inbox for the board, a collection or a markdown shelf entry as its list, a document in the
+ * worker on its Brief or on the segment that view is, the Inbox for the board, a collection or a markdown shelf entry as its list, a document in the
  * view picked for it. Undefined where the phone has none.
  * @param {Subject | string} subject @param {DisplayOpts} [opts] @returns {string | undefined}
  */
 const screenOf = (subject, opts = {}) => {
   const key = typeof subject === 'string' ? subject : subject.key
   const allows = (/** @type {string} */ view) => opts.view === undefined || opts.view === view
-  if (key.startsWith('card:')) return allows('tower/brief') ? `#w/${encodeURIComponent(key.slice('card:'.length))}` : undefined
+  if (key.startsWith('card:')) {
+    const id = key.slice('card:'.length)
+    if (allows(BRIEF)) return workerHash(id, undefined)
+    const c = cardOf(id)
+    return c && panesOn(cardSubject(c)).some((v) => v.id === opts.view) ? workerHash(id, opts.view) : undefined
+  }
   if (key === 'board') return opts.view === undefined ? '' : undefined
   const at = subjectOf(key)
   if (at && opts.view === undefined && (at.kind === 'collection' || (at.kind === 'shelf' && shelfKind(/** @type {ShelfEntry} */ (at.value)) === 'md'))) return listHash(key)
