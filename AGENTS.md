@@ -114,7 +114,7 @@ CI (`.github/workflows/ci.yml`) runs these; run the same before pushing, and lea
   work. Besides it, `xcrun swiftc -typecheck -swift-version 5 apps/macos/Sources/*.swift` if `apps/macos` changed.
 - `node .claude/skills/kb/tool/kb.mjs verify`, and `verify --since origin/main` lists the suspects your commits
   caused: clear each by checking the entity's claims, then `kb.mjs review <id>...` sets its `reviewed`.
-- A served module's exports change: `npm run served:update`. A board shape change: `npm run schema:board`. An API
+- A served module's exports, a library name's JSDoc or a design token change: `npm run served:update`. A board shape change: `npm run schema:board`. An API
   addition moves `API_VERSION`'s minor (`src/shared/api.ts`); a removal or rename is a major, and the PR says what
   renderers use instead.
 - One concern per commit. A UI change carries screenshots and says what was and wasn't run. A host change says it

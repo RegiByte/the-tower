@@ -30,6 +30,7 @@ export const attending = (eye: Eye = { focused: true, visible: true }): Attendin
 /** What a window's focus and visibility listeners tell a renderer's machine, one event each. */
 export type EyeEvent = { type: 'focus'; focused: boolean } | { type: 'visible'; visible: boolean }
 
+/** What moves attention: a board arriving or lost, the viewer's record or window changing, a wait dismissed, a worker looked at. */
 export type AttendEvent =
   | { type: 'board'; board: Board }
   | { type: 'lost'; lost: boolean }

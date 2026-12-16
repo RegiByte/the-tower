@@ -604,9 +604,11 @@ export const TRANSPORT = {
 /** `changed`: the config's value at the key is no longer the `was` the caller read (`config/set`, `config/remove`): read it again. @since 1.147 */
 /** `not_shown`, `no_option`, `not_offered`, `mismatch`: why an ask was not answered (`ask/answer`, `ask/trust`). @since 2.63 */
 export const ERROR_CODES = ['invalid', 'not_found', 'refused', 'unavailable', 'exists', 'would_lose', 'lost', 'offline', 'worktree_failed', 'config', 'limited', 'internal', 'not_at_prompt', 'composer_holds', 'moved', 'not_plain', 'changed', 'not_shown', 'no_option', 'not_offered', 'mismatch'] as const
+/** An error's shape, checked: its type is what the API answers, branch on `code`, show `message`. */
 export const ApiError = z.object({ t: z.literal('error'), code: z.enum(ERROR_CODES), message: z.string() })
 
 export type ErrorCode = (typeof ERROR_CODES)[number]
+/** An error as the API answers it: branch on `code`, show `message`. */
 export type ApiError = z.infer<typeof ApiError>
 
 export const ERROR_STATUS: Record<ErrorCode, number> = {
@@ -633,6 +635,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   mismatch: 409,
 }
 
+/** An error as the API answers it. */
 export const apiError = (code: ErrorCode, message: string): ApiError => ({ t: 'error', code, message })
 
 /** Whether a reply is an `ApiError`: what an extension's handler answers to refuse. */
@@ -647,8 +650,11 @@ export const CALLER_HEADERS = { client: 'tower-client', session: 'tower-session'
 /** The headers the `tower` command sends, run by the session `session` (its `TOWER_SESSION_ID`) or by the user. */
 export const callerHeaders = (session: string | undefined): Record<string, string> => ({ [CALLER_HEADERS.client]: 'cli', ...(session && { [CALLER_HEADERS.session]: session }) })
 
+/** A command of the API, by name. */
 export type Verb = keyof typeof VERBS
+/** Each command's input. */
 export type Verbs = { [V in Verb]: z.input<(typeof VERBS)[V]['input']> }
+/** Each command's reply. */
 export type Replies = { [V in Verb]: z.infer<(typeof VERBS)[V]['reply']> }
 
 /** A request as the board offers it: the verb and every field the board knows; the renderer adds the user's. */

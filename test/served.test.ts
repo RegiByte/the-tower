@@ -6,12 +6,13 @@ import { test } from 'node:test'
 import vm from 'node:vm'
 import { API_VERSION, HOOKS } from '../src/shared/api.ts'
 import { designCss } from '../src/shared/design.ts'
+import { CHARACTER_WORDS, PALETTE_WORDS, SCALE_WORDS, type TokenWords } from '../src/shared/design-words.ts'
 import { ADDS, BADGE_TONES, BUNDLED, CTX_SINCE, MANIFEST_SCHEMA, PROBLEM_CODES, RESERVED } from '../src/shared/extensions.ts'
 import { clientModule, towerClient } from '../src/tower/served.ts'
 import { FACT_KINDS } from '../src/shared/rate-limits.ts'
 import { CLI_REGIONS, type Region } from '../src/shared/regions.ts'
 import { declaredAt } from '../src/renderers.ts'
-import { elementsOf, libraryNow, libUiNow, type Library, type LibUi } from './library.ts'
+import { elementsOf, libraryNames, libraryNow, libUiNow, type Library, type LibUi } from './library.ts'
 import { libUiUrls } from '../src/tower/served.ts'
 
 /**
@@ -187,6 +188,49 @@ test("docs/extending/library.md's table of the tower's elements is what their mo
   const written = docs.replace(ELEMENTS, (_, open: string, close: string) => `${open}${table}\n${close}`)
   if (process.env.UPDATE_SERVED) return writeFileSync(LIBRARY_DOC, written)
   assert.equal(docs, written, `docs/extending/library.md's elements table is stale: an element's contract changed. Run \`${UPDATE}\` and commit it.`)
+})
+
+/** `docs` with what stands between `<!-- <name>: … -->` and `<!-- /<name> -->` replaced by `table`. */
+const withTable = (docs: string, name: string, table: string): string => {
+  const block = new RegExp(String.raw`(<!-- ${name}: [^\n]*-->\n)[\s\S]*?(<!-- /${name} -->)`)
+  assert.match(docs, block, `the docs have no <!-- ${name}: … --> … <!-- /${name} --> block`)
+  return docs.replace(block, (_, open: string, close: string) => `${open}${table}\n${close}`)
+}
+
+/** Each custom property a block of `/design.css` sets, by name. */
+const setIn = (css: string, from: string) => {
+  const at = css.indexOf(`${from} {`)
+  return new Map([...css.slice(at, css.indexOf('\n}', at)).matchAll(/--([\w-]+): ([^;]*);/g)].map((m) => [m[1]!, m[2]!]))
+}
+
+test("docs/extending/library.md's tables of the design tokens hold every one /design.css sets, with its words and value", () => {
+  const css = designCss()
+  const [light, dark] = [setIn(css, ':root'), setIn(css, ":root[data-scheme='dark']")]
+  const worded = [...PALETTE_WORDS, ...SCALE_WORDS, ...CHARACTER_WORDS].flatMap((w) => w.tokens)
+  assert.deepEqual([...worded].sort(), [...light.keys()].sort(), 'src/shared/design-words.ts names each token of /design.css once')
+  const tokens = (w: TokenWords) => w.tokens.map((t) => `\`--${t}\``).join(', ')
+  /** Their values in order, said once where every one is the same. */
+  const values = (w: TokenWords, set: Map<string, string>) => {
+    const each = w.tokens.map((t) => `\`${set.get(t)}\``)
+    return (new Set(each).size === 1 ? each.slice(0, 1) : each).join(', ')
+  }
+  const table = (words: TokenWords[], value: string) => [`| Token | What it sets | ${value} |`, '|---|---|---|', ...words.map((w) => `| ${tokens(w)} | ${w.sets} | ${values(w, light)} |`)].join('\n')
+  const palette = ['| Token | What it sets | Light | Dark |', '|---|---|---|---|', ...PALETTE_WORDS.map((w) => `| ${tokens(w)} | ${w.sets} | ${values(w, light)} | ${values(w, dark)} |`)].join('\n')
+  const docs = readFileSync(LIBRARY_DOC, 'utf8')
+  const written = withTable(withTable(withTable(docs, 'palette', palette), 'scales', table(SCALE_WORDS, 'Value')), 'character', table(CHARACTER_WORDS, 'Default'))
+  if (process.env.UPDATE_SERVED) return writeFileSync(LIBRARY_DOC, written)
+  assert.equal(docs, written, `docs/extending/library.md's token tables are stale: /design.css changed. Run \`${UPDATE}\` and commit it.`)
+})
+
+const NAMES_DOC = path.join(REPO, 'docs/extending/library-names.md')
+
+test('docs/extending/library-names.md lists every library name, its module and its line', () => {
+  const names = libraryNames()
+  assert.deepEqual(names.filter((n) => !n.line).map((n) => `${n.name} (${n.url})`), [], 'these say nothing of themselves: write a JSDoc over each declaration, its first sentence the line')
+  const docs = readFileSync(NAMES_DOC, 'utf8')
+  const written = withTable(docs, 'names', ['| Name | Module | What it is |', '|---|---|---|', ...names.map((n) => `| \`${n.name}\` | \`${n.url}\` | ${n.line!.replaceAll('|', '\\|')} |`)].join('\n'))
+  if (process.env.UPDATE_SERVED) return writeFileSync(NAMES_DOC, written)
+  assert.equal(docs, written, `docs/extending/library-names.md is stale: a library name or its JSDoc changed. Run \`${UPDATE}\` and commit it.`)
 })
 
 test("a bundled client's imports of the library, /tower.js and an extension's client stay those URLs, in the checkout or out of it", async () => {

@@ -119,6 +119,7 @@ export const palettes = {
   },
 }
 
+/** A colour scheme: `light` or `dark`. */
 export type Scheme = keyof typeof palettes
 
 /**
@@ -166,6 +167,7 @@ export function projectTones(color: string, scheme: Scheme) {
   }
 }
 
+/** The three faces, each a font stack: `display` for headings and names, `ui` for text, `mono` for code. */
 export const type = {
   display: "'Overpass', system-ui, sans-serif",
   ui: "'Atkinson Hyperlegible', system-ui, sans-serif",
@@ -367,6 +369,7 @@ const SKY = [
   { at: 24, top: '#04060d', mid: '#0c1430', horizon: '#2a2350', light: 1, stars: 1, windows: 0.5 },
 ]
 
+/** The colours of the sky at one time of day. */
 export type Sky = Omit<(typeof SKY)[number], 'at'>
 
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))

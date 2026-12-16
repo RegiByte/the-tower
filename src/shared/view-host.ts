@@ -202,8 +202,10 @@ export const hostedHandlers = (view: View): Handlers<HostedView, HostedEvent, Ho
   ],
 })
 
+/** A view as `mountView` mounted it, for its renderer to update, hide and close. */
 export type Hosted = ReturnType<ViewHost['mountView']>
 
+/** What `viewHost` makes: views mounted, regions filled, and what tabs say. */
 export type ViewHost = ReturnType<typeof viewHost>
 
 /**

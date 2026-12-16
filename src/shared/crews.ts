@@ -5,7 +5,9 @@ import { callOf } from './offered.ts'
 
 /** Workers by who reports to whom: crews, the duty order every renderer steps through, and who may hire. */
 
+/** Every worker the board holds, floor by floor. */
 export const cardsOf = (board: Board) => board.floors.flatMap((f) => f.cards)
+/** The worker whose session is `id`, where the board holds it. */
 export const findCard = (board: Board, id: string) => cardsOf(board).find((c) => c.id === id)
 
 /** When the worker first started: its lineage's first session, so a resume keeps its place among its peers. */
@@ -58,6 +60,7 @@ export const crewFoldsOf = (cards: Card[]) => {
  */
 export const crewFold = (cards: Card[], c: Card) => crewFoldsOf(cards)(c)
 
+/** How many of a crew went home, in words: `3 gone home`. */
 export const goneHomeLine = (folded: number) => `${folded} gone home`
 
 const reportsUpToDuty = (byId: Map<string, Card>, c: Card): boolean => {

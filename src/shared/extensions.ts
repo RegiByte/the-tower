@@ -254,6 +254,7 @@ export type VerbAction = { verb: string; call: unknown; words?: Words }
 /** One of the extension's own client commands offered on a subject, by name, with what it is handed as `args`; its words its own (since 1.98), else its command's. */
 export type CommandAction = { command: string; args?: unknown; words?: Words }
 
+/** What an extension offers to do on a subject: one of its verbs with its call, or a command a renderer runs. */
 export type Action = VerbAction | CommandAction
 
 /**
@@ -302,7 +303,9 @@ export type Added<T> = T & { cap: string }
 
 export type AddedAction = (VerbAction | CommandAction) & { cap: string }
 export type AddedBadge = Badge & { cap: string }
+/** A tidy entry, with the capability that adds it. */
 export type AddedTidy = TidyEntry & { cap: string }
+/** A line an extension adds to a subject, with the capability that adds it. */
 export type AddedLine = { text: string; cap: string }
 export type AddedSlot = FoldedSlot & { cap: string }
 export type AddedMark = Mark & { cap: string }

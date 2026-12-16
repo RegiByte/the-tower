@@ -279,7 +279,8 @@
         "jobs",
         "jobsUp"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "The whole system as one value: the floors with their workers, what waits on the user, and what each can be asked to do."
     },
     "Keys": {
       "type": "object",
@@ -904,7 +905,8 @@
         "onDuty",
         "actions"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "A worker as the board shows it: who it is, what it does now, and what can be done to it (`actions`)."
     },
     "HiredBy": {
       "type": "object",
@@ -1267,7 +1269,8 @@
         "kind",
         "session",
         "target"
-      ]
+      ],
+      "description": "A thing a worker showed, with when (`at`, epoch ms) and the session that showed it."
     },
     "Unresumable": {
       "type": "string",
@@ -1882,7 +1885,8 @@
         "state",
         "actions"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "A worktree of a floor: its repos as git read them, who works in it, and what can be done to it."
     },
     "FloorWorktreeRepo": {
       "anyOf": [
@@ -2245,7 +2249,8 @@
         "carried",
         "actions"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "A branch kept with no worktree, as its floor lists it."
     },
     "BranchAction": {
       "anyOf": [
@@ -2946,7 +2951,8 @@
         "kind",
         "percentUsed"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "One of an account's limits: its window (`kind`), the percent used and when it starts again."
     },
     "LimitsFrom": {
       "type": "string",
@@ -3213,7 +3219,8 @@
         "alerts",
         "layout",
         "extensions"
-      ]
+      ],
+      "description": "A tab of the settings dialog."
     },
     "SettingChoice": {
       "type": "object",
@@ -3796,7 +3803,8 @@
         "tidy",
         "asks",
         "views"
-      ]
+      ],
+      "description": "What a region can hold."
     },
     "Scale": {
       "type": "string",
@@ -3807,7 +3815,8 @@
         "pane",
         "dialog",
         "list"
-      ]
+      ],
+      "description": "The room a view is drawn in, from a `chip` to a `pane`."
     },
     "Overflow": {
       "type": "string",
@@ -3816,7 +3825,8 @@
         "count",
         "wrap",
         "scroll"
-      ]
+      ],
+      "description": "A form a full region is drawn in: the rest behind a menu, a count, wrapped, or scrolled."
     },
     "ExtensionLayoutEntry": {
       "type": "object",
@@ -4098,7 +4108,8 @@
         "cap",
         "key",
         "label"
-      ]
+      ],
+      "description": "A tidy entry, with the capability that adds it."
     },
     "AddedLine": {
       "type": "object",
@@ -4114,7 +4125,8 @@
         "text",
         "cap"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "A line an extension adds to a subject, with the capability that adds it."
     },
     "AddedSlot": {
       "type": "object",

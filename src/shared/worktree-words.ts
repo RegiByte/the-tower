@@ -12,6 +12,7 @@ import { VERB_WORDS } from './verb-words.ts'
 /** How many worktrees a floor holds that would lose work if removed, git can't read, or whose folder is gone. */
 export const risky = (f: Floor) => f.worktrees.filter((w) => w.state === 'at-risk' || w.state === 'unread' || w.state === 'lost').length
 
+/** Each state of a worktree in words. */
 export const WORKTREE_STATE_NAME: Record<WorktreeState, string> = { live: 'in use', lost: 'folder gone', unread: "couldn't read", 'at-risk': 'unsaved work', carried: 'landed, edited', removable: 'removable' }
 
 /** The verbs on worktrees and kept branches, as the sidebar's small buttons say them: their labels (`verb-words.ts`), lowercased. */
@@ -74,6 +75,7 @@ const editedDoes = (repos: (Pick<Exposure, 'absorbed' | 'carried'> | { unread: s
   return `remove · ${carried.reduce((n, c) => n + c.edited, 0)} of ${carried.reduce((n, c) => n + c.commits, 0)} edited`
 }
 
+/** A floor's worktrees and kept branches whose work landed edited, each with what removes it. */
 export const editedRows = (f: Floor): EditedRow[] => [
   ...f.worktrees.flatMap((w) => {
     const call = w.state === 'carried' && callOf(w, 'remove')

@@ -10,10 +10,13 @@ export const HOST_OUTDATED = 'the running host is older than the tower: it updat
 /** The host as the board reads it: answering, answering with older code than the tower's, or not answering. */
 /** `unknown` is a renderer's while the tower doesn't answer (a `disconnected` board error): no board says. */
 export type HostState = 'up' | 'outdated' | 'down' | 'unknown'
+/** How the host stands: up, up on older code, or down. */
 export const hostState = (b: Pick<Board, 'hostUp' | 'hostOutdated'>): HostState => (!b.hostUp ? 'down' : b.hostOutdated ? 'outdated' : 'up')
 /** How loudly the host's state asks for you, in the attention colours: an outdated host wants a restart some time, a host down now. */
 export const HOST_ATTENTION: Record<HostState, Attention> = { up: 'quiet', outdated: 'working', down: 'broken', unknown: 'quiet' }
+/** Each state of the host in two words. */
 export const HOST_NAME: Record<HostState, string> = { up: 'host up', outdated: 'host outdated', down: 'host down', unknown: 'host unknown' }
+/** What each state of the host means for the sessions, and what to do about it. */
 export const HOST_MEANS: Record<HostState, string> = {
   up: "host up: the process that holds every session's terminal answers",
   outdated: `host outdated: ${HOST_OUTDATED}`,
@@ -23,6 +26,7 @@ export const HOST_MEANS: Record<HostState, string> = {
 
 /** The daemons a verb needs running: the host holds every session's terminal, the terms daemon every shell. */
 const NEEDS = { spawn: 'host', cut: 'host', resume: 'host', 'carry-on': 'host', 'let-go': 'host', shell: 'terms' } as const
+/** A verb that needs a daemon running (`whyNot` says why it can't run now). */
 export type DaemonVerb = keyof typeof NEEDS
 const DOWN = { host: 'the host is down: tower up starts it', terms: 'the terms daemon is down: tower up starts it' } as const
 

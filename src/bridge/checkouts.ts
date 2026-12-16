@@ -18,6 +18,7 @@ export type CheckoutState =
   | { is: 'landed'; on?: string; empty?: true; edited?: number; branch?: string }
   | { is: 'gone' }
 
+/** A checkout whose work has landed. */
 export type LandedState = Extract<CheckoutState, { is: 'landed' }>
 
 /**

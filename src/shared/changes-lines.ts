@@ -15,7 +15,9 @@ export type LinePick = { key: string; hash: string; from: number; to: number }
 /** A row of a file's diff: a hunk's heading, or a line with its numbers on the old side and now. */
 export type Row = { hunk: Hunk } | { cls: 'plus' | 'minus' | 'eof' | ''; old?: number; now?: number; line: string; hunk?: undefined }
 
+/** A changed file's key: its repo's directory and its path. */
 export const fileKey = (repo: RepoChanges, f: DiffFile) => `${repo.dir}\n${f.path}`
+/** Every changed file of `repos`, each with its repo. */
 export const changedFiles = (repos: RepoChanges[]) => repos.flatMap((repo) => repo.files.map((f) => [repo, f] as const))
 export const isViewed = (viewed: Viewed, repo: RepoChanges, f: DiffFile) => viewed[repo.dir]?.[f.path] === f.hash
 /** A file shows folded once viewed; a fold or unfold of the viewer's own turns that around. */

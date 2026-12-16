@@ -32,7 +32,9 @@ by the scenes in the extension's own `shots.json`, into its own `shots/`.
 
 Its table of which renderer draws which subject kind is generated from the shipped renderers' `renderer.json` and
 the CLI's regions ([`landing`](ref:hub/src/shared/regions.ts#landing)'s inputs), between `<!-- regions -->` markers in `docs/extending/extensions.md`,
-by `npm run served:update`; `test/served.test.ts` fails while it is stale.
+by `npm run served:update`; `test/served.test.ts` fails while it is stale. So are the library's names
+(`docs/extending/library-names.md`, each with the first sentence of its JSDoc, which a name must have) and the design
+tokens, their words from [`PALETTE_WORDS`](ref:hub/src/shared/design-words.ts#PALETTE_WORDS) and its siblings.
 
 It names library modules and their names, so a library name added or renamed (`npm run served:update`) re-checks it,
 as does a read or an error code.

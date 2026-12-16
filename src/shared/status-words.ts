@@ -30,6 +30,7 @@ export const ATTENTION_MEANS: Record<Attention, string> = {
 
 /** The count of waits on the board that are yours, by `heededWaits`. */
 export const WAITING_NAME = 'waiting on you'
+/** What counts as waiting on you, in words, for a tip. */
 export const WAITING_MEANS = 'workers whose next step is yours: a screen or a question to answer, or an answer or a failure nobody has typed to since. An answer for the worker that hired it waits on that worker, and a wait you dismissed is out of the count. N goes to the next one. Its lamp takes the colour of the loudest wait'
 
 /** Counts of workers by attention are over the workers on duty (`Card.onDuty`). */
@@ -105,6 +106,7 @@ export const BLOCKED_TEXT: Record<BlockedKind, string> = {
   login: 'Claude needs signing in on this machine: answer on its screen',
 }
 
+/** A worker in one line, what matters most of it now (`Gist`); none while there is nothing to say. */
 export function gistOf(c: Card): Gist | undefined {
   const conv = current(c)
   if (c.broken) return { kind: 'broken', text: brokenText(c) }
@@ -122,6 +124,7 @@ export function gistOf(c: Card): Gist | undefined {
 /** What a worker says over its head while it works: once the turn ends, its gist speaks. */
 export const speechOf = (c: Card): string[] => (c.status === 'working' && !c.broken ? c.says.map(plain) : [])
 
+/** The mark before a gist, by its kind. */
 export const GIST_MARK: Record<Gist['kind'], string> = { broken: '×', blocked: '⚠', asks: '⚠', compacts: '≡', runs: '⚙', answer: '↳', prompt: '❯' }
 
 /** The gist as plain text, its mark first; `''` for a worker with nothing to say yet. */

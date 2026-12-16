@@ -177,6 +177,7 @@ export type TowerVerb =
 /** The shelf entry a page was opened from: the `n`th entry of `project`'s shelf. */
 export type ShelfSelf = { project: string; n: number }
 
+/** What a page framed by the tower posts to it. */
 export type FromPage =
   | { t: 'hello' }
   /** `id` is the page's own, echoed on the answer or on each event of a watch. */

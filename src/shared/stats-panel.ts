@@ -43,6 +43,7 @@ const usdAxis = (v: number) => `$${v < 1 ? v.toFixed(2) : Math.round(v).toLocale
 const hoursAxis = (v: number) => `${v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v)} h`
 /** Dollars, cents below $100. */
 export const usd = (v: number) => (v >= 100 ? `$${Math.round(v).toLocaleString('en-US')}` : `$${v.toFixed(2)}`)
+/** Hours in words: `1.5 h`. */
 export const hours = (v: number) => `${v < 10 ? v.toFixed(1) : Math.round(v)} h`
 const count = (v: number) => (v >= 10_000 ? `${(v / 1000).toFixed(0)}k` : v.toLocaleString('en-US'))
 /** A duration in seconds, in the unit that reads best. */

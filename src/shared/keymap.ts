@@ -36,6 +36,7 @@ export type Keys = Record<string, string[]>
 /** The command each move between workers runs (`neighbours`' `prev`, `next` and `waiting`). */
 export const MOVE_COMMAND = { prev: 'prev-worker', next: 'next-worker', waiting: 'next-waiting' } as const
 
+/** Every command a key can run, with its words and its default chords. */
 export const COMMANDS = [
   { id: 'prev-worker', label: 'Previous worker', scope: 'global', group: 'Move', chords: ['Alt+ArrowUp'], does: "previous worker on duty, in the sidebar's order: the top floor first, each floor's crews in order" },
   { id: 'next-worker', label: 'Next worker', scope: 'global', group: 'Move', chords: ['Alt+ArrowDown'], does: "next worker on duty, in the sidebar's order" },

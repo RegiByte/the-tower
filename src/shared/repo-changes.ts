@@ -10,6 +10,7 @@
  */
 export type Hunk = { old: number; new: number; heading: string; lines: string[]; before?: string[] }
 
+/** A changed file of a repo, as git's diff has it. */
 export type DiffFile = {
   path: string
   /** The path it was renamed from. */

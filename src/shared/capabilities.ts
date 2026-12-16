@@ -8,6 +8,7 @@
 import type { FloorVerb } from '../bridge/verbs.ts'
 import type { CommandId } from './keymap.ts'
 
+/** One thing the tower can do: `text` says it, `command` or `verb` does it. */
 export type Capability = { id: string; text: string; command?: CommandId; verb?: FloorVerb }
 
 /** A pattern's `id` is its file's name without `.md`; `story` is markdown. */
@@ -16,6 +17,7 @@ export type Pattern = { id: string; title: string; summary: string; story: strin
 /** A capability or a pattern as a renderer shows it; `tipKey` names it among both, as a dismissal keeps it. */
 export type Tip = ({ kind: 'capability' } & Capability) | ({ kind: 'pattern' } & Pattern)
 
+/** What the tower can do, each in a sentence, with the command or verb that does it. */
 export const CAPABILITIES: Capability[] = [
   { id: 'palette', text: 'Go to any worker or run any command by typing its name in the command palette.', command: 'palette' },
   { id: 'hire-crew', text: 'Ask a worker to split a task and hire a crew for it with `tower hire`.' },
@@ -44,6 +46,7 @@ export const parsePattern = (id: string, markdown: string): Pattern => {
   return { id, title: title.trim(), summary: summary.replace(/\s*\n\s*/g, ' ').trim(), story: story.join('\n\n').trim() }
 }
 
+/** The key a tip is dismissed by. */
 export const tipKey = (tip: Pick<Tip, 'kind' | 'id'>) => `${tip.kind}/${tip.id}`
 
 /** Capabilities and patterns as one list, a pattern after every three capabilities, those `dismissed` (by `tipKey`) left out. */

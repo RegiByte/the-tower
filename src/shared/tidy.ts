@@ -46,6 +46,7 @@ export const tidyLine = ({ worktrees, branches, prune, logs, streams }: TidyPlan
   return parts.length ? `Tidy: ${parts.join(', ')}` : 'nothing to tidy'
 }
 
+/** What killing a worker costs, in words. */
 export const KILL_COST = 'resumable, but its next turn reads the whole conversation again, uncached'
 
 /**
@@ -138,4 +139,5 @@ export const reapAsk = (c: Card) => `End what ${c.callsign} left running?\n\n${c
  * entry too: a renderer offering it passes `added` (`addedTidyOf`), so the ask lists them.
  */
 export const tidyRowAsk = (r: TidyRow) => `${r.what}: ${r.does}?\n\n${r.title}`
+/** What is asked before a floor is tidied whole: every row, and what is done to it. */
 export const tidyAllAsk = (f: Floor, now: number, added: AddedTidy[] = []) => `${tidyLine(f.tidy, added)}\n\n${tidyRows(f, now, added).map((r) => `${r.what}: ${r.does}`).join('\n')}\n\nDo all of it?`

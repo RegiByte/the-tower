@@ -23,8 +23,10 @@ export type Held<V> =
 /** Every slot's read, by slot, and the number the last read started took. */
 export type Reads<V> = { n: number; held: Readonly<Record<string, Held<V>>> }
 
+/** Nothing read yet. */
 export const noReads = <V>(): Reads<V> => ({ n: 0, held: {} })
 
+/** What moves held reads: a slot wanted at a key or read again, and a read landing or failing. */
 export type ReadEvent<V> =
   | { type: 'want'; slot: string; key: string }
   | { type: 'refresh'; slot: string; key: string }
@@ -68,12 +70,14 @@ export function refreshRead<V>(r: Reads<V>, slot: string, key: string): ReadStep
 export const wantRead = <V>(r: Reads<V>, slot: string, key: string): ReadStep<V> =>
   r.held[slot]?.key === key ? [r, []] : refreshRead(r, slot, key)
 
+/** The read `n` of `slot` landed with `value`; one a later read replaced is dropped. */
 export function landRead<V>(r: Reads<V>, slot: string, n: number, value: V): ReadStep<V> {
   const h = r.held[slot]
   if (h?.n !== n) return [r, []]
   return [put(r, slot, { t: 'read', key: h.key, n, value }), [{ type: 'draw' }]]
 }
 
+/** The read `n` of `slot` failed: what was held before stays, and a later read's slot is left alone. */
 export function failRead<V>(r: Reads<V>, slot: string, n: number, message: string): ReadStep<V> {
   const h = r.held[slot]
   if (h?.n !== n) return [r, []]

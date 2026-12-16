@@ -105,6 +105,7 @@ export type SessionShare = { turns: number; agentHours: number; spend: number; l
 /** The weekly limit as last read in the window: the percent used then, of the week that resets at `resetsAt`. */
 export type WeeklyRead = { at: number; percentUsed: number; resetsAt: string }
 
+/** The system's numbers over a span of time (`/stats`), by bucket, and by floor and session. */
 export type Stats = StatsQuery & {
   /** Each bucket's start, epoch ms. */
   buckets: number[]
@@ -119,6 +120,7 @@ export type Stats = StatsQuery & {
   outside: number
 }
 
+/** The `kind` of an account's weekly rate limit. */
 export const WEEKLY = 'seven_day'
 
 const sum = (xs: number[]) => xs.reduce((a, x) => a + x, 0)

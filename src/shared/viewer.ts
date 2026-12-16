@@ -29,6 +29,7 @@ export type DocWidth = 'column' | 'full'
 /** How far back the Stats panel reads: today by hour, or the last 7 or 30 local days by day. */
 export type StatsRange = 'today' | 'week' | 'month'
 
+/** What a viewer keeps, alike in every renderer: what they dismissed, how they read, what they have seen. */
 export type Viewer = {
   /** The keys of the waits and offers dismissed (`dismissing`). */
   dismissed: string[]
@@ -64,6 +65,7 @@ export type Viewer = {
   docContents: boolean
 }
 
+/** Where `tower.store` keeps each field of a viewer's record. */
 export const VIEWER_KEYS = {
   dismissed: 'waits.dismissed',
   ring: 'waits.ring',
@@ -83,6 +85,7 @@ export const VIEWER_KEYS = {
   docContents: 'documents.contents',
 } as const satisfies { [K in keyof Viewer]: string }
 
+/** What a viewer's record says while they have kept nothing. */
 export const VIEWER_DEFAULT: Viewer = { dismissed: [], ring: 'once', briefMarkdown: 'rendered', diffLayout: 'unified', changesTree: false, crewsUnfolded: [], crewsOrder: [], statsRange: 'week', tips: true, tipsDismissed: [], seen: null, docContentsSide: 'left', docGutterSide: 'right', docColumn: 'left', docWidth: 'column', docContents: true }
 
 const isStrings = (kept: unknown) => Array.isArray(kept) && kept.every((x) => typeof x === 'string')
