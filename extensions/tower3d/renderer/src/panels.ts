@@ -21,7 +21,7 @@ import { PET_IN, dropHearts, makeHearts, petProgress, petSpot, placeHearts } fro
 import { sharing, startShare, stopShare } from './tv.ts'
 import { bigScreens, cabinetOf, kioskOf, levelY } from './layout.ts'
 import { isMarkdown, type Pictures, type Shown } from './showing.ts'
-import { SHELL_SCROLLBACK } from '/lib/terminal.js'
+import { sessionIo, shellIo, type TowerIo } from '/lib/terminal.js'
 import { mdPage, activityHtml, keptFileHtml, keptHeadHtml, keptTextHtml, archiveListHtml, archiveSideHtml, askHtml, drawerSideHtml, logbookBriefHtml, logbookHeadHtml, logbookHtml, logbookTabsHtml, sessionsHtml, stampHtml, deskHeadHtml, detailsHtml, deskDismissHtml, deskTabsHtml, directoryHtml, shellPickHtml, docHeadHtml, statsHeadHtml, docHtml, relayedFrameHtml, draftHeadHtml, draftNoteHtml, floorHtml, gameHeadHtml, gameHtml, pictureHeadHtml, shellHeadHtml, shownHtml, shownTab, threadHeadHtml, type LogbookTab } from './ui.ts'
 import { commandOf, panesOf } from '/lib/keys.js'
 import type { Clock } from './clock.ts'
@@ -569,7 +569,7 @@ export function startPanels(started: PanelsDeps) {
     $('desk-stamp').innerHTML = past ? stampHtml(past.startedAt, true) : ''
     show('desk-stamp', Boolean(past))
     mountTerm($('desk-screen'), {
-      path: past ? `screen/${past.id}` : `terminal/${id}`, id: past?.id ?? id, sendKeys: tower.keys, resizeVerb: 'resize', scrollback: 0, wheelReports: true, onError: (err) => toast(err.message), cwd: () => c.cwd,
+      io: past ? pastIo(past.id, () => c.cwd) : sessionIo(tower, id, () => c.cwd), onError: (err) => toast(err.message),
       onMode: (text, owner) => (($('desk-mode').textContent = text), $('desk-mode').classList.toggle('owner', owner)),
       ...terminalKeys,
       onEnd: () => atDesk() === id && deskTabNow() === 'screen' && terminalEnded(id),
@@ -606,7 +606,7 @@ export function startPanels(started: PanelsDeps) {
     show('desk', true)
     show('desk-brief', false)
     mountTerm($('desk-screen'), {
-      path: `shell/${id}`, id, sendKeys: tower.shellKeys, resizeVerb: 'shell/resize', scrollback: SHELL_SCROLLBACK, wheelReports: false, onError: (err) => toast(err.message), cwd: () => boardNow()!.shells.find((sh) => sh.id === id)!.cwd,
+      io: shellIo(tower, id, () => boardNow()!.shells.find((sh) => sh.id === id)!.cwd), onError: (err) => toast(err.message),
       onMode: (text, owner) => (($('desk-mode').textContent = text), $('desk-mode').classList.toggle('owner', owner)),
       ...terminalKeys,
       onEnd: () => panelAs('shell')?.id === id && unfocus(),
@@ -906,6 +906,9 @@ export function startPanels(started: PanelsDeps) {
     if (id === 'leave-terminal') return ((document.activeElement as HTMLElement | null)?.blur(), true)
     return false
   }
+
+  /** A past session's terminal: a worker's, its screen read as it ended. */
+  const pastIo = (id: string, cwd: () => string): TowerIo => ({ ...sessionIo(tower, id, cwd), watch: (on) => tower.watch(`screen/${id}`, on) })
 
   const terminalKeys = { keys: () => boardNow()!.keys, run: runCommand }
 
@@ -1297,7 +1300,7 @@ export function startPanels(started: PanelsDeps) {
   /** The reader's screen: a session's last screen from its log, read-only, stamped. */
   function showLogbookScreen(c: Card, session: string) {
     mountTerm($('logbook-screen'), {
-      path: `screen/${session}`, id: session, sendKeys: tower.keys, resizeVerb: 'resize', scrollback: 0, wheelReports: true, onError: (err) => toast(err.message), cwd: () => c.cwd,
+      io: pastIo(session, () => c.cwd), onError: (err) => toast(err.message),
       onMode: () => {}, ...terminalKeys, onEnd: () => {},
     })
     $('logbook-stamp').innerHTML = stampHtml(c.lineage.find((l) => l.id === session)!.startedAt, false)

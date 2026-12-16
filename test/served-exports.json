@@ -2889,6 +2889,12 @@
         "mountTermView": {
           "since": "2.0"
         },
+        "sessionIo": {
+          "since": "2.88"
+        },
+        "shellIo": {
+          "since": "2.88"
+        },
         "terminalFont": {
           "since": "2.0"
         }
@@ -2919,6 +2925,9 @@
         },
         "TermViewIo": {
           "since": "2.0"
+        },
+        "TowerIo": {
+          "since": "2.88"
         }
       }
     },

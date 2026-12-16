@@ -5,9 +5,9 @@ import type { ILink, Terminal } from '@xterm/xterm'
 import { ansi, terminalThemeOn, type Ansi } from './design.ts'
 import type { Keys } from './keymap.ts'
 import { loop, timers, type Handlers, type StateEffect, type TimerEffect } from './loop.ts'
-import type { ScreenMsg, TerminalMsg } from './shelf-page.ts'
+import type { ScreenMsg, TerminalMsg, Tower } from './shelf-page.ts'
 import { fitSize, loadTerminalFont, reportWheel, type TermFont } from './terminal.ts'
-import type { ShellStream } from './terms.ts'
+import { SHELL_SCROLLBACK, type ShellStream } from './terms.ts'
 import { terminalKeymap } from './termkeys.ts'
 import { base64Of, uploadRefusal } from './uploads.ts'
 
@@ -237,6 +237,39 @@ export type TermViewIo = {
   /** Given, the file paths written in the terminal are links too, read from `cwd()` and opened through `edit` (the verb). */
   files?: { cwd(): string; edit(path: string, line?: number): Promise<unknown> }
 }
+
+/** What a terminal does through the tower, of what it asks (`TermViewIo`): the rest is the renderer's. @since 2.88 */
+export type TowerIo = Required<Pick<TermViewIo, 'watch' | 'resize' | 'send' | 'wheelReports' | 'scrollback' | 'upload' | 'files'>>
+
+/** What any PTY's terminal does alike: a file dropped on it uploaded, a path written in it, read from `cwd`, opened. */
+const filesIo = (tower: Tower, cwd: () => string): Pick<TowerIo, 'upload' | 'files'> => ({
+  upload: (name, data) => tower.call('upload', { name, data }).then((r) => r.path),
+  files: { cwd, edit: (path, line) => tower.call('edit', { path, line }) },
+})
+
+/**
+ * A worker's terminal through the tower, for `mountTermView`: the session `id`'s stream, its size and keys, the files
+ * dropped on it and the paths written in it, read from `cwd`. Claude's fullscreen keeps its own scrollback and reads
+ * the wheel. The face, the keymap and what is said of it stay the renderer's. @since 2.88
+ */
+export const sessionIo = (tower: Tower, id: string, cwd: () => string): TowerIo => ({
+  watch: (on) => tower.watch(`terminal/${id}`, on),
+  resize: (size) => tower.call('resize', { id, ...size }),
+  send: (data) => tower.keys(id, data),
+  wheelReports: true,
+  scrollback: 0,
+  ...filesIo(tower, cwd),
+})
+
+/** A shell's terminal through the tower, as `sessionIo` is a worker's, the lines it keeps the viewer's to scroll. @since 2.88 */
+export const shellIo = (tower: Tower, id: string, cwd: () => string): TowerIo => ({
+  watch: (on) => tower.watch(`shell/${id}`, on),
+  resize: (size) => tower.call('shell/resize', { id, ...size }),
+  send: (data) => tower.shellKeys(id, data),
+  wheelReports: false,
+  scrollback: SHELL_SCROLLBACK,
+  ...filesIo(tower, cwd),
+})
 
 export type TermViewHandle = {
   /** The terminal, once the snapshot has opened it. */

@@ -94,7 +94,8 @@ behavior ([[renderer-is-disposable]]):
   PTY only while this viewer holds it, and a PTY that exits while viewed (its stream's `x`) leaves the view
   read-only, as a past session opens: a view still mounted on it, a kept worker or a grid cell, sizes nothing. [`mountTermView`](ref:hub/src/shared/term-view.ts#mountTermView) runs it in
   xterm.js, whose constructors the renderer passes in; every terminal of the tower page and Tower 3D is one
-  ([[machines]], [[tower3d-desk]]). A web address it writes (given xterm's web-links addon) or a hyperlink a program
+  ([[machines]], [[tower3d-desk]]), a worker's through [`sessionIo`](ref:hub/src/shared/term-view.ts#sessionIo) and a
+  shell's through [`shellIo`](ref:hub/src/shared/term-view.ts#shellIo). A web address it writes (given xterm's web-links addon) or a hyperlink a program
   marks (OSC 8) opens in a new tab, http(s) only; given `io.files`, a file path a line writes
   ([`fileMentions`](ref:hub/src/shared/term-view.ts#fileMentions)) is read from the terminal's directory and opened
   with the `edit` verb, at its `:line`. Given `io.upload`, a file dropped or pasted on it (a paste carrying plain text stays the text's), up to 20 MB

@@ -292,8 +292,26 @@ done; it leaves the renderer's own elements alone. A pane of your own is a rende
 extension contributes ([Contributing surfaces](#contributing-surfaces)), framed on a floor's shelf as a `renderer`
 entry ([Shelf pages](renderers.md#shelf-pages)).
 
-To show a worker's terminal, `mountTermView(host, xterm, io)` from `/lib/terminal.js` runs one on a `terminal/<id>`
-stream; `Xterm` and `TermViewIo` there say what it takes. In the tower page, xterm.js is loaded as globals: pass `{
+To show a worker's terminal, `mountTermView(host, xterm, io)` from `/lib/terminal.js` runs one; `TermViewIo` there says
+what it takes. `sessionIo(tower, id, cwd)` gives what goes through the tower for a worker's (its stream, size, keys, and
+the files dropped on it or named in it, read from `cwd()`), `shellIo` the same for a shell (since 2.88); the face, the
+keymap and what is said of it are yours:
+
+```js
+import { mountTermView, sessionIo, terminalFont } from '/lib/terminal.js'
+
+const view = mountTermView(el, xterm, {
+  ...sessionIo(tower, card.id, () => card.cwd),
+  font: () => terminalFont(tower.prefs.get()),
+  keymap: () => board.keys,
+  run: () => false,
+  mode: () => {},
+  end: () => {},
+  error: (err) => toast(err.message),
+})
+```
+
+In the tower page, xterm.js is loaded as globals: pass `{
 Terminal, FitAddon: FitAddon.FitAddon, WebLinksAddon: WebLinksAddon.WebLinksAddon, UnicodeGraphemesAddon:
 UnicodeGraphemesAddon.UnicodeGraphemesAddon }`. Elsewhere, load the copies the tower serves ([Beside the
 library](library.md#beside-the-library)) or your own. `io.run` gets the id of each command a key runs, an extension's
