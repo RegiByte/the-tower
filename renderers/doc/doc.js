@@ -21,7 +21,7 @@ import { esc } from '/lib/words.js'
 
 /**
  * @import { Board, Renderer, Subject } from '/lib/board.js'
- * @import { CommandKit, Hosted, Kit, Location, View } from '/lib/view.js'
+ * @import { CommandKit, DisplayOpts, Hosted, Kit, Location, View } from '/lib/view.js'
  * @import { Layout } from '/lib/layout.js'
  */
 
@@ -106,8 +106,21 @@ const pageOf = (subject) => {
   return card ? `/#${encodeURIComponent(card)}` : '/'
 }
 
-/** Displays `subject` where the tower shows it: the tower's own page, in a tab of its own. @param {Subject | string} subject */
-const display = (subject) => void window.open(pageOf(subject), '_blank', 'noreferrer')
+/**
+ * The tower's page on `subject` in the view `view` names: a worker's on its tab, any other's in the main pane.
+ * @param {Subject | string} subject @param {string} view
+ */
+const pageIn = (subject, view) => {
+  const key = typeof subject === 'string' ? subject : subject.key
+  return `/${hashOf(key.startsWith('card:') ? { view: 'tower/card', subject: key, pane: { view } } : { view, subject: key })}`
+}
+
+/**
+ * Displays `subject` where the tower shows it, in the view `opts` names when it names one: the tower's own page, in a
+ * tab of its own.
+ * @param {Subject | string} subject @param {DisplayOpts} [opts]
+ */
+const display = (subject, opts) => void window.open(opts?.view === undefined ? pageOf(subject) : pageIn(subject, opts.view), '_blank', 'noreferrer')
 
 /**
  * Where a location is drawn: this tab, by its hash, while the tab can draw it (one view, so no tab of it is named);
@@ -127,7 +140,11 @@ const kit = {
   toast: (text, action) => toast(text, action),
   notice: (text, action) => notice(text, action, () => {}),
   confirm: (text, verb) => ask(text, verb),
-  run: (command, on) => runActionOn(board(), command, on, kit),
+  run: async (command, on) => {
+    if (command === 'pane-terminal' && on) return display(on, { view: 'tower/terminal' }), true
+    if (command === 'spawn') return toast('This tab starts no worker: start it in the tower page.', { label: 'Open the tower', run: () => display('board') }), true
+    return runActionOn(board(), command, on, kit)
+  },
   bus,
 }
 

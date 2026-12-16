@@ -288,7 +288,11 @@ const kit = {
   toast: (text, action) => toast(text, action),
   notice: (text, action) => notice(text, action, () => {}),
   confirm: (text, verb) => confirm(text, verb),
-  run: (command, on) => (command === 'spawn' ? spawnFrom(on) : runActionOn(board(), command, on, kit)),
+  run: (command, on) => {
+    if (command === 'spawn') return spawnFrom(on)
+    if (command === 'pane-terminal') return toast('The phone has no terminal: open it in the tower page.'), Promise.resolve(true)
+    return runActionOn(board(), command, on, kit)
+  },
   go: (at) => afterClose(() => goTo(at)),
   href: (at) => ('kind' in at ? docHash(at.key) : hrefOf(at)),
   bus,
