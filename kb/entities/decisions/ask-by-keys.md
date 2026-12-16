@@ -128,6 +128,9 @@ answer right matters more than always answering: a refusal leaves the dialog for
   as the one asked at its number only when its rows are that label, ending where a row ends, then that description and
   nothing else. A question with an option drawn otherwise, whose input doesn't read, or whose tabs don't count its
   questions, is refused `not_shown`: nothing then says which option is which.
+- What a screen draws is compared with what was asked, typed or picked without spacing, control characters or
+  `\uFFFD` ([`squeezed`](ref:hub/src/bridge/asks.ts#squeezed)): a row ends inside a word where there is no space to
+  end it at, and Claude draws a line break as `�`. Labels are told apart by their number, so nothing is lost by it.
 - A question taking several answers is refused `not_shown` where a short screen cuts its options: one out of sight may
   be checked.
 - Codes: `moved` (it no longer waits on that call), `not_shown` (the screen doesn't draw the dialog in full: widen
@@ -143,8 +146,8 @@ answer right matters more than always answering: a refusal leaves the dialog for
 - Digits are never sent: Claude's digit picks and confirms in one key, with no check between.
 - A worker's keys into a dialog are named in its log before the first, as any keys are ([[worker-prompts]]).
 - [Tests](ref:hub/test/asks.test.ts) replay each recorded dialog and check every key against the screen just before
-  it. The runtime-check scenarios `ask-permission`, `ask-questions`, `ask-questions-unfocused`, `ask-plan`, `ask-parallel`, `trust-dialog` and
-  `trust-worktree` (Claude) and
+  it. The runtime-check scenarios `ask-permission`, `ask-questions`, `ask-questions-unfocused`, `ask-questions-breaks`, `ask-plan`,
+  `ask-parallel`, `trust-dialog` and `trust-worktree` (Claude) and
   `ask-permission`, `ask-questions`, `ask-undo` (opencode) and `ask-permission`, `ask-questions`, `queued` (Codex) call the verbs on
   each new release, refusals included, so a release that moves a dialog fails its check ([[new-claude-release]],
   [[new-opencode-release]], [[new-codex-release]]).

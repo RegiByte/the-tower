@@ -15,6 +15,7 @@
  * stops at its ends, the trust screen's wraps), Enter picks; a digit picks and confirms at once, so it is never sent,
  * and Esc answers (denies), so it never backs out.
  */
+import { squeezed } from '../asks.ts'
 import type { AskQuestion, AskTable, BoardAskCall, Dialog, DialogKeys, DialogOption, ScreenGrid } from '../asks.ts'
 import type { AskKind } from '../events.ts'
 
@@ -186,8 +187,6 @@ const reviewRows = (rows: Row[]): string[] => {
 
 const reviewOf = (rows: Row[], questions: AskQuestion[]): string[] =>
   reviewRows(rows).map((answers, i) => (questions[i]?.many ? unquoted(answers) : answers))
-
-const squeezed = (text: string) => text.replace(/\s+/g, '')
 
 /** What an option of a question draws: its box, the column its words start in, and its rows without either. */
 type Drawn = { checked?: boolean; column: number; lines: string[] }
