@@ -105,9 +105,8 @@ export function deskViews(deps: DeskViewsDeps, hosting: () => ViewHost) {
     if (!view?.tab || view.off?.includes(c.project)) return undefined
     const mounted = held?.id === c.id ? held.views.get(id)?.tab() : undefined
     if (mounted) return mounted
-    const module = hosting().loaded(view)
-    if (!module) return void hosting().moduleOf(view)
-    return (module[view.tab] as (board: Board, subject: ReturnType<typeof cardSubject>) => TabWords | undefined)(board(), cardSubject(c))
+    const words = hosting().tabWords(view, cardSubject(c))
+    return words === 'waiting' ? undefined : words
   }
 
   return {

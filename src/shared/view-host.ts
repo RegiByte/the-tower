@@ -13,7 +13,7 @@ import type { Tower } from './shelf-page.ts'
 import type { Subject } from './subjects.ts'
 import type { TermViewHandle } from './term-view.ts'
 import { unlent } from './unlent.ts'
-import { offeredIn, ordered, pickView, type Kit, type Mount, type Mounted, type RegionHandle, type RegionOptions, type View } from './views.ts'
+import { offeredIn, ordered, pickView, type Kit, type Mount, type Mounted, type RegionHandle, type RegionOptions, type Tab, type TabWords, type View } from './views.ts'
 
 /** What takes the focus in a view: its fields and controls, less those turned off. */
 const FOCUSABLE = 'textarea:not([disabled]), input:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"]), a[href]'
@@ -219,6 +219,10 @@ export function viewHost(deps: HostDeps) {
   /** Each view module, by its URL, once imported. */
   const modules = new Map<string, Record<string, unknown>>()
   const importing = new Map<string, Promise<Record<string, unknown>>>()
+  /** Each view module that broke importing, by its URL. */
+  const unloadable = new Set<string>()
+  /** The views, by id, whose tab's words threw: each reported once, however many boards ask again. */
+  const mute = new Set<string>()
   let arrived = () => {}
 
   const urlOf = (view: View) => commandUrl(view.cap, view.module as string)
@@ -229,6 +233,42 @@ export function viewHost(deps: HostDeps) {
     if (!importing.has(url))
       importing.set(url, importServed(url).then((m) => (modules.set(url, m), arrived(), m)))
     return importing.get(url) as Promise<Record<string, unknown>>
+  }
+
+  /** What a view says of its tab, by `read`: one that throws says nothing (`{}`), what it threw reported once. */
+  const saidBy = (view: View, read: () => TabWords | undefined): TabWords | undefined => {
+    try {
+      return read()
+    } catch (err) {
+      if (!mute.has(view.id)) (mute.add(view.id), reportError(err))
+      return {}
+    }
+  }
+
+  /**
+   * What the tab of `view` says on `subject` while the view isn't mounted there (a mounted one says it itself,
+   * `Hosted.tab`), by its module's `tab` export:
+   *
+   * - `TabWords`: it has a tab, with these words. `{}` is a tab with nothing to say beside its label: the view exports no
+   *   `tab`, or can't say, as its module broke importing or its `tab` threw. Opened, a broken one draws why.
+   * - `undefined`: it has no tab on `subject` now.
+   * - `'waiting'`: its module hasn't arrived, so it can't be told yet. Asking asks for the module, and `onArrival` tells
+   *   when to ask again.
+   *
+   * What a view threw is reported once. @since 2.88
+   */
+  function tabWords(view: View, subject: Subject): TabWords | undefined | 'waiting' {
+    const url = urlOf(view)
+    if (!view.tab || unloadable.has(url)) return {}
+    const module = modules.get(url)
+    if (module) return saidBy(view, () => (module[view.tab!] as Tab)(board(), subject))
+    moduleOf(view).catch((err) => {
+      if (unloadable.has(url)) return
+      unloadable.add(url)
+      reportError(err)
+      arrived()
+    })
+    return 'waiting'
   }
 
   const failed = (el: HTMLElement, id: string, why: string) => {
@@ -374,9 +414,10 @@ export function viewHost(deps: HostDeps) {
       },
       visible: (on: boolean) => machine.dispatch({ type: 'visible', on }),
       options: (next: Record<string, unknown>) => machine.dispatch({ type: 'options', options: next }),
+      /** What its tab says now, `undefined` while it isn't mounted or says nothing; `{}` when asking it threw. */
       tab: () => {
         const now = machine.state()
-        return now.t === 'mounted' ? now.done.tab?.() : undefined
+        return now.t === 'mounted' ? saidBy(view, () => now.done.tab?.()) : undefined
       },
       /** What it keeps of itself to be found as the viewer left it (`Mounted.kept`); what it was mounted with until it is mounted. */
       kept: (): unknown => {
@@ -689,10 +730,11 @@ export function viewHost(deps: HostDeps) {
     region: regionIn,
     slots,
     moduleOf,
+    tabWords,
     /** A view's module, when it has arrived. */
     loaded: (view: View) => modules.get(urlOf(view)),
     failed,
-    /** `fn` told as each module arrives, for what waits on one. */
+    /** `fn` told as each module arrives, and (since 2.88) as one that `tabWords` asked for breaks importing: for what waits on one. */
     onArrival: (fn: () => void) => void (arrived = fn),
   }
 }

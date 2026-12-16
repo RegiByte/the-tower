@@ -17,7 +17,7 @@ import { actionsHtml, badgesHtml, iconActionsHtml } from './added.js'
  * @import { Action, Added } from '/lib/extension.js'
  * @import { KitMember, Layout, Overflow, Region } from '/lib/layout.js'
  * @import { JobStream, ShellStream, TermFont, TermViewHandle } from '/lib/terminal.js'
- * @import { Bus, CommandKit, Hosted, Location, Pane, RegionHandle, Tab, TabWords, View } from '/lib/view.js'
+ * @import { Bus, CommandKit, Hosted, Location, Pane, RegionHandle, TabWords, View } from '/lib/view.js'
  * @import { MenuPin } from '/lib/palette.js'
  * @import { MenuItem, TowerMenu } from './kit.js'
  */
@@ -93,17 +93,6 @@ export function regions(deps) {
 
   /** Every tabs region drawn, to draw again when a module it waits for arrives. @type {Set<{ draw: () => void }>} */
   const tabbed = new Set()
-
-  /** The views whose module broke importing: each has a tab, which says why once opened. @type {Set<string>} */
-  const unloadable = new Set()
-
-  /** Reports a view's module that broke importing, once, and draws the tabs that waited for it. @param {View} v @param {Error} err */
-  const broke = (v, err) => {
-    if (unloadable.has(v.id)) return
-    unloadable.add(v.id)
-    reportError(err)
-    tabbed.forEach((r) => r.draw())
-  }
 
   /** What a mounted tabs region reads from the page, by the element of the view it is in. @type {WeakMap<HTMLElement, PaneScope>} */
   const scopes = new WeakMap()
@@ -228,22 +217,14 @@ export function regions(deps) {
     /** A tab's view's options: the layout's, under those the region was asked with. @param {View} v */
     const optionsOf = (v) => ({ ...layout()[region.id]?.options?.[v.id], ...options[v.id] })
 
-    /** The tab a view's `tab` export gives on `at`, once its module is here; `undefined` for none. @param {View} v @param {Subject} at @returns {TabWords | undefined | 'waiting'} */
-    const exported = (v, at) => {
-      if (!v.tab || unloadable.has(v.id)) return {}
-      const module = hosting.loaded(v)
-      if (!module) return (hosting.moduleOf(v).catch((err) => broke(v, err)), 'waiting')
-      return /** @type {Tab} */ (module[v.tab])(board(), at)
-    }
-
     /** Whether a view offered here still waits for its module to say whether it has a tab: no tab opens before, so the default can't pick one it would pass over. */
-    const waiting = () => offeredIn(views(), region, layout(), deps.kit, subject).some((v) => v.module && v.tab && !hosting.loaded(v) && !unloadable.has(v.id))
+    const waiting = () => offeredIn(views(), region, layout(), deps.kit, subject).some((v) => v.module && hosting.tabWords(v, subject) === 'waiting')
 
     /** @returns {TabOf[]} */
     function tabsOf() {
       const offered = offeredIn(views(), region, layout(), deps.kit, subject).filter((v) => v.module)
       const own = ordered(offered, layout()[region.id]?.order).flatMap((v) => {
-        const words = exported(v, subject)
+        const words = hosting.tabWords(v, subject)
         return words === undefined || words === 'waiting' ? [] : [{ key: tabKey(v.id, subject.key), view: v, subject, words }]
       })
       const closedHere = unshown()
@@ -997,11 +978,10 @@ export function regions(deps) {
      * @param {View} view @returns {TabWords | undefined}
      */
     const wordsOf = (view) => {
-      if (!view.tab) return {}
       const at = held.get(view.id)
       if (at?.hosted.tallies()) return at.hosted.tab()
-      const module = hosting.loaded(view)
-      return module ? /** @type {Tab} */ (module[view.tab])(board(), boardSubject()) : (void hosting.moduleOf(view), undefined)
+      const words = hosting.tabWords(view, boardSubject())
+      return words === 'waiting' ? undefined : words
     }
 
     /** @param {View} view */
@@ -1057,9 +1037,8 @@ export function regions(deps) {
 
     /** What `view`'s tally says: its module's `tab` export on the board, once the module has arrived. @param {View} view @returns {TabWords | undefined} */
     const wordsOf = (view) => {
-      if (!view.tab) return undefined
-      const module = hosting.loaded(view)
-      return module ? /** @type {Tab} */ (module[view.tab])(board(), boardSubject()) : (void hosting.moduleOf(view), undefined)
+      const words = hosting.tabWords(view, boardSubject())
+      return words === 'waiting' ? undefined : words
     }
 
     /** @param {View} view @param {boolean} on */
