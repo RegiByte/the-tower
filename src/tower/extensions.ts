@@ -9,7 +9,7 @@
 import { buildTopology, defineResource, reconcileSystem, toMermaid, topologicalSort, type Resource, type StartedResource, type StartedSystem, type SystemConfig } from 'braided'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
-import { contributedRenderers, mismatchOf, NO_EXTENSIONS, PROBLEMS_SHOWN, registry, resolve, settingsOn, withProblem, withRendererLayouts, type Accepted, type CompiledField, type Outcome, type Registry, type Resolved } from '../bridge/extensions.ts'
+import { contributedRenderers, mismatchOf, NO_EXTENSIONS, PROBLEMS_SHOWN, registry, resolve, settingsOn, withProblem, withRendererLayouts, type Accepted, type CompiledField, type Outcome, type Refusal, type Registry, type Resolved } from '../bridge/extensions.ts'
 import type { Folder, FoldProblem, OwnAt, SubjectDecl } from '../bridge/folds.ts'
 import { discover, newestIn } from '../extensions.ts'
 import { skillsIn } from '../skills.ts'
@@ -278,6 +278,8 @@ export const extensions = defineResource({
       },
       /** The extensions the latest reconcile accepted: what `/schema` lists. */
       accepted: (): Accepted[] => [...held.resolved.accepted.values()],
+      /** The extensions the latest reconcile refused, skipped or found off. */
+      refused: (): Refusal[] => [...held.resolved.refused.values()],
       /** A capability as a call finds it now. */
       live: (cap: string): Live => {
         const instance = held.system[resourceOf(cap)] as Instance | undefined

@@ -10,6 +10,7 @@ import path from 'node:path'
 import { z } from 'zod'
 import { SVG_PATH } from '../shared/icons.ts'
 import { BUNDLED, capabilityOf, GuidanceConfig, type Guided, matchRead, STARTED_KEYS, Manifest, MANIFEST_SCHEMA, meets, paramsOf, qualifiedOf, versionOf, type Add, type ExtensionProblem, type ExtensionView, type Fold } from '../shared/extensions.ts'
+import { EXTENSION_STATE_NAME, PROBLEM_FIX, problemLine } from '../shared/extension-words.ts'
 import { HOOKS, VERBS, type Query } from '../shared/api.ts'
 import { wordsOf, type Word, type WordField } from '../shared/cli-words.ts'
 import { BUILT_IN_RENDERERS, RUNTIMES, type ContributedRenderer } from '../shared/model.ts'
@@ -169,7 +170,7 @@ export type Accepted = {
 export type StoreSchemas = { facts: Map<string, z.ZodType>; streams: Map<string, Map<string, z.ZodType>> }
 
 /** An extension that may not start, and why. */
-export type Refusal = { id: string; bundled: boolean; state: 'refused' | 'skipped' | 'off'; manifest?: Manifest; problems: LoadProblem[] }
+export type Refusal = { id: string; bundled: boolean; state: 'refused' | 'skipped' | 'off'; manifest?: Manifest; renderers: string[]; problems: LoadProblem[] }
 
 /** `order`: the accepted, each after what it depends on. */
 export type Resolved = { order: string[]; accepted: Map<string, Accepted>; refused: Map<string, Refusal> }
@@ -392,6 +393,44 @@ export const contributedRenderers = (accepted: Iterable<Pick<Accepted, 'dir' | '
       Object.entries(manifest.renderers ?? {}).map(([name, { root, ...rest }]) => [name, { ...rest, root: path.join(dir, root), from: provides }]),
     ),
   )
+
+/**
+ * The renderers an extension's manifest names, read as far as it goes: a manifest the tower can't take still says whose
+ * a renderer is. One that is missing or no JSON says none, and stands for the one its id names.
+ */
+const renderersNamed = ({ found, manifest }: Pick<Read, 'found' | 'manifest'>): string[] => {
+  if (manifest) return Object.keys(manifest.renderers ?? {})
+  try {
+    const raw: unknown = JSON.parse(found.text ?? '')
+    return isObject(raw) && isObject(raw.renderers) ? Object.keys(raw.renderers) : []
+  } catch {
+    return [found.id]
+  }
+}
+
+/** Why a renderer an extension contributes isn't served, and what the user does about it. */
+export type HeldRenderer = { why: string; fix: string }
+
+/**
+ * The renderers of the extensions that don't run, by name: what their addresses, a shelf entry and the config's
+ * `renderer` say in place of a name nobody declared. Of two extensions naming one, the one meant to run says why.
+ */
+export const heldRenderers = (refused: Iterable<Refusal>): Record<string, HeldRenderer> =>
+  Object.fromEntries(
+    [...refused]
+      .sort((a, b) => Number(b.state === 'off') - Number(a.state === 'off'))
+      .flatMap((r) => r.renderers.map((name) => [name, heldBy(r)])),
+  )
+
+/** Why the config's `name` of a renderer shows nothing while its extension doesn't run, in a line. */
+export const heldLine = (name: string, { why, fix }: HeldRenderer): string => `renderer "${name}" isn't served: ${why}. What to do: ${fix}`
+
+const heldBy = ({ id, state, problems }: Refusal): HeldRenderer => {
+  const whose = `it is the extension ${id}'s, which is ${EXTENSION_STATE_NAME[state]}`
+  if (state === 'off') return { why: whose, fix: `turn the extension on, removing extensions.${id}.off from the config` }
+  const errors = problems.filter((p) => p.level === 'error')
+  return { why: `${whose}: ${errors.map(problemLine).join('; ')}`, fix: PROBLEM_FIX[errors[0].code] }
+}
 
 /** A theme an accepted extension offers a renderer: `id` is `<provides>/<name>`, `file` its stylesheet inside the extension. */
 export type OfferedTheme = { id: string; title: string; file: string; extension: string }
@@ -989,7 +1028,7 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
   const entries = config.extensions ?? {}
   const refused = new Map<string, Refusal>()
   const refuse = (read: Read, state: Refusal['state'], problems: LoadProblem[]) =>
-    refused.set(read.found.id, { id: read.found.id, bundled: read.found.bundled, state, ...(read.manifest && { manifest: read.manifest }), problems })
+    refused.set(read.found.id, { id: read.found.id, bundled: read.found.bundled, state, ...(read.manifest && { manifest: read.manifest }), renderers: renderersNamed(read), problems })
 
   const reads = found.map((f) => readOne(f, entries[f.id], tower))
   const off = reads.filter((r) => entries[r.found.id]?.off === true)
@@ -1083,7 +1122,7 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
     for (const r of remaining()) {
       const down = requiredOf(r.manifest!).filter((cap) => !running(cap))
       if (!down.length) continue
-      refused.set(r.found.id, { id: r.found.id, bundled: r.found.bundled, state: 'skipped', manifest: r.manifest, problems: [...r.problems, ...down.map((cap) => error('skipped', `${cap} is not running: its problems first`, `requires.${cap}`))] })
+      refused.set(r.found.id, { id: r.found.id, bundled: r.found.bundled, state: 'skipped', manifest: r.manifest, renderers: renderersNamed(r), problems: [...r.problems, ...down.map((cap) => error('skipped', `${cap} is not running: its problems first`, `requires.${cap}`))] })
       changed = true
     }
   }

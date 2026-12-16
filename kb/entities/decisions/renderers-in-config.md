@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-08",
   "reviewed": "2026-12-16",
-  "refs": ["hub/src/shared/model.ts#ShelfEntry", "hub/src/renderers.ts#BUILT_INS", "hub/renderers/doc/doc.js", "hub/renderers/doc/renderer.json", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/renderers.ts#renderersOf", "hub/src/renderers.ts#defaultRenderer", "hub/src/renderers.ts#rendererFile", "hub/src/shelf.ts#hiddenBelow", "hub/src/shared/model.ts#RendererConfig", "hub/src/tower/http.ts#rendered", "hub/src/tower/http.ts#home", "hub/src/tower/http.ts#renderersRead", "hub/src/tower/tower.js", "hub/src/shared/shelf-words.ts#renderersHtml", "hub/renderers/tower3d/src/acts.ts#catName", "hub/src/renderers.ts#declaredAt", "hub/src/shared/regions.ts#Region", "hub/src/shared/regions.ts#landing", "hub/src/shared/regions.ts#CLI_REGIONS", "hub/renderers/page/renderer.json", "hub/renderers/tower3d/renderer.json", "hub/renderers/week/renderer.json", "hub/src/renderers.ts#layoutProblems", "hub/src/renderers.ts#withLayoutProblems", "hub/src/renderers.ts#rendererRegions", "hub/src/shared/regions.ts#landingLine", "hub/src/bridge/extensions.ts#contributedRenderers", "hub/src/renderers.ts#themesOf"]
+  "refs": ["hub/src/shared/model.ts#ShelfEntry", "hub/src/renderers.ts#BUILT_INS", "hub/renderers/doc/doc.js", "hub/renderers/doc/renderer.json", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/renderers.ts#renderersOf", "hub/src/renderers.ts#defaultRenderer", "hub/src/renderers.ts#rendererFile", "hub/src/shelf.ts#hiddenBelow", "hub/src/shared/model.ts#RendererConfig", "hub/src/tower/http.ts#rendered", "hub/src/tower/http.ts#home", "hub/src/tower/http.ts#renderersRead", "hub/src/tower/tower.js", "hub/src/shared/shelf-words.ts#renderersHtml", "hub/renderers/tower3d/src/acts.ts#catName", "hub/src/renderers.ts#declaredAt", "hub/src/shared/regions.ts#Region", "hub/src/shared/regions.ts#landing", "hub/src/shared/regions.ts#CLI_REGIONS", "hub/renderers/page/renderer.json", "hub/renderers/tower3d/renderer.json", "hub/renderers/week/renderer.json", "hub/src/renderers.ts#layoutProblems", "hub/src/renderers.ts#withLayoutProblems", "hub/src/renderers.ts#rendererRegions", "hub/src/shared/regions.ts#landingLine", "hub/src/bridge/extensions.ts#contributedRenderers", "hub/src/bridge/extensions.ts#heldRenderers", "hub/src/renderers.ts#defaultName", "hub/src/renderers.ts#themesOf"]
 }
 ---
 **Problem.** A renderer living only on a project's shelf reaches the user only if their config puts a path into
@@ -23,7 +23,7 @@ update of the core never touches it.
   directory of the renderer's built files, `entry` its page in it. The core declares `page`, `week`, `tower3d` and `doc`
   ([`BUILT_INS`](ref:hub/src/renderers.ts#BUILT_INS)); a config entry under a built-in's name overrides its fields,
   so `{ "tower3d": { "settings": … } }` keeps the root ([`renderersOf`](ref:hub/src/renderers.ts#renderersOf)).
-  `renderer` defaults to `page`; naming a renderer that isn't declared is a config error ([`defaultRenderer`](ref:hub/src/renderers.ts#defaultRenderer)).
+  `renderer` defaults to `page`; naming a renderer that isn't served is a config error, said by `/` ([`defaultRenderer`](ref:hub/src/renderers.ts#defaultRenderer)).
   `theme` picks one of the themes the accepted extensions offer the renderer, by id (`<provides>/<name>`), and
   `themes`, the absolute paths of stylesheets its pages load after that one, stacks the user's own over it
   ([`themesOf`](ref:hub/src/renderers.ts#themesOf), [[themes]]).
@@ -45,6 +45,13 @@ update of the core never touches it.
   tower3d` copies Tower 3D's pages into `out/` beside its bundle, so its root is built output and exists only once
   built. An unbuilt renderer's URL shows a page naming the missing entry and linking those that are built; an
   undeclared name's lists the declared ones.
+- *Its extension off or refused* (since 2.86). [`heldRenderers`](ref:hub/src/bridge/extensions.ts#heldRenderers) names
+  the renderers of the extensions that don't run, read from each manifest as far as it goes, with why and the fix: the
+  address answers that, as unbuilt does (`unavailable`), and so a shelf entry framing it. The entry costs only itself:
+  the board carries it, and `tower config check` warns rather than fails, since the tower takes it and shows it once the
+  extension runs. `renderer` naming it fails the check and `/`, with the same words; `GET /renderers` answers all the
+  same, `default` the name the config gives ([`defaultName`](ref:hub/src/renderers.ts#defaultName)), so every page still
+  opens at its own address.
 - *One view in a tab of its own.* `doc` ([`doc.js`](ref:hub/renderers/doc/doc.js)) hosts the one view its hash names
   (`#v/<view>/<key>[/<read>]`, the page's grammar) on that subject as the board holds it, through the shared view host,
   its section menus drawn by the view host's toolbar region, any other region by the library's region of actions, its kit its own (toasts, confirm, a bus, `display`

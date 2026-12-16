@@ -48,7 +48,7 @@ export type Reads = {
   stats: Stats
   /** What landing changed on a carried branch, `landing?project&branch` (`Queries['landing']`): each commit landed edited, its copy and `git range-diff`. */
   landing: LandingRead
-  /** Every renderer the tower serves at `/r/<name>/`, built-ins first, and `default`, the name of the one `/` opens. */
+  /** Every renderer the tower serves at `/r/<name>/`, built-ins first, and `default`, the name of the one `/` opens, which is none of them while nothing serves it. */
   renderers: { default: string; renderers: Renderer[] }
   /** The web page of each project directory's origin remote, by directory. */
   origins: Record<string, string>

@@ -7,7 +7,7 @@ import { chordProblem } from './shared/keymap.ts'
 import { BUILT_IN_RENDERERS, ConfigError, type Config, type ContributedRenderer, type Renderer, type RendererConfig } from './shared/model.ts'
 import { capabilityOf, type Manifest } from './shared/extensions.ts'
 import { CORE_VIEWS } from './shared/views.ts'
-import type { OfferedTheme } from './bridge/extensions.ts'
+import { heldLine, type HeldRenderer, type OfferedTheme } from './bridge/extensions.ts'
 import { onKind } from './shared/subjects.ts'
 import { MENU_LINE_IDS } from './shared/subject-menu.ts'
 import { addsLinesOn, BUDGETS, HOLDS, KIT_MEMBERS, MADE_FOR, OVERFLOWS, overflowOf, REGION_ID, SCALES, type Declared, type Hold, type Layout, type LayoutEntry, type LayoutProblem, type Overflow, type Region, type RendererRegions } from './shared/regions.ts'
@@ -332,10 +332,17 @@ export const withLayoutProblems = (renderers: Renderer[], reach: LayoutReach): R
     return declared ? { ...r, layoutProblems: layoutProblems(r.name, r.configLayout, declared, reach) } : r
   })
 
-/** The renderer `/` opens: the config's `renderer`, `page` unless set. Naming none of the renderers is a config error. */
-export const defaultRenderer = (config: Config, renderers: Renderer[]): Renderer => {
-  const name = config.renderer ?? DEFAULT_RENDERER
+/** The name of the renderer `/` opens: the config's `renderer`, `page` unless set. */
+export const defaultName = (config: Config): string => config.renderer ?? DEFAULT_RENDERER
+
+/**
+ * The renderer `/` opens. Naming none of the renderers is a config error, which says whose it is when an extension that
+ * doesn't run contributes it (`held`).
+ */
+export const defaultRenderer = (config: Config, renderers: Renderer[], held: Record<string, HeldRenderer>): Renderer => {
+  const name = defaultName(config)
   const renderer = renderers.find((r) => r.name === name)
+  if (!renderer && Object.hasOwn(held, name)) throw new ConfigError(heldLine(name, held[name]))
   if (!renderer) throw new ConfigError(`renderer "${name}" in the config is none of the renderers: ${renderers.map((r) => r.name).join(', ')}`)
   return renderer
 }
