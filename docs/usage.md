@@ -143,6 +143,9 @@ goes to the next one, and `?` shows every key. In the tower page's sidebar a flo
 with what waits on you there; a floor where a worker needs you starts open. `tower app` puts the same tower in a Mac window of its own, with who
 waits on you on its Dock icon and in the menu bar.
 
+A worker that asks you something (a permission, a question, a plan) is answered in its **Brief**, beside what led to it,
+or in its terminal. On its other tabs a red bar says what it asks and opens either one.
+
 A worker left waiting a long time can have its conversation compacted while it waits: Claude Code's idle compaction
 (2.1.299) summarizes a conversation of 200K tokens or more after about 54 minutes idle. The worker keeps its place and
 its wait on you, but its next turn starts from the summary. `"idleCompaction": false` in `~/.claude/settings.json`

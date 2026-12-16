@@ -1,9 +1,10 @@
+import { answerCss, answerIn, answerKind } from '/lib/answer.js'
 import { can, type Card, conversationSubject, saidSubject, shownSubject, type Subject } from '/lib/board.js'
 import { type Brief, briefCss, type Follow, briefKey, type BriefMarkdown, briefNewCss, briefNewHtml, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead } from '/lib/brief.js'
 import { loop } from '/lib/machine.js'
 import { addedActions } from '/lib/layout.js'
 import { fenceText, markdownCss, markdownKept } from '/lib/markdown.js'
-import { copyTelling, morphPanel, type Mount, type RegionHandle, type Tab, componentsLayer, viewLayer } from '/lib/view.js'
+import { copyTelling, morphPanel, type Mount, type RegionHandle, sayAnswering, type Tab, componentsLayer, viewLayer } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { esc } from '/lib/words.js'
 import { VIEWER_KEYS } from '/lib/viewer.js'
@@ -21,7 +22,9 @@ import { saidOf } from '../shared/brief.ts'
  * and answer drawn is a viewer subject on the page's bus (`said`), and holds the commands offered on it beside its copy
  * (`said.acts`). What the worker showed is drawn where it showed it, and a tap displays it where the renderer displays a
  * showing (`kit.displays`). Its foot, under the scroll, holds the view that writes to the worker (`card.composer`), at its natural
- * height up to a cap, then scrolling; with no view there it takes no room. Left and mounted again (Back to it), it is
+ * height up to a cap, then scrolling; with no view there it takes no room. While the worker waits on an answer, the form
+ * that answers it (`/lib/answer.js`) stands there instead, or why only its terminal answers, and the call it asks about
+ * is left out of the turn above, the form saying it whole. Left and mounted again (Back to it), it is
  * drawn as the viewer left it (`BriefKept`): where it was read, whether it followed its end, the folds, answers and
  * tool calls open.
  */
@@ -45,7 +48,32 @@ const CSS = `:where([data-view="${ID}"]) {
   & .brief-foot { flex: 0 0 auto; max-height: min(40%, 320px); overflow: auto; border-top: 1px solid var(--line); padding: var(--sp-m) var(--sp-xl);
     scrollbar-width: thin; scrollbar-color: var(--line) transparent; scrollbar-gutter: stable; }
   & .brief-foot > .view-root { max-width: 980px; margin: 0 auto; }
+  & .brief-ask { flex: 0 1 auto; display: flex; flex-direction: column; max-height: 80%; overflow: auto; overscroll-behavior: contain; padding: var(--sp-l) var(--sp-xl) 0; scroll-padding-bottom: 80px; border-top: 2px solid var(--needs); background: var(--panel-2); scrollbar-width: thin; scrollbar-gutter: stable; }
+  & .brief-ask > div { box-sizing: border-box; width: 100%; max-width: 980px; margin: 0 auto; }
+  & .brief-ask > div:has(.plan) { display: flex; min-height: 24rem; }
+  & .answer-form:has(.plan) { flex: 1; display: flex; flex-direction: column; min-height: 0; & > * { flex: none; } & > .plan { flex: 0 1 auto; min-height: 8rem; max-height: none; } }
+  & .waits .turn:last-child > .bubble.none { display: none; }
+  & .only-there { padding-bottom: var(--sp-l); display: grid; justify-items: start; gap: var(--sp-m); }
+  & .only-there p { margin: 0; }
+  & .waits :is(.brief-foot, .brief-ask > :empty), & .brief-frame:not(.waits) .brief-ask { display: none; }
 }`
+
+/** The conversations without the step of the call `id`, which the form under them says. */
+const withoutCall = (briefs: Brief[], id: string | undefined): Brief[] =>
+  id === undefined ? briefs : briefs.map((b) => ({ ...b, turns: b.turns.map((t) => ({ ...t, steps: t.steps.filter((s) => !(s.t === 'tool' && s.id === id)) })) }))
+
+/** A wait the form can't answer (`answerKind` answers none): why, and the way to the terminal where the renderer shows one. */
+const onlyThereHtml = (c: Card, hasTerminal: boolean) =>
+  `<section class="only-there"><p><b>${c.blocked === 'login' ? "Claude needs a sign-in. It opens a browser on the computer the tower runs on." : 'It asks in a way only its terminal answers.'}</b></p>${
+    hasTerminal ? '<button type="button" class="primary" data-open-terminal>Open terminal</button>' : '<p>Answer it in its terminal on the computer.</p>'
+  }</section>`
+
+/** Gives `el` focus for as long as it holds it: left focusable, it would take the focus of every tap on a button in it. */
+const focusOnce = (el: HTMLElement) => {
+  el.tabIndex = -1
+  el.addEventListener('blur', () => el.removeAttribute('tabindex'), { once: true })
+  el.focus({ preventScroll: true })
+}
 
 /** A worker has a Brief tab wherever the board offers its brief: every worker, whatever its state. */
 export const tab: Tab = (_board, subject) => (can(subject.value as Card, 'brief') ? {} : undefined)
@@ -54,7 +82,7 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
   let board = first
   let subject = at
   let card = at.value as Card
-  host.innerHTML = `<style>${viewLayer(CSS)}${componentsLayer(briefCss + briefNewCss + markdownCss)}</style><div class="brief-frame"><div class="brief-pane"><div class="brief"></div>${briefNewHtml(0)}</div><div class="brief-foot" hidden></div></div>`
+  host.innerHTML = `<style>${viewLayer(CSS)}${componentsLayer(briefCss + briefNewCss + markdownCss + answerCss)}</style><div class="brief-frame"><div class="brief-pane"><div class="brief"></div>${briefNewHtml(0)}</div><div class="brief-ask"><div></div><div></div></div><div class="brief-foot" hidden></div></div>`
   const el = host.querySelector<HTMLElement>('.brief')!
   const foot = host.querySelector<HTMLElement>('.brief-foot')!
   const body = el
@@ -79,6 +107,23 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
   /** The view writing to the worker (`card.composer`): the region picks it, and hides the foot while it has none. */
   const composer = kit.region(foot, 'card.composer', subject)
 
+  const frame = host.querySelector<HTMLElement>('.brief-frame')!
+  const [answers, onlyThere] = host.querySelectorAll<HTMLElement>('.brief-ask > div')
+  /** Whether this renderer shows the worker's terminal: one that says nothing of where it displays does. */
+  const hasTerminal = () => kit.displays?.(subject, { view: 'tower/terminal' }) ?? true
+  const form = answerIn(answers!, { tower, terminal: hasTerminal() ? 'its terminal' : 'its terminal on the computer' })
+  const waitNow = () => (card.status === 'needs_input' || card.status === 'blocked' ? board.waiting.find((w) => w.id === card.id) : undefined)
+
+  /** Draws what the worker waits on: the form, or why only its terminal answers it; focus left inside goes to the brief. */
+  function drawAsk() {
+    const wait = waitNow()
+    const held = frame.contains(document.activeElement) && document.activeElement!.closest('.brief-ask')
+    frame.classList.toggle('waits', wait !== undefined)
+    form.follow(card, wait)
+    morphPanel(onlyThere!, wait && !answerKind(card, wait) ? onlyThereHtml(card, hasTerminal()) : '')
+    if (held && !wait) focusOnce(el)
+  }
+
   /** The card's showing of `target`: the latest, which the board keeps of each target. */
   const shownOf = (target: string) => card.shown.find((s) => s.target === target)
   /** Whether a tap on a showing displays it here: a renderer that says nothing of where it displays displays it. */
@@ -98,11 +143,14 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
 
   /** The earlier sessions' folds the last draw drew open, as `foldsKey` says them: a fold's toggle draws again only when they changed. */
   let foldsDrawn = ''
+  /** The call the worker asked about as of the last draw, left out of it. */
+  let askedDrawn: string | undefined
 
   /** Draws the brief read; `same`, a redraw of what is drawn, keeps its folds and opened answers. */
   function draw(same: boolean) {
     if (!threads) return
     const back = restoring
+    askedDrawn = waitNow()?.call
     restoring = undefined
     const open = same ? openFolds(body) : new Set<string>(back?.folds)
     foldsDrawn = foldsKey(open)
@@ -118,7 +166,7 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
       const added = board.adds[`conversation:${id}`]
       return added?.badges?.length || added?.actions?.length ? `<span id="${esc(domId(`${scope}/conv-head`, `${session}:conversation:${id}`))}" data-conversation-head="${esc(id)}" data-owned></span>` : ''
     }
-    morphPanel(body, foldedBriefHtml({ briefs: threads, agent: board.runtimes[card.runtime].label, callsign: card.callsign, said: markdownKept, promptBy, open, expanded, markdown, working: card.status === 'working', adds, acts, openTools: opened, tools: (key) => tools.get(key), opens, scope }))
+    morphPanel(body, foldedBriefHtml({ briefs: withoutCall(threads, waitNow()?.call), agent: board.runtimes[card.runtime].label, callsign: card.callsign, said: markdownKept, promptBy, open, expanded, markdown, working: card.status === 'working', adds, acts, openTools: opened, tools: (key) => tools.get(key), opens, scope }))
     placeRegions()
     follow.dispatch({ type: 'drawn', said: saidKeys(threads) })
     if (back?.follow.t === 'reading') el.scrollTop = back.scroll
@@ -182,6 +230,7 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
     const said = target.closest<HTMLElement>('[data-copy-said]')?.dataset.copySaid
     if (said && threads) return copy(saidText(threads, said)!, saidWhat(threads, said, board.runtimes[card.runtime].label)!)
     const shown = target.closest<HTMLElement>('[data-brief-shown]')?.dataset.briefShown
+    if (target.closest('[data-open-terminal]')) return kit.display(subject, { view: 'tower/terminal' })
     if (shown) return kit.display(shownSubject(card, shownOf(shown)!))
     const earlier = target.closest<HTMLElement>('[data-brief-earlier]')?.dataset.briefEarlier
     if (earlier) return void readWhole(earlier)
@@ -228,6 +277,8 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
 
   const offStore = tower.store.on(() => void chooseMarkdown())
   void chooseMarkdown()
+  drawAsk()
+  sayAnswering(host, true)
   read()
 
   return {
@@ -235,7 +286,9 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
       board = next
       subject = now
       card = now.value as Card
-      if (actsOn(next) !== saidActs) draw(true)
+      const asked = waitNow()?.call
+      if (actsOn(next) !== saidActs || asked !== askedDrawn) draw(true)
+      drawAsk()
       read()
       composer.update(subject)
     },
@@ -248,11 +301,13 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
     },
     visible(on) {
       seen = on
+      sayAnswering(host, on)
       read()
       composer.visible?.(on)
     },
     kept: (): BriefKept => restoring ?? { scroll: el.scrollTop, follow: follow.state(), folds: [...openFolds(body)], expanded: [...expandedSaid(body)], tools: [...openTools(body)] },
     close() {
+      sayAnswering(host, false)
       offStore()
       unwatch()
       composer.close()

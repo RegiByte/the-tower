@@ -36,6 +36,13 @@ ${css}
 }`
 
 /**
+ * Says that the view in `host` shows, or no longer shows, where its worker is answered: a bubbling `answering` event, its
+ * `detail` whether it does. The worker view around it draws its ask bar only while no view shown says so. A view says it
+ * as it mounts, as its `visible` is told, and false as it closes. @since 2.90
+ */
+export const sayAnswering = (host: HTMLElement, on: boolean) => void host.dispatchEvent(new CustomEvent('answering', { bubbles: true, detail: on }))
+
+/**
  * The look of a main pane's view: the view's element a column, its head and body. `rules`, the view's own, nested
  * under `:where([data-view="<id>"])` (`&` the view's element) so they reach nothing outside it, in the views' layer
  * (`viewLayer`).

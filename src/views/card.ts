@@ -1,5 +1,5 @@
 import { type Board, callOf, can, type Card, type Floor, noLongerOffered, offeredCall, sentHome, type Subject } from '/lib/board.js'
-import { BLOCKED_TEXT, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reapAsk, resumesRow, sendHomeAsk, statusName, statusTitle, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
+import { asksYou, BLOCKED_TEXT, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reapAsk, resumesRow, sendHomeAsk, statusName, statusTitle, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
 import { ICON, copyTelling, keyedTip, morphPanel, type Mount, pressing, viewLayer, withIcons } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { keysHint, keyshortcuts } from '/lib/keys.js'
@@ -9,7 +9,9 @@ import { menuHtml, popoverButtonHtml, popoverHtml } from '/lib/elements.js'
 /**
  * A worker: its head (who and where, a glance at its context, cost and leftovers, its details, what extensions add to
  * it in `card.head`, and Resume, Let go, Send home and the close) over its tabs, `card.panes`, which the renderer fills
- * with the views on the card and one per thing it showed. A worker that waits on you says so between them. The
+ * with the views on the card and one per thing it showed. A worker that waits on you says so between them,
+ * with the ways to where it is answered, while the tab shown is not one of those: a view that answers it says it shows
+ * with a bubbling `answering` event (`Answering`), as the Brief and the terminal do. The
  * `head` option, false, draws its tabs alone; at cell scale, inside another view, its head has no close.
  *
  * The head's main line holds what identifies the worker (callsign, status and how long it has held it, context and
@@ -105,10 +107,10 @@ const CSS = `:where([data-view="${ID}"]) {
   & .ask { display: none; align-items: center; gap: var(--sp-l); flex: none; padding: var(--sp-m) var(--sp-l) var(--sp-m) var(--sp-xl); border-radius: var(--radius-card); font-size: var(--fs-l);
     background: color-mix(in oklab, var(--needs) 11%, var(--panel)); border: 1px solid var(--needs); }
   &.asking .ask { display: flex; }
-  & .ask .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .ask .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .ask .what b { color: var(--needs-text); }
   & .ask .call { font: var(--name-weight) var(--fs-l)/1 var(--display); letter-spacing: var(--name-tracking); }
-  & .ask button { margin-left: auto; flex: none; }
+  & .ask button { flex: none; }
   & .screen { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: var(--fit-inner); }
   &.cell { gap: 0; }
   &.cell .bar { --tabs-room: 0px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; column-gap: var(--sp-m); padding: var(--sp-xs) var(--sp-m);
@@ -197,6 +199,16 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     const active = document.activeElement
     if (!active || active === document.body || picker.contains(active)) button.focus()
   }
+
+  /** The views shown now where the worker is answered, by the element each is in. */
+  const answering = new Set<EventTarget>()
+  const drawAsking = () => void host.classList.toggle('asking', head && !answering.size && (card.status === 'needs_input' || card.status === 'blocked'))
+  host.addEventListener('answering', (e) => {
+    e.stopPropagation()
+    if ((e as CustomEvent<boolean>).detail) answering.add(e.target!)
+    else answering.delete(e.target!)
+    drawAsking()
+  })
 
   const floor = () => board.floors.find((f) => f.id === card.project)
 
@@ -318,11 +330,12 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     )
     morphPanel(details.body, detailsHtml(c))
     morphPanel(left.body, leftHtml(c))
-    host.classList.toggle('asking', head && (c.status === 'needs_input' || c.status === 'blocked'))
+    drawAsking()
     morphPanel(
       $('.ask'),
-      `<span class="what"><span class="call">${c.callsign}</span> ${c.blocked ? esc(BLOCKED_TEXT[c.blocked]) : c.tool ? `asks to ${toolHtml(c.tool)}` : 'needs you'}</span>
-    ${can(c, 'drive') ? `<button class="primary" data-drive ${keyedTip(board.keys, 'answer in its terminal', 'pane-terminal')}>${verbLabel('card', 'drive')}</button>` : ''}`,
+      `<span class="what"><span class="call">${c.callsign}</span> ${c.blocked ? esc(BLOCKED_TEXT[c.blocked]) : (asksYou(c) ?? (c.tool ? `asks to ${toolHtml(c.tool)}` : 'needs you'))}</span>
+    <button class="primary" id="${esc(verbId('brief'))}" data-brief>Open Brief</button>
+    ${can(c, 'drive') ? `<button id="${esc(verbId('drive'))}" data-drive ${keyedTip(board.keys, 'answer in its terminal', 'pane-terminal')}>${verbLabel('card', 'drive')}</button>` : ''}`,
     )
   }
 
@@ -368,6 +381,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     if (button.matches('[data-copy]')) return void copyTelling(button.dataset.copy!, button.dataset.copy!, kit.toast)
     if (button.matches('[data-act]')) return void host.dispatchEvent(new CustomEvent('act', { bubbles: true, detail: { id: button.dataset.act } }))
     if (button.matches('[data-pick-open]')) return void openPicker(button)
+    if (button.matches('[data-brief]')) return kit.display(subject, { view: 'tower/brief' })
     if (button.matches('[data-drive]')) return void kit.run('pane-terminal', subject)
     if (button.matches('[data-resume]')) {
       const call = callOf(c, 'resume')

@@ -3,6 +3,6 @@
   "version": "1.0",
   "title": "Atrium",
   "description": "A small renderer to copy and change: the floors and their workers, and one worker with its tabs, its terminal and the buttons extensions add. At /r/atrium/.",
-  "requires": { "tower": "2.89" },
+  "requires": { "tower": "2.90" },
   "renderers": { "atrium": { "root": "client" } }
 }

@@ -15,10 +15,10 @@ import '/lib-ui/drawer.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
 import { callOf, can, cardSubject, runVerb, sentHome, shownSubject, subjectAt } from '/lib/board.js'
+import { answerCss, answerIn, refusalSaid } from '/lib/answer.js'
 import { archivedCard, archivesMoved, archiveWant, lampOf, sendHomeAsk, shelfKind, shownTitle, statusWord, verbLabel, wordsOf } from '/lib/cards.js'
 import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
-import { writesCss } from '/lib/diff.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
 import { actionRegion, actionWords, addedActions, busOf, declaredLayout, isCommand, layoutKey, layoutOf, offeredIn, ordered, pickView, regionsOf, runActionOn, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
@@ -26,20 +26,18 @@ import { markdownCss } from '/lib/markdown.js'
 import { closedIn, spawnIn, spawnSource } from '/lib/spawn.js'
 import { allFloorsRow, componentsLayer, copyTelling, floorPickCss, floorPickHtml, floorRows, floorSheet, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost, writeSince } from '/lib/view.js'
 import { esc } from '/lib/words.js'
-import { answerOf, askKind, callOfWait, ownWords, picked, readsWrites, refusalSaid, revising, sheetHtml, sheetOf, wholeWrites } from './ask.js'
-import { clearAsk, inboxHtml, inboxLine } from './inbox.js'
+import { clearAsk, inboxHtml, inboxLine, TERMINAL } from './inbox.js'
 import { confirmHtml, menuHtml, phoneMenu, shownMenu, workerMenu } from './menu.js'
 import { collectionRows, docHash, libraryHtml, listHash, listOfDoc, neighbours, rowHash, shelfRows, viewHash } from './library.js'
 import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './workers.js'
 
 /**
- * @import { Board, Card, CardShown, FloorCollection, Renderer, ShelfEntry, Subject, Wait } from '/lib/board.js'
+ * @import { Board, Card, CardShown, FloorCollection, Renderer, ShelfEntry, Subject } from '/lib/board.js'
  * @import { ArchiveReads } from '/lib/cards.js'
  * @import { CommandKit, DisplayOpts, Hosted, Kit, ListRow, Location, View } from '/lib/view.js'
  * @import { Layout, Region } from '/lib/layout.js'
  * @import { Headline } from './library.js'
  * @import { HistoryEntry } from '/lib/history.js'
- * @import { Call, Sheet } from './ask.js'
  * @import { SpawnSource } from '/lib/spawn.js'
  * @typedef {typeof import('/x/inbox/inbox.js')} InboxClient
  */
@@ -52,7 +50,7 @@ import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './wor
 const bar = /** @type {HTMLElement} */ (document.getElementById('bar'))
 const screen = /** @type {HTMLElement} */ (document.getElementById('screen'))
 const tabs = /** @type {HTMLElement} */ (document.getElementById('tabs'))
-document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + markdownCss + toastsCss + writesCss + itemListCss + floorPickCss) }))
+document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + markdownCss + toastsCss + answerCss + itemListCss + floorPickCss) }))
 watchTips(document)
 /**
  * Nothing zooms the page: iOS Safari pinches it whatever `touch-action` says once a pinch outlasts its first gesture
@@ -580,7 +578,6 @@ const drawWorker = (id, pane) => {
   const c = cardOf(id)
   if (!c) {
     readArchives()
-    asking = undefined
     const reading = Object.values(archives.state().held).some((h) => h.t === 'reading')
     return drawHtml(`gone:w/${id}`, `<p class="empty">${reading ? 'Reading the archive…' : 'No worker of this id is on the board or in its archive.'}</p>`)
   }
@@ -588,12 +585,11 @@ const drawWorker = (id, pane) => {
   const panes = panesOn(subject)
   const at = panes.find((v) => v.id === (pane ?? BRIEF))
   if (!at) return drawHtml(`gone:w/${id}~${pane}`, `<p class="empty">The phone offers no ${esc(pane ?? BRIEF)} on a worker.</p>`)
-  if (enter(`w/${id}~${at.id}`)) screen.innerHTML = '<div class="worker"><nav class="segs" aria-label="Its screens"></nav><div class="brief-host"></div><div class="ask-host"></div></div>'
+  if (enter(`w/${id}~${at.id}`)) screen.innerHTML = '<div class="worker"><nav class="segs" aria-label="Its screens"></nav><div class="brief-host"></div></div>'
   const worker = /** @type {HTMLElement} */ (screen.querySelector('.worker'))
   morphPanel(/** @type {HTMLElement} */ (worker.querySelector('.segs')), segmentsHtml(c, panes, at))
   worker.dataset.pane = at.id
   mountOn(/** @type {HTMLElement} */ (worker.querySelector('.brief-host')), at, subject, undefined)
-  if (!drawer.open) worker.classList.toggle('asks', at.id === BRIEF && askIn(c))
 }
 
 /** Draws the subject `key` in `named`, the view its route names, or the view the phone picks for it. @param {string} key @param {string | undefined} arg @param {string | undefined} named */
@@ -611,14 +607,6 @@ const drawDoc = (key, arg, named) => {
   if (!view) return void (unmount(), (host.innerHTML = '<p class="empty">The tower offers no view this phone can draw it in: open it in the tower page.</p>'))
   mountOn(host, view, subject, arg)
 }
-
-/**
- * The wait the sheet answers: its key (the wait's own, with the call it asks about, so each of several asks raised at
- * once gets a sheet of its own), its worker, its entry on the board, the call it waits on, and the sheet's state.
- * Undefined while no sheet is shown.
- * @type {{ key: string, card: Card, wait: Wait | undefined, call: Call | undefined, sheet: Sheet } | undefined}
- */
-let asking
 
 /**
  * Makes the viewer closing `el` (a swipe, a press outside, Escape) close the sheet the entry stood on names. Only its
@@ -657,6 +645,8 @@ const shut = (el) => {
 
 /** The drawer an ask's sheet opens in. */
 const drawer = sheetDrawer('ask-drawer')
+/** The form that answers the ask in that drawer. */
+const asked = answerIn(drawer.body.appendChild(document.createElement('div')), { tower, terminal: TERMINAL })
 /** The drawer a worker's ⋯ menu opens in. */
 const menu = sheetDrawer('menu-drawer')
 
@@ -664,56 +654,6 @@ const menu = sheetDrawer('menu-drawer')
 const sheetCard = () => {
   const sheet = place.entry().sheet
   return sheet?.startsWith('ask:') ? sheet.slice('ask:'.length) : undefined
-}
-
-/** Where the sheet is drawn: the drawer while it is open, else the foot of the worker's screen. */
-const sheetHost = () => (drawer.open ? drawer.body : /** @type {HTMLElement | null} */ (screen.querySelector('.ask-host')))
-
-/** What the call the wait is on writes, read from the call: the board says it only by its lines. @param {string} id @param {string} call */
-const writesOf = async (id, call) => {
-  const { ask } = await tower.toolCall(id, call)
-  if (ask?.t !== 'permission' || !ask.writes) throw new Error("its call doesn't say what it writes: answer it in its terminal on the computer")
-  return ask.writes
-}
-
-/** Reads what the call the wait is on writes, and says so in the sheet when it can't be read. */
-const readCall = () => {
-  if (!asking?.call) return
-  const reading = { ...asking, call: asking.call, sheet: { ...asking.sheet, unread: undefined } }
-  asking = reading
-  drawSheet()
-  const failed = (/** @type {string} */ unread) => {
-    if (asking?.key !== reading.key) return
-    asking = { ...asking, sheet: { ...asking.sheet, unread } }
-    drawSheet()
-  }
-  void writesOf(reading.card.id, reading.call.id).then(
-    (writes) => {
-      if (asking?.key !== reading.key) return
-      asking = { ...asking, call: { ...reading.call, writes } }
-      drawSheet()
-    },
-    (/** @type {Error} */ err) => failed(`What it writes couldn't be read: ${err.message}`),
-  )
-}
-
-const drawSheet = () => {
-  const host = sheetHost()
-  if (host) morphPanel(host, asking ? sheetHtml(asking.card, asking.wait, asking.call, asking.sheet) : '')
-}
-
-/** Follows what `c` asks into the sheet, a fresh sheet for each new wait. Answers whether it waits on the user. @param {Card} c */
-const askIn = (c) => {
-  const waits = c.status === 'needs_input' || c.status === 'blocked'
-  const wait = waits ? board().waiting.find((w) => w.id === c.id) : undefined
-  const key = waits ? `${wait?.key ?? `${c.id}@${c.enteredAt}`}#${wait?.call ?? ''}` : undefined
-  if (asking?.key !== key) {
-    const call = callOfWait(wait)
-    asking = key ? { key, card: c, wait, call, sheet: sheetOf(call) } : undefined
-    if (readsWrites(call)) readCall()
-  } else if (asking) asking = { ...asking, card: c, wait }
-  drawSheet()
-  return waits
 }
 
 /** Whether a sheet close is on its way: the entry it closes off is still stood on until the browser steps back. */
@@ -728,9 +668,9 @@ const drawDrawer = () => {
     drawer.setAttribute('label', c.callsign)
     delete drawer.dataset.shutting
     drawer.open = true
-    asking = undefined
   }
-  if (!askIn(c)) {
+  asked.follow(c, board().waiting.find((w) => w.id === id))
+  if (asked.state().t === 'none') {
     closing = true
     place.closeSheet()
   }
@@ -994,48 +934,19 @@ const drawFloors = () => {
   drawFloorSheet(spawnFloors, sheet === 'spawn/floor' && st.t === 'editing', () => floorRows(board().floors.filter((f) => can(f, 'spawn'))), st.t === 'editing' ? st.project : undefined)
 }
 
-/** Sends the answer a press on `press` makes, and says what the tower answered. @param {string} press */
-const answer = (press) => {
-  if (!asking || asking.sheet.sending) return
-  const host = /** @type {HTMLElement} */ (sheetHost())
-  const typed = (/** @type {string} */ name) => /** @type {HTMLInputElement | null} */ (host.querySelector(`[name="${name}"]`))?.value ?? ''
-  const kind = askKind(asking.card, asking.wait)
-  if (kind === 'login' || kind === 'terminal') return
-  const made = kind === 'trust' ? undefined : answerOf(kind, asking.call, asking.sheet, press, typed)
-  if (made && 'missing' in made) return void ((asking = { ...asking, sheet: { ...asking.sheet, said: made.missing } }), drawSheet())
-  const sent = asking
-  asking = { ...sent, sheet: { ...sent.sheet, sending: true, said: undefined } }
-  drawSheet()
-  const id = sent.card.id
-  const sending = made ? tower.call('ask/answer', { id, call: /** @type {Call} */ (sent.call).id, answer: made.answer }) : tower.call('ask/trust', { id })
-  sending.then(
-    () => {
-      if (asking?.key !== sent.key) return
-      asking = { ...asking, sheet: { ...asking.sheet, sent: true } }
-      drawSheet()
-    },
-    (/** @type {Error} */ err) => {
-      if (asking?.key !== sent.key) return
-      asking = { ...asking, sheet: { ...asking.sheet, sending: false, said: refusalSaid(err) } }
-      drawSheet()
-    },
-  )
-}
-
 /** Answers a worker's ask from its Inbox row, where one tap answers it: a permission that writes nothing, or trust. @param {string} id @param {string} press */
 const answerRow = (id, press) => {
   const c = cardOf(id)
   const wait = board().waiting.find((w) => w.id === id)
   if (!c || !wait || sending.has(wait.key)) return
-  const call = callOfWait(wait)
   sending.add(wait.key)
   draw()
-  const sent = press === 'trust' ? tower.call('ask/trust', { id }) : tower.call('ask/answer', { id, call: /** @type {Call} */ (call).id, answer: press === 'allow' ? { t: 'allow' } : { t: 'deny' } })
+  const sent = press === 'trust' ? tower.call('ask/trust', { id }) : tower.call('ask/answer', { id, call: /** @type {string} */ (wait.call), answer: press === 'allow' ? { t: 'allow' } : { t: 'deny' } })
   sent.then(
     () => toast(`${press === 'deny' ? 'Denied' : 'Answered'}: ${c.callsign} goes on.`),
     (/** @type {Error} */ err) => {
       sending.delete(wait.key)
-      toast(refusalSaid(err))
+      toast(refusalSaid(err, TERMINAL))
       draw()
     },
   )
@@ -1055,7 +966,6 @@ function draw() {
   morphPanel(tabs, tabsHtml(r))
   document.body.dataset.route = r.t
   document.body.toggleAttribute('data-tabs', tabOf(r) !== undefined)
-  if (r.t !== 'worker' && !drawer.open) asking = undefined
   if (r.t === 'worker') drawWorker(r.id, r.pane)
   else if (r.t === 'doc') drawDoc(r.key, r.arg, r.view)
   else if (r.t === 'list') drawList(r.key)
@@ -1200,26 +1110,6 @@ document.addEventListener('click', (e) => {
     const f = r.t === 'gone' ? board().floors.find((f) => f.id === r.project) : undefined
     return f && (archives.dispatch({ ...archiveWant(board(), f), type: 'refresh' }), draw())
   }
-  const pick = hit('.ask [data-pick]')
-  const own = hit('.ask [data-own]')
-  const press = hit('.ask [data-answer]')
-  if (!asking || asking.sheet.sending) return
-  if (hit('.ask [data-reread]')) return readCall()
-  if (hit('.ask [data-whole]')) {
-    asking = { ...asking, sheet: wholeWrites(asking.sheet) }
-    return drawSheet()
-  }
-  if (hit('.ask [data-revising]')) {
-    asking = { ...asking, sheet: revising(asking.sheet) }
-    drawSheet()
-    return void (asking.sheet.revising && /** @type {HTMLElement | null} */ (sheetHost()?.querySelector('[name="feedback"]'))?.focus())
-  }
-  if (pick) asking = { ...asking, sheet: picked(asking.sheet, asking.call, Number(pick.dataset.pick), pick.dataset.label ?? '') }
-  else if (own) asking = { ...asking, sheet: ownWords(asking.sheet, asking.call, Number(own.dataset.own)) }
-  else if (press) return answer(press.dataset.answer ?? '')
-  else return
-  drawSheet()
-  if (own) /** @type {HTMLElement | null} */ (sheetHost()?.querySelector(`[name="other-${own.dataset.own}"]`))?.focus()
 })
 boards.next = draw
 tower.store.on((key) => {

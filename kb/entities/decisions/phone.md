@@ -67,12 +67,9 @@ renderer off or replaces it as any other, and a whole renderer used every day st
   view host; a location naming another view than that pick (an image of a document, `tower/image` on the document with
   the image's read) has a route of its own, `#v/<view>/<key>~<arg>`, so the image opens alone on its screen and Back
   returns to the document.
-- *An ask answered on the phone.* While a worker waits on the user, a sheet in the composer's place draws what it asks
-  from its `board.waiting` entry (`ask`, `call`, and the call as what it asks, `asked`, one shape for every runtime),
-  reading the call (`toolCall`) only for what an edit or a write puts in its file, which it shows before it offers
-  Allow, and answers through `ask/answer`: a question's options by their labels, a permission or a plan by intent;
-  Claude's trust screen through `ask/trust`. A refusal is said in the sheet by its code. A wait that names no call, or
-  one that doesn't say what it asks, is left to the terminal.
+- *An ask answered on the phone.* The library's form ([[ask-by-keys]]) answers it: at the foot of the worker's Brief,
+  which the Brief brings, and in a sheet over the Inbox, which the phone runs with `answerIn`. The phone shows no
+  terminal, so it names the worker's as one on the computer, where a wait only a terminal answers is answered.
 - *Made for the hand.* Its type is one step larger than the tokens' (no field under 16 px, which iOS zooms into), it
   keeps its foot above the keyboard by the visual viewport, and a web app manifest opens it full screen from a home
   screen.
