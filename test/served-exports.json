@@ -2291,8 +2291,7 @@
           "since": "2.0"
         },
         "regionsOf": {
-          "since": "2.47",
-          "stability": "provisional"
+          "since": "2.47"
         },
         "runCommandWith": {
           "since": "2.0",

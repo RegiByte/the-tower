@@ -13,7 +13,7 @@ import '/lib-ui/toolbar.js'
 import { parentOf, runVerb, subjectAt } from '/lib/board.js'
 import { shownTitle } from '/lib/cards.js'
 import { ask, closableNoticer, closePopoversOnFramePress, toaster, toastsCss, watchTips } from '/lib/chrome.js'
-import { actionId, actionWords, actionRegion, addedActions, busOf, declaredLayout, hashOf, isCommand, layoutKey, layoutOf, locationOf, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
+import { actionId, actionWords, actionRegion, addedActions, busOf, declaredLayout, hashOf, isCommand, layoutKey, layoutOf, locationOf, regionsOf, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
 import { entryOf, keeping, OPENED, stateWith } from '/lib/history.js'
 import { markdownCss } from '/lib/markdown.js'
 import { componentsLayer, panelsCss, viewHost, writeSince } from '/lib/view.js'
@@ -145,19 +145,21 @@ const kit = {
   bus,
 }
 
+/** The regions views may ask for: this renderer's, and those extensions declare for their own views. */
+const regions = () => regionsOf(board(), declared)
+
 const hosting = viewHost({
   tower,
   board,
   views: () => viewsOf(board()),
   layout,
-  declared: () => declared.regions ?? [],
+  declared: regions,
   kit: declared.kit ?? [],
   lent: kit,
   fills: {
     contributions: (el, id, subject) => {
-      const region = (declared.regions ?? []).find((r) => r.id === id)
-      if (!region) throw new Error(`doc declares no region ${id}`)
-      return actionRegion(el, subject, { board, entry: () => layout()[id], holds: region.holds }, kit)
+      const holds = regions().find((r) => r.id === id)?.holds ?? []
+      return actionRegion(el, subject, { board, entry: () => layout()[id], holds }, kit)
     },
   },
 })
