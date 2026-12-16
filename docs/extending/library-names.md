@@ -23,6 +23,14 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `alertsBody` | `/lib/settings.js` | Browser notifications: the state in words, and the button that asks while the browser hasn't. |
 | `alertsSection` | `/lib/settings.js` | Browser notifications, as a section of the popover (`alertsBody`). |
 | `allFloorsRow` | `/lib/view.js` | The row standing for every floor, keyed empty, for a list that filters by floor. |
+| `Answer` | `/lib/answer.js` | An answer, as `ask/answer` takes it. |
+| `answerCss` | `/lib/answer.js` | The form's look, from the design's tokens, what a permission writes included (`writesCss`); a plan is drawn with `markdownCss`. |
+| `AnswerForm` | `/lib/answer.js` | The form, running: `follow` it the worker and its entry of `board.waiting` on every board, whether the form shows or not; `focus` its start, as a viewer opens it; `state` is what it is on, `none` once nothing is left to answer here. |
+| `answerIn` | `/lib/answer.js` | Runs the form in `root`, whose children are the form's alone. |
+| `Answering` | `/lib/answer.js` | The form: on nothing, or on a wait. |
+| `AnswerIo` | `/lib/answer.js` | What the form needs of its renderer: the tower it reads calls from and answers through, and `terminal`, the worker's terminal as it is named where the viewer is ("its terminal"), said wherever only it can answer. |
+| `answerKind` | `/lib/answer.js` | What the form answers for a worker, `undefined` when only its terminal does: Claude's sign-in, an ask that names no call, one whose call doesn't say what it asks, or a worker that waits on nothing. |
+| `AnswerKind` | `/lib/answer.js` | What the form answers: Claude's trust screen, or the ask a wait carries. |
 | `apiError` | `/lib/extension.js` | An error as the API answers it. |
 | `ApiError` | `/lib/extension.js` | An error's shape, checked: its type is what the API answers, branch on `code`, show `message`. |
 | `archivedCard` | `/lib/cards.js` | A worker by id in the archives held, those being read again among them. |
@@ -500,6 +508,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Reduce` | `/lib/extension.js` | A stream's fold: `step` takes each fact in order, from `init`. |
 | `reducedMotion` | `/lib/viewer.js` | Whether the page moves less: as the viewer set it on the root (`data-motion`), or else as the system does. |
 | `refreshRead` | `/lib/machine.js` | Reads `slot` at `key` now, holding what it holds until the read lands. |
+| `refusalSaid` | `/lib/answer.js` | A refusal of `ask/answer` or `ask/trust` in words, by its code: what can be done where the viewer is. |
 | `Region` | `/lib/layout.js` | A place a renderer draws for subjects of one kind. |
 | `RegionHandle` | `/lib/view.js` | A region a view asked the kit for: `update` with its subject as it stands; one holding views is handed `show`, a subject below its own, true when a view in it took it (a tabs region opens that view's tab), `visible`, whether the view holding it is seen, which it passes to the views it shows (@since 1.111), and `options`, the options it was asked with as they stand now (@since 1.113). |
 | `RegionOptions` | `/lib/view.js` | What a view asks a region for beside its subject: one holding views takes each view's options by view id, laid over the layout's; one holding contributions takes `omit`, the commands (`<cap>/<name>`) it leaves out. |

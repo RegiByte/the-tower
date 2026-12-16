@@ -41,6 +41,7 @@ the library joins it as a minor the day something uses it.
 | `/lib/extensions-panel.js` | generic | renderers | the Extensions panel: every extension the tower found, its state and problems |
 | `/lib/terminal.js` | browser | renderers | a browser terminal: face, size, keys, the view machine, a shell's stream |
 | `/lib/spawn.js` | browser | renderers | the new-worker dialog and its form |
+| `/lib/answer.js` | browser | renderers | the form that answers a waiting worker: what it asks, the answer sent, refusals in words, its look |
 | `/lib/attend.js` | browser | renderers | what a viewer is told about waits |
 | `/lib/settings.js` | browser | renderers | the settings sections, for a popover or the settings dialog |
 | `/lib/palette.js` | browser | renderers | the command palette |

@@ -2,6 +2,7 @@
 import '/tower.js'
 import '/lib-ui/markdown-editor.js'
 import '/lib-ui/menu.js'
+import { answerKind } from '/lib/answer.js'
 import { attending } from '/lib/attend.js'
 import { briefHtml } from '/lib/brief.js'
 import { changedFiles } from '/lib/changes.js'
@@ -20,7 +21,7 @@ import { closeHtml, type Mount } from '/lib/view.js'
 import { readViewer } from '/lib/viewer.js'
 import { DRAFTS } from '/x/drafts/drafts.js'
 
-export const reach = [attending, briefHtml, changedFiles, toaster, comboboxHtml, backFrom, chordLabel, actionId, morph, rankPalette, settingsHtml, spawnDefaults, readViewer, DRAFTS]
+export const reach = [answerKind, attending, briefHtml, changedFiles, toaster, comboboxHtml, backFrom, chordLabel, actionId, morph, rankPalette, settingsHtml, spawnDefaults, readViewer, DRAFTS]
 
 const page: Tower = tower
 
