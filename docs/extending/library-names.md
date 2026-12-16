@@ -37,6 +37,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `AskOpens` | `/lib/extension.js` | Where going to an ask leads, when that is a view and not the ask's subject: a view by its id, and the core subject's key to open it on, the board with none. |
 | `AskOption` | `/lib/board.js` | An option of a question: its label, and its description where it says more than the label. |
 | `AskQuestion` | `/lib/board.js` | One question of a question ask: its `header`, its `text` and its options in the order asked; `many`: it takes several answers; `typed`: it offers an answer of one's own. |
+| `asksYou` | `/lib/cards.js` | What a worker asks you, after its name: `asks you 3 questions`, `asks you to approve a plan`; `undefined` for a permission, which its tool says. |
 | `askTransitions` | `/lib/cards.js` | The asks that began and the asks that ended between two boards, as `transitions` reads waits. |
 | `attachHtml` | `/lib/view.js` | A field's attach button: it picks files (on a phone, its photos, its camera or its files) whose paths go in the field (`wireAttach`). |
 | `Attended` | `/lib/cards.js` | What asks for you: a worker's wait, or an extension's ask (`board.asks`), a policy's slot offered among them. |

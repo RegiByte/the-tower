@@ -3,7 +3,7 @@
   "version": "1.0",
   "title": "Tower 3D",
   "description": "The tower as a building you walk through, at /r/tower3d/: a floor per project, a desk per worker with its live screen, the shelf along the wall and the drafts on a corkboard.",
-  "requires": { "tower": "2.87" },
+  "requires": { "tower": "2.90" },
   "wants": {
     "drafts": "1.2",
     "reviews": "2.2"

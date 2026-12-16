@@ -1232,6 +1232,9 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "asksYou": {
+          "since": "2.90"
+        },
         "attentionOrder": {
           "since": "2.0"
         },

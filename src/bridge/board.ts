@@ -166,6 +166,11 @@ export type Card = {
   context?: number
   costUsd?: number
   tool?: string
+  /**
+   * What it asks you while it waits on an answer (`needs_input`): the kind of its first ask, and how many questions a
+   * question tool asks at once, when its call says. @since 2.90
+   */
+  asks?: { kind: AskKind; questions?: number }
   /** Claude is compacting the conversation, inside a turn or by `/compact`. */
   compacting: boolean
   /** What Claude told the user between tool calls in the current turn, oldest first. */
@@ -527,6 +532,12 @@ const askedLabel = ({ header, facts: { state } }: Session): string | undefined =
   return asked && toolFormatOf(header).label(asked.tool, asked.input)
 }
 
+/** A session's first ask as its card says it. */
+const asksOfCard = (session: Session): Pick<Card, 'asks'> | undefined => {
+  const ask = firstAskOf(session)
+  return ask && { asks: { kind: ask.kind, ...(ask.asked?.t === 'question' && { questions: ask.asked.questions.length }) } }
+}
+
 /** Each session's first ask, by its id. */
 const asksOf = (sessions: Session[]) => {
   const asks = new Map(sessions.flatMap((s) => { const ask = firstAskOf(s); return ask ? [[s.header.id, ask] as const] : [] }))
@@ -704,6 +715,7 @@ const card = (
     context: facts.context,
     costUsd: facts.costUsd,
     tool: askedLabel(session) ?? facts.tool,
+    ...(life.status === 'needs_input' && asksOfCard(session)),
     says: facts.says,
     subagents: facts.subagentRuns.length,
     subagentRuns: facts.subagentRuns.filter((run): run is SubagentRun & { id: string } => run.id !== undefined).map((run) => ({ ...run, running: life.live && run.endedAt === undefined })),

@@ -764,6 +764,22 @@
         "tool": {
           "type": "string"
         },
+        "asks": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "$ref": "#/definitions/AskKind"
+            },
+            "questions": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "description": "What it asks you while it waits on an answer (`needs_input`): the kind of its first ask, and how many questions a question tool asks at once, when its call says."
+        },
         "compacting": {
           "type": "boolean",
           "description": "Claude is compacting the conversation, inside a turn or by `/compact`."
@@ -1075,6 +1091,15 @@
         "broken"
       ],
       "description": "How loudly a worker asks for you, the one thing every renderer colours: the status word keeps the fact."
+    },
+    "AskKind": {
+      "type": "string",
+      "enum": [
+        "permission",
+        "question",
+        "plan"
+      ],
+      "description": "What an ask waits on the user for: a tool's permission, a question tool's answers, or a plan's approval."
     },
     "CardSubagent": {
       "type": "object",
@@ -2682,15 +2707,6 @@
         "done"
       ],
       "description": "Why a worker waits on you: `blocked` by a screen, `asks` a question, or holds an outcome nobody has typed to since, `failed` or `done`."
-    },
-    "AskKind": {
-      "type": "string",
-      "enum": [
-        "permission",
-        "question",
-        "plan"
-      ],
-      "description": "What an ask waits on the user for: a tool's permission, a question tool's answers, or a plan's approval."
     },
     "BoardAskCall": {
       "anyOf": [

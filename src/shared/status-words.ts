@@ -106,6 +106,19 @@ export const BLOCKED_TEXT: Record<BlockedKind, string> = {
   login: 'Claude needs signing in on this machine: answer on its screen',
 }
 
+/** What a worker that asks a question or wants its plan approved asks for: `a question`, `3 questions`; `undefined` for a permission, said by its tool. */
+const askedFor = (c: Card): string | undefined => {
+  if (c.status !== 'needs_input' || !c.asks) return undefined
+  if (c.asks.kind === 'question') return (c.asks.questions ?? 1) > 1 ? `${c.asks.questions} questions` : 'a question'
+  return c.asks.kind === 'plan' ? 'a plan to approve' : undefined
+}
+
+/**
+ * What a worker asks you, after its name: `asks you 3 questions`, `asks you to approve a plan`; `undefined` for a
+ * permission, which its tool says. @since 2.90
+ */
+export const asksYou = (c: Card): string | undefined => (c.asks?.kind === 'plan' && askedFor(c) ? 'asks you to approve a plan' : askedFor(c) && `asks you ${askedFor(c)}`)
+
 /** A worker in one line, what matters most of it now (`Gist`); none while there is nothing to say. */
 export function gistOf(c: Card): Gist | undefined {
   const conv = current(c)
@@ -114,7 +127,7 @@ export function gistOf(c: Card): Gist | undefined {
   if (c.eventsLost) return { kind: 'broken', text: c.eventsLost }
   if (c.failure) return { kind: 'broken', text: c.failure }
   if (c.blocked) return { kind: 'blocked', text: BLOCKED_TEXT[c.blocked] }
-  if (c.status === 'needs_input' && c.tool) return { kind: 'asks', text: c.tool }
+  if (c.status === 'needs_input' && c.tool) return { kind: 'asks', text: askedFor(c) ?? c.tool }
   if (c.compacting) return { kind: 'compacts', text: 'compacting the conversation' }
   if (c.status === 'working' && c.tool) return { kind: 'runs', text: c.tool }
   if (c.status !== 'working' && conv?.answer) return { kind: 'answer', text: plain(conv.answer) }

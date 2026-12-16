@@ -1,4 +1,4 @@
-import { gistOf, shownHref, shownKey } from '/lib/cards.js'
+import { asksYou, gistOf, shownHref, shownKey } from '/lib/cards.js'
 import { closableNoticer, noticer, toaster } from '/lib/chrome.js'
 import { keysHint } from '/lib/keys.js'
 import { GIST_ICON, ICON, keyedTip } from '/lib/view.js'
@@ -33,6 +33,7 @@ const onDuty = (c) => c.onDuty
 const lineOf = (c) => {
   const gist = gistOf(c)
   if (!gist) return '<i>no prompt yet</i>'
+  if (asksYou(c)) return esc(gist.text)
   if (gist.kind === 'asks' || gist.kind === 'runs') return toolHtml(gist.text)
   return `<span class="said">${GIST_ICON[gist.kind]}</span> ${esc(gist.text)}`
 }
