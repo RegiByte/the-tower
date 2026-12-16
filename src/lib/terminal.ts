@@ -21,6 +21,7 @@ export type {
   TermViewHandle,
   TermViewIo,
   TowerIo,
+  Xterm,
 } from '../shared/term-view.ts'
 export type {
   /** @provisional */ TermFont,
