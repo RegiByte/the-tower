@@ -47,6 +47,7 @@ is deleted then, and only at the version the worker took:
   worker never starts.
 - It stays when it was edited after the form opened on it, or restored after it went.
 - It stays when the prompt was cleared before Start.
+- Open in an editor with words not saved yet when it goes, those words become a new draft, and a toast says so.
 - It stays when the worker starts on a floor where drafts is off: drafts doesn't see that floor's workers.
 - Several workers hired on one draft: it is gone once the first takes its prompt. Give each the text instead.
 

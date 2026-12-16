@@ -271,6 +271,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
     const outcome = await follow(io, d, item())
     if (closed || done) return
     if (outcome === 'gone') return (done = true, kit.display('board'), kit.toast('The draft was deleted elsewhere'))
+    if (outcome === 'apart') kit.toast('That draft is gone: your edits were kept as a new draft')
     if (outcome === 'replaced') text.value = d.text
     drawHead()
   }
@@ -320,7 +321,8 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
       picking.open = false
       if (done) return
       if (keepsApart(d)) kit.toast('Your edits were kept as a new draft')
-      void leave(io, d)
+      const { id } = d
+      void leave(io, d).then(() => id && d.id !== id && kit.toast('That draft is gone: your edits were kept as a new draft'))
     },
   }
 }
