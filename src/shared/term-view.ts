@@ -121,16 +121,18 @@ const redraw = (s: TermView): TermEffect[] =>
 
 /**
  * Whether a view opening at a snapshot of `pty` takes the size: when it held it before the stream dropped and nobody
- * resized it since, or when it opens fresh and nobody else views the PTY. A view that was watching keeps watching.
+ * resized it since, or when it opens fresh, or is owed the size from before the drop (`owed`), and nobody else views the
+ * PTY. A view that was watching keeps watching.
  */
-const takesOnOpen = (s: TermView, pty: Size, others: boolean) => (s.t === 'owning' ? sameSize(s.pty, pty) : s.t === 'opening' && !others)
+const takesOnOpen = (s: TermView, pty: Size, others: boolean) =>
+  s.t === 'owning' ? sameSize(s.pty, pty) : s.t === 'watching' ? s.owed !== undefined && !others && sameSize(s.pty, pty) : s.t === 'opening' && !others
 
 export const termHandlers = (): Handlers<TermView, TermEvent, TermEffect> => ({
   snapshot: (s, { data, cols, rows, exited, others }) => {
     const opened = { type: 'open' as const, data, cols, rows, exited }
     if (exited) return [state({ t: 'exited', pty: { cols, rows } }), opened, { type: 'mode', mode: { t: 'exited' } }]
     const watching = state({ t: 'watching', pty: { cols, rows } })
-    if (takesOnOpen(s, { cols, rows }, others)) return [watching, opened, { type: 'fit', then: '' }]
+    if (takesOnOpen(s, { cols, rows }, others)) return [watching, opened, { type: 'fit', then: s.t === 'watching' ? (s.owed ?? '') : '' }]
     return [watching, opened, { type: 'mode', mode: { t: 'watching' } }]
   },
   resized: (s, { cols, rows }) => {

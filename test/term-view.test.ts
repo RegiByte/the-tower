@@ -101,6 +101,8 @@ test('term view: a pane with no box sizes nothing, and takes the size it was owe
   assert.deepEqual([hidden, effects], [{ t: 'watching', pty: { cols: 80, rows: 24 }, owed: '' }, []])
   assert.deepEqual(run(hidden, { type: 'settled' })[1], [{ type: 'fit', then: '' }])
   assert.deepEqual(run(hidden, { type: 'resized', cols: 90, rows: 20 }, { type: 'settled' })[1], [{ type: 'follow', cols: 90, rows: 20 }])
+  assert.deepEqual(run(hidden, snapshot(false))[1].at(-1), { type: 'fit', then: '' })
+  assert.deepEqual(run(hidden, snapshot(true))[1].at(-1), { type: 'mode', mode: { t: 'watching' } })
   assert.deepEqual(run(owning, { type: 'unfitted', then: '' }), [owning, []])
 })
 
