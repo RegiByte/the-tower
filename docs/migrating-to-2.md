@@ -300,7 +300,7 @@ Do these in order when you update:
 - **`card.seat` and `floor.gallery` are gone.** They were Tower 3D's seating and gallery, derived in the bridge
   until Tower 3D derived both itself. A renderer of yours that seats workers or hangs showings derives them the same
   way, over the board's cards and the floor's archive (`GET /archive/<project>`): `seatsOf` and `buildingSeats` in
-  `renderers/tower3d/src/seating.ts`, `galleryOf` in `renderers/tower3d/src/showings.ts`, each short enough to copy.
+  `extensions/tower3d/renderer/src/seating.ts`, `galleryOf` in `extensions/tower3d/renderer/src/showings.ts`, each short enough to copy.
   The type `GalleryShowing` is no longer in `/lib/board.js`: it is `{ worker: SessionRef; shown: CardShown }`.
 - **An own kind's contributions are only at its key by the subject it was found in.** Since API 1.98 an entry of an
   extension's own subject kind is keyed `<cap>.<kind>:<instance>/<key>`, and `board.adds` copied its contributions to

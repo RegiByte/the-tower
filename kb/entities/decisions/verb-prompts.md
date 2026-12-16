@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-04",
   "reviewed": "2026-12-16",
-  "refs": ["hub/renderers/tower3d/src/acts.ts#offersOf", "hub/renderers/tower3d/src/acts.ts#OFFERS", "hub/renderers/tower3d/src/acts.ts#KEY", "hub/renderers/tower3d/src/acts.ts#HELD", "hub/renderers/tower3d/src/acts.ts#heldWhy", "hub/src/shared/health.ts#whyNot", "hub/renderers/tower3d/src/controls.ts#onKey", "hub/renderers/tower3d/src/ui.ts#promptHtml", "hub/renderers/tower3d/index.html"]
+  "refs": ["hub/extensions/tower3d/renderer/src/acts.ts#offersOf", "hub/extensions/tower3d/renderer/src/acts.ts#OFFERS", "hub/extensions/tower3d/renderer/src/acts.ts#KEY", "hub/extensions/tower3d/renderer/src/acts.ts#HELD", "hub/extensions/tower3d/renderer/src/acts.ts#heldWhy", "hub/src/shared/health.ts#whyNot", "hub/extensions/tower3d/renderer/src/controls.ts#onKey", "hub/extensions/tower3d/renderer/src/ui.ts#promptHtml", "hub/extensions/tower3d/renderer/index.html"]
 }
 ---
 **Problem.** Each object in Tower 3D did one thing on E. Everything else (brief, resume, reap, kill, spawn, a
@@ -19,19 +19,19 @@ nothing covering the view. Red Dead Redemption 2's look-then-pick prompts do thi
 appear in a corner, each on its own button, consequential ones are held, and the player never stops moving.
 
 **How.**
-- [`offersOf`](ref:hub/renderers/tower3d/src/acts.ts#offersOf) derives an aimed object's offers, primary first, from
+- [`offersOf`](ref:hub/extensions/tower3d/renderer/src/acts.ts#offersOf) derives an aimed object's offers, primary first, from
   the board on every frame. The mesh stores only the object's identity, so offers never go stale between boards.
-- Each verb has one key everywhere ([`KEY`](ref:hub/renderers/tower3d/src/acts.ts#KEY)), keys grouped by meaning.
+- Each verb has one key everywhere ([`KEY`](ref:hub/extensions/tower3d/renderer/src/acts.ts#KEY)), keys grouped by meaning.
   Keys are bound to verbs, never to objects, and verbs sharing a key are never offered together.
-- [`HELD`](ref:hub/renderers/tower3d/src/acts.ts#HELD) verbs, those that end something, run only after the key or
-  mouse button is held ([`HOLD_MS`](ref:hub/renderers/tower3d/src/acts.ts#HOLD_MS)), a ring filling on the key cap;
+- [`HELD`](ref:hub/extensions/tower3d/renderer/src/acts.ts#HELD) verbs, those that end something, run only after the key or
+  mouse button is held ([`HOLD_MS`](ref:hub/extensions/tower3d/renderer/src/acts.ts#HOLD_MS)), a ring filling on the key cap;
   releasing early cancels. The hold is the confirmation.
 - The mouse path: the wheel marks a verb and a click runs it.
 - A verb that needs a daemon stays listed while the daemon is down or the tower is lost, faded, with why under it
-  ([`heldWhy`](ref:hub/renderers/tower3d/src/acts.ts#heldWhy) over [`whyNot`](ref:hub/src/shared/health.ts#whyNot));
+  ([`heldWhy`](ref:hub/extensions/tower3d/renderer/src/acts.ts#heldWhy) over [`whyNot`](ref:hub/src/shared/health.ts#whyNot));
   its key says why in a toast and runs nothing. The panels draw those verbs' buttons inert, as the tower page does.
 - A stopped worker offers resume first, then a read-only look at its last screen, then its brief.
-- An aimed verb's key comes before a global one ([`onKey`](ref:hub/renderers/tower3d/src/controls.ts#onKey)); the global
+- An aimed verb's key comes before a global one ([`onKey`](ref:hub/extensions/tower3d/renderer/src/controls.ts#onKey)); the global
   keys are for movement and navigation, and those with a meaning in the world also have an object that offers it
   (the directory board offers next waiting and overview, the DJ music).
 

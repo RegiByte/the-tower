@@ -406,7 +406,7 @@ async function readDisk(): Promise<Wardrobe> {
   if (!server) return disk
   const res = await fetch('wardrobe', { cache: 'no-store' })
   if (!res.ok) throw new Error(await res.text())
-  return parseWardrobe(await res.json(), 'renderers/tower3d/wardrobe.json')
+  return parseWardrobe(await res.json(), 'extensions/tower3d/renderer/wardrobe.json')
 }
 
 /** The edited wardrobe, checked as Tower 3D checks it when it loads. */
@@ -423,7 +423,7 @@ async function changes() {
 
 async function save() {
   const text = checked()
-  if (!server) throw new Error('no tool:dresser server behind this page: copy the JSON into renderers/tower3d/wardrobe.json')
+  if (!server) throw new Error('no tool:dresser server behind this page: copy the JSON into extensions/tower3d/renderer/wardrobe.json')
   const res = await fetch('wardrobe', { method: 'PUT', body: text })
   if (!res.ok) throw new Error(await res.text())
   disk = wardrobe
@@ -538,7 +538,7 @@ function renderFit() {
     <h3>Wardrobe</h3>
     ${confirming ? `<div class="confirm"><b>Write these changes to wardrobe.json?</b><ul>${confirming.map((l) => `<li>${esc(l)}</li>`).join('')}</ul><div class="row"><button data-act="write" class="on">Write</button><button data-act="cancel">Cancel</button></div></div>` : ''}
     <div class="row">${server ? `<button data-act="save" ${unsaved ? '' : 'disabled'}>Save…</button>` : ''}<button data-act="json" class="${jsonOpen ? 'on' : ''}">Copy JSON</button><button data-act="mix" class="${mixOpen ? 'on' : ''}">Mix</button></div>
-    <div class="muted">${unsaved ? 'unsaved changes' : 'as saved'}${server ? '' : ' · no server: copy the JSON into renderers/tower3d/wardrobe.json'}</div>
+    <div class="muted">${unsaved ? 'unsaved changes' : 'as saved'}${server ? '' : ' · no server: copy the JSON into extensions/tower3d/renderer/wardrobe.json'}</div>
     ${note ? `<div class="${note.startsWith('!') ? 'warn' : 'muted'}">${esc(note.replace(/^!/, ''))}</div>` : ''}
     ${jsonOpen ? `<textarea readonly>${esc(formatWardrobe(wardrobe))}</textarea>` : ''}
     ${mixOpen ? `<div class="muted">The palettes are the swatches: add a colour to skins, hairs or wears to offer it.</div><textarea id="mix">${esc(JSON.stringify(wardrobe.mix, null, 1))}</textarea><button data-act="apply-mix">Apply mix</button>` : ''}`
@@ -789,7 +789,7 @@ const ready = Promise.all([
   models = m
   cat = m.catalogue
   server = file !== undefined
-  if (server) wardrobe = disk = parseWardrobe(file, 'renderers/tower3d/wardrobe.json')
+  if (server) wardrobe = disk = parseWardrobe(file, 'extensions/tower3d/renderer/wardrobe.json')
   const q = new URLSearchParams(location.search)
   look = lookFrom(q.get('outfit') ? { outfit: q.get('outfit')! } : q.get('id') ? { id: q.get('id')! } : { body: 'Knight' })
   outfit = look.species === 'character' ? look.outfit : undefined

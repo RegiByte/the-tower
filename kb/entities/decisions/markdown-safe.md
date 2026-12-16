@@ -30,8 +30,8 @@
     "hub/src/shared/markdown.ts#sectionsHtml",
     "hub/src/views/link.ts#mount",
     "hub/src/views/brief.ts#mount",
-    "hub/renderers/tower3d/src/ui.ts#docHtml",
-    "hub/renderers/tower3d/src/showing.ts",
+    "hub/extensions/tower3d/renderer/src/ui.ts#docHtml",
+    "hub/extensions/tower3d/renderer/src/showing.ts",
     "hub/src/shared/picks.ts"
   ],
   "links": [
@@ -88,7 +88,7 @@ would reach for a markdown library's `parse` and draw it inline.
   kept docs use `documentHtml` in the tower page (`tower/document`, [[ui-model]]); Tower 3D draws a kept item's
   markdown with `markdownHtml`, and a shown or shelf document with `documentHtml` in a frame where no script runs,
   `allow-same-origin` like the page's document frames so the panel keeps where it was scrolled when the file is drawn
-  again ([`docHtml`](ref:hub/renderers/tower3d/src/ui.ts#docHtml)). `/marked.js` is served outside the
+  again ([`docHtml`](ref:hub/extensions/tower3d/renderer/src/ui.ts#docHtml)). `/marked.js` is served outside the
   contract; Tower 3D keeps marked's lexer to typeset pages on canvas.
 - *The binding rule.* A document's raw HTML can hold elements that mimic the renderer's (a
   `<button data-action>`, a fake heading or section). So inside a document frame the renderer holds the elements it
@@ -143,7 +143,7 @@ would reach for a markdown library's `parse` and draw it inline.
   to its own address; in Tower.app a web address in the main frame opens in the default browser anyway. The page's other document frames
   (`tower/text`, `tower/link`) and Tower 3D's are sandboxed without top navigation and write no links: a
   `<base target="_blank">` opens each link in a tab of its own
-  ([`mount`](ref:hub/src/views/text.ts#mount), [`docHtml`](ref:hub/renderers/tower3d/src/ui.ts#docHtml)).
+  ([`mount`](ref:hub/src/views/text.ts#mount), [`docHtml`](ref:hub/extensions/tower3d/renderer/src/ui.ts#docHtml)).
 - *An image opens alone* ([`writeImageLinks`](ref:hub/src/shared/view-frame.ts#writeImageLinks)). In a document drawn
   by sections, each image the tower serves that no link holds is made a link, by the same rule: to the page location
   the kit's `href` gives `tower/image` on the document's subject with the image's read as its arg, `target="_top"`, so

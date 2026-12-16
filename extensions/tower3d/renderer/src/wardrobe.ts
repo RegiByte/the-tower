@@ -4,7 +4,7 @@ import { nameIn } from '/lib/cards.js'
 import { rendezvous, roll, weighted } from './hashed.ts'
 
 /**
- * The wardrobe: how workers are dressed, as one document (renderers/tower3d/wardrobe.json) over the catalogue of parts.
+ * The wardrobe: how workers are dressed, as one document (extensions/tower3d/renderer/wardrobe.json) over the catalogue of parts.
  * `fits` move, turn and scale a worn part over where it was made to sit, by default and per part worn with it;
  * `outfits` are named looks; `mix` is how a worker's session id is dressed: a bot or a character, maybe an outfit,
  * and for everything an outfit leaves open, a roll per slot and the part of the slot's pool it scores highest for

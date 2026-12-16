@@ -2,12 +2,12 @@
 {
   "type": "decision",
   "name": "Renderers are declared in the config, served at /r/<name>/",
-  "summary": "A renderer is a directory of built files the tower serves at /r/<name>/ at its origin. The core declares page (the tower page), week (The Week), tower3d and doc (one view in a tab of its own); an extension contributes more in its manifest; the config's renderers add to them or override their fields, renderer picks what / opens, and each renderer's settings pass through unread. Available is derived: the entry exists. Each renderer declares in a renderer.json at its root the regions it draws contributions in, its kit, the chords it keeps, its default layout and whether it is listed, served with it, and landing says where an extension's contributions land. A shelf entry { renderer: <name> } frames a declared renderer in the tower page, settings and all.",
+  "summary": "A renderer is a directory of built files the tower serves at /r/<name>/ at its origin. The core declares page (the tower page), week (The Week) and doc (one view in a tab of its own); an extension contributes more in its manifest; the config's renderers add to them or override their fields, renderer picks what / opens, and each renderer's settings pass through unread. Available is derived: the entry exists. Each renderer declares in a renderer.json at its root the regions it draws contributions in, its kit, the chords it keeps, its default layout and whether it is listed, served with it, and landing says where an extension's contributions land. A shelf entry { renderer: <name> } frames a declared renderer in the tower page, settings and all.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
   "reviewed": "2026-12-16",
-  "refs": ["hub/src/shared/model.ts#ShelfEntry", "hub/src/renderers.ts#BUILT_INS", "hub/renderers/doc/doc.js", "hub/renderers/doc/renderer.json", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/renderers.ts#renderersOf", "hub/src/renderers.ts#defaultRenderer", "hub/src/renderers.ts#rendererFile", "hub/src/shelf.ts#hiddenBelow", "hub/src/shared/model.ts#RendererConfig", "hub/src/tower/http.ts#rendered", "hub/src/tower/http.ts#home", "hub/src/tower/http.ts#renderersRead", "hub/src/tower/tower.js", "hub/src/shared/shelf-words.ts#renderersHtml", "hub/renderers/tower3d/src/acts.ts#catName", "hub/src/renderers.ts#declaredAt", "hub/src/shared/regions.ts#Region", "hub/src/shared/regions.ts#landing", "hub/src/shared/regions.ts#CLI_REGIONS", "hub/renderers/page/renderer.json", "hub/renderers/tower3d/renderer.json", "hub/renderers/week/renderer.json", "hub/src/renderers.ts#layoutProblems", "hub/src/renderers.ts#withLayoutProblems", "hub/src/renderers.ts#rendererRegions", "hub/src/shared/regions.ts#landingLine", "hub/src/bridge/extensions.ts#contributedRenderers", "hub/src/bridge/extensions.ts#heldRenderers", "hub/src/renderers.ts#defaultName", "hub/src/renderers.ts#themesOf"]
+  "refs": ["hub/src/shared/model.ts#ShelfEntry", "hub/src/renderers.ts#BUILT_INS", "hub/renderers/doc/doc.js", "hub/renderers/doc/renderer.json", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/renderers.ts#renderersOf", "hub/src/renderers.ts#defaultRenderer", "hub/src/renderers.ts#rendererFile", "hub/src/shelf.ts#hiddenBelow", "hub/src/shared/model.ts#RendererConfig", "hub/src/tower/http.ts#rendered", "hub/src/tower/http.ts#home", "hub/src/tower/http.ts#renderersRead", "hub/src/tower/tower.js", "hub/src/shared/shelf-words.ts#renderersHtml", "hub/extensions/tower3d/renderer/src/acts.ts#catName", "hub/src/renderers.ts#declaredAt", "hub/src/shared/regions.ts#Region", "hub/src/shared/regions.ts#landing", "hub/src/shared/regions.ts#CLI_REGIONS", "hub/renderers/page/renderer.json", "hub/extensions/tower3d/renderer/renderer.json", "hub/renderers/week/renderer.json", "hub/src/renderers.ts#layoutProblems", "hub/src/renderers.ts#withLayoutProblems", "hub/src/renderers.ts#rendererRegions", "hub/src/shared/regions.ts#landingLine", "hub/src/bridge/extensions.ts#contributedRenderers", "hub/src/bridge/extensions.ts#heldRenderers", "hub/src/renderers.ts#defaultName", "hub/src/renderers.ts#themesOf"]
 }
 ---
 **Problem.** A renderer living only on a project's shelf reaches the user only if their config puts a path into
@@ -20,9 +20,9 @@ update of the core never touches it.
 
 **How.**
 - *The config.* `renderers: { <name>: { root, entry?, settings? } }` and `renderer: <name>`. `root` is the absolute
-  directory of the renderer's built files, `entry` its page in it. The core declares `page`, `week`, `tower3d` and `doc`
+  directory of the renderer's built files, `entry` its page in it. The core declares `page`, `week` and `doc`
   ([`BUILT_INS`](ref:hub/src/renderers.ts#BUILT_INS)); a config entry under a built-in's name overrides its fields,
-  so `{ "tower3d": { "settings": … } }` keeps the root ([`renderersOf`](ref:hub/src/renderers.ts#renderersOf)).
+  so `{ "week": { "settings": … } }` keeps the root ([`renderersOf`](ref:hub/src/renderers.ts#renderersOf)).
   `renderer` defaults to `page`; naming a renderer that isn't served is a config error, said by `/` ([`defaultRenderer`](ref:hub/src/renderers.ts#defaultRenderer)).
   `theme` picks one of the themes the accepted extensions offer the renderer, by id (`<provides>/<name>`), and
   `themes`, the absolute paths of stylesheets its pages load after that one, stacks the user's own over it
@@ -33,7 +33,8 @@ update of the core never touches it.
   reads them from the accepted extensions with their roots made absolute, and `renderersOf` merges the built-ins,
   then those, then the config's: `renderers.<name>` in the config overrides an extension's fields as a built-in's, so
   its `settings` stay the user's. Each carries `from`, its capability, in `GET /renderers`. It serves while its
-  extension is accepted; enabling one is the extension's `path`, nothing in `renderers`. The bundled [[phone]] is one.
+  extension is accepted; enabling one is the extension's `path`, nothing in `renderers`. The bundled [[phone]] and
+  [[tower3d]] are two.
 - *Serving.* [`/r/<name>/`](ref:hub/src/tower/http.ts#rendered) serves the entry, and `/r/<name>/<file>` anything
   below the root but a path with a part starting with `.` ([`rendererFile`](ref:hub/src/renderers.ts#rendererFile),
   [`hiddenBelow`](ref:hub/src/shelf.ts#hiddenBelow)), at the tower's origin, unsandboxed: a declared renderer is
@@ -65,7 +66,9 @@ update of the core never touches it.
 - *Discovery.* `GET /renderers` ([`renderersRead`](ref:hub/src/tower/http.ts#renderersRead)), computed per request:
   the default and each renderer with its root, entry, `available` and `settings`. The tower page and Tower 3D list
   them with [`renderersHtml`](ref:hub/src/shared/shelf-words.ts#renderersHtml), each but one whose `renderer.json`
-  sets `listed: false` (since 2.55): `doc` does, since it only makes sense opened on a subject from its hash. The route
+  sets `listed: false` (since 2.55): `doc` does, since it only makes sense opened on a subject from its hash. An
+  extension's manifest says the same beside the `root` (since 2.87), for a page whose root's `renderer.json` declares
+  for another entry: `tower3d.lab` does, a developer's bench nobody else is offered. The route
   keeps every renderer, the unlisted with the field, since `doc` and the page look themselves up in it.
 - *Declared regions.* A renderer's `renderer.json` at its root ([`declaredAt`](ref:hub/src/renderers.ts#declaredAt))
   holds its `regions` ([`Region`](ref:hub/src/shared/regions.ts#Region): an id `<kind>.<place>`, the subject kind,
@@ -75,7 +78,7 @@ update of the core never touches it.
   default `layout`, its `themeSample`, the module whose `sample()` draws its own parts for the Theme dialog
   ([[themes]]), `themesOf`, the renderer whose themes it draws in, `listed`, and
   (since 2.86) `madeFor`, the kind of screen it is sized for, with the `title` the tower page offers it by on one, all served in `GET /renderers` beside its fields; a renderer with no file declares nothing. The
-  file declares for its `entry` (`index.html` unless set), so a second renderer on one root (Tower 3D's Lab) declares
+  file declares for its `entry` (`index.html` unless set), so a second renderer on one root (`tower3d.lab`) declares
   nothing from it. Tower 3D's build copies its file into `out/`. The `tower` command's regions are `cli.regions` in
   `/schema` ([`CLI_REGIONS`](ref:hub/src/shared/regions.ts#CLI_REGIONS)). An ask lands in the board's regions only
   when folded on the board, since one folded on another kind is about a floor's things. [`landing`](ref:hub/src/shared/regions.ts#landing)
@@ -99,7 +102,7 @@ update of the core never touches it.
 - *Settings* are the renderer's own configuration, passed through unread. A renderer reads its own with
   `await tower.renderer()` ([`tower.js`](ref:hub/src/tower/tower.js)), which takes its name from its `/r/<name>/` path,
   framed or not; null for any other page. Tower 3D reads `settings.cats`, its cats' names
-  ([`catName`](ref:hub/renderers/tower3d/src/acts.ts#catName)).
+  ([`catName`](ref:hub/extensions/tower3d/renderer/src/acts.ts#catName)).
 - *Shelves stay* for a project's own pages, framed and sandboxed, and `/run/<project>/<n>` runs one on its own.
 - *A renderer on a shelf.* A shelf entry `{ "label": …, "renderer": "<name>" }`
   ([`ShelfEntry`](ref:hub/src/shared/model.ts#ShelfEntry)) names a declared renderer: the tower page frames
@@ -114,7 +117,7 @@ update of the core never touches it.
 - *Tower 3D's root at its source directory, available when its bundle exists*: a second rule for one renderer.
   Copying the pages into `out/` makes the root the built output, one rule for every renderer.
 - *A renderer's other pages on a shelf (`{ renderer, entry }`).* A second page is a renderer of its own, declared
-  with its `entry` (Tower 3D's Lab: `root` its `out/`, `entry` `lab.html`). An `html` entry can't be one that
+  with its `entry` (`tower3d.lab`: `root` Tower 3D's `out/`, `entry` `lab.html`). An `html` entry can't be one that
   fetches its files, as Lab fetches its models ([[bundled-renderer]]).
 
 - *Leaving an unlisted renderer out of `GET /renderers`.* The route is data: `doc` and `tower.renderer()` find

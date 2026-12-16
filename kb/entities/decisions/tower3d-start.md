@@ -8,17 +8,17 @@
   "date": "2026-10-11",
   "reviewed": "2026-12-16",
   "refs": [
-    "hub/renderers/tower3d/index.html",
-    "hub/renderers/tower3d/src/loading.ts",
-    "hub/renderers/tower3d/src/boot.ts",
-    "hub/renderers/tower3d/src/loads.ts#startAssets",
-    "hub/renderers/tower3d/src/system.ts",
-    "hub/renderers/tower3d/src/files.ts#prefetch",
-    "hub/renderers/tower3d/src/feed.ts#onLiveBoard",
-    "hub/renderers/tower3d/src/feed.ts#onLoaded",
-    "hub/renderers/tower3d/src/feed.ts#startOn",
-    "hub/renderers/tower3d/src/frames.ts#frameScene",
-    "hub/renderers/tower3d/src/feed.ts#failStart"
+    "hub/extensions/tower3d/renderer/index.html",
+    "hub/extensions/tower3d/renderer/src/loading.ts",
+    "hub/extensions/tower3d/renderer/src/boot.ts",
+    "hub/extensions/tower3d/renderer/src/loads.ts#startAssets",
+    "hub/extensions/tower3d/renderer/src/system.ts",
+    "hub/extensions/tower3d/renderer/src/files.ts#prefetch",
+    "hub/extensions/tower3d/renderer/src/feed.ts#onLiveBoard",
+    "hub/extensions/tower3d/renderer/src/feed.ts#onLoaded",
+    "hub/extensions/tower3d/renderer/src/feed.ts#startOn",
+    "hub/extensions/tower3d/renderer/src/frames.ts#frameScene",
+    "hub/extensions/tower3d/renderer/src/feed.ts#failStart"
   ]
 }
 ---
@@ -27,34 +27,34 @@ then froze while one task built the building and the first full draw compiled ev
 thread with the GPU's program cache cold.
 
 **How.**
-- *The screen is static html.* `#loading` in [index.html](ref:hub/renderers/tower3d/index.html) shows at once, in
+- *The screen is static html.* `#loading` in [index.html](ref:hub/extensions/tower3d/renderer/index.html) shows at once, in
   the design tokens of either scheme; its motion is transform and opacity, so it keeps moving while the main thread
-  blocks, and stops for reduced motion. [`loading.ts`](ref:hub/renderers/tower3d/src/loading.ts) lights a stage,
-  says why a start failed and leaves; [`boot.ts`](ref:hub/renderers/tower3d/src/boot.ts) drops it on a fixture
+  blocks, and stops for reduced motion. [`loading.ts`](ref:hub/extensions/tower3d/renderer/src/loading.ts) lights a stage,
+  says why a start failed and leaves; [`boot.ts`](ref:hub/extensions/tower3d/renderer/src/boot.ts) drops it on a fixture
   page.
-- *The files arrive while the settings are read.* [`boot.ts`](ref:hub/renderers/tower3d/src/boot.ts) starts
-  fetching every model and the kit ([`prefetch`](ref:hub/renderers/tower3d/src/files.ts#prefetch)) before it starts
-  the page's system, whose [`lighting`](ref:hub/renderers/tower3d/src/system.ts#lighting) resource reads the lighting setting before anything draws ([[tower3d-system]]);
+- *The files arrive while the settings are read.* [`boot.ts`](ref:hub/extensions/tower3d/renderer/src/boot.ts) starts
+  fetching every model and the kit ([`prefetch`](ref:hub/extensions/tower3d/renderer/src/files.ts#prefetch)) before it starts
+  the page's system, whose [`lighting`](ref:hub/extensions/tower3d/renderer/src/system.ts#lighting) resource reads the lighting setting before anything draws ([[tower3d-system]]);
   the models stage parses what has arrived ([[bundled-renderer]]). Every floor needs all of them, so none waits for a
   later stage.
-- *The first board is a sequence.* [`onLiveBoard`](ref:hub/renderers/tower3d/src/feed.ts#onLiveBoard) hands it to
-  [`startOn`](ref:hub/renderers/tower3d/src/feed.ts#startOn): a paint, its floors' archives read
-  ([`settledArchives`](ref:hub/renderers/tower3d/src/archive.ts#settledArchives)) and the board taken in one
+- *The first board is a sequence.* [`onLiveBoard`](ref:hub/extensions/tower3d/renderer/src/feed.ts#onLiveBoard) hands it to
+  [`startOn`](ref:hub/extensions/tower3d/renderer/src/feed.ts#startOn): a paint, its floors' archives read
+  ([`settledArchives`](ref:hub/extensions/tower3d/renderer/src/archive.ts#settledArchives)) and the board taken in one
   dispatch, so a failure taking it fails the start, a paint, the scene set as a frame
-  sets it ([`frameScene`](ref:hub/renderers/tower3d/src/frames.ts#frameScene): the rig's lights and shadows are part
+  sets it ([`frameScene`](ref:hub/extensions/tower3d/renderer/src/frames.ts#frameScene): the rig's lights and shadows are part
   of each program's key, so compiling without them misses half the programs), `compileAsync`, then the first frame
   drawn under the screen as it fades. Boards arriving meanwhile supersede one another; the latest follows.
 - *The board is seen before it is drawn.* The system's assets resource starts the loads
-  ([`startAssets`](ref:hub/renderers/tower3d/src/loads.ts#startAssets)) and hands the page their promise; the page
+  ([`startAssets`](ref:hub/extensions/tower3d/renderer/src/loads.ts#startAssets)) and hands the page their promise; the page
   subscribes to the board as it boots, while they load, and hands every board to its attention machine as it arrives
   ([[attention-list]], [[machines]]). Drawing waits for
-  the models ([`onLoaded`](ref:hub/renderers/tower3d/src/feed.ts#onLoaded)) and the start waits on a shown tab
+  the models ([`onLoaded`](ref:hub/extensions/tower3d/renderer/src/feed.ts#onLoaded)) and the start waits on a shown tab
   (Chrome decodes an image and runs a frame only for one), so a page opened or reloaded behind another tab still
   rings when a worker starts waiting on you.
 - *Nothing is drawn before.* Frames update but don't draw until `startOn` is done, so the city never shows alone.
 - *A failed start says why.* A resource of the system that fails to start, and every one skipped for it, is written
-  on the loading screen by name by [`boot.ts`](ref:hub/renderers/tower3d/src/boot.ts), which rejects the door's
-  `ready()` with them ([[tower3d-system]]). Past that, [`failStart`](ref:hub/renderers/tower3d/src/feed.ts#failStart)
+  on the loading screen by name by [`boot.ts`](ref:hub/extensions/tower3d/renderer/src/boot.ts), which rejects the door's
+  `ready()` with them ([[tower3d-system]]). Past that, [`failStart`](ref:hub/extensions/tower3d/renderer/src/feed.ts#failStart)
   toasts what fails later (the models' load, building the first board), writes it on the loading screen and rejects
   `ready()` with it ([[tower3d-door]]).
 

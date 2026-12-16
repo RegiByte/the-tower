@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { hiringHandlers, noHires, type Hiring as HiringOf, type HiringEffect, type HiringEvent } from '../renderers/tower3d/src/hiring.ts'
+import { hiringHandlers, noHires, type Hiring as HiringOf, type HiringEffect, type HiringEvent } from '../extensions/tower3d/renderer/src/hiring.ts'
 import type { Board, Card } from '../src/bridge/board.ts'
 import type { SpawnForm } from '../src/shared/spawn-form.ts'
 

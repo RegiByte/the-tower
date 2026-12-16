@@ -24,7 +24,7 @@
     "hub/src/shared/duty.ts#resumeStranded",
     "hub/src/cli.ts",
     "hub/renderers/page/index.html", "hub/renderers/page/page.js",
-    "hub/renderers/tower3d/src/ui.ts",
+    "hub/extensions/tower3d/renderer/src/ui.ts",
     "hub/test/fixtures/host-stopped-mid-turn.jsonl",
     "hub/src/host/main.ts#spawnSession",
     "hub/test/board.test.ts"

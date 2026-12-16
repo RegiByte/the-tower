@@ -16,7 +16,7 @@ export type Fixture = Awaited<ReturnType<typeof startFixture>>
 /** The fixture `name`'s file, and its boards as the door delivers them, one after another, the first on load. */
 export async function startFixture(name: string) {
   const res = await fetch(new URL(`fixtures/${name}.json`, import.meta.url))
-  if (!res.ok) throw new Error(`no fixture board "${name}": fixtures/${name}.json answered ${res.status}. The fixtures are renderers/tower3d/fixtures/*.json, copied by npm run tower3d`)
+  if (!res.ok) throw new Error(`no fixture board "${name}": fixtures/${name}.json answered ${res.status}. The fixtures are extensions/tower3d/renderer/fixtures/*.json, copied by npm run tower3d`)
   const file = (await res.json()) as FixtureFile
   let at = 0
   return {

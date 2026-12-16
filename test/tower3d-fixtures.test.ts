@@ -10,6 +10,6 @@ test("Tower 3D's committed fixture boards are the ones the script builds", () =>
   assert.deepEqual(
     committed,
     fixtureTexts(),
-    'renderers/tower3d/fixtures is stale: the bridge or a scenario in scripts/tower3d-fixtures.ts changed. Run `npm run tower3d:fixtures` and commit it.',
+    'extensions/tower3d/renderer/fixtures is stale: the bridge or a scenario in scripts/tower3d-fixtures.ts changed. Run `npm run tower3d:fixtures` and commit it.',
   )
 })

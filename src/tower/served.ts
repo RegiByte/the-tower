@@ -216,7 +216,7 @@ const CODE = { dirs: ['src', 'renderers', 'extensions'], files: ['package-lock.j
  * its bytes, read as the tower starts. It changes with any of them and is the same on every start over the same files;
  * a page loaded with another id runs code the tower no longer serves (`tower.stale()` in `/tower.js`). A name starting
  * with a dot is left out, file or folder: what the system and editors drop there (`.DS_Store`, swap files) is no code,
- * and git-ignored files are kept, since a built renderer (`renderers/tower3d/out`) is served. A renderer or an
+ * and git-ignored files are kept, since a built renderer (`extensions/tower3d/renderer/out`) is served. A renderer or an
  * extension the config roots outside the checkout is not in it.
  */
 export function servedCode(): string {

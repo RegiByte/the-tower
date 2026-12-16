@@ -18,13 +18,12 @@ export const DEFAULT_RENDERER = 'page'
 const RENDERERS_DIR = path.join(import.meta.dirname, '..', 'renderers')
 
 /**
- * The renderers the core declares: the tower page, the week as a yearbook, Tower 3D once `npm run tower3d` has built
- * `out/`, and doc, one view on one subject in a browser tab of its own (`shownTabHref`).
+ * The renderers the core declares: the tower page, the week as a yearbook, and doc, one view on one subject in a
+ * browser tab of its own (`shownTabHref`).
  */
 const BUILT_INS: Record<(typeof BUILT_IN_RENDERERS)[number], RendererConfig> = {
   page: { root: path.join(RENDERERS_DIR, 'page') },
   week: { root: path.join(RENDERERS_DIR, 'week') },
-  tower3d: { root: path.join(RENDERERS_DIR, 'tower3d', 'out') },
   doc: { root: path.join(RENDERERS_DIR, 'doc') },
 }
 
@@ -39,7 +38,7 @@ export type Contributed = Record<string, ContributedRenderer>
  * their order, then the extensions', then the config's own. A config entry with no root over nothing, such as the
  * settings of an extension's renderer while that extension isn't accepted, is no renderer (`unrooted`).
  */
-const configsOf = (config: Config, contributed: Contributed): [string, RendererConfig & { from?: string }][] => {
+const configsOf = (config: Config, contributed: Contributed): [string, RendererConfig & { from?: string; listed?: boolean }][] => {
   const declared = config.renderers ?? {}
   const builtIn: Record<string, RendererConfig> = BUILT_INS
   const serveNothing = unrooted(config, contributed)
@@ -68,10 +67,10 @@ export const rendererRegions = (config: Config, contributed: Contributed): Rende
 export const renderersOf = (config: Config, contributed: Contributed): Renderer[] =>
   configsOf(config, contributed).map(([name, renderer]) => {
     if (!RENDERER_NAME.test(name)) throw new ConfigError(`renderers."${name}" in the config: a renderer's name is letters, digits, "_" and "-", or two such words joined by "."`)
-    const { root, entry = 'index.html', settings = {}, layout = {}, from } = renderer as RendererConfig & { root: string; from?: string }
+    const { root, entry = 'index.html', settings = {}, layout = {}, from, listed } = renderer as RendererConfig & { root: string; from?: string; listed?: boolean }
     const configLayout = LayoutSchema.safeParse(layout)
     if (!configLayout.success) throw new ConfigError(`renderers.${name}.layout in the config: ${layoutIssues(configLayout.error)}`)
-    return { name, ...(from && { from }), root, entry, available: existsSync(path.join(root, entry)), settings, configLayout: configLayout.data, ...declaredAt(root, entry) }
+    return { name, ...(from && { from }), root, entry, available: existsSync(path.join(root, entry)), settings, configLayout: configLayout.data, ...(listed !== undefined && { listed }), ...declaredAt(root, entry) }
   })
 
 /** The file a renderer declares its regions in, at its root. */

@@ -22,8 +22,8 @@
     "hub/src/bridge/board.ts#Board",
     "hub/src/cli-verbs.ts#CLI_VERBS",
     "hub/renderers/page/index.html", "hub/renderers/page/page.js",
-    "hub/renderers/tower3d/src/ui.ts#pictureHeadHtml",
-    "hub/renderers/tower3d/src/ui.ts#draftHeadHtml"
+    "hub/extensions/tower3d/renderer/src/ui.ts#pictureHeadHtml",
+    "hub/extensions/tower3d/renderer/src/ui.ts#draftHeadHtml"
   ],
   "links": [
     { "to": "tower-server", "verb": "serves", "carries": "POST /reveal {path}, POST /edit {path, line?}" }

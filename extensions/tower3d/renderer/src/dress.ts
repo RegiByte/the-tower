@@ -7,7 +7,7 @@ import { stateKey } from './prefab.ts'
 import type { PrefabPick, Prefab, PrefabItem } from './zones.ts'
 
 /**
- * A workstation's KayKit Bits models (CC0, vendored in `renderers/tower3d/kaykit`) as data, in desk space.
+ * A workstation's KayKit Bits models (CC0, vendored in `extensions/tower3d/renderer/kaykit`) as data, in desk space.
  * Every workstation is an L: the desk, and a cabinet as its return off the right end (+x), reaching back past the
  * seat. What stands on it is `DESK_DRESS`, placed by hand: what the worker is doing now on the desk's right end, what
  * its session has piled up on the return, growing with its context, and in October its candy, each a state of one of
@@ -17,7 +17,7 @@ import type { PrefabPick, Prefab, PrefabItem } from './zones.ts'
 
 /**
  * The models a workstation draws in code, by catalog id, with its scale on top of the catalog's norms (`NORMS` in
- * renderers/kaykit/src/catalog.ts): KayKit's tabletop props are two to three times real size at room scale, beside
+ * extensions/tower3d/kaykit/src/catalog.ts): KayKit's tabletop props are two to three times real size at room scale, beside
  * the desk's own real-size keyboard and mug.
  */
 export const PROPS = {

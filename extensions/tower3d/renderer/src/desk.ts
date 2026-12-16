@@ -83,13 +83,13 @@ export type DeskSlots = {
 export function deskSlots(slots: FlatSlot[]): DeskSlots {
   const named = (name: string) => {
     const slot = slots.find((s) => s.name === name)
-    if (!slot) throw new Error(`the desk dressing has no slot ${name}: add it to renderers/kaykit/scenes/prefabs/desk_dress.json`)
+    if (!slot) throw new Error(`the desk dressing has no slot ${name}: add it to extensions/tower3d/kaykit/scenes/prefabs/desk_dress.json`)
     return slot
   }
   const series = (base: string) => {
     const n = new RegExp(`^${base}_(\\d+)$`)
     const found = slots.filter((s) => n.test(s.name)).sort((a, b) => Number(n.exec(a.name)![1]) - Number(n.exec(b.name)![1]))
-    if (!found.length) throw new Error(`the desk dressing has no slot ${base}_1: add it to renderers/kaykit/scenes/prefabs/desk_dress.json`)
+    if (!found.length) throw new Error(`the desk dressing has no slot ${base}_1: add it to extensions/tower3d/kaykit/scenes/prefabs/desk_dress.json`)
     return found
   }
   return {

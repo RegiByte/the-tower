@@ -11,7 +11,7 @@
     "types": ["node"],
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
-    "paths": { "/lib/*.js": ["../../src/lib/*.ts"] }
+    "paths": { "/lib/*.js": ["../../../src/lib/*.ts"] }
   },
   "include": ["src"]
 }

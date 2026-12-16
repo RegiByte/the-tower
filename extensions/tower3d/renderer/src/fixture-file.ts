@@ -1,6 +1,6 @@
 import type { Board, Card } from './api.ts'
 import type { RepoChanges } from '/lib/changes.js'
-import type { AnchorStates } from '../../../extensions/reviews/client/reviews.ts'
+import type { AnchorStates } from '../../../reviews/client/reviews.ts'
 
 /**
  * A fixture board's file (`fixtures/<name>.json`, written by `npm run tower3d:fixtures`): the boards the door's `advance`

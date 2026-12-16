@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
-import { ADVENTURER_PARTS, ATLASES, ATLAS_NAMES, BONES, CLANKER_FAMILY, CLANKER_PROPS, CLIPS, CONTRACT, KAYKIT, MODEL_NAMES, bodyOf, glowOf, missing, slotOf, textureOf, type RigKind } from '../renderers/tower3d/src/contract.ts'
+import { ADVENTURER_PARTS, ATLASES, ATLAS_NAMES, BONES, CLANKER_FAMILY, CLANKER_PROPS, CLIPS, CONTRACT, KAYKIT, MODEL_NAMES, bodyOf, glowOf, missing, slotOf, textureOf, type RigKind } from '../extensions/tower3d/renderer/src/contract.ts'
 
-const TOWER3D = path.join(import.meta.dirname, '..', 'renderers', 'tower3d')
+const TOWER3D = path.join(import.meta.dirname, '..', 'extensions', 'tower3d', 'renderer')
 const ASSETS = path.join(TOWER3D, 'assets')
 const CHARACTERS = path.join(TOWER3D, 'kaykit', 'Characters')
 const PARTS = path.join(TOWER3D, 'parts', 'parts.glb')

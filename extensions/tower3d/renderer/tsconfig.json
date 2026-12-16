@@ -11,7 +11,7 @@
     "types": ["node"],
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
-    "paths": { "/lib/*.js": ["../../src/lib/*.ts"], "/lib-ui/*.js": ["../../src/lib-ui/*.ts"], "/x/drafts/*.js": ["../../extensions/drafts/client/*.ts"], "/x/reviews/*.js": ["../../extensions/reviews/client/*.ts"] }
+    "paths": { "/lib/*.js": ["../../../src/lib/*.ts"], "/lib-ui/*.js": ["../../../src/lib-ui/*.ts"], "/x/drafts/*.js": ["../../drafts/client/*.ts"], "/x/reviews/*.js": ["../../reviews/client/*.ts"] }
   },
-  "include": ["src", "../../src/lib-ui/css.d.ts"]
+  "include": ["src", "../../../src/lib-ui/css.d.ts"]
 }

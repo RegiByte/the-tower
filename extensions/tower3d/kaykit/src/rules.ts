@@ -40,7 +40,7 @@ export const FORGE_CATEGORIES: Record<string, Category> = { kitchen: 'kitchenwar
 
 export function forgeCategory(id: string, category: string): Category {
   const hit = FORGE_CATEGORIES[category]
-  if (!hit) throw new Error(`${id}: the forge's category ${category} is not in FORGE_CATEGORIES (renderers/kaykit/src/rules.ts)`)
+  if (!hit) throw new Error(`${id}: the forge's category ${category} is not in FORGE_CATEGORIES (extensions/tower3d/kaykit/src/rules.ts)`)
   return hit
 }
 

@@ -1,4 +1,4 @@
-import type { Draft, DraftIo } from '../../../extensions/drafts/client/drafts.ts'
+import type { Draft, DraftIo } from '../../../drafts/client/drafts.ts'
 import type { Call } from '/lib/extension.js'
 import { type Held } from './acts.ts'
 import { type SpawnSource, startedFrom, wireSpawn } from '/lib/spawn.js'

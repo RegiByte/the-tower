@@ -24,7 +24,7 @@ You review the work of one tower worker, the author. Your prompt names it: the s
 2. **What's already said.** `tower x reviews thread`: with no checkout named it reads the author's thread, which is yours. Never pass a path. Don't repeat a note already there; answer it with `--re <k>` if you have something to add.
 3. **The diff.** In each repo of your worktree, the base is `git config branch.<your branch>.towerBase`:
    - `git log --oneline <base>..HEAD` lists the author's commits; the last one, `Snapshot of …`, holds their uncommitted work, if they had any.
-   - Start from `git diff --stat <base>...HEAD`, then read the diff per area: `git diff <base>...HEAD -- <path>`. Skip what is generated unless it is the point of the change: `test/fixtures/`, `renderers/tower3d/fixtures/`, `src/shared/board.schema.json`, `test/served-exports.json`.
+   - Start from `git diff --stat <base>...HEAD`, then read the diff per area: `git diff <base>...HEAD -- <path>`. Skip what is generated unless it is the point of the change: `test/fixtures/`, `extensions/tower3d/renderer/fixtures/`, `src/shared/board.schema.json`, `test/served-exports.json`.
 4. **Checks.** Run the checks the project's AGENTS.md lists under Contributing, if they are cheap. Keep their output in your own scratch space (the scratchpad your system prompt names), never in a path of the repo. A failure is a finding.
 5. **The review.**
    - Does it do what the goal asked? Is anything missing, or anything added that wasn't asked for?

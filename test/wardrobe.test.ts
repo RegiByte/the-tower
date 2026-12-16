@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { STAFF, fitFrom, formatWardrobe, parseWardrobe, type Catalogue, type CataloguePart } from '../renderers/tower3d/src/wardrobe.ts'
+import { STAFF, fitFrom, formatWardrobe, parseWardrobe, type Catalogue, type CataloguePart } from '../extensions/tower3d/renderer/src/wardrobe.ts'
 
-const FILE = new URL('../renderers/tower3d/wardrobe.json', import.meta.url)
+const FILE = new URL('../extensions/tower3d/renderer/wardrobe.json', import.meta.url)
 
 test('the wardrobe parses, and is saved as formatWardrobe writes it', () => {
   const text = readFileSync(FILE, 'utf8')

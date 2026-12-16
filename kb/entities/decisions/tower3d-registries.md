@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-04",
   "reviewed": "2026-12-16",
-  "refs": ["hub/renderers/tower3d/src/app.ts#Db", "hub/renderers/tower3d/src/layers.ts#reconcile", "hub/renderers/tower3d/src/acts.ts#byKind", "hub/renderers/tower3d/src/panels.ts", "hub/renderers/tower3d/src/stage.ts#startStage", "hub/renderers/tower3d/src/door.ts#installDoor"]
+  "refs": ["hub/extensions/tower3d/renderer/src/app.ts#Db", "hub/extensions/tower3d/renderer/src/layers.ts#reconcile", "hub/extensions/tower3d/renderer/src/acts.ts#byKind", "hub/extensions/tower3d/renderer/src/panels.ts", "hub/extensions/tower3d/renderer/src/stage.ts#startStage", "hub/extensions/tower3d/renderer/src/door.ts#installDoor"]
 }
 ---
 **Problem.** A renderer that grows a thing at a time (a layer of things drawn per board, a kind of thing to aim at, a
@@ -21,26 +21,26 @@ shape of a mod. These shapes extract; they are not a plugin API.
 **How.**
 - **State with its owners**: no shared state record; each field lives with its owner, and
   each type lives in the module that owns its field (`Panel`, `View`, `Hold` and `Standing` beside the app's
-  [`Db`](ref:hub/renderers/tower3d/src/app.ts#Db), `Spot` in the keeper); the building as built, its level roots, its counts,
+  [`Db`](ref:hub/extensions/tower3d/renderer/src/app.ts#Db), `Spot` in the keeper); the building as built, its level roots, its counts,
   its keyed layers' maps and the workers on their way are the world's cells ([[tower3d-system]]); the simulated clock and the walker, written from several resources, are leaf resources
   every reader is handed (`sim`, `walker`, [[tower3d-system]]); a cell one resource alone writes stays in its start (the frames'
   meter and landing doors, the panels' open draft, the HUD's new-action dots); what the page has decided (the panel, the view, a ride,
   a flight, a cut, a pet, what is aimed at and held, whether walking has the mouse) is the app loop's db
   ([[tower3d-system]]), the showings you have seen included. Render memos and derived caches stay beside the function
   that uses them.
-- **Keyed layers** ([`reconcile`](ref:hub/renderers/tower3d/src/layers.ts#reconcile)): a layer says which slots
+- **Keyed layers** ([`reconcile`](ref:hub/extensions/tower3d/renderer/src/layers.ts#reconcile)): a layer says which slots
   the plan wants by key, which level each stands on (its item hangs on that level's root, [[tower3d-levels]]), how
   to make an item, whether a kept item still fits (desks re-dress, walls compare their content key), and what
   happens as one leaves (a desk's worker walks out). Every layer is an export of `layers.ts`.
-- **Act tables** ([`byKind`](ref:hub/renderers/tower3d/src/acts.ts#byKind)): `ByKind<R, Args>` maps every
+- **Act tables** ([`byKind`](ref:hub/extensions/tower3d/renderer/src/acts.ts#byKind)): `ByKind<R, Args>` maps every
   `Act['kind']` to a function given its own kind. `OFFERS` (pure, in `acts.ts`) and `RUN` (the shell, in
   `panels.ts`) are both total, so a new kind fails the typecheck until it has both. The building's own verbs
   (`next`, `overview`, `stop`) run before the table.
 - **Ticks**: a frame is `TICKS`, an ordered list of functions over one `Frame` (`dt`, `t`, the turn taken), in the
-  frames resource ([`startFrames`](ref:hub/renderers/tower3d/src/frames.ts#startFrames)).
-- **The door out** ([`installDoor`](ref:hub/renderers/tower3d/src/door.ts#installDoor)): it reads the app's db and the resources it is handed, and
+  frames resource ([`startFrames`](ref:hub/extensions/tower3d/renderer/src/frames.ts#startFrames)).
+- **The door out** ([`installDoor`](ref:hub/extensions/tower3d/renderer/src/door.ts#installDoor)): it reads the app's db and the resources it is handed, and
   drives an `Engine`, the functions the page's own input and frames call. The three.js setup is the stage resource
-  ([`startStage`](ref:hub/renderers/tower3d/src/stage.ts#startStage), [[tower3d-system]]), which layers and the door
+  ([`startStage`](ref:hub/extensions/tower3d/renderer/src/stage.ts#startStage), [[tower3d-system]]), which layers and the door
   read the scene and camera from.
 
 A refactor of these shapes is checked with `npm run tool:frames` ([[tower3d-door]]), expecting identical frames.

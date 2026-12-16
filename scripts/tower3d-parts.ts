@@ -1,5 +1,5 @@
 /**
- * Turns the parts exported from renderers/tower3d/parts/parts.blend (its export.py) into parts.glb beside it: the
+ * Turns the parts exported from extensions/tower3d/renderer/parts/parts.blend (its export.py) into parts.glb beside it: the
  * parts looks pick from besides the pack's, in adventurers.glb's terms. They stand on its skeleton and skin: a rigid
  * part under the bone it rides, a skinned one on the skin with its joints in the skin's order. Each is painted in one
  * adventurer's atlas, named by its material; the atlases themselves stay in adventurers.glb.
@@ -12,12 +12,12 @@
  */
 import path from 'node:path'
 import * as THREE from 'three'
-import { ATLASES, BONES, SLOTS, slotOf } from '../renderers/tower3d/src/contract.ts'
+import { ATLASES, BONES, SLOTS, slotOf } from '../extensions/tower3d/renderer/src/contract.ts'
 import { readGlb, writeGlb, writer, type Glb, type Json } from './glb.ts'
 
 const REPO = path.resolve(import.meta.dirname, '..')
-const ADVENTURERS = path.join(REPO, 'renderers/tower3d/kaykit/Characters/adventurers.glb')
-const OUT = path.join(REPO, 'renderers/tower3d/parts/parts.glb')
+const ADVENTURERS = path.join(REPO, 'extensions/tower3d/renderer/kaykit/Characters/adventurers.glb')
+const OUT = path.join(REPO, 'extensions/tower3d/renderer/parts/parts.glb')
 const exported = process.argv[2]
 if (!exported) throw new Error('tsx scripts/tower3d-parts.ts <exported.glb>')
 

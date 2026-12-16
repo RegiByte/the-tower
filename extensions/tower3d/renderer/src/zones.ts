@@ -7,12 +7,12 @@ import { CORE, KIOSK_DEPTH, RETURN, SEAT_OFFSET, fromDesk, STRING_ROWS, WALL, bi
 
 /**
  * The office's places beyond the desks, composed from the KayKit playground's scene documents
- * (`renderers/kaykit/scenes`): each zone is a prefab placed in a free region of the plan, so what a floor's corner looks
+ * (`extensions/tower3d/kaykit/scenes`): each zone is a prefab placed in a free region of the plan, so what a floor's corner looks
  * like is a document anyone can check (`npm run tool:kaykit -- check`) and render headless, and where it stands is
  * derived from the plan here.
  */
 
-/** Every scene document the office places, relative to `renderers/kaykit/scenes`: the build flattens each one. */
+/** Every scene document the office places, relative to `extensions/tower3d/kaykit/scenes`: the build flattens each one. */
 export const PREFABS = [
   'prefabs/office_lounge.json',
   'prefabs/office_coffee.json',

@@ -17,7 +17,7 @@ case "$1" in
   export)
     out=$(mktemp -d)
     blender parts.blend -P export.py -- "$out/parts.glb"
-    npx tsx ../../../scripts/tower3d-parts.ts "$out/parts.glb"
+    npx tsx ../../../../scripts/tower3d-parts.ts "$out/parts.glb"
     rm -rf "$out"
     ;;
   shot) blender parts.blend -P shot.py -- "$PWD/lineup.jpg" "$PWD/close.jpg" ;;

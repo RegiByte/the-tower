@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { rendezvous, weighted } from '../renderers/tower3d/src/hashed.ts'
+import { rendezvous, weighted } from '../extensions/tower3d/renderer/src/hashed.ts'
 
 const IDS = Array.from({ length: 1000 }, (_, i) => `20261011-${String(100000 + i * 37).padStart(6, '0')}-${(i * 7919).toString(36).slice(-4)}`)
 const POOL = ['Knight_Helmet', 'Mage_Hat', 'Barbarian_Hat', 'Helm_Headset', 'Helm_TopHat']

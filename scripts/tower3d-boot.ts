@@ -1,5 +1,5 @@
 /**
- * Tower 3D boots: the built `renderers/tower3d/out/` opened on a fixture board in headless Chrome, through its door
+ * Tower 3D boots: the built `extensions/tower3d/renderer/out/` opened on a fixture board in headless Chrome, through its door
  * (`window.tower3d.ready()`), builds its first board and draws a scene, with no page error, unhandled rejection,
  * console error or failed load on the way. CI runs it after `npm run tower3d`.
  *
@@ -12,7 +12,7 @@
  *
  * First, each built page must import the library at run time: esbuild honours the tsconfig's `/lib/*.js` path, so a
  * build without `--external:/lib/*` would quietly bundle a copy of the library and import none of it. And no module of
- * `renderers/tower3d/src` may import itself through others: esbuild runs a bundled module's imports before its body
+ * `extensions/tower3d/renderer/src` may import itself through others: esbuild runs a bundled module's imports before its body
  * and can't hand out a binding that isn't made yet, so a cycle leaves one module reading another's before it exists,
  * and one with a top-level await on its path never finishes loading (decision `tower3d-system`).
  */
@@ -23,10 +23,10 @@ import { withPage } from './drive.ts'
 import { withTower } from './tower-alone.ts'
 
 const REPO = path.join(import.meta.dirname, '..')
-const ENTRY = path.join(REPO, 'renderers', 'tower3d', 'out', 'tower3d.js')
+const ENTRY = path.join(REPO, 'extensions', 'tower3d', 'renderer', 'out', 'tower3d.js')
 const READY_MS = 90_000
 const PAGES = ['tower3d', 'lab', 'dresser', 'editor']
-const SRC = 'renderers/tower3d/src/'
+const SRC = 'extensions/tower3d/renderer/src/'
 const LIBRARY_IMPORT = /\bfrom\s*"\/lib\/[\w-]+\.js"/
 
 /** Each import cycle among Tower 3D's modules, as the modules on it, from what the pages' bundles import. */
@@ -67,7 +67,7 @@ async function importCycles() {
 }
 
 /** The built pages that hold their own copy of the library instead of importing it. */
-const bundlingLibrary = () => PAGES.filter((page) => !LIBRARY_IMPORT.test(readFileSync(path.join(REPO, 'renderers', 'tower3d', 'out', `${page}.js`), 'utf8')))
+const bundlingLibrary = () => PAGES.filter((page) => !LIBRARY_IMPORT.test(readFileSync(path.join(REPO, 'extensions', 'tower3d', 'renderer', 'out', `${page}.js`), 'utf8')))
 
 /** In the page: the door ready within READY_MS, a few frames stepped, and what they built and drew. */
 const BOOT = `(async () => {

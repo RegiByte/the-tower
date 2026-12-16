@@ -382,7 +382,7 @@ export type Config = {
   port?: number
   /** Names the tower answers to beside 127.0.0.1 and localhost, such as `mini.localhost` (`towerHosts`). */
   hosts?: string[]
-  /** Renderers served at `/r/<name>/`, beside the core's (`page`, `week`, `tower3d`, `doc`): a new name adds one, a built-in's name overrides its fields. */
+  /** Renderers served at `/r/<name>/`, beside the core's (`page`, `week`, `doc`): a new name adds one, a built-in's name overrides its fields. */
   renderers?: Record<string, RendererConfig>
   /** The renderer `/` opens, `page` unless set. */
   renderer?: string
@@ -452,10 +452,13 @@ export const CAPABILITY_KEYS = keysOf<CapabilityConfig>()(['off'])
 export type RendererConfig = { root?: string; entry?: string; settings?: Record<string, unknown>; layout?: Layout; theme?: string; themes?: string[] }
 
 /** The renderers the core declares, by name: no extension contributes one of these names. */
-export const BUILT_IN_RENDERERS = ['page', 'week', 'tower3d', 'doc'] as const
+export const BUILT_IN_RENDERERS = ['page', 'week', 'doc'] as const
 
-/** A renderer an extension contributes: its root absolute, and `from`, the capability of the extension. */
-export type ContributedRenderer = { root: string; entry?: string; settings?: Record<string, unknown>; from: string }
+/**
+ * A renderer an extension contributes: its root absolute, and `from`, the capability of the extension. `listed`: false
+ * leaves it out of the lists drawn to the user, for one whose root's `renderer.json` declares for another entry (@since 2.87).
+ */
+export type ContributedRenderer = { root: string; entry?: string; settings?: Record<string, unknown>; listed?: boolean; from: string }
 
 /**
  * A renderer as the tower serves it: `available` while its entry exists, which for a built renderer means it was built;

@@ -28,8 +28,8 @@ writes, and the config adds the extension by its folder. `renderer` names the on
   `await tower.renderer()`, which answers `{ name, root, entry, available, settings }` and what its `renderer.json`
   declares.
 - A renderer is available while its entry exists. `GET /renderers` lists every one.
-- A name the core declares (`page`, `week`, `tower3d`, `doc`) overrides that renderer's fields:
-  `{ "tower3d": { "settings": … } }` keeps its root. No extension may take one of those names.
+- A name the core declares (`page`, `week`, `doc`) overrides that renderer's fields as an extension's does: `{ "week": { "settings": … } }`
+  keeps its root. No extension may take one of those names.
 
 A renderer says where it draws in `renderer.json` at its root, and `GET /renderers` serves what it declares beside its
 fields; a renderer with no file declares nothing. The tower page's is `renderers/page/renderer.json`:
@@ -64,12 +64,13 @@ Its keys are `Declared` in `src/shared/regions.ts`, each region a `Region` and e
 - `themeSample`: a module in its root whose `sample()` returns `{ html, bodyClass }`, its own parts on sample data,
   which the tower's theme previews frame with each theme. A renderer without one previews the shared parts alone.
 - `themesOf`: another renderer whose themes it draws in, in place of its own (the doc renderer names `page`).
-- `listed: false`: left out of the lists of renderers drawn to the user, for one only opened on a subject.
+- `listed: false`: left out of the lists of renderers drawn to the user, for one only opened on a subject. An extension's
+  manifest says it too (since 2.87), beside the renderer's `root`.
 - `madeFor: "phone"` (since 2.86): sized for a phone's screen. On one, the tower page offers it once, by its `title`
   (since 2.86; its name when left out). Of several that are available it offers the last in `GET /renderers`, so one you
   added comes before one that ships; a viewer who closed the offer isn't asked again, whichever renderer it was.
 - `entry`: the page the file declares for, `index.html` unless set. Two renderers may share a root with different
-  entries (Tower 3D's Lab is its `out/` with `lab.html`): only the one whose `entry` matches reads the file.
+  entries (`tower3d.lab`, Tower 3D's Lab, is its `out/` with `lab.html`): only the one whose `entry` matches reads the file.
 
 A file that doesn't parse declares nothing, and the renderer serves all the same: `GET /renderers` says why as its
 `problem`, and `tower config check` warns.
@@ -223,8 +224,8 @@ panel, a line on a card) is an extension's view or command ([Extensions](extensi
 Tower 3D is built from the checkout's sources: it imports the library and the extension clients at run time from the
 tower that serves it, a few of its files still import the core's TypeScript by relative path, and its build runs the
 checkout's scripts. Copy it as a clone of the tower at the release you start from, kept apart from the
-checkout that runs your tower: change `renderers/tower3d/` there in commits of your own, `npm ci`, `npm run tower3d`,
-and declare `<the clone>/renderers/tower3d/out` as your renderer's root: it holds the pages, their modules and the
+checkout that runs your tower: change `extensions/tower3d/renderer/` there in commits of your own, `npm ci`, `npm run tower3d`,
+and declare `<the clone>/extensions/tower3d/renderer/out` as your renderer's root: it holds the pages, their modules and the
 models they fetch (`out/assets/`). Taking an update is checking out the new
 tag and putting your commits on it.
 

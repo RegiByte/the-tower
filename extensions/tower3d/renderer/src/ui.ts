@@ -1,5 +1,5 @@
 import { documentCss, type FrameLook } from '/lib/design.js'
-import type { Draft } from '../../../extensions/drafts/client/drafts.ts'
+import type { Draft } from '../../../drafts/client/drafts.ts'
 import { type TabWords, collectionTrayHtml, deleteAsk, itemFile, itemKind, itemPath, itemsCss, itemTextHtml, failedHtml, fileButtonsHtml, fileSpansHtml, ICON, SHELF_ICON, originIcon, withIcons } from '/lib/view.js'
 import { type FloorCollection, type FloorItem, defaultLimits } from '/lib/board.js'
 import { usd } from '/lib/stats.js'

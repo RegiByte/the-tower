@@ -8,22 +8,22 @@
   "date": "2026-10-07",
   "reviewed": "2026-12-16",
   "refs": [
-    "hub/renderers/tower3d/src/games.ts",
-    "hub/renderers/tower3d/src/layout.ts#arcadeFor",
-    "hub/renderers/tower3d/src/layout.ts#arcadeSignFor",
-    "hub/renderers/tower3d/src/arcade.ts#buildArcadeSign",
-    "hub/renderers/tower3d/src/arcade.ts",
-    "hub/renderers/tower3d/src/layers.ts#cabinetsOf",
-    "hub/renderers/tower3d/src/zones.ts#controlZones",
-    "hub/renderers/tower3d/src/panels.ts#openGame",
-    "hub/renderers/tower3d/src/panels.ts#gameEntered",
-    "hub/renderers/tower3d/src/app.ts#followCabinet",
-    "hub/renderers/tower3d/src/building.ts#frameAside",
-    "hub/renderers/tower3d/src/ui.ts#gameHtml",
+    "hub/extensions/tower3d/renderer/src/games.ts",
+    "hub/extensions/tower3d/renderer/src/layout.ts#arcadeFor",
+    "hub/extensions/tower3d/renderer/src/layout.ts#arcadeSignFor",
+    "hub/extensions/tower3d/renderer/src/arcade.ts#buildArcadeSign",
+    "hub/extensions/tower3d/renderer/src/arcade.ts",
+    "hub/extensions/tower3d/renderer/src/layers.ts#cabinetsOf",
+    "hub/extensions/tower3d/renderer/src/zones.ts#controlZones",
+    "hub/extensions/tower3d/renderer/src/panels.ts#openGame",
+    "hub/extensions/tower3d/renderer/src/panels.ts#gameEntered",
+    "hub/extensions/tower3d/renderer/src/app.ts#followCabinet",
+    "hub/extensions/tower3d/renderer/src/building.ts#frameAside",
+    "hub/extensions/tower3d/renderer/src/ui.ts#gameHtml",
     "hub/src/shared/titles.ts",
     "hub/src/tower/http.ts#collectionItem",
     "hub/src/mod/skills/handbook/SKILL.md",
-    "hub/renderers/tower3d/src/fixtures.ts#fixtureTower",
+    "hub/extensions/tower3d/renderer/src/fixtures.ts#fixtureTower",
     "hub/scripts/frames.scenario.js"
   ]
 }
@@ -39,34 +39,34 @@ meaning by one renderer, with no change to the core.
 - **A collection like drafts.** `games` is declared in the config's `collections`, for every project (the user's
   answer: each floor has its own games). A worker keeps one with `tower keep games game.html` ([[workers-edit-kept-items]]); the
   board carries the items, their tags and keepers, never content. What a game is lives in Tower 3D
-  ([`games.ts`](ref:hub/renderers/tower3d/src/games.ts)), named once there.
-- **One cabinet per game** ([`arcadeFor`](ref:hub/renderers/tower3d/src/layout.ts#arcadeFor)), only on a floor
+  ([`games.ts`](ref:hub/extensions/tower3d/renderer/src/games.ts)), named once there.
+- **One cabinet per game** ([`arcadeFor`](ref:hub/extensions/tower3d/renderer/src/layout.ts#arcadeFor)), only on a floor
   that declares `games`: in the game room under the loft's deck ([[floor-plan]]), along its front wall toward the
   lounge, facing into the room, the newest (latest id, as created items are named) nearest the door, as many as fit
   (six on its 9 m wall), each with a collider. Moved there from the control room's glass front when the control
   room went up onto the deck.
-- **A sign while the room is empty** ([`arcadeSignFor`](ref:hub/renderers/tower3d/src/layout.ts#arcadeSignFor),
-  [`buildArcadeSign`](ref:hub/renderers/tower3d/src/arcade.ts#buildArcadeSign)): on a floor that keeps no game, or
+- **A sign while the room is empty** ([`arcadeSignFor`](ref:hub/extensions/tower3d/renderer/src/layout.ts#arcadeSignFor),
+  [`buildArcadeSign`](ref:hub/extensions/tower3d/renderer/src/arcade.ts#buildArcadeSign)): on a floor that keeps no game, or
   doesn't declare `games`, a board on the front wall where the cabinets would stand says how to fill it: declare
   `games` in the config (only when the floor lacks it), ask a worker for a game, each `.html` kept there becomes a
   machine. Derived from the board (whether `games` is declared, how many items it holds); the first game kept takes it
   down, the cabinets saying the rest.
-- **The cabinet** ([`arcade.ts`](ref:hub/renderers/tower3d/src/arcade.ts)): blocks in the floor's colour, a marquee
+- **The cabinet** ([`arcade.ts`](ref:hub/extensions/tower3d/renderer/src/arcade.ts)): blocks in the floor's colour, a marquee
   (the room's `picture`) with the game's title and its keeper, an attract screen with the tag. The title is the
   html's `<title>`, else the tag, read once per `modifiedAt` through
   [`itemTitles`](ref:hub/src/shared/titles.ts) (shared with drafts and `tower kept`). A
-  [`cabinetsOf`](ref:hub/renderers/tower3d/src/layers.ts#cabinetsOf) layer keyed by project and id redraws one when its
+  [`cabinetsOf`](ref:hub/extensions/tower3d/renderer/src/layers.ts#cabinetsOf) layer keyed by project and id redraws one when its
   title, keeper or tint changes.
-- **Playing** ([`openGame`](ref:hub/renderers/tower3d/src/panels.ts#openGame), entered by
-  [`gameEntered`](ref:hub/renderers/tower3d/src/panels.ts#gameEntered) as the app loop goes to it, [[tower3d-system]]): the act `{kind: 'arcade', project,
+- **Playing** ([`openGame`](ref:hub/extensions/tower3d/renderer/src/panels.ts#openGame), entered by
+  [`gameEntered`](ref:hub/extensions/tower3d/renderer/src/panels.ts#gameEntered) as the app loop goes to it, [[tower3d-system]]): the act `{kind: 'arcade', project,
   id}` offers E play. The panel takes the right half of the screen (head: title, keeper, ↗ to play it in a browser
   tab, ✕); the body is `<iframe sandbox="allow-scripts allow-pointer-lock">` on
   `/collection/<project>/games/<id>`, focused at once. The camera flies to face the cabinet straight on in the
-  left half of the view ([`frameAside`](ref:hub/renderers/tower3d/src/building.ts#frameAside)). The music pauses and
+  left half of the view ([`frameAside`](ref:hub/extensions/tower3d/renderer/src/building.ts#frameAside)). The music pauses and
   nothing restarts it while a game is open (B unmutes without playing); closing (✕, a click on the world, Esc when the page has the keys) flies
   home and resumes it unless muted. While the game has focus the page gets no keys, so ✕ is the way out. A
   game kept meanwhile moves every cabinet along: the camera follows the open game's cabinet, and a game pushed off the
-  end of the arcade closes ([`followCabinet`](ref:hub/renderers/tower3d/src/app.ts#followCabinet)). Going to any other
+  end of the arcade closes ([`followCabinet`](ref:hub/extensions/tower3d/renderer/src/app.ts#followCabinet)). Going to any other
   panel from a game (a desk by a toast's Go, say) closes the game.
 - **Contained by what exists.** The tower serves a collection's html under the shelf CSP sandbox
   ([`collectionItem`](ref:hub/src/tower/http.ts#collectionItem)): an opaque origin, so a game's POST is refused
@@ -75,7 +75,7 @@ meaning by one renderer, with no change to the core.
   no network, a `<title>`, no storage, alert or forms, keyboard and mouse, any frame size; preview with
   `tower show`, keep with `tower keep games`. The tower brief says nothing of games.
 - **Checked by frames**: `busy`'s alpha keeps three games (two titled, each with a keeper, and one untitled without one,
-  their texts what the fixture's [tower](ref:hub/renderers/tower3d/src/fixtures.ts#fixtureTower) answers); the walk aims at a cabinet, plays
+  their texts what the fixture's [tower](ref:hub/extensions/tower3d/renderer/src/fixtures.ts#fixtureTower) answers); the walk aims at a cabinet, plays
   it and closes it.
 
 **Alternatives considered.**

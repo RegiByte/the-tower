@@ -4,6 +4,7 @@ spikes/**/out/
 src/mod/.claude-plugin/types/
 src/mod/tsconfig.json
 renderers/*/out/
+extensions/*/*/out/
 apps/*/out/
 __pycache__/
 *.blend1

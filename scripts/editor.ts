@@ -1,5 +1,5 @@
 /**
- * The prefab editor's tools (renderers/tower3d/editor.html): serve it to place a scene document's models, prefabs and
+ * The prefab editor's tools (extensions/tower3d/renderer/editor.html): serve it to place a scene document's models, prefabs and
  * slots by hand and save it, and shoot a document headless through the same page, so an agent checks a placement from
  * a picture. The page draws over the KayKit playground's full catalog (`npm run tool:kaykit -- build` first).
  *
@@ -9,7 +9,7 @@
  *                                                      kit lacks, is drawn over the last build, which keeps serving),
  *                                                      opening the scene, else its list of scenes; it
  *                                                      lists (GET /docs), reads and writes any scene document under
- *                                                      the scene's folder of scenes, renderers/kaykit/scenes without
+ *                                                      the scene's folder of scenes, extensions/tower3d/kaykit/scenes without
  *                                                      one (GET and PUT /doc?path=, each written checked by
  *                                                      parseScene, as formatScene lays it out)
  *   npm run tool:editor -- shot <scene.json> [--states a,b] [--select src] [--camera view|json] [--size 1600x1000] [--out file.png]
@@ -26,21 +26,21 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
-import { formatScene } from '../renderers/kaykit/src/format.ts'
-import { readScene } from '../renderers/kaykit/src/files.ts'
-import { listing, type Read } from '../renderers/kaykit/src/listing.ts'
-import { parseScene, VIEWS, type Camera, type Scene } from '../renderers/kaykit/src/scene.ts'
-import { DESK_DRESS } from '../renderers/tower3d/src/dress.ts'
-import { PREFABS } from '../renderers/tower3d/src/zones.ts'
+import { formatScene } from '../extensions/tower3d/kaykit/src/format.ts'
+import { readScene } from '../extensions/tower3d/kaykit/src/files.ts'
+import { listing, type Read } from '../extensions/tower3d/kaykit/src/listing.ts'
+import { parseScene, VIEWS, type Camera, type Scene } from '../extensions/tower3d/kaykit/src/scene.ts'
+import { DESK_DRESS } from '../extensions/tower3d/renderer/src/dress.ts'
+import { PREFABS } from '../extensions/tower3d/renderer/src/zones.ts'
 import { designCss, fonts } from '../src/shared/design.ts'
 import { fontFile } from '../src/packages.ts'
 import { withPage } from './drive.ts'
 import { answerModule } from './served-modules.ts'
 
 const REPO = path.resolve(import.meta.dirname, '..')
-const OUT = path.join(REPO, 'renderers/tower3d/out')
-const KAYKIT = path.join(REPO, 'renderers/kaykit/out')
-const SCENES = path.join(REPO, 'renderers/kaykit/scenes')
+const OUT = path.join(REPO, 'extensions/tower3d/renderer/out')
+const KAYKIT = path.join(REPO, 'extensions/tower3d/kaykit/out')
+const SCENES = path.join(REPO, 'extensions/tower3d/kaykit/scenes')
 
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.map': 'application/json', '.png': 'image/png', '.bin': 'application/octet-stream', '.woff2': 'font/woff2' }
 
@@ -187,7 +187,7 @@ async function main() {
     allowPositionals: true,
     options: { port: { type: 'string' }, states: { type: 'string' }, select: { type: 'string' }, camera: { type: 'string' }, size: { type: 'string' }, out: { type: 'string' } },
   })
-  if (!fs.existsSync(path.join(KAYKIT, 'catalog.json'))) throw new Error('no renderers/kaykit/out/catalog.json: run `npm run tool:kaykit -- build --source <bundle>` first')
+  if (!fs.existsSync(path.join(KAYKIT, 'catalog.json'))) throw new Error('no extensions/tower3d/kaykit/out/catalog.json: run `npm run tool:kaykit -- build --source <bundle>` first')
   const file = positionals[0] && path.resolve(positionals[0])
   if (file) readScene(file)
   if (command === 'serve') {

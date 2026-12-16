@@ -234,7 +234,7 @@ and a framed document's section are the same thing.
   and again, is the view host's `slots` ([`viewHost`](ref:hub/src/shared/view-host.ts#viewHost)): `slotHtml` in the html,
   `place` after. `limits.foot`, every view on a command's limits, stands on it twice: under each command's limits on the
   page at `row`, and at the end of the limits in Tower 3D's HUD at `chip`
-  ([`limitsFoot`](ref:hub/renderers/tower3d/src/hosting.ts#limitsFoot)), the HUD being morphed so the view mounted in it
+  ([`limitsFoot`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#limitsFoot)), the HUD being morphed so the view mounted in it
   and the focus on it stay. A row region's layout `order` also places its rows,
   over the `order` each collection asks for ([[collection-trays]]): the page's `renderer.json` names no extension's view.
 - *The dialog region*: the tower page's `board.dialog` is a `dialog` region on the board, drawn in a

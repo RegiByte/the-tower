@@ -8,33 +8,33 @@
   "date": "2026-10-17",
   "reviewed": "2026-12-07",
   "refs": [
-    "hub/renderers/tower3d/src/meetings.ts#meetingKit",
-    "hub/renderers/tower3d/src/floorplan.ts#loftOf",
-    "hub/renderers/tower3d/src/layout.ts#roomBox",
-    "hub/renderers/tower3d/src/layout.ts#roomWalls",
-    "hub/renderers/tower3d/src/room.ts#buildRoom",
-    "hub/renderers/tower3d/src/floorplan.ts#DECK",
-    "hub/renderers/tower3d/src/floorplan.ts#STAIR",
-    "hub/renderers/tower3d/src/floorplan.ts#groundAt",
-    "hub/renderers/tower3d/src/floorplan.ts#layerAt",
-    "hub/renderers/tower3d/src/floorplan.ts#loftWalls",
-    "hub/renderers/tower3d/src/loft.ts#buildLoft",
-    "hub/renderers/tower3d/src/layout.ts#STOREY",
-    "hub/renderers/tower3d/src/layout.ts#ROOM_HEIGHT",
-    "hub/renderers/tower3d/src/layout.ts#collidersOn",
-    "hub/renderers/tower3d/src/layout.ts#solids",
-    "hub/renderers/tower3d/src/walker.ts#fallTo",
-    "hub/renderers/tower3d/src/frames.ts#stepWalker",
-    "hub/renderers/tower3d/src/layout.ts#plan",
-    "hub/renderers/tower3d/src/floorplan.ts#roomsOf",
-    "hub/renderers/tower3d/src/floorplan.ts#anchorsOf",
-    "hub/renderers/tower3d/src/room.ts#buildShelf",
-    "hub/renderers/tower3d/src/room.ts#buildVideoWall",
-    "hub/renderers/tower3d/src/layout.ts#videoWallSpot",
-    "hub/renderers/tower3d/src/layout.ts#videoWallBand",
-    "hub/renderers/tower3d/src/layout.ts#consoleSpot",
-    "hub/renderers/tower3d/src/layout.ts#DESK_TURN",
-    "hub/renderers/tower3d/src/layout.ts#walkway"
+    "hub/extensions/tower3d/renderer/src/meetings.ts#meetingKit",
+    "hub/extensions/tower3d/renderer/src/floorplan.ts#loftOf",
+    "hub/extensions/tower3d/renderer/src/layout.ts#roomBox",
+    "hub/extensions/tower3d/renderer/src/layout.ts#roomWalls",
+    "hub/extensions/tower3d/renderer/src/room.ts#buildRoom",
+    "hub/extensions/tower3d/renderer/src/floorplan.ts#DECK",
+    "hub/extensions/tower3d/renderer/src/floorplan.ts#STAIR",
+    "hub/extensions/tower3d/renderer/src/floorplan.ts#groundAt",
+    "hub/extensions/tower3d/renderer/src/floorplan.ts#layerAt",
+    "hub/extensions/tower3d/renderer/src/floorplan.ts#loftWalls",
+    "hub/extensions/tower3d/renderer/src/loft.ts#buildLoft",
+    "hub/extensions/tower3d/renderer/src/layout.ts#STOREY",
+    "hub/extensions/tower3d/renderer/src/layout.ts#ROOM_HEIGHT",
+    "hub/extensions/tower3d/renderer/src/layout.ts#collidersOn",
+    "hub/extensions/tower3d/renderer/src/layout.ts#solids",
+    "hub/extensions/tower3d/renderer/src/walker.ts#fallTo",
+    "hub/extensions/tower3d/renderer/src/frames.ts#stepWalker",
+    "hub/extensions/tower3d/renderer/src/layout.ts#plan",
+    "hub/extensions/tower3d/renderer/src/floorplan.ts#roomsOf",
+    "hub/extensions/tower3d/renderer/src/floorplan.ts#anchorsOf",
+    "hub/extensions/tower3d/renderer/src/room.ts#buildShelf",
+    "hub/extensions/tower3d/renderer/src/room.ts#buildVideoWall",
+    "hub/extensions/tower3d/renderer/src/layout.ts#videoWallSpot",
+    "hub/extensions/tower3d/renderer/src/layout.ts#videoWallBand",
+    "hub/extensions/tower3d/renderer/src/layout.ts#consoleSpot",
+    "hub/extensions/tower3d/renderer/src/layout.ts#DESK_TURN",
+    "hub/extensions/tower3d/renderer/src/layout.ts#walkway"
   ]
 }
 ---
@@ -48,52 +48,52 @@ glass with the floor's hero between them; desks turned so workers face +x, away 
 their screens over their shoulders.
 
 **How.**
-- *A double-height storey* ([`STOREY`](ref:hub/renderers/tower3d/src/layout.ts#STOREY)): headroom under the deck and
-  over it ([`ROOM_HEIGHT`](ref:hub/renderers/tower3d/src/layout.ts#ROOM_HEIGHT)).
-- *The loft is data over the plate* ([`loftOf`](ref:hub/renderers/tower3d/src/floorplan.ts#loftOf),
-  [`DECK`](ref:hub/renderers/tower3d/src/floorplan.ts#DECK), [`STAIR`](ref:hub/renderers/tower3d/src/floorplan.ts#STAIR)),
+- *A double-height storey* ([`STOREY`](ref:hub/extensions/tower3d/renderer/src/layout.ts#STOREY)): headroom under the deck and
+  over it ([`ROOM_HEIGHT`](ref:hub/extensions/tower3d/renderer/src/layout.ts#ROOM_HEIGHT)).
+- *The loft is data over the plate* ([`loftOf`](ref:hub/extensions/tower3d/renderer/src/floorplan.ts#loftOf),
+  [`DECK`](ref:hub/extensions/tower3d/renderer/src/floorplan.ts#DECK), [`STAIR`](ref:hub/extensions/tower3d/renderer/src/floorplan.ts#STAIR)),
   anchored to the back wall, so a deeper plate leaves it where it is: the deck, a landing beside it, the stair down
-  along the control room's side wall, glass rails on every open edge. [`buildLoft`](ref:hub/renderers/tower3d/src/loft.ts#buildLoft)
+  along the control room's side wall, glass rails on every open edge. [`buildLoft`](ref:hub/extensions/tower3d/renderer/src/loft.ts#buildLoft)
   draws it on each floor. The deck stays inside its level, so the rule that a level is a box closed by its slabs holds
   ([[tower3d-levels]]).
-- *The walker lands on a ground height* ([`fallTo`](ref:hub/renderers/tower3d/src/walker.ts#fallTo),
-  [`stepWalker`](ref:hub/renderers/tower3d/src/frames.ts#stepWalker)):
-  [`groundAt`](ref:hub/renderers/tower3d/src/floorplan.ts#groundAt) is a ramp on the stair, the deck past its
+- *The walker lands on a ground height* ([`fallTo`](ref:hub/extensions/tower3d/renderer/src/walker.ts#fallTo),
+  [`stepWalker`](ref:hub/extensions/tower3d/renderer/src/frames.ts#stepWalker)):
+  [`groundAt`](ref:hub/extensions/tower3d/renderer/src/floorplan.ts#groundAt) is a ramp on the stair, the deck past its
   top, else the floor; within a step of it the walker stands on it, else it falls. Its layer,
-  [`layerAt`](ref:hub/renderers/tower3d/src/floorplan.ts#layerAt), is chosen by height, and what it bumps into is
-  keyed by layer ([`collidersOn`](ref:hub/renderers/tower3d/src/layout.ts#collidersOn)). Workers, guests and cats
+  [`layerAt`](ref:hub/extensions/tower3d/renderer/src/floorplan.ts#layerAt), is chosen by height, and what it bumps into is
+  keyed by layer ([`collidersOn`](ref:hub/extensions/tower3d/renderer/src/layout.ts#collidersOn)). Workers, guests and cats
   stay on the ground layer. A walker's `y` is its height over the floor, kept with your spot.
-- *Sight is blocked by height* ([`solids`](ref:hub/renderers/tower3d/src/layout.ts#solids)), the deck and landing as
+- *Sight is blocked by height* ([`solids`](ref:hub/extensions/tower3d/renderer/src/layout.ts#solids)), the deck and landing as
   slabs, so you aim down from the deck past the room below and not through the deck from under it.
-- *The control room stands on the deck* ([`roomBox`](ref:hub/renderers/tower3d/src/layout.ts#roomBox),
-  [`buildRoom`](ref:hub/renderers/tower3d/src/room.ts#buildRoom)), entered from the terrace. Its inner side is glass
+- *The control room stands on the deck* ([`roomBox`](ref:hub/extensions/tower3d/renderer/src/layout.ts#roomBox),
+  [`buildRoom`](ref:hub/extensions/tower3d/renderer/src/room.ts#buildRoom)), entered from the terrace. Its inner side is glass
   toward the desks, and the video wall is that glass's upper band
-  ([`videoWallSpot`](ref:hub/renderers/tower3d/src/layout.ts#videoWallSpot),
-  [`videoWallBand`](ref:hub/renderers/tower3d/src/layout.ts#videoWallBand)), two faces built from the same tiles
-  ([`buildVideoWall`](ref:hub/renderers/tower3d/src/room.ts#buildVideoWall)), one into the room and one over the
-  floor. Under the band is glass, so from the console ([`consoleSpot`](ref:hub/renderers/tower3d/src/layout.ts#consoleSpot))
+  ([`videoWallSpot`](ref:hub/extensions/tower3d/renderer/src/layout.ts#videoWallSpot),
+  [`videoWallBand`](ref:hub/extensions/tower3d/renderer/src/layout.ts#videoWallBand)), two faces built from the same tiles
+  ([`buildVideoWall`](ref:hub/extensions/tower3d/renderer/src/room.ts#buildVideoWall)), one into the room and one over the
+  floor. Under the band is glass, so from the console ([`consoleSpot`](ref:hub/extensions/tower3d/renderer/src/layout.ts#consoleSpot))
   you see the desks. The shells' bench runs along the facade, its kiosks shrinking together until all fit (`packed` in
-  [`plan`](ref:hub/renderers/tower3d/src/layout.ts#plan)), so no shell goes undrawn. Its walls and furniture are the
-  deck layer's colliders ([`roomWalls`](ref:hub/renderers/tower3d/src/layout.ts#roomWalls)).
-- *The plate keeps a minimum of rows* (`PLATE_ROWS` in [`plan`](ref:hub/renderers/tower3d/src/layout.ts#plan)), so
+  [`plan`](ref:hub/extensions/tower3d/renderer/src/layout.ts#plan)), so no shell goes undrawn. Its walls and furniture are the
+  deck layer's colliders ([`roomWalls`](ref:hub/extensions/tower3d/renderer/src/layout.ts#roomWalls)).
+- *The plate keeps a minimum of rows* (`PLATE_ROWS` in [`plan`](ref:hub/extensions/tower3d/renderer/src/layout.ts#plan)), so
   the meeting strip has its depth; the board still draws only the rows it needs.
-- *Rooms are prefabs placed from anchors* ([`roomsOf`](ref:hub/renderers/tower3d/src/floorplan.ts#roomsOf),
-  [`anchorsOf`](ref:hub/renderers/tower3d/src/floorplan.ts#anchorsOf)). Each room's shell is a scene document of
-  boxes, `renderers/kaykit/scenes/prefabs/room_*.json`, its origin at its door, placed at its `<room>.door` anchor
+- *Rooms are prefabs placed from anchors* ([`roomsOf`](ref:hub/extensions/tower3d/renderer/src/floorplan.ts#roomsOf),
+  [`anchorsOf`](ref:hub/extensions/tower3d/renderer/src/floorplan.ts#anchorsOf)). Each room's shell is a scene document of
+  boxes, `extensions/tower3d/kaykit/scenes/prefabs/room_*.json`, its origin at its door, placed at its `<room>.door` anchor
   ([[office-kaykit]], reshaped in the [[prefab-editor]]). The code keeps each room's box for what it places inside, so
   a room reshaped in the editor moves its walls, not what stands in it. The wing's rooms and the loft are anchored to
   the back; the meeting strip, the hero and the lounge's front to the front glass; the desk rows stretch between.
   - *Under the deck*: the archive, holding the shelf along its walls
-    ([`buildShelf`](ref:hub/renderers/tower3d/src/room.ts#buildShelf)), every entry shrinking together until all fit,
+    ([`buildShelf`](ref:hub/extensions/tower3d/renderer/src/room.ts#buildShelf)), every entry shrinking together until all fit,
     with the filing cabinet and the Running board in the nook beside its outer wall ([[logbook]]); the game room
     before it, the arcade along its front wall ([[arcade]]) and the pigeonhole on its outer wall by the nook
     ([[review-threads]]).
   - *The lounge* is open, the wing from the deck's front to the front glass.
   - *Along the front glass*, the meeting rooms, open above and glazed toward the desks, each with a long table where
-    a crew gathers ([[whereabouts]], [`meetingKit`](ref:hub/renderers/tower3d/src/meetings.ts#meetingKit)).
-- *Desks face +x* ([`DESK_TURN`](ref:hub/renderers/tower3d/src/layout.ts#DESK_TURN)), their backs to the wing, so from
+    a crew gathers ([[whereabouts]], [`meetingKit`](ref:hub/extensions/tower3d/renderer/src/meetings.ts#meetingKit)).
+- *Desks face +x* ([`DESK_TURN`](ref:hub/extensions/tower3d/renderer/src/layout.ts#DESK_TURN)), their backs to the wing, so from
   the console the supervisor sees the workers' monitors. A worker's way to its desk is
-  [`walkway`](ref:hub/renderers/tower3d/src/layout.ts#walkway) ([[workstations]], [[kaykit-workers]]).
+  [`walkway`](ref:hub/extensions/tower3d/renderer/src/layout.ts#walkway) ([[workstations]], [[kaykit-workers]]).
 
 **Alternatives considered.**
 - *A back gallery*: good room placement, but no stair, and the elevator stopping twice a floor at a half level.
