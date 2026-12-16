@@ -49,7 +49,7 @@ const filesBelow = (dir: string): string[] =>
 const typesSource = (): string => {
   const hash = createHash('sha256')
   const named = (root: string) => filesBelow(path.join(REPO, root)).map((file) => `${root}/${file}`)
-  for (const file of [...named('src'), ...named('extensions'), EMIT_CONFIG, 'tsconfig.client.json', 'package-lock.json']) hash.update(`${file}\0${readFileSync(path.join(REPO, file))}\0`)
+  for (const file of [...named('src'), ...named('extensions').filter((file) => file.endsWith('.ts')), EMIT_CONFIG, 'tsconfig.client.json', 'package-lock.json']) hash.update(`${file}\0${readFileSync(path.join(REPO, file))}\0`)
   return hash.digest('hex').slice(0, 16)
 }
 
