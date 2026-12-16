@@ -63,7 +63,7 @@ For types in your editor, run [`tower types .`](../../../docs/extending/library.
 
 Left out, and where to look:
 
-- **Answering a wait** (a permission, a question): type in the worker's terminal. [The API](../../../docs/extending/api.md#the-api) has the verb, `ask/answer`.
+- **Answering a wait** (a permission, a question): its "Open terminal" goes to where it is answered. [The API](../../../docs/extending/api.md#the-api) has the verb, `ask/answer`.
 - **The palette**: `paletteEntries` of `/lib/palette.js` ([every name](../../../docs/extending/library-names.md)).
 - **A ⋯ menu for buttons that don't fit**: here they wrap. [When a region is full](../../../docs/extending/regions.md).
 - **Shown files as tabs**: they open in a browser tab. [Views by type](../../../docs/extending/views.md#views).

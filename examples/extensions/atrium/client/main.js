@@ -12,7 +12,7 @@ import { addStyles } from './styles.js'
 /**
  * @import {} from '/tower.js'
  * @import { Board, CardShown, Renderer, Subject } from '/lib/board.js'
- * @import { Hosted } from '/lib/view.js'
+ * @import { DisplayOpts, Hosted } from '/lib/view.js'
  */
 
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id))
@@ -38,15 +38,17 @@ const selected = () => decodeURIComponent(location.hash.slice(1))
  * Shows a subject wherever this page can: a worker in the main pane, what is inside one in the tab that shows it. The
  * tower's own page shows the rest, in a tab of its own.
  * @param {Subject | string} target a subject, or its key
+ * @param {DisplayOpts} [opts] `view`: the view to show it in, a worker's being one of its tabs
  */
-const display = (target) => {
+const display = (target, opts) => {
   const subject = typeof target === 'string' ? subjectAt(board, target) : target
   if (subject?.kind === 'board') return void (location.hash = '') // the worker view's own ✕
   const card = subject && cardOf(subject)
   if (!card) return void window.open('/', '_blank')
   location.hash = encodeURIComponent(card.id)
   draw()
-  if (subject.kind === 'card' || shown?.hosted.show(subject)) return
+  if (subject.kind === 'card') return void (shown && opts?.view && host.openTab(shown.hosted.el, opts.view))
+  if (shown?.hosted.show(subject)) return
   // A file a worker showed opens in a browser tab of its own: hosting the views by type too would draw it here.
   const href = subject.kind === 'shown' ? shownTabHref(card, /** @type {CardShown} */ (subject.value)) : `/#${encodeURIComponent(card.id)}`
   window.open(href, '_blank')
@@ -59,7 +61,7 @@ const cardOf = (subject) => {
   return parent && cardOf(parent)
 }
 
-const host = hostViews(self, { board: () => board, display, toast, stack: $('toasts') })
+const host = hostViews(self, { board: () => board, display, startOn: (floor) => startOn(floor), toast, stack: $('toasts') })
 
 const startOn = newWorkers(/** @type {HTMLDialogElement} */ ($('spawn')), {
   board: () => board,
