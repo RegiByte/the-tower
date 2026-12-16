@@ -10,7 +10,7 @@ import { CORE_VIEWS } from './shared/views.ts'
 import type { OfferedTheme } from './bridge/extensions.ts'
 import { onKind } from './shared/subjects.ts'
 import { MENU_LINE_IDS } from './shared/subject-menu.ts'
-import { addsLinesOn, BUDGETS, HOLDS, KIT_MEMBERS, OVERFLOWS, overflowOf, REGION_ID, SCALES, type Declared, type Hold, type Layout, type LayoutEntry, type LayoutProblem, type Overflow, type Region, type RendererRegions } from './shared/regions.ts'
+import { addsLinesOn, BUDGETS, HOLDS, KIT_MEMBERS, MADE_FOR, OVERFLOWS, overflowOf, REGION_ID, SCALES, type Declared, type Hold, type Layout, type LayoutEntry, type LayoutProblem, type Overflow, type Region, type RendererRegions } from './shared/regions.ts'
 
 /** The default of `renderer` in the config. */
 export const DEFAULT_RENDERER = 'page'
@@ -298,6 +298,8 @@ const DeclaredFile = z.strictObject({
   themeSample: z.string().min(1).optional(),
   themesOf: z.string().regex(RENDERER_NAME, "a renderer's name").optional(),
   listed: z.boolean().optional(),
+  madeFor: z.enum(MADE_FOR).optional(),
+  title: z.string().min(1).optional(),
 })
 
 /**

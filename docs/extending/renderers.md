@@ -65,6 +65,9 @@ Its keys are `Declared` in `src/shared/regions.ts`, each region a `Region` and e
   which the tower's theme previews frame with each theme. A renderer without one previews the shared parts alone.
 - `themesOf`: another renderer whose themes it draws in, in place of its own (the doc renderer names `page`).
 - `listed: false`: left out of the lists of renderers drawn to the user, for one only opened on a subject.
+- `madeFor: "phone"` (since 2.86): sized for a phone's screen. On one, the tower page offers it once, by its `title`
+  (since 2.86; its name when left out). Of several that are available it offers the last in `GET /renderers`, so one you
+  added comes before one that ships; a viewer who closed the offer isn't asked again, whichever renderer it was.
 - `entry`: the page the file declares for, `index.html` unless set. Two renderers may share a root with different
   entries (Tower 3D's Lab is its `out/` with `lab.html`): only the one whose `entry` matches reads the file.
 

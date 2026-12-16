@@ -188,5 +188,6 @@ another pane lies over it, and redraws give focus back to the control that had i
 ([`keepingFocus`](ref:hub/src/shared/panel-kit.ts#keepingFocus)), one inside a `tower-*` element by the element's id. Presses that ask the tower something stay busy until
 the reply ([[press-feedback]]); the toast stack is a polite live region, and another says a line for each wait that
 begins ([`waitsBeganLine`](ref:hub/src/shared/waits.ts#waitsBeganLine)). It holds at 200% zoom and at the largest
-text size: narrow, the sidebar becomes a rail ([[design-system]]). On a narrow, coarse-pointer screen (a phone) it offers the `phone` renderer once, a notice whose close is
-  kept per screen ([[renderers-in-config]]); it never sends a phone there on its own.
+text size: narrow, the sidebar becomes a rail ([[design-system]]). On a narrow, coarse-pointer screen (a phone) it offers once, by its `title`, the renderer
+whose `renderer.json` says `madeFor: "phone"`, the last listed when several do, a notice whose close is
+kept per screen ([[renderers-in-config]]); it never sends a phone there on its own.
