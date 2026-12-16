@@ -67,6 +67,7 @@ export const libUiUrls = () =>
  * mounts views, defines what the core's views draw. `test/lib-ui.test.ts` names an entry missing here.
  */
 export const LIB_DEFINES: Record<string, string[]> = {
+  '/lib/answer.js': ['/lib-ui/tabs.js'],
   '/lib/brief.js': ['/lib-ui/choice.js'],
   '/lib/settings.js': ['/lib-ui/choice.js', '/lib-ui/combobox.js'],
   '/lib/spawn.js': ['/lib-ui/combobox.js'],

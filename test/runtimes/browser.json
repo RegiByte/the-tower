@@ -22,6 +22,7 @@
     "../../src/lib/changes.ts",
     "../../src/lib/terminal.ts",
     "../../src/lib/spawn.ts",
+    "../../src/lib/answer.ts",
     "../../src/lib/attend.ts",
     "../../src/lib/settings.ts",
     "../../src/lib/history.ts",

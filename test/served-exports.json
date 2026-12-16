@@ -644,6 +644,40 @@
     ]
   },
   "library": {
+    "/lib/answer.js": {
+      "runtime": "browser",
+      "values": {
+        "answerCss": {
+          "since": "2.90"
+        },
+        "answerIn": {
+          "since": "2.90"
+        },
+        "answerKind": {
+          "since": "2.90"
+        },
+        "refusalSaid": {
+          "since": "2.90"
+        }
+      },
+      "types": {
+        "Answer": {
+          "since": "2.90"
+        },
+        "AnswerForm": {
+          "since": "2.90"
+        },
+        "AnswerIo": {
+          "since": "2.90"
+        },
+        "AnswerKind": {
+          "since": "2.90"
+        },
+        "Answering": {
+          "since": "2.90"
+        }
+      }
+    },
     "/lib/attend.js": {
       "runtime": "browser",
       "values": {
