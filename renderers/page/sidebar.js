@@ -427,7 +427,7 @@ export async function sidebar(deps) {
 
   /** The floor's worktrees and the branches the tower kept. @param {Floor} f */
   const worktreesHtml = (f) => `<div class="worktrees">
-    <div class="drafts-head eyebrow">Worktrees</div>
+    <div class="part-head eyebrow">Worktrees</div>
     ${f.worktrees.map((w) => worktreeHtml(f, w)).join('')}${f.branches.map((b) => keptBranchHtml(f, b)).join('')}</div>`
 
   /**
@@ -436,9 +436,9 @@ export async function sidebar(deps) {
    * @param {Floor} f
    */
   const tidyHtml = (f) => `<div class="worktrees">
-    ${can(f, 'tidy') ? `<div class="drafts-head eyebrow">${esc(tidyLine(f.tidy, addedTidyOf(board(), f)))}<button class="tidy-all" data-tidy="${f.id}" data-tip="do all of it, as listed">${verbLabel('floor', 'tidy')}</button></div>
+    ${can(f, 'tidy') ? `<div class="part-head eyebrow">${esc(tidyLine(f.tidy, addedTidyOf(board(), f)))}<button class="tidy-all" data-tidy="${f.id}" data-tip="do all of it, as listed">${verbLabel('floor', 'tidy')}</button></div>
     ${tidyRows(f, Date.now(), addedTidyOf(board(), f)).map(tidyRowHtml).join('')}` : ''}
-    ${editedRows(f).length ? `<div class="drafts-head eyebrow" data-tip="landed as copies, some edited on the way: not in Tidy all, look first and remove each on its own">landed edited</div>${editedRows(f).map(editedRowHtml).join('')}` : ''}</div>`
+    ${editedRows(f).length ? `<div class="part-head eyebrow" data-tip="landed as copies, some edited on the way: not in Tidy all, look first and remove each on its own">landed edited</div>${editedRows(f).map(editedRowHtml).join('')}` : ''}</div>`
 
   /** A worktree or kept branch that landed edited: what landing changed, and a press that removes only it. @param {EditedRow} r */
   const editedRowHtml = (r) => `<div class="wt" data-tip="${esc(r.title)}"><span class="n"><b>${withIcons(esc(r.what))}</b></span><span class="st">${esc(r.does)}</span>

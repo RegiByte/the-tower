@@ -272,7 +272,7 @@ declarations:
 | `section` | `section.acts`, in a menu from a ⋯ level with each section of a markdown document: what acts on that section, as a toolbar: commands, views | not drawn | not drawn | not drawn |
 | `subsection` | `subsection.acts`, in a menu from a ⋯ level with each heading below a markdown document's sections: what acts on that sub-section, from its heading to the next at its level or above, as a toolbar: commands, views | not drawn | not drawn | not drawn |
 | `passage` | `passage.acts`, over a markdown document, a text file or a page a worker showed, at text picked in it: what acts on the passage, asking its worker about it among them, as a toolbar: commands, views | not drawn | not drawn | not drawn |
-| `item.*` | `item.head`, the item's view, the drafts editor for a draft, and the palette: badges, verbs, commands | not drawn | not drawn | not drawn |
+| `item.*` | `item.head`, the item's view, and the palette: badges, verbs, commands | not drawn | not drawn | not drawn |
 | `collection` | `floor.trays`, a floor's row of trays in the sidebar, one view for each of its collections: the id names where it sits, its subject is the collection: views | not drawn | not drawn | not drawn |
 | `shelf` | not drawn | not drawn | not drawn | not drawn |
 | `limits` | `limits.foot`, under each command's rate limits, opened from the sidebar's head: every view offered, stacked: views | `limits.foot`, at the end of the HUD's rate limits, the default command's: every view offered, each a chip: views | not drawn | not drawn |

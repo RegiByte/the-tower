@@ -5,7 +5,6 @@ import { markdownHtml } from '/lib/markdown.js'
 import { paletteEntries, rankingOf, rankPalette, rankSpawnPick, spawnPickEntries } from '/lib/palette.js'
 import { morphPanel } from '/lib/view.js'
 import { esc } from '/lib/words.js'
-import { draftsOf } from './clients.js'
 import { $, told } from './kit.js'
 
 /**
@@ -19,7 +18,7 @@ import { $, told } from './kit.js'
  * @typedef {{
  *   board: () => Board,
  *   selected: () => string | undefined,
- *   draftTitle: (project: string, item: FloorItem) => string,
+ *   itemTitle: (project: string, collection: string, item: FloorItem) => string,
  *   heed: () => Heed,
  *   pick: (does: Pick, row: HTMLElement) => void,
  *   opens: () => Openable[],
@@ -38,7 +37,7 @@ const RECENT_MAX = 20
  * @param {PaletteDeps} deps
  */
 export async function palette(deps) {
-  const { board, selected, draftTitle, heed, pick, opens } = deps
+  const { board, selected, itemTitle, heed, pick, opens } = deps
   const dialog = $('palette')
   const input = /** @type {HTMLInputElement} */ ($('palette-input'))
   /** @type {string[]} */
@@ -48,7 +47,7 @@ export async function palette(deps) {
   /** The entry the active row shows, by its id: a redraw that moves it keeps it active. @type {string | undefined} */
   let active
 
-  const context = () => ({ board: board(), selected: selected(), capabilities: CAPABILITIES, recent, heed: heed(), draftsOf, draftTitle, opens: opens(), stale: tower.stale() !== null })
+  const context = () => ({ board: board(), selected: selected(), capabilities: CAPABILITIES, recent, heed: heed(), itemTitle, opens: opens(), stale: tower.stale() !== null })
 
   /**
    * What the open palette lists: `rank`, its entries in groups for what is typed; `ask`, the input's placeholder and
@@ -64,7 +63,7 @@ export async function palette(deps) {
     },
     ask: 'Go to a worker, run a command…',
     name: 'Go to or run',
-    none: 'Type to go to a worker, a floor or a draft, or to run a command',
+    none: 'Type to go to a worker, a floor or a kept item, or to run a command',
   }
 
   /** @type {Listing} */
@@ -172,7 +171,7 @@ export async function palette(deps) {
     $('patterns').scrollTop = 0
   }
 
-  /** Draws the entries again while the palette is open, as a draft's title arrives. */
+  /** Draws the entries again while the palette is open, as an item's title arrives. */
   const redraw = () => dialog.open && draw()
 
   return { openPalette, openSpawnPick, redraw, showPatterns }

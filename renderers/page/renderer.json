@@ -33,7 +33,7 @@
     { "id": "settings.alerts", "subject": "settings", "holds": ["views"], "scale": "list", "arity": "all", "optIn": true, "description": "the settings dialog's alerts tab, its sections stacked, each a view that asks for it by name. Alerts: notifications, the ring and its sounds, tips" },
     { "id": "settings.layout", "subject": "settings", "holds": ["views"], "scale": "list", "arity": "all", "optIn": true, "description": "the settings dialog's layout tab, its sections stacked, each a view that asks for it by name. Layout: the sidebar's sections, the buttons on screen, how panels draw" },
     { "id": "settings.extensions", "subject": "settings", "holds": ["views"], "scale": "list", "arity": "all", "optIn": true, "description": "the settings dialog's extensions tab, its sections stacked, each a view that asks for it by name. Extensions: the settings extensions offer here" },
-    { "id": "item.head", "subject": "item.*", "holds": ["badges", "verbs", "commands"], "description": "the item's view, the drafts editor for a draft, and the palette", "overflows": ["wrap"] }
+    { "id": "item.head", "subject": "item.*", "holds": ["badges", "verbs", "commands"], "description": "the item's view, and the palette", "overflows": ["wrap"] }
   ],
   "themeSample": "theme-sample.js",
   "kit": ["terminal", "region", "run", "display", "displays", "go", "bus", "toast", "notice", "confirm", "href", "showing", "location", "spawn", "now"],
@@ -43,7 +43,6 @@
     "board.main": { "hidden": ["tower/themes"] },
     "board.dialog": { "hidden": ["tower/themes"] },
     "board.nav": { "order": ["tower/stats"], "views": 4 },
-    "floor.trays": { "order": ["drafts/tray", "reviews/tray", "policies/tray"] },
     "card.panes": { "hidden": ["tower/shown"] },
     "card.head": { "lines": 1 },
     "card.row": { "lines": 1, "badges": 2 },
