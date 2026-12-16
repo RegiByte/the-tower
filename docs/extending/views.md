@@ -21,7 +21,9 @@ What the schema leaves to say:
 - `on`: `item.*` is every collection's item and `collection.<id>` one collection alone (the drafts editor is on
   `item.drafts` and on `collection.drafts`, a new draft); a collection's view draws a `+` for a view on it alone.
 - `options`: `tower config check` holds the config's layout to its schema.
-- `regions`: one id has one meaning: two extensions declaring it with other fields are both refused. A declared
+- `regions`: a view that asks the kit for a region names it in its own `regions`, a renderer's region included (a worker
+  view of yours and `card.panes`), and the manifest's `regions` declares it: a view that doesn't is offered inside itself
+  where it fits. One id has one meaning: two extensions declaring it with other fields are both refused. A declared
   region's default `layout` (`order`, `hidden`, each view's `options`) is the bottom layer, under the renderer's
   `renderer.json`, the config's and the viewer's (`layoutOf` and `declaredLayout` in `/lib/layout.js`). Pins, the form
   and budgets are the user's: a manifest naming them is refused. An extension lays out only its own regions: a layout
