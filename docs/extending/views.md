@@ -357,7 +357,7 @@ words no worker has. Read it from `next` alone, and a worker that started while 
 `tower/spawn.unsent` is raised with the words of a new-worker form that closed without starting a worker, `{project,
 text, startedFrom?}`. An extension that offers to keep them answers where it put them, `{note?, item?}`, the note said
 to the user; `{}` keeps nothing. Every answerer is asked, so two that keep words both do. The bundled drafts extension
-does both, in `extensions/drafts/server.ts`.
+does both.
 
 **Flows.** `tower flows` lists every core verb with the stages open to extensions, and `tower flows <verb> [--floor
 <project>]` prints its stages in order with who takes part there now: `open` (a hook, or a launch contributor),

@@ -43,7 +43,7 @@ fields; a renderer with no file declares nothing. The tower page's is `renderers
 }
 ```
 
-Its keys are `Declared` in `src/shared/regions.ts`, each region a `Region` and each layout entry a `LayoutEntry`
+Its keys are those a `Renderer` of `/lib/board.js` carries, each region a `Region` and each layout entry a `LayoutEntry`
 (both in `/lib/layout.js`), whose JSDoc says each field. Only `regions` is required.
 
 - `regions`: each place it draws for one subject kind, `<kind>.<place>`, with what it `holds`; `tower extensions
@@ -94,7 +94,12 @@ tower.subscribe((board) => {
 </script>
 ```
 
-`/tower.js` documents its every member in its header (`curl http://127.0.0.1:4317/tower.js | head -110`).
+`/tower.js` documents its every member in its header, after the code it opens with:
+
+```sh
+curl -s http://127.0.0.1:4317/tower.js | sed -n '/^ \* tower\.js: /,/^ \*\//p'
+```
+
 `renderers/week/` in the checkout is a renderer of this kind grown up: two files and a stylesheet over the board,
 `/stats` and the archives, with no build.
 
@@ -117,7 +122,7 @@ what can be done to it now, each a `verb` with its `call` when it is a request o
 
 **The board is read-only.** Every board `/tower.js` hands out is frozen, and every part a change didn't touch is the
 same object as in the board before it: skip work by identity (`board.floors[i] === prev.floors[j]`). A page that wants
-the change itself hears it with `tower.onChange`; its shapes are in the header of `src/shared/board-patch.ts`.
+the change itself hears it with `tower.onChange`; its shapes are `Change` in `/lib/board.js`.
 
 **Pin the version you wrote against.** `/tower.js?v=2.0` refuses to load into a tower of another major or an older
 minor: `window.tower` is never defined and the console says which versions met. A page that names no version moves

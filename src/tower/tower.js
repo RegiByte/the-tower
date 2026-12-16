@@ -10,7 +10,7 @@
  *                                                   `code` is config (until the user fixes the config) or internal; the next
  *                                                   board, through `subscribe`, means it recovered; returns unsubscribe
  *   tower.onChange((change, board, prev) => …)      called on each change, before `subscribe`'s callbacks, with what moved
- *                                                   (src/shared/board-patch.ts), the new board and the one before it; not
+ *                                                   (`Change`, /lib/board.js), the new board and the one before it; not
  *                                                   for a whole board (the first, after an error or a reconnect), nor in a
  *                                                   framed page, whose boards come whole; returns unsubscribe
  *   await tower.conversations(sessionId)            the saved conversations of every session its worker ran as up to it, its own first,
@@ -33,7 +33,7 @@
  *                                                   config keeps for it, and what its renderer.json declares (regions, kit,
  *                                                   keeps, layout); null for any other page
  *   await tower.get('origins')                      any read of the API: JSON as data, a shelf file as text
- *   await tower.get('patterns')                     what users found doing with the tower, one story each (`capabilities.ts` has
+ *   await tower.get('patterns')                     what users found doing with the tower, one story each (/lib/capabilities.js has
  *                                                   the capabilities, and the tips a renderer shows of both)
  *   await tower.get('extensions')                   every extension the tower found, as board.extensions shows it, and its
  *                                                   resources as braided orders them: { extensions, topology, chains, answers, composites, launchers },
@@ -44,20 +44,20 @@
  *                                                   a failure rejects with an Error whose `code` is invalid, not_found, refused or unavailable
  *   await tower.call('reveal', { path })            a path the system names (a project's, the system root's, a shown file) in Finder,
  *   await tower.call('edit', { path, line })        or in the user's editor, a file at `line` if given
- *   await tower.run(callOf(card, 'resume'))         a call the board offers (`callOf`, cards.ts), with the fields the user supplies: run(callOf(floor, 'spawn'), { cwd })
+ *   await tower.run(callOf(card, 'resume'))         a call the board offers (`callOf`, /lib/board.js), with the fields the user supplies: run(callOf(floor, 'spawn'), { cwd })
  *   tower.keys(id, data) / tower.shellKeys(id, data)  keystrokes, delivered in order
  *   tower.watch('screen/<id>', (msg) => …)          a stream: `screen/<id>`, `terminal/<id>`, `shell/<id>` or `version/<read>`, ending at `x` or `error`; returns unwatch
  *   tower.versions('shown/<id>/<path>', (msg) => …)   each new version of the file a read serves (a showing, a shelf file, a kept item):
  *                                                   `{ t: 'version', modifiedAt }` as watching begins and on each change, or the `error`
  *                                                   that ends it; returns unwatch
  *   tower.ui('select', { id }) / ('home') / ('shelf', { project, n })   the framing tower's own view, when framed
- *   tower.ui('go', { location }) / ('display', { subject, view? })      a location (views.ts), or a subject or its key shown
+ *   tower.ui('go', { location }) / ('display', { subject, view? })      a location (`hashOf`, /lib/layout.js), or a subject or its key shown
  *                                                   where the framing page's layout puts it
  *   tower.relay(frame, url, { self, ui, stored })   a shelf page framed by this page, given the board and the API: `frame` an
  *                                                   iframe sandboxed without allow-same-origin, loaded with `url`; `self` the
  *                                                   entry it is ({ project, n }); `ui` this page's `select`, `home`, `shelf`, `go`, `display`;
  *                                                   `stored(key)` called on each key it sets in tower.store; returns { close }
- *   tower.prefs.get()                               the viewer's appearance (src/shared/prefs.ts): scheme, ui, display and mono
+ *   tower.prefs.get()                               the viewer's appearance (`Tower['prefs']`, /lib/client.js): scheme, ui, display and mono
  *                                                   faces, termSize, motion, contrast, waits, scale; on this page's root before it paints
  *   tower.prefs.set({ mono: 'Fira Code' })          change some of it, for every page of theirs, through the tower when framed
  *   tower.prefs.on((prefs) => …)                    called whenever it changes; returns unsubscribe
@@ -108,8 +108,8 @@
  * the tower.
  *
  * `self` is `{ project, n }`: the page is the nth entry of that project's shelf (`undefined` on its own). `board`
- * is the Board of
- * src/bridge/board.ts. The API and the wire protocol are src/shared/shelf-page.ts.
+ * is the `Board` of
+ * /lib/board.js, and `tower` the `Tower` of /lib/client.js. `GET /schema` describes the API.
  *
  * Boards are read-only, frozen: the tower sends a page its board as changes (`/board/changes`), and every part of a
  * board that a change didn't touch is the same object as in the board before it, so `board.floors[i] ===
