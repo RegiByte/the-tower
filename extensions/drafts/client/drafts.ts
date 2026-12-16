@@ -93,8 +93,14 @@ export const draftState = (d: Draft) => (d.conflict !== undefined ? 'conflict' :
 
 export const edit = (d: Draft, text: string) => void (d.text = text)
 
-/** A write refused because the file moved on holds the text now on disk as a conflict. */
-async function write(io: DraftIo, d: Draft, text: string) {
+/** The editor's text with no draft under it any more: its next save makes a new one. */
+const detach = (d: Draft) => void Object.assign(d, { id: undefined, saved: '', modifiedAt: undefined, conflict: undefined })
+
+/**
+ * A write refused because the file moved on holds the text now on disk as a conflict. One to a draft that is gone, taken
+ * by a worker or deleted elsewhere, makes a new draft of the text.
+ */
+async function write(io: DraftIo, d: Draft, text: string): Promise<boolean> {
   if (d.conflict !== undefined) return false
   if (text === d.saved || (!d.id && !text.trim())) return true
   d.writing = text
@@ -107,6 +113,7 @@ async function write(io: DraftIo, d: Draft, text: string) {
     d.saved = text
     return true
   } catch (err) {
+    if (d.id && (err as CodedError).code === 'not_found') return (detach(d), write(io, d, text))
     if ((err as CodedError).code !== 'refused') return (io.failed(err as Error), false)
     await io.read(d.project, d.id!).then((theirs) => void (d.conflict = theirs), io.failed)
     return false
@@ -124,14 +131,20 @@ export const save = (io: DraftIo, d: Draft) => (d.queue = d.queue.then(() => wri
 /**
  * The board shows a version of the draft (`undefined`: none). A board from before the editor's own save changes
  * nothing, a change made elsewhere replaces an unedited text, and one made under the editor's edits is held as a
- * conflict. A draft the board doesn't show yet is gone only once reading it says so; a text that could not be read
- * is read again on the next board.
+ * conflict. A draft the board doesn't show yet is gone only once reading it says so, and edits not saved in it by then
+ * are kept as a new draft, the one now open (`apart`); a text that could not be read is read again on the next board.
  */
-export async function follow(io: DraftIo, d: Draft, item: Item | undefined): Promise<'same' | 'gone' | 'replaced' | 'conflict'> {
-  if (!d.id) return 'same'
-  if (!item) return (await readDraft(io, d.project, d.id).catch(() => '')) === undefined ? 'gone' : 'same'
+export async function follow(io: DraftIo, d: Draft, item: Item | undefined): Promise<'same' | 'gone' | 'apart' | 'replaced' | 'conflict'> {
+  const { id } = d
+  if (!id) return 'same'
+  if (!item) {
+    if ((await readDraft(io, d.project, id).catch(() => '')) !== undefined || d.id !== id) return 'same'
+    if (!isEdited(d) || !d.text.trim()) return 'gone'
+    detach(d)
+    return (await save(io, d)) ? 'apart' : 'same'
+  }
   if (d.modifiedAt !== undefined && item.modifiedAt <= d.modifiedAt) return 'same'
-  const text = await io.read(d.project, d.id).catch(() => undefined)
+  const text = await io.read(d.project, id).catch(() => undefined)
   if (text === undefined) return 'same'
   d.modifiedAt = item.modifiedAt
   if (text === d.saved || text === d.writing) return 'same'
