@@ -164,7 +164,7 @@ export const termHandlers = (): Handlers<TermView, TermEvent, TermEffect> => ({
  * xterm.js's constructors, as the renderer loads them: globals on a plain page, bundled in another. Given
  * `WebLinksAddon`, addresses written in the terminal are links too. Given `UnicodeGraphemesAddon`, a character takes as
  * many cells as Claude Code gives it (an emoji two, a grapheme cluster one character): without it, Claude's redraws
- * after an emoji land a column off and leave stray characters.
+ * after an emoji land a column off and leave stray characters. @since 2.89
  */
 export type Xterm = { Terminal: typeof Terminal; FitAddon: typeof FitAddon; WebLinksAddon?: typeof WebLinksAddon; UnicodeGraphemesAddon?: typeof UnicodeGraphemesAddon }
 

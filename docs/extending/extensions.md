@@ -295,8 +295,8 @@ entry ([Shelf pages](renderers.md#shelf-pages)).
 
 To show a worker's terminal, `mountTermView(host, xterm, io)` from `/lib/terminal.js` runs one; `TermViewIo` there says
 what it takes. `sessionIo(tower, id, cwd)` gives what goes through the tower for a worker's (its stream, size, keys, and
-the files dropped on it or named in it, read from `cwd()`), `shellIo` the same for a shell (since 2.88); the face, the
-keymap and what is said of it are yours:
+the files dropped on it or named in it, read from `cwd()`), `shellIo` the same for a shell (since 2.88), and a
+job's has none, its messages being `JobStream`; the face, the keymap and what is said of it are yours:
 
 ```js
 import { mountTermView, sessionIo, terminalFont } from '/lib/terminal.js'
@@ -312,10 +312,13 @@ const view = mountTermView(el, xterm, {
 })
 ```
 
-In the tower page, xterm.js is loaded as globals: pass `{
+`xterm` holds xterm.js's constructors (`Xterm`, since 2.89). The copies the tower serves ([Beside the
+library](library.md#beside-the-library)), which the tower page loads, are classic scripts that set globals:
+`/xterm.js` sets `Terminal` among others, and each addon one named as its class, holding it (`/addon-fit.js`
+`FitAddon`, `/addon-web-links.js` `WebLinksAddon`, `/addon-unicode-graphemes.js` `UnicodeGraphemesAddon`). Pass `{
 Terminal, FitAddon: FitAddon.FitAddon, WebLinksAddon: WebLinksAddon.WebLinksAddon, UnicodeGraphemesAddon:
-UnicodeGraphemesAddon.UnicodeGraphemesAddon }`. Elsewhere, load the copies the tower serves ([Beside the
-library](library.md#beside-the-library)) or your own. `io.run` gets the id of each command a key runs, an extension's
+UnicodeGraphemesAddon.UnicodeGraphemesAddon }`. `tower types` gives those globals no types, so read them off `window`
+as `any` and call the object an `Xterm`. `io.run` gets the id of each command a key runs, an extension's
 `<cap>/<name>` too, and answers whether it did something; when it didn't, the key goes on to the terminal. A command
 passes `keymap: () => board.keys` and `run: () => false`, which sends every key to the PTY.
 
