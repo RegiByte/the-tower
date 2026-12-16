@@ -7,7 +7,8 @@
  * `description` its call's doesn't: it is about the call in flight with its tool and the rest of its input, any of
  * which Codex's sandbox may ask about as it runs. A question is the question tool's call itself, its dialog up until
  * the call ends. Its other question tool queues what it asks and returns at once (`QUEUED_TOOL`).
- * A model request is a step of the turn only when it samples: a compaction's request is the compaction's.
+ * A model request is a step of the turn only when it samples. A sampling step can have null token_usage.
+ * A compaction's request is the compaction's.
  * Codex raises no hook as a turn or a `/compact` fails. Each failed attempt raises a `PostModelRequest` that doesn't
  * say whether Codex tries again; its terminal says it gave up, once, after the last one (`FAILED`).
  */
@@ -97,7 +98,8 @@ const happeningsOf = (hook: ModEvent): Happening[] => {
     }
     case 'PostModelRequest':
       if (hook.status === 'failed') return [{ t: 'turn.error', error: String(hook.error) }]
-      return hook.kind === 'sampling' ? [{ t: 'turn.step', model: String(hook.model), tokens: tokensOf(hook.token_usage as Usage) }] : [{ t: 'heard' }]
+      if (hook.kind !== 'sampling') return [{ t: 'heard' }]
+      return [{ t: 'turn.step', model: String(hook.model), ...(hook.token_usage === null ? {} : { tokens: tokensOf(hook.token_usage as Usage) }) }]
     case 'PreToolUse': {
       if (hook.tool_name === QUEUED_TOOL) {
         return [
