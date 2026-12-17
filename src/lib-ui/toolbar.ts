@@ -36,7 +36,19 @@ export const elements = {
 
 const OWNED = 'attributes'
 
-class TowerToolbar extends HTMLElement {
+/** A `<tower-toolbar>` as a script uses it; its `focus()` goes to the button that holds its tab stop. */
+export type TowerToolbarElement = HTMLElement & {
+  readonly body: HTMLElement
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-toolbar': TowerToolbarElement
+    'tower-toolbar-button': HTMLElement
+  }
+}
+
+class TowerToolbar extends HTMLElement implements TowerToolbarElement {
   static observedAttributes = ['label']
   #inner?: UiToolbarElement
 

@@ -41,7 +41,21 @@ const PARTS = '<ui-tabs activation="manual"><ui-tabs-list></ui-tabs-list><div da
 const byValue = (parent: Element, tag: string, value: string) =>
   [...parent.children].find((el) => el.localName === tag && el.getAttribute('value') === value) as HTMLElement | undefined
 
-class TowerTabs extends HTMLElement {
+/** A `<tower-tabs>` as a script uses it. */
+export type TowerTabsElement = HTMLElement & {
+  readonly value: string | null
+  panel(value: string): HTMLElement
+  /** `undefined` until it is in the page. The SDK's controller, which the tower itself calls nothing on: cast it to use it, knowing it may change with the SDK. */
+  readonly api: object | undefined
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-tabs': TowerTabsElement
+  }
+}
+
+class TowerTabs extends HTMLElement implements TowerTabsElement {
   static observedAttributes = Object.keys(elements['tower-tabs'].attributes)
   #inner?: UiTabsElement
   #tabs = ''

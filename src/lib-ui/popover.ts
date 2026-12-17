@@ -71,7 +71,22 @@ const COPIED_AS: Record<string, string> = { label: 'aria-label', offset: 'side-o
 /** The gap beside what it opens from, when its `offset` says none. */
 const OFFSET = '4'
 
-class TowerPopover extends HTMLElement {
+/** A `<tower-popover>` as a script uses it. */
+export type TowerPopoverElement = HTMLElement & {
+  open: boolean
+  readonly body: HTMLElement
+  openFrom(element: Element): Promise<unknown>
+  openAt(anchor: Element | { getBoundingClientRect(): DOMRect }): Promise<unknown>
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-popover': TowerPopoverElement
+    'tower-popover-button': HTMLElement
+  }
+}
+
+class TowerPopover extends HTMLElement implements TowerPopoverElement {
   static observedAttributes = ['label', 'side', 'align', 'offset', 'initial-focus']
   #inner?: UiPopoverElement & Registry
   #content?: HTMLElement

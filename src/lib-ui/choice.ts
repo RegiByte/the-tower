@@ -45,7 +45,20 @@ const item = (o: Option): HTMLElement => {
   return el
 }
 
-class TowerChoice extends HTMLElement {
+/** A `<tower-choice>` as a script uses it. */
+export type TowerChoiceElement = HTMLElement & {
+  readonly value: string | null
+  /** `undefined` until it is in the page. What the tower itself calls on it: the rest of the SDK's controller is there as the page runs, for a page that casts it, and may change with the SDK. */
+  readonly api: { focus(): void } | undefined
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-choice': TowerChoiceElement
+  }
+}
+
+class TowerChoice extends HTMLElement implements TowerChoiceElement {
   static observedAttributes = Object.keys(elements['tower-choice'].attributes)
   #inner?: UiSegmentedControlElement
   #options = ''

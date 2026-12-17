@@ -204,7 +204,18 @@ const adoptLook = (doc: Document) => {
   doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet]
 }
 
-class TowerMarkdownEditor extends HTMLElement {
+/** A `<tower-markdown-editor>` as a script uses it; its `focus()` goes into the text, where its caret was. */
+export type TowerMarkdownEditorElement = HTMLElement & {
+  value: string
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-markdown-editor': TowerMarkdownEditorElement
+  }
+}
+
+class TowerMarkdownEditor extends HTMLElement implements TowerMarkdownEditorElement {
   static observedAttributes = ['value', 'placeholder', 'readonly', 'label']
   #editor?: Editor
   /** The text set from outside before the element was in the page. */

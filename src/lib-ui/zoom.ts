@@ -199,6 +199,12 @@ function tapsOn(el: HTMLElement, double: (at: { x: number; y: number }) => void)
 
 const OBSERVED = ['label', 'upscale']
 
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-zoom': HTMLElement
+  }
+}
+
 class TowerZoom extends HTMLElement {
   static observedAttributes = OBSERVED
   #inner?: HTMLElement

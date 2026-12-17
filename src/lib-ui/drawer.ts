@@ -39,7 +39,19 @@ const PARTS = `<ui-drawer><ui-drawer-backdrop hidden></ui-drawer-backdrop><ui-dr
 
 const SIDES = ['bottom', 'top', 'left', 'right']
 
-class TowerDrawer extends HTMLElement {
+/** A `<tower-drawer>` as a script uses it. */
+export type TowerDrawerElement = HTMLElement & {
+  open: boolean
+  readonly body: HTMLElement
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-drawer': TowerDrawerElement
+  }
+}
+
+class TowerDrawer extends HTMLElement implements TowerDrawerElement {
   static observedAttributes = ['label', 'side']
   #inner?: UiDrawerElement
   #body?: HTMLElement
