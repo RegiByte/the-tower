@@ -5,8 +5,9 @@
  * Codex raises no hook before its first prompt: a session spawned without one is read as at its prompt from its
  * screen, once its composer is drawn. A tool's permission (`PermissionRequest`) names no call, and its input carries a
  * `description` its call's doesn't: it is about the call in flight with its tool and the rest of its input, any of
- * which Codex's sandbox may ask about as it runs. A question is the question tool's call itself, its dialog up until
- * the call ends. Its other question tool queues what it asks and returns at once (`QUEUED_TOOL`).
+ * which Codex's sandbox may ask about as it runs. A question is the question tool's call itself. Either is answered as
+ * its dialog closes (`UNBLOCKED`), else as its call ends. Its other question tool queues what it asks and returns at
+ * once (`QUEUED_TOOL`).
  * A model request is a step of the turn only when it samples. A sampling step can have null token_usage.
  * A compaction's request is the compaction's.
  * Codex raises no hook as a turn or a `/compact` fails. Each failed attempt raises a `PostModelRequest` that doesn't
@@ -60,11 +61,23 @@ const repliedIds = (prompt: string): string[] | undefined => {
 const COMPOSER = 'AskCodextodoanything'
 
 /**
- * What Codex's terminal writes as its work fails, by the program status protocol (OSC 7501, `ESC ] 7501 ;
- * state=<state>:app=codex ST`). It is read within one output event: an escape the terminal's reads cut in two is missed,
- * and the session reads as working until its next event.
+ * What Codex's terminal writes as its state changes, by the program status protocol (OSC 7501, `ESC ] 7501 ;
+ * state=<state>:app=codex ST`). Each is read within one output event: an escape the terminal's reads cut in two is
+ * missed.
  */
-export const FAILED = '\x1b]7501;state=error:app=codex'
+export const STATE = '\x1b]7501;state='
+
+/** The state Codex's work fails in: missed, the session reads as working until its next event. */
+const FAILED = `${STATE}error:app=codex`
+
+/**
+ * Any state but `blocked` by the same protocol: Codex writes `blocked` once a dialog shows, after the hook that asks,
+ * and another state only once the dialog closes (the fixtures, on 0.174.0, and 471 asks on 0.177.4). So each one closes
+ * a dialog, if one shows: the ask is answered when the user answers it, not when the call it allowed ends, which can
+ * take minutes or never come. A queued question draws no dialog, so writes no `blocked`: its ask keeps its own end.
+ * An escape the terminal's reads cut in two leaves the ask to its call's end.
+ */
+const UNBLOCKED = /\x1b\]7501;state=(?!blocked:)[a-z]+:app=codex/g
 
 type Usage = { input_tokens: number; cached_input_tokens: number; cache_write_input_tokens: number; output_tokens: number }
 
@@ -73,7 +86,7 @@ const tokensOf = (u: Usage): Tokens => ({ input: u.input_tokens - u.cached_input
 
 /**
  * What a permission asks about, as the call it holds would end with it: its tool and its input without the
- * `description` Codex adds to the request. Its call's end answers it.
+ * `description` Codex adds to the request. Its dialog closing answers it, else its call's end.
  */
 const calledOf = (input: unknown): Record<string, unknown> => {
   const { description: _, ...called } = input as Record<string, unknown>
@@ -134,9 +147,13 @@ const happeningsOf = (hook: ModEvent): Happening[] => {
   }
 }
 
-/** What output says that no hook does: the composer drawn, which counts only while the session boots, and a turn that failed. */
+/**
+ * What output says that no hook does: the composer drawn, which counts only while the session boots, a dialog closed,
+ * and a turn that failed.
+ */
 const outputOf = (output: string): Happening[] => [
   ...(screenText(output).includes(COMPOSER) ? [{ t: 'composer.drawn' } as const] : []),
+  ...Array.from(output.matchAll(UNBLOCKED), () => ({ t: 'ask.closed' }) as const),
   ...(output.includes(FAILED) ? [{ t: 'turn.ended', reason: 'error' } as const] : []),
 ]
 

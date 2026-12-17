@@ -5,7 +5,7 @@ import { nextState, readsOutput, type SessionState } from './bridge/status.ts'
 import { towerFactBytes } from './bridge/events.ts'
 import { normalizerOf } from './bridge/normalize.ts'
 import { skimClaude } from './bridge/runtimes/claude-lines.ts'
-import { failedLine } from './bridge/runtimes/codex-lines.ts'
+import { statedLine } from './bridge/runtimes/codex-lines.ts'
 import { LET_GO } from './bridge/facts.ts'
 import type { Broken, FoldEvent, Unreadable } from './bridge/facts.ts'
 import { runtimeOf, type LogEvent, type SessionHeader } from './shared/model.ts'
@@ -75,7 +75,7 @@ const SKIMS: Record<string, EventFilter> = { claude: skimClaude }
 const skimOf = (header: SessionHeader): EventFilter => SKIMS[runtimeOf(header)] ?? (() => undefined)
 
 /** The output lines a runtime's facts need once its session has started, told from their bytes: a runtime with none reads no more output. */
-const SAID_IN_OUTPUT: Record<string, (line: Buffer) => boolean> = { codex: failedLine }
+const SAID_IN_OUTPUT: Record<string, (line: Buffer) => boolean> = { codex: statedLine }
 
 /** What a broken session's facts fold from: only the user letting it go (`tower.letGo`), as nothing else after its break is folded. */
 export const afterBreak: EventFilter = (line) => (codeOf(line) === 'h' && line.includes(towerFactBytes(LET_GO)) ? parseWhole(line) : undefined)
