@@ -2,7 +2,7 @@
  * The example renderer boots: `examples/extensions/atrium` opened in headless Chrome over a tower alone, as a config
  * that adds it serves it. It draws the floor and its one worker; a click on the worker opens it, with its tabs and its
  * terminal drawn and its time written; a press on the tab of the `files` example, whose view positions its own element,
- * fills the tabs' place with it. No page error, unhandled rejection, console error or failed load on the way.
+ * fills the tabs' place with it. The page pins the version its manifest requires. No page error, unhandled rejection, console error or failed load on the way.
  *
  *   npm run test:atrium-boot
  *
@@ -65,6 +65,14 @@ const unfilled = `(async () => {
   return has > 0 && has === room ? undefined : "the files tab's view is " + has + ' px high, in a place of ' + room
 })()`
 
+/** Why the version the page pins at `/tower.js?v=` isn't the one its manifest requires; `undefined` when it is. */
+const mispinned = () => {
+  const { path: dir } = example('atrium')
+  const required = JSON.parse(readFileSync(path.join(dir, 'extension.json'), 'utf8')).requires.tower
+  const pinned = /\/tower\.js\?v=([\d.]+)/.exec(readFileSync(path.join(dir, 'client', 'index.html'), 'utf8'))?.[1]
+  return pinned === required ? undefined : `index.html pins /tower.js at ${pinned}, and extension.json requires ${required}: move both`
+}
+
 await withTower('atrium-boot', seed, async (url) => {
   const { missing, errors } = await withPage(`${url}/r/atrium/`, {}, async (page) => {
     const missing: string[] = []
@@ -76,7 +84,7 @@ await withTower('atrium-boot', seed, async (url) => {
     if (blank) missing.push(String(blank))
     return { missing, errors: page.errors }
   })
-  const failed = [...missing, ...errors]
+  const failed = [mispinned() ?? [], missing, errors].flat()
   if (failed.length) throw new Error(`the example renderer did not boot clean:\n  ${failed.join('\n  ')}`)
   console.log(`drawn: ${Object.keys(PARTS).join(', ')}, the Files view filling its tab`)
 }).catch((err: Error) => {
