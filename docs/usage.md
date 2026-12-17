@@ -170,11 +170,13 @@ held (after each `/clear`, and across resumes), without scrolling its terminal. 
 Choose **Export** beside a prompt or answer to start with one turn, on a conversation for that conversation, or
 in the worker header for the whole worker. Search the words in a turn, toggle individual rows, or use Shift-click
 to extend a selection. On a touch screen, choose the first turn, **Select through…**, then the last turn.
-Use the arrow keys to move, Space to toggle and Shift with arrows to adjust a range.
+Use the arrow keys to move, Space to toggle and Shift with arrows to adjust a range. With a turn focused,
+Cmd+A or Ctrl+A selects all turns, then clears them.
 
-Prompts, intermediate words and answers start selected. **All Brief activity** also includes outgoing peer messages,
+Prompts, intermediate words and answers (including recorded errors) start selected. **All Brief activity** also includes outgoing peer messages,
 tool summaries, timing and showing events. Files stay on your machine. Review **Preview Markdown** for sensitive
-text and commands, then copy or save the preview. Messages are fenced verbatim to keep embedded markup inert.
+text and commands, then copy or save the preview. Messages keep Markdown formatting. Raw HTML appears as text and images in prose do not load automatically.
+Code, tool summaries and error details are fenced.
 An ongoing turn includes what was recorded by preview time. A fork exports the worker's own turns.
 
 From a terminal, list the turn numbers, then set `session` to the ID on the first line.
@@ -185,8 +187,9 @@ tower x exports markdown "$session" --turns 1,3-5 > excerpt.md
 tower x exports markdown "$session" --from 2 --through 4 --include prompts,answers
 ```
 
-Without a range the export includes every saved turn. Pass the printed `--digest` to reject changes to the turn
-index. Activity within an existing turn can continue. Use `tower x exports markdown --help` for the categories.
+Without a range the export includes every saved turn. Pass the printed `--digest` to keep the original list,
+even when new turns arrive. Changes to the original turn identities invalidate it. Activity within an existing
+turn can continue. Use `tower x exports markdown --help` for the categories.
 
 ## Resume and carry on
 
