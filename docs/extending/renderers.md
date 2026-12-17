@@ -256,7 +256,9 @@ Every renderer the tower serves at `/r/<name>/` takes its themes, a renderer of 
 `/renderers/<name>/themes.css`, the stylesheet importing them, into the page it serves, and the board carries each
 renderer's themes (`board.themes`, by name) for `/tower.js` to follow. An extension offers a theme to one renderer by
 its name, though, and most are offered to `page`: the bundled two are. Put `"themesOf": "page"` in your `renderer.json`
-to draw in the page's themes, its offers, its config and the viewer's pick, which `tower.theme` then reads and sets.
+to draw in the page's themes, its offers, its config and the viewer's pick, which `tower.theme` then reads and sets. The
+config's keys are then the page's, `renderers.page.theme` and `renderers.page.themes`, and those under your renderer's
+own name change nothing.
 
 **A picker.** The core's view `tower/themes`, on the board at `pane` or `dialog` scale, is one: it previews each theme
 your renderer can draw, `themesOf`'s included (since 2.88), and picks it for the screen or the tower. Host it as any
