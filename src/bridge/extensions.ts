@@ -512,7 +512,7 @@ const listsKeyed = (schema: Record<string, unknown> | undefined, list: string): 
  * `x` of the fold at its `in`; `x` only on a card, a floor, the board, or an item of a collection it declares; `tidy`
  * only on a floor, `lines` and `marks` only on a card; a command's `on` names kinds as a fold does, and commands need `client`.
  */
-const compileFolds = (manifest: Manifest, provides: string): { folds: Map<string, CompiledFold>; problems: LoadProblem[] } => {
+export const compileFolds = (manifest: Manifest, provides: string): { folds: Map<string, CompiledFold>; problems: LoadProblem[] } => {
   const problems: LoadProblem[] = []
   const declares = (cap: string) => Object.hasOwn(manifest.requires, cap) || Object.hasOwn(manifest.wants ?? {}, cap)
   const kindProblem = (kind: string, at: string) => {

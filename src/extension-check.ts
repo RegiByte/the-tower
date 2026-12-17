@@ -1,10 +1,12 @@
 /**
  * The author's loop, before any tower runs an extension: `tower extensions check <dir>` reads a folder's manifest as the
  * tower would, resolves it against the running tower's registry, and starts it in a throwaway process to say whether
- * `start` returns what the manifest declares (`mismatch`); `tower extensions freeze <dir>` writes its `contract.json`.
+ * `start` returns what the manifest declares (`mismatch`) and its folds what the running tower's board takes
+ * (`fold-check.ts`); `tower extensions freeze <dir>` writes its `contract.json`.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import type { Board } from './bridge/board.ts'
 import { contractOf, goneFrom, parseContract, readOne, rendererLayoutProblems, replacementProblem, type LoadProblem } from './bridge/extensions.ts'
 import { CliError } from './cli-error.ts'
 import { BUNDLED_DIR, contributedIn, CONTRACT_FILE, foundIn, MANIFEST_FILE } from './extensions.ts'
@@ -12,16 +14,22 @@ import { rendererRegions } from './renderers.ts'
 import { runProcess } from './run.ts'
 import { claudeOnlyIn, skillsIn } from './skills.ts'
 import { API_VERSION } from './shared/api.ts'
-import { BUNDLED, capabilityOf, Manifest, meets, type ExtensionView } from './shared/extensions.ts'
+import { BUNDLED, capabilityOf, Manifest, meets, type ExtensionView, type RunResult } from './shared/extensions.ts'
 import type { Config } from './shared/model.ts'
 
-/** What the throwaway start says: `{mismatch?}`, why its server module can't be imported, or why start threw. */
-export type StartVerdict = { mismatch?: string } | { unloadable: string } | { threw: string }
+/** The running tower an extension is checked against: its extensions, and its board, which the folds run on. */
+export type Running = { views: ExtensionView[]; board: Board }
+
+/** What the throwaway start says as a fold of a subject kind first runs. */
+export type Folding = { folding: string }
+
+/** What the throwaway start says last: `{mismatch?}` and its folds' problems, why its server module can't be imported, or why start threw. */
+export type StartVerdict = { mismatch?: string; folds: LoadProblem[] } | { unloadable: string } | { threw: string }
 
 const REPO = path.join(import.meta.dirname, '..')
 const START_SCRIPT = path.join(import.meta.dirname, 'extension-start.ts')
 
-/** The throwaway start's own 10 s, and room for node and tsx to load. */
+/** The throwaway start's own 10 s, and room for node and tsx to load and for its folds to run. */
 const START_PROCESS_MS = 30_000
 
 const problem = (level: LoadProblem['level'], code: LoadProblem['code'], message: string, at?: string): LoadProblem => ({ lane: 'load', level, code, message, ...(at && { path: at }) })
@@ -51,23 +59,29 @@ export const runningProblems = (manifest: Manifest, id: string, views: Extension
 const claudeOnlyProblems = (dir: string, { skills }: Manifest): LoadProblem[] =>
   skills === undefined ? [] : skillsIn(path.join(dir, skills)).skills.flatMap((s) => claudeOnlyIn(s.dir).map((why) => problem('warn', 'invalid', `${skills}/${s.name}: ${why}`, 'skills')))
 
-/** `start` run in a throwaway process, its verdict as problems. */
-const startProblems = async (dir: string, settings: unknown): Promise<LoadProblem[]> => {
-  const ran = await runProcess([process.execPath, '--import', 'tsx', START_SCRIPT, dir, JSON.stringify(settings ?? null)], { cwd: REPO, timeoutMs: START_PROCESS_MS })
+/** Why the throwaway start gave no verdict: a fold that never returned, or how its process ended. */
+const unsaid = (ran: RunResult, last: string | undefined): LoadProblem => {
+  if (ran.timedOut && last?.startsWith('{"folding"')) return problem('error', 'failed', `it had not returned when the check stopped it after ${START_PROCESS_MS / 1000} s, on the running tower's board: the tower can't stop a fold, so every board would wait on it`, `folds.${(JSON.parse(last) as Folding).folding}`)
+  return problem('error', 'failed', `its start couldn't be checked: ${ran.timedOut ? 'timed out' : `exit ${ran.exit}`}: ${ran.stderr.trim().split('\n').at(-1) ?? ''}`)
+}
+
+/** `start` run in a throwaway process, and its folds there on the board of the tower that runs, when one does: the verdict as problems. */
+const startProblems = async (dir: string, settings: unknown, running: Running | undefined): Promise<LoadProblem[]> => {
+  const ran = await runProcess([process.execPath, '--import', 'tsx', START_SCRIPT, dir, JSON.stringify(settings ?? null)], { cwd: REPO, timeoutMs: START_PROCESS_MS, ...(running && { stdin: JSON.stringify(running) }) })
   const line = ran.stdout.trim().split('\n').at(-1)
-  if (ran.exit !== 0 || !line) return [problem('error', 'failed', `its start couldn't be checked: ${ran.timedOut ? 'timed out' : `exit ${ran.exit}`}: ${ran.stderr.trim().split('\n').at(-1) ?? ''}`)]
+  if (ran.exit !== 0 || !line) return [unsaid(ran, line)]
   const verdict: StartVerdict = JSON.parse(line)
   if ('unloadable' in verdict) return [problem('error', 'failed', `its server can't be imported, so the tower can't start it: ${verdict.unloadable}`)]
   if ('threw' in verdict) return [problem('warn', 'threw', `start threw with a ctx that reaches nothing, so its names are unchecked: ${verdict.threw}`)]
-  return verdict.mismatch ? [problem('error', 'mismatch', verdict.mismatch)] : []
+  return [...(verdict.mismatch ? [problem('error', 'mismatch', verdict.mismatch)] : []), ...verdict.folds]
 }
 
 /**
  * Every problem the tower would find in the folder: its manifest and settings (the config's, when it names the
- * extension), what in its skills only Claude understands, a layout of a region a renderer declares, its contract and, replacing a bundled capability, the bundled one's; against the running tower's
- * registry when `views` are given; then its start. A manifest that doesn't load isn't started; one that does is answered with them.
+ * extension), what in its skills only Claude understands, a layout of a region a renderer declares, its contract and, replacing a bundled capability, the bundled one's; against the
+ * registry of the tower that runs, when one does; then its start, and its folds on that tower's board. A manifest that doesn't load isn't started; one that does is answered with them.
  */
-export const checkFolder = async (dir: string, config: Config, views: ExtensionView[] | undefined): Promise<{ id: string; problems: LoadProblem[]; manifest?: Manifest }> => {
+export const checkFolder = async (dir: string, config: Config, running: Running | undefined): Promise<{ id: string; problems: LoadProblem[]; manifest?: Manifest }> => {
   const raw = JSON.parse(readFileSync(path.join(dir, MANIFEST_FILE), 'utf8')) as { id?: unknown }
   const id = typeof raw.id === 'string' ? raw.id : path.basename(dir)
   const bundled = (BUNDLED as readonly string[]).includes(id) && path.resolve(dir) === path.join(BUNDLED_DIR, id)
@@ -76,8 +90,8 @@ export const checkFolder = async (dir: string, config: Config, views: ExtensionV
   if (!read.manifest || read.problems.some((p) => p.level === 'error')) return { id, problems: read.problems }
   const cap = capabilityOf(read.manifest)
   const replaced = (BUNDLED as readonly string[]).includes(cap) ? replacementProblem(read.manifest, found, foundIn(cap, true, path.join(BUNDLED_DIR, cap))) : undefined
-  const problems = [...read.problems, ...claudeOnlyProblems(dir, read.manifest), ...rendererLayoutProblems(read.manifest, rendererRegions(config, contributedIn(config))), ...(replaced ? [replaced] : []), ...(views ? runningProblems(read.manifest, id, views) : [])]
-  return { id, problems: [...problems, ...(await startProblems(dir, read.settings))], manifest: read.manifest }
+  const problems = [...read.problems, ...claudeOnlyProblems(dir, read.manifest), ...rendererLayoutProblems(read.manifest, rendererRegions(config, contributedIn(config))), ...(replaced ? [replaced] : []), ...(running ? runningProblems(read.manifest, id, running.views) : [])]
+  return { id, problems: [...problems, ...(await startProblems(dir, read.settings, running))], manifest: read.manifest }
 }
 
 /**

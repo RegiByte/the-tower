@@ -446,7 +446,10 @@ fires the trigger again changes nothing.
 
 **The author's loop.** `tower extensions check <dir>` reads a folder as the tower would, resolves it against the
 running tower's extensions, and starts it in a throwaway process whose ctx reaches nothing, to say whether `start`
-returns what the manifest declares. `tower extensions freeze <dir>` writes its `contract.json`: its verbs, reads,
+returns what the manifest declares. It then runs the folds `start` returned on the running tower's board, with stores
+nothing was written to, so a fold that returns what the tower would refuse is an error before the tower runs it. One
+that throws is a warning, since the check's empty ctx may be why; one the board has no subject for is a note. With no
+tower running, no fold is run. `tower extensions freeze <dir>` writes its `contract.json`: its verbs, reads,
 facts, stream codes, collections and client modules' exports (`client.<module>#<export>`) at its major. At load, a name
 listed there and gone from the manifest at the same major is a `contract` warning (an error for a bundled extension),
 and an extension replacing a bundled capability must hold every name of the bundled one's `contract.json` at the major
