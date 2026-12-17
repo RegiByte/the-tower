@@ -179,11 +179,14 @@ const from = await spawnSource(tower, latest, subject)
 form.dispatch({ type: 'open', project: subject.project, on: undefined, text: from?.text ?? '', from })
 ```
 
-The form brings its own look and sizes itself; the dialog around it is yours, and bare, it has the browser's border and
-background:
+The form brings its own look, its padding included, and sizes itself; the dialog around it is yours, and bare, it has
+the browser's border and background. An extension's command opens dialogs of its own in your page, which count on your
+`dialog` for their look and their padding, so what only the form needs goes on its own dialog, `<dialog class="spawn">`
+here:
 
 ```css
-dialog { padding: 0; width: fit-content; max-width: none; max-height: none; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); }
+dialog { padding: var(--sp-2xl); background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); }
+dialog.spawn { padding: 0; width: fit-content; max-width: none; max-height: none; }
 dialog::backdrop { background: var(--backdrop); }
 ```
 
