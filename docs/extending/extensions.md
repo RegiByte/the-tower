@@ -211,7 +211,7 @@ entry was found in (`reviews.thread:floor:<project>/<key>`). `parentOf(subject)`
 `/lib/board.js` walk and find them. `folds` declares, per subject kind, the `x` schema of its own part and the `adds`
 it contributes, both optional; a fold that only contributes declares `adds` alone. `start` returns a fold for each but
 a card's the manifest projects, `(value, ctx) => part`, pure and synchronous over frozen inputs. `value` is the thing
-itself, as the board holds it, not a `Subject` around it: `card: (card, ctx) => ({ badges: [{ text: card.callsign }] })`. After the core's
+itself, as the board holds it, not a `Subject` around it: `card: (card, ctx) => ({ badges: [{ label: card.callsign }] })`. After the core's
 board is built, each running extension folds in dependency order (card, conversations, showings, items, collections,
 shelf entries, floor, its own kinds, board), on floors where it is on, seeing only the parts of what it `requires` or
 `wants`. Its part lands at `subject.x.<cap>`, checked by its schema; its actions, badges, tidy entries, lines and
