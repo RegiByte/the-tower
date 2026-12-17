@@ -19,24 +19,19 @@ const EMIT_CONFIG = 'tsconfig.types.json'
 /** Declares what `/tower.js` defines on a page. It is a declaration already, so the compiler emits nothing for it. */
 const TOWER_GLOBAL = 'src/tower/client.d.ts'
 /**
- * The element modules authors get types for: `<tower-markdown-editor>`. Every other element's module is declared to
- * import and to export nothing, its types naming the UI SDK's, and the bundles no page imports leave the tree, so
- * neither the SDK nor CodeMirror is vendored.
+ * The bundles the elements are built on, which no page imports. The elements' own types name nothing of theirs, so their
+ * declarations leave the tree, and neither the UI SDK nor CodeMirror is vendored.
  */
-const LIB_UI_TYPED = ['markdown-editor.d.ts']
-const LIB_UI_BUNDLES = ['sdk.d.ts', 'markdown-engine.d.ts']
-const UNTYPED = '/** Defines its element as it is imported. Its properties are in docs/extending/library.md: cast the element to use them. */\nexport {}\n'
+const LIB_UI_BUNDLES = ['sdk', 'markdown-engine']
 const LIB_UI_DIR = 'src/lib-ui'
 
-/** Leaves the tree `LIB_UI_TYPED`'s declarations, the side-effect imports of other elements taken out of them, and an empty one for each other element. */
-const keepTypedElements = (tree: string) => {
+/** Takes the bundles' declarations out of the tree, and the elements' side-effect imports of them. */
+const dropBundles = (tree: string) => {
   const dir = path.join(tree, LIB_UI_DIR)
-  for (const file of readdirSync(dir)) if (!LIB_UI_TYPED.includes(file)) rmSync(path.join(dir, file))
-  const modules = readdirSync(path.join(REPO, LIB_UI_DIR)).filter((file) => file.endsWith('.ts') && !DECLARATION.test(file)).map((file) => file.replace(/\.ts$/, '.d.ts'))
-  for (const file of modules) if (![...LIB_UI_TYPED, ...LIB_UI_BUNDLES].includes(file)) writeFileSync(path.join(dir, file), UNTYPED)
-  for (const file of LIB_UI_TYPED) {
+  for (const bundle of LIB_UI_BUNDLES) rmSync(path.join(dir, `${bundle}.d.ts`))
+  for (const file of readdirSync(dir)) {
     const at = path.join(dir, file)
-    writeFileSync(at, readFileSync(at, 'utf8').replace(/^import '\.\/([\w-]+)\.ts';\n/gm, (line, name: string) => (LIB_UI_TYPED.includes(`${name}.d.ts`) ? line : '')))
+    writeFileSync(at, readFileSync(at, 'utf8').replace(/^import '\.\/([\w-]+)\.ts';\n/gm, (line, name: string) => (LIB_UI_BUNDLES.includes(name) ? '' : line)))
   }
 }
 const DECLARATION = /\.d\.[cm]?ts$/
@@ -115,7 +110,7 @@ const typesTree = (cache: string): string => {
   mkdirSync(types, { recursive: true })
   try {
     emit(staging)
-    keepTypedElements(staging)
+    dropBundles(staging)
     cpSync(path.join(REPO, TOWER_GLOBAL), path.join(staging, TOWER_GLOBAL))
     vendor(staging)
     writeFileSync(path.join(staging, 'stamp.json'), `${JSON.stringify({ api: API_VERSION }, null, 2)}\n`)

@@ -347,7 +347,7 @@ threads' format, and `/x/policies/policies.js` a policy's rule and slots in word
 tower types .
 ```
 
-It writes `<dir>/.tower/`: the declarations TypeScript emits for the library, the markdown editor and the bundled
+It writes `<dir>/.tower/`: the declarations TypeScript emits for the library, the elements and the bundled
 extensions' clients, those of every package they name (zod and xterm today), and a `tsconfig.json` to extend. Add this
 to the folder's own `tsconfig.json`, which `tower types` also prints:
 
@@ -355,8 +355,9 @@ to the folder's own `tsconfig.json`, which `tower types` also prints:
 { "extends": "./.tower/tsconfig.json" }
 ```
 
-- **What it maps:** `/lib/*.js`, `/lib-ui/*.js` (the markdown editor with its types; every other element imports and
-  types nothing, since its declarations name the UI SDK's internal types, so cast it to use its properties),
+- **What it maps:** `/lib/*.js`, `/lib-ui/*.js` (importing an element's module also types its tag, in
+  `document.createElement('tower-menu')` and `querySelector('tower-menu')`; one found another way takes its module's type,
+  as `import type { TowerMenuElement } from '/lib-ui/menu.js'`; both since 2.91),
   `/tower.js` (`window.tower`, with its `tower` global) and `/x/<cap>/*.js` for each bundled
   extension's client, so an extension that `wants` drafts is typed against drafts' client.
 - **The `tower` global** has a type once a file of yours imports `/tower.js`, which a page loads with a `<script>`. Take

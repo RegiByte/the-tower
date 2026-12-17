@@ -38,7 +38,19 @@ const PARTS = `<ui-dialog modal="true"><ui-dialog-backdrop hidden></ui-dialog-ba
   <ui-dialog-close data-tower-dialog="close"><button type="button" aria-label="Close">${CLOSE_ICON}</button></ui-dialog-close>
 </ui-dialog-content></ui-dialog>`
 
-class TowerDialog extends HTMLElement {
+/** A `<tower-dialog>` as a script uses it. */
+export type TowerDialogElement = HTMLElement & {
+  open: boolean
+  readonly body: HTMLElement
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-dialog': TowerDialogElement
+  }
+}
+
+class TowerDialog extends HTMLElement implements TowerDialogElement {
   static observedAttributes = ['label']
   #inner?: UiDialogElement
   #body?: HTMLElement

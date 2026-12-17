@@ -61,11 +61,17 @@ export const elements = {
   },
 } satisfies Record<string, ElementContract>
 
-/** An entry of the SDK's `MenuData`, each entry with a value, in its groups and submenus too, with a `hint` the tower shows under its label. */
-type Hinted<T> = T extends { items: readonly (infer I)[] } ? Omit<T, 'items'> & { items: Hinted<I>[] } : T extends { value: string } ? T & { hint?: string } : T
+/** An item of a `<tower-menu>`. `value`: what `action` says as it is chosen; `hint`: a muted line under its label; `shortcut`: the chord shown beside it, which runs it; `destructive`: drawn as what can't be undone. */
+type MenuItem = { type?: 'item'; value: string; label: string; hint?: string; disabled?: boolean; keywords?: string[]; shortcut?: string; destructive?: boolean; closeOnSelect?: boolean }
 
-/** What a `<tower-menu>` offers: the SDK's `MenuData`, each item with an optional `hint`. */
-export type TowerMenuData = Hinted<MenuData[number]>[]
+/** A box that says whether it is `checked`, `defaultChecked` where the page doesn't keep it. */
+type MenuCheckbox = { type: 'checkbox'; value: string; label: string; hint?: string; checked?: boolean; defaultChecked?: boolean; disabled?: boolean; closeOnSelect?: boolean }
+
+/** Items one of which is chosen: `value`, or `defaultValue` where the page doesn't keep it. */
+type MenuRadioGroup = { type: 'radio-group'; name: string; label?: string; value?: string | null; defaultValue?: string | null; items: { value: string; label: string; hint?: string; disabled?: boolean }[] }
+
+/** What a `<tower-menu>` offers, in order: an item, a plain string for one whose value and label are the string, a separator, a checkbox, a radio group, and a group or a submenu of the same. */
+export type TowerMenuData = (string | MenuItem | { type: 'separator' } | MenuCheckbox | MenuRadioGroup | { type: 'group'; label?: string; items: TowerMenuData } | { type: 'submenu'; label: string; items: TowerMenuData; disabled?: boolean })[]
 
 /** The hint of each item of `items` that has one, by its value. */
 const hintsOf = (items: TowerMenuData, into = new Map<string, string>()): Map<string, string> => {
@@ -121,7 +127,24 @@ const PARTS =
 /** Each area's internals, through which its menu marks it open. */
 const areaStates = new WeakMap<Element, CustomStateSet>()
 
-class TowerMenu extends HTMLElement {
+/** A `<tower-menu>` as a script uses it. */
+export type TowerMenuElement = HTMLElement & {
+  items: TowerMenuData
+  readonly open: boolean
+  openAt(payload: string, anchor: Element | { x: number; y: number }): Promise<unknown>
+  /** `undefined` until it is in the page. What the tower itself calls on it: the rest of the SDK's controller is there as the page runs, for a page that casts it, and may change with the SDK. */
+  readonly api: { close(): void; getPayload(): unknown } | undefined
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-menu': TowerMenuElement
+    'tower-menu-button': HTMLElement
+    'tower-menu-area': HTMLElement
+  }
+}
+
+class TowerMenu extends HTMLElement implements TowerMenuElement {
   static observedAttributes = ['modal', 'loop', 'presentation']
   #inner?: HTMLElementTagNameMap['ui-menu']
   #items?: TowerMenuData

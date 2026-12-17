@@ -41,7 +41,19 @@ export const elements = {
 
 const OWNED = 'attributes'
 
-class TowerCollapsible extends HTMLElement {
+/** A `<tower-collapsible>` as a script uses it. */
+export type TowerCollapsibleElement = HTMLElement & {
+  open: boolean
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-collapsible': TowerCollapsibleElement
+    'tower-collapsible-button': HTMLElement
+  }
+}
+
+class TowerCollapsible extends HTMLElement implements TowerCollapsibleElement {
   static observedAttributes = ['open']
   #internals = this.attachInternals()
   #inner?: UiCollapsibleElement
