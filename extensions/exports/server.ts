@@ -22,11 +22,14 @@ const snapshot = async (key: string, ctx: CallCtx) => {
     if (isApiError(b)) return b
     complete.push(b)
   }
-  const entries = history(complete, card)
+  return { session, callsign, entries: history(complete, card) }
+}
+
+const digestOf = (session: string, entries: ReturnType<typeof history>) => {
   // Tool activity continues while a worker chooses turns, including the calls that export its own Brief.
   const index = entries.map(({ session, conversation, turn }) => [session, conversation, turn.startedAt, turn.prompt])
   const digest = createHash('sha256').update(JSON.stringify([session, index])).digest('hex')
-  return { session, callsign, digest, entries }
+  return entries.length + ':' + digest
 }
 
 const excerpt = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 100)
@@ -34,14 +37,15 @@ const excerpt = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 100)
 const turns = async ({ session: key }: Selection, ctx: CallCtx) => {
   const result = await snapshot(key, ctx)
   if (isApiError(result)) return result
-  const { session, callsign, digest, entries } = result
+  const { session, callsign, entries } = result
+  const digest = digestOf(session, entries)
   const rows = rowsOf(entries)
   const lines = [`${callsign} · ${session} · ${rows.length} turns`, `--digest ${digest}`]
   for (const [i, row] of rows.entries()) {
     const prev = rows[i - 1]
     if (prev?.session !== row.session || prev.conversation !== row.conversation) lines.push('', `${row.session} · ${row.conversation}`)
     lines.push(`${row.n}  ${new Date(row.startedAt).toISOString()}  ${row.from ?? 'User'}  ${excerpt(row.prompt)}`,
-      `   ${row.tools} calls · ${row.shown} shown · ${row.answer === undefined ? '(no answer)' : excerpt(row.answer)}`)
+      `   ${row.tools} calls · ${row.shown} shown · ${row.failed ? '(failed)' : row.answer === undefined ? '(no answer)' : excerpt(row.answer)}`)
   }
   return { session, callsign, digest, rows, text: lines.join('\n') }
 }
@@ -67,8 +71,10 @@ const exportMarkdown = async (input: Selection, ctx: CallCtx) => {
   for (const part of include) if (!categories.has(part)) return apiError('invalid', `Choose --include from ${[...categories].join(',')}.`)
   const result = await snapshot(input.session, ctx)
   if (isApiError(result)) return result
-  if (input.digest !== undefined && input.digest !== result.digest) return apiError('moved', 'The turn index changed. Reopen Export or run tower x exports turns again.')
-  const selected = selectedTurns(result.entries, input)
+  // New turns may arrive while the picker is open. Keep the original bounds even for a whole-worker export.
+  const entries = input.digest === undefined ? result.entries : result.entries.slice(0, Number(input.digest.split(':', 1)[0]))
+  if (input.digest !== undefined && input.digest !== digestOf(result.session, entries)) return apiError('moved', 'The turn index changed. Reopen Export or run tower x exports turns again.')
+  const selected = selectedTurns(entries, input)
   if (isApiError(selected)) return selected
   return { filename: `${result.callsign}-${result.session}.md`, text: markdown(result.callsign, selected, include) }
 }

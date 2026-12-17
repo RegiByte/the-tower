@@ -35,7 +35,7 @@
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["n", "session", "conversation", "startedAt", "prompt", "words", "tools", "shown"],
+              "required": ["n", "session", "conversation", "startedAt", "prompt", "failed", "words", "tools", "shown"],
               "properties": {
                 "n": { "type": "integer" },
                 "session": { "type": "string" },
@@ -44,6 +44,7 @@
                 "from": { "type": "string" },
                 "prompt": { "type": "string" },
                 "answer": { "type": "string" },
+                "failed": { "type": "boolean" },
                 "words": { "type": "array", "items": { "type": "string" } },
                 "tools": { "type": "integer" },
                 "shown": { "type": "integer" }
@@ -67,7 +68,7 @@
           "from": { "type": "integer", "minimum": 1, "description": "First turn, inclusive." },
           "through": { "type": "integer", "minimum": 1, "description": "Last turn, inclusive." },
           "turns": { "type": "string", "description": "Comma-separated turns and inclusive ranges, e.g. 1,3-5." },
-          "digest": { "type": "string", "description": "Digest from turns. Reject if the turn index changed. Activity within a turn is read at export." },
+          "digest": { "type": "string", "description": "Digest from turns. Keep the listed turns, ignoring later additions. Reject changes to the original index. Activity within a turn is read at export." },
           "include": { "type": "string", "description": "Comma-separated categories. Defaults to prompts,words,answers. Also available: tools,peers,timing,shown." }
         }
       },
@@ -81,6 +82,6 @@
   },
   "guidance": {
     "brief": "Export a Brief as Markdown. Find turn numbers with tower x exports turns <session or callsign>, then tower x exports markdown <session> --turns 1,3-5.",
-    "full": "Use the session ID and --digest from turns to keep the same selection if the worker is active. Choose --from 2 --through 4 for one range. Without a range every turn is included. --include prompts,words,answers is the default. Add tools for summaries (can contain commands), peers for outgoing messages, timing for timestamps and shown for showing events without files. Review the result before sharing."
+    "full": "Use the session ID and --digest from turns to keep the same selection if the worker is active. Choose --from 2 --through 4 for one range. Without a range every turn is included. --include prompts,words,answers is the default. Answers include recorded errors. Add tools for summaries (can contain commands), peers for outgoing messages, timing for timestamps and shown for showing events without files. Review the result before sharing."
   }
 }
