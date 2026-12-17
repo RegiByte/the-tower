@@ -5,9 +5,9 @@
  * dismissed for good (`capabilities.ts`), the actions they have seen, and how a document drawn by sections is laid out
  * (its contents, gutter, column and width). `readViewer(tower.store.get)`
  * reads it whole, each field under its key in `VIEWER_KEYS` and `VIEWER_DEFAULT`'s where nothing of its kind is kept; a
- * renderer writes a field with `tower.store.set(VIEWER_KEYS[field], value)`. `tower.store` has no change event: a
- * renderer reads the record again on every board, and when a page it frames writes to the store, to pick up what another
- * renderer of theirs chose.
+ * renderer writes a field with `tower.store.set(VIEWER_KEYS[field], value)`. `tower.store.on(fn)` calls
+ * `fn` with each key this page, a page it frames or (since 2.32) another window of the viewer's sets: read the record
+ * again there, to pick up what another renderer of theirs chose.
  */
 import type { Ring } from './rings.ts'
 
