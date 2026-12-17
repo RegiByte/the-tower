@@ -176,7 +176,7 @@ Cmd+A or Ctrl+A selects all turns, then clears them.
 Prompts, intermediate words and answers (including recorded errors) start selected. **All Brief activity** also includes outgoing peer messages,
 tool summaries, timing and showing events. Files stay on your machine. Review **Preview Markdown** for sensitive
 text and commands, then copy or save the preview. Messages keep Markdown formatting. Raw HTML appears as text and images in prose do not load automatically.
-Code, tool summaries and error details are fenced.
+Code, tool summaries and error details are fenced. Tower.app opens a macOS save panel for **Save Markdown**.
 An ongoing turn includes what was recorded by preview time. A fork exports the worker's own turns.
 
 From a terminal, list the turn numbers, then set `session` to the ID on the first line.
