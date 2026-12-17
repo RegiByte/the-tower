@@ -858,16 +858,16 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
         () => undefined,
       )
       const config = readConfig(configPath())
-      const { id, problems, manifest } = await checkFolder(path.resolve(arg), config, views)
+      const { id, problems, manifest } = await checkFolder(path.resolve(arg), config, views && { views, board: await readBoard() })
       for (const p of problems) console.log(`${{ error: 'error', warn: 'warn ', info: 'note ' }[p.level]}  ${problemLine(p)}`)
       if (manifest) {
         const why = (r: Renderer) => (r.problem ? `its ${r.problem}` : r.available ? undefined : "isn't built: build it for its renderer.json to be read")
         const drawers = [...renderersOf(config, contributedIn(config)).map((r) => ({ name: r.name, regions: r.regions, why: why(r), kit: r.kit, layout: layoutOf(r.layout ?? {}, r.configLayout, undefined) })), { name: 'cli', regions: CLI_REGIONS }]
         for (const l of landing(drawers, { ...manifest, cap: capabilityOf(manifest) })) console.log(`lands  ${landingLine(l)}`)
       }
-      if (!views) console.log(`note   not resolved against a running tower: none answers at ${towerAt()}`)
+      if (!views) console.log(`note   not resolved against a running tower: none answers at ${towerAt()}, so its folds weren't run`)
       const errors = problems.filter((p) => p.level === 'error').length
-      if (errors) throw new CliError(`${id} would not load: ${plural(errors, 'error')}`)
+      if (errors) throw new CliError(`${id} would not work: ${plural(errors, 'error')}`)
       console.log(`${id} checks out.`)
       return
     }
