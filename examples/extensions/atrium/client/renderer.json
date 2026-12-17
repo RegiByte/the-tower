@@ -6,5 +6,6 @@
     { "id": "card.head", "subject": "card", "holds": ["verbs", "commands"], "overflows": ["wrap"], "description": "the worker's header" },
     { "id": "card.panes", "subject": "card", "holds": ["views"], "scale": "pane", "arity": "tabs", "overflows": ["wrap"], "description": "the worker's tabs" },
     { "id": "card.composer", "subject": "card", "holds": ["views"], "scale": "row", "arity": "one", "description": "at the foot of the worker's Brief: what writes to the worker" }
-  ]
+  ],
+  "layout": { "card.panes": { "hidden": ["tower/shown"] } }
 }
