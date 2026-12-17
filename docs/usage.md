@@ -165,6 +165,29 @@ held (after each `/clear`, and across resumes), without scrolling its terminal. 
 
 > "What did HOLMES-42 last tell me?" · "Summarize what this floor's workers did today."
 
+### Export a Brief as Markdown
+
+Choose **Export** beside a prompt or answer to start with one turn, on a conversation for that conversation, or
+in the worker header for the whole worker. Search the words in a turn, toggle individual rows, or use Shift-click
+to extend a selection. On a touch screen, choose the first turn, **Select through…**, then the last turn.
+Use the arrow keys to move, Space to toggle and Shift with arrows to adjust a range.
+
+Prompts, intermediate words and answers start selected. **All Brief activity** also includes outgoing peer messages,
+tool summaries, timing and showing events. Files stay on your machine. Review **Preview Markdown** for sensitive
+text and commands, then copy or save the preview. Messages are fenced verbatim to keep embedded markup inert.
+An ongoing turn includes what was recorded by preview time. A fork exports the worker's own turns.
+
+From a terminal, list the turn numbers, then set `session` to the ID on the first line.
+
+```sh
+tower x exports turns HOLMES-42
+tower x exports markdown "$session" --turns 1,3-5 > excerpt.md
+tower x exports markdown "$session" --from 2 --through 4 --include prompts,answers
+```
+
+Without a range the export includes every saved turn. Pass the printed `--digest` to reject changes to the turn
+index. Activity within an existing turn can continue. Use `tower x exports markdown --help` for the categories.
+
 ## Resume and carry on
 
 Every session's log is kept, so a worker that ended (killed, sent home, its terminal closed) can be **resumed**: a

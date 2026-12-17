@@ -528,6 +528,7 @@
       "bundled.autotidy",
       "bundled.chat",
       "bundled.drafts",
+      "bundled.exports",
       "bundled.floors",
       "bundled.guides",
       "bundled.inbox",

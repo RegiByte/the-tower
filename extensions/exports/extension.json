@@ -1,0 +1,86 @@
+{
+  "id": "exports",
+  "version": "1.0",
+  "title": "Session exports",
+  "description": "Choose turns from a worker's Brief and export them as Markdown.",
+  "requires": { "tower": "2.92" },
+  "server": "server.ts",
+  "client": "client",
+  "commands": {
+    "export": {
+      "module": "picker.js", "export": "openPicker", "on": ["card", "conversation", "said"],
+      "words": { "label": "Export", "hint": "Select turns to copy or save as Markdown" }
+    }
+  },
+  "verbs": {
+    "turns": {
+      "scope": "system",
+      "description": "List every saved Brief turn in chronological order, including archived workers and resumed conversations.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["session"],
+        "properties": {
+          "session": { "type": "string", "minLength": 1, "description": "Session ID or callsign." }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "required": ["session", "callsign", "digest", "rows", "text"],
+        "properties": {
+          "session": { "type": "string" },
+          "callsign": { "type": "string" },
+          "digest": { "type": "string" },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["n", "session", "conversation", "startedAt", "prompt", "words", "tools", "shown"],
+              "properties": {
+                "n": { "type": "integer" },
+                "session": { "type": "string" },
+                "conversation": { "type": "string" },
+                "startedAt": { "type": "number" },
+                "from": { "type": "string" },
+                "prompt": { "type": "string" },
+                "answer": { "type": "string" },
+                "words": { "type": "array", "items": { "type": "string" } },
+                "tools": { "type": "integer" },
+                "shown": { "type": "integer" }
+              }
+            }
+          },
+          "text": { "type": "string" }
+        }
+      },
+      "cli": { "positional": ["session"], "print": "text", "usage": "turns <session or callsign>" }
+    },
+    "markdown": {
+      "scope": "system",
+      "description": "Export selected Brief turns in reading order. Omitting the range selects the entire worker. Review text for secrets before sharing.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["session"],
+        "properties": {
+          "session": { "type": "string", "minLength": 1, "description": "Session ID or callsign." },
+          "from": { "type": "integer", "minimum": 1, "description": "First turn, inclusive." },
+          "through": { "type": "integer", "minimum": 1, "description": "Last turn, inclusive." },
+          "turns": { "type": "string", "description": "Comma-separated turns and inclusive ranges, e.g. 1,3-5." },
+          "digest": { "type": "string", "description": "Digest from turns. Reject if the turn index changed. Activity within a turn is read at export." },
+          "include": { "type": "string", "description": "Comma-separated categories. Defaults to prompts,words,answers. Also available: tools,peers,timing,shown." }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "required": ["filename", "text"],
+        "properties": { "filename": { "type": "string" }, "text": { "type": "string" } }
+      },
+      "cli": { "positional": ["session"], "print": "text", "usage": "markdown <session or callsign> [--from N --through N | --turns 1,3-5] [--include prompts,words,answers] [--digest hash]" }
+    }
+  },
+  "guidance": {
+    "brief": "Export a Brief as Markdown. Find turn numbers with tower x exports turns <session or callsign>, then tower x exports markdown <session> --turns 1,3-5.",
+    "full": "Use the session ID and --digest from turns to keep the same selection if the worker is active. Choose --from 2 --through 4 for one range. Without a range every turn is included. --include prompts,words,answers is the default. Add tools for summaries (can contain commands), peers for outgoing messages, timing for timestamps and shown for showing events without files. Review the result before sharing."
+  }
+}

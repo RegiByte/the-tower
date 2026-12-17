@@ -1,0 +1,23 @@
+{
+  "provides": "exports",
+  "major": 1,
+  "names": [
+    "verbs.turns",
+    "verbs.markdown",
+    "client.picker.js#openPicker",
+    "client.selection.js#gestures",
+    "words.turns",
+    "words.turns.--session",
+    "words.turns.positional.0.session",
+    "words.turns.print.text",
+    "words.markdown",
+    "words.markdown.--session",
+    "words.markdown.--from",
+    "words.markdown.--through",
+    "words.markdown.--turns",
+    "words.markdown.--digest",
+    "words.markdown.--include",
+    "words.markdown.positional.0.session",
+    "words.markdown.print.text"
+  ]
+}
