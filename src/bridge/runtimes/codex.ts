@@ -6,7 +6,7 @@
  * screen, once its composer is drawn. A tool's permission (`PermissionRequest`) names no call, and its input carries a
  * `description` its call's doesn't: it is about the call in flight with its tool and the rest of its input, any of
  * which Codex's sandbox may ask about as it runs. A question is the question tool's call itself. Either is answered as
- * its dialog closes (`UNBLOCKED`), else as its call ends. Its other question tool queues what it asks and returns at
+ * its dialog closes (`DIALOG`), else as its call ends. Its other question tool queues what it asks and returns at
  * once (`QUEUED_TOOL`).
  * A model request is a step of the turn only when it samples. A sampling step can have null token_usage.
  * A compaction's request is the compaction's.
@@ -71,13 +71,11 @@ export const STATE = '\x1b]7501;state='
 const FAILED = `${STATE}error:app=codex`
 
 /**
- * Any state but `blocked` by the same protocol: Codex writes `blocked` once a dialog shows, after the hook that asks,
- * and another state only once the dialog closes (the fixtures, on 0.174.0, and 471 asks on 0.177.4). So each one closes
- * a dialog, if one shows: the ask is answered when the user answers it, not when the call it allowed ends, which can
- * take minutes or never come. A queued question draws no dialog, so writes no `blocked`: its ask keeps its own end.
- * An escape the terminal's reads cut in two leaves the ask to its call's end.
+ * Codex can settle a PermissionRequest automatically. Only a blocked state after the
+ * hook shows a dialog. The next state closes it, even when the allowed call runs for minutes. A queued
+ * question has no such states. A missed close leaves the ask to its call's end.
  */
-const UNBLOCKED = /\x1b\]7501;state=(?!blocked:)[a-z]+:app=codex/g
+const DIALOG = /\x1b\]7501;state=([a-z]+):app=codex/g
 
 type Usage = { input_tokens: number; cached_input_tokens: number; cache_write_input_tokens: number; output_tokens: number }
 
@@ -126,7 +124,7 @@ const happeningsOf = (hook: ModEvent): Happening[] => {
         : [{ ...call, askable: true }, { t: 'tool.started' }]
     }
     case 'PermissionRequest':
-      return [{ t: 'permission.requested', kind: 'permission', request: requestOf(hook.tool_name, hook.tool_input), asked: { tool: String(hook.tool_name), input: calledOf(hook.tool_input) } }]
+      return [{ t: 'permission.review', request: requestOf(hook.tool_name, hook.tool_input) }]
     case 'PostToolUse':
       if (hook.tool_name === QUEUED_TOOL) return queuedCalls(hook).flatMap(({ id }): Happening[] => [{ t: 'tool.done', id }, { t: 'tool.result', id }])
       return [
@@ -148,12 +146,12 @@ const happeningsOf = (hook: ModEvent): Happening[] => {
 }
 
 /**
- * What output says that no hook does: the composer drawn, which counts only while the session boots, a dialog closed,
+ * What output says that no hook does: the composer drawn, which counts only while the session boots, a dialog opened or closed,
  * and a turn that failed.
  */
 const outputOf = (output: string): Happening[] => [
   ...(screenText(output).includes(COMPOSER) ? [{ t: 'composer.drawn' } as const] : []),
-  ...Array.from(output.matchAll(UNBLOCKED), () => ({ t: 'ask.closed' }) as const),
+  ...Array.from(output.matchAll(DIALOG), ([, state]) => ({ t: state === 'blocked' ? 'ask.shown' : 'ask.closed' }) as const),
   ...(output.includes(FAILED) ? [{ t: 'turn.ended', reason: 'error' } as const] : []),
 ]
 
