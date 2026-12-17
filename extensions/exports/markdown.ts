@@ -16,19 +16,26 @@ const fenced = (text: string, language: string) => {
 
 const verbatim = (text: string) => fenced(text, '')
 const parser = new Marked()
-const prose = (raw: string) => raw.replaceAll('<', '&lt;').replace(/!(?=\[)/g, '&#33;')
 
-/** Close even a partial code block before the next speaker. Prose must not introduce HTML or load images. */
-const message = (text: string) => parser.lexer(text).map((token) => {
-  if (token.type === 'code') {
+/** Nested code loses list indentation and quote prefixes during lexing. Tag each escaped character by
+ * its source offset so it can be restored inside code without matching a second copy in the prose. */
+const message = (text: string) => {
+  const tagged = text.replaceAll('\0', '\uFFFD').replace(/<|!(?=\[)/g, (ch, at) => (ch === '<' ? '&lt;' : '&#33;') + '\0' + at + '\0')
+  const tokens = parser.lexer(tagged)
+  const code = new Set<string>()
+  parser.walkTokens(tokens, (token) => {
+    if (token.type === 'code' || token.type === 'codespan') {
+      for (const match of token.raw.matchAll(/\0(\d+)\0/g)) code.add(match[1])
+    }
+  })
+  const body = tokens.map((token) => {
+    if (token.type !== 'code') return token.raw
+    // Close even a partial code block before the next speaker.
     const language = token.lang?.match(/^[a-zA-Z0-9_+#.-]+/)?.[0] ?? ''
     return '\n\n' + fenced(token.text, language) + '\n\n'
-  }
-  if (token.type === 'paragraph' && token.tokens?.map((t) => t.raw).join('') === token.raw) {
-    return token.tokens.map((t) => t.type === 'codespan' ? t.raw : prose(t.raw)).join('')
-  }
-  return prose(token.raw)
-}).join('').trimEnd()
+  }).join('').trimEnd()
+  return body.replace(/(&lt;|&#33;)\0(\d+)\0/g, (_, entity, at) => code.has(at) ? text[Number(at)] : entity)
+}
 
 const activity = (step: Step, include: ReadonlySet<string>): string[] => {
   const timing = include.has('timing')
