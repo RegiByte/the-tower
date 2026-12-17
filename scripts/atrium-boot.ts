@@ -1,7 +1,8 @@
 /**
  * The example renderer boots: `examples/extensions/atrium` opened in headless Chrome over a tower alone, as a config
  * that adds it serves it. It draws the floor and its one worker; a click on the worker opens it, with its tabs and its
- * terminal drawn and its time written. No page error, unhandled rejection, console error or failed load on the way.
+ * terminal drawn and its time written; a press on the tab of the `files` example, whose view positions its own element,
+ * fills the tabs' place with it. No page error, unhandled rejection, console error or failed load on the way.
  *
  *   npm run test:atrium-boot
  *
@@ -16,6 +17,7 @@ import { withTower } from './tower-alone.ts'
 const REPO = path.join(import.meta.dirname, '..')
 const WORKER = '20261009-224645-4080'
 const DRAWN_MS = 15_000
+const example = (id: string) => ({ path: path.join(REPO, 'examples', 'extensions', id) })
 
 function seed(root: string) {
   const hub = path.join(root, 'lab')
@@ -26,7 +28,7 @@ function seed(root: string) {
   return {
     runtimes: { claude: { argv: ['claude'] } },
     projects: { lab: { name: 'lab', hub, repos: [] } },
-    extensions: { quota: { off: true }, atrium: { path: path.join(REPO, 'examples', 'extensions', 'atrium') } },
+    extensions: { quota: { off: true }, atrium: example('atrium'), files: example('files') },
   }
 }
 
@@ -45,9 +47,23 @@ const PARTS = {
   'the worker view': '#worker [data-view="tower/card"]',
   'the Brief tab': '[data-holds="tabs"] [data-tab="tower/brief"]',
   "an extension's tab, Reviews": '[data-holds="tabs"] [data-tab="reviews/thread"]',
+  'the tab of an example extension, Files': '[data-tab="files/explorer"]',
   'the terminal': '[data-view="tower/terminal"] .xterm-screen',
   "the worker's time": `${LINK} [data-since]:not(:empty)`,
 }
+
+const FILES = '[data-tab="files/explorer"]'
+const FILES_VIEW = '[data-view="files/explorer"]'
+
+/** In the page: why the tab of the `files` example, pressed, isn't filled by its view; `undefined` when it is. */
+const unfilled = `(async () => {
+  document.querySelector(${JSON.stringify(FILES)}).click()
+  if (!(await ${drawn(`${FILES_VIEW} .fx`)})) return "it never drew the files tab's view"
+  const height = (el) => Math.round(el.getBoundingClientRect().height)
+  const view = document.querySelector(${JSON.stringify(FILES_VIEW)})
+  const [has, room] = [height(view), height(view.closest('[data-holds="views"]'))]
+  return has > 0 && has === room ? undefined : "the files tab's view is " + has + ' px high, in a place of ' + room
+})()`
 
 await withTower('atrium-boot', seed, async (url) => {
   const { missing, errors } = await withPage(`${url}/r/atrium/`, {}, async (page) => {
@@ -56,11 +72,13 @@ await withTower('atrium-boot', seed, async (url) => {
       if (!(await page.eval(drawn(css)))) missing.push(`it never drew ${what}`)
       else if (css === LINK) await page.eval(`document.querySelector(${JSON.stringify(LINK)}).click()`)
     }
+    const blank = missing.length ? undefined : await page.eval(unfilled)
+    if (blank) missing.push(String(blank))
     return { missing, errors: page.errors }
   })
   const failed = [...missing, ...errors]
   if (failed.length) throw new Error(`the example renderer did not boot clean:\n  ${failed.join('\n  ')}`)
-  console.log(`drawn: ${Object.keys(PARTS).join(', ')}`)
+  console.log(`drawn: ${Object.keys(PARTS).join(', ')}, the Files view filling its tab`)
 }).catch((err: Error) => {
   console.error(err.message)
   process.exitCode = 1
