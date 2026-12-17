@@ -127,15 +127,18 @@ Modules are imported by their whole address, so a host works in a classic script
 `ask(text, verb)` in `/lib/chrome.js` is a confirm dialog for any renderer (lend it as `confirm: ask`), and `asking()`
 says whether it waits, so your keys stand back.
 
-**Where a view's element stands.** A view at `pane` scale wants an element of a set height that is a flex column, in a
-parent with `position: relative`: `tower/terminal` fills the nearest positioned parent, and the whole page where there
-is none. The place a worker view marks for its tabs' views (`data-holds="views"`) is positioned, so a tab's element
-fills it:
+**Where a view's element stands.** The element you hand to `mountView` is the view's to style: its CSS may set the
+element's own `position` or `display`, and outweighs yours. So give each view an element of its own, and put what
+places, sizes or hides it on a parent of yours. A view at `pane` scale wants that element to be a flex column of a set
+height, in a parent that is positioned: `tower/terminal` fills the nearest positioned parent, and the whole page where
+there is none. The place a worker view marks for its tabs' views (`data-holds="views"`) is positioned, so a tab's body
+fills it, with the view's element in the body:
 
 ```css
-.main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; } /* the main pane's view */
+.main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; } /* the main pane */
 .tab-body { position: absolute; inset: 0; display: flex; flex-direction: column; }           /* a tab's, in that place */
 .tab-body[hidden] { display: none; }
+.view { flex: 1; min-height: 0; display: flex; flex-direction: column; }                     /* the view's, in either */
 ```
 
 **What the core's views ask of `run` and `display`.** A view gets no answer it can draw when your kit does nothing, so
