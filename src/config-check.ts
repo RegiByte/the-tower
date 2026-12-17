@@ -10,7 +10,7 @@ import { contributedRenderers, heldLine, heldRenderers, offeredThemes, guidanceO
 import { zodOf } from './shared/json-schema.ts'
 import { discover } from './extensions.ts'
 import { API_VERSION } from './shared/api.ts'
-import { declaredOf, defaultRenderer, layoutProblems, layoutReachOf, renderersOf, themesOf, unrooted } from './renderers.ts'
+import { declaredOf, defaultRenderer, layoutProblems, layoutReachOf, renderersOf, themedAs, themesOf, unrooted } from './renderers.ts'
 import type { Layout } from './shared/regions.ts'
 import { GuidanceConfig, type ViewDecl } from './shared/extensions.ts'
 import { SHELF_KINDS, shelfProblem } from './shelf.ts'
@@ -336,11 +336,25 @@ const projectProblems = (config: Config, id: string, project: Project, renderers
 }
 
 /**
- * A warning for each renderer's `theme` that no accepted extension offers, and for each theme to load, the active one or
- * the config's, whose stylesheet isn't a file: its pages load nothing for it.
+ * A warning for each `theme` or `themes` of a renderer that draws in another's themes, which only the other's keys
+ * change; for each other renderer's `theme` that no accepted extension offers; and for each theme to load, the active
+ * one or the config's, whose stylesheet isn't a file: its pages load nothing for it.
  */
-const themeProblems = (config: Config, offered: Record<string, OfferedTheme[]>): ConfigProblem[] => {
+const themeProblems = (config: Config, offered: Record<string, OfferedTheme[]>, renderers: Renderer[]): ConfigProblem[] => {
+  const drawsIn = new Map(renderers.map((r) => [r.name, themedAs(r)]))
+  const elsewhere = (name: string) => (drawsIn.get(name) ?? name) !== name
+  const unread = Object.entries(config.renderers ?? {}).flatMap(([name, r]): ConfigProblem[] =>
+    !elsewhere(name)
+      ? []
+      : (['theme', 'themes'] as const)
+          .filter((key) => r?.[key] !== undefined)
+          .map((key) => {
+            const of = drawsIn.get(name)!
+            return { level: 'warn', key: `renderers.${name}.${key}`, problem: `${name} draws in ${of}'s themes (\`themesOf\` in its renderer.json), so this key changes nothing: set renderers.${of}.${key}, which ${of} draws in too` }
+          }),
+  )
   const unoffered = Object.entries(config.renderers ?? {}).flatMap(([name, r]): ConfigProblem[] => {
+    if (elsewhere(name)) return []
     const theme: unknown = r?.theme
     if (typeof theme !== 'string' || (offered[name] ?? []).some((t) => t.id === theme)) return []
     const ids = (offered[name] ?? []).map((t) => t.id)
@@ -357,7 +371,7 @@ const themeProblems = (config: Config, offered: Record<string, OfferedTheme[]>):
   const missing = Object.entries(themes).flatMap(([name, files]) =>
     files.filter((file) => !statSync(file, { throwIfNoEntry: false })?.isFile()).map((file): ConfigProblem => ({ level: 'warn', key: `renderers.${name}.themes`, problem: `${file} is no file: its pages load nothing for it` })),
   )
-  return [...unoffered, ...missing]
+  return [...unread, ...unoffered, ...missing]
 }
 
 /** Every problem of a config read from its file, each at the key it is at. */
@@ -398,7 +412,7 @@ export const configProblems = (config: Config): ConfigProblem[] => {
     ...checked('renderers', () => renderersOf(config, contributed)),
     ...unknownKeysEach('renderers', config.renderers, RENDERER_KEYS),
     ...checked('renderers', () => themesOf(config, {})),
-    ...themeProblems(config, offeredThemes(extensions.resolved.accepted.values())),
+    ...themeProblems(config, offeredThemes(extensions.resolved.accepted.values()), renderers ?? []),
     ...unrooted(config, contributed).map((name): ConfigProblem => ({ level: 'warn', key: `renderers.${name}`, problem: Object.hasOwn(held, name) ? heldLine(name, held[name]) : 'sets no "root", and no accepted extension contributes it: it serves nothing until one does, or give it the directory its built files are in' })),
     ...(renderers ?? []).flatMap((r): ConfigProblem[] => (r.problem ? [{ level: 'warn', key: `renderers.${r.name}`, problem: `${r.root}/${r.problem}: it declares no regions` }] : [])),
     ...(renderers ? checked('renderer', () => defaultRenderer(config, renderers, held)) : []),
