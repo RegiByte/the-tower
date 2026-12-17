@@ -79,6 +79,12 @@ export type Neutral =
   | { t: 'permission.requested'; agent?: string; kind: AskKind; queued?: true; call?: string; request?: string; asked?: { tool: string; input: Record<string, unknown> } }
   /** The user answered an ask: `once`, `always`, `reject`, or a question's answer (`answered`); `request`, which one. */
   | { t: 'permission.answered'; agent?: string; reply: string; request?: string }
+  /**
+   * The dialog the runtime showed closed: the user answered the oldest of the loop's asks that shows one (not a queued
+   * one). For a runtime that shows its dialogs one at a time and says one closed without naming it (Codex's terminal
+   * state), before the call it asked about ends.
+   */
+  | { t: 'ask.closed'; agent?: string }
   | { t: 'notified'; agent?: string; kind: string }
   | { t: 'measured'; context?: number; cost?: { usd: number }; rateLimits: RateLimit[] }
   /** What one model request cost, for a runtime that says it besides its running total: the next `measured` cost holds it. */

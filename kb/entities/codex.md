@@ -4,8 +4,8 @@
   "name": "Codex",
   "summary": "The Codex CLI's TUI, the tower's third runtime: one session per worker in a real PTY, configured by -c overrides alone and read through hooks the tower declares and trusts per session.",
   "in": "tower",
-  "reviewed": "2026-12-16",
-  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex.ts#FAILED", "hub/src/bridge/runtimes/codex-lines.ts#failedLine", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/runtimes/codex-asks.ts#readCodexDialog", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
+  "reviewed": "2026-12-17",
+  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex.ts#STATE", "hub/src/bridge/runtimes/codex-lines.ts#statedLine", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/runtimes/codex-asks.ts#readCodexDialog", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
   "links": [
     { "to": "host-daemon", "verb": "posts to", "carries": "every hook event Codex raises, by the same curl command Claude's hooks use, on the hooks socket" }
   ]
@@ -74,20 +74,24 @@ context use.
 error or a dropped connection is tried up to six times, while a refused request, a spent usage limit or a full context
 fails at the first. Codex's terminal does say it: by the program status protocol (OSC 7501) it writes
 `state=error:app=codex` once, after the last attempt, and never for a request it tries again. The normalizer reads
-that escape as the turn's end with an error ([`FAILED`](ref:hub/src/bridge/runtimes/codex.ts#FAILED)),
+that escape as the turn's end with an error ([`STATE`](ref:hub/src/bridge/runtimes/codex.ts#STATE)),
 so the worker is `failed` until its next prompt. The failed attempt's hook holds the error in Codex's words
 (`turn.error`): the latest is what the card and the turn say it failed with. A resume
 writes no escape again: the worker is idle, and its Brief keeps the error on the turn that failed, read from the log of
-the session that ran it. It is the one line of a started
+the session that ran it. The lines with this protocol's escapes are the only lines of a started
 session's output its facts read, found in the log's bytes without parsing any other
-([`failedLine`](ref:hub/src/bridge/runtimes/codex-lines.ts#failedLine)). Known limit: an escape cut across two of the
+([`statedLine`](ref:hub/src/bridge/runtimes/codex-lines.ts#statedLine)). Known limit: an escape cut across two of the
 terminal's reads is missed, and the worker reads as working until its next event. A prompt queued behind a
 request that fails for good joins its turn, which carries on and answers it, so nothing failed and Codex writes none.
 
 **Its asks.** A permission is `PermissionRequest`, which names no call and adds a `description` to the call's input:
 the ask is keyed by the call's tool and input, tied to the call in flight with them (any of Codex's calls may ask, its
-sandbox deciding as it runs), and the call's `PostToolUse` answers it; a denial ends the turn. A question is the
-question tool's own call (`request_user_input`), its dialog up while the call runs. Both are answered by keys
+sandbox deciding as it runs); a denial ends the turn. A question is the
+question tool's own call (`request_user_input`), its dialog up while the call runs. Codex shows one dialog at a time
+and writes `state=blocked` once it shows, after the hook that asks, and another state only once it closes: that
+other state answers the oldest ask that shows a dialog (`ask.closed`) as the user answers it, not as the allowed call
+ends, which can take minutes or never be reported. The call's `PostToolUse` answers it too, for an escape cut in two.
+A queued question draws no dialog, so no state ends its ask. Both are answered by keys
 ([`codexAsks`](ref:hub/src/bridge/runtimes/codex-asks.ts#codexAsks), [[ask-by-keys]]): a permission's "Yes, proceed"
 or its "No", never its "don't ask again", which writes a rule into the user's own Codex config and stays the
 terminal's; a denial takes no reason. A question's own answer is its notes on the "None of the above" Codex adds to

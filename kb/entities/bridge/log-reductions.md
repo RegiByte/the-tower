@@ -4,7 +4,7 @@
   "name": "Log reductions",
   "summary": "Pure functions over session logs and streams: status, facts, screens, conversations, briefs, resume chains, messages, leftovers and peer names, rate-limit readings, stats, and the board that gathers them for every renderer.",
   "in": "bridge",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-17",
   "refs": ["hub/src/bridge/defaults.ts#runtimeDefaults", "hub/src/bridge/defaults.ts#reportedModels", "hub/src/bridge/status.ts#nextState", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/status.ts#tied", "hub/src/bridge/status.ts#identityOf", "hub/src/bridge/blocked.ts#blockedBy", "hub/src/bridge/facts.ts#factsAfter", "hub/src/bridge/rate-limits.ts#accountLimits", "hub/src/bridge/stats.ts#stats", "hub/src/bridge/messages.ts#deliveries", "hub/src/bridge/messages.ts#delivered", "hub/src/bridge/messages.ts#receipts", "hub/test/stats.test.ts", "hub/src/bridge/screen.ts#snapshot", "hub/src/bridge/screen.ts#lastFrame", "hub/src/bridge/status.ts#withLiveness", "hub/src/bridge/turns.ts#briefOf", "hub/src/bridge/screen.ts#mirrorOf", "hub/src/bridge/screen.ts#headlessTerminal", "hub/test/screen.test.ts", "hub/src/bridge/conversation.ts#conversationsAfter", "hub/src/bridge/chains.ts#threads", "hub/src/bridge/resources.ts#resources", "hub/src/bridge/resources.ts#sessionClaudes", "hub/src/bridge/resources.ts#registrationFile", "hub/src/bridge/board.ts#board", "hub/src/bridge/folds.ts#foldBoard", "hub/src/bridge/life.ts#lifeOf", "hub/src/bridge/verbs.ts", "hub/src/bridge/checkouts.ts", "hub/src/bridge/worktrees.ts", "hub/src/bridge/retention.ts", "hub/src/bridge/landed.ts"]
 }
 ---
@@ -14,8 +14,8 @@ never a runtime's raw fields ([[runtime-normalizers]]):
 
 - [`nextState`](ref:hub/src/bridge/status.ts#nextState): `booting | blocked | idle | working | needs_input | watching |
   done | failed | exited`, with `since`. Until Claude raises its first hook, output is read for a screen that holds
-  the session before it starts ([`blockedBy`](ref:hub/src/bridge/blocked.ts#blockedBy), [[attention-list]]); after it, only for the escape a Codex
-  writes as its turn fails ([[codex]]). Classic
+  the session before it starts ([`blockedBy`](ref:hub/src/bridge/blocked.ts#blockedBy), [[attention-list]]); after it, only for the escapes a Codex
+  writes as its state changes: its turn fails, or a dialog closes ([[codex]]). Classic
   hooks decide most transitions; a `Stop` listing a running background task or a cron is `watching`, any other
   `done` ([[watching-status]]); the mod's `turn.complete` and `tower.tool.abandoned` decide interrupts and failures (a
   turn ending in an error or a refusal is `failed`). A compaction runs from its `PreCompact` to its `SessionStart`
@@ -38,10 +38,11 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   `ask` and raise no dialog (Skill, SendMessage, as in `peer-sender`): its identity matches no request. Calls alike
   (one tool, one input) can't be told apart, so their asks name no call until all but one have ended; one ending ends
   one ask alike. opencode's asks name their call and their request (`permission.asked`,
-  `form.created`), and its replies name the request. An ask ends with its request's reply, its call's result (Claude's
+  `form.created`), and its replies name the request. An ask ends with its request's reply, its dialog closing (the
+  oldest of its loop's asks that shows one: Codex's terminal state, [[codex]]), its call's result (Claude's
   `tower.tool.result`: the tail skims `PostToolUse` to its name), or the end of the turn of the loop that raised it.
-  A `queued` ask (Codex's queued questions, [[codex]]) doesn't stop its loop, so those that do come before it, and its
-  call's result doesn't end it: its call stays in flight until its reply or the turn's end.
+  A `queued` ask (Codex's queued questions, [[codex]]) doesn't stop its loop, so those that do come before it, and neither a dialog closing nor its
+  call's result ends it: its call stays in flight until its reply or the turn's end.
   A call in flight keeps the tool and input it was called with and the loop that called it. A subagent's turn end
   drops its calls; the main loop's drops every call but those an ask still standing is about: a background
   subagent's ask outlives the main loop's stop, its call with it (`subagent-permission`), while an interrupt that
