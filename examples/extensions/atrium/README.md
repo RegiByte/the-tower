@@ -55,8 +55,8 @@ The worker's header, Brief, Changes and the rest are the tower's views, so they 
 
 Change the files in your copy; delete what you don't want. Rename it at `id` and `renderers` in `extension.json`.
 
-For types in your editor, run [`tower types .`](../../../docs/extending/library.md#types-outside-the-checkout) and
-`npm install --save-dev @types/node` in your copy, with a `tsconfig.json` of:
+For types in your editor, run [`tower types .`](../../../docs/extending/library.md#types-outside-the-checkout) in your
+copy, with a `tsconfig.json` of:
 
 ```json
 { "extends": "./.tower/tsconfig.json", "compilerOptions": { "allowJs": true, "checkJs": true }, "include": ["client"] }
