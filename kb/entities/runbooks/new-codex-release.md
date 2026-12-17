@@ -9,7 +9,7 @@
 }
 ---
 **Symptom.** The tower reads [[codex]]'s hook events, the hash it trusts a hook by, a few `-c` keys and flags, its
-model list, the escape it writes as a turn fails or a dialog closes, and the dialogs it answers by keys, each listed with where it is read in
+model list, the escape it writes as a turn fails or a dialog opens or closes, and the dialogs it answers by keys, each listed with where it is read in
 [`CODEX_SURFACES`](ref:hub/src/shared/codex.ts#CODEX_SURFACES); they change between releases, and Codex ships often.
 When one drifts, nothing crashes: the board goes quietly wrong, or a changed hook hash brings back Codex's "Hooks need
 review" screen and the tower's hooks stop running. A card whose session runs a Codex outside

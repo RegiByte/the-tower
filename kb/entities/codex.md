@@ -84,7 +84,9 @@ session's output its facts read, found in the log's bytes without parsing any ot
 terminal's reads is missed, and the worker reads as working until its next event. A prompt queued behind a
 request that fails for good joins its turn, which carries on and answers it, so nothing failed and Codex writes none.
 
-**Its asks.** A permission is `PermissionRequest`, which names no call and adds a `description` to the call's input:
+**Its asks.** Codex can settle a `PermissionRequest` automatically. Only `state=blocked` makes the latest
+check a permission the user must answer. A missed opening escape leaves the worker reading as working.
+The hook names no call and adds a `description` to the call's input:
 the ask is keyed by the call's tool and input, tied to the call in flight with them (any of Codex's calls may ask, its
 sandbox deciding as it runs); a denial ends the turn. A question is the
 question tool's own call (`request_user_input`), its dialog up while the call runs. Codex shows one dialog at a time

@@ -38,13 +38,14 @@ export type CallInFlight = { call: string; tool: string; input: Record<string, u
 /**
  * `since` is when the session entered `status`, in seconds since its start. `blocked`: the screen a `blocked` session
  * shows, which has started nothing to compact. `asks`: what it waits on the user to answer, none when absent.
+ * `review`: the latest permission check that may show a dialog, keyed by the tool and input.
  * `calls`: the tool calls in flight whose permission check is to come or said the user will be asked, until each
  * ends, and those a queued ask is about, until it is answered: Claude's `PermissionRequest` names no call, only its tool and input, which name the call. `loop`: while its asks hold it
  * `needs_input`, the status its loops are in beneath them, which it goes back to once they are answered.
  */
 export type SessionState =
-  | { status: 'blocked'; since: number; blocked: BlockedKind; compaction?: undefined; asks?: undefined; calls?: undefined }
-  | { status: Unblocked; since: number; compaction?: Compaction; blocked?: undefined; asks?: readonly Ask[]; calls?: readonly CallInFlight[]; loop?: Unblocked }
+  | { status: 'blocked'; since: number; blocked: BlockedKind; compaction?: undefined; review?: undefined; asks?: undefined; calls?: undefined }
+  | { status: Unblocked; since: number; compaction?: Compaction; blocked?: undefined; review?: string; asks?: readonly Ask[]; calls?: readonly CallInFlight[]; loop?: Unblocked }
 
 /**
  * The status the main loop's event moves it to, when it moves it. A turn the user interrupts ends with no stop (Esc
@@ -192,17 +193,24 @@ const endedCall = (asks: readonly Ask[] | undefined, ended: CallInFlight | undef
  * foreground subagent's call with no end. A call's end is its result, failure or abandonment:
  * Claude's `PostToolUse` names its call too, but the tail skims it to its name (`skimClaude`), and its result follows.
  */
-const asksAfter = ({ asks, calls }: SessionState, event: NormalEvent): Pick<SessionState, 'asks' | 'calls'> => {
+const asksAfter = ({ asks, calls, review }: SessionState, event: NormalEvent): Pick<SessionState, 'asks' | 'calls' | 'review'> => {
   if (event[1] === 'x') return {}
-  if (event[1] !== 'e') return { asks, calls }
+  if (event[1] !== 'e') return { asks, calls, review }
   const happening = event[2]
   switch (happening.t) {
     case 'tool.call':
-      return { asks, calls: [...(calls ?? []), { call: happening.id, tool: happening.tool, input: happening.input, ...(happening.agent !== undefined && { agent: happening.agent }), ...(happening.askable && { asked: true as const }) }] }
+      return { asks, review, calls: [...(calls ?? []), { call: happening.id, tool: happening.tool, input: happening.input, ...(happening.agent !== undefined && { agent: happening.agent }), ...(happening.askable && { asked: true as const }) }] }
     case 'tool.checked': {
       if (happening.result.decision === 'ask') return { asks, calls: calls?.map((c) => (c.call === happening.id ? { ...c, asked: true } : c)) }
       const left = calls?.filter((c) => c.call !== happening.id)
       return { asks, calls: left?.length ? left : undefined }
+    }
+    case 'permission.review':
+      return { asks, calls, review: happening.request }
+    case 'ask.shown': {
+      if (review === undefined) return { asks, calls }
+      const ask: Ask = { kind: 'permission', since: event[0], request: review, as: review }
+      return { asks: tied(withAsk(asks, ask), calls), calls }
     }
     case 'permission.requested': {
       const { kind, agent, queued, request, call, asked } = happening
@@ -214,7 +222,7 @@ const asksAfter = ({ asks, calls }: SessionState, event: NormalEvent): Pick<Sess
       const answered = (ask: Ask) => ask.request !== undefined && ask.request === happening.request
       const queued = asks?.find((ask) => ask.queued && answered(ask))
       const left = queued ? calls?.filter((c) => c.call !== queued.call) : calls
-      return { asks: without(asks, answered), calls: left?.length ? left : undefined }
+      return { asks: without(asks, answered), review: review === happening.request ? undefined : review, calls: left?.length ? left : undefined }
     }
     case 'ask.closed': {
       const oldest = asks?.find((ask) => !ask.queued && ask.agent === happening.agent)
@@ -227,7 +235,7 @@ const asksAfter = ({ asks, calls }: SessionState, event: NormalEvent): Pick<Sess
       const ended = calls?.find((c) => c.call === happening.id)
       const left = calls?.filter((c) => c.call !== happening.id)
       const kept = left?.length ? left : undefined
-      return { asks: tied(endedCall(asks, ended, happening.id), kept), calls: kept }
+      return { review, asks: tied(endedCall(asks, ended, happening.id), kept), calls: kept }
     }
     case 'turn.ended':
     case 'turn.stopped': {
@@ -236,7 +244,7 @@ const asksAfter = ({ asks, calls }: SessionState, event: NormalEvent): Pick<Sess
       return { asks: left, calls: kept?.length === calls?.length ? calls : kept?.length ? kept : undefined }
     }
     default:
-      return { asks, calls }
+      return { asks, calls, review }
   }
 }
 
@@ -259,13 +267,13 @@ export const nextState = (state: SessionState, event: NormalEvent): SessionState
     return { status: 'blocked', since: state.status === 'blocked' ? state.since : event[0], blocked: screen }
   }
   const compaction = compactionAfter({ status: held, since: state.since, compaction: state.compaction }, event)
-  const { asks, calls } = asksAfter(state, event)
+  const { asks, calls, review } = asksAfter(state, event)
   const status = holds(asks) ? 'needs_input' : loop
   const beneath = status === loop ? undefined : loop
-  if (status === state.status && compaction === state.compaction && asks === state.asks && calls === state.calls && beneath === state.loop) return state
+  if (status === state.status && compaction === state.compaction && review === state.review && asks === state.asks && calls === state.calls && beneath === state.loop) return state
   return {
     status, since: status === state.status ? state.since : event[0],
-    ...(compaction && { compaction }), ...(asks && { asks }), ...(calls && { calls }), ...(beneath && { loop: beneath }),
+    ...(compaction && { compaction }), ...(review && { review }), ...(asks && { asks }), ...(calls && { calls }), ...(beneath && { loop: beneath }),
   }
 }
 
