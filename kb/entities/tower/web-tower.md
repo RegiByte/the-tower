@@ -56,7 +56,8 @@ what waits on them flash, with an arrow at the sidebar's edge to those scrolled 
 a tray under its workers ([[collection-trays]]). Drafts are the drafts extension's ([[collections]], [[corkboard]]):
 a draft starts a worker through the page's new-worker dialog or is submitted to a running one; a view starts a worker
 through the same dialog with `kit.spawn` and stays where it is. The dialog draws a choice of runtime only when the
-config runs more than one, Claude first and picked, and redraws its runtime part (commands, model, effort) from
+config runs more than one, Claude first and picked, a runtime an extension contributes among them while it runs
+([[runtime-extensions]]), and redraws its runtime part (commands, model, effort) from
 `board.runtimes[id]` ([`providerHtml`](ref:hub/src/shared/spawn-form.ts#providerHtml)): a runtime whose list may miss
 models it runs takes any model or effort typed and chosen by Enter (the combobox's `custom`), the list as suggestions,
 with a note when the id isn't in it ([[opencode]]); the effort's options follow the model. Its

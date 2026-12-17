@@ -149,13 +149,18 @@ export const spawnForm = (f: Floor, entries: Iterable<[string, unknown]>): Spawn
 }
 
 /**
- * Why `runtime` can't start a worker: the tower knows no such runtime, or the config doesn't run it. Empty when it
- * can. `known`: every runtime the tower knows (`RUNTIMES`).
+ * Why `runtime` can't start a worker: the board lists every runtime the tower runs now (`board.runtimes`), so one
+ * missing is one the config doesn't name, or one no running extension contributes: an extension of its id that isn't
+ * running is named with its state. Empty when it can.
  */
-export const runtimeRefusal = (board: Board, runtime: string, known: readonly string[]): string => {
+export const runtimeRefusal = (board: Board, runtime: string): string => {
   if (board.runtimes[runtime]) return ''
-  if (!known.includes(runtime)) return `The tower knows no runtime "${runtime}": it runs ${known.join(', ')}.`
-  return `The config doesn't run ${runtime}: add "runtimes": {"${runtime}": {"argv": ["${runtime}"]}} to config.json (docs/config.md), then \`tower config check\`.`
+  const runs = `The tower runs no runtime "${runtime}" now: it runs ${Object.keys(board.runtimes).join(', ')}.`
+  // An extension of the runtime's id that isn't running: the config may well name the runtime already.
+  const halted = board.extensions.find((e) => e.id === runtime && e.state !== 'started')
+  return halted
+    ? `${runs} The extension ${runtime} is ${halted.state} (\`tower extensions\`): a runtime it contributes runs once it does.`
+    : `${runs} Add "runtimes": {"${runtime}": {"argv": ["${runtime}"]}} to config.json (docs/config.md), then \`tower config check\`; a runtime an extension contributes, under its id, runs once the extension does too (\`tower extensions\`).`
 }
 
 /** The efforts a form offers on `model`: that model's when it is listed, else every listed model's. */

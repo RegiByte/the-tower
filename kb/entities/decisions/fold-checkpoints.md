@@ -6,7 +6,7 @@
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-07",
-  "reviewed": "2026-12-12",
+  "reviewed": "2026-12-17",
   "refs": ["hub/src/checkpoints.ts#foldLog", "hub/src/checkpoints.ts#FOLD", "hub/src/checkpoints.ts#sourceHash", "hub/src/checkpoints.ts#writeCheckpoint", "hub/src/tail.ts#readHeader", "hub/src/tail.ts#readEvents", "hub/src/tail.ts#factEvents", "hub/src/system.ts#watchSystem", "hub/src/cli.ts", "hub/src/archive.ts#archiveLog", "hub/src/shared/paths.ts#systemPaths", "hub/test/checkpoints.test.ts"],
   "links": [
     { "to": "system-root", "verb": "writes", "carries": "cache/facts/<id>.v8: a checkpoint per log, moved to its last full line by each fold that read past it" }
@@ -30,7 +30,10 @@ to the new offset when it read anything. A checkpoint is `{fold, header, offset,
 - **The fold hash is derived, never bumped by hand**: [`FOLD`](ref:hub/src/checkpoints.ts#FOLD) is a sha256 of the
   source of `src/checkpoints.ts` and every module it imports by a relative path to run, transitively
   ([`sourceHash`](ref:hub/src/checkpoints.ts#sourceHash)): the fold steps, the event filter and readers in `tail.ts`.
-  A change to any of them retires every checkpoint at the next start; a comment or type change in one does too,
+  A log of a runtime an extension contributes is keyed by `FOLD` and its module's source hash, or `none` while nothing
+  contributes it ([[runtime-extensions]]): editing that module refolds its sessions only, and a session broken for
+  want of its reader is folded again from its start once the reader returns. The library's `/lib/…` imports are
+  followed into `src/lib`. A change to any of them retires every checkpoint at the next start; a comment or type change in one does too,
   costing one cold start. Imports are read from statements at a line's start and from dynamic `import('./…')`, so a
   path quoted in a comment is not one. A type-only statement (`import type`, `export type … from`) is erased before the
   code runs and is not followed, so a type reaching the board and `API_VERSION` doesn't retire every checkpoint at
@@ -49,7 +52,10 @@ to the new offset when it read anything. A checkpoint is `{fold, header, offset,
   that checkpoint holds without inflating the archive ([[log-retention]]).
 - **Readers**: [`watchSystem`](ref:hub/src/system.ts#watchSystem), `tower ls` and `tower kill`
   ([`readSessions`](ref:hub/src/cli.ts#readSessions)), bare `tower down` checking for a session mid-turn
-  ([`refuseCuttingOff`](ref:hub/src/cli.ts#refuseCuttingOff)), and `archiveLog`. Screens and single-log reads (`tower resume`, a brief)
+  ([`refuseCuttingOff`](ref:hub/src/cli.ts#refuseCuttingOff)), and `archiveLog`. The CLI's readers first load the
+  runtimes the config's extensions contribute, once per process
+  ([`loadRuntimes`](ref:hub/src/runtime-modules.ts#loadRuntimes)), so a contributed runtime's log is folded by its
+  reader and keyed by its module's hash. Screens and single-log reads (`tower resume`, a brief)
   read the log whole and keep no checkpoint.
 
 [`test/checkpoints.test.ts`](ref:hub/test/checkpoints.test.ts) resumes every fixture from a checkpoint at every event

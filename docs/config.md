@@ -72,7 +72,7 @@ its floor's preferred one.
 
 | Key | Takes | Unset |
 |---|---|---|
-| `runtimes` | What serves each runtime's own harness, by runtime: `claude`, `opencode` and `codex`; a runtime the tower doesn't know is a fail. See [Runtimes](#runtimes). | required, with `claude.argv` |
+| `runtimes` | What serves each runtime's own harness, by runtime: `claude`, `opencode`, `codex`, or one an extension contributes; a runtime the tower doesn't know is a fail. See [Runtimes](#runtimes). | required, with `claude.argv` |
 | `env` | Variables added to every session's environment. They are scrubbed with the parent session's: a parent session's markers (`CLAUDECODE`, `CLAUDE_CODE_SESSION*`, `TOWER_SESSION_ID`, …) set here are dropped. | none |
 | `projects` | The floors, by id (letters, digits, `_`, `-`; never `_tower`, the tower-wide collections' folder): see [Projects](#projects). | required |
 | `collections` | The collections every project has, by id: see [Collections](#collections). | none |
@@ -142,7 +142,12 @@ Each project is a floor. Its sessions start in the hub; the repos are the other 
 
 `runtimes` holds what serves one runtime's own harness, keyed by the runtime, at the top level and in each project.
 The tower runs `claude`, whose entry is required, and `opencode` (v2, tested on 2.2.5 to 2.4.5) and `codex` (the Codex
-CLI, tested on 0.174.0 to 0.177.3), whose entries turn them on: a spawn of a runtime the config leaves out is refused. `env` stays at the top level, since it reaches every session.
+CLI, tested on 0.174.0 to 0.177.3), whose entries turn them on: a spawn of a runtime the config leaves out is refused. An extension
+can contribute a runtime of its own, under its id ([An extension's runtime](extending/extensions.md#an-extensions-runtime)):
+`runtimes.<id>.argv` names its command as for the core's, and a worker of it starts on floors where the extension is
+on. An id that is neither the core's nor one an extension declares is a fail. One whose extension is off or refused is
+no problem, so turning the extension off stays a config edit: the tower starts none of its sessions until the extension
+runs, and a spawn of one says why. `env` stays at the top level, since it reaches every session.
 
 | Key | Takes | Unset |
 |---|---|---|

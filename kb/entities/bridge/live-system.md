@@ -4,8 +4,8 @@
   "name": "Live system",
   "summary": "watchSystem: every session log folded and tailed, every stream an extension folds kept current, every collection's items and review threads (the policies extension's runs and approvals among the streams), the host's live set, the terms daemon's shells, the jobs log and the jobs daemon's jobs, leftover processes, the peer names of running Claudes and every project dir's git, read as it changes, with an onChange for renderers.",
   "in": "bridge",
-  "reviewed": "2026-12-16",
-  "refs": ["hub/src/system.ts#watchSystem", "hub/src/collections.ts#scanCollections", "hub/src/tail.ts#tailLog", "hub/src/tail.ts#factEvents", "hub/src/bridge/facts.ts#stepAfter", "hub/src/checkpoints.ts#foldLog", "hub/src/machine.ts#hostLive", "hub/src/machine.ts#scanProcesses", "hub/src/machine.ts#resourcesIn", "hub/src/machine.ts#peersIn", "hub/src/logged.ts#serially", "hub/src/tower/stores.ts#storesOf", "hub/src/system.ts#foldOn", "hub/src/bridge/streams.ts#streamFacts", "hub/src/worktrees.ts#readRepo", "hub/src/logged.ts", "hub/src/repo-reader.ts", "hub/src/repo-watch.ts#watchRepos", "hub/src/subscribe.ts#subscribe", "hub/src/logged.ts#exitUnwatched", "hub/src/bridge/repo-changes.ts#staleOf", "hub/src/bridge/repo-changes.ts#settleHandlers", "hub/src/worktrees.ts#rereadRepo", "hub/src/bridge/worktrees.ts#readsSince", "hub/src/worktrees.ts#rereadRefs", "hub/src/worktrees.ts#rereadCheckouts", "hub/src/git.ts#ahead", "hub/src/bridge/worktrees.ts#projectRefs", "hub/src/bridge/worktrees.ts#projectReading", "hub/src/private-index.ts#privateIndex", "hub/src/private-index.ts#copyIndex", "hub/src/private-index.ts#sweepIndexes"],
+  "reviewed": "2026-12-17",
+  "refs": ["hub/src/system.ts#watchSystem", "hub/src/collections.ts#scanCollections", "hub/src/tail.ts#tailLog", "hub/src/tail.ts#factEvents", "hub/src/bridge/facts.ts#stepAfter", "hub/src/checkpoints.ts#foldLog", "hub/src/machine.ts#hostLive", "hub/src/machine.ts#scanProcesses", "hub/src/machine.ts#resourcesIn", "hub/src/machine.ts#peersIn", "hub/src/logged.ts#serially", "hub/src/tower/stores.ts#storesOf", "hub/src/system.ts#foldOn", "hub/src/bridge/streams.ts#streamFacts", "hub/src/worktrees.ts#readRepo", "hub/src/logged.ts", "hub/src/repo-reader.ts", "hub/src/repo-watch.ts#watchRepos", "hub/src/subscribe.ts#subscribe", "hub/src/logged.ts#exitUnwatched", "hub/src/bridge/repo-changes.ts#staleOf", "hub/src/bridge/repo-changes.ts#settleHandlers", "hub/src/worktrees.ts#rereadRepo", "hub/src/bridge/worktrees.ts#readsSince", "hub/src/worktrees.ts#rereadRefs", "hub/src/worktrees.ts#rereadCheckouts", "hub/src/git.ts#ahead", "hub/src/bridge/worktrees.ts#projectRefs", "hub/src/bridge/worktrees.ts#projectReading", "hub/src/private-index.ts#privateIndex", "hub/src/private-index.ts#copyIndex", "hub/src/private-index.ts#sweepIndexes", "hub/src/system.ts#runtimeChanged"],
   "links": [
     { "to": "system-root", "verb": "reads", "carries": "every sessions/*.jsonl, folded from its checkpoint, then tailed while the session runs; collections/ rescanned on any change" },
     { "to": "system-root", "verb": "reads", "carries": "streams/*/<folder>/YYYY-MM.jsonl, each stream an extension folds stepped on once a write settles" },
@@ -27,7 +27,9 @@
 
 **Logs.** Each log is folded from its checkpoint ([`foldLog`](ref:hub/src/checkpoints.ts#foldLog),
 [[fold-checkpoints]]) and a running session's tail goes on from where the fold stopped; a session that exited, was let
-go ([[let-go]]) or broke ([[broken-logs]]) is not tailed. A watch of the sessions directory
+go ([[let-go]]) or broke ([[broken-logs]]) is not tailed. When a runtime an extension contributes arrives or leaves
+the registry, every session of that runtime is read again from its checkpoint and tailed anew
+([`runtimeChanged`](ref:hub/src/system.ts#runtimeChanged), [[runtime-extensions]]). A watch of the sessions directory
 ([`subscribe`](ref:hub/src/subscribe.ts#subscribe)), started before the first scan for logs, picks up a new log, an
 archived one, and an exited one that grew (a `tower.letGo`, folded again): each log among a batch's changed files is
 refolded if its size moved, and every log when FSEvents can't say what changed. Logs are read through

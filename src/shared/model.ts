@@ -295,8 +295,14 @@ export const hiringConfig = (config: Config, projectId: string): Required<Hiring
   }
 }
 
-/** The runtimes the config starts sessions of, in `RUNTIMES`' order: Claude's, and each other one it has a key for. */
-export const configuredRuntimes = (config: Config): Runtime[] => RUNTIMES.filter((runtime) => config.runtimes[runtime] !== undefined)
+/**
+ * The runtimes the config starts sessions of: the core's it has a key for, in `CORE_RUNTIMES`' order, Claude's first,
+ * then each other key in write order, a runtime an extension contributes (`tower config check` fails one none does).
+ */
+export const configuredRuntimes = (config: Config): Runtime[] => [
+  ...CORE_RUNTIMES.filter((runtime) => config.runtimes[runtime] !== undefined),
+  ...Object.keys(config.runtimes).filter((runtime) => !isCoreRuntime(runtime)),
+]
 
 /** `runtime`'s part of the config; a runtime the config leaves out is a config error naming the key to add. */
 export const runtimeConfig = (config: Config, runtime: Runtime): RuntimeConfig => {
@@ -317,9 +323,8 @@ export const commandNames = (config: Config, runtime: Runtime): string[] | undef
 /** A command of the config's `argv`, by its name when `argv` names its commands, with the env its sessions run with. */
 export type SessionCommand = { name?: string; argv: string[]; env: Record<string, string> }
 
-/** Every command `runtime` starts with, in its `argv`'s order, the default first. A runtime the tower doesn't know is refused. */
+/** Every command `runtime` starts with, in its `argv`'s order, the default first. A runtime the config leaves out is a config error. */
 export const runtimeCommands = (config: Config, runtime: Runtime): SessionCommand[] => {
-  if (!RUNTIMES.includes(runtime)) throw new Error(`runtime ${JSON.stringify(runtime)} is none the tower knows: it runs ${RUNTIMES.join(', ')}`)
   const env = config.env ?? {}
   const all = argvOf(config, runtime)
   return Array.isArray(all) ? [{ argv: all, env }] : Object.entries(all).map(([name, argv]) => ({ name, argv, env }))
@@ -494,11 +499,17 @@ export const runtimePlugins = (config: Config, projectId: string, runtime: Runti
   ...(config.projects[projectId].runtimes?.[runtime]?.plugins ?? []),
 ]
 
-/** The agent runtimes the tower launches: a session runs one, fixed for its life and its whole resume chain. */
-export const RUNTIMES = ['claude', 'opencode', 'codex'] as const
-export type Runtime = (typeof RUNTIMES)[number]
+/**
+ * The agent runtimes the core launches. A session runs one runtime, fixed for its life and its whole resume chain:
+ * one of these, or one an extension contributes under its own id (`src/shared/runtimes.ts`).
+ */
+export const CORE_RUNTIMES = ['claude', 'opencode', 'codex'] as const
+export type CoreRuntime = (typeof CORE_RUNTIMES)[number]
 
-export const isRuntime = (runtime: string): runtime is Runtime => (RUNTIMES as readonly string[]).includes(runtime)
+/** A runtime's id: a core runtime's, or the id of the extension that contributes it. */
+export type Runtime = string
+
+export const isCoreRuntime = (runtime: string): runtime is CoreRuntime => (CORE_RUNTIMES as readonly string[]).includes(runtime)
 
 /** The runtime a session runs, as its header labels it: a log from before runtimes were logged (host protocol 5) ran Claude. */
 export const runtimeOf = (header: Pick<SessionHeader, 'runtime'>): string => header.runtime ?? 'claude'
@@ -508,7 +519,7 @@ export type SessionHeader = {
   id: string
   project: string
   /**
-   * The label the spawn gave, which the host never reads: one of `RUNTIMES` from the tower, any string from another
+   * The label the spawn gave, which the host never reads: a runtime's id from the tower, any string from another
    * client. Absent in a log written before runtimes were logged: Claude's.
    */
   runtime?: string
@@ -530,7 +541,7 @@ export type ClaudeHookInput = {
   [field: string]: unknown
 }
 
-/** What the tower mod (`src/mod`) posts: the input of one of Claude's mod events, or a `tower.*` event the mod derives. */
+/** What the tower mod posts: the input of one of Claude's mod events, or a `tower.*` event the mod derives. */
 export type ModEvent = {
   hook_event_name: string
   [field: string]: unknown

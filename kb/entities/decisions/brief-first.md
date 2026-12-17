@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-07",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-17",
   "refs": ["hub/src/shared/launch.ts#towerBrief", "hub/src/shared/launch-opencode.ts#opencodeSpawn", "hub/extensions/drafts/server.ts", "hub/src/mod/skills/handbook/SKILL.md"]
 }
 ---
@@ -29,6 +29,8 @@ keep its ideas and reach a peer correctly.
   reaching line says to put what another worker needs in its answer. The tower's opencode plugin adds it to every
   request, from the option its launch's config gives it
   ([`opencodeSpawn`](ref:hub/src/shared/launch-opencode.ts#opencodeSpawn)).
+- A runtime an extension contributes composes its brief in its own module, from the same lines, which the library
+  lends ([`/lib/runtime.js`](ref:hub/src/lib/runtime.ts), [[runtime-extensions]]).
 - The skill (`SKILL.md`) is the handbook: the CLI in full, reaching out step by step, reviews, hiring and crews,
   showing and keeping in detail, policies, the floor's shelf and the config, worktree rules, the API. It doesn't
   repeat the brief's prose. Its description triggers on callsigns, workers and reaching another session, and on

@@ -6,7 +6,7 @@
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-17",
   "refs": [
     "hub/src/bridge/facts.ts#factsAfter",
     "hub/src/bridge/facts.ts#Broken",
@@ -58,7 +58,9 @@ the session's start) and its code. A broken session's facts fold nothing more.
   session go ([[let-go]]). Nothing
   is stored beyond the cache.
 - **The normalizer** ([[runtime-normalizers]]) runs inside the step, so a line a runtime's normalizer can't read
-  breaks the session the same way. A brief, a tool call and a log's conversations (`tower resume` takes the one to
+  breaks the session the same way. So does a line of a runtime no running extension contributes, the message naming
+  the extension to look at; its checkpoint is keyed so that the session is folded again, unbroken, once the extension
+  runs ([[runtime-extensions]]). A brief, a tool call and a log's conversations (`tower resume` takes the one to
   resume from them) read it through [`readableEvents`](ref:hub/src/bridge/normalize.ts#readableEvents),
   which stops at the same line: a broken session's brief holds its turns before the break, and a worker resumed from
   it keeps its brief, the turns of its lineage included ([`test/turns.test.ts`](ref:hub/test/turns.test.ts)).

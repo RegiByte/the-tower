@@ -52,6 +52,8 @@ contract if authors can find everything they need on it.
   it means, never the `cards.ts` barrel, which reaches browser code. highlight.js's and xterm's types name the DOM's
   library, which would give every module in the same program the DOM's types: the generic check maps highlight.js to a
   small declaration, and fails if it ever reads `lib.dom.d.ts` or node's types.
+- **A runtime's contract.** `/lib/runtime.js` (generic) holds what a runtime an extension contributes builds on: its
+  module's and doctor's types and the brief's lines and helpers its composer uses ([[runtime-extensions]]).
 - **Server code stays in node.** `/lib/extension.js` answers a browser with a module that throws the reason as it runs
   ([`serverOnlyModule`](ref:hub/src/tower/served.ts#serverOnlyModule)), still exporting its names so that the browser
   doesn't stop first at a missing name.

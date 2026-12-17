@@ -5,7 +5,7 @@ import { factsOf } from '../src/bridge/facts.ts'
 import { accountsOf, commandLimits, limitFacts, type LimitFacts } from '../src/bridge/rate-limits.ts'
 import { today, weeklyBudget } from '../src/bridge/stats.ts'
 import { defaultLimits, limitsOf } from '../src/shared/command-limits.ts'
-import { runtimeCommands, type Config, type Runtime } from '../src/shared/model.ts'
+import { runtimeCommands, type Config } from '../src/shared/model.ts'
 import type { RateLimitsReading } from '../src/shared/rate-limits.ts'
 import { fixture } from './replay.ts'
 import { viewOf } from './view.ts'
@@ -104,8 +104,8 @@ test('limitsOf and defaultLimits find an entry', () => {
   assert.equal(defaultLimits(one), one.limits[0])
 })
 
-test('runtimeCommands: every command in order with the env, none named for the single array, an unknown runtime refused', () => {
+test('runtimeCommands: every command in order with the env, none named for the single array, a runtime the config names no command for refused', () => {
   assert.deepEqual(runtimeCommands(TWO, 'claude'), [{ name: 'work', argv: ['claude'], env: { A: '1' } }, { name: 'home', argv: ['claude-home'], env: { A: '1' } }])
   assert.deepEqual(runtimeCommands(ONE, 'claude'), [{ argv: ['claude'], env: {} }])
-  assert.throws(() => runtimeCommands(ONE, 'gemini' as Runtime), /runtime "gemini" is none the tower knows: it runs claude/)
+  assert.throws(() => runtimeCommands(ONE, 'gemini'), /runtimes\.gemini in the config: the tower starts no gemini sessions until it names their command/)
 })

@@ -15,7 +15,8 @@ that ships ([[themes]]), shelf pages ([[shelf]]), the API ([[renderer-api]], [[r
 from [`QUERIES`](ref:hub/src/shared/api.ts#QUERIES), errors from
 [`ERROR_CODES`](ref:hub/src/shared/api.ts#ERROR_CODES), verbs left to `/schema`), the library ([[library]]) and what
 the tower serves beside it (`tower.js`, `/design.css`, extensions' clients, the vendored files in
-[`STATIC`](ref:hub/src/tower/http.ts#STATIC)), collections, plugins, the `tower` command and the logs. Every recipe
+[`STATIC`](ref:hub/src/tower/http.ts#STATIC)), collections, plugins, a runtime an extension contributes
+([[runtime-extensions]]), the `tower` command and the logs. Every recipe
 and import in it uses the library.
 
 Nothing in it is deprecated: what 2.0 removed is told by `docs/migrating-to-2.md`, not here.

@@ -10,7 +10,8 @@ import { z } from 'zod'
 import type { Board, Card } from '../bridge/board.ts'
 import type { StreamFact } from '../bridge/streams.ts'
 import { cronProblem, isZone, periodProblem, type When } from './slots.ts'
-import { RUNTIMES, type Runtime } from './model.ts'
+import type { Runtime } from './model.ts'
+import { RUNTIME_FEATURES, RUNTIME_STATUSES } from './runtimes.ts'
 import { FACT_KINDS } from './rate-limits.ts'
 import { chordProblem } from './keymap.ts'
 import { HOLDS, KIT_MEMBERS, REGION_ID, SCALES, type ExtensionLayoutEntry, type Region } from './regions.ts'
@@ -741,6 +742,7 @@ const since230 = sinceAt('2.30')
 const since282 = sinceAt('2.82')
 const since285 = sinceAt('2.85')
 const since287 = sinceAt('2.87')
+const since292 = sinceAt('2.92')
 
 const Name = z
   .string()
@@ -1004,6 +1006,25 @@ const SpawnField = z.strictObject({
       .describe('Where the form reads its choices.'),
   ),
 })
+const Release = z.string().regex(/^\d+\.\d+\.\d+$/, 'a release, "major.minor.patch", such as "1.8.0"')
+
+/** The runtime an extension contributes, under its id (decision `runtime-extensions`). */
+const RuntimeDecl = z.strictObject({
+  module: since292(Path.describe("Its module, a pure one whose default export is the runtime's reader and its spawn and resume composers (`RuntimeModule` at /lib/runtime.js).")),
+  label: since292(z.string().min(1).describe('What a renderer prints for the runtime instead of naming it.')),
+  tested: since292(z.strictObject({ lowest: Release, highest: Release }).describe('The releases the tower is tested on, both included: a session outside the range is flagged.')),
+  statuses: since292(z.array(z.enum(RUNTIME_STATUSES)).min(1).describe('The statuses its workers can be in: one left out is one the tower can\'t tell for its sessions.')),
+  absent: since292(z.array(z.enum(RUNTIME_FEATURES)).describe('What the tower can\'t offer for its workers, so a renderer draws nothing rather than a blank.')),
+  models: since292(z.array(z.strictObject({ id: z.string().min(1), efforts: z.array(z.string().min(1)) })).optional().describe('The models it starts a worker on, when the runtime reports none of its own (`runtime.models`).')),
+  version: since292(
+    z.strictObject({ args: z.array(z.string()).describe('What follows the binary: it prints the release, the first "x.y.z" in it read.') }).describe("How `tower doctor` reads the release of each binary its `runtimes.<id>.argv` starts, against `tested`."),
+  ),
+  install: since292(z.string().min(1).describe('What installs it: the fix `tower doctor` gives for a binary of `runtimes.<id>.argv` it doesn\'t find.')),
+  doctor: since292(
+    Path.optional().describe("Its doctor module, whose default export checks each binary of `runtimes.<id>.argv` once its release is read (`RuntimeDoctor` at /lib/runtime.js): lines `tower doctor` prints, such as whether the runtime is ready to run a model."),
+  ),
+})
+
 const Spawn = z.strictObject({
   launch: since(z.boolean().optional().describe('`start` returns `launch`, a contributor to every spawn, resume and fork on floors where it is on.')),
   fields: since(z.record(Word, SpawnField).optional().describe('Its spawn fields: a spawn sets them in `x.<provides>`, each logged as a session fact before the worker starts.')),
@@ -1171,16 +1192,17 @@ export const Manifest = z
         "Its folder of skills, each `<name>/SKILL.md` with a name and a description in its frontmatter: given to every session, whatever its runtime, as `<provides>:<name>`, on floors where it is on.",
       ),
     ),
+    runtime: since292(RuntimeDecl.optional().describe("The runtime it contributes, under its id: a session of it starts once the config's `runtimes.<id>` names its command.")),
     runtimes: since(
       z
-        .partialRecord(
-          z.enum(RUNTIMES),
+        .record(
+          z.string().min(1),
           z.strictObject({
             plugins: Path.optional().describe("What only the runtime's own harness loads, such as hooks: for claude, a Claude plugin's folder, passed with --plugin-dir on floors where it is on. Skills go in `skills`."),
           }),
         )
         .optional()
-        .describe('What serves each runtime\'s own harness, by runtime: the config\'s `runtimes` keyed the same.'),
+        .describe('What serves each runtime\'s own harness, by runtime: the config\'s `runtimes` keyed the same, a core runtime or one an extension contributes.'),
     ),
     views: since(z.record(Word, View).optional().describe('Its views by name, `<capability>/<name>`: modules a renderer mounts into a region it gives them.')),
     guidance: since(Guidance.optional().describe('What it tells the workers: when to use its doors, verbs and reads, and how. The config may replace or add to it.')),

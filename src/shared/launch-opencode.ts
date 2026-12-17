@@ -7,7 +7,7 @@
  */
 import {
   HANDBOOK_LINE, hostStart, KEPT_LINE, opening, promptOf, SHOWING_LINE, STOPPING_LINE, WHOAMI_LINE, worktreeLine,
-  type HostStart, type Place, type ResumeLaunch, type SpawnLaunch, type Start,
+  type HostStart, type ModPlace, type ResumeLaunch, type SpawnLaunch, type Start,
 } from './launch.ts'
 import { skillId, type Skill, type SkillLink } from './skills.ts'
 
@@ -36,14 +36,14 @@ export const opencodeSkillLinks = (skills: Skill[]): SkillLink[] => skills.map((
  * The session's config: the tower plugin with the brief as its option, the plugins the config and the floor's
  * extensions name, the session's skills, and the model when the launch names one.
  */
-const configOf = (s: Start, place: Place, model: string | undefined) => ({
+const configOf = (s: Start, place: ModPlace, model: string | undefined) => ({
   plugins: [{ package: `${place.mod}/opencode`, options: { brief: briefOf(s) } }, ...s.plugins],
   skills: [place.links],
   ...(model !== undefined && { model }),
 })
 
 /** `TOWER_CALLSIGN`: the callsign the tower plugin's TUI part shows above the composer, which gets no plugin options. */
-const envOf = (s: Start, place: Place, model: string | undefined): Record<string, string> => ({
+const envOf = (s: Start, place: ModPlace, model: string | undefined): Record<string, string> => ({
   ...s.contributed.env,
   TOWER_CALLSIGN: s.name,
   OPENCODE_CONFIG_CONTENT: JSON.stringify(configOf(s, place, model)),
@@ -55,13 +55,13 @@ const promptArgs = (prompt: string | undefined) => (prompt ? ['--prompt', prompt
 
 const STANDALONE = '--standalone'
 
-export const opencodeSpawn = (s: SpawnLaunch, place: Place): HostStart => {
+export const opencodeSpawn = (s: SpawnLaunch, place: ModPlace): HostStart => {
   const model = modelOf(s.launch.model, s.launch.effort)
   return hostStart(s, [STANDALONE, ...s.contributed.args, ...promptArgs(promptOf(s.launch.prompt, s.contributed.prompt))], envOf(s, place, model), s.launch.command)
 }
 
 /** `-s` opens the conversation saved in opencode's database; the model it last ran on comes from the config again. */
-export const opencodeResume = (s: ResumeLaunch, place: Place): HostStart => {
+export const opencodeResume = (s: ResumeLaunch, place: ModPlace): HostStart => {
   const model = modelOf(s.ran.model, s.ran.effort)
   return hostStart(s, [STANDALONE, ...s.contributed.args, '-s', s.conversation, ...promptArgs(s.prompt)], envOf(s, place, model), s.command)
 }

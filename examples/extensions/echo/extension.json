@@ -1,0 +1,16 @@
+{
+  "id": "echo",
+  "version": "1.0",
+  "title": "Echo",
+  "description": "A runtime of its own: workers that answer each prompt with what it said, by an agent of a few lines that posts its events to the tower. The example to copy for a runtime an extension contributes.",
+  "requires": { "tower": "2.92" },
+  "runtime": {
+    "module": "runtime.ts",
+    "label": "Echo",
+    "tested": { "lowest": "1.0.0", "highest": "1.0.0" },
+    "statuses": ["booting", "idle", "working", "done", "exited", "lost"],
+    "absent": ["rateLimits", "watching", "peers", "callsignInTui", "slashCommands", "modelList"],
+    "version": { "args": ["--version"] },
+    "install": "point runtimes.echo.argv at the example's agent: [\"node\", \"<this folder>/agent.mjs\"]"
+  }
+}

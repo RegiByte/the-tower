@@ -99,6 +99,8 @@ export type Facts = {
   eventsLost?: string
   /** The latest failed request of the main loop's turn or `/compact` (`turn.error`), clipped: why it failed, while it stands failed. */
   error?: string
+  /** Why the runtime said it can't run a turn (`runtime.unready`), until a step of it answers. */
+  unready?: string
   /** The code the session's process exited with. */
   exitCode?: number
   /** The signal that ended the session's process, when it didn't catch it. */
@@ -398,7 +400,8 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, 
       return happening.deny ? facts : { ...facts, subagentRuns: runsSpawned(facts.subagentRuns, happening, at) }
     case 'turn.step': {
       const { answer, tokens } = happening
-      const counted = tokens ? { ...facts, tokens: [...facts.tokens, [at, happening.model, tokens] as Facts['tokens'][number]] } : facts
+      const answered = facts.unready === undefined ? facts : { ...facts, unready: undefined }
+      const counted = tokens ? { ...answered, tokens: [...answered.tokens, [at, happening.model, tokens] as Facts['tokens'][number]] } : answered
       if (!mainLoop) {
         const step = tokens ?? NO_TOKENS
         return { ...counted, subagentRuns: runOf(facts.subagentRuns, happening.agent, (run) => ({ ...run, tokens: addTokens(run.tokens, step), endedAt: undefined, ended: undefined })) }
@@ -424,6 +427,8 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, 
       return { ...facts, models: happening.models }
     case 'events.lost':
       return { ...facts, eventsLost: happening.error }
+    case 'runtime.unready':
+      return { ...facts, unready: happening.why }
     case NAMED:
       return { ...facts, callsign: String(happening.callsign) }
     case 'tower.show': {

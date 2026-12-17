@@ -13,6 +13,7 @@
     "hub/src/bridge/events.ts#towerFact",
     "hub/src/bridge/events.ts#towerFactOf",
     "hub/src/bridge/normalize.ts#normalizerOf",
+    "hub/src/bridge/normalize.ts#readerFor",
     "hub/src/bridge/normalize.ts#readableEvents",
     "hub/src/bridge/runtimes/claude.ts#normalizeClaude",
     "hub/src/bridge/events.ts#ToolFormat",
@@ -40,7 +41,8 @@ to imitate Claude's event names or fork every fold.
 log keeps each runtime's own shape, and the reading is where runtimes differ.
 
 **How.** [`normalizerOf`](ref:hub/src/bridge/normalize.ts#normalizerOf) picks a runtime's normalizer by
-`runtimeOf(header)`. A normalizer is pure: one `LogEvent` in, zero or more
+`runtimeOf(header)`: the core's for Claude, opencode and Codex, else the reader of the extension that contributes the runtime
+now ([`readerFor`](ref:hub/src/bridge/normalize.ts#readerFor), [[runtime-extensions]]). A normalizer is pure: one `LogEvent` in, zero or more
 [`NormalEvent`](ref:hub/src/bridge/events.ts#NormalEvent)s out. The host's own `o i r x` events pass as they are; an
 `h` line becomes `[t, 'e', happening]`, a [`Happening`](ref:hub/src/bridge/events.ts#Happening) tagged by `t`:
 
@@ -56,8 +58,9 @@ facts fold and the brief read the extras they need too, and the brief keeps log 
 internal to the bridge (it never reaches the board, the API or a log). Besides the events both runtimes share, it holds: `ready` (the session can take a prompt; Claude's `SessionStart` other than after a
 compaction), prompts and their delivery carrying an `id` (a prompt sent during a turn waits and is delivered inside
 it), `said` (a step's text logged apart from the step), `permission.answered`, `compaction.failed`, `turn.retrying`,
-`conversation.titled`, `runtime.models`, and `charged` (what one request cost, for a runtime that says it besides its
-running total).
+`conversation.titled`, `runtime.models`, `charged` (what one request cost, for a runtime that says it besides its
+running total), and `runtime.unready` (the runtime can't run a turn, and why: the card says it, `card.unready`, until a
+step answers).
 
 [`normalizeClaude`](ref:hub/src/bridge/runtimes/claude.ts#normalizeClaude) reads Claude's classic hooks and its mod's
 events. How a tool call reads in words is presentation, not what happened, so the normalizer leaves it out: a
@@ -97,7 +100,8 @@ read breaks its own session ([[broken-logs]]). [`turnsByConversation`](ref:hub/s
 [`toolCallOf`](ref:hub/src/bridge/turns.ts#toolCallOf) and `conversationsOf` read the log through
 [`readableEvents`](ref:hub/src/bridge/normalize.ts#readableEvents), which stops at the first line the normalizer
 can't read: a broken session's brief holds what came before that line, as its facts do. A
-header naming a runtime with no normalizer breaks that session at its first event; a header naming none is Claude's.
+header naming a runtime with no normalizer (its extension off, gone or not running) breaks that session at its first
+event, naming the extension to look at; a header naming none is Claude's.
 
 **Alternatives considered.** Translating Claude's events into a common log format at write time: rejected, the log
 would hold an interpretation, and changing it would need a migration. A separate fold for a runtime's extras beside
@@ -107,4 +111,5 @@ its prompts and turn ends in them (`composer`, `ok`, `aborted`, `error`), which 
 ([`USER_ORIGINS`](ref:hub/src/bridge/conversation.ts#USER_ORIGINS)).
 
 **Impact.** Adding a runtime is a normalizer, and a skim if its lines carry large payloads; no fold changes for what
-it shares.
+it shares. An extension brings one with no change to the core: its module's reader is the normalizer
+([[runtime-extensions]]).

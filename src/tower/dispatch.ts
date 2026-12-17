@@ -30,7 +30,7 @@ import { apiError, isApiError, ITEM_EXT, refusal, ROUTES, VERBS, type ApiError, 
 import { callsignRefused, freshId, nameIn, typedCallsign } from '../shared/callsign.ts'
 import { callOf, can, hireRefusal, workerNamed } from '../shared/cards.ts'
 import { uploadRefusal } from '../shared/uploads.ts'
-import { hostSpawn, newSessionId, restoredPrompt, worktreeBrief, type HostStart, type Launch, type Place, type SpawnLaunch } from '../shared/launch.ts'
+import { hostSpawn, newSessionId, restoredPrompt, worktreeBrief, type HostStart, type Launch, type ModPlace, type SpawnLaunch } from '../shared/launch.ts'
 import { resumeRequest, skillLinks, skillPrompt, spawnRequest } from '../shared/launches.ts'
 import { skillId, type Skill, type SkillCall } from '../shared/skills.ts'
 import { codexModelsFact } from '../codex.ts'
@@ -44,7 +44,7 @@ import {
   ConfigError,
   configuredUser,
   editorArgv,
-  isRuntime,
+  isCoreRuntime,
   configuredRuntimes,
   outsideProject,
   projectDirs,
@@ -52,7 +52,6 @@ import {
   runtimeOf,
   projectPreferredCommand,
   resolveCommand,
-  RUNTIMES,
   sessionCommand,
   sessionDirs,
   worktreeName,
@@ -80,6 +79,7 @@ import type { ScreensResource } from './screens.ts'
 import type { ConfigResource, SystemResource } from './spine.ts'
 import { moveOf, otherQuestion, trustMove, type Answer as AskAnswer, type Dialog, type Move, type ScreenGrid } from '../bridge/asks.ts'
 import { asksOf } from '../bridge/normalize.ts'
+import { contributedRuntime } from '../shared/runtimes.ts'
 
 /** The tower mod (`src/mod`), loaded by every session the tower starts: it posts Claude's events to the host. */
 const MOD_DIR = path.join(import.meta.dirname, '..', 'mod')
@@ -228,7 +228,7 @@ export const dispatch = defineResource({
     const skillsOn = (projectId: string): Skill[] => [...MOD_SKILLS, ...holder.skills(projectId)]
 
     /** Where a session finds the tower mod, its own state dir and its skills, read and linked now; its folder may not be cut yet. */
-    const placeOf = ({ id, cwd, project, runtime }: Pick<SpawnLaunch, 'id' | 'cwd' | 'project' | 'runtime'>): Place => {
+    const placeOf = ({ id, cwd, project, runtime }: Pick<SpawnLaunch, 'id' | 'cwd' | 'project' | 'runtime'>): ModPlace => {
       const skills = skillsOn(project)
       return { mod: MOD_DIR, state: opencodeStateDir(paths, id), skills, links: linkedSkills(paths, skillLinks(runtime, skills)), real: real(cwd) }
     }
@@ -239,9 +239,19 @@ export const dispatch = defineResource({
       return names.includes(call.name) ? { prompt: skillPrompt(runtime, call) } : apiError('invalid', `skill.name: the tower gives ${projectId}'s workers no skill ${call.name}: they have ${names.join(', ')}`)
     }
 
-    /** Why the config can't start a session of `runtime`, when it leaves the runtime out. */
-    const unconfigured = (config: Config, runtime: Runtime): ApiError | undefined =>
-      configuredRuntimes(config).includes(runtime) ? undefined : apiError('config', `the config names no command for ${runtime} sessions: add runtimes.${runtime}, such as {"argv": ["${runtime}"]}`)
+    /**
+     * Why no session of `runtime` can start on `projectId`: a contributed runtime whose extension doesn't run now, or is
+     * off on the floor, or a runtime the config leaves out.
+     */
+    const unstartable = (config: Config, runtime: Runtime, projectId: string): ApiError | undefined => {
+      if (!isCoreRuntime(runtime)) {
+        const accepted = holder.accepted().find((a) => a.id === runtime && a.manifest.runtime !== undefined)
+        if (!accepted) return apiError('refused', `the tower runs no runtime "${runtime}": a runtime an extension contributes runs under the extension's id, and no extension ${runtime} contributing one is on (tower extensions)`)
+        if (!contributedRuntime(runtime)) return apiError('unavailable', `the extension ${runtime} contributes runtime "${runtime}" and isn't running: tower extensions says why`)
+        if (accepted.off.includes(projectId)) return apiError('refused', `the extension ${runtime} is off on ${projectId}: its runtime starts no worker there`)
+      }
+      return configuredRuntimes(config).includes(runtime) ? undefined : apiError('config', `the config names no command for ${runtime} sessions: add runtimes.${runtime}, such as {"argv": ["${runtime}"]}`)
+    }
 
     /**
      * Why the running host, older than `HOST_PROTOCOL`, can't start a session or log a fact, so a verb that needs either
@@ -628,8 +638,7 @@ export const dispatch = defineResource({
         const project = config.projects[source.header.project]
         if (!project) return apiError('not_found', `No project "${source.header.project}" in the config`)
         const runtime = runtimeOf(source.header)
-        if (!isRuntime(runtime)) return apiError('refused', `${source.header.id} ran runtime "${runtime}", which this tower doesn't run: it runs ${RUNTIMES.join(', ')}`)
-        const lacking = unconfigured(config, runtime)
+        const lacking = unstartable(config, runtime, source.header.project)
         if (lacking) return lacking
         const badCommand = commandRefused(config, runtime, source.header.command)
         if (badCommand) return apiError('config', `${source.header.id} ran under command "${source.header.command}": ${badCommand.message}, change config.json's runtimes.${runtime}.argv to bring it back`)
@@ -782,7 +791,7 @@ export const dispatch = defineResource({
      */
     const newLaunch = async (config: Config, projectId: string, at: Pick<SpawnLaunch, 'id' | 'name' | 'cwd' | 'dirs' | 'worktree'>, launch: Launch, spawn: Spawn): Promise<SpawnLaunch | ApiError> => {
       const { runtime } = spawn
-      const lacking = unconfigured(config, runtime)
+      const lacking = unstartable(config, runtime, projectId)
       if (lacking) return lacking
       const badCommand = commandRefused(config, runtime, launch.command)
       if (badCommand) return badCommand

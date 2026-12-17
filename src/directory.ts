@@ -27,7 +27,7 @@ import { contributedIn } from './extensions.ts'
 import { layoutOf } from './shared/views.ts'
 import type { BoardMsg, Reads } from './shared/shelf-page.ts'
 import { ago, CLI_REGIONS, exemptionWords, landing, landingLine, linesOf, sizeOf, hiresBy, extensionLine, EXTENSION_STATE_NAME, problemLine, base, callOf, can, crewOf, crewTree, GIST_MARK, gistLine, hirerName, itemKey, hiresOf, holdersOf, workerAt, modelName, hireBlocked, modelNote, runtimeRefusal, spawnCall, spawnForm, shelfSource, statusName, UNRESUMABLE_TITLE, type SpawnForm } from './shared/cards.ts'
-import { RUNTIMES, TOWER_WIDE, towerUrl, type Renderer, type ShelfEntry } from './shared/model.ts'
+import { TOWER_WIDE, towerUrl, type Renderer, type ShelfEntry } from './shared/model.ts'
 import { tagOf } from './shared/tags.ts'
 import { titled, titleIn } from './shared/titles.ts'
 import { briefParts, sessionLabel, type BriefPart } from './shared/brief.ts'
@@ -104,7 +104,8 @@ const floorTitle = (floor: Floor) => `${floor.name} (floor "${floor.id}")`
 const reachWords = (runtimes: Board['runtimes'], card: Card): string => {
   if (card.peer) return `message as "${card.peer}"`
   const runtime = runtimes[card.runtime]
-  if (!card.live) return `not reachable: its ${runtime.label} is not running`
+  if (!card.live) return `not reachable: its ${runtime?.label ?? card.runtime} is not running`
+  if (!runtime) return `not reachable: the tower runs no runtime "${card.runtime}" now (\`tower extensions\`)`
   return runtime.absent.includes('peers')
     ? `no messages between workers on ${runtime.label}: \`tower submit ${card.id} <text>\` types a prompt to it`
     : `not reachable yet: its ${runtime.label} is not up`
@@ -161,8 +162,9 @@ const ownCard = (board: Board, me: string | undefined): Card => {
 }
 
 /** How other workers reach this worker, as its runtime allows. */
-const peerLine = (runtime: Board['runtimes'][string], card: Card): string => {
+const peerLine = (runtime: Board['runtimes'][string] | undefined, card: Card): string => {
   if (card.peer) return `Other Claude sessions message you as "${card.peer}".`
+  if (!runtime) return `The tower runs no runtime "${card.runtime}" now, so it can't say how others reach you: \`tower extensions\` says why.`
   return runtime.absent.includes('peers')
     ? `${runtime.label} has no messages between workers: others reach you with \`tower submit ${card.id} <text>\`, which types a prompt to you.`
     : `Your ${runtime.label} session name is not known to the tower yet.`
@@ -1023,7 +1025,7 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     const prompt = named ? await readItem(named.collection, named.item.id) : await readStdin()
     if (!prompt.trim()) throw new CliError(`The prompt is empty: a hired worker starts on one. ${HIRE_USAGE}`)
     const form = spawnForm(floor, [['prompt', prompt], ...hire.fields])
-    const unrun = runtimeRefusal(board, form.runtime, RUNTIMES)
+    const unrun = runtimeRefusal(board, form.runtime)
     if (unrun) throw new CliError(unrun)
     const [[verbName, body], given] = spawnCall(floor, form)
     const startedFrom = named && { subject: itemKey(named.collection.project, named.collection.id, named.item.id), modifiedAt: named.item.modifiedAt }

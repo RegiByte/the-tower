@@ -18,7 +18,10 @@ import { CLAUDE_TESTED, releaseRange, type TestedRange } from './shared/claude.t
 import { CODEX_TESTED } from './shared/codex.ts'
 import { OPENCODE_TESTED } from './shared/opencode.ts'
 import { configProblems } from './config-check.ts'
-import { ConfigError, commandNames, configuredRuntimes, editorArgv, resolveCommand, towerPort, type Config, type Runtime } from './shared/model.ts'
+import { ConfigError, commandNames, configuredRuntimes, editorArgv, isCoreRuntime, resolveCommand, towerPort, type Config, type CoreRuntime, type Runtime } from './shared/model.ts'
+import type { RuntimeDoctor } from './shared/runtimes.ts'
+import './lent-modules.ts'
+import { importFresh } from './fresh-imports.ts'
 import { withoutParentSession } from './shared/env.ts'
 import type { SystemPaths } from './shared/model.ts'
 import type { Reads } from './shared/shelf-page.ts'
@@ -87,6 +90,9 @@ const gitVersion = async (): Promise<Verdict> => {
  */
 type Binary = { runtime: Runtime; file: string; names: string[]; env: NodeJS.ProcessEnv }
 
+/** A binary with the arguments its command passes before the tower's. */
+type Command = Binary & { args: string[] }
+
 /** Each distinct binary the config's `runtimes.<runtime>.argv` commands start, so one under several names is checked once. */
 const binariesOf = (config: Config, runtime: Runtime): Binary[] => {
   const byFile = new Map<string, string[]>()
@@ -98,20 +104,36 @@ const binariesOf = (config: Config, runtime: Runtime): Binary[] => {
   return [...byFile].map(([file, names]) => ({ runtime, file, names, env }))
 }
 
+/**
+ * Each distinct command the config's `runtimes.<runtime>.argv` names, for a runtime an extension contributes: its
+ * binary and the arguments it passes before the tower's (`node agent.mjs`), so one under several names is checked once.
+ */
+const commandsOf = (config: Config, runtime: Runtime): Command[] => {
+  const byArgv = new Map<string, { argv: string[]; names: string[] }>()
+  for (const name of commandNames(config, runtime) ?? [undefined]) {
+    const argv = resolveCommand(config, runtime, name)
+    const key = JSON.stringify(argv)
+    byArgv.set(key, { argv, names: [...(byArgv.get(key)?.names ?? []), ...(name === undefined ? [] : [name])] })
+  }
+  const env = withoutParentSession({ ...process.env, ...config.env })
+  return [...byArgv.values()].map(({ argv: [file, ...args], names }) => ({ runtime, file, args, names, env }))
+}
+
 /** How a line names a binary: itself, and the commands that start it when `argv` names several. */
 const binaryLabel = ({ runtime, file, names }: Binary): string => (names.length ? `${file} (${names.map((n) => `runtimes.${runtime}.argv.${n}`).join(', ')})` : file)
 
-/** What installs each runtime. */
-const INSTALL: Record<Runtime, string> = {
+/** What installs each core runtime. */
+const INSTALL: Record<CoreRuntime, string> = {
   claude: 'install Claude Code (https://docs.claude.com/en/docs/claude-code/setup)',
   opencode: `install opencode ${OPENCODE_TESTED.highest} (https://opencode.ai)`,
   codex: `install Codex CLI ${CODEX_TESTED.highest} (https://github.com/openai/codex)`,
 }
 
-const missing = (binary: Binary): Verdict => ({
+/** A binary `runtime.argv` names that isn't there: `install`, what installs its runtime. */
+const missing = (binary: Binary, install: string): Verdict => ({
   level: 'fail',
   what: `${binaryLabel(binary)}: ${binary.file} ${binary.file.includes('/') ? 'does not exist' : 'is not on the PATH'}`,
-  fix: `${INSTALL[binary.runtime]}, or fix runtimes.${binary.runtime}.argv${binary.names.length ? `.${binary.names[0]}` : ''} in the config`,
+  fix: `${install}, or fix runtimes.${binary.runtime}.argv${binary.names.length ? `.${binary.names[0]}` : ''} in the config`,
 })
 
 /**
@@ -154,21 +176,21 @@ const claudeSignedIn = (claude: Binary, status: Ran): Verdict =>
     ? { level: 'ok', what: `${binaryLabel(claude)} signed in` }
     : { level: 'warn', what: `${binaryLabel(claude)} is not signed in: the first worker it starts stops at its sign-in screen`, fix: `run ${claude.file} once in a terminal and sign in, or sign in at the first worker` }
 
-/** What a binary's `--version` printed, or the one line that says it can't run: it isn't there, or isn't executable. */
-const versionRun = async (binary: Binary): Promise<Ran | Verdict> => {
+/** What a binary printed for `args` (`--version`), or the one line that says it can't run: it isn't there, or isn't executable. */
+const versionRun = async (binary: Binary, install: string, args = ['--version']): Promise<Ran | Verdict> => {
   let version: Ran | undefined
   try {
-    version = await ranIn(binary.env, binary.file, ['--version'])
+    version = await ranIn(binary.env, binary.file, args)
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== 'EACCES') throw err
     return { level: 'fail', what: `${binaryLabel(binary)}: ${binary.file} is not executable`, fix: binary.file.includes('/') ? `chmod +x ${binary.file}` : `chmod +x the ${binary.file} on the PATH` }
   }
-  return version ?? missing(binary)
+  return version ?? missing(binary, install)
 }
 
 /** A Claude's version and sign-in, or the one line that says it can't run. */
 const claudeVerdicts = async (claude: Binary): Promise<Verdict[]> => {
-  const version = await versionRun(claude)
+  const version = await versionRun(claude, INSTALL.claude)
   if ('level' in version) return [version]
   const status = (await ranIn(claude.env, claude.file, ['auth', 'status']))!
   return [claudeVersion(claude, version.stdout), claudeSignedIn(claude, status)]
@@ -179,13 +201,13 @@ const claudeVerdicts = async (claude: Binary): Promise<Verdict[]> => {
  * but `--version` may start or attach to a server.
  */
 const opencodeVerdicts = async (opencode: Binary): Promise<Verdict[]> => {
-  const version = await versionRun(opencode)
+  const version = await versionRun(opencode, INSTALL.opencode)
   return ['level' in version ? version : opencodeVersion(opencode, version.stdout)]
 }
 
 /** A Codex's version, or the one line that says it can't run. */
 const codexVerdicts = async (codex: Binary): Promise<Verdict[]> => {
-  const version = await versionRun(codex)
+  const version = await versionRun(codex, INSTALL.codex)
   return ['level' in version ? version : codexVersion(codex, version.stdout)]
 }
 
@@ -212,6 +234,45 @@ const opencodes = async (config: Config | undefined): Promise<Verdict[]> =>
 /** The Codex each of `runtimes.codex.argv`'s commands starts, its version against the tested range; nothing when the config doesn't run Codex. */
 const codexes = async (config: Config | undefined): Promise<Verdict[]> =>
   config && configuredRuntimes(config).includes('codex') ? (await Promise.all(binariesOf(config, 'codex').map(codexVerdicts))).flat() : []
+
+/** The first release a runtime's version printed (`pi 1.8.0`), or what it printed when it names none. */
+const releaseIn = (printed: string): string => /\d+\.\d+\.\d+\S*/.exec(printed)?.[0] ?? printed.trim()
+
+/**
+ * A contributed runtime's command: its release against the range its manifest declares, then, once it runs, what the
+ * runtime's doctor module says of it, each line named by the command. A module that throws is a warning saying so.
+ */
+const contributedVerdicts = async (a: Accepted, binary: Command): Promise<Verdict[]> => {
+  const decl = a.manifest.runtime!
+  const version = await versionRun(binary, decl.install, [...binary.args, ...decl.version.args])
+  if ('level' in version) return [version]
+  const named = { ...binary, file: [binary.file, ...binary.args].join(' ') }
+  const released = versionVerdict(named, releaseIn(`${version.stdout}\n${version.stderr}`), decl.tested, decl.install, decl.label)
+  if (!decl.doctor) return [released]
+  const label = binaryLabel(named)
+  try {
+    const module = await importFresh(a.dir, decl.doctor, `doctor-${process.pid}`)
+    const lines = await (module.default as RuntimeDoctor)({ file: binary.file, args: binary.args, names: binary.names, env: binary.env as Record<string, string> })
+    return [released, ...lines.map((line) => ({ ...line, what: `${label} ${line.what}` }))]
+  } catch (err) {
+    return [released, { level: 'warn', what: `${label}: ${decl.doctor} threw: ${(err as Error).message}`, fix: `tower extensions check ${a.dir}, and report it to the extension ${a.id}` }]
+  }
+}
+
+/**
+ * Each runtime the config runs that an extension contributes, from the manifest of the extension the config accepts:
+ * every command of its `argv`, as `contributedVerdicts` checks it. A runtime nothing declares is the config check's to
+ * name; one whose extension is off is checked once it runs.
+ */
+const contributedRuntimes = async (config: Config | undefined): Promise<Verdict[]> => {
+  if (!config) return []
+  const accepted = resolve(discover(config), config, API_VERSION).accepted
+  const runs = configuredRuntimes(config).flatMap((runtime) => {
+    const a = accepted.get(runtime)
+    return !isCoreRuntime(runtime) && a?.manifest.runtime ? [a] : []
+  })
+  return (await Promise.all(runs.flatMap((a) => commandsOf(config, a.id).map((command) => contributedVerdicts(a, command))))).flat()
+}
 
 const writable = (paths: SystemPaths): Verdict => {
   const root = path.dirname(paths.config)
@@ -335,7 +396,7 @@ const readable = (paths: SystemPaths): Config | Error => {
   }
 }
 
-/** What the tower needs before it starts: the machine, Claude, opencode and Codex when the config runs them, and the config. */
+/** What the tower needs before it starts: the machine, Claude, opencode and Codex when the config runs them, each extension's runtime the config runs, and the config. */
 export const readiness = async (paths: SystemPaths): Promise<Verdict[]> => {
   const config = readable(paths)
   const checked = checkable(config)
@@ -345,6 +406,8 @@ export const readiness = async (paths: SystemPaths): Promise<Verdict[]> => {
     ...(await claudes(checked)),
     ...(await opencodes(checked)),
     ...(await codexes(checked)),
+
+    ...(await contributedRuntimes(checked)),
     await gitVersion(),
     await onPath('curl', ['--version'], installs('curl')),
     await onPath('lsof', ['-h'], installs('lsof')),

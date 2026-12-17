@@ -18,6 +18,7 @@ import { init } from './init.ts'
 import { writeTypes } from './types.ts'
 import { update } from './update.ts'
 import { foldLog } from './checkpoints.ts'
+import { loadRuntimes } from './runtime-modules.ts'
 import { notHere, notHereLine } from './checkouts.ts'
 import { bringAllDown, bringAllUp, checkoutHere, daemons, daemonsNamed, isNoHost, liveIds, hostRequest, reap, resourcesOf, runningCheckouts } from './machine.ts'
 import { runningNamed } from './bridge/chains.ts'
@@ -65,10 +66,16 @@ const checkedSummary = (config: Config): string => {
   return `${counted(projects.length, 'project', 'projects')} and ${counted(projects.reduce((n, p) => n + (p.shelf?.length ?? 0), 0), 'shelf entry', 'shelf entries')} checked, each directory and html page found`
 }
 
-const readSessions = (): Session[] =>
-  logFilesIn(readdirSync(paths.sessions))
+/** The runtimes the config's extensions contribute, in the registry before this process folds a log: once per process. */
+let runtimesLoaded: Promise<void> | undefined
+const withRuntimes = () => (runtimesLoaded ??= loadRuntimes(readConfig(paths.config)))
+
+const readSessions = async (): Promise<Session[]> => {
+  await withRuntimes()
+  return logFilesIn(readdirSync(paths.sessions))
     .sort()
     .flatMap((file) => foldLog(paths.cache, path.join(paths.sessions, file))?.session ?? [])
+}
 
 const summary = (running: Resource[]): string => {
   if (!running.length) return ''
@@ -134,6 +141,7 @@ const FORCE = '--force'
 const refuseCuttingOff = async () => {
   const live = await liveIds(paths)
   if (!live.size) return
+  await withRuntimes()
   const midTurn = [...live].flatMap((id) => foldLog(paths.cache, logFileOf(paths, id))?.session ?? []).filter(({ facts }) => facts.turnStartedAt !== undefined)
   if (!midTurn.length) return
   const callsignOf = callsignsOf(readConfig(paths.config))
@@ -187,6 +195,7 @@ const USER_RUNS: Record<VerbOf<'user'>, Run> = {
     const { values } = parseArgs({ args: rest, options: { 'carry-on': { type: 'boolean' } } })
     const prompt = values['carry-on'] ? CARRY_ON : undefined
     const log = readSessionLog('resume', id)
+    await withRuntimes()
     const conversation = latestSaved(conversationsOf(log))
     if (!conversation) throw new CliError(`Session "${id}" never started a conversation: nothing to resume`)
     print(await towerCommand('resume', { id: log.header.id, conversation: conversation.id, prompt }))
@@ -197,7 +206,7 @@ const USER_RUNS: Record<VerbOf<'user'>, Run> = {
   kill: async ([id]) => {
     const by = process.env.TOWER_SESSION_ID
     const live = await liveIds(paths)
-    const target = live.has(id) ? id : (runningNamed(readSessions(), live, id ?? '', callsignsOf(readConfig(paths.config)))?.header.id ?? id)
+    const target = live.has(id) ? id : (runningNamed(await readSessions(), live, id ?? '', callsignsOf(readConfig(paths.config)))?.header.id ?? id)
     if (live.has(target)) print(await request({ t: 'fact', id: target, fact: towerFact(KILLED_BY, by ? { by } : {}) }))
     print(await request({ t: 'kill', id: target }))
   },
@@ -205,7 +214,7 @@ const USER_RUNS: Record<VerbOf<'user'>, Run> = {
   ls: async () => {
     const live = await liveIds(paths)
     const running = await resourcesOf()
-    for (const { header, facts } of readSessions()) {
+    for (const { header, facts } of await readSessions()) {
       const { status, since } = withLiveness(facts.state, header.id, live)
       const entered = header.startedAt + since * 1000
       const own = running.filter((r) => r.session === header.id)

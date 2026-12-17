@@ -66,4 +66,7 @@ sequenceDiagram
   will have), so a refused hire cuts nothing.
 - **Failure.** Without `TOWER_SESSION_ID` the command refuses (the Claude was not started by the tower); with the
   host down the floor offers no spawn and the command says to run `tower up`; a host older than the tower's protocol
-  can't take the spawn, and the hire refuses with `unavailable` before it spawns.
+  can't take the spawn, and the hire refuses with `unavailable` before it spawns. A runtime the tower can't start now
+(no extension declares it, or it isn't running, or is off on the floor, or the config names no command for it) is
+refused naming which ([[runtime-extensions]]). A hire returns once the session is live, before its runtime reports
+whether it can run a turn: one that can't says so on the card (`card.unready`), which `tower agents` shows.

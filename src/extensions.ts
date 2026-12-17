@@ -70,7 +70,7 @@ const clientRead = (dir: string): ClientRead => {
 }
 
 /** A manifest's keys, only peeked at here: one that isn't JSON has none, and the read of the manifest says why it is refused. */
-const peeked = (text: string | undefined): { client?: unknown; items?: unknown; skills?: unknown; runtimes?: { claude?: { plugins?: unknown } } } => {
+const peeked = (text: string | undefined): { client?: unknown; items?: unknown; skills?: unknown; runtime?: { module?: unknown; doctor?: unknown }; runtimes?: { claude?: { plugins?: unknown } } } => {
   try {
     return text === undefined ? {} : (JSON.parse(text) ?? {})
   } catch {
@@ -123,7 +123,14 @@ const skillLacks = (dir: string, text: string | undefined): string[] => {
   return typeof skills === 'string' ? skillsIn(path.join(dir, skills)).lacks : []
 }
 
-/** A folder as found: its manifest, its contract, its client modules' exports, its skills and its Claude plugin, as they are now. */
+/** The keys of the manifest's `runtime` naming a module the folder doesn't hold as a file. */
+const runtimeLack = (dir: string, text: string | undefined): string[] => {
+  const { runtime } = peeked(text)
+  if (typeof runtime !== 'object' || runtime === null) return []
+  return (['module', 'doctor'] as const).filter((key) => typeof runtime[key] === 'string' && !statSync(path.join(dir, runtime[key]), { throwIfNoEntry: false })?.isFile())
+}
+
+/** A folder as found: its manifest, its contract, its client modules' exports, its skills, its runtime's modules and its Claude plugin, as they are now. */
 export const foundIn = (id: string, bundled: boolean, dir: string): Found => {
   const contract = fileIn(dir, CONTRACT_FILE)
   const text = fileIn(dir, MANIFEST_FILE)
@@ -131,7 +138,11 @@ export const foundIn = (id: string, bundled: boolean, dir: string): Found => {
   const lack = claudePluginLack(dir, text)
   const lacks = skillLacks(dir, text)
   const items = itemsRead(dir, text)
-  return { id, bundled, dir, text, ...(contract !== undefined && { contract }), ...(client && { client: clientRead(client) }), ...(lack && { claudePluginLack: lack }), ...(lacks.length && { skillLacks: lacks }), ...(items && { items }) }
+  const missing = runtimeLack(dir, text)
+  return {
+    id, bundled, dir, text, ...(contract !== undefined && { contract }), ...(client && { client: clientRead(client) }), ...(lack && { claudePluginLack: lack }),
+    ...(lacks.length && { skillLacks: lacks }), ...(missing.length && { runtimeLack: missing }), ...(items && { items }),
+  }
 }
 
 /** The client folder of the bundled extension that provides `cap`, when one does and has a client folder. */

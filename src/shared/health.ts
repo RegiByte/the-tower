@@ -40,6 +40,13 @@ export const whyNot = (b: Pick<Board, 'hostUp' | 'termsUp'>, verb: DaemonVerb): 
 /** What a renderer heads a board error with: the tower lost, or the board it can't build. */
 export const boardErrorTitle = (code: string) => (code === 'disconnected' ? 'Lost the tower' : "The tower can't build the board")
 
+/**
+ * What a renderer prints for a card's runtime: its board entry's label, else its id. A card's runtime can be one the
+ * board lists no entry for, its session left from before: the config names it no longer, or the extension that
+ * contributes it is off or gone.
+ */
+export const runtimeLabel = (board: Pick<Board, 'runtimes'>, runtime: string): string => board.runtimes[runtime]?.label ?? runtime
+
 /** Why a session of `runtime` is flagged untested, and what ends it. */
 export const untestedTitle = ({ label, tested }: Pick<BoardRuntime, 'label' | 'tested'>) =>
   `the tower is tested on ${label} ${tested.lowest} to ${tested.highest}: another release may change what the tower reads, and the board can go quietly wrong (a worker stuck working, waits that never come)`

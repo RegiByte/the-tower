@@ -4,7 +4,7 @@
  * `/schema`; the types renderers use are inferred from them. Only the tower runs zod: renderers import types alone.
  */
 import { z } from 'zod'
-import { AUTHOR, RUNTIMES, WORKTREE_NAME } from './model.ts'
+import { AUTHOR, WORKTREE_NAME } from './model.ts'
 import type { Words } from './extensions.ts'
 import type { Restored } from './launch.ts'
 
@@ -13,7 +13,7 @@ import type { Restored } from './launch.ts'
  * a read, a stream. The major moves, and the minor returns to 0, when a change breaks a renderer: a rename, a removal, a
  * changed meaning; the release's notes say why.
  */
-export const API_VERSION = '2.91'
+export const API_VERSION = '2.92'
 
 const id = z.string().min(1)
 
@@ -120,9 +120,10 @@ export const SPAWN_FIELDS = z.strictObject({
       "The new worker's callsign, `NAME` or `NAME-NN`, upper-cased: refused when its name is a worker's on duty. Drawn at random when left out; a cut's worktree is named for it, lowercased, unless `cut.name` names it.",
     ),
   runtime: z
-    .enum(RUNTIMES)
+    .string()
+    .min(1)
     .optional()
-    .describe("The runtime the worker runs, one the config's `runtimes` names: `claude` when left out. @since 2.3"),
+    .describe("The runtime the worker runs, one the config's `runtimes` names and the board's `runtimes` lists (a core one, or an extension's id): `claude` when left out. @since 2.3"),
   ...launch,
   skill: z
     .strictObject({
@@ -703,7 +704,7 @@ const hooks = {
     payload: z.object({
       project: id,
       kind: z.enum(['spawn', 'resume', 'fork']).describe('A new worker, a resume carrying a conversation on, or a fork of one.'),
-      runtime: z.enum(RUNTIMES),
+      runtime: z.string().describe("The runtime's id: a core one, or the id of the extension that contributes it."),
       by: id.optional().describe('The session that asked for it, when a worker did.'),
       hire: z.boolean().describe('Whether it is a hire, weighed against the floor\'s `hiring` limits.'),
       exempt: z.array(z.object({ from: z.literal('hiring'), by: z.string() })).describe('What its launch contributors exempted it from.'),

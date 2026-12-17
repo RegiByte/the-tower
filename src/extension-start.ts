@@ -1,9 +1,10 @@
 /**
  * `tower extensions check`'s throwaway process: an extension's server module imported and its `start` called with a ctx
- * that reaches nothing, to say whether what it returns matches its manifest, and what its folds return on the running
- * tower's board. Run as `extension-start.ts <dir> <settings>`, with that tower's `Running` on stdin, or nothing there when
- * none runs. Each line on stdout is JSON: `{folding}` as a fold first runs, `{folded}` once all have, and last the verdict, `{mismatch?, folds}`,
- * `{unloadable}` or `{threw}`. What the extension logs goes to stderr.
+ * that reaches nothing, to say whether what it returns matches its manifest, what its folds return on the running
+ * tower's board, and its runtime module, when it declares one, loaded as the tower loads it. Run as
+ * `extension-start.ts <dir> <settings>`, with that tower's `Running` on stdin, or nothing there when none runs. Each line
+ * on stdout is JSON: `{folding}` as a fold first runs, `{folded}` once all have, and last the verdict, `{mismatch?, folds}`,
+ * `{unloadable}`, `{threw}` or `{runtime}`. What the extension logs goes to stderr.
  */
 import { readFileSync, writeSync } from 'node:fs'
 import path from 'node:path'
@@ -13,6 +14,7 @@ import { compileFolds, mismatchOf } from './bridge/extensions.ts'
 import type { Folded, Folding, Running, StartVerdict } from './extension-check.ts'
 import { MANIFEST_FILE } from './extensions.ts'
 import { foldProblems } from './fold-check.ts'
+import { loadRuntime } from './runtime-modules.ts'
 import { API_VERSION, apiError } from './shared/api.ts'
 import { capabilityOf, Manifest, type StartCtx, type Started } from './shared/extensions.ts'
 import { thrownWords } from './shared/thrown.ts'
@@ -83,6 +85,13 @@ const foldsOf = (started: Started) => {
 
 /** What `start` returned, held to the manifest, and its folds run; the verdict once its halt ran. */
 const verdict = async (): Promise<StartVerdict> => {
+  if (manifest.runtime) {
+    try {
+      await loadRuntime({ id: manifest.id, dir, manifest }, 'check')
+    } catch (err) {
+      return { runtime: thrownWords(err) }
+    }
+  }
   if (!manifest.server) return { folds: [] }
   let module: { default?: unknown }
   try {

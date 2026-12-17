@@ -34,6 +34,7 @@
     "../../src/lib/stats.ts",
     "../../src/lib/extensions-panel.ts",
     "../../src/lib/capabilities.ts",
-    "../../src/lib/elements.ts"
+    "../../src/lib/elements.ts",
+    "../../src/lib/runtime.ts"
   ]
 }

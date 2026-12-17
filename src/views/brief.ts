@@ -1,6 +1,7 @@
 import { answerCss, answerIn, answerKind } from '/lib/answer.js'
 import { can, type Card, conversationSubject, saidSubject, shownSubject, type Subject } from '/lib/board.js'
 import { type Brief, briefCss, type Follow, briefKey, type BriefMarkdown, briefNewCss, briefNewHtml, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead } from '/lib/brief.js'
+import { runtimeLabel } from '/lib/cards.js'
 import { loop } from '/lib/machine.js'
 import { addedActions } from '/lib/layout.js'
 import { fenceText, markdownCss, markdownKept } from '/lib/markdown.js'
@@ -157,7 +158,7 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
     const expanded = same ? expandedSaid(body) : new Set<string>(back?.expanded)
     const opened = same ? openTools(body) : new Set<string>(back?.tools)
     for (const s of said.values()) kit.bus.clear(s.key)
-    said = new Map(saidOf(threads, board.runtimes[card.runtime].label).map(({ key, text, what: _, ...s }) => [key, saidSubject({ ...s, card: card.id, project: card.project, body: text })]))
+    said = new Map(saidOf(threads, runtimeLabel(board, card.runtime)).map(({ key, text, what: _, ...s }) => [key, saidSubject({ ...s, card: card.id, project: card.project, body: text })]))
     for (const s of said.values()) kit.bus.publish(s, at.key)
     saidActs = actsOn(board)
     const acts = (key: string) => (saidActs ? `<span id="${esc(domId(`${scope}/said-acts`, key))}" data-said-acts="${esc(key)}" data-owned></span>` : '')
@@ -166,7 +167,7 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
       const added = board.adds[`conversation:${id}`]
       return added?.badges?.length || added?.actions?.length ? `<span id="${esc(domId(`${scope}/conv-head`, `${session}:conversation:${id}`))}" data-conversation-head="${esc(id)}" data-owned></span>` : ''
     }
-    morphPanel(body, foldedBriefHtml({ briefs: withoutCall(threads, waitNow()?.call), agent: board.runtimes[card.runtime].label, callsign: card.callsign, said: markdownKept, promptBy, open, expanded, markdown, working: card.status === 'working', adds, acts, openTools: opened, tools: (key) => tools.get(key), opens, scope }))
+    morphPanel(body, foldedBriefHtml({ briefs: withoutCall(threads, waitNow()?.call), agent: runtimeLabel(board, card.runtime), callsign: card.callsign, said: markdownKept, promptBy, open, expanded, markdown, working: card.status === 'working', adds, acts, openTools: opened, tools: (key) => tools.get(key), opens, scope }))
     placeRegions()
     follow.dispatch({ type: 'drawn', said: saidKeys(threads) })
     if (back?.follow.t === 'reading') el.scrollTop = back.scroll
@@ -228,7 +229,7 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
     if (target.closest('[data-region]') && host.contains(target.closest('[data-region]'))) return
     if (target.closest('[data-brief-new]')) return follow.dispatch({ type: 'jump' })
     const said = target.closest<HTMLElement>('[data-copy-said]')?.dataset.copySaid
-    if (said && threads) return copy(saidText(threads, said)!, saidWhat(threads, said, board.runtimes[card.runtime].label)!)
+    if (said && threads) return copy(saidText(threads, said)!, saidWhat(threads, said, runtimeLabel(board, card.runtime))!)
     const shown = target.closest<HTMLElement>('[data-brief-shown]')?.dataset.briefShown
     if (target.closest('[data-open-terminal]')) return kit.display(subject, { view: 'tower/terminal' })
     if (shown) return kit.display(shownSubject(card, shownOf(shown)!))

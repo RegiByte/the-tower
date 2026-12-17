@@ -9,26 +9,36 @@ import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { deserialize, serialize } from 'node:v8'
 import { factsAfter, initialFacts, type Facts, type Session } from './bridge/facts.ts'
-import type { SessionHeader } from './shared/model.ts'
+import { isCoreRuntime, runtimeOf, type SessionHeader } from './shared/model.ts'
+import { contributedRuntime } from './shared/runtimes.ts'
 import { afterBreak, factEvents, logSize, readEvents, readHeader } from './tail.ts'
 
 export type Checkpoint = { fold: string; header: SessionHeader; offset: number; facts: Facts }
 
 /**
- * An import or export statement's relative module, at the start of a line, its braces spanning lines (each line after
+ * An import or export statement's relative module, or a module of the library (`/lib/…`, whose source is in `src/lib`), at the start of a line, its braces spanning lines (each line after
  * the first indented or closing them); or a dynamic import's. A type-only statement (`import type`, `export type …
  * from`) is erased before the code runs, so it can't change a fold.
  */
-const RELATIVE_IMPORT = /^\s*(?:import|export)\b(?!\s+type\s+(?!from\b))(?:(?:[^;'"\n]|\n(?=\s|\}))*?\bfrom)?\s*['"](\.\.?\/[^'"]+)['"]|\bimport\(\s*['"](\.\.?\/[^'"]+)['"]\s*\)/gm
+const RELATIVE_IMPORT = /^\s*(?:import|export)\b(?!\s+type\s+(?!from\b))(?:(?:[^;'"\n]|\n(?=\s|\}))*?\bfrom)?\s*['"]((?:\.\.?|\/lib)\/[^'"]+)['"]|\bimport\(\s*['"]((?:\.\.?|\/lib)\/[^'"]+)['"]\s*\)/gm
 
-/** The paths of `file` and of every module it imports by a relative path, transitively, each with its source. */
+/** Where the library's URLs start (`LIBRARY` in src/tower/served.ts, not imported, so its code stays out of `FOLD`). */
+const LIBRARY = '/lib/'
+
+/** The source of a library module (`/lib/words.js` is `src/lib/words.ts`), which a module outside the checkout imports by name. */
+const libSource = (specifier: string): string => path.join(import.meta.dirname, 'lib', `${specifier.slice(LIBRARY.length).replace(/\.js$/, '')}.ts`)
+
+/** The paths of `file` and of every module it imports by a relative path or from the library, transitively, each with its source. */
 export const sourcesOf = (file: string): Map<string, string> => {
   const sources = new Map<string, string>()
   const visit = (f: string) => {
     if (sources.has(f)) return
     const text = readFileSync(f, 'utf8')
     sources.set(f, text)
-    for (const [, statement, dynamic] of text.matchAll(RELATIVE_IMPORT)) visit(path.resolve(path.dirname(f), statement ?? dynamic))
+    for (const [, statement, dynamic] of text.matchAll(RELATIVE_IMPORT)) {
+      const specifier = statement ?? dynamic
+      visit(specifier.startsWith(LIBRARY) ? libSource(specifier) : path.resolve(path.dirname(f), specifier))
+    }
   }
   visit(file)
   return sources
@@ -44,6 +54,16 @@ export const sourceHash = (file: string): string => {
 
 /** The code that folds a log: this module and everything it imports, the fold steps and the event filter among them. */
 export const FOLD = sourceHash(import.meta.filename)
+
+/**
+ * The code that folds a log of `header`: `FOLD`, and for a runtime an extension contributes, its module's source
+ * (`ContributedRuntime.hash`), or `none` while no extension contributes it, so a session broken for want of its reader
+ * is folded again once the reader comes back.
+ */
+const foldOf = (header: SessionHeader): string => {
+  const runtime = runtimeOf(header)
+  return isCoreRuntime(runtime) ? FOLD : `${FOLD}:${contributedRuntime(runtime)?.hash ?? 'none'}`
+}
 
 const checkpointPath = (cache: string, id: string) => path.join(cache, 'facts', `${id}.v8`)
 
@@ -84,7 +104,7 @@ const checkpointFor = (cache: string, header: SessionHeader, size: number): Chec
     console.error(`Checkpoint ${file} is unreadable, its log is folded from its start:`, (err as Error).message)
     return undefined
   }
-  const holds = checkpoint?.fold === FOLD && checkpoint.offset <= size && isDeepStrictEqual(checkpoint.header, header)
+  const holds = checkpoint?.fold === foldOf(header) && checkpoint.offset <= size && isDeepStrictEqual(checkpoint.header, header)
   return holds ? checkpoint : undefined
 }
 
@@ -102,6 +122,6 @@ export const foldLog = (cache: string, logPath: string): { session: Session; off
   const from = checkpointFor(cache, header, logSize(logPath)) ?? { offset: head.offset, facts: start }
   const { events, offset } = readEvents(logPath, from.offset, from.facts.broken ? afterBreak : factEvents(header, from.facts.state))
   const facts = events.reduce(factsAfter(header), from.facts)
-  if (offset > from.offset) writeCheckpoint(cache, { fold: FOLD, header, offset, facts })
+  if (offset > from.offset) writeCheckpoint(cache, { fold: foldOf(header), header, offset, facts })
   return { session: { header, facts }, offset }
 }

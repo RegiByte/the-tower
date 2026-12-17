@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-17",
   "refs": ["hub/src/shared/model.ts#runtimePlugins", "hub/src/moved-keys.ts#movedKeys", "hub/src/shared/launch.ts#pluginArgs", "hub/src/shared/launches.ts#spawnRequest", "hub/src/shared/launches.ts#resumeRequest", "hub/src/shared/launch.ts#hostSpawn", "hub/src/tower/extensions.ts#extensions", "hub/src/shared/launch-opencode.ts#configOf"]
 }
 ---
@@ -20,7 +20,8 @@ touching any repo.
 
 **How.**
 - *The config.* `runtimes.claude.plugins: [<dir>…]` at the top level, every session's, and per project, its own
-  beside them: a plugin is Claude's own, so it is keyed by the runtime, as everything that serves one harness is.
+  beside them: a plugin is Claude's own, so it is keyed by the runtime, as everything that serves one harness is,
+  a runtime an extension contributes included ([[runtime-extensions]]).
   [`runtimePlugins`](ref:hub/src/shared/model.ts#runtimePlugins) gives a project's list for a runtime, the top level's
   first. Each
   is an absolute directory: Claude reads the path as written, with no `~` expanded, and a relative one against each
