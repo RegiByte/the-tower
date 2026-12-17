@@ -1,3 +1,4 @@
+import '/lib-ui/dialog.js'
 import type { Tower } from '/lib/client.js'
 import { loop } from '/lib/machine.js'
 import { copyText } from '/lib/view.js'
@@ -11,20 +12,16 @@ type Target = { kind: 'card'; value: { id: string } }
   | { kind: 'conversation'; value: { card: string; id: string } }
   | { kind: 'said'; value: { card: string; conversation: string; startedAt: number } }
 
-const parts = { prompts: 'Prompts', words: 'Intermediate words', answers: 'Answers', peers: 'Sent messages', tools: 'Tool summaries', timing: 'Timing', shown: 'Shown references' }
+const parts = { prompts: 'Prompts', words: 'Intermediate words', answers: 'Answers and errors', peers: 'Sent messages', tools: 'Tool summaries', timing: 'Timing', shown: 'Shown references' }
 
 const style = `
-dialog.export-picker {
-  box-sizing: border-box; width: min(48rem, 96vw); max-height: 94dvh; overflow: auto; padding: var(--sp-l);
-  background: var(--panel); color: var(--ink); font: inherit; font-size: var(--fs-s);
-  border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-pop);
-  &::backdrop { background: var(--backdrop); }
-  & header, & nav, & footer, & .parts { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-s); }
-  & header, & footer { justify-content: space-between; }
-  & h2 { font-size: var(--fs-l); margin: 0; }
-  & .rows, & pre { margin: var(--sp-m) 0; overflow: auto; border-block: 1px solid var(--line); }
-  & pre { max-height: 58dvh; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--sp-s); }
-  & .rows { height: 37dvh; }
+.export-picker {
+  font-size: var(--fs-s);
+  & nav, & footer, & .parts { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-s); }
+  & footer { justify-content: space-between; }
+  & section, & article { display: flex; flex-direction: column; flex: 1; min-height: min(26rem, 80dvh); }
+  & .rows, & pre { flex: 1; min-height: 8rem; margin: var(--sp-m) 0; overflow: auto; border-block: 1px solid var(--line); }
+  & pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--sp-s); }
   & .rows label { display: flex; gap: var(--sp-s); align-items: center; padding: var(--sp-s); cursor: pointer; user-select: none; }
   & label:hover, & label:has(:checked) { background: var(--hover); }
   & .rows label:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -44,13 +41,12 @@ const rowHtml = (row: Rows[number], i: number, rows: Rows) => {
   const heading = !prev || prev.session !== row.session ? 'Session' : prev.conversation !== row.conversation ? 'Conversation' : ''
   return `${heading ? `<h3>${heading} · ${esc(new Date(row.startedAt).toLocaleString())}</h3>` : ''}<label>
   <input type="checkbox" value="${row.n}">
-  <span><small>${esc(row.from ?? 'You')} · ${esc(new Date(row.startedAt).toLocaleString())} · ${row.tools} calls · ${row.shown} shown</small>
-  <strong>${compact(row.prompt)}</strong><span>${row.answer === undefined ? 'No final answer' : compact(row.answer)}</span></span>
+  <span><small>${esc(row.from ?? 'You')} · ${esc(new Date(row.startedAt).toLocaleString())} · ${row.tools} ${row.tools === 1 ? 'call' : 'calls'} · ${row.shown} shown</small>
+  <strong>${compact(row.prompt)}</strong><span>${row.failed ? 'Turn failed' : row.answer === undefined ? 'No final answer' : compact(row.answer)}</span></span>
 </label>`
 }
 
-const html = ({ callsign, rows }: Index) => `<style>${style}</style>
-  <header><h2>Export ${esc(callsign)}</h2><button name="close">Close</button></header>
+const html = ({ rows }: Index) => `<style>${style}</style>
   <section>
     <nav><input type="search" placeholder="Find a turn…" aria-label="Find a turn"><button name="next">Find next</button>
       <button name="all">Whole worker</button><button name="clear">Clear</button></nav>
@@ -76,11 +72,15 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   const id = target.kind === 'card' ? target.value.id : target.value.card
   const index = await tower.call('exports/turns' as never, { session: id } as never) as Index
   const { rows, session, digest } = index
+  const chosen = initial(target, rows)
+  if (target.kind === 'said' && !chosen.length) throw new Error('This turn is outside this worker’s history. For a turn inherited by a fork, open Export on the original worker.')
+  if (target.kind === 'said' && chosen.length > 1) throw new Error('Several turns share this timestamp. Choose Export from the worker to select one manually.')
   if (!rows.length) throw new Error('This worker has no saved turns to export.')
-  const dialog = document.createElement('dialog')
-  dialog.className = 'export-picker'
-  dialog.setAttribute('aria-label', 'Export worker turns')
-  dialog.innerHTML = html(index)
+  const dialog = document.createElement('tower-dialog')
+  dialog.setAttribute('label', 'Export ' + index.callsign)
+  document.body.append(dialog)
+  dialog.body.className = 'export-picker'
+  dialog.body.innerHTML = html(index)
   const button = (name: string) => dialog.querySelector<HTMLButtonElement>(`button[name="${name}"]`)!
   const checks = [...dialog.querySelectorAll<HTMLInputElement>('.rows input')]
   const categories = [...dialog.querySelectorAll<HTMLInputElement>('.parts input')]
@@ -92,8 +92,6 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   const save = reader.querySelector('a')!
   const text = reader.querySelector('pre')!
   const all = new Set(rows.map((r) => r.n))
-  const chosen = initial(target, rows)
-  if (target.kind === 'said' && chosen.length !== 1) throw new Error('Could not identify this turn. Choose Export from the worker to select it manually.')
   const machine = loop<Selection, Gesture, Effect>({
     state: { picked: new Set(chosen.map((r) => r.n)), anchor: chosen.length === 1 ? chosen[0].n : undefined, through: false },
     handlers: gestures, execute: { draw: () => draw() },
@@ -126,6 +124,11 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     }
     input.onclick = (e) => machine.dispatch({ type: 'pick', n: +input.value, shift: e.shiftKey })
     input.onkeydown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
+        e.preventDefault()
+        machine.dispatch({ type: 'replace', picked: machine.state().picked.size === rows.length ? new Set() : all })
+        return
+      }
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
       e.preventDefault()
       const next = checks[i + (e.key === 'ArrowDown' ? 1 : -1)]
@@ -195,17 +198,20 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     editor.hidden = false
     preview.focus()
   }
-  button('close').onclick = () => dialog.close()
   dialog.onkeydown = (e) => e.stopPropagation()
-  dialog.oncancel = (e) => {
-    if (!editor.hidden && machine.state().through) {
+  dialog.addEventListener('openchange', (e) => {
+    const { value, reason } = (e as CustomEvent<{ value: boolean; reason: string }>).detail
+    if (value) return
+    if (reason === 'escape-key' && !editor.hidden && machine.state().through) {
       e.preventDefault()
       machine.dispatch({ type: 'through' })
+      return
     }
-  }
-  dialog.onclose = () => { clearFile(); dialog.remove() }
-  document.body.append(dialog)
+    dialog.open = false
+    clearFile()
+    dialog.remove()
+  })
   draw()
-  dialog.showModal()
+  dialog.open = true
   if (chosen.length === 1) checks[chosen[0].n - 1].focus()
 }

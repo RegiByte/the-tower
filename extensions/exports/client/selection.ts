@@ -18,7 +18,7 @@ export const gestures: Handlers<Selection, Gesture, Effect> = {
       return draw({ picked: next, anchor, base: before, through: false })
     }
     const next = new Set(picked)
-    if (next.has(n)) next.delete(n)
+    if (!shift && next.has(n)) next.delete(n)
     else next.add(n)
     return draw({ picked: next, anchor: n, through: false })
   },
