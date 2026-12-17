@@ -8,7 +8,7 @@ const closeUnlessAsked = (dialog: HTMLDialogElement) => {
     if (asked || !dialog.open) return
     const popover = [...dialog.querySelectorAll<HTMLElement>(':popover-open:not([popover=manual])')].at(-1)
     if (popover) popover.hidePopover()
-    else dialog.requestClose()
+    else if (dialog.closedBy !== 'none') dialog.requestClose()
   })
 }
 
