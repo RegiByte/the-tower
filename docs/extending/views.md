@@ -168,8 +168,10 @@ mounts the first time it is opened and then stays mounted, told `visible(false)`
 only while seen stops there. A view on `card` has a tab where its `tab` export answers (`TabWords`, `Tab` in
 `/lib/view.js`); a mounted view's `tab()` answers from what it read, and it dispatches a bubbling `tab` event on its
 host when that changes. `show(subject)` reaches a tab through the card: `display` of a conversation opens the Brief, of
-lines (`linesSubject`) Changes at them, of a showing its tab. The core's `tower/shown` is offered in `card.panes` too;
-the page's own layout hides it, and naming it in `card.panes`' `order` shows it again.
+lines (`linesSubject`) Changes at them, of a showing its tab. The core's `tower/shown`, a list of what the
+worker showed, is offered in `card.panes` on every worker, one that showed nothing included. The page's own layout hides
+it, since each showing has its tab, and so does Atrium's, where the Brief says what was shown; naming it in
+`card.panes`' `order` shows it again.
 
 **Answering a wait.** While its worker waits on a permission, a question, a plan or the trust screen, the Brief holds
 the form that answers it in its composer's place, with nothing for your renderer to write (since 2.90). The worker view
