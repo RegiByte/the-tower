@@ -308,7 +308,9 @@ const SPLIT = (shots: (name: string) => Step[]): Step[] => {
 
 const ESCAPE_OUT = (shots: (name: string) => Step[]): Step[] => {
   const e = (step: string, ...args: unknown[]) => act('escape-out', step, ...args)
-  return [READY, e('open'), { wait: 300 }, e('opened'), ...shots('escape-out'), { key: 'Escape' }, { wait: 500 }, e('closed')]
+  return [READY, e('open'), { wait: 300 }, e('opened'), ...shots('escape-out'), { key: 'Escape' }, { wait: 500 }, e('closed'),
+    e('openNative', true), { wait: 300 }, { key: 'Escape' }, { wait: 500 }, e('askedNative', true),
+    e('openNative', false), { wait: 300 }, { key: 'Escape' }, { wait: 500 }, e('askedNative', false)]
 }
 
 const POPOVER = (shots: (name: string) => Step[]): Step[] => {
