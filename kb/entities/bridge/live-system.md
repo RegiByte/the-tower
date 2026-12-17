@@ -33,7 +33,7 @@ archived one, and an exited one that grew (a `tower.letGo`, folded again): each 
 refolded if its size moved, and every log when FSEvents can't say what changed. Logs are read through
 [`factEvents`](ref:hub/src/tail.ts#factEvents), a filter that tells from a line's bytes what the fold ignores: output
 once the session has started (output holds a fact only while it is `booting` or `blocked`, but for the escapes Codex
-writes as its state changes, which say a turn failed or a dialog closed, [[codex]]) and a `PostToolUse` past its name. It folds the session's state over what it keeps, seeded with the state the read starts at, so a fold
+writes as its state changes, which say a turn failed or a dialog opened or closed, [[codex]]) and a `PostToolUse` past its name. It folds the session's state over what it keeps, seeded with the state the read starts at, so a fold
 resumed from a checkpoint skips exactly what one from the start skips; an event it can't follow, or a line that isn't
 JSON, is kept for the fold to break on.
 

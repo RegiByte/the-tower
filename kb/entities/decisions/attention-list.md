@@ -6,7 +6,7 @@
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-17",
   "refs": ["hub/src/shared/waits.ts#nextAttended", 
     "hub/src/bridge/blocked.ts#blockedBy",
     "hub/src/bridge/status.ts#nextState",
@@ -46,7 +46,7 @@ only by typing, one chime covered a question and an answer alike, and every wait
   `trust-dialog`, `login-screen`).
 - The live fold skips output before parsing it: [`factEvents`](ref:hub/src/tail.ts#factEvents) folds the session's
   state over what it keeps and keeps output only while the state reads it, so the filter and the fold agree by
-  construction. Past a session's start, only a Codex line saying its turn failed is kept ([[codex]]).
+  construction. Past a session's start, only Codex terminal state lines are kept ([[codex]]).
 - `board.waiting` lists one wait per card waiting on you, in the order to go to them; its shape, its rank and whom a
   wait is on are in [[waiting-on-you]].
 - Attention ([`attentionOf`](ref:hub/src/bridge/life.ts#attentionOf)): `needs` a screen or a question, `ready` an

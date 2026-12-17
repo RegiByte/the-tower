@@ -41,15 +41,25 @@ test("codex: the models a spawn can name are those Codex listed as the session s
 
 test('codex: a permission holds the worker until the user answers it, not until its call ends, tied to the call in flight with its tool and input', () => {
   const log = fixture('codex-permission')
-  assert.deepEqual(timeline(log), [['idle', 0.274], ['working', 2.42], ['needs_input', 6.982], ['working', 8.595], ['done', 10.662], ['exited', 13.57]])
-  assert.deepEqual(asksTimeline(log), [[6.982, ['permission exec-0c9e6d2f-6f4d-4850-9bca-27c3a7b5b049']], [8.595, []]])
+  assert.deepEqual(factsOf(log).asks, [log.header.startedAt + 6986])
+  assert.deepEqual(timeline(log), [['idle', 0.274], ['working', 2.42], ['needs_input', 6.986], ['working', 8.595], ['done', 10.662], ['exited', 13.57]])
+  assert.deepEqual(asksTimeline(log), [[6.986, ['permission exec-0c9e6d2f-6f4d-4850-9bca-27c3a7b5b049']], [8.595, []]])
   assert.deepEqual(turnsOf(log).map((t) => stepWords(t.steps)), [['Bash ok: tower whoami', 'Bash ok: touch /var/tmp/tower-codex-check/allowed.txt']])
+})
+
+test('codex: an automatic permission review never waits on the user, even while the command keeps running', () => {
+  const log = fixture('codex-permission')
+  const events = log.events.filter(([at]) => at <= 6.982)
+  events.push([306.982, 'o', 'running'])
+  assert.deepEqual(asksTimeline({ ...log, events }), [])
+  assert.equal(timeline({ ...log, events }).at(-1)?.[0], 'working')
+  assert.deepEqual(factsOf({ ...log, events }).asks, [])
 })
 
 test('codex: a denied permission interrupts the turn, which ends idle with no answer, its call abandoned', () => {
   const log = fixture('codex-deny')
-  assert.deepEqual(timeline(log), [['idle', 0.278], ['working', 2.432], ['needs_input', 7.559], ['working', 9.223], ['idle', 9.237], ['exited', 12.217]])
-  assert.deepEqual(asksTimeline(log), [[7.559, ['permission exec-84cac0e9-1dfa-4599-bf1d-4a8034f9412d']], [9.223, []]])
+  assert.deepEqual(timeline(log), [['idle', 0.278], ['working', 2.432], ['needs_input', 7.563], ['working', 9.223], ['idle', 9.237], ['exited', 12.217]])
+  assert.deepEqual(asksTimeline(log), [[7.563, ['permission exec-84cac0e9-1dfa-4599-bf1d-4a8034f9412d']], [9.223, []]])
   const [turn] = turnsOf(log)
   assert.equal(turn.answer, undefined)
   assert.deepEqual(stepWords(turn.steps), ['Bash ok: tower whoami', 'Bash abandoned: touch /var/tmp/tower-codex-check/denied.txt'])
@@ -78,9 +88,9 @@ test('codex: a permission asked while a question is queued comes before it, and 
   const log = fixture('codex-queued')
   const asked = log.events.filter((e) => e[0] < 1)
   const hook = (hook_event_name: string) => ({ hook_event_name, tool_name: 'Bash', tool_use_id: 'exec-1', tool_input: { command: 'touch /tmp/a', ...(hook_event_name === 'PermissionRequest' && { description: 'May I?' }) } })
-  const events = [...asked, [2, 'h', hook('PreToolUse')], [3, 'h', hook('PermissionRequest')], [4, 'h', hook('PostToolUse')]] as SessionLog['events']
+  const events = [...asked, [2, 'h', hook('PreToolUse')], [3, 'h', hook('PermissionRequest')], [3.1, 'o', '\x1b]7501;state=blocked:app=codex\x1b\\'], [4, 'h', hook('PostToolUse')]] as SessionLog['events']
   const queued = ['question call_resp_0-0', 'question call_resp_0-1']
-  assert.deepEqual(asksTimeline({ ...log, events }).slice(1), [[3, ['permission exec-1', ...queued]], [4, queued]])
+  assert.deepEqual(asksTimeline({ ...log, events }).slice(1), [[3.1, ['permission exec-1', ...queued]], [4, queued]])
 })
 
 test('codex: a dialog closing answers the permission it showed, not the queued questions beneath it', () => {
@@ -90,7 +100,7 @@ test('codex: a dialog closing answers the permission it showed, not the queued q
   const state = (s: string) => `\x1b]7501;state=${s}:app=codex\x1b\\`
   const events = [...asked, [2, 'h', hook('PreToolUse')], [3, 'h', hook('PermissionRequest')], [3.1, 'o', state('blocked')], [3.5, 'o', state('working')], [3.6, 'o', state('done')]] as SessionLog['events']
   const queued = ['question call_resp_0-0', 'question call_resp_0-1']
-  assert.deepEqual(asksTimeline({ ...log, events }).slice(1), [[3, ['permission exec-1', ...queued]], [3.5, queued]])
+  assert.deepEqual(asksTimeline({ ...log, events }).slice(1), [[3.1, ['permission exec-1', ...queued]], [3.5, queued]])
 })
 
 test('codex: a turn or a /compact that fails reads as failed until the next prompt, and a failed turn has no answer', () => {

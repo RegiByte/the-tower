@@ -155,7 +155,7 @@ export type Facts = {
    * its main loop's turn completes. The user typing to it after that keeps the worker on duty.
    */
   leaveAt?: number
-  /** When Claude showed the user a permission dialog (epoch ms): a check settled without one is not an ask. */
+  /** When a runtime asked the user (epoch ms): a check settled without one is not an ask. */
   asks: number[]
   /** When a tool call failed (epoch ms). */
   failures: number[]
@@ -390,8 +390,6 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, 
       const message = delivered(happening.text)
       return message ? { ...facts, received: [...facts.received, [at, digestOf(message.text)]] } : facts
     }
-    case 'permission.requested':
-      return { ...facts, asks: [...facts.asks, at] }
     case 'tool.failed':
       return { ...facts, failures: [...facts.failures, at] }
     case 'agent.spawned':
@@ -481,6 +479,7 @@ const stepAfter = (reading: Reading, facts: Facts, event: NormalEvent): Facts =>
     conversations: conversationsAfter(facts.conversations, event),
     heldSince: heldAfter(facts.heldSince, facts.state.status, streamed(startedAt, facts), event),
   }
+  if ((next.state.asks?.length ?? 0) > (facts.state.asks?.length ?? 0)) next.asks = [...facts.asks, startedAt + event[0] * 1000]
   if (event[1] === 'i') {
     if (isTyped(event[2])) return { ...next, typedAt: event[0], typed: facts.typed + 1 }
     return next.state === facts.state && next.conversations === facts.conversations && next.heldSince === facts.heldSince ? facts : next

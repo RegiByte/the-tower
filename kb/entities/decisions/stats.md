@@ -6,7 +6,7 @@
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-17",
   "refs": [
     "hub/src/bridge/facts.ts#factsAfter",
     "hub/src/bridge/stats.ts#stats",
@@ -27,7 +27,7 @@
     "hub/src/views/stats.ts#mount"
   ],
   "links": [
-    { "to": "log-reductions", "verb": "uses", "carries": "timed facts folded from session.measure, turn.*, Stop, prompt.submit, PermissionRequest, PostToolUseFailure, agent.spawn" },
+    { "to": "log-reductions", "verb": "uses", "carries": "timed facts folded from session.measure, turn.*, Stop, prompt.submit, new asks, PostToolUseFailure, agent.spawn" },
     { "to": "logs-are-facts", "verb": "follows", "carries": "every number is computed from the logs, nothing is kept" }
   ]
 }
@@ -44,7 +44,7 @@ and they are computable from the logs, so they are computed ([[logs-are-facts]])
   `spend` (what each `session.measure` reading added to its [[conversation]]'s total, the baseline keyed on the
   conversation, so a `/clear` or a resume counts from the right start), `tokens` per model step, `turnSpans`
   (main-loop `turn.start` to `turn.complete`), `waits` (a `Stop` to the user's next prompt), `prompts` by origin,
-  `asks` (`PermissionRequest`: a dialog the user saw), `failures` (`PostToolUseFailure`), `subagentRuns` and
+  `asks` (each new ask, excluding permission checks settled automatically), `failures` (`PostToolUseFailure`), `subagentRuns` and
   `limitReadings`. None reads a `PostToolUse` body.
 - *A pure reduction.* [`stats`](ref:hub/src/bridge/stats.ts#stats)`(sessions, landed, {from, to, bucket})` gives
   summaries, per-session shares, series per bucket and hour-of-day, per project and for all. Concurrency comes from
@@ -85,8 +85,8 @@ and they are computable from the logs, so they are computed ([[logs-are-facts]])
   shows no drop, and the new conversation's cost is lost.
 - *Waits from a `Stop` to the next turn.* A turn a task's notification, a schedule or a peer starts is not the user
   answering.
-- *Asks from `tool.check` with decision `ask`.* Nearly all are settled by auto mode; `PermissionRequest` is what the
-  user saw.
+- *Asks from `tool.check` with decision `ask`.* Nearly all are settled by auto mode. Claude raises `PermissionRequest` when the
+  user sees a dialog. Codex can raise it for automatic review, so only a visible dialog counts.
 - *Lines from the log's Edit/Write hooks*: they miss every edit made through Bash and would need `PostToolUse` bodies
   the live fold skips.
 - *Commits by committer time without first parents*: in a repo that lands through merges, a branch's commits count

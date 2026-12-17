@@ -84,8 +84,9 @@ declares per session ([[codex]]), and the models fact its launch logs. Codex rai
 so its normalizer also reads output: a write that draws its empty composer is `composer.drawn`, which
 [`nextState`](ref:hub/src/bridge/status.ts#nextState) reads as at its prompt only while the session boots, since the
 composer is drawn again whenever it empties; and the escape its terminal writes as a turn fails, which no hook says,
-is `turn.ended` with an error. Its permission names no call, so the ask carries a `request` keyed by the
-call's tool and input, which the call's end answers; any state but `blocked` that escape says is `ask.closed`,
+is `turn.ended` with an error. Its permission check (`permission.review`) names no call, so its `request` is
+keyed by the call's tool and input. Only `blocked` (`ask.shown`) makes that check an ask, since automatic
+review can settle it without a dialog. Any other state is `ask.closed`,
 which answers the oldest ask that shows a dialog as it closes, before the call ends. Codex raises no extras.
 
 The tail's skim of a `PostToolUse` line, read
