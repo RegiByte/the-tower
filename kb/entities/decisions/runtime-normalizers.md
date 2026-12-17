@@ -6,7 +6,7 @@
   "in": "bridge",
   "status": "accepted",
   "date": "2026-11-15",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-17",
   "refs": [
     "hub/src/bridge/events.ts#NormalEvent",
     "hub/src/bridge/events.ts#Happening",
@@ -85,7 +85,8 @@ so its normalizer also reads output: a write that draws its empty composer is `c
 [`nextState`](ref:hub/src/bridge/status.ts#nextState) reads as at its prompt only while the session boots, since the
 composer is drawn again whenever it empties; and the escape its terminal writes as a turn fails, which no hook says,
 is `turn.ended` with an error. Its permission names no call, so the ask carries a `request` keyed by the
-call's tool and input, which the call's end answers. Codex raises no extras.
+call's tool and input, which the call's end answers; any state but `blocked` that escape says is `ask.closed`,
+which answers the oldest ask that shows a dialog as it closes, before the call ends. Codex raises no extras.
 
 The tail's skim of a `PostToolUse` line, read
 by its bytes without parsing its tool's input, is Claude's line format too, kept apart in
