@@ -67,6 +67,9 @@ touches, the same for the user's config and for an extension that ships a look.
   ([`withThemesOf`](ref:hub/src/tower/http.ts#withThemesOf)), and `/tower.js` reads the board's themes, the offered
   ones, the screen's `theme:<name>` and the config's pick under that name, so its frames follow too. The doc renderer
   names `page`: a document in its own tab looks as the page does, and follows a pick made there live.
+  Its own `renderers.<name>.theme` and `themes` are then read by nothing, so the config check warns of either and names
+  the other renderer's key, both reading whose themes it draws in through
+  [`themedAs`](ref:hub/src/renderers.ts#themedAs).
 
 - *The Theme dialog.* The core's view `tower/themes` (over the page where a renderer draws a dialog), and the same
   module as `tower/settings-theme`, the settings dialog's Appearance section that the tower page's palette **Theme…**

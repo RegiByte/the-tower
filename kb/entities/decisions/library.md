@@ -66,13 +66,15 @@ contract if authors can find everything they need on it.
 - **The old way out is closed.** The modules served before the library answer `not_found`;
   `docs/migrating-to-2.md` maps each, and every 1.x name the library no longer exports, to what replaces it.
 - **Types outside the checkout.** `tower types <dir>` ([`writeTypes`](ref:hub/src/types.ts#writeTypes)) writes the
-  declarations the checkout's TypeScript emits for the library, the markdown editor and the bundled clients
+  declarations the checkout's TypeScript emits for the library, the elements and the bundled clients
   (`tsconfig.types.json`, comments kept so `@deprecated` reaches editors) into `<dir>/.tower/types/`, with a tsconfig to
-  extend that maps `/lib/*.js`, `/lib-ui/markdown-editor.js`, `/tower.js` and `/x/<cap>/*.js`. The other elements' declarations
-  name the UI SDK's types, which are internal, so every element module's declarations but the editor's leave the tree,
-  its engine's and the popover and toolbar it draws among them, with the imports in it that only define them: only its
-  element is contract. Every package the tree names is vendored, worked out from the declarations, and the
-  written tsconfig leaves `skipLibCheck` off, since with it on a missing package turns what it reaches into `any`
+  extend that maps `/lib/*.js`, `/lib-ui/*.js`, `/tower.js` and `/x/<cap>/*.js`. Each element module has a type for its
+  element ([`TowerMenuElement`](ref:hub/src/lib-ui/menu.ts#TowerMenuElement)) that its class implements and
+  `HTMLElementTagNameMap` gives its tag. It names nothing of the UI SDK, megabytes of a beta's types: a menu's items are
+  written out as the tower's own type, and an element's `api`, the SDK's controller, has the members the tower itself
+  calls, the rest reached by a cast. So the bundles the elements stand on (`sdk`, `markdown-engine`) leave the tree.
+  Every package the tree names is vendored, worked out from the declarations. The tsconfig names Node's types only where
+  there is server code to need them: an extension whose manifest names a `server`, or a folder with no manifest. It leaves `skipLibCheck` off, since with it on a missing package turns what it reaches into `any`
   unsaid. A fixture in `test/outside/`,
   importing from every module, typechecks in a temporary folder against that tree alone.
 

@@ -165,8 +165,9 @@ behavior ([[renderer-is-disposable]]):
   subject and file it is of.
 - `viewer.ts`: what a viewer keeps in `tower.store` that every renderer reads alike, one record (`Viewer`: dismissals,
   the ring, the brief rendered or raw, the diff layout, the file tree shown, unfolded crews, the Stats range, whether tips show and those dismissed) under the
-  keys it has always had, read whole by [`readViewer`](ref:hub/src/shared/viewer.ts#readViewer) on every board and when
-  a framed page writes to the store, since `tower.store` has no change event ([[viewer-prefs]]). A framed page can write
+  keys it has always had, read whole by [`readViewer`](ref:hub/src/shared/viewer.ts#readViewer) on every board and
+  on each key `tower.store.on` tells of: one this page sets, a framed page's included, or another window's
+  ([[viewer-prefs]]). A framed page can write
   any value there, so one not of its field's kind (the default's) reads as the default. Since 1.138 it holds `seen`,
   the actions the viewer has seen, `null` until first kept: [`seenOf`](ref:hub/src/shared/viewer.ts#seenOf) seeds it
   with everything offered, and `sawAll` adds to it ([[region-overflow]]).
