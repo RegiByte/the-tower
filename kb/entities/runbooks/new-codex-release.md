@@ -4,12 +4,12 @@
   "name": "New Codex release",
   "summary": "A Codex release outside the tested range: the board flags each worker on it, and the range moves only after `tool:codex-check` records the scenarios again on it and reads clean against the baseline and the fixtures.",
   "in": "tower",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-17",
   "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/codex.ts#CODEX_SURFACES", "hub/scripts/runtime-check.ts", "hub/scripts/runtime-check.ts#due", "hub/scripts/runtime-check.codex.ts#CODEX", "hub/scripts/runtime-check.codex.scenarios.ts#SCENARIOS", "hub/scripts/runtime-check.codex.scenarios.ts#MODEL", "hub/scripts/runtime-check.codex.fakes.ts#fakes", "hub/scripts/runtime-check.report.ts#scenarioDifferences", "hub/test/codex-shapes.json", "hub/test/codex.test.ts", "hub/test/asks.test.ts", "hub/test/fixtures/"]
 }
 ---
 **Symptom.** The tower reads [[codex]]'s hook events, the hash it trusts a hook by, a few `-c` keys and flags, its
-model list, the escape it writes as a turn fails and the dialogs it answers by keys, each listed with where it is read in
+model list, the escape it writes as a turn fails or a dialog closes, and the dialogs it answers by keys, each listed with where it is read in
 [`CODEX_SURFACES`](ref:hub/src/shared/codex.ts#CODEX_SURFACES); they change between releases, and Codex ships often.
 When one drifts, nothing crashes: the board goes quietly wrong, or a changed hook hash brings back Codex's "Hooks need
 review" screen and the tower's hooks stop running. A card whose session runs a Codex outside
