@@ -151,7 +151,7 @@ they are written once in shared code and a next renderer gets them by importing 
 **Alternatives considered.**
 - *Appearance in the config*: follows the user to another browser, but it is a viewer's preference. Config defaults
   under viewer overrides would add a precedence rule; left until asked for.
-- *A `tower.store` key for the record*: no change event, and asynchronous framed, where the root must be set before
+- *A `tower.store` key for the record*: asynchronous framed, where the root must be set before
   painting and terminals read the face synchronously.
 - *Keeping the PTY's columns and scaling a bigger font* for the driver: blurry, and a terminal whose text and cells
   disagree. The cost is said in the setting's tip and the terminal's mode line.

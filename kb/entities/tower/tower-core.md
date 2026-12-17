@@ -17,4 +17,5 @@ The renderers it serves are disposable ([[renderer-is-disposable]]): the tower p
 The Week ([`renderers/week/`](ref:hub/renderers/week/week.js)), a plain page over the same API that reads the budget
 week as a yearbook from the board, `/stats` by hour and each floor's archive ([[renderers-in-config]]). The renderer others copy is an example extension, `atrium`
 ([`main.js`](ref:hub/examples/extensions/atrium/client/main.js)), which hosts the tower's views on the library alone; CI
-boots it ([`atrium-boot.ts`](ref:hub/scripts/atrium-boot.ts)).
+boots it ([`atrium-boot.ts`](ref:hub/scripts/atrium-boot.ts)), opening an extension's tab and checking that its view
+fills it, since every copy inherits what it gets wrong.

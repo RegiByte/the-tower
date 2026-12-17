@@ -161,8 +161,7 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   panel is CodeMirror's `@codemirror/search` with a panel the element draws (`createPanel`): a find field with a
   count of the matches, case, whole-word and regular-expression switches, previous, next and close, and replace
   unless `readonly`; the engine hands it only the search's commands. It imports `/lib-ui/popover.js` and `/lib-ui/toolbar.js`, the
-  one element module importing others; authors' types keep only its declarations, the imports that define the
-  others taken out. It fires its own `input` and `change` with
+  one element module importing others. It fires its own `input` and `change` with
   `detail.value` and stops the ones its editable content fires; `value` set replaces the text with no event and a
   fresh undo history, as a text field's does; `readonly` keeps it focusable, selectable and searchable.
 - **Tabs keep their panels.** `<tower-tabs>` holds the SDK's tabs with manual activation, every panel `keep-mounted`
