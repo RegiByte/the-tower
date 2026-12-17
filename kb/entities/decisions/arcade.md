@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-07",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-17",
   "refs": [
     "hub/extensions/tower3d/renderer/src/games.ts",
     "hub/extensions/tower3d/renderer/src/layout.ts#arcadeFor",
