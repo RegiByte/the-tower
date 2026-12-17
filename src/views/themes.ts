@@ -12,7 +12,8 @@ import { esc } from '/lib/words.js'
  *
  * A frame is a document written here: the page's own stylesheets (its head's links and styles, but its themes), the
  * theme's (`tower.theme.sheet`), then the renderer's sample (`themeSample` in its `renderer.json`, its `sample()`)
- * beside the parts every renderer shares: a button pair, an open menu and a terminal strip in the ANSI colours.
+ * beside the parts every renderer shares: a button pair, an open menu and a terminal strip in the ANSI colours. Where
+ * the renderer gives no sample, a frame is as tall as those shared parts.
  */
 
 const ID = 'tower/themes'
@@ -101,7 +102,7 @@ export const mount: Mount = async (host, { tower, board: first, kit }) => {
   const frameDoc = ({ pick, title }: Choice, sample: Sample) => {
     const value = esc(JSON.stringify(pick))
     return `<!doctype html><html ${tower.prefs.attributes().replace(/^data-scheme="[^"]*"/, `data-scheme="${scheme}"`)}><meta charset="utf-8">${pageSheets()}<link rel="stylesheet" href="${esc(tower.theme.sheet(pick))}"><style>${FRAME_CSS}</style>
-    <body class="${esc(sample.bodyClass)}"><h3 class="theme-head">${esc(title)}<span class="marks"></span></h3>
+    <body class="${esc(sample.bodyClass)}"${renderer.themeSample ? '' : ' style="height: auto"'}><h3 class="theme-head">${esc(title)}<span class="marks"></span></h3>
     <div class="preview" inert>${sample.html}<div class="buttons"><button>Cancel</button><button class="primary">Save</button></div><div class="menu-at"><tower-menu id="sample-menu" modal="false" data-owned="children"></tower-menu></div>${TERM_HTML}</div>
     <div class="theme-acts"><button data-use="${value}">Use here</button><button data-make="${value}">Make it the tower's</button></div>${MENU_SCRIPT}`
   }
@@ -131,6 +132,7 @@ export const mount: Mount = async (host, { tower, board: first, kit }) => {
       frame.addEventListener('load', () => {
         const doc = frame.contentDocument!
         doc.addEventListener('click', clicked)
+        if (!renderer.themeSample) new ResizeObserver(() => (frame.style.height = `${doc.body.offsetHeight + frame.offsetHeight - frame.clientHeight}px`)).observe(doc.body)
         marks()
       })
       passEscapeOut(frame)
