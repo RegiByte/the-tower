@@ -361,7 +361,9 @@ to the folder's own `tsconfig.json`, which `tower types` also prints:
   extension's client, so an extension that `wants` drafts is typed against drafts' client.
 - **The `tower` global** has a type once a file of yours imports `/tower.js`, which a page loads with a `<script>`. Take
   the type alone, in one file: `import type {} from '/tower.js'`, or in JavaScript `/** @import {} from '/tower.js' */`.
-- **What you bring:** `@types/node`, in the folder. Server code needs it anyway, and the tsconfig names it.
+- **What you bring:** `@types/node`, in the folder, when it holds server code: an extension whose `extension.json` names
+  a `server`, or a folder with no `extension.json`. The tsconfig names it there and nowhere else, so run `tower types`
+  again once an extension gains a server.
 - **`paths` of your own** replace the ones you extend, as a tsconfig's `paths` always do. `tower types` warns when your
   tsconfig has them and prints the lines to copy in.
 - **Refreshing:** run it again after the tower moves. `.tower/types/stamp.json` names the API version the folder was

@@ -119,7 +119,7 @@ cell's head offers, `FLASH` for which attentions flash and how fast, `CAP` for t
 
 Its imports come from [the library](../../../docs/extending/library.md#the-library) (`/lib/*.js`), so a copy loads at any path. To have your editor read them in a
 copy, run [`tower types .`](../../../docs/extending/library.md#types-outside-the-checkout) in it and write a `tsconfig.json` of
-`{ "extends": "./.tower/tsconfig.json", "compilerOptions": { "allowJs": true } }`, and add `@types/node`.
+`{ "extends": "./.tower/tsconfig.json", "compilerOptions": { "allowJs": true } }`.
 
 ## Pictures
 

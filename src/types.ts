@@ -9,6 +9,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, r
 import { isBuiltin } from 'node:module'
 import path from 'node:path'
 import { CliError } from './cli-error.ts'
+import { MANIFEST_FILE } from './extensions.ts'
 import { API_VERSION } from './shared/api.ts'
 
 const REPO = path.join(import.meta.dirname, '..')
@@ -143,17 +144,23 @@ const pathsOf = (tree: string, dir: string): Record<string, string[]> => ({
   ),
 })
 
+/** Whether a folder holds code Node runs: an extension whose manifest names a `server`, or a folder with no manifest to say. */
+const holdsServer = (dir: string): boolean => {
+  const manifest = path.join(dir, MANIFEST_FILE)
+  return !existsSync(manifest) || 'server' in JSON.parse(readFileSync(manifest, 'utf8'))
+}
+
 /**
- * The tsconfig a folder extends. A server's and a client's code live in one extension, so it holds both runtimes'
- * types. `skipLibCheck` stays off: with it on, a package missing from the declarations turns what it reaches into `any`, unsaid.
+ * The tsconfig a folder extends. A server's and a client's code live in one extension, so one with a server (`node`)
+ * holds both runtimes' types. `skipLibCheck` stays off: with it on, a package missing from the declarations turns what it reaches into `any`, unsaid.
  */
-const folderConfig = (tree: string) => ({
+const folderConfig = (tree: string, node: boolean) => ({
   compilerOptions: {
     target: 'es2024',
     module: 'esnext',
     moduleResolution: 'bundler',
     lib: ['es2024', 'dom', 'dom.iterable'],
-    types: ['node'],
+    types: node ? ['node'] : [],
     strict: true,
     noEmit: true,
     skipLibCheck: false,
@@ -170,7 +177,7 @@ export const advice = (dir: string, paths: Record<string, string[]>): string[] =
   return [
     ...(text === undefined ? ['Write a tsconfig.json in the folder: { "extends": "./.tower/tsconfig.json" }'] : extending ? [] : ['Add to the folder\'s tsconfig.json: "extends": "./.tower/tsconfig.json"']),
     ...(text && /"paths"\s*:/.test(text) ? ['Warning: its tsconfig.json has paths, which replace the ones it extends. Copy these into them:', ...Object.entries(paths).map(([from, to]) => `  ${JSON.stringify(from)}: ${JSON.stringify(to)},`)] : []),
-    'Server code needs @types/node in the folder: npm install --save-dev @types/node',
+    ...(holdsServer(dir) ? ['Server code needs @types/node in the folder: npm install --save-dev @types/node'] : []),
   ]
 }
 
@@ -185,7 +192,7 @@ export const writeTypes = (cache: string, dir: string): string[] => {
   const first = !existsSync(copied)
   rmSync(copied, { recursive: true, force: true })
   cpSync(tree, copied, { recursive: true })
-  writeFileSync(path.join(folder, 'tsconfig.json'), `${JSON.stringify(folderConfig(tree), null, 2)}\n`)
+  writeFileSync(path.join(folder, 'tsconfig.json'), `${JSON.stringify(folderConfig(tree, holdsServer(dir)), null, 2)}\n`)
   if (first) writeFileSync(path.join(folder, '.gitignore'), '*\n')
   return [`Wrote ${folder}: the library's declarations at API ${API_VERSION}. \`tower types\` again refreshes them.`, ...advice(dir, pathsOf(tree, './.tower'))]
 }
