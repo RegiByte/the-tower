@@ -78,7 +78,9 @@ The rules a renderer keeps when it draws:
   below its element unless only above has room; `data-tip-side="top"` on the element or around it stands it above, and
   `data-tip-side="bottom"` keeps it below inside one that says `top`.
 - **Frames:** a key pressed in a frame never reaches the page around it. A dialog or popover holding a frame of the
-  tower's origin calls `passEscapeOut(frame)` of `/lib/chrome.js` once per frame, so an Escape inside closes it.
+  tower's origin calls `passEscapeOut(frame)` of `/lib/chrome.js` once per frame, so an Escape inside closes it as one
+  pressed beside the frame does. A native `<dialog>` opened with `showModal()` is asked to close (`requestClose()`, since
+  2.91), so one whose `cancel` you prevent stays open, as does one whose key your own handler takes.
 
 **Redrawing.** `morph(el, html)` of `/lib/morph.js` makes `el`'s children what `html` describes and keeps every node
 that still matches, so text typed, a caret, a selection, focus and scroll survive; `morphPanel(el, html)` of

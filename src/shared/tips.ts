@@ -1,12 +1,34 @@
+/** Closes the popover open in `dialog`, else asks it to close, unless the browser asks it first: WebKit does on a key pressed in a frame of it, Chrome doesn't. */
+const closeUnlessAsked = (dialog: HTMLDialogElement) => {
+  let asked = false
+  const heard = () => (asked = true)
+  dialog.addEventListener('cancel', heard)
+  setTimeout(() => {
+    dialog.removeEventListener('cancel', heard)
+    if (asked || !dialog.open) return
+    const popover = [...dialog.querySelectorAll<HTMLElement>(':popover-open:not([popover=manual])')].at(-1)
+    if (popover) popover.hidePopover()
+    else dialog.requestClose()
+  })
+}
+
 /**
  * Passes an Escape pressed in `frame`, a frame of this page's origin, on from the frame's element, so a dialog or
  * popover holding the frame hears it as it does with focus anywhere else in it: a key pressed in a frame never reaches
  * the page. It is passed whether or not something in the frame took it. It follows the frame's document across loads;
  * a frame of another origin passes nothing (its document can't be read). Returns a stop.
+ *
+ * A modal `<dialog>` closes on no key passed on. When nothing in the page took it, the innermost one holding the frame
+ * closes as it does on a key pressed beside the frame: asked first, so one whose `cancel` is prevented stays, and after
+ * a popover open in it.
  */
 export function passEscapeOut(frame: HTMLIFrameElement): () => void {
-  const pass = (k: KeyboardEvent) =>
-    k.key === 'Escape' && frame.dispatchEvent(new KeyboardEvent('keydown', { key: k.key, code: k.code, bubbles: true, cancelable: true, composed: true }))
+  const pass = (k: KeyboardEvent) => {
+    if (k.key !== 'Escape') return
+    const dialog = frame.closest<HTMLDialogElement>('dialog:modal')
+    const untaken = frame.dispatchEvent(new KeyboardEvent('keydown', { key: k.key, code: k.code, bubbles: true, cancelable: true, composed: true }))
+    if (untaken && dialog?.open) closeUnlessAsked(dialog)
+  }
   let doc: Document | null = null
   const follow = () => {
     doc?.removeEventListener('keydown', pass)

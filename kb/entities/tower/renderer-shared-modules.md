@@ -107,7 +107,7 @@ behavior ([[renderer-is-disposable]]):
   emoji take one cell, and Claude's differential redraws after an emoji land a column off. The bridge's headless
   screens follow the same rule ([[log-reductions]]), so a snapshot draws as the live stream does.
 - `tips.ts`: the one tooltip every renderer shows for any `data-tip`, the placement it shares with popovers, and their closing on a press inside a frame (`closePopoversOnFramePress`), which light dismiss never sees, and an Escape pressed in a frame of the page's origin passed on from the frame's element (`passEscapeOut`), so a dialog holding the frame hears it
-  ([[viewer-prefs]]).
+  ([[viewer-prefs]]). A native modal `<dialog>` closes on no key passed on, so it is asked to close a turn later, unless the browser asked it already: WebKit does on a key pressed in a frame, Chrome doesn't.
 - `capabilities.ts`: what the tower lets a user do, as data: [`CAPABILITIES`](ref:hub/src/shared/capabilities.ts#CAPABILITIES),
   one line each, some naming a keymap command (typed by `CommandId`) or a floor verb that tries it, and patterns,
   stories of what users found doing with the tower, kept as markdown in the checkout's `docs/patterns/`, parsed by
