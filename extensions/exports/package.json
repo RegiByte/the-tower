@@ -1,0 +1,8 @@
+{
+  "name": "tower-extension-exports",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "marked": "^18.1.0"
+  }
+}
