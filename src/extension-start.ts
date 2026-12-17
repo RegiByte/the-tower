@@ -2,7 +2,7 @@
  * `tower extensions check`'s throwaway process: an extension's server module imported and its `start` called with a ctx
  * that reaches nothing, to say whether what it returns matches its manifest, and what its folds return on the running
  * tower's board. Run as `extension-start.ts <dir> <settings>`, with that tower's `Running` on stdin, or nothing there when
- * none runs. Each line on stdout is JSON: `{folding}` as a fold first runs, and last the verdict, `{mismatch?, folds}`,
+ * none runs. Each line on stdout is JSON: `{folding}` as a fold first runs, `{folded}` once all have, and last the verdict, `{mismatch?, folds}`,
  * `{unloadable}` or `{threw}`. What the extension logs goes to stderr.
  */
 import { readFileSync, writeSync } from 'node:fs'
@@ -10,7 +10,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import './lent-modules.ts'
 import { compileFolds, mismatchOf } from './bridge/extensions.ts'
-import type { Folding, Running, StartVerdict } from './extension-check.ts'
+import type { Folded, Folding, Running, StartVerdict } from './extension-check.ts'
 import { MANIFEST_FILE } from './extensions.ts'
 import { foldProblems } from './fold-check.ts'
 import { API_VERSION, apiError } from './shared/api.ts'
@@ -69,12 +69,17 @@ const ctx: StartCtx = {
   run: refuse,
 }
 
-/** Says which fold runs now, at once: one that never returns lets nothing be written after it. */
-const folding = (kind: string) => void writeSync(1, `${JSON.stringify({ folding: kind } satisfies Folding)}\n`)
+/** Says where the folds stand, at once: one that never returns lets nothing be written after it. */
+const say = (line: Folding | Folded) => void writeSync(1, `${JSON.stringify(line)}\n`)
+const folding = (kind: string) => say({ folding: kind })
 
 /** What the folds it returned make of the running tower's board. */
-const foldsOf = (started: Started) =>
-  running ? foldProblems({ manifest, specs: compileFolds(manifest, capabilityOf(manifest)).folds, started, settings }, running, folding) : []
+const foldsOf = (started: Started) => {
+  if (!running) return []
+  const problems = foldProblems({ manifest, specs: compileFolds(manifest, capabilityOf(manifest)).folds, started, settings }, running, folding)
+  say({ folded: true })
+  return problems
+}
 
 /** What `start` returned, held to the manifest, and its folds run; the verdict once its halt ran. */
 const verdict = async (): Promise<StartVerdict> => {

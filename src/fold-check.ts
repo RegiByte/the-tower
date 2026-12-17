@@ -68,12 +68,18 @@ const emptyStores = (manifest: Manifest, started: Started) => {
   })
 }
 
+/** The most said of one fold: a wrong field in a list is an issue for each of its entries. */
+const SAID_MAX = 400
+
+const cut = (message: string) => (message.length > SAID_MAX ? `${message.slice(0, SAID_MAX)}…` : message)
+
 const MAY_BE_THE_CHECK = "the check's ctx reaches no tower, and the fold's stores are empty, so the throw may be the check's own doing"
 
 /**
  * The problems of the folds `started` returned, run on a running tower's `board`: one per fold and code, on the first
  * subject it was found on. What a fold returned that its manifest doesn't declare, or misshapen, is an error; a throw
- * is a warning. A fold the board has no subject for is a note. `folding` is told of each fold as it first runs.
+ * is a warning. A fold the board has no subject for is a note. `folding` is told of each fold as it first runs. An
+ * extension the tower runs already is folded on the floors where it is on, with each floor's settings.
  */
 export const foldProblems = (
   { manifest, specs, started, settings }: { manifest: Manifest; specs: Map<string, CompiledFold>; started: Started; settings: unknown },
@@ -84,6 +90,7 @@ export const foldProblems = (
   const running = (names: string[]) => names.filter((name) => views.some((v) => v.provides === name && v.state === 'started'))
   const requires = running(Object.keys(manifest.requires))
   const wants = running(Object.keys(manifest.wants ?? {}))
+  const placed = views.find((v) => v.id === manifest.id)
   const ran = new Set<string>()
   const folds = Object.entries(started.folds ?? {})
   const told = ([kind, fold]: [string, Fold]): [string, Fold] => [
@@ -100,12 +107,12 @@ export const foldProblems = (
     cap,
     requires,
     wants,
-    off: [],
+    off: placed?.off ?? [],
     specs,
     folds: Object.fromEntries(folds.map(told)),
     commands: Object.keys(manifest.commands ?? {}),
     verbs: new Map([[cap, new Set(Object.keys(manifest.verbs ?? {}))], ...[...requires, ...wants].map((name): [string, Set<string>] => [name, verbsOf(name)])]),
-    settings: () => settings,
+    settings: (project) => (project === undefined ? settings : (placed?.floorSettings?.[project] ?? settings)),
     own: emptyStores(manifest, started),
   }
   const subjects = new Map<string, SubjectDecl>([
@@ -126,7 +133,7 @@ export const foldProblems = (
   })
   const found = [...Map.groupBy(problems.filter((p) => p.id === manifest.id), ({ problem: p }) => `${p.path} ${p.code}`).values()].map(([{ problem }, ...more]): LoadProblem => {
     const also = more.length ? ` (and on ${more.length} more)` : ''
-    return problem.code === 'threw' ? { ...problem, level: 'warn', message: `${problem.message}${also}: ${MAY_BE_THE_CHECK}` } : { ...problem, message: `${problem.message}${also}` }
+    return problem.code === 'threw' ? { ...problem, level: 'warn', message: `${cut(problem.message)}${also}: ${MAY_BE_THE_CHECK}` } : { ...problem, message: `${cut(problem.message)}${also}` }
   })
   const unrun = folds.filter(([kind]) => !ran.has(kind)).map(([kind]): LoadProblem => ({ lane: 'fold', level: 'info', code: 'skipped', message: "the running tower's board has nothing for it to run on, so what it returns is unchecked", path: `folds.${kind}` }))
   return [...found, ...unrun]

@@ -23,6 +23,9 @@ export type Running = { views: ExtensionView[]; board: Board }
 /** What the throwaway start says as a fold of a subject kind first runs. */
 export type Folding = { folding: string }
 
+/** What it says once every fold has run: what hangs after it, such as `halt`, is no fold. */
+export type Folded = { folded: true }
+
 /** What the throwaway start says last: `{mismatch?}` and its folds' problems, why its server module can't be imported, or why start threw. */
 export type StartVerdict = { mismatch?: string; folds: LoadProblem[] } | { unloadable: string } | { threw: string }
 
