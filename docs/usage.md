@@ -214,8 +214,8 @@ Markdown, its headings set below the appendix's, with raw HTML and image embeds 
 images it uses listed but not included. Code and text files are fenced: those of the text types the tower knows by
 extension (`.txt`, `.json`, `.csv`, `.yaml`, `.css`, `.js` and the common sources such as `.ts`, `.py`, `.go`,
 `.rs`, `.sh`). Others, such as `.java` or a `Makefile`, are listed only, as are images, since Markdown carries text.
-HTML pages can't be exported yet. A missing or unreadable file, an HTML page or a handle not shown in the range is
-refused by name. A file the tower can't read is marked in `documents`, and an export that leaves it out isn't
+HTML pages can't be exported yet. A missing or unreadable file, a text file over 20 MB, an HTML page or a file not
+shown in the range is refused by the title it was shown with. A file the tower can't read is marked in `documents`, and an export that leaves it out isn't
 affected. For a client that previews before saving, the verb's reply carries a `seal`: an export given it is refused
 if a chosen file changed or went in between, so the saved file is the preview.
 

@@ -149,6 +149,15 @@ export const documentOf = (shown: Shown, found: Found): Document => {
   }
 }
 
+/** A showing's title that names no path: one that does would write the path into the export. */
+export const pathless = (title: string) => !/[\\/]/.test(title)
+
+/** A shown file as a refusal names it: by the title it was last shown with, its folder hint and handle beside. */
+export const nameOf = (d: Pick<Shown, 'titles' | 'where' | 'handle'>) => {
+  const title = d.titles.filter(pathless).at(-1)
+  return title === undefined ? `${d.where} (${d.handle})` : `${title} (${d.where}, ${d.handle})`
+}
+
 /** What a selection of documents was when read, each by its handle, version and state, which the export writes: a save given it is refused once any of them has changed since. */
 export const sealOf = (documents: Pick<Document, 'handle' | 'version' | 'state'>[]) =>
   documents.map((d) => d.handle + '.' + (d.version ?? '') + '.' + d.state).sort().join(',')

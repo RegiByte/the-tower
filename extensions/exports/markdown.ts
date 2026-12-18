@@ -1,6 +1,6 @@
 import { Marked } from 'marked'
 import { langOf } from '/lib/files.js'
-import { handleOf, type Document } from './files.ts'
+import { handleOf, pathless, type Document } from './files.ts'
 import type { history } from './history.ts'
 
 type History = ReturnType<typeof history>
@@ -42,8 +42,6 @@ const message = (text: string) => {
 
 const anchorOf = (handle: string) => 'doc-' + handle
 
-/** A showing's title that names no path: one that does would write the path into the export. */
-const pathless = (title: string) => !/[\\/]/.test(title)
 
 /** A link's text, kept from closing the link or opening markup. */
 const plain = (text: string) => text.replace(/[\\[\]<>`*_&]/g, '\\$&')
