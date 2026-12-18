@@ -40,7 +40,10 @@ key; `tower doctor` checks that and everything else the tower needs. Every key i
 > "Make a chart of the test timings and show it to me."
 
 The worker runs `tower show <file|url>`, and the file or page opens in a tab beside its terminal. Showing it again
-after a change brings it back up. In Tower 3D, `V` looks at the newest thing a worker showed you.
+after a change brings it back up. In Tower 3D, `V` looks at the newest thing a worker showed you. A shown page runs
+sandboxed and reads nothing of the tower; its own module scripts and what they import beside it are bundled into it
+as it is served, so a page built from modules runs as it does from disk. A module it can't load there is named on a
+bar at its top.
 
 > "Open that file in my editor." · "Reveal the build output in Finder."
 
