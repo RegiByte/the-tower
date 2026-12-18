@@ -6,13 +6,13 @@
  */
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { build, type BuildFailure, type Plugin } from 'esbuild'
+import { build, transform, type BuildFailure, type Plugin } from 'esbuild'
 
-/** A module file as the shown read would serve it to the page: its text, or why the read won't serve it as a module. */
-export type ModuleRead = (file: string) => { t: 'module'; text: string } | { t: 'refused'; why: string }
-
-/** A shown page: its absolute path, the address it is served under (`/shown/<session>`), and how its modules are read. */
-export type ShownPage = { file: string; base: string; read: ModuleRead }
+/**
+ * A shown page: its absolute path, the address it is served under (`/shown/<session>`), why the shown read won't serve
+ * a file to it as a module (undefined when it will), and a module file's text, read only once `refusal` let it.
+ */
+export type ShownPage = { file: string; base: string; refusal: (file: string) => string | undefined; read: (file: string) => string }
 
 /** A start tag as written: where it starts and ends in the page's text, and whether it closes itself (`/>`). */
 type Tag = { name: string; attrs: Map<string, string>; at: number; end: number; closed: boolean }
@@ -120,6 +120,20 @@ type Left = { t: 'unresolved'; unresolved: readonly Unresolved[] } | { t: 'faile
 /** A module script of a page: one it names by `src`, or an inline one. */
 type ModuleEntry = { t: 'src'; src: string } | { t: 'inline'; text: string }
 
+/**
+ * A module's text whose `import.meta.url` and `import.meta.resolve` answer for the module's own address, as they do
+ * when the browser loads it by itself, not for the page it is bundled into. esbuild replaces each as an expression,
+ * which no text in a string or a comment can look like, and the bundle renames the names the module is given, so two
+ * modules' names never meet.
+ */
+const ownMeta = async (text: string, url: string): Promise<string> => {
+  if (!text.includes('import.meta')) return text
+  const { code } = await transform(text, { loader: 'js', define: { 'import.meta.url': '__towerShownUrl', 'import.meta.resolve': '__towerShownResolve' } })
+  return `const __towerShownUrl = new URL(${JSON.stringify(url)}, location.href).href;\n`
+    + 'const __towerShownResolve = (s) => /^\\.{0,2}\\//.test(s) ? new URL(s, __towerShownUrl).href : import.meta.resolve(s);\n'
+    + code
+}
+
 /** The namespace of a module file of the page, by its absolute path. */
 const FILE = 'shown'
 /** The namespace of the page's inline modules, by their place among its module scripts. */
@@ -158,10 +172,9 @@ const built = async (contents: string, page: ShownPage, entries: readonly Module
         const entry = entries[Number(a.path)]!
         return { contents: entry.t === 'inline' ? entry.text : '', loader: 'js' }
       })
-      b.onLoad({ filter: /.*/, namespace: FILE }, (a) => {
+      b.onLoad({ filter: /.*/, namespace: FILE }, async (a) => {
         used.add(a.path)
-        const read = page.read(a.path)
-        return read.t === 'module' ? { contents: read.text, loader: 'js' } : { errors: [{ text: read.why }] }
+        return { contents: await ownMeta(page.read(a.path), page.base + pathToFileURL(a.path).pathname), loader: 'js' }
       })
     },
   }
@@ -193,8 +206,7 @@ const moduleGraph = async (entries: readonly ModuleEntry[], imports: Readonly<Re
   const why = (place: ReturnType<typeof placeOf>) => {
     if (place.t === 'outside') return 'an address the shown read doesn\'t serve this page'
     if (place.t === 'online') return undefined
-    const read = page.read(place.file)
-    return read.t === 'refused' ? read.why : undefined
+    return page.refusal(place.file)
   }
 
   const joining = entries.map((e): { t: 'file'; file: string } | { t: 'inline' } | undefined => {
@@ -269,6 +281,13 @@ const barOf = (scripts: number, lines: readonly string[]) => {
   return `<div role="note" aria-label="What this page can't load in the tower" style="all:initial;display:block;position:sticky;top:0;z-index:2147483647;box-sizing:border-box;width:100%;font:12px/1.45 system-ui,sans-serif;background:#fff3cd;color:#3d2e00;border-bottom:1px solid #d9b74a;padding:6px 10px">${head}${lines.map((l) => line(`· ${l}`)).join('')}</div>`
 }
 
+/** The elements whose content never runs as a script: a template's is inert, a noscript's and a textarea's is text. */
+const INERT = ['template', 'noscript', 'textarea']
+
+/** Whether a place in a page is inside an element whose scripts never run, by the start and end tags before it. */
+const inert = (tags: readonly Tag[], markup: string, at: number) => INERT.some((name) =>
+  tags.filter((t) => t.name === name && t.at < at).length > (markup.slice(0, at).match(new RegExp(`</${name}\\s*>`, 'gi'))?.length ?? 0))
+
 /** A file named on the bar by its path below the page's folder, or the page itself. */
 const named = (page: ShownPage, importer: string) => importer === 'page' ? 'the page' : path.relative(path.dirname(page.file), importer)
 
@@ -281,7 +300,7 @@ const named = (page: ShownPage, importer: string) => importer === 'page' ? 'the 
  */
 export const bundledPage = async (html: string, page: ShownPage): Promise<string> => {
   const { tags, scripts, markup } = tagsOf(html)
-  const modules = scripts.filter((s) => isModule(s.attrs))
+  const modules = scripts.filter((s) => isModule(s.attrs) && !inert(tags, markup, s.tag.at))
   const imports = Object.assign({}, ...scripts.filter((s) => !s.attrs.has('src') && (s.attrs.get('type') ?? '').toLowerCase() === 'importmap').map((s) => importsOf(s.text))) as Record<string, string>
   const entries = modules.map((s): ModuleEntry => {
     const src = s.attrs.get('src')

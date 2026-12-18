@@ -132,7 +132,7 @@ import { MEDIA_TYPES, mediaTypeOf, THUMBNAIL_TYPES, UNKNOWN_TYPE } from '../shar
 import { tagOf } from '../shared/tags.ts'
 import { headlineOf, titled, type Headline } from '../shared/titles.ts'
 import { realBeside, shelfFiles, shelfServes, shownReach } from '../shelf.ts'
-import { bundledPage, hasModuleScript, type ModuleRead } from './shown-modules.ts'
+import { bundledPage, hasModuleScript } from './shown-modules.ts'
 import { readConfig as readConfigFile } from '../system.ts'
 import { logFileOf, readLog, turnEvents } from '../tail.ts'
 import { landingOf, WorktreeError } from '../worktrees.ts'
@@ -839,12 +839,12 @@ export const httpServer = defineResource({
       return { t: 'file', file, shownBy: id }
     }
 
-    /** A module file as the shown read serves it to a page `id` showed: a JavaScript file `shownFile` serves, read as text. */
-    const shownModule = (id: string, file: string): ReturnType<ModuleRead> => {
+    /** Why the shown read won't serve a file to a page `id` showed as a module: `shownFile` refuses it, or it is no JavaScript file. */
+    const moduleRefusal = (id: string, file: string): string | undefined => {
       const reply = shownFile(id, file)
-      if (reply.t === 'json') return { t: 'refused', why: (reply.body as ApiError).message }
-      if (mediaTypeOf(file) !== 'text/javascript') return { t: 'refused', why: `"${path.basename(file)}" is no JavaScript file, the only kind of module bundled here` }
-      return { t: 'module', text: readFileSync(file, 'utf8') }
+      if (reply.t === 'json') return (reply.body as ApiError).message
+      if (mediaTypeOf(file) !== 'text/javascript') return `"${path.basename(file)}" is no JavaScript file, the only kind of module bundled here`
+      return undefined
     }
 
     /** A file the session showed, as `shownFile` serves it, drawn small (`thumbnailOf`): an image of a type `sips` reads. */
@@ -977,7 +977,9 @@ export const httpServer = defineResource({
     const serveShown = async (req: http.IncomingMessage, res: http.ServerResponse, file: string, id: string) => {
       if (mediaTypeOf(file) !== 'text/html' || scriptRead(req)) return serveSandboxed(req, res, file)
       const text = readFileSync(file, 'utf8')
-      const page = hasModuleScript(text) ? await bundledPage(text, { file, base: `/shown/${id}`, read: (f) => shownModule(id, f) }) : text
+      const page = hasModuleScript(text)
+        ? await bundledPage(text, { file, base: `/shown/${id}`, refusal: (f) => moduleRefusal(id, f), read: (f) => readFileSync(f, 'utf8') })
+        : text
       serveBytes(res, file, sandboxed(file), () => page + FRAME_KEYS_TAG)
     }
 

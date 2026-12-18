@@ -65,7 +65,10 @@ worker that made it.
   Bundling changes no answer about who reads what. The bundler reads a module only through
   [`shownFile`](ref:hub/src/tower/http.ts#shownFile), the route's own rule, and only a JavaScript file; esbuild is given
   no folder, so nothing else is read from disk. Imports resolve as the browser resolves them against the page's
-  address under `/shown/<session>`, a bare name through the page's import map. An address elsewhere (a CDN module, an
+  address under `/shown/<session>`, a bare name through the page's import map. A bundled module's `import.meta.url`
+  and `import.meta.resolve` answer for its own address, replaced by esbuild as expressions, so an asset it finds
+  beside itself (`new URL('./icon.png', import.meta.url)`) is found where it is on disk. A module script inside a
+  `<template>`, `<noscript>` or `<textarea>`, which never runs, is left where it is. An address elsewhere (a CDN module, an
   `https:` module script with its `integrity`) stays as written and loads as before. The scripts become one graph, so
   a module two of them import runs once. A script whose graph imports what the route won't serve it, or that can't be
   bundled, stays as written and is named, with why, on a bar at the top of the page. A page with no module script is
