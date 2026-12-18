@@ -5,8 +5,9 @@ import { test } from 'node:test'
 import { factsOf } from '../src/bridge/facts.ts'
 import { screenAt } from '../src/bridge/screen.ts'
 import { BOOTING } from '../src/bridge/status.ts'
-import { factEvents, readLog, screenEvents } from '../src/tail.ts'
-import { fixture, timeline } from './replay.ts'
+import type { SessionLog } from '../src/shared/model.ts'
+import { factEvents, readLog, screenEvents, turnEvents } from '../src/tail.ts'
+import { asksTimeline, fixture, timeline } from './replay.ts'
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures')
 const names = readdirSync(FIXTURES).filter((file) => file.endsWith('.jsonl') && file !== 'probe-quota.jsonl').map((file) => file.slice(0, -'.jsonl'.length))
@@ -29,3 +30,40 @@ for (const name of names) {
     assert.deepEqual(await screenAt(readLog(logPath(name), screenEvents).log), await screenAt(fixture(name)))
   })
 }
+
+/**
+ * A fixture with the output event that holds `escape`, the first after the one that holds `after`, cut in two at every position inside it, its terminator
+ * included, the second part written at the same second: the log as the terminal's reads could have cut it.
+ */
+const cutLogs = (name: string, escape: string, after?: string) => {
+  const log = fixture(name)
+  const holds = (text: string) => (e: SessionLog['events'][number]) => e[1] === 'o' && String(e[2]).includes(text)
+  const from = after === undefined ? 0 : log.events.findIndex(holds(after)) + 1
+  const at = log.events.findIndex((e, i) => i >= from && holds(escape)(e))
+  const data = String(log.events[at][2])
+  const start = data.indexOf(escape)
+  const end = data.indexOf('\x1b\\', start) + 2
+  return Array.from({ length: end - start - 1 }, (_, i) => start + i + 1).map((cut) => {
+    const [t] = log.events[at]
+    const events = [...log.events.slice(0, at), [t, 'o', data.slice(0, cut)], [t, 'o', data.slice(cut)], ...log.events.slice(at + 1)] as SessionLog['events']
+    return { cut: cut - start, log, lines: events.map((e) => Buffer.from(JSON.stringify(e))) }
+  })
+}
+
+const filtered = <E>(lines: Buffer[], filter: (line: Buffer) => E | undefined) => lines.map(filter).filter((e): e is E => e !== undefined)
+
+test('codex: a state escape cut across two output events reads as whole, wherever the cut falls', () => {
+  const whole = fixture('codex-permission')
+  for (const [escape, after] of [['\x1b]7501;state=blocked'], ['\x1b]7501;state=working', '\x1b]7501;state=blocked']]) {
+    for (const { cut, log, lines } of cutLogs('codex-permission', escape, after)) {
+      const events = filtered(lines, factEvents(log.header, BOOTING))
+      assert.deepEqual(asksTimeline({ header: log.header, events: events as SessionLog['events'] }), asksTimeline(whole), `${JSON.stringify(escape)} cut at ${cut}`)
+      assert.deepEqual(timeline({ header: log.header, events }), timeline(whole), `${JSON.stringify(escape)} cut at ${cut}`)
+    }
+  }
+  const failed = fixture('codex-failed')
+  for (const { cut, log, lines } of cutLogs('codex-failed', '\x1b]7501;state=error')) {
+    assert.deepEqual(timeline({ header: log.header, events: filtered(lines, factEvents(log.header, BOOTING)) }), timeline(failed), `error cut at ${cut}`)
+    assert.deepEqual(filtered(lines, turnEvents(log.header)).map((e) => e[2]).join('').includes('\x1b]7501;state=error'), true, `error cut at ${cut}`)
+  }
+})

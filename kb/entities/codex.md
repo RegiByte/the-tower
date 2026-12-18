@@ -5,7 +5,7 @@
   "summary": "The Codex CLI's TUI, the tower's third runtime: one session per worker in a real PTY, configured by -c overrides alone and read through hooks the tower declares and trusts per session.",
   "in": "tower",
   "reviewed": "2026-12-18",
-  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex.ts#STATE", "hub/src/bridge/runtimes/codex-lines.ts#statedLine", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/runtimes/codex-asks.ts#readCodexDialog", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
+  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex.ts#STATE", "hub/src/bridge/runtimes/codex-lines.ts#statedLines", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/runtimes/codex-asks.ts#readCodexDialog", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
   "links": [
     { "to": "host-daemon", "verb": "posts to", "carries": "every hook event Codex raises, by the same curl command Claude's hooks use, on the hooks socket" }
   ]
@@ -80,20 +80,21 @@ so the worker is `failed` until its next prompt. The failed attempt's hook holds
 writes no escape again: the worker is idle, and its Brief keeps the error on the turn that failed, read from the log of
 the session that ran it. The lines with this protocol's escapes are the only lines of a started
 session's output its facts read, found in the log's bytes without parsing any other
-([`statedLine`](ref:hub/src/bridge/runtimes/codex-lines.ts#statedLine)). Known limit: an escape cut across two of the
-terminal's reads is missed, and the worker reads as working until its next event. A prompt queued behind a
+([`statedLines`](ref:hub/src/bridge/runtimes/codex-lines.ts#statedLines)). An escape the terminal's reads cut across two
+output lines is read whole: a line whose output ends inside one, its opening begun and no terminator, gives that end
+to the next output line, which is read with it first. A prompt queued behind a
 request that fails for good joins its turn, which carries on and answers it, so nothing failed and Codex writes none.
 
 **Its asks.** Codex can settle a `PermissionRequest` automatically, with no dialog: its automatic review
 (`--approve-for-me`) settles the check itself. Only `state=blocked` makes the latest
-check a permission the user must answer. A missed opening escape leaves the worker reading as working.
+check a permission the user must answer.
 The hook names no call and adds a `description` to the call's input:
 the ask is keyed by the call's tool and input, tied to the call in flight with them (any of Codex's calls may ask, its
 sandbox deciding as it runs); a denial ends the turn. A question is the
 question tool's own call (`request_user_input`), its dialog up while the call runs. Codex shows one dialog at a time
 and writes `state=blocked` once it shows, after the hook that asks, and another state only once it closes: that
 other state answers the oldest ask that shows a dialog (`ask.closed`) as the user answers it, not as the allowed call
-ends, which can take minutes or never be reported. The call's `PostToolUse` answers it too, for an escape cut in two.
+ends, which can take minutes or never be reported. The call's `PostToolUse` answers it too, for a close never written.
 A queued question draws no dialog, so no state ends its ask. Both are answered by keys
 ([`codexAsks`](ref:hub/src/bridge/runtimes/codex-asks.ts#codexAsks), [[ask-by-keys]]): a permission's "Yes, proceed"
 or its "No", never its "don't ask again", which writes a rule into the user's own Codex config and stays the
