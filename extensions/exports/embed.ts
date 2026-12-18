@@ -1,21 +1,42 @@
 import { createHash } from 'node:crypto'
 import type { Asset } from './assets.ts'
-import { placeIn, tagsOf, type Load, type Tag } from './pages.ts'
+import { placeIn, tagsOf, type Directive, type Load, type Tag } from './pages.ts'
 
 /** The files of a page an export carries, by their path below the page, each with its media type and bytes. */
 export type Carried = ReadonlyMap<string, { type: string; bytes: Uint8Array }>
 
+/** A file a page loads from an address elsewhere that an export lets load when it is opened: by its origin, under the directive its load is held to. */
+export type Online = { ref: string; origin: string; directive: Directive }
+
 /**
  * A page as an HTML export embeds it: its text with what it was given inlined and the bar written in, the CSP sources
- * that let its scripts and inline handlers run (`'sha256-…'`), and each thing it was exported without, in words.
+ * that let its scripts and inline handlers run (`'sha256-…'`), what it loads online when the export is opened, and each
+ * thing it was exported without, in words.
  */
-export type Embedding = { html: string; scripts: string[]; handlers: string[]; lost: string[] }
+export type Embedding = { html: string; scripts: string[]; handlers: string[]; online: Online[]; lost: string[] }
+
+/** A file of a page as the scan lists it, with the directive its load is held to when it is an address elsewhere. */
+export type Listed = Asset & { directive?: Directive }
+
+/**
+ * Where a page's file loads online from an export: an `https:` address whose load a directive holds (a script, a
+ * stylesheet, a font, an image or media), by its exact origin. Anything else elsewhere (`http:`, a frame, a fetch)
+ * loads nothing.
+ */
+export const onlineOf = (a: Listed): Online | undefined => {
+  if (a.state !== 'remote' || a.directive === undefined || !/^https:\/\//i.test(a.ref)) return undefined
+  try {
+    return { ref: a.ref, origin: new URL(a.ref).origin, directive: a.directive }
+  } catch {
+    return undefined
+  }
+}
 
 /** What a page needs to be embedded: its path and text, what the scan found it loads, the files carried, and the tower's own files carried, by the absolute path a page names them by. */
 export type Embeddable = {
   target: string
   text: string
-  files: readonly Asset[]
+  files: readonly Listed[]
   loads: readonly Load[]
   carried: Carried
   tower: ReadonlyMap<string, string>
@@ -53,7 +74,7 @@ const whyNot = (a: Asset, carried: boolean) => {
     case 'available': return carried ? 'carried, but an HTML export inlines only images, fonts, media, stylesheets and classic scripts it names' : 'left out of this export'
     case 'missing': return a.reason ?? 'missing'
     case 'refused': return a.reason ?? 'the tower won’t read it'
-    case 'remote': return 'loads nothing in this file'
+    case 'remote': return a.ref.startsWith('http:') ? 'an http: address, which an export never loads' : 'loads nothing in this file'
     case 'outside': return a.ref.startsWith('/') ? 'a path from the tower’s root: not carried' : 'outside the page’s folder'
   }
 }
@@ -78,13 +99,14 @@ const imported = (conditions: string, inner: string) => {
   return layer ? `@layer${name ? ' ' + name : ''} {\n${inSupports}\n}` : inSupports
 }
 
-/** The bar the export writes at the top of an embedded page: what it lost, styled so the page's own CSS can't hide it. */
-const barOf = (lost: readonly string[], loads: readonly Load[]) => {
-  if (!lost.length && !loads.length) return ''
+/** The bar the export writes at the top of an embedded page: what it lost and what it loads online, styled so the page's own CSS can't hide it. */
+const barOf = (lost: readonly string[], online: readonly Online[], loads: readonly Load[]) => {
+  if (!lost.length && !online.length && !loads.length) return ''
   const list = (items: string[]) => items.map((l) => `<span style="all:initial;display:block;font:inherit;color:inherit">· ${esc(l)}</span>`).join('')
   const head = lost.length ? `<span style="all:initial;display:block;font:inherit;color:inherit;font-weight:700">This page is exported without ${lost.length} thing${lost.length === 1 ? '' : 's'} it loads:</span>${list([...lost])}` : ''
   const running = loads.length ? `<span style="all:initial;display:block;font:inherit;color:inherit;font-weight:700${lost.length ? ';margin-top:4px' : ''}">Its scripts load while running, and nothing here answers:</span>${list(loads.map(loadLine))}` : ''
-  return `<div role="note" aria-label="What this export left out" style="all:initial;display:block;position:sticky;top:0;z-index:2147483647;box-sizing:border-box;width:100%;font:12px/1.45 system-ui,sans-serif;background:#fff3cd;color:#3d2e00;border-bottom:1px solid #d9b74a;padding:6px 10px">${head}${running}</div>`
+  const remote = online.length ? `<span style="all:initial;display:block;font:inherit;color:inherit;font-weight:700${lost.length || loads.length ? ';margin-top:4px' : ''}">It loads online, when the export is opened:</span>${list(online.map((o) => o.ref))}` : ''
+  return `<div role="note" aria-label="What this export left out" style="all:initial;display:block;position:sticky;top:0;z-index:2147483647;box-sizing:border-box;width:100%;font:12px/1.45 system-ui,sans-serif;background:#fff3cd;color:#3d2e00;border-bottom:1px solid #d9b74a;padding:6px 10px">${head}${running}${remote}</div>`
 }
 
 /**
@@ -200,13 +222,14 @@ export const embedPage = (page: Embeddable): Embedding => {
   }
 
   const handlers = tags.flatMap((t) => [...t.attrs].filter(([k, v]) => /^on[a-z]+$/.test(k) && /&[a-z][a-z0-9]*;?/i.test(v)).map(([k]) => `<${t.name} ${k}>`))
+  const online = page.files.flatMap((a) => onlineOf(a) ?? [])
   const lost = [
-    ...page.files.flatMap((a) => (a.state === 'available' && used.has(a.ref)) || (a.state === 'outside' && used.has(a.ref.replace(/[?#].*$/, '')))
+    ...page.files.flatMap((a) => (a.state === 'available' && used.has(a.ref)) || (a.state === 'outside' && used.has(a.ref.replace(/[?#].*$/, ''))) || onlineOf(a)
       ? [] : [`${a.ref}: ${whyNot(a, page.carried.has(a.ref))}`]),
     ...hints.map((href) => `${href}: a hint to connect ahead, dropped, since it would reach its host`),
     ...handlers.map((h) => `the handler of ${h}: holds a character reference the export can't read, so it may not run`),
   ]
-  const bar = barOf(lost, page.loads)
+  const bar = barOf(lost, online, page.loads)
   const body = tags.find((t) => t.name === 'body')
   const head = /<\/head\s*>/i.exec(markup)
   const root = tags.find((t) => t.name === 'html')
@@ -227,5 +250,5 @@ export const embedPage = (page: Embeddable): Embedding => {
   const final = tagsOf(out)
   const scriptHashes = final.scripts.filter((s) => !s.attrs.has('src') && RUN.test(s.attrs.get('type') ?? '') && s.text.trim() !== '').map((s) => hashSource(s.text))
   const handlerHashes = final.tags.flatMap((t) => [...t.attrs].filter(([k]) => /^on[a-z]+$/.test(k)).map(([, v]) => hashSource(v)))
-  return { html: out, scripts: [...new Set(scriptHashes)], handlers: [...new Set(handlerHashes)], lost }
+  return { html: out, scripts: [...new Set(scriptHashes)], handlers: [...new Set(handlerHashes)], online, lost }
 }

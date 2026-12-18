@@ -12,7 +12,7 @@ import { clockOf, html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
 import { markdown } from './markdown.ts'
 import { belowReport, bundleMarkdown, carriedPath } from './bundle.ts'
 import { datable, zip } from './zip.ts'
-import { bare, mapped, placeIn, scannable, scanOf, type Load } from './pages.ts'
+import { bare, mapped, placeIn, scannable, scanOf, type Directive, type Load } from './pages.ts'
 import { embedPage, type Carried } from './embed.ts'
 import { creditHtml, creditMarkdown, webUrlOf, type Credit, type Origin } from './credit.ts'
 
@@ -277,7 +277,7 @@ const sealed = (p: Projection, entries: Sealed[], given: string | undefined) => 
   return apiError('moved', `${[...new Set(unsealed(given, seal).map(named))].join(', ')} changed since the preview. Preview again before saving.`)
 }
 
-type Embedded = Asset & { type?: string; bytes?: Uint8Array }
+type Embedded = Asset & { type?: string; bytes?: Uint8Array; directive?: Directive }
 
 /**
  * One image a report embeds, read through the report's showing when the shown read's rule serves it, and only when it
@@ -344,7 +344,7 @@ const pageOf = async (page: Shown, text: string, ctx: CallCtx, keep: boolean, bu
     const found = scanOf(from, body, at)
     if (from === page.target) imports = found.imports
     loads.push(...found.loads)
-    for (const { ref: written, module: imported } of found.refs) {
+    for (const { ref: written, module: imported, directive } of found.refs) {
       const module = imported === true && bare(written)
       const ref = module ? mapped(written, imports) : written
       if (ref === undefined) {
@@ -360,7 +360,7 @@ const pageOf = async (page: Shown, text: string, ctx: CallCtx, keep: boolean, bu
         continue
       }
       if (place.t !== 'file') {
-        files.set(key, { ref, state: place.t })
+        files.set(key, { ref, state: place.t, ...(place.t === 'remote' && directive && { directive }) })
         continue
       }
       const inside = await realInside(page.target, place.file)
@@ -582,7 +582,8 @@ const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; to
     markdown: markdownOf(p), markdownName: p.markdownName, user: p.user, ...p.clock, scheme: input.scheme ?? 'light', tokens,
     lead: p.credit ? [creditHtml(p.credit, p.clock.locale, p.clock.zone)] : [],
   })
-  return { filename: `${p.callsign}-${p.session}.html`, seal, at: p.at, assets, loads: listedLoads(pages), text }
+  const online = Object.fromEntries([...embedded].flatMap(([h, e]) => e.online.length ? [[h, e.online.map((o) => o.ref)]] : []))
+  return { filename: `${p.callsign}-${p.session}.html`, seal, at: p.at, assets, loads: listedLoads(pages), online, text }
 }
 
 /** What a bundle carries as files: chosen images, pages, and any other file Markdown can't hold as text. */
