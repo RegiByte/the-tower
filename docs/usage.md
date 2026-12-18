@@ -187,7 +187,10 @@ chosen can't be chosen, and its **Add turn** adds a turn that showed it. Files s
 **HTML** or **ZIP** above the preview chooses what is written, and the picker opens in Markdown or HTML, whichever you
 chose last: a ZIP is chosen each time. In HTML or a ZIP a chosen Markdown report that embeds images says how many
 under its card, how much they hold, and which can't go along (missing, an address elsewhere, or outside the report's
-folder); **Include** takes the rest along. Review the preview for sensitive text and commands, then copy or save it
+folder); **Include** takes the rest along. A chosen page's **Include** is on from the start: its files go along
+whenever they fit in what an export carries, the pages taken in the order they were shown, and one whose files don't fit
+says so (**Off: doesn’t fit in the 50 MB an export carries in all**). A file a page can't carry is named under its card
+and holds none of the others back. Turning **Include** off by hand holds for that export. Review the preview for sensitive text and commands, then copy or save it
 (**Copy Markdown** or **Save Markdown**, **Copy HTML** or **Save HTML**, **Save ZIP**): a save is refused, and the
 preview fetched again,
 when a chosen file changed since the preview, so the saved file is the one you read. Messages keep Markdown
@@ -278,7 +281,7 @@ page's scripts write plainly; a page that hides them can't be told from one that
 pages you'd open yourself. WebKit loads a page when its section is first
 opened; Chrome loads every page when the export opens.
 
-Without `--assets` a page is embedded alone. With its handle in `--assets`, the files it names plainly are inlined
+A chosen page takes its files along by default: the files it names plainly are inlined
 where it names them: images, fonts and media as `data:` addresses, stylesheets as `<style>` with their `@import`s and
 `url()`s followed, and classic scripts as inline text (a `defer` or `async` one moved to the end of the body). A page's
 module scripts, by `src` or inline, are bundled with esbuild into one inline module that runs them in document order,
@@ -348,18 +351,25 @@ The `bundle` reply's seal covers `session.md`'s text and every carried file's by
 when any of them changed since, and otherwise writes the archive the preview described, byte for byte.
 
 A chosen HTML page travels in a ZIP as its files are on disk at `assets/<handle>/` under its own name,
-and with `--assets` the files it loads beside it at their paths below the page, so the page opened from the unzipped
+and by default the files it loads beside it at their paths below the page, so the page opened from the unzipped
 folder finds them. Those files are what the page's own text names (its stylesheets, scripts, images, fonts, media and
 frames, each `srcset` candidate, CSS `url()` and `@import`, and module imports written in its scripts), and what those
 stylesheets, scripts and frames name in turn, read through the page's showing: beside or below the page's folder,
 nothing hidden. Nothing is fetched and no folder is walked. Every reply lists each file in `assets` under the page's
-handle: `available` carried when opted in, `missing`, `refused` with its `reason` (hidden, a link out of the page's
+handle: `available` carried when its files go along, `missing`, `refused` with its `reason` (hidden, a link out of the page's
 folder, text that isn't UTF-8, or a file the tower won't read), `remote` (an
 address elsewhere, which loads online when the page is opened, never fetched) and `outside` (a path from the root of
 the address the page was shown at, such as `/design.css`, or one above its folder). What a page's scripts fetch or
 build while running can't be named by reading it, so `loads` lists each such call by kind, file and line (`fetch` in
 `js/app.js`, line 12), and `session.md` repeats both lists under the page's link. In the picker a chosen page's card
-shows the same, with **Include** for its files. Images and other binary files are carried byte for byte. The tower
+shows the same, with **Include** for its files.
+
+A page's files go along unless they don't fit: the export takes the chosen pages in the order they were shown, and
+carries each one's files while what it carries in all, counting what `--assets` already takes, stays within 50 MB. A
+file a page can't carry (missing, refused, elsewhere) is lost whether or not the rest go, so it holds none of them
+back. The reply's `included` lists the reports and pages whose files go, and `left` names each page left out by default
+with why (`too-large`). `--alone <page handles>` leaves a page's files out, and `--assets <page handles>` takes them
+whatever the default says. Before exports 1.10 a page went alone unless `--assets` named it. Images and other binary files are carried byte for byte. The tower
 reads a page, a stylesheet, a script, JSON or an SVG as UTF-8 text, so one in another encoding (an older page saved as
 windows-1252) can't be carried exactly: such a file is refused with that reason, and such a page is refused for a ZIP
 by name. A bare module name (`import 'three'`) is read through the page's import map, and listed as `remote` when the

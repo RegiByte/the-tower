@@ -55,7 +55,8 @@ live preview of exactly what will be written on the right, the format and **What
 folded under it. Its state is a [machine](ref:hub/extensions/exports/client/selection.ts#picker) run by the shared loop
 ([[machines]]): a change of selection rests, then asks the format's verb for a preview; a save asks again with the
 preview's seal and moment and downloads only what that answer holds. Under a chosen report or page it lists the
-images or files the preview found, why each can't go along, and an **Include** toggle where the format takes them.
+images or files the preview found, why each can't go along, and an **Include** toggle where the format takes them:
+on for a page whose files the export takes by default, off for a report until pressed.
 
 ## The seal
 
@@ -77,11 +78,16 @@ its name says, or past the 50 MB total) is read whole and stays out of it too.
   ([placeIn](ref:hub/extensions/exports/pages.ts#placeIn)). A bare module name resolves only through the page's import
   map. What its scripts load while running is named by file and line
   ([RUNTIME](ref:hub/extensions/exports/pages.ts#RUNTIME)), never guessed at.
-- **ZIP.** A page is carried byte for byte, and with `--assets` the files it names, so it opens from disk as any saved
+- **Its files by default.** A chosen page takes its files along unless `--alone` names it, the pages taken in the order
+  they were shown while what the export carries still fits its 50 MB ([includedOf](ref:hub/extensions/exports/server.ts#includedOf));
+  a file a page can't carry holds none of the others back, since it is lost either way. The reply's `included` and
+  `left` say whose files go and why a page's don't, and the picker draws **Include** from them, holding the user's own
+  choice over the default. Reports' images still go only when `--assets` names them.
+- **ZIP.** A page is carried byte for byte, with its files when they go, so it opens from disk as any saved
   web page does, network included.
 - **HTML.** A page is [embedded](ref:hub/extensions/exports/embed.ts#embedPage) as a frame's `srcdoc`, sandboxed to
   scripts alone ([frameOf](ref:hub/extensions/exports/html.ts#frameOf)), so it runs at an origin of its own and
-  inherits the export's policy. With `--assets`, the files it names are inlined, and its module scripts are
+  inherits the export's policy. When its files go, the files it names are inlined, and its module scripts are
   [bundled with esbuild](ref:hub/extensions/exports/modules.ts#bundleModules) from the carried files alone, through
   the library's `/lib/modules.js` ([bundleGraph](ref:hub/src/page-modules.ts#bundleGraph)), the one bundling the
   shown read serves a page's modules with too. The
