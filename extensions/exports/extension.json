@@ -11,7 +11,7 @@
       "module": "picker.js",
       "export": "openPicker",
       "on": ["card", "conversation", "said"],
-      "words": { "label": "Export", "hint": "Select turns to copy or save as Markdown" }
+      "words": { "label": "Export", "hint": "Select turns to copy or save as Markdown or HTML" }
     }
   },
   "verbs": {
@@ -170,14 +170,34 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["session"],
-        "properties": {"session": {"type": "string", "minLength": 1, "description": "Session ID or callsign."}, "from": {"type": "integer", "minimum": 1, "description": "First turn, inclusive."}, "through": {"type": "integer", "minimum": 1, "description": "Last turn, inclusive."}, "turns": {"type": "string", "description": "Comma-separated turns and inclusive ranges, e.g. 1,3-5."}, "digest": {"type": "string", "description": "Digest from turns. Keep the listed turns, ignoring later additions. Reject changes to the original index. Activity within a turn is read at export."}, "include": {"type": "string", "description": "Comma-separated categories. Defaults to prompts,words,answers. Also available: tools,peers,timing,shown."}, "documents": {"type": "string", "description": "Comma-separated document handles from documents or turns, each shown in the selected turns. Text and markdown files are written in an appendix; images are listed."}, "seal": {"type": "string", "description": "For a client that previews before saving: the seal its preview's reply carried. Reject the export if a chosen document changed, or went, since."}, "scheme": {"type": "string", "enum": ["light", "dark"], "description": "The palette to draw with when no tokens are given. Defaults to light."}, "tokens": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Design token values by name without their dashes (ink, panel-2, ui): the sender's resolved look. Only the palette's colours and the three faces, each a plain colour, font list or length; any other is refused by name."}}
+        "properties": {"session": {"type": "string", "minLength": 1, "description": "Session ID or callsign."}, "from": {"type": "integer", "minimum": 1, "description": "First turn, inclusive."}, "through": {"type": "integer", "minimum": 1, "description": "Last turn, inclusive."}, "turns": {"type": "string", "description": "Comma-separated turns and inclusive ranges, e.g. 1,3-5."}, "digest": {"type": "string", "description": "Digest from turns. Keep the listed turns, ignoring later additions. Reject changes to the original index. Activity within a turn is read at export."}, "include": {"type": "string", "description": "Comma-separated categories. Defaults to prompts,words,answers. Also available: tools,peers,timing,shown."}, "documents": {"type": "string", "description": "Comma-separated document handles from documents or turns, each shown in the selected turns. Each is a tab of its own: text and markdown drawn, images inlined up to 20 MB each, other types named."}, "seal": {"type": "string", "description": "For a client that previews before saving: the seal its preview's reply carried. Reject the export if a chosen document changed, or went, since."}, "assets": {"type": "string", "description": "Comma-separated handles of chosen markdown reports whose available images to inline as data: URIs. One whose image the tower refuses fails the export by name; missing, remote and outside images are listed, not inlined. The seal then covers those images."}, "scheme": {"type": "string", "enum": ["light", "dark"], "description": "The palette to draw with when no tokens are given. Defaults to light."}, "tokens": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Design token values by name without their dashes (ink, panel-2, ui): the sender's resolved look. Only the palette's colours and the three faces, each a plain colour, font list or length; any other is refused by name."}}
       },
       "reply": {
         "type": "object",
-        "required": ["filename", "text", "seal"],
-        "properties": { "filename": { "type": "string" }, "text": { "type": "string" }, "seal": { "type": "string" } }
+        "required": ["filename", "text", "seal", "assets"],
+        "properties": {
+          "assets": {
+            "type": "object",
+            "description": "By chosen markdown report's handle, the images it embeds (remote ones too), in the order they first appear; a report that embeds none has no entry. available: read through the report's showing; missing: not where the ref points; refused: the tower would not read it (past 20 MB, or not allowed); remote: an address, never fetched; outside: a path the report's showing doesn't serve (above its folder, hidden, absolute, or no image).",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["ref", "state"],
+                "properties": {
+                  "ref": { "type": "string", "description": "The image's ref as the report writes it." },
+                  "state": { "type": "string", "enum": ["available", "missing", "refused", "remote", "outside"] },
+                  "size": { "type": "integer", "description": "Bytes, when available." }
+                }
+              }
+            }
+          },
+          "filename": { "type": "string" },
+          "text": { "type": "string" },
+          "seal": { "type": "string" }
+        }
       },
-      "cli": { "positional": ["session"], "print": "text", "usage": "html <session or callsign> [--from N --through N | --turns 1,3-5] [--include prompts,words,answers] [--documents d1234567,…] [--scheme light|dark] [--digest hash]" }
+      "cli": { "positional": ["session"], "print": "text", "usage": "html <session or callsign> [--from N --through N | --turns 1,3-5] [--include prompts,words,answers] [--documents d1234567,…] [--assets d1234567,…] [--scheme light|dark] [--digest hash]" }
     },
     "markdown": {
       "scope": "system",
@@ -211,8 +231,28 @@
       },
       "reply": {
         "type": "object",
-        "required": ["filename", "text", "seal"],
-        "properties": { "filename": { "type": "string" }, "text": { "type": "string" }, "seal": { "type": "string" } }
+        "required": ["filename", "text", "seal", "assets"],
+        "properties": {
+          "assets": {
+            "type": "object",
+            "description": "By chosen markdown report's handle, the images it embeds (remote ones too), in the order they first appear; a report that embeds none has no entry. available: read through the report's showing; missing: not where the ref points; refused: the tower would not read it (past 20 MB, or not allowed); remote: an address, never fetched; outside: a path the report's showing doesn't serve (above its folder, hidden, absolute, or no image).",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["ref", "state"],
+                "properties": {
+                  "ref": { "type": "string", "description": "The image's ref as the report writes it." },
+                  "state": { "type": "string", "enum": ["available", "missing", "refused", "remote", "outside"] },
+                  "size": { "type": "integer", "description": "Bytes, when available." }
+                }
+              }
+            }
+          },
+          "filename": { "type": "string" },
+          "text": { "type": "string" },
+          "seal": { "type": "string" }
+        }
       },
       "cli": {
         "positional": ["session"],
@@ -223,6 +263,6 @@
   },
   "guidance": {
     "brief": "Export a Brief as Markdown: tower x exports turns <session or callsign> lists turns and shown files' handles, then tower x exports markdown <session> --turns 1,3-5 --documents <handles>.",
-    "full": "Use the session ID and --digest from turns to keep the same selection if the worker is active. Choose --from 2 --through 4 for one range. Without a range every turn is included. --include prompts,words,answers is the default. Answers include recorded errors. Add tools for summaries (can contain commands), peers for outgoing messages, timing for timestamps and shown for showing events without files. Review the result before sharing. Documents: tower x exports documents <session> --turns 3-5 lists the files shown there with a handle and a state (current, changed: modified after it was shown, missing). --documents d1234567,d89abcd puts their text in an appendix linked from each showing; images and other binaries are listed, html is not exported yet. tower x exports html <session> takes the same options plus --scheme light|dark (light by default) and writes one self-contained HTML file: the Brief, the chosen documents as tabs with images inlined, and the same Markdown to download."
+    "full": "Use the session ID and --digest from turns to keep the same selection if the worker is active. Choose --from 2 --through 4 for one range. Without a range every turn is included. --include prompts,words,answers is the default. Answers include recorded errors. Add tools for summaries (can contain commands), peers for outgoing messages, timing for timestamps and shown for showing events without files. Review the result before sharing. Documents: tower x exports documents <session> --turns 3-5 lists the files shown there with a handle and a state (current, changed: modified after it was shown, missing). --documents d1234567,d89abcd puts their text in an appendix linked from each showing; images and other binaries are listed, html is not exported yet. tower x exports html <session> takes the same options plus --scheme light|dark (light by default) and writes one self-contained HTML file: tabs for the Brief, each chosen document and the same Markdown to download. Both replies list each chosen report's images in assets; --assets <report handles> inlines a report's available images in the HTML."
   }
 }

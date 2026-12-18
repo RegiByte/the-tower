@@ -165,7 +165,7 @@ held (after each `/clear`, and across resumes), without scrolling its terminal. 
 
 > "What did HOLMES-42 last tell me?" · "Summarize what this floor's workers did today."
 
-### Export a Brief as Markdown
+### Export a Brief as Markdown or HTML
 
 Choose **Export** beside a prompt or answer to start with that turn, on a conversation for that conversation, or in
 the worker header to pick a slice of the whole worker, which starts with nothing chosen at its latest turn. The turns
@@ -180,11 +180,15 @@ screen the list fills the dialog and the bar at its foot opens the preview.
 errors) start on; outgoing peer messages, tool summaries, timing and showing events can join them, and **Everything**
 turns them all on. **Documents**, folded under them, lists the files shown in the chosen turns with their state;
 none travels until you choose it. **Browse all** lists every file the worker showed; one shown only in turns not
-chosen can't be chosen, and its **Add turn** adds a turn that showed it. Files stay on your machine. Review the
-preview for sensitive text and commands, then copy or save it: a save is refused, and the preview fetched again,
+chosen can't be chosen, and its **Add turn** adds a turn that showed it. Files stay on your machine. **Markdown** or
+**HTML** above the preview chooses what is written, and the picker opens in the format you chose last. In HTML a
+chosen Markdown report that embeds images says how many under its card, and which can't go along (missing, an
+address elsewhere, or outside the report's folder); **Include** inlines the rest in the file. Review the preview for
+sensitive text and commands, then copy or save it (**Copy Markdown** or **Save Markdown**, **Copy HTML** or
+**Save HTML**): a save is refused, and the preview fetched again,
 when a chosen file changed since the preview, so the saved file is the one you read. Messages keep Markdown
 formatting. Raw HTML appears as text and images in prose do not load automatically. Code, tool summaries and error
-details are fenced. Tower.app opens a macOS save panel for **Save Markdown**. An ongoing turn includes what was
+details are fenced. Tower.app opens a macOS save panel for a save. An ongoing turn includes what was
 recorded by preview time. A fork exports the worker's own turns.
 
 From a terminal, list the turn numbers, then set `session` to the ID on the first line.
@@ -228,11 +232,23 @@ tower x exports html "$session" --turns 7-14 --documents d3b561df,deda3e6d --sch
 ```
 
 It takes every option the Markdown export does, plus `--scheme light|dark` (light unless given; the page sends the
-look it draws with). The Brief comes first, each turn with its speakers, its intermediate words and tool calls
-folded under the turn. Chosen documents follow as tabs, each showing linking to its tab and each tab back to its
-turns: a Markdown report drawn as the tower draws Markdown, code and text as plain text, and images inlined. The
-file ends with the Markdown export of the same selection, byte for byte, to download or read. Its content security
-policy lets nothing load, so a link in it stays a link and its one script only adds copy buttons and the current tab.
+look it draws with) and `--assets`. A tab bar stays at the top: **Brief**, then a tab per chosen document named by
+the title it was shown with (its file and folder beside it), then **Markdown**. The Brief holds each turn with its
+speakers, its intermediate words and tool calls folded under the turn; each showing of a chosen document opens its
+tab, and each tab leads back to its turns. A Markdown report is drawn as the tower draws Markdown, code and text as
+plain text, and images inlined, up to 20 MB each. The Markdown tab holds the Markdown export of the same selection,
+byte for byte, to download or read. Its content security policy lets nothing load, so a link in it stays a link;
+the tabs work without its one script, which only adds copy buttons and keeps the current tab in view.
+
+Both replies list each chosen report's images under `assets`, by the report's handle: **available** beside or below
+the report, **missing**, **refused** by the tower (over 20 MB, or not allowed), **remote** (an address, never
+fetched) or **outside** (above the report's folder, hidden, or absolute). `--assets <report handles>` inlines a
+report's available images in the HTML; every other image is drawn as a placeholder naming its ref and why. The
+seal then covers those images too, so a save after a preview needs the same `--assets`.
+
+```sh
+tower x exports html "$session" --turns 7-14 --documents deda3e6d --assets deda3e6d > excerpt.html
+```
 
 ## Resume and carry on
 

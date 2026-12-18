@@ -33,6 +33,7 @@
     "words.html.--include",
     "words.html.--documents",
     "words.html.--seal",
+    "words.html.--assets",
     "words.html.--scheme",
     "words.html.--tokens",
     "words.html.positional.0.session",
