@@ -500,7 +500,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `rankSpawnPick` | `/lib/palette.js` | `spawnPickEntries` for `query`: with nothing typed, one group, the selected worker's floor first, then those picked lately, the latest first, then the rest in the board's order; else ranked as the palette ranks. |
 | `RateLimit` | `/lib/board.js` | One of an account's limits: its window (`kind`), the percent used and when it starts again. |
 | `RateLimitsReading` | `/lib/extension.js` | A reading of kind `tower/rate-limits`: other members of its fact are its provider's. |
-| `ReadBytes` | `/lib/extension.js` | A file a core read serves, of a type that isn't text, as `ctx.read` answers it: its media type and its bytes. |
+| `READ_BYTES_LIMIT` | `/lib/extension.js` | The most `ctx.read` answers of a file that isn't text, in bytes: 20 MB, the most the user lets an export take from one file. |
+| `ReadBytes` | `/lib/extension.js` | A file a core read serves, of a type that isn't text, as `ctx.read` answers it: its media type and its bytes, for a file of at most `READ_BYTES_LIMIT`. |
 | `readChanges` | `/lib/changes.js` | Reads a worker's Changes under a scope, with the viewer's marks on each repo: what the executor of the Changes' `read` (`reading`) reads. |
 | `ReadEffect` | `/lib/machine.js` | `read` asks the executor to read `slot` at `key` and dispatch `got` or `failed` with `n`; `draw` follows a read that landed or failed. |
 | `ReadEvent` | `/lib/machine.js` | What moves held reads: a slot wanted at a key or read again, and a read landing or failing. |
