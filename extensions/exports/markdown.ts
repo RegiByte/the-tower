@@ -7,7 +7,7 @@ type History = ReturnType<typeof history>
 type Step = History[number]['turn']['steps'][number]
 type Chosen = { document: Document; text?: string }[]
 
-const speaker = (name: string) => /^[\p{L}\p{N}_-]+$/u.test(name) ? name : 'Worker'
+export const speaker = (name: string) => /^[\p{L}\p{N}_-]+$/u.test(name) ? name : 'Worker'
 const stamp = (at: number) => new Date(at).toISOString()
 
 const fenced = (text: string, language: string) => {
@@ -22,7 +22,7 @@ const parser = new Marked()
 
 /** Nested code loses list indentation and quote prefixes during lexing. Tag each escaped character by
  * its source offset so it can be restored inside code without matching a second copy in the prose. */
-const message = (text: string) => {
+export const message = (text: string) => {
   const tagged = text.replaceAll('\0', '\uFFFD').replace(/<|!(?=\[)/g, (ch, at) => (ch === '<' ? '&lt;' : '&#33;') + '\0' + at + '\0')
   const tokens = parser.lexer(tagged)
   const code = new Set<string>()

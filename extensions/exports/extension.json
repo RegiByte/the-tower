@@ -1,8 +1,8 @@
 {
   "id": "exports",
-  "version": "1.2",
+  "version": "1.3",
   "title": "Session exports",
-  "description": "Choose turns from a worker's Brief and export them as Markdown.",
+  "description": "Choose turns from a worker's Brief and export them as Markdown or as one self-contained HTML file.",
   "requires": { "tower": "2.94" },
   "server": "server.ts",
   "client": "client",
@@ -162,6 +162,22 @@
         "print": "text",
         "usage": "documents <session or callsign> [--from N --through N | --turns 1,3-5] [--digest hash]"
       }
+    },
+    "html": {
+      "scope": "system",
+      "description": "Export the same selection as exports/markdown as one self-contained HTML file: it opens from disk with no tower and no network. Review it before sharing.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["session"],
+        "properties": {"session": {"type": "string", "minLength": 1, "description": "Session ID or callsign."}, "from": {"type": "integer", "minimum": 1, "description": "First turn, inclusive."}, "through": {"type": "integer", "minimum": 1, "description": "Last turn, inclusive."}, "turns": {"type": "string", "description": "Comma-separated turns and inclusive ranges, e.g. 1,3-5."}, "digest": {"type": "string", "description": "Digest from turns. Keep the listed turns, ignoring later additions. Reject changes to the original index. Activity within a turn is read at export."}, "include": {"type": "string", "description": "Comma-separated categories. Defaults to prompts,words,answers. Also available: tools,peers,timing,shown."}, "documents": {"type": "string", "description": "Comma-separated document handles from documents or turns, each shown in the selected turns. Text and markdown files are written in an appendix; images are listed."}, "seal": {"type": "string", "description": "For a client that previews before saving: the seal its preview's reply carried. Reject the export if a chosen document changed, or went, since."}, "scheme": {"type": "string", "enum": ["light", "dark"], "description": "The palette to draw with when no tokens are given. Defaults to light."}, "tokens": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Design token values by name without their dashes (ink, panel-2, ui): the sender's resolved look. Only the palette's colours and the three faces, each a plain colour, font list or length; any other is refused by name."}}
+      },
+      "reply": {
+        "type": "object",
+        "required": ["filename", "text", "seal"],
+        "properties": { "filename": { "type": "string" }, "text": { "type": "string" }, "seal": { "type": "string" } }
+      },
+      "cli": { "positional": ["session"], "print": "text", "usage": "html <session or callsign> [--from N --through N | --turns 1,3-5] [--include prompts,words,answers] [--documents d1234567,…] [--scheme light|dark] [--digest hash]" }
     },
     "markdown": {
       "scope": "system",
