@@ -103,6 +103,7 @@ const style = `
   & .meta span { display: inline-flex; align-items: center; gap: 2px; }
   & .meta .n { color: var(--muted); font-variant-numeric: tabular-nums; }
   & .icon { width: 12px; height: 12px; flex: none; }
+  & .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   & .travel { display: flex; flex-wrap: wrap; gap: var(--sp-xs); align-items: center; }
   & .travel h3 { flex-basis: 100%; }
   & .travel h3, & .docs h3 { margin: 0 var(--sp-xs) 0 0; font-size: var(--fs-xs); color: var(--muted); font-weight: 700; }
@@ -169,25 +170,35 @@ const excerpt = (s: string, size: number) => {
 /** Markdown read as plain words, for a line that shows a glimpse of it: fences, table rules, markers and emphasis gone. */
 const plainText = (markdown: string) =>
   markdown
-    .replace(/^\s*(```|~~~).*$/gm, '')
-    .replace(/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/gm, '')
-    .replace(/^\s*(?:#{1,6}|[-*+]|\d+[.)]|>)\s+/gm, '')
+    .replace(/^[ \t]*(```|~~~).*$/gm, '')
+    .replace(/^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(\|[ \t]*:?-{3,}:?[ \t]*)*\|?[ \t]*$/gm, '')
+    .replace(/^[ \t]*\|(.*?)\|?[ \t]*$/gm, (_, cells: string) => cells.split('|').map((c) => c.trim()).filter(Boolean).join(' · '))
+    .replace(/^[ \t]*(?:#{1,6}|[-*+]|\d+[.)]|>)[ \t]+/gm, '')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/(?:\s*\|)+\s*/g, ' · ')
-    .replace(/(\*\*|__|\*|_|`)(?=\S)([^]*?\S)\1/g, '$2')
-    .replace(/`/g, '')
-    .replace(/^[\s·]+|[\s·]+$/g, '')
+    .replace(/(?<=^|[\s(\["'])(\*\*|__|\*|_)(?=[^\s*_])(.+?)(?<=[^\s*_])\1(?=$|[\s)\].,;:!?"'])/gm, '$2')
+    .replace(/`([^`\n]+)`/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
 
 const IMAGE = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.3"/><path d="m2 12 4-4 3 3 2-2 3 3"/></svg>'
 
-/** The icon of what was shown: a page, an image, any other file, an address, a link. */
-const showingIcon = (s: Row['showings'][number]) => {
-  if (s.kind === 'url') return ICON.globe
-  if (s.kind === 'link') return ICON.remote
-  const type = mediaTypeOf(s.target)
-  return type === 'text/html' ? ICON.page : type.startsWith('image/') ? IMAGE : ICON.doc
+/** What was shown, as an icon and the word for it: a page, an image, any other file, an address, a link. */
+const SHOWN_KINDS = {
+  page: { icon: ICON.page, one: 'page shown', many: 'pages shown' },
+  image: { icon: IMAGE, one: 'image shown', many: 'images shown' },
+  file: { icon: ICON.doc, one: 'file shown', many: 'files shown' },
+  url: { icon: ICON.globe, one: 'address shown', many: 'addresses shown' },
+  link: { icon: ICON.remote, one: 'link shown', many: 'links shown' },
 }
+const showingKind = (s: Row['showings'][number]): keyof typeof SHOWN_KINDS => {
+  if (s.kind !== 'file') return s.kind
+  const type = mediaTypeOf(s.target)
+  return type === 'text/html' ? 'page' : type.startsWith('image/') ? 'image' : 'file'
+}
+/** A count drawn as its icon and number, its words read out in place of the icon. */
+const countHtml = (icon: string, n: number, one: string, many: string) =>
+  `<span title="${plural(n, one, many)}">${icon}${n}<span class="sr"> ${n === 1 ? one : many}, </span></span>`
 const documentIcon = (d: Document) => (d.kind === 'html' ? ICON.page : d.kind === 'image' ? IMAGE : ICON.doc)
 
 const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -198,13 +209,15 @@ const rowHtml = (row: Row) => {
   const said = row.failed
     ? `<span class="failed">${ICON.warn}Turn failed</span>`
     : row.answer === undefined ? '<span class="none">No answer recorded</span>' : `<span class="said">${esc(excerpt(plainText(row.answer), 200))}</span>`
-  const kinds = Map.groupBy(row.showings, showingIcon)
-  const shown = [...kinds].map(([icon, items]) => `<span title="${plural(items.length, 'showing')}">${icon}${items.length}</span>`).join('')
-  const tools = row.tools ? `<span title="${plural(row.tools, 'tool call')}">${ICON.shell}${row.tools}</span>` : ''
-  const peers = row.sent ? `<span title="${plural(row.sent, 'message')}">${ICON.thread}${row.sent}</span>` : ''
+  const shown = [...Map.groupBy(row.showings, showingKind)].map(([kind, items]) => {
+    const { icon, one, many } = SHOWN_KINDS[kind]
+    return countHtml(icon, items.length, one, many)
+  }).join('')
+  const tools = row.tools ? countHtml(ICON.shell, row.tools, 'tool call', 'tool calls') : ''
+  const peers = row.sent ? countHtml(ICON.thread, row.sent, 'message sent', 'messages sent') : ''
   return `<span class="row"><span class="who${row.from ? ' peer' : ''}">${esc(row.from ?? 'You')}</span>` +
     `<span class="lines"><strong>${esc(excerpt(plainText(row.prompt), 200))}</strong>${said}</span>` +
-    `<span class="meta">${tools}${peers}${shown}<time datetime="${new Date(row.startedAt).toISOString()}" title="${esc(new Date(row.startedAt).toLocaleString())}">${clock(row.startedAt)}</time><span class="n">#${row.n}</span></span></span>`
+    `<span class="meta">${tools}${peers}${shown}<time datetime="${new Date(row.startedAt).toISOString()}" title="${esc(new Date(row.startedAt).toLocaleString())}"><span class="sr">at </span>${clock(row.startedAt)}<span class="sr">, </span></time><span class="n"><span aria-hidden="true">#</span><span class="sr">turn </span>${row.n}</span></span></span>`
 }
 
 /** The timeline's entries: each conversation under a heading, then its turns. */
@@ -316,10 +329,15 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   }
   /** The chosen documents that still travel: one shown only in turns no longer chosen leaves with them. */
   const travelling = () => offered().filter((d) => d.selectable && picks.has(d.handle))
+  /** The parts chosen that the chosen turns hold: a part with nothing in them neither travels nor shows as chosen. */
+  const travellingParts = () => {
+    const counts = tally(pickedRows())
+    return PARTS.map((p) => p.key).filter((k) => include.has(k) && counts[k] > 0)
+  }
   const request = () => ({
     session, digest,
     turns: turnsInput(runsOf(machine.state().picked)),
-    include: PARTS.map((p) => p.key).filter((k) => include.has(k)).join(','),
+    include: travellingParts().join(','),
     documents: travelling().map((d) => d.handle).join(','),
   })
 
@@ -342,7 +360,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     fitRuns()
     $('.travel').innerHTML = '<h3>What travels</h3>' + PARTS.map(({ key, label }) => {
       const count = counts[key]
-      return `<button type="button" class="pill" data-part="${key}" aria-pressed="${include.has(key)}"${count ? '' : ' disabled'}>${label}${key === 'timing' ? '' : ` <small>${count}</small>`}</button>`
+      return `<button type="button" class="pill" data-part="${key}" aria-pressed="${include.has(key) && count > 0}"${count ? '' : ' disabled'}>${label}${key === 'timing' ? '' : ` <small>${count}</small>`}</button>`
     }).join('') + '<button type="button" class="quiet" name="everything">Everything</button>'
     const docs = offered()
     $('.cards').innerHTML = docs.map((d) => cardHtml(d, d.selectable && picks.has(d.handle))).join('')
@@ -361,6 +379,8 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
 
   /** The preview, fetched again a moment after the selection settles; it shows only what one call wrote for the selection as it is now. */
   let timer: ReturnType<typeof setTimeout> | undefined
+  /** What the next preview says once it arrives: why it was fetched again. */
+  let notice = ''
   let asked = ''
   function refresh() {
     const input = request()
@@ -385,7 +405,8 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
         if (!dialog.isConnected || asked !== key) return
         preview = { key, text: result.text, seal: result.seal }
         text.textContent = result.text
-        problem.textContent = ''
+        problem.textContent = notice
+        notice = ''
       } catch (err) {
         if (asked === key) problem.textContent = (err as Error).message
       } finally {
@@ -459,17 +480,25 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     const more = box.querySelector<HTMLButtonElement>('.more')
     if (!more) return
     const chips = [...box.querySelectorAll<HTMLElement>('.run')]
+    box.removeAttribute('data-open')
     for (const chip of chips) chip.hidden = false
     more.hidden = false
-    more.textContent = runsOpen ? 'Fewer' : '+0 more'
-    if (runsOpen) return
+    more.textContent = `+${chips.length} more`
     const edge = box.getBoundingClientRect().right - more.offsetWidth - 8
     const first = chips.findIndex((chip, i) => i > 0 && chip.getBoundingClientRect().right > edge)
     const hidden = first < 0 ? [] : chips.slice(first)
+    if (!hidden.length) runsOpen = false
+    box.toggleAttribute('data-open', runsOpen)
+    more.setAttribute('aria-expanded', String(runsOpen))
+    more.hidden = !hidden.length
+    if (runsOpen) {
+      more.textContent = 'Fewer'
+      more.setAttribute('aria-label', 'Show fewer runs')
+      return
+    }
     for (const chip of hidden) chip.hidden = true
     more.textContent = `+${hidden.length} more`
     more.setAttribute('aria-label', `Show ${plural(hidden.length, 'more run')}`)
-    more.hidden = !hidden.length
   }
   const fitting = new ResizeObserver(() => fitRuns())
   fitting.observe($('.runs'))
@@ -539,9 +568,22 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       problem.textContent = (err as Error).message
     }
   }
+  /**
+   * A save the tower refused because a chosen file changed since the preview, or whose text is no longer the preview's
+   * (a turn's activity is read at export), shows the export as it is now in place of the preview, to be saved again.
+   */
+  const previewAgain = async (why: string) => {
+    preview = undefined
+    asked = ''
+    notice = why + ' The preview now shows the export as it is: check it, then save again.'
+    await loadDocuments()
+    refresh()
+  }
   button('save').onclick = async () => {
+    const shown = preview!
     try {
-      const result = await tower.call('exports/markdown' as never, { ...request(), seal: preview!.seal } as never) as { filename: string; text: string }
+      const result = await tower.call('exports/markdown' as never, { ...request(), seal: shown.seal } as never) as { filename: string; text: string }
+      if (result.text !== shown.text) return void (await previewAgain('The export changed since the preview.'))
       const link = document.createElement('a')
       link.href = URL.createObjectURL(new Blob([result.text], { type: 'text/markdown;charset=utf-8' }))
       link.download = result.filename
@@ -549,7 +591,9 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
       problem.textContent = ''
     } catch (err) {
-      problem.textContent = (err as Error).message
+      const { code, message } = err as Error & { code?: string }
+      if (code === 'moved') await previewAgain(message.replace(/ Preview again before saving\.$/, ''))
+      else problem.textContent = message
     }
   }
 
@@ -578,11 +622,14 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   const start = chosen[0] ?? rows.at(-1)!
   requestAnimationFrame(() => list.reveal(String(start.n)))
 
-  try {
-    const reply = await tower.call('exports/documents' as never, { session, digest } as never) as { documents: Document[] }
-    documents = reply.documents
-    draw()
-  } catch (err) {
-    $('.docs .note').textContent = (err as Error).message
+  async function loadDocuments() {
+    try {
+      const reply = await tower.call('exports/documents' as never, { session, digest } as never) as { documents: Document[] }
+      documents = reply.documents
+      draw()
+    } catch (err) {
+      $('.docs .note').textContent = (err as Error).message
+    }
   }
+  await loadDocuments()
 }
