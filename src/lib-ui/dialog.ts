@@ -22,7 +22,7 @@ export const elements = {
       body: 'The element it shows: put its content here. It fills the dialog under the title and scrolls inside it when its content is taller.',
     },
     events: {
-      openchange: '`detail.value`: whether it opens or closes, `detail.reason` why (`escape-key`, `outside-press`, `close-press`). `preventDefault()` keeps it as it is. Setting `open` fires none.',
+      openchange: '`detail.value`: whether it opens or closes, `detail.reason` why (`escape-key`, `outside-press`, `close-press`). `preventDefault()` keeps it as it is. Setting `open` fires none. One fired by an element inside it (a menu, a combobox) bubbles through it too: a listener on it checks `e.target` to hear its own alone, and before any `preventDefault()`, which would refuse the change of the element inside too.',
     },
     states: {},
   },
