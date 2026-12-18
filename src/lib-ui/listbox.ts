@@ -27,7 +27,9 @@ export const elements = {
     },
     properties: {
       value: 'The values chosen, as an array of strings.',
-      api: "The SDK's listbox controller: `highlight(value)` moves focus's place to an option and scrolls it into view, `focus()` puts focus there.",
+      api: "The SDK's listbox controller: `focus()` puts focus on the option that holds the list's Tab stop.",
+      reveal: '`reveal(value)`: scrolls the option of `value` to the middle of the list, focus staying where it is.',
+      focusOn: '`focusOn(value)`: puts focus on the option of `value`, which takes the Tab stop, scrolled into view.',
     },
     events: {
       valuechange:
@@ -72,7 +74,9 @@ const parts = (entries: Entry[]): HTMLElement[] => {
 export type TowerListboxElement = HTMLElement & {
   readonly value: string[]
   /** `undefined` until it is in the page. What the tower itself calls on it: the rest of the SDK's controller is there as the page runs, for a page that casts it, and may change with the SDK. */
-  readonly api: { focus(): void; highlight(value: string | null): boolean } | undefined
+  readonly api: { focus(): void } | undefined
+  reveal(value: string): void
+  focusOn(value: string): void
 }
 
 declare global {
@@ -138,6 +142,20 @@ class TowerListbox extends HTMLElement implements TowerListboxElement {
   }
   get api() {
     return this.#inner?.api as TowerListboxElement['api']
+  }
+
+  #option(value: string) {
+    const option = [...(this.#inner?.querySelectorAll<HTMLElement>('ui-listbox-item') ?? [])].find((el) => el.getAttribute('value') === value)
+    if (!option) throw new Error(`<tower-listbox> has no option ${value}`)
+    return option
+  }
+
+  reveal(value: string) {
+    this.#option(value).scrollIntoView({ block: 'center' })
+  }
+
+  focusOn(value: string) {
+    this.#option(value).focus()
   }
 }
 

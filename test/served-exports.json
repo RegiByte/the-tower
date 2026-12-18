@@ -3602,6 +3602,12 @@
           "api": {
             "since": "2.93"
           },
+          "focusOn": {
+            "since": "2.93"
+          },
+          "reveal": {
+            "since": "2.93"
+          },
           "value": {
             "since": "2.93"
           }

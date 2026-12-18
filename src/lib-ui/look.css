@@ -764,7 +764,7 @@
    * a run reads as one thing and a gap between two runs as a break: only a run's ends are rounded.
    */
   tower-listbox [data-slot="listbox-item"] {
-    --listbox-tint: color-mix(in srgb, var(--accent) 18%, var(--ui-background));
+    --listbox-tint: color-mix(in oklab, var(--accent) 18%, var(--ui-background));
     position: relative;
     display: block;
     padding: var(--sp-xs) var(--sp-m) var(--sp-xs) calc(var(--sp-m) + 3px);

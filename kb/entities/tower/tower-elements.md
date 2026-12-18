@@ -134,7 +134,8 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   choice's is. With `multiple` it is the SDK's manual model: the arrow keys move focus, a press or Space toggles, Shift
   extends from the last option chosen keeping what was chosen before, Ctrl or ⌘ with A chooses all, then none. Options
   chosen one after another join into one tinted band with one accent bar, rounded only at the run's ends, so a range
-  reads as one thing ([playground scene](ref:hub/renderers/playground/scenes/listbox.js)).
+  reads as one thing ([playground scene](ref:hub/renderers/playground/scenes/listbox.js)). `reveal(value)` scrolls an
+  option to the list's middle with focus left where it is, for a search beside it; `focusOn(value)` puts focus on it.
 - **Markdown kept as written.** [`<tower-markdown-editor>`](ref:hub/src/lib-ui/markdown-editor.ts#elements) is the
   one element on no SDK part: CodeMirror 6 under it ([`createEditor`](ref:hub/src/lib-ui/markdown-engine.ts#createEditor)),
   bundled once as `/lib-ui/markdown-engine.js`, the second of `LIB_UI_BUNDLES` (CodeMirror's state package must be
