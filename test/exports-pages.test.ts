@@ -248,7 +248,7 @@ store.push('inline')</script>
 <script type="module">import x from './lib/broken.js'</script>
 <script type="module">console.log('alone')</script>
 <script type="module" src="js/missing.js"></script>
-<script type="module" src="https://cdn.example/extra.js"></script>
+<script type="module" src="https://cdn.example/extra.js" integrity="sha384-AAAA" crossorigin="anonymous"></script>
 <script type="module">import { load } from './lib/glob.js'</script>
 </body></html>`
 const IMPORTS = { three: 'https://cdn.example/three.module.js' }
@@ -257,19 +257,19 @@ const graphOf = (html: string, carried = GRAPH) => bundleModules(moduleEntries(h
 test("a page's module scripts are bundled as one graph from the carried files alone, each that can't run left as written", async () => {
   const { bundle, left } = await graphOf(PAGE)
   assert.ok(bundle)
-  assert.deepEqual(bundle.joined, [0, 1, 4, 6], 'carried, inline and online scripts, in document order')
+  assert.deepEqual(bundle.joined, [0, 1, 4], 'carried and inline scripts, in document order')
   assert.deepEqual(bundle.used.toSorted(), ['js/a.js', 'js/main.js', 'lib/b.mjs', 'lib/c.js', 'lib/store.js'])
   assert.equal(bundle.text.split('// carried:lib/store.js').length - 1, 1, 'a module two scripts import is held once')
   const order = ['// carried:js/main.js', '// page:1', '// page:4'].map((c) => bundle.text.indexOf(c))
   assert.deepEqual(order, order.toSorted((x, y) => x - y), 'the scripts run in document order')
   assert.match(bundle.text, /import \* as THREE from "three"/, 'a bare name the import map sends online stays as written')
-  assert.match(bundle.text, /import "https:\/\/cdn\.example\/extra\.js"/, 'an online module script keeps its place in the order')
+  assert.ok(!bundle.text.includes('extra.js'), 'an online module script stays out of the graph')
   assert.deepEqual(left.get(2), { t: 'unresolved', reached: ['lib/out.js'], unresolved: [
     { spec: '../../up.js', importer: 'lib/out.js', key: '../../up.js' }, { spec: '/abs.js', importer: 'lib/out.js', key: '/abs.js' },
   ] })
   assert.deepEqual(left.get(3), { t: 'failed', why: 'Unexpected end of file (lib/broken.js, line 1)', reached: ['lib/broken.js'] })
   assert.deepEqual(left.get(7), { t: 'failed', why: 'an import of a computed name (lib/glob.js, line 1)', reached: ['lib/glob.js'] })
-  assert.deepEqual([...left.keys()].toSorted(), [2, 3, 7], 'a script neither carried nor online is neither joined nor left: it stays as written')
+  assert.deepEqual([...left.keys()].toSorted(), [2, 3, 7], 'a script by src that is not carried, online or missing, is neither joined nor left: it stays as written')
 })
 
 test('a module graph reads nothing from disk, an import of a computed name included', async () => {
@@ -308,10 +308,11 @@ test("an embedded page runs its module graph in place of its first module script
   const { scripts } = tagsOf(page.html)
   const run = scripts.filter((s) => s.attrs.get('type') === 'module')
   assert.equal(run[0].text.includes('// carried:js/main.js'), true, 'the graph stands where the first module script stood')
-  assert.doesNotMatch(page.html, /modulepreload|async|store\.push\('inline'\)<\/script>|console\.log\('alone'\)|extra\.js"><\/script>/, 'the joined scripts and the preload are gone')
+  assert.doesNotMatch(page.html, /modulepreload|async|store\.push\('inline'\)<\/script>|console\.log\('alone'\)/, 'the joined scripts and the preload are gone')
   assert.deepEqual(run.slice(1).map((s) => s.attrs.get('src') ?? s.text), [
-    "import { out } from './lib/out.js'", "import x from './lib/broken.js'", 'js/missing.js', "import { load } from './lib/glob.js'",
-  ], 'each script that cannot run from the export stays as written')
+    "import { out } from './lib/out.js'", "import x from './lib/broken.js'", 'js/missing.js', 'https://cdn.example/extra.js', "import { load } from './lib/glob.js'",
+  ], 'each script the graph does not hold stays as written')
+  assert.match(page.html, /<script type="module" src="https:\/\/cdn\.example\/extra\.js" integrity="sha384-AAAA" crossorigin="anonymous"><\/script>/, 'an online module script keeps its integrity')
   assert.match(run[0].text, /<\\\/script>\\x3C!--b/, 'the bundle cannot end its script early')
   assert.deepEqual(page.scripts.toSorted(), run.filter((s) => !s.attrs.has('src')).map((s) => hashSource(s.text)).toSorted())
   assert.deepEqual(page.online.map((o) => o.origin), ['https://cdn.example', 'https://cdn.example'])

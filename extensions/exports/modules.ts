@@ -71,14 +71,15 @@ const built = async (contents: string, page: Bundling, entries: readonly ModuleE
   }
 }
 
-/** How a module script joins a page's graph: by the carried file it names, by its own inline text, or by an address that loads online. */
-type Joining = { t: 'carried'; below: string } | { t: 'inline' } | { t: 'online'; src: string }
+/** How a module script joins a page's graph: by the carried file it names, or by its own inline text. */
+type Joining = { t: 'carried'; below: string } | { t: 'inline' }
 
 /**
  * A page's module scripts bundled from the carried files alone, as one graph, so that a module two of them import runs
  * once, as it does in the browser. Each script is first bundled alone, to learn whether it can run: one whose graph
  * imports something the export doesn't hold, or that doesn't parse, is left as written, with why; a script by `src`
- * that is neither carried nor online stays as written. The rest are imported in document order by one module, bundled
+ * that isn't carried stays as written, an online one with its `integrity`, and shares any module it imports with the
+ * bundle through the browser's module map. The rest are imported in document order by one module, bundled
  * once. Every import is resolved as the browser would (a bare name through the import map, the rest relative to the
  * file that wrote it) and taken only when it names a carried script; an address elsewhere whose origin the export lets
  * in stays as written, to load online. No bundle when none of the scripts uses a carried file. Nothing is read from disk.
@@ -91,14 +92,13 @@ export const bundleModules = async (entries: readonly ModuleEntry[], page: Bundl
   const joining = entries.map((e): Joining | undefined => {
     if (e.t === 'inline') return { t: 'inline' }
     const place = placeIn(page.target, page.target, e.src)
-    if (place.t === 'file' && isScript(place.below)) return { t: 'carried', below: place.below }
-    return place.t === 'remote' && online(e.src) ? { t: 'online', src: e.src } : undefined
+    return place.t === 'file' && isScript(place.below) ? { t: 'carried', below: place.below } : undefined
   })
 
   const resolve: Resolve = (spec, namespace, importer, unresolved) => {
     if (namespace === JOINT) {
       const j = joining[Number(spec)]!
-      return j.t === 'carried' ? { path: j.below, namespace: CARRIED } : j.t === 'inline' ? { path: spec, namespace: PAGE } : { path: j.src, external: true }
+      return j.t === 'carried' ? { path: j.below, namespace: CARRIED } : { path: spec, namespace: PAGE }
     }
     const fromPage = namespace === PAGE
     const by = fromPage ? 'page' : importer
@@ -119,19 +119,15 @@ export const bundleModules = async (entries: readonly ModuleEntry[], page: Bundl
   const joined: number[] = []
   for (const [k, j] of joining.entries()) {
     if (!j) continue
-    if (j.t === 'online') {
-      joined.push(k)
-      continue
-    }
     const alone = await built(importing([k]), page, entries, resolve)
     if (alone.t === 'failed') left.set(k, { t: 'failed', why: alone.why, reached: alone.used })
     else if (alone.unresolved.length) left.set(k, { t: 'unresolved', unresolved: alone.unresolved, reached: alone.used })
     else joined.push(k)
   }
-  if (!joined.some((k) => joining[k]!.t !== 'online')) return { bundle: undefined, left }
+  if (!joined.length) return { bundle: undefined, left }
   const whole = await built(importing(joined), page, entries, resolve)
   if (whole.t === 'failed') {
-    for (const k of joined) if (joining[k]!.t !== 'online') left.set(k, { t: 'failed', why: whole.why, reached: whole.used })
+    for (const k of joined) left.set(k, { t: 'failed', why: whole.why, reached: whole.used })
     return { bundle: undefined, left }
   }
   return whole.used.length ? { bundle: { text: whole.text, joined, used: whole.used }, left } : { bundle: undefined, left }
