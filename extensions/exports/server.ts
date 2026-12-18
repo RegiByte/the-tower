@@ -342,8 +342,8 @@ const pageOf = async (page: Shown, text: string, ctx: CallCtx, keep: boolean, bu
     const found = scanOf(from, body, at)
     if (from === page.target) imports = found.imports
     loads.push(...found.loads)
-    for (const { ref: written, via } of found.refs) {
-      const module = via.includes('import') && bare(written)
+    for (const { ref: written, module: imported } of found.refs) {
+      const module = imported === true && bare(written)
       const ref = module ? mapped(written, imports) : written
       if (ref === undefined) {
         if (!files.has(written)) files.set(written, { ref: written, state: 'missing', reason: 'a bare module name that no import map entry resolves' })
