@@ -330,7 +330,7 @@ const PAGE_UNAVAILABLE: Record<Exclude<Asset['state'], 'available'>, string> = {
   outside: 'outside the page’s folder',
 }
 /** A page's file that can't go along, grouped by why: a path from the root names the address the page was shown at. */
-const pageReason = (a: Asset) => (a.state === 'outside' && a.ref.startsWith('/') ? 'a path from the tower’s root, not carried' : PAGE_UNAVAILABLE[a.state as keyof typeof PAGE_UNAVAILABLE])
+const pageReason = (a: Asset) => a.reason ?? (a.state === 'outside' && a.ref.startsWith('/') ? 'a path from the tower’s root, not carried' : PAGE_UNAVAILABLE[a.state as keyof typeof PAGE_UNAVAILABLE])
 
 /**
  * A chosen report's images, or a chosen page's files, under its card, as the preview listed them: how many, each that

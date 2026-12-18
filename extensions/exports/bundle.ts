@@ -31,7 +31,8 @@ const linked = (file: string) => file.split('/').map((part) => encodeURIComponen
 
 /** Why a page's file isn't carried, by its state; a path from the root names the address the page was shown at. */
 const leftOut = (a: Asset) =>
-  a.state === 'available' ? 'not carried: its files were left out'
+  a.reason !== undefined ? a.reason
+    : a.state === 'available' ? 'not carried: its files were left out'
     : a.state === 'missing' ? 'missing'
       : a.state === 'refused' ? 'not carried: the tower would not read it'
         : a.state === 'remote' ? 'loads online when the page is opened'

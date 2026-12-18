@@ -5,11 +5,12 @@ import { Lexer, Marked } from 'marked'
 import { message } from './markdown.ts'
 
 /**
- * An image a markdown report embeds, as an export finds it: `available` read through the report's showing, `missing`
+ * An image a markdown report embeds, or a file a page loads, as an export finds it (a page's file refused or missing
+ * for a reason of its own says it in `reason`): `available` read through the report's showing, `missing`
  * where it should be, `refused` by the tower, `remote` an address elsewhere, `outside` a path the report's showing
  * doesn't serve (above its folder, hidden, absolute, or no image).
  */
-export type Asset = { ref: string; state: 'available' | 'missing' | 'refused' | 'remote' | 'outside'; size?: number }
+export type Asset = { ref: string; state: 'available' | 'missing' | 'refused' | 'remote' | 'outside'; size?: number; reason?: string }
 
 const parser = new Marked()
 

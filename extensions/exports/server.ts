@@ -11,7 +11,7 @@ import { clockOf, html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
 import { markdown } from './markdown.ts'
 import { belowReport, bundleMarkdown, carriedPath } from './bundle.ts'
 import { datable, zip } from './zip.ts'
-import { placeIn, scannable, scanOf, type Load } from './pages.ts'
+import { bare, mapped, placeIn, scannable, scanOf, type Load } from './pages.ts'
 import { creditHtml, creditMarkdown, webUrlOf, type Credit, type Origin } from './credit.ts'
 
 type Selection = { session: string; digest?: string; from?: number; through?: number; turns?: string; include?: string }
@@ -319,6 +319,9 @@ const assetsOf = async (p: Projection, ctx: CallCtx, keep: ReadonlySet<string>) 
   return found
 }
 
+/** Why a text file isn't carried when the tower's read of it replaced characters: its bytes would not be the file's. */
+const NOT_UTF8 = 'not UTF-8: the tower reads it as text, so its bytes can\'t be carried exactly'
+
 /** A page's files as a scan finds them, and what its scripts load while running. */
 type Page = { files: Embedded[]; loads: Load[] }
 
@@ -333,22 +336,43 @@ const pageOf = async (page: Shown, text: string, ctx: CallCtx, keep: boolean, bu
   const files = new Map<string, Embedded>()
   const loads: Load[] = []
   const queue: { file: string; below: string; text: string }[] = [{ file: page.target, below: 'page', text }]
+  let imports: Readonly<Record<string, string>> = {}
   while (queue.length) {
     const { file: from, below: at, text: body } = queue.shift()!
     const found = scanOf(from, body, at)
+    if (from === page.target) imports = found.imports
     loads.push(...found.loads)
-    for (const { ref } of found.refs) {
-      const place = placeIn(page.target, from, ref)
+    for (const { ref: written, via } of found.refs) {
+      const module = via.includes('import') && bare(written)
+      const ref = module ? mapped(written, imports) : written
+      if (ref === undefined) {
+        if (!files.has(written)) files.set(written, { ref: written, state: 'missing', reason: 'a bare module name that no import map entry resolves' })
+        continue
+      }
+      const place = placeIn(page.target, module ? page.target : from, ref)
       if (place.t === 'none') continue
       const key = place.t === 'file' ? place.below : ref
       if (files.has(key)) continue
+      if (place.t === 'refused') {
+        files.set(key, { ref, state: 'refused', reason: place.why })
+        continue
+      }
       if (place.t !== 'file') {
         files.set(key, { ref, state: place.t })
         continue
       }
+      const inside = await realInside(page.target, place.file)
+      if (inside !== true) {
+        files.set(key, inside === undefined ? { ref: key, state: 'missing' } : { ref: key, state: 'refused', reason: 'a link out of the page\'s folder' })
+        continue
+      }
       const read = await ctx.read('tower/shown/<id>/<path>', { id: page.session, path: place.file })
       if (isApiError(read)) {
-        files.set(key, { ref: key, state: read.code === 'not_found' ? 'missing' : 'refused' })
+        files.set(key, read.code === 'not_found' ? { ref: key, state: 'missing' } : { ref: key, state: 'refused', reason: 'the tower would not read it' })
+        continue
+      }
+      if (typeof read === 'string' && read.includes('\uFFFD')) {
+        files.set(key, { ref: key, state: 'refused', reason: NOT_UTF8 })
         continue
       }
       const bytes = typeof read === 'string' ? new TextEncoder().encode(read) : (read as ReadBytes).bytes
@@ -384,7 +408,7 @@ const withPages = (found: ReadonlyMap<string, Embedded[]>, pages: ReadonlyMap<st
 
 /** The images as a reply lists them: what each is, never its bytes or path. */
 const listedAssets = (found: ReadonlyMap<string, Embedded[]>) =>
-  Object.fromEntries([...found].map(([h, list]) => [h, list.map(({ ref, state, size }): Asset => ({ ref, state, ...(size !== undefined && { size }) }))]))
+  Object.fromEntries([...found].map(([h, list]) => [h, list.map(({ ref, state, size, reason }): Asset => ({ ref, state, ...(size !== undefined && { size }), ...(reason !== undefined && { reason }) }))]))
 
 /** What the Markdown holds under its title: the attribution line, unless the sender leaves it out. */
 const leadOf = (p: Projection) => (p.credit ? [creditMarkdown(p.credit, p.clock.locale, p.clock.zone)] : [])
@@ -558,6 +582,8 @@ const bundled = async (input: Chosen & { assets?: string }, ctx: CallCtx, origin
   if (isApiError(p)) return p
   const opted = optedOf(p, input.assets, REPORTS_AND_PAGES)
   if (isApiError(opted)) return opted
+  const garbled = p.chosen.find((c) => c.document.kind === 'html' && c.text!.includes('\uFFFD'))?.document
+  if (garbled) return apiError('invalid', `${nameOf(garbled)} is ${NOT_UTF8}. Leave it out of the ZIP, or save it as UTF-8 and show it again.`)
   const big = tooLarge(p, BINARIES, 'an export carries from one file')
   if (big) return big
   const reports = await assetsOf(p, ctx, opted)
