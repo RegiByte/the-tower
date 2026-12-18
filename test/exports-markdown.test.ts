@@ -19,6 +19,12 @@ test('each text\'s link references resolve within it alone, code and footnotes l
   assert.equal(message('Just [1] here.'), 'Just [1] here.')
 })
 
+test('a reference is written in full wherever marked reads no definition: a line inside a paragraph, after an escaped bracket', () => {
+  const drawn = (text: string) => markdownHtml(message(text)).replace(/ target="_blank" rel="noopener noreferrer"/g, '')
+  assert.equal(drawn('Intro line\n[1]: not a def here\n\n[1]: https://a.example/').trim(), '<p>Intro line<br><a href="https://a.example/">1</a>: not a def here</p>')
+  assert.equal(drawn('foo\\][1] bar\n\n[1]: https://a.example/').trim(), '<p>foo]<a href="https://a.example/">1</a> bar</p>')
+})
+
 test('a link\'s <…> destination is read as written and checked as a plain one; any other < stays escaped', () => {
   assert.equal(message('[x](<a b.md>)'), '[x](<a b.md>)')
   assert.match(markdownHtml(message('[x](<a b.md>)')), /<a href="a b.md"/)
