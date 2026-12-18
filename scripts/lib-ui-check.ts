@@ -350,7 +350,10 @@ const POPOVER = (shots: (name: string) => Step[]): Step[] => {
     p('opened', 'trigger-press'),
     { click: POINTS.frame },
     { wait: 500 },
-    p('closed', ['window-blur', 'focus-out'], false),
+    // Headless Chrome driven over CDP (159 on) also delivers the press to the frame's element in this page, as the frame
+    // is of another origin, so the popover closes on it as on a press outside, before the window's blur. WebKit sees the
+    // blur alone, so its run is the one that checks the blur path.
+    p('closed', ['window-blur', 'focus-out', 'outside-press'], false),
     { click: POINTS.button },
     { wait: 500 },
     p('opened', 'trigger-press'),
