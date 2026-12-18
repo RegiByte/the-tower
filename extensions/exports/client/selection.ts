@@ -72,6 +72,8 @@ export type Assets = Record<string, Asset[]>
 export type Load = { kind: string; file: string; line: number }
 /** The runtime loads of each chosen page whose scripts load any, by the page's handle. */
 export type Loads = Record<string, Load[]>
+/** The addresses elsewhere each chosen page loads when an HTML export is opened, by the page's handle: none in any other format. */
+export type Online = Record<string, string[]>
 /** What the picker reads of a shown document: its kind, which turns showed it, and whether it can travel. */
 export type Shown = { handle: string; kind: string; selectable: boolean; showings: { n: number }[] }
 
@@ -102,15 +104,16 @@ export const tally = (turns: Turn[]): Record<Part, number> => ({
  * attribution line names, both sent back with a save so it writes the same text (`ready`); the
  * tower refused it (`refused`), until asked again; or the picker closed, and nothing is asked any more (`closed`). `key`
  * names the request a state is about; a `notice` says why a preview was fetched again, until the next one arrives.
- * `assets` are the chosen reports' images and pages' files the last preview listed, and `loads` what the pages' scripts
- * load while running, kept until the next one lists them anew.
+ * `assets` are the chosen reports' images and pages' files the last preview listed, `loads` what the pages' scripts
+ * load while running, and `online` what an HTML export's pages load when it is opened, kept until the next one lists
+ * them anew.
  */
 export type Preview =
   | { t: 'idle' }
-  | { t: 'stale'; key: string; text?: string; assets?: Assets; loads?: Loads; notice?: string }
-  | { t: 'fetching'; key: string; text?: string; assets?: Assets; loads?: Loads; notice?: string }
-  | { t: 'ready'; key: string; text: string; assets: Assets; loads: Loads; seal?: string; at: number; bundle?: Bundle; notice?: string }
-  | { t: 'refused'; key: string; text?: string; assets?: Assets; loads?: Loads; message: string }
+  | { t: 'stale'; key: string; text?: string; assets?: Assets; loads?: Loads; online?: Online; notice?: string }
+  | { t: 'fetching'; key: string; text?: string; assets?: Assets; loads?: Loads; online?: Online; notice?: string }
+  | { t: 'ready'; key: string; text: string; assets: Assets; loads: Loads; online: Online; seal?: string; at: number; bundle?: Bundle; notice?: string }
+  | { t: 'refused'; key: string; text?: string; assets?: Assets; loads?: Loads; online?: Online; message: string }
   | { t: 'closed' }
 
 /** What a ZIP's preview says of the archive: its file's name, every file it holds with its size, and its own size. */
@@ -177,7 +180,7 @@ export type PickerEvent<D extends Shown> =
   | { type: 'documents'; documents: D[] }
   | { type: 'documentsFailed'; message: string }
   | { type: 'settled'; key: string }
-  | { type: 'previewed'; key: string; text: string; assets: Assets; loads: Loads; seal?: string; at: number; bundle?: Bundle }
+  | { type: 'previewed'; key: string; text: string; assets: Assets; loads: Loads; online: Online; seal?: string; at: number; bundle?: Bundle }
   | { type: 'previewFailed'; key: string; message: string }
   | { type: 'save' }
   | { type: 'retry' }
@@ -214,6 +217,8 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
   const assetsOf = (s: S): Assets => (s.preview.t === 'idle' || s.preview.t === 'closed' ? {} : s.preview.assets ?? {})
   /** What the chosen pages' scripts load while running, as the last preview listed it. */
   const loadsOf = (s: S): Loads => (s.preview.t === 'idle' || s.preview.t === 'closed' ? {} : s.preview.loads ?? {})
+  /** What the chosen pages load when an HTML export is opened, as the last preview listed it. */
+  const onlineOf = (s: S): Online => (s.preview.t === 'idle' || s.preview.t === 'closed' ? {} : s.preview.online ?? {})
   /** Whether a report's images or a page's files can go along: one of them is available. */
   const imageable = (images: Asset[] = []) => images.some((a) => a.state === 'available')
   /** Whether the format takes a document's files along: HTML inlines a report's images and a page's files, a ZIP carries both. */
@@ -242,6 +247,7 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
   const textOf = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.text)
   const keptAssets = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.assets)
   const keptLoads = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.loads)
+  const keptOnline = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.online)
   /** A notice still waiting for its preview: one already shown with a preview goes when the request changes. */
   const noticeOf = (p: Preview) => (p.t === 'stale' || p.t === 'fetching' ? p.notice : undefined)
 
@@ -250,7 +256,7 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
     const request = requestOf(s)
     if (!request) return [{ type: 'state', state: { ...s, preview: { t: 'idle' } } }, { type: 'timer/cancel', id: 'preview' }, { type: 'draw' }]
     const key = JSON.stringify(request)
-    const preview: Preview = { t: 'stale', key, text: textOf(s.preview), assets: keptAssets(s.preview), loads: keptLoads(s.preview), notice: notice ?? noticeOf(s.preview) }
+    const preview: Preview = { t: 'stale', key, text: textOf(s.preview), assets: keptAssets(s.preview), loads: keptLoads(s.preview), online: keptOnline(s.preview), notice: notice ?? noticeOf(s.preview) }
     return [{ type: 'state', state: { ...s, preview, saveProblem: undefined } }, { type: 'timer/start', id: 'preview', ms: SETTLE_MS, fire: { type: 'settled', key } }, { type: 'draw' }]
   }
   /** The state with the preview following its request: stale again when the request changed. A closed picker asks nothing. */
@@ -332,15 +338,15 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       if (p.t !== 'stale' || p.key !== key) return []
       return [{ type: 'state', state: { ...s, preview: { ...p, t: 'fetching' } } }, { type: 'fetchPreview', key, request: requestOf(s)! }, { type: 'draw' }]
     },
-    previewed: (s, { key, text, assets, loads, seal, at, bundle }) => {
+    previewed: (s, { key, text, assets, loads, online, seal, at, bundle }) => {
       const p = s.preview
       if (p.t !== 'fetching' || p.key !== key) return []
-      return [{ type: 'state', state: { ...s, preview: { t: 'ready', key, text, assets, loads, seal, at, ...(bundle && { bundle }), notice: p.notice } } }, { type: 'draw' }]
+      return [{ type: 'state', state: { ...s, preview: { t: 'ready', key, text, assets, loads, online, seal, at, ...(bundle && { bundle }), notice: p.notice } } }, { type: 'draw' }]
     },
     previewFailed: (s, { key, message }) => {
       const p = s.preview
       if (p.t !== 'fetching' || p.key !== key) return []
-      return [{ type: 'state', state: { ...s, preview: { t: 'refused', key, text: p.text, assets: p.assets, loads: p.loads, message } } }, { type: 'fetchDocuments' }, { type: 'draw' }]
+      return [{ type: 'state', state: { ...s, preview: { t: 'refused', key, text: p.text, assets: p.assets, loads: p.loads, online: p.online, message } } }, { type: 'fetchDocuments' }, { type: 'draw' }]
     },
     /** A refused preview asked for again as it stands, with the documents, whose states may say why it was refused. */
     retry: (s) => (s.preview.t === 'refused' ? refetch(s) : []),
@@ -388,5 +394,5 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       return [{ type: 'state', state: { ...done, saveProblem: message } }, { type: 'draw' }]
     },
   }
-  return { handlers, settle, offered, travelling, assetsOf, loadsOf, imageable, takesFiles, imaged, inTurns, parts, chosenTurns }
+  return { handlers, settle, offered, travelling, assetsOf, loadsOf, onlineOf, imageable, takesFiles, imaged, inTurns, parts, chosenTurns }
 }

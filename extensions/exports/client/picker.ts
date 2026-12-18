@@ -10,7 +10,7 @@ import { loop, timers } from '/lib/machine.js'
 import { copyText, ICON, morphPanel } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import type { rowsOf } from '../history.ts'
-import { picker, runsOf, tally, PARTS, type Asset, type Assets, type Bundle, type Load, type Loads, type BundleRequest, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
+import { picker, runsOf, tally, PARTS, type Asset, type Assets, type Bundle, type Load, type Loads, type Online, type BundleRequest, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
 
 type Rows = ReturnType<typeof rowsOf>
 type Row = Rows[number]
@@ -345,10 +345,16 @@ const zipMissed = (a: Asset): Missed => ({
 /** The tower's own files an HTML export carries into a page that names them. */
 const CARRIED_FROM_TOWER = new Set(['/design.css'])
 
-/** A page's file that can't go along in an HTML export, where nothing loads online; none for the tower's files it carries. */
-const htmlMissed = (a: Asset): Missed | undefined =>
+/**
+ * A page's file that can't go along in an HTML export: one elsewhere loads online when the export lists it so (`online`,
+ * the page's addresses it loads), else nothing; none for the tower's files it carries.
+ */
+const htmlMissed = (online: readonly string[]) => (a: Asset): Missed | undefined =>
   a.state === 'outside' && CARRIED_FROM_TOWER.has(a.ref.replace(/[?#].*$/, '')) ? undefined
-    : a.state === 'remote' ? { why: 'loads nothing in this file', lost: false } : zipMissed(a)
+    : a.state === 'remote' ? { why: online.includes(a.ref) ? 'loads online' : 'loads nothing in this file', lost: false } : zipMissed(a)
+
+/** The hosts an HTML export's pages load from when it is opened, in the order first listed. */
+const hostsOf = (online: Online) => [...new Set(Object.values(online).flat().map((ref) => new URL(ref).host))]
 
 /**
  * A chosen report's images, or a chosen page's files, under its card, as the preview listed them: how many, each that
@@ -465,8 +471,8 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       fetchPreview: ({ key, request }, dispatch) => {
         tower.call(`exports/${request.format === 'zip' ? 'bundle' : request.format}` as never, request.input as never).then(
           (reply) => {
-            const { text, seal, at, assets, loads, filename, files, size } = reply as { text: string; seal?: string; at: number; assets: Assets; loads: Loads } & Bundle
-            dispatch({ type: 'previewed', key, text, assets, loads, seal, at, ...(request.format === 'zip' && { bundle: { filename, files, size } }) })
+            const { text, seal, at, assets, loads, online, filename, files, size } = reply as { text: string; seal?: string; at: number; assets: Assets; loads: Loads; online?: Online } & Bundle
+            dispatch({ type: 'previewed', key, text, assets, loads, online: online ?? {}, seal, at, ...(request.format === 'zip' && { bundle: { filename, files, size } }) })
           },
           (err: Error) => dispatch({ type: 'previewFailed', key, message: err.message }))
       },
@@ -534,6 +540,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     const imaged = new Set(steps.imaged(state).map((d) => d.handle))
     const assets = steps.assetsOf(state)
     const loads = steps.loadsOf(state)
+    const online = steps.onlineOf(state)
     const going = new Set(steps.travelling(state).map((d) => d.handle))
     morphPanel($('.cards'), docs.map((d) => {
       if (!steps.inTurns(state, d) && d.selectable) return outsideCardHtml(d)
@@ -541,7 +548,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       const files = going.has(d.handle) ? assets[d.handle] : undefined
       const running = going.has(d.handle) ? loads[d.handle] : undefined
       if (!files && !running) return card
-      const missed = d.kind !== 'html' ? reportMissed : state.format === 'html' ? htmlMissed : zipMissed
+      const missed = d.kind !== 'html' ? reportMissed : state.format === 'html' ? htmlMissed(online[d.handle] ?? []) : zipMissed
       return `<div class="doc">${card}${filesHtml(d, files ?? [], running ?? [], missed, steps.takesFiles(state.format, d), imaged.has(d.handle), steps.imageable(files))}</div>`
     }).join(''))
     $('.docs .note').textContent = state.documentsProblem ?? (docs.length ? '' : state.browsing ? 'This worker showed no documents.' : 'No documents were shown in these turns.')
@@ -586,7 +593,9 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     $('.preview .label').textContent = stale ? 'Preview · last good, not what would be written' : state.format === 'zip' ? 'Preview · session.md, exactly as written'
       : pages ? 'Preview · exactly what is written · scripts run in the saved file' : 'Preview · exactly what is written'
     const bundle = preview.t === 'ready' ? preview.bundle : undefined
-    $('.preview .review').textContent = `${bundle ? contentsOf(bundle) + ' · ' : ''}Review for sensitive text before sharing.`
+    const hosts = state.format === 'html' ? hostsOf(steps.onlineOf(state)) : []
+    const loadsFrom = hosts.length ? `This export loads from ${hosts.join(', ')} when opened · ` : ''
+    $('.preview .review').textContent = `${bundle ? contentsOf(bundle) + ' · ' : ''}${loadsFrom}Review for sensitive text before sharing.`
     refusal.hidden = preview.t !== 'refused'
     if (preview.t === 'refused' && refusal.dataset.message !== preview.message) {
       refusal.dataset.message = preview.message
