@@ -207,8 +207,8 @@ extension (`.txt`, `.json`, `.csv`, `.yaml`, `.css`, `.js` and the common source
 `.rs`, `.sh`). Others, such as `.java` or a `Makefile`, are listed only, as are images, since Markdown carries text.
 HTML pages can't be exported yet. A missing or unreadable file, an HTML page or a handle not shown in the range is
 refused by name. A file the tower can't read is marked in `documents`, and an export that leaves it out isn't
-affected. The page's **Save** passes the seal its preview's reply carried, and is refused if a chosen file changed
-or went in between, so the saved file is the preview.
+affected. For a client that previews before saving, the verb's reply carries a `seal`: an export given it is refused
+if a chosen file changed or went in between, so the saved file is the preview.
 
 ## Resume and carry on
 

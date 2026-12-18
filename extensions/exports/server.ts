@@ -81,7 +81,7 @@ const selection = async (input: Selection, ctx: CallCtx) => {
   if (input.digest !== undefined && input.digest !== digestOf(result.session, entries)) return apiError('moved', 'The turn index changed. Reopen Export or run tower x exports turns again.')
   const selected = selectedTurns(entries, input)
   if (isApiError(selected)) return selected
-  return { ...result, selected }
+  return { ...result, entries, selected }
 }
 
 /**
@@ -143,14 +143,14 @@ const documents = async (input: Selection, ctx: CallCtx) => {
 /** The documents a selection asks for, before any is read: each refused by name when it wasn't shown there or is of a kind not yet written. */
 const asked = (handles: string | undefined, shown: Shown[]) => {
   const byHandle = new Map(shown.map((s) => [s.handle, s]))
-  const chosen: Shown[] = []
+  const chosen = new Set<string>()
   for (const h of new Set(handles ? handles.split(',') : [])) {
     const s = byHandle.get(h)
     if (!s) return apiError('invalid', `No document ${h} was shown in the selected turns. Run tower x exports documents <session> --turns … to list them.`)
     if (s.kind === 'html') return apiError('invalid', `${h} (${s.where}) is html, which exports can't include yet.`)
-    chosen.push(s)
+    chosen.add(h)
   }
-  return chosen
+  return shown.filter((s) => chosen.has(s.handle))
 }
 
 /** The chosen documents as read, each refused by name when it can't be written now. A file gone since the seal was given moved, like a changed one. */

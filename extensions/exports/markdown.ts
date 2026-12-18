@@ -42,7 +42,7 @@ const message = (text: string) => {
 
 const anchorOf = (handle: string) => 'doc-' + handle
 
-/** A showing's title that names no path: `tower show` titles a file by its path when given none of its own. */
+/** A showing's title that names no path: one that does would write the path into the export. */
 const pathless = (title: string) => !/[\\/]/.test(title)
 
 /** A link's text, kept from closing the link or opening markup. */
