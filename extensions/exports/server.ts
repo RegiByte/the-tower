@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { open } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { workerNamed } from '/lib/board.js'
 import { designCss } from '/lib/design.js'
@@ -280,28 +281,57 @@ const sealed = (p: Projection, entries: Sealed[], given: string | undefined) => 
 
 type Embedded = Asset & { type?: string; bytes?: Uint8Array; directive?: Directive; from?: string[] }
 
+/** The bytes `sniffed` reads an image's type from. */
+const HEAD_BYTES = 16
+
 /**
- * One image a report embeds, read through the report's showing when the shown read's rule serves it, and only when it
- * is a regular file in the report's folder whose bytes are the image its name says.
+ * A regular file's size and first bytes, read from disk: undefined when it isn't there, false when it is no regular
+ * file or can't be read.
  */
-const assetOf = async (report: Shown, ref: string, ctx: CallCtx): Promise<Embedded> => {
+const headOf = async (file: string) => {
+  const handle = await open(file).catch((e: NodeJS.ErrnoException) => (e.code === 'ENOENT' || e.code === 'ENOTDIR' ? undefined : false as const))
+  if (!handle) return handle
+  try {
+    const file = await handle.stat()
+    if (!file.isFile()) return false
+    const head = new Uint8Array(HEAD_BYTES)
+    const { bytesRead } = await handle.read(head, 0, HEAD_BYTES, 0)
+    return { size: file.size, head: head.subarray(0, bytesRead) }
+  } finally {
+    await handle.close()
+  }
+}
+
+/**
+ * One image a report embeds, when the shown read's rule serves it and it is a regular file in the report's folder. Its
+ * bytes are read through the report's showing only when `read` asks for them, and kept only when they are the image
+ * its name says; otherwise it is stated from disk by its size and the first bytes that say its type, so stating a
+ * report's images reads none whole.
+ */
+const assetOf = async (report: Shown, ref: string, ctx: CallCtx, read: boolean): Promise<Embedded> => {
   const place = placeOf(report.target, ref)
   if (place.t !== 'file') return { ref, state: place.t }
   const inside = await realInside(report.target, place.file)
   if (inside === undefined) return { ref, state: 'missing' }
   if (!inside) return { ref, state: 'refused' }
-  const read = await ctx.read('tower/shown/<id>/<path>', { id: report.session, path: place.file })
-  if (isApiError(read)) return read.code === 'not_found' ? { ref, state: 'missing' } : { ref, state: 'refused' }
-  const bytes = typeof read === 'string' ? new TextEncoder().encode(read) : (read as ReadBytes).bytes
+  if (!read) {
+    const file = await headOf(place.file)
+    if (file === undefined) return { ref, state: 'missing' }
+    if (file === false || file.size > READ_BYTES_LIMIT || sniffed(file.head) !== mediaTypeOf(place.file)) return { ref, state: 'refused' }
+    return { ref, state: 'available', size: file.size }
+  }
+  const got = await ctx.read('tower/shown/<id>/<path>', { id: report.session, path: place.file })
+  if (isApiError(got)) return got.code === 'not_found' ? { ref, state: 'missing' } : { ref, state: 'refused' }
+  const bytes = typeof got === 'string' ? new TextEncoder().encode(got) : (got as ReadBytes).bytes
   const type = mediaTypeOf(place.file)
   if (sniffed(bytes) !== type) return { ref, state: 'refused' }
   return { ref, state: 'available', size: bytes.byteLength, type, bytes }
 }
 
 /**
- * Each chosen markdown report's images, by the report's handle, read one at a time; a report that embeds none has no
- * entry. Bytes are kept only for the reports in `keep`, and only while they fit what an export embeds in all: past
- * it, the sizes alone refuse the export.
+ * Each chosen markdown report's images, by the report's handle, one at a time; a report that embeds none has no entry.
+ * Bytes are read whole only for the reports in `keep`, and kept only while they fit what an export embeds in all: past it,
+ * the sizes alone refuse the export. The others' images are stated by their size and first bytes.
  */
 const assetsOf = async (p: Projection, ctx: CallCtx, keep: ReadonlySet<string>) => {
   const found = new Map<string, Embedded[]>()
@@ -313,8 +343,8 @@ const assetsOf = async (p: Projection, ctx: CallCtx, keep: ReadonlySet<string>) 
     const s = p.wanted.find((w) => w.handle === d.handle)!
     const list: Embedded[] = []
     for (const ref of refs) {
-      const { bytes, ...asset } = await assetOf(s, ref, ctx)
-      const fits = bytes !== undefined && keep.has(d.handle) && (kept += bytes.byteLength) <= EMBED_TOTAL_LIMIT
+      const { bytes, ...asset } = await assetOf(s, ref, ctx, keep.has(d.handle))
+      const fits = bytes !== undefined && (kept += bytes.byteLength) <= EMBED_TOTAL_LIMIT
       list.push(fits ? { ...asset, bytes } : asset)
     }
     found.set(d.handle, list)
