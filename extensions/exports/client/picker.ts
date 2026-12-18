@@ -10,7 +10,7 @@ import { loop, timers } from '/lib/machine.js'
 import { copyText, ICON, morphPanel } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import type { rowsOf } from '../history.ts'
-import { picker, runsOf, tally, PARTS, type Asset, type Assets, type Bundle, type Load, type Loads, type Online, type BundleRequest, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
+import { picker, runsOf, tally, PARTS, type Asset, type Assets, type Bundle, type Load, type Loads, type Online, type Left, type BundleRequest, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
 
 type Rows = ReturnType<typeof rowsOf>
 type Row = Rows[number]
@@ -353,6 +353,11 @@ const htmlMissed = (online: readonly string[]) => (a: Asset): Missed | undefined
   a.state === 'outside' && CARRIED_FROM_TOWER.has(a.ref.replace(/[?#].*$/, '')) ? undefined
     : a.state === 'remote' ? { why: online.includes(a.ref) ? 'loads online' : 'loads nothing in this file', lost: false } : zipMissed(a)
 
+/** Why a page's files are off until Include is pressed, by why the tower left them. */
+const LEFT: Record<Left[string], string> = {
+  'too-large': 'Off: doesn’t fit in the 50 MB an export carries in all',
+}
+
 /** The hosts an HTML export's pages load from when it is opened, in the order first listed. */
 const hostsOf = (online: Online) => [...new Set(Object.values(online).flat().map((ref) => new URL(ref).host))]
 
@@ -362,7 +367,7 @@ const hostsOf = (online: Online) => [...new Set(Object.values(online).flat().map
  * load while running are drawn as information, not as a loss), and where the format takes them how much the rest hold
  * and a toggle that takes them along.
  */
-const filesHtml = (d: Document, files: Asset[], loads: Load[], missed: (a: Asset) => Missed | undefined, takes: boolean, on: boolean, can: boolean) => {
+const filesHtml = (d: Document, files: Asset[], loads: Load[], missed: (a: Asset) => Missed | undefined, takes: boolean, on: boolean, can: boolean, left?: Left[string]) => {
   const page = d.kind === 'html'
   const gone = [...Map.groupBy(files.filter((a) => a.state !== 'available').flatMap((a) => {
     const m = missed(a)
@@ -378,7 +383,8 @@ const filesHtml = (d: Document, files: Asset[], loads: Load[], missed: (a: Asset
     : ''
   const carriable = files.filter((a) => a.state === 'available').length
   const count = page ? (carriable ? plural(carriable, 'file') : 'No files to carry') : plural(files.length, 'image')
-  return `<div class="images"><span>${count}${size}</span>${gone}${running}${toggle}</div>`
+  const off = takes && can && !on && left ? `<span class="gone">${LEFT[left]}</span>` : ''
+  return `<div class="images"><span>${count}${size}</span>${gone}${running}${off}${toggle}</div>`
 }
 
 /**
@@ -462,7 +468,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   const machine = loop<Picker<Document>, PickerEvent<Document>, PickerEffect<Document>>({
     state: {
       selection: { picked: new Set(chosen.map((r) => r.n)), anchor: chosen.length === 1 ? chosen[0].n : undefined, through: false },
-      include: new Set(FIRST), picks: new Set(), images: new Set(), format: remembered === 'html' ? 'html' : 'markdown', attributed: true, source: false, documents: [], browsing: false, shelf: false, runsOpen: false, preview: { t: 'idle' },
+      include: new Set(FIRST), picks: new Set(), images: new Set(), alone: new Set(), format: remembered === 'html' ? 'html' : 'markdown', attributed: true, source: false, documents: [], browsing: false, shelf: false, runsOpen: false, preview: { t: 'idle' },
     },
     handlers: steps.handlers,
     execute: {
@@ -471,8 +477,8 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       fetchPreview: ({ key, request }, dispatch) => {
         tower.call(`exports/${request.format === 'zip' ? 'bundle' : request.format}` as never, request.input as never).then(
           (reply) => {
-            const { text, seal, at, assets, loads, online, filename, files, size } = reply as { text: string; seal?: string; at: number; assets: Assets; loads: Loads; online?: Online } & Bundle
-            dispatch({ type: 'previewed', key, text, assets, loads, online: online ?? {}, seal, at, ...(request.format === 'zip' && { bundle: { filename, files, size } }) })
+            const { text, seal, at, assets, loads, online, included, left, filename, files, size } = reply as { text: string; seal?: string; at: number; assets: Assets; loads: Loads; online?: Online; included?: string[]; left?: Left } & Bundle
+            dispatch({ type: 'previewed', key, text, assets, loads, online: online ?? {}, included: included ?? [], left: left ?? {}, seal, at, ...(request.format === 'zip' && { bundle: { filename, files, size } }) })
           },
           (err: Error) => dispatch({ type: 'previewFailed', key, message: err.message }))
       },
@@ -549,7 +555,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       const running = going.has(d.handle) ? loads[d.handle] : undefined
       if (!files && !running) return card
       const missed = d.kind !== 'html' ? reportMissed : state.format === 'html' ? htmlMissed(online[d.handle] ?? []) : zipMissed
-      return `<div class="doc">${card}${filesHtml(d, files ?? [], running ?? [], missed, steps.takesFiles(state.format, d), imaged.has(d.handle), steps.imageable(files))}</div>`
+      return `<div class="doc">${card}${filesHtml(d, files ?? [], running ?? [], missed, steps.takesFiles(state.format, d), imaged.has(d.handle), steps.imageable(files), steps.leftOf(state)[d.handle])}</div>`
     }).join(''))
     $('.docs .note').textContent = state.documentsProblem ?? (docs.length ? '' : state.browsing ? 'This worker showed no documents.' : 'No documents were shown in these turns.')
     button('browse').textContent = state.browsing ? 'Only those shown in these turns' : 'Browse all shown by this worker'

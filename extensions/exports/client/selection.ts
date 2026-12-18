@@ -74,6 +74,8 @@ export type Load = { kind: string; file: string; line: number }
 export type Loads = Record<string, Load[]>
 /** The addresses elsewhere each chosen page loads when an HTML export is opened, by the page's handle: none in any other format. */
 export type Online = Record<string, string[]>
+/** Why a chosen page that the request names neither way goes without its files, by its handle: they don't fit beside what the export carries already. */
+export type Left = Record<string, 'too-large'>
 /** What the picker reads of a shown document: its kind, which turns showed it, and whether it can travel. */
 export type Shown = { handle: string; kind: string; selectable: boolean; showings: { n: number }[] }
 
@@ -105,15 +107,15 @@ export const tally = (turns: Turn[]): Record<Part, number> => ({
  * tower refused it (`refused`), until asked again; or the picker closed, and nothing is asked any more (`closed`). `key`
  * names the request a state is about; a `notice` says why a preview was fetched again, until the next one arrives.
  * `assets` are the chosen reports' images and pages' files the last preview listed, `loads` what the pages' scripts
- * load while running, and `online` what an HTML export's pages load when it is opened, kept until the next one lists
- * them anew.
+ * load while running, `online` what an HTML export's pages load when it is opened, and `included` and `left` whose files
+ * go along and why a page's don't, kept until the next one lists them anew.
  */
 export type Preview =
   | { t: 'idle' }
-  | { t: 'stale'; key: string; text?: string; assets?: Assets; loads?: Loads; online?: Online; notice?: string }
-  | { t: 'fetching'; key: string; text?: string; assets?: Assets; loads?: Loads; online?: Online; notice?: string }
-  | { t: 'ready'; key: string; text: string; assets: Assets; loads: Loads; online: Online; seal?: string; at: number; bundle?: Bundle; notice?: string }
-  | { t: 'refused'; key: string; text?: string; assets?: Assets; loads?: Loads; online?: Online; message: string }
+  | { t: 'stale'; key: string; text?: string; assets?: Assets; loads?: Loads; online?: Online; included?: string[]; left?: Left; notice?: string }
+  | { t: 'fetching'; key: string; text?: string; assets?: Assets; loads?: Loads; online?: Online; included?: string[]; left?: Left; notice?: string }
+  | { t: 'ready'; key: string; text: string; assets: Assets; loads: Loads; online: Online; included: string[]; left: Left; seal?: string; at: number; bundle?: Bundle; notice?: string }
+  | { t: 'refused'; key: string; text?: string; assets?: Assets; loads?: Loads; online?: Online; included?: string[]; left?: Left; message: string }
   | { t: 'closed' }
 
 /** What a ZIP's preview says of the archive: its file's name, every file it holds with its size, and its own size. */
@@ -133,8 +135,10 @@ export type Picker<D extends Shown> = {
   selection: Selection
   include: Set<Part>
   picks: Set<string>
-  /** The chosen Markdown reports whose images an HTML export inlines, or a ZIP carries; and the chosen pages whose files a ZIP carries. */
+  /** The chosen reports and pages whose files the user took along, whatever the tower would choose. */
   images: Set<string>
+  /** The chosen pages whose files the user left out, which the tower would otherwise take along. */
+  alone: Set<string>
   format: Format
   look?: Look
   /** Whether the export opens with the line saying it came from the tower. */
@@ -153,10 +157,10 @@ export type Picker<D extends Shown> = {
 
 /** What `exports/markdown` is asked for: the selection, the clock its attribution line is written in, and that line left out. */
 export type MarkdownRequest = { session: string; digest: string; turns: string; include: string; documents: string; zone: string; locale: string; attribution?: false }
-/** What `exports/html` is asked for: the same, the reports whose images go along, and the look to write it with. */
-export type HtmlRequest = MarkdownRequest & { assets?: string; scheme: Look['scheme']; tokens: Record<string, string> }
-/** What `exports/bundle` and the `exports/zip` read are asked for: the Markdown's request and the reports whose images go along. */
-export type BundleRequest = MarkdownRequest & { assets?: string }
+/** What `exports/html` is asked for: the same, the reports and pages whose files go along or the pages whose don't, and the look to write it with. */
+export type HtmlRequest = MarkdownRequest & { assets?: string; alone?: string; scheme: Look['scheme']; tokens: Record<string, string> }
+/** What `exports/bundle` and the `exports/zip` read are asked for: the Markdown's request and the reports and pages whose files go along or don't. */
+export type BundleRequest = MarkdownRequest & { assets?: string; alone?: string }
 /** A request tagged by the format, so its verb follows: `exports/<format>`, a ZIP's `exports/bundle`. */
 export type Request = { format: 'markdown'; input: MarkdownRequest } | { format: 'html'; input: HtmlRequest } | { format: 'zip'; input: BundleRequest }
 
@@ -180,7 +184,7 @@ export type PickerEvent<D extends Shown> =
   | { type: 'documents'; documents: D[] }
   | { type: 'documentsFailed'; message: string }
   | { type: 'settled'; key: string }
-  | { type: 'previewed'; key: string; text: string; assets: Assets; loads: Loads; online: Online; seal?: string; at: number; bundle?: Bundle }
+  | { type: 'previewed'; key: string; text: string; assets: Assets; loads: Loads; online: Online; included: string[]; left: Left; seal?: string; at: number; bundle?: Bundle }
   | { type: 'previewFailed'; key: string; message: string }
   | { type: 'save' }
   | { type: 'retry' }
@@ -223,8 +227,16 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
   const imageable = (images: Asset[] = []) => images.some((a) => a.state === 'available')
   /** Whether the format takes a document's files along: HTML inlines a report's images and a page's files, a ZIP carries both. */
   const takesFiles = (format: Format, d: D) => format === 'zip' || (format === 'html' && (d.kind === 'markdown' || d.kind === 'html'))
-  /** The travelling reports and pages whose files go along: only in a format that takes them, and only those that can. */
-  const imaged = (s: S) => travelling(s).filter((d) => takesFiles(s.format, d) && s.images.has(d.handle) && imageable(assetsOf(s)[d.handle]))
+  /** Whose files the last preview took along, and why a page's stayed behind. */
+  const includedOf = (s: S) => new Set(s.preview.t === 'idle' || s.preview.t === 'closed' ? [] : s.preview.included ?? [])
+  const leftOf = (s: S): Left => (s.preview.t === 'idle' || s.preview.t === 'closed' ? {} : s.preview.left ?? {})
+  /** The travelling reports and pages whose files can go along in the format. */
+  const carriable = (s: S) => travelling(s).filter((d) => takesFiles(s.format, d) && imageable(assetsOf(s)[d.handle]))
+  /** Those the user took along, and the pages the user left out: what the request names. */
+  const takenAlong = (s: S) => carriable(s).filter((d) => s.images.has(d.handle))
+  const leftAlone = (s: S) => carriable(s).filter((d) => d.kind === 'html' && s.alone.has(d.handle))
+  /** The travelling reports and pages whose files go along: those the user took along, and those the tower took that the user didn't leave. */
+  const imaged = (s: S) => carriable(s).filter((d) => s.images.has(d.handle) || (!s.alone.has(d.handle) && includedOf(s).has(d.handle)))
   /** The parts chosen that the chosen turns hold: a part with nothing in them neither travels nor shows as chosen. */
   const parts = (s: S) => {
     const counts = tally(chosenTurns(s))
@@ -240,14 +252,18 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       zone: s.look.zone, locale: s.look.locale, ...(!s.attributed && { attribution: false as const }),
     }
     if (s.format === 'markdown') return { format: 'markdown', input }
-    const assets = imaged(s).map((d) => d.handle).join(',')
-    if (s.format === 'zip') return { format: 'zip', input: { ...input, ...(assets && { assets }) } }
-    return { format: 'html', input: { ...input, ...(assets && { assets }), scheme: s.look.scheme, tokens: s.look.tokens } }
+    const assets = takenAlong(s).map((d) => d.handle).join(',')
+    const alone = leftAlone(s).map((d) => d.handle).join(',')
+    const files = { ...(assets && { assets }), ...(alone && { alone }) }
+    if (s.format === 'zip') return { format: 'zip', input: { ...input, ...files } }
+    return { format: 'html', input: { ...input, ...files, scheme: s.look.scheme, tokens: s.look.tokens } }
   }
   const textOf = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.text)
   const keptAssets = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.assets)
   const keptLoads = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.loads)
   const keptOnline = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.online)
+  const keptIncluded = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.included)
+  const keptLeft = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.left)
   /** A notice still waiting for its preview: one already shown with a preview goes when the request changes. */
   const noticeOf = (p: Preview) => (p.t === 'stale' || p.t === 'fetching' ? p.notice : undefined)
 
@@ -256,7 +272,7 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
     const request = requestOf(s)
     if (!request) return [{ type: 'state', state: { ...s, preview: { t: 'idle' } } }, { type: 'timer/cancel', id: 'preview' }, { type: 'draw' }]
     const key = JSON.stringify(request)
-    const preview: Preview = { t: 'stale', key, text: textOf(s.preview), assets: keptAssets(s.preview), loads: keptLoads(s.preview), online: keptOnline(s.preview), notice: notice ?? noticeOf(s.preview) }
+    const preview: Preview = { t: 'stale', key, text: textOf(s.preview), assets: keptAssets(s.preview), loads: keptLoads(s.preview), online: keptOnline(s.preview), included: keptIncluded(s.preview), left: keptLeft(s.preview), notice: notice ?? noticeOf(s.preview) }
     return [{ type: 'state', state: { ...s, preview, saveProblem: undefined } }, { type: 'timer/start', id: 'preview', ms: SETTLE_MS, fire: { type: 'settled', key } }, { type: 'draw' }]
   }
   /** The state with the preview following its request: stale again when the request changed. A closed picker asks nothing. */
@@ -301,12 +317,16 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       const d = s.documents.find((x) => x.handle === handle)
       return d && d.selectable && inTurns(s, d) ? settle({ ...s, picks: toggle(s.picks, handle) }) : []
     },
-    /** A report's images or a page's files go along, choosing the document with them, or stay; only a format that takes them does. */
+    /**
+     * A report's images or a page's files go along, choosing the document with them, or stay; only a format that takes
+     * them does. The user's choice holds over the tower's, however later previews would choose.
+     */
     images: (s, { handle }) => {
       const d = s.documents.find((x) => x.handle === handle)
       if (!d || !takesFiles(s.format, d) || !d.selectable || !inTurns(s, d) || !imageable(assetsOf(s)[handle])) return []
-      if (imaged(s).includes(d)) return settle({ ...s, images: toggle(s.images, handle) })
-      return settle({ ...s, images: new Set([...s.images, handle]), picks: new Set([...s.picks, handle]) })
+      const without = (set: Set<string>) => new Set([...set].filter((h) => h !== handle))
+      if (imaged(s).includes(d)) return settle({ ...s, images: without(s.images), alone: d.kind === 'html' ? new Set([...s.alone, handle]) : s.alone })
+      return settle({ ...s, images: new Set([...s.images, handle]), alone: without(s.alone), picks: new Set([...s.picks, handle]) })
     },
     /**
      * The format changes: the other format's text is no preview of this one, so none shows until this one is written.
@@ -338,15 +358,15 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       if (p.t !== 'stale' || p.key !== key) return []
       return [{ type: 'state', state: { ...s, preview: { ...p, t: 'fetching' } } }, { type: 'fetchPreview', key, request: requestOf(s)! }, { type: 'draw' }]
     },
-    previewed: (s, { key, text, assets, loads, online, seal, at, bundle }) => {
+    previewed: (s, { key, text, assets, loads, online, included, left, seal, at, bundle }) => {
       const p = s.preview
       if (p.t !== 'fetching' || p.key !== key) return []
-      return [{ type: 'state', state: { ...s, preview: { t: 'ready', key, text, assets, loads, online, seal, at, ...(bundle && { bundle }), notice: p.notice } } }, { type: 'draw' }]
+      return [{ type: 'state', state: { ...s, preview: { t: 'ready', key, text, assets, loads, online, included, left, seal, at, ...(bundle && { bundle }), notice: p.notice } } }, { type: 'draw' }]
     },
     previewFailed: (s, { key, message }) => {
       const p = s.preview
       if (p.t !== 'fetching' || p.key !== key) return []
-      return [{ type: 'state', state: { ...s, preview: { t: 'refused', key, text: p.text, assets: p.assets, loads: p.loads, online: p.online, message } } }, { type: 'fetchDocuments' }, { type: 'draw' }]
+      return [{ type: 'state', state: { ...s, preview: { t: 'refused', key, text: p.text, assets: p.assets, loads: p.loads, online: p.online, included: p.included, left: p.left, message } } }, { type: 'fetchDocuments' }, { type: 'draw' }]
     },
     /** A refused preview asked for again as it stands, with the documents, whose states may say why it was refused. */
     retry: (s) => (s.preview.t === 'refused' ? refetch(s) : []),
@@ -394,5 +414,5 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       return [{ type: 'state', state: { ...done, saveProblem: message } }, { type: 'draw' }]
     },
   }
-  return { handlers, settle, offered, travelling, assetsOf, loadsOf, onlineOf, imageable, takesFiles, imaged, inTurns, parts, chosenTurns }
+  return { handlers, settle, offered, travelling, assetsOf, loadsOf, onlineOf, leftOf, imageable, takesFiles, imaged, inTurns, parts, chosenTurns }
 }
