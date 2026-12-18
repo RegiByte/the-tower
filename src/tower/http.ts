@@ -834,14 +834,24 @@ export const httpServer = defineResource({
       return { t: 'file', file: await thumbnailOf(drawThumbnail, paths.cache, file) }
     }
 
-    /** Each file the session showed as a list names it, by its path (`Headline`), newest first, each once; a file since gone left out. */
+    /** A shown file's text, or none when the tower is refused it (its permissions, a folder macOS keeps from it): one such file costs only its own title. */
+    const textIfReadable = (file: string): string | undefined => {
+      try {
+        return readFileSync(file, 'utf8')
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === 'EACCES' || (err as NodeJS.ErrnoException).code === 'EPERM') return undefined
+        throw err
+      }
+    }
+
+    /** Each file the session showed as a list names it, by its path (`Headline`), newest first, each once; a file since gone left out, one the tower can't read named by its file name. */
     function shownTitles(id: string): ReadReply {
       const session = system.session(id)
       if (!session) return failed('not_found', `No session "${id}"`)
       const targets = [...new Set(session.facts.shown.filter((s) => s.kind === 'file').map((s) => s.target).reverse())]
       return json(
         targets.flatMap((file): Headline[] =>
-          existsSync(file) ? [headlineOf(file, path.basename(file).replace(/\.[^.]+$/, ''), titled(file) ? readFileSync(file, 'utf8') : undefined, itemVersion(file))] : [],
+          existsSync(file) ? [headlineOf(file, path.basename(file).replace(/\.[^.]+$/, ''), titled(file) ? textIfReadable(file) : undefined, itemVersion(file))] : [],
         ) satisfies Reads['titles/shown/<id>'],
       )
     }
