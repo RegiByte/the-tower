@@ -1,7 +1,10 @@
 /** Media types by file extension. */
 
 /** Code, configuration and logs: served as plain text, so nothing a framed page loads from them runs as a script. */
-const SOURCES = ['.ts', '.tsx', '.py', '.rb', '.go', '.rs', '.sh', '.sql', '.edn', '.clj', '.cljs', '.toml', '.log']
+const SOURCES = [
+  '.ts', '.tsx', '.cjs', '.jsx', '.py', '.rb', '.go', '.rs', '.java', '.kt', '.swift', '.c', '.h', '.cpp', '.hpp', '.cs', '.php', '.lua',
+  '.sh', '.bash', '.zsh', '.sql', '.edn', '.clj', '.cljs', '.toml', '.ini', '.log',
+]
 
 /** The media type of each file extension the tower names: what a served file is sent as, and a subject's `type`. */
 export const MEDIA_TYPES: Record<string, string> = {
