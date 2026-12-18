@@ -360,10 +360,13 @@ const clockFor = (zone: string | undefined, locale: string | undefined) => {
 
 const dataUri = (type: string, bytes: Uint8Array) => `data:${type};base64,${Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64')}`
 
-/** A chosen image too large to inline, refused by name before any is read, by the size the tower lists it with. */
-const unembeddable = (p: Projection) => {
-  const big = p.chosen.find((c) => c.document.kind === 'image' && (c.document.size ?? 0) > READ_BYTES_LIMIT)?.document
-  return big && apiError('invalid', `${nameOf(big)} holds ${(big.size! / 1024 / 1024).toFixed(1)} MB, more than the ${READ_BYTES_LIMIT / 1024 / 1024} MB an HTML export inlines from one image.`)
+/**
+ * A chosen file of `kinds` too large for an export to take whole, refused by name before any is read, by the size the
+ * tower lists it with; `takes` says what the export does with one, as the refusal words it.
+ */
+const tooLarge = (p: Projection, kinds: ReadonlySet<Kind>, takes: string) => {
+  const big = p.chosen.find((c) => kinds.has(c.document.kind) && (c.document.size ?? 0) > READ_BYTES_LIMIT)?.document
+  return big && apiError('invalid', `${nameOf(big)} holds ${(big.size! / 1024 / 1024).toFixed(1)} MB, more than the ${READ_BYTES_LIMIT / 1024 / 1024} MB ${takes}.`)
 }
 
 /**
@@ -436,7 +439,7 @@ const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; to
   if (isApiError(p)) return p
   const opted = optedOf(p, input.assets)
   if (isApiError(opted)) return opted
-  const big = unembeddable(p)
+  const big = tooLarge(p, new Set(['image']), 'an HTML export inlines from one image')
   if (big) return big
   const found = await assetsOf(p, ctx, opted)
   const tooMuch = overTotal(embeddedOf(p, opted, found))
@@ -460,12 +463,6 @@ const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; to
 /** What a bundle carries as files: chosen images and any other file Markdown can't hold as text. */
 const BINARIES: ReadonlySet<Kind> = new Set(['image', 'other'])
 
-/** A chosen image or other file too large to carry, refused by name before any is read, by the size the tower lists it with. */
-const uncarriable = (p: Projection) => {
-  const big = p.chosen.find((c) => BINARIES.has(c.document.kind) && (c.document.size ?? 0) > READ_BYTES_LIMIT)?.document
-  return big && apiError('invalid', `${nameOf(big)} holds ${(big.size! / 1024 / 1024).toFixed(1)} MB, more than the ${READ_BYTES_LIMIT / 1024 / 1024} MB an export carries from one file.`)
-}
-
 /** What a bundle would carry, each named as a refusal names it: the chosen images and other files, and the opted-in reports' available images. */
 const carriedOf = (p: Projection, opted: ReadonlySet<string>, found: ReadonlyMap<string, Embedded[]>) => [
   ...p.chosen.flatMap(({ document: d }) => d.kind === 'other' ? [{ name: nameOf(d), size: d.size ?? 0 }] : []),
@@ -484,7 +481,7 @@ const bundled = async (input: Chosen & { assets?: string }, ctx: CallCtx, origin
   if (isApiError(p)) return p
   const opted = optedOf(p, input.assets)
   if (isApiError(opted)) return opted
-  const big = uncarriable(p)
+  const big = tooLarge(p, BINARIES, 'an export carries from one file')
   if (big) return big
   const found = await assetsOf(p, ctx, opted)
   const tooMuch = overTotal(carriedOf(p, opted, found))
