@@ -10,6 +10,8 @@ export type State = 'current' | 'changed' | 'missing' | 'unreadable'
 
 /** A file a worker showed, as the selection it was shown in reaches it: every showing in that selection, newest last. */
 export type Shown = {
+  /** When the worker last showed it, in any turn: what `changed` is told against, whatever the selection. */
+  lastShownAt: number
   handle: string
   kind: Kind
   mediaType: string
@@ -25,7 +27,7 @@ export type Shown = {
 /** What the file is now, read through the session's showing: `modifiedAt` undefined once it is gone, `error` what the tower answered when it couldn't read it. */
 export type Found = { modifiedAt?: number; text?: string; error?: string }
 
-export type Document = Omit<Shown, 'session'> & {
+export type Document = Omit<Shown, 'session' | 'lastShownAt'> & {
   state: State
   selectable: boolean
   modifiedAt?: number
@@ -53,33 +55,48 @@ export const readsText = (kind: Kind) => kind === 'markdown' || kind === 'text'
 
 const basename = (target: string) => target.slice(target.lastIndexOf('/') + 1)
 
+const commonPrefix = (a: string[], b: string[]) => {
+  let k = 0
+  while (k < a.length && k < b.length && a[k] === b[k]) k++
+  return k
+}
+
 /**
- * Each target named by its basename and as few of its folders as tell it apart from the others' names, never naming the
- * home folder itself, which holds the user's name: a file directly in it, named by every folder it has there, is `~/<name>`.
+ * Each target named by its basename and as few of its folders as tell it apart from the other files of its name, never
+ * a folder at or above what it shares with them (their common ancestor) nor the home folder, which holds the user's
+ * name. A file that is told apart only by sitting higher is named from that ceiling: `~/<name>` directly in the home
+ * folder, `./<name>` directly in the shared one.
  */
 export const placesOf = (targets: string[], home: string): Map<string, string> => {
-  const under = (t: string) => t.startsWith(home + '/')
-  const parts = new Map(targets.map((t) => [t, (under(t) ? t.slice(home.length) : t).split('/').filter(Boolean)]))
+  const homeParts = home.split('/').filter(Boolean)
+  const parts = new Map(targets.map((t) => [t, t.split('/').filter(Boolean)]))
   return new Map(targets.map((target) => {
     const own = parts.get(target)!
-    for (let depth = 1; depth <= own.length; depth++) {
+    const others = targets.filter((t) => t !== target && basename(t) === basename(target)).map((t) => parts.get(t)!)
+    const atHome = target.startsWith(home + '/') ? homeParts.length : 0
+    const shared = others.length ? Math.min(...others.map((o) => commonPrefix(own, o))) : own.length - 1
+    const ceiling = Math.max(shared, atHome)
+    for (let depth = 1; depth <= own.length - ceiling; depth++) {
       const tail = own.slice(-depth).join('/')
-      if (!targets.some((other) => other !== target && parts.get(other)!.slice(-depth).join('/') === tail)) return [target, tail]
+      if (!others.some((o) => o.slice(-depth).join('/') === tail)) return [target, tail]
     }
-    return [target, (under(target) ? '~/' : '/') + own.join('/')]
+    return [target, (ceiling === atHome ? '~/' : './') + own.slice(ceiling).join('/')]
   }))
 }
 
-/** Every file shown in the given turns, by path. */
-export const shownFiles = (entries: History): string[] =>
-  [...new Set(entries.flatMap(({ turn }) => turn.steps.flatMap((s) => s.t === 'shown' && s.kind === 'file' ? [s.target] : [])))]
+/** When each file shown in the given turns was last shown, by path. */
+export const lastShown = (entries: History): Map<string, number> => {
+  const last = new Map<string, number>()
+  for (const { turn } of entries) for (const s of turn.steps) if (s.t === 'shown' && s.kind === 'file') last.set(s.target, Math.max(s.at, last.get(s.target) ?? 0))
+  return last
+}
 
 /**
  * The files shown in the given turns, once each by target, in the order of their first showing, each named as `places`
- * names it. Addresses and links are no files.
+ * names it and last shown as `last` says, both read over the whole worker. Addresses and links are no files.
  */
-export const shownIn = (entries: History, places: ReadonlyMap<string, string>): Shown[] => {
-  const byTarget = new Map<string, Omit<Shown, 'where'>>()
+export const shownIn = (entries: History, places: ReadonlyMap<string, string>, last: ReadonlyMap<string, number>): Shown[] => {
+  const byTarget = new Map<string, Omit<Shown, 'where' | 'lastShownAt'>>()
   for (const { n, session, turn } of entries) {
     for (const step of turn.steps) {
       if (step.t !== 'shown' || step.kind !== 'file') continue
@@ -94,7 +111,7 @@ export const shownIn = (entries: History, places: ReadonlyMap<string, string>): 
       byTarget.set(step.target, seen)
     }
   }
-  return [...byTarget.values()].map((s) => ({ ...s, where: places.get(s.target)! }))
+  return [...byTarget.values()].map((s) => ({ ...s, where: places.get(s.target)!, lastShownAt: last.get(s.target)! }))
 }
 
 const parser = new Marked()
@@ -109,13 +126,13 @@ export const dependenciesOf = (text: string): string[] => {
 }
 
 /**
- * A shown file as an export offers it. Changed: modified after its last showing, as its modification time tells; what it
- * held when shown is not kept anywhere. Html is listed but not yet exported.
+ * A shown file as an export offers it. Changed: modified after the worker last showed it, as its modification time tells;
+ * what it held when shown is not kept anywhere. Html is listed but not yet exported. Its text, when read, gives its size,
+ * a version by content and a markdown file's dependencies; unread, it is versioned by its modification time.
  */
 export const documentOf = (shown: Shown, found: Found): Document => {
-  const { session, ...rest } = shown
-  const last = shown.showings.at(-1)!.at
-  const state: State = found.error !== undefined ? 'unreadable' : found.modifiedAt === undefined ? 'missing' : found.modifiedAt > last ? 'changed' : 'current'
+  const { session, lastShownAt, ...rest } = shown
+  const state: State = found.error !== undefined ? 'unreadable' : found.modifiedAt === undefined ? 'missing' : found.modifiedAt > lastShownAt ? 'changed' : 'current'
   const version = found.modifiedAt === undefined || found.error !== undefined ? undefined
     : found.text !== undefined ? 'h' + createHash('sha256').update(found.text).digest('hex').slice(0, 12)
       : 'm' + found.modifiedAt

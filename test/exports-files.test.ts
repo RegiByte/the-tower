@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dependenciesOf, placesOf, unsealed } from '../extensions/exports/files.ts'
+import { dependenciesOf, documentOf, placesOf, unsealed } from '../extensions/exports/files.ts'
 
 test('a shown file is named by as few of its folders as tell it apart', () => {
   const places = placesOf(['/lab/site/index.html', '/lab/demo/index.html', '/lab/reports/audit.md', '/a/x/notes.md', '/b/x/notes.md'], '/home/someone')
@@ -21,6 +21,23 @@ test('a shown file is never named by the home folder, which holds the user name'
     '/home/someone/q/a.md': '~/q/a.md',
     '/tmp/q/a.md': 'tmp/q/a.md',
   })
+})
+
+test('a shown file is never named by a folder its namesakes share, such as another account\'s', () => {
+  const places = placesOf(['/Users/other/notes.md', '/Users/other/p/notes.md', '/Volumes/disk/x/a.md', '/Volumes/disk/y/a.md'], '/Users/someone')
+  assert.deepEqual(Object.fromEntries(places), {
+    '/Users/other/notes.md': './notes.md',
+    '/Users/other/p/notes.md': 'p/notes.md',
+    '/Volumes/disk/x/a.md': 'x/a.md',
+    '/Volumes/disk/y/a.md': 'y/a.md',
+  })
+})
+
+test('a file is changed against the worker\'s latest showing, whatever the selection', () => {
+  const shown = { handle: 'd1', kind: 'markdown' as const, mediaType: 'text/markdown', target: '/l/a.md', name: 'a.md', where: 'a.md', titles: [], session: 's' }
+  const early = { ...shown, showings: [{ n: 3, at: 100 }], lastShownAt: 300 }
+  assert.equal(documentOf(early, { modifiedAt: 200 }).state, 'current')
+  assert.equal(documentOf(early, { modifiedAt: 400 }).state, 'changed')
 })
 
 test('a markdown report depends on the images it embeds by a relative path, outside code', () => {

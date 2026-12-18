@@ -143,12 +143,12 @@
                 },
                 "problem": { "type": "string", "description": "Why an unreadable file can't be read, in the tower's words." },
                 "modifiedAt": { "type": "number" },
-                "size": { "type": "integer", "description": "Bytes, for the text kinds." },
-                "version": { "type": "string" },
+                "size": { "type": "integer", "description": "Bytes of a text file whose text was read: set when exported, not in documents, which reads no file." },
+                "version": { "type": "string", "description": "By content when its text was read, else by modification time." },
                 "dependencies": {
                   "type": "array",
                   "items": { "type": "string" },
-                  "description": "Markdown: the relative images it embeds, listed, never read."
+                  "description": "Markdown whose text was read: the relative images it embeds, listed, never read. Not in documents."
                 },
                 "thumbnail": { "type": "string", "description": "Images: the core's thumbnail path." }
               }
