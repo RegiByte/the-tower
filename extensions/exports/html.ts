@@ -256,6 +256,7 @@ const docHtml = ({ document: d, text }: Chosen[number], x: HtmlExport) => {
     : d.kind === 'text' ? pre(text!.replace(/\n$/, ''))
       : d.kind === 'image' && x.images.has(d.handle) ? `<img class="inlined" src="${x.images.get(d.handle)}" alt="${esc(titles.at(-1) ?? d.name)}">`
         : d.kind === 'image' ? `<p class="meta">Not embedded: its bytes are no png, jpeg, gif, webp or avif image.</p>`
+        : d.kind === 'html' ? `<p class="meta">Not embedded yet: an HTML export lists a page and what it loads.</p>`
         : `<p class="meta">Not embedded: the tower reads only the types it knows for an export.</p>`
   return `<section class="pane doc${d.kind === 'markdown' ? '' : ' wide'}" id="doc-${d.handle}"><h2>${titleOf(d)}</h2><p class="meta">${facts.join(' · ')}</p><div class="sheet">${body}</div></section>`
 }

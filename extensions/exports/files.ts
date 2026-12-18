@@ -50,8 +50,8 @@ export const kindOf = (mediaType: string): Kind =>
         : mediaType.startsWith('text/') || TEXT_TYPES.has(mediaType) ? 'text'
           : 'other'
 
-/** Whether the file's text is what an export carries: the core reads only text files for an extension. */
-export const readsText = (kind: Kind) => kind === 'markdown' || kind === 'text'
+/** Whether an export reads the file's text: what it carries of a report or a text file, and what it scans a page by. */
+export const readsText = (kind: Kind) => kind === 'markdown' || kind === 'text' || kind === 'html'
 
 const basename = (target: string) => target.slice(target.lastIndexOf('/') + 1)
 
@@ -119,9 +119,9 @@ export const dependenciesOf = (text: string): string[] => imageRefs(text).filter
 
 /**
  * A shown file as an export offers it. Changed: modified after the worker last showed it, as its modification time tells;
- * what it held when shown is not kept anywhere. Html is listed but not yet exported. Its size is the one the tower lists
+ * what it held when shown is not kept anywhere. Its size is the one the tower lists
  * it with. Its text, when read, gives a version by content and a markdown file's dependencies; unread, it is versioned
- * by its modification time.
+ * by its modification time. What a page loads is scanned when an export reads it, not here.
  */
 export const documentOf = (shown: Shown, found: Found): Document => {
   const { session, lastShownAt, ...rest } = shown
@@ -132,7 +132,7 @@ export const documentOf = (shown: Shown, found: Found): Document => {
   return {
     ...rest,
     state,
-    selectable: (state === 'current' || state === 'changed') && shown.kind !== 'html',
+    selectable: state === 'current' || state === 'changed',
     ...(found.error !== undefined && { problem: found.error }),
     ...(found.modifiedAt !== undefined && { modifiedAt: found.modifiedAt }),
     ...(found.size !== undefined && { size: found.size }),

@@ -10,7 +10,7 @@ import { loop, timers } from '/lib/machine.js'
 import { copyText, ICON, morphPanel } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import type { rowsOf } from '../history.ts'
-import { picker, runsOf, tally, PARTS, type Asset, type Assets, type Bundle, type BundleRequest, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
+import { picker, runsOf, tally, PARTS, type Asset, type Assets, type Bundle, type Load, type Loads, type BundleRequest, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
 
 type Rows = ReturnType<typeof rowsOf>
 type Row = Rows[number]
@@ -169,6 +169,7 @@ const style = `
   & .doc { display: flex; flex-direction: column; min-width: 0; }
   & .doc .images { display: flex; flex-wrap: wrap; gap: var(--sp-xs); align-items: center; padding: var(--sp-2xs) var(--sp-s); color: var(--muted); font-size: var(--fs-xs); }
   & .doc .images .gone { color: var(--broken-text); }
+  & .doc .images .online { color: var(--muted); }
   & .doc .images button { border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: none; color: var(--ink); cursor: pointer; padding: 0 var(--sp-s); min-height: 24px; font-size: var(--fs-xs); }
   & .doc .images button[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
   & .doc .images button:disabled { opacity: .5; cursor: default; }
@@ -321,19 +322,36 @@ const UNAVAILABLE: Record<Exclude<Asset['state'], 'available'>, string> = {
   outside: 'outside the report’s folder',
 }
 
+/** Why a file a page loads doesn't go along, by its state: one on the web loads online when the page is opened. */
+const PAGE_UNAVAILABLE: Record<Exclude<Asset['state'], 'available'>, string> = {
+  missing: 'missing',
+  refused: 'the tower won’t read it',
+  remote: 'loads online',
+  outside: 'outside the page’s folder',
+}
+/** A page's file that can't go along, grouped by why: a path from the root names the address the page was shown at. */
+const pageReason = (a: Asset) => (a.state === 'outside' && a.ref.startsWith('/') ? 'a path from the tower’s root, not carried' : PAGE_UNAVAILABLE[a.state as keyof typeof PAGE_UNAVAILABLE])
+
 /**
- * A chosen Markdown report's images under its card, as the preview listed them: how many, each that can't go along
- * named with why, and in HTML or a ZIP how much the rest hold and a toggle that takes them along.
+ * A chosen report's images, or a chosen page's files, under its card, as the preview listed them: how many, each that
+ * can't go along named with why (a page's files on the web load online, which is no loss), what a page's scripts load
+ * while running, and where the format takes them how much the rest hold and a toggle that takes them along.
  */
-const imagesHtml = (d: Document, images: Asset[], format: Format, on: boolean, can: boolean) => {
-  const gone = [...Map.groupBy(images.filter((a) => a.state !== 'available'), (a) => a.state as keyof typeof UNAVAILABLE)]
-    .map(([state, refs]) => `<span class="gone">${esc(refs.map((a) => a.ref).join(', '))} · ${UNAVAILABLE[state]}</span>`).join('')
-  const takes = format !== 'markdown'
-  const size = takes && can ? ` · ${sizeOf(images.reduce((sum, a) => sum + (a.state === 'available' ? a.size ?? 0 : 0), 0))}` : ''
-  const toggle = takes
-    ? `<button type="button" data-images="${esc(d.handle)}" aria-pressed="${on}" aria-label="Include the images of ${esc(titleOf(d))}"${can ? '' : ' disabled'}>Include</button>`
+const filesHtml = (d: Document, files: Asset[], loads: Load[], takes: boolean, on: boolean, can: boolean) => {
+  const page = d.kind === 'html'
+  const reason = page ? pageReason : (a: Asset) => UNAVAILABLE[a.state as keyof typeof UNAVAILABLE]
+  const gone = [...Map.groupBy(files.filter((a) => a.state !== 'available'), reason)]
+    .map(([why, refs]) => `<span class="${refs[0].state === 'remote' && page ? 'online' : 'gone'}">${esc(refs.map((a) => a.ref).join(', '))} · ${why}</span>`).join('')
+  const running = loads.length
+    ? `<span class="gone" title="No export can carry what a script fetches or builds while it runs">Loads while running: ${esc(loads.map((l) => `${l.kind} in ${l.file === 'page' ? 'the page' : l.file}:${l.line}`).join(', '))}</span>`
     : ''
-  return `<div class="images"><span>${plural(images.length, 'image')}${size}</span>${gone}${toggle}</div>`
+  const size = takes && can ? ` · ${sizeOf(files.reduce((sum, a) => sum + (a.state === 'available' ? a.size ?? 0 : 0), 0))}` : ''
+  const toggle = takes
+    ? `<button type="button" data-images="${esc(d.handle)}" aria-pressed="${on}" aria-label="Include the ${page ? 'files' : 'images'} of ${esc(titleOf(d))}"${can ? '' : ' disabled'}>Include</button>`
+    : ''
+  const carriable = files.filter((a) => a.state === 'available').length
+  const count = page ? (carriable ? plural(carriable, 'file') : 'No files to carry') : plural(files.length, 'image')
+  return `<div class="images"><span>${count}${size}</span>${gone}${running}${toggle}</div>`
 }
 
 /**
@@ -426,8 +444,8 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       fetchPreview: ({ key, request }, dispatch) => {
         tower.call(`exports/${request.format === 'zip' ? 'bundle' : request.format}` as never, request.input as never).then(
           (reply) => {
-            const { text, seal, at, assets, filename, files, size } = reply as { text: string; seal?: string; at: number; assets: Assets } & Bundle
-            dispatch({ type: 'previewed', key, text, assets, seal, at, ...(request.format === 'zip' && { bundle: { filename, files, size } }) })
+            const { text, seal, at, assets, loads, filename, files, size } = reply as { text: string; seal?: string; at: number; assets: Assets; loads: Loads } & Bundle
+            dispatch({ type: 'previewed', key, text, assets, loads, seal, at, ...(request.format === 'zip' && { bundle: { filename, files, size } }) })
           },
           (err: Error) => dispatch({ type: 'previewFailed', key, message: err.message }))
       },
@@ -494,12 +512,15 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     const docs = steps.offered(state)
     const imaged = new Set(steps.imaged(state).map((d) => d.handle))
     const assets = steps.assetsOf(state)
+    const loads = steps.loadsOf(state)
     const going = new Set(steps.travelling(state).map((d) => d.handle))
     morphPanel($('.cards'), docs.map((d) => {
       if (!steps.inTurns(state, d) && d.selectable) return outsideCardHtml(d)
       const card = cardHtml(d, d.selectable && state.picks.has(d.handle))
-      const images = going.has(d.handle) ? assets[d.handle] : undefined
-      return images ? `<div class="doc">${card}${imagesHtml(d, images, state.format, imaged.has(d.handle), steps.imageable(images))}</div>` : card
+      const files = going.has(d.handle) ? assets[d.handle] : undefined
+      const running = going.has(d.handle) ? loads[d.handle] : undefined
+      if (!files && !running) return card
+      return `<div class="doc">${card}${filesHtml(d, files ?? [], running ?? [], steps.takesFiles(state.format, d), imaged.has(d.handle), steps.imageable(files))}</div>`
     }).join(''))
     $('.docs .note').textContent = state.documentsProblem ?? (docs.length ? '' : state.browsing ? 'This worker showed no documents.' : 'No documents were shown in these turns.')
     button('browse').textContent = state.browsing ? 'Only those shown in these turns' : 'Browse all shown by this worker'

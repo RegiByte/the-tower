@@ -103,6 +103,7 @@ export const textBody: Body = ({ document: d, text }) =>
   d.kind === 'markdown' ? reportBlocks(d.dependencies ?? [], message(text!))
     : d.kind === 'text' ? [fenced(text!.replace(/\n$/, ''), langOf(d.name))]
       : d.kind === 'image' ? ['*Image not embedded: Markdown carries text only.*']
+        : d.kind === 'html' ? ['*A page: Markdown carries text only.*']
         : ['*Not embedded: the tower reads a file\'s text for an export only for the text types it knows by extension, and ' + plain(d.name) + ' is not one of them.*']
 
 /** Inline code holding any text, its fence longer than any backtick run inside. */
