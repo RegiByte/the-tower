@@ -62,12 +62,12 @@ const COMPOSER = 'AskCodextodoanything'
 
 /**
  * What Codex's terminal writes as its state changes, by the program status protocol (OSC 7501, `ESC ] 7501 ;
- * state=<state>:app=codex ST`). Each is read within one output event: an escape the terminal's reads cut in two is
- * missed.
+ * state=<state>:app=codex ST`). Each is read within one output event, which the log's readers hand whole an escape
+ * the terminal's reads cut in two (`statedLines`).
  */
 export const STATE = '\x1b]7501;state='
 
-/** The state Codex's work fails in: missed, the session reads as working until its next event. */
+/** The state Codex's work fails in. */
 const FAILED = `${STATE}error:app=codex`
 
 /**
