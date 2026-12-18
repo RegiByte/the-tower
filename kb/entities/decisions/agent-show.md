@@ -73,7 +73,9 @@ worker that made it.
   `<template>`, `<noscript>` or `<textarea>`, which never runs, is left where it is. An address elsewhere (a CDN module, an
   `https:` module script with its `integrity`) stays as written and loads as before. The scripts become one graph, so
   a module two of them import runs once. A script whose graph imports what the route won't serve it, or that can't be
-  bundled, stays as written and is named, with why, on a bar at the top of the page. A page with no module script is
+  bundled, stays as written and is named, with why, on a bar at the top of the page. A file is named in the page's
+  served text (the bar, esbuild's messages, the bundle's comments, a module's `import.meta`) only by its path from the
+  page's folder, and a file that can't be read by its error's code: never by its path on disk. A page with no module script is
   served byte for byte as before, `/frame-keys.js` appended; a script's read of the page (`sec-fetch-dest: empty`)
   gets the file as written. The page's version stream watches the page alone, so an edit to a module beside it shows
   on the next load, not live.

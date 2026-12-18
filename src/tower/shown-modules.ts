@@ -4,6 +4,7 @@
  * CORS header, so no module beside the page would load. Bundled, the page's local modules arrive inside the page
  * itself, read through the same rule the read serves them by, and nothing about who may read a shown file changes.
  */
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { bundleGraph, importsOf, isModule, moduleEntries, moduleScripts, ownMeta, scriptSafe, tagsOf, type ModulePlace, type Tag, type Unresolved, type Where } from '../page-modules.ts'
@@ -13,6 +14,15 @@ import { bundleGraph, importsOf, isModule, moduleEntries, moduleScripts, ownMeta
  * a file to it as a module (undefined when it will), and a module file's text, read only once `refusal` let it.
  */
 export type ShownPage = { file: string; base: string; refusal: (file: string) => string | undefined; read: (file: string) => string }
+
+/** A module file's text, or an error that says why by its code alone: a file system error's message names the file's path on disk. */
+export const readModule = (file: string): string => {
+  try {
+    return readFileSync(file, 'utf8')
+  } catch (err) {
+    throw new Error(`can't be read: ${(err as NodeJS.ErrnoException).code}`, { cause: err })
+  }
+}
 
 /** Whether a page has a module script, by `src` or inline: the only pages the shown read bundles. */
 export const hasModuleScript = (html: string) => tagsOf(html).scripts.some((s) => isModule(s.attrs))
@@ -66,8 +76,11 @@ const barOf = (scripts: number, lines: readonly string[]) => {
 const placed = (page: ShownPage, where: Where | undefined) =>
   where === undefined ? '' : ` in ${where.file === null ? 'itself' : named(page, where.file)}${where.line === undefined ? '' : `, line ${where.line}`}`
 
+/** A file's path from the page's folder, `/`-separated: what the page's served text calls it, never its path on disk. */
+const besidePage = (page: ShownPage, file: string) => path.relative(path.dirname(page.file), file).split(path.sep).join('/')
+
 /** A file named on the bar by its path below the page's folder, or the page itself. */
-const named = (page: ShownPage, importer: string | null) => importer === null ? 'the page' : path.relative(path.dirname(page.file), importer)
+const named = (page: ShownPage, importer: string | null) => importer === null ? 'the page' : besidePage(page, importer)
 
 /**
  * A shown html page as the shown read serves it: its local module scripts, by `src` or inline, bundled into one inline
@@ -81,7 +94,11 @@ export const bundledPage = async (html: string, page: ShownPage): Promise<string
   const modules = moduleScripts(html)
   const imports = Object.assign({}, ...scripts.filter((s) => !s.attrs.has('src') && (s.attrs.get('type') ?? '').toLowerCase() === 'importmap').map((s) => importsOf(s.text))) as Record<string, string>
   const entries = moduleEntries(html)
-  const source = { place: (ref: string, from: string | null) => placeOf(page, from, ref), read: (file: string) => ownMeta(page.read(file), urlOf(page, file)) }
+  const source = {
+    place: (ref: string, from: string | null) => placeOf(page, from, ref),
+    read: async (file: string) => ownMeta(page.read(file), besidePage(page, file).split('/').map(encodeURIComponent).join('/')),
+    name: (file: string) => besidePage(page, file),
+  }
   const { bundle, left } = await bundleGraph(entries, imports, source)
   const refusedSrc = new Map(entries.flatMap((e, k): [number, string][] => {
     if (e.t !== 'src') return []

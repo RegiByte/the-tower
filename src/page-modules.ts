@@ -3,7 +3,7 @@
  * files on disk, an export's carried bytes. Nothing here reads a file but through the caller's `read`, and esbuild is
  * given no folder to search.
  */
-import { build, transform, type BuildFailure, type Plugin } from 'esbuild'
+import { build, transform, type BuildFailure, type Plugin, type TransformFailure } from 'esbuild'
 
 /** A start tag as written: where it starts and ends in the page's text, and whether it closes itself (`/>`). */
 export type Tag = { name: string; attrs: Map<string, string>; at: number; end: number; closed: boolean }
@@ -114,16 +114,24 @@ export const mapped = (specifier: string, imports: Readonly<Record<string, strin
  */
 export const scriptSafe = (js: string) => js.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '\\x3C!--')
 
+const isTransformFailure = (e: unknown): e is TransformFailure => e instanceof Error && Array.isArray((e as Partial<TransformFailure>).errors)
+
 /**
- * A module's text whose `import.meta` answers for `url`, the module's own address, as it does when the browser loads
+ * A module's text whose `import.meta` answers for `url`, the module's own address (relative to the page's, or whole), as it does when the browser loads
  * the module by itself, not for the page it is bundled into: its `url`, and its `resolve` for a relative name, any other
  * going to the page's own. esbuild replaces every `import.meta` as an expression, one held in a name included, which no
  * text in a string or a comment can look like, and a bundle renames the name the module is given, so two modules'
- * names never meet.
+ * names never meet. A module that doesn't parse comes back as written, for its bundle to fail on and name the line.
  */
 export const ownMeta = async (text: string, url: string): Promise<string> => {
   if (!text.includes('import.meta')) return text
-  const { code } = await transform(text, { loader: 'js', define: { 'import.meta': '__towerModuleMeta' } })
+  let code: string
+  try {
+    ;({ code } = await transform(text, { loader: 'js', define: { 'import.meta': '__towerModuleMeta' } }))
+  } catch (e) {
+    if (isTransformFailure(e)) return text
+    throw e
+  }
   return `const __towerModuleMeta = ((url) => ({ ...import.meta, url, resolve: (s) => /^\\.{0,2}\\//.test(s) ? new URL(s, url).href : import.meta.resolve(s) }))(new URL(${JSON.stringify(url)}, location.href).href);\n`
     + code
 }
@@ -136,9 +144,15 @@ export type ModulePlace<R> = { t: 'file'; file: string } | { t: 'online' } | { t
 
 /**
  * How a bundle reaches a page's files: `place` resolves a reference made by the page (`from` null) or by a file it
- * placed before, by its id; `read` gives a placed file's text, and fails that script's bundle when it throws.
+ * placed before, by its id; `read` gives a placed file's text, and fails that script's bundle when it throws, its
+ * message said as it is; `name` is what a placed file is called wherever the bundle says it (its comments, esbuild's
+ * messages), one name per file, which only the caller knows to keep free of what it shouldn't show.
  */
-export type ModuleSource<R> = { place: (ref: string, from: string | null) => ModulePlace<R>; read: (file: string) => string | Promise<string> }
+export type ModuleSource<R> = {
+  place: (ref: string, from: string | null) => ModulePlace<R>
+  read: (file: string) => string | Promise<string>
+  name: (file: string) => string
+}
 
 /** An import left as written: its specifier, the file that wrote it (null for the page's inline module), and why: a bare name no import map entry maps, or the caller's refusal. */
 export type Unresolved<R> = { spec: string; importer: string | null; why: { t: 'unmapped' } | { t: 'refused'; reason: R } }
@@ -187,7 +201,7 @@ type Built<R> = { t: 'built'; text: string; used: readonly string[]; unresolved:
  * the source or from the page's inline text. No module is given a `resolveDir`, so esbuild reads nothing from disk on
  * its own: an import it would expand from a pattern fails, named as an import of a computed name.
  */
-const built = async <R>(contents: string, source: ModuleSource<R>, entries: readonly ModuleEntry[], resolve: Resolve<R>): Promise<Built<R>> => {
+const built = async <R>(contents: string, source: ModuleSource<R>, idOf: (name: string) => string, entries: readonly ModuleEntry[], resolve: Resolve<R>): Promise<Built<R>> => {
   const used = new Set<string>()
   const unresolved: Unresolved<R>[] = []
   const load = (text: string) => ({ contents: text, loader: 'js' as const })
@@ -201,11 +215,12 @@ const built = async <R>(contents: string, source: ModuleSource<R>, entries: read
         return load(entry.t === 'inline' ? entry.text : '')
       })
       b.onLoad({ filter: /.*/, namespace: FILE }, async (a) => {
-        used.add(a.path)
+        const file = idOf(a.path)
+        used.add(file)
         try {
-          return load(await source.read(a.path))
+          return load(await source.read(file))
         } catch (err) {
-          return { errors: [{ text: (err as Error).message, detail: a.path }] }
+          return { errors: [{ text: (err as Error).message, detail: file }] }
         }
       })
     },
@@ -220,7 +235,7 @@ const built = async <R>(contents: string, source: ModuleSource<R>, entries: read
     const file = first.location?.file
     const where: Where | undefined = unread !== undefined ? { file: unread, line: undefined }
       : file === undefined ? undefined
-        : { file: file.startsWith(`${PAGE}:`) ? null : file.replace(/^[a-z]+:/, ''), line: first.location!.line }
+        : { file: file.startsWith(`${PAGE}:`) ? null : idOf(file.replace(/^[a-z]+:/, '')), line: first.location!.line }
     return { t: 'failed', why: GLOB.test(first.text) ? 'an import of a computed name' : first.text, where, used: [...used] }
   }
 }
@@ -244,13 +259,21 @@ export const bundleGraph = async <R>(entries: readonly ModuleEntry[], imports: R
     return place.t === 'file' ? place : undefined
   })
 
+  const ids = new Map<string, string>()
+  const nameOf = (file: string) => {
+    const name = source.name(file)
+    ids.set(name, file)
+    return name
+  }
+  const idOf = (name: string) => ids.get(name)!
+
   const resolve: Resolve<R> = (spec, namespace, importer, unresolved) => {
     if (namespace === JOINT) {
       const j = joining[Number(spec)]!
-      return j.t === 'file' ? { path: j.file, namespace: FILE } : { path: spec, namespace: PAGE }
+      return j.t === 'file' ? { path: nameOf(j.file), namespace: FILE } : { path: spec, namespace: PAGE }
     }
     const fromPage = namespace === PAGE
-    const by = fromPage ? null : importer
+    const by = fromPage ? null : idOf(importer)
     const module = bare(spec)
     const ref = module ? mapped(spec, imports) : spec
     if (ref === undefined) {
@@ -258,7 +281,7 @@ export const bundleGraph = async <R>(entries: readonly ModuleEntry[], imports: R
       return { path: spec, external: true }
     }
     const place = source.place(ref, module ? null : by)
-    if (place.t === 'file') return { path: place.file, namespace: FILE }
+    if (place.t === 'file') return { path: nameOf(place.file), namespace: FILE }
     if (place.t === 'refused') unresolved.push({ spec, importer: by, why: place })
     return { path: spec, external: true }
   }
@@ -268,13 +291,13 @@ export const bundleGraph = async <R>(entries: readonly ModuleEntry[], imports: R
   const joined: number[] = []
   for (const [k, j] of joining.entries()) {
     if (!j) continue
-    const alone = await built(importing([k]), source, entries, resolve)
+    const alone = await built(importing([k]), source, idOf, entries, resolve)
     if (alone.t === 'failed') left.set(k, { t: 'failed', why: alone.why, where: alone.where, reached: alone.used })
     else if (alone.unresolved.length) left.set(k, { t: 'unresolved', unresolved: alone.unresolved, reached: alone.used })
     else joined.push(k)
   }
   if (!joined.length) return { bundle: undefined, left }
-  const whole = await built(importing(joined), source, entries, resolve)
+  const whole = await built(importing(joined), source, idOf, entries, resolve)
   if (whole.t === 'failed') {
     for (const k of joined) left.set(k, { t: 'failed', why: whole.why, where: whole.where, reached: whole.used })
     return { bundle: undefined, left }
