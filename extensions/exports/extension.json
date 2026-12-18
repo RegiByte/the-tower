@@ -3,7 +3,7 @@
   "version": "1.1",
   "title": "Session exports",
   "description": "Choose turns from a worker's Brief and export them as Markdown.",
-  "requires": { "tower": "2.92" },
+  "requires": { "tower": "2.93" },
   "server": "server.ts",
   "client": "client",
   "commands": {
