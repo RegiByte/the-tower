@@ -59,6 +59,14 @@ export type Part = (typeof PARTS)[number]
 
 /** What the picker reads of a turn: what its parts count. */
 export type Turn = { n: number; words: unknown[]; answer?: string; failed: boolean; sent: number; tools: number; showings: unknown[] }
+/**
+ * An image a chosen Markdown report embeds, as an export's reply lists it: only an `available` one can go along; one
+ * `refused` (too large, an svg, a link out of the report's folder, or bytes that aren't the image named) is drawn as a
+ * placeholder.
+ */
+export type Asset = { ref: string; state: 'available' | 'missing' | 'refused' | 'remote' | 'outside'; size?: number }
+/** The images of each chosen report that embeds any, by the report's handle. */
+export type Assets = Record<string, Asset[]>
 /** What the picker reads of a shown document: which turns showed it, and whether it can travel. */
 export type Shown = { handle: string; selectable: boolean; showings: { n: number }[] }
 
@@ -88,13 +96,14 @@ export const tally = (turns: Turn[]): Record<Part, number> => ({
  * text still shown; asked of the tower (`fetching`); written, with the seal of the documents it read (`ready`); the
  * tower refused it (`refused`), until asked again; or the picker closed, and nothing is asked any more (`closed`). `key`
  * names the request a state is about; a `notice` says why a preview was fetched again, until the next one arrives.
+ * `assets` are the chosen reports' images the last preview listed, kept until the next one lists them anew.
  */
 export type Preview =
   | { t: 'idle' }
-  | { t: 'stale'; key: string; text?: string; notice?: string }
-  | { t: 'fetching'; key: string; text?: string; notice?: string }
-  | { t: 'ready'; key: string; text: string; seal?: string; notice?: string }
-  | { t: 'refused'; key: string; text?: string; message: string }
+  | { t: 'stale'; key: string; text?: string; assets?: Assets; notice?: string }
+  | { t: 'fetching'; key: string; text?: string; assets?: Assets; notice?: string }
+  | { t: 'ready'; key: string; text: string; assets: Assets; seal?: string; notice?: string }
+  | { t: 'refused'; key: string; text?: string; assets?: Assets; message: string }
   | { t: 'closed' }
 
 /**
@@ -104,13 +113,15 @@ export type Preview =
 export type Saving = { key: string; text: string; format: Format }
 
 /**
- * The picker: the selection, what travels with it, the documents offered, how much of them shows, the format and the
- * look it is written with, whether the HTML preview shows its source, and the preview.
+ * The picker: the selection, what travels with it, the documents offered and whose images go along, how much of them
+ * shows, the format and the look it is written with, whether the HTML preview shows its source, and the preview.
  */
 export type Picker<D extends Shown> = {
   selection: Selection
   include: Set<Part>
   picks: Set<string>
+  /** The chosen Markdown reports whose images an HTML export inlines. */
+  images: Set<string>
   format: Format
   look?: Look
   source: boolean
@@ -127,8 +138,8 @@ export type Picker<D extends Shown> = {
 
 /** What `exports/markdown` is asked for. */
 export type MarkdownRequest = { session: string; digest: string; turns: string; include: string; documents: string }
-/** What `exports/html` is asked for: the same, and the look to write it with. */
-export type HtmlRequest = MarkdownRequest & { scheme: Look['scheme']; tokens: Record<string, string> }
+/** What `exports/html` is asked for: the same, the reports whose images go along, and the look to write it with. */
+export type HtmlRequest = MarkdownRequest & { assets?: string; scheme: Look['scheme']; tokens: Record<string, string> }
 /** A request tagged by the format, so its verb follows: `exports/<format>`. */
 export type Request = { format: 'markdown'; input: MarkdownRequest } | { format: 'html'; input: HtmlRequest }
 
@@ -137,6 +148,7 @@ export type PickerEvent<D extends Shown> =
   | { type: 'part'; part: Part }
   | { type: 'everything' }
   | { type: 'document'; handle: string }
+  | { type: 'images'; handle: string }
   | { type: 'format'; format: Format }
   | { type: 'look'; look: Look }
   | { type: 'source' }
@@ -150,7 +162,7 @@ export type PickerEvent<D extends Shown> =
   | { type: 'documents'; documents: D[] }
   | { type: 'documentsFailed'; message: string }
   | { type: 'settled'; key: string }
-  | { type: 'previewed'; key: string; text: string; seal?: string }
+  | { type: 'previewed'; key: string; text: string; assets: Assets; seal?: string }
   | { type: 'previewFailed'; key: string; message: string }
   | { type: 'save' }
   | { type: 'retry' }
@@ -182,6 +194,12 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
   const offered = (s: S) => (s.browsing ? s.documents : s.documents.filter((d) => inTurns(s, d)))
   /** The chosen documents that still travel: one shown only in turns no longer chosen leaves with them. */
   const travelling = (s: S) => offered(s).filter((d) => d.selectable && inTurns(s, d) && s.picks.has(d.handle))
+  /** The chosen reports' images as the last preview listed them. */
+  const assetsOf = (s: S): Assets => (s.preview.t === 'idle' || s.preview.t === 'closed' ? {} : s.preview.assets ?? {})
+  /** Whether a report's images can go along: one of them is available. */
+  const imageable = (images: Asset[] = []) => images.some((a) => a.state === 'available')
+  /** The travelling reports whose images go along: only in HTML, which inlines them, and only those that can. */
+  const imaged = (s: S) => (s.format === 'html' ? travelling(s).filter((d) => s.images.has(d.handle) && imageable(assetsOf(s)[d.handle])) : [])
   /** The parts chosen that the chosen turns hold: a part with nothing in them neither travels nor shows as chosen. */
   const parts = (s: S) => {
     const counts = tally(chosenTurns(s))
@@ -195,9 +213,11 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
     const input = { session: context.session, digest: context.digest, turns, include, documents: travelling(s).map((d) => d.handle).join(',') }
     if (s.format === 'markdown') return { format: 'markdown', input }
     if (!s.look) return undefined
-    return { format: 'html', input: { ...input, scheme: s.look.scheme, tokens: s.look.tokens } }
+    const assets = imaged(s).map((d) => d.handle).join(',')
+    return { format: 'html', input: { ...input, ...(assets && { assets }), scheme: s.look.scheme, tokens: s.look.tokens } }
   }
   const textOf = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.text)
+  const keptAssets = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.assets)
   /** A notice still waiting for its preview: one already shown with a preview goes when the request changes. */
   const noticeOf = (p: Preview) => (p.t === 'stale' || p.t === 'fetching' ? p.notice : undefined)
 
@@ -206,7 +226,7 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
     const request = requestOf(s)
     if (!request) return [{ type: 'state', state: { ...s, preview: { t: 'idle' } } }, { type: 'timer/cancel', id: 'preview' }, { type: 'draw' }]
     const key = JSON.stringify(request)
-    const preview: Preview = { t: 'stale', key, text: textOf(s.preview), notice: notice ?? noticeOf(s.preview) }
+    const preview: Preview = { t: 'stale', key, text: textOf(s.preview), assets: keptAssets(s.preview), notice: notice ?? noticeOf(s.preview) }
     return [{ type: 'state', state: { ...s, preview, saveProblem: undefined } }, { type: 'timer/start', id: 'preview', ms: SETTLE_MS, fire: { type: 'settled', key } }, { type: 'draw' }]
   }
   /** The state with the preview following its request: stale again when the request changed. A closed picker asks nothing. */
@@ -251,6 +271,13 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       const d = s.documents.find((x) => x.handle === handle)
       return d && d.selectable && inTurns(s, d) ? settle({ ...s, picks: toggle(s.picks, handle) }) : []
     },
+    /** A report's images go along, choosing the report with them, or stay; only an HTML export takes them. */
+    images: (s, { handle }) => {
+      const d = s.documents.find((x) => x.handle === handle)
+      if (s.format !== 'html' || !d?.selectable || !inTurns(s, d) || !imageable(assetsOf(s)[handle])) return []
+      if (imaged(s).includes(d)) return settle({ ...s, images: toggle(s.images, handle) })
+      return settle({ ...s, images: new Set([...s.images, handle]), picks: new Set([...s.picks, handle]) })
+    },
     /**
      * The format changes, and the picker opens in it next time: the other format's text is no preview of this one, so
      * none shows until this one is written.
@@ -276,15 +303,15 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       if (p.t !== 'stale' || p.key !== key) return []
       return [{ type: 'state', state: { ...s, preview: { ...p, t: 'fetching' } } }, { type: 'fetchPreview', key, request: requestOf(s)! }, { type: 'draw' }]
     },
-    previewed: (s, { key, text, seal }) => {
+    previewed: (s, { key, text, assets, seal }) => {
       const p = s.preview
       if (p.t !== 'fetching' || p.key !== key) return []
-      return [{ type: 'state', state: { ...s, preview: { t: 'ready', key, text, seal, notice: p.notice } } }, { type: 'draw' }]
+      return [{ type: 'state', state: { ...s, preview: { t: 'ready', key, text, assets, seal, notice: p.notice } } }, { type: 'draw' }]
     },
     previewFailed: (s, { key, message }) => {
       const p = s.preview
       if (p.t !== 'fetching' || p.key !== key) return []
-      return [{ type: 'state', state: { ...s, preview: { t: 'refused', key, text: p.text, message } } }, { type: 'fetchDocuments' }, { type: 'draw' }]
+      return [{ type: 'state', state: { ...s, preview: { t: 'refused', key, text: p.text, assets: p.assets, message } } }, { type: 'fetchDocuments' }, { type: 'draw' }]
     },
     /** A refused preview asked for again as it stands, with the documents, whose states may say why it was refused. */
     retry: (s) => (s.preview.t === 'refused' ? refetch(s) : []),
@@ -323,5 +350,5 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       return [{ type: 'state', state: { ...done, saveProblem: message } }, { type: 'draw' }]
     },
   }
-  return { handlers, settle, offered, travelling, inTurns, parts, chosenTurns }
+  return { handlers, settle, offered, travelling, assetsOf, imageable, imaged, inTurns, parts, chosenTurns }
 }
