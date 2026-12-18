@@ -32,7 +32,7 @@ const unescaped = (s: string) => s.replace(/&lt;/g, '<').replace(/&#33;/g, '!')
 /**
  * Words escaped as the Brief's are, each image in them, outside code, swapped for a placeholder no text holds:
  * `message` escapes every image so none loads, and each escaped one is read back as marked's image token, with the
- * text's reference definitions and a `<…>` destination, so what is listed is what is drawn.
+ * text's reference definitions, so what is listed is what is drawn.
  */
 export const scanned = (text: string) => {
   const escaped = message(text.replace(/[\uE000\uE001]/g, '\uFFFD'))
@@ -49,12 +49,10 @@ export const scanned = (text: string) => {
   for (let at = escaped.indexOf('&#33;['); at >= 0; at = escaped.indexOf('&#33;[', i)) {
     out += escaped.slice(i, at)
     const rest = escaped.slice(at + 5)
-    const angled = rest.replace(/^(\[[^\]\n]*\]\()&lt;/, '$1<')
-    const fromAngled = angled === rest ? undefined : imageAt('!' + angled)
-    const token = fromAngled ?? imageAt('!' + rest)
+    const token = imageAt('!' + rest)
     if (token) {
-      // The token's raw starts with the `!` standing for `&#33;`, four characters shorter, and a `<` it read for `&lt;` is three.
-      const end = at + 4 + token.raw.length + (fromAngled ? 3 : 0)
+      // The token's raw starts with the `!` standing for `&#33;`, four characters shorter.
+      const end = at + 4 + token.raw.length
       out += `\uE000${images.push({ alt: unescaped(token.text), ref: unescaped(token.href), source: escaped.slice(at, end) }) - 1}\uE001`
       i = end
     } else {

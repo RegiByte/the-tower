@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { markdownHtml } from '/lib/markdown.js'
 import { message, reportBlocks } from '../extensions/exports/markdown.ts'
 
 const report = (text: string) => reportBlocks([], message(text)).join('\n\n')
@@ -16,4 +17,12 @@ test('each text\'s link references resolve within it alone, code and footnotes l
   assert.equal(first, `See [one][${prefix}1], [Two][${prefix}Two] and [three][${prefix}three].\n\n> [${prefix}1]: https://a.example/\n\n[${prefix}two]: https://a.example/2\n[${prefix}Three]: https://a.example/3\n\n\`[1]\` and [^1]\n\n[^1]: a note`)
   assert.notEqual(/\[(r[0-9a-f]{6}-)1\]/.exec(second)![1], prefix)
   assert.equal(message('Just [1] here.'), 'Just [1] here.')
+})
+
+test('a link\'s <…> destination is read as written and checked as a plain one; any other < stays escaped', () => {
+  assert.equal(message('[x](<a b.md>)'), '[x](<a b.md>)')
+  assert.match(markdownHtml(message('[x](<a b.md>)')), /<a href="a b.md"/)
+  assert.equal(markdownHtml(message('[y](<javascript:alert(1)>)')).trim(), markdownHtml(message('[y](javascript:alert(1))')).trim())
+  assert.equal(message('[d][1]\n\n[1]: <c d.md>').endsWith(': <c d.md>'), true)
+  assert.equal(message('foo](<img src=x onerror=alert(1)>)'), 'foo](&lt;img src=x onerror=alert(1)>)')
 })
