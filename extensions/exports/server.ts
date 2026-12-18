@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto'
+import { homedir } from 'node:os'
 import { workerNamed } from '/lib/board.js'
 import type { Brief } from '/lib/brief.js'
 import { apiError, isApiError, type ApiError, type CallCtx, type Start } from '/lib/extension.js'
-import { documentOf, readsText, sealOf, shownIn, unsealed, type Document, type Found, type Shown } from './files.ts'
+import { documentOf, placesOf, readsText, sealOf, shownFiles, shownIn, unsealed, type Document, type Found, type Shown } from './files.ts'
 import { history, rowsOf } from './history.ts'
 import { markdown } from './markdown.ts'
 
@@ -80,27 +81,35 @@ const selection = async (input: Selection, ctx: CallCtx) => {
   if (input.digest !== undefined && input.digest !== digestOf(result.session, entries)) return apiError('moved', 'The turn index changed. Reopen Export or run tower x exports turns again.')
   const selected = selectedTurns(entries, input)
   if (isApiError(selected)) return selected
-  return { ...result, selected }
+  return { ...result, entries, selected }
 }
 
-/** Each shown file as it is now, read only through its session's showing: the core answers an extension a text file's text, and lists every shown file that still exists with its modification time. */
+/**
+ * Each shown file as it is now, read only through its session's showing: the core answers an extension a text file's
+ * text, and lists every shown file that still exists with its modification time. A file the tower can't read costs only
+ * itself, and its session's list costs only that session's files.
+ */
 const found = async (shown: Shown[], ctx: CallCtx) => {
-  const times = new Map<string, number>()
+  const times = new Map<string, Map<string, number> | ApiError>()
   for (const id of new Set(shown.map((s) => s.session))) {
     const titles = await ctx.read('tower/titles/shown/<id>', { id }) as Headline[] | ApiError
-    if (isApiError(titles)) return titles
-    for (const t of titles) times.set(id + '\0' + t.id, t.modifiedAt)
+    times.set(id, isApiError(titles) ? titles : new Map(titles.map((t) => [t.id, t.modifiedAt])))
   }
   const found = new Map<string, Found>()
   for (const s of shown) {
-    const modifiedAt = times.get(s.session + '\0' + s.target)
+    const listed = times.get(s.session)!
+    if (isApiError(listed)) {
+      found.set(s.handle, { error: `the tower's list of the files ${s.session} showed failed: ${listed.message}` })
+      continue
+    }
+    const modifiedAt = listed.get(s.target)
     if (modifiedAt === undefined || !readsText(s.kind)) {
       found.set(s.handle, { modifiedAt })
       continue
     }
     const text = await ctx.read('tower/shown/<id>/<path>', { id: s.session, path: s.target })
     if (isApiError(text) && text.code === 'not_found') found.set(s.handle, {})
-    else if (isApiError(text)) return text
+    else if (isApiError(text)) found.set(s.handle, { modifiedAt, error: text.message })
     else found.set(s.handle, { modifiedAt, text: text as string })
   }
   return found
@@ -108,22 +117,21 @@ const found = async (shown: Shown[], ctx: CallCtx) => {
 
 const inventory = async (shown: Shown[], ctx: CallCtx) => {
   const now = await found(shown, ctx)
-  if (isApiError(now)) return now
   return shown.map((s) => ({ document: documentOf(s, now.get(s.handle)!), text: now.get(s.handle)!.text }))
 }
 
 const size = (bytes: number) => bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`
 
 const documentLine = (d: Document) =>
-  [`${d.handle}  ${d.where}  ${d.kind}  ${d.state === 'changed' ? 'changed (modified after it was shown)' : d.state}${d.selectable ? '' : d.state === 'missing' ? '' : ' (not exportable yet)'}`,
+  [`${d.handle}  ${d.where}  ${d.kind}  ${d.state === 'changed' ? 'changed (modified after it was shown)' : d.state}${d.selectable || d.state === 'missing' || d.state === 'unreadable' ? '' : ' (not exportable yet)'}`,
     `   shown ${d.showings.length}× · turns ${[...new Set(d.showings.map((s) => s.n))].join(', ')}${d.size === undefined ? '' : ' · ' + size(d.size)}${d.titles.length ? ' · ' + d.titles.map(excerpt).join(' / ') : ''}`,
-    ...(d.dependencies?.length ? [`   relative images, not included: ${d.dependencies.join(', ')}`] : [])]
+    ...(d.dependencies?.length ? [`   relative images, not included: ${d.dependencies.join(', ')}`] : []),
+    ...(d.problem ? [`   ${d.problem}`] : [])]
 
 const documents = async (input: Selection, ctx: CallCtx) => {
   const result = await selection(input, ctx)
   if (isApiError(result)) return result
-  const read = await inventory(shownIn(result.selected), ctx)
-  if (isApiError(read)) return read
+  const read = await inventory(shownIn(result.selected, placesOf(shownFiles(result.entries), homedir())), ctx)
   const docs = read.map((r) => r.document)
   const head = `${result.callsign} · ${result.session} · ${docs.length} documents shown in ${result.selected.length} turns`
   return {
@@ -132,17 +140,26 @@ const documents = async (input: Selection, ctx: CallCtx) => {
   }
 }
 
-/** The documents a selection asks for, each refused by name when it can't be exported: unknown, gone, or of a kind not yet written. */
-const chosenDocuments = (asked: string | undefined, read: { document: Document; text?: string }[]) => {
-  const handles = asked === undefined || asked === '' ? [] : asked.split(',')
-  const byHandle = new Map(read.map((r) => [r.document.handle, r]))
-  for (const h of handles) {
-    const r = byHandle.get(h)
-    if (!r) return apiError('invalid', `No document ${h} was shown in the selected turns. Run tower x exports documents <session> --turns … to list them.`)
-    if (r.document.state === 'missing') return apiError('invalid', `${h} (${r.document.where}) is gone: it can't be exported.`)
-    if (!r.document.selectable) return apiError('invalid', `${h} (${r.document.where}) is ${r.document.kind}, which exports can't include yet.`)
+/** The documents a selection asks for, before any is read: each refused by name when it wasn't shown there or is of a kind not yet written. */
+const asked = (handles: string | undefined, shown: Shown[]) => {
+  const byHandle = new Map(shown.map((s) => [s.handle, s]))
+  const chosen = new Set<string>()
+  for (const h of new Set(handles ? handles.split(',') : [])) {
+    const s = byHandle.get(h)
+    if (!s) return apiError('invalid', `No document ${h} was shown in the selected turns. Run tower x exports documents <session> --turns … to list them.`)
+    if (s.kind === 'html') return apiError('invalid', `${h} (${s.where}) is html, which exports can't include yet.`)
+    chosen.add(h)
   }
-  return read.filter((r) => handles.includes(r.document.handle))
+  return shown.filter((s) => chosen.has(s.handle))
+}
+
+/** The chosen documents as read, each refused by name when it can't be written now. A file gone since the seal was given moved, like a changed one. */
+const readable = (read: { document: Document; text?: string }[], sealed: boolean) => {
+  for (const { document: d } of read) {
+    if (d.state === 'missing') return apiError(sealed ? 'moved' : 'invalid', sealed ? `${d.handle} (${d.where}) is gone since the preview. Preview again before saving.` : `${d.handle} (${d.where}) is gone: it can't be exported.`)
+    if (d.state === 'unreadable') return apiError('unavailable', `${d.handle} (${d.where}) can't be read: ${d.problem}`)
+  }
+  return read
 }
 
 const exportMarkdown = async (input: Chosen, ctx: CallCtx) => {
@@ -150,13 +167,13 @@ const exportMarkdown = async (input: Chosen, ctx: CallCtx) => {
   for (const part of include) if (!categories.has(part)) return apiError('invalid', `Choose --include from ${[...categories].join(',')}.`)
   const result = await selection(input, ctx)
   if (isApiError(result)) return result
-  const read = await inventory(shownIn(result.selected), ctx)
-  if (isApiError(read)) return read
-  const chosen = chosenDocuments(input.documents, read)
+  const wanted = asked(input.documents, shownIn(result.selected, placesOf(shownFiles(result.entries), homedir())))
+  if (isApiError(wanted)) return wanted
+  const chosen = readable(wanted.length ? await inventory(wanted, ctx) : [], input.seal !== undefined)
   if (isApiError(chosen)) return chosen
   const seal = sealOf(chosen.map((c) => c.document))
   if (input.seal !== undefined && input.seal !== seal) {
-    const where = new Map(read.map((r) => [r.document.handle, r.document.where]))
+    const where = new Map(wanted.map((s) => [s.handle, s.where]))
     const names = unsealed(input.seal, seal).map((h) => where.has(h) ? `${h} (${where.get(h)})` : h)
     return apiError('moved', `${names.join(', ')} changed since the preview. Preview again before saving.`)
   }

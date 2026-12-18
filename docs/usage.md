@@ -202,10 +202,13 @@ tower x exports markdown "$session" --turns 7-14 --documents d3b561df,deda3e6d >
 
 Each showing of a chosen file links to its section in a **Documents** appendix. A Markdown report is included as
 Markdown, its headings set below the appendix's, with raw HTML and image embeds shown as text, and the relative
-images it uses listed but not included. Code and text files are fenced. Images are listed only, since Markdown
-carries text, and HTML pages can't be exported yet. A missing file, an HTML page or a handle not shown in the range
-is refused by name. The JSON reply carries a `seal`: pass it to a later export of the same files, and the export is
-refused if any of them changed in between.
+images it uses listed but not included. Code and text files are fenced: those of the text types the tower knows by
+extension (`.txt`, `.json`, `.csv`, `.yaml`, `.css`, `.js` and the common sources such as `.ts`, `.py`, `.go`,
+`.rs`, `.sh`). Others, such as `.java` or a `Makefile`, are listed only, as are images, since Markdown carries text.
+HTML pages can't be exported yet. A missing or unreadable file, an HTML page or a handle not shown in the range is
+refused by name. A file the tower can't read is marked in `documents`, and an export that leaves it out isn't
+affected. For a client that previews before saving, the verb's reply carries a `seal`: an export given it is refused
+if a chosen file changed or went in between, so the saved file is the preview.
 
 ## Resume and carry on
 

@@ -42,6 +42,9 @@ const message = (text: string) => {
 
 const anchorOf = (handle: string) => 'doc-' + handle
 
+/** A showing's title that names no path: one that does would write the path into the export. */
+const pathless = (title: string) => !/[\\/]/.test(title)
+
 /** A link's text, kept from closing the link or opening markup. */
 const plain = (text: string) => text.replace(/[\\[\]<>`*_&]/g, '\\$&')
 
@@ -62,7 +65,7 @@ const activity = (step: Step, include: ReadonlySet<string>, chosen: ReadonlySet<
       const handle = step.kind === 'file' ? handleOf(step.target) : undefined
       if (handle !== undefined && chosen.has(handle)) return ['### Shown ' + step.kind + when, '[' + plain(step.target.slice(step.target.lastIndexOf('/') + 1)) + '](#' + anchorOf(handle) + ')']
       if (!include.has('shown')) return []
-      const title = step.title && !/[\\/]/.test(step.title) ? [verbatim(step.title)] : []
+      const title = step.title && pathless(step.title) ? [verbatim(step.title)] : []
       return ['### Shown ' + step.kind + when, ...title]
     }
   }
@@ -83,12 +86,14 @@ const appendix = ({ document: d, text }: Chosen[number]): string[] => {
     ...(d.size === undefined ? [] : [d.size + ' bytes']),
     ...(d.state === 'changed' ? ['modified after it was shown: this is the file as it is now'] : [])]
   const blocks = ['<a id="' + anchorOf(d.handle) + '"></a>', '### ' + plain(d.where), '*' + facts.join(' · ') + '*']
-  if (d.titles.length) blocks.push('Shown as ' + d.titles.map((t) => '“' + plain(t.replace(/\s+/g, ' ')) + '”').join(', '))
+  const titles = d.titles.filter(pathless)
+  if (titles.length) blocks.push('Shown as ' + titles.map((t) => '“' + plain(t.replace(/\s+/g, ' ')) + '”').join(', '))
   if (d.kind === 'markdown') {
     if (d.dependencies?.length) blocks.push('Relative images this report uses, not included:', d.dependencies.map((dep) => '- ' + verbatim1(dep)).join('\n'))
-    blocks.push(message(demoted(text!, 3)))
+    blocks.push(demoted(message(text!), 3))
   } else if (d.kind === 'text') blocks.push(fenced(text!.replace(/\n$/, ''), langOf(d.name)))
-  else blocks.push('*' + (d.kind === 'image' ? 'Image' : 'File') + ' not embedded: Markdown carries text only.*')
+  else if (d.kind === 'image') blocks.push('*Image not embedded: Markdown carries text only.*')
+  else blocks.push('*Not embedded: the tower reads a file\'s text for an export only for the text types it knows by extension, and ' + plain(d.name) + ' is not one of them.*')
   return blocks
 }
 

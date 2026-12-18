@@ -6,7 +6,7 @@ import type { history } from './history.ts'
 type History = ReturnType<typeof history>
 
 export type Kind = 'markdown' | 'image' | 'text' | 'html' | 'other'
-export type State = 'current' | 'changed' | 'missing'
+export type State = 'current' | 'changed' | 'missing' | 'unreadable'
 
 /** A file a worker showed, as the selection it was shown in reaches it: every showing in that selection, newest last. */
 export type Shown = {
@@ -22,8 +22,8 @@ export type Shown = {
   session: string
 }
 
-/** What the file is now, read through the session's showing: `modifiedAt` undefined once it is gone. */
-export type Found = { modifiedAt?: number; text?: string }
+/** What the file is now, read through the session's showing: `modifiedAt` undefined once it is gone, `error` what the tower answered when it couldn't read it. */
+export type Found = { modifiedAt?: number; text?: string; error?: string }
 
 export type Document = Omit<Shown, 'session'> & {
   state: State
@@ -33,6 +33,8 @@ export type Document = Omit<Shown, 'session'> & {
   version?: string
   dependencies?: string[]
   thumbnail?: string
+  /** Why an unreadable file can't be read, in the tower's words. */
+  problem?: string
 }
 
 const TEXT_TYPES = new Set(['application/json', 'application/x-ndjson'])
@@ -51,21 +53,32 @@ export const readsText = (kind: Kind) => kind === 'markdown' || kind === 'text'
 
 const basename = (target: string) => target.slice(target.lastIndexOf('/') + 1)
 
-/** Each target named by its basename and as few of its folders as tell it apart from the others' names. */
-const placesOf = (targets: string[]): Map<string, string> => {
-  const parts = new Map(targets.map((t) => [t, t.split('/').filter(Boolean)]))
+/**
+ * Each target named by its basename and as few of its folders as tell it apart from the others' names, never naming the
+ * home folder itself, which holds the user's name: a file directly in it, named by every folder it has there, is `~/<name>`.
+ */
+export const placesOf = (targets: string[], home: string): Map<string, string> => {
+  const under = (t: string) => t.startsWith(home + '/')
+  const parts = new Map(targets.map((t) => [t, (under(t) ? t.slice(home.length) : t).split('/').filter(Boolean)]))
   return new Map(targets.map((target) => {
     const own = parts.get(target)!
     for (let depth = 1; depth <= own.length; depth++) {
       const tail = own.slice(-depth).join('/')
       if (!targets.some((other) => other !== target && parts.get(other)!.slice(-depth).join('/') === tail)) return [target, tail]
     }
-    return [target, own.join('/')]
+    return [target, (under(target) ? '~/' : '/') + own.join('/')]
   }))
 }
 
-/** The files shown in the given turns, once each by target, in the order of their first showing. Addresses and links are no files. */
-export const shownIn = (entries: History): Shown[] => {
+/** Every file shown in the given turns, by path. */
+export const shownFiles = (entries: History): string[] =>
+  [...new Set(entries.flatMap(({ turn }) => turn.steps.flatMap((s) => s.t === 'shown' && s.kind === 'file' ? [s.target] : [])))]
+
+/**
+ * The files shown in the given turns, once each by target, in the order of their first showing, each named as `places`
+ * names it. Addresses and links are no files.
+ */
+export const shownIn = (entries: History, places: ReadonlyMap<string, string>): Shown[] => {
   const byTarget = new Map<string, Omit<Shown, 'where'>>()
   for (const { n, session, turn } of entries) {
     for (const step of turn.steps) {
@@ -81,7 +94,6 @@ export const shownIn = (entries: History): Shown[] => {
       byTarget.set(step.target, seen)
     }
   }
-  const places = placesOf([...byTarget.keys()])
   return [...byTarget.values()].map((s) => ({ ...s, where: places.get(s.target)! }))
 }
 
@@ -103,14 +115,15 @@ export const dependenciesOf = (text: string): string[] => {
 export const documentOf = (shown: Shown, found: Found): Document => {
   const { session, ...rest } = shown
   const last = shown.showings.at(-1)!.at
-  const state: State = found.modifiedAt === undefined ? 'missing' : found.modifiedAt > last ? 'changed' : 'current'
-  const version = found.modifiedAt === undefined ? undefined
+  const state: State = found.error !== undefined ? 'unreadable' : found.modifiedAt === undefined ? 'missing' : found.modifiedAt > last ? 'changed' : 'current'
+  const version = found.modifiedAt === undefined || found.error !== undefined ? undefined
     : found.text !== undefined ? 'h' + createHash('sha256').update(found.text).digest('hex').slice(0, 12)
       : 'm' + found.modifiedAt
   return {
     ...rest,
     state,
-    selectable: state !== 'missing' && shown.kind !== 'html',
+    selectable: (state === 'current' || state === 'changed') && shown.kind !== 'html',
+    ...(found.error !== undefined && { problem: found.error }),
     ...(found.modifiedAt !== undefined && { modifiedAt: found.modifiedAt }),
     ...(found.text !== undefined && { size: Buffer.byteLength(found.text) }),
     ...(version !== undefined && { version }),
@@ -119,13 +132,13 @@ export const documentOf = (shown: Shown, found: Found): Document => {
   }
 }
 
-/** What a selection of documents was when read, each by its handle and version: a save given it is refused once any of them has changed since. */
-export const sealOf = (documents: Pick<Document, 'handle' | 'version'>[]) =>
-  documents.map((d) => d.handle + '.' + (d.version ?? '')).sort().join(',')
+/** What a selection of documents was when read, each by its handle, version and state, which the export writes: a save given it is refused once any of them has changed since. */
+export const sealOf = (documents: Pick<Document, 'handle' | 'version' | 'state'>[]) =>
+  documents.map((d) => d.handle + '.' + (d.version ?? '') + '.' + d.state).sort().join(',')
 
 /** The handles whose version differs between two seals, or that only one of them holds. */
 export const unsealed = (seal: string, now: string) => {
-  const was = seal.split(','), is = now.split(',')
+  const was = seal.split(',').filter(Boolean), is = now.split(',').filter(Boolean)
   const differ = [...was.filter((e) => !is.includes(e)), ...is.filter((e) => !was.includes(e))]
   return [...new Set(differ.map((entry) => entry.split('.', 1)[0]))]
 }
