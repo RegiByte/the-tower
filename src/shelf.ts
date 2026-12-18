@@ -51,9 +51,22 @@ export const hiddenBelow = (dir: string, file: string): boolean =>
 const servesBeside = (page: string, file: string): boolean =>
   (path.extname(page) === '.html' || (path.extname(page) === '.md' && IMAGE.test(file))) && besidePage(page, file) && !hiddenBelow(path.dirname(page), file)
 
-/** Whether what a worker showed lets `file` (absolute) be read: a file it showed, or what a shown page pulls in. */
-export const shownServes = (shown: Shown[], file: string): boolean =>
-  shown.some((s) => s.kind === 'file' && (s.target === path.normalize(file) || servesBeside(s.target, file)))
+/**
+ * How what a worker showed lets `file` (absolute) be read, by its path: as a file it showed, or beside the shown pages
+ * that pull it in; `undefined` when nothing it showed does.
+ */
+export const shownReach = (shown: Shown[], file: string): { t: 'shown' } | { t: 'beside'; pages: string[] } | undefined => {
+  const files = shown.filter((s) => s.kind === 'file').map((s) => s.target)
+  if (files.includes(path.normalize(file))) return { t: 'shown' }
+  const pages = files.filter((page) => servesBeside(page, file))
+  return pages.length ? { t: 'beside', pages } : undefined
+}
+
+/** Whether `real`, the real path a file a page pulls in leads to, is a file of `dir`, the page's real folder, in nothing hidden there. */
+export const realBeside = (dir: string, real: string): boolean => {
+  const rel = path.relative(dir, real)
+  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel) && !hiddenBelow(dir, real)
+}
 
 /** The keys that say what a shelf entry is: each entry has exactly one. */
 export const SHELF_KINDS = ['html', 'md', 'url', 'link', 'renderer', 'item'] as const

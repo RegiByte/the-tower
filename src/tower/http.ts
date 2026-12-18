@@ -89,7 +89,7 @@
  */
 import { defineResource, type StartedResource } from 'braided'
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, readFileSync, statSync, type Stats as FileStats } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync, type Stats as FileStats } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import http from 'node:http'
 import path from 'node:path'
@@ -131,7 +131,7 @@ import type { ShellStream } from '../shared/terms.ts'
 import { MEDIA_TYPES, mediaTypeOf, THUMBNAIL_TYPES, UNKNOWN_TYPE } from '../shared/media.ts'
 import { tagOf } from '../shared/tags.ts'
 import { headlineOf, titled, type Headline } from '../shared/titles.ts'
-import { shelfFiles, shelfServes, shownServes } from '../shelf.ts'
+import { realBeside, shelfFiles, shelfServes, shownReach } from '../shelf.ts'
 import { readConfig as readConfigFile } from '../system.ts'
 import { logFileOf, readLog, turnEvents } from '../tail.ts'
 import { landingOf, WorktreeError } from '../worktrees.ts'
@@ -818,12 +818,23 @@ export const httpServer = defineResource({
       return json(items.map((item) => headlineOf(item.id, tagOf(item.id), titled(item.id) ? itemText(paths, item) : undefined, item.modifiedAt)) satisfies Reads['titles/collection/<project>/<collection>'])
     }
 
-    /** A file a worker showed, sandboxed like a shelf's. */
+    /**
+     * A file a worker showed, or one a page it showed pulls in, sandboxed like a shelf's: `not_found` when nothing it
+     * showed serves the path or the file is gone, `refused` saying why when the shown read's rule keeps it from the
+     * tower. A file an html page pulls in is read with its links followed, so a page's assets linked in from elsewhere
+     * load.
+     */
     function shownFile(id: string, file: string): ReadReply {
       const session = system.session(id)
       if (!session) return failed('not_found', `No session "${id}"`)
-      if (!shownServes(session.facts.shown, file)) return failed('not_found', `${id} showed no "${file}"`)
-      if (!existsSync(file)) return failed('not_found', `"${file}" is gone`)
+      const reach = shownReach(session.facts.shown, file)
+      if (!reach) return failed('not_found', `${id} showed no "${file}"`)
+      const found =
+        reach.t === 'shown' ? shownStat(file)
+          : reach.pages.some((page) => path.extname(page) === '.html') ? regularAt(file, file)
+            : reportStat(reach.pages, file)
+      if (found.t === 'gone') return failed('not_found', `"${file}" is gone`)
+      if (found.t === 'refused') return failed('refused', found.why)
       return { t: 'file', file }
     }
 
@@ -850,16 +861,62 @@ export const httpServer = defineResource({
       }
     }
 
-    /** A shown file's stat; `gone` when nothing is at its path; the tower's refusal when it may not even look. */
-    const statIfReachable = (file: string): FileStats | 'gone' | { refused: string } => {
+    /** What a look at a path found: what it answered, nothing there, or why the tower can't look. */
+    type Looked<T> = { t: 'at'; at: T } | { t: 'gone' } | { t: 'refused'; why: string }
+
+    /**
+     * A file system call at a path a shown file is read at: `gone` when nothing is there, refused when the tower may not
+     * look or the links on the path loop; any other error fails the read.
+     */
+    const look = <T>(call: () => T): Looked<T> => {
       try {
-        return statSync(file)
+        return { t: 'at', at: call() }
       } catch (err) {
         const code = (err as NodeJS.ErrnoException).code
-        if (code === 'ENOENT' || code === 'ENOTDIR') return 'gone'
-        if (isRefusal(err)) return { refused: (err as Error).message }
+        if (code === 'ENOENT' || code === 'ENOTDIR') return { t: 'gone' }
+        if (isRefusal(err) || code === 'ELOOP') return { t: 'refused', why: (err as Error).message }
         throw err
       }
+    }
+
+    /** What a file that is no regular file is, as a refusal names it. */
+    const kindOf = (stat: FileStats) =>
+      stat.isSymbolicLink() ? 'a link' : stat.isDirectory() ? 'a folder' : stat.isFIFO() ? 'a FIFO' : stat.isSocket() ? 'a socket' : stat.isCharacterDevice() || stat.isBlockDevice() ? 'a device' : 'no regular file'
+
+    /** Refused, as no regular file: reading a FIFO or a device would hold the tower, and a folder has no bytes to serve. */
+    const irregular = (file: string, stat: FileStats): Looked<FileStats> => ({ t: 'refused', why: `"${file}" is ${kindOf(stat)}: the shown read serves regular files alone` })
+
+    /**
+     * A shown file's stat, as the shown read serves it: the path it was shown at holding a regular file. `tower show`
+     * names a file by its real path, so a link there was put in its place since, and is refused, not followed.
+     */
+    const shownStat = (file: string): Looked<FileStats> => {
+      const stat = look(() => lstatSync(file))
+      if (stat.t !== 'at') return stat
+      if (stat.at.isSymbolicLink()) return { t: 'refused', why: `"${file}" is a link now, put where the file shown there was: show the file it leads to` }
+      return stat.at.isFile() ? stat : irregular(file, stat.at)
+    }
+
+    /** The stat of the regular file at `real`, the path `file` is read at, its links followed. */
+    const regularAt = (file: string, real: string): Looked<FileStats> => {
+      const stat = look(() => statSync(real))
+      if (stat.t !== 'at') return stat
+      return stat.at.isFile() ? stat : irregular(file, stat.at)
+    }
+
+    /**
+     * The stat of a file only shown markdown reports pull in, as the shown read serves it: a regular file its links lead
+     * to inside the real folder of one of the reports, in nothing hidden there. A link beside a report may lead anywhere,
+     * among content the worker didn't write, and a report's images leave the tower in exports.
+     */
+    const reportStat = (reports: string[], file: string): Looked<FileStats> => {
+      const real = look(() => realpathSync(file))
+      if (real.t !== 'at') return real
+      const dirs = [...new Set(reports.map((report) => realpathSync(path.dirname(report))))]
+      if (!dirs.some((dir) => realBeside(dir, real.at))) {
+        return { t: 'refused', why: `"${file}" leads to ${real.at}, outside ${dirs.join(' and ')} or hidden in it: a shown report pulls in files of its own real folder alone` }
+      }
+      return regularAt(file, real.at)
     }
 
     /**
@@ -873,10 +930,10 @@ export const httpServer = defineResource({
       const nameOf = (file: string) => path.basename(file).replace(/\.[^.]+$/, '')
       return json(
         targets.flatMap((file): Reads['titles/shown/<id>'] => {
-          const stat = statIfReachable(file)
-          if (stat === 'gone') return []
-          if ('refused' in stat) return [{ id: file, title: nameOf(file), line: '', refused: stat.refused }]
-          return [{ ...headlineOf(file, nameOf(file), titled(file) ? textIfReadable(file) : undefined, versionOf(stat)), size: stat.size }]
+          const stat = shownStat(file)
+          if (stat.t === 'gone') return []
+          if (stat.t === 'refused') return [{ id: file, title: nameOf(file), line: '', refused: stat.why }]
+          return [{ ...headlineOf(file, nameOf(file), titled(file) ? textIfReadable(file) : undefined, versionOf(stat.at)), size: stat.at.size }]
         }) satisfies Reads['titles/shown/<id>'],
       )
     }

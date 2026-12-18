@@ -58,6 +58,9 @@ const SESSION = '20261004-210927-2c96'
 /** A worker with a saved conversation in the hub's main checkout, whose work a reviewer can be hired on. */
 const LAB_AUTHOR = '20261004-211500-a7e1'
 const SHOWN = path.join(HUB, 'report', 'index.html')
+/** A worker that showed a markdown report among links and a FIFO, and an html page beside a link out of its folder. */
+const REPORTER = '20261004-212000-5d3b'
+const NOTES = path.join(ROOT, 'notes')
 const FIXTURES = path.join(REPO, 'test', 'fixtures', 'extensions')
 /** The extensions run from copies in the root, so a test edits their code. */
 const EXTENSIONS = path.join(ROOT, 'extensions')
@@ -253,7 +256,26 @@ function seed(port: number) {
     [0.4, 'x', { exitCode: 0 }],
   ]
   writeFileSync(path.join(ROOT, 'sessions', `${LAB_AUTHOR}.jsonl`), authored.map((line) => JSON.stringify(line)).join('\n') + '\n')
+  seedNotes(header)
   writeConfig(port)
+}
+
+/** The notes a worker showed: a report and a page, beside links that stay in their folder and links that leave it. */
+function seedNotes(header: { cwd: string; argv: string[]; cols: number; rows: number }) {
+  for (const dir of [path.join(NOTES, 'img'), path.join(NOTES, '.hidden'), path.join(NOTES, 'page')]) mkdirSync(dir, { recursive: true })
+  writeFileSync(path.join(ROOT, 'secret.txt'), 'not for the tower')
+  writeFileSync(path.join(NOTES, 'report.md'), '# Report\n\n![in](img/in.png)\n')
+  writeFileSync(path.join(NOTES, 'img', 'in.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+  writeFileSync(path.join(NOTES, '.hidden', 'key.png'), 'hidden')
+  symlinkSync(path.join(NOTES, 'img', 'in.png'), path.join(NOTES, 'linked.png'))
+  symlinkSync(path.join(ROOT, 'secret.txt'), path.join(NOTES, 'out.png'))
+  symlinkSync(path.join(NOTES, '.hidden', 'key.png'), path.join(NOTES, 'hid.png'))
+  execFileSync('mkfifo', [path.join(NOTES, 'pipe.png'), path.join(NOTES, 'pipe.md')])
+  writeFileSync(path.join(NOTES, 'page', 'index.html'), '<!doctype html><title>page</title>')
+  symlinkSync(path.join(ROOT, 'secret.txt'), path.join(NOTES, 'page', 'asset.png'))
+  const shown = ['report.md', 'pipe.md', 'page/index.html'].map((file, i) => [0.1 + i / 10, 'h', { hook_event_name: 'tower.show', kind: 'file', target: path.join(NOTES, file) }])
+  const lines = [{ ...header, id: REPORTER, startedAt: Date.now() - 20_000 }, ...shown, [0.5, 'x', { exitCode: 0 }]]
+  writeFileSync(path.join(ROOT, 'sessions', `${REPORTER}.jsonl`), lines.map((line) => JSON.stringify(line)).join('\n') + '\n')
 }
 
 function writeConfig(port: number) {
@@ -1620,6 +1642,22 @@ test('server: a body declared past 28 MB is refused as invalid', async () => {
 test('server: no hidden file is served below a shown page or a renderer', async () => {
   assert.equal(errorCode(await get(`/shown/${SESSION}${path.join(HUB, 'report', '.secret')}`)), 'not_found')
   assert.equal(errorCode(await get('/r/plain/.secret')), 'not_found')
+})
+
+test("server: a shown report pulls in regular files of its own real folder alone; a shown page follows its links", async () => {
+  const shown = (file: string) => get(`/shown/${REPORTER}${path.join(NOTES, file)}`)
+  assert.equal((await shown('img/in.png')).status, 200)
+  assert.equal((await shown('linked.png')).status, 200, 'a link that stays in the folder')
+  const out = await shown('out.png')
+  assert.equal(errorCode(out), 'refused', 'a link out of the folder')
+  assert.match(out.body, /secret\.txt/, 'the refusal says where the link leads')
+  assert.equal(errorCode(await shown('hid.png')), 'refused', 'a link into a hidden folder')
+  assert.equal(errorCode(await shown('pipe.png')), 'refused', 'a FIFO beside the report')
+  assert.equal(errorCode(await shown('pipe.md')), 'refused', 'a shown FIFO')
+  assert.equal(errorCode(await shown('gone.png')), 'not_found')
+  assert.equal((await shown('page/asset.png')).body, 'not for the tower', "a page's link is followed")
+  const titles = JSON.parse((await get(`/titles/shown/${REPORTER}`)).body) as Reads['titles/shown/<id>']
+  assert.match((titles.find((t) => t.id === path.join(NOTES, 'pipe.md')) as { refused: string }).refused, /FIFO/)
 })
 
 
