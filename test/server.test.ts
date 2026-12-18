@@ -273,8 +273,11 @@ function seedNotes(header: { cwd: string; argv: string[]; cols: number; rows: nu
   execFileSync('mkfifo', [path.join(NOTES, 'pipe.png'), path.join(NOTES, 'pipe.md')])
   writeFileSync(path.join(NOTES, 'page', 'index.html'), '<!doctype html><title>page</title>')
   symlinkSync(path.join(ROOT, 'secret.txt'), path.join(NOTES, 'page', 'asset.png'))
-  const shown = ['report.md', 'pipe.md', 'page/index.html'].map((file, i) => [0.1 + i / 10, 'h', { hook_event_name: 'tower.show', kind: 'file', target: path.join(NOTES, file) }])
-  const lines = [{ ...header, id: REPORTER, startedAt: Date.now() - 20_000 }, ...shown, [0.5, 'x', { exitCode: 0 }]]
+  mkdirSync(path.join(ROOT, 'elsewhere'))
+  writeFileSync(path.join(ROOT, 'elsewhere', 'moved.md'), '# Elsewhere\n')
+  symlinkSync(path.join(ROOT, 'elsewhere'), path.join(NOTES, 'swapped'))
+  const shown = ['report.md', 'pipe.md', 'page/index.html', 'swapped/moved.md'].map((file, i) => [0.1 + i / 10, 'h', { hook_event_name: 'tower.show', kind: 'file', target: path.join(NOTES, file) }])
+  const lines = [{ ...header, id: REPORTER, startedAt: Date.now() - 20_000 }, ...shown, [0.6, 'x', { exitCode: 0 }]]
   writeFileSync(path.join(ROOT, 'sessions', `${REPORTER}.jsonl`), lines.map((line) => JSON.stringify(line)).join('\n') + '\n')
 }
 
@@ -1654,6 +1657,7 @@ test("server: a shown report pulls in regular files of its own real folder alone
   assert.equal(errorCode(await shown('hid.png')), 'refused', 'a link into a hidden folder')
   assert.equal(errorCode(await shown('pipe.png')), 'refused', 'a FIFO beside the report')
   assert.equal(errorCode(await shown('pipe.md')), 'refused', 'a shown FIFO')
+  assert.equal(errorCode(await shown('swapped/moved.md')), 'refused', 'a shown file whose folder became a link')
   assert.equal(errorCode(await shown('gone.png')), 'not_found')
   assert.equal((await shown('page/asset.png')).body, 'not for the tower', "a page's link is followed")
   const titles = JSON.parse((await get(`/titles/shown/${REPORTER}`)).body) as Reads['titles/shown/<id>']

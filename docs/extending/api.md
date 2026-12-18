@@ -34,7 +34,7 @@ stream, one line each, `tower api <name>` prints one's schema, and `GET /schema`
   (`/reviews/history/<project>`, `/policies/runs/<project>`). `/thumbnail` draws only on macOS and answers
   `unavailable` elsewhere: draw the type label, or read `/shown/<id><path>`. `/shown/<id><path>` answers
   `refused`, saying why, for a file the tower won't serve though a showing names it: no regular file (a FIFO, a
-  device, a folder), a link put at a shown file's path, or an image a markdown report pulls in whose links lead out
+  device, a folder), a shown file whose path now leads elsewhere through a link, or an image a markdown report pulls in whose links lead out
   of the report's real folder or into something hidden there. What a shown html page pulls in is read with its links
   followed. A file gone is `not_found`.
 - **Streams**: a session's screen, an interactive terminal, a shell (`screen/<id>`, `terminal/<id>`, `shell/<id>`),
