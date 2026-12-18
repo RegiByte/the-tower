@@ -179,11 +179,14 @@ const from = await spawnSource(tower, latest, subject)
 form.dispatch({ type: 'open', project: subject.project, on: undefined, text: from?.text ?? '', from })
 ```
 
-The form brings its own look and sizes itself; the dialog around it is yours, and bare, it has the browser's border and
-background:
+The form brings its own look, its padding included, and sizes itself; the dialog around it is yours, and bare, it has
+the browser's border and background. An extension's command opens dialogs of its own in your page, which count on your
+`dialog` for their look and their padding, so what only the form needs goes on its own dialog, `<dialog class="spawn">`
+here:
 
 ```css
-dialog { padding: 0; width: fit-content; max-width: none; max-height: none; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); }
+dialog { padding: var(--sp-2xl); background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); }
+dialog.spawn { padding: 0; width: fit-content; max-width: none; max-height: none; }
 dialog::backdrop { background: var(--backdrop); }
 ```
 
@@ -253,7 +256,9 @@ Every renderer the tower serves at `/r/<name>/` takes its themes, a renderer of 
 `/renderers/<name>/themes.css`, the stylesheet importing them, into the page it serves, and the board carries each
 renderer's themes (`board.themes`, by name) for `/tower.js` to follow. An extension offers a theme to one renderer by
 its name, though, and most are offered to `page`: the bundled two are. Put `"themesOf": "page"` in your `renderer.json`
-to draw in the page's themes, its offers, its config and the viewer's pick, which `tower.theme` then reads and sets.
+to draw in the page's themes, its offers, its config and the viewer's pick, which `tower.theme` then reads and sets. The
+config's keys are then the page's, `renderers.page.theme` and `renderers.page.themes`, and those under your renderer's
+own name change nothing.
 
 **A picker.** The core's view `tower/themes`, on the board at `pane` or `dialog` scale, is one: it previews each theme
 your renderer can draw, `themesOf`'s included (since 2.88), and picks it for the screen or the tower. Host it as any

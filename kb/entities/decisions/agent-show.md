@@ -6,8 +6,8 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-17",
-  "refs": ["hub/src/views/shown.ts#mount", "hub/src/tower/http.ts#shownTitles", "hub/src/thumbnails.ts#thumbnailOf", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/directory.ts#shownOf", "hub/src/tower/dispatch.ts#logFact", "hub/src/shared/api.ts#VERBS", "hub/src/bridge/facts.ts#Shown", "hub/src/bridge/facts.ts#factsAfter", "hub/src/bridge/board.ts#Card", "hub/src/bridge/board.ts#shownBy", "hub/src/bridge/chains.ts#lineage", "hub/src/shelf.ts#shownServes", "hub/src/tower/http.ts#shownFile", "hub/src/shared/worker-details.ts#shownTitle", "hub/src/shared/launch.ts#towerBrief", "hub/src/mod/skills/handbook/SKILL.md", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/src/shared/view-item.ts#typeView", "hub/src/shared/view-item.ts#versionedRead", "hub/src/tower/http.ts#versionStream", "hub/src/views/link.ts#mount", "hub/src/shared/subjects.ts#shownSubject", "hub/extensions/tower3d/renderer/src/showing.ts#posterOf", "hub/extensions/tower3d/renderer/src/desk.ts#holdUp", "hub/extensions/tower3d/renderer/src/gallery.ts", "hub/test/fixtures/shown.jsonl", "hub/test/fixtures/lineage-heir.jsonl"]
+  "reviewed": "2026-12-18",
+  "refs": ["hub/src/views/shown.ts#mount", "hub/src/tower/http.ts#shownTitles", "hub/src/thumbnails.ts#thumbnailOf", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/directory.ts#shownOf", "hub/src/tower/dispatch.ts#logFact", "hub/src/shared/api.ts#VERBS", "hub/src/bridge/facts.ts#Shown", "hub/src/bridge/facts.ts#factsAfter", "hub/src/bridge/board.ts#Card", "hub/src/bridge/board.ts#shownBy", "hub/src/bridge/chains.ts#lineage", "hub/src/shelf.ts#shownReach", "hub/src/shelf.ts#realBeside", "hub/src/tower/http.ts#shownFile", "hub/src/tower/http.ts#shownStat", "hub/src/tower/http.ts#reportStat", "hub/src/shared/worker-details.ts#shownTitle", "hub/src/shared/launch.ts#towerBrief", "hub/src/mod/skills/handbook/SKILL.md", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/src/shared/view-item.ts#typeView", "hub/src/shared/view-item.ts#versionedRead", "hub/src/tower/http.ts#versionStream", "hub/src/views/link.ts#mount", "hub/src/shared/subjects.ts#shownSubject", "hub/extensions/tower3d/renderer/src/showing.ts#posterOf", "hub/extensions/tower3d/renderer/src/desk.ts#holdUp", "hub/extensions/tower3d/renderer/src/gallery.ts", "hub/test/fixtures/shown.jsonl", "hub/test/fixtures/lineage-heir.jsonl"]
 }
 ---
 **Problem.** A worker that wrote a report, a plan or a page had no way to put it in front of the user except
@@ -43,7 +43,7 @@ worker that made it.
   "session 1 of 2 · Oct 6, 21:40" in its title) from `card.lineage` ([[brief-turns]]).
 - `GET /shown/<id>/<path>` serves a file the session showed, anything beside or below an html file it showed
   (the shelf's rule), or an image beside or below a markdown one ([[blob-reads]]), none of it hidden: no file whose
-  path below the page's folder has a part starting with `.` ([`shownServes`](ref:hub/src/shelf.ts#shownServes)).
+  path below the page's folder has a part starting with `.` ([`shownReach`](ref:hub/src/shelf.ts#shownReach)).
   It is served with the shelf's CSP `sandbox` (a video, a sound or a PDF with `nosniff` instead; a video both renderers play in a
   `<video>` with controls; a PDF the page frames unsandboxed in the browser's own viewer, `tower/pdf`, while Tower 3D
   frames it sandboxed like any other file ([`shownHtml`](ref:hub/extensions/tower3d/renderer/src/ui.ts#shownHtml)), where no
@@ -56,6 +56,19 @@ worker that made it.
   how much one showing opens to those readers: a page shown from a home or a repo's root would open `.ssh`, `.aws`,
   `.git` and `.env` with it, and no page pulls those in. Links below the folder are followed, so a page's assets
   linked in from elsewhere still load.
+- A markdown report's images are held tighter ([`reportStat`](ref:hub/src/tower/http.ts#reportStat)): a file only
+  shown reports pull in must lead, through its links, to a file inside the real folder of one of them, in nothing
+  hidden there ([`realBeside`](ref:hub/src/shelf.ts#realBeside)), or the read answers `refused`, saying where it
+  leads. A report often sits among content the worker didn't write (a cloned repo, downloads), where an image's name
+  may be a link to anything the user can read (`shot.png` → `~/.ssh/id_rsa`), and a report's images leave the origin:
+  the exports extension carries them out, so the origin no longer bounds who reads them. A file an html page also pulls
+  in is read as the page's, its links followed.
+- Every file the read serves is a regular file, or it is `refused` naming what it is: a FIFO or a device would hold
+  the tower's read, a folder has nothing to serve. A shown file must still be at the real path it was shown at
+  ([`shownStat`](ref:hub/src/tower/http.ts#shownStat)): `tower show` names a file by its real path, so a link on that
+  path, the file's or a folder's above it, was put there since. A folder moved with a link left in its place refuses
+  its showings until they are shown again. `titles/shown` names such a file by its file name with the refusal in `refused`, as it
+  does one the tower may not look at.
 - `tower/shown` ([`mount`](ref:hub/src/views/shown.ts#mount)) lists everything a worker showed on its card, each
   target once, newest first, by day or as a grid: a document's title and first line from `titles/shown/<id>`
   ([`shownTitles`](ref:hub/src/tower/http.ts#shownTitles), derived from the files on each read), an image's thumbnail
@@ -110,5 +123,5 @@ worker that made it.
 **Consequences.** The monitors and the gallery catch up with a file only while someone has its showing open, or
 when the picture is painted for the first time.
 Showing an html file exposes its directory and below, its hidden files and folders apart, to
-pages at the tower's origin; an html shelf entry, which the user declares, still serves everything below its page. A file deleted after it was shown answers `not_found`. Closing a showing is per browser
+pages at the tower's origin; an html shelf entry, which the user declares, still serves everything below its page. A file deleted after it was shown answers `not_found`; one the read's rule keeps from the tower answers `refused`, so a renderer tells the two apart. A markdown report whose images are linked in from outside its folder draws them as missing until they are copied beside it. Closing a showing is per browser
 in the tower page; Tower 3D keeps no ×, and what it has opened is kept with its spot.

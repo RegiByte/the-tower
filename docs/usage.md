@@ -165,6 +165,132 @@ held (after each `/clear`, and across resumes), without scrolling its terminal. 
 
 > "What did HOLMES-42 last tell me?" · "Summarize what this floor's workers did today."
 
+### Export a Brief as Markdown, HTML or a ZIP
+
+Choose **Export** beside a prompt or answer to start with that turn, on a conversation for that conversation, or in
+the worker header to pick a slice of the whole worker, which starts with nothing chosen at its latest turn. The turns
+are on the left, a live preview of exactly what will be written on the right. Pressing a turn or Space toggles it,
+Shift with a press or an arrow extends from the last one chosen, and Cmd+A or Ctrl+A chooses every turn, then none.
+On a touch screen, choose a turn, **Select range**, then tap the last turn; Escape or **Cancel** leaves the selection
+as it was. Search finds a turn by its words: Up and Down step through the matches, Enter goes there. Turns chosen one
+after another read as one band, and each run is a chip above the list that goes to it or removes it. On a narrow
+screen the list fills the dialog and the bar at its foot opens the preview.
+
+**What travels** counts what the chosen turns hold. Prompts, intermediate words and answers (including recorded
+errors) start on; outgoing peer messages, tool summaries, timing and showing events can join them, and **Everything**
+turns them all on. **Documents**, folded under them, lists the files shown in the chosen turns with their state;
+none travels until you choose it. **Browse all** lists every file the worker showed; one shown only in turns not
+chosen can't be chosen, and its **Add turn** adds a turn that showed it. Files stay on your machine. **Markdown**,
+**HTML** or **ZIP** above the preview chooses what is written, and the picker opens in Markdown or HTML, whichever you
+chose last: a ZIP is chosen each time. In HTML or a ZIP a chosen Markdown report that embeds images says how many
+under its card, how much they hold, and which can't go along (missing, an address elsewhere, or outside the report's
+folder); **Include** takes the rest along. Review the preview for sensitive text and commands, then copy or save it
+(**Copy Markdown** or **Save Markdown**, **Copy HTML** or **Save HTML**, **Save ZIP**): a save is refused, and the
+preview fetched again,
+when a chosen file changed since the preview, so the saved file is the one you read. Messages keep Markdown
+formatting. Raw HTML appears as text and images in prose do not load automatically. Code, tool summaries and error
+details are fenced. Tower.app opens a macOS save panel for a save. An ongoing turn includes what was
+recorded by preview time. A fork exports the worker's own turns. Your prompts carry your name (the config's
+`user.name`, else User), a peer's its callsign, in every format and in `tower x exports turns`.
+
+Every format opens with an attribution line under the title, so a reader who has never heard of the tower can tell
+where the file came from: *Exported from the tower v2.59.0 by Ada · Dec 18, 2026, 12:16 PM GMT-3 ·
+github.com/owner/tower*. The release is the checkout's own as `git describe --tags` names it, and the link its `origin`
+remote's web address, so a fork names itself; a checkout whose `origin` has no web address (a local path) gets no
+link, and with no `user.name` the line names no one. The moment is written in your zone and locale. It is fixed when
+the preview is written, so saving writes the text you read. **Attribution**, beside the **What travels** pills, leaves
+the whole line out; it is on each time the picker opens.
+
+From a terminal, list the turn numbers, then set `session` to the ID on the first line.
+
+```sh
+tower x exports turns HOLMES-42
+tower x exports markdown "$session" --turns 1,3-5 > excerpt.md
+tower x exports markdown "$session" --from 2 --through 4 --include prompts,answers
+tower x exports markdown "$session" --turns 1,3-5 --attribution=false > excerpt.md
+```
+
+Without a range the export includes every saved turn. Pass the printed `--digest` to keep the original list,
+even when new turns arrive. Changes to the original turn identities invalidate it. Activity within an existing
+turn can continue. Use `tower x exports markdown --help` for the categories.
+
+Files a worker showed can go along. `turns` prints each turn's shown files with a handle, and `documents` lists the
+files shown in a range once each, with how often and in which turns, and their state now: **current**, **changed**
+(modified after the worker last showed it, in any turn: the export holds the file as it is now, since no earlier
+copy is kept) or **missing**. A file is named by as few of its folders as tell it apart from the other shown files
+of its name, never the home folder: when two such files sit in different folders outside it, a folder that tells
+them apart, such as another account's or a volume's, can appear in the name, so review it before sharing.
+
+```sh
+tower x exports documents "$session" --turns 7-14
+tower x exports markdown "$session" --turns 7-14 --documents d3b561df,deda3e6d > excerpt.md
+```
+
+Each showing of a chosen file links to its section in a **Documents** appendix. A Markdown report is included as
+Markdown, its headings set below the appendix's, with raw HTML and image embeds shown as text, and the relative
+images it uses listed but not included. Code and text files are fenced: those of the text types the tower knows by
+extension (`.txt`, `.json`, `.csv`, `.yaml`, `.css`, `.js` and the common sources such as `.ts`, `.py`, `.go`,
+`.rs`, `.sh`). Others, such as `.java` or a `Makefile`, are listed only, as are images, since Markdown carries text.
+HTML pages can't be exported yet. A missing or unreadable file, a text file over 20 MB, an HTML page or a file not
+shown in the range is refused by the title it was shown with. A file the tower can't read is marked in `documents`, and an export that leaves it out isn't
+affected. For a client that previews before saving, the verb's reply carries a `seal`: an export given it is refused
+if a chosen file changed or went in between, so the saved file is the preview. The reply also carries `at`, the moment
+its attribution line names (now, unless given): a save sends it back as `--at`. `--zone` and `--locale` write that
+moment in a zone and locale of your choice, as the HTML export's times are, and `--attribution=false` leaves the line
+out.
+
+The same selection exports as one HTML file that opens from disk with no tower and no network:
+
+```sh
+tower x exports html "$session" --turns 7-14 --documents d3b561df,deda3e6d --scheme dark > excerpt.html
+```
+
+It takes every option the Markdown export does, plus `--scheme light|dark` (light unless given; the page sends the
+look it draws with), `--zone` and `--locale`, the IANA time zone and BCP 47 locale its times are written in (the
+tower's own system's unless given; the page sends its own; an unknown one is refused), and `--assets`. On a wide
+screen a navigation stays beside the content: **Brief**, then each chosen document by the title it was shown with,
+its file beneath, then **Markdown**; on a narrow one the same entries wrap above it. The Brief reads as a
+conversation: each prompt in a bubble under its speaker, then the worker's answer, with the intermediate words and tool calls folded between. With `timing`, each
+speaker carries a time such as `Dec 18, 12:16 AM`, and the header names the days and the zone. A turn's number is a
+small `#12` anchor to link to; each showing of a chosen document opens it, and each document links back to its turns.
+A Markdown report is drawn as the tower draws Markdown, code and text as
+plain text, and images inlined, up to 20 MB each and 50 MB in all: past that the export is refused, naming the
+largest images, so choose fewer. The Markdown section holds the Markdown export of the same selection,
+byte for byte, to download or read. Its content security policy lets nothing load, so a link in it stays a link;
+the navigation works without its one script, which only adds working copy buttons and keeps the current entry in view.
+
+Each export's reply lists each chosen report's images under `assets`, by the report's handle: **available** beside or below
+the report, **missing**, **refused** (over 20 MB, an svg, a link that leads out of the report's folder, or a file whose bytes
+are no png, jpeg, gif or webp image), **remote** (an address, never
+fetched) or **outside** (above the report's folder, hidden, or absolute). `--assets <report handles>` inlines a
+report's available images in the HTML; every other image is drawn as a placeholder naming its ref and why. The
+seal then covers those images too, so a save after a preview needs the same `--assets`. Listing them reads each
+image a chosen report embeds beside it, so a preview of a report with many large images takes longer.
+
+```sh
+tower x exports html "$session" --turns 7-14 --documents deda3e6d --assets deda3e6d > excerpt.html
+```
+
+A ZIP carries the images and files the Markdown can't hold. It is one folder named as the file, holding `session.md`,
+the Markdown export, and `assets/`, where each carried file sits in a folder named by its document's handle: a
+report's image at its path below the report (`assets/deda3e6d/shots/before.png`), a chosen image or other file by its
+name. `session.md` draws each carried image from its path there and links each other file; every image it doesn't
+carry stays text, as in the Markdown export, and is listed as not included. It carries the chosen images (png, jpeg,
+gif or webp whose bytes are the image their name says, never an svg), the chosen files of any other type, such as a
+PDF, and with `--assets` a report's available images, up to 20 MB each and 50 MB in all, as HTML does. Text and
+Markdown files are written in `session.md`, not carried again, and a file a report links to without drawing it stays a
+link. In the picker the preview is `session.md` as written, and the footer says how many files go with it and the
+archive's size before you save. From a terminal, `zip` writes the archive to stdout, so redirect it, and `bundle`
+prints its `session.md`, its reply listing every file and the archive's size:
+
+```sh
+tower x exports zip "$session" --turns 7-14 --documents deda3e6d,d9f0aa12 --assets deda3e6d > excerpt.zip
+tower x exports bundle "$session" --turns 7-14 --documents deda3e6d,d9f0aa12 --assets deda3e6d
+```
+
+The `bundle` reply's seal covers `session.md`'s text and every carried file's bytes, so a `zip` given it is refused
+when any of them changed since, and otherwise writes the archive the preview described, byte for byte.
+
 ## Resume and carry on
 
 Every session's log is kept, so a worker that ended (killed, sent home, its terminal closed) can be **resumed**: a

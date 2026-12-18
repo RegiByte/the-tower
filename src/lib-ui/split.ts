@@ -50,6 +50,12 @@ const VIEWER_REASONS = new Set(['drag', 'step-key'])
 
 type Change = CustomEvent<{ value: number[]; reason: string }>
 
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-split': HTMLElement
+  }
+}
+
 class TowerSplit extends HTMLElement {
   static observedAttributes = ['orientation', 'sized', 'size', 'default-size', 'min', 'max', 'step', 'label', 'tip', 'disabled']
   #internals = this.attachInternals()

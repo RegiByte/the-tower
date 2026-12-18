@@ -1,0 +1,298 @@
+{
+  "id": "exports",
+  "version": "1.6",
+  "title": "Session exports",
+  "description": "Choose turns from a worker's Brief and export them as Markdown, as one self-contained HTML file, or as a ZIP of the Markdown and the images and files it carries.",
+  "requires": { "tower": "2.95" },
+  "server": "server.ts",
+  "client": "client",
+  "commands": {
+    "export": {
+      "module": "picker.js",
+      "export": "openPicker",
+      "on": ["card", "conversation", "said"],
+      "words": { "label": "Export", "hint": "Select turns to copy or save as Markdown, HTML or a ZIP" }
+    }
+  },
+  "verbs": {
+    "turns": {
+      "scope": "system",
+      "description": "List every saved Brief turn in chronological order, including archived workers and resumed conversations.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["session"],
+        "properties": {
+          "session": { "type": "string", "minLength": 1, "description": "Session ID or callsign." }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "required": ["session", "callsign", "digest", "rows", "text"],
+        "properties": {
+          "session": { "type": "string" },
+          "callsign": { "type": "string" },
+          "digest": { "type": "string" },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "n",
+                "session",
+                "conversation",
+                "startedAt",
+                "prompt",
+                "failed",
+                "words",
+                "tools",
+                "shown",
+                "sent",
+                "showings"
+              ],
+              "properties": {
+                "n": { "type": "integer" },
+                "session": { "type": "string" },
+                "conversation": { "type": "string" },
+                "startedAt": { "type": "number" },
+                "from": { "type": "string" },
+                "prompt": { "type": "string" },
+                "answer": { "type": "string" },
+                "failed": { "type": "boolean" },
+                "words": { "type": "array", "items": { "type": "string" } },
+                "tools": { "type": "integer" },
+                "shown": { "type": "integer" },
+                "sent": { "type": "integer" },
+                "showings": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["kind", "target"],
+                    "properties": {
+                      "kind": { "type": "string", "enum": ["file", "url", "link"] },
+                      "target": { "type": "string" },
+                      "title": { "type": "string" },
+                      "handle": { "type": "string", "description": "A file's document handle, as documents lists it." }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "text": { "type": "string" }
+        }
+      },
+      "cli": { "positional": ["session"], "print": "text", "usage": "turns <session or callsign>" }
+    },
+    "documents": {
+      "scope": "system",
+      "description": "List the files shown in the selected turns, once each, with a handle for markdown --documents and their state now. Omitting the range lists the entire worker.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["session"],
+        "properties": {
+          "session": { "type": "string", "minLength": 1, "description": "Session ID or callsign." },
+          "from": { "type": "integer", "minimum": 1, "description": "First turn, inclusive." },
+          "through": { "type": "integer", "minimum": 1, "description": "Last turn, inclusive." },
+          "turns": { "type": "string", "description": "Comma-separated turns and inclusive ranges, e.g. 1,3-5." },
+          "digest": {
+            "type": "string",
+            "description": "Digest from turns. Keep the listed turns, ignoring later additions. Reject changes to the original index. Activity within a turn is read at export."
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "required": ["session", "callsign", "documents", "text"],
+        "properties": {
+          "session": { "type": "string" },
+          "callsign": { "type": "string" },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["handle", "kind", "mediaType", "target", "name", "where", "titles", "showings", "state", "selectable"],
+              "properties": {
+                "handle": { "type": "string", "description": "d and 7 hex of the file's path hash: the same in every selection." },
+                "kind": { "type": "string", "enum": ["markdown", "image", "text", "html", "other"] },
+                "mediaType": { "type": "string" },
+                "target": { "type": "string", "description": "The file's path. Never written into an export." },
+                "name": { "type": "string" },
+                "where": {
+                  "type": "string",
+                  "description": "The name with as many of its folders as tell it apart from the others listed."
+                },
+                "titles": { "type": "array", "items": { "type": "string" } },
+                "showings": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["n", "at"],
+                    "properties": { "n": { "type": "integer" }, "at": { "type": "number" } }
+                  }
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["current", "changed", "missing", "unreadable"],
+                  "description": "changed: modified after its last showing, as its modification time tells; no earlier copy is kept. unreadable: the tower could not read it (problem says why)."
+                },
+                "selectable": {
+                  "type": "boolean",
+                  "description": "False when missing, unreadable or of a kind exports can't include yet (html)."
+                },
+                "problem": { "type": "string", "description": "Why an unreadable file can't be read, in the tower's words." },
+                "modifiedAt": { "type": "number" },
+                "size": { "type": "integer", "description": "Bytes, as the tower lists the file." },
+                "version": { "type": "string", "description": "By content when its text was read, else by modification time." },
+                "dependencies": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "Markdown whose text was read: the relative images it embeds, listed, never read. Not in documents."
+                },
+                "thumbnail": { "type": "string", "description": "Images: the core's thumbnail path." }
+              }
+            }
+          },
+          "text": { "type": "string" }
+        }
+      },
+      "cli": {
+        "positional": ["session"],
+        "print": "text",
+        "usage": "documents <session or callsign> [--from N --through N | --turns 1,3-5] [--digest hash]"
+      }
+    },
+    "html": {
+      "scope": "system",
+      "description": "Export the same selection as exports/markdown as one self-contained HTML file: it opens from disk with no tower and no network. Review it before sharing.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["session"],
+        "properties": {"session": {"type": "string", "minLength": 1, "description": "Session ID or callsign."}, "from": {"type": "integer", "minimum": 1, "description": "First turn, inclusive."}, "through": {"type": "integer", "minimum": 1, "description": "Last turn, inclusive."}, "turns": {"type": "string", "description": "Comma-separated turns and inclusive ranges, e.g. 1,3-5."}, "digest": {"type": "string", "description": "Digest from turns. Keep the listed turns, ignoring later additions. Reject changes to the original index. Activity within a turn is read at export."}, "include": {"type": "string", "description": "Comma-separated categories. Defaults to prompts,words,answers. Also available: tools,peers,timing,shown."}, "documents": {"type": "string", "description": "Comma-separated document handles from documents or turns, each shown in the selected turns. Each is a section of its own: text and markdown drawn, images inlined up to 20 MB each, other types named."}, "seal": {"type": "string", "description": "For a client that previews before saving: the seal its preview's reply carried. Reject the export if a chosen document changed, or went, since. Send the seal of an html preview with the same documents and assets: html seals images by the bytes it embeds, so its seal differs from markdown's whenever an image is chosen."}, "assets": {"type": "string", "description": "Comma-separated handles of chosen markdown reports whose available images to inline as data: URIs. Missing, refused, remote and outside images are listed and drawn as a placeholder, not inlined. The seal then covers the inlined images."}, "scheme": {"type": "string", "enum": ["light", "dark"], "description": "The palette to draw with when no tokens are given. Defaults to light."}, "tokens": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Design token values by name without their dashes (ink, panel-2, ui): the sender's resolved look. Only the palette's colours and the three faces, each a plain colour, font list or length; any other is refused by name."}, "zone": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The IANA time zone the times are written in, such as America/Sao_Paulo: the sender's. Defaults to the tower's system zone; any zone Intl doesn't know is refused."}, "locale": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The BCP 47 locale the times are written in, such as en-US: the sender's. Defaults to the tower's system locale; a malformed tag is refused."}, "at": {"type": "integer", "minimum": 0, "description": "When the attribution line says the export was made, in epoch ms. Defaults to now. For a client that previews before saving: the at its preview's reply carried, so the save writes the same text."}, "attribution": {"type": "boolean", "description": "Whether the export opens with the attribution line under its title: Exported from the tower, its release, by the user the config names, when, and the address of the repository it came from. Defaults to true; false leaves the whole line out."}}
+      },
+      "reply": {
+        "type": "object",
+        "required": ["filename", "text", "seal", "at", "assets"],
+        "properties": {
+          "assets": {
+            "type": "object",
+            "description": "By chosen markdown report's handle, the images it embeds (remote ones too), in the order they first appear; a report that embeds none has no entry. available: read through the report's showing; missing: not where the ref points; refused: not carried: past 20 MB, an svg, not a regular png, jpeg, gif or webp file inside the report's real folder, bytes that aren't the image its name says, or not allowed; remote: an address, never fetched; outside: a path the report's showing doesn't serve (above its folder, hidden, absolute, or no image).",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["ref", "state"],
+                "properties": {
+                  "ref": { "type": "string", "description": "The image's ref as the report writes it." },
+                  "state": { "type": "string", "enum": ["available", "missing", "refused", "remote", "outside"] },
+                  "size": { "type": "integer", "description": "Bytes, when available." }
+                }
+              }
+            }
+          },
+          "filename": { "type": "string" },
+          "text": { "type": "string" },
+          "seal": { "type": "string" },
+          "at": { "type": "integer", "description": "When the attribution line says the export was made, in epoch ms: send it back as at to save the text previewed." }
+        }
+      },
+      "cli": { "positional": ["session"], "print": "text", "usage": "html <session or callsign> [--from N --through N | --turns 1,3-5] [--include prompts,words,answers] [--documents d1234567,…] [--assets d1234567,…] [--scheme light|dark] [--zone Area/City] [--locale xx-YY] [--attribution=false] [--digest hash]" }
+    },
+    "markdown": {
+      "scope": "system",
+      "description": "Export selected Brief turns in reading order. Omitting the range selects the entire worker. Review text for secrets before sharing.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["session"],
+        "properties": {
+          "session": { "type": "string", "minLength": 1, "description": "Session ID or callsign." },
+          "from": { "type": "integer", "minimum": 1, "description": "First turn, inclusive." },
+          "through": { "type": "integer", "minimum": 1, "description": "Last turn, inclusive." },
+          "turns": { "type": "string", "description": "Comma-separated turns and inclusive ranges, e.g. 1,3-5." },
+          "digest": {
+            "type": "string",
+            "description": "Digest from turns. Keep the listed turns, ignoring later additions. Reject changes to the original index. Activity within a turn is read at export."
+          },
+          "include": {
+            "type": "string",
+            "description": "Comma-separated categories. Defaults to prompts,words,answers. Also available: tools,peers,timing,shown."
+          },
+          "documents": {
+            "type": "string",
+            "description": "Comma-separated document handles from documents or turns, each shown in the selected turns. Text and markdown files are written in an appendix; images are listed."
+          },
+          "seal": {
+            "type": "string",
+            "description": "For a client that previews before saving: the seal its preview's reply carried. Reject the export if a chosen document changed, or went, since. Send the seal of a markdown preview: html's seal differs whenever an image is chosen."
+          },
+          "zone": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The IANA time zone the attribution line's moment is written in, such as America/Sao_Paulo: the sender's. Defaults to the tower's system zone; any zone Intl doesn't know is refused. Timing stays in UTC."}, "locale": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The BCP 47 locale the attribution line's moment is written in, such as en-US: the sender's. Defaults to the tower's system locale; a malformed tag is refused."},
+          "at": {"type": "integer", "minimum": 0, "description": "When the attribution line says the export was made, in epoch ms. Defaults to now. For a client that previews before saving: the at its preview's reply carried, so the save writes the same text."}, "attribution": {"type": "boolean", "description": "Whether the export opens with the attribution line under its title: Exported from the tower, its release, by the user the config names, when, and the address of the repository it came from. Defaults to true; false leaves the whole line out."}
+        }
+      },
+      "reply": {
+        "type": "object",
+        "required": ["filename", "text", "seal", "at", "assets"],
+        "properties": {
+          "assets": {
+            "type": "object",
+            "description": "By chosen markdown report's handle, the images it embeds (remote ones too), in the order they first appear; a report that embeds none has no entry. available: read through the report's showing; missing: not where the ref points; refused: not carried: past 20 MB, an svg, not a regular png, jpeg, gif or webp file inside the report's real folder, bytes that aren't the image its name says, or not allowed; remote: an address, never fetched; outside: a path the report's showing doesn't serve (above its folder, hidden, absolute, or no image).",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["ref", "state"],
+                "properties": {
+                  "ref": { "type": "string", "description": "The image's ref as the report writes it." },
+                  "state": { "type": "string", "enum": ["available", "missing", "refused", "remote", "outside"] },
+                  "size": { "type": "integer", "description": "Bytes, when available." }
+                }
+              }
+            }
+          },
+          "filename": { "type": "string" },
+          "text": { "type": "string" },
+          "seal": { "type": "string" },
+          "at": { "type": "integer", "description": "When the attribution line says the export was made, in epoch ms: send it back as at to save the text previewed." }
+        }
+      },
+      "cli": {
+        "positional": ["session"],
+        "print": "text",
+        "usage": "markdown <session or callsign> [--from N --through N | --turns 1,3-5] [--include prompts,words,answers] [--documents d1234567,…] [--zone Area/City] [--locale xx-YY] [--attribution=false] [--digest hash]"
+      }
+    },
+    "bundle": {
+      "scope": "system",
+      "description": "Preview the selection as a ZIP of session.md and the files it carries in assets/: the Markdown export, with the chosen images and other files, and the opted-in reports' images, drawn or linked from their paths. Its bytes are the zip read's. Review the text before sharing.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["session"],
+        "properties": {"session": {"type": "string", "minLength": 1, "description": "Session ID or callsign."}, "from": {"type": "integer", "minimum": 1, "description": "First turn, inclusive."}, "through": {"type": "integer", "minimum": 1, "description": "Last turn, inclusive."}, "turns": {"type": "string", "description": "Comma-separated turns and inclusive ranges, e.g. 1,3-5."}, "digest": {"type": "string", "description": "Digest from turns. Keep the listed turns, ignoring later additions. Reject changes to the original index. Activity within a turn is read at export."}, "include": {"type": "string", "description": "Comma-separated categories. Defaults to prompts,words,answers. Also available: tools,peers,timing,shown."}, "documents": {"type": "string", "description": "Comma-separated document handles from documents or turns, each shown in the selected turns. Text and markdown files are written in session.md's appendix; images and other files are carried in assets/, up to 20 MB each and 50 MB in all, and linked from it."}, "seal": {"type": "string", "description": "For a client that previews before saving: the seal its bundle preview's reply carried. It covers session.md's text and every carried file's bytes: reject the export if any of them changed, or went, since."}, "assets": {"type": "string", "description": "Comma-separated handles of chosen markdown reports whose available images to carry in assets/, each drawn in session.md from its path there. Missing, refused, remote and outside images are listed as not included and stay as text. The seal then covers the carried images."}, "zone": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The IANA time zone the attribution line's moment is written in, such as America/Sao_Paulo: the sender's. Defaults to the tower's system zone; any zone Intl doesn't know is refused. The archive dates its files in the tower's own zone."}, "locale": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The BCP 47 locale the attribution line's moment is written in, such as en-US: the sender's. Defaults to the tower's system locale; a malformed tag is refused."}, "at": {"type": "integer", "minimum": 0, "description": "When the attribution line says the export was made, in epoch ms, and the date of every file in the archive, so a moment from 1980 to 2107. Defaults to now. For a client that previews before saving: the at its preview's reply carried, so the save writes the same bytes."}, "attribution": {"type": "boolean", "description": "Whether the export opens with the attribution line under its title: Exported from the tower, its release, by the user the config names, when, and the address of the repository it came from. Defaults to true; false leaves the whole line out."}}
+      },
+      "reply": {"type": "object", "required": ["filename", "text", "seal", "at", "assets", "files", "size"], "properties": {"assets": {"type": "object", "description": "By chosen markdown report's handle, the images it embeds (remote ones too), in the order they first appear; a report that embeds none has no entry. available: read through the report's showing; missing: not where the ref points; refused: not carried: past 20 MB, an svg, not a regular png, jpeg, gif or webp file inside the report's real folder, bytes that aren't the image its name says, or not allowed; remote: an address, never fetched; outside: a path the report's showing doesn't serve (above its folder, hidden, absolute, or no image).", "additionalProperties": {"type": "array", "items": {"type": "object", "required": ["ref", "state"], "properties": {"ref": {"type": "string", "description": "The image's ref as the report writes it."}, "state": {"type": "string", "enum": ["available", "missing", "refused", "remote", "outside"]}, "size": {"type": "integer", "description": "Bytes, when available."}}}}}, "filename": {"type": "string"}, "text": {"type": "string", "description": "session.md, exactly as the archive holds it."}, "seal": {"type": "string"}, "at": {"type": "integer", "description": "When the attribution line says the export was made, in epoch ms: send it back as at to save the text previewed."}, "files": {"type": "array", "description": "Every file the archive holds, below its folder, session.md first, with its size in bytes.", "items": {"type": "object", "required": ["path", "size"], "properties": {"path": {"type": "string"}, "size": {"type": "integer"}}}}, "size": {"type": "integer", "description": "The archive's size in bytes."}}},
+      "cli": {"positional": ["session"], "print": "text", "usage": "bundle <session or callsign> [--from N --through N | --turns 1,3-5] [--include prompts,words,answers] [--documents d1234567,…] [--assets d1234567,…] [--zone Area/City] [--locale xx-YY] [--attribution=false] [--digest hash]"}
+    }
+  },
+  "reads": {
+    "zip": {
+      "serves": "bytes",
+      "scope": "system",
+      "description": "The bundle as a ZIP's bytes, application/zip: one folder named as the file, holding session.md and assets/. The same options as exports/bundle, as a URL's query. A seal that no longer holds refuses it as moved.",
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["session"],
+        "properties": {"session": {"type": "string", "minLength": 1, "description": "Session ID or callsign."}, "from": {"type": "string", "pattern": "^[0-9]+$", "description": "First turn, inclusive."}, "through": {"type": "string", "pattern": "^[0-9]+$", "description": "Last turn, inclusive."}, "turns": {"type": "string", "description": "Comma-separated turns and inclusive ranges, e.g. 1,3-5."}, "digest": {"type": "string", "description": "Digest from turns. Keep the listed turns, ignoring later additions. Reject changes to the original index. Activity within a turn is read at export."}, "include": {"type": "string", "description": "Comma-separated categories. Defaults to prompts,words,answers. Also available: tools,peers,timing,shown."}, "documents": {"type": "string", "description": "Comma-separated document handles from documents or turns, each shown in the selected turns. Text and markdown files are written in session.md's appendix; images and other files are carried in assets/, up to 20 MB each and 50 MB in all, and linked from it."}, "seal": {"type": "string", "description": "For a client that previews before saving: the seal its bundle preview's reply carried. It covers session.md's text and every carried file's bytes: reject the export if any of them changed, or went, since."}, "assets": {"type": "string", "description": "Comma-separated handles of chosen markdown reports whose available images to carry in assets/, each drawn in session.md from its path there. Missing, refused, remote and outside images are listed as not included and stay as text. The seal then covers the carried images."}, "zone": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The IANA time zone the attribution line's moment is written in, such as America/Sao_Paulo: the sender's. Defaults to the tower's system zone; any zone Intl doesn't know is refused. The archive dates its files in the tower's own zone."}, "locale": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The BCP 47 locale the attribution line's moment is written in, such as en-US: the sender's. Defaults to the tower's system locale; a malformed tag is refused."}, "at": {"type": "string", "pattern": "^[0-9]+$", "description": "When the attribution line says the export was made, in epoch ms, and the date of every file in the archive, so a moment from 1980 to 2107. Defaults to now. For a client that previews before saving: the at its preview's reply carried, so the save writes the same bytes."}, "attribution": {"type": "string", "enum": ["true", "false"], "description": "Whether the export opens with the attribution line under its title: Exported from the tower, its release, by the user the config names, when, and the address of the repository it came from. Defaults to true; false leaves the whole line out."}}
+      },
+      "cli": {"word": "zip", "positional": ["session"], "usage": "zip <session or callsign> [--from N --through N | --turns 1,3-5] [--include prompts,words,answers] [--documents d1234567,…] [--assets d1234567,…] [--attribution=false] [--digest hash] > <file>.zip"}
+    }
+  },
+  "guidance": {
+    "brief": "Export a Brief as Markdown: tower x exports turns <session or callsign> lists turns and shown files' handles, then tower x exports markdown <session> --turns 1,3-5 --documents <handles>.",
+    "full": "Use the session ID and --digest from turns to keep the same selection if the worker is active. Choose --from 2 --through 4 for one range. Without a range every turn is included. --include prompts,words,answers is the default. Answers include recorded errors. Add tools for summaries (can contain commands), peers for outgoing messages, timing for timestamps and shown for showing events without files. Review the result before sharing. Documents: tower x exports documents <session> --turns 3-5 lists the files shown there with a handle and a state (current, changed: modified after it was shown, missing). --documents d1234567,d89abcd puts their text in an appendix linked from each showing; images and other binaries are listed, and a shown .html file is not exported yet. tower x exports html <session> takes the same options plus --scheme light|dark (light by default) and --zone and --locale for its times (the system's by default), and writes one self-contained HTML file: a navigation to the Brief, each chosen document and the same Markdown to download. Both replies list each chosen report's images in assets; --assets <report handles> inlines a report's available images in the HTML. Both open with an attribution line under the title: the tower's release, the user's name, when (in --zone and --locale, which markdown takes too) and the repository's address; --attribution=false leaves it out. To carry images with the Markdown: tower x exports zip <session> takes the markdown options plus --assets, and writes a ZIP to stdout (redirect it: > excerpt.zip): session.md, the chosen images and other files, and the opted-in reports' images in assets/, drawn or linked from session.md, up to 20 MB each and 50 MB in all. tower x exports bundle <session> with the same options prints that session.md; its reply lists every file and the archive's size."
+  }
+}

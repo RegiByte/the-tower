@@ -475,7 +475,9 @@ const runWord = async (cap: string, word: Word, input: unknown): Promise<void> =
   }
   if (typeof input !== 'object' || input === null || Array.isArray(input)) throw new CliError(`A read's input is its query, an object: ${JSON.stringify(input)}`, `\`tower x ${cap} ${word.word ?? word.name} --help\` says what it takes`)
   const res = await towerGet(readUrl(cap, word, input as Record<string, unknown>))
-  if (!res.headers.get('content-type')?.includes('json')) {
+  const type = res.headers.get('content-type') ?? ''
+  if (!type.includes('json')) {
+    if (!isText(type) && process.stdout.isTTY) throw new CliError(`${cap}/${word.name} answers ${type.split(';')[0]}, which a terminal can't show`, `redirect it to a file: \`tower x ${cap} ${word.word ?? word.name} … > <file>\``)
     process.stdout.write(Buffer.from(await res.arrayBuffer()))
     return
   }
@@ -485,6 +487,9 @@ const runWord = async (cap: string, word: Word, input: unknown): Promise<void> =
 }
 
 const isFailure = (reply: unknown): reply is Failure => (reply as Failure).t === 'error'
+
+/** Whether a reply of this media type reads as text in a terminal. */
+const isText = (type: string) => /^(text\/|application\/(json|x-ndjson|javascript|xml)|image\/svg\+xml)/.test(type)
 
 const refusedLine = (verb: string, failure: Failure) => `The tower refused ${verb}: ${failure.message}`
 
@@ -667,7 +672,7 @@ const hiredLines = (board: Board, floor: Floor, reply: Replies['spawn'], form: S
 }
 
 type JsonSchema = { description?: string }
-type ApiSchema = { v: string; flows: Flow[]; verbs: Record<string, { input: JsonSchema; reply: JsonSchema }>; reads: Record<string, { path: string; kind: 'json' | 'stream' | 'page' | 'schema' | 'file'; query?: JsonSchema }>; streams: Record<string, { description: string; read?: string; message?: object }> }
+type ApiSchema = { v: string; flows: Flow[]; verbs: Record<string, { input: JsonSchema; reply: JsonSchema }>; reads: Record<string, { path: string; kind: 'json' | 'stream' | 'page' | 'schema' | 'file' | 'bytes'; query?: JsonSchema }>; streams: Record<string, { description: string; read?: string; message?: object }> }
 
 const apiLines = (schema: ApiSchema): string[] => {
   const width = Math.max(...[...Object.keys(schema.verbs), ...Object.keys(schema.reads), ...Object.keys(schema.streams)].map((name) => name.length))
@@ -858,16 +863,16 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
         () => undefined,
       )
       const config = readConfig(configPath())
-      const { id, problems, manifest } = await checkFolder(path.resolve(arg), config, views)
+      const { id, problems, manifest } = await checkFolder(path.resolve(arg), config, views && { views, board: await readBoard() })
       for (const p of problems) console.log(`${{ error: 'error', warn: 'warn ', info: 'note ' }[p.level]}  ${problemLine(p)}`)
       if (manifest) {
         const why = (r: Renderer) => (r.problem ? `its ${r.problem}` : r.available ? undefined : "isn't built: build it for its renderer.json to be read")
         const drawers = [...renderersOf(config, contributedIn(config)).map((r) => ({ name: r.name, regions: r.regions, why: why(r), kit: r.kit, layout: layoutOf(r.layout ?? {}, r.configLayout, undefined) })), { name: 'cli', regions: CLI_REGIONS }]
         for (const l of landing(drawers, { ...manifest, cap: capabilityOf(manifest) })) console.log(`lands  ${landingLine(l)}`)
       }
-      if (!views) console.log(`note   not resolved against a running tower: none answers at ${towerAt()}`)
+      if (!views) console.log(`note   not resolved against a running tower: none answers at ${towerAt()}, so its folds weren't run`)
       const errors = problems.filter((p) => p.level === 'error').length
-      if (errors) throw new CliError(`${id} would not load: ${plural(errors, 'error')}`)
+      if (errors) throw new CliError(`${id} would not work: ${plural(errors, 'error')}`)
       console.log(`${id} checks out.`)
       return
     }

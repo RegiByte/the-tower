@@ -49,7 +49,7 @@ final class TowerWindow: NSWindow {
   }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
   let tower = Tower.bundled
   var window: TowerWindow!
   var web: TowerWebView!
@@ -63,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
   let renderersMenu = NSMenu(title: "Renderer")
   /** Windows the page opened with no address yet (`createWebViewWith`), held until they are given one. */
   var blanks = Set<WKWebView>()
+  var replacements: [WKDownload: (staged: URL, destination: URL)] = [:]
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     NSApp.mainMenu = mainMenu()
@@ -284,7 +285,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
       openOutside(url)
       return decisionHandler(.cancel)
     }
+    if action.shouldPerformDownload, url.scheme == "blob", webView === web, action.sourceFrame.isMainFrame,
+      let source = action.sourceFrame.request.url, isTower(source)
+    {
+      return decisionHandler(.download)
+    }
     decisionHandler(.allow)
+  }
+
+  func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+    download.delegate = self
+  }
+
+  func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
+    let panel = NSSavePanel()
+    panel.nameFieldStringValue = suggestedFilename
+    panel.beginSheetModal(for: window) { result in
+      guard result == .OK, let destination = panel.url else { return completionHandler(nil) }
+      guard FileManager.default.fileExists(atPath: destination.path) else { return completionHandler(destination) }
+      // WebKit requires a new file. Keep a confirmed replacement intact until the download finishes.
+      let staged = destination.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString).download")
+      self.replacements[download] = (staged, destination)
+      completionHandler(staged)
+    }
+  }
+
+  func downloadDidFinish(_ download: WKDownload) {
+    guard let save = replacements[download] else { return }
+    do {
+      _ = try FileManager.default.replaceItemAt(save.destination, withItemAt: save.staged)
+      replacements.removeValue(forKey: download)
+    } catch {
+      failedDownload(download, error)
+    }
+  }
+
+  func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+    failedDownload(download, error)
+  }
+
+  private func failedDownload(_ download: WKDownload, _ error: Error) {
+    if let save = replacements.removeValue(forKey: download), FileManager.default.fileExists(atPath: save.staged.path) {
+      do {
+        try FileManager.default.removeItem(at: save.staged)
+      } catch {
+        NSApp.presentError(error)
+      }
+    }
+    NSApp.presentError(error)
   }
 
   /**

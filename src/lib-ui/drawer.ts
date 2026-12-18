@@ -24,7 +24,7 @@ export const elements = {
       body: 'The element it shows: put its content here. It fills the sheet under the title and scrolls inside it when its content is taller; a drag that starts on it scrolls it first, then moves the sheet.',
     },
     events: {
-      openchange: '`detail.value`: whether it opens or closes, `detail.reason` why (`escape-key`, `outside-press`, `swipe`, `close-press`). `preventDefault()` keeps it as it is. Setting `open` fires none.',
+      openchange: '`detail.value`: whether it opens or closes, `detail.reason` why (`escape-key`, `outside-press`, `swipe`, `close-press`). `preventDefault()` keeps it as it is. Setting `open` fires none. One fired by an element inside it (a menu, a combobox) bubbles through it too: a listener on it checks `e.target` to hear its own alone, and before any `preventDefault()`, which would refuse the change of the element inside too.',
       opened: 'It opened, however: its `open` set, or the viewer. Bubbles, so a renderer hears every drawer a view opens inside its own element, as one with history gives each an entry of its own. @since 2.77',
       closed: 'It closed, however: its `open` set, or the viewer (Escape, a press outside, a swipe). Bubbles. @since 2.77',
     },
@@ -39,7 +39,19 @@ const PARTS = `<ui-drawer><ui-drawer-backdrop hidden></ui-drawer-backdrop><ui-dr
 
 const SIDES = ['bottom', 'top', 'left', 'right']
 
-class TowerDrawer extends HTMLElement {
+/** A `<tower-drawer>` as a script uses it. */
+export type TowerDrawerElement = HTMLElement & {
+  open: boolean
+  readonly body: HTMLElement
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-drawer': TowerDrawerElement
+  }
+}
+
+class TowerDrawer extends HTMLElement implements TowerDrawerElement {
   static observedAttributes = ['label', 'side']
   #inner?: UiDrawerElement
   #body?: HTMLElement

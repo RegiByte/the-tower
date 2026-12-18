@@ -324,6 +324,9 @@ export const declaredAt = (root: string, entry: string): Declared | { problem: s
 /** What `renderer` declares, when its `renderer.json` declares anything for its entry. */
 export const declaredOf = (renderer: Renderer): Declared | undefined => (renderer.regions ? (renderer as Declared & Renderer) : undefined)
 
+/** The renderer whose themes `renderer` draws in: the one its `renderer.json` names as `themesOf`, else its own. */
+export const themedAs = (renderer: Renderer): string => declaredOf(renderer)?.themesOf ?? renderer.name
+
 /** `renderers` each with the problems of the config's layout for it, when it declares regions to check them against. */
 export const withLayoutProblems = (renderers: Renderer[], reach: LayoutReach): Renderer[] =>
   renderers.map((r) => {

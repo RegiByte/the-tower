@@ -105,7 +105,7 @@ export const extensionCalls = (holder: ExtensionsResource, readConfig: () => Con
    * The read a request's path below capability `cap` names, with its params and whether it serves a file, or why it
    * names none now; `undefined` when no extension declares `cap`, so the path is nobody's.
    */
-  const readAt = (cap: string, path: string): { name: string; params: Record<string, string>; serves?: 'file' } | ApiError | undefined => {
+  const readAt = (cap: string, path: string): { name: string; params: Record<string, string>; serves?: 'file' | 'bytes' } | ApiError | undefined => {
     if (holder.live(cap).t === 'none') return undefined
     const found = reach(holder, cap)
     if ('t' in found) return found

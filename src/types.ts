@@ -9,6 +9,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, r
 import { isBuiltin } from 'node:module'
 import path from 'node:path'
 import { CliError } from './cli-error.ts'
+import { MANIFEST_FILE } from './extensions.ts'
 import { API_VERSION } from './shared/api.ts'
 
 const REPO = path.join(import.meta.dirname, '..')
@@ -18,24 +19,19 @@ const EMIT_CONFIG = 'tsconfig.types.json'
 /** Declares what `/tower.js` defines on a page. It is a declaration already, so the compiler emits nothing for it. */
 const TOWER_GLOBAL = 'src/tower/client.d.ts'
 /**
- * The element modules authors get types for: `<tower-markdown-editor>`. Every other element's module is declared to
- * import and to export nothing, its types naming the UI SDK's, and the bundles no page imports leave the tree, so
- * neither the SDK nor CodeMirror is vendored.
+ * The bundles the elements are built on, which no page imports. The elements' own types name nothing of theirs, so their
+ * declarations leave the tree, and neither the UI SDK nor CodeMirror is vendored.
  */
-const LIB_UI_TYPED = ['markdown-editor.d.ts']
-const LIB_UI_BUNDLES = ['sdk.d.ts', 'markdown-engine.d.ts']
-const UNTYPED = '/** Defines its element as it is imported. Its properties are in docs/extending/library.md: cast the element to use them. */\nexport {}\n'
+const LIB_UI_BUNDLES = ['sdk', 'markdown-engine']
 const LIB_UI_DIR = 'src/lib-ui'
 
-/** Leaves the tree `LIB_UI_TYPED`'s declarations, the side-effect imports of other elements taken out of them, and an empty one for each other element. */
-const keepTypedElements = (tree: string) => {
+/** Takes the bundles' declarations out of the tree, and the elements' side-effect imports of them. */
+const dropBundles = (tree: string) => {
   const dir = path.join(tree, LIB_UI_DIR)
-  for (const file of readdirSync(dir)) if (!LIB_UI_TYPED.includes(file)) rmSync(path.join(dir, file))
-  const modules = readdirSync(path.join(REPO, LIB_UI_DIR)).filter((file) => file.endsWith('.ts') && !DECLARATION.test(file)).map((file) => file.replace(/\.ts$/, '.d.ts'))
-  for (const file of modules) if (![...LIB_UI_TYPED, ...LIB_UI_BUNDLES].includes(file)) writeFileSync(path.join(dir, file), UNTYPED)
-  for (const file of LIB_UI_TYPED) {
+  for (const bundle of LIB_UI_BUNDLES) rmSync(path.join(dir, `${bundle}.d.ts`))
+  for (const file of readdirSync(dir)) {
     const at = path.join(dir, file)
-    writeFileSync(at, readFileSync(at, 'utf8').replace(/^import '\.\/([\w-]+)\.ts';\n/gm, (line, name: string) => (LIB_UI_TYPED.includes(`${name}.d.ts`) ? line : '')))
+    writeFileSync(at, readFileSync(at, 'utf8').replace(/^import '\.\/([\w-]+)\.ts';\n/gm, (line, name: string) => (LIB_UI_BUNDLES.includes(name) ? '' : line)))
   }
 }
 const DECLARATION = /\.d\.[cm]?ts$/
@@ -114,7 +110,7 @@ const typesTree = (cache: string): string => {
   mkdirSync(types, { recursive: true })
   try {
     emit(staging)
-    keepTypedElements(staging)
+    dropBundles(staging)
     cpSync(path.join(REPO, TOWER_GLOBAL), path.join(staging, TOWER_GLOBAL))
     vendor(staging)
     writeFileSync(path.join(staging, 'stamp.json'), `${JSON.stringify({ api: API_VERSION }, null, 2)}\n`)
@@ -143,17 +139,23 @@ const pathsOf = (tree: string, dir: string): Record<string, string[]> => ({
   ),
 })
 
+/** Whether a folder holds code Node runs: an extension whose manifest names a `server`, or a folder with no manifest to say. */
+const holdsServer = (dir: string): boolean => {
+  const manifest = path.join(dir, MANIFEST_FILE)
+  return !existsSync(manifest) || 'server' in JSON.parse(readFileSync(manifest, 'utf8'))
+}
+
 /**
- * The tsconfig a folder extends. A server's and a client's code live in one extension, so it holds both runtimes'
- * types. `skipLibCheck` stays off: with it on, a package missing from the declarations turns what it reaches into `any`, unsaid.
+ * The tsconfig a folder extends. A server's and a client's code live in one extension, so one with a server (`node`)
+ * holds both runtimes' types. `skipLibCheck` stays off: with it on, a package missing from the declarations turns what it reaches into `any`, unsaid.
  */
-const folderConfig = (tree: string) => ({
+const folderConfig = (tree: string, node: boolean) => ({
   compilerOptions: {
     target: 'es2024',
     module: 'esnext',
     moduleResolution: 'bundler',
     lib: ['es2024', 'dom', 'dom.iterable'],
-    types: ['node'],
+    types: node ? ['node'] : [],
     strict: true,
     noEmit: true,
     skipLibCheck: false,
@@ -170,7 +172,7 @@ export const advice = (dir: string, paths: Record<string, string[]>): string[] =
   return [
     ...(text === undefined ? ['Write a tsconfig.json in the folder: { "extends": "./.tower/tsconfig.json" }'] : extending ? [] : ['Add to the folder\'s tsconfig.json: "extends": "./.tower/tsconfig.json"']),
     ...(text && /"paths"\s*:/.test(text) ? ['Warning: its tsconfig.json has paths, which replace the ones it extends. Copy these into them:', ...Object.entries(paths).map(([from, to]) => `  ${JSON.stringify(from)}: ${JSON.stringify(to)},`)] : []),
-    'Server code needs @types/node in the folder: npm install --save-dev @types/node',
+    ...(holdsServer(dir) ? ['Server code needs @types/node in the folder: npm install --save-dev @types/node'] : []),
   ]
 }
 
@@ -185,7 +187,7 @@ export const writeTypes = (cache: string, dir: string): string[] => {
   const first = !existsSync(copied)
   rmSync(copied, { recursive: true, force: true })
   cpSync(tree, copied, { recursive: true })
-  writeFileSync(path.join(folder, 'tsconfig.json'), `${JSON.stringify(folderConfig(tree), null, 2)}\n`)
+  writeFileSync(path.join(folder, 'tsconfig.json'), `${JSON.stringify(folderConfig(tree, holdsServer(dir)), null, 2)}\n`)
   if (first) writeFileSync(path.join(folder, '.gitignore'), '*\n')
   return [`Wrote ${folder}: the library's declarations at API ${API_VERSION}. \`tower types\` again refreshes them.`, ...advice(dir, pathsOf(tree, './.tower'))]
 }

@@ -58,7 +58,21 @@ const PARTS =
 const valuesOf = (data: readonly (ListData<string>[number] | string)[]): string[] =>
   data.flatMap((item) => (typeof item === 'string' ? [item] : 'items' in item ? valuesOf(item.items) : 'value' in item ? [item.value] : []))
 
-class TowerCombobox extends HTMLElement {
+/** A `<tower-combobox>` as a script uses it. */
+export type TowerComboboxElement = HTMLElement & {
+  readonly value: string | null
+  readonly open: boolean
+  /** `undefined` until it is in the page. What the tower itself calls on it: the rest of the SDK's controller is there as the page runs, for a page that casts it, and may change with the SDK. */
+  readonly api: { setValue(value: string | null): void } | undefined
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-combobox': TowerComboboxElement
+  }
+}
+
+class TowerCombobox extends HTMLElement implements TowerComboboxElement {
   static observedAttributes = Object.keys(elements['tower-combobox'].attributes)
   #inner?: HTMLElementTagNameMap['ui-combobox']
 

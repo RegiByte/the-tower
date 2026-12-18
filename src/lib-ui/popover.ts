@@ -32,7 +32,7 @@ export const elements = {
       openAt: "`openAt(anchor)`: opens it beside `anchor`, an element or anything with a `getBoundingClientRect()` (a text selection's place), read again on every animation frame while it is open, so it follows what moves; resolves once it closes. A popover opened only this way needs no button.",
     },
     events: {
-      openchange: '`detail.value`: whether it opens or closes, `detail.reason` why (`trigger-press`, `escape-key`, `outside-press`, `focus-out`, `window-blur`, `anchor-hidden`). `preventDefault()` keeps it as it is.',
+      openchange: '`detail.value`: whether it opens or closes, `detail.reason` why (`trigger-press`, `escape-key`, `outside-press`, `focus-out`, `window-blur`, `anchor-hidden`). `preventDefault()` keeps it as it is. One fired by an element inside it (a menu, a combobox) bubbles through it too: a listener on it checks `e.target` to hear its own alone, and before any `preventDefault()`, which would refuse the change of the element inside too.',
     },
     states: {},
   },
@@ -71,7 +71,22 @@ const COPIED_AS: Record<string, string> = { label: 'aria-label', offset: 'side-o
 /** The gap beside what it opens from, when its `offset` says none. */
 const OFFSET = '4'
 
-class TowerPopover extends HTMLElement {
+/** A `<tower-popover>` as a script uses it. */
+export type TowerPopoverElement = HTMLElement & {
+  open: boolean
+  readonly body: HTMLElement
+  openFrom(element: Element): Promise<unknown>
+  openAt(anchor: Element | { getBoundingClientRect(): DOMRect }): Promise<unknown>
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-popover': TowerPopoverElement
+    'tower-popover-button': HTMLElement
+  }
+}
+
+class TowerPopover extends HTMLElement implements TowerPopoverElement {
   static observedAttributes = ['label', 'side', 'align', 'offset', 'initial-focus']
   #inner?: UiPopoverElement & Registry
   #content?: HTMLElement

@@ -70,7 +70,7 @@ export const RESERVED = [
  * policy that tidies, a fold that kills), arrives at an API major. A view that draws, and sends only on the user's
  * press, doesn't act: it arrives at a minor.
  */
-export const BUNDLED = ['reviews', 'policies', 'quota', 'drafts', 'autotidy', 'floors', 'guides', 'pins', 'themes', 'chat', 'inbox', 'phone', 'tower3d'] as const
+export const BUNDLED = ['reviews', 'policies', 'quota', 'drafts', 'autotidy', 'floors', 'guides', 'pins', 'themes', 'chat', 'inbox', 'phone', 'tower3d', 'exports'] as const
 
 
 /** Every problem an extension can have, by what it is. */
@@ -529,7 +529,11 @@ export type StartCtx = {
    * what it requires or wants (`chime/ring`). Resolves to the verb's reply, or to an `ApiError` as a value. @since 1.82
    */
   call(verb: string, input?: unknown): Promise<unknown>
-  /** Reads by qualified name (`tower/conversations/<id>`, `chime/rings/<project>`) what `call` reaches. @since 1.82 */
+  /**
+   * Reads by qualified name (`tower/conversations/<id>`, `chime/rings/<project>`) what `call` reaches. A core read that
+   * serves a file (`tower/shown/…`, `tower/shelf/…`, `tower/collection/…`) answers a text file's text as a string, and
+   * any other file as `ReadBytes`, up to `READ_BYTES_LIMIT` (@since 2.94; before, refused as `invalid`). @since 1.82
+   */
   read(read: string, params?: Record<string, string>, query?: Record<string, string>): Promise<unknown>
   /** Each capability it requires, and each it wants (`undefined` while missing), as functions. @since 1.82 */
   deps: Record<string, Client | undefined>
@@ -605,6 +609,20 @@ export type StartCtx = {
  * it returns a new one.
  */
 export type Reduce = { init: unknown; step(state: any, fact: StreamFact): unknown }
+
+/**
+ * A file a core read serves, of a type that isn't text, as `ctx.read` answers it: its media type and its bytes, for a
+ * file of at most `READ_BYTES_LIMIT`. @since 2.94. Also what a read declaring `serves: "bytes"` answers, of any size,
+ * and what `ctx.read` of such a read gives back. @since 2.95
+ */
+export type ReadBytes = { t: 'bytes'; type: string; bytes: Uint8Array }
+
+/**
+ * The most `ctx.read` answers of a file that isn't text, in bytes: 20 MB, the most the user lets an export take from one
+ * file. A larger one is refused as `invalid`, its size and this limit named; GET of the read's path serves it whole.
+ * @since 2.94
+ */
+export const READ_BYTES_LIMIT = 20 * 1024 * 1024
 
 /** What a verb's or read's handler gets: the ctx, whose calls carry the handler's caller with its verb in `within`. */
 export type CallCtx = StartCtx & {
@@ -741,6 +759,7 @@ const since230 = sinceAt('2.30')
 const since282 = sinceAt('2.82')
 const since285 = sinceAt('2.85')
 const since287 = sinceAt('2.87')
+const since295 = sinceAt('2.95')
 
 const Name = z
   .string()
@@ -829,12 +848,12 @@ const Verb = z.strictObject({
 })
 const Read = z.strictObject({
   query: since(Schema.optional().describe("The query's JSON Schema; every value arrives as a string.")),
-  reply: since(Schema.optional().describe('Its reply\'s JSON Schema: required, unless it serves a file.')),
+  reply: since(Schema.optional().describe('Its reply\'s JSON Schema: required, unless it serves a file or bytes.')),
   serves: since(
     z
-      .literal('file')
+      .union([z.literal('file'), since295(z.literal('bytes'))])
       .optional()
-      .describe("A file: its handler answers `{file}`, an absolute path, which the tower serves sandboxed as it serves a shown file. Which paths it serves is the handler's to confine."),
+      .describe("`file`: its handler answers `{file}`, an absolute path, which the tower serves sandboxed as it serves a shown file; which paths it serves is the handler's to confine. `bytes` (since 2.95): its handler answers `ReadBytes`, bytes it made, which the tower sends with their type under the same sandbox headers."),
   ),
   scope: since(Scope.describe("`project`: refused on a floor where the capability is off, the floor its `<project>` param, or its query's `project`.")),
   description: since(z.string().optional()),

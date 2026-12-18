@@ -11,9 +11,9 @@ body { display: grid; grid-template: auto 1fr / 18rem 1fr; height: 100dvh; }
 #floors b { font-weight: var(--name-weight); letter-spacing: var(--name-tracking); }
 #floors small { grid-column: 2; color: var(--muted); }
 
-/* A view at pane scale wants a flex column of a set height, and a terminal fills the nearest positioned parent. */
+/* A view at pane scale wants a flex column of a set height, in a positioned parent: a terminal fills the nearest one. */
 #worker { grid-row: 2; position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--panel); }
-.pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pane, .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tab-body { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .tab-body[hidden] { display: none; }
 [data-holds="tabs"] button[aria-pressed="true"] { border-color: var(--accent); }

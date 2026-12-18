@@ -22,7 +22,7 @@ export const elements = {
       body: 'The element it shows: put its content here. It fills the dialog under the title and scrolls inside it when its content is taller.',
     },
     events: {
-      openchange: '`detail.value`: whether it opens or closes, `detail.reason` why (`escape-key`, `outside-press`, `close-press`). `preventDefault()` keeps it as it is. Setting `open` fires none.',
+      openchange: '`detail.value`: whether it opens or closes, `detail.reason` why (`escape-key`, `outside-press`, `close-press`). `preventDefault()` keeps it as it is. Setting `open` fires none. One fired by an element inside it (a menu, a combobox) bubbles through it too: a listener on it checks `e.target` to hear its own alone, and before any `preventDefault()`, which would refuse the change of the element inside too.',
     },
     states: {},
   },
@@ -38,7 +38,19 @@ const PARTS = `<ui-dialog modal="true"><ui-dialog-backdrop hidden></ui-dialog-ba
   <ui-dialog-close data-tower-dialog="close"><button type="button" aria-label="Close">${CLOSE_ICON}</button></ui-dialog-close>
 </ui-dialog-content></ui-dialog>`
 
-class TowerDialog extends HTMLElement {
+/** A `<tower-dialog>` as a script uses it. */
+export type TowerDialogElement = HTMLElement & {
+  open: boolean
+  readonly body: HTMLElement
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-dialog': TowerDialogElement
+  }
+}
+
+class TowerDialog extends HTMLElement implements TowerDialogElement {
   static observedAttributes = ['label']
   #inner?: UiDialogElement
   #body?: HTMLElement

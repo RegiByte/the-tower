@@ -131,6 +131,8 @@ name, then the read whose path matches.
   problem `cli`. A word's name and shape are names of its `contract.json` (`words.note`, `words.note.--re`,
   `words.note.stdin.body`, `words.note.positional.0.to`, `words.note.print.said`), so a replacement must offer them.
 - **The words are data:** `GET /extensions` carries each extension's `words`, so any client can type them.
+- **A read's reply that isn't JSON** is written to stdout as it is: a file or bytes it serves goes to a file with
+  `> <file>`. One that isn't text is refused when stdout is a terminal, naming that redirect.
 - **Errors say what to do next**: a missing input with an example, a wrong value with the type it wants, an unknown
   word or flag with the nearest there is. `tower x <cap> <word> --help` lists a word's flags.
 
@@ -141,15 +143,20 @@ Teach your words in your `guidance`, which is what workers read: use the flags, 
 **A read that serves a file** declares `"serves": "file"` and no `reply`: its handler answers `{ file }`, an absolute
 path, and the tower serves it as it serves a file a worker showed: by its media type, under the same sandbox headers,
 an html page with the frame keys appended, so the page runs at an origin of its own and reaches nothing of the
-tower's. Which paths it serves is the handler's to confine. A read path's last segment may be a rest param,
+tower's. Which paths it serves is the handler's to confine. **A read that serves bytes** (since 2.95) declares
+`"serves": "bytes"` and no `reply`: its handler answers `ReadBytes`, `{ t: 'bytes', type, bytes }`, bytes it made
+such as an archive or a chart, and the tower sends them as the body with their media type, under the headers a shown
+file of that type gets. A page takes either with `tower.blob('<cap>/<read>?…')`, `tower x` writes either to stdout,
+and `ctx.read` of a bytes read answers the same `ReadBytes`. A read path's last segment may be a rest param,
 `raw/<id>/<file...>`, which takes every segment left (one at least) joined by `/`, so a page loads what lies beside
 it by relative URL.
 
 **Calls.** `ctx.call('tower/spawn', input)` and `ctx.read('tower/conversations/<id>', params, query)` take qualified
 names, the core's under `tower/`, and reach the core, the extension itself, and what it `requires` or `wants`; anything
 else is refused until declared. `ctx.deps.<capability>` holds the same calls as functions. Each answers the reply, or an
-error as a value; a core read that serves a file (`tower/shelf/…`, `tower/collection/…`, `tower/shown/…`) answers its
-text, and refuses a file that isn't text as `invalid`. A handler's `ctx.caller` says who the call is for, and the calls
+error as a value; a core read that serves a file (`tower/shelf/…`, `tower/collection/…`, `tower/shown/…`) answers a
+text file's text, and any other file as `{ t: 'bytes', type, bytes }`: its media type and its bytes as a `Uint8Array`
+(`ReadBytes`, since 2.94), up to `READ_BYTES_LIMIT` (20 MB); a larger one is refused as `invalid`, naming its size. A handler's `ctx.caller` says who the call is for, and the calls
 it makes carry that caller one step deeper; past 8 deep a call is refused.
 
 **Stores** are declared in the manifest and named by the capability. `collections` join the floors the extension is
@@ -211,7 +218,7 @@ entry was found in (`reviews.thread:floor:<project>/<key>`). `parentOf(subject)`
 `/lib/board.js` walk and find them. `folds` declares, per subject kind, the `x` schema of its own part and the `adds`
 it contributes, both optional; a fold that only contributes declares `adds` alone. `start` returns a fold for each but
 a card's the manifest projects, `(value, ctx) => part`, pure and synchronous over frozen inputs. `value` is the thing
-itself, as the board holds it, not a `Subject` around it: `card: (card, ctx) => ({ badges: [{ text: card.callsign }] })`. After the core's
+itself, as the board holds it, not a `Subject` around it: `card: (card, ctx) => ({ badges: [{ label: card.callsign }] })`. After the core's
 board is built, each running extension folds in dependency order (card, conversations, showings, items, collections,
 shelf entries, floor, its own kinds, board), on floors where it is on, seeing only the parts of what it `requires` or
 `wants`. Its part lands at `subject.x.<cap>`, checked by its schema; its actions, badges, tidy entries, lines and

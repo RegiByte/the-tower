@@ -19,7 +19,7 @@ import { esc } from '/lib/words.js'
 export const workerTabs = (el, region, subject, { host, board, layout, kit, first }) => {
   const row = heldIn(el, 'tabs') ?? el
   const bodies = heldIn(el, 'views') ?? el
-  /** @type {Map<string, Hosted>} */
+  /** Each view mounted, by its id, in the tab body that sizes and hides it. @type {Map<string, { hosted: Hosted, body: HTMLElement }>} */
   const mounted = new Map()
   /** The view whose tab is open, or is to open once it has one. */
   let current = first ?? ''
@@ -33,15 +33,17 @@ export const workerTabs = (el, region, subject, { host, board, layout, kit, firs
   /** A mounted view says its own tally, from what it has read. @param {View} view */
   const tabHtml = (view) => {
     const before = tabOf(view)
-    const words = mounted.get(view.id)?.tab() ?? (before === 'waiting' ? undefined : before)
+    const words = mounted.get(view.id)?.hosted.tab() ?? (before === 'waiting' ? undefined : before)
     return `<button type="button" data-tab="${esc(view.id)}" aria-pressed="${view.id === current}">${esc(view.words.label)}${words?.text ? ` <small>${esc(words.text)}</small>` : ''}</button>`
   }
 
-  /** @param {View} view */
+  /** The element a view is mounted in is the view's to style, its `position` included, so the tab's place is a body around it. @param {View} view */
   const mount = (view) => {
     const body = Object.assign(document.createElement('div'), { className: 'tab-body' })
+    const el = Object.assign(document.createElement('div'), { className: 'view' })
+    body.append(el)
     bodies.append(body)
-    mounted.set(view.id, host.mountView(view, body, subject, { scale: region.scale, options: layout()[region.id]?.options?.[view.id] ?? {} }))
+    mounted.set(view.id, { body, hosted: host.mountView(view, el, subject, { scale: region.scale, options: layout()[region.id]?.options?.[view.id] ?? {} }) })
   }
 
   const draw = () => {
@@ -50,9 +52,9 @@ export const workerTabs = (el, region, subject, { host, board, layout, kit, firs
     const picked = now.find((view) => view.id === current) ?? (now.some((view) => tabOf(view) === 'waiting') ? undefined : now[0])
     if (picked) current = picked.id
     if (picked && !mounted.has(picked.id)) mount(picked)
-    for (const [id, hosted] of mounted) {
-      if (!now.some((view) => view.id === id)) (hosted.close(), hosted.el.remove(), mounted.delete(id))
-      else if (hosted.el.hidden === (id === current)) (hosted.el.hidden = id !== current, hosted.visible(id === current))
+    for (const [id, { hosted, body }] of mounted) {
+      if (!now.some((view) => view.id === id)) (hosted.close(), body.remove(), mounted.delete(id))
+      else if (body.hidden === (id === current)) (body.hidden = id !== current, hosted.visible(id === current))
     }
     morph(row, now.map(tabHtml).join(''))
   }
@@ -80,19 +82,19 @@ export const workerTabs = (el, region, subject, { host, board, layout, kit, firs
     openTab,
     update(next) {
       subject = next
-      for (const hosted of mounted.values()) hosted.update(subject)
+      for (const { hosted } of mounted.values()) hosted.update(subject)
       draw()
     },
     // Something inside the worker, such as a conversation or a line of its changes, goes to the tab that shows its kind.
     show(inside) {
       const view = views().find((v) => v.shows?.includes(inside.kind))
-      return Boolean(view && openTab(view.id) && mounted.get(view.id)?.show(inside))
+      return Boolean(view && openTab(view.id) && mounted.get(view.id)?.hosted.show(inside))
     },
     close() {
       stopArrivals()
       row.removeEventListener('click', pressed)
       bodies.removeEventListener('tab', draw)
-      for (const hosted of mounted.values()) (hosted.close(), hosted.el.remove())
+      for (const { hosted, body } of mounted.values()) (hosted.close(), body.remove())
       row.replaceChildren()
     },
   }

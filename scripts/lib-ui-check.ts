@@ -7,15 +7,18 @@
  * `<tower-menu-button>`, its submenu, its action, its focus coming back and its subject said again on an opening for
  * the same one, and one opened from a button of the page's own by ↓ and ↑, typing, a checkbox item keeping it open;
  * `<tower-split>` stepped by its keys, its size written back and held as it narrows and widens, its grip naming its
- * sized pane; `<tower-dialog>` holding a frame, closed by an Escape pressed inside the frame (`passEscapeOut`); and
- * `<tower-popover>` beside a button redrawn the same way, opened by Enter and by a click, closed by Escape, its button
- * again, a press into a frame with no script and a press outside; `<tower-toolbar>` redrawn the same way, one tab stop
+ * sized pane; `<tower-dialog>` holding a frame, closed by an Escape pressed inside the frame (`passEscapeOut`);
+ * a `<tower-menu>` inside a `<tower-dialog>`, one Escape closing the menu alone though its `openchange` bubbles
+ * through the dialog, a second the dialog; and `<tower-popover>` beside a button redrawn the same way, opened by Enter and by a click, closed by Escape, its button
+ * again, a press into a frame with no script, of another origin or of its own, and a press outside; `<tower-toolbar>` redrawn the same way, one tab stop
  * whose arrows move and wrap, its buttons' tips standing on the side its `data-tip-side` names, Tab leaving it and Shift+Tab coming back to the button focused last, Enter pressing it;
  * `<tower-collapsible>` redrawn the same way, folded
  * and unfolded by Enter and by a click on its button, folded from code with focus inside and unfolded from code; a plain
  * toast and one with an action standing in the window, still there past the time a toast leaves, its action's button
  * drawn from what `/lib` serves; `<tower-choice>` redrawn through the morph, one Tab stop whose arrow keys choose and
- * say it in `valuechange`, a press choosing too and reaching a page's click wiring; `<tower-tabs>` in a column, its
+ * say it in `valuechange`, a press choosing too and reaching a page's click wiring; `<tower-listbox multiple>` redrawn
+ * through the morph, one Tab stop whose arrows move without choosing, Space toggling, Shift with an arrow extending, a
+ * press choosing, chosen runs joined into bands and a heading sticking to its top; `<tower-tabs>` in a column, its
  * arrow keys, Home and End moving focus and Enter or Space showing a tab, a tab set from outside showing with no event,
  * its framed panel keeping its page; the settings dialog, a wheel over a theme preview scrolling its Appearance tab
  * though the scene's root chains no scroll, as the tower page's doesn't, its terminal size's preview following the size
@@ -45,7 +48,7 @@
  * which the page says. Every theme the page is offered is drawn on a tower, the sandbox's at `/r/playground/`.
  *
  * `--shots` saves a PNG of the open combobox, the menu with its submenu, the menu a button opened, the split, the
- * dialog holding a frame, the open popover, the toolbar with a tip above it and below it, the unfolded collapsible, the toasts, the choice, the tabs, the markdown editor with its toolbar and its slash list, and a document outside the page, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
+ * dialog holding a frame, the menu open inside a dialog, the open popover, the toolbar with a tip above it and below it, the unfolded collapsible, the toasts, the choice, the listbox, the tabs, the markdown editor with its toolbar and its slash list, and a document outside the page, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
  * (`rowPoint`), and `?bare` puts its frame at the window's top left, so a right-click lands on a row in either engine
  * without reading the page first.
  */
@@ -60,6 +63,7 @@ import { rowPoint, SUBJECTS } from '../renderers/playground/scenes/menu.js'
 import { POINTS } from '../renderers/playground/scenes/popover.js'
 import { POINTS as FOLD_POINTS } from '../renderers/playground/scenes/collapsible.js'
 import { POINTS as CHOICE_POINTS } from '../renderers/playground/scenes/choice.js'
+import { POINTS as LISTBOX_POINTS } from '../renderers/playground/scenes/listbox.js'
 import { freePort, sleep, withPage } from './drive.ts'
 
 const ENGINES = ['chrome', 'webkit'] as const
@@ -308,7 +312,15 @@ const SPLIT = (shots: (name: string) => Step[]): Step[] => {
 
 const ESCAPE_OUT = (shots: (name: string) => Step[]): Step[] => {
   const e = (step: string, ...args: unknown[]) => act('escape-out', step, ...args)
-  return [READY, e('open'), { wait: 300 }, e('opened'), ...shots('escape-out'), { key: 'Escape' }, { wait: 500 }, e('closed')]
+  return [READY, e('open'), { wait: 300 }, e('opened'), ...shots('escape-out'), { key: 'Escape' }, { wait: 500 }, e('closed'),
+    e('openNative', true), { wait: 300 }, { key: 'Escape' }, { wait: 500 }, e('askedNative', true),
+    e('openNative', false), { wait: 300 }, { key: 'Escape' }, { wait: 500 }, e('askedNative', false)]
+}
+
+const MENU_IN_DIALOG = (shots: (name: string) => Step[]): Step[] => {
+  const d = (step: string, ...args: unknown[]) => act('menu-in-dialog', step, ...args)
+  return [READY, d('open'), { wait: 300 }, d('focusMenu'), { key: 'Enter' }, { wait: 300 }, d('menuOpen'), ...shots('menu-in-dialog'),
+    { key: 'Escape' }, { wait: 500 }, d('menuClosed'), { key: 'Escape' }, { wait: 500 }, d('dialogClosed')]
 }
 
 const POPOVER = (shots: (name: string) => Step[]): Step[] => {
@@ -337,6 +349,15 @@ const POPOVER = (shots: (name: string) => Step[]): Step[] => {
     { wait: 500 },
     p('opened', 'trigger-press'),
     { click: POINTS.frame },
+    { wait: 500 },
+    // Headless Chrome driven over CDP (159 on) also delivers the press to the frame's element in this page, as the frame
+    // is of another origin, so the popover closes on it as on a press outside, before the window's blur. The frame of
+    // this page's origin below takes the press alone, so it checks the blur path in either engine.
+    p('closed', ['window-blur', 'focus-out', 'outside-press'], false),
+    { click: POINTS.button },
+    { wait: 500 },
+    p('opened', 'trigger-press'),
+    { click: POINTS.ownFrame },
     { wait: 500 },
     p('closed', ['window-blur', 'focus-out'], false),
     { click: POINTS.button },
@@ -438,6 +459,50 @@ const CHOICE = (shots: (name: string) => Step[]): Step[] => {
     c('stop'),
     c('ownAttributes'),
     c('errors'),
+  ]
+}
+
+const LISTBOX = (shots: (name: string) => Step[]): Step[] => {
+  const l = (step: string, ...args: unknown[]) => act('listbox', step, ...args)
+  return [
+    READY,
+    l('start'),
+    l('focusBefore'),
+    l('chosen', ['3', '4', '5', '9']),
+    l('bands'),
+    l('oneStop'),
+    { key: 'Tab' },
+    { wait: 200 },
+    l('focused', '3'),
+    { key: 'ArrowDown' },
+    { key: 'ArrowDown' },
+    { key: 'ArrowDown' },
+    { wait: 300 },
+    l('focused', '6'),
+    l('chosen', ['3', '4', '5', '9']),
+    { key: ' ' },
+    { wait: 300 },
+    l('chosen', ['3', '4', '5', '6', '9'], 'item-press'),
+    { key: 'Shift+ArrowDown' },
+    { wait: 300 },
+    l('focused', '7'),
+    l('chosen', ['3', '4', '5', '6', '7', '9'], 'list-navigation'),
+    l('bands'),
+    l('oneStop'),
+    ...shots('listbox'),
+    { key: 'Tab' },
+    { wait: 200 },
+    l('focused', 'after'),
+    { key: 'Shift+Tab' },
+    { wait: 200 },
+    l('focused', '7'),
+    { click: LISTBOX_POINTS.first },
+    { wait: 300 },
+    l('chosen', ['1', '3', '4', '5', '6', '7', '9'], 'item-press'),
+    l('stop'),
+    l('sticky'),
+    l('ownAttributes'),
+    l('errors'),
   ]
 }
 
@@ -618,7 +683,7 @@ const BRIEF = (shots: (name: string) => Step[]): Step[] => {
     { wheel: [195, 260, -4] },
     { wait: 300 },
     b('add'),
-    b('reading', 4),
+    b('reading', 5),
     ...shots('brief'),
     { click: [195, 502] },
     { wait: 300 },
@@ -915,7 +980,7 @@ const DOCUMENT = (shots: (name: string) => Step[]): Step[] => {
   return [READY, d('ready'), d('subjects'), ...shots('document')]
 }
 
-const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF }
+const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {
@@ -940,9 +1005,12 @@ async function serve() {
   return { url: `http://127.0.0.1:${port}/`, close: () => server.close() }
 }
 
-/** Runs the steps in headless Chrome, a failed check throwing. */
+/**
+ * Runs the steps in headless Chrome, a failed check throwing. The page says it is on a Mac wherever Chrome runs, as the
+ * tower only runs on one: the chords pressed are the Mac's, ⌘ for CodeMirror's Mod.
+ */
 async function inChrome(url: string, steps: Step[]) {
-  await withPage(url, { width: 900, height: 600, scale: 2 }, async (page) => {
+  await withPage(url, { width: 900, height: 600, scale: 2, platform: 'MacIntel' }, async (page) => {
     const run = async (steps: Step[]) => {
       for (const step of steps) {
         if ('eval' in step) console.log(`✔ ${step.eval}  ${JSON.stringify(await page.eval(step.eval))}`)

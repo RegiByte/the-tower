@@ -4,6 +4,9 @@ export {
   isApiError,
   spawnProblems,
 } from '../shared/api.ts'
+export {
+  READ_BYTES_LIMIT,
+} from '../shared/extensions.ts'
 export type {
   StreamFact,
 } from '../bridge/streams.ts'
@@ -29,6 +32,7 @@ export type {
   LaunchRequest,
   Mark,
   Part,
+  ReadBytes,
   Reduce,
   RunResult,
   Slot,

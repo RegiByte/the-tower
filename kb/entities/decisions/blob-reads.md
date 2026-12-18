@@ -6,11 +6,11 @@
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-18",
   "refs": [
     "hub/src/tower/tower.js",
     "hub/src/shared/shelf-page.ts#FromPage",
-    "hub/src/shelf.ts#shownServes",
+    "hub/src/shelf.ts#shownReach",
     "hub/src/shelf.ts#shelfServes",
     "hub/src/shared/markdown.ts#documentHtml",
     "hub/extensions/tower3d/renderer/src/showing.ts#posterOf",
@@ -34,8 +34,9 @@ what.
   `{t: 'blob', id, path}` ([`FromPage`](ref:hub/src/shared/shelf-page.ts#FromPage)), which `tower.relay` in the
   framing page answers. A `Blob` is structured-cloneable: it crosses `postMessage` with its MIME type. Who may read
   what is unchanged.
-- **Markdown pulls in its images.** [`shownServes`](ref:hub/src/shelf.ts#shownServes) lets a shown `.md` serve
-  the images beside or below it, and [`shelfServes`](ref:hub/src/shelf.ts#shelfServes) does the same for an `md`
+- **Markdown pulls in its images.** [`shownReach`](ref:hub/src/shelf.ts#shownReach) lets a shown `.md` serve
+  the images beside or below it, each a regular file its links leave inside the report's real folder
+  ([[agent-show]]), and [`shelfServes`](ref:hub/src/shelf.ts#shelfServes) does the same for an `md`
   shelf entry's files. Only images: showing a README doesn't open its repo.
   [`documentHtml`](ref:hub/src/shared/markdown.ts#documentHtml) rewrites a relative image's `href` to its served
   path as it parses; links are left alone, so in-page anchors and links between shelf docs keep working

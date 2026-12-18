@@ -27,7 +27,7 @@ export const elements = {
       api: "The SDK's tabs controller.",
     },
     events: {
-      valuechange: '`detail.value`: the value of the tab a viewer showed, `detail.reason` why (`item-press`, `list-navigation`). `preventDefault()` keeps the tab shown.',
+      valuechange: '`detail.value`: the value of the tab a viewer showed, `detail.reason` why (`item-press`, `list-navigation`). `preventDefault()` keeps the tab shown. One fired by an element inside it (a choice, a combobox in a panel) bubbles through it too: a listener on it checks `e.target` to hear its own alone, and before any `preventDefault()`, which would refuse the change of the element inside too.',
     },
     states: {},
   },
@@ -41,7 +41,21 @@ const PARTS = '<ui-tabs activation="manual"><ui-tabs-list></ui-tabs-list><div da
 const byValue = (parent: Element, tag: string, value: string) =>
   [...parent.children].find((el) => el.localName === tag && el.getAttribute('value') === value) as HTMLElement | undefined
 
-class TowerTabs extends HTMLElement {
+/** A `<tower-tabs>` as a script uses it. */
+export type TowerTabsElement = HTMLElement & {
+  readonly value: string | null
+  panel(value: string): HTMLElement
+  /** `undefined` until it is in the page. The SDK's controller, which the tower itself calls nothing on: cast it to use it, knowing it may change with the SDK. */
+  readonly api: object | undefined
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-tabs': TowerTabsElement
+  }
+}
+
+class TowerTabs extends HTMLElement implements TowerTabsElement {
   static observedAttributes = Object.keys(elements['tower-tabs'].attributes)
   #inner?: UiTabsElement
   #tabs = ''

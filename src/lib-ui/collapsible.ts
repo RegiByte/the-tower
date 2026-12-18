@@ -25,7 +25,7 @@ export const elements = {
       open: 'Whether it is unfolded. Setting it folds or unfolds it and fires no `openchange`.',
     },
     events: {
-      openchange: '`detail.value`: whether it unfolds or folds, `detail.reason` why (`trigger-press`, `find-in-page`). `preventDefault()` keeps it as it is.',
+      openchange: '`detail.value`: whether it unfolds or folds, `detail.reason` why (`trigger-press`, `find-in-page`). `preventDefault()` keeps it as it is. One fired by an element inside it (a menu, a combobox) bubbles through it too: a listener on it checks `e.target` to hear its own alone, and before any `preventDefault()`, which would refuse the change of the element inside too.',
     },
     states: {
       open: 'While it is unfolded.',
@@ -41,7 +41,19 @@ export const elements = {
 
 const OWNED = 'attributes'
 
-class TowerCollapsible extends HTMLElement {
+/** A `<tower-collapsible>` as a script uses it. */
+export type TowerCollapsibleElement = HTMLElement & {
+  open: boolean
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-collapsible': TowerCollapsibleElement
+    'tower-collapsible-button': HTMLElement
+  }
+}
+
+class TowerCollapsible extends HTMLElement implements TowerCollapsibleElement {
   static observedAttributes = ['open']
   #internals = this.attachInternals()
   #inner?: UiCollapsibleElement

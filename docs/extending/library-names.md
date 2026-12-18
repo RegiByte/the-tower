@@ -359,6 +359,9 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `linesOf` | `/lib/diff.js` | A text's lines; a final newline ends the last line rather than starting an empty one. |
 | `linesSubject` | `/lib/board.js` | Lines of a worker's changes, handed with its card and floor: a viewer subject, never on the board. |
 | `linkedFile` | `/lib/board.js` | The file of the same checkout that `href`, a link relative to `from` (`relativeHref` of `/lib/markdown.js`), names: its path resolved against `from`'s folder, read beside it, its type by its name, and its `#fragment`. |
+| `Listbox` | `/lib/elements.js` | What a `<tower-listbox>` draws: its entries, the values chosen, its accessible name, whether several can be chosen, and `attrs`, more attributes of the page's own written as given, already escaped. |
+| `ListboxEntry` | `/lib/elements.js` | An entry of a `<tower-listbox>`: an option, its words (what typing finds, and what it shows without `html`) and the markup it shows instead, written as given; or a heading naming the options after it, up to the next. |
+| `listboxHtml` | `/lib/elements.js` | A `<tower-listbox>`: options that stay in view, the values kept by its `valuechange` written back as `value`. |
 | `listed` | `/lib/time.js` | `a`, `a and b`, `a, b and c`. |
 | `Listener` | `/lib/machine.js` | What `Loop.subscribe` calls with each event handled and the effects its handler returned. |
 | `ListRow` | `/lib/view.js` | One row: `key` what a press on it names, `meta` what it is called besides its title (a kept item's tag and keeper, a file's name), `at` its date in epoch ms, `undefined` for a row with none. |
@@ -497,6 +500,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `rankSpawnPick` | `/lib/palette.js` | `spawnPickEntries` for `query`: with nothing typed, one group, the selected worker's floor first, then those picked lately, the latest first, then the rest in the board's order; else ranked as the palette ranks. |
 | `RateLimit` | `/lib/board.js` | One of an account's limits: its window (`kind`), the percent used and when it starts again. |
 | `RateLimitsReading` | `/lib/extension.js` | A reading of kind `tower/rate-limits`: other members of its fact are its provider's. |
+| `READ_BYTES_LIMIT` | `/lib/extension.js` | The most `ctx.read` answers of a file that isn't text, in bytes: 20 MB, the most the user lets an export take from one file. |
+| `ReadBytes` | `/lib/extension.js` | A file a core read serves, of a type that isn't text, as `ctx.read` answers it: its media type and its bytes, for a file of at most `READ_BYTES_LIMIT`. |
 | `readChanges` | `/lib/changes.js` | Reads a worker's Changes under a scope, with the viewer's marks on each repo: what the executor of the Changes' `read` (`reading`) reads. |
 | `ReadEffect` | `/lib/machine.js` | `read` asks the executor to read `slot` at `key` and dispatch `got` or `failed` with `n`; `draw` follows a read that landed or failed. |
 | `ReadEvent` | `/lib/machine.js` | What moves held reads: a slot wanted at a key or read again, and a read landing or failing. |

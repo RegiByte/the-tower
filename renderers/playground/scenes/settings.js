@@ -94,7 +94,7 @@ export const scene = {
     const board = /** @type {import('/lib/board.js').Board} */ (/** @type {unknown} */ ({
       floors: [],
       themes: {},
-      offeredThemes: {},
+      offeredThemes: { scene: ['One', 'Two'].map((title) => ({ id: `fixture/${title}`, title, picked: false })) },
       extensions: [
         {
           id: 'fixture', provides: 'fixture', version: '1.0.0', title: 'Fixture', bundled: false, state: 'started', problems: [],

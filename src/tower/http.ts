@@ -50,7 +50,7 @@
  *   GET  /shown/<id>/<path>   a file the session showed (its absolute path), or what a page it showed pulls in: anything
  *                             beside or below an html file, an image beside or below a markdown one, none of it hidden
  *   GET  /thumbnail/<id>/<path>   an image the session showed, drawn small and cached (src/thumbnails.ts)
- *   GET  /titles/shown/<id>   each file the session showed as a list names it: title, first line, when it changed
+ *   GET  /titles/shown/<id>   each file the session showed as a list names it: title, first line, when it changed, its size
  *   GET  /design.css    the design tokens as variables, and the faces
  *   GET  /lib/<module>.js   the library: what code outside the core builds on, each module a file of `src/lib/` naming its
  *                       re-exports, served like the files below and held by test/served-exports.json; `/lib/extension.js`
@@ -89,7 +89,8 @@
  */
 import { defineResource, type StartedResource } from 'braided'
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync, statSync, type Stats as FileStats } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import http from 'node:http'
 import path from 'node:path'
 import type { Writable } from 'node:stream'
@@ -104,12 +105,12 @@ import { isLive } from '../bridge/verbs.ts'
 import { changesIn, goneChangesIn } from '../changes.ts'
 import { platform } from '../platform.ts'
 import { thumbnailOf } from '../thumbnails.ts'
-import { itemPath, itemsIn, itemText, itemVersion } from '../collections.ts'
+import { itemPath, itemsIn, itemText, itemVersion, versionOf } from '../collections.ts'
 import { readLanded } from '../landed.ts'
 import { originUrl, REPO } from '../machine.ts'
 import { fontFile, packageDir } from '../packages.ts'
 import { readPatterns } from '../patterns.ts'
-import { declaredOf, defaultName, defaultRenderer, layoutReachOf, pickedThemeUrls, rendererFile, renderersOf, themeFile, themesOf, themesPicking, themeSheet, themeUrls, withLayoutProblems, type Themes } from '../renderers.ts'
+import { declaredOf, defaultName, defaultRenderer, layoutReachOf, pickedThemeUrls, rendererFile, renderersOf, themeFile, themedAs, themesOf, themesPicking, themeSheet, themeUrls, withLayoutProblems, type Themes } from '../renderers.ts'
 import { CLI_REGIONS } from '../shared/regions.ts'
 import { API_VERSION, apiError, ApiError as ApiErrorSchema, CALLER_HEADERS, ERROR_STATUS, HOOK_DEADLINE, HOOKS, isApiError, ITEM_ID, QUERIES, refusal, TRANSPORT, VERBS, VIEWER_ID, VIEWER_RENDERER, type ApiError, type ErrorCode, type Query, type RouteInput } from '../shared/api.ts'
 import { FLOWS } from '../shared/flows.ts'
@@ -120,7 +121,7 @@ import { attachJob, attachShell } from '../shared/client.ts'
 import { jobsNow } from '../bridge/jobs.ts'
 import type { JobStream } from '../shared/jobs.ts'
 import { designCss, fonts } from '../shared/design.ts'
-import { MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated } from '../shared/extensions.ts'
+import { MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated, type ReadBytes, READ_BYTES_LIMIT } from '../shared/extensions.ts'
 import { bundledClient, clientSource, isBundledDir } from '../extensions.ts'
 import { fileVersions } from '../file-versions.ts'
 import { placedOn } from '../bridge/board.ts'
@@ -130,7 +131,7 @@ import type { ShellStream } from '../shared/terms.ts'
 import { MEDIA_TYPES, mediaTypeOf, THUMBNAIL_TYPES, UNKNOWN_TYPE } from '../shared/media.ts'
 import { tagOf } from '../shared/tags.ts'
 import { headlineOf, titled, type Headline } from '../shared/titles.ts'
-import { shelfFiles, shelfServes, shownServes } from '../shelf.ts'
+import { realBeside, shelfFiles, shelfServes, shownReach } from '../shelf.ts'
 import { readConfig as readConfigFile } from '../system.ts'
 import { logFileOf, readLog, turnEvents } from '../tail.ts'
 import { landingOf, WorktreeError } from '../worktrees.ts'
@@ -284,8 +285,10 @@ export const httpServer = defineResource({
      * no script at the tower's origin and which a browser won't play or open as a sandboxed document, a type the browser
      * may not second-guess.
      */
-    const sandboxed = (file: string): http.OutgoingHttpHeaders =>
-      /^(video\/|audio\/|application\/pdf$)/.test(mediaTypeOf(file)) ? { 'x-content-type-options': 'nosniff' } : { 'content-security-policy': SHELF_SANDBOX }
+    const sandboxedAs = (type: string): http.OutgoingHttpHeaders =>
+      /^(video\/|audio\/|application\/pdf$)/.test(type) ? { 'x-content-type-options': 'nosniff' } : { 'content-security-policy': SHELF_SANDBOX }
+
+    const sandboxed = (file: string) => sandboxedAs(mediaTypeOf(file))
 
     /**
      * A viewer that stops reading (a suspended tab, a frozen web view) is closed once it has read nothing of what waits
@@ -651,11 +654,8 @@ export const httpServer = defineResource({
         const full = rendererFile(renderer, file || renderer.entry)
         if (!full || !statSync(full, { throwIfNoEntry: false })?.isFile()) return fail(res, 'not_found', `The renderer "${name}" serves no "${file}"`)
         if (mediaTypeOf(full) !== 'text/html') return keptFile(req, res, full, ANY_ORIGIN)
-        return preloaded(req, res, renderer, `/r/${name}/${file}`, full, themeUrls(themesNow(config))[themesAs(renderer)] ?? [])
+        return preloaded(req, res, renderer, `/r/${name}/${file}`, full, themeUrls(themesNow(config))[themedAs(renderer)] ?? [])
       })
-
-    /** The renderer whose themes `renderer` draws in: its `themesOf`, else its own. */
-    const themesAs = (renderer: Renderer) => declaredOf(renderer)?.themesOf ?? renderer.name
 
     /** Each renderer's themes as the config and the accepted extensions give them now. */
     const themesNow = (config: Config): Themes => themesOf(config, offeredThemes(extensions.accepted()))
@@ -727,7 +727,7 @@ export const httpServer = defineResource({
      */
     async function preloaded(req: http.IncomingMessage, res: http.ServerResponse, renderer: Renderer, url: string, file: string, themes: string[]) {
       const read = withThemesOf(readFileSync(file, 'utf8'), renderer)
-      const html = themes.length ? withThemes(read, themesAs(renderer), themes) : read
+      const html = themes.length ? withThemes(read, themedAs(renderer), themes) : read
       const own = `/r/${renderer.name}/`
       const textOf = (module: string) => {
         if (!module.startsWith(own)) return moduleText(module)
@@ -818,12 +818,23 @@ export const httpServer = defineResource({
       return json(items.map((item) => headlineOf(item.id, tagOf(item.id), titled(item.id) ? itemText(paths, item) : undefined, item.modifiedAt)) satisfies Reads['titles/collection/<project>/<collection>'])
     }
 
-    /** A file a worker showed, sandboxed like a shelf's. */
+    /**
+     * A file a worker showed, or one a page it showed pulls in, sandboxed like a shelf's: `not_found` when nothing it
+     * showed serves the path or the file is gone, `refused` saying why when the shown read's rule keeps it from the
+     * tower. A file an html page pulls in is read with its links followed, so a page's assets linked in from elsewhere
+     * load.
+     */
     function shownFile(id: string, file: string): ReadReply {
       const session = system.session(id)
       if (!session) return failed('not_found', `No session "${id}"`)
-      if (!shownServes(session.facts.shown, file)) return failed('not_found', `${id} showed no "${file}"`)
-      if (!existsSync(file)) return failed('not_found', `"${file}" is gone`)
+      const reach = shownReach(session.facts.shown, file)
+      if (!reach) return failed('not_found', `${id} showed no "${file}"`)
+      const found =
+        reach.t === 'shown' ? shownStat(file)
+          : reach.pages.some((page) => path.extname(page) === '.html') ? regularAt(file, file)
+            : reportStat(reach.pages, file)
+      if (found.t === 'gone') return failed('not_found', `"${file}" is gone`)
+      if (found.t === 'refused') return failed('refused', found.why)
       return { t: 'file', file }
     }
 
@@ -837,15 +848,94 @@ export const httpServer = defineResource({
       return { t: 'file', file: await thumbnailOf(drawThumbnail, paths.cache, file) }
     }
 
-    /** Each file the session showed as a list names it, by its path (`Headline`), newest first, each once; a file since gone left out. */
+    /** Whether a file system error is the tower being refused (its permissions, a folder macOS keeps from it), not a file gone. */
+    const isRefusal = (err: unknown) => (err as NodeJS.ErrnoException).code === 'EACCES' || (err as NodeJS.ErrnoException).code === 'EPERM'
+
+    /** A shown file's text, or none when the tower is refused it: one such file costs only its own title. */
+    const textIfReadable = (file: string): string | undefined => {
+      try {
+        return readFileSync(file, 'utf8')
+      } catch (err) {
+        if (isRefusal(err)) return undefined
+        throw err
+      }
+    }
+
+    /** What a look at a path found: what it answered, nothing there, or why the tower can't look. */
+    type Looked<T> = { t: 'at'; at: T } | { t: 'gone' } | { t: 'refused'; why: string }
+
+    /**
+     * A file system call at a path a shown file is read at: `gone` when nothing is there, refused when the tower may not
+     * look or the links on the path loop; any other error fails the read.
+     */
+    const look = <T>(call: () => T): Looked<T> => {
+      try {
+        return { t: 'at', at: call() }
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code
+        if (code === 'ENOENT' || code === 'ENOTDIR') return { t: 'gone' }
+        if (isRefusal(err) || code === 'ELOOP') return { t: 'refused', why: (err as Error).message }
+        throw err
+      }
+    }
+
+    /** What a file that is no regular file is, as a refusal names it. */
+    const kindOf = (stat: FileStats) =>
+      stat.isSymbolicLink() ? 'a link' : stat.isDirectory() ? 'a folder' : stat.isFIFO() ? 'a FIFO' : stat.isSocket() ? 'a socket' : stat.isCharacterDevice() || stat.isBlockDevice() ? 'a device' : 'no regular file'
+
+    /** Refused, as no regular file: reading a FIFO or a device would hold the tower, and a folder has no bytes to serve. */
+    const irregular = (file: string, stat: FileStats): Looked<FileStats> => ({ t: 'refused', why: `"${file}" is ${kindOf(stat)}: the shown read serves regular files alone` })
+
+    /**
+     * A shown file's stat, as the shown read serves it: a regular file still at the real path it was shown at. `tower
+     * show` names a file by its real path, so a link anywhere on that path was put there since, the file or a folder
+     * above it, and is refused, not followed; a folder moved with a link left in its place refuses its showings too.
+     */
+    const shownStat = (file: string): Looked<FileStats> => {
+      const real = look(() => realpathSync(file))
+      if (real.t !== 'at') return real
+      if (real.at !== file) return { t: 'refused', why: `"${file}" leads to ${real.at} now, through a link put on its path since it was shown: show the file again` }
+      return regularAt(file, file)
+    }
+
+    /** The stat of the regular file at `real`, the path `file` is read at, its links followed. */
+    const regularAt = (file: string, real: string): Looked<FileStats> => {
+      const stat = look(() => statSync(real))
+      if (stat.t !== 'at') return stat
+      return stat.at.isFile() ? stat : irregular(file, stat.at)
+    }
+
+    /**
+     * The stat of a file only shown markdown reports pull in, as the shown read serves it: a regular file its links lead
+     * to inside the real folder of one of the reports, in nothing hidden there. A link beside a report may lead anywhere,
+     * among content the worker didn't write, and a report's images leave the tower in exports.
+     */
+    const reportStat = (reports: string[], file: string): Looked<FileStats> => {
+      const real = look(() => realpathSync(file))
+      if (real.t !== 'at') return real
+      const dirs = [...new Set(reports.map((report) => realpathSync(path.dirname(report))))]
+      if (!dirs.some((dir) => realBeside(dir, real.at))) {
+        return { t: 'refused', why: `"${file}" leads to ${real.at}, outside ${dirs.join(' and ')} or hidden in it: a shown report pulls in files of its own real folder alone` }
+      }
+      return regularAt(file, real.at)
+    }
+
+    /**
+     * Each file the session showed as a list names it, by its path (`Headline`), newest first, each once; a file since
+     * gone left out, one the tower can't read or look at named by its file name.
+     */
     function shownTitles(id: string): ReadReply {
       const session = system.session(id)
       if (!session) return failed('not_found', `No session "${id}"`)
       const targets = [...new Set(session.facts.shown.filter((s) => s.kind === 'file').map((s) => s.target).reverse())]
+      const nameOf = (file: string) => path.basename(file).replace(/\.[^.]+$/, '')
       return json(
-        targets.flatMap((file): Headline[] =>
-          existsSync(file) ? [headlineOf(file, path.basename(file).replace(/\.[^.]+$/, ''), titled(file) ? readFileSync(file, 'utf8') : undefined, itemVersion(file))] : [],
-        ) satisfies Reads['titles/shown/<id>'],
+        targets.flatMap((file): Reads['titles/shown/<id>'] => {
+          const stat = shownStat(file)
+          if (stat.t === 'gone') return []
+          if (stat.t === 'refused') return [{ id: file, title: nameOf(file), line: '', refused: stat.why }]
+          return [{ ...headlineOf(file, nameOf(file), titled(file) ? textIfReadable(file) : undefined, versionOf(stat.at)), size: stat.at.size }]
+        }) satisfies Reads['titles/shown/<id>'],
       )
     }
 
@@ -870,6 +960,10 @@ export const httpServer = defineResource({
       mediaTypeOf(file) === 'text/html' && !scriptRead(req)
         ? serveBytes(res, file, sandboxed(file), (f) => readFileSync(f, 'utf8') + FRAME_KEYS_TAG)
         : serveFile(res, file, sandboxed(file))
+
+    /** Bytes a read made, sent as they are with their type, under the headers a shown file of that type gets. */
+    const serveMade = (res: http.ServerResponse, { type, bytes }: ReadBytes) =>
+      res.writeHead(200, { 'content-type': type, 'content-length': bytes.byteLength, ...FRESH, ...sandboxedAs(type) }).end(bytes)
 
     /** Media whose format is compressed already: gzip would spend the work and save nothing. */
     const COMPRESSED = /^(image\/(?!svg)|video\/|audio\/|font\/)/
@@ -954,13 +1048,20 @@ export const httpServer = defineResource({
 
     const isText = (type: string) => type.startsWith('text/') || TEXT_TYPES.has(type)
 
-    /** A read's reply as an extension takes it: a copy of the body, or a text file's text as written; a file of any other type is refused, its bytes left to HTTP. */
-    const taken = (reply: ReadReply): unknown => {
+    /**
+     * A read's reply as an extension takes it: a copy of the body, a text file's text as written, or any other file's
+     * bytes with its media type, read without holding the tower and refused past `READ_BYTES_LIMIT`.
+     */
+    const taken = async (reply: ReadReply): Promise<unknown> => {
       if (reply.t === 'json') return JSON.parse(JSON.stringify(reply.body))
-      if (!statSync(reply.file, { throwIfNoEntry: false })?.isFile()) return apiError('not_found', `"${reply.file}" is not a file`)
+      const stat = statSync(reply.file, { throwIfNoEntry: false })
+      if (!stat?.isFile()) return apiError('not_found', `"${reply.file}" is not a file`)
       const type = mediaTypeOf(reply.file)
-      if (!isText(type)) return apiError('invalid', `"${reply.file}" is ${type}, not text: ctx.read answers a file's text, and GET of the read's path over HTTP serves its bytes`)
-      return readFileSync(reply.file, 'utf8')
+      if (isText(type)) return readFileSync(reply.file, 'utf8')
+      const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
+      if (stat.size > READ_BYTES_LIMIT) return apiError('invalid', `"${reply.file}" holds ${mb(stat.size)}, past the ${mb(READ_BYTES_LIMIT)} ctx.read answers of a file that isn't text: GET of the read's path over HTTP serves it whole`)
+      const buf = await readFile(reply.file)
+      return { t: 'bytes', type, bytes: new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) } satisfies ReadBytes
     }
 
     const isMux = (name: string): name is keyof typeof TRANSPORT => Object.hasOwn(TRANSPORT, name)
@@ -1277,6 +1378,7 @@ export const httpServer = defineResource({
       deprecate(res, dispatch.deprecationOf(cap, found.name))
       const answer = await dispatch.read(cap, found.name, found.params, Object.fromEntries(new URLSearchParams(search)), callerOf(req))
       if (found.serves === 'file' && !isApiError(answer)) return serveSandboxed(req, res, (answer as { file: string }).file)
+      if (found.serves === 'bytes' && !isApiError(answer)) return serveMade(res, answer as ReadBytes)
       send(res, answer)
     }
 
@@ -1290,7 +1392,7 @@ export const httpServer = defineResource({
       const entry = READS.find((e): e is Extract<(typeof READS)[number], ApiRoute> => 'read' in e && e.read === name)
       if (!entry) return apiError('not_found', `The core has no read "${name}": \`tower api\` lists them`)
       try {
-        return taken(await answered(entry, params, query, caller))
+        return await taken(await answered(entry, params, query, caller))
       } catch (err) {
         return errorOf(err)
       }

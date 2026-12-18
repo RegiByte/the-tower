@@ -528,6 +528,7 @@
       "bundled.autotidy",
       "bundled.chat",
       "bundled.drafts",
+      "bundled.exports",
       "bundled.floors",
       "bundled.guides",
       "bundled.inbox",
@@ -1847,6 +1848,9 @@
         "drawerHtml": {
           "since": "2.71"
         },
+        "listboxHtml": {
+          "since": "2.93"
+        },
         "menuHtml": {
           "since": "2.44"
         },
@@ -1894,6 +1898,12 @@
         "DrawerSide": {
           "since": "2.71"
         },
+        "Listbox": {
+          "since": "2.93"
+        },
+        "ListboxEntry": {
+          "since": "2.93"
+        },
         "PopoverPlace": {
           "since": "2.44"
         },
@@ -1905,6 +1915,9 @@
     "/lib/extension.js": {
       "runtime": "server",
       "values": {
+        "READ_BYTES_LIMIT": {
+          "since": "2.94"
+        },
         "apiError": {
           "since": "2.0"
         },
@@ -1972,6 +1985,9 @@
         },
         "RateLimitsReading": {
           "since": "2.0"
+        },
+        "ReadBytes": {
+          "since": "2.94"
         },
         "Reduce": {
           "since": "2.0"
@@ -3564,6 +3580,50 @@
           },
           "opened": {
             "since": "2.77"
+          }
+        },
+        "states": {}
+      }
+    },
+    "/lib-ui/listbox.js": {
+      "tower-listbox": {
+        "attributes": {
+          "disabled": {
+            "since": "2.93"
+          },
+          "label": {
+            "since": "2.93"
+          },
+          "multiple": {
+            "since": "2.93"
+          },
+          "options": {
+            "since": "2.93"
+          },
+          "value": {
+            "since": "2.93"
+          }
+        },
+        "properties": {
+          "api": {
+            "since": "2.93"
+          },
+          "focusOn": {
+            "since": "2.93"
+          },
+          "reveal": {
+            "since": "2.93"
+          },
+          "value": {
+            "since": "2.93"
+          }
+        },
+        "events": {
+          "highlight": {
+            "since": "2.93"
+          },
+          "valuechange": {
+            "since": "2.93"
           }
         },
         "states": {}

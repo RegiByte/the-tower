@@ -60,6 +60,11 @@
       "scope": "project",
       "description": "A page of its own, below its pages folder."
     },
+    "stamp/<project>": {
+      "serves": "bytes",
+      "scope": "project",
+      "description": "Bytes it makes: the floor's name between two markers."
+    },
     "beats/<project>": {
       "reply": {
         "type": "object",

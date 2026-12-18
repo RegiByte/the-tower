@@ -127,15 +127,18 @@ Modules are imported by their whole address, so a host works in a classic script
 `ask(text, verb)` in `/lib/chrome.js` is a confirm dialog for any renderer (lend it as `confirm: ask`), and `asking()`
 says whether it waits, so your keys stand back.
 
-**Where a view's element stands.** A view at `pane` scale wants an element of a set height that is a flex column, in a
-parent with `position: relative`: `tower/terminal` fills the nearest positioned parent, and the whole page where there
-is none. The place a worker view marks for its tabs' views (`data-holds="views"`) is positioned, so a tab's element
-fills it:
+**Where a view's element stands.** The element you hand to `mountView` is the view's to style: its CSS may set the
+element's own `position` or `display`, and outweighs yours. So give each view an element of its own, and put what
+places, sizes or hides it on a parent of yours. A view at `pane` scale wants that element to be a flex column of a set
+height, in a parent that is positioned: `tower/terminal` fills the nearest positioned parent, and the whole page where
+there is none. The place a worker view marks for its tabs' views (`data-holds="views"`) is positioned, so a tab's body
+fills it, with the view's element in the body:
 
 ```css
-.main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; } /* the main pane's view */
+.main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; } /* the main pane */
 .tab-body { position: absolute; inset: 0; display: flex; flex-direction: column; }           /* a tab's, in that place */
 .tab-body[hidden] { display: none; }
+.view { flex: 1; min-height: 0; display: flex; flex-direction: column; }                     /* the view's, in either */
 ```
 
 **What the core's views ask of `run` and `display`.** A view gets no answer it can draw when your kit does nothing, so
@@ -165,8 +168,10 @@ mounts the first time it is opened and then stays mounted, told `visible(false)`
 only while seen stops there. A view on `card` has a tab where its `tab` export answers (`TabWords`, `Tab` in
 `/lib/view.js`); a mounted view's `tab()` answers from what it read, and it dispatches a bubbling `tab` event on its
 host when that changes. `show(subject)` reaches a tab through the card: `display` of a conversation opens the Brief, of
-lines (`linesSubject`) Changes at them, of a showing its tab. The core's `tower/shown` is offered in `card.panes` too;
-the page's own layout hides it, and naming it in `card.panes`' `order` shows it again.
+lines (`linesSubject`) Changes at them, of a showing its tab. The core's `tower/shown`, a list of what the
+worker showed, is offered in `card.panes` on every worker, one that showed nothing included. The page's own layout hides
+it, since each showing has its tab, and so does Atrium's, where the Brief says what was shown; naming it in
+`card.panes`' `order` shows it again.
 
 **Answering a wait.** While its worker waits on a permission, a question, a plan or the trust screen, the Brief holds
 the form that answers it in its composer's place, with nothing for your renderer to write (since 2.90). The worker view
@@ -441,7 +446,10 @@ fires the trigger again changes nothing.
 
 **The author's loop.** `tower extensions check <dir>` reads a folder as the tower would, resolves it against the
 running tower's extensions, and starts it in a throwaway process whose ctx reaches nothing, to say whether `start`
-returns what the manifest declares. `tower extensions freeze <dir>` writes its `contract.json`: its verbs, reads,
+returns what the manifest declares. It then runs the folds `start` returned on the running tower's board, with stores
+nothing was written to, so a fold that returns what the tower would refuse is an error before the tower runs it. One
+that throws is a warning, since the check's empty ctx may be why; one the board has no subject for is a note. With no
+tower running, no fold is run. `tower extensions freeze <dir>` writes its `contract.json`: its verbs, reads,
 facts, stream codes, collections and client modules' exports (`client.<module>#<export>`) at its major. At load, a name
 listed there and gone from the manifest at the same major is a `contract` warning (an error for a bundled extension),
 and an extension replacing a bundled capability must hold every name of the bundled one's `contract.json` at the major
