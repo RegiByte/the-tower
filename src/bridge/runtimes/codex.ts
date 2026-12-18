@@ -71,11 +71,15 @@ export const STATE = '\x1b]7501;state='
 const FAILED = `${STATE}error:app=codex`
 
 /**
- * Codex can settle a PermissionRequest automatically. Only a blocked state after the
- * hook shows a dialog. The next state closes it, even when the allowed call runs for minutes. A queued
- * question has no such states. A missed close leaves the ask to its call's end.
+ * Codex can settle a PermissionRequest automatically. Only a blocked state naming a permission (`kind=permission`),
+ * after the hook, shows its dialog; a question's dialog is its call's own ask. The next state that isn't blocked closes
+ * the dialog, even when the allowed call runs for minutes. A queued question has no such states. A missed close leaves
+ * the ask to its call's end.
  */
-const DIALOG = /\x1b\]7501;state=([a-z]+):app=codex/g
+const DIALOG = /\x1b\]7501;state=([a-z]+):app=codex(?::kind=([a-z]+))?/g
+
+const dialogOf = ([, state, kind]: RegExpMatchArray): Happening[] =>
+  state !== 'blocked' ? [{ t: 'ask.closed' }] : kind === 'permission' ? [{ t: 'ask.shown' }] : []
 
 type Usage = { input_tokens: number; cached_input_tokens: number; cache_write_input_tokens: number; output_tokens: number }
 
@@ -151,7 +155,7 @@ const happeningsOf = (hook: ModEvent): Happening[] => {
  */
 const outputOf = (output: string): Happening[] => [
   ...(screenText(output).includes(COMPOSER) ? [{ t: 'composer.drawn' } as const] : []),
-  ...Array.from(output.matchAll(DIALOG), ([, state]) => ({ t: state === 'blocked' ? 'ask.shown' : 'ask.closed' }) as const),
+  ...Array.from(output.matchAll(DIALOG)).flatMap(dialogOf),
   ...(output.includes(FAILED) ? [{ t: 'turn.ended', reason: 'error' } as const] : []),
 ]
 
