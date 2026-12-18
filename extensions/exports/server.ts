@@ -1,13 +1,11 @@
 import { createHash } from 'node:crypto'
-import { realpath, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import path from 'node:path'
 import { workerNamed } from '/lib/board.js'
 import { mediaTypeOf } from '/lib/files.js'
 import type { Brief } from '/lib/brief.js'
 import { apiError, isApiError, READ_BYTES_LIMIT, type ApiError, type CallCtx, type ReadBytes, type Start } from '/lib/extension.js'
 import { documentOf, lastShown, nameOf, placesOf, readsText, sealOf, shownIn, unsealed, type Document, type Found as Stated, type Shown } from './files.ts'
-import { assetSeal, drawnRefs, EMBED_TOTAL_LIMIT, overTotal, placeOf, sniffed, versionOf, type Asset } from './assets.ts'
+import { assetSeal, drawnRefs, realInside, EMBED_TOTAL_LIMIT, overTotal, placeOf, sniffed, versionOf, type Asset } from './assets.ts'
 import { history, rowsOf } from './history.ts'
 import { html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
 import { markdown } from './markdown.ts'
@@ -246,17 +244,6 @@ const sealed = (p: Projection, entries: Sealed[], given: string | undefined) => 
 }
 
 type Embedded = Asset & { type?: string; bytes?: Uint8Array }
-
-/**
- * Where a file a report points at really is, when it is a regular file inside the report's real folder: the shown
- * read's rule is by path, and a link beside the report may lead anywhere. Undefined when it isn't there at all.
- */
-const realInside = async (report: string, file: string) => {
-  const real = await realpath(file).catch((e: NodeJS.ErrnoException) => (e.code === 'ENOENT' || e.code === 'ENOTDIR' ? undefined : Promise.reject(e)))
-  if (real === undefined) return undefined
-  const rel = path.relative(await realpath(path.dirname(report)), real)
-  return !rel.startsWith('..') && !path.isAbsolute(rel) && !rel.split(path.sep).some((part) => part.startsWith('.')) && (await stat(real)).isFile()
-}
 
 /**
  * One image a report embeds, read through the report's showing when the shown read's rule serves it, and only when it

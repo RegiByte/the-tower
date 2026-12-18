@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { drawnRefs, EMBED_TOTAL_LIMIT, overTotal, placeOf, sniffed } from '../extensions/exports/assets.ts'
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { drawnRefs, EMBED_TOTAL_LIMIT, overTotal, placeOf, realInside, sniffed } from '../extensions/exports/assets.ts'
 import { documentOf, handleOf, shownIn } from '../extensions/exports/files.ts'
 import type { history } from '../extensions/exports/history.ts'
 import { html, reportHtml, safeToken, TOKEN_NAMES } from '../extensions/exports/html.ts'
@@ -104,4 +107,25 @@ test('a report draws and lists the same images: references and angled destinatio
   assert.match(page, /<a href="https:\/\/x\.test" title="t  post"[^>]*>l<\/a>/, 'a placeholder in a title is dropped')
   assert.match(page, /<code>!\[code\]\(c\.png\)<\/code>/)
   assert.doesNotMatch(page, /!<a|&#33;|\uE000/)
+})
+
+test('an image a report points at is embedded only as a regular file inside the report\'s real folder', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'exports-'))
+  try {
+    const dir = path.join(root, 'reports'), report = path.join(dir, 'r.md')
+    await mkdir(path.join(dir, 'img'), { recursive: true })
+    await writeFile(report, '# r\n')
+    await writeFile(path.join(dir, 'img', 'a.png'), 'x')
+    await writeFile(path.join(root, 'secret.txt'), 'x')
+    await symlink(path.join(root, 'secret.txt'), path.join(dir, 'out.png'))
+    await symlink(path.join(dir, 'loop.png'), path.join(dir, 'loop.png'))
+    await symlink(path.join(dir, 'img'), path.join(dir, 'dir.png'))
+    assert.equal(await realInside(report, path.join(dir, 'img', 'a.png')), true)
+    assert.equal(await realInside(report, path.join(dir, 'gone.png')), undefined)
+    assert.equal(await realInside(report, path.join(dir, 'out.png')), false, 'a link out of the folder')
+    assert.equal(await realInside(report, path.join(dir, 'loop.png')), false, 'a link loop')
+    assert.equal(await realInside(report, path.join(dir, 'dir.png')), false, 'a folder')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
 })
