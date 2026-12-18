@@ -19,7 +19,7 @@
  *
  * A denial takes no reason. A digit or a permission's letter picks and confirms at once, so neither is sent.
  */
-import type { AskTable, Dialog, DialogKeys, DialogOption, ScreenGrid } from '../asks.ts'
+import type { AskTable, Dialog, DialogAbout, DialogKeys, DialogOption, ScreenGrid } from '../asks.ts'
 import type { AskKind } from '../events.ts'
 
 type Row = ScreenGrid['rows'][number]
@@ -32,6 +32,9 @@ const NOTES = /^\s*›\s+(?!\d+\.\s)(.*?)\s*$/
 const OTHER = 'None of the above'
 const PICK_KEY = /\s+\((?:[a-z]|esc)\)$/
 const COMMAND = /^\s*\$ /
+const TITLE = /^\s*Would you like to .*\?\s*$/
+const RUN_TITLE = /Would you like to run the following command\?/
+const CUT = /^\[…\s*\d+ lines?\]/
 
 const dim = (row: Row, column: number) => row.styles[column]?.endsWith('d') === true
 
@@ -67,14 +70,23 @@ const permissionLabel = (rows: Row[], option: Numbered, until: number): string =
 }
 
 /**
- * The command a permission's dialog asks to run: the last `$ ` row above its options and the rows it wraps onto, up to
- * a blank one. A dialog about something else draws none.
+ * What a permission's dialog asks about, from its title (`Would you like to … ?`) down to its options. To run a command:
+ * its lines from the first `$ ` row below the title, blank lines among them, marked cut where Codex draws a tall one's
+ * first lines and `[… N lines] ⌃a view all` (N is not the lines left out: 68 for 33 on 0.178.0). Anything else, or a
+ * command with no `$ ` row: what the dialog draws.
  */
-const commandAbove = (rows: Row[], options: number): string | undefined => {
-  const from = rows.findLastIndex((row, y) => y < options && COMMAND.test(row.text))
-  if (from === -1) return undefined
-  const end = rows.findIndex((row, y) => y > from && !row.text.trim())
-  return rows.slice(from, end === -1 ? options : Math.min(end, options)).map((row) => row.text.trim()).join(' ').replace(COMMAND, '')
+const aboutAbove = (rows: Row[], options: number): DialogAbout => {
+  const title = rows.findLastIndex((row, y) => y < options && TITLE.test(row.text))
+  const drawn = rows.slice(title + 1, options).map((row) => row.text.trim())
+  const shows = () => ({ t: 'other' as const, shows: [title === -1 ? '' : rows[title].text.trim(), ...drawn.filter(Boolean)].filter(Boolean).join(' ') })
+  if (title === -1 || !RUN_TITLE.test(rows[title].text)) return shows()
+  const from = rows.findIndex((row, y) => y > title && y < options && COMMAND.test(row.text))
+  if (from === -1) return shows()
+  const lines = rows.slice(from, options).map((row) => row.text.trim())
+  while (lines.length && !lines.at(-1)) lines.pop()
+  const cut = CUT.test(lines.at(-1) ?? '')
+  if (cut) lines.pop()
+  return { t: 'command', command: lines.join('\n').replace(COMMAND, ''), ...(cut && { cut: true as const }) }
 }
 
 const readPermission = (rows: Row[]): Dialog | undefined => {
@@ -84,8 +96,7 @@ const readPermission = (rows: Row[]): Dialog | undefined => {
   if (!options) return undefined
   const at = highlighted(options)
   if (at === -1) return undefined
-  const command = commandAbove(rows, options[0].y)
-  return { options: options.map((o, i) => ({ label: permissionLabel(rows, o, options[i + 1]?.y ?? hint) })), at, ...(command !== undefined && { command }) }
+  return { options: options.map((o, i) => ({ label: permissionLabel(rows, o, options[i + 1]?.y ?? hint) })), at, about: aboutAbove(rows, options[0].y) }
 }
 
 /** An option's label, up to the gap before its description. */

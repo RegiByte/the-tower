@@ -161,10 +161,16 @@ export type DialogOption = { label: string; text?: string; checked?: boolean; su
  * `clipped`: the screen is too short to draw every option, so one not read may still be there. `closed`: a queued
  * question the runtime draws as a line until a key opens it (`DialogKeys.show`), with no option to read before.
  * `question`: the text of the question shown, or its last lines, where the runtime moves on to the next one before it
- * says the last was answered. `command`: the command a permission's dialog asks to run, as drawn, where the runtime
- * shows its dialogs one after another and its ask may name another call than the one on screen.
+ * says the last was answered. `about`: what a permission's dialog asks about, where the runtime shows its dialogs one
+ * after another and its ask may name another call than the one on screen (`DialogAbout`).
  */
-export type Dialog = { options: DialogOption[]; at: number; tabs?: { at: number; count: number; unreviewed?: true }; review?: string[]; several?: true; clipped?: true; closed?: true; question?: string; command?: string }
+export type Dialog = { options: DialogOption[]; at: number; tabs?: { at: number; count: number; unreviewed?: true }; review?: string[]; several?: true; clipped?: true; closed?: true; question?: string; about?: DialogAbout }
+
+/**
+ * What a permission's dialog asks about: a command it asks to run, as drawn, its first lines only where the dialog cuts
+ * it short (`cut`), or anything else, said by what it draws (`shows`).
+ */
+export type DialogAbout = { t: 'command'; command: string; cut?: true } | { t: 'other'; shows: string }
 
 /**
  * The keys a runtime's dialogs take. `nextQuestion`: to the next question, where a key moves there (else its submit
@@ -374,12 +380,31 @@ export const otherQuestion = (dialog: Dialog | undefined, asked: BoardAskCall | 
     : refuse('not_shown', `Its screen shows another question, "${dialog.question}": this one may be answered already`)
 }
 
-/** Why the permission dialog on screen isn't the one that asks `asked`, where it says which command it asks to run. */
-export const otherCommand = (dialog: Dialog | undefined, asked: BoardAskCall | undefined): Move | undefined => {
-  if (dialog?.command === undefined || asked?.t !== 'permission' || asked.touches.t !== 'command') return undefined
-  return reads(dialog.command, asked.touches.value)
+/** Whether a dialog's command, as drawn, is `command`: whole, or, cut short, its first lines and not all of them. */
+const drawsCommand = ({ command: drawn, cut }: { command: string; cut?: true }, command: string) => {
+  if (!cut) return reads(drawn, command)
+  const lines = command.split('\n')
+  return lines.some((_, n) => n > 0 && n < lines.length && reads(drawn, lines.slice(0, n).join('\n')))
+}
+
+/** A command as a refusal names it: its first line, marked when it has more. */
+const named = (command: string, cut: boolean) => {
+  const [first, ...rest] = command.split('\n')
+  return rest.length || cut ? `${first} …` : first
+}
+
+/**
+ * Why the permission dialog on screen isn't the one that asks `asked`, where it says what it asks about: a command
+ * answers only the ask about the command it draws, whole, or its first lines and how many it leaves out; any other
+ * dialog, or an ask about anything but a command, can't be told to be the one asked, and is refused.
+ */
+export const otherPermission = (dialog: Dialog | undefined, asked: BoardAskCall | undefined): Move | undefined => {
+  if (dialog?.about === undefined) return undefined
+  const about = dialog.about
+  if (about.t === 'other') return refuse('mismatch', `Its dialog asks about something other than a command, "${about.shows}": answer it in its terminal`)
+  return asked?.t === 'permission' && asked.touches.t === 'command' && drawsCommand(about, asked.touches.value)
     ? undefined
-    : refuse('mismatch', `Its dialog asks to run another command, "${dialog.command}": answer it in its terminal`)
+    : refuse('mismatch', `Its dialog asks to run another command, "${named(about.command, about.cut === true)}": answer it in its terminal`)
 }
 
 /** The next key towards `answer` on the dialog the screen shows, or why there is none. */
