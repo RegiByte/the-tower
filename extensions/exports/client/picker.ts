@@ -1,69 +1,250 @@
 import '/lib-ui/dialog.js'
+import '/lib-ui/listbox.js'
 import type { Tower } from '/lib/client.js'
+import { listboxHtml, type ListboxEntry } from '/lib/elements.js'
+import { mediaTypeOf } from '/lib/files.js'
 import { loop } from '/lib/machine.js'
-import { copyText } from '/lib/view.js'
+import { copyText, ICON } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import type { rowsOf } from '../history.ts'
-import { gestures, type Selection, type Gesture, type Effect } from './selection.ts'
+import { gestures, runsOf, type Selection, type Gesture, type Effect, type Run } from './selection.ts'
 
 type Rows = ReturnType<typeof rowsOf>
+type Row = Rows[number]
 type Index = { session: string; callsign: string; digest: string; rows: Rows }
 type Target = { kind: 'card'; value: { id: string } }
   | { kind: 'conversation'; value: { card: string; id: string } }
   | { kind: 'said'; value: { card: string; conversation: string; startedAt: number } }
 
-const parts = { prompts: 'Prompts', words: 'Intermediate words', answers: 'Answers and errors', peers: 'Sent messages', tools: 'Tool summaries', timing: 'Timing', shown: 'Shown references' }
+/** A file shown by the worker, as `exports/documents` lists it. */
+type Document = {
+  handle: string
+  kind: 'markdown' | 'image' | 'text' | 'html' | 'other'
+  mediaType: string
+  name: string
+  where: string
+  titles: string[]
+  showings: { n: number; at: number }[]
+  state: 'current' | 'changed' | 'missing'
+  selectable: boolean
+  thumbnail?: string
+}
+
+/** What may travel with the chosen turns, in the order the pills show them, and which travel at first. */
+const PARTS = [
+  { key: 'prompts', label: 'Prompts' },
+  { key: 'words', label: 'Words' },
+  { key: 'answers', label: 'Answers' },
+  { key: 'peers', label: 'Messages' },
+  { key: 'tools', label: 'Tools' },
+  { key: 'timing', label: 'Timing' },
+  { key: 'shown', label: 'Shown' },
+] as const
+type Part = (typeof PARTS)[number]['key']
+const FIRST: Part[] = ['prompts', 'words', 'answers']
+
+/** How many of each part the chosen rows hold; timing has no count of its own, only whether there is a turn to time. */
+const tally = (rows: Row[]): Record<Part, number> => ({
+  prompts: rows.length,
+  words: rows.reduce((sum, r) => sum + r.words.length, 0),
+  answers: rows.filter((r) => r.answer !== undefined || r.failed).length,
+  peers: rows.reduce((sum, r) => sum + r.sent, 0),
+  tools: rows.reduce((sum, r) => sum + r.tools, 0),
+  timing: rows.length,
+  shown: rows.reduce((sum, r) => sum + r.showings.length, 0),
+})
 
 const style = `
 .export-picker {
+  --xp-gap: var(--sp-m);
+  container: export-picker / inline-size;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-s);
   font-size: var(--fs-s);
-  & nav, & footer, & .parts { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-s); }
-  & footer { justify-content: space-between; }
-  & section, & article { display: flex; flex-direction: column; flex: 1; min-height: min(26rem, 80dvh); }
-  & .rows, & pre { flex: 1; min-height: 8rem; margin: var(--sp-m) 0; overflow: auto; border-block: 1px solid var(--line); }
-  & pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--sp-s); }
-  & .rows label { display: flex; gap: var(--sp-s); align-items: center; padding: var(--sp-s); cursor: pointer; user-select: none; }
-  & label:hover, & label:has(:checked) { background: var(--hover); }
-  & .rows label:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
-  & .rows label > span { min-width: 0; display: grid; gap: var(--sp-2xs); }
-  & .rows span > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  & .rows small, & .rows h3 { font-size: var(--fs-xs); color: var(--faint); }
-  & .rows h3 { margin: var(--sp-s); }
-  & input[type=checkbox] { accent-color: var(--accent); }
-  & input[type=search] { min-width: 8rem; flex: 1; background: var(--panel); color: var(--ink); border: 1px solid var(--line); padding: var(--sp-s); }
-  & nav, & footer { margin-top: var(--sp-m); }
-  & [hidden] { display: none; }
+  & .panes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--sp-l); }
+  & [hidden] { display: none !important; }
+  & button { font: inherit; }
+  & .pick, & .preview { min-height: 0; display: flex; flex-direction: column; gap: var(--sp-s); }
+  & .tools { display: flex; flex-wrap: wrap; gap: var(--sp-xs); align-items: center; }
+  & .tools button { padding: var(--sp-2xs) var(--sp-s); }
+  & input[type=search] { flex: 1 1 7rem; min-width: 0; background: var(--panel); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius-control); padding: var(--sp-xs) var(--sp-s); }
+  & .found { color: var(--muted); font-size: var(--fs-xs); }
+  & .banner { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-s); padding: var(--sp-xs) var(--sp-s); border-radius: var(--radius-control); background: var(--panel-2); border-inline-start: 3px solid var(--accent); }
+  & .runs { display: flex; gap: var(--sp-xs); overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+  & .runs:empty { display: none; }
+  & .run { flex: none; display: inline-flex; align-items: center; max-width: 22rem; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--panel-2); }
+  & .run button { border: 0; background: none; color: var(--ink); cursor: pointer; padding: var(--sp-2xs) var(--sp-s); border-radius: var(--radius-pill); min-height: var(--control); }
+  & .run .go { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .run .go small { color: var(--muted); }
+  & .run .drop { padding-inline: var(--sp-xs); color: var(--muted); display: inline-grid; place-items: center; }
+  & .run button:hover { color: var(--ink); background: var(--hover); }
+  & tower-listbox { flex: 1; min-height: 8rem; border: 1px solid var(--line); border-radius: var(--radius-control); }
+  & .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-s); align-items: center; }
+  & .who { justify-self: start; padding: 0 var(--sp-xs); border-radius: var(--radius-s); background: var(--panel-2); color: var(--ink); font-size: var(--fs-xs); font-weight: 700; line-height: 1.6; white-space: nowrap; }
+  & .who.peer { background: var(--offered); color: var(--on-offered); }
+  & .lines { display: grid; min-width: 0; }
+  & .lines > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .lines strong { font-weight: 700; }
+  & .lines .said { color: var(--muted); }
+  & .lines .failed { color: var(--broken-text); display: inline-flex; gap: var(--sp-2xs); align-items: center; }
+  & .lines .none { color: var(--muted); font-style: italic; }
+  & .meta { display: flex; gap: var(--sp-s); align-items: center; color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; }
+  & .meta span { display: inline-flex; align-items: center; gap: 2px; }
+  & .meta .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+  & .icon { width: 12px; height: 12px; flex: none; }
+  & .travel { display: flex; flex-wrap: wrap; gap: var(--sp-xs); align-items: center; }
+  & .travel h3 { flex-basis: 100%; }
+  & .travel h3, & .docs h3 { margin: 0 var(--sp-xs) 0 0; font-size: var(--fs-xs); color: var(--muted); font-weight: 700; }
+  & .pill { display: inline-flex; gap: var(--sp-2xs); align-items: center; padding: 0 var(--sp-s); min-height: var(--control); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: none; color: var(--ink); cursor: pointer; }
+  & .pill small { color: var(--muted); font-variant-numeric: tabular-nums; }
+  & .pill[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  & .pill[aria-pressed=true] small { color: inherit; }
+  & .pill:disabled { opacity: .5; cursor: default; }
+  & .quiet { border: 0; background: none; color: var(--accent); cursor: pointer; padding: var(--sp-2xs) var(--sp-xs); text-decoration: underline; text-underline-offset: 2px; }
+  & .docs { display: grid; gap: var(--sp-xs); }
+  & .docs header { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-s); }
+  & .docs .note { color: var(--muted); }
+  & .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--sp-xs); max-height: 7.5rem; overflow-y: auto; scrollbar-width: thin; }
+  & .cards:empty { display: none; }
+  & .card { min-width: 0; display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: var(--sp-s); align-items: center; text-align: start; padding: var(--sp-xs) var(--sp-s); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); cursor: pointer; }
+  & .card[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
+  & .card:disabled { cursor: default; }
+  & .card:disabled :is(.thumb, strong) { opacity: .6; }
+  & .card .thumb { grid-row: 1 / 3; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: var(--radius-s); background: var(--panel-2); overflow: hidden; color: var(--muted); }
+  & .card .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  & .card .thumb .icon { width: 16px; height: 16px; }
+  & .card strong, & .card small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .card small { grid-column: 2 / 4; color: var(--muted); font-size: var(--fs-xs); }
+  & .badge { font-size: var(--fs-xs); padding: 0 var(--sp-xs); border-radius: var(--radius-s); background: var(--panel-2); color: var(--muted); white-space: nowrap; }
+  & .badge.changed { color: var(--working-text); }
+  & .badge.missing { color: var(--broken-text); }
+  & .preview header { display: flex; align-items: center; gap: var(--sp-s); }
+  & .preview header h3 { margin: 0; font-size: var(--fs-xs); color: var(--muted); font-weight: 700; flex: 1; }
+  & .preview pre { flex: 1; min-height: 0; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--sp-s) var(--sp-m); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); color: var(--ink); font: var(--fs-xs)/1.5 var(--mono); transition: opacity .15s; }
+  & .preview pre[aria-busy=true] { opacity: .6; }
+  & .preview .empty { color: var(--muted); font: var(--fs-s)/1.5 var(--ui); }
+  & .preview footer { display: flex; align-items: center; gap: var(--sp-s); flex-wrap: wrap; }
+  & .preview footer span { flex: 1; color: var(--muted); font-size: var(--fs-xs); min-width: 10rem; }
+  & .back { display: none; align-self: start; align-items: center; gap: var(--sp-2xs); }
+  & .bar { display: none; }
+  & .problem:empty { display: none; }
+  & .problem { color: var(--broken-text); }
+}
+@container export-picker (width < 44rem) {
+  .export-picker {
+    & .panes { grid-template-columns: minmax(0, 1fr); }
+    & .preview { display: none; }
+    & .meta > span:not(.n) { display: none; }
+    & .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-s); position: sticky; bottom: 0; padding: var(--sp-s) var(--sp-m); border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); border: 0; cursor: pointer; min-height: calc(var(--control) + var(--sp-s)); }
+    & .bar:disabled { opacity: .6; cursor: default; }
+    &[data-sheet] .preview { display: flex; position: absolute; inset: 0; z-index: 3; overflow-y: auto; background: var(--panel); }
+    &[data-sheet] .preview pre { flex: 1 0 16rem; }
+    &[data-sheet] .back { display: inline-flex; }
+  }
 }`
 
-const compact = (s: string) => esc(s.slice(0, 160))
-const rowHtml = (row: Rows[number], i: number, rows: Rows) => {
-  const prev = rows[i - 1]
-  const heading = !prev || prev.session !== row.session ? 'Session' : prev.conversation !== row.conversation ? 'Conversation' : ''
-  return `${heading ? `<h3>${heading} · ${esc(new Date(row.startedAt).toLocaleString())}</h3>` : ''}<label>
-  <input type="checkbox" value="${row.n}">
-  <span><small>${esc(row.from ?? 'You')} · ${esc(new Date(row.startedAt).toLocaleString())} · ${row.tools} ${row.tools === 1 ? 'call' : 'calls'} · ${row.shown} shown</small>
-  <strong>${compact(row.prompt)}</strong><span>${row.failed ? 'Turn failed' : row.answer === undefined ? 'No final answer' : compact(row.answer)}</span></span>
-</label>`
+const excerpt = (s: string, size: number) => {
+  const flat = s.replace(/\s+/g, ' ').trim()
+  return flat.length > size ? flat.slice(0, size - 1) + '…' : flat
+}
+const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
+
+const IMAGE = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.3"/><path d="m2 12 4-4 3 3 2-2 3 3"/></svg>'
+
+/** The icon of what was shown: a page, an image, any other file, an address, a link. */
+const showingIcon = (s: Row['showings'][number]) => {
+  if (s.kind === 'url') return ICON.globe
+  if (s.kind === 'link') return ICON.remote
+  const type = mediaTypeOf(s.target)
+  return type === 'text/html' ? ICON.page : type.startsWith('image/') ? IMAGE : ICON.doc
+}
+const documentIcon = (d: Document) => (d.kind === 'html' ? ICON.page : d.kind === 'image' ? IMAGE : ICON.doc)
+
+const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const when = (at: number) => new Date(at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
+/** A row's markup: who asked, the prompt and the answer each on a line, what it did and when. Read whole by a screen reader. */
+const rowHtml = (row: Row) => {
+  const said = row.failed
+    ? `<span class="failed">${ICON.warn}Turn failed</span>`
+    : row.answer === undefined ? '<span class="none">No answer recorded</span>' : `<span class="said">${esc(excerpt(row.answer, 200))}</span>`
+  const kinds = Map.groupBy(row.showings, showingIcon)
+  const shown = [...kinds].map(([icon, items]) => `<span title="${plural(items.length, 'showing')}">${icon}${items.length}</span>`).join('')
+  const tools = row.tools ? `<span title="${plural(row.tools, 'tool call')}">${ICON.shell}${row.tools}</span>` : ''
+  const peers = row.sent ? `<span title="${plural(row.sent, 'message')}">${ICON.thread}${row.sent}</span>` : ''
+  return `<span class="row"><span class="who${row.from ? ' peer' : ''}">${esc(row.from ?? 'You')}</span>` +
+    `<span class="lines"><strong>${esc(excerpt(row.prompt, 200))}</strong>${said}</span>` +
+    `<span class="meta">${tools}${peers}${shown}<time datetime="${new Date(row.startedAt).toISOString()}" title="${esc(new Date(row.startedAt).toLocaleString())}">${clock(row.startedAt)}</time><span class="n">#${row.n}</span></span></span>`
 }
 
-const html = ({ rows }: Index) => `<style>${style}</style>
-  <section>
-    <nav><input type="search" placeholder="Find a turn…" aria-label="Find a turn"><button name="next">Find next</button>
-      <button name="all">Whole worker</button><button name="clear">Clear</button></nav>
-    <nav><button name="through">Select through…</button><output></output></nav>
-    <div class="rows" role="group" aria-label="Turns">${rows.map(rowHtml).join('')}</div>
-    <div class="parts">${Object.entries(parts).map(([key, label]) =>
-      `<label><input type="checkbox" value="${key}" ${['prompts','words','answers'].includes(key) ? 'checked' : ''}> ${label}</label>`).join('')}
-      <button name="activity">All Brief activity</button></div>
-    <footer><span>Review for sensitive text before sharing.</span><button name="preview">Preview Markdown</button></footer>
-  </section>
-  <article hidden><pre tabindex="0"></pre>
-    <footer><button name="back">Back</button><button name="copy">Copy Markdown</button><a>Save Markdown</a></footer>
-  </article>
-  <div role="status"></div>`
+/** The timeline's entries: each conversation under a heading, then its turns. */
+const entries = (rows: Rows): ListboxEntry[] => rows.flatMap((row, i): ListboxEntry[] => {
+  const prev = rows[i - 1]
+  const heading = !prev || prev.session !== row.session ? 'Session' : prev.conversation !== row.conversation ? 'Conversation' : ''
+  const option = { value: String(row.n), label: row.prompt.slice(0, 80), html: rowHtml(row) }
+  return heading ? [{ heading: `${heading} · ${when(row.startedAt)}` }, option] : [option]
+})
 
+/** The turns as `exports/markdown` reads them: runs written as ranges. */
+const turnsInput = (runs: Run[]) => runs.map(({ first, last }) => (first === last ? `${first}` : `${first}-${last}`)).join(',')
+
+const runHtml = (run: Run, rows: Rows) => {
+  const count = run.last - run.first + 1
+  const open = excerpt(rows[run.first - 1].prompt, 28)
+  const words = count === 1 ? `“${esc(open)}”` : `“${esc(open)}” → “${esc(excerpt(rows[run.last - 1].prompt, 28))}”`
+  const size = `<small>${plural(count, 'turn')} ·</small>`
+  const name = count === 1 ? `turn ${run.first}` : `turns ${run.first} to ${run.last}`
+  return `<span class="run"><button type="button" class="go" data-go="${run.first}" title="Go to ${name}">${size} ${words}</button>` +
+    `<button type="button" class="drop" data-drop="${run.first}-${run.last}" aria-label="Remove ${name}">${ICON.close}</button></span>`
+}
+
+/** Where a document was shown, said as the card says it. */
+const shownIn = (d: Document) => `shown ${d.showings.length}× · ${d.showings.length === 1 ? 'turn' : 'turns'} ${[...new Set(d.showings.map((s) => s.n))].join(', ')}`
+const BADGE = { current: 'Current copy', changed: 'Changed since shown', missing: 'Missing' }
+
+const cardHtml = (d: Document, chosen: boolean) => {
+  const thumb = d.thumbnail && d.state !== 'missing' ? `<img src="${esc(d.thumbnail)}" alt="" loading="lazy">` : documentIcon(d)
+  const title = d.titles[0] ?? d.name
+  const unsupported = d.state !== 'missing' && !d.selectable
+  const badge = unsupported ? `<span class="badge">Can’t export yet</span>` : `<span class="badge ${d.state}">${BADGE[d.state]}</span>`
+  return `<button type="button" class="card" data-doc="${esc(d.handle)}" aria-pressed="${chosen}"${d.selectable ? '' : ' disabled'} title="${esc(d.where)}">` +
+    `<span class="thumb">${thumb}</span><strong>${esc(title)}</strong>${badge}<small>${esc(d.where !== d.name ? `${d.where} · ${shownIn(d)}` : shownIn(d))}</small></button>`
+}
+
+const html = (index: Index) => `<style>${style}</style>
+  <div class="panes">
+  <section class="pick" aria-label="Choose turns">
+    <div class="tools">
+      <input type="search" placeholder="Find a turn…" aria-label="Find a turn: Up and Down step through the matches, Enter goes there"><span class="found" aria-live="polite"></span>
+      <button type="button" name="all">Whole worker</button><button type="button" name="conversation">This conversation</button>
+      <button type="button" name="through">Select range</button><button type="button" name="clear">Clear</button>
+    </div>
+    <div class="banner" role="status" hidden><span>Tap the last turn of the range</span><button type="button" name="cancel">Cancel</button></div>
+    <div class="runs" aria-label="Chosen turns"></div>
+    ${listboxHtml({ label: `Turns of ${index.callsign}`, multiple: true, value: [], options: entries(index.rows) })}
+    <button type="button" class="bar" name="sheet"></button>
+  </section>
+  <section class="preview" aria-label="What is written">
+    <button type="button" class="back" name="back">${ICON.back} Back to the turns</button>
+    <div class="travel" role="group" aria-label="What travels"><h3>What travels</h3></div>
+    <section class="docs" aria-label="Documents">
+      <header><h3>Documents</h3><button type="button" class="quiet" name="browse">Browse all shown by this worker</button></header>
+      <div class="cards"></div><span class="note"></span>
+    </section>
+    <header><h3>Preview · exactly what is written</h3></header>
+    <pre tabindex="0"></pre>
+    <footer><span>Review for sensitive text before sharing.</span><button type="button" name="copy">Copy Markdown</button><button type="button" name="save">Save Markdown</button></footer>
+  </section>
+  </div>
+  <div role="status" class="problem"></div>`
+
+/** The turns chosen as the picker opens: none from a worker, since a slice is picked from it, else the conversation or the turn pressed. */
 const initial = (target: Target, rows: Rows) => {
-  if (target.kind === 'card') return rows
+  if (target.kind === 'card') return [] as Rows
   if (target.kind === 'conversation') return rows.filter((r) => r.conversation === target.value.id)
   return rows.filter((r) => r.conversation === target.value.conversation && r.startedAt === target.value.startedAt)
 }
@@ -79,139 +260,247 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   const dialog = document.createElement('tower-dialog')
   dialog.setAttribute('label', 'Export ' + index.callsign)
   document.body.append(dialog)
-  dialog.body.className = 'export-picker'
-  dialog.body.innerHTML = html(index)
-  const button = (name: string) => dialog.querySelector<HTMLButtonElement>(`button[name="${name}"]`)!
-  const checks = [...dialog.querySelectorAll<HTMLInputElement>('.rows input')]
-  const categories = [...dialog.querySelectorAll<HTMLInputElement>('.parts input')]
-  const status = dialog.querySelector<HTMLElement>('[role=status]')!
-  const through = button('through')
-  const preview = button('preview')
-  const editor = dialog.querySelector('section')!
-  const reader = dialog.querySelector('article')!
-  const save = reader.querySelector('a')!
-  const text = reader.querySelector('pre')!
-  const all = new Set(rows.map((r) => r.n))
+  const root = dialog.body
+  root.className = 'export-picker'
+  root.innerHTML = html(index)
+  const $ = <T extends Element = HTMLElement>(selector: string) => root.querySelector<T>(selector)!
+  const button = (name: string) => $<HTMLButtonElement>(`button[name="${name}"]`)
+  const list = $<HTMLElementTagNameMap['tower-listbox']>('tower-listbox')
+  const problem = $('.problem')
+  const text = $('pre')
+  const include = new Set<Part>(FIRST)
+  const picks = new Set<string>()
+  let documents: Document[] = []
+  let browsing = false
+  let preview: { key: string; text: string; seal?: string } | undefined
   const machine = loop<Selection, Gesture, Effect>({
     state: { picked: new Set(chosen.map((r) => r.n)), anchor: chosen.length === 1 ? chosen[0].n : undefined, through: false },
     handlers: gestures, execute: { draw: () => draw() },
   })
 
-  function draw() {
-    const state = machine.state()
-    checks.forEach((input) => { input.checked = state.picked.has(+input.value) })
-    through.disabled = state.anchor === undefined
-    through.textContent = state.through ? 'Cancel range' : 'Select through…'
-    dialog.querySelector('output')!.value = state.through ? 'Choose the last turn' : `${state.picked.size} of ${rows.length} selected · Shift-click for a range`
-    preview.disabled = !state.picked.size || !categories.some((c) => c.checked)
-    status.textContent = ''
+  const pickedRows = () => rows.filter((r) => machine.state().picked.has(r.n))
+  /** The documents the cards offer: those shown in the chosen turns, or every one the worker showed while browsing. */
+  const offered = () => {
+    const picked = machine.state().picked
+    return browsing ? documents : documents.filter((d) => d.showings.some((s) => picked.has(s.n)))
   }
-  button('all').onclick = () => machine.dispatch({ type: 'replace', picked: all })
-  button('clear').onclick = () => machine.dispatch({ type: 'replace', picked: new Set() })
-  through.onclick = () => machine.dispatch({ type: 'through' })
-  button('activity').onclick = () => {
-    categories.forEach((c) => { c.checked = true })
-    draw()
-  }
-  categories.forEach((c) => { c.onchange = draw })
-  let current = checks[0]
-  checks.forEach((input, i) => {
-    input.tabIndex = i === 0 ? 0 : -1
-    input.onfocus = () => {
-      current.tabIndex = -1
-      current = input
-      current.tabIndex = 0
-    }
-    input.onclick = (e) => machine.dispatch({ type: 'pick', n: +input.value, shift: e.shiftKey })
-    input.onkeydown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
-        e.preventDefault()
-        machine.dispatch({ type: 'replace', picked: machine.state().picked.size === rows.length ? new Set() : all })
-        return
-      }
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
-      e.preventDefault()
-      const next = checks[i + (e.key === 'ArrowDown' ? 1 : -1)]
-      if (!next) return
-      next.focus()
-      if (e.shiftKey) machine.dispatch({ type: 'pick', n: +next.value, shift: true })
-    }
+  /** The chosen documents that still travel: one shown only in turns no longer chosen leaves with them. */
+  const travelling = () => offered().filter((d) => d.selectable && picks.has(d.handle))
+  const request = () => ({
+    session, digest,
+    turns: turnsInput(runsOf(machine.state().picked)),
+    include: PARTS.map((p) => p.key).filter((k) => include.has(k)).join(','),
+    documents: travelling().map((d) => d.handle).join(','),
   })
 
-  const search = dialog.querySelector<HTMLInputElement>('input[type=search]')!
-  let cursor = -1
-  search.oninput = () => { cursor = -1 }
-  button('next').onclick = () => {
-    const query = search.value.toLowerCase().trim()
-    for (let i = 1; i <= rows.length; i++) {
-      const n = (cursor + i) % rows.length
-      const r = rows[n]
-      if ([r.prompt, r.answer, r.from, ...r.words].some((word) => word?.toLowerCase().includes(query))) {
-        cursor = n
-        checks[n].focus()
-        status.textContent = ''
-        return
-      }
-    }
-    status.textContent = 'No matching turn'
+  function draw() {
+    const state = machine.state()
+    const chosenRows = pickedRows()
+    const counts = tally(chosenRows)
+    list.setAttribute('value', JSON.stringify([...state.picked].sort((a, b) => a - b).map(String)))
+    $('.banner').hidden = !state.through
+    button('through').disabled = state.anchor === undefined
+    button('through').setAttribute('aria-pressed', String(state.through))
+    button('conversation').disabled = state.anchor === undefined
+    button('clear').disabled = !state.picked.size
+    $('.runs').innerHTML = runsOf(state.picked).map((run) => runHtml(run, rows)).join('')
+    $('.travel').innerHTML = '<h3>What travels</h3>' + PARTS.map(({ key, label }) => {
+      const count = counts[key]
+      return `<button type="button" class="pill" data-part="${key}" aria-pressed="${include.has(key)}"${count ? '' : ' disabled'}>${label}${key === 'timing' ? '' : ` <small>${count}</small>`}</button>`
+    }).join('') + '<button type="button" class="quiet" name="everything">Everything</button>'
+    const docs = offered()
+    $('.cards').innerHTML = docs.map((d) => cardHtml(d, d.selectable && picks.has(d.handle))).join('')
+    $('.docs .note').textContent = docs.length ? '' : browsing ? 'This worker showed no documents.' : 'No documents were shown in these turns.'
+    button('browse').textContent = browsing ? 'Only those shown in these turns' : 'Browse all shown by this worker'
+    const going = travelling().length
+    button('sheet').innerHTML = `<span>${plural(state.picked.size, 'turn')} · ${plural(going, 'document')}</span><span>Preview</span>`
+    button('sheet').disabled = !state.picked.size
+    refresh()
   }
-  search.onkeydown = (e) => { if (e.key === 'Enter') button('next').click() }
 
-  const clearFile = () => {
-    if (save.hasAttribute('href')) URL.revokeObjectURL(save.href)
-    save.removeAttribute('href')
+  /** The preview, fetched again a moment after the selection settles; it shows only what one call wrote for the selection as it is now. */
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let asked = ''
+  function refresh() {
+    const input = request()
+    const key = JSON.stringify(input)
+    const ready = input.turns && input.include
+    button('copy').disabled = button('save').disabled = !ready || preview?.key !== key
+    if (!ready) {
+      clearTimeout(timer)
+      asked = key
+      preview = undefined
+      text.removeAttribute('aria-busy')
+      text.innerHTML = `<span class="empty">${input.turns ? 'Choose at least one part to travel.' : 'Choose turns on the left to see what will be written.'}</span>`
+      return
+    }
+    if (key === asked) return
+    asked = key
+    text.setAttribute('aria-busy', 'true')
+    clearTimeout(timer)
+    timer = setTimeout(async () => {
+      try {
+        const result = await tower.call('exports/markdown' as never, input as never) as { text: string; seal?: string }
+        if (!dialog.isConnected || asked !== key) return
+        preview = { key, text: result.text, seal: result.seal }
+        text.textContent = result.text
+        problem.textContent = ''
+      } catch (err) {
+        if (asked === key) problem.textContent = (err as Error).message
+      } finally {
+        if (asked === key) {
+          text.removeAttribute('aria-busy')
+          button('copy').disabled = button('save').disabled = preview?.key !== key
+        }
+      }
+    }, 200)
   }
-  preview.onclick = async () => {
-    const turns = checks.filter((c) => c.checked).map((c) => c.value).join(',')
-    const include = categories.filter((c) => c.checked).map((c) => c.value).join(',')
-    editor.inert = true
-    status.textContent = 'Preparing preview…'
-    try {
-      const result = await tower.call('exports/markdown' as never, { session, digest, turns, include } as never) as { filename: string; text: string }
-      if (!dialog.open) return
-      text.textContent = result.text
-      save.href = URL.createObjectURL(new Blob([result.text], { type: 'text/markdown;charset=utf-8' }))
-      save.download = result.filename
-      status.textContent = ''
-      editor.hidden = true
-      reader.hidden = false
-      text.scrollTop = 0
-      text.focus()
-    } catch (err) {
-      status.textContent = (err as Error).message
-    } finally {
-      editor.inert = false
+
+  /**
+   * The list's own change goes to the selection, which writes its value back once the list is done with its event. While
+   * a range waits for its end the list's change is refused, so the press ends the range instead of toggling one turn.
+   */
+  list.addEventListener('valuechange', (e) => {
+    if (machine.state().through) e.preventDefault()
+    const { value } = (e as CustomEvent<{ value: string[] }>).detail
+    queueMicrotask(() => machine.dispatch({ type: 'change', picked: new Set(value.map(Number)) }))
+  })
+  button('all').onclick = () => machine.dispatch({ type: 'replace', picked: new Set(rows.map((r) => r.n)) })
+  button('clear').onclick = () => machine.dispatch({ type: 'replace', picked: new Set() })
+  button('conversation').onclick = () => {
+    const anchor = rows[machine.state().anchor! - 1]
+    const picked = new Set(rows.filter((r) => r.session === anchor.session && r.conversation === anchor.conversation).map((r) => r.n))
+    machine.dispatch({ type: 'replace', picked })
+  }
+  button('through').onclick = () => machine.dispatch({ type: 'through' })
+  button('cancel').onclick = () => machine.dispatch({ type: 'through' })
+  $('.runs').onclick = (e) => {
+    const go = (e.target as Element).closest<HTMLElement>('[data-go]')
+    const drop = (e.target as Element).closest<HTMLElement>('[data-drop]')
+    if (go) list.focusOn(go.dataset.go!)
+    if (drop) {
+      const [first, last] = drop.dataset.drop!.split('-').map(Number)
+      machine.dispatch({ type: 'remove', first, last })
+      list.api?.focus()
     }
   }
+  $('.travel').onclick = (e) => {
+    const pill = (e.target as Element).closest<HTMLElement>('[data-part]')
+    if (pill) {
+      const part = pill.dataset.part as Part
+      if (!include.delete(part)) include.add(part)
+    } else if ((e.target as Element).closest('[name="everything"]')) PARTS.forEach((p) => include.add(p.key))
+    else return
+    draw()
+    root.querySelector<HTMLElement>(pill ? `[data-part="${pill.dataset.part}"]` : '[name="everything"]')?.focus()
+  }
+  $('.cards').onclick = (e) => {
+    const card = (e.target as Element).closest<HTMLElement>('[data-doc]')
+    if (!card) return
+    const handle = card.dataset.doc!
+    if (!picks.delete(handle)) picks.add(handle)
+    draw()
+    root.querySelector<HTMLElement>(`[data-doc="${CSS.escape(handle)}"]`)?.focus()
+  }
+  button('browse').onclick = () => {
+    browsing = !browsing
+    draw()
+  }
+
+  const search = $<HTMLInputElement>('input[type=search]')
+  const found = $('.found')
+  let cursor = -1
+  const matches = () => {
+    const query = search.value.toLowerCase().trim()
+    return query ? rows.filter((r) => [r.prompt, r.answer, r.from, ...r.words].some((w) => w?.toLowerCase().includes(query))) : []
+  }
+  const seek = (step: number) => {
+    const hits = matches()
+    if (!search.value.trim()) return void (found.textContent = '')
+    if (!hits.length) return void (found.textContent = 'No match')
+    cursor = (cursor + step + hits.length) % hits.length
+    list.reveal(String(hits[cursor].n))
+    found.textContent = `${cursor + 1} of ${hits.length}`
+  }
+  search.oninput = () => { cursor = -1; seek(1) }
+  /** Up and Down step through the matches; Enter goes to the one shown, to choose it there. */
+  search.onkeydown = (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      seek(e.key === 'ArrowDown' ? 1 : -1)
+    } else if (e.key === 'Enter' && cursor >= 0) {
+      e.preventDefault()
+      list.focusOn(String(matches()[cursor].n))
+    }
+  }
+
+  let listScroll = 0
+  const scroller = () => list.querySelector<HTMLElement>('[data-slot="listbox"]')!
+  button('sheet').onclick = () => {
+    listScroll = scroller().scrollTop
+    root.toggleAttribute('data-sheet', true)
+    $('.pick').inert = true
+    button('back').focus()
+  }
+  const closeSheet = () => {
+    root.removeAttribute('data-sheet')
+    $('.pick').inert = false
+    scroller().scrollTop = listScroll
+    button('sheet').focus()
+  }
+  button('back').onclick = closeSheet
+
   button('copy').onclick = async () => {
     try {
-      await copyText(text.textContent!)
-      status.textContent = 'Markdown copied'
+      await copyText(preview!.text)
+      problem.textContent = ''
+      found.textContent = 'Markdown copied'
     } catch (err) {
-      status.textContent = (err as Error).message
+      problem.textContent = (err as Error).message
     }
   }
-  button('back').onclick = () => {
-    clearFile()
-    status.textContent = ''
-    reader.hidden = true
-    editor.hidden = false
-    preview.focus()
+  button('save').onclick = async () => {
+    try {
+      const result = await tower.call('exports/markdown' as never, { ...request(), seal: preview!.seal } as never) as { filename: string; text: string }
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(new Blob([result.text], { type: 'text/markdown;charset=utf-8' }))
+      link.download = result.filename
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
+      problem.textContent = ''
+    } catch (err) {
+      problem.textContent = (err as Error).message
+    }
   }
+
   dialog.onkeydown = (e) => e.stopPropagation()
   dialog.addEventListener('openchange', (e) => {
     const { value, reason } = (e as CustomEvent<{ value: boolean; reason: string }>).detail
     if (value) return
-    if (reason === 'escape-key' && !editor.hidden && machine.state().through) {
+    if (reason === 'escape-key' && machine.state().through) {
       e.preventDefault()
       machine.dispatch({ type: 'through' })
       return
     }
+    if (reason === 'escape-key' && root.hasAttribute('data-sheet')) {
+      e.preventDefault()
+      closeSheet()
+      return
+    }
+    clearTimeout(timer)
     dialog.open = false
-    clearFile()
     dialog.remove()
   })
   draw()
   dialog.open = true
-  if (chosen.length === 1) checks[chosen[0].n - 1].focus()
+  const start = chosen[0] ?? rows.at(-1)!
+  requestAnimationFrame(() => list.reveal(String(start.n)))
+
+  try {
+    const reply = await tower.call('exports/documents' as never, { session, digest } as never) as { documents: Document[] }
+    documents = reply.documents
+    draw()
+  } catch (err) {
+    $('.docs .note').textContent = (err as Error).message
+  }
 }
