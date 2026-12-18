@@ -1,5 +1,6 @@
 import '/lib-ui/dialog.js'
 import '/lib-ui/listbox.js'
+import '/lib-ui/menu.js'
 import type { Tower } from '/lib/client.js'
 import { listboxHtml, type ListboxEntry } from '/lib/elements.js'
 import { mediaTypeOf } from '/lib/files.js'
@@ -75,11 +76,14 @@ const style = `
   & input[type=search] { flex: 1 1 7rem; min-width: 0; background: var(--panel); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius-control); padding: var(--sp-xs) var(--sp-s); }
   & .found { color: var(--muted); font-size: var(--fs-xs); }
   & .banner { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-s); padding: 0 var(--sp-s); border-radius: var(--radius-control); background: var(--panel-2); border-inline-start: 3px solid var(--accent); }
-  & .runs { display: flex; gap: var(--sp-xs); overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+  & .runs { display: flex; gap: var(--sp-xs); overflow: hidden; }
+  & .runs[data-open] { height: auto; max-height: 6.5rem; flex-wrap: wrap; overflow-y: auto; }
+  & .runs .more { flex: none; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: none; color: var(--ink); cursor: pointer; padding: 0 var(--sp-s); height: var(--control); }
+  & .presets { display: none; }
   & :is(.runs, .banner) { box-sizing: border-box; height: calc(var(--control) + var(--sp-xs)); flex: none; }
   & .runs { align-items: center; }
   & .runs .hint { color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; }
-  & .run { flex: none; display: inline-flex; align-items: center; max-width: 22rem; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--panel-2); }
+  & .run { flex: none; min-width: 0; display: inline-flex; align-items: center; max-width: 22rem; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--panel-2); }
   & .run button { border: 0; background: none; color: var(--ink); cursor: pointer; padding: 0 var(--sp-s); border-radius: var(--radius-pill); height: calc(var(--control) - 2px); }
   & .run .go { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .run .go small { color: var(--muted); }
@@ -108,10 +112,15 @@ const style = `
   & .pill[aria-pressed=true] small { color: inherit; }
   & .pill:disabled { opacity: .5; cursor: default; }
   & .quiet { border: 0; background: none; color: var(--accent); cursor: pointer; padding: var(--sp-2xs) var(--sp-xs); text-decoration: underline; text-underline-offset: 2px; }
-  & .docs { display: grid; gap: var(--sp-xs); }
-  & .docs header { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-s); }
+  & .docs { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--sp-xs); }
+  & .shelf { min-height: 0; display: flex; flex-direction: column; gap: var(--sp-xs); }
+  & .fold { display: inline-flex; align-items: center; gap: var(--sp-xs); border: 0; background: none; padding: var(--sp-2xs) 0; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; cursor: pointer; }
+  & .fold .icon { transition: rotate .15s; rotate: -90deg; }
+  & .fold[aria-expanded=true] .icon { rotate: 0deg; }
+  & .fold:hover { color: var(--ink); }
+  & .docs header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--sp-s); }
   & .docs .note { color: var(--muted); }
-  & .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--sp-xs); max-height: 7.5rem; overflow-y: auto; scrollbar-width: thin; }
+  & .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--sp-xs); min-height: 0; max-height: 18rem; grid-auto-rows: max-content; overflow-y: auto; scrollbar-width: thin; }
   & .cards:empty { display: none; }
   & .card { min-width: 0; display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: var(--sp-s); align-items: center; text-align: start; padding: var(--sp-xs) var(--sp-s); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); cursor: pointer; }
   & .card[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); background: color-mix(in oklab, var(--accent) 18%, var(--panel)); }
@@ -127,7 +136,7 @@ const style = `
   & .badge:is(.missing, .unreadable) { color: var(--broken-text); }
   & .preview header { display: flex; align-items: center; gap: var(--sp-s); }
   & .preview header h3 { margin: 0; font-size: var(--fs-xs); color: var(--muted); font-weight: 700; flex: 1; }
-  & .preview pre { flex: 1; min-height: 0; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--sp-s) var(--sp-m); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); color: var(--ink); font: var(--fs-xs)/1.5 var(--mono); transition: opacity .15s; }
+  & .preview pre { flex: 1 1 8rem; min-height: 8rem; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--sp-s) var(--sp-m); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); color: var(--ink); font: var(--fs-xs)/1.5 var(--mono); transition: opacity .15s; }
   & .preview pre[aria-busy=true] { opacity: .6; }
   & .preview .empty { color: var(--muted); font: var(--fs-s)/1.5 var(--ui); }
   & .preview footer { display: flex; align-items: center; gap: var(--sp-s); flex-wrap: wrap; }
@@ -142,10 +151,13 @@ const style = `
     & .panes { grid-template-columns: minmax(0, 1fr); }
     & .preview { display: none; }
     & .meta > span:not(.n) { display: none; }
+    & .preset { display: none; }
+    & .presets { display: inline-flex; }
     & .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-s); position: sticky; bottom: 0; padding: var(--sp-s) var(--sp-m); border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); border: 0; cursor: pointer; min-height: calc(var(--control) + var(--sp-s)); }
     & .bar:disabled { opacity: .6; cursor: default; }
     &[data-sheet] .preview { display: flex; position: absolute; inset: 0; z-index: 3; overflow-y: auto; background: var(--panel); }
     &[data-sheet] .preview pre { flex: 1 0 16rem; }
+    &[data-sheet] .docs { flex: none; }
     &[data-sheet] .back { display: inline-flex; }
   }
 }`
@@ -154,6 +166,17 @@ const excerpt = (s: string, size: number) => {
   const flat = s.replace(/\s+/g, ' ').trim()
   return flat.length > size ? flat.slice(0, size - 1) + '…' : flat
 }
+/** Markdown read as plain words, for a line that shows a glimpse of it: fences, table rules, markers and emphasis gone. */
+const plainText = (markdown: string) =>
+  markdown
+    .replace(/^\s*(```|~~~).*$/gm, '')
+    .replace(/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/gm, '')
+    .replace(/^\s*(?:#{1,6}|[-*+]|\d+[.)]|>)\s+/gm, '')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/(?:\s*\|)+\s*/g, ' · ')
+    .replace(/(\*\*|__|\*|_|`)(?=\S)([^]*?\S)\1/g, '$2')
+    .replace(/`/g, '')
+    .replace(/^[\s·]+|[\s·]+$/g, '')
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
 
 const IMAGE = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.3"/><path d="m2 12 4-4 3 3 2-2 3 3"/></svg>'
@@ -174,13 +197,13 @@ const when = (at: number) => new Date(at).toLocaleString([], { weekday: 'short',
 const rowHtml = (row: Row) => {
   const said = row.failed
     ? `<span class="failed">${ICON.warn}Turn failed</span>`
-    : row.answer === undefined ? '<span class="none">No answer recorded</span>' : `<span class="said">${esc(excerpt(row.answer, 200))}</span>`
+    : row.answer === undefined ? '<span class="none">No answer recorded</span>' : `<span class="said">${esc(excerpt(plainText(row.answer), 200))}</span>`
   const kinds = Map.groupBy(row.showings, showingIcon)
   const shown = [...kinds].map(([icon, items]) => `<span title="${plural(items.length, 'showing')}">${icon}${items.length}</span>`).join('')
   const tools = row.tools ? `<span title="${plural(row.tools, 'tool call')}">${ICON.shell}${row.tools}</span>` : ''
   const peers = row.sent ? `<span title="${plural(row.sent, 'message')}">${ICON.thread}${row.sent}</span>` : ''
   return `<span class="row"><span class="who${row.from ? ' peer' : ''}">${esc(row.from ?? 'You')}</span>` +
-    `<span class="lines"><strong>${esc(excerpt(row.prompt, 200))}</strong>${said}</span>` +
+    `<span class="lines"><strong>${esc(excerpt(plainText(row.prompt), 200))}</strong>${said}</span>` +
     `<span class="meta">${tools}${peers}${shown}<time datetime="${new Date(row.startedAt).toISOString()}" title="${esc(new Date(row.startedAt).toLocaleString())}">${clock(row.startedAt)}</time><span class="n">#${row.n}</span></span></span>`
 }
 
@@ -197,8 +220,8 @@ const turnsInput = (runs: Run[]) => runs.map(({ first, last }) => (first === las
 
 const runHtml = (run: Run, rows: Rows) => {
   const count = run.last - run.first + 1
-  const open = excerpt(rows[run.first - 1].prompt, 28)
-  const words = count === 1 ? `“${esc(open)}”` : `“${esc(open)}” → “${esc(excerpt(rows[run.last - 1].prompt, 28))}”`
+  const open = excerpt(plainText(rows[run.first - 1].prompt), 28)
+  const words = count === 1 ? `“${esc(open)}”` : `“${esc(open)}” → “${esc(excerpt(plainText(rows[run.last - 1].prompt), 28))}”`
   const size = `<small>${plural(count, 'turn')} ·</small>`
   const name = count === 1 ? `turn ${run.first}` : `turns ${run.first} to ${run.last}`
   return `<span class="run"><button type="button" class="go" data-go="${run.first}" title="Go to ${name}">${size} ${words}</button>` +
@@ -223,20 +246,22 @@ const html = (index: Index) => `<style>${style}</style>
   <section class="pick" aria-label="Choose turns">
     <div class="tools">
       <input type="search" placeholder="Find a turn…" aria-label="Find a turn: Up and Down step through the matches, Enter goes there"><span class="found" aria-live="polite"></span>
-      <button type="button" name="all">Whole worker</button><button type="button" name="conversation">This conversation</button>
-      <button type="button" name="through">Select range</button><button type="button" name="clear">Clear</button>
+      <button type="button" name="all" class="preset">Whole worker</button><button type="button" name="conversation" class="preset">This conversation</button>
+      <button type="button" name="through">Select range</button><button type="button" name="clear" class="preset">Clear</button>
+      <tower-menu-button for="xp-presets" payload="presets" label="More ways to choose" class="presets" data-owned="children"><button type="button">Choose…</button></tower-menu-button>
     </div>
     <div class="banner" role="status" hidden><span>Tap the last turn of the range</span><button type="button" name="cancel">Cancel</button></div>
     <div class="runs" aria-label="Chosen turns"></div>
     ${listboxHtml({ label: `Turns of ${index.callsign}`, multiple: true, value: [], options: entries(index.rows) })}
     <button type="button" class="bar" name="sheet"></button>
+    <tower-menu id="xp-presets" data-owned="children"></tower-menu>
   </section>
   <section class="preview" aria-label="What is written">
     <button type="button" class="back" name="back">${ICON.back} Back to the turns</button>
     <div class="travel" role="group" aria-label="What travels"><h3>What travels</h3></div>
     <section class="docs" aria-label="Documents">
-      <header><h3>Documents</h3><button type="button" class="quiet" name="browse">Browse all shown by this worker</button></header>
-      <div class="cards"></div><span class="note"></span>
+      <header><button type="button" class="fold" name="fold" aria-expanded="false" aria-controls="xp-docs"></button><button type="button" class="quiet" name="browse">Browse all shown by this worker</button></header>
+      <div class="shelf" id="xp-docs" hidden><div class="cards"></div><span class="note"></span></div>
     </section>
     <header><h3>Preview · exactly what is written</h3></header>
     <pre tabindex="0"></pre>
@@ -275,6 +300,8 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   const picks = new Set<string>()
   let documents: Document[] = []
   let browsing = false
+  let shelfOpen = false
+  let runsOpen = false
   let preview: { key: string; text: string; seal?: string } | undefined
   const machine = loop<Selection, Gesture, Effect>({
     state: { picked: new Set(chosen.map((r) => r.n)), anchor: chosen.length === 1 ? chosen[0].n : undefined, through: false },
@@ -307,9 +334,12 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     button('through').setAttribute('aria-pressed', String(state.through))
     button('conversation').disabled = state.anchor === undefined
     button('clear').disabled = !state.picked.size
+    if (!state.picked.size) runsOpen = false
+    $('.runs').toggleAttribute('data-open', runsOpen)
     $('.runs').innerHTML = state.picked.size
-      ? runsOf(state.picked).map((run) => runHtml(run, rows)).join('')
+      ? runsOf(state.picked).map((run) => runHtml(run, rows)).join('') + `<button type="button" class="more" name="more" aria-expanded="${runsOpen}"></button>`
       : '<span class="hint">Press a turn to choose it · Shift or Select range for a run</span>'
+    fitRuns()
     $('.travel').innerHTML = '<h3>What travels</h3>' + PARTS.map(({ key, label }) => {
       const count = counts[key]
       return `<button type="button" class="pill" data-part="${key}" aria-pressed="${include.has(key)}"${count ? '' : ' disabled'}>${label}${key === 'timing' ? '' : ` <small>${count}</small>`}</button>`
@@ -319,6 +349,11 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     $('.docs .note').textContent = docs.length ? '' : browsing ? 'This worker showed no documents.' : 'No documents were shown in these turns.'
     button('browse').textContent = browsing ? 'Only those shown in these turns' : 'Browse all shown by this worker'
     const going = travelling().length
+    const fold = button('fold')
+    fold.innerHTML = `${ICON.caret}Documents · ${docs.length} shown${browsing ? ' by this worker' : ''} · ${going} chosen`
+    fold.setAttribute('aria-expanded', String(shelfOpen))
+    $('.shelf').hidden = !shelfOpen
+    button('browse').hidden = !shelfOpen
     button('sheet').innerHTML = `<span>${plural(state.picked.size, 'turn')} · ${plural(going, 'document')}</span><span>Preview</span>`
     button('sheet').disabled = !state.picked.size
     refresh()
@@ -381,6 +416,12 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   button('through').onclick = () => machine.dispatch({ type: 'through' })
   button('cancel').onclick = () => machine.dispatch({ type: 'through' })
   $('.runs').onclick = (e) => {
+    if ((e.target as Element).closest('[name="more"]')) {
+      runsOpen = !runsOpen
+      draw()
+      button('more').focus()
+      return
+    }
     const go = (e.target as Element).closest<HTMLElement>('[data-go]')
     const drop = (e.target as Element).closest<HTMLElement>('[data-drop]')
     if (go) list.focusOn(go.dataset.go!)
@@ -408,6 +449,39 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     draw()
     root.querySelector<HTMLElement>(`[data-doc="${CSS.escape(handle)}"]`)?.focus()
   }
+  button('fold').onclick = () => {
+    shelfOpen = !shelfOpen
+    draw()
+  }
+  /** As many run chips as fit on one line, the rest counted on a button that shows them all, wrapped. */
+  function fitRuns() {
+    const box = $('.runs')
+    const more = box.querySelector<HTMLButtonElement>('.more')
+    if (!more) return
+    const chips = [...box.querySelectorAll<HTMLElement>('.run')]
+    for (const chip of chips) chip.hidden = false
+    more.hidden = false
+    more.textContent = runsOpen ? 'Fewer' : '+0 more'
+    if (runsOpen) return
+    const edge = box.getBoundingClientRect().right - more.offsetWidth - 8
+    const first = chips.findIndex((chip, i) => i > 0 && chip.getBoundingClientRect().right > edge)
+    const hidden = first < 0 ? [] : chips.slice(first)
+    for (const chip of hidden) chip.hidden = true
+    more.textContent = `+${hidden.length} more`
+    more.setAttribute('aria-label', `Show ${plural(hidden.length, 'more run')}`)
+    more.hidden = !hidden.length
+  }
+  const fitting = new ResizeObserver(() => fitRuns())
+  fitting.observe($('.runs'))
+  const presets = $<HTMLElementTagNameMap['tower-menu']>('#xp-presets')
+  presets.addEventListener('payloadchange', () => {
+    presets.items = [
+      { value: 'all', label: 'Whole worker' },
+      { value: 'conversation', label: 'This conversation', disabled: button('conversation').disabled },
+      { value: 'clear', label: 'Clear', disabled: button('clear').disabled },
+    ]
+  })
+  presets.addEventListener('action', (e) => button((e as CustomEvent<{ value: string }>).detail.value).click())
   button('browse').onclick = () => {
     browsing = !browsing
     draw()
@@ -482,7 +556,8 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   dialog.onkeydown = (e) => e.stopPropagation()
   dialog.addEventListener('openchange', (e) => {
     const { value, reason } = (e as CustomEvent<{ value: boolean; reason: string }>).detail
-    if (value) return
+    // The menu inside fires its own openchange, which bubbles here.
+    if (value || e.target !== dialog) return
     if (reason === 'escape-key' && machine.state().through) {
       e.preventDefault()
       machine.dispatch({ type: 'through' })
@@ -494,6 +569,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       return
     }
     clearTimeout(timer)
+    fitting.disconnect()
     dialog.open = false
     dialog.remove()
   })
