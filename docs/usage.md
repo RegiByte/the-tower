@@ -314,7 +314,9 @@ for the whole export, so a page's scripts can also reach the origins another pag
 A bar at the top of the page lists each thing it was exported without, with why, what its scripts load while
 running, and what it loads online; the section's line above it repeats the count and names the hosts. A script that writes another inline script while it runs
 is blocked, its body having no hash, and only the browser's console says so. A page's text and inlined files count
-toward the 50 MB an export embeds in all. The picker's preview runs no scripts: its pages draw as they are before any
+toward the 50 MB an export embeds in all. A link to a place in the page (`href="#…"`), including one its script
+builds, stays in the page: it scrolls there and sets the page's own hash, so `:target` and `hashchange` work, as do the
+tabs of an export embedded in another. The picker's preview runs no scripts: its pages draw as they are before any
 script runs, and their scripts run in the saved file.
 
 Each export's reply lists each chosen report's images under `assets`, by the report's handle: **available** beside or below

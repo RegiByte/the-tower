@@ -97,6 +97,12 @@ its name says, or past the 50 MB total) is read whole and stays out of it too.
   page loads a script, stylesheet, font, image or media file from, under that kind's directive alone
   ([onlineOf](ref:hub/extensions/exports/embed.ts#onlineOf)). It has no wildcard, no `http:`, no `'unsafe-inline'`
   script and no eval, and `connect-src` stays closed. An export whose pages name nothing elsewhere names no host.
+- **In-page links.** A frame's `srcdoc` resolves `href="#x"` against the export's own address, so a click would load
+  the export's file into the frame. Each embedded page opens with a [script](ref:hub/extensions/exports/embed.ts#FRAGMENTS),
+  hashed into the policy like the page's own and placed before any policy the page sets itself, that turns a click on
+  a fragment-only link or area no handler of the page took into a change of the frame's own hash: `:target`,
+  `hashchange`, links built at runtime and a nested export's tabs work. `location.href = '#x'` and `pushState` still
+  resolve against the export's address.
 - **The bar.** At the top of each embedded page, a [bar](ref:hub/extensions/exports/embed.ts#barOf) the page's CSS
   can't hide lists what it was exported without and why, what its scripts load while running, and what it loads online.
 
