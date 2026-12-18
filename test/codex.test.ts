@@ -96,7 +96,7 @@ test('codex: a permission asked while a question is queued comes before it, and 
   const log = fixture('codex-queued')
   const asked = log.events.filter((e) => e[0] < 1)
   const hook = (hook_event_name: string) => ({ hook_event_name, tool_name: 'Bash', tool_use_id: 'exec-1', tool_input: { command: 'touch /tmp/a', ...(hook_event_name === 'PermissionRequest' && { description: 'May I?' }) } })
-  const events = [...asked, [2, 'h', hook('PreToolUse')], [3, 'h', hook('PermissionRequest')], [3.1, 'o', '\x1b]7501;state=blocked:app=codex\x1b\\'], [4, 'h', hook('PostToolUse')]] as SessionLog['events']
+  const events = [...asked, [2, 'h', hook('PreToolUse')], [3, 'h', hook('PermissionRequest')], [3.1, 'o', '\x1b]7501;state=blocked:app=codex:kind=permission\x1b\\'], [4, 'h', hook('PostToolUse')]] as SessionLog['events']
   const queued = ['question call_resp_0-0', 'question call_resp_0-1']
   assert.deepEqual(asksTimeline({ ...log, events }).slice(1), [[3.1, ['permission exec-1', ...queued]], [4, queued]])
 })
@@ -105,8 +105,8 @@ test('codex: a dialog closing answers the permission it showed, not the queued q
   const log = fixture('codex-queued')
   const asked = log.events.filter((e) => e[0] < 1)
   const hook = (hook_event_name: string) => ({ hook_event_name, tool_name: 'Bash', tool_use_id: 'exec-1', tool_input: { command: 'touch /tmp/a', ...(hook_event_name === 'PermissionRequest' && { description: 'May I?' }) } })
-  const state = (s: string) => `\x1b]7501;state=${s}:app=codex\x1b\\`
-  const events = [...asked, [2, 'h', hook('PreToolUse')], [3, 'h', hook('PermissionRequest')], [3.1, 'o', state('blocked')], [3.5, 'o', state('working')], [3.6, 'o', state('done')]] as SessionLog['events']
+  const state = (s: string, kind?: string) => `\x1b]7501;state=${s}:app=codex${kind ? `:kind=${kind}` : ''}\x1b\\`
+  const events = [...asked, [2, 'h', hook('PreToolUse')], [3, 'h', hook('PermissionRequest')], [3.1, 'o', state('blocked', 'permission')], [3.5, 'o', state('working')], [3.6, 'o', state('done')]] as SessionLog['events']
   const queued = ['question call_resp_0-0', 'question call_resp_0-1']
   assert.deepEqual(asksTimeline({ ...log, events }).slice(1), [[3.1, ['permission exec-1', ...queued]], [3.5, queued]])
 })
