@@ -6,7 +6,7 @@
  */
 
 @layer tower.design {
-  :where(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-drawer, tower-popover, tower-choice, tower-tabs) {
+  :where(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-drawer, tower-popover, tower-choice, tower-tabs, tower-listbox) {
     --ui-background: var(--panel);
     --ui-foreground: var(--ink);
     --ui-muted: var(--panel-2);
@@ -726,6 +726,82 @@
       width: 12px;
       height: 12px;
       flex: none;
+    }
+  }
+
+  /* It scrolls inside the room the page gives it, its headings sticking to the top while their options pass under. */
+  :where(tower-listbox) {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  tower-listbox [data-slot="listbox"] {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: calc(var(--fs-xs) * 1.4 + var(--sp-xs) * 2) var(--sp-xs);
+    border-radius: inherit;
+    background: var(--ui-background);
+    outline: none;
+  }
+
+  tower-listbox [data-slot="listbox-group-label"] {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: var(--sp-xs) var(--sp-m);
+    border-bottom: 1px solid var(--ui-border);
+    background: var(--ui-background);
+    color: var(--ui-muted-foreground);
+    font: 700 var(--fs-xs) / 1.4 var(--ui-font-sans);
+  }
+
+  /*
+   * A chosen option is tinted with a bar on its leading edge. Options chosen one after another join into one band, so
+   * a run reads as one thing and a gap between two runs as a break: only a run's ends are rounded.
+   */
+  tower-listbox [data-slot="listbox-item"] {
+    --listbox-tint: color-mix(in srgb, var(--accent) 18%, var(--ui-background));
+    position: relative;
+    display: block;
+    padding: var(--sp-xs) var(--sp-m) var(--sp-xs) calc(var(--sp-m) + 3px);
+    color: var(--ui-foreground);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    outline: none;
+
+    &:hover {
+      background: var(--hover);
+    }
+
+    &[data-selected] {
+      background: var(--listbox-tint);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    &[data-selected]:not([data-selected] + &) {
+      border-start-start-radius: var(--ui-radius);
+      border-start-end-radius: var(--ui-radius);
+    }
+
+    &[data-selected]:not(:has(+ [data-selected])) {
+      border-end-start-radius: var(--ui-radius);
+      border-end-end-radius: var(--ui-radius);
+    }
+
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-ring);
+      outline-offset: -2px;
+      z-index: 2;
     }
   }
 

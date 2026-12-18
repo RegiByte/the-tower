@@ -1848,6 +1848,9 @@
         "drawerHtml": {
           "since": "2.71"
         },
+        "listboxHtml": {
+          "since": "2.93"
+        },
         "menuHtml": {
           "since": "2.44"
         },
@@ -1894,6 +1897,12 @@
         },
         "DrawerSide": {
           "since": "2.71"
+        },
+        "Listbox": {
+          "since": "2.93"
+        },
+        "ListboxEntry": {
+          "since": "2.93"
         },
         "PopoverPlace": {
           "since": "2.44"
@@ -3565,6 +3574,44 @@
           },
           "opened": {
             "since": "2.77"
+          }
+        },
+        "states": {}
+      }
+    },
+    "/lib-ui/listbox.js": {
+      "tower-listbox": {
+        "attributes": {
+          "disabled": {
+            "since": "2.93"
+          },
+          "label": {
+            "since": "2.93"
+          },
+          "multiple": {
+            "since": "2.93"
+          },
+          "options": {
+            "since": "2.93"
+          },
+          "value": {
+            "since": "2.93"
+          }
+        },
+        "properties": {
+          "api": {
+            "since": "2.93"
+          },
+          "value": {
+            "since": "2.93"
+          }
+        },
+        "events": {
+          "highlight": {
+            "since": "2.93"
+          },
+          "valuechange": {
+            "since": "2.93"
           }
         },
         "states": {}
