@@ -57,7 +57,7 @@ const exported = (inlined: ReadonlyMap<string, ReadonlyMap<string, string>>, inc
 test('a remote is credited by its web address, never its credentials, and a remote with none by no link', () => {
   for (const remote of ['git@github.com:owner/tower.git', 'ssh://git@github.com/owner/tower.git', 'https://github.com/owner/tower', 'https://user:token@github.com/owner/tower.git/'])
     assert.equal(webUrlOf(remote), 'https://github.com/owner/tower', remote)
-  for (const remote of ['/lab/tower', '../tower', 'file:///lab/tower', 'git@alias:owner/tower.git', 'https://github.com/'])
+  for (const remote of ['/lab/tower', '../tower', 'file:///lab/tower', 'git@alias:owner/tower.git', 'git@github.com-work:owner/tower.git', 'https://github.com/'])
     assert.equal(webUrlOf(remote), undefined, remote)
 })
 
