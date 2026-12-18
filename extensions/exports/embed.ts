@@ -179,28 +179,36 @@ const barOf = (lost: readonly string[], online: readonly Online[], loads: readon
  * address, so a click on one would load the export's file into the frame. On a click no handler of the page took, a
  * link or area whose `href` is a fragment alone sets the frame's own hash instead, which scrolls to its target and keeps
  * `:target` and `hashchange` as the page expects; on the hash it already has, it scrolls there again. It goes first in
- * the page, before any policy the page sets itself, and listens on the window, after every handler the page puts on an
- * element or the document.
+ * the page, before any policy the page sets itself. Each click, seen first on the window as it starts, adds its handler
+ * as that click's last listener, so every handler the page has, on the window too, runs before it and can take it.
  */
-export const FRAGMENTS = `addEventListener('click', (e) => {
-  if (e.defaultPrevented) return
-  const xlink = 'http://www.w3.org/1999/xlink'
-  const a = e.composedPath().find((n) => n instanceof Element && (n.localName === 'a' || n.localName === 'area') && (n.hasAttribute('href') || n.hasAttributeNS(xlink, 'href')))
-  if (!a || a.hasAttribute('download') || !/^(?:_self)?$/i.test(a.getAttribute('target') ?? '')) return
-  const href = (a.getAttribute('href') ?? a.getAttributeNS(xlink, 'href')).trim()
-  if (!href.startsWith('#')) return
-  e.preventDefault()
-  const url = new URL(href, location.href)
-  if (url.href !== location.href) {
-    location.hash = url.hash
-    return
+export const FRAGMENTS = `(() => {
+  let last
+  addEventListener('click', () => {
+    if (last) removeEventListener('click', last)
+    addEventListener('click', last = keep, { once: true })
+  }, true)
+  const keep = (e) => {
+    last = undefined
+    if (e.defaultPrevented) return
+    const xlink = 'http://www.w3.org/1999/xlink'
+    const a = e.composedPath().find((n) => n instanceof Element && (n.localName === 'a' || n.localName === 'area') && (n.hasAttribute('href') || n.hasAttributeNS(xlink, 'href')))
+    if (!a || a.hasAttribute('download') || !/^(?:_self)?$/i.test(a.getAttribute('target') ?? '')) return
+    const href = (a.getAttribute('href') ?? a.getAttributeNS(xlink, 'href')).trim()
+    if (!href.startsWith('#')) return
+    e.preventDefault()
+    const url = new URL(href, location.href)
+    if (url.href !== location.href) {
+      location.hash = url.hash
+      return
+    }
+    let id = ''
+    try { id = decodeURIComponent(url.hash.slice(1)) } catch {}
+    const target = id && (document.getElementById(id) ?? document.querySelector('a[name="' + CSS.escape(id) + '"]'))
+    if (target) target.scrollIntoView()
+    else if (!id || id.toLowerCase() === 'top') scrollTo(0, 0)
   }
-  let id = ''
-  try { id = decodeURIComponent(url.hash.slice(1)) } catch {}
-  const target = id && (document.getElementById(id) ?? document.querySelector('a[name="' + CSS.escape(id) + '"]'))
-  if (target) target.scrollIntoView()
-  else if (!id || id.toLowerCase() === 'top') scrollTo(0, 0)
-})`
+})()`
 
 /**
  * A page as an HTML export embeds it, from what it was given and nothing else: each carried file inlined where the page
