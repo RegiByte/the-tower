@@ -296,7 +296,9 @@ the save. An export whose pages name nothing elsewhere still makes none. What a 
 and a CDN module's imports from another origin likewise. Only origins the page itself or a file the export inlined
 names are listed, each built from the parsed address and only for a plain DNS name: a local or IP address
 (`localhost`, a `.local` name, `127.0.0.1`), one with credentials or one that would widen the policy (`https://*`)
-is named on the bar instead, as is an `http:` address, a frame or an object, and none of them loads. The policy is one
+is named on the bar instead, as is an `http:` address, a frame or an object, and none of them loads. The check goes by
+the address as written, never by what its name resolves to, so a public name that resolves to a local address still
+gets in. The policy is one
 for the whole export, so a page's scripts can also reach the origins another page lists.
 
 A bar at the top of the page lists each thing it was exported without, with why, what its scripts load while
