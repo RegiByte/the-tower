@@ -142,7 +142,7 @@ Each project is a floor. Its sessions start in the hub; the repos are the other 
 
 `runtimes` holds what serves one runtime's own harness, keyed by the runtime, at the top level and in each project.
 The tower runs `claude`, whose entry is required, and `opencode` (v2, tested on 2.2.5 to 2.4.5) and `codex` (the Codex
-CLI, tested on 0.174.0 to 0.177.3), whose entries turn them on: a spawn of a runtime the config leaves out is refused. `env` stays at the top level, since it reaches every session.
+CLI, tested on 0.174.0 to 0.179.0), whose entries turn them on: a spawn of a runtime the config leaves out is refused. `env` stays at the top level, since it reaches every session.
 
 | Key | Takes | Unset |
 |---|---|---|

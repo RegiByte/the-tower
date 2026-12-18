@@ -106,7 +106,8 @@ included. A command Codex cuts short (`[… N lines] ⌃a view all`, N not the l
 the lines it hides could tell a refused command from its retry. Anything else is refused `mismatch`, naming what the
 dialog shows: another command, an edits dialog (`apply_patch` outside the folder, answered in the terminal), a command
 row it can't read, or an ask about something other than a command.
-The hook names no call and adds a `description` to the call's input:
+The hook names no call and adds to the call's input a `description` and, since 0.179.0, the `sandbox_permissions` it
+asks for (`require_escalated`), both dropped before it is matched with its call:
 the ask is keyed by the call's tool and input, tied to the call in flight with them (any of Codex's calls may ask, its
 sandbox deciding as it runs); a denial ends the turn. A question is the
 question tool's own call (`request_user_input`), its dialog up while the call runs. Codex shows one dialog at a time

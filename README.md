@@ -213,7 +213,7 @@ rate limits, and slash commands other than `/compact`. The board says which (`bo
 ### Codex, an optional third runtime
 
 Codex runs its own TUI per worker, on your Codex login and config, with everything the tower adds passed per session:
-nothing is written under `~/.codex`. It needs codex-cli 0.174.0 to 0.177.3 (`CODEX_TESTED` in `src/shared/codex.ts`) and
+nothing is written under `~/.codex`. It needs codex-cli 0.174.0 to 0.179.0 (`CODEX_TESTED` in `src/shared/codex.ts`) and
 `"codex": {"argv": ["codex"]}` under `runtimes` ([docs/config.md](docs/config.md#runtimes)). Codex workers go without
 messages between workers, rate limits and a failed turn's end (`board.runtimes.codex.absent`).
 
