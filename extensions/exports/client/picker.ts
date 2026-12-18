@@ -4,11 +4,11 @@ import '/lib-ui/menu.js'
 import type { Tower } from '/lib/client.js'
 import { listboxHtml, type ListboxEntry } from '/lib/elements.js'
 import { mediaTypeOf } from '/lib/files.js'
-import { loop } from '/lib/machine.js'
+import { loop, timers } from '/lib/machine.js'
 import { copyText, ICON } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import type { rowsOf } from '../history.ts'
-import { gestures, runsOf, type Selection, type Gesture, type Effect, type Run } from './selection.ts'
+import { picker, runsOf, tally, PARTS, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
 
 type Rows = ReturnType<typeof rowsOf>
 type Row = Rows[number]
@@ -32,29 +32,9 @@ type Document = {
   thumbnail?: string
 }
 
-/** What may travel with the chosen turns, in the order the pills show them, and which travel at first. */
-const PARTS = [
-  { key: 'prompts', label: 'Prompts' },
-  { key: 'words', label: 'Words' },
-  { key: 'answers', label: 'Answers' },
-  { key: 'peers', label: 'Messages' },
-  { key: 'tools', label: 'Tools' },
-  { key: 'timing', label: 'Timing' },
-  { key: 'shown', label: 'Shown' },
-] as const
-type Part = (typeof PARTS)[number]['key']
+/** The pills' words, in the order of `PARTS`, and the parts that travel at first. */
+const LABELS: Record<Part, string> = { prompts: 'Prompts', words: 'Words', answers: 'Answers', peers: 'Messages', tools: 'Tools', timing: 'Timing', shown: 'Shown' }
 const FIRST: Part[] = ['prompts', 'words', 'answers']
-
-/** How many of each part the chosen rows hold; timing has no count of its own, only whether there is a turn to time. */
-const tally = (rows: Row[]): Record<Part, number> => ({
-  prompts: rows.length,
-  words: rows.reduce((sum, r) => sum + r.words.length, 0),
-  answers: rows.filter((r) => r.answer !== undefined || r.failed).length,
-  peers: rows.reduce((sum, r) => sum + r.sent, 0),
-  tools: rows.reduce((sum, r) => sum + r.tools, 0),
-  timing: rows.length,
-  shown: rows.reduce((sum, r) => sum + r.showings.length, 0),
-})
 
 const style = `
 .export-picker {
@@ -228,9 +208,6 @@ const entries = (rows: Rows): ListboxEntry[] => rows.flatMap((row, i): ListboxEn
   return heading ? [{ heading: `${heading} · ${when(row.startedAt)}` }, option] : [option]
 })
 
-/** The turns as `exports/markdown` reads them: runs written as ranges. */
-const turnsInput = (runs: Run[]) => runs.map(({ first, last }) => (first === last ? `${first}` : `${first}-${last}`)).join(',')
-
 const runHtml = (run: Run, rows: Rows) => {
   const count = run.last - run.first + 1
   const open = excerpt(plainText(rows[run.first - 1].prompt), 28)
@@ -309,113 +286,87 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   const list = $<HTMLElementTagNameMap['tower-listbox']>('tower-listbox')
   const problem = $('.problem')
   const text = $('pre')
-  const include = new Set<Part>(FIRST)
-  const picks = new Set<string>()
-  let documents: Document[] = []
-  let browsing = false
-  let shelfOpen = false
-  let runsOpen = false
-  let preview: { key: string; text: string; seal?: string } | undefined
-  const machine = loop<Selection, Gesture, Effect>({
-    state: { picked: new Set(chosen.map((r) => r.n)), anchor: chosen.length === 1 ? chosen[0].n : undefined, through: false },
-    handlers: gestures, execute: { draw: () => draw() },
-  })
-
-  const pickedRows = () => rows.filter((r) => machine.state().picked.has(r.n))
-  /** The documents the cards offer: those shown in the chosen turns, or every one the worker showed while browsing. */
-  const offered = () => {
-    const picked = machine.state().picked
-    return browsing ? documents : documents.filter((d) => d.showings.some((s) => picked.has(s.n)))
-  }
-  /** The chosen documents that still travel: one shown only in turns no longer chosen leaves with them. */
-  const travelling = () => offered().filter((d) => d.selectable && picks.has(d.handle))
-  /** The parts chosen that the chosen turns hold: a part with nothing in them neither travels nor shows as chosen. */
-  const travellingParts = () => {
-    const counts = tally(pickedRows())
-    return PARTS.map((p) => p.key).filter((k) => include.has(k) && counts[k] > 0)
-  }
-  const request = () => ({
-    session, digest,
-    turns: turnsInput(runsOf(machine.state().picked)),
-    include: travellingParts().join(','),
-    documents: travelling().map((d) => d.handle).join(','),
+  const steps = picker<Document>({ session, digest, turns: rows })
+  const machine = loop<Picker<Document>, PickerEvent<Document>, PickerEffect<Document>>({
+    state: {
+      selection: { picked: new Set(chosen.map((r) => r.n)), anchor: chosen.length === 1 ? chosen[0].n : undefined, through: false },
+      include: new Set(FIRST), picks: new Set(), documents: [], browsing: false, shelf: false, runsOpen: false, preview: { t: 'idle' },
+    },
+    handlers: steps.handlers,
+    execute: {
+      ...timers(),
+      draw: () => draw(),
+      fetchPreview: ({ key, request }, dispatch) => {
+        tower.call('exports/markdown' as never, request as never).then(
+          (reply) => {
+            const { text, seal } = reply as { text: string; seal?: string }
+            dispatch({ type: 'previewed', key, text, seal })
+          },
+          (err: Error) => dispatch({ type: 'previewFailed', key, message: err.message }))
+      },
+      fetchDocuments: (_, dispatch) => {
+        tower.call('exports/documents' as never, { session, digest } as never).then(
+          (reply) => dispatch({ type: 'documents', documents: (reply as { documents: Document[] }).documents }),
+          (err: Error) => dispatch({ type: 'documentsFailed', message: err.message }))
+      },
+      save: ({ key, request, seal }, dispatch) => {
+        tower.call('exports/markdown' as never, { ...request, seal } as never).then(
+          (reply) => {
+            const { text, filename } = reply as { text: string; filename: string }
+            dispatch({ type: 'saved', key, text, filename })
+          },
+          (err: Error & { code?: string }) => dispatch({ type: 'saveFailed', key, code: err.code, message: err.message }))
+      },
+      download: ({ filename, text }) => {
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
+        link.download = filename
+        link.click()
+        setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
+      },
+    },
   })
 
   function draw() {
+    if (!dialog.isConnected) return
     const state = machine.state()
-    const chosenRows = pickedRows()
-    const counts = tally(chosenRows)
-    list.setAttribute('value', JSON.stringify([...state.picked].sort((a, b) => a - b).map(String)))
-    $('.banner').hidden = !state.through
-    $('.runs').hidden = state.through
-    button('through').disabled = state.anchor === undefined
-    button('through').setAttribute('aria-pressed', String(state.through))
-    button('conversation').disabled = state.anchor === undefined
-    button('clear').disabled = !state.picked.size
-    if (!state.picked.size) runsOpen = false
-    $('.runs').toggleAttribute('data-open', runsOpen)
-    $('.runs').innerHTML = state.picked.size
-      ? runsOf(state.picked).map((run) => runHtml(run, rows)).join('') + `<button type="button" class="more" name="more" aria-expanded="${runsOpen}"></button>`
+    const { selection, preview } = state
+    const counts = tally(steps.chosenTurns(state))
+    const sent = steps.parts(state)
+    list.setAttribute('value', JSON.stringify([...selection.picked].sort((a, b) => a - b).map(String)))
+    $('.banner').hidden = !selection.through
+    $('.runs').hidden = selection.through
+    button('through').disabled = selection.anchor === undefined
+    button('through').setAttribute('aria-pressed', String(selection.through))
+    button('conversation').disabled = selection.anchor === undefined
+    button('clear').disabled = !selection.picked.size
+    $('.runs').innerHTML = selection.picked.size
+      ? runsOf(selection.picked).map((run) => runHtml(run, rows)).join('') + '<button type="button" class="more" name="more"></button>'
       : '<span class="hint">Press a turn to choose it · Shift or Select range for a run</span>'
     fitRuns()
-    $('.travel').innerHTML = '<h3>What travels</h3>' + PARTS.map(({ key, label }) => {
+    $('.travel').innerHTML = '<h3>What travels</h3>' + PARTS.map((key) => {
       const count = counts[key]
-      return `<button type="button" class="pill" data-part="${key}" aria-pressed="${include.has(key) && count > 0}"${count ? '' : ' disabled'}>${label}${key === 'timing' ? '' : ` <small>${count}</small>`}</button>`
+      return `<button type="button" class="pill" data-part="${key}" aria-pressed="${sent.includes(key)}"${count ? '' : ' disabled'}>${LABELS[key]}${key === 'timing' ? '' : ` <small>${count}</small>`}</button>`
     }).join('') + '<button type="button" class="quiet" name="everything">Everything</button>'
-    const docs = offered()
-    $('.cards').innerHTML = docs.map((d) => cardHtml(d, d.selectable && picks.has(d.handle))).join('')
-    $('.docs .note').textContent = docs.length ? '' : browsing ? 'This worker showed no documents.' : 'No documents were shown in these turns.'
-    button('browse').textContent = browsing ? 'Only those shown in these turns' : 'Browse all shown by this worker'
-    const going = travelling().length
+    const docs = steps.offered(state)
+    $('.cards').innerHTML = docs.map((d) => cardHtml(d, d.selectable && state.picks.has(d.handle))).join('')
+    $('.docs .note').textContent = state.documentsProblem ?? (docs.length ? '' : state.browsing ? 'This worker showed no documents.' : 'No documents were shown in these turns.')
+    button('browse').textContent = state.browsing ? 'Only those shown in these turns' : 'Browse all shown by this worker'
+    const going = steps.travelling(state).length
     const fold = button('fold')
-    fold.innerHTML = `${ICON.caret}Documents · ${docs.length} shown${browsing ? ' by this worker' : ''} · ${going} chosen`
-    fold.setAttribute('aria-expanded', String(shelfOpen))
-    $('.shelf').hidden = !shelfOpen
-    button('browse').hidden = !shelfOpen
-    button('sheet').innerHTML = `<span>${plural(state.picked.size, 'turn')} · ${plural(going, 'document')}</span><span>Preview</span>`
-    button('sheet').disabled = !state.picked.size
-    refresh()
-  }
-
-  /** The preview, fetched again a moment after the selection settles; it shows only what one call wrote for the selection as it is now. */
-  let timer: ReturnType<typeof setTimeout> | undefined
-  /** What the next preview says once it arrives: why it was fetched again. */
-  let notice = ''
-  let asked = ''
-  function refresh() {
-    const input = request()
-    const key = JSON.stringify(input)
-    const ready = input.turns && input.include
-    button('copy').disabled = button('save').disabled = !ready || preview?.key !== key
-    if (!ready) {
-      clearTimeout(timer)
-      asked = key
-      preview = undefined
-      text.removeAttribute('aria-busy')
-      text.innerHTML = `<span class="empty">${input.turns ? 'Choose at least one part to travel.' : 'Choose turns on the left to see what will be written.'}</span>`
-      return
-    }
-    if (key === asked) return
-    asked = key
-    text.setAttribute('aria-busy', 'true')
-    clearTimeout(timer)
-    timer = setTimeout(async () => {
-      try {
-        const result = await tower.call('exports/markdown' as never, input as never) as { text: string; seal?: string }
-        if (!dialog.isConnected || asked !== key) return
-        preview = { key, text: result.text, seal: result.seal }
-        text.textContent = result.text
-        problem.textContent = notice
-        notice = ''
-      } catch (err) {
-        if (asked === key) problem.textContent = (err as Error).message
-      } finally {
-        if (asked === key) {
-          text.removeAttribute('aria-busy')
-          button('copy').disabled = button('save').disabled = preview?.key !== key
-        }
-      }
-    }, 200)
+    fold.innerHTML = `${ICON.caret}Documents · ${docs.length} shown${state.browsing ? ' by this worker' : ''} · ${going} chosen`
+    fold.setAttribute('aria-expanded', String(state.shelf))
+    $('.shelf').hidden = !state.shelf
+    button('browse').hidden = !state.shelf
+    button('sheet').innerHTML = `<span>${plural(selection.picked.size, 'turn')} · ${plural(going, 'document')}</span><span>Preview</span>`
+    button('sheet').disabled = !selection.picked.size
+    button('copy').disabled = preview.t !== 'ready'
+    button('save').disabled = preview.t !== 'ready'
+    button('save').textContent = preview.t === 'saving' ? 'Saving…' : 'Save Markdown'
+    text.toggleAttribute('aria-busy', preview.t === 'stale' || preview.t === 'fetching')
+    if (preview.t === 'idle') text.innerHTML = `<span class="empty">${selection.picked.size ? 'Choose at least one part to travel.' : 'Choose turns on the left to see what will be written.'}</span>`
+    else if (preview.text !== undefined && text.textContent !== preview.text) text.textContent = preview.text
+    problem.textContent = preview.t === 'refused' ? preview.message : preview.t === 'ready' || preview.t === 'stale' || preview.t === 'fetching' ? (preview.notice ?? '') : ''
   }
 
   /**
@@ -423,14 +374,14 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
    * a range waits for its end the list's change is refused, so the press ends the range instead of toggling one turn.
    */
   list.addEventListener('valuechange', (e) => {
-    if (machine.state().through) e.preventDefault()
+    if (machine.state().selection.through) e.preventDefault()
     const { value } = (e as CustomEvent<{ value: string[] }>).detail
     queueMicrotask(() => machine.dispatch({ type: 'change', picked: new Set(value.map(Number)) }))
   })
   button('all').onclick = () => machine.dispatch({ type: 'replace', picked: new Set(rows.map((r) => r.n)) })
   button('clear').onclick = () => machine.dispatch({ type: 'replace', picked: new Set() })
   button('conversation').onclick = () => {
-    const anchor = rows[machine.state().anchor! - 1]
+    const anchor = rows[machine.state().selection.anchor! - 1]
     const picked = new Set(rows.filter((r) => r.session === anchor.session && r.conversation === anchor.conversation).map((r) => r.n))
     machine.dispatch({ type: 'replace', picked })
   }
@@ -438,8 +389,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   button('cancel').onclick = () => machine.dispatch({ type: 'through' })
   $('.runs').onclick = (e) => {
     if ((e.target as Element).closest('[name="more"]')) {
-      runsOpen = !runsOpen
-      draw()
+      machine.dispatch({ type: 'runs' })
       button('more').focus()
       return
     }
@@ -454,31 +404,29 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   }
   $('.travel').onclick = (e) => {
     const pill = (e.target as Element).closest<HTMLElement>('[data-part]')
-    if (pill) {
-      const part = pill.dataset.part as Part
-      if (!include.delete(part)) include.add(part)
-    } else if ((e.target as Element).closest('[name="everything"]')) PARTS.forEach((p) => include.add(p.key))
+    if (pill) machine.dispatch({ type: 'part', part: pill.dataset.part as Part })
+    else if ((e.target as Element).closest('[name="everything"]')) machine.dispatch({ type: 'everything' })
     else return
-    draw()
     root.querySelector<HTMLElement>(pill ? `[data-part="${pill.dataset.part}"]` : '[name="everything"]')?.focus()
   }
   $('.cards').onclick = (e) => {
     const card = (e.target as Element).closest<HTMLElement>('[data-doc]')
     if (!card) return
     const handle = card.dataset.doc!
-    if (!picks.delete(handle)) picks.add(handle)
-    draw()
+    machine.dispatch({ type: 'document', handle })
     root.querySelector<HTMLElement>(`[data-doc="${CSS.escape(handle)}"]`)?.focus()
   }
-  button('fold').onclick = () => {
-    shelfOpen = !shelfOpen
-    draw()
-  }
-  /** As many run chips as fit on one line, the rest counted on a button that shows them all, wrapped. */
+  button('fold').onclick = () => machine.dispatch({ type: 'shelf' })
+  button('browse').onclick = () => machine.dispatch({ type: 'browse' })
+  /**
+   * As many run chips as fit on one line, the rest counted on a button that shows them all, wrapped. Whether they all
+   * fit is measured here and told to the machine, which closes an open row with nothing left to fold.
+   */
   function fitRuns() {
     const box = $('.runs')
     const more = box.querySelector<HTMLButtonElement>('.more')
     if (!more) return
+    const open = machine.state().runsOpen
     const chips = [...box.querySelectorAll<HTMLElement>('.run')]
     box.removeAttribute('data-open')
     for (const chip of chips) chip.hidden = false
@@ -487,11 +435,14 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     const edge = box.getBoundingClientRect().right - more.offsetWidth - 8
     const first = chips.findIndex((chip, i) => i > 0 && chip.getBoundingClientRect().right > edge)
     const hidden = first < 0 ? [] : chips.slice(first)
-    if (!hidden.length) runsOpen = false
-    box.toggleAttribute('data-open', runsOpen)
-    more.setAttribute('aria-expanded', String(runsOpen))
-    more.hidden = !hidden.length
-    if (runsOpen) {
+    if (!hidden.length) {
+      more.hidden = true
+      if (open) queueMicrotask(() => machine.dispatch({ type: 'runsFit', fits: true }))
+      return
+    }
+    box.toggleAttribute('data-open', open)
+    more.setAttribute('aria-expanded', String(open))
+    if (open) {
       more.textContent = 'Fewer'
       more.setAttribute('aria-label', 'Show fewer runs')
       return
@@ -511,10 +462,6 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     ]
   })
   presets.addEventListener('action', (e) => button((e as CustomEvent<{ value: string }>).detail.value).click())
-  button('browse').onclick = () => {
-    browsing = !browsing
-    draw()
-  }
 
   const search = $<HTMLInputElement>('input[type=search]')
   const found = $('.found')
@@ -560,49 +507,23 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   button('back').onclick = closeSheet
 
   button('copy').onclick = async () => {
+    const preview = machine.state().preview
+    if (preview.t !== 'ready') return
     try {
-      await copyText(preview!.text)
-      problem.textContent = ''
+      await copyText(preview.text)
       found.textContent = 'Markdown copied'
     } catch (err) {
-      problem.textContent = (err as Error).message
+      found.textContent = (err as Error).message
     }
   }
-  /**
-   * A save the tower refused because a chosen file changed since the preview, or whose text is no longer the preview's
-   * (a turn's activity is read at export), shows the export as it is now in place of the preview, to be saved again.
-   */
-  const previewAgain = async (why: string) => {
-    preview = undefined
-    asked = ''
-    notice = why + ' The preview now shows the export as it is: check it, then save again.'
-    await loadDocuments()
-    refresh()
-  }
-  button('save').onclick = async () => {
-    const shown = preview!
-    try {
-      const result = await tower.call('exports/markdown' as never, { ...request(), seal: shown.seal } as never) as { filename: string; text: string }
-      if (result.text !== shown.text) return void (await previewAgain('The export changed since the preview.'))
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(new Blob([result.text], { type: 'text/markdown;charset=utf-8' }))
-      link.download = result.filename
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
-      problem.textContent = ''
-    } catch (err) {
-      const { code, message } = err as Error & { code?: string }
-      if (code === 'moved') await previewAgain(message.replace(/ Preview again before saving\.$/, ''))
-      else problem.textContent = message
-    }
-  }
+  button('save').onclick = () => machine.dispatch({ type: 'save' })
 
   dialog.onkeydown = (e) => e.stopPropagation()
   dialog.addEventListener('openchange', (e) => {
     const { value, reason } = (e as CustomEvent<{ value: boolean; reason: string }>).detail
     // The menu inside fires its own openchange, which bubbles here.
     if (value || e.target !== dialog) return
-    if (reason === 'escape-key' && machine.state().through) {
+    if (reason === 'escape-key' && machine.state().selection.through) {
       e.preventDefault()
       machine.dispatch({ type: 'through' })
       return
@@ -612,24 +533,13 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       closeSheet()
       return
     }
-    clearTimeout(timer)
+    machine.dispatch({ type: 'closed' })
     fitting.disconnect()
     dialog.open = false
     dialog.remove()
   })
-  draw()
+  machine.dispatch({ type: 'opened' })
   dialog.open = true
   const start = chosen[0] ?? rows.at(-1)!
   requestAnimationFrame(() => list.reveal(String(start.n)))
-
-  async function loadDocuments() {
-    try {
-      const reply = await tower.call('exports/documents' as never, { session, digest } as never) as { documents: Document[] }
-      documents = reply.documents
-      draw()
-    } catch (err) {
-      $('.docs .note').textContent = (err as Error).message
-    }
-  }
-  await loadDocuments()
 }
