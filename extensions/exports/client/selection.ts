@@ -262,7 +262,10 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
         const preview: Preview = s.preview.t === 'ready' ? { ...s.preview, notice: undefined } : s.preview
         return [{ type: 'state', state: { ...done, preview } }, { type: 'download', filename, text }, { type: 'draw' }]
       }
-      if (s.preview.t !== 'idle' && s.preview.key === key) return refetch(done, 'The export changed since the preview.')
+      const why = s.selection.picked.has(context.turns.length)
+        ? 'The export changed since the preview: the worker’s latest turn, chosen here, may still be running.'
+        : 'The export changed since the preview.'
+      if (s.preview.t !== 'idle' && s.preview.key === key) return refetch(done, why)
       return [{ type: 'state', state: { ...done, saveProblem: 'The export changed since its preview, so nothing was saved: save again.' } }, { type: 'draw' }]
     },
     /** A save refused because a chosen document changed since the preview previews again, with what changed. */
