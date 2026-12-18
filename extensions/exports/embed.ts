@@ -1,0 +1,204 @@
+import { createHash } from 'node:crypto'
+import type { Asset } from './assets.ts'
+import { placeIn, tagsOf, type Load, type Tag } from './pages.ts'
+
+/** The files of a page an export carries, by their path below the page, each with its media type and bytes. */
+export type Carried = ReadonlyMap<string, { type: string; bytes: Uint8Array }>
+
+/**
+ * A page as an HTML export embeds it: its text with what it was given inlined and the bar written in, the CSP sources
+ * that let its scripts and inline handlers run (`'sha256-…'`), and each thing it was exported without, in words.
+ */
+export type Embedding = { html: string; scripts: string[]; handlers: string[]; lost: string[] }
+
+/** What a page needs to be embedded: its path and text, what the scan found it loads, the files carried, and the tower's own files carried, by the absolute path a page names them by. */
+export type Embeddable = {
+  target: string
+  text: string
+  files: readonly Asset[]
+  loads: readonly Load[]
+  carried: Carried
+  tower: ReadonlyMap<string, string>
+}
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+const attrEsc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+
+/** A CSP source admitting exactly this script text. */
+export const hashSource = (text: string) => `'sha256-${createHash('sha256').update(text, 'utf8').digest('base64')}'`
+
+const utf8 = new TextDecoder()
+const dataUri = (type: string, bytes: Uint8Array) => `data:${type};base64,${Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64')}`
+
+/** Text for inside a `<script>`: no end tag and no comment opener the parser would read there; JavaScript reads both escapes as the same characters. */
+const scriptSafe = (js: string) => js.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--')
+/** Text for inside a `<style>`: no end tag; CSS reads `\/` as `/`. */
+const styleSafe = (css: string) => css.replace(/<\/(style)/gi, '<\\/$1')
+
+/** The script types a browser runs: classic JavaScript, a module, and an import map, which a page's policy also governs. */
+const RUN = /^(?:|module|importmap|(?:text|application)\/(?:x-)?(?:java|ecma)script)$/i
+/** The media types inlined as `data:` addresses where a page names them: what draws or plays, never a document or a script. */
+const DRAWN = /^(?:image|font|audio|video)\//
+/** The attributes on which a page names a file it draws or plays. */
+const DRAWING = new Set(['src', 'href', 'poster', 'data', 'background', 'xlink:href'])
+/** The elements whose address is a place to go, never something the page loads. */
+const NAVIGATING = new Set(['a', 'area', 'form', 'base'])
+
+/** A start tag written again from its attributes, as the browser reads them. */
+const tagText = (tag: Tag) => `<${tag.name}${[...tag.attrs].map(([k, v]) => ` ${k}="${attrEsc(v)}"`).join('')}${tag.closed ? ' /' : ''}>`
+
+/** Why a file the page loads isn't in the export, by what the scan found of it. */
+const whyNot = (a: Asset, carried: boolean) => {
+  switch (a.state) {
+    case 'available': return carried ? 'carried, but an HTML export inlines only images, fonts, media, stylesheets and classic scripts it names' : 'left out of this export'
+    case 'missing': return a.reason ?? 'missing'
+    case 'refused': return a.reason ?? 'the tower won’t read it'
+    case 'remote': return 'loads online: not in this file'
+    case 'outside': return a.ref.startsWith('/') ? 'a path from the tower’s root: not carried' : 'outside the page’s folder'
+  }
+}
+
+const loadLine = (l: Load) => `${l.kind} in ${l.file === 'page' ? 'the page' : l.file}, line ${l.line}${l.kind === 'WebRTC' ? ': the one way an embedded page can still reach the network' : ''}`
+
+/** The bar the export writes at the top of an embedded page: what it lost, styled so the page's own CSS can't hide it. */
+const barOf = (lost: readonly string[], loads: readonly Load[]) => {
+  if (!lost.length && !loads.length) return ''
+  const list = (items: string[]) => items.map((l) => `<span style="all:initial;display:block;font:inherit;color:inherit">· ${esc(l)}</span>`).join('')
+  const head = lost.length ? `<span style="all:initial;display:block;font:inherit;color:inherit;font-weight:700">This page is exported without ${lost.length} thing${lost.length === 1 ? '' : 's'} it loads:</span>${list([...lost])}` : ''
+  const running = loads.length ? `<span style="all:initial;display:block;font:inherit;color:inherit;font-weight:700${lost.length ? ';margin-top:4px' : ''}">Its scripts load while running, and nothing here answers:</span>${list(loads.map(loadLine))}` : ''
+  return `<div role="note" aria-label="What this export left out" style="all:initial;display:block;position:sticky;top:0;z-index:2147483647;box-sizing:border-box;width:100%;font:12px/1.45 system-ui,sans-serif;background:#fff3cd;color:#3d2e00;border-bottom:1px solid #d9b74a;padding:6px 10px">${head}${running}</div>`
+}
+
+/**
+ * A page as an HTML export embeds it, from what it was given and nothing else: each carried file inlined where the page
+ * names it plainly (a stylesheet as `<style>`, its `@import`s and `url()`s followed; a classic script as inline text,
+ * a deferred one moved to the end of the body so it still runs after the page is parsed; an image, font or media file
+ * as a `data:` address), the tower's own files the same way, and every other reference kept as written, which the
+ * export's policy then blocks. What the page loses is listed, and written in a bar at the top of its body. The hashes
+ * are of the scripts and handlers the embedded text holds, so the policy around it lets exactly those run.
+ */
+export const embedPage = (page: Embeddable): Embedding => {
+  const html = page.text.replace(/\r\n?/g, '\n')
+  const used = new Set<string>()
+
+  /**
+   * What a reference made from `from` names that the export holds, of a type `fits` takes: a carried file, or one of the
+   * tower's, marked as placed; undefined for anything else, which stays as written.
+   */
+  const take = (from: string, written: string, fits: (type: string) => boolean) => {
+    const ref = written.trim()
+    const named = ref.replace(/[?#].*$/, '')
+    const found = page.tower.has(named)
+      ? { key: named, file: named, type: 'text/css', bytes: new TextEncoder().encode(page.tower.get(named)!) }
+      : (() => {
+          const place = placeIn(page.target, from, ref)
+          const file = place.t === 'file' ? page.carried.get(place.below) : undefined
+          return file && place.t === 'file' ? { key: place.below, file: place.file, ...file } : undefined
+        })()
+    if (!found || !fits(found.type)) return undefined
+    used.add(found.key)
+    return { file: found.file, type: found.type, bytes: found.bytes, text: () => utf8.decode(found.bytes) }
+  }
+
+  const drawn = (from: string, ref: string) => {
+    const found = take(from, ref, (type) => DRAWN.test(type))
+    return found && dataUri(found.type, found.bytes)
+  }
+
+  const css = (text: string, from: string, seen: ReadonlySet<string>): string => text
+    .replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)/g, (whole, a?: string, b?: string, c?: string) => {
+      const uri = drawn(from, a ?? b ?? c ?? '')
+      return uri ? `url("${uri}")` : whole
+    })
+    .replace(/@import\s+(?:url\(\s*)?["']?([^"')\s;]+)["']?\s*\)?\s*([^;]*);/g, (whole, ref: string, media: string) => {
+      const found = take(from, ref, (type) => type === 'text/css')
+      if (!found || seen.has(found.file)) return whole
+      const inner = css(found.text(), found.file, new Set([...seen, found.file]))
+      return media.trim() ? `@media ${media.trim()} {\n${inner}\n}` : inner
+    })
+
+  const { tags, scripts, styles } = tagsOf(html)
+  const edits: { at: number; end: number; text: string }[] = []
+  const deferred: string[] = []
+  const bodies = new Set([...scripts, ...styles].map((b) => b.tag))
+
+  for (const s of styles) edits.push({ at: s.at, end: s.close, text: styleSafe(css(s.text, page.target, new Set())) })
+  for (const s of scripts) {
+    const src = s.attrs.get('src')
+    if (src === undefined || s.attrs.get('type') === 'module' || !RUN.test(s.attrs.get('type') ?? '')) continue
+    const found = take(page.target, src, (type) => type === 'text/javascript')
+    if (!found) continue
+    const attrs = new Map([...s.attrs].filter(([k]) => !['src', 'defer', 'async', 'integrity', 'crossorigin'].includes(k)))
+    const inline = `${tagText({ ...s.tag, attrs, closed: false })}${scriptSafe(found.text())}`
+    const later = s.attrs.has('defer') || s.attrs.has('async')
+    if (later) deferred.push(inline + '</script>')
+    edits.push({ at: s.tag.at, end: s.close, text: later ? '' : inline })
+    if (later) edits.push({ at: s.close, end: html.indexOf('>', s.close) + 1, text: '' })
+  }
+  for (const tag of tags) {
+    if (NAVIGATING.has(tag.name) || (bodies.has(tag) && tag.name === 'script')) continue
+    if (tag.name === 'link') {
+      const rel = tag.attrs.get('rel') ?? ''
+      const href = tag.attrs.get('href')
+      if (href === undefined) continue
+      if (/(?:^|\s)stylesheet(?:\s|$)/i.test(rel)) {
+        const found = take(page.target, href, (type) => type === 'text/css')
+        if (!found) continue
+        const media = tag.attrs.get('media')
+        const sheet = css(found.text(), found.file, new Set([found.file]))
+        edits.push({ at: tag.at, end: tag.end, text: `<style${media ? ` media="${attrEsc(media)}"` : ''}>${styleSafe(sheet)}</style>` })
+        continue
+      }
+      if (!/(?:^|\s)(?:icon|apple-touch-icon|preload)(?:\s|$)/i.test(rel)) continue
+    }
+    let changed = false
+    const attrs = new Map(tag.attrs)
+    for (const [name, value] of tag.attrs) {
+      let next: string | undefined
+      if (DRAWING.has(name)) next = drawn(page.target, value)
+      else if (name === 'srcset' || name === 'imagesrcset') {
+        const parts = value.split(/,\s+|(?<=\s[\d.]+[wx])\s*,\s*/).map((c) => c.trim()).filter(Boolean)
+        const swapped = parts.map((c) => {
+          const [u, ...rest] = c.split(/\s+/)
+          return [drawn(page.target, u) ?? u, ...rest].join(' ')
+        })
+        if (swapped.some((c, k) => c !== parts[k])) next = swapped.join(', ')
+      } else if (name === 'style') {
+        const inlined = css(value, page.target, new Set())
+        if (inlined !== value) next = inlined
+      }
+      if (next !== undefined) {
+        attrs.set(name, next)
+        changed = true
+      }
+    }
+    if (changed) edits.push({ at: tag.at, end: tag.end, text: tagText({ ...tag, attrs }) })
+  }
+
+  const lost = [
+    ...page.files.flatMap((a) => (a.state === 'available' && used.has(a.ref)) || (a.state === 'outside' && used.has(a.ref.replace(/[?#].*$/, '')))
+      ? [] : [`${a.ref}: ${whyNot(a, page.carried.has(a.ref))}`]),
+  ]
+  const bar = barOf(lost, page.loads)
+  const body = tags.find((t) => t.name === 'body')
+  const head = /<\/head\s*>/i.exec(html)
+  const root = tags.find((t) => t.name === 'html')
+  const doctype = /^\s*<!doctype[^>]*>/i.exec(html)
+  const barAt = body ? body.end : head ? head.index + head[0].length : root ? root.end : doctype ? doctype[0].length : 0
+  edits.push({ at: barAt, end: barAt, text: bar })
+  const bodyEnd = /<\/body\s*>/i.exec(html)
+  if (deferred.length) edits.push({ at: bodyEnd?.index ?? html.length, end: bodyEnd?.index ?? html.length, text: deferred.join('') })
+
+  let out = ''
+  let at = 0
+  for (const e of edits.toSorted((a, b) => a.at - b.at || a.end - b.end)) {
+    out += html.slice(at, e.at) + e.text
+    at = Math.max(at, e.end)
+  }
+  out += html.slice(at)
+
+  const final = tagsOf(out)
+  const scriptHashes = final.scripts.filter((s) => !s.attrs.has('src') && RUN.test(s.attrs.get('type') ?? '') && s.text.trim() !== '').map((s) => hashSource(s.text))
+  const handlerHashes = final.tags.flatMap((t) => [...t.attrs].filter(([k]) => /^on[a-z]+$/.test(k)).map(([, v]) => hashSource(v)))
+  return { html: out, scripts: [...new Set(scriptHashes)], handlers: [...new Set(handlerHashes)], lost }
+}

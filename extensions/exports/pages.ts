@@ -26,29 +26,37 @@ const NAVIGATING = new Set(['a', 'area', 'form', 'base'])
 /** The kinds of `<link>` that load what they name. */
 const LOADED_LINK = /(?:^|\s)(?:stylesheet|icon|apple-touch-icon|preload|modulepreload|manifest)(?:\s|$)/i
 
-type Tag = { name: string; attrs: Map<string, string> }
-type Body = { attrs: Map<string, string>; text: string; at: number }
+/** A start tag as written: where it starts and ends in the page's text, and whether it closes itself (`/>`). */
+export type Tag = { name: string; attrs: Map<string, string>; at: number; end: number; closed: boolean }
+/** The text of a `<script>` or `<style>`: its tag, where the text starts, and where its end tag starts (the text's end when it has none). */
+export type Body = { tag: Tag; attrs: Map<string, string>; text: string; at: number; close: number }
 
-const entity = (s: string) => s.replace(/&(amp|quot|#39|apos|lt|gt);/g, (_, e: string) => ({ amp: '&', quot: '"', '#39': "'", apos: "'", lt: '<', gt: '>' })[e]!)
+const NAMED: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: '\u00a0' }
+
+/** An attribute's value as the browser reads it: the common named references and every numeric one decoded. */
+export const entity = (s: string) => s.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|quot|apos|lt|gt|nbsp));/gi, (m, dec?: string, hex?: string, name?: string) =>
+  dec ? String.fromCodePoint(Number(dec)) : hex ? String.fromCodePoint(parseInt(hex, 16)) : NAMED[name!.toLowerCase()] ?? m)
 
 /**
  * A page's start tags, each with its attributes, outside comments; and the text of each `<script>` and `<style>`,
  * which is read as text, not as tags.
  */
-const tagsOf = (html: string) => {
+export const tagsOf = (html: string) => {
   const tags: Tag[] = [], scripts: Body[] = [], styles: Body[] = []
   const src = html.replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ' '))
-  const start = /<([a-zA-Z][\w:-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/g
+  const start = /<([a-zA-Z][\w:-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/g
   let m: RegExpExecArray | null
   while ((m = start.exec(src))) {
     const name = m[1].toLowerCase()
     const attrs = new Map<string, string>()
     for (const a of m[2].matchAll(/([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) attrs.set(a[1].toLowerCase(), entity(a[2] ?? a[3] ?? a[4] ?? ''))
-    tags.push({ name, attrs })
+    const tag = { name, attrs, at: m.index, end: start.lastIndex, closed: m[3] === '/' }
+    tags.push(tag)
     if (name === 'script' || name === 'style') {
       const end = src.toLowerCase().indexOf(`</${name}`, start.lastIndex)
-      ;(name === 'script' ? scripts : styles).push({ attrs, text: src.slice(start.lastIndex, end < 0 ? undefined : end), at: start.lastIndex })
-      if (end >= 0) start.lastIndex = end
+      const close = end < 0 ? src.length : end
+      ;(name === 'script' ? scripts : styles).push({ tag, attrs, text: html.slice(start.lastIndex, close), at: start.lastIndex, close })
+      start.lastIndex = close
     }
   }
   return { tags, scripts, styles }
