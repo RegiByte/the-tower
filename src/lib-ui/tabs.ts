@@ -27,7 +27,7 @@ export const elements = {
       api: "The SDK's tabs controller.",
     },
     events: {
-      valuechange: '`detail.value`: the value of the tab a viewer showed, `detail.reason` why (`item-press`, `list-navigation`). `preventDefault()` keeps the tab shown.',
+      valuechange: '`detail.value`: the value of the tab a viewer showed, `detail.reason` why (`item-press`, `list-navigation`). `preventDefault()` keeps the tab shown. One fired by an element inside it (a choice, a combobox in a panel) bubbles through it too: a listener on it checks `e.target` to hear its own alone, and before any `preventDefault()`, which would refuse the change of the element inside too.',
     },
     states: {},
   },
