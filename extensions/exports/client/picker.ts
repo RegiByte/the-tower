@@ -52,11 +52,11 @@ const FORMAT_KEY = 'exports.format'
  */
 const TOKENS = [...Object.entries(palettes.light).filter(([, value]) => CSS.supports('color', value)).map(([name]) => name), ...Object.keys(type)]
   .map((name) => name.replace(/[A-Z0-9]/g, (c) => '-' + c.toLowerCase()))
-/** The page's look as it draws now: its scheme and each token's computed value. */
-const lookOf = (): Look => {
+/** The page's look as it draws now: the scheme drawn and each token's computed value. */
+const lookOf = (scheme: Look['scheme']): Look => {
   const css = getComputedStyle(document.documentElement)
   const tokens = Object.fromEntries(TOKENS.map((name) => [name, css.getPropertyValue('--' + name).trim()]).filter(([, value]) => value))
-  return { scheme: css.colorScheme.includes('dark') ? 'dark' : 'light', tokens }
+  return { scheme, tokens }
 }
 
 const style = `
@@ -321,7 +321,9 @@ const imagesHtml = (d: Document, images: Asset[], format: Format, on: boolean, c
 /**
  * Every link in the HTML preview that would leave its document loses its href, its title saying why, so nothing pressed
  * in the preview takes it elsewhere; a `#fragment` link, which moves between the export's tabs, stays. Written into the
- * document, not heard: WebKit calls no listener inside a frame where nothing runs.
+ * document, not heard: WebKit calls no listener inside a frame where nothing runs. A smaller rule than a document
+ * frame's (`writeLinks` and `contain` in src/shared/view-frame.ts, which the tower serves no extension): the export is
+ * the tower's own HTML, which holds no `<base>`, nested frame or SVG link, and whose policy lets nothing load.
  */
 const keepLinksIn = (doc: globalThis.Document) => {
   for (const a of doc.querySelectorAll('a[href], area[href]')) {
@@ -377,6 +379,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   if (target.kind === 'said' && !chosen.length) throw new Error('This turn is outside this worker’s history. For a turn inherited by a fork, open Export on the original worker.')
   if (target.kind === 'said' && chosen.length > 1) throw new Error('Several turns share this timestamp. Choose Export from the worker to select one manually.')
   if (!rows.length) throw new Error('This worker has no saved turns to export.')
+  const remembered = await tower.store.get(FORMAT_KEY)
   const dialog = document.createElement('tower-dialog')
   dialog.setAttribute('label', 'Export ' + index.callsign)
   document.body.append(dialog)
@@ -390,7 +393,6 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   const text = $('pre')
   const frame = $<HTMLIFrameElement>('iframe')
   const format = $<HTMLElementTagNameMap['tower-choice']>('tower-choice')
-  const remembered = await tower.store.get(FORMAT_KEY)
   const steps = picker<Document>({ session, digest, turns: rows })
   const machine = loop<Picker<Document>, PickerEvent<Document>, PickerEffect<Document>>({
     state: {
@@ -672,12 +674,9 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   button('save').onclick = () => machine.dispatch({ type: 'save' })
   button('source').onclick = () => machine.dispatch({ type: 'source' })
   format.addEventListener('valuechange', (e) => machine.dispatch({ type: 'format', format: (e as CustomEvent<{ value: Format }>).detail.value }))
-  /** The page's look is read as it opens and again whenever its scheme, theme or contrast changes, so the HTML follows it. */
-  const relook = () => machine.dispatch({ type: 'look', look: lookOf() })
-  const looks = new MutationObserver(relook)
-  looks.observe(document.documentElement, { attributes: true })
-  const dark = matchMedia('(prefers-color-scheme: dark)')
-  dark.addEventListener('change', relook)
+  /** The page's look is read as it opens and again whenever the viewer's appearance, the scheme or the themes change, so the HTML follows it. */
+  const relook = () => machine.dispatch({ type: 'look', look: lookOf(tower.scheme()) })
+  const looks = [tower.prefs.on(relook), tower.onScheme(relook), tower.onThemes(relook)]
   problem.onclick = (e) => (e.target as Element).closest('[name="retry"]') && machine.dispatch({ type: 'retry' })
 
   dialog.onkeydown = (e) => e.stopPropagation()
@@ -697,9 +696,8 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     }
     machine.dispatch({ type: 'closed' })
     fitting.disconnect()
-    looks.disconnect()
+    for (const off of looks) off()
     if (frame.src) URL.revokeObjectURL(frame.src)
-    dark.removeEventListener('change', relook)
     dialog.open = false
     dialog.remove()
   })
