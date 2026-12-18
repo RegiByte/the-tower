@@ -169,7 +169,7 @@ const style = `
   & .doc { display: flex; flex-direction: column; min-width: 0; }
   & .doc .images { display: flex; flex-wrap: wrap; gap: var(--sp-xs); align-items: center; padding: var(--sp-2xs) var(--sp-s); color: var(--muted); font-size: var(--fs-xs); }
   & .doc .images .gone { color: var(--broken-text); }
-  & .doc .images .online { color: var(--muted); }
+  & .doc .images .info { color: var(--muted); }
   & .doc .images button { border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: none; color: var(--ink); cursor: pointer; padding: 0 var(--sp-s); min-height: 24px; font-size: var(--fs-xs); }
   & .doc .images button[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
   & .doc .images button:disabled { opacity: .5; cursor: default; }
@@ -330,16 +330,16 @@ const PAGE_UNAVAILABLE: Record<Exclude<Asset['state'], 'available'>, string> = {
   outside: 'outside the page’s folder',
 }
 
-/** What a reason says of a file that doesn't go along: its words, and whether it is no loss (a page's file that loads online). */
-type Missed = { why: string; online: boolean }
+/** What a reason says of a file that doesn't go along: its words, and whether the page loses it (else it is information: a page's file elsewhere). */
+type Missed = { why: string; lost: boolean }
 
 /** A report's image that can't go along, by its state. */
-const reportMissed = (a: Asset): Missed => ({ why: UNAVAILABLE[a.state as keyof typeof UNAVAILABLE], online: false })
+const reportMissed = (a: Asset): Missed => ({ why: UNAVAILABLE[a.state as keyof typeof UNAVAILABLE], lost: true })
 
 /** A page's file that can't go along in a ZIP: a path from the root names the address the page was shown at. */
 const zipMissed = (a: Asset): Missed => ({
   why: a.reason ?? (a.state === 'outside' && a.ref.startsWith('/') ? 'a path from the tower’s root, not carried' : PAGE_UNAVAILABLE[a.state as keyof typeof PAGE_UNAVAILABLE]),
-  online: a.state === 'remote',
+  lost: a.state !== 'remote',
 })
 
 /** The tower's own files an HTML export carries into a page that names them. */
@@ -348,23 +348,23 @@ const CARRIED_FROM_TOWER = new Set(['/design.css'])
 /** A page's file that can't go along in an HTML export, where nothing loads online; none for the tower's files it carries. */
 const htmlMissed = (a: Asset): Missed | undefined =>
   a.state === 'outside' && CARRIED_FROM_TOWER.has(a.ref.replace(/[?#].*$/, '')) ? undefined
-    : a.state === 'remote' ? { why: 'loads nothing in this file', online: false } : zipMissed(a)
+    : a.state === 'remote' ? { why: 'loads nothing in this file', lost: false } : zipMissed(a)
 
 /**
  * A chosen report's images, or a chosen page's files, under its card, as the preview listed them: how many, each that
- * can't go along named with why (`missed` says it, a page's files on the web loading online from a ZIP, which is no
- * loss), what a page's scripts load while running, and where the format takes them how much the rest hold and a toggle
- * that takes them along.
+ * can't go along named with why (`missed` says it, and whether it is lost: a page's files elsewhere and what its scripts
+ * load while running are drawn as information, not as a loss), and where the format takes them how much the rest hold
+ * and a toggle that takes them along.
  */
 const filesHtml = (d: Document, files: Asset[], loads: Load[], missed: (a: Asset) => Missed | undefined, takes: boolean, on: boolean, can: boolean) => {
   const page = d.kind === 'html'
   const gone = [...Map.groupBy(files.filter((a) => a.state !== 'available').flatMap((a) => {
     const m = missed(a)
     return m ? [{ a, m }] : []
-  }), ({ m }) => `${m.online} ${m.why}`)]
-    .map(([, refs]) => `<span class="${refs[0].m.online ? 'online' : 'gone'}">${esc(refs.map(({ a }) => a.ref).join(', '))} · ${esc(refs[0].m.why)}</span>`).join('')
+  }), ({ m }) => `${m.lost} ${m.why}`)]
+    .map(([, refs]) => `<span class="${refs[0].m.lost ? 'gone' : 'info'}">${esc(refs.map(({ a }) => a.ref).join(', '))} · ${esc(refs[0].m.why)}</span>`).join('')
   const running = loads.length
-    ? `<span class="gone" title="No export can carry what a script fetches or builds while it runs">Loads while running: ${esc(loads.map((l) => `${l.kind} in ${l.file === 'page' ? 'the page' : l.file}:${l.line}`).join(', '))}</span>`
+    ? `<span class="info" title="No export can carry what a script fetches or builds while it runs">Loads while running: ${esc(loads.map((l) => `${l.kind} in ${l.file === 'page' ? 'the page' : l.file}:${l.line}`).join(', '))}</span>`
     : ''
   const size = takes && can ? ` · ${sizeOf(files.reduce((sum, a) => sum + (a.state === 'available' ? a.size ?? 0 : 0), 0))}` : ''
   const toggle = takes
