@@ -266,10 +266,11 @@ handlers by hash (with `'unsafe-hashes'` when it has handlers) and nothing else:
 script, no `eval`. So the page's scripts run, but it can't reach the network: `fetch`, images, scripts, styles,
 frames and its own navigation all fail as they would offline. Two ways out remain, which no browser lets a page's
 policy or sandbox close: WebRTC, by which an embedded page that runs `RTCPeerConnection` can send packets to a server
-it names, and a hint to connect ahead (`<link rel="preconnect">` or `dns-prefetch`), which opens a connection to, or
-looks up, the host it names. Either tells that host the export was opened, and from where. The export drops a page's
-own hints, naming each on its bar, but a script can add one while it runs: `loads` names WebRTC and any `preconnect`
-or `dns-prefetch` a page's scripts write. WebKit loads a page when its section is first
+it names, and a hint to connect ahead (`<link rel="preconnect">`, `dns-prefetch`, or `prerender` in Chrome), which
+opens a connection to, or looks up, the host it names. Either tells that host the export was opened, and from where. The export drops a page's
+own hints, naming each on its bar, but a script can add one while it runs: `loads` names WebRTC and the hints a
+page's scripts write plainly; a page that hides them can't be told from one that doesn't, so open an export only with
+pages you'd open yourself. WebKit loads a page when its section is first
 opened; Chrome loads every page when the export opens.
 
 Without `--assets` a page is embedded alone. With its handle in `--assets`, the files it names plainly are inlined
