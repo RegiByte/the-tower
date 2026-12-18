@@ -100,7 +100,7 @@
             "type": "string",
             "description": "Digest from turns. Keep the listed turns, ignoring later additions. Reject changes to the original index. Activity within a turn is read at export."
           },
-          "documents": { "type": "string", "description": "@since 1.11. Comma-separated kept items to list besides the worker's own, each by any name the export verbs' --documents takes for one." }
+          "documents": { "type": "string", "description": "@since 1.11. Comma-separated kept items to list besides the worker's own, each by any name the export verbs' --documents takes for one. One no longer kept is left out, not refused." }
         }
       },
       "reply": {
