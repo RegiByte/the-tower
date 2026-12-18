@@ -3,11 +3,11 @@ import { homedir } from 'node:os'
 import { workerNamed } from '/lib/board.js'
 import { mediaTypeOf } from '/lib/files.js'
 import type { Brief } from '/lib/brief.js'
-import { apiError, isApiError, READ_BYTES_LIMIT, type ApiError, type CallCtx, type ReadBytes, type Start } from '/lib/extension.js'
+import { apiError, isApiError, READ_BYTES_LIMIT, type ApiError, type CallCtx, type Config, type ReadBytes, type Start } from '/lib/extension.js'
 import { documentOf, lastShown, nameOf, placesOf, readsText, sealOf, shownIn, unsealed, type Document, type Found as Stated, type Shown } from './files.ts'
 import { assetSeal, drawnRefs, realInside, EMBED_TOTAL_LIMIT, overTotal, placeOf, sniffed, versionOf, type Asset } from './assets.ts'
 import { history, rowsOf } from './history.ts'
-import { html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
+import { clockOf, html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
 import { markdown } from './markdown.ts'
 
 type Selection = { session: string; digest?: string; from?: number; through?: number; turns?: string; include?: string }
@@ -312,6 +312,24 @@ const tokensOf = (tokens: Record<string, string> | undefined) => {
   return tokens ?? {}
 }
 
+/**
+ * The zone and locale an export writes its moments in: the sender's, each refused by name unless Intl knows it, else the
+ * tower's own, as the system it runs on has them.
+ */
+const clockFor = (zone: string | undefined, locale: string | undefined) => {
+  const own = Intl.DateTimeFormat().resolvedOptions()
+  const clock = { zone: zone ?? own.timeZone, locale: locale ?? own.locale }
+  try { Intl.getCanonicalLocales(clock.locale) } catch { return apiError('invalid', `--locale ${JSON.stringify(clock.locale)} is no BCP 47 language tag, such as en-US or pt-BR.`) }
+  try { clockOf(clock.locale, clock.zone) } catch { return apiError('invalid', `--zone ${JSON.stringify(clock.zone)} is no IANA time zone, such as America/Sao_Paulo or UTC.`) }
+  return clock
+}
+
+/** Who wrote the prompts no peer sent, as the config names the user. */
+const userOf = async (ctx: CallCtx) => {
+  const config = await ctx.read('tower/config') as Config | ApiError
+  return isApiError(config) ? config : config.user?.name ?? 'User'
+}
+
 const dataUri = (type: string, bytes: Uint8Array) => `data:${type};base64,${Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64')}`
 
 /** A chosen image too large to inline, refused by name before any is read, by the size the tower lists it with. */
@@ -374,9 +392,13 @@ const embeddedOf = (p: Projection, opted: ReadonlySet<string>, found: ReadonlyMa
   }),
 ]
 
-const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; tokens?: Record<string, string> }, ctx: CallCtx) => {
+const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; tokens?: Record<string, string>; zone?: string; locale?: string }, ctx: CallCtx) => {
   const tokens = tokensOf(input.tokens)
   if (isApiError(tokens)) return tokens
+  const clock = clockFor(input.zone, input.locale)
+  if (isApiError(clock)) return clock
+  const user = await userOf(ctx)
+  if (isApiError(user)) return user
   const p = await projection(input, ctx)
   if (isApiError(p)) return p
   const opted = optedOf(p, input.assets)
@@ -396,7 +418,7 @@ const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; to
   const assets = listedAssets(found)
   const text = html({
     callsign: p.callsign, selected: p.selected, include: p.include, chosen: p.chosen, images, assets, inlined,
-    markdown: markdownOf(p), markdownName: p.markdownName, scheme: input.scheme ?? 'light', tokens,
+    markdown: markdownOf(p), markdownName: p.markdownName, user, ...clock, scheme: input.scheme ?? 'light', tokens,
   })
   return { filename: `${p.callsign}-${p.session}.html`, seal, assets, text }
 }

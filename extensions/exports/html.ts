@@ -26,6 +26,11 @@ export type HtmlExport = {
   /** The Markdown export of the same input, byte for byte: offered for download and shown raw. */
   markdown: string
   markdownName: string
+  /** Who wrote the prompts that no peer sent: the user's name, or `User`. */
+  user: string
+  /** The time zone and locale every moment is written in, already checked (`clockOf` throws on either). */
+  zone: string
+  locale: string
   scheme: Scheme
   /** Token values to draw with, by CSS variable name without its dashes, already checked; the scheme's palette fills the rest. */
   tokens: Readonly<Record<string, string>>
@@ -44,55 +49,99 @@ export const safeToken = (value: string) => !/url\(|@|;|\{|\}|\\/i.test(value) &
 export const TOKEN_NAMES: ReadonlySet<string> = new Set([...Object.keys(palettes.light).filter((k) => COLOR.test(palettes.light[k as keyof typeof palettes.light])), ...Object.keys(faces)].map(kebab))
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
-const stamp = (at: number) => new Date(at).toISOString()
 const pre = (text: string) => `<pre class="plain"><code>${esc(text)}</code></pre>`
 
+/**
+ * How an export writes a moment, in the sender's zone and locale as a reader says it: `day` a turn's start (`Dec 18,
+ * 12:16 AM`), `time` a moment the reader can place by the turn's day, `exact` a step's, to the second. Throws a
+ * `RangeError` on a zone or locale Intl doesn't know.
+ */
+export const clockOf = (locale: string, zone: string) => {
+  const at = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: zone, ...options })
+  const day = at({ month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+  const time = at({ hour: 'numeric', minute: '2-digit' })
+  const exact = at({ hour: 'numeric', minute: '2-digit', second: '2-digit' })
+  const date = at({ year: 'numeric', month: 'short', day: 'numeric' })
+  const dayKey = at({ year: 'numeric', month: 'numeric', day: 'numeric' })
+  const tag = (at: number, text: string) => `<time datetime="${new Date(at).toISOString()}">${esc(text)}</time>`
+  return {
+    day: (at: number) => tag(at, day.format(at)),
+    exact: (at: number) => tag(at, exact.format(at)),
+    /** A moment after `since`: its time alone on the same day, else its day too. */
+    after: (since: number, at: number) => tag(at, (dayKey.format(since) === dayKey.format(at) ? time : day).format(at)),
+    /** The days from `first` to `last`, and the zone the times are in: `Dec 18, 2026 · GMT-3`. */
+    span: (first: number, last: number) => `${esc(date.formatRange(first, last))} · times in ${esc(at({ timeZoneName: 'short' }).formatToParts(first).find((p) => p.type === 'timeZoneName')!.value)}`,
+  }
+}
+type Clock = ReturnType<typeof clockOf>
+
 const SCRIPT = `for (const b of document.querySelectorAll('[data-copy-code]')) b.addEventListener('click', () => navigator.clipboard.writeText(b.closest('figure.code').querySelector('code').textContent))
+const nav = document.querySelector('nav.toc')
 const mark = () => {
   let id = ''
   try { id = decodeURIComponent(location.hash.slice(1)) } catch {}
   const pane = (id && document.getElementById(id)?.closest('.pane')) || document.getElementById('brief')
-  for (const a of document.querySelectorAll('nav.tabs a')) {
+  for (const a of nav.querySelectorAll('a')) {
     const on = a.hash === '#' + pane.id
     a.setAttribute('aria-current', String(on))
-    if (on) a.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    if (on && (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)) nav.scrollTop = a.offsetTop - nav.clientHeight / 3
   }
 }
 addEventListener('hashchange', mark); mark()`
 
 const CSS = `
-:root { --sp-xs: 4px; --sp-s: 6px; --sp-m: 8px; --sp-l: 12px; --sp-xl: 16px; --fs-xs: .6875rem; --fs-s: .75rem; --fs-m: .8125rem; --fs-l: .875rem; --radius: 4px; --radius-control: 4px; }
+:root { --sp-xs: 4px; --sp-s: 6px; --sp-m: 8px; --sp-l: 12px; --sp-xl: 16px; --fs-xs: .6875rem; --fs-s: .75rem; --fs-m: .8125rem; --fs-l: .875rem; --radius: 4px; --radius-control: 4px;
+  --soft-line: color-mix(in srgb, var(--line) 55%, transparent); --measure: 46rem; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--wall); color: var(--ink); font: 400 15px/1.55 var(--ui); }
-header, main { max-width: 860px; margin: 0 auto; padding: 0 16px; }
-header { padding-top: 24px; }
-main { padding-bottom: 64px; }
-h1 { font: 900 1.6rem/1.2 var(--display); margin: 0 0 4px; }
-h2 { font: 800 1.1rem/1.3 var(--display); margin: 0; }
-h3 { font: 800 .85rem/1.3 var(--display); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 12px 0 4px; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; padding: 0 16px; background: var(--wall); color: var(--ink); font: 400 15px/1.6 var(--ui);
+  display: grid; grid-template-columns: minmax(0, var(--measure)); justify-content: center; grid-template-areas: "head" "nav" "main"; }
+body > header { grid-area: head; padding: 24px 0 12px; }
+nav.toc { grid-area: nav; }
+main { grid-area: main; min-width: 0; padding-bottom: 64px; }
+h1 { font: 900 1.5rem/1.2 var(--display); margin: 0 0 6px; overflow-wrap: anywhere; }
+h2 { font: 800 1.15rem/1.3 var(--display); margin: 0; overflow-wrap: anywhere; }
 a { color: var(--accent); }
-.meta, .gap { color: var(--muted); font-size: .85rem; }
-.gap { text-align: center; margin: 16px 0; }
-.hint { color: var(--muted); font-weight: 400; }
-.pane, .turn { scroll-margin-top: 64px; }
-.turn { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; margin: 12px 0; }
-.turn:target { outline: 2px solid var(--accent); }
-.said.peer h3::after { content: ' · peer'; color: var(--accent); }
+.meta, .gap { color: var(--muted); font-size: .8125rem; margin: 0; }
+.gap { text-align: center; margin: 20px 0; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+nav.toc a { display: block; padding: 4px 10px; border: 1px solid var(--soft-line); border-radius: 6px; color: var(--ink); text-decoration: none; font-size: .875rem; line-height: 1.35; overflow-wrap: anywhere; }
+nav.toc a:hover { background: var(--panel); }
+nav.toc .file { display: none; }
+.pane { padding-top: 8px; }
+body:has(.pane:target) .pane:not(:target), body:not(:has(.pane:target)) .pane:not(#brief) { display: none; }
+.turn { position: relative; background: var(--panel); border: 1px solid var(--soft-line); border-radius: 10px; padding: 14px 20px 16px; margin: 0 0 14px; }
+.turn:target { border-color: var(--accent); }
+.turn > a.n { position: absolute; top: 14px; right: 16px; color: var(--muted); font-size: .75rem; text-decoration: none; }
+.turn > a.n:hover { color: var(--accent); }
+.who { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; margin: 0 40px 6px 0; color: var(--muted); font-size: .8125rem; }
+.who strong { color: var(--ink); font-size: .875rem; }
+.who .peer { color: var(--accent); font-size: .75rem; }
+.said + .said, .said + .shown, .shown + details, .said + details, details + .said { margin-top: 14px; }
+.said.prompt > .md { background: color-mix(in srgb, var(--accent) 8%, var(--panel-2)); border-radius: 8px; padding: 10px 14px; }
+.said .md h1 { font-size: 1.1em; } .said .md h2 { font-size: 1.04em; } .said .md :is(h3, h4, h5, h6) { font-size: 1em; }
 details { margin: 8px 0; }
 details > summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
 .step { border-left: 2px solid var(--line); padding-left: 10px; margin: 8px 0; }
-.shown { margin: 8px 0; }
-.shown a { display: inline-block; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); text-decoration: none; margin: 2px 4px 2px 0; }
+.step h3 { font: 800 .85rem/1.3 var(--display); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 12px 0 4px; }
+.shown { margin: 8px 0; color: var(--muted); font-size: .8125rem; }
+.shown a { display: inline-block; padding: 2px 10px; border: 1px solid var(--soft-line); border-radius: 999px; background: var(--panel-2); text-decoration: none; margin: 2px 4px 2px 0; font-size: .875rem; }
 pre.plain { background: var(--sunk); padding: 8px 10px; border-radius: 4px; overflow: auto; font: 400 .8rem/1.5 var(--mono); white-space: pre-wrap; }
-nav.tabs { position: sticky; top: 0; z-index: 1; background: var(--wall); border-bottom: 1px solid var(--line); margin: 12px 0 0; }
-nav.tabs div { max-width: 860px; margin: 0 auto; padding: 8px 16px 0; display: flex; gap: 4px; overflow-x: auto; }
-nav.tabs a { flex: none; padding: 6px 12px; border: 1px solid var(--line); border-bottom: 0; border-radius: 4px 4px 0 0; background: var(--panel-2); text-decoration: none; white-space: nowrap; font-size: .9rem; }
-.pane { padding-top: 12px; }
-body:has(.pane:target) .pane:not(:target), body:not(:has(.pane:target)) .pane:not(#brief) { display: none; }
-.doc, #markdown { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; margin-top: 12px; }
+.doc > .meta { margin-top: 4px; }
+.sheet { background: var(--panel); border: 1px solid var(--soft-line); border-radius: 10px; padding: 16px 20px; margin-top: 14px; }
 .doc img.inlined, .md img.inlined { max-width: 100%; height: auto; display: block; }
 .image-ref { display: inline-block; padding: 1px 8px; border: 1px dashed var(--line-strong); border-radius: 4px; color: var(--muted); font-size: .85em; }
-@media print { nav.tabs { display: none; } .pane { display: block !important; } }
+@media (min-width: 1100px) {
+  body { padding: 0 32px; grid-template-columns: 17rem minmax(0, var(--measure)); grid-template-rows: auto 1fr; grid-template-areas: "head main" "nav main"; column-gap: 48px; justify-content: center; }
+  body > header { padding: 32px 0 20px; }
+  main { padding-top: 24px; }
+  nav.toc { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding-bottom: 24px; }
+  nav.toc ol { flex-direction: column; gap: 2px; }
+  nav.toc a { border: 0; padding: 6px 10px; }
+  nav.toc .file { display: block; color: var(--muted); font-size: .75rem; font-weight: 400; margin-top: 1px; }
+  .pane.wide { width: max(100%, min(72rem, calc(50vw + 10rem))); max-width: none; }
+}
+@media print { nav.toc { display: none; } body { display: block; } .pane { display: block !important; } }
 `
 
 /** Turn numbers as runs: `1, 4–6`. */
@@ -108,8 +157,8 @@ const runsOf = (ns: number[]) => {
 
 const plural = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's')
 
-const stepHtml = (step: Step, include: ReadonlySet<string>): string => {
-  const when = include.has('timing') ? ` · <time>${stamp(step.at)}</time>` : ''
+const stepHtml = (step: Step, include: ReadonlySet<string>, clock: Clock): string => {
+  const when = include.has('timing') ? ` · ${clock.exact(step.at)}` : ''
   switch (step.t) {
     case 'text':
       return include.has('words') ? `<div class="step"><h3>Intermediate words${when}</h3>${words(step.text)}</div>` : ''
@@ -125,28 +174,32 @@ const stepHtml = (step: Step, include: ReadonlySet<string>): string => {
   }
 }
 
-const turnHtml = ({ n, turn, from }: History[number], worker: string, include: ReadonlySet<string>, chosen: ReadonlyMap<string, Document>) => {
+/** Who spoke, and when if the export carries times. */
+const who = (name: string, when: string, mark = '') => `<p class="who"><strong>${esc(name)}</strong>${mark}${when}</p>`
+
+/**
+ * A turn as a conversation reads it: who asked, in a bubble of its own, what was shown, the steps folded, then the
+ * answer. Its number is only an anchor to link to.
+ */
+const turnHtml = ({ n, turn, from }: History[number], x: HtmlExport, clock: Clock, chosen: ReadonlyMap<string, Document>) => {
+  const { include } = x
   const timing = include.has('timing')
+  const prompted = include.has('prompts')
   const parts: string[] = []
-  if (include.has('prompts')) parts.push(`<section class="said${from ? ' peer' : ''}"><h3>${esc(from ? speaker(from) : 'User')}</h3>${words(turn.prompt)}</section>`)
+  if (prompted) parts.push(`<section class="said prompt">${who(from ? speaker(from) : x.user, timing ? clock.day(turn.startedAt) : '', from ? '<span class="peer">peer</span>' : '')}${words(turn.prompt)}</section>`)
   const docs = [...new Set(turn.steps.flatMap((s) => s.t === 'shown' && s.kind === 'file' && chosen.has(handleOf(s.target)) ? [handleOf(s.target)] : []))]
-  if (docs.length) parts.push(`<p class="shown">Shown: ${docs.map((h) => `<a href="#doc-${h}">${named(chosen.get(h)!)}</a>`).join('')}</p>`)
-  const steps = turn.steps.map((s) => stepHtml(s, include)).filter(Boolean)
+  if (docs.length) parts.push(`<p class="shown">Shown ${docs.map((h) => `<a href="#doc-${h}">${titleOf(chosen.get(h)!)}</a>`).join('')}</p>`)
+  const steps = turn.steps.map((s) => stepHtml(s, include, clock)).filter(Boolean)
   if (steps.length) parts.push(`<details><summary>${plural(steps.length, 'step')}</summary>${steps.join('')}</details>`)
   if (include.has('answers')) {
-    const when = timing && turn.answeredAt !== undefined ? ` · <time>${stamp(turn.answeredAt)}</time>` : ''
+    const at = turn.answeredAt
+    const when = !timing || at === undefined ? '' : prompted ? clock.after(turn.startedAt, at) : clock.day(at)
     const body = turn.error !== undefined ? (turn.answer !== undefined ? words(turn.answer) : '') + `<p><strong>Turn failed</strong></p>${pre(turn.error)}`
       : turn.answer !== undefined ? words(turn.answer) : '<p class="meta">No answer recorded.</p>'
-    parts.push(`<section class="said worker"><h3>${esc(worker)}${when}</h3>${body}</section>`)
+    parts.push(`<section class="said answer">${who(speaker(x.callsign), when)}${body}</section>`)
   }
   if (!parts.length) parts.push('<p class="meta">No activity in the selected categories.</p>')
-  return `<article class="turn" id="turn-${n}"><h2>Turn ${n}${timing ? ` · <time>${stamp(turn.startedAt)}</time>` : ''}</h2>${parts.join('')}</article>`
-}
-
-/** A document as the user saw it named: its title, its file and folder hint beside it in muted type; the hint alone when it had no title. */
-const named = (d: Document) => {
-  const title = d.titles.find(pathless)
-  return title === undefined ? esc(d.where) : `${esc(title)} <span class="hint">· ${esc(d.where)}</span>`
+  return `<article class="turn" id="turn-${n}" aria-label="Turn ${n}"><a class="n" href="#turn-${n}">#${n}</a>${parts.join('')}</article>`
 }
 
 /**
@@ -177,41 +230,51 @@ export const reportHtml = (text: string, uris: ReadonlyMap<string, string>, asse
     : placeholder(i, STATES[states.get(i.ref) ?? 'available']))
 }
 
+/** A document's title as shown, its file and folder hint alone when it had none. */
+const titleOf = (d: Document) => esc(d.titles.find(pathless) ?? d.where)
+
 const docHtml = ({ document: d, text }: Chosen[number], x: HtmlExport) => {
   const turns = [...new Set(d.showings.map((s) => s.n))]
-  const facts = [d.kind, 'shown ' + plural(d.showings.length, 'time'), ...(d.size === undefined ? [] : [d.size + ' bytes']),
-    ...(d.state === 'changed' ? ['modified after it was shown: this is the file as it is now'] : [])]
   const titles = d.titles.filter(pathless)
-  const back = turns.map((n) => `<a href="#turn-${n}">Back to turn ${n}</a>`).join(' · ')
+  const times = d.showings.length > turns.length ? ' ' + plural(d.showings.length, 'time') : ''
+  const facts = [...(titles.length ? [esc(d.where)] : []), esc(d.kind), ...(d.size === undefined ? [] : [d.size + ' bytes']),
+    `shown${times} in ${turns.map((n) => `<a href="#turn-${n}">#${n}</a>`).join(', ')}`,
+    ...(titles.length > 1 ? [`also shown as ${titles.slice(1).map((t) => `“${esc(t)}”`).join(', ')}`] : []),
+    ...(d.state === 'changed' ? ['modified after it was shown: this is the file as it is now'] : [])]
   const uris = x.inlined.get(d.handle) ?? new Map<string, string>()
   const body = d.kind === 'markdown' ? reportHtml(text!, uris, x.assets[d.handle] ?? [])
     : d.kind === 'text' ? pre(text!.replace(/\n$/, ''))
       : d.kind === 'image' && x.images.has(d.handle) ? `<img class="inlined" src="${x.images.get(d.handle)}" alt="${esc(titles.at(-1) ?? d.name)}">`
         : d.kind === 'image' ? `<p class="meta">Not embedded: its bytes are no png, jpeg, gif, webp or avif image.</p>`
         : `<p class="meta">Not embedded: the tower reads only the types it knows for an export.</p>`
-  return `<section class="pane doc" id="doc-${d.handle}"><h2>${named(d)}</h2><p class="meta">${esc(facts.join(' · '))}${titles.length > 1 ? ` · also shown as ${titles.slice(1).map((t) => `“${esc(t)}”`).join(', ')}` : ''}</p><p>${back}</p>${body}</section>`
+  return `<section class="pane doc${d.kind === 'markdown' ? '' : ' wide'}" id="doc-${d.handle}"><h2>${titleOf(d)}</h2><p class="meta">${facts.join(' · ')}</p><div class="sheet">${body}</div></section>`
 }
+
+/** A document's entry in the navigation: its title, wrapping, its file beneath when the title isn't the file. */
+const entryOf = (d: Document) => `<span class="title">${titleOf(d)}</span>${d.titles.some(pathless) ? `<span class="file">${esc(d.where)}</span>` : ''}`
 
 const base64 = (text: string) => Buffer.from(text, 'utf8').toString('base64')
 
 /** A self-contained page of the selection: nothing it holds loads anything, and its one script only enhances. */
 export const html = (x: HtmlExport): string => {
   const worker = speaker(x.callsign)
+  const clock = clockOf(x.locale, x.zone)
   const chosen = new Map(x.chosen.map((c) => [c.document.handle, c.document]))
   const turns: string[] = []
   for (const [i, entry] of x.selected.entries()) {
     const prev = x.selected[i - 1]
     if (prev && prev.n + 1 !== entry.n) turns.push(`<p class="gap">${prev.n + 1 === entry.n - 1 ? `Turn ${prev.n + 1}` : `Turns ${prev.n + 1}–${entry.n - 1}`} omitted.</p>`)
-    turns.push(turnHtml(entry, worker, x.include, chosen))
+    turns.push(turnHtml(entry, x, clock, chosen))
   }
-  const tabs = [`<a href="#brief">Brief</a>`, ...x.chosen.map(({ document: d }) => `<a href="#doc-${d.handle}">${named(d)}</a>`), `<a href="#markdown">Markdown</a>`]
+  const entries = [`<a href="#brief">Brief</a>`, ...x.chosen.map(({ document: d }) => `<a href="#doc-${d.handle}">${entryOf(d)}</a>`), `<a href="#markdown">Markdown</a>`]
   const panes = ['brief', ...x.chosen.map((c) => 'doc-' + c.document.handle), 'markdown']
-  const current = `body:not(:has(.pane:target)) nav.tabs a[href="#brief"], ${panes.map((id) => `body:has(#${id}:target) nav.tabs a[href="#${id}"]`).join(', ')} { background: var(--panel); color: var(--ink); font-weight: 700; }`
+  const current = `body:not(:has(.pane:target)) nav.toc a[href="#brief"], ${panes.map((id) => `body:has(#${id}:target) nav.toc a[href="#${id}"]`).join(', ')} { background: var(--panel); border-color: var(--line); box-shadow: inset 3px 0 0 var(--accent); font-weight: 700; }`
   const vars = { ...Object.fromEntries(Object.entries({ ...palettes[x.scheme], ...faces }).map(([k, v]) => [kebab(k), v])), ...x.tokens }
   const root = `:root { color-scheme: ${x.scheme}; ${Object.entries(vars).map(([k, v]) => `--${k}: ${v};`).join(' ')} }`
   const hash = createHash('sha256').update(SCRIPT).digest('base64')
   const csp = `default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-${hash}'; base-uri 'none'; form-action 'none'`
   const range = x.selected.length ? `${plural(x.selected.length, 'turn')}: ${runsOf(x.selected.map((e) => e.n))}` : 'no turns'
+  const span = x.include.has('timing') && x.selected.length ? ` · ${clock.span(x.selected[0].turn.startedAt, x.selected.at(-1)!.turn.startedAt)}` : ''
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -225,15 +288,15 @@ export const html = (x: HtmlExport): string => {
 <body>
 <header>
 <h1>${esc(worker)} · Tower session</h1>
-<p class="meta">${esc(range)}</p>
+<p class="meta">${esc(range)}${span}</p>
 </header>
-<nav class="tabs" aria-label="Sections"><div>${tabs.join('')}</div></nav>
+<nav class="toc" aria-label="Sections"><ol>${entries.map((e) => `<li>${e}</li>`).join('')}</ol></nav>
 <main>
 <section class="pane" id="brief">
 ${turns.join('\n')}
 </section>
 ${x.chosen.map((c) => docHtml(c, x)).join('\n')}
-<section class="pane" id="markdown"><h2>Markdown</h2><p><a download="${esc(x.markdownName)}" href="data:text/markdown;charset=utf-8;base64,${base64(x.markdown)}">Download the Markdown of this export</a></p><details><summary>Show the Markdown</summary>${pre(x.markdown)}</details></section>
+<section class="pane wide" id="markdown"><h2>Markdown</h2><p class="meta">This export as Markdown, byte for byte.</p><div class="sheet"><p><a download="${esc(x.markdownName)}" href="data:text/markdown;charset=utf-8;base64,${base64(x.markdown)}">Download ${esc(x.markdownName)}</a></p><details><summary>Show the Markdown</summary>${pre(x.markdown)}</details></div></section>
 </main>
 <script>${SCRIPT}</script>
 </body>

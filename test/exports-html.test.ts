@@ -6,7 +6,7 @@ import path from 'node:path'
 import { drawnRefs, EMBED_TOTAL_LIMIT, overTotal, placeOf, realInside, sniffed } from '../extensions/exports/assets.ts'
 import { documentOf, handleOf, shownIn } from '../extensions/exports/files.ts'
 import type { history } from '../extensions/exports/history.ts'
-import { html, reportHtml, safeToken, TOKEN_NAMES } from '../extensions/exports/html.ts'
+import { clockOf, html, reportHtml, safeToken, TOKEN_NAMES } from '../extensions/exports/html.ts'
 
 type History = ReturnType<typeof history>
 
@@ -42,29 +42,44 @@ const selected = [{
   },
 }] as unknown as History
 
-const exported = (inlined: ReadonlyMap<string, ReadonlyMap<string, string>>) => {
+const exported = (inlined: ReadonlyMap<string, ReadonlyMap<string, string>>, include = ['prompts', 'answers']) => {
   const [shown] = shownIn(selected, new Map([[REPORT, 'audit.md']]), new Map([[REPORT, 1500]]))
   const document = documentOf(shown, { modifiedAt: 1400, size: TEXT.length, text: TEXT })
   return html({
-    callsign: 'JANK-22', selected, include: new Set(['prompts', 'answers']), chosen: [{ document, text: TEXT }], images: new Map(),
+    callsign: 'JANK-22', selected, include: new Set(include), chosen: [{ document, text: TEXT }], images: new Map(),
     assets: { [document.handle]: [{ ref: './diff.png', state: 'available', size: 4 }, { ref: './gone.png', state: 'missing' }] },
-    inlined, markdown: '# md\n', markdownName: 'JANK-22-s1.md', scheme: 'light', tokens: {},
+    inlined, markdown: '# md\n', markdownName: 'JANK-22-s1.md', user: 'Ada', zone: 'America/Sao_Paulo', locale: 'en-US', scheme: 'light', tokens: {},
   })
 }
 
-test('an HTML export draws the Brief, a tab per document by its title, and the Markdown', () => {
+test('an HTML export draws the Brief, a section per document by its title, and the Markdown', () => {
   const h = handleOf(REPORT)
   const page = exported(new Map())
-  const tabs = /<nav class="tabs"[^>]*>(.*?)<\/nav>/s.exec(page)![1]
-  assert.deepEqual([...tabs.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]), ['brief', 'doc-' + h, 'markdown'])
-  assert.match(tabs, /Escaping audit <span class="hint">· audit\.md<\/span>/)
-  assert.match(page, new RegExp(`<p class="shown">Shown: <a href="#doc-${h}">Escaping audit`))
-  assert.match(page, /<a href="#turn-2">Back to turn 2<\/a>/)
+  const nav = /<nav class="toc"[^>]*>(.*?)<\/nav>/s.exec(page)![1]
+  assert.deepEqual([...nav.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]), ['brief', 'doc-' + h, 'markdown'])
+  assert.match(nav, /<span class="title">Escaping audit<\/span><span class="file">audit\.md<\/span>/)
+  assert.match(page, new RegExp(`<p class="shown">Shown <a href="#doc-${h}">Escaping audit</a></p>`))
+  assert.match(page, /shown in <a href="#turn-2">#2<\/a>/)
   assert.match(page, /Audit &lt;b&gt;it&lt;\/b&gt;/)
   assert.doesNotMatch(page, /\/lab\//, 'no path')
   assert.doesNotMatch(page, /<img/, 'no image until one is chosen')
   assert.match(page, /<span class="image-ref">Image “diff” · <code>\.\/diff\.png<\/code> · not included<\/span>/)
   assert.ok(page.includes(`base64,${Buffer.from('# md\n').toString('base64')}`))
+})
+
+test('a turn reads as a conversation: the user by name, then the worker, its number only an anchor', () => {
+  const page = exported(new Map())
+  const turn = /<article class="turn" id="turn-2"[^>]*>(.*?)<\/article>/s.exec(page)![1]
+  assert.match(turn, /^<a class="n" href="#turn-2">#2<\/a><section class="said prompt"><p class="who"><strong>Ada<\/strong><\/p>/)
+  assert.match(turn, /<section class="said answer"><p class="who"><strong>JANK-22<\/strong><\/p>/)
+  assert.doesNotMatch(page, /<time/, 'no time unless timing is chosen')
+  const timed = exported(new Map(), ['prompts', 'answers', 'timing'])
+  assert.match(timed, /<strong>Ada<\/strong><time datetime="1970-01-01T00:00:01\.000Z">Dec 31, 9:00 PM<\/time>/, 'in the sender\'s zone')
+  assert.match(timed, /<strong>JANK-22<\/strong><time datetime="1970-01-01T00:00:02\.000Z">9:00 PM<\/time>/, 'the same day by time alone')
+  assert.match(timed, /Dec 31, 1969 · times in GMT-3/)
+  assert.doesNotMatch(timed, />1970-01-01T/, 'no raw ISO time is read')
+  assert.throws(() => clockOf('en-US', 'Mars/Olympus'), RangeError)
+  assert.throws(() => clockOf('en_US<b>', 'UTC'), RangeError)
 })
 
 test('a chosen image is drawn in place of its ref, never inside code', () => {
