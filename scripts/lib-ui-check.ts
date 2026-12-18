@@ -1005,9 +1005,12 @@ async function serve() {
   return { url: `http://127.0.0.1:${port}/`, close: () => server.close() }
 }
 
-/** Runs the steps in headless Chrome, a failed check throwing. */
+/**
+ * Runs the steps in headless Chrome, a failed check throwing. The page says it is on a Mac wherever Chrome runs, as the
+ * tower only runs on one: the chords pressed are the Mac's, ⌘ for CodeMirror's Mod.
+ */
 async function inChrome(url: string, steps: Step[]) {
-  await withPage(url, { width: 900, height: 600, scale: 2 }, async (page) => {
+  await withPage(url, { width: 900, height: 600, scale: 2, platform: 'MacIntel' }, async (page) => {
     const run = async (steps: Step[]) => {
       for (const step of steps) {
         if ('eval' in step) console.log(`✔ ${step.eval}  ${JSON.stringify(await page.eval(step.eval))}`)
