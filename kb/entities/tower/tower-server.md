@@ -61,7 +61,9 @@ so an edit to a module draws the page again, and a module deleted and written ba
 page does. Changes are taken one at a time, and a version is sent only when what the page is made of (each file's time, size and
 presence) differs from when the last was sent, so a save that writes many modules draws the page once; its
 `modifiedAt` is the latest time, or the moment the change was seen when that didn't move. A module's watch ending (its
-folder removed) is a change; only the page's own ends the stream, said with no path. A page with no module script
+folder removed) is a change; only the page's own ends the stream, said with no path. A folder removed is let go a
+second later and watched again only after that ([[parcel-watcher]]), so a module whose folder is written back within
+the second is followed again a second late. A page with no module script
 watches its own file alone. A read that answers no file is refused. Requests from
 any other site are refused.
 

@@ -6,7 +6,7 @@
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-27",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-18",
   "refs": ["hub/src/subscribe.ts#subscribe", "hub/src/system.ts#watchSystem", "hub/src/repo-watch.ts#watchRepos", "hub/src/file-versions.ts#fileVersions", "hub/package.json"]
 }
 ---
@@ -38,7 +38,10 @@ since it is otherwise made on first use, and signals only for the config's own p
 never a wrong signal.
 A subscription resolves once watching, so each reader starts watching before its first read. FSEvents' "must
 rescan", which `fs.watch` never surfaced, is reported as an unknown change; a removed root, which parcel reports once
-and then goes silent on, as a failure. Measured with the same churn: a parcel subscription missed 0 of 200 under
+and then goes silent on, as a failure. A removed root is unsubscribed once, a second after: on macOS parcel stops and
+releases that stream itself on its FSEvents thread just after handing the removal on, and an unsubscribe that reaches
+it meanwhile releases it twice and corrupts the heap (parcel-bundler/watcher#271, open; the tower crashed natively
+within a few removals). Until then a new subscription of that root waits, since parcel would hand it the stopped one. Measured with the same churn: a parcel subscription missed 0 of 200 under
 `fs.watch` or parcel churn, and so did a recursive `fs.watch` under parcel churn, so the move to the one backend is
 for the hazard and for Linux, not because a leftover `fs.watch` would lose.
 
