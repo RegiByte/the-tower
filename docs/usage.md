@@ -231,8 +231,8 @@ Markdown, its headings set below the appendix's, with raw HTML and image embeds 
 images it uses listed but not included. Code and text files are fenced: those of the text types the tower knows by
 extension (`.txt`, `.json`, `.csv`, `.yaml`, `.css`, `.js` and the common sources such as `.ts`, `.py`, `.go`,
 `.rs`, `.sh`). Others, such as `.java` or a `Makefile`, are listed only, as are images, since Markdown carries text.
-HTML pages can't be exported yet. A missing or unreadable file, a text file over 20 MB, an HTML page or a file not
-shown in the range is refused by the title it was shown with. A file the tower can't read is marked in `documents`, and an export that leaves it out isn't
+An HTML page is named in Markdown and HTML, and carried by a ZIP (below). A missing or unreadable file, a text file
+over 20 MB or a file not shown in the range is refused by the title it was shown with. A file the tower can't read is marked in `documents`, and an export that leaves it out isn't
 affected. For a client that previews before saving, the verb's reply carries a `seal`: an export given it is refused
 if a chosen file changed or went in between, so the saved file is the preview. The reply also carries `at`, the moment
 its attribution line names (now, unless given): a save sends it back as `--at`. `--zone` and `--locale` write that
@@ -290,6 +290,21 @@ tower x exports bundle "$session" --turns 7-14 --documents deda3e6d,d9f0aa12 --a
 
 The `bundle` reply's seal covers `session.md`'s text and every carried file's bytes, so a `zip` given it is refused
 when any of them changed since, and otherwise writes the archive the preview described, byte for byte.
+
+A chosen HTML page travels in a ZIP as its files are on disk, byte for byte, at `assets/<handle>/` under its own name,
+and with `--assets` the files it loads beside it at their paths below the page, so the page opened from the unzipped
+folder finds them. Those files are what the page's own text names (its stylesheets, scripts, images, fonts, media and
+frames, each `srcset` candidate, CSS `url()` and `@import`, and module imports written in its scripts), and what those
+stylesheets, scripts and frames name in turn, read through the page's showing: beside or below the page's folder,
+nothing hidden. Nothing is fetched and no folder is walked. Every reply lists each file in `assets` under the page's
+handle: `available` carried when opted in, `missing`, `refused` (hidden, or a file the tower won't read), `remote` (an
+address elsewhere, which loads online when the page is opened, never fetched) and `outside` (a path from the root of
+the address the page was shown at, such as `/design.css`, or one above its folder). What a page's scripts fetch or
+build while running can't be named by reading it, so `loads` lists each such call by kind, file and line (`fetch` in
+`js/app.js`, line 12), and `session.md` repeats both lists under the page's link. In the picker a chosen page's card
+shows the same, with **Include** for its files. A page opened from disk runs as any saved web page does: it can't read
+the other files on disk, but it can reach the network, so its CDN scripts load. The HTML export doesn't embed pages
+yet.
 
 ## Resume and carry on
 
