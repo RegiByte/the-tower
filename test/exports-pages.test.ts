@@ -240,6 +240,8 @@ const GRAPH: [string, string, string][] = [
   ['lib/broken.js', JS, 'export default ('],
   ['lib/glob.js', JS, 'export const load = (n) => import(`./dir/${n}.js`)'],
   ['lib/concat.js', JS, "export const load = (n) =>\n  require('./dir/' + n)"],
+  ['lib/split.js', JS, '// a comment\nexport const load = (n) => import(/* chunk */ `./dir/${n}.js`)'],
+  ['lib/told.js', JS, "/** Loads a locale: import(`./locale/${lang}.js`) */\nexport const told = 'import(`./x/${y}`)'"],
 ]
 const PAGE = `<html><head><link rel="modulepreload" href="js/main.js"><script type="module" src="js/main.js" async></script></head><body>
 <script type="module">import { store } from './lib/store.js'
@@ -279,7 +281,7 @@ test('a module graph reads nothing from disk, an import of a computed name inclu
     mkdirSync(path.join(dir, 'lib/dir'), { recursive: true })
     for (const f of ['lib/dir/secret.js', 'lib/c.js', 'up.js']) writeFileSync(path.join(dir, f), "export default 'DISK SECRET'")
     process.chdir(path.join(dir, 'lib'))
-    for (const [html, file, line] of [['glob', 'lib/glob.js', 1], ['concat', 'lib/concat.js', 2]] as const) {
+    for (const [html, file, line] of [['glob', 'lib/glob.js', 1], ['concat', 'lib/concat.js', 2], ['split', 'lib/split.js', 2]] as const) {
       const { bundle, left } = await graphOf(`<script type="module">import './lib/${html}.js'</script>`)
       assert.equal(bundle, undefined)
       assert.deepEqual(left.get(0), { t: 'failed', why: `an import of a computed name (${file}, line ${line})`, reached: [file] })
@@ -290,6 +292,8 @@ test('a module graph reads nothing from disk, an import of a computed name inclu
     for (const r of runtime) assert.ok(kept.bundle!.text.includes(r.replace(/'/g, '"')), r)
     const { bundle } = await graphOf('<script type="module">import { c } from \'./lib/c.js\'\nimport \'./lib/out.js\'</script><script type="module">import \'./lib/c.js\'</script>')
     assert.ok(bundle && !bundle.text.includes('DISK SECRET'), 'carried bytes, never the files of the working directory')
+    const told = await graphOf('<script type="module">import { told } from \'./lib/told.js\'\nglobalThis.told = told</script>')
+    assert.deepEqual([told.left.size, told.bundle?.used], [0, ['lib/told.js']], 'the pattern in a comment or a string is only text')
   } finally {
     process.chdir(was)
     rmSync(dir, { recursive: true, force: true })
@@ -319,6 +323,8 @@ test("an embedded page runs its module graph in place of its first module script
   assert.deepEqual(page.lost, [
     'lib/unused.js: carried, but an HTML export inlines only the images, fonts, media, stylesheets and scripts a page names, and the modules they import',
     'lib/concat.js: carried, but an HTML export inlines only the images, fonts, media, stylesheets and scripts a page names, and the modules they import',
+    'lib/split.js: carried, but an HTML export inlines only the images, fonts, media, stylesheets and scripts a page names, and the modules they import',
+    'lib/told.js: carried, but an HTML export inlines only the images, fonts, media, stylesheets and scripts a page names, and the modules they import',
     '../../up.js: outside the page’s folder', '/abs.js: a path from the tower’s root: not carried', 'js/missing.js: missing',
     "the inline module at line 4: left as written, since it imports what this export doesn't hold; it runs only as far as its imports load",
     "the inline module at line 5: left as written, since the export couldn't bundle it (Unexpected end of file (lib/broken.js, line 1)); it runs only as far as its imports load",
