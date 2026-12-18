@@ -144,6 +144,9 @@ const style = `
     & .bar:disabled { opacity: .6; cursor: default; }
     &[data-sheet] .preview { display: flex; position: absolute; inset: 0; z-index: 3; overflow-y: auto; background: var(--panel); }
     &[data-sheet] .preview pre { flex: 1 0 16rem; }
+    &[data-sheet] .preview footer { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding-block: var(--sp-s) calc(var(--sp-s) + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
+    &[data-sheet] .preview footer span { flex-basis: 100%; }
+    &[data-sheet] .preview footer button { flex: 1; }
     &[data-sheet] .docs { flex: none; }
     &[data-sheet] .back { display: inline-flex; }
   }
