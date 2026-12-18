@@ -131,6 +131,8 @@ name, then the read whose path matches.
   problem `cli`. A word's name and shape are names of its `contract.json` (`words.note`, `words.note.--re`,
   `words.note.stdin.body`, `words.note.positional.0.to`, `words.note.print.said`), so a replacement must offer them.
 - **The words are data:** `GET /extensions` carries each extension's `words`, so any client can type them.
+- **A read's reply that isn't JSON** is written to stdout as it is: a file or bytes it serves goes to a file with
+  `> <file>`. One that isn't text is refused when stdout is a terminal, naming that redirect.
 - **Errors say what to do next**: a missing input with an example, a wrong value with the type it wants, an unknown
   word or flag with the nearest there is. `tower x <cap> <word> --help` lists a word's flags.
 

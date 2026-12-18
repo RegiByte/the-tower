@@ -475,7 +475,9 @@ const runWord = async (cap: string, word: Word, input: unknown): Promise<void> =
   }
   if (typeof input !== 'object' || input === null || Array.isArray(input)) throw new CliError(`A read's input is its query, an object: ${JSON.stringify(input)}`, `\`tower x ${cap} ${word.word ?? word.name} --help\` says what it takes`)
   const res = await towerGet(readUrl(cap, word, input as Record<string, unknown>))
-  if (!res.headers.get('content-type')?.includes('json')) {
+  const type = res.headers.get('content-type') ?? ''
+  if (!type.includes('json')) {
+    if (!isText(type) && process.stdout.isTTY) throw new CliError(`${cap}/${word.name} answers ${type.split(';')[0]}, which a terminal can't show`, `redirect it to a file: \`tower x ${cap} ${word.word ?? word.name} … > <file>\``)
     process.stdout.write(Buffer.from(await res.arrayBuffer()))
     return
   }
@@ -485,6 +487,9 @@ const runWord = async (cap: string, word: Word, input: unknown): Promise<void> =
 }
 
 const isFailure = (reply: unknown): reply is Failure => (reply as Failure).t === 'error'
+
+/** Whether a reply of this media type reads as text in a terminal. */
+const isText = (type: string) => /^(text\/|application\/(json|x-ndjson|javascript|xml)|image\/svg\+xml)/.test(type)
 
 const refusedLine = (verb: string, failure: Failure) => `The tower refused ${verb}: ${failure.message}`
 
