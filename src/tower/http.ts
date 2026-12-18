@@ -132,7 +132,7 @@ import { MEDIA_TYPES, mediaTypeOf, THUMBNAIL_TYPES, UNKNOWN_TYPE } from '../shar
 import { tagOf } from '../shared/tags.ts'
 import { headlineOf, titled, type Headline } from '../shared/titles.ts'
 import { realBeside, shelfFiles, shelfServes, shownReach } from '../shelf.ts'
-import { bundledPage, hasModuleScript } from './shown-modules.ts'
+import { bundledPage, hasModuleScript, readModule } from './shown-modules.ts'
 import { readConfig as readConfigFile } from '../system.ts'
 import { logFileOf, readLog, turnEvents } from '../tail.ts'
 import { landingOf, WorktreeError } from '../worktrees.ts'
@@ -978,7 +978,7 @@ export const httpServer = defineResource({
       if (mediaTypeOf(file) !== 'text/html' || scriptRead(req)) return serveSandboxed(req, res, file)
       const text = readFileSync(file, 'utf8')
       const page = hasModuleScript(text)
-        ? await bundledPage(text, { file, base: `/shown/${id}`, refusal: (f) => moduleRefusal(id, f), read: (f) => readFileSync(f, 'utf8') })
+        ? await bundledPage(text, { file, base: `/shown/${id}`, refusal: (f) => moduleRefusal(id, f), read: readModule })
         : text
       serveBytes(res, file, sandboxed(file), () => page + FRAME_KEYS_TAG)
     }

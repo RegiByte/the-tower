@@ -21,7 +21,7 @@ const typed = <T>(value: Typed<T>) => value
 
 export const reach = [boardSubject, tipsOf, BLOCKED_TEXT, palettes, lineDiff, repoName, loop, markdownHtml, hours, extensionsSummary, nextSlot]
 
-const nothing: ModuleSource<string> = { place: (ref) => ({ t: 'refused', reason: ref }), read: () => '' }
+const nothing: ModuleSource<string> = { place: (ref) => ({ t: 'refused', reason: ref }), read: () => '', name: (file) => file }
 export const bundled = () => bundleGraph(moduleEntries('<script type="module">import "./a.js"</script>'), {}, nothing)
 
 const start: Start = (ctx) => {

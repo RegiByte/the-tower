@@ -24,7 +24,7 @@ export const bundleModules = async (entries: readonly ModuleEntry[], page: Bundl
     if (at.t === 'remote' && 'origin' in originOf(ref)) return { t: 'online' }
     return { t: 'refused', reason: at.t === 'file' ? at.below : ref }
   }
-  const graph = await bundleGraph(entries, page.imports, { place, read: (below) => utf8.decode(page.carried.get(below)!.bytes) })
+  const graph = await bundleGraph(entries, page.imports, { place, read: (below) => utf8.decode(page.carried.get(below)!.bytes), name: (below) => below })
   const unresolved = (u: { spec: string; importer: string | null; why: { t: 'unmapped' } | { t: 'refused'; reason: string } }): Unresolved =>
     ({ spec: u.spec, importer: u.importer ?? 'page', key: u.why.t === 'refused' ? u.why.reason : u.spec })
   const failed = (why: string, where: Where | undefined) =>

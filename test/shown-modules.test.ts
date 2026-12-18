@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { bundledPage, type ShownPage } from '../src/tower/shown-modules.ts'
+import { bundledPage, readModule, type ShownPage } from '../src/tower/shown-modules.ts'
 
 const PAGE = '/lab/demo/index.html'
 const BASE = '/shown/s1'
@@ -87,7 +87,7 @@ test('a script left as written keeps its attributes; an address elsewhere stays 
 test('a bundled module\'s import.meta answers for its own address, not the page\'s', async () => {
   const files = { '/lab/demo/lib/a.js': 'const m = import.meta; window.icon = new URL("./icon.png", import.meta.url); window.r = import.meta.resolve("./b.js"); window.u = m.url; window.s = "import.meta.url"' }
   const out = await bundledPage('<script type="module" src="lib/a.js"></script>', page(files))
-  assert.ok(out.includes(JSON.stringify(`${BASE}/lab/demo/lib/a.js`)))
+  assert.ok(out.includes('new URL("lib/a.js", location.href)'), 'the module\'s address, relative to the page\'s')
   assert.match(out, /new URL\("\.\/icon\.png", __towerModuleMeta\d*\.url\)/)
   assert.match(out, /__towerModuleMeta\d*\.resolve\("\.\/b\.js"\)/)
   assert.match(out, /m = __towerModuleMeta\d*;/, 'import.meta held in a name answers for the module too')
@@ -121,4 +121,35 @@ test('the bar names a file by its path below the page\'s folder, never by its pa
   assert.match(bar, /in lib\/broken\.js, line 1/)
   assert.match(bar, /in lib\/gone\.js\)/)
   assert.doesNotMatch(bar, /\/lab\/demo/)
+})
+
+test('a page served with its modules says nothing of its folder on disk, whatever fails', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'shown-folder-'))
+  const site = path.join(dir, 'secret-proj', 'site')
+  try {
+    await mkdir(path.join(site, 'lib'), { recursive: true })
+    const files: Record<string, string> = {
+      'lib/a.js': 'import { nope } from "./b.js"; window.a = nope',
+      'lib/b.js': 'export const yes = 1',
+      'lib/locked.js': 'export const locked = 1',
+      'lib/meta.js': 'window.icon = new URL("./icon.png", import.meta.url)',
+      'lib/meta-broken.js': 'window.u = import.meta.url; let x = ;',
+      'lib/ok.js': 'import { yes } from "./b.js"; window.ok = yes',
+    }
+    for (const [f, text] of Object.entries(files)) await writeFile(path.join(site, f), text)
+    await chmod(path.join(site, 'lib/locked.js'), 0o000)
+    const html = '<body>' + Object.keys(files).filter((f) => f !== 'lib/b.js').map((f) => `<script type="module" src="${f}"></script>`).join('')
+      + '<script type="module">import { zz } from "./lib/b.js"</script></body>'
+    const out = await bundledPage(html, { file: path.join(site, 'index.html'), base: BASE, refusal: () => undefined, read: readModule })
+    assert.ok(!out.includes(dir), 'no part of the page\'s folder on disk')
+    assert.ok(!out.includes(BASE), 'no module address but one relative to the page')
+    assert.match(out, /lib\/locked\.js: couldn&#39;t be bundled \(can&#39;t be read: EACCES in lib\/locked\.js\)/)
+    assert.match(out, /No matching export in &quot;carried:lib\/b\.js&quot; for import &quot;nope&quot;/)
+    assert.match(out, /lib\/meta-broken\.js: couldn&#39;t be bundled \(Unexpected &quot;;&quot; in lib\/meta-broken\.js, line 1\)/)
+    assert.match(out, /\/\/ carried:lib\/ok\.js/)
+    assert.match(out, /new URL\("lib\/meta\.js", location\.href\)/)
+  } finally {
+    await chmod(path.join(site, 'lib/locked.js'), 0o644).catch(() => {})
+    await rm(dir, { recursive: true })
+  }
 })
