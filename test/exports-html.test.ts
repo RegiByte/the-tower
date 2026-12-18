@@ -6,7 +6,9 @@ import path from 'node:path'
 import { drawnRefs, EMBED_TOTAL_LIMIT, overTotal, placeOf, realInside, sniffed } from '../extensions/exports/assets.ts'
 import { documentOf, handleOf, shownIn } from '../extensions/exports/files.ts'
 import type { history } from '../extensions/exports/history.ts'
+import { creditHtml, creditMarkdown, webUrlOf } from '../extensions/exports/credit.ts'
 import { clockOf, html, reportHtml, safeToken, TOKEN_NAMES } from '../extensions/exports/html.ts'
+import { markdown } from '../extensions/exports/markdown.ts'
 
 type History = ReturnType<typeof history>
 
@@ -42,15 +44,33 @@ const selected = [{
   },
 }] as unknown as History
 
-const exported = (inlined: ReadonlyMap<string, ReadonlyMap<string, string>>, include = ['prompts', 'answers']) => {
+const exported = (inlined: ReadonlyMap<string, ReadonlyMap<string, string>>, include = ['prompts', 'answers'], lead: string[] = []) => {
   const [shown] = shownIn(selected, new Map([[REPORT, 'audit.md']]), new Map([[REPORT, 1500]]))
   const document = documentOf(shown, { modifiedAt: 1400, size: TEXT.length, text: TEXT })
   return html({
     callsign: 'JANK-22', selected, include: new Set(include), chosen: [{ document, text: TEXT }], images: new Map(),
     assets: { [document.handle]: [{ ref: './diff.png', state: 'available', size: 4 }, { ref: './gone.png', state: 'missing' }] },
-    inlined, markdown: '# md\n', markdownName: 'JANK-22-s1.md', user: 'Ada', zone: 'America/Sao_Paulo', locale: 'en-US', scheme: 'light', tokens: {},
+    inlined, markdown: '# md\n', markdownName: 'JANK-22-s1.md', user: 'Ada', zone: 'America/Sao_Paulo', locale: 'en-US', scheme: 'light', tokens: {}, lead,
   })
 }
+
+test('a remote is credited by its web address, never its credentials, and a remote with none by no link', () => {
+  for (const remote of ['git@github.com:owner/tower.git', 'ssh://git@github.com/owner/tower.git', 'https://github.com/owner/tower', 'https://user:token@github.com/owner/tower.git/'])
+    assert.equal(webUrlOf(remote), 'https://github.com/owner/tower', remote)
+  for (const remote of ['/lab/tower', '../tower', 'file:///lab/tower', 'git@alias:owner/tower.git', 'https://github.com/'])
+    assert.equal(webUrlOf(remote), undefined, remote)
+})
+
+test('both exports open with the same attribution under their title, in the sender\'s clock', () => {
+  const credit = { release: 'v2.59.0', user: 'Ada <b>', at: Date.UTC(2026, 11, 18, 15, 16), url: 'https://github.com/owner/tower' }
+  const line = creditMarkdown(credit, 'en-US', 'America/Sao_Paulo')
+  assert.equal(line, '*Exported from the tower v2.59.0 by Ada \\<b\\> · Dec 18, 2026, 12:16 PM GMT-3 · [github.com/owner/tower](https://github.com/owner/tower)*')
+  assert.equal(creditMarkdown({ at: credit.at }, 'en-US', 'UTC'), '*Exported from the tower · Dec 18, 2026, 3:16 PM UTC*', 'no release, user or address: each left out')
+  assert.ok(markdown('JANK-22', 'Ada', selected, new Set(['prompts']), [], [line]).startsWith('# JANK-22 · Tower session\n\n' + line + '\n\n## Turn 2'))
+  const page = exported(new Map(), ['prompts', 'answers'], [creditHtml(credit, 'en-US', 'America/Sao_Paulo')])
+  assert.match(page, /<h1>[^<]*<\/h1>\n<p class="credit">Exported from the tower v2\.59\.0 by Ada &lt;b&gt; · <time datetime="2026-12-18T15:16:00\.000Z">Dec 18, 2026, 12:16 PM GMT-3<\/time> · <a href="https:\/\/github\.com\/owner\/tower">github\.com\/owner\/tower<\/a><\/p>/)
+  assert.equal(/content="([^"]+)"/.exec(page)![1], /content="([^"]+)"/.exec(exported(new Map()))![1], 'the link loads nothing: the policy is unchanged')
+})
 
 test('an HTML export draws the Brief, a section per document by its title, and the Markdown', () => {
   const h = handleOf(REPORT)

@@ -32,6 +32,8 @@ export type HtmlExport = {
   zone: string
   locale: string
   scheme: Scheme
+  /** What the header holds under the title, as HTML: the export's own markup, never a sender's text unescaped. */
+  lead: string[]
   /** Token values to draw with, by CSS variable name without its dashes, already checked; the scheme's palette fills the rest. */
   tokens: Readonly<Record<string, string>>
 }
@@ -103,6 +105,7 @@ main { grid-area: main; min-width: 0; padding-bottom: 64px; }
 h1 { font: 900 1.5rem/1.2 var(--display); margin: 0 0 6px; overflow-wrap: anywhere; }
 h2 { font: 800 1.15rem/1.3 var(--display); margin: 0; overflow-wrap: anywhere; }
 a { color: var(--accent); }
+.credit { color: var(--muted); font-size: .8125rem; margin: 0 0 4px; }
 .meta, .gap { color: var(--muted); font-size: .8125rem; margin: 0; }
 .gap { text-align: center; margin: 20px 0; }
 nav.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -295,7 +298,7 @@ export const html = (x: HtmlExport): string => {
 <body>
 <header>
 <h1>${esc(worker)} · Tower session</h1>
-<p class="meta">${esc(range)}${span}</p>
+${x.lead.map((line) => line + '\n').join('')}<p class="meta">${esc(range)}${span}</p>
 </header>
 <nav class="toc" aria-label="Sections"><ol>${entries.map((e) => `<li>${e}</li>`).join('')}</ol></nav>
 <main>

@@ -110,6 +110,7 @@ const style = `
   & .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   & .travel { display: flex; flex-wrap: wrap; gap: var(--sp-xs); align-items: center; }
   & .travel h3 { flex-basis: 100%; }
+  & .travel .credit { margin-inline-start: auto; }
   & .travel h3, & .docs h3 { margin: 0 var(--sp-xs) 0 0; font-size: var(--fs-xs); color: var(--muted); font-weight: 700; }
   & .pill { display: inline-flex; gap: var(--sp-2xs); align-items: center; padding: 0 var(--sp-s); min-height: var(--control); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: none; color: var(--ink); cursor: pointer; }
   & .pill small { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -403,7 +404,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   const machine = loop<Picker<Document>, PickerEvent<Document>, PickerEffect<Document>>({
     state: {
       selection: { picked: new Set(chosen.map((r) => r.n)), anchor: chosen.length === 1 ? chosen[0].n : undefined, through: false },
-      include: new Set(FIRST), picks: new Set(), images: new Set(), format: remembered === 'html' ? 'html' : 'markdown', source: false, documents: [], browsing: false, shelf: false, runsOpen: false, preview: { t: 'idle' },
+      include: new Set(FIRST), picks: new Set(), images: new Set(), format: remembered === 'html' ? 'html' : 'markdown', attributed: true, source: false, documents: [], browsing: false, shelf: false, runsOpen: false, preview: { t: 'idle' },
     },
     handlers: steps.handlers,
     execute: {
@@ -412,8 +413,8 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       fetchPreview: ({ key, request }, dispatch) => {
         tower.call(`exports/${request.format}` as never, request.input as never).then(
           (reply) => {
-            const { text, seal, assets } = reply as { text: string; seal?: string; assets: Assets }
-            dispatch({ type: 'previewed', key, text, assets, seal })
+            const { text, seal, at, assets } = reply as { text: string; seal?: string; at: number; assets: Assets }
+            dispatch({ type: 'previewed', key, text, assets, seal, at })
           },
           (err: Error) => dispatch({ type: 'previewFailed', key, message: err.message }))
       },
@@ -423,8 +424,8 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
           (reply) => dispatch({ type: 'documents', documents: (reply as { documents: Document[] }).documents }),
           (err: Error) => dispatch({ type: 'documentsFailed', message: err.message }))
       },
-      save: ({ key, request, seal }, dispatch) => {
-        tower.call(`exports/${request.format}` as never, { ...request.input, seal } as never).then(
+      save: ({ key, request, seal, at }, dispatch) => {
+        tower.call(`exports/${request.format}` as never, { ...request.input, seal, at } as never).then(
           (reply) => {
             const { text, filename } = reply as { text: string; filename: string }
             dispatch({ type: 'saved', key, text, filename })
@@ -470,7 +471,8 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     morphPanel($('.travel'), '<h3>What travels</h3>' + PARTS.map((key) => {
       const count = counts[key]
       return `<button type="button" class="pill" data-part="${key}" aria-pressed="${sent.includes(key)}"${count ? '' : ' disabled'}>${LABELS[key]}${key === 'timing' ? '' : ` <small>${count}</small>`}</button>`
-    }).join('') + '<button type="button" class="quiet" name="everything">Everything</button>')
+    }).join('') + '<button type="button" class="quiet" name="everything">Everything</button>' +
+      `<button type="button" class="pill credit" name="attribution" aria-pressed="${state.attributed}" title="A line under the title: exported from the tower, its version, by you, when, and where to get it">Attribution</button>`)
     const docs = steps.offered(state)
     const imaged = new Set(steps.imaged(state).map((d) => d.handle))
     const assets = steps.assetsOf(state)
@@ -561,10 +563,12 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   }
   $('.travel').onclick = (e) => {
     const pill = (e.target as Element).closest<HTMLElement>('[data-part]')
+    const named = (e.target as Element).closest<HTMLElement>('[name="everything"], [name="attribution"]')?.getAttribute('name')
     if (pill) machine.dispatch({ type: 'part', part: pill.dataset.part as Part })
-    else if ((e.target as Element).closest('[name="everything"]')) machine.dispatch({ type: 'everything' })
+    else if (named === 'everything') machine.dispatch({ type: 'everything' })
+    else if (named === 'attribution') machine.dispatch({ type: 'attribution' })
     else return
-    root.querySelector<HTMLElement>(pill ? `[data-part="${pill.dataset.part}"]` : '[name="everything"]')?.focus()
+    root.querySelector<HTMLElement>(pill ? `[data-part="${pill.dataset.part}"]` : `[name="${named}"]`)?.focus()
   }
   $('.cards').onclick = (e) => {
     const add = (e.target as Element).closest<HTMLElement>('[data-add]')

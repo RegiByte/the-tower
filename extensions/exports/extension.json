@@ -1,6 +1,6 @@
 {
   "id": "exports",
-  "version": "1.4",
+  "version": "1.5",
   "title": "Session exports",
   "description": "Choose turns from a worker's Brief and export them as Markdown or as one self-contained HTML file.",
   "requires": { "tower": "2.94" },
@@ -170,11 +170,11 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["session"],
-        "properties": {"session": {"type": "string", "minLength": 1, "description": "Session ID or callsign."}, "from": {"type": "integer", "minimum": 1, "description": "First turn, inclusive."}, "through": {"type": "integer", "minimum": 1, "description": "Last turn, inclusive."}, "turns": {"type": "string", "description": "Comma-separated turns and inclusive ranges, e.g. 1,3-5."}, "digest": {"type": "string", "description": "Digest from turns. Keep the listed turns, ignoring later additions. Reject changes to the original index. Activity within a turn is read at export."}, "include": {"type": "string", "description": "Comma-separated categories. Defaults to prompts,words,answers. Also available: tools,peers,timing,shown."}, "documents": {"type": "string", "description": "Comma-separated document handles from documents or turns, each shown in the selected turns. Each is a section of its own: text and markdown drawn, images inlined up to 20 MB each, other types named."}, "seal": {"type": "string", "description": "For a client that previews before saving: the seal its preview's reply carried. Reject the export if a chosen document changed, or went, since. Send the seal of an html preview with the same documents and assets: html seals images by the bytes it embeds, so its seal differs from markdown's whenever an image is chosen."}, "assets": {"type": "string", "description": "Comma-separated handles of chosen markdown reports whose available images to inline as data: URIs. Missing, refused, remote and outside images are listed and drawn as a placeholder, not inlined. The seal then covers the inlined images."}, "scheme": {"type": "string", "enum": ["light", "dark"], "description": "The palette to draw with when no tokens are given. Defaults to light."}, "tokens": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Design token values by name without their dashes (ink, panel-2, ui): the sender's resolved look. Only the palette's colours and the three faces, each a plain colour, font list or length; any other is refused by name."}, "zone": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The IANA time zone the times are written in, such as America/Sao_Paulo: the sender's. Defaults to the tower's system zone; any zone Intl doesn't know is refused."}, "locale": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The BCP 47 locale the times are written in, such as en-US: the sender's. Defaults to the tower's system locale; a malformed tag is refused."}}
+        "properties": {"session": {"type": "string", "minLength": 1, "description": "Session ID or callsign."}, "from": {"type": "integer", "minimum": 1, "description": "First turn, inclusive."}, "through": {"type": "integer", "minimum": 1, "description": "Last turn, inclusive."}, "turns": {"type": "string", "description": "Comma-separated turns and inclusive ranges, e.g. 1,3-5."}, "digest": {"type": "string", "description": "Digest from turns. Keep the listed turns, ignoring later additions. Reject changes to the original index. Activity within a turn is read at export."}, "include": {"type": "string", "description": "Comma-separated categories. Defaults to prompts,words,answers. Also available: tools,peers,timing,shown."}, "documents": {"type": "string", "description": "Comma-separated document handles from documents or turns, each shown in the selected turns. Each is a section of its own: text and markdown drawn, images inlined up to 20 MB each, other types named."}, "seal": {"type": "string", "description": "For a client that previews before saving: the seal its preview's reply carried. Reject the export if a chosen document changed, or went, since. Send the seal of an html preview with the same documents and assets: html seals images by the bytes it embeds, so its seal differs from markdown's whenever an image is chosen."}, "assets": {"type": "string", "description": "Comma-separated handles of chosen markdown reports whose available images to inline as data: URIs. Missing, refused, remote and outside images are listed and drawn as a placeholder, not inlined. The seal then covers the inlined images."}, "scheme": {"type": "string", "enum": ["light", "dark"], "description": "The palette to draw with when no tokens are given. Defaults to light."}, "tokens": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Design token values by name without their dashes (ink, panel-2, ui): the sender's resolved look. Only the palette's colours and the three faces, each a plain colour, font list or length; any other is refused by name."}, "zone": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The IANA time zone the times are written in, such as America/Sao_Paulo: the sender's. Defaults to the tower's system zone; any zone Intl doesn't know is refused."}, "locale": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The BCP 47 locale the times are written in, such as en-US: the sender's. Defaults to the tower's system locale; a malformed tag is refused."}, "at": {"type": "integer", "minimum": 0, "description": "When the attribution line says the export was made, in epoch ms. Defaults to now. For a client that previews before saving: the at its preview's reply carried, so the save writes the same text."}, "attribution": {"type": "boolean", "description": "Whether the export opens with the attribution line under its title: Exported from the tower, its release, by the user the config names, when, and the address of the repository it came from. Defaults to true; false leaves the whole line out."}}
       },
       "reply": {
         "type": "object",
-        "required": ["filename", "text", "seal", "assets"],
+        "required": ["filename", "text", "seal", "at", "assets"],
         "properties": {
           "assets": {
             "type": "object",
@@ -194,10 +194,11 @@
           },
           "filename": { "type": "string" },
           "text": { "type": "string" },
-          "seal": { "type": "string" }
+          "seal": { "type": "string" },
+          "at": { "type": "integer", "description": "When the attribution line says the export was made, in epoch ms: send it back as at to save the text previewed." }
         }
       },
-      "cli": { "positional": ["session"], "print": "text", "usage": "html <session or callsign> [--from N --through N | --turns 1,3-5] [--include prompts,words,answers] [--documents d1234567,…] [--assets d1234567,…] [--scheme light|dark] [--digest hash]" }
+      "cli": { "positional": ["session"], "print": "text", "usage": "html <session or callsign> [--from N --through N | --turns 1,3-5] [--include prompts,words,answers] [--documents d1234567,…] [--assets d1234567,…] [--scheme light|dark] [--zone Area/City] [--locale xx-YY] [--attribution=false] [--digest hash]" }
     },
     "markdown": {
       "scope": "system",
@@ -226,12 +227,14 @@
           "seal": {
             "type": "string",
             "description": "For a client that previews before saving: the seal its preview's reply carried. Reject the export if a chosen document changed, or went, since. Send the seal of a markdown preview: html's seal differs whenever an image is chosen."
-          }
+          },
+          "zone": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The IANA time zone the attribution line's moment is written in, such as America/Sao_Paulo: the sender's. Defaults to the tower's system zone; any zone Intl doesn't know is refused. Timing stays in UTC."}, "locale": {"type": "string", "minLength": 1, "maxLength": 64, "description": "The BCP 47 locale the attribution line's moment is written in, such as en-US: the sender's. Defaults to the tower's system locale; a malformed tag is refused."},
+          "at": {"type": "integer", "minimum": 0, "description": "When the attribution line says the export was made, in epoch ms. Defaults to now. For a client that previews before saving: the at its preview's reply carried, so the save writes the same text."}, "attribution": {"type": "boolean", "description": "Whether the export opens with the attribution line under its title: Exported from the tower, its release, by the user the config names, when, and the address of the repository it came from. Defaults to true; false leaves the whole line out."}
         }
       },
       "reply": {
         "type": "object",
-        "required": ["filename", "text", "seal", "assets"],
+        "required": ["filename", "text", "seal", "at", "assets"],
         "properties": {
           "assets": {
             "type": "object",
@@ -251,18 +254,19 @@
           },
           "filename": { "type": "string" },
           "text": { "type": "string" },
-          "seal": { "type": "string" }
+          "seal": { "type": "string" },
+          "at": { "type": "integer", "description": "When the attribution line says the export was made, in epoch ms: send it back as at to save the text previewed." }
         }
       },
       "cli": {
         "positional": ["session"],
         "print": "text",
-        "usage": "markdown <session or callsign> [--from N --through N | --turns 1,3-5] [--include prompts,words,answers] [--documents d1234567,…] [--digest hash]"
+        "usage": "markdown <session or callsign> [--from N --through N | --turns 1,3-5] [--include prompts,words,answers] [--documents d1234567,…] [--zone Area/City] [--locale xx-YY] [--attribution=false] [--digest hash]"
       }
     }
   },
   "guidance": {
     "brief": "Export a Brief as Markdown: tower x exports turns <session or callsign> lists turns and shown files' handles, then tower x exports markdown <session> --turns 1,3-5 --documents <handles>.",
-    "full": "Use the session ID and --digest from turns to keep the same selection if the worker is active. Choose --from 2 --through 4 for one range. Without a range every turn is included. --include prompts,words,answers is the default. Answers include recorded errors. Add tools for summaries (can contain commands), peers for outgoing messages, timing for timestamps and shown for showing events without files. Review the result before sharing. Documents: tower x exports documents <session> --turns 3-5 lists the files shown there with a handle and a state (current, changed: modified after it was shown, missing). --documents d1234567,d89abcd puts their text in an appendix linked from each showing; images and other binaries are listed, and a shown .html file is not exported yet. tower x exports html <session> takes the same options plus --scheme light|dark (light by default) and --zone and --locale for its times (the system's by default), and writes one self-contained HTML file: a navigation to the Brief, each chosen document and the same Markdown to download. Both replies list each chosen report's images in assets; --assets <report handles> inlines a report's available images in the HTML."
+    "full": "Use the session ID and --digest from turns to keep the same selection if the worker is active. Choose --from 2 --through 4 for one range. Without a range every turn is included. --include prompts,words,answers is the default. Answers include recorded errors. Add tools for summaries (can contain commands), peers for outgoing messages, timing for timestamps and shown for showing events without files. Review the result before sharing. Documents: tower x exports documents <session> --turns 3-5 lists the files shown there with a handle and a state (current, changed: modified after it was shown, missing). --documents d1234567,d89abcd puts their text in an appendix linked from each showing; images and other binaries are listed, and a shown .html file is not exported yet. tower x exports html <session> takes the same options plus --scheme light|dark (light by default) and --zone and --locale for its times (the system's by default), and writes one self-contained HTML file: a navigation to the Brief, each chosen document and the same Markdown to download. Both replies list each chosen report's images in assets; --assets <report handles> inlines a report's available images in the HTML. Both open with an attribution line under the title: the tower's release, the user's name, when (in --zone and --locale, which markdown takes too) and the repository's address; --attribution=false leaves it out."
   }
 }

@@ -102,10 +102,11 @@ const verbatim1 = (text: string) => {
   return fence + ' ' + text.replace(/\n/g, ' ') + ' ' + fence
 }
 
-export const markdown = (callsign: string, user: string, selected: History, include: ReadonlySet<string>, chosen: Chosen): string => {
+/** The export: its title, `lead`'s blocks under it, then the turns and the chosen documents. */
+export const markdown = (callsign: string, user: string, selected: History, include: ReadonlySet<string>, chosen: Chosen, lead: string[]): string => {
   const handles = new Set(chosen.map((c) => c.document.handle))
   const worker = speaker(callsign)
-  const blocks = ['# ' + worker + ' · Tower session']
+  const blocks = ['# ' + worker + ' · Tower session', ...lead]
   const timing = include.has('timing')
   for (const [i, { n, turn, from }] of selected.entries()) {
     if (i && selected[i - 1].n + 1 !== n) blocks.push('*Intervening turns omitted.*')

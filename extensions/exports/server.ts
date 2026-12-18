@@ -3,15 +3,16 @@ import { homedir } from 'node:os'
 import { workerNamed } from '/lib/board.js'
 import { mediaTypeOf } from '/lib/files.js'
 import type { Brief } from '/lib/brief.js'
-import { apiError, isApiError, READ_BYTES_LIMIT, type ApiError, type CallCtx, type Config, type ReadBytes, type Start } from '/lib/extension.js'
+import { apiError, isApiError, READ_BYTES_LIMIT, type ApiError, type CallCtx, type Config, type ReadBytes, type Start, type StartCtx } from '/lib/extension.js'
 import { documentOf, lastShown, nameOf, placesOf, readsText, sealOf, shownIn, unsealed, type Document, type Found as Stated, type Shown } from './files.ts'
 import { assetSeal, drawnRefs, realInside, EMBED_TOTAL_LIMIT, overTotal, placeOf, sniffed, versionOf, type Asset } from './assets.ts'
 import { history, rowsOf } from './history.ts'
 import { clockOf, html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
 import { markdown } from './markdown.ts'
+import { creditHtml, creditMarkdown, webUrlOf, type Credit, type Origin } from './credit.ts'
 
 type Selection = { session: string; digest?: string; from?: number; through?: number; turns?: string; include?: string }
-type Chosen = Selection & { documents?: string; seal?: string }
+type Chosen = Selection & { documents?: string; seal?: string; zone?: string; locale?: string; at?: number; attribution?: boolean }
 type Headline = { id: string; modifiedAt: number; size: number } | { id: string; refused: string }
 
 const snapshot = async (key: string, ctx: CallCtx) => {
@@ -209,14 +210,26 @@ const unmoved = (read: Read) => {
   return unreadable(read) ?? (d ? apiError('moved', `${nameOf(d)} is gone since the preview. Preview again before saving.`) : read)
 }
 
-/** Who wrote the prompts no peer sent, as the config names the user. */
-const userOf = async (ctx: CallCtx) => {
+/** The user's name, as the config gives it: none when it names no one. */
+const configuredName = async (ctx: CallCtx) => {
   const config = await ctx.read('tower/config') as Config | ApiError
-  return isApiError(config) ? config : config.user?.name ?? 'User'
+  return isApiError(config) ? config : { name: config.user?.name }
 }
 
-/** The selection and the documents chosen in it as read now: what every writer of an export draws from. */
-const projection = async (input: Chosen, ctx: CallCtx) => {
+/** Who wrote the prompts no peer sent, as the config names the user. */
+const userOf = async (ctx: CallCtx) => {
+  const user = await configuredName(ctx)
+  return isApiError(user) ? user : user.name ?? 'User'
+}
+
+/**
+ * The selection and the documents chosen in it as read now, the moments written in the sender's clock, and where the
+ * export came from unless the sender leaves that out: what every writer of an export draws from. `at`, the moment it
+ * says it was made, is the preview's for a save after one, so the save writes the same text.
+ */
+const projection = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
+  const clock = clockFor(input.zone, input.locale)
+  if (isApiError(clock)) return clock
   const include = new Set((input.include ?? 'prompts,words,answers').split(','))
   for (const part of include) if (!categories.has(part)) return apiError('invalid', `Choose --include from ${[...categories].join(',')}.`)
   const result = await selection(input, ctx)
@@ -227,9 +240,11 @@ const projection = async (input: Chosen, ctx: CallCtx) => {
   if (isApiError(now)) return now
   const chosen = input.seal === undefined ? exportable(now) : unmoved(now)
   if (isApiError(chosen)) return chosen
-  const user = await userOf(ctx)
-  if (isApiError(user)) return user
-  return { ...result, include, chosen, wanted, user, markdownName: `${result.callsign}-${result.session}.md` }
+  const named = await configuredName(ctx)
+  if (isApiError(named)) return named
+  const at = input.at ?? Date.now()
+  const credit: Credit | undefined = input.attribution === false ? undefined : { ...origin, user: named.name, at }
+  return { ...result, include, chosen, wanted, user: named.name ?? 'User', clock, at, credit, markdownName: `${result.callsign}-${result.session}.md` }
 }
 
 type Projection = Exclude<Awaited<ReturnType<typeof projection>>, ApiError>
@@ -302,15 +317,16 @@ const assetsOf = async (p: Projection, ctx: CallCtx, keep: ReadonlySet<string>) 
 const listedAssets = (found: ReadonlyMap<string, Embedded[]>) =>
   Object.fromEntries([...found].map(([h, list]) => [h, list.map(({ ref, state, size }): Asset => ({ ref, state, ...(size !== undefined && { size }) }))]))
 
-const markdownOf = (p: Projection) => markdown(p.callsign, p.user, p.selected, p.include, p.chosen)
+const markdownOf = (p: Projection) =>
+  markdown(p.callsign, p.user, p.selected, p.include, p.chosen, p.credit ? [creditMarkdown(p.credit, p.clock.locale, p.clock.zone)] : [])
 
-const exportMarkdown = async (input: Chosen, ctx: CallCtx) => {
-  const p = await projection(input, ctx)
+const exportMarkdown = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
+  const p = await projection(input, ctx, origin)
   if (isApiError(p)) return p
   const seal = sealed(p, p.chosen.map((c) => c.document), input.seal)
   if (isApiError(seal)) return seal
   const assets = await assetsOf(p, ctx, new Set())
-  return { filename: p.markdownName, seal, assets: listedAssets(assets), text: markdownOf(p) }
+  return { filename: p.markdownName, seal, at: p.at, assets: listedAssets(assets), text: markdownOf(p) }
 }
 
 /** The design tokens a sender draws with, each refused by name unless the export knows it and its value is safe to inline. */
@@ -396,12 +412,10 @@ const embeddedOf = (p: Projection, opted: ReadonlySet<string>, found: ReadonlyMa
   }),
 ]
 
-const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; tokens?: Record<string, string>; zone?: string; locale?: string }, ctx: CallCtx) => {
+const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; tokens?: Record<string, string> }, ctx: CallCtx, origin: Origin) => {
   const tokens = tokensOf(input.tokens)
   if (isApiError(tokens)) return tokens
-  const clock = clockFor(input.zone, input.locale)
-  if (isApiError(clock)) return clock
-  const p = await projection(input, ctx)
+  const p = await projection(input, ctx, origin)
   if (isApiError(p)) return p
   const opted = optedOf(p, input.assets)
   if (isApiError(opted)) return opted
@@ -420,10 +434,36 @@ const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; to
   const assets = listedAssets(found)
   const text = html({
     callsign: p.callsign, selected: p.selected, include: p.include, chosen: p.chosen, images, assets, inlined,
-    markdown: markdownOf(p), markdownName: p.markdownName, user: p.user, ...clock, scheme: input.scheme ?? 'light', tokens,
+    markdown: markdownOf(p), markdownName: p.markdownName, user: p.user, ...p.clock, scheme: input.scheme ?? 'light', tokens,
+    lead: p.credit ? [creditHtml(p.credit, p.clock.locale, p.clock.zone)] : [],
   })
-  return { filename: `${p.callsign}-${p.session}.html`, seal, assets, text }
+  return { filename: `${p.callsign}-${p.session}.html`, seal, at: p.at, assets, text }
 }
 
-const start: Start = () => ({ verbs: { turns, documents, markdown: exportMarkdown, html: exportHtml } })
+/**
+ * Where the tower comes from, as the checkout this extension runs from says it: its release as `git describe` names it,
+ * and its `origin` remote's web address. Either is absent when git can't say it.
+ */
+const originOf = async (ctx: StartCtx): Promise<Origin> => {
+  const git = async (...args: string[]) => {
+    const ran = await ctx.run(['git', ...args], { cwd: ctx.dir })
+    return ran.exit === 0 ? ran.stdout.trim() || undefined : undefined
+  }
+  const release = await git('describe', '--tags', '--always')
+  const remote = await git('remote', 'get-url', 'origin')
+  return { release, url: remote && webUrlOf(remote) }
+}
+
+const start: Start = (ctx) => {
+  /** Read at the first export and kept while the extension runs: its code doesn't change until it restarts. */
+  let origin: Promise<Origin> | undefined
+  const originNow = () => (origin ??= originOf(ctx))
+  return {
+    verbs: {
+      turns, documents,
+      markdown: async (input: Chosen, call: CallCtx) => exportMarkdown(input, call, await originNow()),
+      html: async (input: Parameters<typeof exportHtml>[0], call: CallCtx) => exportHtml(input, call, await originNow()),
+    },
+  }
+}
 export default start
