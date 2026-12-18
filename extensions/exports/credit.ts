@@ -11,7 +11,7 @@ export type Origin = Pick<Credit, 'release' | 'url'>
 /**
  * A git remote as the address a browser opens: `git@host:owner/repo.git`, `ssh://git@host/owner/repo` and
  * `https://user:token@host/owner/repo.git` all give `https://host/owner/repo`. A remote with no web host behind it (a
- * local path, an ssh alias with no domain) gives none.
+ * local path, an ssh alias such as `github.com-work`, whose last label is no top-level domain) gives none.
  */
 export const webUrlOf = (remote: string): string | undefined => {
   const scp = /^[\w.-]+@([\w.-]+):(?!\/)(.+)$/.exec(remote)
@@ -19,7 +19,7 @@ export const webUrlOf = (remote: string): string | undefined => {
   if (!scp && !['https:', 'http:', 'ssh:', 'git:'].includes(url?.protocol ?? '')) return undefined
   const host = scp ? scp[1] : url!.hostname
   const path = (scp ? scp[2] : url!.pathname).replace(/^\/+/, '').replace(/\/+$/, '').replace(/\.git$/, '')
-  return host.includes('.') && path ? `https://${host}/${path}` : undefined
+  return /\.[a-z]{2,}$/i.test(host) && path ? `https://${host}/${path}` : undefined
 }
 
 /** When an export was made, as a reader in the sender's zone and locale says it: `Dec 18, 2026, 12:16 PM GMT-3`. */
