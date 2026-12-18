@@ -9,7 +9,7 @@ import { markdown } from './markdown.ts'
 
 type Selection = { session: string; digest?: string; from?: number; through?: number; turns?: string; include?: string }
 type Chosen = Selection & { documents?: string; seal?: string }
-type Headline = { id: string; modifiedAt: number; size: number }
+type Headline = { id: string; modifiedAt: number; size: number } | { id: string; refused: string }
 
 const snapshot = async (key: string, ctx: CallCtx) => {
   const cards = ctx.cards()
@@ -86,7 +86,8 @@ const selection = async (input: Selection, ctx: CallCtx) => {
 
 /**
  * When each shown file was last modified and its size, read only through its session's showing: the core lists every
- * shown file that still exists with both. A session whose list fails marks only its own files.
+ * shown file that still exists with both, or why the tower may not look at it. A session whose list fails marks only
+ * its own files.
  */
 const stated = async (shown: Shown[], ctx: CallCtx) => {
   const lists = new Map<string, Map<string, Headline> | ApiError>()
@@ -98,7 +99,8 @@ const stated = async (shown: Shown[], ctx: CallCtx) => {
     const listed = lists.get(s.session)!
     if (isApiError(listed)) return [s.handle, { error: `the tower's list of the files ${s.session} showed failed: ${listed.message}` }]
     const file = listed.get(s.target)
-    return [s.handle, file ? { modifiedAt: file.modifiedAt, size: file.size } : {}]
+    if (!file) return [s.handle, {}]
+    return [s.handle, 'refused' in file ? { error: file.refused } : { modifiedAt: file.modifiedAt, size: file.size }]
   }))
 }
 
