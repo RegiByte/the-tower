@@ -231,7 +231,7 @@ Markdown, its headings set below the appendix's, with raw HTML and image embeds 
 images it uses listed but not included. Code and text files are fenced: those of the text types the tower knows by
 extension (`.txt`, `.json`, `.csv`, `.yaml`, `.css`, `.js` and the common sources such as `.ts`, `.py`, `.go`,
 `.rs`, `.sh`). Others, such as `.java` or a `Makefile`, are listed only, as are images, since Markdown carries text.
-An HTML page is named in Markdown and HTML, and carried by a ZIP (below). A missing or unreadable file, a text file
+An HTML page is named in Markdown, embedded by the HTML export and carried by a ZIP (below). A missing or unreadable file, a text file
 over 20 MB or a file not shown in the range is refused by the title it was shown with. A file the tower can't read is marked in `documents`, and an export that leaves it out isn't
 affected. For a client that previews before saving, the verb's reply carries a `seal`: an export given it is refused
 if a chosen file changed or went in between, so the saved file is the preview. The reply also carries `at`, the moment
@@ -258,6 +258,27 @@ plain text, and images inlined, up to 20 MB each and 50 MB in all: past that the
 largest images, so choose fewer. The Markdown section holds the Markdown export of the same selection,
 byte for byte, to download or read. Its content security policy lets nothing load, so a link in it stays a link;
 the navigation works without its one script, which only adds working copy buttons and keeps the current entry in view.
+
+A chosen HTML page is embedded as a section of its own, in a frame sandboxed to scripts alone: it runs at an origin
+of its own, so it can't read the export around it, navigate it, open windows, submit forms or keep storage
+(`localStorage` throws). The frame inherits the export's policy, which names each of the page's scripts and inline
+handlers by hash (with `'unsafe-hashes'` when it has handlers) and nothing else: no host, no `'unsafe-inline'`
+script, no `eval`. So the page's scripts run, but it can't reach the network: `fetch`, images, scripts, styles,
+frames and its own navigation all fail as they would offline. The one way out is WebRTC, which no browser lets a
+page's policy close: an embedded page that runs `RTCPeerConnection` can send packets to a server it names, revealing
+the reader's address. `loads` names it when a page's scripts use it. WebKit loads a page when its section is first
+opened; Chrome loads every page when the export opens.
+
+Without `--assets` a page is embedded alone. With its handle in `--assets`, the files it names plainly are inlined
+where it names them: images, fonts and media as `data:` addresses, stylesheets as `<style>` with their `@import`s and
+`url()`s followed, and classic scripts as inline text (a `defer` or `async` one moved to the end of the body). The
+tower's own `/design.css` is carried whenever a page links it, its tokens without its fonts; nothing else of the tower
+is. Anything else, a module import, a frame, a file a script fetches, a CDN address, stays as written and loads nothing.
+A bar at the top of the page lists each thing it was exported without, with why, and what its scripts load while
+running, and the section's line above it repeats the count. A script that writes another inline script while it runs
+is blocked, its body having no hash, and only the browser's console says so. A page's text and inlined files count
+toward the 50 MB an export embeds in all. The picker's preview runs no scripts: its pages draw as they are before any
+script runs, and their scripts run in the saved file.
 
 Each export's reply lists each chosen report's images under `assets`, by the report's handle: **available** beside or below
 the report, **missing**, **refused** (over 20 MB, an svg, a link that leads out of the report's folder, or a file whose bytes
@@ -309,8 +330,7 @@ windows-1252) can't be carried exactly: such a file is refused with that reason,
 by name. A bare module name (`import 'three'`) is read through the page's import map, and listed as `remote` when the
 map sends it elsewhere. A file beside the page that is a link out of its folder is refused, though the tower page
 follows it: an export leaves the machine. A page opened from disk runs as any saved web page does: it can't read
-the other files on disk, but it can reach the network, so its CDN scripts load. The HTML export doesn't embed pages
-yet.
+the other files on disk, but it can reach the network, so its CDN scripts load.
 
 ## Resume and carry on
 
