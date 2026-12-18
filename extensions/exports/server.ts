@@ -2,9 +2,10 @@ import { createHash } from 'node:crypto'
 import { homedir } from 'node:os'
 import { workerNamed } from '/lib/board.js'
 import type { Brief } from '/lib/brief.js'
-import { apiError, isApiError, type ApiError, type CallCtx, type Start } from '/lib/extension.js'
+import { apiError, isApiError, type ApiError, type CallCtx, type ReadBytes, type Start } from '/lib/extension.js'
 import { documentOf, lastShown, nameOf, placesOf, readsText, sealOf, shownIn, unsealed, type Document, type Found, type Shown } from './files.ts'
 import { history, rowsOf } from './history.ts'
+import { html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
 import { markdown } from './markdown.ts'
 
 type Selection = { session: string; digest?: string; from?: number; through?: number; turns?: string; include?: string }
@@ -204,7 +205,8 @@ const unmoved = (read: Read) => {
   return unreadable(read) ?? (d ? apiError('moved', `${nameOf(d)} is gone since the preview. Preview again before saving.`) : read)
 }
 
-const exportMarkdown = async (input: Chosen, ctx: CallCtx) => {
+/** The selection, the documents chosen in it as read now, and their seal: what every writer of an export draws from. */
+const projection = async (input: Chosen, ctx: CallCtx) => {
   const include = new Set((input.include ?? 'prompts,words,answers').split(','))
   for (const part of include) if (!categories.has(part)) return apiError('invalid', `Choose --include from ${[...categories].join(',')}.`)
   const result = await selection(input, ctx)
@@ -221,8 +223,51 @@ const exportMarkdown = async (input: Chosen, ctx: CallCtx) => {
     const names = unsealed(input.seal, seal).map((h) => byHandle.has(h) ? nameOf(byHandle.get(h)!) : h)
     return apiError('moved', `${names.join(', ')} changed since the preview. Preview again before saving.`)
   }
-  return { filename: `${result.callsign}-${result.session}.md`, seal, text: markdown(result.callsign, result.selected, include, chosen) }
+  return { ...result, include, chosen, seal, markdownName: `${result.callsign}-${result.session}.md` }
 }
 
-const start: Start = () => ({ verbs: { turns, documents, markdown: exportMarkdown } })
+type Projection = Exclude<Awaited<ReturnType<typeof projection>>, ApiError>
+
+const markdownOf = (p: Projection) => markdown(p.callsign, p.selected, p.include, p.chosen)
+
+const exportMarkdown = async (input: Chosen, ctx: CallCtx) => {
+  const p = await projection(input, ctx)
+  if (isApiError(p)) return p
+  return { filename: p.markdownName, seal: p.seal, text: markdownOf(p) }
+}
+
+/** The design tokens a sender draws with, each refused by name unless the export knows it and its value is safe to inline. */
+const tokensOf = (tokens: Record<string, string> | undefined) => {
+  for (const [name, value] of Object.entries(tokens ?? {})) {
+    if (!TOKEN_NAMES.has(name)) return apiError('invalid', `--${name} is no design token an export draws with: send only ${[...TOKEN_NAMES].join(', ')}.`)
+    if (!safeToken(value)) return apiError('invalid', `--${name}'s value is no plain colour, font list or length an export can inline.`)
+  }
+  return tokens ?? {}
+}
+
+/** Each chosen image as a data: URI, its bytes read through its session's showing; one the tower won't read refused by name. */
+const imagesOf = async (chosen: Projection['chosen'], wanted: Shown[], ctx: CallCtx) => {
+  const images = new Map<string, string>()
+  for (const { document: d } of chosen.filter((c) => c.document.kind === 'image')) {
+    const s = wanted.find((w) => w.handle === d.handle)!
+    const read = await ctx.read('tower/shown/<id>/<path>', { id: s.session, path: s.target })
+    if (isApiError(read)) return apiError(read.code === 'not_found' ? 'moved' : 'unavailable', `${nameOf(d)} can't be read: ${read.message}`)
+    const { type, bytes } = read as ReadBytes
+    images.set(d.handle, `data:${type};base64,${Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64')}`)
+  }
+  return images
+}
+
+const exportHtml = async (input: Chosen & { scheme?: Scheme; tokens?: Record<string, string> }, ctx: CallCtx) => {
+  const tokens = tokensOf(input.tokens)
+  if (isApiError(tokens)) return tokens
+  const p = await projection(input, ctx)
+  if (isApiError(p)) return p
+  const images = await imagesOf(p.chosen, shownOf(p, p.selected), ctx)
+  if (isApiError(images)) return images
+  const text = html({ callsign: p.callsign, selected: p.selected, include: p.include, chosen: p.chosen, images, markdown: markdownOf(p), markdownName: p.markdownName, scheme: input.scheme ?? 'light', tokens })
+  return { filename: `${p.callsign}-${p.session}.html`, seal: p.seal, text }
+}
+
+const start: Start = () => ({ verbs: { turns, documents, markdown: exportMarkdown, html: exportHtml } })
 export default start
