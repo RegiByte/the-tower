@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { Asset } from './assets.ts'
-import { moduleRefs, placeIn, tagsOf, type Directive, type Load, type Tag } from './pages.ts'
+import { placeIn, tagsOf, type Directive, type Load, type Tag } from './pages.ts'
 
 /** The files of a page an export carries, by their path below the page, each with its media type and bytes. */
 export type Carried = ReadonlyMap<string, { type: string; bytes: Uint8Array }>
@@ -61,37 +61,46 @@ export const onlineOf = (a: Listed, placed: (from: string) => boolean): Online |
   return 'origin' in found ? { ref: a.ref, origin: found.origin, directive: a.directive } : undefined
 }
 
-/** A module script of a page an export may bundle: one it names by `src`, or an inline one that imports. */
+/** A module script of a page: one it names by `src`, or an inline one. */
 export type ModuleEntry = { t: 'src'; src: string } | { t: 'inline'; text: string }
 
 /** A module import a bundle left as written: its specifier, the file that wrote it (`page` for the page's inline module), and the name the scan lists it by. */
 export type Unresolved = { spec: string; importer: string; key: string }
 
 /**
- * A module script as an export bundles it from the carried files: its graph as one text, the carried files it used,
- * and each import left as written that loads nothing; or why it couldn't be bundled.
+ * Why a module script is left as written, since it can't run from the export: it imports what the export doesn't hold,
+ * or it couldn't be bundled; with the carried files its graph reached, which it alone needs.
  */
-export type ModuleBundle = { t: 'bundled'; text: string; used: readonly string[]; unresolved: readonly Unresolved[] } | { t: 'failed'; why: string }
+export type Left = ({ t: 'unresolved'; unresolved: readonly Unresolved[] } | { t: 'failed'; why: string }) & { reached: readonly string[] }
+
+/**
+ * A page's module scripts as an export bundles them from the carried files: the scripts that run, by their place among
+ * the page's module scripts (`moduleEntries`), as one module that imports them in order, and the carried files it
+ * holds; and each script left as written, with why.
+ */
+export type ModuleGraph = {
+  bundle: { text: string; joined: readonly number[]; used: readonly string[] } | undefined
+  left: ReadonlyMap<number, Left>
+}
+
+/** A page whose module scripts stay as written. */
+export const NO_MODULES: ModuleGraph = { bundle: undefined, left: new Map() }
 
 /** A page's text with its line ends as the parser reads them. */
 const parsed = (text: string) => text.replace(/\r\n?/g, '\n')
 
 const isModule = (attrs: ReadonlyMap<string, string>) => (attrs.get('type') ?? '').toLowerCase() === 'module'
 
-/** The module scripts of a page an export may bundle, in order: each named by `src`, and each inline one that imports. */
+/** The module scripts of a page, in document order. */
 export const moduleEntries = (text: string): ModuleEntry[] => tagsOf(parsed(text)).scripts.flatMap((s): ModuleEntry[] => {
   if (!isModule(s.attrs)) return []
   const src = s.attrs.get('src')
-  if (src !== undefined) return [{ t: 'src', src }]
-  return moduleRefs(s.text).length ? [{ t: 'inline', text: s.text }] : []
+  return [src === undefined ? { t: 'inline', text: s.text } : { t: 'src', src }]
 })
-
-/** The key a module script's bundle is found by. */
-export const entryKey = (e: ModuleEntry) => e.t === 'src' ? `src\0${e.src}` : `inline\0${e.text}`
 
 /**
  * What a page needs to be embedded: its path and text, what the scan found it loads, the files carried, the tower's
- * own files carried, by the absolute path a page names them by, and its module scripts' bundles, by `entryKey`.
+ * own files carried, by the absolute path a page names them by, and its module scripts as the export bundled them.
  */
 export type Embeddable = {
   target: string
@@ -100,7 +109,7 @@ export type Embeddable = {
   loads: readonly Load[]
   carried: Carried
   tower: ReadonlyMap<string, string>
-  bundles: ReadonlyMap<string, ModuleBundle>
+  modules: ModuleGraph
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
@@ -231,26 +240,36 @@ export const embedPage = (page: Embeddable): Embedding => {
   const deferred: string[] = []
   const unbundled: string[] = []
   const unresolved: Unresolved[] = []
+  const quiet = new Set<string>()
+  const { bundle, left } = page.modules
+  for (const u of bundle?.used ?? []) used.add(u)
+  let module = -1
   const bodies = new Set([...scripts, ...styles].map((b) => b.tag))
 
   for (const s of styles) edits.push({ at: s.at, end: s.close, text: styleSafe(css(s.text, page.target, new Set())) })
   for (const s of scripts) {
     const src = s.attrs.get('src')
     if (isModule(s.attrs)) {
-      const entry: ModuleEntry = src === undefined ? { t: 'inline', text: s.text } : { t: 'src', src }
-      const bundle = page.bundles.get(entryKey(entry))
-      if (!bundle) continue
-      if (bundle.t === 'failed') {
-        unbundled.push(`${src ?? 'an inline module'}: a module the export couldn't bundle: ${bundle.why}`)
+      module += 1
+      const label = src ?? `the inline module at line ${html.slice(0, s.tag.at).split('\n').length}`
+      const out = left.get(module)
+      if (out) {
+        for (const r of out.reached) quiet.add(r)
+        if (out.t === 'failed') unbundled.push(`${label}: a module the export couldn't bundle, so it doesn't run: ${out.why}`)
+        else {
+          unbundled.push(`${label}: doesn't run, since it imports what this export doesn't hold`)
+          unresolved.push(...out.unresolved)
+        }
         continue
       }
-      unresolved.push(...bundle.unresolved)
-      if (!bundle.used.length) continue
-      for (const u of bundle.used) used.add(u)
+      if (!bundle?.joined.includes(module)) continue
+      const end = s.close < html.length ? html.indexOf('>', s.close) + 1 : html.length
+      if (bundle.joined[0] !== module) {
+        edits.push({ at: s.tag.at, end, text: '' })
+        continue
+      }
       const attrs = new Map([...s.attrs].filter(([k]) => !['src', 'defer', 'async', 'integrity', 'crossorigin'].includes(k)))
-      edits.push(src === undefined
-        ? { at: s.at, end: s.close, text: scriptSafe(bundle.text) }
-        : { at: s.tag.at, end: s.close, text: `${tagText({ ...s.tag, attrs, closed: false })}${scriptSafe(bundle.text)}` })
+      edits.push({ at: s.tag.at, end, text: `${tagText({ ...s.tag, attrs, closed: false })}${scriptSafe(bundle.text)}</script>` })
       continue
     }
     if (src === undefined || !RUN.test(s.attrs.get('type') ?? '')) continue
@@ -317,7 +336,7 @@ export const embedPage = (page: Embeddable): Embedding => {
   const placed = (from: string) => from === 'page' || used.has(from)
   const online = page.files.flatMap((a) => onlineOf(a, placed) ?? [])
   const lost = [
-    ...page.files.flatMap((a) => (a.state === 'available' && used.has(a.ref)) || (a.state === 'outside' && used.has(a.ref.replace(/[?#].*$/, ''))) || onlineOf(a, placed)
+    ...page.files.flatMap((a) => (a.state === 'available' && (used.has(a.ref) || quiet.has(a.ref))) || (a.state === 'outside' && used.has(a.ref.replace(/[?#].*$/, ''))) || onlineOf(a, placed)
       ? [] : [`${a.ref}: ${whyNot(a, page.carried.has(a.ref))}`]),
     ...unbundled,
     ...[...new Map(unresolved.filter((u) => !page.files.some((a) => a.ref === u.key)).map((u) => [`${u.importer}\0${u.spec}`, u])).values()]

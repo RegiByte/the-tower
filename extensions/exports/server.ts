@@ -13,8 +13,8 @@ import { markdown } from './markdown.ts'
 import { belowReport, bundleMarkdown, carriedPath } from './bundle.ts'
 import { datable, zip } from './zip.ts'
 import { bare, mapped, placeIn, scannable, scanOf, type Directive, type Load } from './pages.ts'
-import { embedPage, entryKey, moduleEntries, type Carried, type ModuleBundle } from './embed.ts'
-import { bundleModule } from './modules.ts'
+import { embedPage, moduleEntries, NO_MODULES, type Carried } from './embed.ts'
+import { bundleModules } from './modules.ts'
 import { creditHtml, creditMarkdown, webUrlOf, type Credit, type Origin } from './credit.ts'
 
 type Selection = { session: string; digest?: string; from?: number; through?: number; turns?: string; include?: string }
@@ -551,14 +551,8 @@ const embeddedPages = async (p: Projection, opted: ReadonlySet<string>, pages: R
     const carried: Carried = new Map(opted.has(d.handle) ? page.files.flatMap((a) => a.bytes === undefined ? [] : [[a.ref, { type: a.type!, bytes: a.bytes }]]) : [])
     for (const [ref, file] of carried) sealedFiles.push({ ...assetSeal(d.handle, ref, file.bytes), ref })
     const target = p.wanted.find((w) => w.handle === d.handle)!.target
-    const bundles = new Map<string, ModuleBundle>()
-    if (carried.size) {
-      for (const entry of moduleEntries(text!)) {
-        const bundle = await bundleModule(entry, { target, carried, imports: page.imports })
-        if (bundle) bundles.set(entryKey(entry), bundle)
-      }
-    }
-    embedded.set(d.handle, embedPage({ target, text: text!, files: page.files, loads: page.loads, carried, tower, bundles }))
+    const modules = carried.size ? await bundleModules(moduleEntries(text!), { target, carried, imports: page.imports }) : NO_MODULES
+    embedded.set(d.handle, embedPage({ target, text: text!, files: page.files, loads: page.loads, carried, tower, modules }))
   }
   return { embedded, sealedFiles }
 }

@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import vm from 'node:vm'
 import { test } from 'node:test'
 import type { Asset } from '../extensions/exports/assets.ts'
-import { embedPage, entryKey, hashSource, scriptSafe, moduleEntries, onlineOf, originOf, type ModuleBundle, type Listed } from '../extensions/exports/embed.ts'
-import { bundleModule } from '../extensions/exports/modules.ts'
+import { embedPage, hashSource, moduleEntries, NO_MODULES, onlineOf, originOf, scriptSafe, type Listed, type ModuleGraph } from '../extensions/exports/embed.ts'
+import { bundleModules } from '../extensions/exports/modules.ts'
 import { bare, cssRefs, tagsOf, loadsIn, mapped, moduleRefs, pageRefs, placeIn, scanOf, type Load } from '../extensions/exports/pages.ts'
 
 test('a page lists the files it loads, never the places its links go', () => {
@@ -92,9 +95,9 @@ test('only a script\'s imports are modules: a stylesheet\'s @import is a file be
 
 const bytes = (text: string) => new TextEncoder().encode(text)
 const carriedOf = (carried: [string, string, string][]) => new Map(carried.map(([below, type, body]) => [below, { type, bytes: bytes(body) }]))
-const embedded = (text: string, files: Asset[], carried: [string, string, string][], loads: Load[] = [], bundles: ReadonlyMap<string, ModuleBundle> = new Map()) => embedPage({
+const embedded = (text: string, files: Asset[], carried: [string, string, string][], loads: Load[] = [], modules: ModuleGraph = NO_MODULES) => embedPage({
   target: '/lab/site/index.html', text, files, loads, carried: carriedOf(carried),
-  tower: new Map([['/design.css', ':root { --ink: #111; }']]), bundles,
+  tower: new Map([['/design.css', ':root { --ink: #111; }']]), modules,
 })
 
 test('an embedded page has what it was given inlined where it names it, and every other reference as written', () => {
@@ -224,65 +227,103 @@ test('an origin enters the policy only from the page or a file the export inline
   assert.deepEqual(carried.online.map((o) => o.origin).toSorted(), ['https://fonts.example', 'https://img.example'])
 })
 
-/** A page's module scripts bundled from its carried files, as the export does, by their keys. */
-const bundlesOf = async (text: string, carried: [string, string, string][], imports: Record<string, string> = {}) => {
-  const bundles = new Map<string, ModuleBundle>()
-  for (const entry of moduleEntries(text)) {
-    const bundle = await bundleModule(entry, { target: '/lab/site/index.html', carried: carriedOf(carried), imports })
-    if (bundle) bundles.set(entryKey(entry), bundle)
-  }
-  return bundles
-}
 
+const JS = 'text/javascript'
 const GRAPH: [string, string, string][] = [
-  ['js/main.js', 'text/javascript', "import { a } from './a.js'\nimport { b } from '../lib/b.mjs'\nimport * as THREE from 'three'\nimport { up } from '../../up.js'\nimport { abs } from '/abs.js'\ndocument.title = a + b + THREE.REVISION + up + abs"],
-  ['js/a.js', 'text/javascript', "import { c } from '../lib/c.js'\nexport const a = 'a' + c"],
-  ['lib/b.mjs', 'text/javascript', "export const b = '</script><!--b'"],
-  ['lib/c.js', 'text/javascript', "export const c = 'c'"],
-  ['lib/unused.js', 'text/javascript', "export const unused = 1"],
+  ['js/main.js', JS, "import { a } from './a.js'\nimport { b } from '../lib/b.mjs'\nimport * as THREE from 'three'\nimport { store } from '../lib/store.js'\nstore.push(a + b + THREE.REVISION)"],
+  ['js/a.js', JS, "import { c } from '../lib/c.js'\nexport const a = 'a' + c"],
+  ['lib/b.mjs', JS, "export const b = '</script><!--b'"],
+  ['lib/c.js', JS, "export const c = 'c'"],
+  ['lib/store.js', JS, "globalThis.made = (globalThis.made ?? 0) + 1\nexport const store = []"],
+  ['lib/unused.js', JS, 'export const unused = 1'],
+  ['lib/out.js', JS, "import { up } from '../../up.js'\nimport { abs } from '/abs.js'\nexport const out = up + abs"],
+  ['lib/broken.js', JS, 'export default ('],
+  ['lib/glob.js', JS, 'export const load = (n) => import(`./dir/${n}.js`)'],
+  ['lib/concat.js', JS, "export const load = (n) =>\n  require('./dir/' + n)"],
 ]
+const PAGE = `<html><head><link rel="modulepreload" href="js/main.js"><script type="module" src="js/main.js" async></script></head><body>
+<script type="module">import { store } from './lib/store.js'
+store.push('inline')</script>
+<script type="module">import { out } from './lib/out.js'</script>
+<script type="module">import x from './lib/broken.js'</script>
+<script type="module">console.log('alone')</script>
+<script type="module" src="js/missing.js"></script>
+<script type="module" src="https://cdn.example/extra.js"></script>
+<script type="module">import { load } from './lib/glob.js'</script>
+</body></html>`
+const IMPORTS = { three: 'https://cdn.example/three.module.js' }
+const graphOf = (html: string, carried = GRAPH) => bundleModules(moduleEntries(html), { target: '/lab/site/index.html', carried: carriedOf(carried), imports: IMPORTS })
 
-test('a module graph is bundled from the carried files alone, an address elsewhere kept for the import map, a path out of the folder never read', async () => {
-  const [[, bundle]] = await bundlesOf('<script type="module" src="js/main.js"></script>', GRAPH, { three: 'https://cdn.example/three.module.js' })
-  assert.equal(bundle.t, 'bundled')
-  const { text, used, unresolved } = bundle as Extract<ModuleBundle, { t: 'bundled' }>
-  assert.deepEqual(used.toSorted(), ['js/a.js', 'js/main.js', 'lib/b.mjs', 'lib/c.js'])
-  assert.match(text, /from "three"/, 'a bare name the import map sends online stays as written')
-  assert.match(text, /from "\.\.\/\.\.\/up\.js"/)
-  assert.match(text, /from "\/abs\.js"/)
-  assert.deepEqual(unresolved, [{ spec: '../../up.js', importer: 'js/main.js', key: '../../up.js' }, { spec: '/abs.js', importer: 'js/main.js', key: '/abs.js' }])
-  assert.equal(await bundleModule({ t: 'src', src: 'js/missing.js' }, { target: '/lab/site/index.html', carried: carriedOf(GRAPH), imports: {} }), undefined, 'a script not carried stays as written')
-  assert.equal(await bundleModule({ t: 'src', src: '../escape.js' }, { target: '/lab/site/index.html', carried: carriedOf(GRAPH), imports: {} }), undefined)
+test("a page's module scripts are bundled as one graph from the carried files alone, each that can't run left as written", async () => {
+  const { bundle, left } = await graphOf(PAGE)
+  assert.ok(bundle)
+  assert.deepEqual(bundle.joined, [0, 1, 4, 6], 'carried, inline and online scripts, in document order')
+  assert.deepEqual(bundle.used.toSorted(), ['js/a.js', 'js/main.js', 'lib/b.mjs', 'lib/c.js', 'lib/store.js'])
+  assert.equal(bundle.text.split('// carried:lib/store.js').length - 1, 1, 'a module two scripts import is held once')
+  const order = ['// carried:js/main.js', '// page:1', '// page:4'].map((c) => bundle.text.indexOf(c))
+  assert.deepEqual(order, order.toSorted((x, y) => x - y), 'the scripts run in document order')
+  assert.match(bundle.text, /import \* as THREE from "three"/, 'a bare name the import map sends online stays as written')
+  assert.match(bundle.text, /import "https:\/\/cdn\.example\/extra\.js"/, 'an online module script keeps its place in the order')
+  assert.deepEqual(left.get(2), { t: 'unresolved', reached: ['lib/out.js'], unresolved: [
+    { spec: '../../up.js', importer: 'lib/out.js', key: '../../up.js' }, { spec: '/abs.js', importer: 'lib/out.js', key: '/abs.js' },
+  ] })
+  assert.deepEqual(left.get(3), { t: 'failed', why: 'Unexpected end of file (lib/broken.js, line 1)', reached: ['lib/broken.js'] })
+  assert.deepEqual(left.get(7), { t: 'failed', why: 'an import of a computed name (lib/glob.js, line 1)', reached: ['lib/glob.js'] })
+  assert.deepEqual([...left.keys()].toSorted(), [2, 3, 7], 'a script neither carried nor online is neither joined nor left: it stays as written')
 })
 
-test('an embedded page runs its module scripts as their bundles, script-safe, hashed, their files used and what they left out on the bar', async () => {
-  const html = `<html><head><link rel="modulepreload" href="js/main.js"><script type="module" src="js/main.js" async></script></head><body>
-<script type="module">import { c } from './lib/c.js'\nimport { gone } from 'nowhere'\nconsole.log(c, gone)</script>
-<script type="module">console.log('alone')</script><script type="module">import x from './lib/broken.js'</script></body></html>`
-  const carried: [string, string, string][] = [...GRAPH, ['lib/broken.js', 'text/javascript', 'export default (']]
-  const bundles = await bundlesOf(html, carried, { three: 'https://cdn.example/three.module.js' })
-  assert.deepEqual([...bundles.keys()].map((k) => k.split('\0')[0]), ['src', 'inline', 'inline'], 'a module importing nothing is left alone')
+test('a module graph reads nothing from disk, an import of a computed name included', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'modules-'))
+  const was = process.cwd()
+  try {
+    mkdirSync(path.join(dir, 'lib/dir'), { recursive: true })
+    for (const f of ['lib/dir/secret.js', 'lib/c.js', 'up.js']) writeFileSync(path.join(dir, f), "export default 'DISK SECRET'")
+    process.chdir(path.join(dir, 'lib'))
+    for (const [html, file, line] of [['glob', 'lib/glob.js', 1], ['concat', 'lib/concat.js', 2]] as const) {
+      const { bundle, left } = await graphOf(`<script type="module">import './lib/${html}.js'</script>`)
+      assert.equal(bundle, undefined)
+      assert.deepEqual(left.get(0), { t: 'failed', why: `an import of a computed name (${file}, line ${line})`, reached: [file] })
+    }
+    const runtime = ['import(`https://cdn.example/${n}.js`)', "import('/abs/' + n)", 'import(`${base}/x.js`)', 'import(n)']
+    const kept = await graphOf('<script type="module">import \'./lib/c.js\'\n' + `globalThis.later = [${runtime.map((r) => `() => ${r}`).join(', ')}]` + '</script>')
+    assert.equal(kept.left.size, 0, 'a computed name esbuild leaves alone stays an import() that runs as written')
+    for (const r of runtime) assert.ok(kept.bundle!.text.includes(r.replace(/'/g, '"')), r)
+    const { bundle } = await graphOf('<script type="module">import { c } from \'./lib/c.js\'\nimport \'./lib/out.js\'</script><script type="module">import \'./lib/c.js\'</script>')
+    assert.ok(bundle && !bundle.text.includes('DISK SECRET'), 'carried bytes, never the files of the working directory')
+  } finally {
+    process.chdir(was)
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("an embedded page runs its module graph in place of its first module script, and names each script left as written and why", async () => {
+  const modules = await graphOf(PAGE)
   const files: Listed[] = [
-    ...carried.map(([ref]): Listed => ({ ref, state: 'available' })), { ref: '../../up.js', state: 'outside' }, { ref: '/abs.js', state: 'outside' },
+    ...GRAPH.map(([ref]): Listed => ({ ref, state: 'available' })), { ref: '../../up.js', state: 'outside' }, { ref: '/abs.js', state: 'outside' },
+    { ref: 'js/missing.js', state: 'missing' },
     { ref: 'https://cdn.example/three.module.js', state: 'remote', directive: 'script-src', from: ['js/main.js'] },
+    { ref: 'https://cdn.example/extra.js', state: 'remote', directive: 'script-src', from: ['page'] },
   ]
-  const page = embedded(html, files, carried, [], bundles)
-  assert.doesNotMatch(page.html, /modulepreload|src="js\/main\.js"/, 'the preload of a bundled file and the script\'s src are gone')
-  assert.match(page.html, /<script type="module">[^]*<\\\/script>\\x3C!--b[^]*<\/script>/, 'the bundle cannot end its script early')
-  assert.match(page.html, /<script type="module">console\.log\('alone'\)<\/script>/)
-  const { scripts } = tagsOfModules(page.html)
-  assert.deepEqual(page.scripts.toSorted(), scripts.map(hashSource).toSorted(), 'every module script the page holds is named by hash')
-  assert.deepEqual(page.online.map((o) => o.origin), ['https://cdn.example'], 'an origin a bundled file names loads online')
+  const page = embedded(PAGE, files, GRAPH, [], modules)
+  const { scripts } = tagsOf(page.html)
+  const run = scripts.filter((s) => s.attrs.get('type') === 'module')
+  assert.equal(run[0].text.includes('// carried:js/main.js'), true, 'the graph stands where the first module script stood')
+  assert.doesNotMatch(page.html, /modulepreload|async|store\.push\('inline'\)<\/script>|console\.log\('alone'\)|extra\.js"><\/script>/, 'the joined scripts and the preload are gone')
+  assert.deepEqual(run.slice(1).map((s) => s.attrs.get('src') ?? s.text), [
+    "import { out } from './lib/out.js'", "import x from './lib/broken.js'", 'js/missing.js', "import { load } from './lib/glob.js'",
+  ], 'each script that cannot run from the export stays as written')
+  assert.match(run[0].text, /<\\\/script>\\x3C!--b/, 'the bundle cannot end its script early')
+  assert.deepEqual(page.scripts.toSorted(), run.filter((s) => !s.attrs.has('src')).map((s) => hashSource(s.text)).toSorted())
+  assert.deepEqual(page.online.map((o) => o.origin), ['https://cdn.example', 'https://cdn.example'])
   assert.deepEqual(page.lost, [
     'lib/unused.js: carried, but an HTML export inlines only the images, fonts, media, stylesheets and scripts a page names, and the modules they import',
-    'lib/broken.js: carried, but an HTML export inlines only the images, fonts, media, stylesheets and scripts a page names, and the modules they import',
-    '../../up.js: outside the page’s folder', '/abs.js: a path from the tower’s root: not carried',
-    'an inline module: a module the export couldn\'t bundle: Unexpected end of file (lib/broken.js, line 1)',
-    'nowhere in the page: a module import the export can\'t resolve',
-  ])
+    'lib/concat.js: carried, but an HTML export inlines only the images, fonts, media, stylesheets and scripts a page names, and the modules they import',
+    '../../up.js: outside the page’s folder', '/abs.js: a path from the tower’s root: not carried', 'js/missing.js: missing',
+    "the inline module at line 4: doesn't run, since it imports what this export doesn't hold",
+    "the inline module at line 5: a module the export couldn't bundle, so it doesn't run: Unexpected end of file (lib/broken.js, line 1)",
+    "the inline module at line 9: a module the export couldn't bundle, so it doesn't run: an import of a computed name (lib/glob.js, line 1)",
+  ], 'a file only a script left out reaches is covered by that script\'s line')
 })
-
-const tagsOfModules = (html: string) => ({ scripts: tagsOf(html).scripts.filter((s) => s.attrs.get('type') === 'module').map((s) => s.text) })
 
 test('script-safe text still parses, a comment opener in a u or v regex included, and means what it did', () => {
   const js = 'globalThis.out = ["</script><!--", /<!--/u.test("x<!--"), /<\\/script>/v.test("</script>"), `<!--`, /<!--[a]/v.test("<!--a")]'
