@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { mediaTypeOf } from '/lib/files.js'
-import { Marked } from 'marked'
+import { imageRefs } from './assets.ts'
 import type { history } from './history.ts'
 
 type History = ReturnType<typeof history>
@@ -114,16 +114,8 @@ export const shownIn = (entries: History, places: ReadonlyMap<string, string>, l
   return [...byTarget.values()].map((s) => ({ ...s, where: places.get(s.target)!, lastShownAt: last.get(s.target)! }))
 }
 
-const parser = new Marked()
-
 /** The images a markdown file embeds by a relative path: what it needs beside it, never fetched. */
-export const dependenciesOf = (text: string): string[] => {
-  const found = new Set<string>()
-  parser.walkTokens(parser.lexer(text), (token) => {
-    if (token.type === 'image' && !/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(token.href)) found.add(token.href)
-  })
-  return [...found]
-}
+export const dependenciesOf = (text: string): string[] => imageRefs(text).filter((ref) => !/^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(ref))
 
 /**
  * A shown file as an export offers it. Changed: modified after the worker last showed it, as its modification time tells;
@@ -163,7 +155,7 @@ export const nameOf = (d: Pick<Shown, 'titles' | 'where' | 'handle'>) => {
 }
 
 /** What a selection of documents was when read, each by its handle, version and state, which the export writes: a save given it is refused once any of them has changed since. */
-export const sealOf = (documents: Pick<Document, 'handle' | 'version' | 'state'>[]) =>
+export const sealOf = (documents: { handle: string; version?: string; state: string }[]) =>
   documents.map((d) => d.handle + '.' + (d.version ?? '') + '.' + d.state).sort().join(',')
 
 /** The handles whose version differs between two seals, or that only one of them holds. */
