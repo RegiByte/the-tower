@@ -88,8 +88,8 @@ test('a bundled module\'s import.meta answers for its own address, not the page\
   const files = { '/lab/demo/lib/a.js': 'window.icon = new URL("./icon.png", import.meta.url); window.r = import.meta.resolve("./b.js"); window.s = "import.meta.url"' }
   const out = await bundledPage('<script type="module" src="lib/a.js"></script>', page(files))
   assert.ok(out.includes(JSON.stringify(`${BASE}/lab/demo/lib/a.js`)))
-  assert.match(out, /new URL\("\.\/icon\.png", __towerShownUrl\d*\)/)
-  assert.match(out, /__towerShownResolve\d*\("\.\/b\.js"\)/)
+  assert.match(out, /new URL\("\.\/icon\.png", __towerModuleUrl\d*\)/)
+  assert.match(out, /__towerModuleResolve\d*\("\.\/b\.js"\)/)
   assert.ok(out.includes('"import.meta.url"'), 'a string is left as written')
 })
 

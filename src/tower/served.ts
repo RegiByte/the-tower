@@ -75,7 +75,7 @@ export const LIB_DEFINES: Record<string, string[]> = {
 }
 
 /** Library modules that hold server code: a browser asking for one is told so (`serverOnlyModule`), and takes its types with `import type`. */
-export const SERVER_ONLY = ['/lib/extension.js']
+export const SERVER_ONLY = ['/lib/extension.js', '/lib/modules.js']
 
 /** The core's view modules (`CORE_VIEWS`), served at `/x/tower/<name>.js`, the core being the capability `tower`. */
 export const CORE_VIEWS_DIR = path.join(import.meta.dirname, '..', 'views')

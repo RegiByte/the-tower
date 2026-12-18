@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto'
 import type { Asset } from './assets.ts'
-import { placeIn, tagsOf, type Directive, type Load, type Tag } from './pages.ts'
+import { isModule, scriptSafe, tagsOf, type Tag } from '/lib/modules.js'
+import { placeIn, type Directive, type Load } from './pages.ts'
+
+export { moduleEntries, scriptSafe, type ModuleEntry } from '/lib/modules.js'
 
 /** The files of a page an export carries, by their path below the page, each with its media type and bytes. */
 export type Carried = ReadonlyMap<string, { type: string; bytes: Uint8Array }>
@@ -61,8 +64,6 @@ export const onlineOf = (a: Listed, placed: (from: string) => boolean): Online |
   return 'origin' in found ? { ref: a.ref, origin: found.origin, directive: a.directive } : undefined
 }
 
-/** A module script of a page: one it names by `src`, or an inline one. */
-export type ModuleEntry = { t: 'src'; src: string } | { t: 'inline'; text: string }
 
 /** A module import a bundle left as written: its specifier, the file that wrote it (`page` for the page's inline module), and the name the scan lists it by. */
 export type Unresolved = { spec: string; importer: string; key: string }
@@ -89,14 +90,6 @@ export const NO_MODULES: ModuleGraph = { bundle: undefined, left: new Map() }
 /** A page's text with its line ends as the parser reads them. */
 const parsed = (text: string) => text.replace(/\r\n?/g, '\n')
 
-const isModule = (attrs: ReadonlyMap<string, string>) => (attrs.get('type') ?? '').toLowerCase() === 'module'
-
-/** The module scripts of a page, in document order. */
-export const moduleEntries = (text: string): ModuleEntry[] => tagsOf(parsed(text)).scripts.flatMap((s): ModuleEntry[] => {
-  if (!isModule(s.attrs)) return []
-  const src = s.attrs.get('src')
-  return [src === undefined ? { t: 'inline', text: s.text } : { t: 'src', src }]
-})
 
 /**
  * What a page needs to be embedded: its path and text, what the scan found it loads, the files carried, the tower's
@@ -121,11 +114,6 @@ export const hashSource = (text: string) => `'sha256-${createHash('sha256').upda
 const utf8 = new TextDecoder()
 const dataUri = (type: string, bytes: Uint8Array) => `data:${type};base64,${Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64')}`
 
-/**
- * Text for inside a `<script>`: no end tag and no comment opener the parser would read there. JavaScript reads both
- * escapes as the same characters in a string, a template and a regular expression of any flags, `u` and `v` included.
- */
-export const scriptSafe = (js: string) => js.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '\\x3C!--')
 /** Text for inside a `<style>`: no end tag; CSS reads `\/` as `/`. */
 const styleSafe = (css: string) => css.replace(/<\/(style)/gi, '<\\/$1')
 

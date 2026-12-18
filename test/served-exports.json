@@ -2571,6 +2571,70 @@
       },
       "types": {}
     },
+    "/lib/modules.js": {
+      "runtime": "server",
+      "values": {
+        "bare": {
+          "since": "2.98"
+        },
+        "bundleGraph": {
+          "since": "2.98"
+        },
+        "entity": {
+          "since": "2.98"
+        },
+        "importsOf": {
+          "since": "2.98"
+        },
+        "inert": {
+          "since": "2.98"
+        },
+        "isModule": {
+          "since": "2.98"
+        },
+        "mapped": {
+          "since": "2.98"
+        },
+        "moduleEntries": {
+          "since": "2.98"
+        },
+        "ownMeta": {
+          "since": "2.98"
+        },
+        "scriptSafe": {
+          "since": "2.98"
+        },
+        "tagsOf": {
+          "since": "2.98"
+        }
+      },
+      "types": {
+        "Body": {
+          "since": "2.98"
+        },
+        "Left": {
+          "since": "2.98"
+        },
+        "ModuleEntry": {
+          "since": "2.98"
+        },
+        "ModuleGraph": {
+          "since": "2.98"
+        },
+        "ModulePlace": {
+          "since": "2.98"
+        },
+        "ModuleSource": {
+          "since": "2.98"
+        },
+        "Tag": {
+          "since": "2.98"
+        },
+        "Unresolved": {
+          "since": "2.98"
+        }
+      }
+    },
     "/lib/morph.js": {
       "runtime": "browser",
       "values": {

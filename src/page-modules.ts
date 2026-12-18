@@ -1,0 +1,265 @@
+/**
+ * A page's module scripts read and bundled as one graph, from files a caller reaches its own way: the shown read's
+ * files on disk, an export's carried bytes. Nothing here reads a file but through the caller's `read`, and esbuild is
+ * given no folder to search.
+ */
+import { build, transform, type BuildFailure, type Plugin } from 'esbuild'
+
+/** A start tag as written: where it starts and ends in the page's text, and whether it closes itself (`/>`). */
+export type Tag = { name: string; attrs: Map<string, string>; at: number; end: number; closed: boolean }
+/** The text of a `<script>` or `<style>`: its tag, where the text starts, and where its end tag starts (the text's end when it has none). */
+export type Body = { tag: Tag; attrs: Map<string, string>; text: string; at: number; close: number }
+
+const NAMED: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: '\u00a0' }
+
+/** An attribute's value as the browser reads it: the common named references and every numeric one decoded. */
+export const entity = (s: string) => s.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|quot|apos|lt|gt|nbsp));/gi, (m, dec?: string, hex?: string, name?: string) =>
+  dec ? String.fromCodePoint(Number(dec)) : hex ? String.fromCodePoint(parseInt(hex, 16)) : NAMED[name!.toLowerCase()] ?? m)
+
+/** Text blanked to spaces, its line breaks kept, so places in it are places in the text. */
+const blank = (text: string) => text.replace(/[^\n]/g, ' ')
+
+/**
+ * A page's start tags, each with its attributes, outside comments; the text of each `<script>` and `<style>`, which is
+ * read as text, not as tags, so a `<!--` in a script is the script's; and `markup`, the page with its comments and those
+ * texts blanked, where an end tag found is one the parser reads as markup.
+ */
+export const tagsOf = (html: string) => {
+  const tags: Tag[] = [], scripts: Body[] = [], styles: Body[] = []
+  const lower = html.toLowerCase()
+  const next = /<!--[\s\S]*?(?:-->|$)|<([a-zA-Z][\w:-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/g
+  let markup = ''
+  let kept = 0
+  let m: RegExpExecArray | null
+  while ((m = next.exec(html))) {
+    if (m[1] === undefined) {
+      markup += html.slice(kept, m.index) + blank(m[0])
+      kept = next.lastIndex
+      continue
+    }
+    const name = m[1].toLowerCase()
+    const attrs = new Map<string, string>()
+    for (const a of m[2].matchAll(/([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) attrs.set(a[1].toLowerCase(), entity(a[2] ?? a[3] ?? a[4] ?? ''))
+    const tag = { name, attrs, at: m.index, end: next.lastIndex, closed: m[3] === '/' }
+    tags.push(tag)
+    if (name === 'script' || name === 'style') {
+      const end = lower.indexOf(`</${name}`, next.lastIndex)
+      const close = end < 0 ? html.length : end
+      ;(name === 'script' ? scripts : styles).push({ tag, attrs, text: html.slice(next.lastIndex, close), at: next.lastIndex, close })
+      markup += html.slice(kept, next.lastIndex) + blank(html.slice(next.lastIndex, close))
+      kept = close
+      next.lastIndex = close
+    }
+  }
+  return { tags, scripts, styles, markup: markup + html.slice(kept) }
+}
+
+/** The elements whose content never runs as a script: a template's is inert, a noscript's and a textarea's is text. */
+const INERT = ['template', 'noscript', 'textarea']
+
+/** Whether a place in a page (`tagsOf`'s tags and markup) is inside an element whose scripts never run, by the start and end tags before it. */
+export const inert = (tags: readonly Tag[], markup: string, at: number) => INERT.some((name) =>
+  tags.filter((t) => t.name === name && t.at < at).length > (markup.slice(0, at).match(new RegExp(`</${name}\\s*>`, 'gi'))?.length ?? 0))
+
+/** Whether a script's attributes make it a module script. */
+export const isModule = (attrs: ReadonlyMap<string, string>) => (attrs.get('type') ?? '').toLowerCase() === 'module'
+
+/** A module script of a page: one it names by `src`, or an inline one. */
+export type ModuleEntry = { t: 'src'; src: string } | { t: 'inline'; text: string }
+
+/** A page's text with its line ends as the parser reads them. */
+const parsed = (text: string) => text.replace(/\r\n?/g, '\n')
+
+/** The module scripts of a page, in document order. */
+export const moduleEntries = (text: string): ModuleEntry[] => tagsOf(parsed(text)).scripts.flatMap((s): ModuleEntry[] => {
+  if (!isModule(s.attrs)) return []
+  const src = s.attrs.get('src')
+  return [src === undefined ? { t: 'inline', text: s.text } : { t: 'src', src }]
+})
+
+/** An import map's `imports` as written, or none when it isn't one: a map that doesn't parse resolves nothing. */
+export const importsOf = (json: string): Record<string, string> => {
+  try {
+    const imports = (JSON.parse(json) as { imports?: unknown }).imports
+    return imports && typeof imports === 'object' ? Object.fromEntries(Object.entries(imports).filter(([, v]) => typeof v === 'string')) as Record<string, string> : {}
+  } catch {
+    return {}
+  }
+}
+
+/** Whether a module specifier is bare: no relative or absolute path and no address, so only an import map resolves it. */
+export const bare = (specifier: string) => !/^(?:\.{0,2}\/|[a-z][a-z0-9+.-]*:)/i.test(specifier)
+
+/**
+ * Where an import map sends a bare module specifier, as the browser resolves it: its exact entry, else the longest
+ * entry ending in `/` that it starts with; undefined when none does.
+ */
+export const mapped = (specifier: string, imports: Readonly<Record<string, string>>): string | undefined => {
+  if (Object.hasOwn(imports, specifier)) return imports[specifier]
+  const prefix = Object.keys(imports).filter((k) => k.endsWith('/') && specifier.startsWith(k)).sort((a, b) => b.length - a.length)[0]
+  return prefix === undefined ? undefined : imports[prefix] + specifier.slice(prefix.length)
+}
+
+/**
+ * Text for inside a `<script>`: no end tag and no comment opener the parser would read there. JavaScript reads both
+ * escapes as the same characters in a string, a template and a regular expression of any flags, `u` and `v` included.
+ */
+export const scriptSafe = (js: string) => js.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '\\x3C!--')
+
+/**
+ * A module's text whose `import.meta.url` and `import.meta.resolve` answer for `url`, the module's own address, as
+ * they do when the browser loads it by itself, not for the page it is bundled into. esbuild replaces each as an
+ * expression, which no text in a string or a comment can look like, and a bundle renames the names the module is
+ * given, so two modules' names never meet. A name `resolve` is given that isn't relative goes to the page's own.
+ */
+export const ownMeta = async (text: string, url: string): Promise<string> => {
+  if (!text.includes('import.meta')) return text
+  const { code } = await transform(text, { loader: 'js', define: { 'import.meta.url': '__towerModuleUrl', 'import.meta.resolve': '__towerModuleResolve' } })
+  return `const __towerModuleUrl = new URL(${JSON.stringify(url)}, location.href).href;\n`
+    + 'const __towerModuleResolve = (s) => /^\\.{0,2}\\//.test(s) ? new URL(s, __towerModuleUrl).href : import.meta.resolve(s);\n'
+    + code
+}
+
+/**
+ * Where a reference a module makes leads, as the caller reaches its files: a `file` it reads by the id given, an
+ * address elsewhere left as written to load `online`, or `refused`, with the caller's reason.
+ */
+export type ModulePlace<R> = { t: 'file'; file: string } | { t: 'online' } | { t: 'refused'; reason: R }
+
+/**
+ * How a bundle reaches a page's files: `place` resolves a reference made by the page (`from` null) or by a file it
+ * placed before, by its id; `read` gives a placed file's text, and fails that script's bundle when it throws.
+ */
+export type ModuleSource<R> = { place: (ref: string, from: string | null) => ModulePlace<R>; read: (file: string) => string | Promise<string> }
+
+/** An import left as written: its specifier, the file that wrote it (null for the page's inline module), and why: a bare name no import map entry maps, or the caller's refusal. */
+export type Unresolved<R> = { spec: string; importer: string | null; why: { t: 'unmapped' } | { t: 'refused'; reason: R } }
+
+/**
+ * Why a module script is left as written: it imports what the caller won't give it, or it couldn't be bundled; with
+ * the files its graph reached, which it alone needs.
+ */
+export type Left<R> = ({ t: 'unresolved'; unresolved: readonly Unresolved<R>[] } | { t: 'failed'; why: string }) & { reached: readonly string[] }
+
+/**
+ * A page's module scripts bundled: the scripts that run, by their place among the entries, as one module that imports
+ * them in order, and the files it read; and each script left as written, with why.
+ */
+export type ModuleGraph<R> = {
+  bundle: { text: string; joined: readonly number[]; used: readonly string[] } | undefined
+  left: ReadonlyMap<number, Left<R>>
+}
+
+/** The namespace of a file the caller placed, carried into the bundle by its id; never esbuild's own `file`, which reads from disk. */
+const FILE = 'carried'
+/** The namespace of the page's inline modules, by their place among its module scripts. */
+const PAGE = 'page'
+/** The namespace of the one module that imports, in order, every module script of a page that joins its graph. */
+const JOINT = 'joint'
+
+const isBuildFailure = (e: unknown): e is BuildFailure => e instanceof Error && Array.isArray((e as Partial<BuildFailure>).errors)
+
+/**
+ * esbuild's failure for an import it would expand into every file a pattern matches (``import(`./x/${n}.js`)``,
+ * `require('./x/' + n)`): with no `resolveDir` it has no folder to search, and names the pattern with a `*`.
+ */
+const GLOB = /^Could not resolve (?:import|require)\(".*\*.*"\)$/
+
+/** How one import resolves: a placed file or an inline module to read, or a specifier left as written. */
+type Resolve<R> = (spec: string, namespace: string, importer: string, unresolved: Unresolved<R>[]) => { path: string; namespace?: string; external?: boolean }
+
+/** What one build gave: its text and the files it read, or why it failed and what it had read by then. */
+type Built<R> = { t: 'built'; text: string; used: readonly string[]; unresolved: readonly Unresolved<R>[] } | { t: 'failed'; why: string; used: readonly string[] }
+
+/**
+ * One esbuild build whose only entry is `contents`, every import answered by `resolve` and every module read through
+ * the source or from the page's inline text. No module is given a `resolveDir`, so esbuild reads nothing from disk on
+ * its own: an import it would expand from a pattern fails, named as an import of a computed name.
+ */
+const built = async <R>(contents: string, source: ModuleSource<R>, entries: readonly ModuleEntry[], resolve: Resolve<R>): Promise<Built<R>> => {
+  const used = new Set<string>()
+  const unresolved: Unresolved<R>[] = []
+  const load = (text: string) => ({ contents: text, loader: 'js' as const })
+  const plugin: Plugin = {
+    name: 'placed-only',
+    setup(b) {
+      b.onResolve({ filter: /.*/ }, (a) => a.kind === 'entry-point' ? { path: 'entry', namespace: JOINT } : resolve(a.path, a.namespace, a.importer, unresolved))
+      b.onLoad({ filter: /.*/, namespace: JOINT }, () => ({ contents, loader: 'js' }))
+      b.onLoad({ filter: /.*/, namespace: PAGE }, (a) => {
+        const entry = entries[Number(a.path)]!
+        return load(entry.t === 'inline' ? entry.text : '')
+      })
+      b.onLoad({ filter: /.*/, namespace: FILE }, async (a) => {
+        used.add(a.path)
+        return load(await source.read(a.path))
+      })
+    },
+  }
+  try {
+    const { outputFiles } = await build({ entryPoints: ['entry'], bundle: true, write: false, format: 'esm', logLevel: 'silent', plugins: [plugin] })
+    return { t: 'built', text: outputFiles[0].text, used: [...used], unresolved }
+  } catch (e) {
+    if (!isBuildFailure(e)) throw e
+    const [first] = e.errors
+    const file = first.location?.file
+    const where = file === undefined ? '' : ` (${file.startsWith(`${PAGE}:`) ? 'itself' : file.replace(/^[a-z]+:/, '')}, line ${first.location!.line})`
+    return { t: 'failed', why: (GLOB.test(first.text) ? 'an import of a computed name' : first.text) + where, used: [...used] }
+  }
+}
+
+/** How a module script joins a page's graph: by the file it names, or by its own inline text. */
+type Joining = { t: 'file'; file: string } | { t: 'inline' }
+
+/**
+ * A page's module scripts bundled as one graph, so that a module two of them import runs once, as it does in the
+ * browser. Each script is first bundled alone, to learn whether it can run: one whose graph imports what the source
+ * refuses, or that doesn't parse, is left as written, with why; a script by `src` the source doesn't place as a file
+ * stays as written, and shares any module it imports with the bundle through the browser's module map. The rest are
+ * imported in document order by one module, bundled once. Every import is resolved as the browser would (a bare name
+ * through the import map, the rest relative to the file that wrote it) by the source's `place`; an address it places
+ * online stays as written. No bundle when none of the scripts reads a file.
+ */
+export const bundleGraph = async <R>(entries: readonly ModuleEntry[], imports: Readonly<Record<string, string>>, source: ModuleSource<R>): Promise<ModuleGraph<R>> => {
+  const joining = entries.map((e): Joining | undefined => {
+    if (e.t === 'inline') return { t: 'inline' }
+    const place = source.place(e.src, null)
+    return place.t === 'file' ? place : undefined
+  })
+
+  const resolve: Resolve<R> = (spec, namespace, importer, unresolved) => {
+    if (namespace === JOINT) {
+      const j = joining[Number(spec)]!
+      return j.t === 'file' ? { path: j.file, namespace: FILE } : { path: spec, namespace: PAGE }
+    }
+    const fromPage = namespace === PAGE
+    const by = fromPage ? null : importer
+    const module = bare(spec)
+    const ref = module ? mapped(spec, imports) : spec
+    if (ref === undefined) {
+      unresolved.push({ spec, importer: by, why: { t: 'unmapped' } })
+      return { path: spec, external: true }
+    }
+    const place = source.place(ref, module ? null : by)
+    if (place.t === 'file') return { path: place.file, namespace: FILE }
+    if (place.t === 'refused') unresolved.push({ spec, importer: by, why: place })
+    return { path: spec, external: true }
+  }
+  const importing = (ks: readonly number[]) => ks.map((k) => `import ${JSON.stringify(String(k))}`).join('\n')
+
+  const left = new Map<number, Left<R>>()
+  const joined: number[] = []
+  for (const [k, j] of joining.entries()) {
+    if (!j) continue
+    const alone = await built(importing([k]), source, entries, resolve)
+    if (alone.t === 'failed') left.set(k, { t: 'failed', why: alone.why, reached: alone.used })
+    else if (alone.unresolved.length) left.set(k, { t: 'unresolved', unresolved: alone.unresolved, reached: alone.used })
+    else joined.push(k)
+  }
+  if (!joined.length) return { bundle: undefined, left }
+  const whole = await built(importing(joined), source, entries, resolve)
+  if (whole.t === 'failed') {
+    for (const k of joined) left.set(k, { t: 'failed', why: whole.why, reached: whole.used })
+    return { bundle: undefined, left }
+  }
+  return whole.used.length ? { bundle: { text: whole.text, joined, used: whole.used }, left } : { bundle: undefined, left }
+}

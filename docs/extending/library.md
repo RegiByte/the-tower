@@ -22,6 +22,7 @@ the library joins it as a minor the day something uses it.
 |---|---|---|---|
 | `/lib/board.js` | generic | authors | the board's types and pure readings of it: subjects, what is offered and its calls, crews, checkouts, each command's limits, each extension's settings |
 | `/lib/extension.js` | server | server | server code's types (Start, ctx, folds, parts, the shape of tower/config), API errors, and checking a spawn's fields |
+| `/lib/modules.js` | server | server | a page's tags and module scripts read, and its module scripts bundled as one graph from files reached through your own `place` and `read` |
 | `/lib/words.js` | generic | authors | text: escaping, plurals, spans, times, tags and item titles |
 | `/lib/view.js` | browser | authors | a view's types and chrome, the cascade layers a renderer's and a view's CSS go in, the clipboard, panels drawn and kept, controls pressed, files and items, icons, highlighted code |
 | `/lib/markdown.js` | generic | authors | markdown as safe html, and its stylesheet |
@@ -52,8 +53,8 @@ the library joins it as a minor the day something uses it.
 | `/lib/client.js` | browser | renderers | window.tower's types, the /tower.js client |
 
 Each module says where it runs. **generic** code runs anywhere (data, words, html as strings); **browser** code uses the
-platform's APIs; **server** code uses node's. `/lib/extension.js` is lent to node and not served to browsers: a browser
-that loads it gets an error saying so, and a client takes its types with `import type`, which leaves no import behind.
+platform's APIs; **server** code uses node's. `/lib/extension.js` and `/lib/modules.js` are lent to node and not served to browsers: a browser
+that loads one gets an error saying so, and a client takes its types with `import type`, which leaves no import behind.
 
 **Versioning.** The library has no version of its own: `API_VERSION` is it, and `requires.tower` or a renderer's
 `/tower.js?v=` covers it. `test/served-exports.json` lists each module's runtime and its names with the minor each

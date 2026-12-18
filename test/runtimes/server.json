@@ -18,6 +18,7 @@
     ]
   },
   "files": [
-    "../../src/lib/extension.ts"
+    "../../src/lib/extension.ts",
+    "../../src/lib/modules.ts"
   ]
 }
