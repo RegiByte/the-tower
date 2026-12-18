@@ -238,9 +238,10 @@ const sealed = (p: Projection, entries: Sealed[], given: string | undefined) => 
     const [report] = h.split('~', 1)
     const s = byHandle.get(report)
     const doc = s ? nameOf(s) : report
-    return h === report ? doc : `${refs.get(h) ?? 'an image'} in ${doc}`
+    const ref = refs.get(h)
+    return h === report ? doc : ref === undefined ? `images of ${doc}` : `${ref} in ${doc}`
   }
-  return apiError('moved', `${unsealed(given, seal).map(named).join(', ')} changed since the preview. Preview again before saving.`)
+  return apiError('moved', `${[...new Set(unsealed(given, seal).map(named))].join(', ')} changed since the preview. Preview again before saving.`)
 }
 
 type Embedded = Asset & { type?: string; bytes?: Uint8Array }
