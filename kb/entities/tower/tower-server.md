@@ -58,8 +58,11 @@ and a write in place both count. A shown html page's version is the latest of it
 bundle read or found gone ([`shownPageVersions`](ref:hub/src/tower/http.ts#shownPageVersions),
 [`followPage`](ref:hub/src/page-versions.ts#followPage)), those files found again by the same bundling on each change,
 so an edit to a module draws the page again, and a module deleted and written back keeps its watch by its path as the
-page does. Changes are taken one at a time, and a version equal to the last one sent isn't sent again, so a save that
-writes many modules draws the page once; a page with no module script watches its own file alone. A read that answers no file is refused. Requests from
+page does. Changes are taken one at a time, and a version is sent only when what the page is made of (each file's time, size and
+presence) differs from when the last was sent, so a save that writes many modules draws the page once; its
+`modifiedAt` is the latest time, or the moment the change was seen when that didn't move. A module's watch ending (its
+folder removed) is a change; only the page's own ends the stream, said with no path. A page with no module script
+watches its own file alone. A read that answers no file is refused. Requests from
 any other site are refused.
 
 A viewer that stops reading (a suspended tab, a frozen web view) costs the tower a bounded amount: a board client
