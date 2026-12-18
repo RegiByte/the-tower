@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { open } from 'node:fs/promises'
+import { constants, open } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { workerNamed } from '/lib/board.js'
 import { designCss } from '/lib/design.js'
@@ -286,10 +286,10 @@ const HEAD_BYTES = 16
 
 /**
  * A regular file's size and first bytes, read from disk: undefined when it isn't there, false when it is no regular
- * file or can't be read.
+ * file or can't be read. It opens without blocking, so a named pipe is refused rather than waited on.
  */
 const headOf = async (file: string) => {
-  const handle = await open(file).catch((e: NodeJS.ErrnoException) => (e.code === 'ENOENT' || e.code === 'ENOTDIR' ? undefined : false as const))
+  const handle = await open(file, constants.O_RDONLY | constants.O_NONBLOCK).catch((e: NodeJS.ErrnoException) => (e.code === 'ENOENT' || e.code === 'ENOTDIR' ? undefined : false as const))
   if (!handle) return handle
   try {
     const file = await handle.stat()
