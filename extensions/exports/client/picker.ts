@@ -1,16 +1,18 @@
 import '/lib-ui/choice.js'
+import '/lib-ui/combobox.js'
 import '/lib-ui/dialog.js'
 import '/lib-ui/listbox.js'
 import '/lib-ui/menu.js'
+import type { Board } from '/lib/board.js'
 import type { Tower } from '/lib/client.js'
 import { palettes, type } from '/lib/design.js'
-import { choiceHtml, listboxHtml, type ListboxEntry } from '/lib/elements.js'
+import { choiceHtml, comboboxHtml, listboxHtml, type ComboboxOption, type ListboxEntry } from '/lib/elements.js'
 import { mediaTypeOf } from '/lib/files.js'
 import { loop, timers } from '/lib/machine.js'
 import { copyText, ICON, morphPanel } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import type { rowsOf } from '../history.ts'
-import { picker, runsOf, tally, PARTS, type Asset, type Assets, type Bundle, type Load, type Loads, type Online, type Left, type BundleRequest, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
+import { keptName, picker, runsOf, tally, PARTS, type Asset, type Assets, type Bundle, type Load, type Loads, type Online, type Left, type BundleRequest, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
 
 type Rows = ReturnType<typeof rowsOf>
 type Row = Rows[number]
@@ -19,7 +21,7 @@ type Target = { kind: 'card'; value: { id: string } }
   | { kind: 'conversation'; value: { card: string; id: string } }
   | { kind: 'said'; value: { card: string; conversation: string; startedAt: number } }
 
-/** A file shown by the worker, as `exports/documents` lists it. */
+/** A file shown by the worker, or a kept item, as `exports/documents` lists it. */
 type Document = {
   handle: string
   kind: 'markdown' | 'image' | 'text' | 'html' | 'other'
@@ -32,6 +34,7 @@ type Document = {
   problem?: string
   selectable: boolean
   thumbnail?: string
+  kept?: { project: string; collection: string; id: string; tag: string; by?: string }
 }
 
 /** The pills' words, in the order of `PARTS`, and the parts that travel at first. */
@@ -287,8 +290,29 @@ const titleOf = (d: Document) => d.titles.find((t) => !/[\\/]/.test(t)) ?? d.nam
 const turnsOf = (d: Document) => [...new Set(d.showings.map((s) => s.n))]
 /** `turn 4`, or `turns 3, 6`. */
 const turnsWord = (ns: number[]) => `${ns.length === 1 ? 'turn' : 'turns'} ${ns.join(', ')}`
-/** Where a document was shown, said as the card says it. */
-const shownIn = (d: Document) => `shown ${d.showings.length}× · ${turnsWord(turnsOf(d))}`
+/** Where a document was shown, or a kept item kept, said as the card says it. */
+const shownIn = (d: Document) => (d.kept ? `kept in ${d.kept.collection} as ${d.kept.tag}` : `shown ${d.showings.length}× · ${turnsWord(turnsOf(d))}`)
+
+/** The project the core's reads name a tower-wide collection by. */
+const TOWER_WIDE = '_tower'
+
+/** The floors whose kept items can be added, and the tower-wide collections when there are any, as the chooser offers them. */
+const floorsOf = (board: Board) => [
+  ...board.floors.map((f) => ({ value: f.id, label: f.name })),
+  ...(board.collections.length ? [{ value: TOWER_WIDE, label: 'Tower-wide' }] : []),
+]
+
+/** A floor's kept items as the chooser lists them: by collection, each by its title when read, else its tag. */
+const keptOptions = (board: Board, floor: string, titles: ReadonlyMap<string, string>): ComboboxOption[] => {
+  const collections = floor === TOWER_WIDE ? board.collections : board.floors.find((f) => f.id === floor)?.collections ?? []
+  return collections.filter((c) => c.items.length).map((c) => ({
+    type: 'group', label: c.label,
+    items: c.items.map((i) => {
+      const name = keptName({ project: floor, collection: c.id, id: i.id })
+      return { value: name, label: titles.get(name) ?? i.tag, keywords: [i.tag, i.id] }
+    }),
+  }))
+}
 const BADGE = { current: 'Current copy', changed: 'Changed since shown', missing: 'Missing', unreadable: 'Can’t be read' }
 
 /**
@@ -421,8 +445,8 @@ const html = (index: Index) => `<style>${style}</style>
     <button type="button" class="back" name="back">${ICON.back} Back to the turns</button>
     <div class="travel" role="group" aria-label="What travels"><h3>What travels</h3></div>
     <section class="docs" aria-label="Documents">
-      <header><button type="button" class="fold" name="fold" aria-expanded="false" aria-controls="xp-docs"></button><button type="button" class="quiet" name="browse">Browse all shown by this worker</button></header>
-      <div class="shelf" id="xp-docs" hidden><div class="cards"></div><span class="note"></span></div>
+      <header><button type="button" class="fold" name="fold" aria-expanded="false" aria-controls="xp-docs"></button><button type="button" class="quiet" name="browse">Browse all shown by this worker</button><button type="button" class="quiet" name="adding" aria-expanded="false">Add a kept item…</button></header>
+      <div class="shelf" id="xp-docs" hidden><div class="adding" role="group" aria-label="Add a kept item" hidden></div><div class="cards"></div><span class="note"></span></div>
     </section>
     <header><h3 class="label">Preview · exactly what is written</h3><button type="button" class="pill" name="source" aria-pressed="false" hidden>Source</button></header>
     <div class="refusal" role="alert" hidden></div>
@@ -468,7 +492,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   const machine = loop<Picker<Document>, PickerEvent<Document>, PickerEffect<Document>>({
     state: {
       selection: { picked: new Set(chosen.map((r) => r.n)), anchor: chosen.length === 1 ? chosen[0].n : undefined, through: false },
-      include: new Set(FIRST), picks: new Set(), images: new Set(), alone: new Set(), format: remembered === 'html' ? 'html' : 'markdown', attributed: true, source: false, documents: [], browsing: false, shelf: false, runsOpen: false, preview: { t: 'idle' },
+      include: new Set(FIRST), picks: new Set(), images: new Set(), alone: new Set(), format: remembered === 'html' ? 'html' : 'markdown', attributed: true, source: false, documents: [], added: [], browsing: false, shelf: false, runsOpen: false, preview: { t: 'idle' },
     },
     handlers: steps.handlers,
     execute: {
@@ -483,8 +507,8 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
           (err: Error) => dispatch({ type: 'previewFailed', key, message: err.message }))
       },
       remember: ({ format }) => void tower.store.set(FORMAT_KEY, format),
-      fetchDocuments: (_, dispatch) => {
-        tower.call('exports/documents' as never, { session, digest } as never).then(
+      fetchDocuments: ({ added }, dispatch) => {
+        tower.call('exports/documents' as never, { session, digest, ...(added.length && { documents: added.join(',') }) } as never).then(
           (reply) => dispatch({ type: 'documents', documents: (reply as { documents: Document[] }).documents }),
           (err: Error) => dispatch({ type: 'documentsFailed', message: err.message }))
       },
@@ -557,13 +581,15 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       const missed = d.kind !== 'html' ? reportMissed : state.format === 'html' ? htmlMissed(online[d.handle] ?? []) : zipMissed
       return `<div class="doc">${card}${filesHtml(d, files ?? [], running ?? [], missed, steps.takesFiles(state.format, d), imaged.has(d.handle), steps.imageable(files), steps.leftOf(state)[d.handle])}</div>`
     }).join(''))
-    $('.docs .note').textContent = state.documentsProblem ?? (docs.length ? '' : state.browsing ? 'This worker showed no documents.' : 'No documents were shown in these turns.')
+    const kept = docs.filter((d) => d.kept).length
+    $('.docs .note').textContent = state.documentsProblem ?? (docs.length ? '' : state.browsing ? 'This worker showed and kept no documents.' : 'No documents were shown in these turns, and none kept.')
     button('browse').textContent = state.browsing ? 'Only those shown in these turns' : 'Browse all shown by this worker'
     const fold = button('fold')
-    fold.innerHTML = `${ICON.caret}Documents · ${docs.length} shown${state.browsing ? ' by this worker' : ''} · ${going.size} chosen`
+    fold.innerHTML = `${ICON.caret}Documents · ${docs.length - kept} shown${state.browsing ? ' by this worker' : ''}${kept ? ` · ${kept} kept` : ''} · ${going.size} chosen`
     fold.setAttribute('aria-expanded', String(state.shelf))
     $('.shelf').hidden = !state.shelf
     button('browse').hidden = !state.shelf
+    button('adding').hidden = !state.shelf
     button('sheet').innerHTML = `<span>${plural(selection.picked.size, 'turn')} · ${plural(going.size, 'document')}</span><span>Preview</span>`
     button('sheet').disabled = !selection.picked.size
     const name = FORMAT[state.format].name
@@ -674,6 +700,49 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   }
   button('fold').onclick = () => machine.dispatch({ type: 'shelf' })
   button('browse').onclick = () => machine.dispatch({ type: 'browse' })
+
+  /**
+   * The chooser of a kept item from anywhere in the tower: a floor, the worker's at first, then one of its items, which
+   * joins the documents chosen. The board it lists is the one the page has now; titles are read per floor as it opens.
+   */
+  let board: Board | undefined
+  const offBoard = tower.subscribe((b) => { board = b })
+  const adding = $('.adding')
+  const titles = new Map<string, string>()
+  let floor: string | undefined
+  const drawChooser = () => {
+    if (!board || adding.hidden) return
+    floor ??= board.floors.find((f) => f.cards.some((c) => c.id === session))?.id ?? board.floors[0]?.id ?? TOWER_WIDE
+    const options = keptOptions(board, floor, titles)
+    adding.innerHTML = choiceHtml({ label: 'Floor', value: floor, options: floorsOf(board) }) +
+      comboboxHtml({ place: 'export', name: 'kept', label: 'Kept item', placeholder: 'Find a kept item…', empty: options.length ? 'No kept item matches' : 'Nothing is kept here', options })
+  }
+  const readTitles = async (on: string) => {
+    const collections = on === TOWER_WIDE ? board!.collections : board!.floors.find((f) => f.id === on)?.collections ?? []
+    await Promise.all(collections.filter((c) => c.items.length).map(async (c) => {
+      const list = await tower.get(`titles/collection/${on}/${c.id}` as 'titles/collection/<project>/<collection>')
+      for (const h of list) titles.set(keptName({ project: on, collection: c.id, id: h.id }), h.title)
+    }))
+    if (on === floor) drawChooser()
+  }
+  button('adding').onclick = () => {
+    adding.hidden = !adding.hidden
+    button('adding').setAttribute('aria-expanded', String(!adding.hidden))
+    drawChooser()
+    if (!adding.hidden && floor) readTitles(floor).catch((err: Error) => (problem.textContent = err.message))
+  }
+  adding.addEventListener('valuechange', (e) => {
+    const { value } = (e as CustomEvent<{ value: string | null }>).detail
+    if ((e.target as Element).localName === 'tower-choice') {
+      floor = value!
+      drawChooser()
+      readTitles(floor).catch((err: Error) => (problem.textContent = err.message))
+      return
+    }
+    if (value === null) return
+    e.preventDefault()
+    machine.dispatch({ type: 'addKept', name: value })
+  })
   /**
    * As many run chips as fit on one line, the rest counted on a button that shows them all, wrapped. Whether they all
    * fit is measured here and told to the machine, which closes an open row with nothing left to fold.
@@ -796,6 +865,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       return
     }
     machine.dispatch({ type: 'closed' })
+    offBoard()
     fitting.disconnect()
     for (const off of looks) off()
     if (frame.src) URL.revokeObjectURL(frame.src)

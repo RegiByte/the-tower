@@ -183,7 +183,9 @@ screen the list fills the dialog and the bar at its foot opens the preview.
 errors) start on; outgoing peer messages, tool summaries, timing and showing events can join them, and **Everything**
 turns them all on. **Documents**, folded under them, lists the files shown in the chosen turns with their state;
 none travels until you choose it. **Browse all** lists every file the worker showed; one shown only in turns not
-chosen can't be chosen, and its **Add turn** adds a turn that showed it. Files stay on your machine. **Markdown**,
+chosen can't be chosen, and its **Add turn** adds a turn that showed it. The items the worker kept (a game, a report,
+a draft) are listed there too, whatever turns are chosen, and **Add a kept item…** adds any other: choose a floor (the
+worker's at first, or Tower-wide) and find the item by its title or tag. Files stay on your machine. **Markdown**,
 **HTML** or **ZIP** above the preview chooses what is written, and the picker opens in Markdown or HTML, whichever you
 chose last: a ZIP is chosen each time. In HTML or a ZIP a chosen Markdown report that embeds images says how many
 under its card, how much they hold, and which can't go along (missing, an address elsewhere, or outside the report's
@@ -244,6 +246,20 @@ if a chosen file changed or went in between, so the saved file is the preview. T
 its attribution line names (now, unless given): a save sends it back as `--at`. `--zone` and `--locale` write that
 moment in a zone and locale of your choice, as the HTML export's times are, and `--attribution=false` leaves the line
 out.
+
+Kept items go along the same way. `documents` lists the items the worker kept after its shown files, each with a `k`
+handle, and `--documents` takes any kept item in the tower by that handle, by its tag (as `tower kept` prints it), or
+as `<collection>/<id>` on the worker's floor or tower-wide, `<floor>/<collection>/<id>` on another; a tag several items
+share is refused, naming them. A kept item belongs to no turn: its section says the collection it was kept in, its tag
+and who kept it, and it is written as a shown file of its kind is. What it names beside it is another item of its
+collection, by its id: a report's images and a page's files go along with `--assets` (which takes the same names) when
+they are items there, and anything else is listed as not included. `tower keep` names an item by its moment and a slug,
+so a report reaches an image kept beside it only by that id.
+
+```sh
+tower x exports documents "$session" --turns 7-14
+tower x exports html "$session" --turns 7-14 --documents d3b561df,slow-plum,guides/themes.md --assets slow-plum > excerpt.html
+```
 
 The same selection exports as one HTML file that opens from disk with no tower, and with no network unless an embedded
 page loads files from elsewhere (below):

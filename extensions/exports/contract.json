@@ -25,6 +25,7 @@
     "words.documents.--through",
     "words.documents.--turns",
     "words.documents.--digest",
+    "words.documents.--documents",
     "words.documents.positional.0.session",
     "words.documents.print.text",
     "words.html",

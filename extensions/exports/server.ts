@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto'
 import { constants, open } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { workerNamed } from '/lib/board.js'
+import path from 'node:path'
+import { workerNamed, type Board, type FloorCollection, type FloorItem } from '/lib/board.js'
 import { designCss } from '/lib/design.js'
 import { mediaTypeOf } from '/lib/files.js'
 import type { Brief } from '/lib/brief.js'
 import { apiError, isApiError, READ_BYTES_LIMIT, type ApiError, type CallCtx, type Config, type ReadBytes, type Start, type StartCtx } from '/lib/extension.js'
-import { documentOf, lastShown, nameOf, placesOf, readsText, sealOf, shownIn, unsealed, type Document, type Found as Stated, type Kind, type Shown } from './files.ts'
+import { documentOf, keptAs, keptDocumentOf, keptHandleOf, kindOf, lastShown, nameOf, placesOf, readsText, sealOf, shownIn, unsealed, type Document, type Found as Stated, type Kept, type KeptPlace, type Kind, type Shown, type Wanted } from './files.ts'
 import { assetSeal, drawnRefs, realInside, EMBED_TOTAL_LIMIT, overTotal, placeOf, sniffed, versionOf, type Asset } from './assets.ts'
 import { history, rowsOf } from './history.ts'
 import { clockOf, html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
@@ -21,12 +22,14 @@ import { creditHtml, creditMarkdown, webUrlOf, type Credit, type Origin } from '
 type Selection = { session: string; digest?: string; from?: number; through?: number; turns?: string; include?: string }
 type Chosen = Selection & { documents?: string; seal?: string; zone?: string; locale?: string; at?: number; attribution?: boolean }
 type Headline = { id: string; modifiedAt: number; size: number } | { id: string; refused: string }
+/** An item of a collection as a list of them names it: its title, from its text or its tag. */
+type ItemHeadline = { id: string; title: string }
 
 const snapshot = async (key: string, ctx: CallCtx) => {
   const cards = ctx.cards()
   const card = cards.find((c) => c.id === key) ?? workerNamed(cards, key)
   if (!card) return apiError('not_found', `No worker named ${key}. Use tower callsign <CALLSIGN> to find a session ID.`)
-  const { id: session, callsign } = card
+  const { id: session, callsign, project } = card
   const briefs = await ctx.read('tower/conversations/<id>', { id: session }) as Brief[] | ApiError
   if (isApiError(briefs)) return briefs
   const whole = await Promise.all(briefs.map((b) => b.earlier
@@ -37,7 +40,7 @@ const snapshot = async (key: string, ctx: CallCtx) => {
     if (isApiError(b)) return b
     complete.push(b)
   }
-  return { session, callsign, entries: history(complete, card) }
+  return { session, callsign, project, entries: history(complete, card) }
 }
 
 const digestOf = (session: string, entries: ReturnType<typeof history>) => {
@@ -102,13 +105,19 @@ const selection = async (input: Selection, ctx: CallCtx) => {
  * shown file that still exists with both, or why the tower may not look at it. A session whose list fails marks only
  * its own files.
  */
-const stated = async (shown: Shown[], ctx: CallCtx) => {
+const stated = async (wanted: Wanted[], ctx: CallCtx) => {
+  const shown = wanted.filter((w): w is Shown => !('kept' in w))
   const lists = new Map<string, Map<string, Headline> | ApiError>()
   for (const id of new Set(shown.map((s) => s.session))) {
     const titles = await ctx.read('tower/titles/shown/<id>', { id }) as Headline[] | ApiError
     lists.set(id, isApiError(titles) ? titles : new Map(titles.map((t) => [t.id, t])))
   }
-  return new Map(shown.map((s): [string, Stated] => {
+  const board = ctx.board()
+  return new Map(wanted.map((s): [string, Stated] => {
+    if ('kept' in s) {
+      const item = itemNow(board, s.kept)
+      return [s.handle, item ? { modifiedAt: item.modifiedAt, size: item.size } : {}]
+    }
     const listed = lists.get(s.session)!
     if (isApiError(listed)) return [s.handle, { error: `the tower's list of the files ${s.session} showed failed: ${listed.message}` }]
     const file = listed.get(s.target)
@@ -117,25 +126,43 @@ const stated = async (shown: Shown[], ctx: CallCtx) => {
   }))
 }
 
-/** The shown files as they are now, by modification time alone: what a list of them needs, no file read. */
-const listed = async (shown: Shown[], ctx: CallCtx) => {
-  const now = await stated(shown, ctx)
-  return shown.map((s) => documentOf(s, now.get(s.handle)!))
+/** A document as it is now: a shown file against its last showing, a kept item as kept. */
+const documentFor = (w: Wanted, found: Stated) => ('kept' in w ? keptDocumentOf(w, found) : documentOf(w, found))
+
+/** The documents as they are now, by modification time alone: what a list of them needs, no file read. */
+const listed = async (wanted: Wanted[], ctx: CallCtx) => {
+  const now = await stated(wanted, ctx)
+  return wanted.map((s) => documentFor(s, now.get(s.handle)!))
 }
 
-/** The chosen files as they are now, each text file's text read through its session's showing: what an export writes. */
-const read = async (shown: Shown[], ctx: CallCtx) => {
-  const now = await stated(shown, ctx)
-  const big = oversized(shown, now)
+/**
+ * A file a document names, or the document itself, read through what serves it: a shown file's session's showing, or a
+ * kept item's collection, which serves only the items beside it (`besideOf` says whether a file is one).
+ */
+const readOf = (w: Wanted, file: string, ctx: CallCtx) =>
+  'kept' in w
+    ? ctx.read('tower/collection/<project>/<collection>/<item>', { project: w.kept.project, collection: w.kept.collection, item: path.basename(file) })
+    : ctx.read('tower/shown/<id>/<path>', { id: w.session, path: file })
+
+/**
+ * Whether a file a document names may be read beside it: a shown file's when its real path is inside the document's
+ * real folder (undefined when it isn't there), a kept item's when it is another item of its collection.
+ */
+const besideOf = async (w: Wanted, file: string) => ('kept' in w ? path.dirname(file) === path.dirname(w.target) : realInside(w.target, file))
+
+/** The chosen documents as they are now, each text file's text read through what serves it: what an export writes. */
+const read = async (wanted: Wanted[], ctx: CallCtx) => {
+  const now = await stated(wanted, ctx)
+  const big = oversized(wanted, now)
   if (big) return big
   const out: { document: Document; text?: string }[] = []
-  for (const s of shown) {
+  for (const s of wanted) {
     let found = now.get(s.handle)!
     if (found.modifiedAt !== undefined && found.error === undefined && readsText(s.kind)) {
-      const text = await ctx.read('tower/shown/<id>/<path>', { id: s.session, path: s.target })
+      const text = await readOf(s, s.target, ctx)
       found = isApiError(text) ? (text.code === 'not_found' ? {} : { ...found, error: text.message }) : { ...found, text: text as string }
     }
-    out.push({ document: documentOf(s, found), ...(found.text !== undefined && { text: found.text }) })
+    out.push({ document: documentFor(s, found), ...(found.text !== undefined && { text: found.text }) })
   }
   return out
 }
@@ -146,21 +173,93 @@ const shownOf = (result: { entries: ReturnType<typeof history> }, turns: ReturnT
   return shownIn(turns, placesOf([...last.keys()], homedir()), last)
 }
 
+/** The project the core's reads name a tower-wide collection by. */
+const TOWER_WIDE = '_tower'
+
+/** Every kept item the board lists, on every floor and tower-wide, with its collection. */
+const itemsOn = (board: Board) => [
+  ...board.floors.flatMap((f) => f.collections.flatMap((c) => c.items.map((item) => ({ project: f.id, collection: c, item })))),
+  ...board.collections.flatMap((c) => c.items.map((item) => ({ project: TOWER_WIDE, collection: c, item }))),
+]
+
+type OnBoard = ReturnType<typeof itemsOn>[number]
+
+const placeOfItem = ({ project, collection, item }: OnBoard): KeptPlace =>
+  ({ project, collection: collection.id, id: item.id, tag: item.tag, ...(item.keptBy && { by: item.keptBy.callsign }) })
+
+/** A kept item as the board lists it now, or none once it is no longer kept. */
+const itemNow = (board: Board, k: KeptPlace): FloorItem | undefined =>
+  itemsOn(board).find((x) => x.project === k.project && x.collection.id === k.collection && x.item.id === k.id)?.item
+
+/** Its file: the store's, or the folder of the extension that contributes it. */
+const fileOf = (c: FloorCollection, item: FloorItem) => `${item.from ? c.sources![item.from] : c.dir}/${item.id}`
+
+/**
+ * Whether a word names a kept item: its handle, its tag, `<collection>/<id>` on the worker's floor or tower-wide, or
+ * `<floor>/<collection>/<id>` anywhere.
+ */
+const namesKept = (k: KeptPlace, word: string, project: string) =>
+  word === keptHandleOf(k) || word === k.tag || word === `${k.project}/${k.collection}/${k.id}`
+  || (word === `${k.collection}/${k.id}` && (k.project === project || k.project === TOWER_WIDE))
+
+/** A kept item as an export offers it, titled as its collection's list titles it, named without its floor on the worker's floor and tower-wide. */
+const keptOf = (x: OnBoard, project: string, title: string | undefined): Kept => {
+  const k = placeOfItem(x)
+  const mediaType = mediaTypeOf(x.item.id)
+  return {
+    kept: k, handle: keptHandleOf(k), kind: kindOf(mediaType), mediaType, target: fileOf(x.collection, x.item), name: x.item.id,
+    where: k.project === project || k.project === TOWER_WIDE ? `${k.collection}/${k.id}` : `${k.project}/${k.collection}/${k.id}`, titles: title ? [title] : [], showings: [],
+  }
+}
+
+/** The kept items given, each titled as its collection's list titles it, read once per collection. */
+const keptAll = async (found: OnBoard[], project: string, ctx: CallCtx) => {
+  const titles = new Map<string, Map<string, string>>()
+  for (const key of new Set(found.map((x) => `${x.project}/${x.collection.id}`))) {
+    const [p, c] = key.split('/')
+    const list = await ctx.read('tower/titles/collection/<project>/<collection>', { project: p, collection: c }) as ItemHeadline[] | ApiError
+    titles.set(key, new Map(isApiError(list) ? [] : list.map((h) => [h.id, h.title])))
+  }
+  return found.map((x) => keptOf(x, project, titles.get(`${x.project}/${x.collection.id}`)!.get(x.item.id)))
+}
+
+/** The items a worker kept, in any of its sessions, as the board's `keptBy` says. */
+const keptByWorker = (board: Board, sessions: ReadonlySet<string>) => itemsOn(board).filter((x) => x.item.keptBy && sessions.has(x.item.keptBy.session))
+
+/** The kept item a word names, refused by name when it names none or several. */
+const keptNamed = (board: Board, word: string, project: string) => {
+  const hits = itemsOn(board).filter((x) => namesKept(placeOfItem(x), word, project))
+  if (hits.length === 1) return hits[0]
+  if (!hits.length) return apiError('invalid', `No document or kept item is named ${word}. Run tower x exports documents <session> to list the documents, tower kept to list kept items.`)
+  return apiError('invalid', `${word} names ${hits.length} kept items: ${hits.map((x) => `${x.project}/${x.collection.id}/${x.item.id}`).join(', ')}. Name one as <floor>/<collection>/<id>.`)
+}
+
 const sizeOf = (bytes: number) => bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
 
 const documentLine = (d: Document) =>
   [`${d.handle}  ${d.where}  ${d.kind}  ${d.state === 'changed' ? 'changed (modified after it was shown)' : d.state}${d.selectable || d.state === 'missing' || d.state === 'unreadable' ? '' : ' (not exportable yet)'}`,
-    `   shown ${d.showings.length}× · ${turnsWord([...new Set(d.showings.map((s) => s.n))].join(', '))}${d.size === undefined ? '' : ' · ' + sizeOf(d.size)}${d.titles.length ? ' · ' + d.titles.map(excerpt).join(' / ') : ''}`,
+    `   ${d.kept ? keptAs(d.kept) : `shown ${d.showings.length}× · ${turnsWord([...new Set(d.showings.map((s) => s.n))].join(', '))}`}${d.size === undefined ? '' : ' · ' + sizeOf(d.size)}${d.titles.length ? ' · ' + d.titles.map(excerpt).join(' / ') : ''}`,
     ...(d.problem ? [`   ${d.problem}`] : [])]
 
-const documents = async (input: Selection, ctx: CallCtx) => {
+/** The sessions of the worker's turns, the one it runs now among them: where it kept what it kept. */
+const sessionsOf = (result: { session: string; entries: ReturnType<typeof history> }) => new Set([result.session, ...result.entries.map((e) => e.session)])
+
+const documents = async (input: Selection & { documents?: string }, ctx: CallCtx) => {
   const result = await selection(input, ctx)
   if (isApiError(result)) return result
-  const docs = await listed(shownOf(result, result.selected), ctx)
-  const head = `${result.callsign} · ${result.session} · ${docs.length} documents shown in ${result.selected.length} turns`
+  const shown = await listed(shownOf(result, result.selected), ctx)
+  const board = ctx.board()
+  const found = new Map(keptByWorker(board, sessionsOf(result)).map((x) => [keptHandleOf(placeOfItem(x)), x]))
+  for (const word of new Set(input.documents ? input.documents.split(',') : [])) {
+    const x = keptNamed(board, word, result.project)
+    if (isApiError(x)) return x
+    found.set(keptHandleOf(placeOfItem(x)), x)
+  }
+  const kept = await listed(await keptAll([...found.values()], result.project, ctx), ctx)
+  const head = `${result.callsign} · ${result.session} · ${shown.length} documents shown in ${result.selected.length} turns · ${kept.length} kept items`
   return {
-    session: result.session, callsign: result.callsign, documents: docs,
-    text: [head, ...docs.flatMap(documentLine)].join('\n'),
+    session: result.session, callsign: result.callsign, documents: [...shown, ...kept],
+    text: [head, ...shown.flatMap(documentLine), ...(kept.length ? ['', 'Kept items:', ...kept.flatMap(documentLine)] : [])].join('\n'),
   }
 }
 
@@ -174,24 +273,31 @@ const rangeOf = ({ turns, from, through }: Selection) =>
  * The documents a selection asks for, before any is read: each refused by name when it wasn't shown there or is of a
  * kind not yet written. `worker` is every file the worker showed, which names one shown only outside the selection.
  */
-const asked = (handles: string | undefined, shown: Shown[], worker: Shown[], range: string) => {
+const asked = async (handles: string | undefined, shown: Shown[], worker: Shown[], range: string, project: string, ctx: CallCtx) => {
   const byHandle = new Map(shown.map((s) => [s.handle, s]))
   const chosen = new Set<string>()
+  const kept = new Map<string, OnBoard>()
   for (const h of new Set(handles ? handles.split(',') : [])) {
     const s = byHandle.get(h)
     const elsewhere = worker.find((w) => w.handle === h)
     if (!s && elsewhere) return apiError('invalid', `${nameOf(elsewhere)} was not shown in ${range}. Choose it with the turns that show it.`)
-    if (!s) return apiError('invalid', `This worker showed no document ${h}. Run tower x exports documents <session> to list them.`)
-    chosen.add(h)
+    if (!s && /^d[0-9a-f]{7}$/.test(h)) return apiError('invalid', `This worker showed no document ${h}. Run tower x exports documents <session> to list them.`)
+    if (s) {
+      chosen.add(h)
+      continue
+    }
+    const x = keptNamed(ctx.board(), h, project)
+    if (isApiError(x)) return x
+    kept.set(keptHandleOf(placeOfItem(x)), x)
   }
-  return shown.filter((s) => chosen.has(s.handle))
+  return [...shown.filter((s) => chosen.has(s.handle)), ...await keptAll([...kept.values()], project, ctx)]
 }
 
 /** The most a chosen file may hold: its text goes whole into an export and its preview. */
 const MAX_BYTES = 20 * 1024 * 1024
 
 /** A chosen text file too large to export, refused by name before it is read, by the size the tower lists it with. */
-const oversized = (shown: Shown[], now: ReadonlyMap<string, Stated>) => {
+const oversized = (shown: Wanted[], now: ReadonlyMap<string, Stated>) => {
   const big = shown.find((s) => readsText(s.kind) && (now.get(s.handle)!.size ?? 0) > MAX_BYTES)
   return big && apiError('invalid', `${nameOf(big)} holds ${(now.get(big.handle)!.size! / 1024 / 1024).toFixed(1)} MB, more than the 20 MB an export takes from one file.`)
 }
@@ -240,7 +346,7 @@ const projection = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
   for (const part of include) if (!categories.has(part)) return apiError('invalid', `Choose --include from ${[...categories].join(',')}.`)
   const result = await selection(input, ctx)
   if (isApiError(result)) return result
-  const wanted = asked(input.documents, shownOf(result, result.selected), shownOf(result, result.entries), rangeOf(input))
+  const wanted = await asked(input.documents, shownOf(result, result.selected), shownOf(result, result.entries), rangeOf(input), result.project, ctx)
   if (isApiError(wanted)) return wanted
   const now = wanted.length ? await read(wanted, ctx) : []
   if (isApiError(now)) return now
@@ -308,19 +414,24 @@ const headOf = async (file: string) => {
  * its name says; otherwise it is stated from disk by its size and the first bytes that say its type, so stating a
  * report's images reads none whole.
  */
-const assetOf = async (report: Shown, ref: string, ctx: CallCtx, read: boolean): Promise<Embedded> => {
+const assetOf = async (report: Wanted, ref: string, ctx: CallCtx, read: boolean): Promise<Embedded> => {
   const place = placeOf(report.target, ref)
   if (place.t !== 'file') return { ref, state: place.t }
-  const inside = await realInside(report.target, place.file)
+  const inside = await besideOf(report, place.file)
   if (inside === undefined) return { ref, state: 'missing' }
   if (!inside) return { ref, state: 'refused' }
+  if ('kept' in report && !read) {
+    // A collection serves only whole items: stating one reads it, and its bytes are let go.
+    const { bytes: _, ...stated } = await assetOf(report, ref, ctx, true)
+    return stated
+  }
   if (!read) {
     const file = await headOf(place.file)
     if (file === undefined) return { ref, state: 'missing' }
     if (file === false || file.size > READ_BYTES_LIMIT || sniffed(file.head) !== mediaTypeOf(place.file)) return { ref, state: 'refused' }
     return { ref, state: 'available', size: file.size }
   }
-  const got = await ctx.read('tower/shown/<id>/<path>', { id: report.session, path: place.file })
+  const got = await readOf(report, place.file, ctx)
   if (isApiError(got)) return got.code === 'not_found' ? { ref, state: 'missing' } : { ref, state: 'refused' }
   const bytes = typeof got === 'string' ? new TextEncoder().encode(got) : (got as ReadBytes).bytes
   const type = mediaTypeOf(place.file)
@@ -365,7 +476,7 @@ type Page = { files: Embedded[]; loads: Load[]; imports: Readonly<Record<string,
  * never guessed at. Bytes are kept only when `keep` holds the page's handle and they fit what an export carries in all,
  * `budget` counting what earlier documents kept.
  */
-const pageOf = async (page: Shown, text: string, ctx: CallCtx, keep: boolean, budget: { kept: number }): Promise<Page> => {
+const pageOf = async (page: Wanted, text: string, ctx: CallCtx, keep: boolean, budget: { kept: number }): Promise<Page> => {
   const files = new Map<string, Embedded>()
   const loads: Load[] = []
   const queue: { file: string; below: string; text: string }[] = [{ file: page.target, below: 'page', text }]
@@ -398,12 +509,12 @@ const pageOf = async (page: Shown, text: string, ctx: CallCtx, keep: boolean, bu
         files.set(key, { ref, state: place.t, ...(place.t === 'remote' && { from: [at], ...(directive && { directive }) }) })
         continue
       }
-      const inside = await realInside(page.target, place.file)
+      const inside = await besideOf(page, place.file)
       if (inside !== true) {
-        files.set(key, inside === undefined ? { ref: key, state: 'missing' } : { ref: key, state: 'refused', reason: 'a link out of the page\'s folder' })
+        files.set(key, inside === undefined ? { ref: key, state: 'missing' } : { ref: key, state: 'refused', reason: 'kept' in page ? 'not an item of the page\'s collection' : 'a link out of the page\'s folder' })
         continue
       }
-      const read = await ctx.read('tower/shown/<id>/<path>', { id: page.session, path: place.file })
+      const read = await readOf(page, place.file, ctx)
       if (isApiError(read)) {
         files.set(key, read.code === 'not_found' ? { ref: key, state: 'missing' } : { ref: key, state: 'refused', reason: 'the tower would not read it' })
         continue
@@ -504,7 +615,7 @@ const binariesOf = async (p: Projection, ctx: CallCtx, kinds: ReadonlySet<Kind>)
   const versions = new Map<string, string>()
   for (const { document: d } of p.chosen.filter((c) => kinds.has(c.document.kind))) {
     const s = p.wanted.find((w) => w.handle === d.handle)!
-    const read = await ctx.read('tower/shown/<id>/<path>', { id: s.session, path: s.target })
+    const read = await readOf(s, s.target, ctx)
     if (isApiError(read)) return read.code === 'not_found' ? apiError('moved', `${nameOf(d)} is gone since it was listed. Preview again.`) : apiError('unavailable', `${nameOf(d)} can't be read: the tower would not read it.`)
     const bytes = typeof read === 'string' ? new TextEncoder().encode(read) : (read as ReadBytes).bytes
     if (d.kind !== 'image' || sniffed(bytes) === d.mediaType) files.set(d.handle, bytes)
@@ -528,8 +639,9 @@ const imagesOf = async (p: Projection, ctx: CallCtx) => {
  */
 const optedOf = (p: Projection, opted: string | undefined, kinds: ReadonlySet<Kind>) => {
   const reports = new Set<string>()
-  for (const h of new Set(opted ? opted.split(',') : [])) {
-    const d = p.chosen.find((c) => c.document.handle === h)?.document
+  for (const word of new Set(opted ? opted.split(',') : [])) {
+    const d = chosenNamed(p, word)
+    const h = d?.handle ?? word
     if (!d || !kinds.has(d.kind)) return apiError('invalid', `${d ? nameOf(d) : h} is no ${[...kinds].join(' or ')} document chosen in this export: --assets takes the handles of chosen reports and pages.`)
     reports.add(h)
   }
@@ -538,11 +650,16 @@ const optedOf = (p: Projection, opted: string | undefined, kinds: ReadonlySet<Ki
 
 const REPORTS_AND_PAGES: ReadonlySet<Kind> = new Set(['markdown', 'html'])
 
+/** The chosen document a word names: by its handle, or a kept item by any name `--documents` takes. */
+const chosenNamed = (p: Projection, word: string) =>
+  p.chosen.find((c) => c.document.handle === word || (c.document.kept !== undefined && namesKept(c.document.kept, word, p.project)))?.document
+
 /** The chosen pages whose files stay behind, each refused by name unless it is a chosen page that `--assets` doesn't also name. */
 const aloneOf = (p: Projection, alone: string | undefined, opted: ReadonlySet<string>) => {
   const pages = new Set<string>()
-  for (const h of new Set(alone ? alone.split(',') : [])) {
-    const d = p.chosen.find((c) => c.document.handle === h)?.document
+  for (const word of new Set(alone ? alone.split(',') : [])) {
+    const d = chosenNamed(p, word)
+    const h = d?.handle ?? word
     if (!d || d.kind !== 'html') return apiError('invalid', `${d ? nameOf(d) : h} is no page chosen in this export: --alone takes the handles of chosen pages.`)
     if (opted.has(h)) return apiError('invalid', `${nameOf(d)} is named in both --assets and --alone: choose one.`)
     pages.add(h)
