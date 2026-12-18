@@ -16,6 +16,7 @@ import { scene as fit } from './scenes/fit.js'
 import { scene as framePress } from './scenes/frame-press.js'
 import { scene as markdownEditor } from './scenes/markdown-editor.js'
 import { scene as menu } from './scenes/menu.js'
+import { scene as menuInDialog } from './scenes/menu-in-dialog.js'
 import { scene as tabs } from './scenes/tabs.js'
 import { scene as settings } from './scenes/settings.js'
 import { scene as shelf } from './scenes/shelf.js'
@@ -42,4 +43,4 @@ import { scene as writes } from './scenes/writes.js'
  */
 
 /** Every scene, in the playground's order: the elements, then the behaviors. @type {Scene[]} */
-export const SCENES = [menu, combobox, dialog, drawer, split, popover, toolbar, collapsible, choice, tabs, zoom, markdownEditor, settings, documentView, shelf, shown, slots, defined, tips, toasts, floorPicker, attach, ask, answer, writes, brief, fit, framePress, escapeOut]
+export const SCENES = [menu, combobox, dialog, drawer, split, popover, toolbar, collapsible, choice, tabs, zoom, markdownEditor, settings, documentView, shelf, shown, slots, defined, tips, toasts, floorPicker, attach, ask, answer, writes, brief, fit, framePress, escapeOut, menuInDialog]

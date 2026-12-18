@@ -7,8 +7,9 @@
  * `<tower-menu-button>`, its submenu, its action, its focus coming back and its subject said again on an opening for
  * the same one, and one opened from a button of the page's own by ↓ and ↑, typing, a checkbox item keeping it open;
  * `<tower-split>` stepped by its keys, its size written back and held as it narrows and widens, its grip naming its
- * sized pane; `<tower-dialog>` holding a frame, closed by an Escape pressed inside the frame (`passEscapeOut`); and
- * `<tower-popover>` beside a button redrawn the same way, opened by Enter and by a click, closed by Escape, its button
+ * sized pane; `<tower-dialog>` holding a frame, closed by an Escape pressed inside the frame (`passEscapeOut`);
+ * a `<tower-menu>` inside a `<tower-dialog>`, one Escape closing the menu alone though its `openchange` bubbles
+ * through the dialog, a second the dialog; and `<tower-popover>` beside a button redrawn the same way, opened by Enter and by a click, closed by Escape, its button
  * again, a press into a frame with no script and a press outside; `<tower-toolbar>` redrawn the same way, one tab stop
  * whose arrows move and wrap, its buttons' tips standing on the side its `data-tip-side` names, Tab leaving it and Shift+Tab coming back to the button focused last, Enter pressing it;
  * `<tower-collapsible>` redrawn the same way, folded
@@ -45,7 +46,7 @@
  * which the page says. Every theme the page is offered is drawn on a tower, the sandbox's at `/r/playground/`.
  *
  * `--shots` saves a PNG of the open combobox, the menu with its submenu, the menu a button opened, the split, the
- * dialog holding a frame, the open popover, the toolbar with a tip above it and below it, the unfolded collapsible, the toasts, the choice, the tabs, the markdown editor with its toolbar and its slash list, and a document outside the page, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
+ * dialog holding a frame, the menu open inside a dialog, the open popover, the toolbar with a tip above it and below it, the unfolded collapsible, the toasts, the choice, the tabs, the markdown editor with its toolbar and its slash list, and a document outside the page, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
  * (`rowPoint`), and `?bare` puts its frame at the window's top left, so a right-click lands on a row in either engine
  * without reading the page first.
  */
@@ -311,6 +312,12 @@ const ESCAPE_OUT = (shots: (name: string) => Step[]): Step[] => {
   return [READY, e('open'), { wait: 300 }, e('opened'), ...shots('escape-out'), { key: 'Escape' }, { wait: 500 }, e('closed'),
     e('openNative', true), { wait: 300 }, { key: 'Escape' }, { wait: 500 }, e('askedNative', true),
     e('openNative', false), { wait: 300 }, { key: 'Escape' }, { wait: 500 }, e('askedNative', false)]
+}
+
+const MENU_IN_DIALOG = (shots: (name: string) => Step[]): Step[] => {
+  const d = (step: string, ...args: unknown[]) => act('menu-in-dialog', step, ...args)
+  return [READY, d('open'), { wait: 300 }, d('focusMenu'), { key: 'Enter' }, { wait: 300 }, d('menuOpen'), ...shots('menu-in-dialog'),
+    { key: 'Escape' }, { wait: 500 }, d('menuClosed'), { key: 'Escape' }, { wait: 500 }, d('dialogClosed')]
 }
 
 const POPOVER = (shots: (name: string) => Step[]): Step[] => {
@@ -917,7 +924,7 @@ const DOCUMENT = (shots: (name: string) => Step[]): Step[] => {
   return [READY, d('ready'), d('subjects'), ...shots('document')]
 }
 
-const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF }
+const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {
