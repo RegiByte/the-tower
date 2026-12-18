@@ -9,6 +9,10 @@
 #
 # The main ruleset requires `check` and `swift` by name (a skipped `swift` passes): renaming either job leaves every
 # pull request waiting for a check that never reports, so a rename changes the ruleset too.
+#
+# `lib-ui` drives the tower's elements through the playground's scenes in headless Chrome (`npm run tool:lib-ui --
+# chrome`). It is allowed to fail and the ruleset doesn't require it, so a red run warns without blocking a merge; it
+# names the Chrome it ran in, and keeps the shots taken up to a failure. Its WebKit half needs a Mac and stays manual.
 name: ci
 on:
   pull_request:
@@ -53,6 +57,30 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           node .claude/skills/kb/tool/kb.mjs verify --since "origin/${{ github.base_ref }}" | grep ': suspect: ' | while IFS= read -r line; do echo "::warning title=kb suspect::${line#"${line%%[![:space:]]*}"}"; done || true
+
+  lib-ui:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    env:
+      CHROME: google-chrome
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: The Chrome it runs in
+        run: echo "::notice title=lib-ui ran in::$("$CHROME" --version)"
+      - name: The tower's elements in the playground, in headless Chrome
+        run: mkdir lib-ui-shots && npm run tool:lib-ui -- chrome --shots lib-ui-shots
+      - name: The shots taken up to a failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lib-ui-shots
+          path: lib-ui-shots
+          if-no-files-found: ignore
 
   changes:
     runs-on: ubuntu-latest
