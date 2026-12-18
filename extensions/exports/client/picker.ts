@@ -5,7 +5,7 @@ import type { Tower } from '/lib/client.js'
 import { listboxHtml, type ListboxEntry } from '/lib/elements.js'
 import { mediaTypeOf } from '/lib/files.js'
 import { loop, timers } from '/lib/machine.js'
-import { copyText, ICON } from '/lib/view.js'
+import { copyText, ICON, morphPanel } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import type { rowsOf } from '../history.ts'
 import { picker, runsOf, tally, PARTS, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
@@ -106,6 +106,11 @@ const style = `
   & .card { min-width: 0; display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: var(--sp-s); align-items: center; text-align: start; padding: var(--sp-xs) var(--sp-s); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); cursor: pointer; }
   & .card[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); background: color-mix(in oklab, var(--accent) 18%, var(--panel)); }
   & .card:disabled { cursor: default; }
+  & .card.outside { cursor: default; grid-template-rows: auto auto auto; }
+  & .card.outside :is(.thumb, strong) { opacity: .6; }
+  & .card .adds { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: var(--sp-2xs); padding-top: var(--sp-2xs); }
+  & .card .adds button { border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: none; color: var(--ink); cursor: pointer; padding: 0 var(--sp-s); font-size: var(--fs-xs); }
+  & .card .adds button:hover { background: var(--hover); }
   & .card:disabled :is(.thumb, strong) { opacity: .6; }
   & .card .thumb { grid-row: 1 / 3; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: var(--radius-s); background: var(--panel-2); overflow: hidden; color: var(--muted); }
   & .card .thumb img { width: 100%; height: 100%; object-fit: cover; }
@@ -222,9 +227,27 @@ const runHtml = (run: Run, rows: Rows) => {
     `<button type="button" class="drop" data-drop="${run.first}-${run.last}" aria-label="Remove ${name}">${ICON.close}</button></span>`
 }
 
+/** The turns that showed a document, each once, in order. */
+const turnsOf = (d: Document) => [...new Set(d.showings.map((s) => s.n))]
+/** `turn 4`, or `turns 3, 6`. */
+const turnsWord = (ns: number[]) => `${ns.length === 1 ? 'turn' : 'turns'} ${ns.join(', ')}`
 /** Where a document was shown, said as the card says it. */
-const shownIn = (d: Document) => `shown ${d.showings.length}× · ${d.showings.length === 1 ? 'turn' : 'turns'} ${[...new Set(d.showings.map((s) => s.n))].join(', ')}`
+const shownIn = (d: Document) => `shown ${d.showings.length}× · ${turnsWord(turnsOf(d))}`
 const BADGE = { current: 'Current copy', changed: 'Changed since shown', missing: 'Missing', unreadable: 'Can’t be read' }
+
+/**
+ * A browsed document none of whose showings is in the chosen turns: it can't be chosen, so it is no button, and each
+ * turn that showed it is a button that adds that turn.
+ */
+const outsideCardHtml = (d: Document) => {
+  const thumb = d.thumbnail && d.state !== 'missing' ? `<img src="${esc(d.thumbnail)}" alt="" loading="lazy">` : documentIcon(d)
+  const title = d.titles[0] ?? d.name
+  const turns = turnsOf(d)
+  return `<div class="card outside" data-outside="${esc(d.handle)}" role="group" aria-label="${esc(`${title}, shown in ${turnsWord(turns)}, outside the chosen turns`)}" title="${esc(d.where)}">` +
+    `<span class="thumb">${thumb}</span><strong>${esc(title)}</strong><span class="badge">Not in these turns</span>` +
+    `<small>Shown in ${turnsWord(turns)}</small>` +
+    `<span class="adds">${turns.map((n) => `<button type="button" data-add="${n}" aria-label="Add turn ${n} to the chosen turns">Add turn ${n}</button>`).join('')}</span></div>`
+}
 
 const cardHtml = (d: Document, chosen: boolean) => {
   const thumb = d.thumbnail && d.state !== 'missing' ? `<img src="${esc(d.thumbnail)}" alt="" loading="lazy">` : documentIcon(d)
@@ -353,12 +376,12 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       ? runsOf(selection.picked).map((run) => runHtml(run, rows)).join('') + '<button type="button" class="more" name="more"></button>'
       : '<span class="hint">Press a turn to choose it · Shift or Select range for a run</span>'
     fitRuns()
-    $('.travel').innerHTML = '<h3>What travels</h3>' + PARTS.map((key) => {
+    morphPanel($('.travel'), '<h3>What travels</h3>' + PARTS.map((key) => {
       const count = counts[key]
       return `<button type="button" class="pill" data-part="${key}" aria-pressed="${sent.includes(key)}"${count ? '' : ' disabled'}>${LABELS[key]}${key === 'timing' ? '' : ` <small>${count}</small>`}</button>`
-    }).join('') + '<button type="button" class="quiet" name="everything">Everything</button>'
+    }).join('') + '<button type="button" class="quiet" name="everything">Everything</button>')
     const docs = steps.offered(state)
-    $('.cards').innerHTML = docs.map((d) => cardHtml(d, d.selectable && state.picks.has(d.handle))).join('')
+    morphPanel($('.cards'), docs.map((d) => (steps.inTurns(state, d) ? cardHtml(d, d.selectable && state.picks.has(d.handle)) : outsideCardHtml(d))).join(''))
     $('.docs .note').textContent = state.documentsProblem ?? (docs.length ? '' : state.browsing ? 'This worker showed no documents.' : 'No documents were shown in these turns.')
     button('browse').textContent = state.browsing ? 'Only those shown in these turns' : 'Browse all shown by this worker'
     const going = steps.travelling(state).length
@@ -421,6 +444,13 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     root.querySelector<HTMLElement>(pill ? `[data-part="${pill.dataset.part}"]` : '[name="everything"]')?.focus()
   }
   $('.cards').onclick = (e) => {
+    const add = (e.target as Element).closest<HTMLElement>('[data-add]')
+    if (add) {
+      const handle = add.closest<HTMLElement>('[data-outside]')!.dataset.outside!
+      machine.dispatch({ type: 'addTurn', n: Number(add.dataset.add) })
+      root.querySelector<HTMLElement>(`[data-doc="${CSS.escape(handle)}"]`)?.focus()
+      return
+    }
     const card = (e.target as Element).closest<HTMLElement>('[data-doc]')
     if (!card) return
     const handle = card.dataset.doc!

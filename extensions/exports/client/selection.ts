@@ -117,6 +117,7 @@ export type PickerEvent<D extends Shown> =
   | { type: 'part'; part: Part }
   | { type: 'everything' }
   | { type: 'document'; handle: string }
+  | { type: 'addTurn'; n: number }
   | { type: 'browse' }
   | { type: 'shelf' }
   | { type: 'runs' }
@@ -151,10 +152,12 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
   type E = PickerEvent<D>
   type F = PickerEffect<D>
   const chosenTurns = (s: S) => context.turns.filter((t) => s.selection.picked.has(t.n))
+  /** Whether a document was shown in a chosen turn: only such a one can be chosen and travel. */
+  const inTurns = (s: S, d: D) => d.showings.some((x) => s.selection.picked.has(x.n))
   /** The documents the cards offer: those shown in the chosen turns, or every one the worker showed while browsing. */
-  const offered = (s: S) => (s.browsing ? s.documents : s.documents.filter((d) => d.showings.some((x) => s.selection.picked.has(x.n))))
+  const offered = (s: S) => (s.browsing ? s.documents : s.documents.filter((d) => inTurns(s, d)))
   /** The chosen documents that still travel: one shown only in turns no longer chosen leaves with them. */
-  const travelling = (s: S) => offered(s).filter((d) => d.selectable && s.picks.has(d.handle))
+  const travelling = (s: S) => offered(s).filter((d) => d.selectable && inTurns(s, d) && s.picks.has(d.handle))
   /** The parts chosen that the chosen turns hold: a part with nothing in them neither travels nor shows as chosen. */
   const parts = (s: S) => {
     const counts = tally(chosenTurns(s))
@@ -216,7 +219,13 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
     closed: (s) => [{ type: 'state', state: { ...s, preview: { t: 'closed' }, saving: undefined } }, { type: 'timer/cancel', id: 'preview' }],
     part: (s, { part }) => settle({ ...s, include: toggle(s.include, part) }),
     everything: (s) => settle({ ...s, include: new Set(PARTS) }),
-    document: (s, { handle }) => settle({ ...s, picks: toggle(s.picks, handle) }),
+    /** A document is chosen or let go; one outside the chosen turns can't be, until a turn that showed it is added. */
+    document: (s, { handle }) => {
+      const d = s.documents.find((x) => x.handle === handle)
+      return d && d.selectable && inTurns(s, d) ? settle({ ...s, picks: toggle(s.picks, handle) }) : []
+    },
+    /** A turn that showed a browsed document joins the selection, which makes the document choosable. */
+    addTurn: (s, { n }) => settle({ ...s, selection: { ...s.selection, picked: new Set([...s.selection.picked, n]), through: false } }),
     browse: (s) => settle({ ...s, browsing: !s.browsing }),
     shelf: (s) => [{ type: 'state', state: { ...s, shelf: !s.shelf } }, { type: 'draw' }],
     runs: (s) => [{ type: 'state', state: { ...s, runsOpen: !s.runsOpen } }, { type: 'draw' }],
@@ -276,5 +285,5 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       return [{ type: 'state', state: { ...done, saveProblem: message } }, { type: 'draw' }]
     },
   }
-  return { handlers, settle, offered, travelling, parts, chosenTurns }
+  return { handlers, settle, offered, travelling, inTurns, parts, chosenTurns }
 }
