@@ -38,10 +38,11 @@ since it is otherwise made on first use, and signals only for the config's own p
 never a wrong signal.
 A subscription resolves once watching, so each reader starts watching before its first read. FSEvents' "must
 rescan", which `fs.watch` never surfaced, is reported as an unknown change; a removed root, which parcel reports once
-and then goes silent on, as a failure. A removed root is unsubscribed once, a second after: on macOS parcel stops and
+and then goes silent on, as a failure. A removed root is unsubscribed once, a second after, and so is a watch closed
+once its root is gone, before it hears so (a page's folder removed closes its module folders' watches): on macOS parcel stops and
 releases that stream itself on its FSEvents thread just after handing the removal on, and an unsubscribe that reaches
 it meanwhile releases it twice and corrupts the heap (parcel-bundler/watcher#271, open; the tower crashed natively
-within a few removals). Until then a new subscription of that root waits, since parcel would hand it the stopped one. A
+within a few removals). Until each of a root's is done a new subscription of it waits, since parcel would hand it the stopped one. A
 folder removed and made again within one FSEvents batch (`rm -rf lib && mkdir lib`) reports no removal at all, only
 the root made (parcel-bundler/watcher#291, open): the watch usually goes on with the new folder by its path, but in
 about one probe in six it heard nothing more, and never ends either.
