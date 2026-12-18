@@ -50,7 +50,7 @@ const exported = (inlined: ReadonlyMap<string, ReadonlyMap<string, string>>, inc
   return html({
     callsign: 'JANK-22', selected, include: new Set(include), chosen: [{ document, text: TEXT }], images: new Map(),
     assets: { [document.handle]: [{ ref: './diff.png', state: 'available', size: 4 }, { ref: './gone.png', state: 'missing' }] },
-    inlined, markdown: '# md\n', markdownName: 'JANK-22-s1.md', user: 'Ada', zone: 'America/Sao_Paulo', locale: 'en-US', scheme: 'light', tokens: {}, lead,
+    inlined, pages: new Map(), markdown: '# md\n', markdownName: 'JANK-22-s1.md', user: 'Ada', zone: 'America/Sao_Paulo', locale: 'en-US', scheme: 'light', tokens: {}, lead,
   })
 }
 

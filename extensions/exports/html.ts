@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { palettes, type as faces } from '/lib/design.js'
 import { markdownCss, markdownHtml } from '/lib/markdown.js'
 import { scanned, type Asset, type Image } from './assets.ts'
+import type { Embedding } from './embed.ts'
 import { handleOf, pathless, type Document } from './files.ts'
 import type { history } from './history.ts'
 import { speaker } from './markdown.ts'
@@ -23,6 +24,8 @@ export type HtmlExport = {
   assets: Readonly<Record<string, Asset[]>>
   /** The images inlined in each opted-in report, as data: URIs by ref, by the report's handle. */
   inlined: ReadonlyMap<string, ReadonlyMap<string, string>>
+  /** Each chosen page as embedded, by its handle. */
+  pages: ReadonlyMap<string, Embedding>
   /** The Markdown export of the same input, byte for byte: offered for download and shown raw. */
   markdown: string
   markdownName: string
@@ -133,6 +136,8 @@ details > summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
 pre.plain { background: var(--sunk); padding: 8px 10px; border-radius: 4px; overflow: auto; font: 400 .8rem/1.5 var(--mono); white-space: pre-wrap; }
 .doc > .meta { margin-top: 4px; }
 .sheet { background: var(--panel); border: 1px solid var(--soft-line); border-radius: 10px; padding: 16px 20px; margin-top: 14px; }
+.sheet.page { padding: 0; overflow: hidden; }
+.sheet.page iframe { display: block; width: 100%; height: 80vh; border: 0; background: #fff; }
 .doc img.inlined, .md img.inlined { max-width: 100%; height: auto; display: block; }
 .image-ref { display: inline-block; padding: 1px 8px; border: 1px dashed var(--line-strong); border-radius: 4px; color: var(--muted); font-size: .85em; }
 html:not(.js) [data-copy-code] { display: none; }
@@ -250,19 +255,45 @@ const docHtml = ({ document: d, text }: Chosen[number], x: HtmlExport) => {
   const facts = [...(titles.length ? [esc(d.where)] : []), esc(d.kind), ...(d.size === undefined ? [] : [d.size + ' bytes']),
     `shown${times} in ${turns.map((n) => `<a href="#turn-${n}">#${n}</a>`).join(', ')}`,
     ...(titles.length > 1 ? [`also shown as ${titles.slice(1).map((t) => `“${esc(t)}”`).join(', ')}`] : []),
+    ...(d.kind === 'html' ? [lostLine(x.pages.get(d.handle)!)] : []),
     ...(d.state === 'changed' ? ['modified after it was shown: this is the file as it is now'] : [])]
   const uris = x.inlined.get(d.handle) ?? new Map<string, string>()
   const body = d.kind === 'markdown' ? reportHtml(text!, uris, x.assets[d.handle] ?? [])
     : d.kind === 'text' ? pre(text!.replace(/\n$/, ''))
       : d.kind === 'image' && x.images.has(d.handle) ? `<img class="inlined" src="${x.images.get(d.handle)}" alt="${esc(titles.at(-1) ?? d.name)}">`
         : d.kind === 'image' ? `<p class="meta">Not embedded: its bytes are no png, jpeg, gif, webp or avif image.</p>`
-        : d.kind === 'html' ? `<p class="meta">Not embedded yet: a ZIP export carries the page, with the files it loads.</p>`
+        : d.kind === 'html' ? frameOf(x.pages.get(d.handle)!, titleOf(d))
         : `<p class="meta">Not embedded: the tower reads only the types it knows for an export.</p>`
-  return `<section class="pane doc${d.kind === 'markdown' ? '' : ' wide'}" id="doc-${d.handle}"><h2>${titleOf(d)}</h2><p class="meta">${facts.join(' · ')}</p><div class="sheet">${body}</div></section>`
+  return `<section class="pane doc${d.kind === 'markdown' ? '' : ' wide'}" id="doc-${d.handle}"><h2>${titleOf(d)}</h2><p class="meta">${facts.join(' · ')}</p><div class="sheet${d.kind === 'html' ? ' page' : ''}">${body}</div></section>`
 }
+
+/**
+ * A page in a frame of its own: its text as `srcdoc`, so it inherits this document's policy and loads nothing; sandboxed
+ * to scripts alone, at an origin of its own, so it can't reach this document, navigate it, open windows or store
+ * anything. It loads when its pane is first shown.
+ */
+const frameOf = (page: Embedding, title: string) =>
+  `<iframe sandbox="allow-scripts" loading="lazy" title="${title}" srcdoc="${esc(page.html)}"></iframe>`
+
+/** What a page's facts line says of what it lost; the bar inside the page names each. */
+const lostLine = (page: Embedding) => page.lost.length ? `exported without ${plural(page.lost.length, 'thing')} it loads, named at its top` : 'everything it names is carried'
 
 /** A document's entry in the navigation: its title, wrapping, its file beneath when the title isn't the file. */
 const entryOf = (d: Document) => `<span class="title">${titleOf(d)}</span>${d.titles.some(pathless) ? `<span class="file">${esc(d.where)}</span>` : ''}`
+
+/**
+ * The export's policy: nothing loads, and only its own script runs. Each embedded page's scripts are named by hash, and
+ * its inline handlers too with `'unsafe-hashes'`, since a page's frame inherits this policy and runs only what it names;
+ * with pages, the `data:` fonts and media they were given may load. No host, no `'unsafe-inline'` script, no eval.
+ */
+const policyOf = (pages: ReadonlyMap<string, Embedding>) => {
+  const own = `'sha256-${createHash('sha256').update(SCRIPT).digest('base64')}'`
+  const scripts = [...new Set([...pages.values()].flatMap((p) => p.scripts))]
+  const handlers = [...new Set([...pages.values()].flatMap((p) => p.handlers))]
+  const media = pages.size ? ' font-src data:; media-src data:;' : ''
+  const scriptSrc = [own, ...scripts, ...(handlers.length ? ["'unsafe-hashes'", ...handlers] : [])].join(' ')
+  return `default-src 'none'; img-src data:;${media} style-src 'unsafe-inline'; script-src ${scriptSrc}; base-uri 'none'; form-action 'none'`
+}
 
 const base64 = (text: string) => Buffer.from(text, 'utf8').toString('base64')
 
@@ -282,8 +313,7 @@ export const html = (x: HtmlExport): string => {
   const current = `body:not(:has(.pane:target)) nav.toc a[href="#brief"], ${panes.map((id) => `body:has(#${id}:target) nav.toc a[href="#${id}"]`).join(', ')} { background: var(--panel); border-color: var(--line); box-shadow: inset 3px 0 0 var(--accent); font-weight: 700; }`
   const vars = { ...Object.fromEntries(Object.entries({ ...palettes[x.scheme], ...faces }).map(([k, v]) => [kebab(k), v])), ...x.tokens }
   const root = `:root { color-scheme: ${x.scheme}; ${Object.entries(vars).map(([k, v]) => `--${k}: ${v};`).join(' ')} }`
-  const hash = createHash('sha256').update(SCRIPT).digest('base64')
-  const csp = `default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-${hash}'; base-uri 'none'; form-action 'none'`
+  const csp = policyOf(x.pages)
   const range = x.selected.length ? `${plural(x.selected.length, 'turn')}: ${runsOf(x.selected.map((e) => e.n))}` : 'no turns'
   const span = x.include.has('timing') && x.selected.length ? ` · ${clock.span(x.selected[0].turn.startedAt, x.selected.at(-1)!.turn.startedAt)}` : ''
   return `<!doctype html>

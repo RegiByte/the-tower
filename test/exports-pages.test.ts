@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bare, cssRefs, loadsIn, mapped, moduleRefs, pageRefs, placeIn, scanOf } from '../extensions/exports/pages.ts'
+import type { Asset } from '../extensions/exports/assets.ts'
+import { embedPage, hashSource } from '../extensions/exports/embed.ts'
+import { bare, cssRefs, loadsIn, mapped, moduleRefs, pageRefs, placeIn, scanOf, type Load } from '../extensions/exports/pages.ts'
 
 test('a page lists the files it loads, never the places its links go', () => {
   const { refs } = pageRefs(`<!doctype html><html><head>
@@ -84,4 +86,53 @@ test('only a script\'s imports are modules: a stylesheet\'s @import is a file be
   assert.deepEqual(placeIn('/p/index.html', '/p/css/site.css', 'theme.css'), { t: 'file', file: '/p/css/theme.css', below: 'css/theme.css' })
   const page = pageRefs('<style>@import "local.css";</style><script type="module">import "three"</script>').refs
   assert.deepEqual(page.map((r) => [r.ref, r.module === true]), [['local.css', false], ['three', true]])
+})
+
+const bytes = (text: string) => new TextEncoder().encode(text)
+const embedded = (text: string, files: Asset[], carried: [string, string, string][], loads: Load[] = []) => embedPage({
+  target: '/lab/site/index.html', text, files, loads,
+  carried: new Map(carried.map(([below, type, body]) => [below, { type, bytes: bytes(body) }])),
+  tower: new Map([['/design.css', ':root { --ink: #111; }']]),
+})
+
+test('an embedded page has what it was given inlined where it names it, and every other reference as written', () => {
+  const page = embedded(`<!doctype html><html><head><link rel="stylesheet" href="css/site.css"><link rel="stylesheet" href="/design.css?v=2">
+<script src="js/app.js"></script></head><body><img src="img/a.png" srcset="img/a.png 1x, img/b.png 2x"><img src="https://cdn.example/x.png">
+<a href="next.html">next</a><iframe src="inner.html"></iframe></body></html>`, [
+    { ref: 'css/site.css', state: 'available' }, { ref: 'css/bg.png', state: 'available' }, { ref: '/design.css?v=2', state: 'outside' },
+    { ref: 'js/app.js', state: 'available' }, { ref: 'img/a.png', state: 'available' }, { ref: 'img/b.png', state: 'available' },
+    { ref: 'https://cdn.example/x.png', state: 'remote' }, { ref: 'inner.html', state: 'available' },
+  ], [
+    ['css/site.css', 'text/css', 'body { background: url(bg.png) } </style>'], ['css/bg.png', 'image/png', 'PNG'], ['js/app.js', 'text/javascript', 'const s = "</script>"'],
+    ['img/a.png', 'image/png', 'A'], ['inner.html', 'text/html', '<p>inner</p>'],
+  ])
+  assert.match(page.html, /<style>body \{ background: url\("data:image\/png;base64,UE5H"\) \} <\\\/style><\/style>/, 'a stylesheet inlined, its url() too, its end tag escaped')
+  assert.match(page.html, /<style>:root \{ --ink: #111; \}<\/style>/, 'the tower\'s design stylesheet carried')
+  assert.match(page.html, /<script>const s = "<\\\/script>"<\/script>/, 'a classic script inlined, its end tag escaped')
+  assert.match(page.html, /<img src="data:image\/png;base64,QQ==" srcset="data:image\/png;base64,QQ== 1x, img\/b.png 2x">/, 'a file not carried keeps its reference')
+  assert.match(page.html, /<a href="next.html">next<\/a><iframe src="inner.html">/, 'a link and a frame stay as written')
+  assert.deepEqual(page.lost, [
+    'img/b.png: left out of this export', 'https://cdn.example/x.png: loads online: not in this file',
+    'inner.html: carried, but an HTML export inlines only images, fonts, media, stylesheets and classic scripts it names',
+  ])
+  assert.match(page.html, /<body><div role="note"[^>]*>.*This page is exported without 3 things it loads:/, 'the bar opens the body')
+})
+
+test('an embedded page names exactly the scripts and handlers it runs, and a deferred script still runs after parsing', () => {
+  const page = embedded(`<html><head><script src="late.js" defer></script><script type="importmap">{"imports":{}}</script>
+<script type="application/json">{"data":1}</script></head><body onload="go(&quot;a&#39;&#x21;&quot;)"><p>text</p>
+<script>
+  inline()\r\n</script></body></html>`, [{ ref: 'late.js', state: 'available' }], [['late.js', 'text/javascript', 'late()']], [{ kind: 'fetch', file: 'page', line: 3 }])
+  assert.match(page.html, /<script>\n {2}inline\(\)\n<\/script><script>late\(\)<\/script><\/body>/, 'moved to the end of the body, line ends as the parser reads them')
+  assert.match(page.html, /<head><script type="importmap">/, 'gone from where it stood')
+  assert.deepEqual(page.scripts.toSorted(), [hashSource('{"imports":{}}'), hashSource('\n  inline()\n'), hashSource('late()')].toSorted(), 'no data block')
+  assert.deepEqual(page.handlers, [hashSource('go("a\'!")')], 'a handler as the browser decodes it')
+  assert.deepEqual(page.lost, [])
+  assert.match(page.html, /Its scripts load while running, and nothing here answers:.*fetch in the page, line 3/)
+})
+
+test('a page that loses nothing has no bar, and one with no body gets its bar after its head', () => {
+  assert.equal(embedded('<p>hi</p>', [], []).html, '<p>hi</p>')
+  const page = embedded('<!doctype html><head><title>t</title></head><p>hi</p>', [{ ref: 'x.png', state: 'missing' }], [])
+  assert.match(page.html, /^<!doctype html><head><title>t<\/title><\/head><div role="note".*x\.png: missing.*<\/div><p>hi<\/p>$/)
 })
