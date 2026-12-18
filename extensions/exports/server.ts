@@ -4,7 +4,7 @@ import { workerNamed } from '/lib/board.js'
 import { mediaTypeOf } from '/lib/files.js'
 import type { Brief } from '/lib/brief.js'
 import { apiError, isApiError, READ_BYTES_LIMIT, type ApiError, type CallCtx, type Config, type ReadBytes, type Start, type StartCtx } from '/lib/extension.js'
-import { documentOf, lastShown, nameOf, placesOf, readsText, sealOf, shownIn, unsealed, type Document, type Found as Stated, type Shown } from './files.ts'
+import { documentOf, lastShown, nameOf, placesOf, readsText, sealOf, shownIn, unsealed, type Document, type Found as Stated, type Kind, type Shown } from './files.ts'
 import { assetSeal, drawnRefs, realInside, EMBED_TOTAL_LIMIT, overTotal, placeOf, sniffed, versionOf, type Asset } from './assets.ts'
 import { history, rowsOf } from './history.ts'
 import { clockOf, html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
@@ -359,21 +359,30 @@ const unembeddable = (p: Projection) => {
 }
 
 /**
- * Each chosen image as a data: URI when its bytes are the image its name says, read through its session's showing
- * once, and sealed by those bytes: the file then holds what its seal vouches for. One the tower won't read refused by name.
+ * Each chosen file of `kinds` as read through its session's showing once, and sealed by its bytes: the file then holds
+ * what its seal vouches for. An image's bytes are kept only when they are the image its name says, so an svg, which the
+ * tower reads as text, never is. One the tower won't read is refused by name.
  */
-const imagesOf = async (p: Projection, ctx: CallCtx) => {
-  const images = new Map<string, string>()
+const binariesOf = async (p: Projection, ctx: CallCtx, kinds: ReadonlySet<Kind>) => {
+  const files = new Map<string, Uint8Array>()
   const versions = new Map<string, string>()
-  for (const { document: d } of p.chosen.filter((c) => c.document.kind === 'image')) {
+  for (const { document: d } of p.chosen.filter((c) => kinds.has(c.document.kind))) {
     const s = p.wanted.find((w) => w.handle === d.handle)!
     const read = await ctx.read('tower/shown/<id>/<path>', { id: s.session, path: s.target })
     if (isApiError(read)) return read.code === 'not_found' ? apiError('moved', `${nameOf(d)} is gone since it was listed. Preview again.`) : apiError('unavailable', `${nameOf(d)} can't be read: the tower would not read it.`)
-    const { type, bytes } = read as ReadBytes
-    if (sniffed(bytes) === type) images.set(d.handle, dataUri(type, bytes))
+    const bytes = typeof read === 'string' ? new TextEncoder().encode(read) : (read as ReadBytes).bytes
+    if (d.kind !== 'image' || sniffed(bytes) === d.mediaType) files.set(d.handle, bytes)
     versions.set(d.handle, versionOf(bytes))
   }
-  return { images, versions }
+  return { files, versions }
+}
+
+/** Each chosen image as a data: URI when its bytes are the image its name says, sealed by its bytes. */
+const imagesOf = async (p: Projection, ctx: CallCtx) => {
+  const read = await binariesOf(p, ctx, new Set(['image']))
+  if (isApiError(read)) return read
+  const types = new Map(p.chosen.map(({ document: d }) => [d.handle, d.mediaType]))
+  return { images: new Map([...read.files].map(([h, bytes]) => [h, dataUri(types.get(h)!, bytes)])), versions: read.versions }
 }
 
 /** The reports whose images an export inlines, each refused by name unless it is a chosen markdown report. */
