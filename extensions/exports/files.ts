@@ -152,9 +152,12 @@ export const documentOf = (shown: Shown, found: Found): Document => {
 /** A showing's title that names no path: one that does would write the path into the export. */
 export const pathless = (title: string) => !/[\\/]/.test(title)
 
-/** A shown file as a refusal names it: by the title it was last shown with, its folder hint and handle beside. */
+/**
+ * A shown file as a refusal names it: by the first title it was shown with that holds no path, as the picker's card
+ * names it, its folder hint and handle beside.
+ */
 export const nameOf = (d: Pick<Shown, 'titles' | 'where' | 'handle'>) => {
-  const title = d.titles.filter(pathless).at(-1)
+  const title = d.titles.find(pathless)
   return title === undefined ? `${d.where} (${d.handle})` : `${title} (${d.where}, ${d.handle})`
 }
 
