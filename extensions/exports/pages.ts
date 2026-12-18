@@ -1,10 +1,15 @@
 import path from 'node:path'
 
+/** The policy directive a page's load of a file is held to, for the kinds an export may let load online. */
+export type Directive = 'script-src' | 'style-src' | 'font-src' | 'img-src' | 'media-src'
+
 /**
  * A reference a file makes to another, as written, and what makes it: an attribute, a CSS rule or an import; `module`
- * when a script imports it as a module, whose name an import map may resolve.
+ * when a script imports it as a module, whose name an import map may resolve; `directive`, the policy directive its
+ * load is held to, when it is a script, a stylesheet, a font, an image or media (a frame, an object or a manifest
+ * has none).
  */
-export type Ref = { ref: string; via: string; module?: true }
+export type Ref = { ref: string; via: string; module?: true; directive?: Directive }
 
 /**
  * Something a script loads while it runs, which no reading of the page can name: the export can carry nothing for it,
@@ -78,17 +83,19 @@ export const tagsOf = (html: string) => {
 /** The files a stylesheet loads: its `@import`s and every `url()`. */
 export const cssRefs = (css: string): Ref[] => {
   const text = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const faces = [...text.matchAll(/@font-face\s*\{[^}]*\}/g)].map((m) => [m.index, m.index + m[0].length])
+  const inFace = (at: number) => faces.some(([from, to]) => at >= from && at < to)
   return [
-    ...[...text.matchAll(/@import\s+(?:url\(\s*)?["']?([^"')\s;]+)/g)].map((m) => ({ ref: m[1], via: '@import' })),
-    ...[...text.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)/g)].map((m) => ({ ref: m[1] ?? m[2] ?? m[3], via: 'url()' })),
+    ...[...text.matchAll(/@import\s+(?:url\(\s*)?["']?([^"')\s;]+)/g)].map((m): Ref => ({ ref: m[1], via: '@import', directive: 'style-src' })),
+    ...[...text.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)/g)].map((m): Ref => ({ ref: m[1] ?? m[2] ?? m[3], via: 'url()', directive: inFace(m.index) ? 'font-src' : 'img-src' })),
   ].filter((r, _, all) => r.via === '@import' || !all.some((o) => o.via === '@import' && o.ref === r.ref))
 }
 
 /** The modules a script imports by a name written in it: `import … from`, `export … from`, a bare `import '…'` and `import('…')`. */
 export const moduleRefs = (js: string): Ref[] => [
-  ...[...js.matchAll(/(?:^|[;\n}])\s*(?:import|export)\s[^'"`;]*?\bfrom\s*["']([^"']+)["']/g)].map((m) => ({ ref: m[1], via: 'import', module: true as const })),
-  ...[...js.matchAll(/(?:^|[;\n}])\s*import\s*["']([^"']+)["']/g)].map((m) => ({ ref: m[1], via: 'import', module: true as const })),
-  ...[...js.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g)].map((m) => ({ ref: m[1], via: 'import()', module: true as const })),
+  ...[...js.matchAll(/(?:^|[;\n}])\s*(?:import|export)\s[^'"`;]*?\bfrom\s*["']([^"']+)["']/g)].map((m): Ref => ({ ref: m[1], via: 'import', module: true, directive: 'script-src' })),
+  ...[...js.matchAll(/(?:^|[;\n}])\s*import\s*["']([^"']+)["']/g)].map((m): Ref => ({ ref: m[1], via: 'import', module: true, directive: 'script-src' })),
+  ...[...js.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g)].map((m): Ref => ({ ref: m[1], via: 'import()', module: true, directive: 'script-src' })),
 ]
 
 /** What a script may load or need while it runs, by the words that do it. */
@@ -137,6 +144,29 @@ export const mapped = (specifier: string, imports: Readonly<Record<string, strin
   return prefix === undefined ? undefined : imports[prefix] + specifier.slice(prefix.length)
 }
 
+/** What a `<link rel=preload>` loads, by its `as`. */
+const PRELOADED: Record<string, Directive> = { script: 'script-src', style: 'style-src', font: 'font-src', image: 'img-src', audio: 'media-src', video: 'media-src', track: 'media-src' }
+
+/**
+ * The directive an element's attribute's load is held to: a script's `src`, a stylesheet, icon or preload link's
+ * `href`, an image, poster or background, media and its tracks; none for a frame, an object or anything else.
+ */
+const directiveOf = (name: string, attr: string, attrs: ReadonlyMap<string, string>): Directive | undefined => {
+  if (name === 'script' && attr === 'src') return 'script-src'
+  if (name === 'link' && attr === 'href') {
+    const rel = attrs.get('rel') ?? ''
+    if (/(?:^|\s)stylesheet(?:\s|$)/i.test(rel)) return 'style-src'
+    if (/(?:^|\s)modulepreload(?:\s|$)/i.test(rel)) return 'script-src'
+    if (/(?:^|\s)(?:icon|apple-touch-icon)(?:\s|$)/i.test(rel)) return 'img-src'
+    if (/(?:^|\s)preload(?:\s|$)/i.test(rel)) return PRELOADED[(attrs.get('as') ?? '').toLowerCase()]
+    return undefined
+  }
+  if (attr === 'poster' || attr === 'background') return 'img-src'
+  if (['img', 'image', 'input'].includes(name) && ['src', 'href', 'xlink:href'].includes(attr)) return 'img-src'
+  if (['video', 'audio', 'source', 'track'].includes(name) && attr === 'src') return 'media-src'
+  return undefined
+}
+
 /** A `srcset`'s candidates' addresses: split where a comma is followed by space or follows a descriptor, so a `data:` address keeps its comma. */
 const candidates = (srcset: string) => srcset.split(/,\s+|(?<=\s[\d.]+[wx])\s*,\s*/).map((c) => c.trim().split(/\s+/)[0]).filter(Boolean)
 
@@ -153,8 +183,9 @@ export const pageRefs = (html: string): Scanned => {
     if (name === 'base' && attrs.has('href')) loads.push({ kind: 'a <base href>, which moves every relative reference elsewhere', file: 'page', line: linesBefore(html, html.search(/<base\b/i)) + 1 })
     if (NAVIGATING.has(name)) continue
     for (const [attr, value] of attrs) {
-      if (LOADING.has(attr) && !(name === 'link' && !LOADED_LINK.test(attrs.get('rel') ?? ''))) refs.push({ ref: value.trim(), via: `<${name} ${attr}>` })
-      if (attr === 'srcset' || attr === 'imagesrcset') for (const ref of candidates(value)) refs.push({ ref, via: `<${name} ${attr}>` })
+      const directive = directiveOf(name, attr, attrs)
+      if (LOADING.has(attr) && !(name === 'link' && !LOADED_LINK.test(attrs.get('rel') ?? ''))) refs.push({ ref: value.trim(), via: `<${name} ${attr}>`, ...(directive && { directive }) })
+      if (attr === 'srcset' || attr === 'imagesrcset') for (const ref of candidates(value)) refs.push({ ref, via: `<${name} ${attr}>`, directive: 'img-src' })
       if (attr === 'style') refs.push(...cssRefs(value).map((r) => ({ ...r, via: `style ${r.via}` })))
     }
   }
