@@ -3,13 +3,23 @@ import { test } from 'node:test'
 import { dependenciesOf, placesOf, unsealed } from '../extensions/exports/files.ts'
 
 test('a shown file is named by as few of its folders as tell it apart', () => {
-  const places = placesOf(['/lab/site/index.html', '/lab/demo/index.html', '/lab/reports/audit.md', '/a/x/notes.md', '/b/x/notes.md'])
+  const places = placesOf(['/lab/site/index.html', '/lab/demo/index.html', '/lab/reports/audit.md', '/a/x/notes.md', '/b/x/notes.md'], '/home/someone')
   assert.deepEqual(Object.fromEntries(places), {
     '/lab/site/index.html': 'site/index.html',
     '/lab/demo/index.html': 'demo/index.html',
     '/lab/reports/audit.md': 'audit.md',
     '/a/x/notes.md': 'a/x/notes.md',
     '/b/x/notes.md': 'b/x/notes.md',
+  })
+})
+
+test('a shown file is never named by the home folder, which holds the user name', () => {
+  const places = placesOf(['/home/someone/notes.md', '/home/someone/p/notes.md', '/home/someone/q/a.md', '/tmp/q/a.md'], '/home/someone')
+  assert.deepEqual(Object.fromEntries(places), {
+    '/home/someone/notes.md': '~/notes.md',
+    '/home/someone/p/notes.md': 'p/notes.md',
+    '/home/someone/q/a.md': '~/q/a.md',
+    '/tmp/q/a.md': 'tmp/q/a.md',
   })
 })
 
