@@ -59,12 +59,12 @@ const whyNot = (a: Asset, carried: boolean) => {
 }
 
 /** The kinds of runtime load that reach the network from an embedded page all the same: no policy or sandbox flag closes them. */
-const OPEN = new Set(['WebRTC', 'a preconnect or dns-prefetch hint'])
+const OPEN = new Set(['WebRTC', 'a preconnect, dns-prefetch or prerender hint'])
 
 const loadLine = (l: Load) => `${l.kind} in ${l.file === 'page' ? 'the page' : l.file}, line ${l.line}${OPEN.has(l.kind) ? ': can still reach the network' : ''}`
 
-/** A `<link>` that only hints the browser to open a connection ahead: it reaches the host it names whatever the policy says, and nothing offline needs it. */
-const HINT = /(?:^|\s)(?:preconnect|dns-prefetch)(?:\s|$)/i
+/** A `<link>` that only hints the browser to connect, look up or load a page ahead: it reaches the host it names whatever the policy says, and nothing offline needs it. */
+const HINT = /(?:^|\s)(?:preconnect|dns-prefetch|prerender)(?:\s|$)/i
 
 /**
  * The block an `@import`'s conditions put around the sheet it imports: its `layer` or `layer(name)`, its `supports(…)`
@@ -92,7 +92,7 @@ const barOf = (lost: readonly string[], loads: readonly Load[]) => {
  * names it plainly (a stylesheet as `<style>`, its `@import`s and `url()`s followed; a classic script as inline text,
  * a deferred one moved to the end of the body so it still runs after the page is parsed; an image, font or media file
  * as a `data:` address), the tower's own files the same way, and every other reference kept as written, which the
- * export's policy then blocks. A hint to connect ahead (`preconnect`, `dns-prefetch`) is dropped, since it would reach its
+ * export's policy then blocks. A hint to connect ahead (`preconnect`, `dns-prefetch`, `prerender`) is dropped, since it would reach its
  * host whatever the policy says. What the page loses is listed, and written in a bar at the top of its body. The hashes
  * are of the scripts and handlers the embedded text holds, so the policy around it lets exactly those run.
  */

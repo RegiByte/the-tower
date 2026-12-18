@@ -104,7 +104,7 @@ const RUNTIME: [string, RegExp][] = [
   ['eval or new Function', /\beval\s*\(|\bnew\s+Function\s*\(/],
   ['storage', /\b(?:localStorage|sessionStorage|indexedDB)\b/],
   ['WebRTC', /\bRTCPeerConnection\b/],
-  ['a preconnect or dns-prefetch hint', /\b(?:preconnect|dns-prefetch)\b/],
+  ['a preconnect, dns-prefetch or prerender hint', /\b(?:preconnect|dns-prefetch|prerender)\b/],
 ]
 
 /** What a script loads while it runs, each kind once per line, `file` naming where it is. */
