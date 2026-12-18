@@ -31,6 +31,7 @@ test('a shown file is never named by a folder its namesakes share, such as anoth
     '/Volumes/disk/x/a.md': 'x/a.md',
     '/Volumes/disk/y/a.md': 'y/a.md',
   })
+  assert.equal(placesOf(['/a/b/n.md', '/x/a/b/n.md'], '/Users/someone').get('/a/b/n.md'), './a/b/n.md')
 })
 
 test('a file is changed against the worker\'s latest showing, whatever the selection', () => {
