@@ -132,6 +132,7 @@ import { MEDIA_TYPES, mediaTypeOf, THUMBNAIL_TYPES, UNKNOWN_TYPE } from '../shar
 import { tagOf } from '../shared/tags.ts'
 import { headlineOf, titled, type Headline } from '../shared/titles.ts'
 import { realBeside, shelfFiles, shelfServes, shownReach } from '../shelf.ts'
+import { bundledPage, hasModuleScript, type ModuleRead } from './shown-modules.ts'
 import { readConfig as readConfigFile } from '../system.ts'
 import { logFileOf, readLog, turnEvents } from '../tail.ts'
 import { landingOf, WorktreeError } from '../worktrees.ts'
@@ -835,7 +836,15 @@ export const httpServer = defineResource({
             : reportStat(reach.pages, file)
       if (found.t === 'gone') return failed('not_found', `"${file}" is gone`)
       if (found.t === 'refused') return failed('refused', found.why)
-      return { t: 'file', file }
+      return { t: 'file', file, shownBy: id }
+    }
+
+    /** A module file as the shown read serves it to a page `id` showed: a JavaScript file `shownFile` serves, read as text. */
+    const shownModule = (id: string, file: string): ReturnType<ModuleRead> => {
+      const reply = shownFile(id, file)
+      if (reply.t === 'json') return { t: 'refused', why: (reply.body as ApiError).message }
+      if (mediaTypeOf(file) !== 'text/javascript') return { t: 'refused', why: `"${path.basename(file)}" is no JavaScript file, the only kind of module bundled here` }
+      return { t: 'module', text: readFileSync(file, 'utf8') }
     }
 
     /** A file the session showed, as `shownFile` serves it, drawn small (`thumbnailOf`): an image of a type `sips` reads. */
@@ -961,6 +970,17 @@ export const httpServer = defineResource({
         ? serveBytes(res, file, sandboxed(file), (f) => readFileSync(f, 'utf8') + FRAME_KEYS_TAG)
         : serveFile(res, file, sandboxed(file))
 
+    /**
+     * A file the shown read serves, sandboxed: an html page loaded as a page with its local module scripts bundled into
+     * it (`bundledPage`), since at the null origin it runs at no module beside it would load; any other file as written.
+     */
+    const serveShown = async (req: http.IncomingMessage, res: http.ServerResponse, file: string, id: string) => {
+      if (mediaTypeOf(file) !== 'text/html' || scriptRead(req)) return serveSandboxed(req, res, file)
+      const text = readFileSync(file, 'utf8')
+      const page = hasModuleScript(text) ? await bundledPage(text, { file, base: `/shown/${id}`, read: (f) => shownModule(id, f) }) : text
+      serveBytes(res, file, sandboxed(file), () => page + FRAME_KEYS_TAG)
+    }
+
     /** Bytes a read made, sent as they are with their type, under the headers a shown file of that type gets. */
     const serveMade = (res: http.ServerResponse, { type, bytes }: ReadBytes) =>
       res.writeHead(200, { 'content-type': type, 'content-length': bytes.byteLength, ...FRESH, ...sandboxedAs(type) }).end(bytes)
@@ -1029,8 +1049,11 @@ export const httpServer = defineResource({
     /** What a read is asked: its path's named groups, decoded (an optional group that didn't match is `undefined`), its query parsed, and who reads. */
     type Asked<Q> = { params: Record<string, string | undefined>; query: Q; caller: Caller }
 
-    /** What a read answers: a body sent as JSON, its status an error's when it is one; or a file, served sandboxed. */
-    type ReadReply = { t: 'json'; body: unknown; headers?: http.OutgoingHttpHeaders } | { t: 'file'; file: string }
+    /**
+     * What a read answers: a body sent as JSON, its status an error's when it is one; or a file, served sandboxed, with
+     * `shownBy`, the session whose shown read serves it, when that read's pages are served with their modules bundled.
+     */
+    type ReadReply = { t: 'json'; body: unknown; headers?: http.OutgoingHttpHeaders } | { t: 'file'; file: string; shownBy?: string }
 
     const json = (body: unknown): ReadReply => ({ t: 'json', body })
 
@@ -1038,7 +1061,7 @@ export const httpServer = defineResource({
 
     /** A read's reply over HTTP: a file sandboxed as the request loads it, a page or a script's read. */
     const write = (req: http.IncomingMessage, res: http.ServerResponse, reply: ReadReply) => {
-      if (reply.t === 'file') return serveSandboxed(req, res, reply.file)
+      if (reply.t === 'file') return reply.shownBy === undefined ? serveSandboxed(req, res, reply.file) : serveShown(req, res, reply.file, reply.shownBy)
       if (reply.headers) setHeaders(res, reply.headers)
       send(res, reply.body)
     }
