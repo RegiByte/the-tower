@@ -25,7 +25,8 @@ type Document = {
   where: string
   titles: string[]
   showings: { n: number; at: number }[]
-  state: 'current' | 'changed' | 'missing'
+  state: 'current' | 'changed' | 'missing' | 'unreadable'
+  problem?: string
   selectable: boolean
   thumbnail?: string
 }
@@ -73,11 +74,13 @@ const style = `
   & .tools button { padding: var(--sp-2xs) var(--sp-s); }
   & input[type=search] { flex: 1 1 7rem; min-width: 0; background: var(--panel); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius-control); padding: var(--sp-xs) var(--sp-s); }
   & .found { color: var(--muted); font-size: var(--fs-xs); }
-  & .banner { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-s); padding: var(--sp-xs) var(--sp-s); border-radius: var(--radius-control); background: var(--panel-2); border-inline-start: 3px solid var(--accent); }
+  & .banner { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-s); padding: 0 var(--sp-s); border-radius: var(--radius-control); background: var(--panel-2); border-inline-start: 3px solid var(--accent); }
   & .runs { display: flex; gap: var(--sp-xs); overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
-  & .runs:empty { display: none; }
+  & :is(.runs, .banner) { box-sizing: border-box; height: calc(var(--control) + var(--sp-xs)); flex: none; }
+  & .runs { align-items: center; }
+  & .runs .hint { color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; }
   & .run { flex: none; display: inline-flex; align-items: center; max-width: 22rem; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--panel-2); }
-  & .run button { border: 0; background: none; color: var(--ink); cursor: pointer; padding: var(--sp-2xs) var(--sp-s); border-radius: var(--radius-pill); min-height: var(--control); }
+  & .run button { border: 0; background: none; color: var(--ink); cursor: pointer; padding: 0 var(--sp-s); border-radius: var(--radius-pill); height: calc(var(--control) - 2px); }
   & .run .go { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .run .go small { color: var(--muted); }
   & .run .drop { padding-inline: var(--sp-xs); color: var(--muted); display: inline-grid; place-items: center; }
@@ -111,7 +114,7 @@ const style = `
   & .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--sp-xs); max-height: 7.5rem; overflow-y: auto; scrollbar-width: thin; }
   & .cards:empty { display: none; }
   & .card { min-width: 0; display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: var(--sp-s); align-items: center; text-align: start; padding: var(--sp-xs) var(--sp-s); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); cursor: pointer; }
-  & .card[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
+  & .card[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); background: color-mix(in oklab, var(--accent) 18%, var(--panel)); }
   & .card:disabled { cursor: default; }
   & .card:disabled :is(.thumb, strong) { opacity: .6; }
   & .card .thumb { grid-row: 1 / 3; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: var(--radius-s); background: var(--panel-2); overflow: hidden; color: var(--muted); }
@@ -121,7 +124,7 @@ const style = `
   & .card small { grid-column: 2 / 4; color: var(--muted); font-size: var(--fs-xs); }
   & .badge { font-size: var(--fs-xs); padding: 0 var(--sp-xs); border-radius: var(--radius-s); background: var(--panel-2); color: var(--muted); white-space: nowrap; }
   & .badge.changed { color: var(--working-text); }
-  & .badge.missing { color: var(--broken-text); }
+  & .badge:is(.missing, .unreadable) { color: var(--broken-text); }
   & .preview header { display: flex; align-items: center; gap: var(--sp-s); }
   & .preview header h3 { margin: 0; font-size: var(--fs-xs); color: var(--muted); font-weight: 700; flex: 1; }
   & .preview pre { flex: 1; min-height: 0; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--sp-s) var(--sp-m); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); color: var(--ink); font: var(--fs-xs)/1.5 var(--mono); transition: opacity .15s; }
@@ -204,15 +207,15 @@ const runHtml = (run: Run, rows: Rows) => {
 
 /** Where a document was shown, said as the card says it. */
 const shownIn = (d: Document) => `shown ${d.showings.length}× · ${d.showings.length === 1 ? 'turn' : 'turns'} ${[...new Set(d.showings.map((s) => s.n))].join(', ')}`
-const BADGE = { current: 'Current copy', changed: 'Changed since shown', missing: 'Missing' }
+const BADGE = { current: 'Current copy', changed: 'Changed since shown', missing: 'Missing', unreadable: 'Can’t be read' }
 
 const cardHtml = (d: Document, chosen: boolean) => {
   const thumb = d.thumbnail && d.state !== 'missing' ? `<img src="${esc(d.thumbnail)}" alt="" loading="lazy">` : documentIcon(d)
   const title = d.titles[0] ?? d.name
-  const unsupported = d.state !== 'missing' && !d.selectable
+  const unsupported = (d.state === 'current' || d.state === 'changed') && !d.selectable
   const badge = unsupported ? `<span class="badge">Can’t export yet</span>` : `<span class="badge ${d.state}">${BADGE[d.state]}</span>`
-  return `<button type="button" class="card" data-doc="${esc(d.handle)}" aria-pressed="${chosen}"${d.selectable ? '' : ' disabled'} title="${esc(d.where)}">` +
-    `<span class="thumb">${thumb}</span><strong>${esc(title)}</strong>${badge}<small>${esc(d.where !== d.name ? `${d.where} · ${shownIn(d)}` : shownIn(d))}</small></button>`
+  return `<button type="button" class="card" data-doc="${esc(d.handle)}" aria-pressed="${chosen}"${d.selectable ? '' : ' disabled'} title="${esc(d.problem ?? d.where)}">` +
+    `<span class="thumb">${thumb}</span><strong>${esc(title)}</strong>${badge}<small>${esc(d.problem ?? (d.where !== d.name ? `${d.where} · ${shownIn(d)}` : shownIn(d)))}</small></button>`
 }
 
 const html = (index: Index) => `<style>${style}</style>
@@ -299,11 +302,14 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     const counts = tally(chosenRows)
     list.setAttribute('value', JSON.stringify([...state.picked].sort((a, b) => a - b).map(String)))
     $('.banner').hidden = !state.through
+    $('.runs').hidden = state.through
     button('through').disabled = state.anchor === undefined
     button('through').setAttribute('aria-pressed', String(state.through))
     button('conversation').disabled = state.anchor === undefined
     button('clear').disabled = !state.picked.size
-    $('.runs').innerHTML = runsOf(state.picked).map((run) => runHtml(run, rows)).join('')
+    $('.runs').innerHTML = state.picked.size
+      ? runsOf(state.picked).map((run) => runHtml(run, rows)).join('')
+      : '<span class="hint">Press a turn to choose it · Shift or Select range for a run</span>'
     $('.travel').innerHTML = '<h3>What travels</h3>' + PARTS.map(({ key, label }) => {
       const count = counts[key]
       return `<button type="button" class="pill" data-part="${key}" aria-pressed="${include.has(key)}"${count ? '' : ' disabled'}>${label}${key === 'timing' ? '' : ` <small>${count}</small>`}</button>`

@@ -7,6 +7,7 @@
     "verbs.markdown",
     "client.picker.js#openPicker",
     "client.selection.js#gestures",
+    "client.selection.js#runsOf",
     "words.turns",
     "words.turns.--session",
     "words.turns.positional.0.session",
