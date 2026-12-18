@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { realpath, stat } from 'node:fs/promises'
+import { realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { Lexer, Marked } from 'marked'
 import { message } from './markdown.ts'
@@ -127,15 +127,16 @@ export const assetSeal = (report: string, ref: string, bytes: Uint8Array) => ({
 })
 
 /**
- * Whether a file a report points at may be embedded: a regular file inside the report's real folder, in no hidden
- * folder, since the shown read's rule is by path and a link beside the report may lead anywhere. Undefined when it
- * isn't there at all; false when it can't be told, a link loop or a folder the tower can't enter among them.
+ * Whether a file a report points at may be embedded: inside the report's real folder once its links are followed, in no
+ * hidden folder. The shown read refuses a link out of a report's folder only while no shown html page pulls the file in
+ * too, since a page's links are followed. Undefined when it isn't there at all; false when it can't be told, a link loop
+ * or a folder the tower can't enter among them.
  */
 export const realInside = async (report: string, file: string): Promise<boolean | undefined> => {
   try {
     const real = await realpath(file)
     const rel = path.relative(await realpath(path.dirname(report)), real)
-    return !rel.startsWith('..') && !path.isAbsolute(rel) && !rel.split(path.sep).some((part) => part.startsWith('.')) && (await stat(real)).isFile()
+    return !rel.startsWith('..') && !path.isAbsolute(rel) && !rel.split(path.sep).some((part) => part.startsWith('.'))
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code
     return code === 'ENOENT' || code === 'ENOTDIR' ? undefined : false
