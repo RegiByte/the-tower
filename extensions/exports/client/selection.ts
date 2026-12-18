@@ -70,8 +70,8 @@ export type Assets = Record<string, Asset[]>
 /** What the picker reads of a shown document: which turns showed it, and whether it can travel. */
 export type Shown = { handle: string; selectable: boolean; showings: { n: number }[] }
 
-/** The formats an export is written in, each its own verb over the same selection. */
-export const FORMATS = ['markdown', 'html'] as const
+/** The formats an export is written in, each its own verb over the same selection; a ZIP's preview is `exports/bundle`. */
+export const FORMATS = ['markdown', 'html', 'zip'] as const
 export type Format = (typeof FORMATS)[number]
 
 /**
@@ -103,15 +103,18 @@ export type Preview =
   | { t: 'idle' }
   | { t: 'stale'; key: string; text?: string; assets?: Assets; notice?: string }
   | { t: 'fetching'; key: string; text?: string; assets?: Assets; notice?: string }
-  | { t: 'ready'; key: string; text: string; assets: Assets; seal?: string; at: number; notice?: string }
+  | { t: 'ready'; key: string; text: string; assets: Assets; seal?: string; at: number; bundle?: Bundle; notice?: string }
   | { t: 'refused'; key: string; text?: string; assets?: Assets; message: string }
   | { t: 'closed' }
 
+/** What a ZIP's preview says of the archive: its file's name, every file it holds with its size, and its own size. */
+export type Bundle = { filename: string; files: { path: string; size: number }[]; size: number }
+
 /**
  * A save on its way: the text previewed when Save was pressed and the request it was for, so its answer is checked
- * against what was pressed however the preview has moved on since.
+ * against what was pressed however the preview has moved on since; for a ZIP, the archive its preview described.
  */
-export type Saving = { key: string; text: string; format: Format }
+export type Saving = { key: string; text: string; format: Format; bundle?: Bundle }
 
 /**
  * The picker: the selection, what travels with it, the documents offered and whose images go along, how much of them
@@ -121,7 +124,7 @@ export type Picker<D extends Shown> = {
   selection: Selection
   include: Set<Part>
   picks: Set<string>
-  /** The chosen Markdown reports whose images an HTML export inlines. */
+  /** The chosen Markdown reports whose images an HTML export inlines, or a ZIP carries. */
   images: Set<string>
   format: Format
   look?: Look
@@ -143,8 +146,10 @@ export type Picker<D extends Shown> = {
 export type MarkdownRequest = { session: string; digest: string; turns: string; include: string; documents: string; zone: string; locale: string; attribution?: false }
 /** What `exports/html` is asked for: the same, the reports whose images go along, and the look to write it with. */
 export type HtmlRequest = MarkdownRequest & { assets?: string; scheme: Look['scheme']; tokens: Record<string, string> }
-/** A request tagged by the format, so its verb follows: `exports/<format>`. */
-export type Request = { format: 'markdown'; input: MarkdownRequest } | { format: 'html'; input: HtmlRequest }
+/** What `exports/bundle` and the `exports/zip` read are asked for: the Markdown's request and the reports whose images go along. */
+export type BundleRequest = MarkdownRequest & { assets?: string }
+/** A request tagged by the format, so its verb follows: `exports/<format>`, a ZIP's `exports/bundle`. */
+export type Request = { format: 'markdown'; input: MarkdownRequest } | { format: 'html'; input: HtmlRequest } | { format: 'zip'; input: BundleRequest }
 
 export type PickerEvent<D extends Shown> =
   | Gesture
@@ -166,11 +171,12 @@ export type PickerEvent<D extends Shown> =
   | { type: 'documents'; documents: D[] }
   | { type: 'documentsFailed'; message: string }
   | { type: 'settled'; key: string }
-  | { type: 'previewed'; key: string; text: string; assets: Assets; seal?: string; at: number }
+  | { type: 'previewed'; key: string; text: string; assets: Assets; seal?: string; at: number; bundle?: Bundle }
   | { type: 'previewFailed'; key: string; message: string }
   | { type: 'save' }
   | { type: 'retry' }
   | { type: 'saved'; key: string; text: string; filename: string }
+  | { type: 'savedBundle'; key: string; bytes: Blob }
   | { type: 'saveFailed'; key: string; code?: string; message: string }
 
 export type PickerEffect<D extends Shown> =
@@ -180,7 +186,7 @@ export type PickerEffect<D extends Shown> =
   | { type: 'fetchPreview'; key: string; request: Request }
   | { type: 'fetchDocuments' }
   | { type: 'save'; key: string; request: Request; seal?: string; at: number }
-  | { type: 'download'; format: Format; filename: string; text: string }
+  | { type: 'download'; format: Format; filename: string; body: string | Blob }
   | { type: 'remember'; format: Format }
 
 /** How long the selection rests before the preview is asked for again. */
@@ -202,8 +208,10 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
   const assetsOf = (s: S): Assets => (s.preview.t === 'idle' || s.preview.t === 'closed' ? {} : s.preview.assets ?? {})
   /** Whether a report's images can go along: one of them is available. */
   const imageable = (images: Asset[] = []) => images.some((a) => a.state === 'available')
-  /** The travelling reports whose images go along: only in HTML, which inlines them, and only those that can. */
-  const imaged = (s: S) => (s.format === 'html' ? travelling(s).filter((d) => s.images.has(d.handle) && imageable(assetsOf(s)[d.handle])) : [])
+  /** Whether the format takes a report's images along: HTML inlines them, a ZIP carries them. */
+  const takesImages = (format: Format) => format !== 'markdown'
+  /** The travelling reports whose images go along: only in a format that takes them, and only those that can. */
+  const imaged = (s: S) => (takesImages(s.format) ? travelling(s).filter((d) => s.images.has(d.handle) && imageable(assetsOf(s)[d.handle])) : [])
   /** The parts chosen that the chosen turns hold: a part with nothing in them neither travels nor shows as chosen. */
   const parts = (s: S) => {
     const counts = tally(chosenTurns(s))
@@ -220,6 +228,7 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
     }
     if (s.format === 'markdown') return { format: 'markdown', input }
     const assets = imaged(s).map((d) => d.handle).join(',')
+    if (s.format === 'zip') return { format: 'zip', input: { ...input, ...(assets && { assets }) } }
     return { format: 'html', input: { ...input, ...(assets && { assets }), scheme: s.look.scheme, tokens: s.look.tokens } }
   }
   const textOf = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.text)
@@ -277,18 +286,22 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       const d = s.documents.find((x) => x.handle === handle)
       return d && d.selectable && inTurns(s, d) ? settle({ ...s, picks: toggle(s.picks, handle) }) : []
     },
-    /** A report's images go along, choosing the report with them, or stay; only an HTML export takes them. */
+    /** A report's images go along, choosing the report with them, or stay; only HTML and a ZIP take them. */
     images: (s, { handle }) => {
       const d = s.documents.find((x) => x.handle === handle)
-      if (s.format !== 'html' || !d?.selectable || !inTurns(s, d) || !imageable(assetsOf(s)[handle])) return []
+      if (!takesImages(s.format) || !d?.selectable || !inTurns(s, d) || !imageable(assetsOf(s)[handle])) return []
       if (imaged(s).includes(d)) return settle({ ...s, images: toggle(s.images, handle) })
       return settle({ ...s, images: new Set([...s.images, handle]), picks: new Set([...s.picks, handle]) })
     },
     /**
-     * The format changes, and the picker opens in it next time: the other format's text is no preview of this one, so
-     * none shows until this one is written.
+     * The format changes: the other format's text is no preview of this one, so none shows until this one is written.
+     * The picker opens in Markdown or HTML as last chosen, never in a ZIP, which is chosen each time.
      */
-    format: (s, { format }) => (s.format === format || s.preview.t === 'closed' ? [] : [...settle({ ...s, format, preview: { t: 'idle' } }), { type: 'remember', format }]),
+    format: (s, { format }) => {
+      if (s.format === format || s.preview.t === 'closed') return []
+      const next = settle({ ...s, format, preview: { t: 'idle' } })
+      return format === 'zip' ? next : [...next, { type: 'remember', format }]
+    },
     /** The page's look as it is now: kept, and an HTML preview written with another look is written again. */
     look: (s, { look }) => {
       const next = { ...s, look }
@@ -310,10 +323,10 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       if (p.t !== 'stale' || p.key !== key) return []
       return [{ type: 'state', state: { ...s, preview: { ...p, t: 'fetching' } } }, { type: 'fetchPreview', key, request: requestOf(s)! }, { type: 'draw' }]
     },
-    previewed: (s, { key, text, assets, seal, at }) => {
+    previewed: (s, { key, text, assets, seal, at, bundle }) => {
       const p = s.preview
       if (p.t !== 'fetching' || p.key !== key) return []
-      return [{ type: 'state', state: { ...s, preview: { t: 'ready', key, text, assets, seal, at, notice: p.notice } } }, { type: 'draw' }]
+      return [{ type: 'state', state: { ...s, preview: { t: 'ready', key, text, assets, seal, at, ...(bundle && { bundle }), notice: p.notice } } }, { type: 'draw' }]
     },
     previewFailed: (s, { key, message }) => {
       const p = s.preview
@@ -326,7 +339,7 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       const p = s.preview
       if (p.t !== 'ready' || s.saving) return []
       return [
-        { type: 'state', state: { ...s, saving: { key: p.key, text: p.text, format: s.format }, saveProblem: undefined } },
+        { type: 'state', state: { ...s, saving: { key: p.key, text: p.text, format: s.format, ...(p.bundle && { bundle: p.bundle }) }, saveProblem: undefined } },
         { type: 'save', key: p.key, request: requestOf(s)!, seal: p.seal, at: p.at },
         { type: 'draw' },
       ]
@@ -341,13 +354,22 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       if (text === s.saving.text) {
         // The notice that asked for this save has been acted on.
         const preview: Preview = s.preview.t === 'ready' ? { ...s.preview, notice: undefined } : s.preview
-        return [{ type: 'state', state: { ...done, preview } }, { type: 'download', format: s.saving.format, filename, text }, { type: 'draw' }]
+        return [{ type: 'state', state: { ...done, preview } }, { type: 'download', format: s.saving.format, filename, body: text }, { type: 'draw' }]
       }
       const why = s.selection.picked.has(context.turns.length)
         ? 'The export changed since the preview: the worker’s latest turn, chosen here, may still be running.'
         : 'The export changed since the preview.'
       if (s.preview.t !== 'idle' && s.preview.key === key) return refetch(done, why)
       return [{ type: 'state', state: { ...done, saveProblem: 'The export changed since its preview, so nothing was saved: save again.' } }, { type: 'draw' }]
+    },
+    /**
+     * A ZIP's bytes are saved as they come: the tower wrote them only because the preview's seal, which covers the text
+     * and every file carried, still held. The name is the one the preview gave as Save was pressed.
+     */
+    savedBundle: (s, { key, bytes }) => {
+      if (s.preview.t === 'closed' || s.saving?.key !== key) return []
+      const preview: Preview = s.preview.t === 'ready' ? { ...s.preview, notice: undefined } : s.preview
+      return [{ type: 'state', state: { ...s, saving: undefined, preview } }, { type: 'download', format: 'zip', filename: s.saving.bundle!.filename, body: bytes }, { type: 'draw' }]
     },
     /** A save refused because a chosen document changed since the preview previews again, with what changed. */
     saveFailed: (s, { key, code, message }) => {

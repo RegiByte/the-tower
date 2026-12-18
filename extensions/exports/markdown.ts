@@ -6,6 +6,9 @@ import type { history } from './history.ts'
 type History = ReturnType<typeof history>
 type Step = History[number]['turn']['steps'][number]
 type Chosen = { document: Document; text?: string }[]
+type Entry = Chosen[number]
+/** What a chosen document's section of the appendix holds below its heading and facts. */
+export type Body = (entry: Entry) => string[]
 
 export const speaker = (name: string) => /^[\p{L}\p{N}_-]+$/u.test(name) ? name : 'Worker'
 const stamp = (at: number) => new Date(at).toISOString()
@@ -43,7 +46,7 @@ export const message = (text: string) => {
 const anchorOf = (handle: string) => 'doc-' + handle
 
 /** A link's text, kept from closing the link or opening markup. */
-const plain = (text: string) => text.replace(/[\\[\]<>`*_&]/g, '\\$&')
+export const plain = (text: string) => text.replace(/[\\[\]<>`*_&]/g, '\\$&')
 
 const activity = (step: Step, include: ReadonlySet<string>, chosen: ReadonlySet<string>): string[] => {
   const timing = include.has('timing')
@@ -77,7 +80,8 @@ const demoted = (text: string, by: number) =>
 
 const plural = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's')
 
-const appendix = ({ document: d, text }: Chosen[number]): string[] => {
+/** A chosen document's section as it opens: its anchor, where it is, what it is, and the titles it was shown with. */
+const sectionHead = (d: Document): string[] => {
   const turns = [...new Set(d.showings.map((s) => s.n))]
   const facts = [d.kind, 'shown ' + plural(d.showings.length, 'time') + ' in turn' + (turns.length === 1 ? ' ' : 's ') + turns.join(', '),
     ...(d.size === undefined ? [] : [d.size + ' bytes']),
@@ -85,14 +89,21 @@ const appendix = ({ document: d, text }: Chosen[number]): string[] => {
   const blocks = ['<a id="' + anchorOf(d.handle) + '"></a>', '### ' + plain(d.where), '*' + facts.join(' · ') + '*']
   const titles = d.titles.filter(pathless)
   if (titles.length) blocks.push('Shown as ' + titles.map((t) => '“' + plain(t.replace(/\s+/g, ' ')) + '”').join(', '))
-  if (d.kind === 'markdown') {
-    if (d.dependencies?.length) blocks.push('Relative images this report uses, not included:', d.dependencies.map((dep) => '- ' + verbatim1(dep)).join('\n'))
-    blocks.push(demoted(message(text!), 3))
-  } else if (d.kind === 'text') blocks.push(fenced(text!.replace(/\n$/, ''), langOf(d.name)))
-  else if (d.kind === 'image') blocks.push('*Image not embedded: Markdown carries text only.*')
-  else blocks.push('*Not embedded: the tower reads a file\'s text for an export only for the text types it knows by extension, and ' + plain(d.name) + ' is not one of them.*')
   return blocks
 }
+
+/** A report's text, already escaped, set below its section's heading, after the relative images it uses that are `left` out. */
+export const reportBlocks = (left: string[], escaped: string): string[] => [
+  ...(left.length ? ['Relative images this report uses, not included:', left.map((dep) => '- ' + verbatim1(dep)).join('\n')] : []),
+  demoted(escaped, 3),
+]
+
+/** A document as Markdown carries it: a report's text, a text file fenced, an image or any other file named only. */
+export const textBody: Body = ({ document: d, text }) =>
+  d.kind === 'markdown' ? reportBlocks(d.dependencies ?? [], message(text!))
+    : d.kind === 'text' ? [fenced(text!.replace(/\n$/, ''), langOf(d.name))]
+      : d.kind === 'image' ? ['*Image not embedded: Markdown carries text only.*']
+        : ['*Not embedded: the tower reads a file\'s text for an export only for the text types it knows by extension, and ' + plain(d.name) + ' is not one of them.*']
 
 /** Inline code holding any text, its fence longer than any backtick run inside. */
 const verbatim1 = (text: string) => {
@@ -102,8 +113,8 @@ const verbatim1 = (text: string) => {
   return fence + ' ' + text.replace(/\n/g, ' ') + ' ' + fence
 }
 
-/** The export: its title, `lead`'s blocks under it, then the turns and the chosen documents. */
-export const markdown = (callsign: string, user: string, selected: History, include: ReadonlySet<string>, chosen: Chosen, lead: string[]): string => {
+/** The export written with `body` for each chosen document: its title, `lead`'s blocks under it, then the turns and the documents. */
+export const writtenWith = (body: Body) => (callsign: string, user: string, selected: History, include: ReadonlySet<string>, chosen: Chosen, lead: string[]): string => {
   const handles = new Set(chosen.map((c) => c.document.handle))
   const worker = speaker(callsign)
   const blocks = ['# ' + worker + ' · Tower session', ...lead]
@@ -123,6 +134,9 @@ export const markdown = (callsign: string, user: string, selected: History, incl
     }
     if (blocks.length === heading) blocks.push('*No activity in the selected categories.*')
   }
-  if (chosen.length) blocks.push('## Documents', ...chosen.flatMap(appendix))
+  if (chosen.length) blocks.push('## Documents', ...chosen.flatMap((entry) => [...sectionHead(entry.document), ...body(entry)]))
   return blocks.join('\n\n') + '\n'
 }
+
+/** The Markdown export: text only. */
+export const markdown = writtenWith(textBody)
