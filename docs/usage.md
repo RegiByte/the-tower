@@ -192,12 +192,21 @@ details are fenced. Tower.app opens a macOS save panel for a save. An ongoing tu
 recorded by preview time. A fork exports the worker's own turns. Your prompts carry your name (the config's
 `user.name`, else User), a peer's its callsign, in both formats and in `tower x exports turns`.
 
+Both formats open with an attribution line under the title, so a reader who has never heard of the tower can tell
+where the file came from: *Exported from the tower v2.59.0 by Ada · Dec 18, 2026, 12:16 PM GMT-3 ·
+github.com/owner/tower*. The release is the checkout's own as `git describe --tags` names it, and the link its `origin`
+remote's web address, so a fork names itself; a checkout whose `origin` has no web address (a local path) gets no
+link, and with no `user.name` the line names no one. The moment is written in your zone and locale. It is fixed when
+the preview is written, so saving writes the text you read. **Attribution**, beside the **What travels** pills, leaves
+the whole line out; it is on each time the picker opens.
+
 From a terminal, list the turn numbers, then set `session` to the ID on the first line.
 
 ```sh
 tower x exports turns HOLMES-42
 tower x exports markdown "$session" --turns 1,3-5 > excerpt.md
 tower x exports markdown "$session" --from 2 --through 4 --include prompts,answers
+tower x exports markdown "$session" --turns 1,3-5 --attribution=false > excerpt.md
 ```
 
 Without a range the export includes every saved turn. Pass the printed `--digest` to keep the original list,
@@ -224,7 +233,10 @@ extension (`.txt`, `.json`, `.csv`, `.yaml`, `.css`, `.js` and the common source
 HTML pages can't be exported yet. A missing or unreadable file, a text file over 20 MB, an HTML page or a file not
 shown in the range is refused by the title it was shown with. A file the tower can't read is marked in `documents`, and an export that leaves it out isn't
 affected. For a client that previews before saving, the verb's reply carries a `seal`: an export given it is refused
-if a chosen file changed or went in between, so the saved file is the preview.
+if a chosen file changed or went in between, so the saved file is the preview. The reply also carries `at`, the moment
+its attribution line names (now, unless given): a save sends it back as `--at`. `--zone` and `--locale` write that
+moment in a zone and locale of your choice, as the HTML export's times are, and `--attribution=false` leaves the line
+out.
 
 The same selection exports as one HTML file that opens from disk with no tower and no network:
 

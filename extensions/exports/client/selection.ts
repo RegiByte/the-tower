@@ -93,7 +93,8 @@ export const tally = (turns: Turn[]): Record<Part, number> => ({
 
 /**
  * The preview's life: nothing to write (`idle`); the request changed and waits a moment to settle (`stale`), the last
- * text still shown; asked of the tower (`fetching`); written, with the seal of the documents it read (`ready`); the
+ * text still shown; asked of the tower (`fetching`); written, with the seal of the documents it read and the moment its
+ * attribution line names, both sent back with a save so it writes the same text (`ready`); the
  * tower refused it (`refused`), until asked again; or the picker closed, and nothing is asked any more (`closed`). `key`
  * names the request a state is about; a `notice` says why a preview was fetched again, until the next one arrives.
  * `assets` are the chosen reports' images the last preview listed, kept until the next one lists them anew.
@@ -102,7 +103,7 @@ export type Preview =
   | { t: 'idle' }
   | { t: 'stale'; key: string; text?: string; assets?: Assets; notice?: string }
   | { t: 'fetching'; key: string; text?: string; assets?: Assets; notice?: string }
-  | { t: 'ready'; key: string; text: string; assets: Assets; seal?: string; notice?: string }
+  | { t: 'ready'; key: string; text: string; assets: Assets; seal?: string; at: number; notice?: string }
   | { t: 'refused'; key: string; text?: string; assets?: Assets; message: string }
   | { t: 'closed' }
 
@@ -124,6 +125,8 @@ export type Picker<D extends Shown> = {
   images: Set<string>
   format: Format
   look?: Look
+  /** Whether the export opens with the line saying it came from the tower. */
+  attributed: boolean
   source: boolean
   documents: D[]
   documentsProblem?: string
@@ -136,10 +139,10 @@ export type Picker<D extends Shown> = {
   saveProblem?: string
 }
 
-/** What `exports/markdown` is asked for. */
-export type MarkdownRequest = { session: string; digest: string; turns: string; include: string; documents: string }
+/** What `exports/markdown` is asked for: the selection, the clock its attribution line is written in, and that line left out. */
+export type MarkdownRequest = { session: string; digest: string; turns: string; include: string; documents: string; zone: string; locale: string; attribution?: false }
 /** What `exports/html` is asked for: the same, the reports whose images go along, and the look to write it with. */
-export type HtmlRequest = MarkdownRequest & { assets?: string; scheme: Look['scheme']; tokens: Record<string, string>; zone: string; locale: string }
+export type HtmlRequest = MarkdownRequest & { assets?: string; scheme: Look['scheme']; tokens: Record<string, string> }
 /** A request tagged by the format, so its verb follows: `exports/<format>`. */
 export type Request = { format: 'markdown'; input: MarkdownRequest } | { format: 'html'; input: HtmlRequest }
 
@@ -151,6 +154,7 @@ export type PickerEvent<D extends Shown> =
   | { type: 'images'; handle: string }
   | { type: 'format'; format: Format }
   | { type: 'look'; look: Look }
+  | { type: 'attribution' }
   | { type: 'source' }
   | { type: 'addTurn'; n: number }
   | { type: 'browse' }
@@ -162,7 +166,7 @@ export type PickerEvent<D extends Shown> =
   | { type: 'documents'; documents: D[] }
   | { type: 'documentsFailed'; message: string }
   | { type: 'settled'; key: string }
-  | { type: 'previewed'; key: string; text: string; assets: Assets; seal?: string }
+  | { type: 'previewed'; key: string; text: string; assets: Assets; seal?: string; at: number }
   | { type: 'previewFailed'; key: string; message: string }
   | { type: 'save' }
   | { type: 'retry' }
@@ -175,7 +179,7 @@ export type PickerEffect<D extends Shown> =
   | TimerEffect<PickerEvent<D>>
   | { type: 'fetchPreview'; key: string; request: Request }
   | { type: 'fetchDocuments' }
-  | { type: 'save'; key: string; request: Request; seal?: string }
+  | { type: 'save'; key: string; request: Request; seal?: string; at: number }
   | { type: 'download'; format: Format; filename: string; text: string }
   | { type: 'remember'; format: Format }
 
@@ -205,16 +209,18 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
     const counts = tally(chosenTurns(s))
     return PARTS.filter((p) => s.include.has(p) && counts[p] > 0)
   }
-  /** The request the state asks for, or none while no turn or no part is chosen, or an HTML one before the page's look is read. */
+  /** The request the state asks for, or none while no turn or no part is chosen, or before the page's look is read. */
   const requestOf = (s: S): Request | undefined => {
     const turns = runsOf(s.selection.picked).map(({ first, last }) => (first === last ? `${first}` : `${first}-${last}`)).join(',')
     const include = parts(s).join(',')
-    if (!turns || !include) return undefined
-    const input = { session: context.session, digest: context.digest, turns, include, documents: travelling(s).map((d) => d.handle).join(',') }
+    if (!turns || !include || !s.look) return undefined
+    const input: MarkdownRequest = {
+      session: context.session, digest: context.digest, turns, include, documents: travelling(s).map((d) => d.handle).join(','),
+      zone: s.look.zone, locale: s.look.locale, ...(!s.attributed && { attribution: false as const }),
+    }
     if (s.format === 'markdown') return { format: 'markdown', input }
-    if (!s.look) return undefined
     const assets = imaged(s).map((d) => d.handle).join(',')
-    return { format: 'html', input: { ...input, ...(assets && { assets }), scheme: s.look.scheme, tokens: s.look.tokens, zone: s.look.zone, locale: s.look.locale } }
+    return { format: 'html', input: { ...input, ...(assets && { assets }), scheme: s.look.scheme, tokens: s.look.tokens } }
   }
   const textOf = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.text)
   const keptAssets = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.assets)
@@ -288,6 +294,7 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       const next = { ...s, look }
       return JSON.stringify(requestOf(next)) === JSON.stringify(requestOf(s)) ? [{ type: 'state', state: next }] : settle(next)
     },
+    attribution: (s) => settle({ ...s, attributed: !s.attributed }),
     source: (s) => [{ type: 'state', state: { ...s, source: !s.source } }, { type: 'draw' }],
     /** A turn that showed a browsed document joins the selection, which makes the document choosable. */
     addTurn: (s, { n }) => settle({ ...s, selection: { ...s.selection, picked: new Set([...s.selection.picked, n]), through: false } }),
@@ -303,10 +310,10 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       if (p.t !== 'stale' || p.key !== key) return []
       return [{ type: 'state', state: { ...s, preview: { ...p, t: 'fetching' } } }, { type: 'fetchPreview', key, request: requestOf(s)! }, { type: 'draw' }]
     },
-    previewed: (s, { key, text, assets, seal }) => {
+    previewed: (s, { key, text, assets, seal, at }) => {
       const p = s.preview
       if (p.t !== 'fetching' || p.key !== key) return []
-      return [{ type: 'state', state: { ...s, preview: { t: 'ready', key, text, assets, seal, notice: p.notice } } }, { type: 'draw' }]
+      return [{ type: 'state', state: { ...s, preview: { t: 'ready', key, text, assets, seal, at, notice: p.notice } } }, { type: 'draw' }]
     },
     previewFailed: (s, { key, message }) => {
       const p = s.preview
@@ -320,7 +327,7 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       if (p.t !== 'ready' || s.saving) return []
       return [
         { type: 'state', state: { ...s, saving: { key: p.key, text: p.text, format: s.format }, saveProblem: undefined } },
-        { type: 'save', key: p.key, request: requestOf(s)!, seal: p.seal },
+        { type: 'save', key: p.key, request: requestOf(s)!, seal: p.seal, at: p.at },
         { type: 'draw' },
       ]
     },
