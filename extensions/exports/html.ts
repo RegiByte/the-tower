@@ -3,7 +3,7 @@ import { palettes, type as faces } from '/lib/design.js'
 import { markdownCss, markdownHtml } from '/lib/markdown.js'
 import { scanned, type Asset, type Image } from './assets.ts'
 import type { Embedding, LeftBehind } from './embed.ts'
-import { handleOf, pathless, type Document } from './files.ts'
+import { handleOf, keptAs, pathless, type Document } from './files.ts'
 import type { history } from './history.ts'
 import { speaker } from './markdown.ts'
 
@@ -260,7 +260,7 @@ const docHtml = ({ document: d, text }: Chosen[number], x: HtmlExport) => {
   const titles = d.titles.filter(pathless)
   const times = d.showings.length > turns.length ? ' ' + plural(d.showings.length, 'time') : ''
   const facts = [...(titles.length ? [esc(d.where)] : []), esc(d.kind), ...(d.size === undefined ? [] : [d.size + ' bytes']),
-    `shown${times} in ${turns.map((n) => `<a href="#turn-${n}">#${n}</a>`).join(', ')}`,
+    d.kept ? esc(keptAs(d.kept)) : `shown${times} in ${turns.map((n) => `<a href="#turn-${n}">#${n}</a>`).join(', ')}`,
     ...(titles.length > 1 ? [`also shown as ${titles.slice(1).map((t) => `“${esc(t)}”`).join(', ')}`] : []),
     ...(d.kind === 'html' && x.pages.get(d.handle)!.lost.length ? [lostLine(x.pages.get(d.handle)!)] : []),
     ...(d.state === 'changed' ? ['modified after it was shown: this is the file as it is now'] : [])]

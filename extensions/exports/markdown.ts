@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { Marked, type Token, type Tokens } from 'marked'
 import { langOf } from '/lib/files.js'
-import { handleOf, pathless, type Document } from './files.ts'
+import { handleOf, keptAs, pathless, type Document } from './files.ts'
 import type { history } from './history.ts'
 
 type History = ReturnType<typeof history>
@@ -173,12 +173,12 @@ const plural = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's')
 /** A chosen document's section as it opens: its anchor, where it is, what it is, and the titles it was shown with. */
 const sectionHead = (d: Document): string[] => {
   const turns = [...new Set(d.showings.map((s) => s.n))]
-  const facts = [d.kind, 'shown ' + plural(d.showings.length, 'time') + ' in turn' + (turns.length === 1 ? ' ' : 's ') + turns.join(', '),
+  const facts = [d.kind, d.kept ? plain(keptAs(d.kept)) : 'shown ' + plural(d.showings.length, 'time') + ' in turn' + (turns.length === 1 ? ' ' : 's ') + turns.join(', '),
     ...(d.size === undefined ? [] : [d.size + ' bytes']),
     ...(d.state === 'changed' ? ['modified after it was shown: this is the file as it is now'] : [])]
   const blocks = ['<a id="' + anchorOf(d.handle) + '"></a>', '### ' + plain(d.where), '*' + facts.join(' · ') + '*']
   const titles = d.titles.filter(pathless)
-  if (titles.length) blocks.push('Shown as ' + titles.map((t) => '“' + plain(t.replace(/\s+/g, ' ')) + '”').join(', '))
+  if (titles.length) blocks.push((d.kept ? 'Titled ' : 'Shown as ') + titles.map((t) => '“' + plain(t.replace(/\s+/g, ' ')) + '”').join(', '))
   return blocks
 }
 

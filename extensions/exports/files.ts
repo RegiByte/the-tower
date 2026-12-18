@@ -27,7 +27,24 @@ export type Shown = {
 /** What the file is now, read through the session's showing: `modifiedAt` undefined once it is gone, `error` what the tower answered when it couldn't read it. */
 export type Found = { modifiedAt?: number; size?: number; text?: string; error?: string }
 
+/**
+ * Where a kept item lives: its floor (`_tower` for a tower-wide collection), its collection, its id, the tag the user
+ * and the workers call it by, and the worker that kept it, when one did.
+ */
+export type KeptPlace = { project: string; collection: string; id: string; tag: string; by?: string }
+
+/**
+ * A kept item an export offers: one file of a collection, read through the collection's read, never tied to a turn.
+ * `target` is its file, which only places what it names beside it; `showings` is always empty.
+ */
+export type Kept = Omit<Shown, 'session' | 'lastShownAt'> & { kept: KeptPlace }
+
+/** A document a selection asks for: a file the worker showed, or a kept item. */
+export type Wanted = Shown | Kept
+
 export type Document = Omit<Shown, 'session' | 'lastShownAt'> & {
+  /** A kept item's place, on a kept item only. @since 1.11 */
+  kept?: KeptPlace
   state: State
   selectable: boolean
   modifiedAt?: number
@@ -42,6 +59,10 @@ export type Document = Omit<Shown, 'session' | 'lastShownAt'> & {
 const TEXT_TYPES = new Set(['application/json', 'application/x-ndjson'])
 
 export const handleOf = (target: string) => 'd' + createHash('sha256').update(target).digest('hex').slice(0, 7)
+
+/** A kept item's handle: k and 7 hex of its place's hash, the same in every export. */
+export const keptHandleOf = ({ project, collection, id }: Pick<KeptPlace, 'project' | 'collection' | 'id'>) =>
+  'k' + createHash('sha256').update(`${project}/${collection}/${id}`).digest('hex').slice(0, 7)
 
 export const kindOf = (mediaType: string): Kind =>
   mediaType === 'text/markdown' ? 'markdown'
@@ -126,21 +147,37 @@ export const dependenciesOf = (text: string): string[] => imageRefs(text).filter
 export const documentOf = (shown: Shown, found: Found): Document => {
   const { session, lastShownAt, ...rest } = shown
   const state: State = found.error !== undefined ? 'unreadable' : found.modifiedAt === undefined ? 'missing' : found.modifiedAt > lastShownAt ? 'changed' : 'current'
+  return { ...rest, ...stateOf(shown.kind, state, found), ...(shown.kind === 'image' && { thumbnail: `/thumbnail/${session}${shown.target}` }) }
+}
+
+/**
+ * A kept item as an export offers it: current, or missing once it is no longer kept. It was never shown, so it is never
+ * changed since; an image's thumbnail is the item itself.
+ */
+export const keptDocumentOf = (kept: Kept, found: Found): Document => {
+  const state: State = found.error !== undefined ? 'unreadable' : found.modifiedAt === undefined ? 'missing' : 'current'
+  const { project, collection, id } = kept.kept
+  return { ...kept, ...stateOf(kept.kind, state, found), ...(kept.kind === 'image' && { thumbnail: `/collection/${project}/${collection}/${encodeURIComponent(id)}` }) }
+}
+
+/** What a document is now, in a state: its version by content when its text was read, else by modification time. */
+const stateOf = (kind: Kind, state: State, found: Found) => {
   const version = found.modifiedAt === undefined || found.error !== undefined ? undefined
     : found.text !== undefined ? 'h' + createHash('sha256').update(found.text).digest('hex').slice(0, 12)
       : 'm' + found.modifiedAt
   return {
-    ...rest,
     state,
     selectable: state === 'current' || state === 'changed',
     ...(found.error !== undefined && { problem: found.error }),
     ...(found.modifiedAt !== undefined && { modifiedAt: found.modifiedAt }),
     ...(found.size !== undefined && { size: found.size }),
     ...(version !== undefined && { version }),
-    ...(shown.kind === 'markdown' && found.text !== undefined && { dependencies: dependenciesOf(found.text) }),
-    ...(shown.kind === 'image' && { thumbnail: `/thumbnail/${session}${shown.target}` }),
+    ...(kind === 'markdown' && found.text !== undefined && { dependencies: dependenciesOf(found.text) }),
   }
 }
+
+/** Where a kept item was kept, as its section in an export says it. */
+export const keptAs = (k: KeptPlace) => `kept in ${k.collection} as ${k.tag}${k.by ? ' by ' + k.by : ''}`
 
 /** A showing's title that names no path: one that does would write the path into the export. */
 export const pathless = (title: string) => !/[\\/]/.test(title)

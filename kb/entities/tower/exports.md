@@ -2,12 +2,12 @@
 {
   "type": "container",
   "name": "Session exports",
-  "summary": "A bundled extension that writes a chosen slice of a worker's Brief, with the files it showed, as Markdown, one self-contained HTML file or a ZIP, previewed before it is saved and sealed so the saved file is the one previewed.",
+  "summary": "A bundled extension that writes a chosen slice of a worker's Brief, with the files it showed and any kept items chosen, as Markdown, one self-contained HTML file or a ZIP, previewed before it is saved and sealed so the saved file is the one previewed.",
   "in": "tower-core",
   "reviewed": "2026-12-18",
-  "refs": ["hub/extensions/exports/extension.json", "hub/extensions/exports/server.ts#start", "hub/extensions/exports/server.ts#projection", "hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#headOf", "hub/extensions/exports/assets.ts#realInside", "hub/docs/usage.md#L168-L366"],
+  "refs": ["hub/extensions/exports/extension.json", "hub/extensions/exports/server.ts#start", "hub/extensions/exports/server.ts#projection", "hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#headOf", "hub/extensions/exports/assets.ts#realInside", "hub/extensions/exports/server.ts#keptNamed", "hub/extensions/exports/server.ts#readOf", "hub/extensions/exports/files.ts#keptDocumentOf", "hub/docs/usage.md#L168-L366"],
   "links": [
-    { "to": "tower-server", "verb": "calls", "carries": "through its server's call context: the worker's conversations, the titles, sizes and times of the files it showed, those files' text or bytes through its showings, and the config's user name" }
+    { "to": "tower-server", "verb": "calls", "carries": "through its server's call context: the worker's conversations, the titles, sizes and times of the files it showed, those files' text or bytes through its showings, the board's kept items, their titles and their text or bytes through the collection read, and the config's user name" }
   ]
 }
 ---
@@ -18,7 +18,8 @@ files it showed and the config through the core's reads, so it reaches what a wo
 from disk itself only the [real path](ref:hub/extensions/exports/assets.ts#realInside) of each file a report or a
 page names, which must stay inside that document's own real folder, and, when a report's images aren't included,
 each image's size and first 16 bytes ([headOf](ref:hub/extensions/exports/server.ts#headOf)), after its real path is
-checked. Every byte an export carries is read through the core's shown read. Every format is drawn from one
+checked. Every byte an export carries is read through the core's shown read, or a kept item's collection read
+([readOf](ref:hub/extensions/exports/server.ts#readOf)). Every format is drawn from one
 [projection](ref:hub/extensions/exports/server.ts#projection): the turns a selection names, held to the digest of
 the turn index it was chosen from, the categories that travel, the chosen files as read now, the sender's clock and the
 attribution line.
@@ -47,6 +48,19 @@ and named by [as few folders as tell it apart](ref:hub/extensions/exports/files.
 Each export embeds at most 50 MB in all ([EMBED_TOTAL_LIMIT](ref:hub/extensions/exports/assets.ts#EMBED_TOTAL_LIMIT))
 and 20 MB from one file, the core's read limit ([READ_BYTES_LIMIT](ref:hub/src/shared/extensions.ts#READ_BYTES_LIMIT),
 applied by [tooLarge](ref:hub/extensions/exports/server.ts#tooLarge)).
+
+## Kept items
+
+A kept item ([[collections]]) is a document too, never tied to a turn. `documents` lists the items the worker kept, by
+the board's `keptBy` over the worker's sessions, after its shown files; `--documents` and `--assets` take any item in
+the tower by its `k` handle, its tag, `<collection>/<id>` or `<floor>/<collection>/<id>`
+([keptNamed](ref:hub/extensions/exports/server.ts#keptNamed)), and a tag several items share is refused. Its state is
+`current` or `missing`, never `changed`: nothing says what it held when kept
+([keptDocumentOf](ref:hub/extensions/exports/files.ts#keptDocumentOf)). Its target is its file, so the writers, the scan
+and the embed place what it names exactly as for a shown file; only a file beside it, another item of its collection,
+is read, through the collection read, which serves whole items, so a report's images are read whole even to be stated.
+Nothing is stored: the board says what is kept, by whom and when it last changed. The picker's **Add a kept item…**
+chooses one from a floor's collections, the worker's floor first, from the board the page holds.
 
 ## The picker
 
