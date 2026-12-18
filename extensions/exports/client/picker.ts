@@ -321,6 +321,11 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
           },
           (err: Error & { code?: string }) => dispatch({ type: 'saveFailed', key, code: err.code, message: err.message }))
       },
+      /**
+       * Runs once the save's round trip has checked the text against the preview, outside the press's user activation:
+       * Chrome, WebKit (Tower.app's download delegate included) and iOS Safari download a blob link clicked from script
+       * without one, so the check can sit between the press and the file.
+       */
       download: ({ filename, text }) => {
         const link = document.createElement('a')
         link.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
