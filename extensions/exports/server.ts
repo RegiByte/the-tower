@@ -13,7 +13,8 @@ import { markdown } from './markdown.ts'
 import { belowReport, bundleMarkdown, carriedPath } from './bundle.ts'
 import { datable, zip } from './zip.ts'
 import { bare, mapped, placeIn, scannable, scanOf, type Directive, type Load } from './pages.ts'
-import { embedPage, type Carried } from './embed.ts'
+import { embedPage, entryKey, moduleEntries, type Carried, type ModuleBundle } from './embed.ts'
+import { bundleModule } from './modules.ts'
 import { creditHtml, creditMarkdown, webUrlOf, type Credit, type Origin } from './credit.ts'
 
 type Selection = { session: string; digest?: string; from?: number; through?: number; turns?: string; include?: string }
@@ -324,8 +325,8 @@ const assetsOf = async (p: Projection, ctx: CallCtx, keep: ReadonlySet<string>) 
 /** Why a text file isn't carried when the tower's read of it replaced characters: its bytes would not be the file's. */
 const NOT_UTF8 = 'not UTF-8: the tower reads it as text, so its bytes can\'t be carried exactly'
 
-/** A page's files as a scan finds them, and what its scripts load while running. */
-type Page = { files: Embedded[]; loads: Load[] }
+/** A page's files as a scan finds them, what its scripts load while running, and its import map's `imports`. */
+type Page = { files: Embedded[]; loads: Load[]; imports: Readonly<Record<string, string>> }
 
 /**
  * What a chosen page loads, read through its showing from its own text on: each file it names, and what those
@@ -387,7 +388,7 @@ const pageOf = async (page: Shown, text: string, ctx: CallCtx, keep: boolean, bu
       if (typeof read === 'string' && scannable(place.file)) queue.push({ file: place.file, below: key, text: read })
     }
   }
-  return { files: [...files.values()], loads }
+  return { files: [...files.values()], loads, imports }
 }
 
 /**
@@ -537,9 +538,10 @@ const towerFiles = () => new Map([['/design.css', designCss().replace(/^@font-fa
 
 /**
  * Each chosen page embedded as an HTML export holds it, by its handle: the opted-in ones with their available files,
- * each sealed by its bytes; the others alone, every file they load named on their bar.
+ * each sealed by its bytes, and their module scripts bundled from those files; the others alone, every file they load
+ * named on their bar.
  */
-const embeddedPages = (p: Projection, opted: ReadonlySet<string>, pages: ReadonlyMap<string, Page>) => {
+const embeddedPages = async (p: Projection, opted: ReadonlySet<string>, pages: ReadonlyMap<string, Page>) => {
   const tower = towerFiles()
   const embedded = new Map<string, ReturnType<typeof embedPage>>()
   const sealedFiles: Sealed[] = []
@@ -549,7 +551,14 @@ const embeddedPages = (p: Projection, opted: ReadonlySet<string>, pages: Readonl
     const carried: Carried = new Map(opted.has(d.handle) ? page.files.flatMap((a) => a.bytes === undefined ? [] : [[a.ref, { type: a.type!, bytes: a.bytes }]]) : [])
     for (const [ref, file] of carried) sealedFiles.push({ ...assetSeal(d.handle, ref, file.bytes), ref })
     const target = p.wanted.find((w) => w.handle === d.handle)!.target
-    embedded.set(d.handle, embedPage({ target, text: text!, files: page.files, loads: page.loads, carried, tower }))
+    const bundles = new Map<string, ModuleBundle>()
+    if (carried.size) {
+      for (const entry of moduleEntries(text!)) {
+        const bundle = await bundleModule(entry, { target, carried, imports: page.imports })
+        if (bundle) bundles.set(entryKey(entry), bundle)
+      }
+    }
+    embedded.set(d.handle, embedPage({ target, text: text!, files: page.files, loads: page.loads, carried, tower, bundles }))
   }
   return { embedded, sealedFiles }
 }
@@ -573,7 +582,7 @@ const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; to
   const tooMuch = overTotal(embeds)
   if (tooMuch) return apiError('invalid', tooMuch)
   const { inlined, sealedAssets } = inlinedOf(reports, found)
-  const { embedded, sealedFiles } = embeddedPages(p, opted, pages)
+  const { embedded, sealedFiles } = await embeddedPages(p, opted, pages)
   const read = await imagesOf(p, ctx)
   if (isApiError(read)) return read
   const { images, versions } = read

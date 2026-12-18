@@ -277,9 +277,14 @@ opened; Chrome loads every page when the export opens.
 
 Without `--assets` a page is embedded alone. With its handle in `--assets`, the files it names plainly are inlined
 where it names them: images, fonts and media as `data:` addresses, stylesheets as `<style>` with their `@import`s and
-`url()`s followed, and classic scripts as inline text (a `defer` or `async` one moved to the end of the body). The
+`url()`s followed, and classic scripts as inline text (a `defer` or `async` one moved to the end of the body). A module
+script, by `src` or inline with imports, is bundled with esbuild into one inline module: its imports are resolved as
+the browser would, through the page's import map for a bare name, and taken only from the page's carried files, so
+nothing outside them is read. An import of an address elsewhere stays as written and loads online (below); any other
+(a path out of the page's folder, a name no import map entry resolves, a file left out) stays as written too, loads
+nothing, and is named on the bar, as is a module that doesn't parse. The
 tower's own `/design.css` is carried whenever a page links it, its tokens without its fonts; nothing else of the tower
-is. Anything else, a module import, a frame, a file a script fetches, stays as written and loads nothing.
+is. Anything else, a frame, a file a script fetches, stays as written and loads nothing.
 
 A page's scripts, stylesheets, fonts, images and media at an `https:` address elsewhere (a CDN script, through an
 import map too) load online: the export's policy names each such exact origin under that kind's directive alone

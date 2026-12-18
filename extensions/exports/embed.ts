@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { Asset } from './assets.ts'
-import { placeIn, tagsOf, type Directive, type Load, type Tag } from './pages.ts'
+import { moduleRefs, placeIn, tagsOf, type Directive, type Load, type Tag } from './pages.ts'
 
 /** The files of a page an export carries, by their path below the page, each with its media type and bytes. */
 export type Carried = ReadonlyMap<string, { type: string; bytes: Uint8Array }>
@@ -61,7 +61,38 @@ export const onlineOf = (a: Listed, placed: (from: string) => boolean): Online |
   return 'origin' in found ? { ref: a.ref, origin: found.origin, directive: a.directive } : undefined
 }
 
-/** What a page needs to be embedded: its path and text, what the scan found it loads, the files carried, and the tower's own files carried, by the absolute path a page names them by. */
+/** A module script of a page an export may bundle: one it names by `src`, or an inline one that imports. */
+export type ModuleEntry = { t: 'src'; src: string } | { t: 'inline'; text: string }
+
+/** A module import a bundle left as written: its specifier, the file that wrote it (`page` for the page's inline module), and the name the scan lists it by. */
+export type Unresolved = { spec: string; importer: string; key: string }
+
+/**
+ * A module script as an export bundles it from the carried files: its graph as one text, the carried files it used,
+ * and each import left as written that loads nothing; or why it couldn't be bundled.
+ */
+export type ModuleBundle = { t: 'bundled'; text: string; used: readonly string[]; unresolved: readonly Unresolved[] } | { t: 'failed'; why: string }
+
+/** A page's text with its line ends as the parser reads them. */
+const parsed = (text: string) => text.replace(/\r\n?/g, '\n')
+
+const isModule = (attrs: ReadonlyMap<string, string>) => (attrs.get('type') ?? '').toLowerCase() === 'module'
+
+/** The module scripts of a page an export may bundle, in order: each named by `src`, and each inline one that imports. */
+export const moduleEntries = (text: string): ModuleEntry[] => tagsOf(parsed(text)).scripts.flatMap((s): ModuleEntry[] => {
+  if (!isModule(s.attrs)) return []
+  const src = s.attrs.get('src')
+  if (src !== undefined) return [{ t: 'src', src }]
+  return moduleRefs(s.text).length ? [{ t: 'inline', text: s.text }] : []
+})
+
+/** The key a module script's bundle is found by. */
+export const entryKey = (e: ModuleEntry) => e.t === 'src' ? `src\0${e.src}` : `inline\0${e.text}`
+
+/**
+ * What a page needs to be embedded: its path and text, what the scan found it loads, the files carried, the tower's
+ * own files carried, by the absolute path a page names them by, and its module scripts' bundles, by `entryKey`.
+ */
 export type Embeddable = {
   target: string
   text: string
@@ -69,6 +100,7 @@ export type Embeddable = {
   loads: readonly Load[]
   carried: Carried
   tower: ReadonlyMap<string, string>
+  bundles: ReadonlyMap<string, ModuleBundle>
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
@@ -100,7 +132,7 @@ const tagText = (tag: Tag) => `<${tag.name}${[...tag.attrs].map(([k, v]) => ` ${
 /** Why a file the page loads isn't in the export, by what the scan found of it. */
 const whyNot = (a: Listed, carried: boolean) => {
   switch (a.state) {
-    case 'available': return carried ? 'carried, but an HTML export inlines only images, fonts, media, stylesheets and classic scripts it names' : 'left out of this export'
+    case 'available': return carried ? 'carried, but an HTML export inlines only the images, fonts, media, stylesheets and scripts a page names, and the modules they import' : 'left out of this export'
     case 'missing': return a.reason ?? 'missing'
     case 'refused': return a.reason ?? 'the tower won’t read it'
     case 'remote': {
@@ -146,13 +178,13 @@ const barOf = (lost: readonly string[], online: readonly Online[], loads: readon
  * A page as an HTML export embeds it, from what it was given and nothing else: each carried file inlined where the page
  * names it plainly (a stylesheet as `<style>`, its `@import`s and `url()`s followed; a classic script as inline text,
  * a deferred one moved to the end of the body so it still runs after the page is parsed; an image, font or media file
- * as a `data:` address), the tower's own files the same way, and every other reference kept as written, which the
+ * as a `data:` address; a module script as its bundle, given in `bundles`), the tower's own files the same way, and every other reference kept as written, which the
  * export's policy then blocks. A hint to connect ahead (`preconnect`, `dns-prefetch`, `prerender`) is dropped, since it would reach its
  * host whatever the policy says. What the page loses is listed, and written in a bar at the top of its body. The hashes
  * are of the scripts and handlers the embedded text holds, so the policy around it lets exactly those run.
  */
 export const embedPage = (page: Embeddable): Embedding => {
-  const html = page.text.replace(/\r\n?/g, '\n')
+  const html = parsed(page.text)
   const used = new Set<string>()
 
   /**
@@ -194,12 +226,31 @@ export const embedPage = (page: Embeddable): Embedding => {
   const hints: string[] = []
   const edits: { at: number; end: number; text: string }[] = []
   const deferred: string[] = []
+  const unbundled: string[] = []
+  const unresolved: Unresolved[] = []
   const bodies = new Set([...scripts, ...styles].map((b) => b.tag))
 
   for (const s of styles) edits.push({ at: s.at, end: s.close, text: styleSafe(css(s.text, page.target, new Set())) })
   for (const s of scripts) {
     const src = s.attrs.get('src')
-    if (src === undefined || s.attrs.get('type') === 'module' || !RUN.test(s.attrs.get('type') ?? '')) continue
+    if (isModule(s.attrs)) {
+      const entry: ModuleEntry = src === undefined ? { t: 'inline', text: s.text } : { t: 'src', src }
+      const bundle = page.bundles.get(entryKey(entry))
+      if (!bundle) continue
+      if (bundle.t === 'failed') {
+        unbundled.push(`${src ?? 'an inline module'}: a module the export couldn't bundle: ${bundle.why}`)
+        continue
+      }
+      unresolved.push(...bundle.unresolved)
+      if (!bundle.used.length) continue
+      for (const u of bundle.used) used.add(u)
+      const attrs = new Map([...s.attrs].filter(([k]) => !['src', 'defer', 'async', 'integrity', 'crossorigin'].includes(k)))
+      edits.push(src === undefined
+        ? { at: s.at, end: s.close, text: scriptSafe(bundle.text) }
+        : { at: s.tag.at, end: s.close, text: `${tagText({ ...s.tag, attrs, closed: false })}${scriptSafe(bundle.text)}` })
+      continue
+    }
+    if (src === undefined || !RUN.test(s.attrs.get('type') ?? '')) continue
     const found = take(page.target, src, (type) => type === 'text/javascript')
     if (!found) continue
     const attrs = new Map([...s.attrs].filter(([k]) => !['src', 'defer', 'async', 'integrity', 'crossorigin'].includes(k)))
@@ -220,6 +271,11 @@ export const embedPage = (page: Embeddable): Embedding => {
         continue
       }
       if (href === undefined) continue
+      if (/(?:^|\s)modulepreload(?:\s|$)/i.test(rel)) {
+        const place = placeIn(page.target, page.target, href)
+        if (place.t === 'file' && used.has(place.below)) edits.push({ at: tag.at, end: tag.end, text: '' })
+        continue
+      }
       if (/(?:^|\s)stylesheet(?:\s|$)/i.test(rel)) {
         const found = take(page.target, href, (type) => type === 'text/css')
         if (!found) continue
@@ -260,6 +316,9 @@ export const embedPage = (page: Embeddable): Embedding => {
   const lost = [
     ...page.files.flatMap((a) => (a.state === 'available' && used.has(a.ref)) || (a.state === 'outside' && used.has(a.ref.replace(/[?#].*$/, ''))) || onlineOf(a, placed)
       ? [] : [`${a.ref}: ${whyNot(a, page.carried.has(a.ref))}`]),
+    ...unbundled,
+    ...[...new Map(unresolved.filter((u) => !page.files.some((a) => a.ref === u.key)).map((u) => [`${u.importer}\0${u.spec}`, u])).values()]
+      .map((u) => `${u.spec} in ${u.importer === 'page' ? 'the page' : u.importer}: a module import the export can't resolve`),
     ...hints.map((href) => `${href}: a hint to connect ahead, dropped, since it would reach its host`),
     ...handlers.map((h) => `the handler of ${h}: holds a character reference the export can't read, so it may not run`),
   ]
