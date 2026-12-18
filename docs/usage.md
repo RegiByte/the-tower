@@ -230,7 +230,7 @@ Each showing of a chosen file links to its section in a **Documents** appendix. 
 Markdown, its headings set below the appendix's, with raw HTML and image embeds shown as text, and the relative
 images it uses listed but not included. Code and text files are fenced: those of the text types the tower knows by
 extension (`.txt`, `.json`, `.csv`, `.yaml`, `.css`, `.js` and the common sources such as `.ts`, `.py`, `.go`,
-`.rs`, `.sh`). Others, such as `.java` or a `Makefile`, are listed only, as are images, since Markdown carries text.
+`.rs`, `.java`, `.c`, `.swift`, `.sh`). Others, such as a `Makefile`, are listed only, as are images, since Markdown carries text.
 An HTML page is named in Markdown, embedded by the HTML export and carried by a ZIP (below). A missing or unreadable file, a text file
 over 20 MB or a file not shown in the range is refused by the title it was shown with. A file the tower can't read is marked in `documents`, and an export that leaves it out isn't
 affected. For a client that previews before saving, the verb's reply carries a `seal`: an export given it is refused
@@ -316,8 +316,9 @@ the report, **missing**, **refused** (over 20 MB, an svg, a link that leads out 
 are no png, jpeg, gif or webp image), **remote** (an address, never
 fetched) or **outside** (above the report's folder, hidden, or absolute). `--assets <report handles>` inlines a
 report's available images in the HTML; every other image is drawn as a placeholder naming its ref and why. The
-seal then covers those images too, so a save after a preview needs the same `--assets`. Listing them reads each
-image a chosen report embeds beside it, so a preview of a report with many large images takes longer.
+seal then covers those images too, so a save after a preview needs the same `--assets`. Listing an image the export
+doesn't include reads only its size and first bytes, so a preview of a report with many large images stays quick;
+the images a report includes are read whole.
 
 ```sh
 tower x exports html "$session" --turns 7-14 --documents deda3e6d --assets deda3e6d > excerpt.html
