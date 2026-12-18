@@ -34,6 +34,8 @@ const PICK_KEY = /\s+\((?:[a-z]|esc)\)$/
 const COMMAND = /^\s*\$ /
 const TITLE = /^\s*Would you like to .*\?\s*$/
 const RUN_TITLE = /Would you like to run the following command\?/
+const EDITS_TITLE = /Would you like to make the following edits\?/
+const DESTINATION = /^\s*Destination:(?: (.*))?$/
 const CUT = /^\[…\s*\d+ lines?\] ⌃a view all$/
 
 const dim = (row: Row, column: number) => row.styles[column]?.endsWith('d') === true
@@ -70,16 +72,41 @@ const permissionLabel = (rows: Row[], option: Numbered, until: number): string =
 }
 
 /**
+ * The files an edits dialog names, a `Destination:` row each, in its patch's order (on 0.179.0): a path too long for
+ * its row wraps onto the rows below, from the row under the label when the label's own row can't hold it, at a space
+ * (which it drops) or inside a word, and is read with a line break where each of its rows ends. A list too tall for the screen ends `[… N lines] ⌃a view all` (`cut`). Anything else among them, or
+ * no file, reads as what the dialog draws.
+ */
+const editsBelow = (rows: Row[], title: number, options: number): DialogAbout | undefined => {
+  const drawn = rows.slice(title + 1, options).map((row) => row.text)
+  const first = drawn.findIndex((text) => DESTINATION.test(text))
+  if (first === -1) return undefined
+  const lines = drawn.slice(first)
+  while (lines.length && !lines.at(-1)!.trim()) lines.pop()
+  const cut = CUT.test(lines.at(-1)?.trim() ?? '')
+  if (cut) lines.pop()
+  const files: string[] = []
+  for (const text of lines) {
+    const destination = DESTINATION.exec(text)
+    if (destination) files.push((destination[1] ?? '').trimEnd())
+    else if (text.trim() && files.length) files[files.length - 1] = files.at(-1) ? `${files.at(-1)}\n${text.trim()}` : text.trim()
+    else return undefined
+  }
+  return files.every(Boolean) ? { t: 'edits', files, ...(cut && { cut: true as const }) } : undefined
+}
+
+/**
  * What a permission's dialog asks about, from its title (`Would you like to … ?`, the first: a command can draw
  * another) down to its options. To run a command:
  * its lines from the first `$ ` row below the title, blank lines among them, marked cut where Codex draws a tall one's
  * first lines and `[… N lines] ⌃a view all` (N is not the lines left out: 68 for 33 on 0.178.0). Anything else, or a
- * command with no `$ ` row: what the dialog draws.
+ * command with no `$ ` row: what the dialog draws. To make edits: the files it names (`editsBelow`).
  */
 const aboutAbove = (rows: Row[], options: number): DialogAbout => {
   const title = rows.findIndex((row, y) => y < options && TITLE.test(row.text))
   const drawn = rows.slice(title + 1, options).map((row) => row.text.trim())
   const shows = () => ({ t: 'other' as const, shows: [title === -1 ? '' : rows[title].text.trim(), ...drawn.filter(Boolean)].filter(Boolean).join(' ') })
+  if (title !== -1 && EDITS_TITLE.test(rows[title].text)) return editsBelow(rows, title, options) ?? shows()
   if (title === -1 || !RUN_TITLE.test(rows[title].text)) return shows()
   const from = rows.findIndex((row, y) => y > title && y < options && COMMAND.test(row.text))
   if (from === -1) return shows()

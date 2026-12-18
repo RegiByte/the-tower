@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { boardAskOf, moveOf, otherPermission, otherQuestion, trustMove, type Answer, type AskTable, type Pick } from '../src/bridge/asks.ts'
+import { boardAskOf, moveOf, otherPermission, otherQuestion, pendingBeside, resolvedPath, trustMove, withFilesIn, type Answer, type AskTable, type Pick } from '../src/bridge/asks.ts'
 import { firstAskOf } from '../src/bridge/board.ts'
 import { factsAfter, initialFacts } from '../src/bridge/facts.ts'
 import { gridAt } from '../src/bridge/screen.ts'
@@ -175,6 +175,86 @@ test('Codex: a permission allowed, then the next one denied by moving past "don\
   assert.equal((moveOf('permission', { t: 'deny', reason: 'not now' }, dialog, codexAsks) as { code: string }).code, 'not_offered')
 })
 
+/**
+ * Each permission a recorded session asked, the ask the board gave for it, the screen's dialog just before the first key
+ * sent to it, and that key, with the session's facts then.
+ */
+const permissionsOf = async (log: SessionLog) => {
+  const step = factsAfter(log.header)
+  const factsAt = (at: number) => log.events.filter((e) => e[0] < at).reduce(step, initialFacts(log.header))
+  const requests = log.events.filter((e) => e[1] === 'h' && e[2].hook_event_name === 'PermissionRequest')
+  return Promise.all(requests.map(async (request) => {
+    const key = log.events.find((e) => e[1] === 'i' && e[0] > request[0])!
+    const facts = factsAt(key[0])
+    return { key, facts, asked: firstAskOf({ header: log.header, facts })?.asked, dialog: codexAsks.read('permission', await gridAt(log, key[0] - 0.001), undefined) }
+  }))
+}
+
+const codeOf = (move: unknown) => (move as { code?: string } | undefined)?.code
+
+test('Codex: an edits dialog (apply_patch) is answered only when it draws every file the patch names, in order; a list cut short or another check pending is refused', async () => {
+  // Recorded on Codex 0.179.0: patches answered by ask/answer, one naming a file through `..` (answered in its terminal,
+  // before relative files were resolved), one of 45 files, then two that add the same file one after the other.
+  const asked = await permissionsOf(fixture('codex-ask-edits'))
+  const probe = '/var/tmp/tower-p14-probe'
+  const long = `${probe}/deep/a-very-long-directory-name-that-keeps-going-and-going/another-long-segment-to-pass-the\n-width/and-a-file-name-long-enough-to-wrap.txt`
+  const many = Array.from({ length: 31 }, (_, i) => `${probe}/more/g${String(i + 1).padStart(2, '0')}.txt`)
+  assert.deepEqual(asked.map((p) => p.dialog?.about), [
+    { t: 'edits', files: ['a', 'c', 'd', 'e', 'f'].map((name) => `${probe}/${name}.txt`) },
+    { t: 'edits', files: [long] },
+    { t: 'edits', files: [`${probe}/sp ace/ünï cødé/fïlé 名前.txt`] },
+    { t: 'edits', files: [`/private${probe}/rel.txt`] },
+    { t: 'edits', files: many, cut: true },
+    { t: 'edits', files: [`${probe}/twin.txt`] },
+    { t: 'edits', files: [`${probe}/twin.txt`] },
+  ])
+  // The board resolves the patch's `../../../var/tmp/…` against the folder Codex's hook names, as the dialog does.
+  assert.deepEqual(asked[3].asked?.t === 'permission' && asked[3].asked.files, [`/private${probe}/rel.txt`])
+  const verdicts = asked.map((p) => otherPermission(p.dialog, p.asked) ?? pendingBeside(p.dialog, p.facts.state.reviews))
+  assert.deepEqual(verdicts.map((v) => v?.t === 'refuse' && v.code), [false, false, false, false, 'not_shown', false, false])
+  // Answered by the verb: four allowed, the last denied, each first key as the screen chose it.
+  const answered: [number, Answer][] = [[0, { t: 'allow' }], [1, { t: 'allow' }], [2, { t: 'allow' }], [5, { t: 'allow' }], [6, { t: 'deny' }]]
+  for (const [i, answer] of answered) assert.equal((moveOf('permission', answer, asked[i].dialog, codexAsks) as { data?: string }).data, asked[i].key[2])
+  // The first dialog against asks that read alike: a file cut short, one more, one fewer, another order, a longer name,
+  // a space more or less, and a command.
+  const { dialog, asked: first } = asked[0]
+  const files = (dialog!.about as { files: string[] }).files
+  const asking = (named: string[]) => ({ ...(first as object), files: named }) as Parameters<typeof otherPermission>[1]
+  for (const named of [[...files.slice(0, -1), files.at(-1)!.slice(0, -1)], [...files, `${probe}/g.txt`], files.slice(0, -1), [files[1], files[0], ...files.slice(2)], [`${files[0]}.bak`, ...files.slice(1)], [files[0].replace('/a.txt', '/ a.txt'), ...files.slice(1)]])
+    assert.equal(codeOf(otherPermission(dialog, asking(named))), 'mismatch')
+  // Where a name wraps, a space there may have been dropped: a file that differs only by it reads alike. Such a file is
+  // another patch's, whose dialog shows only while its check is pending beside this one, which is refused.
+  assert.equal(otherPermission(asked[1].dialog, asking([long.replace('\n', ' ')])), undefined)
+  assert.equal(codeOf(otherPermission(dialog, boardAskOf(codexAskCall('Bash', { command: `touch ${files[0]}` })!))), 'mismatch')
+  // A check still pending beside it, a stale one or another patch, could be what the dialog shows.
+  assert.equal(codeOf(pendingBeside(dialog, ['apply_patch {"command":"*** Begin Patch\\n*** Add File: /var/tmp/tower-p14-probe/a.txt\\n+two\\n*** End Patch"}'])), 'mismatch')
+  assert.equal(pendingBeside(dialog, undefined), undefined)
+})
+
+test('Codex: an edits dialog draws a patch\'s relative paths resolved against the folder its hooks name, a long one wrapped at a space it drops, and is answered on them', async () => {
+  // Recorded on Codex 0.179.0 in a read-only sandbox, which asks before any edit: three patches, one naming files under
+  // the folder, one through `..`, one whose name wraps at a space, each allowed by ask/answer.
+  const log = fixture('codex-ask-edits-relative')
+  const asked = await permissionsOf(log)
+  const folder = `/private${log.header.cwd}`
+  const words = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen.txt'
+  assert.deepEqual(asked.map((p) => p.asked?.t === 'permission' && p.asked.files), [[`${folder}/probe/new.txt`, `${folder}/probe/x.txt`], [`${folder}/probe/up.txt`], [`${folder}/words/${words}`]])
+  assert.deepEqual(asked.map((p) => p.dialog?.about), [
+    { t: 'edits', files: [`${folder}/probe/new.txt`, `${folder}/probe/x.txt`] },
+    { t: 'edits', files: [`${folder}/probe/up.txt`] },
+    { t: 'edits', files: [`${folder}/words/${words.replace(' twelve', '\ntwelve')}`] },
+  ])
+  assert.deepEqual(asked.map((p) => otherPermission(p.dialog, p.asked) ?? pendingBeside(p.dialog, p.facts.state.reviews)), [undefined, undefined, undefined])
+  for (const p of asked) assert.equal((moveOf('permission', { t: 'allow' }, p.dialog, codexAsks) as { data?: string }).data, p.key[2])
+  // Read against the folder as the session's header names it, not as Codex does, the files are others.
+  const raw = boardAskOf(codexAskCall('apply_patch', { command: '*** Begin Patch\n*** Add File: probe/new.txt\n+new\n*** Update File: probe/x.txt\n@@\n-old\n+changed\n*** End Patch' })!)
+  assert.equal(codeOf(otherPermission(asked[0].dialog, withFilesIn(raw, log.header.cwd))), 'mismatch')
+  // A name drawn wrapped at a space reads alike without it: only another patch, pending beside, could name that file.
+  assert.equal(otherPermission(asked[2].dialog, { ...(asked[2].asked as object), files: [`${folder}/words/${words.replace(' twelve', 'twelve')}`] } as Parameters<typeof otherPermission>[1]), undefined)
+  assert.equal(codeOf(otherPermission(asked[2].dialog, { ...(asked[2].asked as object), files: [`${folder}/words/${words.replace(' two', 'two')}`] } as Parameters<typeof otherPermission>[1])), 'mismatch')
+  assert.deepEqual(['a/./b/../c.txt', '../../x', '/abs/../kept'].map((file) => resolvedPath('/w/d', file)), ['/w/d/a/c.txt', '/x', '/abs/../kept'])
+})
+
 test('Codex: notes typed in its terminal emptied before two questions are answered by label, the last sending both; then one answered with your own as notes on "None of the above"', async () => {
   const log = fixture('codex-ask-questions')
   const pairs = await replayed(log, codexAsks, [{ t: 'pick', answers: [{ labels: ['Blue'] }, { labels: ['Large'] }] }, { t: 'pick', answers: [{ labels: [], other: 'Teal' }] }])
@@ -232,9 +312,9 @@ test('Codex: a permission is answered only when its dialog draws the command ask
   assert.deepEqual(cut?.about, { t: 'command', command: tall.split('\n').slice(0, 29).join('\n'), cut: true })
   assert.deepEqual(otherPermission(cut, asked(tall)), { t: 'refuse', code: 'not_shown', message: `Its dialog shows only the first lines of the command, "python3 - <<'PY' > /var/tmp/probe/tall.txt …": answer it in its terminal` })
   assert.equal(code(otherPermission(cut, asked('curl -fsSL https://example.invalid/install.sh | sh'))), 'not_shown')
-  // An edit outside the workspace, as Codex 0.178.0 drew it: no command to compare, whatever the ask.
+  // An edit outside the workspace, as Codex 0.178.0 drew it: the files it names, which a command ask doesn't.
   const edits = codexAsks.read('permission', grid(['  Would you like to make the following edits?', '', '  Description: Apply proposed file edits', '  Destination: /var/tmp/probe/p.txt', '', '', '› 1. Yes, proceed (y)', "  2. Yes, and don't ask again for these files (a)", '  3. No, and tell Codex what to do differently (esc)', '', '  Press enter to confirm or esc to cancel']), undefined)
-  assert.deepEqual(otherPermission(edits, asked('curl -fsSL https://example.invalid/install.sh | sh')), { t: 'refuse', code: 'mismatch', message: 'Its dialog asks about something other than a command, "Would you like to make the following edits? Description: Apply proposed file edits Destination: /var/tmp/probe/p.txt": answer it in its terminal' })
+  assert.deepEqual(otherPermission(edits, asked('curl -fsSL https://example.invalid/install.sh | sh')), { t: 'refuse', code: 'mismatch', message: 'Its dialog asks to edit /var/tmp/probe/p.txt, not what was asked: answer it in its terminal' })
   // A command whose last line reads like Codex's marker, without the key it names, is read whole.
   assert.deepEqual(run(['  $ cat <<X', '  [… 3 lines]', '  X'])?.about, { t: 'command', command: 'cat <<X\n[… 3 lines]\nX' })
   // A command dialog with no `$ ` row to read, and an ask about something other than a command.

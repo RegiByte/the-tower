@@ -18,7 +18,7 @@ import type { Peer, Resource } from './resources.ts'
 import { bucketStart, nextBucket, today, weeklyBudget, type Today } from './stats.ts'
 import { withLiveness, type Ask, type Status } from './status.ts'
 import type { AskKind } from './events.ts'
-import { boardAskOf, type BoardAskCall } from './asks.ts'
+import { boardAskOf, withFilesIn, type BoardAskCall } from './asks.ts'
 import { askCallOf, toolFormatOf } from './normalize.ts'
 import { promptRefusal } from './composer.ts'
 import { awaitsResume, lifeOf, type Attention } from './life.ts'
@@ -516,12 +516,13 @@ const waitOf = (c: Card, ask: FirstAsk | undefined): Wait => {
 
 /**
  * A session's first ask, with the call it asks about read as the ask about it from the input it was called with, while
- * the call is in flight.
+ * the call is in flight: the files it edits resolved against the folder its runtime names (`withFilesIn`).
  */
 export const firstAskOf = ({ header, facts: { state } }: Session): FirstAsk | undefined => {
   const ask = state.asks?.[0]
   const call = ask?.call !== undefined ? state.calls?.find((c) => c.call === ask.call) : undefined
-  const asked = call && askCallOf(header, call.tool, call.input)
+  const read = call && askCallOf(header, call.tool, call.input)
+  const asked = read && call.folder !== undefined ? withFilesIn(read, call.folder) : read
   return ask && (asked ? { ...ask, asked: boardAskOf(asked) } : ask)
 }
 

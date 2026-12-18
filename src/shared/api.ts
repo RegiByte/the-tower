@@ -13,7 +13,7 @@ import type { Restored } from './launch.ts'
  * a read, a stream. The major moves, and the minor returns to 0, when a change breaks a renderer: a rename, a removal, a
  * changed meaning; the release's notes say why.
  */
-export const API_VERSION = '2.99'
+export const API_VERSION = '2.100'
 
 const id = z.string().min(1)
 
@@ -274,7 +274,7 @@ export const VERBS = {
         by: actor('named in the session\'s log as `tower.keys`, as the keys it types are.'),
       })
       .describe(
-        "Answer what a worker asks, by keys into its dialog, as its user would at its terminal: each key is chosen by reading its screen again, and the key that sends the answer is pressed only once the screen shows the answer picked and the worker still waits on `call`. Refused, with what was typed undone (never by Esc, which answers): `moved` when it no longer waits on `call`, `not_shown` when its screen doesn't draw the dialog in full (widen its terminal), `no_option` when the dialog offers no option the answer names (the message says which it offers), `not_offered` for an answer its runtime can't give by keys (a reason with an opencode denial), `mismatch` when the screen doesn't come to show the answer, or when the permission dialog on screen isn't about the command the ask names (Codex's, @since 2.99). @since 2.63",
+        "Answer what a worker asks, by keys into its dialog, as its user would at its terminal: each key is chosen by reading its screen again, and the key that sends the answer is pressed only once the screen shows the answer picked and the worker still waits on `call`. Refused, with what was typed undone (never by Esc, which answers): `moved` when it no longer waits on `call`, `not_shown` when its screen doesn't draw the dialog in full (widen its terminal), `no_option` when the dialog offers no option the answer names (the message says which it offers), `not_offered` for an answer its runtime can't give by keys (a reason with an opencode denial), `mismatch` when the screen doesn't come to show the answer, or when the permission dialog on screen isn't about the command the ask names (Codex's, @since 2.99) or the files its edits name (Codex's `apply_patch`: every one of the ask's `files`, in order, a relative one resolved against the worker's folder; refused too while another permission check is pending, @since 2.100). @since 2.63",
       ),
     reply: ok,
   },

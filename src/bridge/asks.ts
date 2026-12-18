@@ -84,7 +84,12 @@ export type AskCall =
   | { t: 'question'; questions: AskQuestion[] }
   | { t: 'plan'; plan: string }
 
-export type PermissionAsk = { t: 'permission'; tool: string; touches: Touches; writes?: Writes; description?: string }
+/**
+ * A permission ask. `files`: what a tool that edits several files in one call names them by, in the order it names
+ * them (Codex's `apply_patch`: each header's path, a move's from and to), each as its call writes it, and on the
+ * board's wait and the call's read a relative one resolved against the folder the runtime names (`withFilesIn`). @since 2.100
+ */
+export type PermissionAsk = { t: 'permission'; tool: string; touches: Touches; writes?: Writes; description?: string; files?: string[] }
 
 /**
  * What a call writes as the board says it, its texts left to the call's read (`GET /conversations/<id>/tool/<call>`):
@@ -168,9 +173,26 @@ export type Dialog = { options: DialogOption[]; at: number; tabs?: { at: number;
 
 /**
  * What a permission's dialog asks about: a command it asks to run, as drawn, its first lines only where the dialog cuts
- * it short (`cut`), or anything else, said by what it draws (`shows`).
+ * it short (`cut`); edits to the files it names, in the order drawn, a line break where a file wraps onto the next
+ * row, its first ones only where it cuts the list short; or anything else, said by what it draws (`shows`).
  */
-export type DialogAbout = { t: 'command'; command: string; cut?: true } | { t: 'other'; shows: string }
+export type DialogAbout = { t: 'command'; command: string; cut?: true } | { t: 'edits'; files: string[]; cut?: true } | { t: 'other'; shows: string }
+
+/**
+ * Whether a dialog draws `file` as `drawn`, a path with a line break where each of its rows ends: at each, the row
+ * ended inside a word, or at a space it doesn't draw. A row never begins with a space, so each break reads one way, but
+ * a file that differs from the drawn one only by a space at a break reads alike: only another patch could name it, and
+ * its dialog shows only while its check is pending beside the ask's (`pendingBeside`).
+ */
+const drawsFile = (drawn: string, file: string): boolean => {
+  let at = 0
+  for (const [i, row] of drawn.split('\n').entries()) {
+    if (i > 0 && !file.startsWith(row, at) && file[at] === ' ') at++
+    if (!file.startsWith(row, at)) return false
+    at += row.length
+  }
+  return at === file.length
+}
 
 /**
  * The keys a runtime's dialogs take. `nextQuestion`: to the next question, where a key moves there (else its submit
@@ -386,16 +408,64 @@ const named = (command: string) => {
   return rest.length ? `${first} …` : first
 }
 
+/** Files as a refusal names them: the first, and how many more. */
+const listed = (files: string[]) => {
+  const first = files[0]?.replaceAll('\n', '')
+  return files.length > 1 ? `${first} and ${files.length - 1} more` : (first ?? 'no file')
+}
+
+/** A path relative to `folder` as an absolute one, its `.` and `..` read off the text alone; an absolute one as written. */
+export const resolvedPath = (folder: string, file: string): string => {
+  if (file.startsWith('/')) return file
+  const parts: string[] = []
+  for (const part of `${folder}/${file}`.split('/')) {
+    if (part === '..') parts.pop()
+    else if (part && part !== '.') parts.push(part)
+  }
+  return `/${parts.join('/')}`
+}
+
+/**
+ * An ask with the files it edits as its runtime's dialog draws them: each relative one resolved against `folder`, the
+ * folder its call's runtime names (`CallInFlight.folder`: Codex's realpath, `/private/tmp/…` on macOS).
+ */
+export const withFilesIn = <A extends AskCall | BoardAskCall>(asked: A, folder: string): A =>
+  asked.t === 'permission' && asked.files ? { ...asked, files: asked.files.map((file) => resolvedPath(folder, file)) } : asked
+
+/**
+ * Why an edits dialog isn't the one that asks `asked`: it answers only an ask whose files are the ones it draws, every
+ * one, in the same order, each exactly as written (a relative one resolved first, `withFilesIn`) but for a space where
+ * a row ends (`drawsFile`). A list cut short could be another's that begins alike.
+ */
+const otherEdits = (about: Extract<DialogAbout, { t: 'edits' }>, asked: BoardAskCall | undefined): Move | undefined => {
+  if (about.cut) return refuse('not_shown', `Its dialog shows only the first files it edits, ${listed(about.files)}: answer it in its terminal`)
+  const files = asked?.t === 'permission' ? asked.files : undefined
+  if (!files) return refuse('mismatch', `Its dialog asks to edit ${listed(about.files)}, not what was asked: answer it in its terminal`)
+  return files.length === about.files.length && files.every((file, i) => drawsFile(about.files[i], file))
+    ? undefined
+    : refuse('mismatch', `Its dialog asks to edit other files, ${listed(about.files)}: answer it in its terminal`)
+}
+
+/**
+ * Why an edits dialog may not be the ask's while other permission checks are pending (`SessionState.reviews`): it names
+ * only files, so a check asking to edit the same files otherwise, shown in place of the one asked, would read alike.
+ */
+export const pendingBeside = (dialog: Dialog | undefined, pending: readonly string[] | undefined): Move | undefined =>
+  dialog?.about?.t === 'edits' && pending?.length
+    ? refuse('mismatch', `Another permission check is pending, which its edits dialog may be showing in place of the one asked: answer it in its terminal`)
+    : undefined
+
 /**
  * Why the permission dialog on screen isn't the one that asks `asked`, where it says what it asks about: a command
- * answers only the ask about the command it draws whole. A command cut short could be another sharing its first lines
- * (a refused one retried with another end), and any other dialog, or an ask about anything but a command, can't be
- * told to be the one asked: each is refused.
+ * answers only the ask about the command it draws whole, and edits only the ask about the files it draws (`otherEdits`).
+ * A command cut short could be another sharing its first lines (a refused one retried with another end), and any other
+ * dialog, or an ask about anything else, can't be told to be the one asked: each is refused.
  */
 export const otherPermission = (dialog: Dialog | undefined, asked: BoardAskCall | undefined): Move | undefined => {
   if (dialog?.about === undefined) return undefined
   const about = dialog.about
-  if (about.t === 'other') return refuse('mismatch', `Its dialog asks about something other than a command, "${about.shows}": answer it in its terminal`)
+  if (about.t === 'other') return refuse('mismatch', `Its dialog asks about something other than a command or edits, "${about.shows}": answer it in its terminal`)
+  if (about.t === 'edits') return otherEdits(about, asked)
   if (about.cut) return refuse('not_shown', `Its dialog shows only the first lines of the command, "${named(about.command)}": answer it in its terminal`)
   return asked?.t === 'permission' && asked.touches.t === 'command' && reads(about.command, asked.touches.value)
     ? undefined

@@ -1,7 +1,7 @@
 import type { SessionLog } from '../shared/model.ts'
 import type { Happening, ToolFormat } from './events.ts'
 import { askCallOf, readableEvents, toolFormatOf } from './normalize.ts'
-import type { AskCall } from './asks.ts'
+import { withFilesIn, type AskCall } from './asks.ts'
 import { chainsOf, continuations, lineage, namer, resumes, threads, type Chains, type SessionRef, type Thread } from './chains.ts'
 import { USER_ORIGINS, type Conversation } from './conversation.ts'
 import { digestOf, type Session, type Shown } from './facts.ts'
@@ -239,7 +239,8 @@ export const toolCallOf = (log: SessionLog, id: string): ToolCall | undefined =>
   readableEvents(log).reduce<ToolCall | undefined>((call, [, code, happening]) => {
     if (code !== 'e' || !happening.t.startsWith('tool.') || !('id' in happening) || happening.id !== id) return call
     if (happening.t === 'tool.call') {
-      const ask = askCallOf(log.header, happening.tool, happening.input)
+      const read = askCallOf(log.header, happening.tool, happening.input)
+      const ask = read && happening.folder !== undefined ? withFilesIn(read, happening.folder) : read
       return { tool: happening.tool, input: happening.input, ...(ask && { ask }), outcome: 'running' }
     }
     if (!call) return call

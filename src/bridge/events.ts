@@ -62,9 +62,10 @@ export type Neutral =
   | { t: 'turn.stopped'; agent?: string; wakes: boolean }
   /**
    * How the call reads in words is the runtime's `ToolFormat`, derived where it is drawn. `askable`: the runtime may
-   * ask about it with no check saying so first (Codex's sandbox decides as the call runs).
+   * ask about it with no check saying so first (Codex's sandbox decides as the call runs). `folder`: the folder the
+   * runtime resolves the call's relative paths against, as it names it (Codex's hook `cwd`, its realpath).
    */
-  | { t: 'tool.call'; agent?: string; id: string; tool: string; input: Record<string, unknown>; askable?: true }
+  | { t: 'tool.call'; agent?: string; id: string; tool: string; input: Record<string, unknown>; askable?: true; folder?: string }
   | { t: 'tool.started'; agent?: string }
   | { t: 'tool.checked'; id: string; result: Record<string, unknown> }
   | { t: 'tool.result'; agent?: string; id: string; deny?: unknown; isError?: unknown }
