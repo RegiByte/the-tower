@@ -24,15 +24,22 @@ const fenced = (text: string, language: string) => {
 const verbatim = (text: string) => fenced(text, '')
 const parser = new Marked()
 
-/** The offsets `\0<offset>\0` tags name inside code, in text tagged so. */
-const inCode = (tagged: string) => {
+/** The offsets `\0<offset>\0` tags name inside code, in lexed text tagged so. */
+const codeIn = (tokens: Token[]) => {
   const code = new Set<string>()
-  parser.walkTokens(parser.lexer(tagged), (token) => {
+  parser.walkTokens(tokens, (token) => {
     if (token.type === 'code' || token.type === 'codespan') {
       for (const match of token.raw.matchAll(/\0(\d+)\0/g)) code.add(match[1])
     }
   })
   return code
+}
+
+/** Whether the character at `at` is escaped: an odd run of backslashes before it. */
+const escaped = (text: string, at: number) => {
+  let k = at
+  while (k > 0 && text[k - 1] === '\\') k--
+  return (at - k) % 2 === 1
 }
 
 /** A link label as marked matches it to a definition. */
@@ -47,18 +54,23 @@ const isolated = (text: string) => {
   const defined = new Set(Object.keys(parser.lexer(text).links))
   if (!defined.size) return text
   const prefix = 'r' + createHash('sha256').update(text).digest('hex').slice(0, 6) + '-'
-  const code = inCode(text.replace(/\[/g, (ch, at) => ch + '\0' + at + '\0'))
+  const tokens = parser.lexer(text.replace(/\[/g, (ch, at) => ch + '\0' + at + '\0'))
+  const code = codeIn(tokens)
+  const definitions = new Set<string>()
+  parser.walkTokens(tokens, (token) => {
+    const at = token.type === 'def' && /^\s*\[\0(\d+)\0/.exec(token.raw)
+    if (at) definitions.add(at[1])
+  })
   return text.replace(/\\[\s\S]|\[((?:\\[\s\S]|[^[\]\\])*)\](\[\])?/g, (whole, inner: string | undefined, collapsed: string | undefined, at: number) => {
     if (inner === undefined || code.has(String(at))) return whole
     const label = labelOf(inner)
     if (!defined.has(label) || label.startsWith('^')) return whole
     const prefixed = '[' + prefix + inner + ']'
+    if (definitions.has(String(at))) return prefixed
     if (collapsed) return '[' + inner + ']' + prefixed
-    if (text[at - 1] === ']') return prefixed
+    if (text[at - 1] === ']' && !escaped(text, at - 1)) return prefixed
     const next = text[at + whole.length]
     if (next === '[' || next === '(') return whole
-    const line = text.slice(text.lastIndexOf('\n', at - 1) + 1, at)
-    if (next === ':' && /^[ \t>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+[ \t>]*)*$/.test(line)) return prefixed
     return '[' + inner + ']' + prefixed
   })
 }
@@ -74,7 +86,7 @@ export const message = (text: string) => {
   const tagged = text.replaceAll('\0', '\uFFFD').replace(/((?<=\]\([ \t]*|\]:[ \t]*)<)|<|!(?=\[)/g,
     (ch, opens: string | undefined, at: number) => (opens ? '<' : ch === '<' ? '&lt;' : '&#33;') + '\0' + at + '\0')
   const tokens = parser.lexer(tagged)
-  const code = inCode(tagged)
+  const code = codeIn(tokens)
   const destinations = new Set<string>()
   parser.walkTokens(tokens, (token) => {
     const at = (token.type === 'link' || token.type === 'image' || token.type === 'def') && /^\0(\d+)\0/.exec(token.href)
