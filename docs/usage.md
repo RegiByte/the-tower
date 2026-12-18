@@ -287,8 +287,12 @@ import map too) load online: the export's policy names each such exact origin un
 `fetch` reaches nothing either way. **Such an export makes requests to those origins when it is opened**, and the reply's
 `online` lists the addresses by page; the picker says "This export loads from cdn.jsdelivr.net when opened" before
 the save. An export whose pages name nothing elsewhere still makes none. What a stylesheet loaded online names in turn
-(the fonts a Google Fonts sheet points at) can't be read from the page, so it loads only if its origin is listed too.
-An address elsewhere that is `http:`, a frame or an object loads nothing.
+(the fonts a Google Fonts sheet points at) can't be read from the page, so it loads only if its origin is listed too,
+and a CDN module's imports from another origin likewise. Only origins the page itself or a file the export inlined
+names are listed, each built from the parsed address and only for a plain DNS name: a local or IP address
+(`localhost`, a `.local` name, `127.0.0.1`), one with credentials or one that would widen the policy (`https://*`)
+is named on the bar instead, as is an `http:` address, a frame or an object, and none of them loads. The policy is one
+for the whole export, so a page's scripts can also reach the origins another page lists.
 
 A bar at the top of the page lists each thing it was exported without, with why, what its scripts load while
 running, and what it loads online; the section's line above it repeats the count and names the hosts. A script that writes another inline script while it runs
