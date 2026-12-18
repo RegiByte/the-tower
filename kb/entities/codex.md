@@ -94,11 +94,12 @@ as they are. Known limit: a check the automatic review refuses raises no hook at
 goes on, so it stays pending until the turn ends. A permission dialog later in that turn would be labelled with the
 refused command. None was seen on 0.178.0: automatic review settled every later check in its turn, and a switch to
 asking by `/permissions`, which opens mid-turn, applies from the next turn. Answering a dialog by keys reads what it
-asks about ([`otherPermission`](ref:hub/src/bridge/asks.ts#otherPermission)) and presses only for a command ask whose
-command the dialog draws: whole, its blank lines included, or, where Codex cuts a tall one short (`[… N lines]`, N not
-the lines left out), its first lines ending at one of the command's line ends. Anything else is refused `mismatch`,
-naming what the dialog shows: another command, an edits dialog (`apply_patch` outside the folder, answered in the
-terminal), a command row it can't read, or an ask about something other than a command.
+asks about ([`otherPermission`](ref:hub/src/bridge/asks.ts#otherPermission)), from the dialog's first title row (a
+command can draw another), and presses only for a command ask whose command the dialog draws whole, blank lines
+included. A command Codex cuts short (`[… N lines] ⌃a view all`, N not the lines left out) is refused `not_shown`:
+the lines it hides could tell a refused command from its retry. Anything else is refused `mismatch`, naming what the
+dialog shows: another command, an edits dialog (`apply_patch` outside the folder, answered in the terminal), a command
+row it can't read, or an ask about something other than a command.
 The hook names no call and adds a `description` to the call's input:
 the ask is keyed by the call's tool and input, tied to the call in flight with them (any of Codex's calls may ask, its
 sandbox deciding as it runs); a denial ends the turn. A question is the

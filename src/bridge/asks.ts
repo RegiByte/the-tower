@@ -380,31 +380,26 @@ export const otherQuestion = (dialog: Dialog | undefined, asked: BoardAskCall | 
     : refuse('not_shown', `Its screen shows another question, "${dialog.question}": this one may be answered already`)
 }
 
-/** Whether a dialog's command, as drawn, is `command`: whole, or, cut short, its first lines and not all of them. */
-const drawsCommand = ({ command: drawn, cut }: { command: string; cut?: true }, command: string) => {
-  if (!cut) return reads(drawn, command)
-  const lines = command.split('\n')
-  return lines.some((_, n) => n > 0 && n < lines.length && reads(drawn, lines.slice(0, n).join('\n')))
-}
-
 /** A command as a refusal names it: its first line, marked when it has more. */
-const named = (command: string, cut: boolean) => {
+const named = (command: string) => {
   const [first, ...rest] = command.split('\n')
-  return rest.length || cut ? `${first} …` : first
+  return rest.length ? `${first} …` : first
 }
 
 /**
  * Why the permission dialog on screen isn't the one that asks `asked`, where it says what it asks about: a command
- * answers only the ask about the command it draws, whole, or its first lines and how many it leaves out; any other
- * dialog, or an ask about anything but a command, can't be told to be the one asked, and is refused.
+ * answers only the ask about the command it draws whole. A command cut short could be another sharing its first lines
+ * (a refused one retried with another end), and any other dialog, or an ask about anything but a command, can't be
+ * told to be the one asked: each is refused.
  */
 export const otherPermission = (dialog: Dialog | undefined, asked: BoardAskCall | undefined): Move | undefined => {
   if (dialog?.about === undefined) return undefined
   const about = dialog.about
   if (about.t === 'other') return refuse('mismatch', `Its dialog asks about something other than a command, "${about.shows}": answer it in its terminal`)
-  return asked?.t === 'permission' && asked.touches.t === 'command' && drawsCommand(about, asked.touches.value)
+  if (about.cut) return refuse('not_shown', `Its dialog shows only the first lines of the command, "${named(about.command)}": answer it in its terminal`)
+  return asked?.t === 'permission' && asked.touches.t === 'command' && reads(about.command, asked.touches.value)
     ? undefined
-    : refuse('mismatch', `Its dialog asks to run another command, "${named(about.command, about.cut === true)}": answer it in its terminal`)
+    : refuse('mismatch', `Its dialog asks to run another command, "${named(about.command)}": answer it in its terminal`)
 }
 
 /** The next key towards `answer` on the dialog the screen shows, or why there is none. */
