@@ -34,7 +34,7 @@ const PICK_KEY = /\s+\((?:[a-z]|esc)\)$/
 const COMMAND = /^\s*\$ /
 const TITLE = /^\s*Would you like to .*\?\s*$/
 const RUN_TITLE = /Would you like to run the following command\?/
-const CUT = /^\[…\s*\d+ lines?\]/
+const CUT = /^\[…\s*\d+ lines?\] ⌃a view all$/
 
 const dim = (row: Row, column: number) => row.styles[column]?.endsWith('d') === true
 
@@ -70,13 +70,14 @@ const permissionLabel = (rows: Row[], option: Numbered, until: number): string =
 }
 
 /**
- * What a permission's dialog asks about, from its title (`Would you like to … ?`) down to its options. To run a command:
+ * What a permission's dialog asks about, from its title (`Would you like to … ?`, the first: a command can draw
+ * another) down to its options. To run a command:
  * its lines from the first `$ ` row below the title, blank lines among them, marked cut where Codex draws a tall one's
  * first lines and `[… N lines] ⌃a view all` (N is not the lines left out: 68 for 33 on 0.178.0). Anything else, or a
  * command with no `$ ` row: what the dialog draws.
  */
 const aboutAbove = (rows: Row[], options: number): DialogAbout => {
-  const title = rows.findLastIndex((row, y) => y < options && TITLE.test(row.text))
+  const title = rows.findIndex((row, y) => y < options && TITLE.test(row.text))
   const drawn = rows.slice(title + 1, options).map((row) => row.text.trim())
   const shows = () => ({ t: 'other' as const, shows: [title === -1 ? '' : rows[title].text.trim(), ...drawn.filter(Boolean)].filter(Boolean).join(' ') })
   if (title === -1 || !RUN_TITLE.test(rows[title].text)) return shows()

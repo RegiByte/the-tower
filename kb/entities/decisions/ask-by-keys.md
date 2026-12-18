@@ -150,7 +150,8 @@ answer right matters more than always answering: a refusal leaves the dialog for
   one answered. A permission's dialog whose runtime says what it asks about (Codex's, `Dialog.about`: the command it
   draws, or what else it shows) is compared the same way, failing closed:
   [`otherPermission`](ref:hub/src/bridge/asks.ts#otherPermission) presses only for an ask about the command it draws,
-  and refuses `mismatch` before any key otherwise, naming what the dialog shows.
+  and refuses `mismatch` before any key otherwise, naming what the dialog shows; a command the dialog cuts short is
+  refused `not_shown`.
 - The table reads the dialog given what the call asks (`Wait.asked`), since a screen alone may not say where an
   option's label ends: Claude draws a label and its description in one grey once its terminal is unfocused
   ([[claude-code]]). [`readClaudeDialog`](ref:hub/src/bridge/runtimes/claude-asks.ts#readClaudeDialog) takes an option
