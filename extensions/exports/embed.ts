@@ -175,6 +175,34 @@ const barOf = (lost: readonly string[], online: readonly Online[], loads: readon
 }
 
 /**
+ * The script that keeps a page's links within itself: a frame's `srcdoc` resolves `href="#x"` against the export's own
+ * address, so a click on one would load the export's file into the frame. On a click no handler of the page took, a
+ * link or area whose `href` is a fragment alone sets the frame's own hash instead, which scrolls to its target and keeps
+ * `:target` and `hashchange` as the page expects; on the hash it already has, it scrolls there again. It goes first in
+ * the page, before any policy the page sets itself, and listens on the window, after every handler the page puts on an
+ * element or the document.
+ */
+export const FRAGMENTS = `addEventListener('click', (e) => {
+  if (e.defaultPrevented) return
+  const xlink = 'http://www.w3.org/1999/xlink'
+  const a = e.composedPath().find((n) => n instanceof Element && (n.localName === 'a' || n.localName === 'area') && (n.hasAttribute('href') || n.hasAttributeNS(xlink, 'href')))
+  if (!a || a.hasAttribute('download') || !/^(?:_self)?$/i.test(a.getAttribute('target') ?? '')) return
+  const href = (a.getAttribute('href') ?? a.getAttributeNS(xlink, 'href')).trim()
+  if (!href.startsWith('#')) return
+  e.preventDefault()
+  const url = new URL(href, location.href)
+  if (url.href !== location.href) {
+    location.hash = url.hash
+    return
+  }
+  let id = ''
+  try { id = decodeURIComponent(url.hash.slice(1)) } catch {}
+  const target = id && (document.getElementById(id) ?? document.querySelector('a[name="' + CSS.escape(id) + '"]'))
+  if (target) target.scrollIntoView()
+  else if (!id || id.toLowerCase() === 'top') scrollTo(0, 0)
+})`
+
+/**
  * A page as an HTML export embeds it, from what it was given and nothing else: each carried file inlined where the page
  * names it plainly (a stylesheet as `<style>`, its `@import`s and `url()`s followed; a classic script as inline text,
  * a deferred one moved to the end of the body so it still runs after the page is parsed; an image, font or media file
@@ -336,11 +364,14 @@ export const embedPage = (page: Embeddable): Embedding => {
   ]
   const bar = barOf(lost, online, page.loads)
   const body = tags.find((t) => t.name === 'body')
+  const headStart = tags.find((t) => t.name === 'head')
   const head = /<\/head\s*>/i.exec(markup)
   const root = tags.find((t) => t.name === 'html')
   const doctype = /^\s*<!doctype[^>]*>/i.exec(html)
   const barAt = body ? body.end : head ? head.index + head[0].length : root ? root.end : doctype ? doctype[0].length : 0
   edits.push({ at: barAt, end: barAt, text: bar })
+  const first = headStart ? headStart.end : root ? root.end : doctype ? doctype[0].length : 0
+  edits.push({ at: first, end: first, text: `<script>${FRAGMENTS}</script>` })
   const bodyEnd = /<\/body\s*>/i.exec(markup)
   if (deferred.length) edits.push({ at: bodyEnd?.index ?? html.length, end: bodyEnd?.index ?? html.length, text: deferred.join('') })
 

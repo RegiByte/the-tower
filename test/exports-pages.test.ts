@@ -5,7 +5,7 @@ import path from 'node:path'
 import vm from 'node:vm'
 import { test } from 'node:test'
 import type { Asset } from '../extensions/exports/assets.ts'
-import { embedPage, hashSource, moduleEntries, NO_MODULES, onlineOf, originOf, scriptSafe, type Listed, type ModuleGraph } from '../extensions/exports/embed.ts'
+import { embedPage, FRAGMENTS, hashSource, moduleEntries, NO_MODULES, onlineOf, originOf, scriptSafe, type Listed, type ModuleGraph } from '../extensions/exports/embed.ts'
 import { bundleModules } from '../extensions/exports/modules.ts'
 import { bare, cssRefs, tagsOf, loadsIn, mapped, moduleRefs, pageRefs, placeIn, scanOf, type Load } from '../extensions/exports/pages.ts'
 
@@ -95,9 +95,32 @@ test('only a script\'s imports are modules: a stylesheet\'s @import is a file be
 
 const bytes = (text: string) => new TextEncoder().encode(text)
 const carriedOf = (carried: [string, string, string][]) => new Map(carried.map(([below, type, body]) => [below, { type, bytes: bytes(body) }]))
-const embedded = (text: string, files: Asset[], carried: [string, string, string][], loads: Load[] = [], modules: ModuleGraph = NO_MODULES) => embedPage({
+const embedOf = (text: string, files: Asset[], carried: [string, string, string][], loads: Load[] = [], modules: ModuleGraph = NO_MODULES) => embedPage({
   target: '/lab/site/index.html', text, files, loads, carried: carriedOf(carried),
   tower: new Map([['/design.css', ':root { --ink: #111; }']]), modules,
+})
+/** A page as embedded, without the fragment script every embedded page opens with, which its own test covers. */
+const embedded = (...args: Parameters<typeof embedOf>) => {
+  const page = embedOf(...args)
+  const own = `<script>${FRAGMENTS}</script>`
+  assert.equal(page.html.split(own).length, 2, 'the fragment script, once')
+  return { ...page, html: page.html.replace(own, ''), scripts: page.scripts.filter((h) => h !== hashSource(FRAGMENTS)) }
+}
+
+test('every embedded page opens with the fragment script, before anything of its own, and names it among its scripts', () => {
+  const own = `<script>${FRAGMENTS}</script>`
+  const csp = '<meta http-equiv="Content-Security-Policy" content="script-src \'none\'">'
+  const places: [string, string][] = [
+    [`<!doctype html><html lang="en"><head data-x>${csp}<title>t</title></head><body></body></html>`, `<!doctype html><html lang="en"><head data-x>${own}${csp}`],
+    [`<html><body><p>x</p></body></html>`, `<html>${own}<body>`],
+    [`<!doctype html>${csp}<p>x</p>`, `<!doctype html>${own}${csp}`],
+    ['<p>x</p>', `${own}<p>x</p>`],
+  ]
+  for (const [text, start] of places) {
+    const page = embedOf(text, [], [])
+    assert.ok(page.html.startsWith(start), text)
+    assert.ok(page.scripts.includes(hashSource(FRAGMENTS)), text)
+  }
 })
 
 test('an embedded page has what it was given inlined where it names it, and every other reference as written', () => {
