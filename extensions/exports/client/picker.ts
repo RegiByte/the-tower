@@ -52,11 +52,12 @@ const FORMAT_KEY = 'exports.format'
  */
 const TOKENS = [...Object.entries(palettes.light).filter(([, value]) => CSS.supports('color', value)).map(([name]) => name), ...Object.keys(type)]
   .map((name) => name.replace(/[A-Z0-9]/g, (c) => '-' + c.toLowerCase()))
-/** The page's look as it draws now: the scheme drawn and each token's computed value. */
+/** The page's look as it draws now: the scheme drawn, each token's computed value, and the zone and locale its times are read in. */
 const lookOf = (scheme: Look['scheme']): Look => {
   const css = getComputedStyle(document.documentElement)
   const tokens = Object.fromEntries(TOKENS.map((name) => [name, css.getPropertyValue('--' + name).trim()]).filter(([, value]) => value))
-  return { scheme, tokens }
+  const { timeZone, locale } = Intl.DateTimeFormat().resolvedOptions()
+  return { scheme, tokens, zone: timeZone, locale }
 }
 
 const style = `
@@ -323,7 +324,7 @@ const imagesHtml = (d: Document, images: Asset[], format: Format, on: boolean, c
 
 /**
  * Every link in the HTML preview that would leave its document loses its href, its title saying why, so nothing pressed
- * in the preview takes it elsewhere; a `#fragment` link, which moves between the export's tabs, stays. Written into the
+ * in the preview takes it elsewhere; a `#fragment` link, which moves between the export's sections, stays. Written into the
  * document, not heard: WebKit calls no listener inside a frame where nothing runs. A smaller rule than a document
  * frame's (`writeLinks` and `contain` in src/shared/view-frame.ts, which the tower serves no extension): the export is
  * the tower's own HTML, which holds no `<base>`, nested frame or SVG link, and whose policy lets nothing load.

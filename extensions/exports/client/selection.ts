@@ -75,10 +75,10 @@ export const FORMATS = ['markdown', 'html'] as const
 export type Format = (typeof FORMATS)[number]
 
 /**
- * How the page draws, which an HTML export is written to look like: its scheme, and the values of the design's tokens as
- * the page computes them, by name.
+ * How the sender sees the page, which an HTML export is written to look like: its scheme, the values of the design's
+ * tokens as the page computes them, by name, and the zone and locale it reads times in.
  */
-export type Look = { scheme: 'light' | 'dark'; tokens: Record<string, string> }
+export type Look = { scheme: 'light' | 'dark'; tokens: Record<string, string>; zone: string; locale: string }
 
 /** How many of each part the turns hold; timing has no count of its own, only whether there is a turn to time. */
 export const tally = (turns: Turn[]): Record<Part, number> => ({
@@ -139,7 +139,7 @@ export type Picker<D extends Shown> = {
 /** What `exports/markdown` is asked for. */
 export type MarkdownRequest = { session: string; digest: string; turns: string; include: string; documents: string }
 /** What `exports/html` is asked for: the same, the reports whose images go along, and the look to write it with. */
-export type HtmlRequest = MarkdownRequest & { assets?: string; scheme: Look['scheme']; tokens: Record<string, string> }
+export type HtmlRequest = MarkdownRequest & { assets?: string; scheme: Look['scheme']; tokens: Record<string, string>; zone: string; locale: string }
 /** A request tagged by the format, so its verb follows: `exports/<format>`. */
 export type Request = { format: 'markdown'; input: MarkdownRequest } | { format: 'html'; input: HtmlRequest }
 
@@ -214,7 +214,7 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
     if (s.format === 'markdown') return { format: 'markdown', input }
     if (!s.look) return undefined
     const assets = imaged(s).map((d) => d.handle).join(',')
-    return { format: 'html', input: { ...input, ...(assets && { assets }), scheme: s.look.scheme, tokens: s.look.tokens } }
+    return { format: 'html', input: { ...input, ...(assets && { assets }), scheme: s.look.scheme, tokens: s.look.tokens, zone: s.look.zone, locale: s.look.locale } }
   }
   const textOf = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.text)
   const keptAssets = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.assets)
