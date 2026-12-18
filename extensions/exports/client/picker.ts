@@ -147,7 +147,11 @@ const excerpt = (s: string, size: number) => {
   const flat = s.replace(/\s+/g, ' ').trim()
   return flat.length > size ? flat.slice(0, size - 1) + '…' : flat
 }
-/** Markdown read as plain words, for a line that shows a glimpse of it: fences, table rules, markers and emphasis gone. */
+/**
+ * Markdown read as plain words, for a line that shows a glimpse of it: fences, table rules, markers and emphasis gone.
+ * Emphasis is taken only at word edges, so names, globs and operators stay; `__name__` with no space inside is a
+ * Python name, never emphasis.
+ */
 const plainText = (markdown: string) =>
   markdown
     .replace(/^[ \t]*(```|~~~).*$/gm, '')
@@ -155,7 +159,7 @@ const plainText = (markdown: string) =>
     .replace(/^[ \t]*\|(.*?)\|?[ \t]*$/gm, (_, cells: string) => cells.split('|').map((c) => c.trim()).filter(Boolean).join(' · '))
     .replace(/^[ \t]*(?:#{1,6}|[-*+]|\d+[.)]|>)[ \t]+/gm, '')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/(?<=^|[\s(\["'])(\*\*|__|\*|_)(?=[^\s*_])(.+?)(?<=[^\s*_])\1(?=$|[\s)\].,;:!?"'])/gm, '$2')
+    .replace(/(?<=^|[\s(\["'])(\*\*|__|\*|_)(?=[^\s*_])((?:(?!\1).)+?)(?<=[^\s*_])\1(?=$|[\s)\].,;:!?"'])(?!\.\w)/gm, (match, mark: string, words: string) => (mark === '__' && !/\s/.test(words) ? match : words))
     .replace(/`([^`\n]+)`/g, '$1')
     .replace(/\s+/g, ' ')
     .trim()
@@ -361,12 +365,14 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     button('sheet').innerHTML = `<span>${plural(selection.picked.size, 'turn')} · ${plural(going, 'document')}</span><span>Preview</span>`
     button('sheet').disabled = !selection.picked.size
     button('copy').disabled = preview.t !== 'ready'
-    button('save').disabled = preview.t !== 'ready'
-    button('save').textContent = preview.t === 'saving' ? 'Saving…' : 'Save Markdown'
+    button('save').disabled = preview.t !== 'ready' || state.saving !== undefined
+    button('save').textContent = state.saving ? 'Saving…' : 'Save Markdown'
     text.toggleAttribute('aria-busy', preview.t === 'stale' || preview.t === 'fetching')
     if (preview.t === 'idle') text.innerHTML = `<span class="empty">${selection.picked.size ? 'Choose at least one part to travel.' : 'Choose turns on the left to see what will be written.'}</span>`
-    else if (preview.text !== undefined && text.textContent !== preview.text) text.textContent = preview.text
-    problem.textContent = preview.t === 'refused' ? preview.message : preview.t === 'ready' || preview.t === 'stale' || preview.t === 'fetching' ? (preview.notice ?? '') : ''
+    else if (preview.t !== 'closed' && preview.text !== undefined && text.textContent !== preview.text) text.textContent = preview.text
+    const notice = preview.t === 'ready' || preview.t === 'stale' || preview.t === 'fetching' ? preview.notice : undefined
+    problem.textContent = preview.t === 'refused' ? preview.message : (state.saveProblem ?? notice ?? '')
+    if (preview.t === 'refused') problem.insertAdjacentHTML('beforeend', ' <button type="button" class="quiet" name="retry">Try again</button>')
   }
 
   /**
@@ -517,6 +523,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     }
   }
   button('save').onclick = () => machine.dispatch({ type: 'save' })
+  problem.onclick = (e) => (e.target as Element).closest('[name="retry"]') && machine.dispatch({ type: 'retry' })
 
   dialog.onkeydown = (e) => e.stopPropagation()
   dialog.addEventListener('openchange', (e) => {

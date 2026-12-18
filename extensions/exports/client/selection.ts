@@ -75,17 +75,23 @@ export const tally = (turns: Turn[]): Record<Part, number> => ({
 
 /**
  * The preview's life: nothing to write (`idle`); the request changed and waits a moment to settle (`stale`), the last
- * text still shown; asked of the tower (`fetching`); written, with the seal of the documents it read (`ready`); being
- * saved with that seal (`saving`); or the tower refused it (`refused`). `key` names the request a state is about; a
- * `notice` says why a preview was fetched again, until the next one arrives.
+ * text still shown; asked of the tower (`fetching`); written, with the seal of the documents it read (`ready`); the
+ * tower refused it (`refused`), until asked again; or the picker closed, and nothing is asked any more (`closed`). `key`
+ * names the request a state is about; a `notice` says why a preview was fetched again, until the next one arrives.
  */
 export type Preview =
   | { t: 'idle' }
   | { t: 'stale'; key: string; text?: string; notice?: string }
   | { t: 'fetching'; key: string; text?: string; notice?: string }
   | { t: 'ready'; key: string; text: string; seal?: string; notice?: string }
-  | { t: 'saving'; key: string; text: string; seal?: string }
   | { t: 'refused'; key: string; text?: string; message: string }
+  | { t: 'closed' }
+
+/**
+ * A save on its way: the text previewed when Save was pressed and the request it was for, so its answer is checked
+ * against what was pressed however the preview has moved on since.
+ */
+export type Saving = { key: string; text: string }
 
 /** The picker: the selection, what travels with it, the documents offered, how much of them shows, and the preview. */
 export type Picker<D extends Shown> = {
@@ -98,6 +104,9 @@ export type Picker<D extends Shown> = {
   shelf: boolean
   runsOpen: boolean
   preview: Preview
+  saving?: Saving
+  /** What came of the last save, when it wasn't a file: a refusal, or a text that wasn't the one previewed. */
+  saveProblem?: string
 }
 
 /** What `exports/markdown` is asked for. */
@@ -120,6 +129,7 @@ export type PickerEvent<D extends Shown> =
   | { type: 'previewed'; key: string; text: string; seal?: string }
   | { type: 'previewFailed'; key: string; message: string }
   | { type: 'save' }
+  | { type: 'retry' }
   | { type: 'saved'; key: string; text: string; filename: string }
   | { type: 'saveFailed'; key: string; code?: string; message: string }
 
@@ -157,19 +167,25 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
     if (!turns || !include) return undefined
     return { session: context.session, digest: context.digest, turns, include, documents: travelling(s).map((d) => d.handle).join(',') }
   }
-  const textOf = (p: Preview) => (p.t === 'idle' ? undefined : p.text)
+  const textOf = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.text)
   /** A notice still waiting for its preview: one already shown with a preview goes when the request changes. */
   const noticeOf = (p: Preview) => (p.t === 'stale' || p.t === 'fetching' ? p.notice : undefined)
 
-  /** The state with the preview following its request: idle without one, stale and waiting to settle when it changed. */
-  const settle = (s: S, notice?: string): F[] => {
+  /** The preview made stale for the request as it is, to be asked for once it settles, or idle without one. */
+  const restale = (s: S, notice?: string): F[] => {
     const request = requestOf(s)
     if (!request) return [{ type: 'state', state: { ...s, preview: { t: 'idle' } } }, { type: 'timer/cancel', id: 'preview' }, { type: 'draw' }]
     const key = JSON.stringify(request)
+    const preview: Preview = { t: 'stale', key, text: textOf(s.preview), notice: notice ?? noticeOf(s.preview) }
+    return [{ type: 'state', state: { ...s, preview, saveProblem: undefined } }, { type: 'timer/start', id: 'preview', ms: SETTLE_MS, fire: { type: 'settled', key } }, { type: 'draw' }]
+  }
+  /** The state with the preview following its request: stale again when the request changed. A closed picker asks nothing. */
+  const settle = (s: S): F[] => {
+    if (s.preview.t === 'closed') return []
+    const request = requestOf(s)
     const was = s.preview
-    if (notice === undefined && was.t !== 'idle' && was.key === key) return [{ type: 'state', state: s }, { type: 'draw' }]
-    const preview: Preview = { t: 'stale', key, text: textOf(was), notice: notice ?? noticeOf(was) }
-    return [{ type: 'state', state: { ...s, preview } }, { type: 'timer/start', id: 'preview', ms: SETTLE_MS, fire: { type: 'settled', key } }, { type: 'draw' }]
+    if (request && was.t !== 'idle' && was.key === JSON.stringify(request)) return [{ type: 'state', state: s }, { type: 'draw' }]
+    return restale(s)
   }
   /** A selection gesture, its next selection taken into the picker. */
   const select = (s: S, e: Gesture): F[] => {
@@ -183,8 +199,9 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
     if (!next.delete(value)) next.add(value)
     return next
   }
-  const refetch = (s: S, why: string): F[] => [
-    ...settle(s, why + ' The preview now shows the export as it is: check it, then save again.'),
+  /** The preview and the documents asked for again, with why. */
+  const refetch = (s: S, why?: string): F[] => [
+    ...restale(s, why && why + ' The preview now shows the export as it is: check it, then save again.'),
     { type: 'fetchDocuments' },
   ]
 
@@ -196,7 +213,7 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
     /** The picker opens: its preview follows the selection it opened with, and the worker's documents are read. */
     opened: (s) => [...settle(s), { type: 'fetchDocuments' }],
     /** It closes: nothing is asked any more, and an answer still on its way lands on an idle preview. */
-    closed: (s) => [{ type: 'state', state: { ...s, preview: { t: 'idle' } } }, { type: 'timer/cancel', id: 'preview' }],
+    closed: (s) => [{ type: 'state', state: { ...s, preview: { t: 'closed' }, saving: undefined } }, { type: 'timer/cancel', id: 'preview' }],
     part: (s, { part }) => settle({ ...s, include: toggle(s.include, part) }),
     everything: (s) => settle({ ...s, include: new Set(PARTS) }),
     document: (s, { handle }) => settle({ ...s, picks: toggle(s.picks, handle) }),
@@ -220,26 +237,40 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
     previewFailed: (s, { key, message }) => {
       const p = s.preview
       if (p.t !== 'fetching' || p.key !== key) return []
-      return [{ type: 'state', state: { ...s, preview: { t: 'refused', key, text: p.text, message } } }, { type: 'draw' }]
+      return [{ type: 'state', state: { ...s, preview: { t: 'refused', key, text: p.text, message } } }, { type: 'fetchDocuments' }, { type: 'draw' }]
     },
+    /** A refused preview asked for again as it stands, with the documents, whose states may say why it was refused. */
+    retry: (s) => (s.preview.t === 'refused' ? refetch(s) : []),
     save: (s) => {
       const p = s.preview
-      if (p.t !== 'ready') return []
-      return [{ type: 'state', state: { ...s, preview: { t: 'saving', key: p.key, text: p.text, seal: p.seal } } }, { type: 'save', key: p.key, request: requestOf(s)!, seal: p.seal }, { type: 'draw' }]
+      if (p.t !== 'ready' || s.saving) return []
+      return [
+        { type: 'state', state: { ...s, saving: { key: p.key, text: p.text }, saveProblem: undefined } },
+        { type: 'save', key: p.key, request: requestOf(s)!, seal: p.seal },
+        { type: 'draw' },
+      ]
     },
-    /** What the tower wrote is saved only when it is the text previewed; one whose activity moved on is previewed again. */
+    /**
+     * What the tower wrote is saved when it is the text previewed as Save was pressed, however the selection moved since.
+     * One whose activity moved on is not saved: said, and previewed again while the preview is still for its request.
+     */
     saved: (s, { key, text, filename }) => {
-      const p = s.preview
-      if (p.t !== 'saving' || p.key !== key) return []
-      if (text !== p.text) return refetch(s, 'The export changed since the preview.')
-      return [{ type: 'state', state: { ...s, preview: { t: 'ready', key, text, seal: p.seal } } }, { type: 'download', filename, text }, { type: 'draw' }]
+      if (s.preview.t === 'closed' || s.saving?.key !== key) return []
+      const done = { ...s, saving: undefined }
+      if (text === s.saving.text) {
+        // The notice that asked for this save has been acted on.
+        const preview: Preview = s.preview.t === 'ready' ? { ...s.preview, notice: undefined } : s.preview
+        return [{ type: 'state', state: { ...done, preview } }, { type: 'download', filename, text }, { type: 'draw' }]
+      }
+      if (s.preview.t !== 'idle' && s.preview.key === key) return refetch(done, 'The export changed since the preview.')
+      return [{ type: 'state', state: { ...done, saveProblem: 'The export changed since its preview, so nothing was saved: save again.' } }, { type: 'draw' }]
     },
     /** A save refused because a chosen document changed since the preview previews again, with what changed. */
     saveFailed: (s, { key, code, message }) => {
-      const p = s.preview
-      if (p.t !== 'saving' || p.key !== key) return []
-      if (code === 'moved') return refetch(s, message.replace(/ Preview again before saving\.$/, ''))
-      return [{ type: 'state', state: { ...s, preview: { t: 'ready', key, text: p.text, seal: p.seal, notice: message } } }, { type: 'draw' }]
+      if (s.preview.t === 'closed' || s.saving?.key !== key) return []
+      const done = { ...s, saving: undefined }
+      if (code === 'moved' && s.preview.t !== 'idle' && s.preview.key === key) return refetch(done, message.replace(/ Preview again before saving\.$/, ''))
+      return [{ type: 'state', state: { ...done, saveProblem: message } }, { type: 'draw' }]
     },
   }
   return { handlers, settle, offered, travelling, parts, chosenTurns }
