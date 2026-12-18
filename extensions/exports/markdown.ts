@@ -1,8 +1,11 @@
 import { Marked } from 'marked'
+import { langOf } from '/lib/files.js'
+import { handleOf, type Document } from './files.ts'
 import type { history } from './history.ts'
 
 type History = ReturnType<typeof history>
 type Step = History[number]['turn']['steps'][number]
+type Chosen = { document: Document; text?: string }[]
 
 const speaker = (name: string) => /^[\p{L}\p{N}_-]+$/u.test(name) ? name : 'Worker'
 const stamp = (at: number) => new Date(at).toISOString()
@@ -37,7 +40,12 @@ const message = (text: string) => {
   return body.replace(/(&lt;|&#33;)\0(\d+)\0/g, (_, entity, at) => code.has(at) ? text[Number(at)] : entity)
 }
 
-const activity = (step: Step, include: ReadonlySet<string>): string[] => {
+const anchorOf = (handle: string) => 'doc-' + handle
+
+/** A link's text, kept from closing the link or opening markup. */
+const linkText = (text: string) => text.replace(/[\\[\]<>`*_]/g, '\\$&')
+
+const activity = (step: Step, include: ReadonlySet<string>, chosen: ReadonlySet<string>): string[] => {
   const timing = include.has('timing')
   const when = timing ? ' · ' + stamp(step.at) : ''
   switch (step.t) {
@@ -51,6 +59,8 @@ const activity = (step: Step, include: ReadonlySet<string>): string[] => {
       return ['### Tool · ' + step.outcome + when + duration, verbatim([step.tool, step.line].filter(Boolean).join(' '))]
     }
     case 'shown': {
+      const handle = step.kind === 'file' ? handleOf(step.target) : undefined
+      if (handle !== undefined && chosen.has(handle)) return ['### Shown ' + step.kind + when, '[' + linkText(step.target.slice(step.target.lastIndexOf('/') + 1)) + '](#' + anchorOf(handle) + ')']
       if (!include.has('shown')) return []
       const title = step.title && !/[\\/]/.test(step.title) ? [verbatim(step.title)] : []
       return ['### Shown ' + step.kind + when, ...title]
@@ -58,7 +68,41 @@ const activity = (step: Step, include: ReadonlySet<string>): string[] => {
   }
 }
 
-export const markdown = (callsign: string, selected: History, include: ReadonlySet<string>): string => {
+/** A markdown report's headings set below the level of the section that holds it, none deeper than six. Code is left alone. */
+const demoted = (text: string, by: number) =>
+  parser.lexer(text).map((token) => {
+    if (token.type !== 'heading') return token.raw
+    const trailing = /\n*$/.exec(token.raw)![0]
+    return '#'.repeat(Math.min(6, token.depth + by)) + ' ' + token.text.replace(/\n/g, ' ') + (trailing || '\n')
+  }).join('')
+
+const plural = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's')
+
+const appendix = ({ document: d, text }: Chosen[number]): string[] => {
+  const turns = [...new Set(d.showings.map((s) => s.n))]
+  const facts = [d.kind, 'shown ' + plural(d.showings.length, 'time') + ' in turn' + (turns.length === 1 ? ' ' : 's ') + turns.join(', '),
+    ...(d.size === undefined ? [] : [d.size + ' bytes']),
+    ...(d.state === 'changed' ? ['modified after it was shown: this is the file as it is now'] : [])]
+  const blocks = ['<a id="' + anchorOf(d.handle) + '"></a>', '### ' + linkText(d.where), '*' + facts.join(' · ') + '*']
+  if (d.titles.length) blocks.push(verbatim(d.titles.join('\n')))
+  if (d.kind === 'markdown') {
+    if (d.dependencies?.length) blocks.push('Relative images this report uses, not included:', d.dependencies.map((dep) => '- ' + verbatim1(dep)).join('\n'))
+    blocks.push(message(demoted(text!, 3)))
+  } else if (d.kind === 'text') blocks.push(fenced(text!, langOf(d.name)))
+  else blocks.push('*' + (d.kind === 'image' ? 'Image' : 'File') + ' not embedded: Markdown carries text only.*')
+  return blocks
+}
+
+/** Inline code holding any text, its fence longer than any backtick run inside. */
+const verbatim1 = (text: string) => {
+  let size = 1
+  for (const run of text.matchAll(/`+/g)) size = Math.max(size, run[0].length + 1)
+  const fence = '`'.repeat(size)
+  return fence + ' ' + text.replace(/\n/g, ' ') + ' ' + fence
+}
+
+export const markdown = (callsign: string, selected: History, include: ReadonlySet<string>, chosen: Chosen): string => {
+  const handles = new Set(chosen.map((c) => c.document.handle))
   const worker = speaker(callsign)
   const blocks = ['# ' + worker + ' · Tower session']
   const timing = include.has('timing')
@@ -67,7 +111,7 @@ export const markdown = (callsign: string, selected: History, include: ReadonlyS
     blocks.push('## Turn ' + n + (timing ? ' · ' + stamp(turn.startedAt) : ''))
     const heading = blocks.length
     if (include.has('prompts')) blocks.push('### ' + (from ? speaker(from) : 'User'), message(turn.prompt))
-    for (const step of turn.steps) blocks.push(...activity(step, include))
+    for (const step of turn.steps) blocks.push(...activity(step, include, handles))
     if (include.has('answers')) {
       const when = timing && turn.answeredAt !== undefined ? ' · ' + stamp(turn.answeredAt) : ''
       blocks.push('### ' + worker + when)
@@ -77,5 +121,6 @@ export const markdown = (callsign: string, selected: History, include: ReadonlyS
     }
     if (blocks.length === heading) blocks.push('*No activity in the selected categories.*')
   }
+  if (chosen.length) blocks.push('## Documents', ...chosen.flatMap(appendix))
   return blocks.join('\n\n') + '\n'
 }

@@ -1,6 +1,6 @@
 {
   "id": "exports",
-  "version": "1.0",
+  "version": "1.1",
   "title": "Session exports",
   "description": "Choose turns from a worker's Brief and export them as Markdown.",
   "requires": { "tower": "2.92" },
@@ -8,7 +8,9 @@
   "client": "client",
   "commands": {
     "export": {
-      "module": "picker.js", "export": "openPicker", "on": ["card", "conversation", "said"],
+      "module": "picker.js",
+      "export": "openPicker",
+      "on": ["card", "conversation", "said"],
       "words": { "label": "Export", "hint": "Select turns to copy or save as Markdown" }
     }
   },
@@ -35,7 +37,19 @@
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["n", "session", "conversation", "startedAt", "prompt", "failed", "words", "tools", "shown"],
+              "required": [
+                "n",
+                "session",
+                "conversation",
+                "startedAt",
+                "prompt",
+                "failed",
+                "words",
+                "tools",
+                "shown",
+                "sent",
+                "showings"
+              ],
               "properties": {
                 "n": { "type": "integer" },
                 "session": { "type": "string" },
@@ -47,7 +61,21 @@
                 "failed": { "type": "boolean" },
                 "words": { "type": "array", "items": { "type": "string" } },
                 "tools": { "type": "integer" },
-                "shown": { "type": "integer" }
+                "shown": { "type": "integer" },
+                "sent": { "type": "integer" },
+                "showings": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["kind", "target"],
+                    "properties": {
+                      "kind": { "type": "string", "enum": ["file", "url", "link"] },
+                      "target": { "type": "string" },
+                      "title": { "type": "string" },
+                      "handle": { "type": "string", "description": "A file's document handle, as documents lists it." }
+                    }
+                  }
+                }
               }
             }
           },
@@ -55,6 +83,84 @@
         }
       },
       "cli": { "positional": ["session"], "print": "text", "usage": "turns <session or callsign>" }
+    },
+    "documents": {
+      "scope": "system",
+      "description": "List the files shown in the selected turns, once each, with a handle for markdown --documents and their state now. Omitting the range lists the entire worker.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["session"],
+        "properties": {
+          "session": { "type": "string", "minLength": 1, "description": "Session ID or callsign." },
+          "from": { "type": "integer", "minimum": 1, "description": "First turn, inclusive." },
+          "through": { "type": "integer", "minimum": 1, "description": "Last turn, inclusive." },
+          "turns": { "type": "string", "description": "Comma-separated turns and inclusive ranges, e.g. 1,3-5." },
+          "digest": {
+            "type": "string",
+            "description": "Digest from turns. Keep the listed turns, ignoring later additions. Reject changes to the original index. Activity within a turn is read at export."
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "required": ["session", "callsign", "documents", "text"],
+        "properties": {
+          "session": { "type": "string" },
+          "callsign": { "type": "string" },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["handle", "kind", "mediaType", "target", "name", "where", "titles", "showings", "state", "selectable"],
+              "properties": {
+                "handle": { "type": "string", "description": "d and 7 hex of the file's path hash: the same in every selection." },
+                "kind": { "type": "string", "enum": ["markdown", "image", "text", "html", "other"] },
+                "mediaType": { "type": "string" },
+                "target": { "type": "string", "description": "The file's path. Never written into an export." },
+                "name": { "type": "string" },
+                "where": {
+                  "type": "string",
+                  "description": "The name with as many of its folders as tell it apart from the others listed."
+                },
+                "titles": { "type": "array", "items": { "type": "string" } },
+                "showings": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["n", "at"],
+                    "properties": { "n": { "type": "integer" }, "at": { "type": "number" } }
+                  }
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["current", "changed", "missing"],
+                  "description": "changed: modified after its last showing, as its modification time tells; no earlier copy is kept."
+                },
+                "selectable": {
+                  "type": "boolean",
+                  "description": "False when missing or of a kind exports can't include yet (html)."
+                },
+                "modifiedAt": { "type": "number" },
+                "size": { "type": "integer", "description": "Bytes, for the text kinds." },
+                "version": { "type": "string" },
+                "dependencies": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "Markdown: the relative images it embeds, listed, never read."
+                },
+                "thumbnail": { "type": "string", "description": "Images: the core's thumbnail path." }
+              }
+            }
+          },
+          "text": { "type": "string" }
+        }
+      },
+      "cli": {
+        "positional": ["session"],
+        "print": "text",
+        "usage": "documents <session or callsign> [--from N --through N | --turns 1,3-5] [--digest hash]"
+      }
     },
     "markdown": {
       "scope": "system",
@@ -68,20 +174,38 @@
           "from": { "type": "integer", "minimum": 1, "description": "First turn, inclusive." },
           "through": { "type": "integer", "minimum": 1, "description": "Last turn, inclusive." },
           "turns": { "type": "string", "description": "Comma-separated turns and inclusive ranges, e.g. 1,3-5." },
-          "digest": { "type": "string", "description": "Digest from turns. Keep the listed turns, ignoring later additions. Reject changes to the original index. Activity within a turn is read at export." },
-          "include": { "type": "string", "description": "Comma-separated categories. Defaults to prompts,words,answers. Also available: tools,peers,timing,shown." }
+          "digest": {
+            "type": "string",
+            "description": "Digest from turns. Keep the listed turns, ignoring later additions. Reject changes to the original index. Activity within a turn is read at export."
+          },
+          "include": {
+            "type": "string",
+            "description": "Comma-separated categories. Defaults to prompts,words,answers. Also available: tools,peers,timing,shown."
+          },
+          "documents": {
+            "type": "string",
+            "description": "Comma-separated document handles from documents or turns, each shown in the selected turns. Text and markdown files are written in an appendix; images are listed."
+          },
+          "seal": {
+            "type": "string",
+            "description": "Seal from an earlier export of the same documents. Reject the export if any changed since."
+          }
         }
       },
       "reply": {
         "type": "object",
-        "required": ["filename", "text"],
-        "properties": { "filename": { "type": "string" }, "text": { "type": "string" } }
+        "required": ["filename", "text", "seal"],
+        "properties": { "filename": { "type": "string" }, "text": { "type": "string" }, "seal": { "type": "string" } }
       },
-      "cli": { "positional": ["session"], "print": "text", "usage": "markdown <session or callsign> [--from N --through N | --turns 1,3-5] [--include prompts,words,answers] [--digest hash]" }
+      "cli": {
+        "positional": ["session"],
+        "print": "text",
+        "usage": "markdown <session or callsign> [--from N --through N | --turns 1,3-5] [--include prompts,words,answers] [--documents d1234567,…] [--seal s] [--digest hash]"
+      }
     }
   },
   "guidance": {
-    "brief": "Export a Brief as Markdown. Find turn numbers with tower x exports turns <session or callsign>, then tower x exports markdown <session> --turns 1,3-5.",
-    "full": "Use the session ID and --digest from turns to keep the same selection if the worker is active. Choose --from 2 --through 4 for one range. Without a range every turn is included. --include prompts,words,answers is the default. Answers include recorded errors. Add tools for summaries (can contain commands), peers for outgoing messages, timing for timestamps and shown for showing events without files. Review the result before sharing."
+    "brief": "Export a Brief as Markdown: tower x exports turns <session or callsign> lists turns and shown files' handles, then tower x exports markdown <session> --turns 1,3-5 --documents <handles>.",
+    "full": "Use the session ID and --digest from turns to keep the same selection if the worker is active. Choose --from 2 --through 4 for one range. Without a range every turn is included. --include prompts,words,answers is the default. Answers include recorded errors. Add tools for summaries (can contain commands), peers for outgoing messages, timing for timestamps and shown for showing events without files. Review the result before sharing. Documents: tower x exports documents <session> --turns 3-5 lists the files shown there with a handle and a state (current, changed: modified after it was shown, missing). --documents d1234567,d89abcd puts their text in an appendix linked from each showing; images and other binaries are listed, html is not exported yet. Pass the --seal a markdown export printed to refuse a later export if a document changed in between."
   }
 }
