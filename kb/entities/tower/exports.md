@@ -1,0 +1,106 @@
+---
+{
+  "type": "container",
+  "name": "Session exports",
+  "summary": "A bundled extension that writes a chosen slice of a worker's Brief, with the files it showed, as Markdown, one self-contained HTML file or a ZIP, previewed before it is saved and sealed so the saved file is the one previewed.",
+  "in": "tower-core",
+  "reviewed": "2026-12-18",
+  "refs": ["hub/extensions/exports/extension.json", "hub/extensions/exports/server.ts#start", "hub/extensions/exports/server.ts#projection", "hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/selection.ts#picker", "hub/docs/usage.md#L168-L340"],
+  "links": [
+    { "to": "tower-server", "verb": "calls", "carries": "through its server's call context: the worker's conversations, the titles, sizes and times of the files it showed, those files' text or bytes through its showings, and the config's user name" }
+  ]
+}
+---
+Exports is an extension, not core: its manifest declares the verbs `turns`, `documents`, `markdown`, `html` and
+`bundle`, the read `zip`, and the **Export** command on a card, a conversation and a said turn ([the
+manifest](ref:hub/extensions/exports/extension.json)), per [[extensions]]. Everything it reads goes through the core's
+reads, so it reaches what a worker or renderer could. Every format is drawn from one
+[projection](ref:hub/extensions/exports/server.ts#projection): the turns a selection names, held to the digest of
+the turn index it was chosen from, the categories that travel, the chosen files as read now, the sender's clock and the
+attribution line.
+
+## The three formats
+
+- **Markdown** ([writtenWith](ref:hub/extensions/exports/markdown.ts#writtenWith)) is text only. Every prompt, answer and
+  step goes through [message](ref:hub/extensions/exports/markdown.ts#message), which escapes raw HTML and image embeds
+  outside code, keeps a link's `<…>` destination, and fences code. Each text's link reference labels are
+  [prefixed by a hash of it](ref:hub/extensions/exports/markdown.ts#isolated), so texts set in one document can't take
+  each other's definitions. A chosen file goes in a Documents appendix: a report with its headings
+  [set below the section](ref:hub/extensions/exports/markdown.ts#demoted), quotes and list items included; a text
+  file fenced; an image, a page or another file named only.
+- **HTML** ([html](ref:hub/extensions/exports/html.ts#html)) is one file that opens from disk: the Brief as a
+  conversation, a pane per document, and the Markdown export byte for byte. Chosen images, and with `--assets` a
+  report's images, are inlined as `data:` addresses. Shown pages are embedded (below).
+- **ZIP** ([bundled](ref:hub/extensions/exports/server.ts#bundled)) is one folder holding `session.md`, the Markdown
+  export with what it carries [drawn or linked from its path](ref:hub/extensions/exports/bundle.ts#bundleMarkdown), and
+  `assets/<handle>/…` ([carriedPath](ref:hub/extensions/exports/bundle.ts#carriedPath)). It is written by a
+  [hand-written zip](ref:hub/extensions/exports/zip.ts#zip), every entry dated by the export's moment, so equal
+  inputs give equal bytes. The `bundle` verb previews it; the [zip read](ref:hub/extensions/exports/server.ts#exportZip)
+  answers its bytes.
+
+A file is offered as a document by its [kind](ref:hub/extensions/exports/files.ts#kindOf), from the core's media table,
+and named by [as few folders as tell it apart](ref:hub/extensions/exports/files.ts#placesOf), never the home folder.
+Each export embeds at most 50 MB in all and 20 MB from one file ([EMBED_TOTAL_LIMIT](ref:hub/extensions/exports/assets.ts#EMBED_TOTAL_LIMIT)).
+
+## The picker
+
+The Export command opens [the picker](ref:hub/extensions/exports/client/picker.ts#openPicker): turns on the left, a
+live preview of exactly what will be written on the right, the format and **What travels** above it, the documents
+folded under it. Its state is a [machine](ref:hub/extensions/exports/client/selection.ts#picker) run by the shared loop
+([[machines]]): a change of selection rests, then asks the format's verb for a preview; a save asks again with the
+preview's seal and moment and downloads only what that answer holds. Under a chosen report or page it lists the
+images or files the preview found, why each can't go along, and an **Include** toggle where the format takes them.
+
+## The seal
+
+A preview's reply carries a `seal`: each written document by handle, version and state
+([sealOf](ref:hub/extensions/exports/files.ts#sealOf)), each carried image or page file by its bytes
+([assetSeal](ref:hub/extensions/exports/assets.ts#assetSeal)), and for a ZIP the text of `session.md`
+([TEXT_SEAL](ref:hub/extensions/exports/server.ts#TEXT_SEAL)). A save sends it back with `at`, the moment the
+attribution line names, and is refused as `moved`, naming what changed, when the seal it computes differs
+([sealed](ref:hub/extensions/exports/server.ts#sealed)). So the saved file is the one the user read. An image the
+export doesn't carry is [stated from its size and first bytes](ref:hub/extensions/exports/server.ts#assetOf), never
+read whole, and stays out of the seal.
+
+## Shown pages
+
+- **The scan.** A chosen page is [read through its showing](ref:hub/extensions/exports/server.ts#pageOf) from its own
+  text on: each file it names, and what its stylesheets and scripts name in turn
+  ([scanOf](ref:hub/extensions/exports/pages.ts#scanOf)), placed by the bounds the shown read serves a page by
+  ([placeIn](ref:hub/extensions/exports/pages.ts#placeIn)). A bare module name resolves only through the page's import
+  map. What its scripts load while running is named by file and line
+  ([RUNTIME](ref:hub/extensions/exports/pages.ts#RUNTIME)), never guessed at.
+- **ZIP.** A page is carried byte for byte, and with `--assets` the files it names, so it opens from disk as any saved
+  web page does, network included.
+- **HTML.** A page is [embedded](ref:hub/extensions/exports/embed.ts#embedPage) as a frame's `srcdoc`, sandboxed to
+  scripts alone ([frameOf](ref:hub/extensions/exports/html.ts#frameOf)), so it runs at an origin of its own and
+  inherits the export's policy. With `--assets`, the files it names are inlined, and its module scripts are
+  [bundled with esbuild](ref:hub/extensions/exports/modules.ts#bundleModules) from the carried files alone. The
+  tower's own `/design.css` is carried without its fonts ([towerFiles](ref:hub/extensions/exports/server.ts#towerFiles)).
+- **The policy.** The export's content security policy ([policyOf](ref:hub/extensions/exports/html.ts#policyOf))
+  names its own script and each embedded page's scripts and inline handlers by hash, and each exact `https:` origin a
+  page loads a script, stylesheet, font, image or media file from, under that kind's directive alone
+  ([onlineOf](ref:hub/extensions/exports/embed.ts#onlineOf)). It has no wildcard, no `http:`, no `'unsafe-inline'`
+  script and no eval, and `connect-src` stays closed. An export whose pages name nothing elsewhere names no host.
+- **The bar.** At the top of each embedded page, a [bar](ref:hub/extensions/exports/embed.ts#barOf) the page's CSS
+  can't hide lists what it was exported without and why, what its scripts load while running, and what it loads online.
+
+## Known limits
+
+- **WebRTC and runtime connection hints still reach the network.** No policy or sandbox flag closes WebRTC, or a
+  preconnect, dns-prefetch or prerender hint. The export [drops a page's own hints](ref:hub/extensions/exports/embed.ts#HINT)
+  and names them on the bar. One a script adds while it runs can only be [named where the scan sees it](ref:hub/extensions/exports/embed.ts#OPEN).
+- **Chrome loads every embedded page when the export opens.** The frames ask for `loading="lazy"`, which WebKit honours
+  by loading a page when its pane first opens. Chrome loads hidden `srcdoc` frames at once, so a page's scripts, and
+  its WebRTC, run on open there.
+- **Text is carried as UTF-8 only.** The tower reads a text file as text, so one it read with replacement characters
+  is [refused as not UTF-8](ref:hub/extensions/exports/server.ts#NOT_UTF8). A page in that state is refused for the ZIP
+  by name. Binary files go byte for byte.
+- **The origin check goes by the address as written.** An origin enters the policy only from a plain public DNS name
+  in the address ([originOf](ref:hub/extensions/exports/embed.ts#originOf)). A local or IP address, one with
+  credentials, or one that would widen the policy is named on the bar instead. What the name resolves to is never
+  checked, so a public name that resolves to a local address still gets in. The policy is one for the whole export,
+  so a page's scripts can reach the origins another page lists.
+
+How a worker shows the files an export offers is [[agent-show]]; the round trip from preview to save is
+[[export-preview-save]].
