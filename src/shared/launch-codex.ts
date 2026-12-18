@@ -117,8 +117,15 @@ const promptArgs = (prompt: string | undefined) => (prompt ? ['--', prompt] : []
 
 const NO_DAEMON = '--no-daemon'
 
+/**
+ * Codex's offer of a newer release, a dialog at startup with "Update now" highlighted, never shows: a prompt typed to a
+ * worker as it boots, by the tower or the phone, would confirm it and upgrade Codex, and Codex reads idle under it.
+ * The user updates Codex by hand.
+ */
+const NO_UPDATE_CHECK = ['-c', 'check_for_update_on_startup=false']
+
 /** What every launch passes, spawn and resume alike, after the contributors' flags. */
-const startArgs = (s: Start, place: Place) => [NO_DAEMON, ...folderArgs(place.real), ...hookArgs(), ...trustArgs(), ...QUESTION_ARGS, ...instructionsArgs(s, place)]
+const startArgs = (s: Start, place: Place) => [NO_DAEMON, ...NO_UPDATE_CHECK, ...folderArgs(place.real), ...hookArgs(), ...trustArgs(), ...QUESTION_ARGS, ...instructionsArgs(s, place)]
 
 /**
  * Codex submits a positional prompt as it boots, which also starts its conversation: a session spawned without one has

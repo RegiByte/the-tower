@@ -33,6 +33,12 @@ conversation too. The overrides:
   "Hooks need review" screen; the runtime check says so.
 - **The session's folder**, trusted under its realpath for that session only (`projects={…}`), so Codex's folder
   trust screen never shows.
+- **No update check** (`check_for_update_on_startup=false`): when a newer release is out, Codex opens a dialog as
+  it starts, "Update now" highlighted (it runs `brew upgrade --cask codex` on a Homebrew install), and writes
+  `state=blocked:app=codex:kind=question:id=startup/update`, which no ask stands for, so the worker reads idle under
+  it. A prompt typed to it then, by the tower, the phone or the runtime check, is Enter on "Update now": the check's
+  `boot` scenario upgraded the user's Codex this way (0.178.0 to 0.179.0). The user updates Codex by hand, and the
+  runtime check tests each release it finds ([[new-codex-release]]).
 - **The question tool** (`--enable default_mode_request_user_input`), which Codex ships as under development, its
   startup warning silenced: without it the model asks in prose and no question is an ask.
 - **The brief and the skills**, as `developer_instructions`: the tower's brief, the worktree line, what contributors
