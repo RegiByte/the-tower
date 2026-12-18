@@ -5,7 +5,7 @@
   "summary": "A bundled extension that writes a chosen slice of a worker's Brief, with the files it showed, as Markdown, one self-contained HTML file or a ZIP, previewed before it is saved and sealed so the saved file is the one previewed.",
   "in": "tower-core",
   "reviewed": "2026-12-18",
-  "refs": ["hub/extensions/exports/extension.json", "hub/extensions/exports/server.ts#start", "hub/extensions/exports/server.ts#projection", "hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/selection.ts#picker", "hub/docs/usage.md#L168-L340"],
+  "refs": ["hub/extensions/exports/extension.json", "hub/extensions/exports/server.ts#start", "hub/extensions/exports/server.ts#projection", "hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#headOf", "hub/extensions/exports/assets.ts#realInside", "hub/docs/usage.md#L168-L366"],
   "links": [
     { "to": "tower-server", "verb": "calls", "carries": "through its server's call context: the worker's conversations, the titles, sizes and times of the files it showed, those files' text or bytes through its showings, and the config's user name" }
   ]
@@ -13,8 +13,12 @@
 ---
 Exports is an extension, not core: its manifest declares the verbs `turns`, `documents`, `markdown`, `html` and
 `bundle`, the read `zip`, and the **Export** command on a card, a conversation and a said turn ([the
-manifest](ref:hub/extensions/exports/extension.json)), per [[extensions]]. Everything it reads goes through the core's
-reads, so it reaches what a worker or renderer could. Every format is drawn from one
+manifest](ref:hub/extensions/exports/extension.json)), per [[extensions]]. It reads the worker's conversations, the
+files it showed and the config through the core's reads, so it reaches what a worker or renderer could there. It reads
+from disk itself only the [real path](ref:hub/extensions/exports/assets.ts#realInside) of each file a report or a
+page names, which must stay inside that document's own real folder, and, when a report's images aren't included,
+each image's size and first 16 bytes ([headOf](ref:hub/extensions/exports/server.ts#headOf)), after its real path is
+checked. Every byte an export carries is read through the core's shown read. Every format is drawn from one
 [projection](ref:hub/extensions/exports/server.ts#projection): the turns a selection names, held to the digest of
 the turn index it was chosen from, the categories that travel, the chosen files as read now, the sender's clock and the
 attribution line.
@@ -40,7 +44,9 @@ attribution line.
 
 A file is offered as a document by its [kind](ref:hub/extensions/exports/files.ts#kindOf), from the core's media table,
 and named by [as few folders as tell it apart](ref:hub/extensions/exports/files.ts#placesOf), never the home folder.
-Each export embeds at most 50 MB in all and 20 MB from one file ([EMBED_TOTAL_LIMIT](ref:hub/extensions/exports/assets.ts#EMBED_TOTAL_LIMIT)).
+Each export embeds at most 50 MB in all ([EMBED_TOTAL_LIMIT](ref:hub/extensions/exports/assets.ts#EMBED_TOTAL_LIMIT))
+and 20 MB from one file, the core's read limit ([READ_BYTES_LIMIT](ref:hub/src/shared/extensions.ts#READ_BYTES_LIMIT),
+applied by [tooLarge](ref:hub/extensions/exports/server.ts#tooLarge)).
 
 ## The picker
 
@@ -58,9 +64,10 @@ A preview's reply carries a `seal`: each written document by handle, version and
 ([assetSeal](ref:hub/extensions/exports/assets.ts#assetSeal)), and for a ZIP the text of `session.md`
 ([TEXT_SEAL](ref:hub/extensions/exports/server.ts#TEXT_SEAL)). A save sends it back with `at`, the moment the
 attribution line names, and is refused as `moved`, naming what changed, when the seal it computes differs
-([sealed](ref:hub/extensions/exports/server.ts#sealed)). So the saved file is the one the user read. An image the
-export doesn't carry is [stated from its size and first bytes](ref:hub/extensions/exports/server.ts#assetOf), never
-read whole, and stays out of the seal.
+([sealed](ref:hub/extensions/exports/server.ts#sealed)). So the saved file is the one the user read. An image of a
+report whose images aren't included is [stated from its size and first bytes](ref:hub/extensions/exports/server.ts#assetOf),
+never read whole, and stays out of the seal; one an included report embeds but the export doesn't carry (not the image
+its name says, or past the 50 MB total) is read whole and stays out of it too.
 
 ## Shown pages
 
