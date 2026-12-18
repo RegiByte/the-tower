@@ -68,7 +68,7 @@ test('both exports open with the same attribution under their title, in the send
   assert.equal(creditMarkdown({ at: credit.at }, 'en-US', 'UTC'), '*Exported from the tower · Dec 18, 2026, 3:16 PM UTC*', 'no release, user or address: each left out')
   assert.ok(markdown('JANK-22', 'Ada', selected, new Set(['prompts']), [], [line]).startsWith('# JANK-22 · Tower session\n\n' + line + '\n\n## Turn 2'))
   const page = exported(new Map(), ['prompts', 'answers'], [creditHtml(credit, 'en-US', 'America/Sao_Paulo')])
-  assert.match(page, /<h1>[^<]*<\/h1>\n<p class="credit">Exported from the tower v2\.59\.0 by Ada &lt;b&gt; · <time datetime="2026-12-18T15:16:00\.000Z">Dec 18, 2026, 12:16 PM GMT-3<\/time> · <a href="https:\/\/github\.com\/owner\/tower">github\.com\/owner\/tower<\/a><\/p>/)
+  assert.match(page, /<h1>[^<]*<\/h1>\n<p class="credit">Exported from the tower v2\.59\.0 by Ada &lt;b&gt; · <time datetime="2026-12-18T15:16:00\.000Z">Dec 18, 2026, 12:16 PM GMT-3<\/time> · <a href="https:\/\/github\.com\/owner\/tower" target="_blank" rel="noopener noreferrer">github\.com\/owner\/tower<\/a><\/p>/)
   assert.equal(/content="([^"]+)"/.exec(page)![1], /content="([^"]+)"/.exec(exported(new Map()))![1], 'the link loads nothing: the policy is unchanged')
 })
 
