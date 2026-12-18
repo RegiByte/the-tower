@@ -11,7 +11,7 @@
     "hub/src/bridge/asks.ts",
     "hub/src/bridge/asks.ts#moveOf",
     "hub/src/bridge/asks.ts#trustMove",
-    "hub/src/bridge/asks.ts#otherQuestion", "hub/src/bridge/asks.ts#otherPermission",
+    "hub/src/bridge/asks.ts#otherQuestion", "hub/src/bridge/asks.ts#otherPermission", "hub/src/bridge/asks.ts#pendingBeside", "hub/src/bridge/asks.ts#withFilesIn",
     "hub/src/bridge/asks.ts#AskTable",
     "hub/src/bridge/runtimes/claude-asks.ts#claudeAsks",
     "hub/src/bridge/runtimes/claude-asks.ts#readClaudeDialog",
@@ -148,10 +148,17 @@ answer right matters more than always answering: a refusal leaves the dialog for
   undone by the key that puts it back. Codex shows the next one before it says the last was answered, so its dialog says
   which question it shows, and [`otherQuestion`](ref:hub/src/bridge/asks.ts#otherQuestion) refuses one that isn't the
   one answered. A permission's dialog whose runtime says what it asks about (Codex's, `Dialog.about`: the command it
-  draws, or what else it shows) is compared the same way, failing closed:
+  draws, the files its edits name, or what else it shows) is compared the same way, failing closed:
   [`otherPermission`](ref:hub/src/bridge/asks.ts#otherPermission) presses only for an ask about the command it draws,
-  and refuses `mismatch` before any key otherwise, naming what the dialog shows; a command the dialog cuts short is
-  refused `not_shown`.
+  or for edits whose files (`PermissionAsk.files`, API 2.100) are every one it draws, in order, each exactly as
+  written once a relative one is resolved as the runtime draws it
+  ([`withFilesIn`](ref:hub/src/bridge/asks.ts#withFilesIn), on the board, against the folder the runtime's own hook
+  names): unlike a label, a path that differs by a space is another file, but where the dialog wraps a path, the space
+  it may have dropped at the row's end can't be told from none. It refuses `mismatch` before any key
+  otherwise, naming what the dialog shows, and `not_shown` for a command or a list of files the dialog cuts short. A
+  dialog that names only files reads alike for any check asking to edit them, so an edits dialog is refused `mismatch`
+  while another permission check is pending ([`pendingBeside`](ref:hub/src/bridge/asks.ts#pendingBeside)): a stale
+  one may be what the board names while the dialog shows the other.
 - The table reads the dialog given what the call asks (`Wait.asked`), since a screen alone may not say where an
   option's label ends: Claude draws a label and its description in one grey once its terminal is unfocused
   ([[claude-code]]). [`readClaudeDialog`](ref:hub/src/bridge/runtimes/claude-asks.ts#readClaudeDialog) takes an option
@@ -166,7 +173,7 @@ answer right matters more than always answering: a refusal leaves the dialog for
 - Codes: `moved` (it no longer waits on that call), `not_shown` (the screen doesn't draw the dialog in full: widen
   the terminal), `no_option` (no option the answer names; the message lists those offered), `not_offered` (an answer
   this runtime can't give by keys, an opencode reason), `mismatch` (the screen doesn't come to show the answer, or its permission dialog isn't about the command the ask
-  names, API 2.99).
+  names, API 2.99, or the files its edits name, API 2.100).
 - Each runtime's [`AskTable`](ref:hub/src/bridge/asks.ts#AskTable) sits beside its normalizer and is reached by
   [`asksOf`](ref:hub/src/bridge/normalize.ts#asksOf): how its screen reads as a dialog, its keys, the labels an
   intent picks, and whether a denial takes a reason. What each runtime draws is in [[claude-code]], [[opencode]] and

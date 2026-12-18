@@ -30,10 +30,10 @@ export type Ask = { kind: AskKind; since: number; queued?: true; call?: string; 
 
 /**
  * A tool call in flight: its tool and the input it was called with, which is what an ask about it asks, the subagent
- * whose loop called it, and whether the user may be asked about it: its permission check said so, or its runtime asks
- * with no check.
+ * whose loop called it, whether the user may be asked about it (its permission check said so, or its runtime asks
+ * with no check), and the folder its runtime resolves its relative paths against, where it names one.
  */
-export type CallInFlight = { call: string; tool: string; input: Record<string, unknown>; agent?: string; asked?: true }
+export type CallInFlight = { call: string; tool: string; input: Record<string, unknown>; agent?: string; asked?: true; folder?: string }
 
 /**
  * `since` is when the session entered `status`, in seconds since its start. `blocked`: the screen a `blocked` session
@@ -200,7 +200,7 @@ const asksAfter = ({ asks, calls, reviews }: SessionState, event: NormalEvent): 
   const happening = event[2]
   switch (happening.t) {
     case 'tool.call':
-      return { asks, calls: [...(calls ?? []), { call: happening.id, tool: happening.tool, input: happening.input, ...(happening.agent !== undefined && { agent: happening.agent }), ...(happening.askable && { asked: true as const }) }] }
+      return { asks, calls: [...(calls ?? []), { call: happening.id, tool: happening.tool, input: happening.input, ...(happening.agent !== undefined && { agent: happening.agent }), ...(happening.askable && { asked: true as const }), ...(happening.folder !== undefined && { folder: happening.folder }) }] }
     case 'tool.checked': {
       if (happening.result.decision === 'ask') return { asks, calls: calls?.map((c) => (c.call === happening.id ? { ...c, asked: true } : c)) }
       const left = calls?.filter((c) => c.call !== happening.id)

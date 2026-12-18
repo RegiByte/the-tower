@@ -123,7 +123,7 @@ const happeningsOf = (hook: ModEvent): Happening[] => {
           ...queuedCalls(hook).flatMap(({ id, input }): Happening[] => [{ t: 'tool.call', id, tool: QUEUED_TOOL, input }, { t: 'permission.requested', kind: 'question', queued: true, call: id, request: id }]),
         ]
       }
-      const call = { t: 'tool.call', id: String(hook.tool_use_id), tool: String(hook.tool_name), input: hook.tool_input as Record<string, unknown> } as const
+      const call = { t: 'tool.call', id: String(hook.tool_use_id), tool: String(hook.tool_name), input: hook.tool_input as Record<string, unknown>, ...(typeof hook.cwd === 'string' && { folder: hook.cwd }) } as const
       return hook.tool_name === QUESTION_TOOL
         ? [call, { t: 'tool.started' }, { t: 'permission.requested', kind: 'question', call: String(hook.tool_use_id) }]
         : [{ ...call, askable: true }, { t: 'tool.started' }]
@@ -211,8 +211,17 @@ type CodexQuestion = { id: string; header?: string; question: string; options: {
 
 const TOUCHES = [['command', 'command']] as const
 
-/** A Codex tool call as the ask about it. */
+const PATCH_TOOL = 'apply_patch'
+
+/** The headers of a patch that name a file: one it adds, updates or deletes, and where an update moves it to. */
+const PATCH_FILE = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.*)$/
+
+/** The files a patch names, in its order, each as its header writes it. */
+export const patchFiles = (patch: string): string[] => patch.split('\n').flatMap((line) => PATCH_FILE.exec(line)?.[1] ?? [])
+
+/** A Codex tool call as the ask about it: a patch's with the files it names. */
 export const codexAskCall = (tool: string, input: Record<string, unknown>): AskCall | undefined => {
+  if (tool === PATCH_TOOL && typeof input.command === 'string') return { ...permissionAsk(tool, input, TOUCHES), files: patchFiles(input.command) }
   if (tool === QUEUED_TOOL) return { t: 'question', questions: (input.questions as QueuedQuestion[]).map((q) => ({ text: q.title, options: (q.options ?? []).map((label) => ({ label })), many: false, typed: true })) }
   return tool !== QUESTION_TOOL
     ? permissionAsk(tool, input, TOUCHES)

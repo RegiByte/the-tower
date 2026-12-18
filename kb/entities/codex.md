@@ -5,7 +5,7 @@
   "summary": "The Codex CLI's TUI, the tower's third runtime: one session per worker in a real PTY, configured by -c overrides alone and read through hooks the tower declares and trusts per session.",
   "in": "tower",
   "reviewed": "2026-12-18",
-  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex.ts#STATE", "hub/src/bridge/runtimes/codex-lines.ts#statedLines", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/runtimes/codex-asks.ts#readCodexDialog", "hub/src/bridge/asks.ts#otherPermission", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
+  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex.ts#STATE", "hub/src/bridge/runtimes/codex-lines.ts#statedLines", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/runtimes/codex-asks.ts#readCodexDialog", "hub/src/bridge/asks.ts#otherPermission", "hub/src/bridge/asks.ts#pendingBeside", "hub/src/bridge/asks.ts#withFilesIn", "hub/src/bridge/runtimes/codex.ts#patchFiles", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
   "links": [
     { "to": "host-daemon", "verb": "posts to", "carries": "every hook event Codex raises, by the same curl command Claude's hooks use, on the hooks socket" }
   ]
@@ -103,9 +103,24 @@ asking by `/permissions`, which opens mid-turn, applies from the next turn. Answ
 asks about ([`otherPermission`](ref:hub/src/bridge/asks.ts#otherPermission)), from the dialog's first title row (a
 command can draw another), and presses only for a command ask whose command the dialog draws whole, blank lines
 included. A command Codex cuts short (`[… N lines] ⌃a view all`, N not the lines left out) is refused `not_shown`:
-the lines it hides could tell a refused command from its retry. Anything else is refused `mismatch`, naming what the
-dialog shows: another command, an edits dialog (`apply_patch` outside the folder, answered in the terminal), a command
-row it can't read, or an ask about something other than a command.
+the lines it hides could tell a refused command from its retry. An edits dialog (`apply_patch` writing outside the
+folder: "Would you like to make the following edits?") draws a `Destination:` row per file the patch names, in its
+order: each file it adds, updates or deletes, and an update's `Move to:` after its own (seen on 0.179.0). A path too
+long for its row wraps onto the rows below, from the row under the label when the label's row can't hold it, at a
+space, which it drops, or inside a word; it is compared reading each row's end either way. A list too tall for the
+screen ends with the same `[… N lines]` marker. A relative path (`probe/x.txt`,
+`../lab/x.txt`) is drawn resolved against the worker's folder as Codex sees it, its realpath (`/private/tmp/…` on
+macOS), `.` and `..` read off the text (seen on 0.179.0, in a read-only sandbox, which asks before every edit). The ask
+carries the files its patch names (`files`, [`patchFiles`](ref:hub/src/bridge/runtimes/codex.ts#patchFiles)), and the
+board resolves the relative ones the same way ([`withFilesIn`](ref:hub/src/bridge/asks.ts#withFilesIn)) against the
+folder Codex's hook names as `cwd`, its realpath, which the call in flight keeps (`CallInFlight.folder`): no answer
+reads the disk. The verb presses only when the dialog draws them all, in order, each exactly; a list cut short is
+refused `not_shown`, and another list `mismatch`. A dialog names only files, so a stale check asking to edit the
+same files otherwise would read alike: while any other permission check is pending, an edits dialog is refused
+`mismatch` ([`pendingBeside`](ref:hub/src/bridge/asks.ts#pendingBeside)). Codex runs a turn's calls one at a time,
+raising the next check only once the last call ends (two parallel patches seen on 0.179.0), so in the default mode
+none is pending beside a dialog. Anything else is refused `mismatch`, naming what the dialog shows: another command,
+a command row it can't read, or an ask about something other than a command or edits.
 The hook names no call and adds to the call's input a `description` and, since 0.179.0, the `sandbox_permissions` it
 asks for (`require_escalated`), both dropped before it is matched with its call:
 the ask is keyed by the call's tool and input, tied to the call in flight with them (any of Codex's calls may ask, its
