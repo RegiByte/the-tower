@@ -3,18 +3,20 @@ import { test } from 'node:test'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { bundledPage, type ModuleRead } from '../src/tower/shown-modules.ts'
+import { bundledPage, type ShownPage } from '../src/tower/shown-modules.ts'
 
 const PAGE = '/lab/demo/index.html'
 const BASE = '/shown/s1'
 
-/** A reader over `files` alone, as the shown read would serve them, logging every path it is asked for. */
-const reader = (files: Record<string, string>, asked: string[]): ModuleRead => (file) => {
-  asked.push(file)
-  return Object.hasOwn(files, file) ? { t: 'module', text: files[file]! } : { t: 'refused', why: 'not served' }
-}
+/** A page whose read serves `files` alone, logging every path it is asked about. */
+const pageAt = (file: string, files: Record<string, string>, asked: string[] = []): ShownPage => ({
+  file,
+  base: BASE,
+  refusal: (f) => (asked.push(f), Object.hasOwn(files, f) ? undefined : 'not served'),
+  read: (f) => files[f]!,
+})
 
-const page = (files: Record<string, string>, asked: string[] = []) => ({ file: PAGE, base: BASE, read: reader(files, asked) })
+const page = (files: Record<string, string>, asked: string[] = []) => pageAt(PAGE, files, asked)
 
 test('a page with no local module comes back as it was', async () => {
   for (const html of [
@@ -66,7 +68,7 @@ test('nothing is read from disk but through the read: a file beside the page tha
   try {
     await writeFile(path.join(dir, 'secret.js'), 'export const secret = "on disk"')
     const html = '<script type="module">import { secret } from "./secret.js"; import(`./${"secret"}.js`)</script>'
-    const out = await bundledPage(html, { file: path.join(dir, 'index.html'), base: BASE, read: reader({}, []) })
+    const out = await bundledPage(html, pageAt(path.join(dir, 'index.html'), {}))
     assert.ok(!out.includes('"on disk"'))
   } finally {
     await rm(dir, { recursive: true })
@@ -80,4 +82,32 @@ test('a script left as written keeps its attributes; an address elsewhere stays 
   assert.match(out, /from "three"/)
   assert.match(out, /import "https:\/\/cdn\.test\/x\.js"/)
   assert.ok(out.includes('<script type="importmap">'))
+})
+
+test('a bundled module\'s import.meta answers for its own address, not the page\'s', async () => {
+  const files = { '/lab/demo/lib/a.js': 'window.icon = new URL("./icon.png", import.meta.url); window.r = import.meta.resolve("./b.js"); window.s = "import.meta.url"' }
+  const out = await bundledPage('<script type="module" src="lib/a.js"></script>', page(files))
+  assert.ok(out.includes(JSON.stringify(`${BASE}/lab/demo/lib/a.js`)))
+  assert.match(out, /new URL\("\.\/icon\.png", __towerShownUrl\d*\)/)
+  assert.match(out, /__towerShownResolve\d*\("\.\/b\.js"\)/)
+  assert.ok(out.includes('"import.meta.url"'), 'a string is left as written')
+})
+
+test('a module script inside a template, a noscript or a textarea is left where it is, and the others run', async () => {
+  const files = { '/lab/demo/a.js': 'window.a = 1', '/lab/demo/b.js': 'window.b = 2' }
+  for (const inert of ['template', 'noscript', 'textarea']) {
+    const html = `<${inert}><script type="module" src="a.js"></script></${inert}><script type="module" src="b.js"></script>`
+    const out = await bundledPage(html, page(files))
+    assert.ok(out.startsWith(`<${inert}><script type="module" src="a.js"></script></${inert}>`), inert)
+    assert.match(out, /window\.b = 2/, inert)
+    assert.doesNotMatch(out, /window\.a = 1/, inert)
+  }
+})
+
+test('a module the read can\'t read is named on the bar, and the page is still served', async () => {
+  const out = await bundledPage('<body><script type="module" src="gone.js"></script></body>', {
+    ...page({ '/lab/demo/gone.js': '' }),
+    read: () => { throw new Error('EACCES: permission denied') },
+  })
+  assert.match(out, /gone\.js: couldn&#39;t be bundled \(.*EACCES/)
 })
