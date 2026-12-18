@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto'
 import { palettes, type as faces } from '/lib/design.js'
 import { markdownCss, markdownHtml } from '/lib/markdown.js'
+import { scanned, type Asset, type Image } from './assets.ts'
 import { handleOf, pathless, type Document } from './files.ts'
 import type { history } from './history.ts'
-import { message, speaker } from './markdown.ts'
+import { speaker } from './markdown.ts'
 
 type History = ReturnType<typeof history>
 type Step = History[number]['turn']['steps'][number]
@@ -18,6 +19,10 @@ export type HtmlExport = {
   chosen: Chosen
   /** Each chosen image's bytes, as a data: URI, by handle. */
   images: ReadonlyMap<string, string>
+  /** Each chosen markdown report's images as the reply lists them, by the report's handle. */
+  assets: Readonly<Record<string, Asset[]>>
+  /** The images inlined in each opted-in report, as data: URIs by ref, by the report's handle. */
+  inlined: ReadonlyMap<string, ReadonlyMap<string, string>>
   /** The Markdown export of the same input, byte for byte: offered for download and shown raw. */
   markdown: string
   markdownName: string
@@ -40,7 +45,6 @@ export const TOKEN_NAMES: ReadonlySet<string> = new Set([...Object.keys(palettes
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 const stamp = (at: number) => new Date(at).toISOString()
-const words = (text: string) => `<div class="md">${markdownHtml(message(text))}</div>`
 const pre = (text: string) => `<pre class="plain"><code>${esc(text)}</code></pre>`
 
 const SCRIPT = `for (const b of document.querySelectorAll('[data-copy-code]')) b.addEventListener('click', () => navigator.clipboard.writeText(b.closest('figure.code').querySelector('code').textContent))
@@ -87,6 +91,7 @@ nav.tabs a { flex: none; padding: 6px 12px; border: 1px solid var(--line); borde
 body:has(.pane:target) .pane:not(:target), body:not(:has(.pane:target)) .pane:not(#brief) { display: none; }
 .doc, #markdown { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; margin-top: 12px; }
 .doc img.inlined, .md img.inlined { max-width: 100%; height: auto; display: block; }
+.image-ref { display: inline-block; padding: 1px 8px; border: 1px dashed var(--line-strong); border-radius: 4px; color: var(--muted); font-size: .85em; }
 @media print { nav.tabs { display: none; } .pane { display: block !important; } }
 `
 
@@ -144,15 +149,45 @@ const named = (d: Document) => {
   return title === undefined ? esc(d.where) : `${esc(title)} <span class="hint">· ${esc(d.where)}</span>`
 }
 
+/**
+ * Words drawn as the Brief's are, each image in them, outside code, drawn by `image` in its place. A placeholder that
+ * lands inside a tag (a link's title or address) is dropped: only text between tags becomes an image.
+ */
+const drawn = (text: string, image: (i: Image) => string) => {
+  const { text: escaped, images } = scanned(text)
+  const parts = markdownHtml(escaped).split(/(<[^>]*>)/)
+  return `<div class="md">${parts.map((part, k) => part.replace(/\uE000(\d+)\uE001/g, (_, n) => (k % 2 ? '' : image(images[Number(n)])))).join('')}</div>`
+}
+
+/** An image an export doesn't carry, named where it stood: its alt, its ref, and why. */
+const placeholder = ({ alt, ref }: Image, why: string) =>
+  `<span class="image-ref">Image${alt ? ` “${esc(alt)}”` : ''} · <code>${esc(ref)}</code> · ${esc(why)}</span>`
+
+const words = (text: string) => drawn(text, (i) => placeholder(i, 'not included'))
+
+const STATES: Record<Asset['state'], string> = {
+  available: 'not included', missing: 'missing', refused: "refused: not a png, jpeg, gif or webp file of at most 20 MB in the report's folder", remote: 'an address elsewhere, never fetched', outside: 'outside the folders the report was shown with',
+}
+
+/** A report's words, each chosen image drawn in place of its ref as a data: URI, every other one a placeholder saying why. */
+export const reportHtml = (text: string, uris: ReadonlyMap<string, string>, assets: readonly Asset[]) => {
+  const states = new Map(assets.map((a) => [a.ref, a.state]))
+  return drawn(text, (i) => uris.has(i.ref)
+    ? `<img class="inlined" src="${uris.get(i.ref)}" alt="${esc(i.alt)}">`
+    : placeholder(i, STATES[states.get(i.ref) ?? 'available']))
+}
+
 const docHtml = ({ document: d, text }: Chosen[number], x: HtmlExport) => {
   const turns = [...new Set(d.showings.map((s) => s.n))]
   const facts = [d.kind, 'shown ' + plural(d.showings.length, 'time'), ...(d.size === undefined ? [] : [d.size + ' bytes']),
     ...(d.state === 'changed' ? ['modified after it was shown: this is the file as it is now'] : [])]
   const titles = d.titles.filter(pathless)
   const back = turns.map((n) => `<a href="#turn-${n}">Back to turn ${n}</a>`).join(' · ')
-  const body = d.kind === 'markdown' ? (d.dependencies?.length ? `<p class="meta">Relative images this report uses, not included: ${d.dependencies.map((x) => `<code>${esc(x)}</code>`).join(', ')}</p>` : '') + words(text!)
+  const uris = x.inlined.get(d.handle) ?? new Map<string, string>()
+  const body = d.kind === 'markdown' ? reportHtml(text!, uris, x.assets[d.handle] ?? [])
     : d.kind === 'text' ? pre(text!.replace(/\n$/, ''))
       : d.kind === 'image' && x.images.has(d.handle) ? `<img class="inlined" src="${x.images.get(d.handle)}" alt="${esc(titles.at(-1) ?? d.name)}">`
+        : d.kind === 'image' ? `<p class="meta">Not embedded: its bytes are no png, jpeg, gif, webp or avif image.</p>`
         : `<p class="meta">Not embedded: the tower reads only the types it knows for an export.</p>`
   return `<section class="pane doc" id="doc-${d.handle}"><h2>${named(d)}</h2><p class="meta">${esc(facts.join(' · '))}${titles.length > 1 ? ` · also shown as ${titles.slice(1).map((t) => `“${esc(t)}”`).join(', ')}` : ''}</p><p>${back}</p>${body}</section>`
 }
