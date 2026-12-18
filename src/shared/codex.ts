@@ -6,7 +6,7 @@
 import type { TestedRange } from './claude.ts'
 
 /** The releases recorded with every surface below checked, both included: 0.174.0 is the one the fixtures hold. */
-export const CODEX_TESTED: TestedRange = { lowest: '0.174.0', highest: '0.177.3' }
+export const CODEX_TESTED: TestedRange = { lowest: '0.174.0', highest: '0.179.0' }
 
 /** What a renderer prints for Codex's runtime instead of naming it. */
 export const CODEX_LABEL = 'Codex'

@@ -58,7 +58,9 @@ user's Codex config.
    again is drift: fix the normalizer (`src/bridge/runtimes/codex.ts`), the dialogs (`codex-asks.ts`) or the launch
    (`src/shared/launch-codex.ts`) against the recording in `<root>/recordings/`, replace the fixture with it under the
    name the tests already use (its home path, the checkout's path in the skills listing and its thread id rewritten, as
-   every fixture's are: `/Users/developer`, `/Users/developer/code/tower`, `00000000-0000-7000-8000-000000000001`), update its expectation
+   every fixture's are: `/Users/developer`, `/Users/developer/code/tower`, `00000000-0000-7000-8000-000000000001`; since
+   0.178.0 the status line draws the machine's hostname too, scrubbed to `machine-01.local`, at times in pieces with cursor moves between them, so the
+   scrub is checked on the drawn text with the writes joined and the escapes stripped), update its expectation
    in [`codex.test.ts`](ref:hub/test/codex.test.ts) or `asks.test.ts` by hand, `npm test`, then raise the range. A new
    key or event is read for whether the bridge should use it, then accepted.
 3. What stays human: the release notes; a surface a release changes that no scenario provokes (a targeted scenario);

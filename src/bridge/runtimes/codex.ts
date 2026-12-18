@@ -87,11 +87,12 @@ type Usage = { input_tokens: number; cached_input_tokens: number; cache_write_in
 const tokensOf = (u: Usage): Tokens => ({ input: u.input_tokens - u.cached_input_tokens, output: u.output_tokens, cacheRead: u.cached_input_tokens, cacheWrite: u.cache_write_input_tokens })
 
 /**
- * What a permission asks about, as the call it holds would end with it: its tool and its input without the
- * `description` Codex adds to the request. Its dialog closing answers it, else its call's end.
+ * What a permission asks about, as the call it holds would end with it: its tool and its input without what Codex adds
+ * to the request, a `description` and, since 0.179.0, the `sandbox_permissions` it asks for (`require_escalated`). Its
+ * dialog closing answers it, else its call's end.
  */
 const calledOf = (input: unknown): Record<string, unknown> => {
-  const { description: _, ...called } = input as Record<string, unknown>
+  const { description: _, sandbox_permissions: __, ...called } = input as Record<string, unknown>
   return called
 }
 
