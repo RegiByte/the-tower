@@ -56,6 +56,14 @@ test('codex: an automatic permission review never waits on the user, even while 
   assert.deepEqual(factsOf({ ...log, events }).asks, [])
 })
 
+test('codex: a permission its automatic review allows draws no dialog and never waits on the user', () => {
+  const log = fixture('codex-auto-review')
+  assert.deepEqual(asksTimeline(log), [])
+  assert.deepEqual(factsOf(log).asks, [])
+  assert.deepEqual(timeline(log), [['idle', 0.277], ['working', 1.942], ['done', 10.821], ['exited', 15.664]])
+  assert.deepEqual(turnsOf(log).map((t) => stepWords(t.steps)), [['Bash ok: tower whoami', 'Bash ok: touch /var/tmp/tower-codex-check/reviewed.txt']])
+})
+
 test('codex: a denied permission interrupts the turn, which ends idle with no answer, its call abandoned', () => {
   const log = fixture('codex-deny')
   assert.deepEqual(timeline(log), [['idle', 0.278], ['working', 2.432], ['needs_input', 7.563], ['working', 9.223], ['idle', 9.237], ['exited', 12.217]])
