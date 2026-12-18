@@ -25,7 +25,7 @@ export type Shown = {
 }
 
 /** What the file is now, read through the session's showing: `modifiedAt` undefined once it is gone, `error` what the tower answered when it couldn't read it. */
-export type Found = { modifiedAt?: number; text?: string; error?: string }
+export type Found = { modifiedAt?: number; size?: number; text?: string; error?: string }
 
 export type Document = Omit<Shown, 'session' | 'lastShownAt'> & {
   state: State
@@ -127,8 +127,9 @@ export const dependenciesOf = (text: string): string[] => {
 
 /**
  * A shown file as an export offers it. Changed: modified after the worker last showed it, as its modification time tells;
- * what it held when shown is not kept anywhere. Html is listed but not yet exported. Its text, when read, gives its size,
- * a version by content and a markdown file's dependencies; unread, it is versioned by its modification time.
+ * what it held when shown is not kept anywhere. Html is listed but not yet exported. Its size is the one the tower lists
+ * it with. Its text, when read, gives a version by content and a markdown file's dependencies; unread, it is versioned
+ * by its modification time.
  */
 export const documentOf = (shown: Shown, found: Found): Document => {
   const { session, lastShownAt, ...rest } = shown
@@ -142,7 +143,7 @@ export const documentOf = (shown: Shown, found: Found): Document => {
     selectable: (state === 'current' || state === 'changed') && shown.kind !== 'html',
     ...(found.error !== undefined && { problem: found.error }),
     ...(found.modifiedAt !== undefined && { modifiedAt: found.modifiedAt }),
-    ...(found.text !== undefined && { size: Buffer.byteLength(found.text) }),
+    ...(found.size !== undefined && { size: found.size }),
     ...(version !== undefined && { version }),
     ...(shown.kind === 'markdown' && found.text !== undefined && { dependencies: dependenciesOf(found.text) }),
     ...(shown.kind === 'image' && { thumbnail: `/thumbnail/${session}${shown.target}` }),

@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto'
-import { stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { workerNamed } from '/lib/board.js'
 import type { Brief } from '/lib/brief.js'
@@ -10,7 +9,7 @@ import { markdown } from './markdown.ts'
 
 type Selection = { session: string; digest?: string; from?: number; through?: number; turns?: string; include?: string }
 type Chosen = Selection & { documents?: string; seal?: string }
-type Headline = { id: string; modifiedAt: number }
+type Headline = { id: string; modifiedAt: number; size: number }
 
 const snapshot = async (key: string, ctx: CallCtx) => {
   const cards = ctx.cards()
@@ -86,18 +85,20 @@ const selection = async (input: Selection, ctx: CallCtx) => {
 }
 
 /**
- * When each shown file was last modified, read only through its session's showing: the core lists every shown file that
- * still exists with its modification time. A session whose list fails marks only its own files.
+ * When each shown file was last modified and its size, read only through its session's showing: the core lists every
+ * shown file that still exists with both. A session whose list fails marks only its own files.
  */
 const stated = async (shown: Shown[], ctx: CallCtx) => {
-  const times = new Map<string, Map<string, number> | ApiError>()
+  const lists = new Map<string, Map<string, Headline> | ApiError>()
   for (const id of new Set(shown.map((s) => s.session))) {
     const titles = await ctx.read('tower/titles/shown/<id>', { id }) as Headline[] | ApiError
-    times.set(id, isApiError(titles) ? titles : new Map(titles.map((t) => [t.id, t.modifiedAt])))
+    lists.set(id, isApiError(titles) ? titles : new Map(titles.map((t) => [t.id, t])))
   }
   return new Map(shown.map((s): [string, Found] => {
-    const listed = times.get(s.session)!
-    return [s.handle, isApiError(listed) ? { error: `the tower's list of the files ${s.session} showed failed: ${listed.message}` } : { modifiedAt: listed.get(s.target) }]
+    const listed = lists.get(s.session)!
+    if (isApiError(listed)) return [s.handle, { error: `the tower's list of the files ${s.session} showed failed: ${listed.message}` }]
+    const file = listed.get(s.target)
+    return [s.handle, file ? { modifiedAt: file.modifiedAt, size: file.size } : {}]
   }))
 }
 
@@ -110,12 +111,14 @@ const listed = async (shown: Shown[], ctx: CallCtx) => {
 /** The chosen files as they are now, each text file's text read through its session's showing: what an export writes. */
 const read = async (shown: Shown[], ctx: CallCtx) => {
   const now = await stated(shown, ctx)
+  const big = oversized(shown, now)
+  if (big) return big
   const out: { document: Document; text?: string }[] = []
   for (const s of shown) {
     let found = now.get(s.handle)!
     if (found.modifiedAt !== undefined && found.error === undefined && readsText(s.kind)) {
       const text = await ctx.read('tower/shown/<id>/<path>', { id: s.session, path: s.target })
-      found = isApiError(text) ? (text.code === 'not_found' ? {} : { modifiedAt: found.modifiedAt, error: text.message }) : { modifiedAt: found.modifiedAt, text: text as string }
+      found = isApiError(text) ? (text.code === 'not_found' ? {} : { ...found, error: text.message }) : { ...found, text: text as string }
     }
     out.push({ document: documentOf(s, found), ...(found.text !== undefined && { text: found.text }) })
   }
@@ -128,9 +131,11 @@ const shownOf = (result: { entries: ReturnType<typeof history> }, turns: ReturnT
   return shownIn(turns, placesOf([...last.keys()], homedir()), last)
 }
 
+const sizeOf = (bytes: number) => bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
+
 const documentLine = (d: Document) =>
   [`${d.handle}  ${d.where}  ${d.kind}  ${d.state === 'changed' ? 'changed (modified after it was shown)' : d.state}${d.selectable || d.state === 'missing' || d.state === 'unreadable' ? '' : ' (not exportable yet)'}`,
-    `   shown ${d.showings.length}× · ${turnsWord([...new Set(d.showings.map((s) => s.n))].join(', '))}${d.titles.length ? ' · ' + d.titles.map(excerpt).join(' / ') : ''}`,
+    `   shown ${d.showings.length}× · ${turnsWord([...new Set(d.showings.map((s) => s.n))].join(', '))}${d.size === undefined ? '' : ' · ' + sizeOf(d.size)}${d.titles.length ? ' · ' + d.titles.map(excerpt).join(' / ') : ''}`,
     ...(d.problem ? [`   ${d.problem}`] : [])]
 
 const documents = async (input: Selection, ctx: CallCtx) => {
@@ -171,16 +176,10 @@ const asked = (handles: string | undefined, shown: Shown[], worker: Shown[], ran
 /** The most a chosen file may hold: its text goes whole into an export and its preview. */
 const MAX_BYTES = 20 * 1024 * 1024
 
-/**
- * A chosen text file too large to export, refused by name before it is read. Its size is the file's own, stat'ed at the
- * path a showing of it names; a file gone is left to the read, which says so.
- */
-const oversized = async (shown: Shown[]) => {
-  for (const s of shown.filter((s) => readsText(s.kind))) {
-    const bytes = (await stat(s.target).catch(() => undefined))?.size
-    if (bytes !== undefined && bytes > MAX_BYTES) return apiError('invalid', `${nameOf(s)} holds ${(bytes / 1024 / 1024).toFixed(1)} MB, more than the 20 MB an export takes from one file.`)
-  }
-  return undefined
+/** A chosen text file too large to export, refused by name before it is read, by the size the tower lists it with. */
+const oversized = (shown: Shown[], now: ReadonlyMap<string, Found>) => {
+  const big = shown.find((s) => readsText(s.kind) && (now.get(s.handle)!.size ?? 0) > MAX_BYTES)
+  return big && apiError('invalid', `${nameOf(big)} holds ${(now.get(big.handle)!.size! / 1024 / 1024).toFixed(1)} MB, more than the 20 MB an export takes from one file.`)
 }
 
 type Read = { document: Document; text?: string }[]
@@ -210,9 +209,8 @@ const exportMarkdown = async (input: Chosen, ctx: CallCtx) => {
   if (isApiError(result)) return result
   const wanted = asked(input.documents, shownOf(result, result.selected), shownOf(result, result.entries), rangeOf(input))
   if (isApiError(wanted)) return wanted
-  const big = await oversized(wanted)
-  if (big) return big
   const now = wanted.length ? await read(wanted, ctx) : []
+  if (isApiError(now)) return now
   const chosen = input.seal === undefined ? exportable(now) : unmoved(now)
   if (isApiError(chosen)) return chosen
   const seal = sealOf(chosen.map((c) => c.document))
