@@ -284,9 +284,9 @@ turn among them, and a `defer` classic script, inlined, runs before them all. Im
 would, through the page's import map for a bare name, and taken only from the page's carried files, so nothing outside
 them is read. An import of an address elsewhere stays as written and loads online (below). A module script that imports
 anything else (a path out of the page's folder, a name no import map entry resolves, a file left out, a path beside
-it computed while it runs, such as `` import(`./locale/${lang}.js`) ``), or that doesn't parse, stays as written, doesn't run, and
-is named on the bar with why. A module script by an `https:` address stays as written too, its `integrity` kept, and
-shares the modules it imports with the bundle. The
+it computed while it runs, such as `` import(`./locale/${lang}.js`) ``), or that doesn't parse, stays as written, runs only as far as
+its imports load, and is named on the bar with why. A module script by an `https:` address stays as written too, its
+`integrity` kept, and shares the modules it imports with the bundle. The
 tower's own `/design.css` is carried whenever a page links it, its tokens without its fonts; nothing else of the tower
 is. Anything else, a frame, a file a script fetches, stays as written and loads nothing.
 
