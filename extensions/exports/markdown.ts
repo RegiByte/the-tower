@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { Marked, type Token, type Tokens } from 'marked'
 import { langOf } from '/lib/files.js'
 import { handleOf, pathless, type Document } from './files.ts'
@@ -23,24 +24,58 @@ const fenced = (text: string, language: string) => {
 const verbatim = (text: string) => fenced(text, '')
 const parser = new Marked()
 
+/** The offsets `\0<offset>\0` tags name inside code, in text tagged so. */
+const inCode = (tagged: string) => {
+  const code = new Set<string>()
+  parser.walkTokens(parser.lexer(tagged), (token) => {
+    if (token.type === 'code' || token.type === 'codespan') {
+      for (const match of token.raw.matchAll(/\0(\d+)\0/g)) code.add(match[1])
+    }
+  })
+  return code
+}
+
+/** A link label as marked matches it to a definition. */
+const labelOf = (written: string) => written.replace(/\s+/g, ' ').trim().toLowerCase().toUpperCase().toLowerCase()
+
+/**
+ * Text whose link reference definitions resolve only within it: each defined label, outside code, prefixed by a hash
+ * of the text, where it is defined and where it is used, so texts set in one document can't take each other's. A
+ * shortcut or collapsed reference is written in full to carry the prefixed label. A footnote (`[^1]`) is left as written.
+ */
+const isolated = (text: string) => {
+  const defined = new Set(Object.keys(parser.lexer(text).links))
+  if (!defined.size) return text
+  const prefix = 'r' + createHash('sha256').update(text).digest('hex').slice(0, 6) + '-'
+  const code = inCode(text.replace(/\[/g, (ch, at) => ch + '\0' + at + '\0'))
+  return text.replace(/\\[\s\S]|\[((?:\\[\s\S]|[^[\]\\])*)\](\[\])?/g, (whole, inner: string | undefined, collapsed: string | undefined, at: number) => {
+    if (inner === undefined || code.has(String(at))) return whole
+    const label = labelOf(inner)
+    if (!defined.has(label) || label.startsWith('^')) return whole
+    const prefixed = '[' + prefix + inner + ']'
+    if (collapsed) return '[' + inner + ']' + prefixed
+    if (text[at - 1] === ']') return prefixed
+    const next = text[at + whole.length]
+    if (next === '[' || next === '(') return whole
+    const line = text.slice(text.lastIndexOf('\n', at - 1) + 1, at)
+    if (next === ':' && /^[ \t>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+[ \t>]*)*$/.test(line)) return prefixed
+    return '[' + inner + ']' + prefixed
+  })
+}
+
 /** Nested code loses list indentation and quote prefixes during lexing. Tag each escaped character by
  * its source offset so it can be restored inside code without matching a second copy in the prose. */
 export const message = (text: string) => {
   const tagged = text.replaceAll('\0', '\uFFFD').replace(/<|!(?=\[)/g, (ch, at) => (ch === '<' ? '&lt;' : '&#33;') + '\0' + at + '\0')
   const tokens = parser.lexer(tagged)
-  const code = new Set<string>()
-  parser.walkTokens(tokens, (token) => {
-    if (token.type === 'code' || token.type === 'codespan') {
-      for (const match of token.raw.matchAll(/\0(\d+)\0/g)) code.add(match[1])
-    }
-  })
+  const code = inCode(tagged)
   const body = tokens.map((token) => {
     if (token.type !== 'code') return token.raw
     // Close even a partial code block before the next speaker.
     const language = token.lang?.match(/^[a-zA-Z0-9_+#.-]+/)?.[0] ?? ''
     return '\n\n' + fenced(token.text, language) + '\n\n'
   }).join('').trimEnd()
-  return body.replace(/(&lt;|&#33;)\0(\d+)\0/g, (_, entity, at) => code.has(at) ? text[Number(at)] : entity)
+  return isolated(body.replace(/(&lt;|&#33;)\0(\d+)\0/g, (_, entity, at) => code.has(at) ? text[Number(at)] : entity))
 }
 
 const anchorOf = (handle: string) => 'doc-' + handle
