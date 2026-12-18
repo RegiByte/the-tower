@@ -3,7 +3,7 @@ import { homedir } from 'node:os'
 import { workerNamed } from '/lib/board.js'
 import type { Brief } from '/lib/brief.js'
 import { apiError, isApiError, type ApiError, type CallCtx, type Start } from '/lib/extension.js'
-import { documentOf, placesOf, readsText, sealOf, shownFiles, shownIn, unsealed, type Document, type Found, type Shown } from './files.ts'
+import { documentOf, lastShown, placesOf, readsText, sealOf, shownIn, unsealed, type Document, type Found, type Shown } from './files.ts'
 import { history, rowsOf } from './history.ts'
 import { markdown } from './markdown.ts'
 
@@ -85,39 +85,46 @@ const selection = async (input: Selection, ctx: CallCtx) => {
 }
 
 /**
- * Each shown file as it is now, read only through its session's showing: the core answers an extension a text file's
- * text, and lists every shown file that still exists with its modification time. A file the tower can't read costs only
- * itself, and its session's list costs only that session's files.
+ * When each shown file was last modified, read only through its session's showing: the core lists every shown file that
+ * still exists with its modification time. A session whose list fails marks only its own files.
  */
-const found = async (shown: Shown[], ctx: CallCtx) => {
+const stated = async (shown: Shown[], ctx: CallCtx) => {
   const times = new Map<string, Map<string, number> | ApiError>()
   for (const id of new Set(shown.map((s) => s.session))) {
     const titles = await ctx.read('tower/titles/shown/<id>', { id }) as Headline[] | ApiError
     times.set(id, isApiError(titles) ? titles : new Map(titles.map((t) => [t.id, t.modifiedAt])))
   }
-  const found = new Map<string, Found>()
-  for (const s of shown) {
+  return new Map(shown.map((s): [string, Found] => {
     const listed = times.get(s.session)!
-    if (isApiError(listed)) {
-      found.set(s.handle, { error: `the tower's list of the files ${s.session} showed failed: ${listed.message}` })
-      continue
-    }
-    const modifiedAt = listed.get(s.target)
-    if (modifiedAt === undefined || !readsText(s.kind)) {
-      found.set(s.handle, { modifiedAt })
-      continue
-    }
-    const text = await ctx.read('tower/shown/<id>/<path>', { id: s.session, path: s.target })
-    if (isApiError(text) && text.code === 'not_found') found.set(s.handle, {})
-    else if (isApiError(text)) found.set(s.handle, { modifiedAt, error: text.message })
-    else found.set(s.handle, { modifiedAt, text: text as string })
-  }
-  return found
+    return [s.handle, isApiError(listed) ? { error: `the tower's list of the files ${s.session} showed failed: ${listed.message}` } : { modifiedAt: listed.get(s.target) }]
+  }))
 }
 
-const inventory = async (shown: Shown[], ctx: CallCtx) => {
-  const now = await found(shown, ctx)
-  return shown.map((s) => ({ document: documentOf(s, now.get(s.handle)!), text: now.get(s.handle)!.text }))
+/** The shown files as they are now, by modification time alone: what a list of them needs, no file read. */
+const listed = async (shown: Shown[], ctx: CallCtx) => {
+  const now = await stated(shown, ctx)
+  return shown.map((s) => documentOf(s, now.get(s.handle)!))
+}
+
+/** The chosen files as they are now, each text file's text read through its session's showing: what an export writes. */
+const read = async (shown: Shown[], ctx: CallCtx) => {
+  const now = await stated(shown, ctx)
+  const out: { document: Document; text?: string }[] = []
+  for (const s of shown) {
+    let found = now.get(s.handle)!
+    if (found.modifiedAt !== undefined && found.error === undefined && readsText(s.kind)) {
+      const text = await ctx.read('tower/shown/<id>/<path>', { id: s.session, path: s.target })
+      found = isApiError(text) ? (text.code === 'not_found' ? {} : { modifiedAt: found.modifiedAt, error: text.message }) : { modifiedAt: found.modifiedAt, text: text as string }
+    }
+    out.push({ document: documentOf(s, found), ...(found.text !== undefined && { text: found.text }) })
+  }
+  return out
+}
+
+/** The files the worker showed in the selection, named and stated over the turns its digest bounds. */
+const shownOf = (result: { entries: ReturnType<typeof history>; selected: ReturnType<typeof history> }) => {
+  const last = lastShown(result.entries)
+  return shownIn(result.selected, placesOf([...last.keys()], homedir()), last)
 }
 
 const size = (bytes: number) => bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`
@@ -131,8 +138,7 @@ const documentLine = (d: Document) =>
 const documents = async (input: Selection, ctx: CallCtx) => {
   const result = await selection(input, ctx)
   if (isApiError(result)) return result
-  const read = await inventory(shownIn(result.selected, placesOf(shownFiles(result.entries), homedir())), ctx)
-  const docs = read.map((r) => r.document)
+  const docs = await listed(shownOf(result), ctx)
   const head = `${result.callsign} · ${result.session} · ${docs.length} documents shown in ${result.selected.length} turns`
   return {
     session: result.session, callsign: result.callsign, documents: docs,
@@ -153,13 +159,24 @@ const asked = (handles: string | undefined, shown: Shown[]) => {
   return shown.filter((s) => chosen.has(s.handle))
 }
 
-/** The chosen documents as read, each refused by name when it can't be written now. A file gone since the seal was given moved, like a changed one. */
-const readable = (read: { document: Document; text?: string }[], sealed: boolean) => {
-  for (const { document: d } of read) {
-    if (d.state === 'missing') return apiError(sealed ? 'moved' : 'invalid', sealed ? `${d.handle} (${d.where}) is gone since the preview. Preview again before saving.` : `${d.handle} (${d.where}) is gone: it can't be exported.`)
-    if (d.state === 'unreadable') return apiError('unavailable', `${d.handle} (${d.where}) can't be read: ${d.problem}`)
-  }
-  return read
+type Read = { document: Document; text?: string }[]
+
+const unreadable = (read: Read) => {
+  const d = read.find((r) => r.document.state === 'unreadable')?.document
+  return d && apiError('unavailable', `${d.handle} (${d.where}) can't be read: ${d.problem}`)
+}
+const gone = (read: Read) => read.find((r) => r.document.state === 'missing')?.document
+
+/** The chosen documents as read, each refused by name when it can't be written: unreadable or gone. */
+const exportable = (read: Read) => {
+  const d = gone(read)
+  return unreadable(read) ?? (d ? apiError('invalid', `${d.handle} (${d.where}) is gone: it can't be exported.`) : read)
+}
+
+/** The chosen documents as read for a save after a preview: a file gone since then moved, like a changed one. */
+const unmoved = (read: Read) => {
+  const d = gone(read)
+  return unreadable(read) ?? (d ? apiError('moved', `${d.handle} (${d.where}) is gone since the preview. Preview again before saving.`) : read)
 }
 
 const exportMarkdown = async (input: Chosen, ctx: CallCtx) => {
@@ -167,9 +184,10 @@ const exportMarkdown = async (input: Chosen, ctx: CallCtx) => {
   for (const part of include) if (!categories.has(part)) return apiError('invalid', `Choose --include from ${[...categories].join(',')}.`)
   const result = await selection(input, ctx)
   if (isApiError(result)) return result
-  const wanted = asked(input.documents, shownIn(result.selected, placesOf(shownFiles(result.entries), homedir())))
+  const wanted = asked(input.documents, shownOf(result))
   if (isApiError(wanted)) return wanted
-  const chosen = readable(wanted.length ? await inventory(wanted, ctx) : [], input.seal !== undefined)
+  const now = wanted.length ? await read(wanted, ctx) : []
+  const chosen = input.seal === undefined ? exportable(now) : unmoved(now)
   if (isApiError(chosen)) return chosen
   const seal = sealOf(chosen.map((c) => c.document))
   if (input.seal !== undefined && input.seal !== seal) {

@@ -193,7 +193,10 @@ turn can continue. Use `tower x exports markdown --help` for the categories.
 
 Files a worker showed can go along. `turns` prints each turn's shown files with a handle, and `documents` lists the
 files shown in a range once each, with how often and in which turns, and their state now: **current**, **changed**
-(modified after it was shown: the export holds the file as it is now, since no earlier copy is kept) or **missing**.
+(modified after the worker last showed it, in any turn: the export holds the file as it is now, since no earlier
+copy is kept) or **missing**. A file is named by as few of its folders as tell it apart from the other shown files
+of its name, never the home folder: when two such files sit in different folders outside it, a folder that tells
+them apart, such as another account's or a volume's, can appear in the name, so review it before sharing.
 
 ```sh
 tower x exports documents "$session" --turns 7-14
