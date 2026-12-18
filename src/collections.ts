@@ -10,7 +10,8 @@ import type { CollectionItem } from './shared/model.ts'
 import type { SystemPaths } from './shared/model.ts'
 
 /** An item's version: its modification time in whole milliseconds, as the board carries it. */
-const versionOf = (stat: Stats): number => Math.floor(stat.mtimeMs)
+/** A file's version as the tower names it: its modification time in whole milliseconds. */
+export const versionOf = (stat: Stats): number => Math.floor(stat.mtimeMs)
 
 export const itemVersion = (file: string): number => versionOf(statSync(file))
 
