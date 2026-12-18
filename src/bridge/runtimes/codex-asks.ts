@@ -31,6 +31,7 @@ const QUESTION_TITLE = /^\s*Question (\d+)\/(\d+)\b/
 const NOTES = /^\s*›\s+(?!\d+\.\s)(.*?)\s*$/
 const OTHER = 'None of the above'
 const PICK_KEY = /\s+\((?:[a-z]|esc)\)$/
+const COMMAND = /^\s*\$ /
 
 const dim = (row: Row, column: number) => row.styles[column]?.endsWith('d') === true
 
@@ -65,6 +66,17 @@ const permissionLabel = (rows: Row[], option: Numbered, until: number): string =
   return label.replace(PICK_KEY, '')
 }
 
+/**
+ * The command a permission's dialog asks to run: the last `$ ` row above its options and the rows it wraps onto, up to
+ * a blank one. A dialog about something else draws none.
+ */
+const commandAbove = (rows: Row[], options: number): string | undefined => {
+  const from = rows.findLastIndex((row, y) => y < options && COMMAND.test(row.text))
+  if (from === -1) return undefined
+  const end = rows.findIndex((row, y) => y > from && !row.text.trim())
+  return rows.slice(from, end === -1 ? options : Math.min(end, options)).map((row) => row.text.trim()).join(' ').replace(COMMAND, '')
+}
+
 const readPermission = (rows: Row[]): Dialog | undefined => {
   const hint = rows.findLastIndex((row) => PERMISSION_HINT.test(row.text))
   if (hint === -1) return undefined
@@ -72,7 +84,8 @@ const readPermission = (rows: Row[]): Dialog | undefined => {
   if (!options) return undefined
   const at = highlighted(options)
   if (at === -1) return undefined
-  return { options: options.map((o, i) => ({ label: permissionLabel(rows, o, options[i + 1]?.y ?? hint) })), at }
+  const command = commandAbove(rows, options[0].y)
+  return { options: options.map((o, i) => ({ label: permissionLabel(rows, o, options[i + 1]?.y ?? hint) })), at, ...(command !== undefined && { command }) }
 }
 
 /** An option's label, up to the gap before its description. */

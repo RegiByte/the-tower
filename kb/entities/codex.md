@@ -5,7 +5,7 @@
   "summary": "The Codex CLI's TUI, the tower's third runtime: one session per worker in a real PTY, configured by -c overrides alone and read through hooks the tower declares and trusts per session.",
   "in": "tower",
   "reviewed": "2026-12-18",
-  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex.ts#STATE", "hub/src/bridge/runtimes/codex-lines.ts#statedLines", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/runtimes/codex-asks.ts#readCodexDialog", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
+  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex.ts#STATE", "hub/src/bridge/runtimes/codex-lines.ts#statedLines", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/runtimes/codex-asks.ts#readCodexDialog", "hub/src/bridge/asks.ts#otherCommand", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
   "links": [
     { "to": "host-daemon", "verb": "posts to", "carries": "every hook event Codex raises, by the same curl command Claude's hooks use, on the hooks socket" }
   ]
@@ -90,7 +90,12 @@ request that fails for good joins its turn, which carries on and answers it, so 
 can raise several, until each one's dialog shows, its call's `PostToolUse` answers it, or the turn ends. Only
 `state=blocked:app=codex:kind=permission` makes the oldest pending check a permission the user must answer; a
 question's blocked state (`kind=question`) is its call's own ask, and another dialog closing leaves the pending checks
-as they are.
+as they are. Known limit: a check the automatic review refuses raises no hook at all (no `PostToolUse`), and the turn
+goes on, so it stays pending until the turn ends. A permission dialog later in that turn would be labelled with the
+refused command. None was seen on 0.178.0: automatic review settled every later check in its turn, and a switch to
+asking by `/permissions`, which opens mid-turn, applies from the next turn. Answering a dialog by keys reads the
+command the dialog draws and refuses `mismatch`, naming that command, when it isn't the ask's
+([`otherCommand`](ref:hub/src/bridge/asks.ts#otherCommand)), so a card never approves a command it doesn't show.
 The hook names no call and adds a `description` to the call's input:
 the ask is keyed by the call's tool and input, tied to the call in flight with them (any of Codex's calls may ask, its
 sandbox deciding as it runs); a denial ends the turn. A question is the

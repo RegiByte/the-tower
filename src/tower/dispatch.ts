@@ -78,7 +78,7 @@ import { UnsettledError, type ExtensionsResource } from './extensions.ts'
 import { PUBLISH_DEBOUNCE_MS, type PublisherResource } from './publisher.ts'
 import type { ScreensResource } from './screens.ts'
 import type { ConfigResource, SystemResource } from './spine.ts'
-import { moveOf, otherQuestion, trustMove, type Answer as AskAnswer, type Dialog, type Move, type ScreenGrid } from '../bridge/asks.ts'
+import { moveOf, otherCommand, otherQuestion, trustMove, type Answer as AskAnswer, type Dialog, type Move, type ScreenGrid } from '../bridge/asks.ts'
 import { asksOf } from '../bridge/normalize.ts'
 
 /** The tower mod (`src/mod`), loaded by every session the tower starts: it posts Claude's events to the host. */
@@ -508,7 +508,7 @@ export const dispatch = defineResource({
           const asked = firstAskOf(system.session(id)!)?.asked
           const named = await nameKeys(id, by)
           if (named.t === 'error') return named
-          return keyed(id, (grid) => grid && table.read(ask.kind, grid, asked), (dialog) => otherQuestion(dialog, asked) ?? moveOf(ask.kind, answer, dialog, table), () => askOf(id)?.call === call)
+          return keyed(id, (grid) => grid && table.read(ask.kind, grid, asked), (dialog) => otherQuestion(dialog, asked) ?? otherCommand(dialog, asked) ?? moveOf(ask.kind, answer, dialog, table), () => askOf(id)?.call === call)
         })),
       )
 

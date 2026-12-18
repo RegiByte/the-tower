@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { moveOf, otherQuestion, trustMove, type Answer, type AskTable, type Pick } from '../src/bridge/asks.ts'
+import { boardAskOf, moveOf, otherCommand, otherQuestion, trustMove, type Answer, type AskTable, type Pick } from '../src/bridge/asks.ts'
 import { firstAskOf } from '../src/bridge/board.ts'
 import { factsAfter, initialFacts } from '../src/bridge/facts.ts'
 import { gridAt } from '../src/bridge/screen.ts'
 import { claudeAsks } from '../src/bridge/runtimes/claude-asks.ts'
 import { codexAsks } from '../src/bridge/runtimes/codex-asks.ts'
+import { codexAskCall } from '../src/bridge/runtimes/codex.ts'
 import { opencodeAsks } from '../src/bridge/runtimes/opencode-asks.ts'
 import type { SessionLog } from '../src/shared/model.ts'
 import { fixture } from './replay.ts'
@@ -148,6 +149,19 @@ test('opencode: an own answer typed, or opened by Enter, or unchecked, then undo
   const pairs = await replayed(log, opencodeAsks, [{ t: 'pick', answers: [{ labels: [], other: 'Sage' }, { labels: ['Green'] }] }])
   keysMatch(pairs.slice(-3))
   assert.deepEqual(pairs.slice(-3).map(([, sent]) => sent), ['\x1b[B', '\r', '\r'])
+})
+
+test('Codex: a permission dialog that asks to run another command than the ask names is refused before any key, naming the command it shows', async () => {
+  const log = fixture('codex-ask-permission')
+  const requests = log.events.flatMap((e) => (e[1] === 'h' && e[2].hook_event_name === 'PermissionRequest' ? [e[2]] : []))
+  const [allowed, denied] = requests.map((hook) => boardAskOf(codexAskCall(String(hook.tool_name), hook.tool_input as Record<string, unknown>)!))
+  const asked = log.events.filter((e) => e[1] === 'h' && e[2].hook_event_name === 'PermissionRequest').map((e) => e[0])
+  const keys = asked.map((at) => log.events.find((e) => e[1] === 'i' && e[0] > at)![0])
+  const dialogs = await Promise.all(keys.map(async (at) => codexAsks.read('permission', await gridAt(log, at - 0.001), undefined)))
+  assert.deepEqual(dialogs.map((d) => d?.command), ['touch /var/tmp/tower-codex-check/allowed.txt', 'touch /var/tmp/tower-codex-check/denied.txt'])
+  assert.equal(otherCommand(dialogs[0], allowed), undefined)
+  assert.deepEqual(otherCommand(dialogs[0], denied), { t: 'refuse', code: 'mismatch', message: 'Its dialog asks to run another command, "touch /var/tmp/tower-codex-check/allowed.txt": answer it in its terminal' })
+  assert.equal(otherCommand(dialogs[1], denied), undefined)
 })
 
 test('Codex: a permission allowed, then the next one denied by moving past "don\'t ask again", which no answer names', async () => {

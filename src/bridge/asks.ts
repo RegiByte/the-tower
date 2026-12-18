@@ -161,9 +161,10 @@ export type DialogOption = { label: string; text?: string; checked?: boolean; su
  * `clipped`: the screen is too short to draw every option, so one not read may still be there. `closed`: a queued
  * question the runtime draws as a line until a key opens it (`DialogKeys.show`), with no option to read before.
  * `question`: the text of the question shown, or its last lines, where the runtime moves on to the next one before it
- * says the last was answered.
+ * says the last was answered. `command`: the command a permission's dialog asks to run, as drawn, where the runtime
+ * shows its dialogs one after another and its ask may name another call than the one on screen.
  */
-export type Dialog = { options: DialogOption[]; at: number; tabs?: { at: number; count: number; unreviewed?: true }; review?: string[]; several?: true; clipped?: true; closed?: true; question?: string }
+export type Dialog = { options: DialogOption[]; at: number; tabs?: { at: number; count: number; unreviewed?: true }; review?: string[]; several?: true; clipped?: true; closed?: true; question?: string; command?: string }
 
 /**
  * The keys a runtime's dialogs take. `nextQuestion`: to the next question, where a key moves there (else its submit
@@ -371,6 +372,14 @@ export const otherQuestion = (dialog: Dialog | undefined, asked: BoardAskCall | 
   return asked.questions.some((q) => squeezed(q.text).endsWith(squeezed(dialog.question!)))
     ? undefined
     : refuse('not_shown', `Its screen shows another question, "${dialog.question}": this one may be answered already`)
+}
+
+/** Why the permission dialog on screen isn't the one that asks `asked`, where it says which command it asks to run. */
+export const otherCommand = (dialog: Dialog | undefined, asked: BoardAskCall | undefined): Move | undefined => {
+  if (dialog?.command === undefined || asked?.t !== 'permission' || asked.touches.t !== 'command') return undefined
+  return reads(dialog.command, asked.touches.value)
+    ? undefined
+    : refuse('mismatch', `Its dialog asks to run another command, "${dialog.command}": answer it in its terminal`)
 }
 
 /** The next key towards `answer` on the dialog the screen shows, or why there is none. */
