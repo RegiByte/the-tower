@@ -1,11 +1,14 @@
 import { createHash } from 'node:crypto'
+import { homedir } from 'node:os'
 import { workerNamed } from '/lib/board.js'
 import type { Brief } from '/lib/brief.js'
 import { apiError, isApiError, type ApiError, type CallCtx, type Start } from '/lib/extension.js'
+import { documentOf, lastShown, placesOf, shownIn, type Document, type Found, type Shown } from './files.ts'
 import { history, rowsOf } from './history.ts'
 import { markdown } from './markdown.ts'
 
 type Selection = { session: string; digest?: string; from?: number; through?: number; turns?: string; include?: string }
+type Headline = { id: string; modifiedAt: number }
 
 const snapshot = async (key: string, ctx: CallCtx) => {
   const cards = ctx.cards()
@@ -46,6 +49,8 @@ const turns = async ({ session: key }: Selection, ctx: CallCtx) => {
     if (prev?.session !== row.session || prev.conversation !== row.conversation) lines.push('', `${row.session} · ${row.conversation}`)
     lines.push(`${row.n}  ${new Date(row.startedAt).toISOString()}  ${row.from ?? 'User'}  ${excerpt(row.prompt)}`,
       `   ${row.tools} calls · ${row.shown} shown · ${row.failed ? '(failed)' : row.answer === undefined ? '(no answer)' : excerpt(row.answer)}`)
+    const files = row.showings.flatMap((s) => s.handle ? [`${s.handle} ${s.target.slice(s.target.lastIndexOf('/') + 1)}`] : [])
+    if (files.length) lines.push(`   documents: ${[...new Set(files)].join(' · ')}`)
   }
   return { session, callsign, digest, rows, text: lines.join('\n') }
 }
@@ -66,9 +71,8 @@ const selectedTurns = (entries: ReturnType<typeof history>, { turns, from, throu
   return entries.filter(({ n }) => selected.has(n))
 }
 
-const exportMarkdown = async (input: Selection, ctx: CallCtx) => {
-  const include = new Set((input.include ?? 'prompts,words,answers').split(','))
-  for (const part of include) if (!categories.has(part)) return apiError('invalid', `Choose --include from ${[...categories].join(',')}.`)
+/** The worker's turns as the selection names them, the index held to its digest. */
+const selection = async (input: Selection, ctx: CallCtx) => {
   const result = await snapshot(input.session, ctx)
   if (isApiError(result)) return result
   // New turns may arrive while the picker is open. Keep the original bounds even for a whole-worker export.
@@ -76,8 +80,60 @@ const exportMarkdown = async (input: Selection, ctx: CallCtx) => {
   if (input.digest !== undefined && input.digest !== digestOf(result.session, entries)) return apiError('moved', 'The turn index changed. Reopen Export or run tower x exports turns again.')
   const selected = selectedTurns(entries, input)
   if (isApiError(selected)) return selected
-  return { filename: `${result.callsign}-${result.session}.md`, text: markdown(result.callsign, selected, include) }
+  return { ...result, entries, selected }
 }
 
-const start: Start = () => ({ verbs: { turns, markdown: exportMarkdown } })
+/**
+ * When each shown file was last modified, read only through its session's showing: the core lists every shown file that
+ * still exists with its modification time. A session whose list fails marks only its own files.
+ */
+const stated = async (shown: Shown[], ctx: CallCtx) => {
+  const times = new Map<string, Map<string, number> | ApiError>()
+  for (const id of new Set(shown.map((s) => s.session))) {
+    const titles = await ctx.read('tower/titles/shown/<id>', { id }) as Headline[] | ApiError
+    times.set(id, isApiError(titles) ? titles : new Map(titles.map((t) => [t.id, t.modifiedAt])))
+  }
+  return new Map(shown.map((s): [string, Found] => {
+    const listed = times.get(s.session)!
+    return [s.handle, isApiError(listed) ? { error: `the tower's list of the files ${s.session} showed failed: ${listed.message}` } : { modifiedAt: listed.get(s.target) }]
+  }))
+}
+
+/** The shown files as they are now, by modification time alone: what a list of them needs, no file read. */
+const listed = async (shown: Shown[], ctx: CallCtx) => {
+  const now = await stated(shown, ctx)
+  return shown.map((s) => documentOf(s, now.get(s.handle)!))
+}
+
+/** The files the worker showed in the selection, named and stated over the turns its digest bounds. */
+const shownOf = (result: { entries: ReturnType<typeof history>; selected: ReturnType<typeof history> }) => {
+  const last = lastShown(result.entries)
+  return shownIn(result.selected, placesOf([...last.keys()], homedir()), last)
+}
+
+const documentLine = (d: Document) =>
+  [`${d.handle}  ${d.where}  ${d.kind}  ${d.state === 'changed' ? 'changed (modified after it was shown)' : d.state}${d.selectable || d.state === 'missing' || d.state === 'unreadable' ? '' : ' (not exportable yet)'}`,
+    `   shown ${d.showings.length}× · turns ${[...new Set(d.showings.map((s) => s.n))].join(', ')}${d.titles.length ? ' · ' + d.titles.map(excerpt).join(' / ') : ''}`,
+    ...(d.problem ? [`   ${d.problem}`] : [])]
+
+const documents = async (input: Selection, ctx: CallCtx) => {
+  const result = await selection(input, ctx)
+  if (isApiError(result)) return result
+  const docs = await listed(shownOf(result), ctx)
+  const head = `${result.callsign} · ${result.session} · ${docs.length} documents shown in ${result.selected.length} turns`
+  return {
+    session: result.session, callsign: result.callsign, documents: docs,
+    text: [head, ...docs.flatMap(documentLine)].join('\n'),
+  }
+}
+
+const exportMarkdown = async (input: Selection, ctx: CallCtx) => {
+  const include = new Set((input.include ?? 'prompts,words,answers').split(','))
+  for (const part of include) if (!categories.has(part)) return apiError('invalid', `Choose --include from ${[...categories].join(',')}.`)
+  const result = await selection(input, ctx)
+  if (isApiError(result)) return result
+  return { filename: `${result.callsign}-${result.session}.md`, text: markdown(result.callsign, result.selected, include) }
+}
+
+const start: Start = () => ({ verbs: { turns, documents, markdown: exportMarkdown } })
 export default start
