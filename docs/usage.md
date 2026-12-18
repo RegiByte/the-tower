@@ -239,7 +239,8 @@ its attribution line names (now, unless given): a save sends it back as `--at`. 
 moment in a zone and locale of your choice, as the HTML export's times are, and `--attribution=false` leaves the line
 out.
 
-The same selection exports as one HTML file that opens from disk with no tower and no network:
+The same selection exports as one HTML file that opens from disk with no tower, and with no network unless an embedded
+page loads files from elsewhere (below):
 
 ```sh
 tower x exports html "$session" --turns 7-14 --documents d3b561df,deda3e6d --scheme dark > excerpt.html
@@ -277,9 +278,19 @@ Without `--assets` a page is embedded alone. With its handle in `--assets`, the 
 where it names them: images, fonts and media as `data:` addresses, stylesheets as `<style>` with their `@import`s and
 `url()`s followed, and classic scripts as inline text (a `defer` or `async` one moved to the end of the body). The
 tower's own `/design.css` is carried whenever a page links it, its tokens without its fonts; nothing else of the tower
-is. Anything else, a module import, a frame, a file a script fetches, a CDN address, stays as written and loads nothing.
-A bar at the top of the page lists each thing it was exported without, with why, and what its scripts load while
-running, and the section's line above it repeats the count. A script that writes another inline script while it runs
+is. Anything else, a module import, a frame, a file a script fetches, stays as written and loads nothing.
+
+A page's scripts, stylesheets, fonts, images and media at an `https:` address elsewhere (a CDN script, through an
+import map too) load online: the export's policy names each such exact origin under that kind's directive alone
+(`script-src https://cdn.jsdelivr.net`), never a wildcard or an `http:` address, and `connect-src` stays closed, so
+`fetch` reaches nothing either way. **Such an export makes requests to those origins when it is opened**, and the reply's
+`online` lists the addresses by page; the picker says "This export loads from cdn.jsdelivr.net when opened" before
+the save. An export whose pages name nothing elsewhere still makes none. What a stylesheet loaded online names in turn
+(the fonts a Google Fonts sheet points at) can't be read from the page, so it loads only if its origin is listed too.
+An address elsewhere that is `http:`, a frame or an object loads nothing.
+
+A bar at the top of the page lists each thing it was exported without, with why, what its scripts load while
+running, and what it loads online; the section's line above it repeats the count and names the hosts. A script that writes another inline script while it runs
 is blocked, its body having no hash, and only the browser's console says so. A page's text and inlined files count
 toward the 50 MB an export embeds in all. The picker's preview runs no scripts: its pages draw as they are before any
 script runs, and their scripts run in the saved file.
