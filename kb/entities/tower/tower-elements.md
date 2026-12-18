@@ -5,7 +5,7 @@
   "summary": "The tower-* custom elements a page or an extension's client draws as tags, served at /lib-ui/<module>.js: each builds the UI SDK's ui-* parts inside itself, so menus, comboboxes, the dialog, the drawer, the split, popovers, the toolbar and the collapsible get the SDK's keyboard, focus, placement and dismissal while views keep drawing html as strings through the morph; the markdown editor stands on an engine of its own, CodeMirror, bundled the same way.",
   "in": "tower-core",
   "reviewed": "2026-12-17",
-  "refs": ["hub/src/lib-ui/menu.ts#elements", "hub/src/lib-ui/zoom.ts#elements", "hub/renderers/playground/scenes/zoom.js", "hub/src/lib-ui/combobox.ts#elements", "hub/src/lib-ui/dialog.ts#elements", "hub/src/lib-ui/drawer.ts#elements", "hub/renderers/playground/scenes/drawer.js", "hub/src/lib-ui/split.ts#elements", "hub/src/lib-ui/popover.ts#elements", "hub/src/lib-ui/toolbar.ts#elements", "hub/src/shared/elements.ts#toolbarHtml", "hub/src/shared/elements.ts#toolbarButtonHtml", "hub/src/lib-ui/collapsible.ts#elements", "hub/src/lib-ui/sdk.ts#relay", "hub/src/lib-ui/contract.d.ts#ElementContract", "hub/src/lib-ui/look.css", "hub/src/tower/served.ts#bundledModule", "hub/src/tower/served.ts#LIB_UI_BUNDLES", "hub/src/lib-ui/markdown-editor.ts#elements", "hub/src/lib-ui/markdown-engine.ts#createEditor", "hub/renderers/playground/scenes/markdown-editor.js", "hub/src/tower/served.ts#servedModule", "hub/src/tower/served.ts#libUiUrls", "hub/src/shared/elements.ts#subjectHtml", "hub/src/shared/elements.ts#comboboxHtml", "hub/src/shared/elements.ts#subjectAreaHtml", "hub/src/shared/elements.ts#subjectButtonHtml", "hub/src/shared/elements.ts#popoverHtml", "hub/src/shared/elements.ts#popoverButtonHtml", "hub/src/shared/elements.ts#menuHtml", "hub/src/shared/dom-id.ts#domId", "hub/src/lib/elements.ts", "hub/test/lib-ui.test.ts", "hub/test/library.ts#elementsOf", "hub/scripts/lib-ui-check.ts", "hub/renderers/playground/scenes.js#SCENES", "hub/renderers/playground/playground.js", "hub/docs/extending/library.md", "hub/src/lib-ui/choice.ts#elements", "hub/src/shared/elements.ts#choiceHtml", "hub/src/lib-ui/tabs.ts#elements", "hub/src/shared/elements.ts#tabsHtml"]
+  "refs": ["hub/src/lib-ui/menu.ts#elements", "hub/src/lib-ui/zoom.ts#elements", "hub/renderers/playground/scenes/zoom.js", "hub/src/lib-ui/combobox.ts#elements", "hub/src/lib-ui/dialog.ts#elements", "hub/src/lib-ui/drawer.ts#elements", "hub/renderers/playground/scenes/drawer.js", "hub/src/lib-ui/split.ts#elements", "hub/src/lib-ui/popover.ts#elements", "hub/src/lib-ui/toolbar.ts#elements", "hub/src/shared/elements.ts#toolbarHtml", "hub/src/shared/elements.ts#toolbarButtonHtml", "hub/src/lib-ui/collapsible.ts#elements", "hub/src/lib-ui/sdk.ts#relay", "hub/src/lib-ui/contract.d.ts#ElementContract", "hub/src/lib-ui/look.css", "hub/src/tower/served.ts#bundledModule", "hub/src/tower/served.ts#LIB_UI_BUNDLES", "hub/src/lib-ui/markdown-editor.ts#elements", "hub/src/lib-ui/markdown-engine.ts#createEditor", "hub/renderers/playground/scenes/markdown-editor.js", "hub/src/tower/served.ts#servedModule", "hub/src/tower/served.ts#libUiUrls", "hub/src/shared/elements.ts#subjectHtml", "hub/src/shared/elements.ts#comboboxHtml", "hub/src/shared/elements.ts#subjectAreaHtml", "hub/src/shared/elements.ts#subjectButtonHtml", "hub/src/shared/elements.ts#popoverHtml", "hub/src/shared/elements.ts#popoverButtonHtml", "hub/src/shared/elements.ts#menuHtml", "hub/src/shared/dom-id.ts#domId", "hub/src/lib/elements.ts", "hub/test/lib-ui.test.ts", "hub/test/library.ts#elementsOf", "hub/scripts/lib-ui-check.ts", "hub/renderers/playground/scenes.js#SCENES", "hub/renderers/playground/playground.js", "hub/docs/extending/library.md", "hub/src/lib-ui/choice.ts#elements", "hub/src/shared/elements.ts#choiceHtml", "hub/src/lib-ui/tabs.ts#elements", "hub/src/shared/elements.ts#tabsHtml", "hub/src/lib-ui/listbox.ts#elements", "hub/src/shared/elements.ts#listboxHtml", "hub/renderers/playground/scenes/listbox.js"]
 }
 ---
 Each module of `src/lib-ui/` is served at `/lib-ui/<module>.js`
@@ -20,6 +20,7 @@ Each module of `src/lib-ui/` is served at `/lib-ui/<module>.js`
 [`/lib-ui/collapsible.js`](ref:hub/src/lib-ui/collapsible.ts#elements) `<tower-collapsible>` and `<tower-collapsible-button>`,
 [`/lib-ui/choice.js`](ref:hub/src/lib-ui/choice.ts#elements) `<tower-choice>`,
 [`/lib-ui/tabs.js`](ref:hub/src/lib-ui/tabs.ts#elements) `<tower-tabs>`,
+[`/lib-ui/listbox.js`](ref:hub/src/lib-ui/listbox.ts#elements) `<tower-listbox>`,
 [`/lib-ui/zoom.js`](ref:hub/src/lib-ui/zoom.ts#elements) `<tower-zoom>`,
 [`/lib-ui/markdown-editor.js`](ref:hub/src/lib-ui/markdown-editor.ts#elements) `<tower-markdown-editor>`. Why they
 wrap the SDK this way is [[tower-elements-wrap-the-sdk]].
@@ -126,6 +127,15 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   item also carries its option's `data-` marks, so a click wiring that reads a pressed item still sees a press. A value written back is applied with
   the element's own `valuechange` held back, and the indicator raising the chosen item slides only after its first
   placement.
+- **A listbox keeps its options in view.** `<tower-listbox>` holds the SDK's listbox, its entries drawn from the
+  `options` JSON ([`listboxHtml`](ref:hub/src/shared/elements.ts#listboxHtml)): options, each shown as its words or as
+  the markup it carries, and headings, each opening a group of the options after it whose label sticks to the top of
+  the list while they scroll under it. Its value is a JSON array, written back with its `valuechange` held back as a
+  choice's is. With `multiple` it is the SDK's manual model: the arrow keys move focus, a press or Space toggles, Shift
+  extends from the last option chosen keeping what was chosen before, Ctrl or ⌘ with A chooses all, then none. Options
+  chosen one after another join into one tinted band with one accent bar, rounded only at the run's ends, so a range
+  reads as one thing ([playground scene](ref:hub/renderers/playground/scenes/listbox.js)). `reveal(value)` scrolls an
+  option to the list's middle with focus left where it is, for a search beside it; `focusOn(value)` puts focus on it.
 - **Markdown kept as written.** [`<tower-markdown-editor>`](ref:hub/src/lib-ui/markdown-editor.ts#elements) is the
   one element on no SDK part: CodeMirror 6 under it ([`createEditor`](ref:hub/src/lib-ui/markdown-engine.ts#createEditor)),
   bundled once as `/lib-ui/markdown-engine.js`, the second of `LIB_UI_BUNDLES` (CodeMirror's state package must be

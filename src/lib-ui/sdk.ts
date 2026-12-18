@@ -7,6 +7,7 @@
  */
 import '@ui-sdk/web/menu'
 import '@ui-sdk/web/combobox'
+import '@ui-sdk/web/listbox'
 import '@ui-sdk/web/dialog'
 import '@ui-sdk/web/drawer'
 import '@ui-sdk/web/resizable'
