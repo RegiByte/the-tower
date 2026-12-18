@@ -1,13 +1,15 @@
 import { createHash } from 'node:crypto'
+import { stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { workerNamed } from '/lib/board.js'
 import type { Brief } from '/lib/brief.js'
 import { apiError, isApiError, type ApiError, type CallCtx, type Start } from '/lib/extension.js'
-import { documentOf, lastShown, placesOf, shownIn, type Document, type Found, type Shown } from './files.ts'
+import { documentOf, lastShown, nameOf, placesOf, readsText, sealOf, shownIn, unsealed, type Document, type Found, type Shown } from './files.ts'
 import { history, rowsOf } from './history.ts'
 import { markdown } from './markdown.ts'
 
 type Selection = { session: string; digest?: string; from?: number; through?: number; turns?: string; include?: string }
+type Chosen = Selection & { documents?: string; seal?: string }
 type Headline = { id: string; modifiedAt: number }
 
 const snapshot = async (key: string, ctx: CallCtx) => {
@@ -105,21 +107,36 @@ const listed = async (shown: Shown[], ctx: CallCtx) => {
   return shown.map((s) => documentOf(s, now.get(s.handle)!))
 }
 
-/** The files the worker showed in the selection, named and stated over the turns its digest bounds. */
-const shownOf = (result: { entries: ReturnType<typeof history>; selected: ReturnType<typeof history> }) => {
+/** The chosen files as they are now, each text file's text read through its session's showing: what an export writes. */
+const read = async (shown: Shown[], ctx: CallCtx) => {
+  const now = await stated(shown, ctx)
+  const out: { document: Document; text?: string }[] = []
+  for (const s of shown) {
+    let found = now.get(s.handle)!
+    if (found.modifiedAt !== undefined && found.error === undefined && readsText(s.kind)) {
+      const text = await ctx.read('tower/shown/<id>/<path>', { id: s.session, path: s.target })
+      found = isApiError(text) ? (text.code === 'not_found' ? {} : { modifiedAt: found.modifiedAt, error: text.message }) : { modifiedAt: found.modifiedAt, text: text as string }
+    }
+    out.push({ document: documentOf(s, found), ...(found.text !== undefined && { text: found.text }) })
+  }
+  return out
+}
+
+/** The files the worker showed in the given turns, named and stated over the turns its digest bounds. */
+const shownOf = (result: { entries: ReturnType<typeof history> }, turns: ReturnType<typeof history>) => {
   const last = lastShown(result.entries)
-  return shownIn(result.selected, placesOf([...last.keys()], homedir()), last)
+  return shownIn(turns, placesOf([...last.keys()], homedir()), last)
 }
 
 const documentLine = (d: Document) =>
   [`${d.handle}  ${d.where}  ${d.kind}  ${d.state === 'changed' ? 'changed (modified after it was shown)' : d.state}${d.selectable || d.state === 'missing' || d.state === 'unreadable' ? '' : ' (not exportable yet)'}`,
-    `   shown ${d.showings.length}× · turns ${[...new Set(d.showings.map((s) => s.n))].join(', ')}${d.titles.length ? ' · ' + d.titles.map(excerpt).join(' / ') : ''}`,
+    `   shown ${d.showings.length}× · ${turnsWord([...new Set(d.showings.map((s) => s.n))].join(', '))}${d.titles.length ? ' · ' + d.titles.map(excerpt).join(' / ') : ''}`,
     ...(d.problem ? [`   ${d.problem}`] : [])]
 
 const documents = async (input: Selection, ctx: CallCtx) => {
   const result = await selection(input, ctx)
   if (isApiError(result)) return result
-  const docs = await listed(shownOf(result), ctx)
+  const docs = await listed(shownOf(result, result.selected), ctx)
   const head = `${result.callsign} · ${result.session} · ${docs.length} documents shown in ${result.selected.length} turns`
   return {
     session: result.session, callsign: result.callsign, documents: docs,
@@ -127,12 +144,84 @@ const documents = async (input: Selection, ctx: CallCtx) => {
   }
 }
 
-const exportMarkdown = async (input: Selection, ctx: CallCtx) => {
+/** `turn 5` for one turn, `turns 3, 6` or `turns 1-4,7` for more. */
+const turnsWord = (list: string) => (/^\d+$/.test(list) ? `turn ${list}` : `turns ${list}`)
+
+const rangeOf = ({ turns, from, through }: Selection) =>
+  turns !== undefined ? turnsWord(turns) : from !== undefined || through !== undefined ? `turns ${from ?? 1}–${through ?? 'the last'}` : 'any turn'
+
+/**
+ * The documents a selection asks for, before any is read: each refused by name when it wasn't shown there or is of a
+ * kind not yet written. `worker` is every file the worker showed, which names one shown only outside the selection.
+ */
+const asked = (handles: string | undefined, shown: Shown[], worker: Shown[], range: string) => {
+  const byHandle = new Map(shown.map((s) => [s.handle, s]))
+  const chosen = new Set<string>()
+  for (const h of new Set(handles ? handles.split(',') : [])) {
+    const s = byHandle.get(h)
+    const elsewhere = worker.find((w) => w.handle === h)
+    if (!s && elsewhere) return apiError('invalid', `${nameOf(elsewhere)} was not shown in ${range}. Choose it with the turns that show it.`)
+    if (!s) return apiError('invalid', `This worker showed no document ${h}. Run tower x exports documents <session> to list them.`)
+    if (s.kind === 'html') return apiError('invalid', `${nameOf(s)} is html, which exports can't include yet.`)
+    chosen.add(h)
+  }
+  return shown.filter((s) => chosen.has(s.handle))
+}
+
+/** The most a chosen file may hold: its text goes whole into an export and its preview. */
+const MAX_BYTES = 20 * 1024 * 1024
+
+/**
+ * A chosen text file too large to export, refused by name before it is read. Its size is the file's own, stat'ed at the
+ * path a showing of it names; a file gone is left to the read, which says so.
+ */
+const oversized = async (shown: Shown[]) => {
+  for (const s of shown.filter((s) => readsText(s.kind))) {
+    const bytes = (await stat(s.target).catch(() => undefined))?.size
+    if (bytes !== undefined && bytes > MAX_BYTES) return apiError('invalid', `${nameOf(s)} holds ${(bytes / 1024 / 1024).toFixed(1)} MB, more than the 20 MB an export takes from one file.`)
+  }
+  return undefined
+}
+
+type Read = { document: Document; text?: string }[]
+
+const unreadable = (read: Read) => {
+  const d = read.find((r) => r.document.state === 'unreadable')?.document
+  return d && apiError('unavailable', `${nameOf(d)} can't be read: ${d.problem}`)
+}
+const gone = (read: Read) => read.find((r) => r.document.state === 'missing')?.document
+
+/** The chosen documents as read, each refused by name when it can't be written: unreadable or gone. */
+const exportable = (read: Read) => {
+  const d = gone(read)
+  return unreadable(read) ?? (d ? apiError('invalid', `${nameOf(d)} is gone: it can't be exported.`) : read)
+}
+
+/** The chosen documents as read for a save after a preview: a file gone since then moved, like a changed one. */
+const unmoved = (read: Read) => {
+  const d = gone(read)
+  return unreadable(read) ?? (d ? apiError('moved', `${nameOf(d)} is gone since the preview. Preview again before saving.`) : read)
+}
+
+const exportMarkdown = async (input: Chosen, ctx: CallCtx) => {
   const include = new Set((input.include ?? 'prompts,words,answers').split(','))
   for (const part of include) if (!categories.has(part)) return apiError('invalid', `Choose --include from ${[...categories].join(',')}.`)
   const result = await selection(input, ctx)
   if (isApiError(result)) return result
-  return { filename: `${result.callsign}-${result.session}.md`, text: markdown(result.callsign, result.selected, include) }
+  const wanted = asked(input.documents, shownOf(result, result.selected), shownOf(result, result.entries), rangeOf(input))
+  if (isApiError(wanted)) return wanted
+  const big = await oversized(wanted)
+  if (big) return big
+  const now = wanted.length ? await read(wanted, ctx) : []
+  const chosen = input.seal === undefined ? exportable(now) : unmoved(now)
+  if (isApiError(chosen)) return chosen
+  const seal = sealOf(chosen.map((c) => c.document))
+  if (input.seal !== undefined && input.seal !== seal) {
+    const byHandle = new Map(wanted.map((s) => [s.handle, s]))
+    const names = unsealed(input.seal, seal).map((h) => byHandle.has(h) ? nameOf(byHandle.get(h)!) : h)
+    return apiError('moved', `${names.join(', ')} changed since the preview. Preview again before saving.`)
+  }
+  return { filename: `${result.callsign}-${result.session}.md`, seal, text: markdown(result.callsign, result.selected, include, chosen) }
 }
 
 const start: Start = () => ({ verbs: { turns, documents, markdown: exportMarkdown } })
