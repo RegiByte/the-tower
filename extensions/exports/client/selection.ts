@@ -283,8 +283,11 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
      * none shows until this one is written.
      */
     format: (s, { format }) => (s.format === format || s.preview.t === 'closed' ? [] : [...settle({ ...s, format, preview: { t: 'idle' } }), { type: 'remember', format }]),
-    /** The page's look as it is now: an HTML preview written with another is written again. */
-    look: (s, { look }) => (s.look && s.look.scheme === look.scheme && JSON.stringify(s.look.tokens) === JSON.stringify(look.tokens) ? [] : settle({ ...s, look })),
+    /** The page's look as it is now: kept, and an HTML preview written with another look is written again. */
+    look: (s, { look }) => {
+      const next = { ...s, look }
+      return JSON.stringify(requestOf(next)) === JSON.stringify(requestOf(s)) ? [{ type: 'state', state: next }] : settle(next)
+    },
     source: (s) => [{ type: 'state', state: { ...s, source: !s.source } }, { type: 'draw' }],
     /** A turn that showed a browsed document joins the selection, which makes the document choosable. */
     addTurn: (s, { n }) => settle({ ...s, selection: { ...s.selection, picked: new Set([...s.selection.picked, n]), through: false } }),
