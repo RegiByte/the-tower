@@ -6,7 +6,7 @@
  */
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { bundleGraph, importsOf, inert, isModule, ownMeta, scriptSafe, tagsOf, type ModuleEntry, type ModulePlace, type Tag, type Unresolved } from '../page-modules.ts'
+import { bundleGraph, importsOf, isModule, moduleEntries, moduleScripts, ownMeta, scriptSafe, tagsOf, type ModulePlace, type Tag, type Unresolved, type Where } from '../page-modules.ts'
 
 /**
  * A shown page: its absolute path, the address it is served under (`/shown/<session>`), why the shown read won't serve
@@ -62,6 +62,10 @@ const barOf = (scripts: number, lines: readonly string[]) => {
   return `<div role="note" aria-label="What this page can't load in the tower" style="all:initial;display:block;position:sticky;top:0;z-index:2147483647;box-sizing:border-box;width:100%;font:12px/1.45 system-ui,sans-serif;background:#fff3cd;color:#3d2e00;border-bottom:1px solid #d9b74a;padding:6px 10px">${head}${lines.map((l) => line(`· ${l}`)).join('')}</div>`
 }
 
+/** Where a bundle failed, named on the bar by the file's path below the page's folder: never a path on disk. */
+const placed = (page: ShownPage, where: Where | undefined) =>
+  where === undefined ? '' : ` in ${where.file === null ? 'itself' : named(page, where.file)}${where.line === undefined ? '' : `, line ${where.line}`}`
+
 /** A file named on the bar by its path below the page's folder, or the page itself. */
 const named = (page: ShownPage, importer: string | null) => importer === null ? 'the page' : path.relative(path.dirname(page.file), importer)
 
@@ -74,12 +78,9 @@ const named = (page: ShownPage, importer: string | null) => importer === null ? 
  */
 export const bundledPage = async (html: string, page: ShownPage): Promise<string> => {
   const { tags, scripts, markup } = tagsOf(html)
-  const modules = scripts.filter((s) => isModule(s.attrs) && !inert(tags, markup, s.tag.at))
+  const modules = moduleScripts(html)
   const imports = Object.assign({}, ...scripts.filter((s) => !s.attrs.has('src') && (s.attrs.get('type') ?? '').toLowerCase() === 'importmap').map((s) => importsOf(s.text))) as Record<string, string>
-  const entries = modules.map((s): ModuleEntry => {
-    const src = s.attrs.get('src')
-    return src === undefined ? { t: 'inline', text: s.text } : { t: 'src', src: src.trim() }
-  })
+  const entries = moduleEntries(html)
   const source = { place: (ref: string, from: string | null) => placeOf(page, from, ref), read: (file: string) => ownMeta(page.read(file), urlOf(page, file)) }
   const { bundle, left } = await bundleGraph(entries, imports, source)
   const refusedSrc = new Map(entries.flatMap((e, k): [number, string][] => {
@@ -95,7 +96,7 @@ export const bundledPage = async (html: string, page: ShownPage): Promise<string
     const out = left.get(k)
     const refused = refusedSrc.get(k)
     if (refused !== undefined) lines.push(`${label}: can't load here, ${refused}`)
-    if (out?.t === 'failed') lines.push(`${label}: couldn't be bundled (${out.why}), so it doesn't run`)
+    if (out?.t === 'failed') lines.push(`${label}: couldn't be bundled (${out.why}${placed(page, out.where)}), so it doesn't run`)
     else if (out) lines.push(...out.unresolved.map((u) => `${label}: ${u.spec} in ${named(page, u.importer)} can't load here, ${whyOf(u)}`))
     if (!bundle?.joined.includes(k)) continue
     const end = s.close < html.length ? html.indexOf('>', s.close) + 1 : html.length

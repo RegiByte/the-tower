@@ -2586,9 +2586,6 @@
         "importsOf": {
           "since": "2.98"
         },
-        "inert": {
-          "since": "2.98"
-        },
         "isModule": {
           "since": "2.98"
         },
@@ -2598,7 +2595,7 @@
         "moduleEntries": {
           "since": "2.98"
         },
-        "ownMeta": {
+        "moduleScripts": {
           "since": "2.98"
         },
         "scriptSafe": {
@@ -2631,6 +2628,9 @@
           "since": "2.98"
         },
         "Unresolved": {
+          "since": "2.98"
+        },
+        "Where": {
           "since": "2.98"
         }
       }

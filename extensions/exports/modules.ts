@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { bundleGraph, type ModulePlace } from '/lib/modules.js'
+import { bundleGraph, type ModulePlace, type Where } from '/lib/modules.js'
 import { originOf, type Carried, type Left, type ModuleEntry, type ModuleGraph, type Unresolved } from './embed.ts'
 import { placeIn } from './pages.ts'
 
@@ -27,6 +27,10 @@ export const bundleModules = async (entries: readonly ModuleEntry[], page: Bundl
   const graph = await bundleGraph(entries, page.imports, { place, read: (below) => utf8.decode(page.carried.get(below)!.bytes) })
   const unresolved = (u: { spec: string; importer: string | null; why: { t: 'unmapped' } | { t: 'refused'; reason: string } }): Unresolved =>
     ({ spec: u.spec, importer: u.importer ?? 'page', key: u.why.t === 'refused' ? u.why.reason : u.spec })
-  const left = new Map([...graph.left].map(([k, l]): [number, Left] => [k, l.t === 'failed' ? l : { ...l, unresolved: l.unresolved.map(unresolved) }]))
+  const failed = (why: string, where: Where | undefined) =>
+    where === undefined ? why : `${why} (${where.file ?? 'itself'}${where.line === undefined ? '' : `, line ${where.line}`})`
+  const left = new Map([...graph.left].map(([k, l]): [number, Left] => [k, l.t === 'failed'
+    ? { t: 'failed', why: failed(l.why, l.where), reached: l.reached }
+    : { ...l, unresolved: l.unresolved.map(unresolved) }]))
   return { bundle: graph.bundle, left }
 }

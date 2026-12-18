@@ -7,11 +7,10 @@ export {
   bundleGraph,
   entity,
   importsOf,
-  inert,
   isModule,
   mapped,
   moduleEntries,
-  ownMeta,
+  moduleScripts,
   scriptSafe,
   tagsOf,
 } from '../page-modules.ts'
@@ -24,4 +23,5 @@ export type {
   ModulePlace,
   Tag,
   Unresolved,
+  Where,
 } from '../page-modules.ts'

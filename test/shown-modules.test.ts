@@ -85,11 +85,12 @@ test('a script left as written keeps its attributes; an address elsewhere stays 
 })
 
 test('a bundled module\'s import.meta answers for its own address, not the page\'s', async () => {
-  const files = { '/lab/demo/lib/a.js': 'window.icon = new URL("./icon.png", import.meta.url); window.r = import.meta.resolve("./b.js"); window.s = "import.meta.url"' }
+  const files = { '/lab/demo/lib/a.js': 'const m = import.meta; window.icon = new URL("./icon.png", import.meta.url); window.r = import.meta.resolve("./b.js"); window.u = m.url; window.s = "import.meta.url"' }
   const out = await bundledPage('<script type="module" src="lib/a.js"></script>', page(files))
   assert.ok(out.includes(JSON.stringify(`${BASE}/lab/demo/lib/a.js`)))
-  assert.match(out, /new URL\("\.\/icon\.png", __towerModuleUrl\d*\)/)
-  assert.match(out, /__towerModuleResolve\d*\("\.\/b\.js"\)/)
+  assert.match(out, /new URL\("\.\/icon\.png", __towerModuleMeta\d*\.url\)/)
+  assert.match(out, /__towerModuleMeta\d*\.resolve\("\.\/b\.js"\)/)
+  assert.match(out, /m = __towerModuleMeta\d*;/, 'import.meta held in a name answers for the module too')
   assert.ok(out.includes('"import.meta.url"'), 'a string is left as written')
 })
 
@@ -109,5 +110,15 @@ test('a module the read can\'t read is named on the bar, and the page is still s
     ...page({ '/lab/demo/gone.js': '' }),
     read: () => { throw new Error('EACCES: permission denied') },
   })
-  assert.match(out, /gone\.js: couldn&#39;t be bundled \(.*EACCES/)
+  assert.match(out, /gone\.js: couldn&#39;t be bundled \(EACCES: permission denied in gone\.js\)/)
+})
+
+test('the bar names a file by its path below the page\'s folder, never by its path on disk', async () => {
+  const files = { '/lab/demo/lib/broken.js': 'let x = ;', '/lab/demo/lib/gone.js': '' }
+  const html = '<body><script type="module" src="lib/broken.js"></script><script type="module">import "./lib/hidden/../.secret.js"</script><script type="module" src="lib/gone.js"></script></body>'
+  const out = await bundledPage(html, { ...page(files), read: (f) => { if (f.endsWith('gone.js')) throw new Error('ENOENT'); return files[f as keyof typeof files] } })
+  const bar = /<div role="note"[\s\S]*?<\/div>/.exec(out)?.[0] ?? ''
+  assert.match(bar, /in lib\/broken\.js, line 1/)
+  assert.match(bar, /in lib\/gone\.js\)/)
+  assert.doesNotMatch(bar, /\/lab\/demo/)
 })
