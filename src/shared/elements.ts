@@ -115,6 +115,23 @@ export const choiceHtml = (c: Choice): string =>
   `<tower-choice${attribute('label', c.label)}${attribute('value', c.value)}${attribute('name', c.name)}${attribute('options', JSON.stringify(c.options))}` +
   `${attribute('disabled', c.disabled)}${c.attrs ? ` ${c.attrs}` : ''} data-owned="children"></tower-choice>`
 
+/**
+ * An entry of a `<tower-listbox>`: an option, its words (what typing finds, and what it shows without `html`) and the
+ * markup it shows instead, written as given; or a heading naming the options after it, up to the next.
+ */
+export type ListboxEntry = { value: string; label: string; html?: string; disabled?: boolean } | { heading: string }
+
+/**
+ * What a `<tower-listbox>` draws: its entries, the values chosen, its accessible name, whether several can be chosen,
+ * and `attrs`, more attributes of the page's own written as given, already escaped.
+ */
+export type Listbox = { label: string; value: string[]; options: ListboxEntry[]; multiple?: boolean; disabled?: boolean; attrs?: string }
+
+/** A `<tower-listbox>`: options that stay in view, the values kept by its `valuechange` written back as `value`. */
+export const listboxHtml = (l: Listbox): string =>
+  `<tower-listbox${attribute('label', l.label)}${attribute('multiple', l.multiple)}${attribute('value', JSON.stringify(l.value))}${attribute('options', JSON.stringify(l.options))}` +
+  `${attribute('disabled', l.disabled)}${l.attrs ? ` ${l.attrs}` : ''} data-owned="children"></tower-listbox>`
+
 /** A tab of a `<tower-tabs>`. */
 export type TabsTab = { value: string; label: string; disabled?: boolean }
 

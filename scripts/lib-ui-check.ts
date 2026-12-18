@@ -15,7 +15,9 @@
  * and unfolded by Enter and by a click on its button, folded from code with focus inside and unfolded from code; a plain
  * toast and one with an action standing in the window, still there past the time a toast leaves, its action's button
  * drawn from what `/lib` serves; `<tower-choice>` redrawn through the morph, one Tab stop whose arrow keys choose and
- * say it in `valuechange`, a press choosing too and reaching a page's click wiring; `<tower-tabs>` in a column, its
+ * say it in `valuechange`, a press choosing too and reaching a page's click wiring; `<tower-listbox multiple>` redrawn
+ * through the morph, one Tab stop whose arrows move without choosing, Space toggling, Shift with an arrow extending, a
+ * press choosing, chosen runs joined into bands and a heading sticking to its top; `<tower-tabs>` in a column, its
  * arrow keys, Home and End moving focus and Enter or Space showing a tab, a tab set from outside showing with no event,
  * its framed panel keeping its page; the settings dialog, a wheel over a theme preview scrolling its Appearance tab
  * though the scene's root chains no scroll, as the tower page's doesn't, its terminal size's preview following the size
@@ -45,7 +47,7 @@
  * which the page says. Every theme the page is offered is drawn on a tower, the sandbox's at `/r/playground/`.
  *
  * `--shots` saves a PNG of the open combobox, the menu with its submenu, the menu a button opened, the split, the
- * dialog holding a frame, the open popover, the toolbar with a tip above it and below it, the unfolded collapsible, the toasts, the choice, the tabs, the markdown editor with its toolbar and its slash list, and a document outside the page, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
+ * dialog holding a frame, the open popover, the toolbar with a tip above it and below it, the unfolded collapsible, the toasts, the choice, the listbox, the tabs, the markdown editor with its toolbar and its slash list, and a document outside the page, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
  * (`rowPoint`), and `?bare` puts its frame at the window's top left, so a right-click lands on a row in either engine
  * without reading the page first.
  */
@@ -60,6 +62,7 @@ import { rowPoint, SUBJECTS } from '../renderers/playground/scenes/menu.js'
 import { POINTS } from '../renderers/playground/scenes/popover.js'
 import { POINTS as FOLD_POINTS } from '../renderers/playground/scenes/collapsible.js'
 import { POINTS as CHOICE_POINTS } from '../renderers/playground/scenes/choice.js'
+import { POINTS as LISTBOX_POINTS } from '../renderers/playground/scenes/listbox.js'
 import { freePort, sleep, withPage } from './drive.ts'
 
 const ENGINES = ['chrome', 'webkit'] as const
@@ -440,6 +443,50 @@ const CHOICE = (shots: (name: string) => Step[]): Step[] => {
     c('stop'),
     c('ownAttributes'),
     c('errors'),
+  ]
+}
+
+const LISTBOX = (shots: (name: string) => Step[]): Step[] => {
+  const l = (step: string, ...args: unknown[]) => act('listbox', step, ...args)
+  return [
+    READY,
+    l('start'),
+    l('focusBefore'),
+    l('chosen', ['3', '4', '5', '9']),
+    l('bands'),
+    l('oneStop'),
+    { key: 'Tab' },
+    { wait: 200 },
+    l('focused', '3'),
+    { key: 'ArrowDown' },
+    { key: 'ArrowDown' },
+    { key: 'ArrowDown' },
+    { wait: 300 },
+    l('focused', '6'),
+    l('chosen', ['3', '4', '5', '9']),
+    { key: ' ' },
+    { wait: 300 },
+    l('chosen', ['3', '4', '5', '6', '9'], 'item-press'),
+    { key: 'Shift+ArrowDown' },
+    { wait: 300 },
+    l('focused', '7'),
+    l('chosen', ['3', '4', '5', '6', '7', '9'], 'list-navigation'),
+    l('bands'),
+    l('oneStop'),
+    ...shots('listbox'),
+    { key: 'Tab' },
+    { wait: 200 },
+    l('focused', 'after'),
+    { key: 'Shift+Tab' },
+    { wait: 200 },
+    l('focused', '7'),
+    { click: LISTBOX_POINTS.first },
+    { wait: 300 },
+    l('chosen', ['1', '3', '4', '5', '6', '7', '9'], 'item-press'),
+    l('stop'),
+    l('sticky'),
+    l('ownAttributes'),
+    l('errors'),
   ]
 }
 
@@ -917,7 +964,7 @@ const DOCUMENT = (shots: (name: string) => Step[]): Step[] => {
   return [READY, d('ready'), d('subjects'), ...shots('document')]
 }
 
-const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF }
+const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, popover: POPOVER, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {
