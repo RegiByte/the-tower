@@ -11,8 +11,8 @@
  *   run [--only <scenario,...>] [--retries <n>]                start a throwaway system, record, stop it, report.
  *                                                              Claude: about 30 Haiku sessions, 5 at a time, ~6
  *                                                              minutes; opencode: 12 sessions on its model and 4 on a
- *                                                              local fake provider, ~5 minutes; Codex: 11 sessions on
- *                                                              its fast model and 2 on a local fake provider, ~3
+ *                                                              local fake provider, ~5 minutes; Codex: 12 sessions on
+ *                                                              its fast model and 3 on a local fake provider, ~3
  *                                                              minutes. A scenario that
  *                                                              stopped short, replays differently or misses a check of
  *                                                              its own sessions is recorded again, up to `--retries`
