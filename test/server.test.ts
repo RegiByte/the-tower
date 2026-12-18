@@ -1048,14 +1048,16 @@ test("server: an extension's verb is called for the caller the CLI's headers cla
   assert.equal(errorCode(await post('pulse/nothing', {})), 'not_found')
 })
 
-test("server: an extension's ctx.read of a core read answers as over HTTP: a text file's text as written", async () => {
+test("server: an extension's ctx.read of a core read answers as over HTTP: a text file's text as written, any other file's bytes", async () => {
   const peek = async (read: string, params: Record<string, string>) => {
     const answered = await post('pulse/peek', { read, params })
     assert.equal(answered.status, 200, answered.body)
     return (JSON.parse(answered.body) as { answer: unknown }).answer
   }
   assert.equal(await peek('tower/shelf/<project>/<n>/<file>', { project: 'lab', n: '0', file: 'report/index.html' }), readFileSync(SHOWN, 'utf8'), 'an html shelf file, unframed')
-  assert.equal((await peek('tower/shelf/<project>/<n>/<file>', { project: 'lab', n: '0', file: 'report/chart.png' }) as { code: string }).code, 'invalid', 'a file that is no text, whose bytes are left to HTTP')
+  // The verb's reply is JSON, which writes a Uint8Array as an object of its bytes by index.
+  const png = await peek('tower/shelf/<project>/<n>/<file>', { project: 'lab', n: '0', file: 'report/chart.png' }) as { t: string; type: string; bytes: Record<string, number> }
+  assert.deepEqual({ t: png.t, type: png.type, bytes: Object.values(png.bytes) }, { t: 'bytes', type: 'image/png', bytes: [0x89, 0x50, 0x4e, 0x47] }, 'a file that is no text, as its bytes')
 })
 
 test("server: an extension's read answers by its path, and its deprecated verb says so in RFC 9745's headers", async () => {

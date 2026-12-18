@@ -29,6 +29,7 @@ export type {
   LaunchRequest,
   Mark,
   Part,
+  ReadBytes,
   Reduce,
   RunResult,
   Slot,

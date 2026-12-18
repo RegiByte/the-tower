@@ -529,7 +529,11 @@ export type StartCtx = {
    * what it requires or wants (`chime/ring`). Resolves to the verb's reply, or to an `ApiError` as a value. @since 1.82
    */
   call(verb: string, input?: unknown): Promise<unknown>
-  /** Reads by qualified name (`tower/conversations/<id>`, `chime/rings/<project>`) what `call` reaches. @since 1.82 */
+  /**
+   * Reads by qualified name (`tower/conversations/<id>`, `chime/rings/<project>`) what `call` reaches. A core read that
+   * serves a file (`tower/shown/…`, `tower/shelf/…`, `tower/collection/…`) answers a text file's text as a string, and
+   * any other file as `ReadBytes` (@since 2.93; before, refused as `invalid`). @since 1.82
+   */
   read(read: string, params?: Record<string, string>, query?: Record<string, string>): Promise<unknown>
   /** Each capability it requires, and each it wants (`undefined` while missing), as functions. @since 1.82 */
   deps: Record<string, Client | undefined>
@@ -605,6 +609,9 @@ export type StartCtx = {
  * it returns a new one.
  */
 export type Reduce = { init: unknown; step(state: any, fact: StreamFact): unknown }
+
+/** A file a core read serves, of a type that isn't text, as `ctx.read` answers it: its media type and its bytes. @since 2.93 */
+export type ReadBytes = { t: 'bytes'; type: string; bytes: Uint8Array }
 
 /** What a verb's or read's handler gets: the ctx, whose calls carry the handler's caller with its verb in `within`. */
 export type CallCtx = StartCtx & {
