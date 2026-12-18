@@ -75,7 +75,7 @@ export const mount: Mount = (host, { tower, subject, kit, kept }) => {
   let card = subject.value as Card
   let as: As = 'list'
   /** The title and first line of each file shown, by path, as each session's `titles/shown` read answered. */
-  const headlines = new Map<string, Headline>()
+  const headlines = new Map<string, Pick<Headline, 'id' | 'title' | 'line'>>()
   /** The sessions read for headlines, by how many showings each had when read. */
   const read = new Map<string, number>()
   host.innerHTML = `<style>${viewLayer(CSS)}</style><div class="shown"></div>`
