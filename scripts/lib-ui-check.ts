@@ -674,7 +674,7 @@ const BRIEF = (shots: (name: string) => Step[]): Step[] => {
     { wheel: [195, 260, -4] },
     { wait: 300 },
     b('add'),
-    b('reading', 4),
+    b('reading', 5),
     ...shots('brief'),
     { click: [195, 502] },
     { wait: 300 },
