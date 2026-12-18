@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import vm from 'node:vm'
 import { test } from 'node:test'
 import type { Asset } from '../extensions/exports/assets.ts'
-import { embedPage, entryKey, hashSource, moduleEntries, onlineOf, originOf, type ModuleBundle, type Listed } from '../extensions/exports/embed.ts'
+import { embedPage, entryKey, hashSource, scriptSafe, moduleEntries, onlineOf, originOf, type ModuleBundle, type Listed } from '../extensions/exports/embed.ts'
 import { bundleModule } from '../extensions/exports/modules.ts'
 import { bare, cssRefs, tagsOf, loadsIn, mapped, moduleRefs, pageRefs, placeIn, scanOf, type Load } from '../extensions/exports/pages.ts'
 
@@ -267,7 +268,7 @@ test('an embedded page runs its module scripts as their bundles, script-safe, ha
   ]
   const page = embedded(html, files, carried, [], bundles)
   assert.doesNotMatch(page.html, /modulepreload|src="js\/main\.js"/, 'the preload of a bundled file and the script\'s src are gone')
-  assert.match(page.html, /<script type="module">[^]*<\\\/script><\\!--b[^]*<\/script>/, 'the bundle cannot end its script early')
+  assert.match(page.html, /<script type="module">[^]*<\\\/script>\\x3C!--b[^]*<\/script>/, 'the bundle cannot end its script early')
   assert.match(page.html, /<script type="module">console\.log\('alone'\)<\/script>/)
   const { scripts } = tagsOfModules(page.html)
   assert.deepEqual(page.scripts.toSorted(), scripts.map(hashSource).toSorted(), 'every module script the page holds is named by hash')
@@ -282,3 +283,14 @@ test('an embedded page runs its module scripts as their bundles, script-safe, ha
 })
 
 const tagsOfModules = (html: string) => ({ scripts: tagsOf(html).scripts.filter((s) => s.attrs.get('type') === 'module').map((s) => s.text) })
+
+test('script-safe text still parses, a comment opener in a u or v regex included, and means what it did', () => {
+  const js = 'globalThis.out = ["</script><!--", /<!--/u.test("x<!--"), /<\\/script>/v.test("</script>"), `<!--`, /<!--[a]/v.test("<!--a")]'
+  const safe = scriptSafe(js)
+  assert.doesNotMatch(safe, /<\/script|<!--/i)
+  const context: { out?: unknown } = {}
+  new vm.Script(safe).runInNewContext(context)
+  const plain: { out?: unknown } = {}
+  new vm.Script(js).runInNewContext(plain)
+  assert.equal(JSON.stringify(context.out), JSON.stringify(plain.out))
+})

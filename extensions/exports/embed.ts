@@ -112,8 +112,11 @@ export const hashSource = (text: string) => `'sha256-${createHash('sha256').upda
 const utf8 = new TextDecoder()
 const dataUri = (type: string, bytes: Uint8Array) => `data:${type};base64,${Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64')}`
 
-/** Text for inside a `<script>`: no end tag and no comment opener the parser would read there; JavaScript reads both escapes as the same characters. */
-const scriptSafe = (js: string) => js.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--')
+/**
+ * Text for inside a `<script>`: no end tag and no comment opener the parser would read there. JavaScript reads both
+ * escapes as the same characters in a string, a template and a regular expression of any flags, `u` and `v` included.
+ */
+export const scriptSafe = (js: string) => js.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '\\x3C!--')
 /** Text for inside a `<style>`: no end tag; CSS reads `\/` as `/`. */
 const styleSafe = (css: string) => css.replace(/<\/(style)/gi, '<\\/$1')
 
