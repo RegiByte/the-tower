@@ -45,13 +45,15 @@ const turns = async ({ session: key }: Selection, ctx: CallCtx) => {
   const result = await snapshot(key, ctx)
   if (isApiError(result)) return result
   const { session, callsign, entries } = result
+  const user = await userOf(ctx)
+  if (isApiError(user)) return user
   const digest = digestOf(session, entries)
   const rows = rowsOf(entries)
   const lines = [`${callsign} · ${session} · ${rows.length} turns`, `--digest ${digest}`]
   for (const [i, row] of rows.entries()) {
     const prev = rows[i - 1]
     if (prev?.session !== row.session || prev.conversation !== row.conversation) lines.push('', `${row.session} · ${row.conversation}`)
-    lines.push(`${row.n}  ${new Date(row.startedAt).toISOString()}  ${row.from ?? 'User'}  ${excerpt(row.prompt)}`,
+    lines.push(`${row.n}  ${new Date(row.startedAt).toISOString()}  ${row.from ?? user}  ${excerpt(row.prompt)}`,
       `   ${row.tools} calls · ${row.shown} shown · ${row.failed ? '(failed)' : row.answer === undefined ? '(no answer)' : excerpt(row.answer)}`)
     const files = row.showings.flatMap((s) => s.handle ? [`${s.handle} ${s.target.slice(s.target.lastIndexOf('/') + 1)}`] : [])
     if (files.length) lines.push(`   documents: ${[...new Set(files)].join(' · ')}`)
@@ -207,6 +209,12 @@ const unmoved = (read: Read) => {
   return unreadable(read) ?? (d ? apiError('moved', `${nameOf(d)} is gone since the preview. Preview again before saving.`) : read)
 }
 
+/** Who wrote the prompts no peer sent, as the config names the user. */
+const userOf = async (ctx: CallCtx) => {
+  const config = await ctx.read('tower/config') as Config | ApiError
+  return isApiError(config) ? config : config.user?.name ?? 'User'
+}
+
 /** The selection and the documents chosen in it as read now: what every writer of an export draws from. */
 const projection = async (input: Chosen, ctx: CallCtx) => {
   const include = new Set((input.include ?? 'prompts,words,answers').split(','))
@@ -219,7 +227,9 @@ const projection = async (input: Chosen, ctx: CallCtx) => {
   if (isApiError(now)) return now
   const chosen = input.seal === undefined ? exportable(now) : unmoved(now)
   if (isApiError(chosen)) return chosen
-  return { ...result, include, chosen, wanted, markdownName: `${result.callsign}-${result.session}.md` }
+  const user = await userOf(ctx)
+  if (isApiError(user)) return user
+  return { ...result, include, chosen, wanted, user, markdownName: `${result.callsign}-${result.session}.md` }
 }
 
 type Projection = Exclude<Awaited<ReturnType<typeof projection>>, ApiError>
@@ -292,7 +302,7 @@ const assetsOf = async (p: Projection, ctx: CallCtx, keep: ReadonlySet<string>) 
 const listedAssets = (found: ReadonlyMap<string, Embedded[]>) =>
   Object.fromEntries([...found].map(([h, list]) => [h, list.map(({ ref, state, size }): Asset => ({ ref, state, ...(size !== undefined && { size }) }))]))
 
-const markdownOf = (p: Projection) => markdown(p.callsign, p.selected, p.include, p.chosen)
+const markdownOf = (p: Projection) => markdown(p.callsign, p.user, p.selected, p.include, p.chosen)
 
 const exportMarkdown = async (input: Chosen, ctx: CallCtx) => {
   const p = await projection(input, ctx)
@@ -322,12 +332,6 @@ const clockFor = (zone: string | undefined, locale: string | undefined) => {
   try { Intl.getCanonicalLocales(clock.locale) } catch { return apiError('invalid', `--locale ${JSON.stringify(clock.locale)} is no BCP 47 language tag, such as en-US or pt-BR.`) }
   try { clockOf(clock.locale, clock.zone) } catch { return apiError('invalid', `--zone ${JSON.stringify(clock.zone)} is no IANA time zone, such as America/Sao_Paulo or UTC.`) }
   return clock
-}
-
-/** Who wrote the prompts no peer sent, as the config names the user. */
-const userOf = async (ctx: CallCtx) => {
-  const config = await ctx.read('tower/config') as Config | ApiError
-  return isApiError(config) ? config : config.user?.name ?? 'User'
 }
 
 const dataUri = (type: string, bytes: Uint8Array) => `data:${type};base64,${Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64')}`
@@ -397,8 +401,6 @@ const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; to
   if (isApiError(tokens)) return tokens
   const clock = clockFor(input.zone, input.locale)
   if (isApiError(clock)) return clock
-  const user = await userOf(ctx)
-  if (isApiError(user)) return user
   const p = await projection(input, ctx)
   if (isApiError(p)) return p
   const opted = optedOf(p, input.assets)
@@ -418,7 +420,7 @@ const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; to
   const assets = listedAssets(found)
   const text = html({
     callsign: p.callsign, selected: p.selected, include: p.include, chosen: p.chosen, images, assets, inlined,
-    markdown: markdownOf(p), markdownName: p.markdownName, user, ...clock, scheme: input.scheme ?? 'light', tokens,
+    markdown: markdownOf(p), markdownName: p.markdownName, user: p.user, ...clock, scheme: input.scheme ?? 'light', tokens,
   })
   return { filename: `${p.callsign}-${p.session}.html`, seal, assets, text }
 }

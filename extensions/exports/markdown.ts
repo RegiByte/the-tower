@@ -102,7 +102,7 @@ const verbatim1 = (text: string) => {
   return fence + ' ' + text.replace(/\n/g, ' ') + ' ' + fence
 }
 
-export const markdown = (callsign: string, selected: History, include: ReadonlySet<string>, chosen: Chosen): string => {
+export const markdown = (callsign: string, user: string, selected: History, include: ReadonlySet<string>, chosen: Chosen): string => {
   const handles = new Set(chosen.map((c) => c.document.handle))
   const worker = speaker(callsign)
   const blocks = ['# ' + worker + ' · Tower session']
@@ -111,7 +111,7 @@ export const markdown = (callsign: string, selected: History, include: ReadonlyS
     if (i && selected[i - 1].n + 1 !== n) blocks.push('*Intervening turns omitted.*')
     blocks.push('## Turn ' + n + (timing ? ' · ' + stamp(turn.startedAt) : ''))
     const heading = blocks.length
-    if (include.has('prompts')) blocks.push('### ' + (from ? speaker(from) : 'User'), message(turn.prompt))
+    if (include.has('prompts')) blocks.push('### ' + (from ? speaker(from) : plain(user)), message(turn.prompt))
     for (const step of turn.steps) blocks.push(...activity(step, include, handles))
     if (include.has('answers')) {
       const when = timing && turn.answeredAt !== undefined ? ' · ' + stamp(turn.answeredAt) : ''
