@@ -148,6 +148,8 @@ const style = `
   & .preview header h3 { margin: 0; font-size: var(--fs-xs); color: var(--muted); font-weight: 700; flex: 1; }
   & .preview pre { flex: 1 1 8rem; min-height: 8rem; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--sp-s) var(--sp-m); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); color: var(--ink); font: var(--fs-xs)/1.5 var(--mono); transition: opacity .15s; }
   & .preview :is(pre, iframe)[aria-busy=true] { opacity: .6; }
+  & .preview[data-refused] :is(pre, iframe) { opacity: .4; }
+  & .preview .refusal { padding: var(--sp-xs) var(--sp-s); border-radius: var(--radius-control); background: var(--panel-2); border-inline-start: 3px solid var(--broken-text); color: var(--broken-text); }
   & .preview iframe { flex: 1 1 8rem; min-height: 8rem; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); transition: opacity .15s; }
   & .preview header .pill { min-height: calc(var(--control) - 2px); font-size: var(--fs-xs); }
   & .preview footer tower-choice { flex: none; margin-inline-end: auto; }
@@ -176,7 +178,8 @@ const style = `
     & .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-s); position: sticky; bottom: 0; padding: var(--sp-s) var(--sp-m); border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); border: 0; cursor: pointer; min-height: calc(var(--control) + var(--sp-s)); }
     & .bar:disabled { opacity: .6; cursor: default; }
     &[data-sheet] .preview { display: flex; position: absolute; inset: 0; z-index: 3; overflow-y: auto; padding-inline: var(--sp-s); background: var(--panel); }
-    &[data-sheet] .preview :is(pre, iframe) { flex: 1 0 16rem; }
+    &[data-sheet] .preview :is(pre, iframe) { flex: 1 0 auto; min-height: 55vh; min-height: 55dvh; }
+    &[data-sheet] .cards { max-height: 40vh; max-height: 40dvh; }
     &[data-sheet] .preview footer { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding-block: var(--sp-s) calc(var(--sp-s) + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
     &[data-sheet] .preview footer button { flex: 1; }
     &[data-sheet] .preview footer tower-choice { flex-basis: 100%; margin: 0; }
@@ -355,7 +358,8 @@ const html = (index: Index) => `<style>${style}</style>
       <header><button type="button" class="fold" name="fold" aria-expanded="false" aria-controls="xp-docs"></button><button type="button" class="quiet" name="browse">Browse all shown by this worker</button></header>
       <div class="shelf" id="xp-docs" hidden><div class="cards"></div><span class="note"></span></div>
     </section>
-    <header><h3>Preview · exactly what is written</h3><button type="button" class="pill" name="source" aria-pressed="false" hidden>Source</button></header>
+    <header><h3 class="label">Preview · exactly what is written</h3><button type="button" class="pill" name="source" aria-pressed="false" hidden>Source</button></header>
+    <div class="refusal" role="alert" hidden></div>
     <pre tabindex="0"></pre>
     <!-- Nothing runs in it, so the same origin lends the document no power, as in a document frame (src/shared/view-frame.ts). -->
     <iframe sandbox="allow-same-origin" title="Preview of the HTML export" hidden></iframe>
@@ -390,6 +394,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   const button = (name: string) => $<HTMLButtonElement>(`button[name="${name}"]`)
   const list = $<HTMLElementTagNameMap['tower-listbox']>('tower-listbox')
   const problem = $('.problem')
+  const refusal = $('.refusal')
   const text = $('pre')
   const frame = $<HTMLIFrameElement>('iframe')
   const format = $<HTMLElementTagNameMap['tower-choice']>('tower-choice')
@@ -498,7 +503,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     text.hidden = framed
     for (const el of [text, frame]) el.toggleAttribute('aria-busy', preview.t === 'stale' || preview.t === 'fetching')
     if (preview.t === 'idle') text.innerHTML = `<span class="empty">${selection.picked.size ? 'Choose at least one part to travel.' : 'Choose turns on the left to see what will be written.'}</span>`
-    else if (shown === undefined) text.innerHTML = '<span class="empty">Writing the preview…</span>'
+    else if (shown === undefined) text.innerHTML = `<span class="empty">${preview.t === 'refused' ? 'Nothing is written while the export is refused.' : 'Writing the preview…'}</span>`
     else if (framed) {
       if (framedText !== shown) {
         if (frame.src) URL.revokeObjectURL(frame.src)
@@ -507,8 +512,17 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       }
     } else if (text.textContent !== shown) text.textContent = shown
     const notice = preview.t === 'ready' || preview.t === 'stale' || preview.t === 'fetching' ? preview.notice : undefined
-    problem.textContent = preview.t === 'refused' ? preview.message : (state.saveProblem ?? notice ?? '')
-    if (preview.t === 'refused') problem.insertAdjacentHTML('beforeend', ' <button type="button" class="quiet" name="retry">Try again</button>')
+    problem.textContent = preview.t === 'refused' ? '' : (state.saveProblem ?? notice ?? '')
+    /** A refused request writes nothing: the text still shown is the last one written, dimmed and said to be so. */
+    const stale = preview.t === 'refused' && shown !== undefined
+    $('.preview').toggleAttribute('data-refused', stale)
+    $('.preview .label').textContent = stale ? 'Preview · last good, not what would be written' : 'Preview · exactly what is written'
+    refusal.hidden = preview.t !== 'refused'
+    if (preview.t === 'refused' && refusal.dataset.message !== preview.message) {
+      refusal.dataset.message = preview.message
+      refusal.textContent = preview.message
+      refusal.insertAdjacentHTML('beforeend', ' <button type="button" class="quiet" name="retry">Try again</button>')
+    }
   }
 
   /**
@@ -677,7 +691,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   /** The page's look is read as it opens and again whenever the viewer's appearance, the scheme or the themes change, so the HTML follows it. */
   const relook = () => machine.dispatch({ type: 'look', look: lookOf(tower.scheme()) })
   const looks = [tower.prefs.on(relook), tower.onScheme(relook), tower.onThemes(relook)]
-  problem.onclick = (e) => (e.target as Element).closest('[name="retry"]') && machine.dispatch({ type: 'retry' })
+  refusal.onclick = (e) => (e.target as Element).closest('[name="retry"]') && machine.dispatch({ type: 'retry' })
 
   dialog.onkeydown = (e) => e.stopPropagation()
   dialog.addEventListener('openchange', (e) => {
