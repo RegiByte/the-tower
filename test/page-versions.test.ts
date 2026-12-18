@@ -28,7 +28,10 @@ const fakeWatches = (times: Record<string, number | null>, refuse: ReadonlySet<s
     times[file] = at
     for (const send of listeners.get(file) ?? []) send({ t: 'version', modifiedAt: at })
   }
-  return { watch, change, open: () => open }
+  const fail = (file: string) => {
+    for (const send of listeners.get(file) ?? []) send({ t: 'error', message: `The watch of ${file} stopped` })
+  }
+  return { watch, change, fail, open: () => open }
 }
 
 const settle = async () => {
@@ -59,6 +62,47 @@ test('a file deleted and written again keeps its watch, and both changes are sai
   assert.deepEqual(said, [150, 100, 300])
   stop()
   assert.equal(w.open(), 0)
+})
+
+test('a file older than the page deleted, or put back as it was, is a version all the same, said by a time not said last', async () => {
+  const w = fakeWatches({ '/p/index.html': 200, '/p/store.js': 150 })
+  const said: (number | null)[] = []
+  const stop = await followPage('/p/index.html', async () => ['/p/store.js'], w.watch, (m) => m.t === 'version' && said.push(m.modifiedAt))
+  w.change('/p/store.js', null)
+  await settle()
+  w.change('/p/store.js', 150)
+  await settle()
+  assert.equal(said.length, 3, 'each change to what the page is made of is said')
+  assert.equal(said[0], 200)
+  for (const [i, at] of said.entries()) if (i) assert.notEqual(at, said[i - 1], 'never the time said last, which a viewer passes over')
+  stop()
+  assert.equal(w.open(), 0)
+})
+
+test('a file whose watch ends is let go with nothing said of it, and followed again on the page\'s next change; the page\'s own watch ending ends the stream, with no path', async () => {
+  let files = ['/p/lib/deep.js']
+  const w = fakeWatches({ '/p/index.html': 100, '/p/lib/deep.js': 110 })
+  const said: VersionMsg[] = []
+  const stop = await followPage('/p/index.html', async () => files, w.watch, (m) => said.push(m))
+  files = []
+  w.fail('/p/lib/deep.js')
+  await settle()
+  assert.ok(said.every((m) => m.t === 'version'), 'a module\'s folder removed is no error of the page')
+  assert.equal(w.open(), 1, 'the page alone, while the module\'s folder is gone')
+  files = ['/p/lib/deep.js']
+  w.change('/p/index.html', 400)
+  await settle()
+  assert.equal(w.open(), 2, 'the page\'s next change follows the module again')
+  w.change('/p/lib/deep.js', 500)
+  await settle()
+  assert.equal((said.at(-1) as VersionMsg & { modifiedAt: number }).modifiedAt, 500)
+  w.fail('/p/index.html')
+  await settle()
+  const end = said.at(-1) as VersionMsg
+  assert.ok(end.t === 'error', 'the page\'s own watch ending ends the stream')
+  assert.ok(!(end as { message: string }).message.includes('/p/'), 'no path in what a viewer may toast')
+  assert.equal(w.open(), 0, 'the stream ended: nothing left watched')
+  stop()
 })
 
 test('a file the page drops is no longer watched, and one it comes to need is', async () => {

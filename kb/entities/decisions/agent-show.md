@@ -80,7 +80,10 @@ worker that made it.
   gets the file as written. The page's version stream covers the module files its bundling read, and those it would
   read but found gone, found again on each change ([`shownPageVersions`](ref:hub/src/tower/http.ts#shownPageVersions)),
   so an edit to one of them, or one deleted and written back, draws the page again as it would the page; a module the
-  read refuses for its reach is never watched.
+  read refuses for its reach is never watched. A version is sent whenever what the page is made of changes (each
+  file's time, size and presence), even when the latest time doesn't move. A module whose folder is removed is a
+  change, not an error: a folder watch never sees a folder below it made again, so the module is followed again on
+  the page's next change to anything it is made of, and an edit to it before then isn't drawn.
 - A markdown report's images are held tighter ([`reportStat`](ref:hub/src/tower/http.ts#reportStat)): a file only
   shown reports pull in must lead, through its links, to a file inside the real folder of one of them, in nothing
   hidden there ([`realBeside`](ref:hub/src/shelf.ts#realBeside)), or the read answers `refused`, saying where it

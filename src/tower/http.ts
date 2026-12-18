@@ -852,7 +852,9 @@ export const httpServer = defineResource({
 
     /**
      * Whether a module file the shown read would serve a page `id` showed, by its path and type, is only gone: nothing
-     * at its path, in a folder that is there to watch. One refused for its reach is never this.
+     * at its path, in a folder that is there to watch. One refused for its reach is never this. A module whose folder is
+     * gone too isn't: a folder watch doesn't see a folder below it made again, so it is followed again on the page's
+     * next change.
      */
     const moduleGone = (id: string, file: string): boolean => {
       const session = system.session(id)
@@ -1003,8 +1005,7 @@ export const httpServer = defineResource({
 
     /**
      * A shown html page as the shown read serves it (`bundledPage`), and the module files it is made of beside its own
-     * text: those its bundling read, and those it would read but found gone (`moduleGone`), which come back at their
-     * path. A page with no module script is made of none.
+     * text: those its bundling read, and those it would read but found gone (`moduleGone`), which come back at their path. A page with no module script is made of none.
      */
     const shownPage = async (id: string, file: string, text: string): Promise<{ html: string; modules: string[] }> => {
       if (!hasModuleScript(text)) return { html: text, modules: [] }

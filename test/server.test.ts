@@ -1675,11 +1675,12 @@ const muxStream = async (stream: string) => {
   return { next, close: () => close() }
 }
 
-test('server: a shown page draws again when a module bundled into it changes, is deleted, or is written back', async () => {
+test('server: a shown page draws again when a module bundled into it changes, is deleted, is written back, or loses its folder', async () => {
   const dir = path.join(NOTES, 'page', 'live')
-  mkdirSync(dir, { recursive: true })
+  mkdirSync(path.join(dir, 'lib'), { recursive: true })
+  writeFileSync(path.join(dir, 'lib', 'deep.js'), 'export const d = 1')
   writeFileSync(path.join(dir, 'index.html'), '<!doctype html><script type="module" src="main.js"></script>')
-  writeFileSync(path.join(dir, 'main.js'), 'import { n } from "./store.js"\nwindow.n = n')
+  writeFileSync(path.join(dir, 'main.js'), 'import { n } from "./store.js"\nimport { d } from "./lib/deep.js"\nwindow.n = n + d')
   writeFileSync(path.join(dir, 'store.js'), 'export const n = 1')
   const versions = await muxStream(`version/shown/${REPORTER}${path.join(dir, 'index.html')}`)
   try {
@@ -1695,7 +1696,27 @@ test('server: a shown page draws again when a module bundled into it changes, is
     assert.ok(left! < edited!, 'a deleted module leaves the latest of the rest')
     await new Promise((resolve) => setTimeout(resolve, 300))
     writeFileSync(path.join(dir, 'store.js'), 'export const n = 3')
-    assert.ok(at(await versions.next())! > edited!, 'a module written back is a version: its path is still watched')
+    const back = at(await versions.next())
+    assert.ok(back! > edited!, 'a module written back is a version: its path is still watched')
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    writeFileSync(path.join(dir, 'index.html'), '<!doctype html><script type="module" src="main.js"></script>\n')
+    const touched = at(await versions.next())
+    rmSync(path.join(dir, 'store.js'))
+    assert.notEqual(at(await versions.next()), touched, 'a module older than the page deleted is a version, by a time not said last')
+    writeFileSync(path.join(dir, 'store.js'), 'export const n = 4')
+    await versions.next()
+    rmSync(path.join(dir, 'lib'), { recursive: true })
+    const folderGone = await versions.next() as { t: string }
+    assert.equal(folderGone.t, 'version', 'a module\'s folder removed is a change, not an error of the page')
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    mkdirSync(path.join(dir, 'lib'))
+    writeFileSync(path.join(dir, 'lib', 'deep.js'), 'export const d = 2')
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    writeFileSync(path.join(dir, 'store.js'), 'export const n = 5')
+    assert.equal((await versions.next() as { t: string }).t, 'version', 'the next change to the page follows the module again')
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    writeFileSync(path.join(dir, 'lib', 'deep.js'), 'export const d = 3')
+    assert.equal((await versions.next() as { t: string }).t, 'version', 'the module back in its folder is watched again')
   } finally {
     versions.close()
   }
