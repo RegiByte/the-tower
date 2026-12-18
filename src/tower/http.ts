@@ -89,7 +89,7 @@
  */
 import { defineResource, type StartedResource } from 'braided'
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, lstatSync, readFileSync, realpathSync, statSync, type Stats as FileStats } from 'node:fs'
+import { existsSync, readFileSync, realpathSync, statSync, type Stats as FileStats } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import http from 'node:http'
 import path from 'node:path'
@@ -887,14 +887,15 @@ export const httpServer = defineResource({
     const irregular = (file: string, stat: FileStats): Looked<FileStats> => ({ t: 'refused', why: `"${file}" is ${kindOf(stat)}: the shown read serves regular files alone` })
 
     /**
-     * A shown file's stat, as the shown read serves it: the path it was shown at holding a regular file. `tower show`
-     * names a file by its real path, so a link there was put in its place since, and is refused, not followed.
+     * A shown file's stat, as the shown read serves it: a regular file still at the real path it was shown at. `tower
+     * show` names a file by its real path, so a link anywhere on that path was put there since, the file or a folder
+     * above it, and is refused, not followed; a folder moved with a link left in its place refuses its showings too.
      */
     const shownStat = (file: string): Looked<FileStats> => {
-      const stat = look(() => lstatSync(file))
-      if (stat.t !== 'at') return stat
-      if (stat.at.isSymbolicLink()) return { t: 'refused', why: `"${file}" is a link now, put where the file shown there was: show the file it leads to` }
-      return stat.at.isFile() ? stat : irregular(file, stat.at)
+      const real = look(() => realpathSync(file))
+      if (real.t !== 'at') return real
+      if (real.at !== file) return { t: 'refused', why: `"${file}" leads to ${real.at} now, through a link put on its path since it was shown: show the file again` }
+      return regularAt(file, file)
     }
 
     /** The stat of the regular file at `real`, the path `file` is read at, its links followed. */

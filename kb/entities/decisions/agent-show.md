@@ -64,9 +64,10 @@ worker that made it.
   the exports extension carries them out, so the origin no longer bounds who reads them. A file an html page also pulls
   in is read as the page's, its links followed.
 - Every file the read serves is a regular file, or it is `refused` naming what it is: a FIFO or a device would hold
-  the tower's read, a folder has nothing to serve. A shown file's own path must still hold that file, not a link
-  ([`shownStat`](ref:hub/src/tower/http.ts#shownStat)): `tower show` names a file by its real path, so a link there
-  was put in its place since. `titles/shown` names such a file by its file name with the refusal in `refused`, as it
+  the tower's read, a folder has nothing to serve. A shown file must still be at the real path it was shown at
+  ([`shownStat`](ref:hub/src/tower/http.ts#shownStat)): `tower show` names a file by its real path, so a link on that
+  path, the file's or a folder's above it, was put there since. A folder moved with a link left in its place refuses
+  its showings until they are shown again. `titles/shown` names such a file by its file name with the refusal in `refused`, as it
   does one the tower may not look at.
 - `tower/shown` ([`mount`](ref:hub/src/views/shown.ts#mount)) lists everything a worker showed on its card, each
   target once, newest first, by day or as a grid: a document's title and first line from `titles/shown/<id>`

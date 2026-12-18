@@ -83,7 +83,7 @@ export type Reads = {
   /**
    * A file a worker showed (`card.shown`, its absolute path), anything beside or below an html one, or an image beside
    * or below a markdown one, none of it hidden. Refused (`refused`, saying why) when the file at the path is no regular
-   * file, when a shown file's path now holds a link, and when an image only markdown reports pull in leads, through its
+   * file, when a shown file's path now leads elsewhere through a link, and when an image only markdown reports pull in leads, through its
    * links, out of the real folder of each of them or into something hidden there; what an html page pulls in is read
    * with its links followed. @since 2.96 for the refusals.
    */
