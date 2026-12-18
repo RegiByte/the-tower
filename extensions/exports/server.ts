@@ -14,7 +14,7 @@ import { markdown } from './markdown.ts'
 import { belowReport, bundleMarkdown, carriedPath } from './bundle.ts'
 import { datable, zip } from './zip.ts'
 import { bare, mapped, placeIn, scannable, scanOf, type Directive, type Load } from './pages.ts'
-import { embedPage, moduleEntries, NO_MODULES, type Carried } from './embed.ts'
+import { embedPage, moduleEntries, NO_MODULES, type Carried, type LeftBehind } from './embed.ts'
 import { bundleModules } from './modules.ts'
 import { creditHtml, creditMarkdown, webUrlOf, type Credit, type Origin } from './credit.ts'
 
@@ -550,8 +550,6 @@ const aloneOf = (p: Projection, alone: string | undefined, opted: ReadonlySet<st
   return pages
 }
 
-/** Why a page's files stay behind by default: they don't fit beside what goes already, within `limit` bytes in all. */
-type Left = { reason: 'too-large'; limit: number }
 
 /**
  * The chosen reports and pages whose files go along: those `opted` names, and each page neither `opted` nor `alone`
@@ -561,7 +559,7 @@ type Left = { reason: 'too-large'; limit: number }
  */
 const includedOf = (p: Projection, opted: ReadonlySet<string>, alone: ReadonlySet<string>, pages: ReadonlyMap<string, Page>, total: (opted: ReadonlySet<string>) => { name: string; size: number }[]) => {
   const included = new Set(opted)
-  const left: Record<string, Left> = {}
+  const left: Record<string, LeftBehind> = {}
   for (const { document: d } of p.chosen) {
     const page = pages.get(d.handle)
     if (!page?.files.some((f) => f.state === 'available') || opted.has(d.handle) || alone.has(d.handle)) continue
@@ -614,7 +612,7 @@ const towerFiles = () => new Map([['/design.css', designCss().replace(/^@font-fa
 /**
  * Each chosen page embedded as an HTML export holds it, by its handle: the opted-in ones with their available files,
  * each sealed by its bytes, and their module scripts bundled from those files; the others alone, every file they load
- * named on their bar.
+ * named beside them.
  */
 const embeddedPages = async (p: Projection, opted: ReadonlySet<string>, pages: ReadonlyMap<string, Page>) => {
   const tower = towerFiles()
@@ -662,7 +660,7 @@ const exportHtml = async (input: Chosen & { assets?: string; alone?: string; sch
   if (isApiError(seal)) return seal
   const assets = listedAssets(withPages(found, pages))
   const text = html({
-    callsign: p.callsign, selected: p.selected, include: p.include, chosen: p.chosen, images, assets, inlined, pages: embedded,
+    callsign: p.callsign, selected: p.selected, include: p.include, chosen: p.chosen, images, assets, inlined, pages: embedded, left,
     markdown: markdownOf(p), markdownName: p.markdownName, user: p.user, ...p.clock, scheme: input.scheme ?? 'light', tokens,
     lead: p.credit ? [creditHtml(p.credit, p.clock.locale, p.clock.zone)] : [],
   })
@@ -682,7 +680,7 @@ const carriedOf = (p: Projection, opted: ReadonlySet<string>, found: ReadonlyMap
   ...embeddedOf(p, opted, found),
 ]
 
-type Bundle = { filename: string; seal: string; at: number; assets: Record<string, Asset[]>; loads: Record<string, Load[]>; included: string[]; left: Record<string, Left>; files: { path: string; size: number }[]; size: number; text: string; bytes: Uint8Array }
+type Bundle = { filename: string; seal: string; at: number; assets: Record<string, Asset[]>; loads: Record<string, Load[]>; included: string[]; left: Record<string, LeftBehind>; files: { path: string; size: number }[]; size: number; text: string; bytes: Uint8Array }
 
 /**
  * The selection as a ZIP: one folder named as the file, holding `session.md`, the Markdown export with what it carries

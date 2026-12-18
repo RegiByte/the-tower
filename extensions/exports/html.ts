@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { palettes, type as faces } from '/lib/design.js'
 import { markdownCss, markdownHtml } from '/lib/markdown.js'
 import { scanned, type Asset, type Image } from './assets.ts'
-import type { Embedding } from './embed.ts'
+import type { Embedding, LeftBehind } from './embed.ts'
 import { handleOf, pathless, type Document } from './files.ts'
 import type { history } from './history.ts'
 import { speaker } from './markdown.ts'
@@ -26,6 +26,8 @@ export type HtmlExport = {
   inlined: ReadonlyMap<string, ReadonlyMap<string, string>>
   /** Each chosen page as embedded, by its handle. */
   pages: ReadonlyMap<string, Embedding>
+  /** Why a chosen page's files stayed behind when the sender didn't choose, by its handle. */
+  left: Readonly<Record<string, LeftBehind>>
   /** The Markdown export of the same input, byte for byte: offered for download and shown raw. */
   markdown: string
   markdownName: string
@@ -138,6 +140,11 @@ pre.plain { background: var(--sunk); padding: 8px 10px; border-radius: 4px; over
 .sheet { background: var(--panel); border: 1px solid var(--soft-line); border-radius: 10px; padding: 16px 20px; margin-top: 14px; }
 .sheet.page { padding: 0; overflow: hidden; }
 .sheet.page iframe { display: block; width: 100%; height: 80vh; border: 0; background: #fff; }
+.about { margin: 10px 0 0; color: var(--muted); font-size: .8125rem; }
+.about h3 { font: 700 .8125rem/1.3 var(--ui); color: var(--ink); margin: 10px 0 2px; }
+.about p { margin: 8px 0 0; }
+.about ul { margin: 0; padding-left: 18px; }
+.about li { overflow-wrap: anywhere; }
 .doc img.inlined, .md img.inlined { max-width: 100%; height: auto; display: block; }
 .image-ref { display: inline-block; padding: 1px 8px; border: 1px dashed var(--line-strong); border-radius: 4px; color: var(--muted); font-size: .85em; }
 html:not(.js) [data-copy-code] { display: none; }
@@ -255,7 +262,7 @@ const docHtml = ({ document: d, text }: Chosen[number], x: HtmlExport) => {
   const facts = [...(titles.length ? [esc(d.where)] : []), esc(d.kind), ...(d.size === undefined ? [] : [d.size + ' bytes']),
     `shown${times} in ${turns.map((n) => `<a href="#turn-${n}">#${n}</a>`).join(', ')}`,
     ...(titles.length > 1 ? [`also shown as ${titles.slice(1).map((t) => `“${esc(t)}”`).join(', ')}`] : []),
-    ...(d.kind === 'html' ? [lostLine(x.pages.get(d.handle)!)] : []),
+    ...(d.kind === 'html' && x.pages.get(d.handle)!.lost.length ? [lostLine(x.pages.get(d.handle)!)] : []),
     ...(d.state === 'changed' ? ['modified after it was shown: this is the file as it is now'] : [])]
   const uris = x.inlined.get(d.handle) ?? new Map<string, string>()
   const body = d.kind === 'markdown' ? reportHtml(text!, uris, x.assets[d.handle] ?? [])
@@ -264,7 +271,8 @@ const docHtml = ({ document: d, text }: Chosen[number], x: HtmlExport) => {
         : d.kind === 'image' ? `<p class="meta">Not embedded: its bytes are no png, jpeg, gif, webp or avif image.</p>`
         : d.kind === 'html' ? frameOf(x.pages.get(d.handle)!, titleOf(d))
         : `<p class="meta">Not embedded: the tower reads only the types it knows for an export.</p>`
-  return `<section class="pane doc${d.kind === 'markdown' ? '' : ' wide'}" id="doc-${d.handle}"><h2>${titleOf(d)}</h2><p class="meta">${facts.join(' · ')}</p><div class="sheet${d.kind === 'html' ? ' page' : ''}">${body}</div></section>`
+  const about = d.kind === 'html' ? aboutOf(x.pages.get(d.handle)!, x.left[d.handle]) : ''
+  return `<section class="pane doc${d.kind === 'markdown' ? '' : ' wide'}" id="doc-${d.handle}"><h2>${titleOf(d)}</h2><p class="meta">${facts.join(' · ')}</p><div class="sheet${d.kind === 'html' ? ' page' : ''}">${body}</div>${about}</section>`
 }
 
 /**
@@ -275,11 +283,26 @@ const docHtml = ({ document: d, text }: Chosen[number], x: HtmlExport) => {
 const frameOf = (page: Embedding, title: string) =>
   `<iframe sandbox="allow-scripts" loading="lazy" title="${title}" srcdoc="${esc(page.html)}"></iframe>`
 
-/** What a page's facts line says of what it lost; the bar inside the page names each. */
-const lostLine = (page: Embedding) => [
-  page.lost.length ? `exported without ${plural(page.lost.length, 'thing')} it loads, named at its top` : 'everything it names is carried',
-  ...(page.online.length ? [`loads online from ${[...new Set(page.online.map((o) => new URL(o.origin).host))].map(esc).join(', ')} when opened`] : []),
-].join(' · ')
+/** What a page's facts line says when it goes without files it loads: how many, and where they are named. */
+const lostLine = (page: Embedding) => `${plural(page.lost.length, 'file')} it loads left out, named in About this export below`
+
+const listOf = (title: string, items: readonly string[]) => items.length ? `<h3>${title}</h3><ul>${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : ''
+
+/**
+ * What the export did with a page, folded under its frame so nothing covers the page: each file it goes without and why,
+ * what its scripts load while running, what it loads online, and what else the export changed; none when there is
+ * nothing to say.
+ */
+const aboutOf = (page: Embedding, left: LeftBehind | undefined) => {
+  const parts = [
+    left ? `<p>Its files were left out: they don’t fit in the ${left.limit / 1024 / 1024} MB an export carries in all.</p>` : '',
+    listOf('Left out', page.lost),
+    listOf('Loads while running, and nothing here answers', page.loads),
+    listOf('Loads online when this export is opened', page.online.map((o) => o.ref)),
+    listOf('Also', page.notes),
+  ].filter(Boolean)
+  return parts.length ? `<details class="about"><summary>About this export</summary>${parts.join('')}</details>` : ''
+}
 
 /** A document's entry in the navigation: its title, wrapping, its file beneath when the title isn't the file. */
 const entryOf = (d: Document) => `<span class="title">${titleOf(d)}</span>${d.titles.some(pathless) ? `<span class="file">${esc(d.where)}</span>` : ''}`

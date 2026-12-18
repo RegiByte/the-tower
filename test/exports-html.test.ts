@@ -9,6 +9,7 @@ import type { history } from '../extensions/exports/history.ts'
 import { creditHtml, creditMarkdown, webUrlOf } from '../extensions/exports/credit.ts'
 import { clockOf, html, policyOf, reportHtml, safeToken, TOKEN_NAMES } from '../extensions/exports/html.ts'
 import { markdown } from '../extensions/exports/markdown.ts'
+import type { Embedding, LeftBehind } from '../extensions/exports/embed.ts'
 
 type History = ReturnType<typeof history>
 
@@ -50,7 +51,7 @@ const exported = (inlined: ReadonlyMap<string, ReadonlyMap<string, string>>, inc
   return html({
     callsign: 'JANK-22', selected, include: new Set(include), chosen: [{ document, text: TEXT }], images: new Map(),
     assets: { [document.handle]: [{ ref: './diff.png', state: 'available', size: 4 }, { ref: './gone.png', state: 'missing' }] },
-    inlined, pages: new Map(), markdown: '# md\n', markdownName: 'JANK-22-s1.md', user: 'Ada', zone: 'America/Sao_Paulo', locale: 'en-US', scheme: 'light', tokens: {}, lead,
+    inlined, pages: new Map(), left: {}, markdown: '# md\n', markdownName: 'JANK-22-s1.md', user: 'Ada', zone: 'America/Sao_Paulo', locale: 'en-US', scheme: 'light', tokens: {}, lead,
   })
 }
 
@@ -164,7 +165,7 @@ test('an image a report points at is embedded only from inside the report\'s rea
 })
 
 test('the policy names each page\'s online origins under their kind\'s directive alone, and an export without them names no host', () => {
-  const page = (online: { ref: string; origin: string; directive: 'script-src' | 'img-src' | 'font-src' }[]) => ({ html: '', scripts: ["'sha256-p'"], handlers: [], online, lost: [] })
+  const page = (online: { ref: string; origin: string; directive: 'script-src' | 'img-src' | 'font-src' }[]) => ({ html: '', scripts: ["'sha256-p'"], handlers: [], online, lost: [], notes: [], loads: [] })
   const closed = policyOf(new Map([['d1', page([])]]))
   assert.doesNotMatch(closed, /https?:/)
   const open = policyOf(new Map([['d1', page([{ ref: 'https://cdn.example/a.js', origin: 'https://cdn.example', directive: 'script-src' }, { ref: 'https://cdn.example/b.js', origin: 'https://cdn.example', directive: 'script-src' }])],
@@ -174,4 +175,38 @@ test('the policy names each page\'s online origins under their kind\'s directive
   assert.match(open, /img-src data:; /)
   assert.doesNotMatch(open, /connect-src|\*/)
   assert.equal(policyOf(new Map()).includes('font-src'), false, 'an export without pages keeps the policy it had')
+})
+
+const PAGE = '/lab/site/index.html'
+const pageExport = (page: Partial<Embedding>, left: Record<string, LeftBehind> = {}) => {
+  const steps = [{ t: 'shown', kind: 'file', target: PAGE, title: 'Release notes', at: 1500 }]
+  const turns = [{ n: 2, session: 's1', conversation: 'c1', turn: { startedAt: 1000, answeredAt: 2000, prompt: 'Show it', answer: 'Shown.', steps } }] as unknown as History
+  const [shown] = shownIn(turns, new Map([[PAGE, 'site/index.html']]), new Map([[PAGE, 1500]]))
+  const document = documentOf(shown, { modifiedAt: 1400, size: 9, text: '<p>x</p>' })
+  const embedding: Embedding = { html: '<p>x</p>', scripts: [], handlers: [], online: [], lost: [], notes: [], loads: [], ...page }
+  const text = html({
+    callsign: 'JANK-22', selected: turns, include: new Set(['prompts', 'answers']), chosen: [{ document, text: '<p>x</p>' }], images: new Map(), assets: {},
+    inlined: new Map(), pages: new Map([[document.handle, embedding]]), left: Object.fromEntries(Object.entries(left).map(([, l]) => [document.handle, l])),
+    markdown: '# md\n', markdownName: 'JANK-22-s1.md', user: 'Ada', zone: 'America/Sao_Paulo', locale: 'en-US', scheme: 'light', tokens: {}, lead: [],
+  })
+  const pane = text.slice(text.indexOf(`id="doc-${document.handle}"`))
+  return { facts: /<p class="meta">(.*?)<\/p>/.exec(pane)![1], about: /<details class="about">.*?<\/details>/s.exec(pane.slice(0, pane.indexOf('</section>')))?.[0] }
+}
+
+test("a page's facts line names only the files it was left without, and what the export did with it is folded under its frame", () => {
+  const clean = pageExport({})
+  assert.doesNotMatch(clean.facts, /left out|online|carried/, 'no line for a page that lost nothing')
+  assert.equal(clean.about, undefined, 'nothing to fold')
+
+  const online = pageExport({ online: [{ ref: 'https://img.example/a.png', origin: 'https://img.example', directive: 'img-src' }], loads: ['fetch in the page, line 3'], notes: ['https://fonts.example: a hint to connect ahead, dropped, since it would reach its host'] })
+  assert.doesNotMatch(online.facts, /left out|online|img\.example/, 'what loads online or while running is for the sender, not the top line')
+  assert.match(online.about!, /<summary>About this export<\/summary>/)
+  assert.match(online.about!, /Loads while running, and nothing here answers<\/h3><ul><li>fetch in the page, line 3/)
+  assert.match(online.about!, /Loads online when this export is opened<\/h3><ul><li>https:\/\/img\.example\/a\.png/)
+  assert.match(online.about!, /Also<\/h3><ul><li>https:\/\/fonts\.example: a hint/)
+  assert.doesNotMatch(online.about!, /<details class="about" open/, 'folded')
+
+  const lost = pageExport({ lost: ['img/a.png: left out of this export', 'img/<b>.png: missing'] }, { any: { reason: 'too-large', limit: 50 * 1024 * 1024 } })
+  assert.match(lost.facts, /2 files it loads left out, named in About this export below/)
+  assert.match(lost.about!, /<p>Its files were left out: they don’t fit in the 50 MB an export carries in all\.<\/p><h3>Left out<\/h3><ul><li>img\/a\.png: left out of this export<\/li><li>img\/&lt;b&gt;\.png: missing/)
 })

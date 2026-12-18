@@ -12,11 +12,15 @@ export type Carried = ReadonlyMap<string, { type: string; bytes: Uint8Array }>
 export type Online = { ref: string; origin: string; directive: Directive }
 
 /**
- * A page as an HTML export embeds it: its text with what it was given inlined and the bar written in, the CSP sources
- * that let its scripts and inline handlers run (`'sha256-…'`), what it loads online when the export is opened, and each
- * thing it was exported without, in words.
+ * A page as an HTML export embeds it: its text with what it was given inlined, the CSP sources that let its scripts and
+ * inline handlers run (`'sha256-…'`), and, in words for the export to say beside it, each file it goes without (`lost`),
+ * what else the export changed or can't vouch for (`notes`), what its scripts load while running (`loads`), and what it
+ * loads online when the export is opened.
  */
-export type Embedding = { html: string; scripts: string[]; handlers: string[]; online: Online[]; lost: string[] }
+export type Embedding = { html: string; scripts: string[]; handlers: string[]; online: Online[]; lost: string[]; notes: string[]; loads: string[] }
+
+/** Why a page's files stay behind by default: they don't fit beside what goes already, within `limit` bytes in all. */
+export type LeftBehind = { reason: 'too-large'; limit: number }
 
 /**
  * A file of a page as the scan lists it, with the directive its load is held to when it is an address elsewhere, and
@@ -105,7 +109,6 @@ export type Embeddable = {
   modules: ModuleGraph
 }
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 const attrEsc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
 
 /** A CSP source admitting exactly this script text. */
@@ -164,16 +167,6 @@ const imported = (conditions: string, inner: string) => {
   return layer ? `@layer${name ? ' ' + name : ''} {\n${inSupports}\n}` : inSupports
 }
 
-/** The bar the export writes at the top of an embedded page: what it lost and what it loads online, styled so the page's own CSS can't hide it. */
-const barOf = (lost: readonly string[], online: readonly Online[], loads: readonly Load[]) => {
-  if (!lost.length && !online.length && !loads.length) return ''
-  const list = (items: string[]) => items.map((l) => `<span style="all:initial;display:block;font:inherit;color:inherit">· ${esc(l)}</span>`).join('')
-  const head = lost.length ? `<span style="all:initial;display:block;font:inherit;color:inherit;font-weight:700">This page is exported without ${lost.length} thing${lost.length === 1 ? '' : 's'} it loads:</span>${list([...lost])}` : ''
-  const running = loads.length ? `<span style="all:initial;display:block;font:inherit;color:inherit;font-weight:700${lost.length ? ';margin-top:4px' : ''}">Its scripts load while running, and nothing here answers:</span>${list(loads.map(loadLine))}` : ''
-  const remote = online.length ? `<span style="all:initial;display:block;font:inherit;color:inherit;font-weight:700${lost.length || loads.length ? ';margin-top:4px' : ''}">It loads online, when the export is opened:</span>${list(online.map((o) => o.ref))}` : ''
-  return `<div role="note" aria-label="What this export left out" style="all:initial;display:block;position:sticky;top:0;z-index:2147483647;box-sizing:border-box;width:100%;font:12px/1.45 system-ui,sans-serif;background:#fff3cd;color:#3d2e00;border-bottom:1px solid #d9b74a;padding:6px 10px">${head}${running}${remote}</div>`
-}
-
 /**
  * The script that keeps a page's links within itself: a frame's `srcdoc` resolves `href="#x"` against the export's own
  * address, so a click on one would load the export's file into the frame. On a click no handler of the page took, a
@@ -216,7 +209,7 @@ export const FRAGMENTS = `(() => {
  * a deferred one moved to the end of the body so it still runs after the page is parsed; an image, font or media file
  * as a `data:` address; a module script as its bundle, given in `bundles`), the tower's own files the same way, and every other reference kept as written, which the
  * export's policy then blocks. A hint to connect ahead (`preconnect`, `dns-prefetch`, `prerender`) is dropped, since it would reach its
- * host whatever the policy says. What the page loses is listed, and written in a bar at the top of its body. The hashes
+ * host whatever the policy says. What the page loses is listed, for the export to say beside it. The hashes
  * are of the scripts and handlers the embedded text holds, so the policy around it lets exactly those run.
  */
 export const embedPage = (page: Embeddable): Embedding => {
@@ -367,17 +360,14 @@ export const embedPage = (page: Embeddable): Embedding => {
     ...unbundled,
     ...[...new Map(unresolved.filter((u) => !page.files.some((a) => a.ref === u.key)).map((u) => [`${u.importer}\0${u.spec}`, u])).values()]
       .map((u) => `${u.spec} in ${u.importer === 'page' ? 'the page' : u.importer}: a module import the export can't resolve`),
+  ]
+  const notes = [
     ...hints.map((href) => `${href}: a hint to connect ahead, dropped, since it would reach its host`),
     ...handlers.map((h) => `the handler of ${h}: holds a character reference the export can't read, so it may not run`),
   ]
-  const bar = barOf(lost, online, page.loads)
-  const body = tags.find((t) => t.name === 'body')
   const headStart = tags.find((t) => t.name === 'head')
-  const head = /<\/head\s*>/i.exec(markup)
   const root = tags.find((t) => t.name === 'html')
   const doctype = /^\s*<!doctype[^>]*>/i.exec(html)
-  const barAt = body ? body.end : head ? head.index + head[0].length : root ? root.end : doctype ? doctype[0].length : 0
-  edits.push({ at: barAt, end: barAt, text: bar })
   const first = headStart ? headStart.end : root ? root.end : doctype ? doctype[0].length : 0
   edits.push({ at: first, end: first, text: `<script>${FRAGMENTS}</script>` })
   const bodyEnd = /<\/body\s*>/i.exec(markup)
@@ -394,5 +384,5 @@ export const embedPage = (page: Embeddable): Embedding => {
   const final = tagsOf(out)
   const scriptHashes = final.scripts.filter((s) => !s.attrs.has('src') && RUN.test(s.attrs.get('type') ?? '') && s.text.trim() !== '').map((s) => hashSource(s.text))
   const handlerHashes = final.tags.flatMap((t) => [...t.attrs].filter(([k]) => /^on[a-z]+$/.test(k)).map(([, v]) => hashSource(v)))
-  return { html: out, scripts: [...new Set(scriptHashes)], handlers: [...new Set(handlerHashes)], online, lost }
+  return { html: out, scripts: [...new Set(scriptHashes)], handlers: [...new Set(handlerHashes)], online, lost, notes, loads: page.loads.map(loadLine) }
 }
