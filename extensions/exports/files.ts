@@ -148,3 +148,26 @@ export const documentOf = (shown: Shown, found: Found): Document => {
     ...(shown.kind === 'image' && { thumbnail: `/thumbnail/${session}${shown.target}` }),
   }
 }
+
+/** A showing's title that names no path: one that does would write the path into the export. */
+export const pathless = (title: string) => !/[\\/]/.test(title)
+
+/**
+ * A shown file as a refusal names it: by the first title it was shown with that holds no path, as the picker's card
+ * names it, its folder hint and handle beside.
+ */
+export const nameOf = (d: Pick<Shown, 'titles' | 'where' | 'handle'>) => {
+  const title = d.titles.find(pathless)
+  return title === undefined ? `${d.where} (${d.handle})` : `${title} (${d.where}, ${d.handle})`
+}
+
+/** What a selection of documents was when read, each by its handle, version and state, which the export writes: a save given it is refused once any of them has changed since. */
+export const sealOf = (documents: Pick<Document, 'handle' | 'version' | 'state'>[]) =>
+  documents.map((d) => d.handle + '.' + (d.version ?? '') + '.' + d.state).sort().join(',')
+
+/** The handles whose version differs between two seals, or that only one of them holds. */
+export const unsealed = (seal: string, now: string) => {
+  const was = seal.split(',').filter(Boolean), is = now.split(',').filter(Boolean)
+  const differ = [...was.filter((e) => !is.includes(e)), ...is.filter((e) => !was.includes(e))]
+  return [...new Set(differ.map((entry) => entry.split('.', 1)[0]))]
+}
