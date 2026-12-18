@@ -110,7 +110,8 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   the second press on its own button, Escape, a press outside, focus leaving, a press into a frame, one running no
   script too (the SDK's own window-blur check, reported as `focus-out`; headless Chrome driven over CDP also delivers
   a press in a frame of another origin to the frame's element in the page, which the SDK closes on as `outside-press`
-  first), and focus back to the button are all the SDK's. With no button, `openAt(anchor)` opens it beside an element or anything with a `getBoundingClientRect()`
+  first, so the popover scene also presses into a frame of its own origin, which only the blur closes on), and focus
+  back to the button are all the SDK's. With no button, `openAt(anchor)` opens it beside an element or anything with a `getBoundingClientRect()`
   (a text selection's place: [[passage-picks]]), which the SDK reads every frame while open, so it follows what
   moves; it shares its core with `openFrom`. `initial-focus="none"` opens it without taking the focus, and `offset`
   sets its gap.

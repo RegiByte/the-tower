@@ -3,25 +3,31 @@ import { fail } from '../checks.js'
 /**
  * `<tower-popover>` beside a button redrawn through the morph every 100 ms once started, its body redrawn with it: opened
  * by Enter and by a click, below its button, the button's marks kept through each redraw; closed by Escape (focus back
- * on the button), a second press on its button, a press into a frame that runs no script, and a press outside; drawn
- * anew, its new button bound in the old one's place. The button, the frame and an empty spot sit where `POINTS` says,
- * so a driver's click lands on each without reading the frame first.
+ * on the button), a second press on its button, a press into a frame that runs no script, of another origin or of its
+ * own, and a press outside; drawn anew, its new button bound in the old one's place. The button, the frames and an
+ * empty spot sit where `POINTS` says, so a driver's click lands on each without reading the frame first.
  */
 
 /** Where the button opens it from. */
 const BUTTON = { left: 24, top: 24 }
 
-/** The frame with no script. */
-const FRAME = { left: 24, top: 220, width: 360, height: 100 }
+/** The frames with no script: one of another origin (`sandbox` alone gives it an opaque one), one of this page's. */
+const FRAME = { left: 24, top: 220, width: 190, height: 100 }
+const OWN_FRAME = { ...FRAME, left: FRAME.left + FRAME.width + 12 }
 
-/** The points in the frame a driver clicks, in CSS pixels. @type {Record<'button' | 'frame' | 'empty', [number, number]>} */
-export const POINTS = { button: [BUTTON.left + 20, BUTTON.top + 12], frame: [FRAME.left + 180, FRAME.top + 50], empty: [400, 180] }
+/** The points in the frame a driver clicks, in CSS pixels. @type {Record<'button' | 'frame' | 'ownFrame' | 'empty', [number, number]>} */
+export const POINTS = {
+  button: [BUTTON.left + 20, BUTTON.top + 12],
+  frame: [FRAME.left + FRAME.width / 2, FRAME.top + FRAME.height / 2],
+  ownFrame: [OWN_FRAME.left + OWN_FRAME.width / 2, OWN_FRAME.top + OWN_FRAME.height / 2],
+  empty: [400, 180],
+}
 
 /** @type {import('../scenes.js').Scene} */
 export const scene = {
   id: 'popover',
   title: '<tower-popover>',
-  about: 'A press on the button opens the popover below it; Escape, the button again, a press outside or into the frame closes it. The button and the body are redrawn every 100 ms.',
+  about: 'A press on the button opens the popover below it; Escape, the button again, a press outside or into either frame closes it. The button and the body are redrawn every 100 ms.',
   size: [440, 340],
   css: `body { padding: 0; }
   #view .pops { position: absolute; left: ${BUTTON.left}px; top: ${BUTTON.top}px; }
@@ -30,9 +36,12 @@ export const scene = {
   #view tower-popover-button > button[aria-expanded="true"] { box-shadow: var(--selected); }
   #pop [data-tower-popover="body"] { width: 16rem; }
   #pop p { margin: 0 0 var(--sp-m); }
-  .frame { position: absolute; left: ${FRAME.left}px; top: ${FRAME.top}px; width: ${FRAME.width}px; height: ${FRAME.height}px; border: 1px solid var(--line); border-radius: var(--radius); }`,
+  .frame { position: absolute; top: ${FRAME.top}px; width: ${FRAME.width}px; height: ${FRAME.height}px; border: 1px solid var(--line); border-radius: var(--radius); }
+  .frame.other { left: ${FRAME.left}px; }
+  .frame.own { left: ${OWN_FRAME.left}px; }`,
   html: () => `<div id="view"></div><tower-popover id="pop" label="Details" align="start" data-owned="children"></tower-popover>
-<iframe class="frame" title="a frame with no script" sandbox="" srcdoc="<p style='font: 13px system-ui; color: gray'>A frame with no script: a press here closes the popover.</p>"></iframe>`,
+<iframe class="frame other" title="a frame of another origin with no script" sandbox="" srcdoc="<p style='font: 13px system-ui; color: gray'>Another origin, no script: a press here closes the popover.</p>"></iframe>
+<iframe class="frame own" title="a frame of this origin with no script" sandbox="allow-same-origin" srcdoc="<p style='font: 13px system-ui; color: gray'>This origin, no script: a press here closes the popover.</p>"></iframe>`,
   async wire(doc, win) {
     const { morph } = await import('/lib/morph.js')
     const { popoverButtonHtml } = await import('/lib/elements.js')
