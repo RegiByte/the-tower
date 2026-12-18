@@ -10,7 +10,7 @@ import { loop, timers } from '/lib/machine.js'
 import { copyText, ICON, morphPanel } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import type { rowsOf } from '../history.ts'
-import { picker, runsOf, tally, PARTS, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
+import { picker, runsOf, tally, PARTS, type Asset, type Assets, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
 
 type Rows = ReturnType<typeof rowsOf>
 type Row = Rows[number]
@@ -151,6 +151,13 @@ const style = `
   & .preview iframe { flex: 1 1 8rem; min-height: 8rem; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); transition: opacity .15s; }
   & .preview header .pill { min-height: calc(var(--control) - 2px); font-size: var(--fs-xs); }
   & .preview footer tower-choice { flex: none; margin-inline-end: auto; }
+  & .doc { display: flex; flex-direction: column; min-width: 0; }
+  & .doc .images { display: flex; flex-wrap: wrap; gap: var(--sp-xs); align-items: center; padding: var(--sp-2xs) var(--sp-s); color: var(--muted); font-size: var(--fs-xs); }
+  & .doc .images .gone { color: var(--broken-text); }
+  & .doc .images button { border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: none; color: var(--ink); cursor: pointer; padding: 0 var(--sp-s); min-height: 24px; font-size: var(--fs-xs); }
+  & .doc .images button[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  & .doc .images button:disabled { opacity: .5; cursor: default; }
+  @media (pointer: coarse) { & .doc .images button { min-height: 32px; } }
   & .preview .empty { color: var(--muted); font: var(--fs-s)/1.5 var(--ui); }
   & .preview footer { display: flex; align-items: center; gap: var(--sp-s); flex-wrap: wrap; }
   & .preview footer span { flex-basis: 100%; color: var(--muted); font-size: var(--fs-xs); }
@@ -290,6 +297,27 @@ const cardHtml = (d: Document, chosen: boolean) => {
     `<span class="thumb">${thumb}</span><strong>${esc(title)}</strong>${badge}<small>${esc(d.problem ?? (d.where !== d.name ? `${d.where} · ${shownIn(d)}` : shownIn(d)))}</small></button>`
 }
 
+/** Why an image of a report can't go along, by its state. */
+const UNAVAILABLE: Record<Exclude<Asset['state'], 'available'>, string> = {
+  missing: 'missing',
+  refused: 'drawn as a placeholder',
+  remote: 'on the web, not included',
+  outside: 'outside the report’s folder',
+}
+
+/**
+ * A chosen Markdown report's images under its card, as the preview listed them: how many, each that can't go along
+ * named with why, and in HTML a toggle that takes the rest along.
+ */
+const imagesHtml = (d: Document, images: Asset[], format: Format, on: boolean, can: boolean) => {
+  const gone = [...Map.groupBy(images.filter((a) => a.state !== 'available'), (a) => a.state as keyof typeof UNAVAILABLE)]
+    .map(([state, refs]) => `<span class="gone">${esc(refs.map((a) => a.ref).join(', '))} · ${UNAVAILABLE[state]}</span>`).join('')
+  const toggle = format === 'html'
+    ? `<button type="button" data-images="${esc(d.handle)}" aria-pressed="${on}" aria-label="Include the images of ${esc(titleOf(d))}"${can ? '' : ' disabled'}>Include</button>`
+    : ''
+  return `<div class="images"><span>${plural(images.length, 'image')}</span>${gone}${toggle}</div>`
+}
+
 /**
  * Every link in the HTML preview that would leave its document loses its href, its title saying why, so nothing pressed
  * in the preview takes it elsewhere; a `#fragment` link, which moves between the export's tabs, stays. Written into the
@@ -369,7 +397,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   const machine = loop<Picker<Document>, PickerEvent<Document>, PickerEffect<Document>>({
     state: {
       selection: { picked: new Set(chosen.map((r) => r.n)), anchor: chosen.length === 1 ? chosen[0].n : undefined, through: false },
-      include: new Set(FIRST), picks: new Set(), format: remembered === 'html' ? 'html' : 'markdown', source: false, documents: [], browsing: false, shelf: false, runsOpen: false, preview: { t: 'idle' },
+      include: new Set(FIRST), picks: new Set(), images: new Set(), format: remembered === 'html' ? 'html' : 'markdown', source: false, documents: [], browsing: false, shelf: false, runsOpen: false, preview: { t: 'idle' },
     },
     handlers: steps.handlers,
     execute: {
@@ -378,8 +406,8 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       fetchPreview: ({ key, request }, dispatch) => {
         tower.call(`exports/${request.format}` as never, request.input as never).then(
           (reply) => {
-            const { text, seal } = reply as { text: string; seal?: string }
-            dispatch({ type: 'previewed', key, text, seal })
+            const { text, seal, assets } = reply as { text: string; seal?: string; assets: Assets }
+            dispatch({ type: 'previewed', key, text, assets, seal })
           },
           (err: Error) => dispatch({ type: 'previewFailed', key, message: err.message }))
       },
@@ -438,16 +466,23 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       return `<button type="button" class="pill" data-part="${key}" aria-pressed="${sent.includes(key)}"${count ? '' : ' disabled'}>${LABELS[key]}${key === 'timing' ? '' : ` <small>${count}</small>`}</button>`
     }).join('') + '<button type="button" class="quiet" name="everything">Everything</button>')
     const docs = steps.offered(state)
-    morphPanel($('.cards'), docs.map((d) => (steps.inTurns(state, d) || !d.selectable ? cardHtml(d, d.selectable && state.picks.has(d.handle)) : outsideCardHtml(d))).join(''))
+    const imaged = new Set(steps.imaged(state).map((d) => d.handle))
+    const assets = steps.assetsOf(state)
+    const going = new Set(steps.travelling(state).map((d) => d.handle))
+    morphPanel($('.cards'), docs.map((d) => {
+      if (!steps.inTurns(state, d) && d.selectable) return outsideCardHtml(d)
+      const card = cardHtml(d, d.selectable && state.picks.has(d.handle))
+      const images = going.has(d.handle) ? assets[d.handle] : undefined
+      return images ? `<div class="doc">${card}${imagesHtml(d, images, state.format, imaged.has(d.handle), steps.imageable(images))}</div>` : card
+    }).join(''))
     $('.docs .note').textContent = state.documentsProblem ?? (docs.length ? '' : state.browsing ? 'This worker showed no documents.' : 'No documents were shown in these turns.')
     button('browse').textContent = state.browsing ? 'Only those shown in these turns' : 'Browse all shown by this worker'
-    const going = steps.travelling(state).length
     const fold = button('fold')
-    fold.innerHTML = `${ICON.caret}Documents · ${docs.length} shown${state.browsing ? ' by this worker' : ''} · ${going} chosen`
+    fold.innerHTML = `${ICON.caret}Documents · ${docs.length} shown${state.browsing ? ' by this worker' : ''} · ${going.size} chosen`
     fold.setAttribute('aria-expanded', String(state.shelf))
     $('.shelf').hidden = !state.shelf
     button('browse').hidden = !state.shelf
-    button('sheet').innerHTML = `<span>${plural(selection.picked.size, 'turn')} · ${plural(going, 'document')}</span><span>Preview</span>`
+    button('sheet').innerHTML = `<span>${plural(selection.picked.size, 'turn')} · ${plural(going.size, 'document')}</span><span>Preview</span>`
     button('sheet').disabled = !selection.picked.size
     const name = FORMAT[state.format].name
     format.setAttribute('value', state.format)
@@ -522,6 +557,12 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       const handle = add.closest<HTMLElement>('[data-outside]')!.dataset.outside!
       machine.dispatch({ type: 'addTurn', n: Number(add.dataset.add) })
       root.querySelector<HTMLElement>(`[data-doc="${CSS.escape(handle)}"]`)?.focus()
+      return
+    }
+    const images = (e.target as Element).closest<HTMLElement>('[data-images]')
+    if (images) {
+      machine.dispatch({ type: 'images', handle: images.dataset.images! })
+      root.querySelector<HTMLElement>(`[data-images="${CSS.escape(images.dataset.images!)}"]`)?.focus()
       return
     }
     const card = (e.target as Element).closest<HTMLElement>('[data-doc]')
