@@ -221,6 +221,19 @@ shown in the range is refused by the title it was shown with. A file the tower c
 affected. For a client that previews before saving, the verb's reply carries a `seal`: an export given it is refused
 if a chosen file changed or went in between, so the saved file is the preview.
 
+The same selection exports as one HTML file that opens from disk with no tower and no network:
+
+```sh
+tower x exports html "$session" --turns 7-14 --documents d3b561df,deda3e6d --scheme dark > excerpt.html
+```
+
+It takes every option the Markdown export does, plus `--scheme light|dark` (light unless given; the page sends the
+look it draws with). The Brief comes first, each turn with its speakers, its intermediate words and tool calls
+folded under the turn. Chosen documents follow as tabs, each showing linking to its tab and each tab back to its
+turns: a Markdown report drawn as the tower draws Markdown, code and text as plain text, and images inlined. The
+file ends with the Markdown export of the same selection, byte for byte, to download or read. Its content security
+policy lets nothing load, so a link in it stays a link and its one script only adds copy buttons and the current tab.
+
 ## Resume and carry on
 
 Every session's log is kept, so a worker that ended (killed, sent home, its terminal closed) can be **resumed**: a
