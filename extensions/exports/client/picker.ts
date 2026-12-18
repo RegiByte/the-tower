@@ -1,14 +1,16 @@
+import '/lib-ui/choice.js'
 import '/lib-ui/dialog.js'
 import '/lib-ui/listbox.js'
 import '/lib-ui/menu.js'
 import type { Tower } from '/lib/client.js'
-import { listboxHtml, type ListboxEntry } from '/lib/elements.js'
+import { palettes, type } from '/lib/design.js'
+import { choiceHtml, listboxHtml, type ListboxEntry } from '/lib/elements.js'
 import { mediaTypeOf } from '/lib/files.js'
 import { loop, timers } from '/lib/machine.js'
 import { copyText, ICON, morphPanel } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import type { rowsOf } from '../history.ts'
-import { picker, runsOf, tally, PARTS, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
+import { picker, runsOf, tally, PARTS, type Asset, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
 
 type Rows = ReturnType<typeof rowsOf>
 type Row = Rows[number]
@@ -30,11 +32,26 @@ type Document = {
   problem?: string
   selectable: boolean
   thumbnail?: string
+  assets?: Asset[]
 }
 
 /** The pills' words, in the order of `PARTS`, and the parts that travel at first. */
 const LABELS: Record<Part, string> = { prompts: 'Prompts', words: 'Words', answers: 'Answers', peers: 'Messages', tools: 'Tools', timing: 'Timing', shown: 'Shown' }
 const FIRST: Part[] = ['prompts', 'words', 'answers']
+/** Each format's name on its buttons, and the type its file is saved with. */
+const FORMAT: Record<Format, { name: string; type: string }> = {
+  markdown: { name: 'Markdown', type: 'text/markdown;charset=utf-8' },
+  html: { name: 'HTML', type: 'text/html;charset=utf-8' },
+}
+
+/** The design tokens an HTML export takes: the palette's colours and the faces, named as the design's variables are. */
+const TOKENS = [...Object.keys(palettes.light), ...Object.keys(type)].map((name) => name.replace(/[A-Z0-9]/g, (c) => '-' + c.toLowerCase()))
+/** The page's look as it draws now: its scheme and each token's computed value. */
+const lookOf = (): Look => {
+  const css = getComputedStyle(document.documentElement)
+  const tokens = Object.fromEntries(TOKENS.map((name) => [name, css.getPropertyValue('--' + name).trim()]).filter(([, value]) => value))
+  return { scheme: css.colorScheme.includes('dark') ? 'dark' : 'light', tokens }
+}
 
 const style = `
 .export-picker {
@@ -124,7 +141,17 @@ const style = `
   & .preview header { display: flex; align-items: center; gap: var(--sp-s); }
   & .preview header h3 { margin: 0; font-size: var(--fs-xs); color: var(--muted); font-weight: 700; flex: 1; }
   & .preview pre { flex: 1 1 8rem; min-height: 8rem; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--sp-s) var(--sp-m); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); color: var(--ink); font: var(--fs-xs)/1.5 var(--mono); transition: opacity .15s; }
-  & .preview pre[aria-busy=true] { opacity: .6; }
+  & .preview :is(pre, iframe)[aria-busy=true] { opacity: .6; }
+  & .preview iframe { flex: 1 1 8rem; min-height: 8rem; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); transition: opacity .15s; }
+  & .preview header .pill { min-height: calc(var(--control) - 2px); font-size: var(--fs-xs); }
+  & .preview footer tower-choice { flex: none; }
+  & .doc { display: flex; flex-direction: column; min-width: 0; }
+  & .doc .images { display: flex; flex-wrap: wrap; gap: var(--sp-xs); align-items: center; padding: var(--sp-2xs) var(--sp-s); color: var(--muted); font-size: var(--fs-xs); }
+  & .doc .images .gone { color: var(--broken-text); }
+  & .doc .images button { border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: none; color: var(--ink); cursor: pointer; padding: 0 var(--sp-s); min-height: 24px; font-size: var(--fs-xs); }
+  & .doc .images button[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  & .doc .images button:disabled { opacity: .5; cursor: default; }
+  @media (pointer: coarse) { & .doc .images button { min-height: 32px; } }
   & .preview .empty { color: var(--muted); font: var(--fs-s)/1.5 var(--ui); }
   & .preview footer { display: flex; align-items: center; gap: var(--sp-s); flex-wrap: wrap; }
   & .preview footer span { flex: 1; color: var(--muted); font-size: var(--fs-xs); min-width: 10rem; }
@@ -143,10 +170,11 @@ const style = `
     & .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-s); position: sticky; bottom: 0; padding: var(--sp-s) var(--sp-m); border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); border: 0; cursor: pointer; min-height: calc(var(--control) + var(--sp-s)); }
     & .bar:disabled { opacity: .6; cursor: default; }
     &[data-sheet] .preview { display: flex; position: absolute; inset: 0; z-index: 3; overflow-y: auto; padding-inline: var(--sp-s); background: var(--panel); }
-    &[data-sheet] .preview pre { flex: 1 0 16rem; }
+    &[data-sheet] .preview :is(pre, iframe) { flex: 1 0 16rem; }
     &[data-sheet] .preview footer { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding-block: var(--sp-s) calc(var(--sp-s) + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
     &[data-sheet] .preview footer span { flex-basis: 100%; }
     &[data-sheet] .preview footer button { flex: 1; }
+    &[data-sheet] .preview footer tower-choice { flex-basis: 100%; }
     &[data-sheet] .docs { flex: none; }
     &[data-sheet] .back { display: inline-flex; }
   }
@@ -264,6 +292,23 @@ const cardHtml = (d: Document, chosen: boolean) => {
     `<span class="thumb">${thumb}</span><strong>${esc(title)}</strong>${badge}<small>${esc(d.problem ?? (d.where !== d.name ? `${d.where} · ${shownIn(d)}` : shownIn(d)))}</small></button>`
 }
 
+/** An image the tower can read, so an HTML export can inline it. */
+const available = (a: Asset) => a.handle !== undefined && (a.state === 'current' || a.state === 'changed')
+
+/**
+ * A Markdown report's images under its card: how many, those that can't go along named, and in HTML a toggle that
+ * takes the rest along, choosing the report with them.
+ */
+const imagesHtml = (d: Document, format: Format, on: boolean) => {
+  const assets = d.assets!
+  const gone = assets.filter((a) => !available(a))
+  const goneHtml = gone.length ? `<span class="gone">${gone.length} unavailable: ${esc(gone.map((a) => a.ref).join(', '))}</span>` : ''
+  const toggle = format === 'html'
+    ? `<button type="button" data-images="${esc(d.handle)}" aria-pressed="${on}" aria-label="Include the images of ${esc(titleOf(d))}"${d.selectable && gone.length < assets.length ? '' : ' disabled'}>Include</button>`
+    : ''
+  return `<div class="images"><span>${plural(assets.length, 'image')}</span>${goneHtml}${toggle}</div>`
+}
+
 const html = (index: Index) => `<style>${style}</style>
   <div class="panes">
   <section class="pick" aria-label="Choose turns">
@@ -286,9 +331,10 @@ const html = (index: Index) => `<style>${style}</style>
       <header><button type="button" class="fold" name="fold" aria-expanded="false" aria-controls="xp-docs"></button><button type="button" class="quiet" name="browse">Browse all shown by this worker</button></header>
       <div class="shelf" id="xp-docs" hidden><div class="cards"></div><span class="note"></span></div>
     </section>
-    <header><h3>Preview · exactly what is written</h3></header>
+    <header><h3>Preview · exactly what is written</h3><button type="button" class="pill" name="source" aria-pressed="false" hidden>Source</button></header>
     <pre tabindex="0"></pre>
-    <footer><span>Review for sensitive text before sharing.</span><button type="button" name="copy">Copy Markdown</button><button type="button" name="save">Save Markdown</button></footer>
+    <iframe sandbox="" title="Preview of the HTML export" hidden></iframe>
+    <footer><span>Review for sensitive text before sharing.</span>${choiceHtml({ label: 'Format', value: 'markdown', options: [{ value: 'markdown', label: 'Markdown' }, { value: 'html', label: 'HTML' }] })}<button type="button" name="copy">Copy Markdown</button><button type="button" name="save">Save Markdown</button></footer>
   </section>
   </div>
   <div role="status" class="problem"></div>`
@@ -319,18 +365,20 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   const list = $<HTMLElementTagNameMap['tower-listbox']>('tower-listbox')
   const problem = $('.problem')
   const text = $('pre')
+  const frame = $<HTMLIFrameElement>('iframe')
+  const format = $<HTMLElementTagNameMap['tower-choice']>('tower-choice')
   const steps = picker<Document>({ session, digest, turns: rows })
   const machine = loop<Picker<Document>, PickerEvent<Document>, PickerEffect<Document>>({
     state: {
       selection: { picked: new Set(chosen.map((r) => r.n)), anchor: chosen.length === 1 ? chosen[0].n : undefined, through: false },
-      include: new Set(FIRST), picks: new Set(), documents: [], browsing: false, shelf: false, runsOpen: false, preview: { t: 'idle' },
+      include: new Set(FIRST), picks: new Set(), images: new Set(), format: 'markdown', source: false, documents: [], browsing: false, shelf: false, runsOpen: false, preview: { t: 'idle' },
     },
     handlers: steps.handlers,
     execute: {
       ...timers(),
       draw: () => draw(),
       fetchPreview: ({ key, request }, dispatch) => {
-        tower.call('exports/markdown' as never, request as never).then(
+        tower.call(`exports/${request.format}` as never, request.input as never).then(
           (reply) => {
             const { text, seal } = reply as { text: string; seal?: string }
             dispatch({ type: 'previewed', key, text, seal })
@@ -343,7 +391,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
           (err: Error) => dispatch({ type: 'documentsFailed', message: err.message }))
       },
       save: ({ key, request, seal }, dispatch) => {
-        tower.call('exports/markdown' as never, { ...request, seal } as never).then(
+        tower.call(`exports/${request.format}` as never, { ...request.input, seal } as never).then(
           (reply) => {
             const { text, filename } = reply as { text: string; filename: string }
             dispatch({ type: 'saved', key, text, filename })
@@ -355,9 +403,9 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
        * Chrome, WebKit (Tower.app's download delegate included) and iOS Safari download a blob link clicked from script
        * without one, so the check can sit between the press and the file.
        */
-      download: ({ filename, text }) => {
+      download: ({ format, filename, text }) => {
         const link = document.createElement('a')
-        link.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
+        link.href = URL.createObjectURL(new Blob([text], { type: FORMAT[format].type }))
         link.download = filename
         link.click()
         setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
@@ -387,7 +435,12 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       return `<button type="button" class="pill" data-part="${key}" aria-pressed="${sent.includes(key)}"${count ? '' : ' disabled'}>${LABELS[key]}${key === 'timing' ? '' : ` <small>${count}</small>`}</button>`
     }).join('') + '<button type="button" class="quiet" name="everything">Everything</button>')
     const docs = steps.offered(state)
-    morphPanel($('.cards'), docs.map((d) => (steps.inTurns(state, d) || !d.selectable ? cardHtml(d, d.selectable && state.picks.has(d.handle)) : outsideCardHtml(d))).join(''))
+    const imaged = new Set(steps.imaged({ ...state, format: 'html' }).map((d) => d.handle))
+    morphPanel($('.cards'), docs.map((d) => {
+      if (!steps.inTurns(state, d) && d.selectable) return outsideCardHtml(d)
+      const card = cardHtml(d, d.selectable && state.picks.has(d.handle))
+      return d.assets?.length ? `<div class="doc">${card}${imagesHtml(d, state.format, imaged.has(d.handle))}</div>` : card
+    }).join(''))
     $('.docs .note').textContent = state.documentsProblem ?? (docs.length ? '' : state.browsing ? 'This worker showed no documents.' : 'No documents were shown in these turns.')
     button('browse').textContent = state.browsing ? 'Only those shown in these turns' : 'Browse all shown by this worker'
     const going = steps.travelling(state).length
@@ -398,12 +451,24 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     button('browse').hidden = !state.shelf
     button('sheet').innerHTML = `<span>${plural(selection.picked.size, 'turn')} · ${plural(going, 'document')}</span><span>Preview</span>`
     button('sheet').disabled = !selection.picked.size
+    const name = FORMAT[state.format].name
+    format.setAttribute('value', state.format)
     button('copy').disabled = preview.t !== 'ready'
+    button('copy').textContent = `Copy ${name}`
     button('save').disabled = preview.t !== 'ready' || state.saving !== undefined
-    button('save').textContent = state.saving ? 'Saving…' : 'Save Markdown'
-    text.toggleAttribute('aria-busy', preview.t === 'stale' || preview.t === 'fetching')
+    button('save').textContent = state.saving ? 'Saving…' : `Save ${name}`
+    button('source').hidden = state.format !== 'html'
+    button('source').setAttribute('aria-pressed', String(state.source))
+    const shown = preview.t === 'idle' || preview.t === 'closed' ? undefined : preview.text
+    const framed = state.format === 'html' && !state.source && shown !== undefined
+    frame.hidden = !framed
+    text.hidden = framed
+    for (const el of [text, frame]) el.toggleAttribute('aria-busy', preview.t === 'stale' || preview.t === 'fetching')
     if (preview.t === 'idle') text.innerHTML = `<span class="empty">${selection.picked.size ? 'Choose at least one part to travel.' : 'Choose turns on the left to see what will be written.'}</span>`
-    else if (preview.t !== 'closed' && preview.text !== undefined && text.textContent !== preview.text) text.textContent = preview.text
+    else if (shown === undefined) text.innerHTML = '<span class="empty">Writing the preview…</span>'
+    else if (framed) {
+      if (frame.srcdoc !== shown) frame.srcdoc = shown
+    } else if (text.textContent !== shown) text.textContent = shown
     const notice = preview.t === 'ready' || preview.t === 'stale' || preview.t === 'fetching' ? preview.notice : undefined
     problem.textContent = preview.t === 'refused' ? preview.message : (state.saveProblem ?? notice ?? '')
     if (preview.t === 'refused') problem.insertAdjacentHTML('beforeend', ' <button type="button" class="quiet" name="retry">Try again</button>')
@@ -455,6 +520,12 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       const handle = add.closest<HTMLElement>('[data-outside]')!.dataset.outside!
       machine.dispatch({ type: 'addTurn', n: Number(add.dataset.add) })
       root.querySelector<HTMLElement>(`[data-doc="${CSS.escape(handle)}"]`)?.focus()
+      return
+    }
+    const images = (e.target as Element).closest<HTMLElement>('[data-images]')
+    if (images) {
+      machine.dispatch({ type: 'images', handle: images.dataset.images! })
+      root.querySelector<HTMLElement>(`[data-images="${CSS.escape(images.dataset.images!)}"]`)?.focus()
       return
     }
     const card = (e.target as Element).closest<HTMLElement>('[data-doc]')
@@ -558,12 +629,20 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     if (preview.t !== 'ready') return
     try {
       await copyText(preview.text)
-      found.textContent = 'Markdown copied'
+      found.textContent = `${FORMAT[machine.state().format].name} copied`
     } catch (err) {
       found.textContent = (err as Error).message
     }
   }
   button('save').onclick = () => machine.dispatch({ type: 'save' })
+  button('source').onclick = () => machine.dispatch({ type: 'source' })
+  format.addEventListener('valuechange', (e) => machine.dispatch({ type: 'format', format: (e as CustomEvent<{ value: Format }>).detail.value }))
+  /** The page's look is read as it opens and again whenever its scheme, theme or contrast changes, so the HTML follows it. */
+  const relook = () => machine.dispatch({ type: 'look', look: lookOf() })
+  const looks = new MutationObserver(relook)
+  looks.observe(document.documentElement, { attributes: true })
+  const dark = matchMedia('(prefers-color-scheme: dark)')
+  dark.addEventListener('change', relook)
   problem.onclick = (e) => (e.target as Element).closest('[name="retry"]') && machine.dispatch({ type: 'retry' })
 
   dialog.onkeydown = (e) => e.stopPropagation()
@@ -583,9 +662,12 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     }
     machine.dispatch({ type: 'closed' })
     fitting.disconnect()
+    looks.disconnect()
+    dark.removeEventListener('change', relook)
     dialog.open = false
     dialog.remove()
   })
+  relook()
   machine.dispatch({ type: 'opened' })
   dialog.open = true
   const start = chosen[0] ?? rows.at(-1)!

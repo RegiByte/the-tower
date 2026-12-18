@@ -59,8 +59,20 @@ export type Part = (typeof PARTS)[number]
 
 /** What the picker reads of a turn: what its parts count. */
 export type Turn = { n: number; words: unknown[]; answer?: string; failed: boolean; sent: number; tools: number; showings: unknown[] }
-/** What the picker reads of a shown document: which turns showed it, and whether it can travel. */
-export type Shown = { handle: string; selectable: boolean; showings: { n: number }[] }
+/** An image a Markdown report refers to by a relative path: available to go along when the tower can read it. */
+export type Asset = { ref: string; handle?: string; state: string; size?: number }
+/** What the picker reads of a shown document: which turns showed it, whether it can travel, and its report's images. */
+export type Shown = { handle: string; selectable: boolean; showings: { n: number }[]; assets?: Asset[] }
+
+/** The formats an export is written in, each its own verb over the same selection. */
+export const FORMATS = ['markdown', 'html'] as const
+export type Format = (typeof FORMATS)[number]
+
+/**
+ * How the page draws, which an HTML export is written to look like: its scheme, and the values of the design's tokens as
+ * the page computes them, by name.
+ */
+export type Look = { scheme: 'light' | 'dark'; tokens: Record<string, string> }
 
 /** How many of each part the turns hold; timing has no count of its own, only whether there is a turn to time. */
 export const tally = (turns: Turn[]): Record<Part, number> => ({
@@ -91,13 +103,21 @@ export type Preview =
  * A save on its way: the text previewed when Save was pressed and the request it was for, so its answer is checked
  * against what was pressed however the preview has moved on since.
  */
-export type Saving = { key: string; text: string }
+export type Saving = { key: string; text: string; format: Format }
 
-/** The picker: the selection, what travels with it, the documents offered, how much of them shows, and the preview. */
+/**
+ * The picker: the selection, what travels with it, the documents offered and whose images go along, how much of them
+ * shows, the format and the look it is written with, whether the HTML preview shows its source, and the preview.
+ */
 export type Picker<D extends Shown> = {
   selection: Selection
   include: Set<Part>
   picks: Set<string>
+  /** The chosen Markdown reports whose images an HTML export inlines. */
+  images: Set<string>
+  format: Format
+  look?: Look
+  source: boolean
   documents: D[]
   documentsProblem?: string
   browsing: boolean
@@ -110,13 +130,21 @@ export type Picker<D extends Shown> = {
 }
 
 /** What `exports/markdown` is asked for. */
-export type Request = { session: string; digest: string; turns: string; include: string; documents: string }
+export type MarkdownRequest = { session: string; digest: string; turns: string; include: string; documents: string }
+/** What `exports/html` is asked for: the same, the reports whose images go along, and the look to write it with. */
+export type HtmlRequest = MarkdownRequest & { assets?: string; scheme: Look['scheme']; tokens: Record<string, string> }
+/** A request tagged by the format, so its verb follows: `exports/<format>`. */
+export type Request = { format: 'markdown'; input: MarkdownRequest } | { format: 'html'; input: HtmlRequest }
 
 export type PickerEvent<D extends Shown> =
   | Gesture
   | { type: 'part'; part: Part }
   | { type: 'everything' }
   | { type: 'document'; handle: string }
+  | { type: 'images'; handle: string }
+  | { type: 'format'; format: Format }
+  | { type: 'look'; look: Look }
+  | { type: 'source' }
   | { type: 'addTurn'; n: number }
   | { type: 'browse' }
   | { type: 'shelf' }
@@ -141,7 +169,7 @@ export type PickerEffect<D extends Shown> =
   | { type: 'fetchPreview'; key: string; request: Request }
   | { type: 'fetchDocuments' }
   | { type: 'save'; key: string; request: Request; seal?: string }
-  | { type: 'download'; filename: string; text: string }
+  | { type: 'download'; format: Format; filename: string; text: string }
 
 /** How long the selection rests before the preview is asked for again. */
 const SETTLE_MS = 200
@@ -158,17 +186,23 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
   const offered = (s: S) => (s.browsing ? s.documents : s.documents.filter((d) => inTurns(s, d)))
   /** The chosen documents that still travel: one shown only in turns no longer chosen leaves with them. */
   const travelling = (s: S) => offered(s).filter((d) => d.selectable && inTurns(s, d) && s.picks.has(d.handle))
+  /** The travelling reports whose images go along: only in HTML, which inlines them, and only those with an image. */
+  const imaged = (s: S) => (s.format === 'html' ? travelling(s).filter((d) => d.assets?.length && s.images.has(d.handle)) : [])
   /** The parts chosen that the chosen turns hold: a part with nothing in them neither travels nor shows as chosen. */
   const parts = (s: S) => {
     const counts = tally(chosenTurns(s))
     return PARTS.filter((p) => s.include.has(p) && counts[p] > 0)
   }
-  /** The request the state asks for, or none while no turn or no part is chosen. */
+  /** The request the state asks for, or none while no turn or no part is chosen, or an HTML one before the page's look is read. */
   const requestOf = (s: S): Request | undefined => {
     const turns = runsOf(s.selection.picked).map(({ first, last }) => (first === last ? `${first}` : `${first}-${last}`)).join(',')
     const include = parts(s).join(',')
     if (!turns || !include) return undefined
-    return { session: context.session, digest: context.digest, turns, include, documents: travelling(s).map((d) => d.handle).join(',') }
+    const input = { session: context.session, digest: context.digest, turns, include, documents: travelling(s).map((d) => d.handle).join(',') }
+    if (s.format === 'markdown') return { format: 'markdown', input }
+    if (!s.look) return undefined
+    const assets = imaged(s).map((d) => d.handle).join(',')
+    return { format: 'html', input: { ...input, ...(assets && { assets }), scheme: s.look.scheme, tokens: s.look.tokens } }
   }
   const textOf = (p: Preview) => (p.t === 'idle' || p.t === 'closed' ? undefined : p.text)
   /** A notice still waiting for its preview: one already shown with a preview goes when the request changes. */
@@ -224,6 +258,18 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       const d = s.documents.find((x) => x.handle === handle)
       return d && d.selectable && inTurns(s, d) ? settle({ ...s, picks: toggle(s.picks, handle) }) : []
     },
+    /** A report's images go along, choosing the report with them, or stay; only an HTML export takes them. */
+    images: (s, { handle }) => {
+      const d = s.documents.find((x) => x.handle === handle)
+      if (s.format !== 'html' || !d?.assets?.length || !d.selectable || !inTurns(s, d)) return []
+      if (imaged(s).includes(d)) return settle({ ...s, images: toggle(s.images, handle) })
+      return settle({ ...s, images: new Set([...s.images, handle]), picks: new Set([...s.picks, handle]) })
+    },
+    /** The format changes: the other format's text is no preview of this one, so none shows until this one is written. */
+    format: (s, { format }) => (s.format === format || s.preview.t === 'closed' ? [] : settle({ ...s, format, preview: { t: 'idle' } })),
+    /** The page's look as it is now: an HTML preview written with another is written again. */
+    look: (s, { look }) => settle({ ...s, look }),
+    source: (s) => [{ type: 'state', state: { ...s, source: !s.source } }, { type: 'draw' }],
     /** A turn that showed a browsed document joins the selection, which makes the document choosable. */
     addTurn: (s, { n }) => settle({ ...s, selection: { ...s.selection, picked: new Set([...s.selection.picked, n]), through: false } }),
     browse: (s) => settle({ ...s, browsing: !s.browsing }),
@@ -254,7 +300,7 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       const p = s.preview
       if (p.t !== 'ready' || s.saving) return []
       return [
-        { type: 'state', state: { ...s, saving: { key: p.key, text: p.text }, saveProblem: undefined } },
+        { type: 'state', state: { ...s, saving: { key: p.key, text: p.text, format: s.format }, saveProblem: undefined } },
         { type: 'save', key: p.key, request: requestOf(s)!, seal: p.seal },
         { type: 'draw' },
       ]
@@ -269,7 +315,7 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       if (text === s.saving.text) {
         // The notice that asked for this save has been acted on.
         const preview: Preview = s.preview.t === 'ready' ? { ...s.preview, notice: undefined } : s.preview
-        return [{ type: 'state', state: { ...done, preview } }, { type: 'download', filename, text }, { type: 'draw' }]
+        return [{ type: 'state', state: { ...done, preview } }, { type: 'download', format: s.saving.format, filename, text }, { type: 'draw' }]
       }
       const why = s.selection.picked.has(context.turns.length)
         ? 'The export changed since the preview: the worker’s latest turn, chosen here, may still be running.'
@@ -285,5 +331,5 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       return [{ type: 'state', state: { ...done, saveProblem: message } }, { type: 'draw' }]
     },
   }
-  return { handlers, settle, offered, travelling, inTurns, parts, chosenTurns }
+  return { handlers, settle, offered, travelling, imaged, inTurns, parts, chosenTurns }
 }
