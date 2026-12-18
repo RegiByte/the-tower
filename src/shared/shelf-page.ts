@@ -72,9 +72,10 @@ export type Reads = {
   'titles/collection/<project>/<collection>': Headline[]
   /**
    * Each file a worker showed as a list names it, newest first, each once (`Headline`, `id` its absolute path, as
-   * `card.shown` names it); a file since gone is left out, and one the tower can't read is named by its file name. @since 2.78
+   * `card.shown` names it), with its `size` in bytes (@since 2.93); a file since gone is left out, and one the tower
+   * can't read is named by its file name. @since 2.78
    */
-  'titles/shown/<id>': Headline[]
+  'titles/shown/<id>': (Headline & { size: number })[]
   /** One of a collection's files, as text (a `.json` item as data); the board lists them. */
   'collection/<project>/<collection>/<item>': string
   /** A file a worker showed (`card.shown`, its absolute path), anything beside or below an html one, or an image beside or below a markdown one. */

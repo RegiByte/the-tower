@@ -50,7 +50,7 @@
  *   GET  /shown/<id>/<path>   a file the session showed (its absolute path), or what a page it showed pulls in: anything
  *                             beside or below an html file, an image beside or below a markdown one, none of it hidden
  *   GET  /thumbnail/<id>/<path>   an image the session showed, drawn small and cached (src/thumbnails.ts)
- *   GET  /titles/shown/<id>   each file the session showed as a list names it: title, first line, when it changed
+ *   GET  /titles/shown/<id>   each file the session showed as a list names it: title, first line, when it changed, its size
  *   GET  /design.css    the design tokens as variables, and the faces
  *   GET  /lib/<module>.js   the library: what code outside the core builds on, each module a file of `src/lib/` naming its
  *                       re-exports, served like the files below and held by test/served-exports.json; `/lib/extension.js`
@@ -850,8 +850,8 @@ export const httpServer = defineResource({
       if (!session) return failed('not_found', `No session "${id}"`)
       const targets = [...new Set(session.facts.shown.filter((s) => s.kind === 'file').map((s) => s.target).reverse())]
       return json(
-        targets.flatMap((file): Headline[] =>
-          existsSync(file) ? [headlineOf(file, path.basename(file).replace(/\.[^.]+$/, ''), titled(file) ? textIfReadable(file) : undefined, itemVersion(file))] : [],
+        targets.flatMap((file): (Headline & { size: number })[] =>
+          existsSync(file) ? [{ ...headlineOf(file, path.basename(file).replace(/\.[^.]+$/, ''), titled(file) ? textIfReadable(file) : undefined, itemVersion(file)), size: statSync(file).size }] : [],
         ) satisfies Reads['titles/shown/<id>'],
       )
     }
