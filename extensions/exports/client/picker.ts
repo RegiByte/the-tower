@@ -142,7 +142,7 @@ const style = `
     & .presets { display: inline-flex; }
     & .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-s); position: sticky; bottom: 0; padding: var(--sp-s) var(--sp-m); border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); border: 0; cursor: pointer; min-height: calc(var(--control) + var(--sp-s)); }
     & .bar:disabled { opacity: .6; cursor: default; }
-    &[data-sheet] .preview { display: flex; position: absolute; inset: 0; z-index: 3; overflow-y: auto; background: var(--panel); }
+    &[data-sheet] .preview { display: flex; position: absolute; inset: 0; z-index: 3; overflow-y: auto; padding-inline: var(--sp-s); background: var(--panel); }
     &[data-sheet] .preview pre { flex: 1 0 16rem; }
     &[data-sheet] .preview footer { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding-block: var(--sp-s) calc(var(--sp-s) + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
     &[data-sheet] .preview footer span { flex-basis: 100%; }
