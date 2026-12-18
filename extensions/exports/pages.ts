@@ -37,29 +37,42 @@ const NAMED: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<',
 export const entity = (s: string) => s.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|quot|apos|lt|gt|nbsp));/gi, (m, dec?: string, hex?: string, name?: string) =>
   dec ? String.fromCodePoint(Number(dec)) : hex ? String.fromCodePoint(parseInt(hex, 16)) : NAMED[name!.toLowerCase()] ?? m)
 
+/** Text blanked to spaces, its line breaks kept, so places in it are places in the text. */
+const blank = (text: string) => text.replace(/[^\n]/g, ' ')
+
 /**
- * A page's start tags, each with its attributes, outside comments; and the text of each `<script>` and `<style>`,
- * which is read as text, not as tags.
+ * A page's start tags, each with its attributes, outside comments; the text of each `<script>` and `<style>`, which is
+ * read as text, not as tags, so a `<!--` in a script is the script's; and `markup`, the page with its comments and those
+ * texts blanked, where an end tag found is one the parser reads as markup.
  */
 export const tagsOf = (html: string) => {
   const tags: Tag[] = [], scripts: Body[] = [], styles: Body[] = []
-  const src = html.replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ' '))
-  const start = /<([a-zA-Z][\w:-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/g
+  const lower = html.toLowerCase()
+  const next = /<!--[\s\S]*?(?:-->|$)|<([a-zA-Z][\w:-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/g
+  let markup = ''
+  let kept = 0
   let m: RegExpExecArray | null
-  while ((m = start.exec(src))) {
+  while ((m = next.exec(html))) {
+    if (m[1] === undefined) {
+      markup += html.slice(kept, m.index) + blank(m[0])
+      kept = next.lastIndex
+      continue
+    }
     const name = m[1].toLowerCase()
     const attrs = new Map<string, string>()
     for (const a of m[2].matchAll(/([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) attrs.set(a[1].toLowerCase(), entity(a[2] ?? a[3] ?? a[4] ?? ''))
-    const tag = { name, attrs, at: m.index, end: start.lastIndex, closed: m[3] === '/' }
+    const tag = { name, attrs, at: m.index, end: next.lastIndex, closed: m[3] === '/' }
     tags.push(tag)
     if (name === 'script' || name === 'style') {
-      const end = src.toLowerCase().indexOf(`</${name}`, start.lastIndex)
-      const close = end < 0 ? src.length : end
-      ;(name === 'script' ? scripts : styles).push({ tag, attrs, text: html.slice(start.lastIndex, close), at: start.lastIndex, close })
-      start.lastIndex = close
+      const end = lower.indexOf(`</${name}`, next.lastIndex)
+      const close = end < 0 ? html.length : end
+      ;(name === 'script' ? scripts : styles).push({ tag, attrs, text: html.slice(next.lastIndex, close), at: next.lastIndex, close })
+      markup += html.slice(kept, next.lastIndex) + blank(html.slice(next.lastIndex, close))
+      kept = close
+      next.lastIndex = close
     }
   }
-  return { tags, scripts, styles }
+  return { tags, scripts, styles, markup: markup + html.slice(kept) }
 }
 
 /** The files a stylesheet loads: its `@import`s and every `url()`. */
@@ -91,6 +104,7 @@ const RUNTIME: [string, RegExp][] = [
   ['eval or new Function', /\beval\s*\(|\bnew\s+Function\s*\(/],
   ['storage', /\b(?:localStorage|sessionStorage|indexedDB)\b/],
   ['WebRTC', /\bRTCPeerConnection\b/],
+  ['a preconnect or dns-prefetch hint', /\b(?:preconnect|dns-prefetch)\b/],
 ]
 
 /** What a script loads while it runs, each kind once per line, `file` naming where it is. */

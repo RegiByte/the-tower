@@ -53,12 +53,30 @@ const whyNot = (a: Asset, carried: boolean) => {
     case 'available': return carried ? 'carried, but an HTML export inlines only images, fonts, media, stylesheets and classic scripts it names' : 'left out of this export'
     case 'missing': return a.reason ?? 'missing'
     case 'refused': return a.reason ?? 'the tower won’t read it'
-    case 'remote': return 'loads online: not in this file'
+    case 'remote': return 'loads nothing in this file'
     case 'outside': return a.ref.startsWith('/') ? 'a path from the tower’s root: not carried' : 'outside the page’s folder'
   }
 }
 
-const loadLine = (l: Load) => `${l.kind} in ${l.file === 'page' ? 'the page' : l.file}, line ${l.line}${l.kind === 'WebRTC' ? ': the one way an embedded page can still reach the network' : ''}`
+/** The kinds of runtime load that reach the network from an embedded page all the same: no policy or sandbox flag closes them. */
+const OPEN = new Set(['WebRTC', 'a preconnect or dns-prefetch hint'])
+
+const loadLine = (l: Load) => `${l.kind} in ${l.file === 'page' ? 'the page' : l.file}, line ${l.line}${OPEN.has(l.kind) ? ': can still reach the network' : ''}`
+
+/** A `<link>` that only hints the browser to open a connection ahead: it reaches the host it names whatever the policy says, and nothing offline needs it. */
+const HINT = /(?:^|\s)(?:preconnect|dns-prefetch)(?:\s|$)/i
+
+/**
+ * The block an `@import`'s conditions put around the sheet it imports: its `layer` or `layer(name)`, its `supports(…)`
+ * and its media list, as written after the address.
+ */
+const imported = (conditions: string, inner: string) => {
+  const m = /^(layer(?:\(\s*([^)]*?)\s*\))?)?\s*(?:supports\(((?:[^()]|\([^()]*\))*)\))?\s*([\s\S]*)$/i.exec(conditions.trim())!
+  const [, layer, name, supports, media] = m
+  const inMedia = media.trim() ? `@media ${media.trim()} {\n${inner}\n}` : inner
+  const inSupports = supports !== undefined ? `@supports (${supports.trim()}) {\n${inMedia}\n}` : inMedia
+  return layer ? `@layer${name ? ' ' + name : ''} {\n${inSupports}\n}` : inSupports
+}
 
 /** The bar the export writes at the top of an embedded page: what it lost, styled so the page's own CSS can't hide it. */
 const barOf = (lost: readonly string[], loads: readonly Load[]) => {
@@ -74,7 +92,8 @@ const barOf = (lost: readonly string[], loads: readonly Load[]) => {
  * names it plainly (a stylesheet as `<style>`, its `@import`s and `url()`s followed; a classic script as inline text,
  * a deferred one moved to the end of the body so it still runs after the page is parsed; an image, font or media file
  * as a `data:` address), the tower's own files the same way, and every other reference kept as written, which the
- * export's policy then blocks. What the page loses is listed, and written in a bar at the top of its body. The hashes
+ * export's policy then blocks. A hint to connect ahead (`preconnect`, `dns-prefetch`) is dropped, since it would reach its
+ * host whatever the policy says. What the page loses is listed, and written in a bar at the top of its body. The hashes
  * are of the scripts and handlers the embedded text holds, so the policy around it lets exactly those run.
  */
 export const embedPage = (page: Embeddable): Embedding => {
@@ -113,11 +132,11 @@ export const embedPage = (page: Embeddable): Embedding => {
     .replace(/@import\s+(?:url\(\s*)?["']?([^"')\s;]+)["']?\s*\)?\s*([^;]*);/g, (whole, ref: string, media: string) => {
       const found = take(from, ref, (type) => type === 'text/css')
       if (!found || seen.has(found.file)) return whole
-      const inner = css(found.text(), found.file, new Set([...seen, found.file]))
-      return media.trim() ? `@media ${media.trim()} {\n${inner}\n}` : inner
+      return imported(media, css(found.text(), found.file, new Set([...seen, found.file])))
     })
 
-  const { tags, scripts, styles } = tagsOf(html)
+  const { tags, scripts, styles, markup } = tagsOf(html)
+  const hints: string[] = []
   const edits: { at: number; end: number; text: string }[] = []
   const deferred: string[] = []
   const bodies = new Set([...scripts, ...styles].map((b) => b.tag))
@@ -140,6 +159,11 @@ export const embedPage = (page: Embeddable): Embedding => {
     if (tag.name === 'link') {
       const rel = tag.attrs.get('rel') ?? ''
       const href = tag.attrs.get('href')
+      if (HINT.test(rel)) {
+        hints.push(href ?? '<link rel="' + rel + '">')
+        edits.push({ at: tag.at, end: tag.end, text: '' })
+        continue
+      }
       if (href === undefined) continue
       if (/(?:^|\s)stylesheet(?:\s|$)/i.test(rel)) {
         const found = take(page.target, href, (type) => type === 'text/css')
@@ -175,18 +199,21 @@ export const embedPage = (page: Embeddable): Embedding => {
     if (changed) edits.push({ at: tag.at, end: tag.end, text: tagText({ ...tag, attrs }) })
   }
 
+  const handlers = tags.flatMap((t) => [...t.attrs].filter(([k, v]) => /^on[a-z]+$/.test(k) && /&[a-z][a-z0-9]*;?/i.test(v)).map(([k]) => `<${t.name} ${k}>`))
   const lost = [
     ...page.files.flatMap((a) => (a.state === 'available' && used.has(a.ref)) || (a.state === 'outside' && used.has(a.ref.replace(/[?#].*$/, '')))
       ? [] : [`${a.ref}: ${whyNot(a, page.carried.has(a.ref))}`]),
+    ...hints.map((href) => `${href}: a hint to connect ahead, dropped, since it would reach its host`),
+    ...handlers.map((h) => `the handler of ${h}: holds a character reference the export can't read, so it may not run`),
   ]
   const bar = barOf(lost, page.loads)
   const body = tags.find((t) => t.name === 'body')
-  const head = /<\/head\s*>/i.exec(html)
+  const head = /<\/head\s*>/i.exec(markup)
   const root = tags.find((t) => t.name === 'html')
   const doctype = /^\s*<!doctype[^>]*>/i.exec(html)
   const barAt = body ? body.end : head ? head.index + head[0].length : root ? root.end : doctype ? doctype[0].length : 0
   edits.push({ at: barAt, end: barAt, text: bar })
-  const bodyEnd = /<\/body\s*>/i.exec(html)
+  const bodyEnd = /<\/body\s*>/i.exec(markup)
   if (deferred.length) edits.push({ at: bodyEnd?.index ?? html.length, end: bodyEnd?.index ?? html.length, text: deferred.join('') })
 
   let out = ''

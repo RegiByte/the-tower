@@ -112,7 +112,7 @@ test('an embedded page has what it was given inlined where it names it, and ever
   assert.match(page.html, /<img src="data:image\/png;base64,QQ==" srcset="data:image\/png;base64,QQ== 1x, img\/b.png 2x">/, 'a file not carried keeps its reference')
   assert.match(page.html, /<a href="next.html">next<\/a><iframe src="inner.html">/, 'a link and a frame stay as written')
   assert.deepEqual(page.lost, [
-    'img/b.png: left out of this export', 'https://cdn.example/x.png: loads online: not in this file',
+    'img/b.png: left out of this export', 'https://cdn.example/x.png: loads nothing in this file',
     'inner.html: carried, but an HTML export inlines only images, fonts, media, stylesheets and classic scripts it names',
   ])
   assert.match(page.html, /<body><div role="note"[^>]*>.*This page is exported without 3 things it loads:/, 'the bar opens the body')
@@ -135,4 +135,36 @@ test('a page that loses nothing has no bar, and one with no body gets its bar af
   assert.equal(embedded('<p>hi</p>', [], []).html, '<p>hi</p>')
   const page = embedded('<!doctype html><head><title>t</title></head><p>hi</p>', [{ ref: 'x.png', state: 'missing' }], [])
   assert.match(page.html, /^<!doctype html><head><title>t<\/title><\/head><div role="note".*x\.png: missing.*<\/div><p>hi<\/p>$/)
+})
+
+test('a deferred script and the bar find the end tags the parser reads, never one in a script or a comment', () => {
+  const page = embedded('<html><head><script>const h = "</head>"</script></head><body><script>const t = "</body>"; go()</script><!-- </body> --><p>x</p><script src="late.js" defer></script></body></html>',
+    [{ ref: 'late.js', state: 'available' }, { ref: 'gone.png', state: 'missing' }], [['late.js', 'text/javascript', 'late()']])
+  assert.match(page.html, /<script>const t = "<\/body>"; go\(\)<\/script><!-- <\/body> --><p>x<\/p><script>late\(\)<\/script><\/body><\/html>$/)
+  const headless = embedded('<!doctype html><head><script>const h = "</head>"</script></head><p>x</p>', [{ ref: 'gone.png', state: 'missing' }], [])
+  assert.match(headless.html, /^<!doctype html><head><script>const h = "<\/head>"<\/script><\/head><div role="note"/)
+})
+
+test('a comment opener inside a script is the script\'s, so every script after it is still named', () => {
+  const page = embedded('<script>if (x <!-- y) {}</script><p>mid</p><!-- c --><script>two()</script>', [], [])
+  assert.deepEqual(page.scripts.toSorted(), [hashSource('if (x <!-- y) {}'), hashSource('two()')].toSorted())
+})
+
+test('an imported sheet keeps its layer, supports and media conditions', () => {
+  const page = embedded('<link rel="stylesheet" href="s.css">', [{ ref: 's.css', state: 'available' }, { ref: 't.css', state: 'available' }, { ref: 'u.css', state: 'available' }], [
+    ['s.css', 'text/css', '@import "t.css" layer(base);\n@import url(u.css) layer supports(display: grid) screen;'], ['t.css', 'text/css', 'p{color:red}'], ['u.css', 'text/css', 'q{}'],
+  ])
+  assert.match(page.html, /@layer base \{\np\{color:red\}\n\}/)
+  assert.match(page.html, /@layer \{\n@supports \(display: grid\) \{\n@media screen \{\nq\{\}\n\}\n\}\n\}/)
+})
+
+test('a hint to connect ahead is dropped and named, and a handler the export can\'t read is named', () => {
+  const page = embedded('<link rel="preconnect" href="https://fonts.example"><link rel="dns-prefetch" href="//cdn.example"><button onclick="say(\'a&hellip;\')">x</button>', [], [])
+  assert.doesNotMatch(page.html, /<link/)
+  assert.deepEqual(page.lost, [
+    'https://fonts.example: a hint to connect ahead, dropped, since it would reach its host',
+    '//cdn.example: a hint to connect ahead, dropped, since it would reach its host',
+    'the handler of <button onclick>: holds a character reference the export can\'t read, so it may not run',
+  ])
+  assert.deepEqual(loadsIn('l.rel = "preconnect"', 'page').map((l) => l.kind), ['a preconnect or dns-prefetch hint'])
 })
