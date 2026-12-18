@@ -161,6 +161,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `defaultLimits` | `/lib/board.js` | The default command's limits: the only ones in single-command mode. |
 | `defaultWhere` | `/lib/spawn.js` | Where a worker starts unless told: its own worktree when the floor cuts by default and can cut now, else the hub. |
 | `deleteAsk` | `/lib/view.js` | What a renderer asks before deleting an item: deleting is the user's, and a deleted item is gone for good. |
+| `designCss` | `/lib/design.js` | The stylesheet every tower page links first: the order of its cascade layers, the faces, and in the design's layer every token as a `--` variable and the shared components. |
 | `detailsOf` | `/lib/cards.js` | What a worker's header keeps out of sight until asked, as label and value: only what is known. |
 | `DiffFile` | `/lib/changes.js` | A changed file of a repo, as git's diff has it. |
 | `DiffLayout` | `/lib/changes.js` | How the Changes panel draws a file's diff: one column of lines, or the old side and the new side by side. |

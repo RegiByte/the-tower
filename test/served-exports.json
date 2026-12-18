@@ -1762,6 +1762,9 @@
     "/lib/design.js": {
       "runtime": "generic",
       "values": {
+        "designCss": {
+          "since": "2.97"
+        },
         "documentCss": {
           "since": "2.0"
         },
