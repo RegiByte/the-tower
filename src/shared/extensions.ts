@@ -532,7 +532,7 @@ export type StartCtx = {
   /**
    * Reads by qualified name (`tower/conversations/<id>`, `chime/rings/<project>`) what `call` reaches. A core read that
    * serves a file (`tower/shown/…`, `tower/shelf/…`, `tower/collection/…`) answers a text file's text as a string, and
-   * any other file as `ReadBytes` (@since 2.93; before, refused as `invalid`). @since 1.82
+   * any other file as `ReadBytes`, up to `READ_BYTES_LIMIT` (@since 2.93; before, refused as `invalid`). @since 1.82
    */
   read(read: string, params?: Record<string, string>, query?: Record<string, string>): Promise<unknown>
   /** Each capability it requires, and each it wants (`undefined` while missing), as functions. @since 1.82 */
@@ -610,8 +610,18 @@ export type StartCtx = {
  */
 export type Reduce = { init: unknown; step(state: any, fact: StreamFact): unknown }
 
-/** A file a core read serves, of a type that isn't text, as `ctx.read` answers it: its media type and its bytes. @since 2.93 */
+/**
+ * A file a core read serves, of a type that isn't text, as `ctx.read` answers it: its media type and its bytes, for a
+ * file of at most `READ_BYTES_LIMIT`. @since 2.93
+ */
 export type ReadBytes = { t: 'bytes'; type: string; bytes: Uint8Array }
+
+/**
+ * The most `ctx.read` answers of a file that isn't text, in bytes: 20 MB, the most the user lets an export take from one
+ * file. A larger one is refused as `invalid`, its size and this limit named; GET of the read's path serves it whole.
+ * @since 2.93
+ */
+export const READ_BYTES_LIMIT = 20 * 1024 * 1024
 
 /** What a verb's or read's handler gets: the ctx, whose calls carry the handler's caller with its verb in `within`. */
 export type CallCtx = StartCtx & {

@@ -90,6 +90,7 @@
 import { defineResource, type StartedResource } from 'braided'
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, statSync, type Stats as FileStats } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import http from 'node:http'
 import path from 'node:path'
 import type { Writable } from 'node:stream'
@@ -120,7 +121,7 @@ import { attachJob, attachShell } from '../shared/client.ts'
 import { jobsNow } from '../bridge/jobs.ts'
 import type { JobStream } from '../shared/jobs.ts'
 import { designCss, fonts } from '../shared/design.ts'
-import { MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated, type ReadBytes } from '../shared/extensions.ts'
+import { MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated, type ReadBytes, READ_BYTES_LIMIT } from '../shared/extensions.ts'
 import { bundledClient, clientSource, isBundledDir } from '../extensions.ts'
 import { fileVersions } from '../file-versions.ts'
 import { placedOn } from '../bridge/board.ts'
@@ -983,13 +984,20 @@ export const httpServer = defineResource({
 
     const isText = (type: string) => type.startsWith('text/') || TEXT_TYPES.has(type)
 
-    /** A read's reply as an extension takes it: a copy of the body, a text file's text as written, or any other file's bytes with its media type. */
-    const taken = (reply: ReadReply): unknown => {
+    /**
+     * A read's reply as an extension takes it: a copy of the body, a text file's text as written, or any other file's
+     * bytes with its media type, read without holding the tower and refused past `READ_BYTES_LIMIT`.
+     */
+    const taken = async (reply: ReadReply): Promise<unknown> => {
       if (reply.t === 'json') return JSON.parse(JSON.stringify(reply.body))
-      if (!statSync(reply.file, { throwIfNoEntry: false })?.isFile()) return apiError('not_found', `"${reply.file}" is not a file`)
+      const stat = statSync(reply.file, { throwIfNoEntry: false })
+      if (!stat?.isFile()) return apiError('not_found', `"${reply.file}" is not a file`)
       const type = mediaTypeOf(reply.file)
-      if (!isText(type)) return { t: 'bytes', type, bytes: new Uint8Array(readFileSync(reply.file)) } satisfies ReadBytes
-      return readFileSync(reply.file, 'utf8')
+      if (isText(type)) return readFileSync(reply.file, 'utf8')
+      const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
+      if (stat.size > READ_BYTES_LIMIT) return apiError('invalid', `"${reply.file}" holds ${mb(stat.size)}, past the ${mb(READ_BYTES_LIMIT)} ctx.read answers of a file that isn't text: GET of the read's path over HTTP serves it whole`)
+      const buf = await readFile(reply.file)
+      return { t: 'bytes', type, bytes: new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) } satisfies ReadBytes
     }
 
     const isMux = (name: string): name is keyof typeof TRANSPORT => Object.hasOwn(TRANSPORT, name)
@@ -1319,7 +1327,7 @@ export const httpServer = defineResource({
       const entry = READS.find((e): e is Extract<(typeof READS)[number], ApiRoute> => 'read' in e && e.read === name)
       if (!entry) return apiError('not_found', `The core has no read "${name}": \`tower api\` lists them`)
       try {
-        return taken(await answered(entry, params, query, caller))
+        return await taken(await answered(entry, params, query, caller))
       } catch (err) {
         return errorOf(err)
       }
