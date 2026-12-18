@@ -75,7 +75,8 @@ export const clockOf = (locale: string, zone: string) => {
 }
 type Clock = ReturnType<typeof clockOf>
 
-const SCRIPT = `for (const b of document.querySelectorAll('[data-copy-code]')) b.addEventListener('click', () => navigator.clipboard.writeText(b.closest('figure.code').querySelector('code').textContent))
+const SCRIPT = `document.documentElement.classList.add('js')
+for (const b of document.querySelectorAll('[data-copy-code]')) b.addEventListener('click', () => navigator.clipboard.writeText(b.closest('figure.code').querySelector('code').textContent))
 const nav = document.querySelector('nav.toc')
 const mark = () => {
   let id = ''
@@ -131,6 +132,7 @@ pre.plain { background: var(--sunk); padding: 8px 10px; border-radius: 4px; over
 .sheet { background: var(--panel); border: 1px solid var(--soft-line); border-radius: 10px; padding: 16px 20px; margin-top: 14px; }
 .doc img.inlined, .md img.inlined { max-width: 100%; height: auto; display: block; }
 .image-ref { display: inline-block; padding: 1px 8px; border: 1px dashed var(--line-strong); border-radius: 4px; color: var(--muted); font-size: .85em; }
+html:not(.js) [data-copy-code] { display: none; }
 @media (min-width: 1100px) {
   body { padding: 0 32px; grid-template-columns: 17rem minmax(0, var(--measure)); grid-template-rows: auto 1fr; grid-template-areas: "head main" "nav main"; column-gap: 48px; justify-content: center; }
   body > header { padding: 32px 0 20px; }
@@ -140,6 +142,11 @@ pre.plain { background: var(--sunk); padding: 8px 10px; border-radius: 4px; over
   nav.toc a { border: 0; padding: 6px 10px; }
   nav.toc .file { display: block; color: var(--muted); font-size: .75rem; font-weight: 400; margin-top: 1px; }
   .pane.wide { width: max(100%, min(72rem, calc(50vw + 10rem))); max-width: none; }
+}
+@media (min-width: 1800px) {
+  :root { --measure: 60rem; }
+  .md > :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) { max-width: 46rem; }
+  .pane.wide { width: max(100%, min(84rem, calc(50vw + 17rem))); }
 }
 @media print { nav.toc { display: none; } body { display: block; } .pane { display: block !important; } }
 `
