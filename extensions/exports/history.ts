@@ -1,5 +1,6 @@
 import type { Card } from '/lib/board.js'
 import type { Brief } from '/lib/brief.js'
+import { handleOf } from './files.ts'
 
 /** Each session owns only its own turns. Re-entering a conversation repeats the entire thread. */
 export const history = (briefs: Brief[], card: Pick<Card, 'hiredBy'>) => {
@@ -25,5 +26,9 @@ export const rowsOf = (entries: ReturnType<typeof history>) => entries.map(({ n,
   ...(turn.answer !== undefined && { answer: turn.answer }),
   words: turn.steps.flatMap((s) => s.t === 'text' ? [s.text] : []),
   tools: turn.steps.filter((s) => s.t === 'tool').length,
+  sent: turn.steps.filter((s) => s.t === 'sent').length,
   shown: turn.steps.filter((s) => s.t === 'shown').length,
+  showings: turn.steps.flatMap((s) => s.t === 'shown'
+    ? [{ kind: s.kind, target: s.target, ...(s.title !== undefined && { title: s.title }), ...(s.kind === 'file' && { handle: handleOf(s.target) }) }]
+    : []),
 }))
