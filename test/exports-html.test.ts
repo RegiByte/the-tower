@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { drawnRefs, EMBED_TOTAL_LIMIT, overTotal, placeOf, realInside, sniffed } from '../extensions/exports/assets.ts'
+import { documentOf, handleOf, shownIn } from '../extensions/exports/files.ts'
+import type { history } from '../extensions/exports/history.ts'
+import { html, reportHtml, safeToken, TOKEN_NAMES } from '../extensions/exports/html.ts'
+
+type History = ReturnType<typeof history>
+
+test('a token value is inlined only as a plain colour, font list or length', () => {
+  for (const ok of ['#1d2629', 'rgb(0 0 0 / 50%)', 'oklch(0.7 0.1 200)', 'color-mix(in oklab, red 40%, blue)', "'Inter', system-ui, sans-serif", '12px', '.5rem', 'transparent', "'Noto Sans JP', 'ヒラギノ角ゴ', 'Café Sans', sans-serif"])
+    assert.ok(safeToken(ok), ok)
+  for (const bad of ['url(https://x.test/a.png)', 'red; background: url(x)', '@import "x"', 'red } body { color: red', '\\75 rl(x)', 'expression(alert(1))', '0 1px 0 #0000000d', "'Café\\'s', serif", "'ヒラギノ'; color: red", "'a\"b'"])
+    assert.ok(!safeToken(bad), bad)
+  assert.ok(TOKEN_NAMES.has('ink') && TOKEN_NAMES.has('panel-2') && TOKEN_NAMES.has('ui'))
+  assert.ok(!TOKEN_NAMES.has('shadow'), 'a shadow is no colour')
+})
+
+test('a report reaches only the images the shown read serves beside or below it', () => {
+  const report = '/lab/reports/audit.md'
+  assert.deepEqual(placeOf(report, './diff.png'), { t: 'file', file: '/lab/reports/diff.png' })
+  assert.deepEqual(placeOf(report, 'img/a%20b.png?v=2'), { t: 'file', file: '/lab/reports/img/a b.png' })
+  assert.deepEqual(placeOf(report, 'https://x.test/a.png'), { t: 'remote' })
+  for (const ref of ['../secret.png', '/abs/a.png', '.hidden/a.png', 'notes.txt', 'img/../../a.png'])
+    assert.deepEqual(placeOf(report, ref), { t: 'outside' }, ref)
+  assert.deepEqual(placeOf(report, '%E0%A4%A.png'), { t: 'missing' })
+  assert.deepEqual(placeOf(report, 'logo.svg'), { t: 'refused' }, 'svg can hold script')
+  assert.deepEqual(placeOf('/lab/reports/audit.markdown', './diff.png'), { t: 'outside' }, 'the shown read serves images beside .md only')
+})
+
+const REPORT = '/lab/reports/audit.md'
+const TEXT = '# Audit\n\n![diff](./diff.png) and ![gone](./gone.png)\n\n```md\n![in code](./diff.png)\n```\n'
+
+const selected = [{
+  n: 2, session: 's1', conversation: 'c1',
+  turn: {
+    startedAt: 1000, answeredAt: 2000, prompt: 'Audit <b>it</b>', answer: 'Done.',
+    steps: [{ t: 'shown', kind: 'file', target: REPORT, title: 'Escaping audit', at: 1500 }],
+  },
+}] as unknown as History
+
+const exported = (inlined: ReadonlyMap<string, ReadonlyMap<string, string>>) => {
+  const [shown] = shownIn(selected, new Map([[REPORT, 'audit.md']]), new Map([[REPORT, 1500]]))
+  const document = documentOf(shown, { modifiedAt: 1400, size: TEXT.length, text: TEXT })
+  return html({
+    callsign: 'JANK-22', selected, include: new Set(['prompts', 'answers']), chosen: [{ document, text: TEXT }], images: new Map(),
+    assets: { [document.handle]: [{ ref: './diff.png', state: 'available', size: 4 }, { ref: './gone.png', state: 'missing' }] },
+    inlined, markdown: '# md\n', markdownName: 'JANK-22-s1.md', scheme: 'light', tokens: {},
+  })
+}
+
+test('an HTML export draws the Brief, a tab per document by its title, and the Markdown', () => {
+  const h = handleOf(REPORT)
+  const page = exported(new Map())
+  const tabs = /<nav class="tabs"[^>]*>(.*?)<\/nav>/s.exec(page)![1]
+  assert.deepEqual([...tabs.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]), ['brief', 'doc-' + h, 'markdown'])
+  assert.match(tabs, /Escaping audit <span class="hint">· audit\.md<\/span>/)
+  assert.match(page, new RegExp(`<p class="shown">Shown: <a href="#doc-${h}">Escaping audit`))
+  assert.match(page, /<a href="#turn-2">Back to turn 2<\/a>/)
+  assert.match(page, /Audit &lt;b&gt;it&lt;\/b&gt;/)
+  assert.doesNotMatch(page, /\/lab\//, 'no path')
+  assert.doesNotMatch(page, /<img/, 'no image until one is chosen')
+  assert.match(page, /<span class="image-ref">Image “diff” · <code>\.\/diff\.png<\/code> · not included<\/span>/)
+  assert.ok(page.includes(`base64,${Buffer.from('# md\n').toString('base64')}`))
+})
+
+test('a chosen image is drawn in place of its ref, never inside code', () => {
+  const h = handleOf(REPORT)
+  const page = exported(new Map([[h, new Map([['./diff.png', 'data:image/png;base64,AAAA']])]]))
+  assert.equal(page.match(/<img class="inlined" src="data:image\/png;base64,AAAA" alt="diff">/g)?.length, 1)
+  assert.match(/<pre>(.*?)<\/pre>/s.exec(page)![1], /in code.*\.\/diff\.png/)
+  assert.match(page, /<span class="image-ref">Image “gone” · <code>\.\/gone\.png<\/code> · missing<\/span>/)
+  assert.doesNotMatch(page, /href="\.\/gone\.png"|!<a/, 'an image is never a stray mark and a link')
+  assert.doesNotMatch(page, /Image “diff”/)
+})
+
+test('an HTML export embeds at most its total, naming the largest images past it', () => {
+  const mb = 1024 * 1024
+  assert.equal(overTotal([{ name: 'a', size: 20 * mb }, { name: 'b', size: 20 * mb }, { name: 'c', size: 10 * mb }]), undefined)
+  assert.equal(EMBED_TOTAL_LIMIT, 50 * mb)
+  const refused = overTotal([{ name: 'small', size: mb }, { name: 'a', size: 20 * mb }, { name: 'b', size: 19 * mb }, { name: 'c', size: 18 * mb }])!
+  assert.match(refused, /hold 58\.0 MB, more than the 50 MB/)
+  assert.match(refused, /The largest: a, 20\.0 MB; b, 19\.0 MB; c, 18\.0 MB\./)
+  assert.doesNotMatch(refused, /small/)
+})
+
+test('an image is inlined only when its first bytes are the image its name says', () => {
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0])
+  assert.equal(sniffed(png), 'image/png')
+  assert.equal(sniffed(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), 'image/jpeg')
+  assert.equal(sniffed(Buffer.from('GIF89a..')), 'image/gif')
+  assert.equal(sniffed(Buffer.from('RIFF\0\0\0\0WEBPVP8 ')), 'image/webp')
+  assert.equal(sniffed(Buffer.from('\0\0\0\x1cftypavif')), 'image/avif')
+  for (const other of ['-----BEGIN OPENSSH PRIVATE KEY-----', '<svg xmlns="http://www.w3.org/2000/svg">', '<?xml version="1.0"?>', ''])
+    assert.equal(sniffed(Buffer.from(other)), undefined, other)
+})
+
+test('a report draws and lists the same images: references and angled destinations too, never inside a tag', () => {
+  const text = '![diagram][d] and ![spaced](<a b.png>)\n\n[l](https://x.test "t ![i](i.png) post") `![code](c.png)`\n\n[d]: ./d.png\n'
+  assert.deepEqual(drawnRefs(text), ['./d.png', 'a b.png', 'i.png'])
+  const page = reportHtml(text, new Map([['./d.png', 'data:image/png;base64,AAAA']]), [{ ref: 'a b.png', state: 'missing' }])
+  assert.match(page, /<img class="inlined" src="data:image\/png;base64,AAAA" alt="diagram">/)
+  assert.match(page, /Image “spaced” · <code>a b\.png<\/code> · missing/)
+  assert.match(page, /<a href="https:\/\/x\.test" title="t  post"[^>]*>l<\/a>/, 'a placeholder in a title is dropped')
+  assert.match(page, /<code>!\[code\]\(c\.png\)<\/code>/)
+  assert.doesNotMatch(page, /!<a|&#33;|\uE000/)
+})
+
+test('an image a report points at is embedded only as a regular file inside the report\'s real folder', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'exports-'))
+  try {
+    const dir = path.join(root, 'reports'), report = path.join(dir, 'r.md')
+    await mkdir(path.join(dir, 'img'), { recursive: true })
+    await writeFile(report, '# r\n')
+    await writeFile(path.join(dir, 'img', 'a.png'), 'x')
+    await writeFile(path.join(root, 'secret.txt'), 'x')
+    await symlink(path.join(root, 'secret.txt'), path.join(dir, 'out.png'))
+    await symlink(path.join(dir, 'loop.png'), path.join(dir, 'loop.png'))
+    await symlink(path.join(dir, 'img'), path.join(dir, 'dir.png'))
+    assert.equal(await realInside(report, path.join(dir, 'img', 'a.png')), true)
+    assert.equal(await realInside(report, path.join(dir, 'gone.png')), undefined)
+    assert.equal(await realInside(report, path.join(dir, 'out.png')), false, 'a link out of the folder')
+    assert.equal(await realInside(report, path.join(dir, 'loop.png')), false, 'a link loop')
+    assert.equal(await realInside(report, path.join(dir, 'dir.png')), false, 'a folder')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
