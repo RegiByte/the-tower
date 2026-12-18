@@ -63,19 +63,31 @@ const isolated = (text: string) => {
   })
 }
 
-/** Nested code loses list indentation and quote prefixes during lexing. Tag each escaped character by
- * its source offset so it can be restored inside code without matching a second copy in the prose. */
+/**
+ * Words as an export writes them: raw HTML and images escaped, so nothing loads or runs, code left as written. A `<`
+ * that opens a link's `<…>` destination stays, so the link is read as written and checked as any other.
+ *
+ * Nested code loses list indentation and quote prefixes during lexing. Tag each escaped character by its source offset
+ * so it can be restored inside code without matching a second copy in the prose.
+ */
 export const message = (text: string) => {
-  const tagged = text.replaceAll('\0', '\uFFFD').replace(/<|!(?=\[)/g, (ch, at) => (ch === '<' ? '&lt;' : '&#33;') + '\0' + at + '\0')
+  const tagged = text.replaceAll('\0', '\uFFFD').replace(/((?<=\]\([ \t]*|\]:[ \t]*)<)|<|!(?=\[)/g,
+    (ch, opens: string | undefined, at: number) => (opens ? '<' : ch === '<' ? '&lt;' : '&#33;') + '\0' + at + '\0')
   const tokens = parser.lexer(tagged)
   const code = inCode(tagged)
+  const destinations = new Set<string>()
+  parser.walkTokens(tokens, (token) => {
+    const at = (token.type === 'link' || token.type === 'image' || token.type === 'def') && /^\0(\d+)\0/.exec(token.href)
+    if (at) destinations.add(at[1])
+  })
   const body = tokens.map((token) => {
     if (token.type !== 'code') return token.raw
     // Close even a partial code block before the next speaker.
     const language = token.lang?.match(/^[a-zA-Z0-9_+#.-]+/)?.[0] ?? ''
     return '\n\n' + fenced(token.text, language) + '\n\n'
   }).join('').trimEnd()
-  return isolated(body.replace(/(&lt;|&#33;)\0(\d+)\0/g, (_, entity, at) => code.has(at) ? text[Number(at)] : entity))
+  return isolated(body.replace(/(&lt;|&#33;|<)\0(\d+)\0/g, (_, entity, at) =>
+    code.has(at) || destinations.has(at) ? text[Number(at)] : entity === '<' ? '&lt;' : entity))
 }
 
 const anchorOf = (handle: string) => 'doc-' + handle
