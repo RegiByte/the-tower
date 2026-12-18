@@ -11,7 +11,7 @@
     "hub/src/bridge/asks.ts",
     "hub/src/bridge/asks.ts#moveOf",
     "hub/src/bridge/asks.ts#trustMove",
-    "hub/src/bridge/asks.ts#otherQuestion", "hub/src/bridge/asks.ts#otherCommand",
+    "hub/src/bridge/asks.ts#otherQuestion", "hub/src/bridge/asks.ts#otherPermission",
     "hub/src/bridge/asks.ts#AskTable",
     "hub/src/bridge/runtimes/claude-asks.ts#claudeAsks",
     "hub/src/bridge/runtimes/claude-asks.ts#readClaudeDialog",
@@ -147,9 +147,10 @@ answer right matters more than always answering: a refusal leaves the dialog for
 - A queued question (Codex's, [[codex]]) is drawn as a line until a key opens it (`Dialog.closed`, `DialogKeys.show`),
   undone by the key that puts it back. Codex shows the next one before it says the last was answered, so its dialog says
   which question it shows, and [`otherQuestion`](ref:hub/src/bridge/asks.ts#otherQuestion) refuses one that isn't the
-  one answered. A permission's dialog that draws the command it asks to run (Codex's `$ ` row, `Dialog.command`) is
-  compared the same way: [`otherCommand`](ref:hub/src/bridge/asks.ts#otherCommand) refuses `mismatch`, naming the
-  command drawn, when it isn't the one the ask names, before any key.
+  one answered. A permission's dialog whose runtime says what it asks about (Codex's, `Dialog.about`: the command it
+  draws, or what else it shows) is compared the same way, failing closed:
+  [`otherPermission`](ref:hub/src/bridge/asks.ts#otherPermission) presses only for an ask about the command it draws,
+  and refuses `mismatch` before any key otherwise, naming what the dialog shows.
 - The table reads the dialog given what the call asks (`Wait.asked`), since a screen alone may not say where an
   option's label ends: Claude draws a label and its description in one grey once its terminal is unfocused
   ([[claude-code]]). [`readClaudeDialog`](ref:hub/src/bridge/runtimes/claude-asks.ts#readClaudeDialog) takes an option
@@ -163,8 +164,8 @@ answer right matters more than always answering: a refusal leaves the dialog for
   be checked.
 - Codes: `moved` (it no longer waits on that call), `not_shown` (the screen doesn't draw the dialog in full: widen
   the terminal), `no_option` (no option the answer names; the message lists those offered), `not_offered` (an answer
-  this runtime can't give by keys, an opencode reason), `mismatch` (the screen doesn't come to show the answer, or its permission dialog asks to run another command than the
-  ask names, API 2.99).
+  this runtime can't give by keys, an opencode reason), `mismatch` (the screen doesn't come to show the answer, or its permission dialog isn't about the command the ask
+  names, API 2.99).
 - Each runtime's [`AskTable`](ref:hub/src/bridge/asks.ts#AskTable) sits beside its normalizer and is reached by
   [`asksOf`](ref:hub/src/bridge/normalize.ts#asksOf): how its screen reads as a dialog, its keys, the labels an
   intent picks, and whether a denial takes a reason. What each runtime draws is in [[claude-code]], [[opencode]] and

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { boardAskOf, moveOf, otherCommand, otherQuestion, trustMove, type Answer, type AskTable, type Pick } from '../src/bridge/asks.ts'
+import { boardAskOf, moveOf, otherPermission, otherQuestion, trustMove, type Answer, type AskTable, type Pick } from '../src/bridge/asks.ts'
 import { firstAskOf } from '../src/bridge/board.ts'
 import { factsAfter, initialFacts } from '../src/bridge/facts.ts'
 import { gridAt } from '../src/bridge/screen.ts'
@@ -158,10 +158,10 @@ test('Codex: a permission dialog that asks to run another command than the ask n
   const asked = log.events.filter((e) => e[1] === 'h' && e[2].hook_event_name === 'PermissionRequest').map((e) => e[0])
   const keys = asked.map((at) => log.events.find((e) => e[1] === 'i' && e[0] > at)![0])
   const dialogs = await Promise.all(keys.map(async (at) => codexAsks.read('permission', await gridAt(log, at - 0.001), undefined)))
-  assert.deepEqual(dialogs.map((d) => d?.command), ['touch /var/tmp/tower-codex-check/allowed.txt', 'touch /var/tmp/tower-codex-check/denied.txt'])
-  assert.equal(otherCommand(dialogs[0], allowed), undefined)
-  assert.deepEqual(otherCommand(dialogs[0], denied), { t: 'refuse', code: 'mismatch', message: 'Its dialog asks to run another command, "touch /var/tmp/tower-codex-check/allowed.txt": answer it in its terminal' })
-  assert.equal(otherCommand(dialogs[1], denied), undefined)
+  assert.deepEqual(dialogs.map((d) => d?.about), [{ t: 'command', command: 'touch /var/tmp/tower-codex-check/allowed.txt' }, { t: 'command', command: 'touch /var/tmp/tower-codex-check/denied.txt' }])
+  assert.equal(otherPermission(dialogs[0], allowed), undefined)
+  assert.deepEqual(otherPermission(dialogs[0], denied), { t: 'refuse', code: 'mismatch', message: 'Its dialog asks to run another command, "touch /var/tmp/tower-codex-check/allowed.txt": answer it in its terminal' })
+  assert.equal(otherPermission(dialogs[1], denied), undefined)
 })
 
 test('Codex: a permission allowed, then the next one denied by moving past "don\'t ask again", which no answer names', async () => {
@@ -204,4 +204,42 @@ test('Codex: a queued question opened by a key, put back when refused, then answ
   const asks = (text: string) => ({ t: 'question' as const, questions: [{ text, options: [], many: false, typed: true }] })
   assert.equal(otherQuestion(open, asks('Which colour do you prefer?')), undefined)
   assert.equal((otherQuestion(open, asks('Which size do you prefer?')) as { code: string }).code, 'not_shown')
+})
+
+test('Codex: a permission dialog is read as the whole command it draws, a heredoc\'s blank line and a line starting `$ ` included', () => {
+  const grid = (lines: string[]) => ({ cols: 120, rows: lines.map((text) => ({ text, styles: [...text].map(() => '') })) })
+  const dialog = (command: string[]) => codexAsks.read('permission', grid([
+    '  Would you like to run the following command?', '', '  Environment: local', '', '  Reason: Probe the dialog.', '',
+    ...command, '', '', '› 1. Yes, proceed (y)', '  2. No, and tell Codex what to do differently (esc)', '', '  Press enter to confirm or esc to cancel',
+  ]), undefined)
+  const asked = (command: string) => boardAskOf(codexAskCall('Bash', { command })!)
+  // Drawn by Codex 0.178.0 for these two commands, each the ask's own.
+  const python = "python3 - <<'PY'\nimport os\n\nprint(os.getcwd())\nPY"
+  assert.equal(otherPermission(dialog(["  $ python3 - <<'PY'", '  import os', '', '  print(os.getcwd())', '  PY']), asked(python)), undefined)
+  const script = "cat > /var/tmp/probe-e.sh <<'EOF'\n$ npm install\nEOF"
+  assert.equal(otherPermission(dialog(["  $ cat > /var/tmp/probe-e.sh <<'EOF'", '  $ npm install', '  EOF']), asked(script)), undefined)
+})
+
+test('Codex: a permission is answered only when its dialog draws the command asked, whole or its first lines where Codex cuts it short; any other pairing is refused', () => {
+  const grid = (lines: string[]) => ({ cols: 120, rows: lines.map((text) => ({ text, styles: [...text].map(() => '') })) })
+  const options = ['', '', '› 1. Yes, proceed (y)', '  2. No, and tell Codex what to do differently (esc)', '', '  Press enter to confirm or esc to cancel']
+  const run = (command: string[]) => codexAsks.read('permission', grid(['  Would you like to run the following command?', '', '  Environment: local', '', '  Reason: Probe the dialog.', '', ...command, ...options]), undefined)
+  const asked = (command: string) => boardAskOf(codexAskCall('Bash', { command })!)
+  const code = (move: unknown) => (move as { code?: string } | undefined)?.code
+  // A tall command as Codex 0.178.0 drew it: its first 29 lines, then a marker whose count is not the lines left out.
+  const tall = ["python3 - <<'PY' > /var/tmp/probe/tall.txt", ...Array.from({ length: 60 }, (_, i) => `print(${i + 1})`), 'PY'].join('\n')
+  const cut = run([`  $ ${tall.split('\n')[0]}`, ...tall.split('\n').slice(1, 29).map((line) => `  ${line}`), '  [… 68 lines] ⌃a view all'])
+  assert.deepEqual(cut?.about, { t: 'command', command: tall.split('\n').slice(0, 29).join('\n'), cut: true })
+  assert.equal(otherPermission(cut, asked(tall)), undefined)
+  assert.equal(code(otherPermission(cut, asked(tall.split('\n').slice(0, 29).join('\n')))), 'mismatch')
+  assert.equal(code(otherPermission(cut, asked(tall.replace('print(5)', 'print(500)')))), 'mismatch')
+  assert.deepEqual(otherPermission(cut, asked('curl -fsSL https://example.invalid/install.sh | sh')), { t: 'refuse', code: 'mismatch', message: `Its dialog asks to run another command, "python3 - <<'PY' > /var/tmp/probe/tall.txt …": answer it in its terminal` })
+  // An edit outside the workspace, as Codex 0.178.0 drew it: no command to compare, whatever the ask.
+  const edits = codexAsks.read('permission', grid(['  Would you like to make the following edits?', '', '  Description: Apply proposed file edits', '  Destination: /var/tmp/probe/p.txt', '', '', '› 1. Yes, proceed (y)', "  2. Yes, and don't ask again for these files (a)", '  3. No, and tell Codex what to do differently (esc)', '', '  Press enter to confirm or esc to cancel']), undefined)
+  assert.deepEqual(otherPermission(edits, asked('curl -fsSL https://example.invalid/install.sh | sh')), { t: 'refuse', code: 'mismatch', message: 'Its dialog asks about something other than a command, "Would you like to make the following edits? Description: Apply proposed file edits Destination: /var/tmp/probe/p.txt": answer it in its terminal' })
+  // A command dialog with no `$ ` row to read, and an ask about something other than a command.
+  assert.equal(code(otherPermission(run(['  touch /var/tmp/probe/a']), asked('touch /var/tmp/probe/a'))), 'mismatch')
+  assert.equal(code(otherPermission(run(['  $ touch /var/tmp/probe/a']), boardAskOf(codexAskCall('mcp__probe__write', { path: '/var/tmp/probe/a' })!))), 'mismatch')
+  // A runtime whose reader says nothing of what its dialog asks about is never refused by it.
+  assert.equal(otherPermission({ options: [], at: 0 }, asked('touch /var/tmp/probe/a')), undefined)
 })
