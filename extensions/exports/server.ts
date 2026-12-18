@@ -127,12 +127,9 @@ const shownOf = (result: { entries: ReturnType<typeof history>; selected: Return
   return shownIn(result.selected, placesOf([...last.keys()], homedir()), last)
 }
 
-const size = (bytes: number) => bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`
-
 const documentLine = (d: Document) =>
   [`${d.handle}  ${d.where}  ${d.kind}  ${d.state === 'changed' ? 'changed (modified after it was shown)' : d.state}${d.selectable || d.state === 'missing' || d.state === 'unreadable' ? '' : ' (not exportable yet)'}`,
-    `   shown ${d.showings.length}× · turns ${[...new Set(d.showings.map((s) => s.n))].join(', ')}${d.size === undefined ? '' : ' · ' + size(d.size)}${d.titles.length ? ' · ' + d.titles.map(excerpt).join(' / ') : ''}`,
-    ...(d.dependencies?.length ? [`   relative images, not included: ${d.dependencies.join(', ')}`] : []),
+    `   shown ${d.showings.length}× · turns ${[...new Set(d.showings.map((s) => s.n))].join(', ')}${d.titles.length ? ' · ' + d.titles.map(excerpt).join(' / ') : ''}`,
     ...(d.problem ? [`   ${d.problem}`] : [])]
 
 const documents = async (input: Selection, ctx: CallCtx) => {

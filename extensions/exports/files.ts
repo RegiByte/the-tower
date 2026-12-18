@@ -80,7 +80,7 @@ export const placesOf = (targets: string[], home: string): Map<string, string> =
       const tail = own.slice(-depth).join('/')
       if (!others.some((o) => o.slice(-depth).join('/') === tail)) return [target, tail]
     }
-    return [target, (ceiling === atHome ? '~/' : './') + own.slice(ceiling).join('/')]
+    return [target, (atHome > 0 && ceiling === atHome ? '~/' : './') + own.slice(ceiling).join('/')]
   }))
 }
 
