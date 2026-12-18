@@ -74,8 +74,8 @@ export type Load = { kind: string; file: string; line: number }
 export type Loads = Record<string, Load[]>
 /** The addresses elsewhere each chosen page loads when an HTML export is opened, by the page's handle: none in any other format. */
 export type Online = Record<string, string[]>
-/** Why a chosen page that the request names neither way goes without its files, by its handle: they don't fit beside what the export carries already. */
-export type Left = Record<string, 'too-large'>
+/** Why a chosen page that the request names neither way goes without its files, by its handle: they don't fit beside what the export carries already, within `limit` bytes in all. */
+export type Left = Record<string, { reason: 'too-large'; limit: number }>
 /** What the picker reads of a shown document: its kind, which turns showed it, and whether it can travel. */
 export type Shown = { handle: string; kind: string; selectable: boolean; showings: { n: number }[] }
 

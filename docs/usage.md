@@ -368,7 +368,7 @@ A page's files go along unless they don't fit: the export takes the chosen pages
 carries each one's files while what it carries in all, counting what `--assets` already takes, stays within 50 MB. A
 file a page can't carry (missing, refused, elsewhere) is lost whether or not the rest go, so it holds none of them
 back. The reply's `included` lists the reports and pages whose files go, and `left` names each page left out by default
-with why (`too-large`). `--alone <page handles>` leaves a page's files out, and `--assets <page handles>` takes them
+with why (`{ reason: "too-large", limit }`, the limit in bytes). `--alone <page handles>` leaves a page's files out, and `--assets <page handles>` takes them
 whatever the default says. Before exports 1.10 a page went alone unless `--assets` named it. Images and other binary files are carried byte for byte. The tower
 reads a page, a stylesheet, a script, JSON or an SVG as UTF-8 text, so one in another encoding (an older page saved as
 windows-1252) can't be carried exactly: such a file is refused with that reason, and such a page is refused for a ZIP

@@ -354,8 +354,8 @@ const htmlMissed = (online: readonly string[]) => (a: Asset): Missed | undefined
     : a.state === 'remote' ? { why: online.includes(a.ref) ? 'loads online' : 'loads nothing in this file', lost: false } : zipMissed(a)
 
 /** Why a page's files are off until Include is pressed, by why the tower left them. */
-const LEFT: Record<Left[string], string> = {
-  'too-large': 'Off: doesn’t fit in the 50 MB an export carries in all',
+const LEFT: Record<Left[string]['reason'], (left: Left[string]) => string> = {
+  'too-large': ({ limit }) => `Off: doesn’t fit in the ${limit / 1024 / 1024} MB an export carries in all`,
 }
 
 /** The hosts an HTML export's pages load from when it is opened, in the order first listed. */
@@ -383,7 +383,7 @@ const filesHtml = (d: Document, files: Asset[], loads: Load[], missed: (a: Asset
     : ''
   const carriable = files.filter((a) => a.state === 'available').length
   const count = page ? (carriable ? plural(carriable, 'file') : 'No files to carry') : plural(files.length, 'image')
-  const off = takes && can && !on && left ? `<span class="gone">${LEFT[left]}</span>` : ''
+  const off = takes && can && !on && left ? `<span class="gone">${esc(LEFT[left.reason](left))}</span>` : ''
   return `<div class="images"><span>${count}${size}</span>${gone}${running}${off}${toggle}</div>`
 }
 
