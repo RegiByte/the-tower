@@ -7,7 +7,8 @@
  * has no `if:` (the install, `npm ci`, is skipped: run it first in a fresh worktree). A step added to the job runs here
  * with no change to this script. What CI does only for a pull request, and the Swift typecheck of `apps/macos`
  * (`xcrun swiftc -typecheck -swift-version 5 apps/macos/Sources/*.swift`, which CI runs on a Mac only when that
- * folder changed), is not run: run the Swift one yourself after such a change.
+ * folder changed), is not run: run the Swift one yourself after such a change. Nor is the `lib-ui` job, which CI lets
+ * fail: a step here stops the check, so it would block what CI only warns about (`npm run tool:lib-ui -- chrome`).
  *
  * The step that proves the tree is as committed fails while you have uncommitted work: commit, then run the check.
  */

@@ -244,7 +244,8 @@ a door for agents (`window.playground`); a sandbox serves it at `/r/playground/`
 morph proof: [`tool:lib-ui`](ref:hub/scripts/lib-ui-check.ts) serves the playground alone (the default look, no tower)
 and runs its menu, combobox, split, popover, toolbar, collapsible, escape-out, menu-in-dialog, toasts, choice, tabs, markdown-editor and defined scenes' steps, the
 page redrawn every 100 ms while typing and while open, a check failing when it finds nothing drawn to check, in Chrome
-and WebKit, on every SDK bump, which is its own commit with the pins exact.
+and WebKit, on every SDK bump, which is its own commit with the pins exact. CI runs its Chrome half on every pull
+request as the `lib-ui` job, allowed to fail so it warns without blocking a merge; WebKit needs a Mac and is run by hand.
 
 The SDK's own docs and skill ship in `node_modules` at the pinned version (AGENTS.md says where); their rules on
 tests, JSDoc and agent-readiness yield to PRINCIPLES.md. Not yet tried: a touch device's long press, VoiceOver, the
