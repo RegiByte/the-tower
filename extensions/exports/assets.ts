@@ -22,8 +22,8 @@ export const imageRefs = (text: string): string[] => {
   return [...found]
 }
 
-/** An image as words draw it: its alt and ref as written. */
-export type Image = { alt: string; ref: string }
+/** An image as words draw it: its alt and ref as written, and the escaped text that stood for it. */
+export type Image = { alt: string; ref: string; source: string }
 
 /** Text `message` escaped, as it reads: an image's alt and ref are read again from it. */
 const unescaped = (s: string) => s.replace(/&lt;/g, '<').replace(/&#33;/g, '!')
@@ -52,9 +52,10 @@ export const scanned = (text: string) => {
     const fromAngled = angled === rest ? undefined : imageAt('!' + angled)
     const token = fromAngled ?? imageAt('!' + rest)
     if (token) {
-      out += `\uE000${images.push({ alt: unescaped(token.text), ref: unescaped(token.href) }) - 1}\uE001`
       // The token's raw starts with the `!` standing for `&#33;`, four characters shorter, and a `<` it read for `&lt;` is three.
-      i = at + 4 + token.raw.length + (fromAngled ? 3 : 0)
+      const end = at + 4 + token.raw.length + (fromAngled ? 3 : 0)
+      out += `\uE000${images.push({ alt: unescaped(token.text), ref: unescaped(token.href), source: escaped.slice(at, end) }) - 1}\uE001`
+      i = end
     } else {
       out += '&#33;['
       i = at + 6
@@ -90,7 +91,7 @@ export const placeOf = (report: string, ref: string): { t: 'file'; file: string 
   return SUPPORTED.test(file) ? { t: 'file', file } : { t: 'refused' }
 }
 
-/** The most an HTML export embeds in all, chosen images and a report's images together; one file holds at most `READ_BYTES_LIMIT`. */
+/** The most an HTML export embeds, or a ZIP carries, in all: chosen files and a report's images together; one file holds at most `READ_BYTES_LIMIT`. */
 export const EMBED_TOTAL_LIMIT = 50 * 1024 * 1024
 
 const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1) + ' MB'
@@ -100,7 +101,7 @@ export const overTotal = (items: { name: string; size: number }[]) => {
   const total = items.reduce((sum, i) => sum + i.size, 0)
   if (total <= EMBED_TOTAL_LIMIT) return undefined
   const largest = items.toSorted((a, b) => b.size - a.size).slice(0, 3).map((i) => `${i.name}, ${mb(i.size)}`)
-  return `The images this export would embed hold ${mb(total)}, more than the ${EMBED_TOTAL_LIMIT / 1024 / 1024} MB an HTML export embeds in all. The largest: ${largest.join('; ')}. Choose fewer images, or leave a report's images out.`
+  return `The files this export would carry hold ${mb(total)}, more than the ${EMBED_TOTAL_LIMIT / 1024 / 1024} MB an export carries in all. The largest: ${largest.join('; ')}. Choose fewer files, or leave a report's images out.`
 }
 
 const startsWith = (bytes: Uint8Array, at: number, sig: number[] | string) =>

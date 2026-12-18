@@ -10,7 +10,7 @@ import { loop, timers } from '/lib/machine.js'
 import { copyText, ICON, morphPanel } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import type { rowsOf } from '../history.ts'
-import { picker, runsOf, tally, PARTS, type Asset, type Assets, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
+import { picker, runsOf, tally, PARTS, type Asset, type Assets, type Bundle, type BundleRequest, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
 
 type Rows = ReturnType<typeof rowsOf>
 type Row = Rows[number]
@@ -41,7 +41,18 @@ const FIRST: Part[] = ['prompts', 'words', 'answers']
 const FORMAT: Record<Format, { name: string; type: string }> = {
   markdown: { name: 'Markdown', type: 'text/markdown;charset=utf-8' },
   html: { name: 'HTML', type: 'text/html;charset=utf-8' },
+  zip: { name: 'ZIP', type: 'application/zip' },
 }
+
+/** A size as the picker says it, to a tenth of the unit. */
+const sizeOf = (bytes: number) => bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
+
+/** A ZIP's request as the `exports/zip` read's query: every value a string, a field left out absent. */
+const zipQuery = (input: BundleRequest & { seal?: string; at: number }) =>
+  new URLSearchParams(Object.entries(input).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]]))).toString()
+
+/** A ZIP preview's contents, said before Save: its text, how many files go with it, and the archive's size. */
+const contentsOf = (bundle: Bundle) => `session.md and ${plural(bundle.files.length - 1, 'file')} · ${sizeOf(bundle.size)}`
 
 /** Where `tower.store` keeps the format the viewer last chose, which the picker opens in. */
 const FORMAT_KEY = 'exports.format'
@@ -312,15 +323,17 @@ const UNAVAILABLE: Record<Exclude<Asset['state'], 'available'>, string> = {
 
 /**
  * A chosen Markdown report's images under its card, as the preview listed them: how many, each that can't go along
- * named with why, and in HTML a toggle that takes the rest along.
+ * named with why, and in HTML or a ZIP how much the rest hold and a toggle that takes them along.
  */
 const imagesHtml = (d: Document, images: Asset[], format: Format, on: boolean, can: boolean) => {
   const gone = [...Map.groupBy(images.filter((a) => a.state !== 'available'), (a) => a.state as keyof typeof UNAVAILABLE)]
     .map(([state, refs]) => `<span class="gone">${esc(refs.map((a) => a.ref).join(', '))} · ${UNAVAILABLE[state]}</span>`).join('')
-  const toggle = format === 'html'
+  const takes = format !== 'markdown'
+  const size = takes && can ? ` · ${sizeOf(images.reduce((sum, a) => sum + (a.state === 'available' ? a.size ?? 0 : 0), 0))}` : ''
+  const toggle = takes
     ? `<button type="button" data-images="${esc(d.handle)}" aria-pressed="${on}" aria-label="Include the images of ${esc(titleOf(d))}"${can ? '' : ' disabled'}>Include</button>`
     : ''
-  return `<div class="images"><span>${plural(images.length, 'image')}</span>${gone}${toggle}</div>`
+  return `<div class="images"><span>${plural(images.length, 'image')}${size}</span>${gone}${toggle}</div>`
 }
 
 /**
@@ -365,7 +378,7 @@ const html = (index: Index) => `<style>${style}</style>
     <pre tabindex="0"></pre>
     <!-- Nothing runs in it, so the same origin lends the document no power, as in a document frame (src/shared/view-frame.ts). -->
     <iframe sandbox="allow-same-origin" title="Preview of the HTML export" hidden></iframe>
-    <footer><span>Review for sensitive text before sharing.</span>${choiceHtml({ label: 'Format', value: 'markdown', options: [{ value: 'markdown', label: 'Markdown' }, { value: 'html', label: 'HTML' }] })}<button type="button" name="copy">Copy Markdown</button><button type="button" name="save">Save Markdown</button></footer>
+    <footer><span class="review">Review for sensitive text before sharing.</span>${choiceHtml({ label: 'Format', value: 'markdown', options: [{ value: 'markdown', label: 'Markdown' }, { value: 'html', label: 'HTML' }, { value: 'zip', label: 'ZIP' }] })}<button type="button" name="copy">Copy Markdown</button><button type="button" name="save">Save Markdown</button></footer>
   </section>
   </div>
   <div role="status" class="problem"></div>`
@@ -411,10 +424,10 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       ...timers(),
       draw: () => draw(),
       fetchPreview: ({ key, request }, dispatch) => {
-        tower.call(`exports/${request.format}` as never, request.input as never).then(
+        tower.call(`exports/${request.format === 'zip' ? 'bundle' : request.format}` as never, request.input as never).then(
           (reply) => {
-            const { text, seal, at, assets } = reply as { text: string; seal?: string; at: number; assets: Assets }
-            dispatch({ type: 'previewed', key, text, assets, seal, at })
+            const { text, seal, at, assets, filename, files, size } = reply as { text: string; seal?: string; at: number; assets: Assets } & Bundle
+            dispatch({ type: 'previewed', key, text, assets, seal, at, ...(request.format === 'zip' && { bundle: { filename, files, size } }) })
           },
           (err: Error) => dispatch({ type: 'previewFailed', key, message: err.message }))
       },
@@ -425,21 +438,26 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
           (err: Error) => dispatch({ type: 'documentsFailed', message: err.message }))
       },
       save: ({ key, request, seal, at }, dispatch) => {
+        const failed = (err: Error & { code?: string }) => dispatch({ type: 'saveFailed', key, code: err.code, message: err.message })
+        if (request.format === 'zip') {
+          tower.blob(`exports/zip?${zipQuery({ ...request.input, seal, at })}`).then((bytes) => dispatch({ type: 'savedBundle', key, bytes }), failed)
+          return
+        }
         tower.call(`exports/${request.format}` as never, { ...request.input, seal, at } as never).then(
           (reply) => {
             const { text, filename } = reply as { text: string; filename: string }
             dispatch({ type: 'saved', key, text, filename })
           },
-          (err: Error & { code?: string }) => dispatch({ type: 'saveFailed', key, code: err.code, message: err.message }))
+          failed)
       },
       /**
        * Runs once the save's round trip has checked the text against the preview, outside the press's user activation:
        * Chrome, WebKit (Tower.app's download delegate included) and iOS Safari download a blob link clicked from script
        * without one, so the check can sit between the press and the file.
        */
-      download: ({ format, filename, text }) => {
+      download: ({ format, filename, body }) => {
         const link = document.createElement('a')
-        link.href = URL.createObjectURL(new Blob([text], { type: FORMAT[format].type }))
+        link.href = URL.createObjectURL(new Blob([body], { type: FORMAT[format].type }))
         link.download = filename
         link.click()
         setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
@@ -496,6 +514,8 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     format.setAttribute('value', state.format)
     button('copy').disabled = preview.t !== 'ready'
     button('copy').textContent = `Copy ${name}`
+    // A ZIP's text points at files a clipboard can't hold.
+    button('copy').hidden = state.format === 'zip'
     button('save').disabled = preview.t !== 'ready' || state.saving !== undefined
     button('save').textContent = state.saving ? 'Saving…' : `Save ${name}`
     button('source').hidden = state.format !== 'html'
@@ -519,7 +539,9 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     /** A refused request writes nothing: the text still shown is the last one written, dimmed and said to be so. */
     const stale = preview.t === 'refused' && shown !== undefined
     $('.preview').toggleAttribute('data-refused', stale)
-    $('.preview .label').textContent = stale ? 'Preview · last good, not what would be written' : 'Preview · exactly what is written'
+    $('.preview .label').textContent = stale ? 'Preview · last good, not what would be written' : state.format === 'zip' ? 'Preview · session.md, exactly as written' : 'Preview · exactly what is written'
+    const bundle = preview.t === 'ready' ? preview.bundle : undefined
+    $('.preview .review').textContent = `${bundle ? contentsOf(bundle) + ' · ' : ''}Review for sensitive text before sharing.`
     refusal.hidden = preview.t !== 'refused'
     if (preview.t === 'refused' && refusal.dataset.message !== preview.message) {
       refusal.dataset.message = preview.message

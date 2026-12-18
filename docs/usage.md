@@ -165,7 +165,7 @@ held (after each `/clear`, and across resumes), without scrolling its terminal. 
 
 > "What did HOLMES-42 last tell me?" · "Summarize what this floor's workers did today."
 
-### Export a Brief as Markdown or HTML
+### Export a Brief as Markdown, HTML or a ZIP
 
 Choose **Export** beside a prompt or answer to start with that turn, on a conversation for that conversation, or in
 the worker header to pick a slice of the whole worker, which starts with nothing chosen at its latest turn. The turns
@@ -180,19 +180,20 @@ screen the list fills the dialog and the bar at its foot opens the preview.
 errors) start on; outgoing peer messages, tool summaries, timing and showing events can join them, and **Everything**
 turns them all on. **Documents**, folded under them, lists the files shown in the chosen turns with their state;
 none travels until you choose it. **Browse all** lists every file the worker showed; one shown only in turns not
-chosen can't be chosen, and its **Add turn** adds a turn that showed it. Files stay on your machine. **Markdown** or
-**HTML** above the preview chooses what is written, and the picker opens in the format you chose last. In HTML a
-chosen Markdown report that embeds images says how many under its card, and which can't go along (missing, an
-address elsewhere, or outside the report's folder); **Include** inlines the rest in the file. Review the preview for
-sensitive text and commands, then copy or save it (**Copy Markdown** or **Save Markdown**, **Copy HTML** or
-**Save HTML**): a save is refused, and the preview fetched again,
+chosen can't be chosen, and its **Add turn** adds a turn that showed it. Files stay on your machine. **Markdown**,
+**HTML** or **ZIP** above the preview chooses what is written, and the picker opens in Markdown or HTML, whichever you
+chose last: a ZIP is chosen each time. In HTML or a ZIP a chosen Markdown report that embeds images says how many
+under its card, how much they hold, and which can't go along (missing, an address elsewhere, or outside the report's
+folder); **Include** takes the rest along. Review the preview for sensitive text and commands, then copy or save it
+(**Copy Markdown** or **Save Markdown**, **Copy HTML** or **Save HTML**, **Save ZIP**): a save is refused, and the
+preview fetched again,
 when a chosen file changed since the preview, so the saved file is the one you read. Messages keep Markdown
 formatting. Raw HTML appears as text and images in prose do not load automatically. Code, tool summaries and error
 details are fenced. Tower.app opens a macOS save panel for a save. An ongoing turn includes what was
 recorded by preview time. A fork exports the worker's own turns. Your prompts carry your name (the config's
-`user.name`, else User), a peer's its callsign, in both formats and in `tower x exports turns`.
+`user.name`, else User), a peer's its callsign, in every format and in `tower x exports turns`.
 
-Both formats open with an attribution line under the title, so a reader who has never heard of the tower can tell
+Every format opens with an attribution line under the title, so a reader who has never heard of the tower can tell
 where the file came from: *Exported from the tower v2.59.0 by Ada · Dec 18, 2026, 12:16 PM GMT-3 ·
 github.com/owner/tower*. The release is the checkout's own as `git describe --tags` names it, and the link its `origin`
 remote's web address, so a fork names itself; a checkout whose `origin` has no web address (a local path) gets no
@@ -258,7 +259,7 @@ largest images, so choose fewer. The Markdown section holds the Markdown export 
 byte for byte, to download or read. Its content security policy lets nothing load, so a link in it stays a link;
 the navigation works without its one script, which only adds working copy buttons and keeps the current entry in view.
 
-Both replies list each chosen report's images under `assets`, by the report's handle: **available** beside or below
+Each export's reply lists each chosen report's images under `assets`, by the report's handle: **available** beside or below
 the report, **missing**, **refused** (over 20 MB, an svg, a link that leads out of the report's folder, or a file whose bytes
 are no png, jpeg, gif or webp image), **remote** (an address, never
 fetched) or **outside** (above the report's folder, hidden, or absolute). `--assets <report handles>` inlines a
@@ -269,6 +270,26 @@ image a chosen report embeds beside it, so a preview of a report with many large
 ```sh
 tower x exports html "$session" --turns 7-14 --documents deda3e6d --assets deda3e6d > excerpt.html
 ```
+
+A ZIP carries the images and files the Markdown can't hold. It is one folder named as the file, holding `session.md`,
+the Markdown export, and `assets/`, where each carried file sits in a folder named by its document's handle: a
+report's image at its path below the report (`assets/deda3e6d/shots/before.png`), a chosen image or other file by its
+name. `session.md` draws each carried image from its path there and links each other file; every image it doesn't
+carry stays text, as in the Markdown export, and is listed as not included. It carries the chosen images (png, jpeg,
+gif or webp whose bytes are the image their name says, never an svg), the chosen files of any other type, such as a
+PDF, and with `--assets` a report's available images, up to 20 MB each and 50 MB in all, as HTML does. Text and
+Markdown files are written in `session.md`, not carried again, and a file a report links to without drawing it stays a
+link. In the picker the preview is `session.md` as written, and the footer says how many files go with it and the
+archive's size before you save. From a terminal, `zip` writes the archive to stdout, so redirect it, and `bundle`
+prints its `session.md`, its reply listing every file and the archive's size:
+
+```sh
+tower x exports zip "$session" --turns 7-14 --documents deda3e6d,d9f0aa12 --assets deda3e6d > excerpt.zip
+tower x exports bundle "$session" --turns 7-14 --documents deda3e6d,d9f0aa12 --assets deda3e6d
+```
+
+The `bundle` reply's seal covers `session.md`'s text and every carried file's bytes, so a `zip` given it is refused
+when any of them changed since, and otherwise writes the archive the preview described, byte for byte.
 
 ## Resume and carry on
 

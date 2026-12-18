@@ -9,6 +9,8 @@ import { assetSeal, drawnRefs, realInside, EMBED_TOTAL_LIMIT, overTotal, placeOf
 import { history, rowsOf } from './history.ts'
 import { clockOf, html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
 import { markdown } from './markdown.ts'
+import { belowReport, bundleMarkdown, carriedPath } from './bundle.ts'
+import { zip } from './zip.ts'
 import { creditHtml, creditMarkdown, webUrlOf, type Credit, type Origin } from './credit.ts'
 
 type Selection = { session: string; digest?: string; from?: number; through?: number; turns?: string; include?: string }
@@ -250,6 +252,9 @@ const projection = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
 type Projection = Exclude<Awaited<ReturnType<typeof projection>>, ApiError>
 type Sealed = { handle: string; version?: string; state: string; ref?: string }
 
+/** A bundle's text as its seal names it, so a save after a preview is refused when the text it would carry differs. */
+const TEXT_SEAL = 'text'
+
 /**
  * The seal of what an export wrote, refused as moved when the preview's seal differs: each entry named as a refusal
  * names it, an image by its ref and its report.
@@ -260,6 +265,7 @@ const sealed = (p: Projection, entries: Sealed[], given: string | undefined) => 
   const byHandle = new Map(p.wanted.map((s) => [s.handle, s]))
   const refs = new Map(entries.flatMap((e) => e.ref === undefined ? [] : [[e.handle, e.ref]]))
   const named = (h: string) => {
+    if (h === TEXT_SEAL) return 'The text of the export (a chosen turn may still be running)'
     const [report] = h.split('~', 1)
     const s = byHandle.get(report)
     const doc = s ? nameOf(s) : report
@@ -317,8 +323,10 @@ const assetsOf = async (p: Projection, ctx: CallCtx, keep: ReadonlySet<string>) 
 const listedAssets = (found: ReadonlyMap<string, Embedded[]>) =>
   Object.fromEntries([...found].map(([h, list]) => [h, list.map(({ ref, state, size }): Asset => ({ ref, state, ...(size !== undefined && { size }) }))]))
 
-const markdownOf = (p: Projection) =>
-  markdown(p.callsign, p.user, p.selected, p.include, p.chosen, p.credit ? [creditMarkdown(p.credit, p.clock.locale, p.clock.zone)] : [])
+/** What the Markdown holds under its title: the attribution line, unless the sender leaves it out. */
+const leadOf = (p: Projection) => (p.credit ? [creditMarkdown(p.credit, p.clock.locale, p.clock.zone)] : [])
+
+const markdownOf = (p: Projection) => markdown(p.callsign, p.user, p.selected, p.include, p.chosen, leadOf(p))
 
 const exportMarkdown = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
   const p = await projection(input, ctx, origin)
@@ -449,6 +457,98 @@ const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; to
   return { filename: `${p.callsign}-${p.session}.html`, seal, at: p.at, assets, text }
 }
 
+/** What a bundle carries as files: chosen images and any other file Markdown can't hold as text. */
+const BINARIES: ReadonlySet<Kind> = new Set(['image', 'other'])
+
+/** A chosen image or other file too large to carry, refused by name before any is read, by the size the tower lists it with. */
+const uncarriable = (p: Projection) => {
+  const big = p.chosen.find((c) => BINARIES.has(c.document.kind) && (c.document.size ?? 0) > READ_BYTES_LIMIT)?.document
+  return big && apiError('invalid', `${nameOf(big)} holds ${(big.size! / 1024 / 1024).toFixed(1)} MB, more than the ${READ_BYTES_LIMIT / 1024 / 1024} MB an export carries from one file.`)
+}
+
+/** What a bundle would carry, each named as a refusal names it: the chosen images and other files, and the opted-in reports' available images. */
+const carriedOf = (p: Projection, opted: ReadonlySet<string>, found: ReadonlyMap<string, Embedded[]>) => [
+  ...p.chosen.flatMap(({ document: d }) => d.kind === 'other' ? [{ name: nameOf(d), size: d.size ?? 0 }] : []),
+  ...embeddedOf(p, opted, found),
+]
+
+type Bundle = { filename: string; seal: string; at: number; assets: Record<string, Asset[]>; files: { path: string; size: number }[]; size: number; text: string; bytes: Uint8Array }
+
+/**
+ * The selection as a ZIP: one folder named as the file, holding `session.md`, the Markdown export with what it carries
+ * drawn or linked from `assets/`, and those files. Its seal covers the text and every carried file's bytes, and every
+ * entry is dated by the moment the export says it was made, so an equal seal means the same bytes.
+ */
+const bundled = async (input: Chosen & { assets?: string }, ctx: CallCtx, origin: Origin): Promise<Bundle | ApiError> => {
+  const p = await projection(input, ctx, origin)
+  if (isApiError(p)) return p
+  const opted = optedOf(p, input.assets)
+  if (isApiError(opted)) return opted
+  const big = uncarriable(p)
+  if (big) return big
+  const found = await assetsOf(p, ctx, opted)
+  const tooMuch = overTotal(carriedOf(p, opted, found))
+  if (tooMuch) return apiError('invalid', tooMuch)
+  const read = await binariesOf(p, ctx, BINARIES)
+  if (isApiError(read)) return read
+  const files = new Map<string, Uint8Array>()
+  const images = new Map<string, Map<string, string>>()
+  const sealedAssets: Sealed[] = []
+  for (const h of opted) {
+    const report = p.wanted.find((w) => w.handle === h)!.target
+    const paths = new Map<string, string>()
+    for (const a of found.get(h) ?? []) {
+      if (a.bytes === undefined) continue
+      const place = placeOf(report, a.ref) as { t: 'file'; file: string }
+      const at = carriedPath(h, belowReport(report, place.file))
+      paths.set(a.ref, at)
+      files.set(at, a.bytes)
+      sealedAssets.push({ ...assetSeal(h, a.ref, a.bytes), ref: a.ref })
+    }
+    images.set(h, paths)
+  }
+  const chosenFiles = new Map<string, string>()
+  for (const { document: d } of p.chosen) {
+    const bytes = read.files.get(d.handle)
+    if (bytes === undefined) continue
+    chosenFiles.set(d.handle, carriedPath(d.handle, d.name))
+    files.set(carriedPath(d.handle, d.name), bytes)
+  }
+  const text = bundleMarkdown({ images, files: chosenFiles })(p.callsign, p.user, p.selected, p.include, p.chosen, leadOf(p))
+  const written = new TextEncoder().encode(text)
+  const documents = p.chosen.map(({ document: d }) => ({ ...d, version: read.versions.get(d.handle) ?? d.version }))
+  const seal = sealed(p, [...documents, ...sealedAssets, { handle: TEXT_SEAL, version: versionOf(written), state: 'written' }], input.seal)
+  if (isApiError(seal)) return seal
+  const root = `${p.callsign}-${p.session}`
+  const bytes = zip([
+    { name: `${root}/session.md`, bytes: written, deflate: true },
+    ...[...files].map(([at, file]) => ({ name: `${root}/${at}`, bytes: file, deflate: false })),
+  ], new Date(p.at))
+  return {
+    filename: `${root}.zip`, seal, at: p.at, assets: listedAssets(found), text, bytes, size: bytes.byteLength,
+    files: [{ path: 'session.md', size: written.byteLength }, ...[...files].map(([at, file]) => ({ path: at, size: file.byteLength }))],
+  }
+}
+
+/** A bundle as its preview reads it: everything but its bytes. */
+const exportBundle = async (input: Parameters<typeof bundled>[0], ctx: CallCtx, origin: Origin) => {
+  const b = await bundled(input, ctx, origin)
+  if (isApiError(b)) return b
+  const { bytes: _, ...listed } = b
+  return listed
+}
+
+/** The query of `zip`, every value a string as a URL carries it. */
+type ZipQuery = Record<'session', string> & Partial<Record<'digest' | 'from' | 'through' | 'turns' | 'include' | 'documents' | 'assets' | 'seal' | 'zone' | 'locale' | 'at' | 'attribution', string>>
+
+/** A bundle's bytes, asked for by URL: the same input as `bundle`, its numbers and its flag read from their strings. */
+const exportZip = async ({ query }: { query: ZipQuery }, ctx: CallCtx, origin: Origin): Promise<ReadBytes | ApiError> => {
+  const { from, through, at, attribution, ...rest } = query
+  const number = (s: string | undefined) => (s === undefined ? undefined : Number(s))
+  const b = await bundled({ ...rest, from: number(from), through: number(through), at: number(at), ...(attribution !== undefined && { attribution: attribution === 'true' }) }, ctx, origin)
+  return isApiError(b) ? b : { t: 'bytes', type: 'application/zip', bytes: b.bytes }
+}
+
 /**
  * Where the tower comes from, as the checkout this extension runs from says it: its release as `git describe` names it,
  * and its `origin` remote's web address. Either is absent when git can't say it.
@@ -472,6 +572,10 @@ const start: Start = (ctx) => {
       turns, documents,
       markdown: async (input: Chosen, call: CallCtx) => exportMarkdown(input, call, await originNow()),
       html: async (input: Parameters<typeof exportHtml>[0], call: CallCtx) => exportHtml(input, call, await originNow()),
+      bundle: async (input: Parameters<typeof bundled>[0], call: CallCtx) => exportBundle(input, call, await originNow()),
+    },
+    reads: {
+      zip: async (req: { query: ZipQuery }, call: CallCtx) => exportZip(req, call, await originNow()),
     },
   }
 }
