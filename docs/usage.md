@@ -186,6 +186,7 @@ when a chosen file changed since the preview, so the saved file is the one you r
 formatting. Raw HTML appears as text and images in prose do not load automatically. Code, tool summaries and error
 details are fenced. Tower.app opens a macOS save panel for **Save Markdown**. An ongoing turn includes what was
 recorded by preview time. A fork exports the worker's own turns.
+
 From a terminal, list the turn numbers, then set `session` to the ID on the first line.
 
 ```sh
