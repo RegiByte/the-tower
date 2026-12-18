@@ -189,7 +189,8 @@ sensitive text and commands, then copy or save it (**Copy Markdown** or **Save M
 when a chosen file changed since the preview, so the saved file is the one you read. Messages keep Markdown
 formatting. Raw HTML appears as text and images in prose do not load automatically. Code, tool summaries and error
 details are fenced. Tower.app opens a macOS save panel for a save. An ongoing turn includes what was
-recorded by preview time. A fork exports the worker's own turns.
+recorded by preview time. A fork exports the worker's own turns. Your prompts carry your name (the config's
+`user.name`, else User), a peer's its callsign, in both formats and in `tower x exports turns`.
 
 From a terminal, list the turn numbers, then set `session` to the ID on the first line.
 
@@ -236,15 +237,14 @@ look it draws with), `--zone` and `--locale`, the IANA time zone and BCP 47 loca
 tower's own system's unless given; the page sends its own; an unknown one is refused), and `--assets`. On a wide
 screen a navigation stays beside the content: **Brief**, then each chosen document by the title it was shown with,
 its file beneath, then **Markdown**; on a narrow one the same entries wrap above it. The Brief reads as a
-conversation: each prompt in a bubble under its speaker (the config's `user.name`, else User; a peer by its
-callsign), then the worker's answer, with the intermediate words and tool calls folded between. With `timing`, each
+conversation: each prompt in a bubble under its speaker, then the worker's answer, with the intermediate words and tool calls folded between. With `timing`, each
 speaker carries a time such as `Dec 18, 12:16 AM`, and the header names the days and the zone. A turn's number is a
 small `#12` anchor to link to; each showing of a chosen document opens it, and each document links back to its turns.
 A Markdown report is drawn as the tower draws Markdown, code and text as
 plain text, and images inlined, up to 20 MB each and 50 MB in all: past that the export is refused, naming the
 largest images, so choose fewer. The Markdown section holds the Markdown export of the same selection,
 byte for byte, to download or read. Its content security policy lets nothing load, so a link in it stays a link;
-the navigation works without its one script, which only adds copy buttons and keeps the current entry in view.
+the navigation works without its one script, which only adds working copy buttons and keeps the current entry in view.
 
 Both replies list each chosen report's images under `assets`, by the report's handle: **available** beside or below
 the report, **missing**, **refused** (over 20 MB, an svg, a link that leads out of the report's folder, or a file whose bytes
