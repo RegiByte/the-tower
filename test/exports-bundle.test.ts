@@ -104,7 +104,7 @@ test("a page in a bundle is linked from its path, with what it names but doesn't
   const text = bundleMarkdown({
     images: new Map([[h, new Map([['img/a.png', carriedPath(h, 'img/a.png')]])]]),
     files: new Map([[h, carriedPath(h, 'index.html')]]),
-    assets: { [h]: [{ ref: 'img/a.png', state: 'available', size: 9 }, { ref: 'img/gone.png', state: 'missing' }, { ref: '/design.css', state: 'outside' }, { ref: 'https://cdn.example.com/x.js', state: 'remote' }] },
+    assets: { [h]: [{ ref: 'img/a.png', state: 'available', size: 9 }, { ref: 'img/gone.png', state: 'missing' }, { ref: '/design.css', state: 'outside' }, { ref: 'https://cdn.example.com/x.js', state: 'remote' }, { ref: 'data/config.json', state: 'refused', reason: "a link out of the page's folder" }] },
     loads: { [h]: [{ kind: 'fetch', file: 'js/app.js', line: 12 }, { kind: 'storage', file: 'page', line: 3 }] },
   })('JANK-22', 'Ada', steps, new Set(['prompts', 'answers']), docs, [])
   assert.ok(text.includes(`[index.html](assets/${h}/index.html)`), 'the page is linked from its path')
@@ -113,6 +113,7 @@ test("a page in a bundle is linked from its path, with what it names but doesn't
   assert.ok(text.includes('- `img/gone.png` · missing'))
   assert.ok(text.includes("- `/design.css` · a path from the root of the address the page was shown at"))
   assert.ok(text.includes('- `https://cdn.example.com/x.js` · loads online when the page is opened'))
+  assert.ok(text.includes("- `data/config.json` · a link out of the page's folder"), 'a reason of its own is said as given')
   assert.ok(text.includes('- fetch in `js/app.js`, line 12\n- storage in the page, line 3'))
   assert.ok(markdown('JANK-22', 'Ada', steps, new Set(['prompts']), docs, []).includes('*A page: Markdown carries text only.'), 'Markdown names the page, never its source')
 })

@@ -291,18 +291,24 @@ tower x exports bundle "$session" --turns 7-14 --documents deda3e6d,d9f0aa12 --a
 The `bundle` reply's seal covers `session.md`'s text and every carried file's bytes, so a `zip` given it is refused
 when any of them changed since, and otherwise writes the archive the preview described, byte for byte.
 
-A chosen HTML page travels in a ZIP as its files are on disk, byte for byte, at `assets/<handle>/` under its own name,
+A chosen HTML page travels in a ZIP as its files are on disk at `assets/<handle>/` under its own name,
 and with `--assets` the files it loads beside it at their paths below the page, so the page opened from the unzipped
 folder finds them. Those files are what the page's own text names (its stylesheets, scripts, images, fonts, media and
 frames, each `srcset` candidate, CSS `url()` and `@import`, and module imports written in its scripts), and what those
 stylesheets, scripts and frames name in turn, read through the page's showing: beside or below the page's folder,
 nothing hidden. Nothing is fetched and no folder is walked. Every reply lists each file in `assets` under the page's
-handle: `available` carried when opted in, `missing`, `refused` (hidden, or a file the tower won't read), `remote` (an
+handle: `available` carried when opted in, `missing`, `refused` with its `reason` (hidden, a link out of the page's
+folder, text that isn't UTF-8, or a file the tower won't read), `remote` (an
 address elsewhere, which loads online when the page is opened, never fetched) and `outside` (a path from the root of
 the address the page was shown at, such as `/design.css`, or one above its folder). What a page's scripts fetch or
 build while running can't be named by reading it, so `loads` lists each such call by kind, file and line (`fetch` in
 `js/app.js`, line 12), and `session.md` repeats both lists under the page's link. In the picker a chosen page's card
-shows the same, with **Include** for its files. A page opened from disk runs as any saved web page does: it can't read
+shows the same, with **Include** for its files. Images and other binary files are carried byte for byte. The tower
+reads a page, a stylesheet, a script, JSON or an SVG as UTF-8 text, so one in another encoding (an older page saved as
+windows-1252) can't be carried exactly: such a file is refused with that reason, and such a page is refused for a ZIP
+by name. A bare module name (`import 'three'`) is read through the page's import map, and listed as `remote` when the
+map sends it elsewhere. A file beside the page that is a link out of its folder is refused, though the tower page
+follows it: an export leaves the machine. A page opened from disk runs as any saved web page does: it can't read
 the other files on disk, but it can reach the network, so its CDN scripts load. The HTML export doesn't embed pages
 yet.
 

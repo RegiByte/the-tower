@@ -65,7 +65,7 @@ export type Turn = { n: number; words: unknown[]; answer?: string; failed: boole
  * bytes that aren't the image named) is drawn as a placeholder; a page's file `remote` loads online when the page is
  * opened.
  */
-export type Asset = { ref: string; state: 'available' | 'missing' | 'refused' | 'remote' | 'outside'; size?: number }
+export type Asset = { ref: string; state: 'available' | 'missing' | 'refused' | 'remote' | 'outside'; size?: number; reason?: string }
 /** The images of each chosen report that embeds any, and the files of each chosen page that loads any, by its handle. */
 export type Assets = Record<string, Asset[]>
 /** What a chosen page's scripts load while running, which no export carries: by kind, file and line. */
