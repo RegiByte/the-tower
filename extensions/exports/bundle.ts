@@ -1,5 +1,6 @@
 import path from 'node:path'
-import { scanned } from './assets.ts'
+import { scanned, type Asset } from './assets.ts'
+import type { Load } from './pages.ts'
 import { plain, reportBlocks, textBody, writtenWith, type Body } from './markdown.ts'
 
 /**
@@ -10,6 +11,9 @@ import { plain, reportBlocks, textBody, writtenWith, type Body } from './markdow
 export type Carried = {
   images: ReadonlyMap<string, ReadonlyMap<string, string>>
   files: ReadonlyMap<string, string>
+  /** What each chosen report and page uses, as the reply lists it, and what each page's scripts load while running. */
+  assets: Readonly<Record<string, Asset[]>>
+  loads: Readonly<Record<string, Load[]>>
 }
 
 /**
@@ -25,15 +29,38 @@ export const belowReport = (report: string, file: string) => path.posix.relative
 /** A path as a Markdown link's destination: each segment percent-encoded, parentheses too, so every renderer reads it whole. */
 const linked = (file: string) => file.split('/').map((part) => encodeURIComponent(part).replace(/\(/g, '%28').replace(/\)/g, '%29')).join('/')
 
+/** Why a page's file isn't carried, by its state; a path from the root names the address the page was shown at. */
+const leftOut = (a: Asset) =>
+  a.state === 'available' ? 'not carried: its files were left out'
+    : a.state === 'missing' ? 'missing'
+      : a.state === 'refused' ? 'not carried: the tower would not read it'
+        : a.state === 'remote' ? 'loads online when the page is opened'
+          : a.ref.startsWith('/') ? 'a path from the root of the address the page was shown at, which a file opened from disk can\'t reach'
+            : 'outside the page\'s folder'
+
+/** A page as a bundle carries it: linked from its path, what it lost listed, what it loads while running named by file and line. */
+const pageBlocks = (file: string, carried: ReadonlyMap<string, string>, assets: Asset[], loads: Load[]): string[] => {
+  const left = assets.filter((a) => !carried.has(a.ref))
+  return [
+    '[' + plain(file.slice(file.lastIndexOf('/') + 1)) + '](' + linked(file) + ')',
+    '*A page, carried as its files are on disk' + (carried.size ? ', with ' + carried.size + ' file' + (carried.size === 1 ? '' : 's') + ' it loads' : '') +
+      '. Open it in a browser, where it runs as any saved web page does, network included.*',
+    ...(left.length ? ['What it names, not carried:', left.map((a) => '- `' + a.ref.replace(/`/g, "'") + '` · ' + leftOut(a)).join('\n')] : []),
+    ...(loads.length ? ['What its scripts load while running, which no export can carry:', loads.map((l) => '- ' + l.kind + ' in ' + (l.file === 'page' ? 'the page' : '`' + l.file.replace(/`/g, "'") + '`') + ', line ' + l.line).join('\n')] : []),
+  ]
+}
+
 /**
  * A document as a bundle carries it: a report's carried images drawn from their paths, the rest escaped as in Markdown
- * and listed as not included; a carried image drawn; a carried file linked. Everything else as Markdown writes it.
+ * and listed as not included; a carried image drawn; a carried page or other file linked. Everything else as Markdown
+ * writes it.
  */
 const bundledBody = (carried: Carried): Body => (entry) => {
   const { document: d, text } = entry
   const file = carried.files.get(d.handle)
   if (d.kind === 'image') return file === undefined ? ['*Image not carried: its bytes are no png, jpeg, gif or webp image.*'] : ['![' + plain(d.name) + '](' + linked(file) + ')']
   if (d.kind === 'other') return ['[' + plain(d.name) + '](' + linked(file!) + ')']
+  if (d.kind === 'html') return pageBlocks(file!, carried.images.get(d.handle) ?? new Map(), carried.assets[d.handle] ?? [], carried.loads[d.handle] ?? [])
   if (d.kind !== 'markdown') return textBody(entry)
   const paths = carried.images.get(d.handle) ?? new Map<string, string>()
   const { text: escaped, images } = scanned(text!)
