@@ -612,7 +612,8 @@ export type Reduce = { init: unknown; step(state: any, fact: StreamFact): unknow
 
 /**
  * A file a core read serves, of a type that isn't text, as `ctx.read` answers it: its media type and its bytes, for a
- * file of at most `READ_BYTES_LIMIT`. @since 2.94
+ * file of at most `READ_BYTES_LIMIT`. @since 2.94. Also what a read declaring `serves: "bytes"` answers, of any size,
+ * and what `ctx.read` of such a read gives back. @since 2.95
  */
 export type ReadBytes = { t: 'bytes'; type: string; bytes: Uint8Array }
 
@@ -758,6 +759,7 @@ const since230 = sinceAt('2.30')
 const since282 = sinceAt('2.82')
 const since285 = sinceAt('2.85')
 const since287 = sinceAt('2.87')
+const since295 = sinceAt('2.95')
 
 const Name = z
   .string()
@@ -846,12 +848,12 @@ const Verb = z.strictObject({
 })
 const Read = z.strictObject({
   query: since(Schema.optional().describe("The query's JSON Schema; every value arrives as a string.")),
-  reply: since(Schema.optional().describe('Its reply\'s JSON Schema: required, unless it serves a file.')),
+  reply: since(Schema.optional().describe('Its reply\'s JSON Schema: required, unless it serves a file or bytes.')),
   serves: since(
     z
-      .literal('file')
+      .union([z.literal('file'), since295(z.literal('bytes'))])
       .optional()
-      .describe("A file: its handler answers `{file}`, an absolute path, which the tower serves sandboxed as it serves a shown file. Which paths it serves is the handler's to confine."),
+      .describe("`file`: its handler answers `{file}`, an absolute path, which the tower serves sandboxed as it serves a shown file; which paths it serves is the handler's to confine. `bytes` (since 2.95): its handler answers `ReadBytes`, bytes it made, which the tower sends with their type under the same sandbox headers."),
   ),
   scope: since(Scope.describe("`project`: refused on a floor where the capability is off, the floor its `<project>` param, or its query's `project`.")),
   description: since(z.string().optional()),
