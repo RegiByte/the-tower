@@ -41,7 +41,15 @@ rescan", which `fs.watch` never surfaced, is reported as an unknown change; a re
 and then goes silent on, as a failure. A removed root is unsubscribed once, a second after: on macOS parcel stops and
 releases that stream itself on its FSEvents thread just after handing the removal on, and an unsubscribe that reaches
 it meanwhile releases it twice and corrupts the heap (parcel-bundler/watcher#271, open; the tower crashed natively
-within a few removals). Until then a new subscription of that root waits, since parcel would hand it the stopped one. Measured with the same churn: a parcel subscription missed 0 of 200 under
+within a few removals). Until then a new subscription of that root waits, since parcel would hand it the stopped one. A
+folder removed and made again within one FSEvents batch (`rm -rf lib && mkdir lib`) reports no removal at all, only
+the root made (parcel-bundler/watcher#291, open): the watch usually goes on with the new folder by its path, but in
+about one probe in six it heard nothing more, and never ends either.
+A folder watch of a file's versions ignores its subfolders by path, so a subfolder removed and made again is never
+seen. Ignoring only their contents, by a pattern, would report each subfolder's own entry, but then every event below
+a page shown from a repo root (an install in `node_modules`, a build in `dist`, `.git`) reaches the process to be
+matched, where FSEvents drops it today; that cost, paid in the busiest folders, outweighs following again a module
+whose folder comes back, which the page's next change does. Measured with the same churn: a parcel subscription missed 0 of 200 under
 `fs.watch` or parcel churn, and so did a recursive `fs.watch` under parcel churn, so the move to the one backend is
 for the hazard and for Linux, not because a leftover `fs.watch` would lose.
 
