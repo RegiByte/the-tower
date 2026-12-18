@@ -120,7 +120,7 @@ import { attachJob, attachShell } from '../shared/client.ts'
 import { jobsNow } from '../bridge/jobs.ts'
 import type { JobStream } from '../shared/jobs.ts'
 import { designCss, fonts } from '../shared/design.ts'
-import { MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated } from '../shared/extensions.ts'
+import { MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated, type ReadBytes } from '../shared/extensions.ts'
 import { bundledClient, clientSource, isBundledDir } from '../extensions.ts'
 import { fileVersions } from '../file-versions.ts'
 import { placedOn } from '../bridge/board.ts'
@@ -961,12 +961,12 @@ export const httpServer = defineResource({
 
     const isText = (type: string) => type.startsWith('text/') || TEXT_TYPES.has(type)
 
-    /** A read's reply as an extension takes it: a copy of the body, or a text file's text as written; a file of any other type is refused, its bytes left to HTTP. */
+    /** A read's reply as an extension takes it: a copy of the body, a text file's text as written, or any other file's bytes with its media type. */
     const taken = (reply: ReadReply): unknown => {
       if (reply.t === 'json') return JSON.parse(JSON.stringify(reply.body))
       if (!statSync(reply.file, { throwIfNoEntry: false })?.isFile()) return apiError('not_found', `"${reply.file}" is not a file`)
       const type = mediaTypeOf(reply.file)
-      if (!isText(type)) return apiError('invalid', `"${reply.file}" is ${type}, not text: ctx.read answers a file's text, and GET of the read's path over HTTP serves its bytes`)
+      if (!isText(type)) return { t: 'bytes', type, bytes: new Uint8Array(readFileSync(reply.file)) } satisfies ReadBytes
       return readFileSync(reply.file, 'utf8')
     }
 

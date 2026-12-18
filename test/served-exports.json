@@ -1983,6 +1983,9 @@
         "RateLimitsReading": {
           "since": "2.0"
         },
+        "ReadBytes": {
+          "since": "2.93"
+        },
         "Reduce": {
           "since": "2.0"
         },
