@@ -167,17 +167,23 @@ held (after each `/clear`, and across resumes), without scrolling its terminal. 
 
 ### Export a Brief as Markdown
 
-Choose **Export** beside a prompt or answer to start with one turn, on a conversation for that conversation, or
-in the worker header for the whole worker. Search the words in a turn, toggle individual rows, or use Shift-click
-to extend a selection. On a touch screen, choose the first turn, **Select through…**, then the last turn.
-Use the arrow keys to move, Space to toggle and Shift with arrows to adjust a range. With a turn focused,
-Cmd+A or Ctrl+A selects all turns, then clears them.
+Choose **Export** beside a prompt or answer to start with that turn, on a conversation for that conversation, or in
+the worker header to pick a slice of the whole worker, which starts with nothing chosen at its latest turn. The turns
+are on the left, a live preview of exactly what will be written on the right. Pressing a turn or Space toggles it,
+Shift with a press or an arrow extends from the last one chosen, and Cmd+A or Ctrl+A chooses every turn, then none.
+On a touch screen, choose a turn, **Select range**, then tap the last turn; Escape or **Cancel** leaves the selection
+as it was. Search finds a turn by its words: Up and Down step through the matches, Enter goes there. Turns chosen one
+after another read as one band, and each run is a chip above the list that goes to it or removes it. On a narrow
+screen the list fills the dialog and the bar at its foot opens the preview.
 
-Prompts, intermediate words and answers (including recorded errors) start selected. **All Brief activity** also includes outgoing peer messages,
-tool summaries, timing and showing events. Files stay on your machine. Review **Preview Markdown** for sensitive
-text and commands, then copy or save the preview. Messages keep Markdown formatting. Raw HTML appears as text and images in prose do not load automatically.
-Code, tool summaries and error details are fenced. Tower.app opens a macOS save panel for **Save Markdown**.
-An ongoing turn includes what was recorded by preview time. A fork exports the worker's own turns.
+**What travels** counts what the chosen turns hold. Prompts, intermediate words and answers (including recorded
+errors) start on; outgoing peer messages, tool summaries, timing and showing events can join them, and **Everything**
+turns them all on. **Documents**, folded under them, lists the files shown in the chosen turns with their state; none
+travels until you choose it. Files stay on your machine. Review the preview for sensitive text and commands, then copy
+or save it: a save is refused, and the preview fetched again, when a chosen file changed since the preview, so the
+saved file is the one you read. Messages keep Markdown formatting. Raw HTML appears as text and images in prose do
+not load automatically. Code, tool summaries and error details are fenced. Tower.app opens a macOS save panel for
+**Save Markdown**. An ongoing turn includes what was recorded by preview time. A fork exports the worker's own turns.
 
 From a terminal, list the turn numbers, then set `session` to the ID on the first line.
 
