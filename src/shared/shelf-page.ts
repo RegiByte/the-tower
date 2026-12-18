@@ -253,7 +253,8 @@ export type RelayedUi = { [V in 'select' | 'home' | 'shelf']: (fields: Extract<T
  * The messages of a version stream, `version/<read>` through `tower.watch`, of a read that serves a file
  * (`shown/<id>/<path>`, `shelf/<project>/<n>/<file>`, `collection/<project>/<collection>/<item>`): its version once
  * watching, then again each time the file at its path changes, written in place, replaced by a rename or deleted;
- * `modifiedAt` its modification time in epoch ms, null while there is no file. `error` ends it, its folder no longer
+ * `modifiedAt` its modification time in epoch ms, null while there is no file. A shown html page's version covers the
+ * module files bundled into it too: a change to one is a version, `modifiedAt` the latest of theirs and the page's. `error` ends it, its folder no longer
  * watched. A change may be said more than once. @since 2.9
  */
 export type VersionMsg = { t: 'version'; modifiedAt: number | null } | { t: 'error'; message: string }

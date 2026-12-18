@@ -40,7 +40,8 @@ stream, one line each, `tower api <name>` prints one's schema, and `GET /schema`
 - **Streams**: a session's screen, an interactive terminal, a shell (`screen/<id>`, `terminal/<id>`, `shell/<id>`),
   and the version of a file a read serves (`version/<read>`, such as `version/shown/<id>/<path>`), multiplexed on one
   connection, `GET /mux`. `tower.versions(read, fn)` hands `fn` `{t: 'version', modifiedAt}` as the watch begins and
-  each time the file changes, `modifiedAt` null while it is gone: draw the read again on each. The tower watches the
+  each time the file changes, `modifiedAt` null while it is gone: draw the read again on each. A shown html page
+  changes with the module files bundled into it too. The tower watches the
   file's folder only while someone listens.
 - **Errors** are data: `{t: 'error', code, message}`. Branch on `code` (`invalid`, `not_found`, `refused`,
   `unavailable`, `not_at_prompt`…, all of them in `/schema`'s `error`), never on `message`.

@@ -530,6 +530,55 @@ export const httpServer = defineResource({
     const versions = fileVersions()
 
     /**
+     * The versions of a shown html page as the shown read serves it: of the page and of every module file its bundle
+     * read (`shownPage`), the latest of their modification times, null while the page is gone. Each change to one of
+     * them is a version, as a change to the page alone is for any other file; the files are found again on each, so a
+     * module the page comes to import is watched and one it drops no longer is.
+     */
+    const shownPageVersions = async (id: string, page: string, send: (msg: VersionMsg) => void): Promise<Stop> => {
+      const times = new Map<string, number | null>()
+      const stops = new Map<string, () => void>()
+      let stopped = false
+      let changes = Promise.resolve()
+
+      const version = (): VersionMsg => {
+        const at = times.get(page)
+        return { t: 'version', modifiedAt: at == null ? null : Math.max(...[...times.values()].filter((t) => t !== null)) }
+      }
+      const modulesNow = async () => {
+        const text = statSync(page, { throwIfNoEntry: false })?.isFile() ? readFileSync(page, 'utf8') : undefined
+        return text === undefined ? [] : (await shownPage(id, page, text)).modules
+      }
+      const follow = async (file: string) => {
+        let first = true
+        const stop = await versions.watch(file, (msg) => {
+          if (msg.t === 'error') return send(msg)
+          times.set(file, msg.modifiedAt)
+          if (first) return void (first = false)
+          changes = changes.then(async () => {
+            await refollow()
+            if (!stopped) send(version())
+          }).catch((err: Error) => send({ t: 'error', message: err.message }))
+        })
+        if (stopped) return stop()
+        stops.set(file, stop)
+      }
+      const refollow = async () => {
+        const files = new Set([page, ...(await modulesNow())])
+        for (const [file, stop] of stops) if (!files.has(file)) (stop(), stops.delete(file), times.delete(file))
+        for (const file of files) if (!stops.has(file) && !stopped) await follow(file)
+      }
+
+      await refollow()
+      send(version())
+      return () => {
+        stopped = true
+        for (const stop of stops.values()) stop()
+        stops.clear()
+      }
+    }
+
+    /**
      * The versions of the file a read serves (`version/shown/<id>/<path>`), the read answered first as over HTTP for
      * `caller`: refused with its failure, or as `invalid` when what it answers is no file.
      */
@@ -540,7 +589,7 @@ export const httpServer = defineResource({
         if (!match) continue
         const params = Object.fromEntries(Object.entries(match.groups ?? {}).map(([name, value]) => [name, value === undefined ? undefined : decodeURIComponent(value)]))
         const reply = await answered(entry, params, {}, caller)
-        if (reply.t === 'file') return versions.watch(reply.file, send)
+        if (reply.t === 'file') return reply.shownBy !== undefined && mediaTypeOf(reply.file) === 'text/html' ? shownPageVersions(reply.shownBy, reply.file, send) : versions.watch(reply.file, send)
         if (isApiError(reply.body)) return reply.body
         return apiError('invalid', `${read} answers no file: a version is a file's, of a read that serves one (shown, shelf, collection)`)
       }
@@ -976,11 +1025,23 @@ export const httpServer = defineResource({
      */
     const serveShown = async (req: http.IncomingMessage, res: http.ServerResponse, file: string, id: string) => {
       if (mediaTypeOf(file) !== 'text/html' || scriptRead(req)) return serveSandboxed(req, res, file)
-      const text = readFileSync(file, 'utf8')
-      const page = hasModuleScript(text)
-        ? await bundledPage(text, { file, base: `/shown/${id}`, refusal: (f) => moduleRefusal(id, f), read: readModule })
-        : text
-      serveBytes(res, file, sandboxed(file), () => page + FRAME_KEYS_TAG)
+      const { html } = await shownPage(id, file, readFileSync(file, 'utf8'))
+      serveBytes(res, file, sandboxed(file), () => html + FRAME_KEYS_TAG)
+    }
+
+    /**
+     * A shown html page as the shown read serves it (`bundledPage`), and the module files its bundling read: what the
+     * page is made of beside its own text. A page with no module script reads none.
+     */
+    const shownPage = async (id: string, file: string, text: string): Promise<{ html: string; modules: string[] }> => {
+      if (!hasModuleScript(text)) return { html: text, modules: [] }
+      const modules = new Set<string>()
+      const read = (f: string) => {
+        modules.add(f)
+        return readModule(f)
+      }
+      const html = await bundledPage(text, { file, base: `/shown/${id}`, refusal: (f) => moduleRefusal(id, f), read })
+      return { html, modules: [...modules] }
     }
 
     /** Bytes a read made, sent as they are with their type, under the headers a shown file of that type gets. */
@@ -1288,7 +1349,7 @@ export const httpServer = defineResource({
     const describeStreams = (reads: readonly Read[]): Record<string, StreamDoc> => ({
       ...Object.fromEntries(reads.flatMap((entry) => ('stream' in entry && entry.stream ? [[keyOf(entry), entry.stream]] : []))),
       'terminal/<id>': { description: 'The screen stream as an interactive terminal opens it (`TerminalMsg`).' },
-      'version/<read>': { description: 'The version of the file a read serves (`shown/<id>/<path>`, a shelf file, a kept item) once watching, then on each change to the file at its path: `VersionMsg`, `modifiedAt` in epoch ms or null while there is none. `tower.versions` reads it.' },
+      'version/<read>': { description: 'The version of the file a read serves (`shown/<id>/<path>`, a shelf file, a kept item) once watching, then on each change to the file at its path (for a shown html page, to a module file bundled into it too: its version is the latest of theirs): `VersionMsg`, `modifiedAt` in epoch ms or null while there is none. `tower.versions` reads it.' },
     })
 
     /** Every entry of `READS` as `{ path, kind, query? }`, keyed by its API read or, for a route that is none, by its path. */
