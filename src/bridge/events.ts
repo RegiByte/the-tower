@@ -79,6 +79,7 @@ export type Neutral =
   | { t: 'permission.requested'; agent?: string; kind: AskKind; queued?: true; call?: string; request?: string; asked?: { tool: string; input: Record<string, unknown> } }
   /** A permission check that may be resolved automatically. Only a dialog makes it an ask. */
   | { t: 'permission.review'; request: string }
+  /** The runtime showed the dialog of the oldest permission check still under review (`permission.review`). */
   | { t: 'ask.shown' }
   /** The user answered an ask: `once`, `always`, `reject`, or a question's answer (`answered`); `request`, which one. */
   | { t: 'permission.answered'; agent?: string; reply: string; request?: string }

@@ -170,3 +170,37 @@ test('codex: a turn that ends with no reply, its Stop carrying none, ends done w
   const [turn] = turnsOf(log)
   assert.deepEqual([turn.answer, turn.answeredAt, stepWords(turn.steps)], [undefined, undefined, ['Bash ok: tower whoami']])
 })
+
+test('codex: two permissions asked at once each hold the worker while its dialog is up', () => {
+  const log = fixture('codex-permission')
+  const started = log.events.filter(([at]) => at < 6.5)
+  const hook = (hook_event_name: string, id: string) => ({ hook_event_name, tool_name: 'Bash', tool_use_id: id, tool_input: { command: `touch /tmp/${id}`, ...(hook_event_name === 'PermissionRequest' && { description: 'May I?' }) } })
+  const state = (s: string, kind?: string) => `\x1b]7501;state=${s}:app=codex${kind ? `:kind=${kind}` : ''}\x1b\\`
+  const events = [
+    ...started,
+    [7, 'h', hook('PreToolUse', 'exec-a')], [7, 'h', hook('PreToolUse', 'exec-b')],
+    [7.1, 'h', hook('PermissionRequest', 'exec-a')], [7.1, 'h', hook('PermissionRequest', 'exec-b')],
+    [7.2, 'o', state('blocked', 'permission')],
+    [8, 'o', state('working')],
+    [8.01, 'o', state('blocked', 'permission')],
+  ] as SessionLog['events']
+  assert.equal(timeline({ ...log, events }).at(-1)?.[0], 'needs_input')
+  assert.deepEqual(asksTimeline({ ...log, events }), [[7.2, ['permission exec-a']], [8, []], [8.01, ['permission exec-b']]])
+})
+
+test('codex: a permission asked while a question dialog is up is asked once its dialog shows after the question', () => {
+  const log = fixture('codex-permission')
+  const started = log.events.filter(([at]) => at < 6.5)
+  const bash = (hook_event_name: string) => ({ hook_event_name, tool_name: 'Bash', tool_use_id: 'exec-a', tool_input: { command: 'touch /tmp/a', ...(hook_event_name === 'PermissionRequest' && { description: 'May I?' }) } })
+  const question = (hook_event_name: string) => ({ hook_event_name, tool_name: 'request_user_input', tool_use_id: 'call-q', tool_input: { questions: [{ id: 'c', header: 'Colour', question: 'Red or blue?', options: [{ label: 'Red' }, { label: 'Blue' }] }] } })
+  const state = (s: string, kind?: string) => `\x1b]7501;state=${s}:app=codex${kind ? `:kind=${kind}` : ''}\x1b\\`
+  const events = [
+    ...started,
+    [7, 'h', question('PreToolUse')], [7.01, 'o', state('blocked', 'question')],
+    [7.5, 'h', bash('PreToolUse')], [7.6, 'h', bash('PermissionRequest')],
+    [8, 'o', state('working')], [8.01, 'h', question('PostToolUse')],
+    [8.02, 'o', state('blocked', 'permission')],
+  ] as SessionLog['events']
+  assert.deepEqual(asksTimeline({ ...log, events }), [[7, ['question call-q']], [8, []], [8.02, ['permission exec-a']]])
+  assert.equal(timeline({ ...log, events }).at(-1)?.[0], 'needs_input')
+})
