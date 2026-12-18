@@ -10,7 +10,7 @@
  * sized pane; `<tower-dialog>` holding a frame, closed by an Escape pressed inside the frame (`passEscapeOut`);
  * a `<tower-menu>` inside a `<tower-dialog>`, one Escape closing the menu alone though its `openchange` bubbles
  * through the dialog, a second the dialog; and `<tower-popover>` beside a button redrawn the same way, opened by Enter and by a click, closed by Escape, its button
- * again, a press into a frame with no script and a press outside; `<tower-toolbar>` redrawn the same way, one tab stop
+ * again, a press into a frame with no script, of another origin or of its own, and a press outside; `<tower-toolbar>` redrawn the same way, one tab stop
  * whose arrows move and wrap, its buttons' tips standing on the side its `data-tip-side` names, Tab leaving it and Shift+Tab coming back to the button focused last, Enter pressing it;
  * `<tower-collapsible>` redrawn the same way, folded
  * and unfolded by Enter and by a click on its button, folded from code with focus inside and unfolded from code; a plain
@@ -351,9 +351,15 @@ const POPOVER = (shots: (name: string) => Step[]): Step[] => {
     { click: POINTS.frame },
     { wait: 500 },
     // Headless Chrome driven over CDP (159 on) also delivers the press to the frame's element in this page, as the frame
-    // is of another origin, so the popover closes on it as on a press outside, before the window's blur. WebKit sees the
-    // blur alone, so its run is the one that checks the blur path.
+    // is of another origin, so the popover closes on it as on a press outside, before the window's blur. The frame of
+    // this page's origin below takes the press alone, so it checks the blur path in either engine.
     p('closed', ['window-blur', 'focus-out', 'outside-press'], false),
+    { click: POINTS.button },
+    { wait: 500 },
+    p('opened', 'trigger-press'),
+    { click: POINTS.ownFrame },
+    { wait: 500 },
+    p('closed', ['window-blur', 'focus-out'], false),
     { click: POINTS.button },
     { wait: 500 },
     p('opened', 'trigger-press'),
