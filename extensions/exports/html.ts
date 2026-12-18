@@ -1,11 +1,10 @@
 import { createHash } from 'node:crypto'
-import { Lexer } from 'marked'
 import { palettes, type as faces } from '/lib/design.js'
 import { markdownCss, markdownHtml } from '/lib/markdown.js'
-import type { Asset } from './assets.ts'
+import { scanned, type Asset, type Image } from './assets.ts'
 import { handleOf, pathless, type Document } from './files.ts'
 import type { history } from './history.ts'
-import { message, speaker } from './markdown.ts'
+import { speaker } from './markdown.ts'
 
 type History = ReturnType<typeof history>
 type Step = History[number]['turn']['steps'][number]
@@ -50,7 +49,9 @@ const pre = (text: string) => `<pre class="plain"><code>${esc(text)}</code></pre
 
 const SCRIPT = `for (const b of document.querySelectorAll('[data-copy-code]')) b.addEventListener('click', () => navigator.clipboard.writeText(b.closest('figure.code').querySelector('code').textContent))
 const mark = () => {
-  const pane = (location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)))?.closest('.pane')) || document.getElementById('brief')
+  let id = ''
+  try { id = decodeURIComponent(location.hash.slice(1)) } catch {}
+  const pane = (id && document.getElementById(id)?.closest('.pane')) || document.getElementById('brief')
   for (const a of document.querySelectorAll('nav.tabs a')) {
     const on = a.hash === '#' + pane.id
     a.setAttribute('aria-current', String(on))
@@ -148,31 +149,14 @@ const named = (d: Document) => {
   return title === undefined ? esc(d.where) : `${esc(title)} <span class="hint">· ${esc(d.where)}</span>`
 }
 
-/** Text `message` escaped, as it reads: an image's alt and ref are drawn again from it. */
-const unescaped = (s: string) => s.replace(/&lt;/g, '<').replace(/&#33;/g, '!')
-
-type Image = { alt: string; ref: string }
-
 /**
- * Words drawn as the Brief's are, each image in them, outside code, drawn by `image`: `message` escapes every image so
- * none loads, and each escaped one is swapped for a placeholder no text holds, then drawn in its place.
+ * Words drawn as the Brief's are, each image in them, outside code, drawn by `image` in its place. A placeholder that
+ * lands inside a tag (a link's title or address) is dropped: only text between tags becomes an image.
  */
 const drawn = (text: string, image: (i: Image) => string) => {
-  const escaped = message(text.replace(/[\uE000\uE001]/g, '\uFFFD'))
-  const images: string[] = []
-  let out = '', i = 0
-  for (let at = escaped.indexOf('&#33;['); at >= 0; at = escaped.indexOf('&#33;[', i)) {
-    out += escaped.slice(i, at)
-    const [token] = Lexer.lexInline('!' + escaped.slice(at + 5))
-    if (token?.type === 'image') {
-      out += `\uE000${images.push(image({ alt: unescaped(token.text), ref: unescaped(token.href) })) - 1}\uE001`
-      i = at + 4 + token.raw.length
-    } else {
-      out += '&#33;['
-      i = at + 6
-    }
-  }
-  return `<div class="md">${markdownHtml(out + escaped.slice(i)).replace(/\uE000(\d+)\uE001/g, (_, n) => images[Number(n)])}</div>`
+  const { text: escaped, images } = scanned(text)
+  const parts = markdownHtml(escaped).split(/(<[^>]*>)/)
+  return `<div class="md">${parts.map((part, k) => part.replace(/\uE000(\d+)\uE001/g, (_, n) => (k % 2 ? '' : image(images[Number(n)])))).join('')}</div>`
 }
 
 /** An image an export doesn't carry, named where it stood: its alt, its ref, and why. */
@@ -182,7 +166,7 @@ const placeholder = ({ alt, ref }: Image, why: string) =>
 const words = (text: string) => drawn(text, (i) => placeholder(i, 'not included'))
 
 const STATES: Record<Asset['state'], string> = {
-  available: 'not included', missing: 'missing', refused: 'the tower would not read it', remote: 'an address elsewhere, never fetched', outside: 'outside the folders the report was shown with',
+  available: 'not included', missing: 'missing', refused: "refused: not a png, jpeg, gif or webp file of at most 20 MB in the report's folder", remote: 'an address elsewhere, never fetched', outside: 'outside the folders the report was shown with',
 }
 
 /** A report's words, each chosen image drawn in place of its ref as a data: URI, every other one a placeholder saying why. */
@@ -203,6 +187,7 @@ const docHtml = ({ document: d, text }: Chosen[number], x: HtmlExport) => {
   const body = d.kind === 'markdown' ? reportHtml(text!, uris, x.assets[d.handle] ?? [])
     : d.kind === 'text' ? pre(text!.replace(/\n$/, ''))
       : d.kind === 'image' && x.images.has(d.handle) ? `<img class="inlined" src="${x.images.get(d.handle)}" alt="${esc(titles.at(-1) ?? d.name)}">`
+        : d.kind === 'image' ? `<p class="meta">Not embedded: its bytes are no png, jpeg, gif, webp or avif image.</p>`
         : `<p class="meta">Not embedded: the tower reads only the types it knows for an export.</p>`
   return `<section class="pane doc" id="doc-${d.handle}"><h2>${named(d)}</h2><p class="meta">${esc(facts.join(' · '))}${titles.length > 1 ? ` · also shown as ${titles.slice(1).map((t) => `“${esc(t)}”`).join(', ')}` : ''}</p><p>${back}</p>${body}</section>`
 }

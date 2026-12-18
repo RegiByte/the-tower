@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { EMBED_TOTAL_LIMIT, overTotal, placeOf } from '../extensions/exports/assets.ts'
+import { drawnRefs, EMBED_TOTAL_LIMIT, overTotal, placeOf, sniffed } from '../extensions/exports/assets.ts'
 import { documentOf, handleOf, shownIn } from '../extensions/exports/files.ts'
 import type { history } from '../extensions/exports/history.ts'
-import { html, safeToken, TOKEN_NAMES } from '../extensions/exports/html.ts'
+import { html, reportHtml, safeToken, TOKEN_NAMES } from '../extensions/exports/html.ts'
 
 type History = ReturnType<typeof history>
 
@@ -24,6 +24,8 @@ test('a report reaches only the images the shown read serves beside or below it'
   for (const ref of ['../secret.png', '/abs/a.png', '.hidden/a.png', 'notes.txt', 'img/../../a.png'])
     assert.deepEqual(placeOf(report, ref), { t: 'outside' }, ref)
   assert.deepEqual(placeOf(report, '%E0%A4%A.png'), { t: 'missing' })
+  assert.deepEqual(placeOf(report, 'logo.svg'), { t: 'refused' }, 'svg can hold script')
+  assert.deepEqual(placeOf('/lab/reports/audit.markdown', './diff.png'), { t: 'outside' }, 'the shown read serves images beside .md only')
 })
 
 const REPORT = '/lab/reports/audit.md'
@@ -80,4 +82,26 @@ test('an HTML export embeds at most its total, naming the largest images past it
   assert.match(refused, /hold 58\.0 MB, more than the 50 MB/)
   assert.match(refused, /The largest: a, 20\.0 MB; b, 19\.0 MB; c, 18\.0 MB\./)
   assert.doesNotMatch(refused, /small/)
+})
+
+test('an image is inlined only when its first bytes are the image its name says', () => {
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0])
+  assert.equal(sniffed(png), 'image/png')
+  assert.equal(sniffed(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), 'image/jpeg')
+  assert.equal(sniffed(Buffer.from('GIF89a..')), 'image/gif')
+  assert.equal(sniffed(Buffer.from('RIFF\0\0\0\0WEBPVP8 ')), 'image/webp')
+  assert.equal(sniffed(Buffer.from('\0\0\0\x1cftypavif')), 'image/avif')
+  for (const other of ['-----BEGIN OPENSSH PRIVATE KEY-----', '<svg xmlns="http://www.w3.org/2000/svg">', '<?xml version="1.0"?>', ''])
+    assert.equal(sniffed(Buffer.from(other)), undefined, other)
+})
+
+test('a report draws and lists the same images: references and angled destinations too, never inside a tag', () => {
+  const text = '![diagram][d] and ![spaced](<a b.png>)\n\n[l](https://x.test "t ![i](i.png) post") `![code](c.png)`\n\n[d]: ./d.png\n'
+  assert.deepEqual(drawnRefs(text), ['./d.png', 'a b.png', 'i.png'])
+  const page = reportHtml(text, new Map([['./d.png', 'data:image/png;base64,AAAA']]), [{ ref: 'a b.png', state: 'missing' }])
+  assert.match(page, /<img class="inlined" src="data:image\/png;base64,AAAA" alt="diagram">/)
+  assert.match(page, /Image “spaced” · <code>a b\.png<\/code> · missing/)
+  assert.match(page, /<a href="https:\/\/x\.test" title="t  post"[^>]*>l<\/a>/, 'a placeholder in a title is dropped')
+  assert.match(page, /<code>!\[code\]\(c\.png\)<\/code>/)
+  assert.doesNotMatch(page, /!<a|&#33;|\uE000/)
 })
