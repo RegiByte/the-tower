@@ -5,7 +5,7 @@ import { mediaTypeOf } from '/lib/files.js'
 import type { Brief } from '/lib/brief.js'
 import { apiError, isApiError, READ_BYTES_LIMIT, type ApiError, type CallCtx, type ReadBytes, type Start } from '/lib/extension.js'
 import { documentOf, lastShown, nameOf, placesOf, readsText, sealOf, shownIn, unsealed, type Document, type Found as Stated, type Shown } from './files.ts'
-import { assetSeal, imageRefs, placeOf, versionOf, type Asset } from './assets.ts'
+import { assetSeal, imageRefs, overTotal, placeOf, versionOf, type Asset } from './assets.ts'
 import { history, rowsOf } from './history.ts'
 import { html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
 import { markdown } from './markdown.ts'
@@ -324,6 +324,7 @@ const imagesOf = async (p: Projection, ctx: CallCtx) => {
 const inlinedOf = (p: Projection, opted: string | undefined, found: ReadonlyMap<string, Embedded[]>) => {
   const inlined = new Map<string, Map<string, string>>()
   const sealedAssets: Sealed[] = []
+  const embedded: { name: string; size: number }[] = []
   for (const h of new Set(opted ? opted.split(',') : [])) {
     const d = p.chosen.find((c) => c.document.handle === h)?.document
     if (!d || d.kind !== 'markdown') return apiError('invalid', `${d ? nameOf(d) : h} is no markdown report chosen in this export: --assets takes the handles of chosen reports.`)
@@ -333,10 +334,11 @@ const inlinedOf = (p: Projection, opted: string | undefined, found: ReadonlyMap<
       if (a.state !== 'available') continue
       uris.set(a.ref, dataUri(a.type!, a.bytes!))
       sealedAssets.push({ ...assetSeal(h, a.ref, a.bytes!), ref: a.ref })
+      embedded.push({ name: `${a.ref} in ${nameOf(d)}`, size: a.size! })
     }
     inlined.set(h, uris)
   }
-  return { inlined, sealedAssets }
+  return { inlined, sealedAssets, embedded }
 }
 
 const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; tokens?: Record<string, string> }, ctx: CallCtx) => {
@@ -349,15 +351,18 @@ const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; to
   if (isApiError(opted)) return opted
   const big = unembeddable(p)
   if (big) return big
+  const images = p.chosen.flatMap(({ document: d }) => d.kind === 'image' ? [{ name: nameOf(d), size: d.size ?? 0 }] : [])
+  const tooMuch = overTotal([...images, ...opted.embedded])
+  if (tooMuch) return apiError('invalid', tooMuch)
   const read = await imagesOf(p, ctx)
   if (isApiError(read)) return read
-  const { images, versions } = read
+  const { images: uris, versions } = read
   const documents = p.chosen.map(({ document: d }) => ({ ...d, version: versions.get(d.handle) ?? d.version }))
   const seal = sealed(p, [...documents, ...opted.sealedAssets], input.seal)
   if (isApiError(seal)) return seal
   const assets = listedAssets(found)
   const text = html({
-    callsign: p.callsign, selected: p.selected, include: p.include, chosen: p.chosen, images, assets, inlined: opted.inlined,
+    callsign: p.callsign, selected: p.selected, include: p.include, chosen: p.chosen, images: uris, assets, inlined: opted.inlined,
     markdown: markdownOf(p), markdownName: p.markdownName, scheme: input.scheme ?? 'light', tokens,
   })
   return { filename: `${p.callsign}-${p.session}.html`, seal, assets, text }
