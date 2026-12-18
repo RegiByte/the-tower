@@ -82,7 +82,9 @@ its name says, or past the 50 MB total) is read whole and stays out of it too.
 - **HTML.** A page is [embedded](ref:hub/extensions/exports/embed.ts#embedPage) as a frame's `srcdoc`, sandboxed to
   scripts alone ([frameOf](ref:hub/extensions/exports/html.ts#frameOf)), so it runs at an origin of its own and
   inherits the export's policy. With `--assets`, the files it names are inlined, and its module scripts are
-  [bundled with esbuild](ref:hub/extensions/exports/modules.ts#bundleModules) from the carried files alone. The
+  [bundled with esbuild](ref:hub/extensions/exports/modules.ts#bundleModules) from the carried files alone, through
+  the library's `/lib/modules.js` ([bundleGraph](ref:hub/src/page-modules.ts#bundleGraph)), the one bundling the
+  shown read serves a page's modules with too. The
   tower's own `/design.css` is carried without its fonts ([towerFiles](ref:hub/extensions/exports/server.ts#towerFiles)).
 - **The policy.** The export's content security policy ([policyOf](ref:hub/extensions/exports/html.ts#policyOf))
   names its own script and each embedded page's scripts and inline handlers by hash, and each exact `https:` origin a

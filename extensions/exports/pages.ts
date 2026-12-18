@@ -1,4 +1,7 @@
 import path from 'node:path'
+import { importsOf, tagsOf } from '/lib/modules.js'
+
+export { bare, entity, mapped, tagsOf, type Body, type Tag } from '/lib/modules.js'
 
 /** The policy directive a page's load of a file is held to, for the kinds an export may let load online. */
 export type Directive = 'script-src' | 'style-src' | 'font-src' | 'img-src' | 'media-src'
@@ -30,55 +33,6 @@ const LOADING = new Set(['src', 'href', 'poster', 'data', 'background', 'xlink:h
 const NAVIGATING = new Set(['a', 'area', 'form', 'base'])
 /** The kinds of `<link>` that load what they name. */
 const LOADED_LINK = /(?:^|\s)(?:stylesheet|icon|apple-touch-icon|preload|modulepreload|manifest)(?:\s|$)/i
-
-/** A start tag as written: where it starts and ends in the page's text, and whether it closes itself (`/>`). */
-export type Tag = { name: string; attrs: Map<string, string>; at: number; end: number; closed: boolean }
-/** The text of a `<script>` or `<style>`: its tag, where the text starts, and where its end tag starts (the text's end when it has none). */
-export type Body = { tag: Tag; attrs: Map<string, string>; text: string; at: number; close: number }
-
-const NAMED: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: '\u00a0' }
-
-/** An attribute's value as the browser reads it: the common named references and every numeric one decoded. */
-export const entity = (s: string) => s.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|quot|apos|lt|gt|nbsp));/gi, (m, dec?: string, hex?: string, name?: string) =>
-  dec ? String.fromCodePoint(Number(dec)) : hex ? String.fromCodePoint(parseInt(hex, 16)) : NAMED[name!.toLowerCase()] ?? m)
-
-/** Text blanked to spaces, its line breaks kept, so places in it are places in the text. */
-const blank = (text: string) => text.replace(/[^\n]/g, ' ')
-
-/**
- * A page's start tags, each with its attributes, outside comments; the text of each `<script>` and `<style>`, which is
- * read as text, not as tags, so a `<!--` in a script is the script's; and `markup`, the page with its comments and those
- * texts blanked, where an end tag found is one the parser reads as markup.
- */
-export const tagsOf = (html: string) => {
-  const tags: Tag[] = [], scripts: Body[] = [], styles: Body[] = []
-  const lower = html.toLowerCase()
-  const next = /<!--[\s\S]*?(?:-->|$)|<([a-zA-Z][\w:-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/g
-  let markup = ''
-  let kept = 0
-  let m: RegExpExecArray | null
-  while ((m = next.exec(html))) {
-    if (m[1] === undefined) {
-      markup += html.slice(kept, m.index) + blank(m[0])
-      kept = next.lastIndex
-      continue
-    }
-    const name = m[1].toLowerCase()
-    const attrs = new Map<string, string>()
-    for (const a of m[2].matchAll(/([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) attrs.set(a[1].toLowerCase(), entity(a[2] ?? a[3] ?? a[4] ?? ''))
-    const tag = { name, attrs, at: m.index, end: next.lastIndex, closed: m[3] === '/' }
-    tags.push(tag)
-    if (name === 'script' || name === 'style') {
-      const end = lower.indexOf(`</${name}`, next.lastIndex)
-      const close = end < 0 ? html.length : end
-      ;(name === 'script' ? scripts : styles).push({ tag, attrs, text: html.slice(next.lastIndex, close), at: next.lastIndex, close })
-      markup += html.slice(kept, next.lastIndex) + blank(html.slice(next.lastIndex, close))
-      kept = close
-      next.lastIndex = close
-    }
-  }
-  return { tags, scripts, styles, markup: markup + html.slice(kept) }
-}
 
 /** The files a stylesheet loads: its `@import`s and every `url()`. */
 export const cssRefs = (css: string): Ref[] => {
@@ -120,29 +74,6 @@ export const loadsIn = (js: string, file: string, offset = 0): Load[] =>
 
 /** The lines before a place in a file's text. */
 const linesBefore = (whole: string, at: number) => whole.slice(0, at).split('\n').length - 1
-
-/** An import map's `imports` as written, or none when it isn't one: a map that doesn't parse resolves nothing. */
-const importsOf = (json: string): Record<string, string> => {
-  try {
-    const imports = (JSON.parse(json) as { imports?: unknown }).imports
-    return imports && typeof imports === 'object' ? Object.fromEntries(Object.entries(imports).filter(([, v]) => typeof v === 'string')) as Record<string, string> : {}
-  } catch {
-    return {}
-  }
-}
-
-/** Whether a module specifier is bare: no relative or absolute path and no address, so only an import map resolves it. */
-export const bare = (specifier: string) => !/^(?:\.{0,2}\/|[a-z][a-z0-9+.-]*:)/i.test(specifier)
-
-/**
- * Where an import map sends a bare module specifier, as the browser resolves it: its exact entry, else the longest
- * entry ending in `/` that it starts with; undefined when none does.
- */
-export const mapped = (specifier: string, imports: Readonly<Record<string, string>>): string | undefined => {
-  if (Object.hasOwn(imports, specifier)) return imports[specifier]
-  const prefix = Object.keys(imports).filter((k) => k.endsWith('/') && specifier.startsWith(k)).sort((a, b) => b.length - a.length)[0]
-  return prefix === undefined ? undefined : imports[prefix] + specifier.slice(prefix.length)
-}
 
 /** What a `<link rel=preload>` loads, by its `as`. */
 const PRELOADED: Record<string, Directive> = { script: 'script-src', style: 'style-src', font: 'font-src', image: 'img-src', audio: 'media-src', video: 'media-src', track: 'media-src' }
