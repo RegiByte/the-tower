@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-04",
   "reviewed": "2026-12-18",
-  "refs": ["hub/src/views/shown.ts#mount", "hub/src/tower/http.ts#shownTitles", "hub/src/thumbnails.ts#thumbnailOf", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/directory.ts#shownOf", "hub/src/tower/dispatch.ts#logFact", "hub/src/shared/api.ts#VERBS", "hub/src/bridge/facts.ts#Shown", "hub/src/bridge/facts.ts#factsAfter", "hub/src/bridge/board.ts#Card", "hub/src/bridge/board.ts#shownBy", "hub/src/bridge/chains.ts#lineage", "hub/src/shelf.ts#shownReach", "hub/src/shelf.ts#realBeside", "hub/src/tower/http.ts#shownFile", "hub/src/tower/http.ts#shownStat", "hub/src/tower/http.ts#reportStat", "hub/src/tower/http.ts#serveShown", "hub/src/tower/shown-modules.ts#bundledPage", "hub/src/page-modules.ts#bundleGraph", "hub/src/shared/worker-details.ts#shownTitle", "hub/src/shared/launch.ts#towerBrief", "hub/src/mod/skills/handbook/SKILL.md", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/src/shared/view-item.ts#typeView", "hub/src/shared/view-item.ts#versionedRead", "hub/src/tower/http.ts#versionStream", "hub/src/views/link.ts#mount", "hub/src/shared/subjects.ts#shownSubject", "hub/extensions/tower3d/renderer/src/showing.ts#posterOf", "hub/extensions/tower3d/renderer/src/desk.ts#holdUp", "hub/extensions/tower3d/renderer/src/gallery.ts", "hub/test/fixtures/shown.jsonl", "hub/test/fixtures/lineage-heir.jsonl"]
+  "refs": ["hub/src/views/shown.ts#mount", "hub/src/tower/http.ts#shownTitles", "hub/src/thumbnails.ts#thumbnailOf", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/directory.ts#shownOf", "hub/src/tower/dispatch.ts#logFact", "hub/src/shared/api.ts#VERBS", "hub/src/bridge/facts.ts#Shown", "hub/src/bridge/facts.ts#factsAfter", "hub/src/bridge/board.ts#Card", "hub/src/bridge/board.ts#shownBy", "hub/src/bridge/chains.ts#lineage", "hub/src/shelf.ts#shownReach", "hub/src/shelf.ts#realBeside", "hub/src/tower/http.ts#shownFile", "hub/src/tower/http.ts#shownStat", "hub/src/tower/http.ts#reportStat", "hub/src/tower/http.ts#serveShown", "hub/src/tower/http.ts#shownPageVersions", "hub/src/tower/shown-modules.ts#bundledPage", "hub/src/page-modules.ts#bundleGraph", "hub/src/shared/worker-details.ts#shownTitle", "hub/src/shared/launch.ts#towerBrief", "hub/src/mod/skills/handbook/SKILL.md", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/src/shared/view-item.ts#typeView", "hub/src/shared/view-item.ts#versionedRead", "hub/src/tower/http.ts#versionStream", "hub/src/views/link.ts#mount", "hub/src/shared/subjects.ts#shownSubject", "hub/extensions/tower3d/renderer/src/showing.ts#posterOf", "hub/extensions/tower3d/renderer/src/desk.ts#holdUp", "hub/extensions/tower3d/renderer/src/gallery.ts", "hub/test/fixtures/shown.jsonl", "hub/test/fixtures/lineage-heir.jsonl"]
 }
 ---
 **Problem.** A worker that wrote a report, a plan or a page had no way to put it in front of the user except
@@ -77,8 +77,9 @@ worker that made it.
   served text (the bar, esbuild's messages, the bundle's comments, a module's `import.meta`) only by its path from the
   page's folder, and a file that can't be read by its error's code: never by its path on disk. A page with no module script is
   served byte for byte as before, `/frame-keys.js` appended; a script's read of the page (`sec-fetch-dest: empty`)
-  gets the file as written. The page's version stream watches the page alone, so an edit to a module beside it shows
-  on the next load, not live.
+  gets the file as written. The page's version stream covers the module files its bundling read, found again on each
+  change ([`shownPageVersions`](ref:hub/src/tower/http.ts#shownPageVersions)), so an edit to one of them draws the
+  page again as an edit to the page does.
 - A markdown report's images are held tighter ([`reportStat`](ref:hub/src/tower/http.ts#reportStat)): a file only
   shown reports pull in must lead, through its links, to a file inside the real folder of one of them, in nothing
   hidden there ([`realBeside`](ref:hub/src/shelf.ts#realBeside)), or the read answers `refused`, saying where it
