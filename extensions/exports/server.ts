@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto'
+import { realpath, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
+import path from 'node:path'
 import { workerNamed } from '/lib/board.js'
 import { mediaTypeOf } from '/lib/files.js'
 import type { Brief } from '/lib/brief.js'
 import { apiError, isApiError, READ_BYTES_LIMIT, type ApiError, type CallCtx, type ReadBytes, type Start } from '/lib/extension.js'
 import { documentOf, lastShown, nameOf, placesOf, readsText, sealOf, shownIn, unsealed, type Document, type Found as Stated, type Shown } from './files.ts'
-import { assetSeal, imageRefs, overTotal, placeOf, versionOf, type Asset } from './assets.ts'
+import { assetSeal, drawnRefs, EMBED_TOTAL_LIMIT, overTotal, placeOf, sniffed, versionOf, type Asset } from './assets.ts'
 import { history, rowsOf } from './history.ts'
 import { html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
 import { markdown } from './markdown.ts'
@@ -245,24 +247,55 @@ const sealed = (p: Projection, entries: Sealed[], given: string | undefined) => 
 
 type Embedded = Asset & { type?: string; bytes?: Uint8Array }
 
-/** One image a report embeds, read through the report's showing when the shown read's rule serves it. */
+/**
+ * Where a file a report points at really is, when it is a regular file inside the report's real folder: the shown
+ * read's rule is by path, and a link beside the report may lead anywhere. Undefined when it isn't there at all.
+ */
+const realInside = async (report: string, file: string) => {
+  const real = await realpath(file).catch((e: NodeJS.ErrnoException) => (e.code === 'ENOENT' || e.code === 'ENOTDIR' ? undefined : Promise.reject(e)))
+  if (real === undefined) return undefined
+  const rel = path.relative(await realpath(path.dirname(report)), real)
+  return !rel.startsWith('..') && !path.isAbsolute(rel) && !rel.split(path.sep).some((part) => part.startsWith('.')) && (await stat(real)).isFile()
+}
+
+/**
+ * One image a report embeds, read through the report's showing when the shown read's rule serves it, and only when it
+ * is a regular file in the report's folder whose bytes are the image its name says.
+ */
 const assetOf = async (report: Shown, ref: string, ctx: CallCtx): Promise<Embedded> => {
   const place = placeOf(report.target, ref)
   if (place.t !== 'file') return { ref, state: place.t }
+  const inside = await realInside(report.target, place.file)
+  if (inside === undefined) return { ref, state: 'missing' }
+  if (!inside) return { ref, state: 'refused' }
   const read = await ctx.read('tower/shown/<id>/<path>', { id: report.session, path: place.file })
   if (isApiError(read)) return read.code === 'not_found' ? { ref, state: 'missing' } : { ref, state: 'refused' }
   const bytes = typeof read === 'string' ? new TextEncoder().encode(read) : (read as ReadBytes).bytes
-  return { ref, state: 'available', size: bytes.byteLength, type: mediaTypeOf(place.file), bytes }
+  const type = mediaTypeOf(place.file)
+  if (sniffed(bytes) !== type) return { ref, state: 'refused' }
+  return { ref, state: 'available', size: bytes.byteLength, type, bytes }
 }
 
-/** Each chosen markdown report's images, by the report's handle; a report that embeds none has no entry. */
-const assetsOf = async (p: Projection, ctx: CallCtx) => {
+/**
+ * Each chosen markdown report's images, by the report's handle, read one at a time; a report that embeds none has no
+ * entry. Bytes are kept only for the reports in `keep`, and only while they fit what an export embeds in all: past
+ * it, the sizes alone refuse the export.
+ */
+const assetsOf = async (p: Projection, ctx: CallCtx, keep: ReadonlySet<string>) => {
   const found = new Map<string, Embedded[]>()
+  let kept = 0
   for (const { document: d, text } of p.chosen) {
     if (d.kind !== 'markdown') continue
-    const refs = imageRefs(text!)
+    const refs = drawnRefs(text!)
+    if (!refs.length) continue
     const s = p.wanted.find((w) => w.handle === d.handle)!
-    if (refs.length) found.set(d.handle, await Promise.all(refs.map((ref) => assetOf(s, ref, ctx))))
+    const list: Embedded[] = []
+    for (const ref of refs) {
+      const { bytes, ...asset } = await assetOf(s, ref, ctx)
+      const fits = bytes !== undefined && keep.has(d.handle) && (kept += bytes.byteLength) <= EMBED_TOTAL_LIMIT
+      list.push(fits ? { ...asset, bytes } : asset)
+    }
+    found.set(d.handle, list)
   }
   return found
 }
@@ -278,7 +311,7 @@ const exportMarkdown = async (input: Chosen, ctx: CallCtx) => {
   if (isApiError(p)) return p
   const seal = sealed(p, p.chosen.map((c) => c.document), input.seal)
   if (isApiError(seal)) return seal
-  const assets = await assetsOf(p, ctx)
+  const assets = await assetsOf(p, ctx, new Set())
   return { filename: p.markdownName, seal, assets: listedAssets(assets), text: markdownOf(p) }
 }
 
@@ -300,8 +333,8 @@ const unembeddable = (p: Projection) => {
 }
 
 /**
- * Each chosen image as a data: URI, its bytes read through its session's showing once, and sealed by those bytes: the
- * file then holds what its seal vouches for. One the tower won't read refused by name.
+ * Each chosen image as a data: URI when its bytes are the image its name says, read through its session's showing
+ * once, and sealed by those bytes: the file then holds what its seal vouches for. One the tower won't read refused by name.
  */
 const imagesOf = async (p: Projection, ctx: CallCtx) => {
   const images = new Map<string, string>()
@@ -311,58 +344,70 @@ const imagesOf = async (p: Projection, ctx: CallCtx) => {
     const read = await ctx.read('tower/shown/<id>/<path>', { id: s.session, path: s.target })
     if (isApiError(read)) return read.code === 'not_found' ? apiError('moved', `${nameOf(d)} is gone since it was listed. Preview again.`) : apiError('unavailable', `${nameOf(d)} can't be read: the tower would not read it.`)
     const { type, bytes } = read as ReadBytes
-    images.set(d.handle, dataUri(type, bytes))
+    if (sniffed(bytes) === type) images.set(d.handle, dataUri(type, bytes))
     versions.set(d.handle, versionOf(bytes))
   }
   return { images, versions }
 }
 
-/**
- * The reports whose images an export inlines, each refused by name unless it is a chosen markdown report, and the
- * export refused when one of their images can't be read: inlined, by report, as data: URIs by ref, and sealed.
- */
-const inlinedOf = (p: Projection, opted: string | undefined, found: ReadonlyMap<string, Embedded[]>) => {
-  const inlined = new Map<string, Map<string, string>>()
-  const sealedAssets: Sealed[] = []
-  const embedded: { name: string; size: number }[] = []
+/** The reports whose images an export inlines, each refused by name unless it is a chosen markdown report. */
+const optedOf = (p: Projection, opted: string | undefined) => {
+  const reports = new Set<string>()
   for (const h of new Set(opted ? opted.split(',') : [])) {
     const d = p.chosen.find((c) => c.document.handle === h)?.document
     if (!d || d.kind !== 'markdown') return apiError('invalid', `${d ? nameOf(d) : h} is no markdown report chosen in this export: --assets takes the handles of chosen reports.`)
+    reports.add(h)
+  }
+  return reports
+}
+
+/** The available images of the opted-in reports: by report, as data: URIs by ref, and sealed by their bytes. */
+const inlinedOf = (opted: ReadonlySet<string>, found: ReadonlyMap<string, Embedded[]>) => {
+  const inlined = new Map<string, Map<string, string>>()
+  const sealedAssets: Sealed[] = []
+  for (const h of opted) {
     const uris = new Map<string, string>()
     for (const a of found.get(h) ?? []) {
-      if (a.state === 'refused') return apiError('unavailable', `${a.ref} in ${nameOf(d)} can't be inlined: the tower would not read it, because it holds more than ${READ_BYTES_LIMIT / 1024 / 1024} MB or may not be read. Leave the report's images out, or remove that image from it.`)
-      if (a.state !== 'available') continue
-      uris.set(a.ref, dataUri(a.type!, a.bytes!))
-      sealedAssets.push({ ...assetSeal(h, a.ref, a.bytes!), ref: a.ref })
-      embedded.push({ name: `${a.ref} in ${nameOf(d)}`, size: a.size! })
+      if (a.bytes === undefined) continue
+      uris.set(a.ref, dataUri(a.type!, a.bytes))
+      sealedAssets.push({ ...assetSeal(h, a.ref, a.bytes), ref: a.ref })
     }
     inlined.set(h, uris)
   }
-  return { inlined, sealedAssets, embedded }
+  return { inlined, sealedAssets }
 }
+
+/** What an export would embed, each named as a refusal names it: the chosen images and the opted-in reports' available ones. */
+const embeddedOf = (p: Projection, opted: ReadonlySet<string>, found: ReadonlyMap<string, Embedded[]>) => [
+  ...p.chosen.flatMap(({ document: d }) => d.kind === 'image' ? [{ name: nameOf(d), size: d.size ?? 0 }] : []),
+  ...[...opted].flatMap((h) => {
+    const d = p.chosen.find((c) => c.document.handle === h)!.document
+    return (found.get(h) ?? []).flatMap((a) => a.state === 'available' ? [{ name: `${a.ref} in ${nameOf(d)}`, size: a.size! }] : [])
+  }),
+]
 
 const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; tokens?: Record<string, string> }, ctx: CallCtx) => {
   const tokens = tokensOf(input.tokens)
   if (isApiError(tokens)) return tokens
   const p = await projection(input, ctx)
   if (isApiError(p)) return p
-  const found = await assetsOf(p, ctx)
-  const opted = inlinedOf(p, input.assets, found)
+  const opted = optedOf(p, input.assets)
   if (isApiError(opted)) return opted
   const big = unembeddable(p)
   if (big) return big
-  const images = p.chosen.flatMap(({ document: d }) => d.kind === 'image' ? [{ name: nameOf(d), size: d.size ?? 0 }] : [])
-  const tooMuch = overTotal([...images, ...opted.embedded])
+  const found = await assetsOf(p, ctx, opted)
+  const tooMuch = overTotal(embeddedOf(p, opted, found))
   if (tooMuch) return apiError('invalid', tooMuch)
+  const { inlined, sealedAssets } = inlinedOf(opted, found)
   const read = await imagesOf(p, ctx)
   if (isApiError(read)) return read
-  const { images: uris, versions } = read
+  const { images, versions } = read
   const documents = p.chosen.map(({ document: d }) => ({ ...d, version: versions.get(d.handle) ?? d.version }))
-  const seal = sealed(p, [...documents, ...opted.sealedAssets], input.seal)
+  const seal = sealed(p, [...documents, ...sealedAssets], input.seal)
   if (isApiError(seal)) return seal
   const assets = listedAssets(found)
   const text = html({
-    callsign: p.callsign, selected: p.selected, include: p.include, chosen: p.chosen, images: uris, assets, inlined: opted.inlined,
+    callsign: p.callsign, selected: p.selected, include: p.include, chosen: p.chosen, images, assets, inlined,
     markdown: markdownOf(p), markdownName: p.markdownName, scheme: input.scheme ?? 'light', tokens,
   })
   return { filename: `${p.callsign}-${p.session}.html`, seal, assets, text }

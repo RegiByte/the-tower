@@ -242,7 +242,8 @@ byte for byte, to download or read. Its content security policy lets nothing loa
 the tabs work without its one script, which only adds copy buttons and keeps the current tab in view.
 
 Both replies list each chosen report's images under `assets`, by the report's handle: **available** beside or below
-the report, **missing**, **refused** by the tower (over 20 MB, or not allowed), **remote** (an address, never
+the report, **missing**, **refused** (over 20 MB, an svg, a link that leads out of the report's folder, or a file whose bytes
+are no png, jpeg, gif or webp image), **remote** (an address, never
 fetched) or **outside** (above the report's folder, hidden, or absolute). `--assets <report handles>` inlines a
 report's available images in the HTML; every other image is drawn as a placeholder naming its ref and why. The
 seal then covers those images too, so a save after a preview needs the same `--assets`. Listing them reads each
