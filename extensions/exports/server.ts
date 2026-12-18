@@ -11,6 +11,7 @@ import { clockOf, html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
 import { markdown } from './markdown.ts'
 import { belowReport, bundleMarkdown, carriedPath } from './bundle.ts'
 import { datable, zip } from './zip.ts'
+import { placeIn, scannable, scanOf, type Load } from './pages.ts'
 import { creditHtml, creditMarkdown, webUrlOf, type Credit, type Origin } from './credit.ts'
 
 type Selection = { session: string; digest?: string; from?: number; through?: number; turns?: string; include?: string }
@@ -177,7 +178,6 @@ const asked = (handles: string | undefined, shown: Shown[], worker: Shown[], ran
     const elsewhere = worker.find((w) => w.handle === h)
     if (!s && elsewhere) return apiError('invalid', `${nameOf(elsewhere)} was not shown in ${range}. Choose it with the turns that show it.`)
     if (!s) return apiError('invalid', `This worker showed no document ${h}. Run tower x exports documents <session> to list them.`)
-    if (s.kind === 'html') return apiError('invalid', `${nameOf(s)} is html, which exports can't include yet.`)
     chosen.add(h)
   }
   return shown.filter((s) => chosen.has(s.handle))
@@ -319,6 +319,69 @@ const assetsOf = async (p: Projection, ctx: CallCtx, keep: ReadonlySet<string>) 
   return found
 }
 
+/** A page's files as a scan finds them, and what its scripts load while running. */
+type Page = { files: Embedded[]; loads: Load[] }
+
+/**
+ * What a chosen page loads, read through its showing from its own text on: each file it names, and what those
+ * stylesheets, scripts and frames name in turn, beside or below the page's folder, the shown read saying what it serves.
+ * A file is listed by its path below the page, anything else as written; what can't be followed is listed with why,
+ * never guessed at. Bytes are kept only when `keep` holds the page's handle and they fit what an export carries in all,
+ * `budget` counting what earlier documents kept.
+ */
+const pageOf = async (page: Shown, text: string, ctx: CallCtx, keep: boolean, budget: { kept: number }): Promise<Page> => {
+  const files = new Map<string, Embedded>()
+  const loads: Load[] = []
+  const queue: { file: string; below: string; text: string }[] = [{ file: page.target, below: 'page', text }]
+  while (queue.length) {
+    const { file: from, below: at, text: body } = queue.shift()!
+    const found = scanOf(from, body, at)
+    loads.push(...found.loads)
+    for (const { ref } of found.refs) {
+      const place = placeIn(page.target, from, ref)
+      if (place.t === 'none') continue
+      const key = place.t === 'file' ? place.below : ref
+      if (files.has(key)) continue
+      if (place.t !== 'file') {
+        files.set(key, { ref, state: place.t })
+        continue
+      }
+      const read = await ctx.read('tower/shown/<id>/<path>', { id: page.session, path: place.file })
+      if (isApiError(read)) {
+        files.set(key, { ref: key, state: read.code === 'not_found' ? 'missing' : 'refused' })
+        continue
+      }
+      const bytes = typeof read === 'string' ? new TextEncoder().encode(read) : (read as ReadBytes).bytes
+      const fits = keep && (budget.kept += bytes.byteLength) <= EMBED_TOTAL_LIMIT
+      files.set(key, { ref: key, state: 'available', size: bytes.byteLength, type: mediaTypeOf(place.file), ...(fits && { bytes }) })
+      if (typeof read === 'string' && scannable(place.file)) queue.push({ file: place.file, below: key, text: read })
+    }
+  }
+  return { files: [...files.values()], loads }
+}
+
+/**
+ * Each chosen page's files and runtime loads, by the page's handle, read one page at a time; bytes kept only for the
+ * pages in `keep`, within what an export carries in all.
+ */
+const pagesOf = async (p: Projection, ctx: CallCtx, keep: ReadonlySet<string>) => {
+  const pages = new Map<string, Page>()
+  const budget = { kept: 0 }
+  for (const { document: d, text } of p.chosen) {
+    if (d.kind !== 'html') continue
+    pages.set(d.handle, await pageOf(p.wanted.find((w) => w.handle === d.handle)!, text!, ctx, keep.has(d.handle), budget))
+  }
+  return pages
+}
+
+/** What scripts load while running, as a reply lists them: by the page's handle, for each page whose scripts load any. */
+const listedLoads = (pages: ReadonlyMap<string, Page>) =>
+  Object.fromEntries([...pages].flatMap(([h, page]) => (page.loads.length ? [[h, page.loads]] : [])))
+
+/** A report's images and a page's files together, by the document's handle: what a reply lists in `assets` and an export carries. */
+const withPages = (found: ReadonlyMap<string, Embedded[]>, pages: ReadonlyMap<string, Page>) =>
+  new Map([...found, ...[...pages].flatMap(([h, page]): [string, Embedded[]][] => (page.files.length ? [[h, page.files]] : []))])
+
 /** The images as a reply lists them: what each is, never its bytes or path. */
 const listedAssets = (found: ReadonlyMap<string, Embedded[]>) =>
   Object.fromEntries([...found].map(([h, list]) => [h, list.map(({ ref, state, size }): Asset => ({ ref, state, ...(size !== undefined && { size }) }))]))
@@ -334,7 +397,8 @@ const exportMarkdown = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
   const seal = sealed(p, p.chosen.map((c) => c.document), input.seal)
   if (isApiError(seal)) return seal
   const assets = await assetsOf(p, ctx, new Set())
-  return { filename: p.markdownName, seal, at: p.at, assets: listedAssets(assets), text: markdownOf(p) }
+  const pages = await pagesOf(p, ctx, new Set())
+  return { filename: p.markdownName, seal, at: p.at, assets: listedAssets(withPages(assets, pages)), loads: listedLoads(pages), text: markdownOf(p) }
 }
 
 /** The design tokens a sender draws with, each refused by name unless the export knows it and its value is safe to inline. */
@@ -396,16 +460,23 @@ const imagesOf = async (p: Projection, ctx: CallCtx) => {
   return { images: new Map([...read.files].map(([h, bytes]) => [h, dataUri(types.get(h)!, bytes)])), versions: read.versions }
 }
 
-/** The reports whose images an export inlines, each refused by name unless it is a chosen markdown report. */
-const optedOf = (p: Projection, opted: string | undefined) => {
+/**
+ * The chosen documents whose files an export takes along: the reports whose images it inlines or carries, and for a
+ * ZIP the pages whose files it carries. Each is refused by name unless it is a chosen document of a kind the export
+ * takes files for.
+ */
+const optedOf = (p: Projection, opted: string | undefined, kinds: ReadonlySet<Kind>) => {
   const reports = new Set<string>()
   for (const h of new Set(opted ? opted.split(',') : [])) {
     const d = p.chosen.find((c) => c.document.handle === h)?.document
-    if (!d || d.kind !== 'markdown') return apiError('invalid', `${d ? nameOf(d) : h} is no markdown report chosen in this export: --assets takes the handles of chosen reports.`)
+    if (d?.kind === 'html' && !kinds.has('html')) return apiError('invalid', `${nameOf(d)} is a page: only a ZIP carries a page's files yet, so --assets takes it only for bundle and zip.`)
+    if (!d || !kinds.has(d.kind)) return apiError('invalid', `${d ? nameOf(d) : h} is no ${[...kinds].join(' or ')} document chosen in this export: --assets takes the handles of chosen ${kinds.has('html') ? 'reports and pages' : 'reports'}.`)
     reports.add(h)
   }
   return reports
 }
+
+const REPORTS: ReadonlySet<Kind> = new Set(['markdown'])
 
 /** The available images of the opted-in reports: by report, as data: URIs by ref, and sealed by their bytes. */
 const inlinedOf = (opted: ReadonlySet<string>, found: ReadonlyMap<string, Embedded[]>) => {
@@ -437,7 +508,7 @@ const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; to
   if (isApiError(tokens)) return tokens
   const p = await projection(input, ctx, origin)
   if (isApiError(p)) return p
-  const opted = optedOf(p, input.assets)
+  const opted = optedOf(p, input.assets, REPORTS)
   if (isApiError(opted)) return opted
   const big = tooLarge(p, new Set(['image']), 'an HTML export inlines from one image')
   if (big) return big
@@ -451,13 +522,14 @@ const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; to
   const documents = p.chosen.map(({ document: d }) => ({ ...d, version: versions.get(d.handle) ?? d.version }))
   const seal = sealed(p, [...documents, ...sealedAssets], input.seal)
   if (isApiError(seal)) return seal
-  const assets = listedAssets(found)
+  const pages = await pagesOf(p, ctx, new Set())
+  const assets = listedAssets(withPages(found, pages))
   const text = html({
     callsign: p.callsign, selected: p.selected, include: p.include, chosen: p.chosen, images, assets, inlined,
     markdown: markdownOf(p), markdownName: p.markdownName, user: p.user, ...p.clock, scheme: input.scheme ?? 'light', tokens,
     lead: p.credit ? [creditHtml(p.credit, p.clock.locale, p.clock.zone)] : [],
   })
-  return { filename: `${p.callsign}-${p.session}.html`, seal, at: p.at, assets, text }
+  return { filename: `${p.callsign}-${p.session}.html`, seal, at: p.at, assets, loads: listedLoads(pages), text }
 }
 
 /** What a bundle carries as files: chosen images and any other file Markdown can't hold as text. */
@@ -469,7 +541,7 @@ const carriedOf = (p: Projection, opted: ReadonlySet<string>, found: ReadonlyMap
   ...embeddedOf(p, opted, found),
 ]
 
-type Bundle = { filename: string; seal: string; at: number; assets: Record<string, Asset[]>; files: { path: string; size: number }[]; size: number; text: string; bytes: Uint8Array }
+type Bundle = { filename: string; seal: string; at: number; assets: Record<string, Asset[]>; loads: Record<string, Load[]>; files: { path: string; size: number }[]; size: number; text: string; bytes: Uint8Array }
 
 /**
  * The selection as a ZIP: one folder named as the file, holding `session.md`, the Markdown export with what it carries
@@ -480,11 +552,13 @@ const bundled = async (input: Chosen & { assets?: string }, ctx: CallCtx, origin
   if (input.at !== undefined && !datable(new Date(input.at))) return apiError('invalid', `--at ${input.at} is outside 1980 to 2107, the years a ZIP can date its files in.`)
   const p = await projection(input, ctx, origin)
   if (isApiError(p)) return p
-  const opted = optedOf(p, input.assets)
+  const opted = optedOf(p, input.assets, REPORTS)
   if (isApiError(opted)) return opted
   const big = tooLarge(p, BINARIES, 'an export carries from one file')
   if (big) return big
-  const found = await assetsOf(p, ctx, opted)
+  const reports = await assetsOf(p, ctx, opted)
+  const pages = await pagesOf(p, ctx, new Set())
+  const found = withPages(reports, pages)
   const tooMuch = overTotal(carriedOf(p, opted, found))
   if (tooMuch) return apiError('invalid', tooMuch)
   const read = await binariesOf(p, ctx, BINARIES)
@@ -512,6 +586,8 @@ const bundled = async (input: Chosen & { assets?: string }, ctx: CallCtx, origin
     chosenFiles.set(d.handle, carriedPath(d.handle, d.name))
     files.set(carriedPath(d.handle, d.name), bytes)
   }
+  const assets = listedAssets(found)
+  const loads = listedLoads(pages)
   const text = bundleMarkdown({ images, files: chosenFiles })(p.callsign, p.user, p.selected, p.include, p.chosen, leadOf(p))
   const written = new TextEncoder().encode(text)
   const documents = p.chosen.map(({ document: d }) => ({ ...d, version: read.versions.get(d.handle) ?? d.version }))
@@ -523,7 +599,7 @@ const bundled = async (input: Chosen & { assets?: string }, ctx: CallCtx, origin
     ...[...files].map(([at, file]) => ({ name: `${root}/${at}`, bytes: file, deflate: false })),
   ], new Date(p.at))
   return {
-    filename: `${root}.zip`, seal, at: p.at, assets: listedAssets(found), text, bytes, size: bytes.byteLength,
+    filename: `${root}.zip`, seal, at: p.at, assets, loads, text, bytes, size: bytes.byteLength,
     files: [{ path: 'session.md', size: written.byteLength }, ...[...files].map(([at, file]) => ({ path: at, size: file.byteLength }))],
   }
 }
