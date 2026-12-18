@@ -26,6 +26,8 @@
     "words.markdown.--turns",
     "words.markdown.--digest",
     "words.markdown.--include",
+    "words.markdown.--documents",
+    "words.markdown.--seal",
     "words.markdown.positional.0.session",
     "words.markdown.print.text"
   ]
