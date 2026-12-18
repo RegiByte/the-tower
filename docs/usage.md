@@ -277,12 +277,15 @@ opened; Chrome loads every page when the export opens.
 
 Without `--assets` a page is embedded alone. With its handle in `--assets`, the files it names plainly are inlined
 where it names them: images, fonts and media as `data:` addresses, stylesheets as `<style>` with their `@import`s and
-`url()`s followed, and classic scripts as inline text (a `defer` or `async` one moved to the end of the body). A module
-script, by `src` or inline with imports, is bundled with esbuild into one inline module: its imports are resolved as
-the browser would, through the page's import map for a bare name, and taken only from the page's carried files, so
-nothing outside them is read. An import of an address elsewhere stays as written and loads online (below); any other
-(a path out of the page's folder, a name no import map entry resolves, a file left out) stays as written too, loads
-nothing, and is named on the bar, as is a module that doesn't parse. The
+`url()`s followed, and classic scripts as inline text (a `defer` or `async` one moved to the end of the body). A page's
+module scripts, by `src` or inline, are bundled with esbuild into one inline module that runs them in document order,
+where the first of them stood, so a module two of them import runs once, as in the browser. An `async` one waits its
+turn among them, and a `defer` classic script, inlined, runs before them all. Imports are resolved as the browser
+would, through the page's import map for a bare name, and taken only from the page's carried files, so nothing outside
+them is read. An import of an address elsewhere stays as written and loads online (below). A module script that imports
+anything else (a path out of the page's folder, a name no import map entry resolves, a file left out, a path beside
+it computed while it runs, such as `` import(`./locale/${lang}.js`) ``), or that doesn't parse, stays as written, doesn't run, and
+is named on the bar with why. The
 tower's own `/design.css` is carried whenever a page links it, its tokens without its fonts; nothing else of the tower
 is. Anything else, a frame, a file a script fetches, stays as written and loads nothing.
 
