@@ -43,7 +43,7 @@ const message = (text: string) => {
 const anchorOf = (handle: string) => 'doc-' + handle
 
 /** A link's text, kept from closing the link or opening markup. */
-const linkText = (text: string) => text.replace(/[\\[\]<>`*_]/g, '\\$&')
+const plain = (text: string) => text.replace(/[\\[\]<>`*_&]/g, '\\$&')
 
 const activity = (step: Step, include: ReadonlySet<string>, chosen: ReadonlySet<string>): string[] => {
   const timing = include.has('timing')
@@ -60,7 +60,7 @@ const activity = (step: Step, include: ReadonlySet<string>, chosen: ReadonlySet<
     }
     case 'shown': {
       const handle = step.kind === 'file' ? handleOf(step.target) : undefined
-      if (handle !== undefined && chosen.has(handle)) return ['### Shown ' + step.kind + when, '[' + linkText(step.target.slice(step.target.lastIndexOf('/') + 1)) + '](#' + anchorOf(handle) + ')']
+      if (handle !== undefined && chosen.has(handle)) return ['### Shown ' + step.kind + when, '[' + plain(step.target.slice(step.target.lastIndexOf('/') + 1)) + '](#' + anchorOf(handle) + ')']
       if (!include.has('shown')) return []
       const title = step.title && !/[\\/]/.test(step.title) ? [verbatim(step.title)] : []
       return ['### Shown ' + step.kind + when, ...title]
@@ -72,8 +72,7 @@ const activity = (step: Step, include: ReadonlySet<string>, chosen: ReadonlySet<
 const demoted = (text: string, by: number) =>
   parser.lexer(text).map((token) => {
     if (token.type !== 'heading') return token.raw
-    const trailing = /\n*$/.exec(token.raw)![0]
-    return '#'.repeat(Math.min(6, token.depth + by)) + ' ' + token.text.replace(/\n/g, ' ') + (trailing || '\n')
+    return '#'.repeat(Math.min(6, token.depth + by)) + ' ' + token.text.replace(/\n/g, ' ') + /\n*$/.exec(token.raw)![0]
   }).join('')
 
 const plural = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's')
@@ -83,12 +82,12 @@ const appendix = ({ document: d, text }: Chosen[number]): string[] => {
   const facts = [d.kind, 'shown ' + plural(d.showings.length, 'time') + ' in turn' + (turns.length === 1 ? ' ' : 's ') + turns.join(', '),
     ...(d.size === undefined ? [] : [d.size + ' bytes']),
     ...(d.state === 'changed' ? ['modified after it was shown: this is the file as it is now'] : [])]
-  const blocks = ['<a id="' + anchorOf(d.handle) + '"></a>', '### ' + linkText(d.where), '*' + facts.join(' · ') + '*']
-  if (d.titles.length) blocks.push(verbatim(d.titles.join('\n')))
+  const blocks = ['<a id="' + anchorOf(d.handle) + '"></a>', '### ' + plain(d.where), '*' + facts.join(' · ') + '*']
+  if (d.titles.length) blocks.push('Shown as ' + d.titles.map((t) => '“' + plain(t.replace(/\s+/g, ' ')) + '”').join(', '))
   if (d.kind === 'markdown') {
     if (d.dependencies?.length) blocks.push('Relative images this report uses, not included:', d.dependencies.map((dep) => '- ' + verbatim1(dep)).join('\n'))
     blocks.push(message(demoted(text!, 3)))
-  } else if (d.kind === 'text') blocks.push(fenced(text!, langOf(d.name)))
+  } else if (d.kind === 'text') blocks.push(fenced(text!.replace(/\n$/, ''), langOf(d.name)))
   else blocks.push('*' + (d.kind === 'image' ? 'Image' : 'File') + ' not embedded: Markdown carries text only.*')
   return blocks
 }

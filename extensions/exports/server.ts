@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { workerNamed } from '/lib/board.js'
 import type { Brief } from '/lib/brief.js'
 import { apiError, isApiError, type ApiError, type CallCtx, type Start } from '/lib/extension.js'
-import { documentOf, readsText, sealOf, shownIn, type Document, type Found, type Shown } from './files.ts'
+import { documentOf, readsText, sealOf, shownIn, unsealed, type Document, type Found, type Shown } from './files.ts'
 import { history, rowsOf } from './history.ts'
 import { markdown } from './markdown.ts'
 
@@ -155,7 +155,11 @@ const exportMarkdown = async (input: Chosen, ctx: CallCtx) => {
   const chosen = chosenDocuments(input.documents, read)
   if (isApiError(chosen)) return chosen
   const seal = sealOf(chosen.map((c) => c.document))
-  if (input.seal !== undefined && input.seal !== seal) return apiError('moved', 'A chosen document changed since the preview. Preview it again before saving.')
+  if (input.seal !== undefined && input.seal !== seal) {
+    const where = new Map(read.map((r) => [r.document.handle, r.document.where]))
+    const names = unsealed(input.seal, seal).map((h) => where.has(h) ? `${h} (${where.get(h)})` : h)
+    return apiError('moved', `${names.join(', ')} changed since the preview. Preview again before saving.`)
+  }
   return { filename: `${result.callsign}-${result.session}.md`, seal, text: markdown(result.callsign, result.selected, include, chosen) }
 }
 

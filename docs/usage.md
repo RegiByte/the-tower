@@ -191,6 +191,22 @@ Without a range the export includes every saved turn. Pass the printed `--digest
 even when new turns arrive. Changes to the original turn identities invalidate it. Activity within an existing
 turn can continue. Use `tower x exports markdown --help` for the categories.
 
+Files a worker showed can go along. `turns` prints each turn's shown files with a handle, and `documents` lists the
+files shown in a range once each, with how often and in which turns, and their state now: **current**, **changed**
+(modified after it was shown: the export holds the file as it is now, since no earlier copy is kept) or **missing**.
+
+```sh
+tower x exports documents "$session" --turns 7-14
+tower x exports markdown "$session" --turns 7-14 --documents d3b561df,deda3e6d > excerpt.md
+```
+
+Each showing of a chosen file links to its section in a **Documents** appendix. A Markdown report is included as
+Markdown, its headings set below the appendix's, with raw HTML and image embeds shown as text, and the relative
+images it uses listed but not included. Code and text files are fenced. Images are listed only, since Markdown
+carries text, and HTML pages can't be exported yet. A missing file, an HTML page or a handle not shown in the range
+is refused by name. The JSON reply carries a `seal`: pass it to a later export of the same files, and the export is
+refused if any of them changed in between.
+
 ## Resume and carry on
 
 Every session's log is kept, so a worker that ended (killed, sent home, its terminal closed) can be **resumed**: a

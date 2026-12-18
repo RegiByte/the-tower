@@ -105,7 +105,7 @@ export const documentOf = (shown: Shown, found: Found): Document => {
   const last = shown.showings.at(-1)!.at
   const state: State = found.modifiedAt === undefined ? 'missing' : found.modifiedAt > last ? 'changed' : 'current'
   const version = found.modifiedAt === undefined ? undefined
-    : found.text !== undefined ? 'h' + createHash('sha256').update(found.text).digest('hex').slice(0, 16)
+    : found.text !== undefined ? 'h' + createHash('sha256').update(found.text).digest('hex').slice(0, 12)
       : 'm' + found.modifiedAt
   return {
     ...rest,
@@ -119,6 +119,13 @@ export const documentOf = (shown: Shown, found: Found): Document => {
   }
 }
 
-/** What a selection of documents was when read: a save given it is refused once any of them has changed since. */
+/** What a selection of documents was when read, each by its handle and version: a save given it is refused once any of them has changed since. */
 export const sealOf = (documents: Pick<Document, 'handle' | 'version'>[]) =>
-  createHash('sha256').update(JSON.stringify(documents.map((d) => [d.handle, d.version ?? null]).sort())).digest('hex').slice(0, 16)
+  documents.map((d) => d.handle + '.' + (d.version ?? '')).sort().join(',')
+
+/** The handles whose version differs between two seals, or that only one of them holds. */
+export const unsealed = (seal: string, now: string) => {
+  const was = seal.split(','), is = now.split(',')
+  const differ = [...was.filter((e) => !is.includes(e)), ...is.filter((e) => !was.includes(e))]
+  return [...new Set(differ.map((entry) => entry.split('.', 1)[0]))]
+}
