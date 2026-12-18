@@ -159,12 +159,13 @@ test('an imported sheet keeps its layer, supports and media conditions', () => {
 })
 
 test('a hint to connect ahead is dropped and named, and a handler the export can\'t read is named', () => {
-  const page = embedded('<link rel="preconnect" href="https://fonts.example"><link rel="dns-prefetch" href="//cdn.example"><button onclick="say(\'a&hellip;\')">x</button>', [], [])
+  const page = embedded('<link rel="preconnect" href="https://fonts.example"><link rel="dns-prefetch" href="//cdn.example"><link rel="prerender" href="http://next.example/"><button onclick="say(\'a&hellip;\')">x</button>', [], [])
   assert.doesNotMatch(page.html, /<link/)
   assert.deepEqual(page.lost, [
     'https://fonts.example: a hint to connect ahead, dropped, since it would reach its host',
     '//cdn.example: a hint to connect ahead, dropped, since it would reach its host',
+    'http://next.example/: a hint to connect ahead, dropped, since it would reach its host',
     'the handler of <button onclick>: holds a character reference the export can\'t read, so it may not run',
   ])
-  assert.deepEqual(loadsIn('l.rel = "preconnect"', 'page').map((l) => l.kind), ['a preconnect or dns-prefetch hint'])
+  assert.deepEqual(loadsIn('l.rel = "preconnect"', 'page').map((l) => l.kind), ['a preconnect, dns-prefetch or prerender hint'])
 })
