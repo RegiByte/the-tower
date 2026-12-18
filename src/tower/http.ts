@@ -132,6 +132,7 @@ import { MEDIA_TYPES, mediaTypeOf, THUMBNAIL_TYPES, UNKNOWN_TYPE } from '../shar
 import { tagOf } from '../shared/tags.ts'
 import { headlineOf, titled, type Headline } from '../shared/titles.ts'
 import { realBeside, shelfFiles, shelfServes, shownReach } from '../shelf.ts'
+import { followPage } from '../page-versions.ts'
 import { bundledPage, hasModuleScript, readModule } from './shown-modules.ts'
 import { readConfig as readConfigFile } from '../system.ts'
 import { logFileOf, readLog, turnEvents } from '../tail.ts'
@@ -530,53 +531,14 @@ export const httpServer = defineResource({
     const versions = fileVersions()
 
     /**
-     * The versions of a shown html page as the shown read serves it: of the page and of every module file its bundle
-     * read (`shownPage`), the latest of their modification times, null while the page is gone. Each change to one of
-     * them is a version, as a change to the page alone is for any other file; the files are found again on each, so a
-     * module the page comes to import is watched and one it drops no longer is.
+     * The versions of a shown html page as the shown read serves it (`followPage`): of the page and of every module file
+     * its bundle reads or would read but finds gone (`shownPage`), found again by the same bundling on each change.
      */
-    const shownPageVersions = async (id: string, page: string, send: (msg: VersionMsg) => void): Promise<Stop> => {
-      const times = new Map<string, number | null>()
-      const stops = new Map<string, () => void>()
-      let stopped = false
-      let changes = Promise.resolve()
-
-      const version = (): VersionMsg => {
-        const at = times.get(page)
-        return { t: 'version', modifiedAt: at == null ? null : Math.max(...[...times.values()].filter((t) => t !== null)) }
-      }
-      const modulesNow = async () => {
+    const shownPageVersions = (id: string, page: string, send: (msg: VersionMsg) => void): Promise<Stop> =>
+      followPage(page, async () => {
         const text = statSync(page, { throwIfNoEntry: false })?.isFile() ? readFileSync(page, 'utf8') : undefined
         return text === undefined ? [] : (await shownPage(id, page, text)).modules
-      }
-      const follow = async (file: string) => {
-        let first = true
-        const stop = await versions.watch(file, (msg) => {
-          if (msg.t === 'error') return send(msg)
-          times.set(file, msg.modifiedAt)
-          if (first) return void (first = false)
-          changes = changes.then(async () => {
-            await refollow()
-            if (!stopped) send(version())
-          }).catch((err: Error) => send({ t: 'error', message: err.message }))
-        })
-        if (stopped) return stop()
-        stops.set(file, stop)
-      }
-      const refollow = async () => {
-        const files = new Set([page, ...(await modulesNow())])
-        for (const [file, stop] of stops) if (!files.has(file)) (stop(), stops.delete(file), times.delete(file))
-        for (const file of files) if (!stops.has(file) && !stopped) await follow(file)
-      }
-
-      await refollow()
-      send(version())
-      return () => {
-        stopped = true
-        for (const stop of stops.values()) stop()
-        stops.clear()
-      }
-    }
+      }, versions.watch, send)
 
     /**
      * The versions of the file a read serves (`version/shown/<id>/<path>`), the read answered first as over HTTP for
@@ -888,6 +850,16 @@ export const httpServer = defineResource({
       return { t: 'file', file, shownBy: id }
     }
 
+    /**
+     * Whether a module file the shown read would serve a page `id` showed, by its path and type, is only gone: nothing
+     * at its path, in a folder that is there to watch. One refused for its reach is never this.
+     */
+    const moduleGone = (id: string, file: string): boolean => {
+      const session = system.session(id)
+      return session !== undefined && shownReach(session.facts.shown, file) !== undefined && mediaTypeOf(file) === 'text/javascript'
+        && !existsSync(file) && existsSync(path.dirname(file))
+    }
+
     /** Why the shown read won't serve a file to a page `id` showed as a module: `shownFile` refuses it, or it is no JavaScript file. */
     const moduleRefusal = (id: string, file: string): string | undefined => {
       const reply = shownFile(id, file)
@@ -1030,17 +1002,23 @@ export const httpServer = defineResource({
     }
 
     /**
-     * A shown html page as the shown read serves it (`bundledPage`), and the module files its bundling read: what the
-     * page is made of beside its own text. A page with no module script reads none.
+     * A shown html page as the shown read serves it (`bundledPage`), and the module files it is made of beside its own
+     * text: those its bundling read, and those it would read but found gone (`moduleGone`), which come back at their
+     * path. A page with no module script is made of none.
      */
     const shownPage = async (id: string, file: string, text: string): Promise<{ html: string; modules: string[] }> => {
       if (!hasModuleScript(text)) return { html: text, modules: [] }
       const modules = new Set<string>()
+      const refusal = (f: string) => {
+        const why = moduleRefusal(id, f)
+        if (why !== undefined && moduleGone(id, f)) modules.add(f)
+        return why
+      }
       const read = (f: string) => {
         modules.add(f)
         return readModule(f)
       }
-      const html = await bundledPage(text, { file, base: `/shown/${id}`, refusal: (f) => moduleRefusal(id, f), read })
+      const html = await bundledPage(text, { file, base: `/shown/${id}`, refusal, read })
       return { html, modules: [...modules] }
     }
 

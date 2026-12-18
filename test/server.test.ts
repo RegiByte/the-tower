@@ -1642,6 +1642,65 @@ test('server: a body declared past 28 MB is refused as invalid', async () => {
   assert.equal(errorCode(reply), 'invalid')
 })
 
+/** A stream on its own `/mux` connection: each message it sends, awaited in order, and its close. */
+const muxStream = async (stream: string) => {
+  const said: unknown[] = []
+  let wake = () => {}
+  let mux: string | undefined
+  let close = () => {}
+  const opened = new Promise<void>((resolve, reject) => {
+    const req = http.get(`${base}/mux`, { agent: false }, (res) => {
+      let text = ''
+      res.setEncoding('utf8').on('data', (chunk) => {
+        text += chunk
+        for (let line = /^data: (.*)\n/m.exec(text); line; line = /^data: (.*)\n/m.exec(text)) {
+          text = text.slice(line.index + line[0].length)
+          const event = JSON.parse(line[1]) as { id?: string; key?: string; data?: unknown }
+          if (mux === undefined && event.id) (mux = event.id, resolve())
+          else if (event.key === 'v') (said.push(event.data), wake())
+        }
+      })
+    })
+    req.on('error', reject)
+    close = () => req.destroy()
+  })
+  await opened
+  assert.equal((await post('mux/watch', { mux, key: 'v', path: stream })).status, 200)
+  const next = async (ms = 5000): Promise<unknown> => {
+    const deadline = Date.now() + ms
+    while (!said.length && Date.now() < deadline) await new Promise<void>((resolve) => ((wake = resolve), setTimeout(resolve, 50)))
+    assert.ok(said.length, `${stream} said nothing in ${ms} ms`)
+    return said.shift()
+  }
+  return { next, close: () => close() }
+}
+
+test('server: a shown page draws again when a module bundled into it changes, is deleted, or is written back', async () => {
+  const dir = path.join(NOTES, 'page', 'live')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(path.join(dir, 'index.html'), '<!doctype html><script type="module" src="main.js"></script>')
+  writeFileSync(path.join(dir, 'main.js'), 'import { n } from "./store.js"\nwindow.n = n')
+  writeFileSync(path.join(dir, 'store.js'), 'export const n = 1')
+  const versions = await muxStream(`version/shown/${REPORTER}${path.join(dir, 'index.html')}`)
+  try {
+    const at = (msg: unknown) => (msg as { t: string; modifiedAt: number | null }).modifiedAt
+    const first = at(await versions.next())
+    assert.equal(typeof first, 'number')
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    writeFileSync(path.join(dir, 'store.js'), 'export const n = 2')
+    const edited = at(await versions.next())
+    assert.ok(edited! > first!, 'an edit to a module two files down is a version')
+    rmSync(path.join(dir, 'store.js'))
+    const left = at(await versions.next())
+    assert.ok(left! < edited!, 'a deleted module leaves the latest of the rest')
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    writeFileSync(path.join(dir, 'store.js'), 'export const n = 3')
+    assert.ok(at(await versions.next())! > edited!, 'a module written back is a version: its path is still watched')
+  } finally {
+    versions.close()
+  }
+})
+
 test('server: no hidden file is served below a shown page or a renderer', async () => {
   assert.equal(errorCode(await get(`/shown/${SESSION}${path.join(HUB, 'report', '.secret')}`)), 'not_found')
   assert.equal(errorCode(await get('/r/plain/.secret')), 'not_found')

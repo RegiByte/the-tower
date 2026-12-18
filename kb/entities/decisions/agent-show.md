@@ -77,9 +77,10 @@ worker that made it.
   served text (the bar, esbuild's messages, the bundle's comments, a module's `import.meta`) only by its path from the
   page's folder, and a file that can't be read by its error's code: never by its path on disk. A page with no module script is
   served byte for byte as before, `/frame-keys.js` appended; a script's read of the page (`sec-fetch-dest: empty`)
-  gets the file as written. The page's version stream covers the module files its bundling read, found again on each
-  change ([`shownPageVersions`](ref:hub/src/tower/http.ts#shownPageVersions)), so an edit to one of them draws the
-  page again as an edit to the page does.
+  gets the file as written. The page's version stream covers the module files its bundling read, and those it would
+  read but found gone, found again on each change ([`shownPageVersions`](ref:hub/src/tower/http.ts#shownPageVersions)),
+  so an edit to one of them, or one deleted and written back, draws the page again as it would the page; a module the
+  read refuses for its reach is never watched.
 - A markdown report's images are held tighter ([`reportStat`](ref:hub/src/tower/http.ts#reportStat)): a file only
   shown reports pull in must lead, through its links, to a file inside the real folder of one of them, in nothing
   hidden there ([`realBeside`](ref:hub/src/shelf.ts#realBeside)), or the read answers `refused`, saying where it
