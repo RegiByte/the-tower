@@ -216,8 +216,8 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
   const loadsOf = (s: S): Loads => (s.preview.t === 'idle' || s.preview.t === 'closed' ? {} : s.preview.loads ?? {})
   /** Whether a report's images or a page's files can go along: one of them is available. */
   const imageable = (images: Asset[] = []) => images.some((a) => a.state === 'available')
-  /** Whether the format takes a document's files along: HTML inlines a report's images, a ZIP carries those and a page's files. */
-  const takesFiles = (format: Format, d: D) => format === 'zip' || (format === 'html' && d.kind === 'markdown')
+  /** Whether the format takes a document's files along: HTML inlines a report's images and a page's files, a ZIP carries both. */
+  const takesFiles = (format: Format, d: D) => format === 'zip' || (format === 'html' && (d.kind === 'markdown' || d.kind === 'html'))
   /** The travelling reports and pages whose files go along: only in a format that takes them, and only those that can. */
   const imaged = (s: S) => travelling(s).filter((d) => takesFiles(s.format, d) && s.images.has(d.handle) && imageable(assetsOf(s)[d.handle]))
   /** The parts chosen that the chosen turns hold: a part with nothing in them neither travels nor shows as chosen. */

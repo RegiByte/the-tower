@@ -322,26 +322,47 @@ const UNAVAILABLE: Record<Exclude<Asset['state'], 'available'>, string> = {
   outside: 'outside the report’s folder',
 }
 
-/** Why a file a page loads doesn't go along, by its state: one on the web loads online when the page is opened. */
+/** Why a file a page loads doesn't go along, by its state: one on the web loads online when the page is opened from a ZIP. */
 const PAGE_UNAVAILABLE: Record<Exclude<Asset['state'], 'available'>, string> = {
   missing: 'missing',
   refused: 'the tower won’t read it',
   remote: 'loads online',
   outside: 'outside the page’s folder',
 }
-/** A page's file that can't go along, grouped by why: a path from the root names the address the page was shown at. */
-const pageReason = (a: Asset) => a.reason ?? (a.state === 'outside' && a.ref.startsWith('/') ? 'a path from the tower’s root, not carried' : PAGE_UNAVAILABLE[a.state as keyof typeof PAGE_UNAVAILABLE])
+
+/** What a reason says of a file that doesn't go along: its words, and whether it is no loss (a page's file that loads online). */
+type Missed = { why: string; online: boolean }
+
+/** A report's image that can't go along, by its state. */
+const reportMissed = (a: Asset): Missed => ({ why: UNAVAILABLE[a.state as keyof typeof UNAVAILABLE], online: false })
+
+/** A page's file that can't go along in a ZIP: a path from the root names the address the page was shown at. */
+const zipMissed = (a: Asset): Missed => ({
+  why: a.reason ?? (a.state === 'outside' && a.ref.startsWith('/') ? 'a path from the tower’s root, not carried' : PAGE_UNAVAILABLE[a.state as keyof typeof PAGE_UNAVAILABLE]),
+  online: a.state === 'remote',
+})
+
+/** The tower's own files an HTML export carries into a page that names them. */
+const CARRIED_FROM_TOWER = new Set(['/design.css'])
+
+/** A page's file that can't go along in an HTML export, where nothing loads online; none for the tower's files it carries. */
+const htmlMissed = (a: Asset): Missed | undefined =>
+  a.state === 'outside' && CARRIED_FROM_TOWER.has(a.ref.replace(/[?#].*$/, '')) ? undefined
+    : a.state === 'remote' ? { why: 'loads nothing in this file', online: false } : zipMissed(a)
 
 /**
  * A chosen report's images, or a chosen page's files, under its card, as the preview listed them: how many, each that
- * can't go along named with why (a page's files on the web load online, which is no loss), what a page's scripts load
- * while running, and where the format takes them how much the rest hold and a toggle that takes them along.
+ * can't go along named with why (`missed` says it, a page's files on the web loading online from a ZIP, which is no
+ * loss), what a page's scripts load while running, and where the format takes them how much the rest hold and a toggle
+ * that takes them along.
  */
-const filesHtml = (d: Document, files: Asset[], loads: Load[], takes: boolean, on: boolean, can: boolean) => {
+const filesHtml = (d: Document, files: Asset[], loads: Load[], missed: (a: Asset) => Missed | undefined, takes: boolean, on: boolean, can: boolean) => {
   const page = d.kind === 'html'
-  const reason = page ? pageReason : (a: Asset) => UNAVAILABLE[a.state as keyof typeof UNAVAILABLE]
-  const gone = [...Map.groupBy(files.filter((a) => a.state !== 'available'), reason)]
-    .map(([why, refs]) => `<span class="${refs[0].state === 'remote' && page ? 'online' : 'gone'}">${esc(refs.map((a) => a.ref).join(', '))} · ${why}</span>`).join('')
+  const gone = [...Map.groupBy(files.filter((a) => a.state !== 'available').flatMap((a) => {
+    const m = missed(a)
+    return m ? [{ a, m }] : []
+  }), ({ m }) => `${m.online} ${m.why}`)]
+    .map(([, refs]) => `<span class="${refs[0].m.online ? 'online' : 'gone'}">${esc(refs.map(({ a }) => a.ref).join(', '))} · ${esc(refs[0].m.why)}</span>`).join('')
   const running = loads.length
     ? `<span class="gone" title="No export can carry what a script fetches or builds while it runs">Loads while running: ${esc(loads.map((l) => `${l.kind} in ${l.file === 'page' ? 'the page' : l.file}:${l.line}`).join(', '))}</span>`
     : ''
@@ -520,7 +541,8 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       const files = going.has(d.handle) ? assets[d.handle] : undefined
       const running = going.has(d.handle) ? loads[d.handle] : undefined
       if (!files && !running) return card
-      return `<div class="doc">${card}${filesHtml(d, files ?? [], running ?? [], steps.takesFiles(state.format, d), imaged.has(d.handle), steps.imageable(files))}</div>`
+      const missed = d.kind !== 'html' ? reportMissed : state.format === 'html' ? htmlMissed : zipMissed
+      return `<div class="doc">${card}${filesHtml(d, files ?? [], running ?? [], missed, steps.takesFiles(state.format, d), imaged.has(d.handle), steps.imageable(files))}</div>`
     }).join(''))
     $('.docs .note').textContent = state.documentsProblem ?? (docs.length ? '' : state.browsing ? 'This worker showed no documents.' : 'No documents were shown in these turns.')
     button('browse').textContent = state.browsing ? 'Only those shown in these turns' : 'Browse all shown by this worker'
@@ -560,7 +582,9 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     /** A refused request writes nothing: the text still shown is the last one written, dimmed and said to be so. */
     const stale = preview.t === 'refused' && shown !== undefined
     $('.preview').toggleAttribute('data-refused', stale)
-    $('.preview .label').textContent = stale ? 'Preview · last good, not what would be written' : state.format === 'zip' ? 'Preview · session.md, exactly as written' : 'Preview · exactly what is written'
+    const pages = state.format === 'html' && steps.travelling(state).some((d) => d.kind === 'html')
+    $('.preview .label').textContent = stale ? 'Preview · last good, not what would be written' : state.format === 'zip' ? 'Preview · session.md, exactly as written'
+      : pages ? 'Preview · exactly what is written · scripts run in the saved file' : 'Preview · exactly what is written'
     const bundle = preview.t === 'ready' ? preview.bundle : undefined
     $('.preview .review').textContent = `${bundle ? contentsOf(bundle) + ' · ' : ''}Review for sensitive text before sharing.`
     refusal.hidden = preview.t !== 'refused'
