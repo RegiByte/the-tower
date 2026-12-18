@@ -236,7 +236,8 @@ look it draws with) and `--assets`. A tab bar stays at the top: **Brief**, then 
 the title it was shown with (its file and folder beside it), then **Markdown**. The Brief holds each turn with its
 speakers, its intermediate words and tool calls folded under the turn; each showing of a chosen document opens its
 tab, and each tab leads back to its turns. A Markdown report is drawn as the tower draws Markdown, code and text as
-plain text, and images inlined, up to 20 MB each. The Markdown tab holds the Markdown export of the same selection,
+plain text, and images inlined, up to 20 MB each and 50 MB in all: past that the export is refused, naming the
+largest images, so choose fewer. The Markdown tab holds the Markdown export of the same selection,
 byte for byte, to download or read. Its content security policy lets nothing load, so a link in it stays a link;
 the tabs work without its one script, which only adds copy buttons and keeps the current tab in view.
 
@@ -244,7 +245,8 @@ Both replies list each chosen report's images under `assets`, by the report's ha
 the report, **missing**, **refused** by the tower (over 20 MB, or not allowed), **remote** (an address, never
 fetched) or **outside** (above the report's folder, hidden, or absolute). `--assets <report handles>` inlines a
 report's available images in the HTML; every other image is drawn as a placeholder naming its ref and why. The
-seal then covers those images too, so a save after a preview needs the same `--assets`.
+seal then covers those images too, so a save after a preview needs the same `--assets`. Listing them reads each
+image a chosen report embeds beside it, so a preview of a report with many large images takes longer.
 
 ```sh
 tower x exports html "$session" --turns 7-14 --documents deda3e6d --assets deda3e6d > excerpt.html

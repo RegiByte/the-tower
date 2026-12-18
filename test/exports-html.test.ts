@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { placeOf } from '../extensions/exports/assets.ts'
+import { EMBED_TOTAL_LIMIT, overTotal, placeOf } from '../extensions/exports/assets.ts'
 import { documentOf, handleOf, shownIn } from '../extensions/exports/files.ts'
 import type { history } from '../extensions/exports/history.ts'
 import { html, safeToken, TOKEN_NAMES } from '../extensions/exports/html.ts'
@@ -70,4 +70,14 @@ test('a chosen image is drawn in place of its ref, never inside code', () => {
   assert.match(page, /<span class="image-ref">Image “gone” · <code>\.\/gone\.png<\/code> · missing<\/span>/)
   assert.doesNotMatch(page, /href="\.\/gone\.png"|!<a/, 'an image is never a stray mark and a link')
   assert.doesNotMatch(page, /Image “diff”/)
+})
+
+test('an HTML export embeds at most its total, naming the largest images past it', () => {
+  const mb = 1024 * 1024
+  assert.equal(overTotal([{ name: 'a', size: 20 * mb }, { name: 'b', size: 20 * mb }, { name: 'c', size: 10 * mb }]), undefined)
+  assert.equal(EMBED_TOTAL_LIMIT, 50 * mb)
+  const refused = overTotal([{ name: 'small', size: mb }, { name: 'a', size: 20 * mb }, { name: 'b', size: 19 * mb }, { name: 'c', size: 18 * mb }])!
+  assert.match(refused, /hold 58\.0 MB, more than the 50 MB/)
+  assert.match(refused, /The largest: a, 20\.0 MB; b, 19\.0 MB; c, 18\.0 MB\./)
+  assert.doesNotMatch(refused, /small/)
 })

@@ -43,6 +43,19 @@ export const placeOf = (report: string, ref: string): { t: 'file'; file: string 
   return { t: 'file', file }
 }
 
+/** The most an HTML export embeds in all, chosen images and a report's images together; one file holds at most `READ_BYTES_LIMIT`. */
+export const EMBED_TOTAL_LIMIT = 50 * 1024 * 1024
+
+const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1) + ' MB'
+
+/** Why what an export would embed is too much in all, naming the largest few; undefined when it fits. */
+export const overTotal = (items: { name: string; size: number }[]) => {
+  const total = items.reduce((sum, i) => sum + i.size, 0)
+  if (total <= EMBED_TOTAL_LIMIT) return undefined
+  const largest = items.toSorted((a, b) => b.size - a.size).slice(0, 3).map((i) => `${i.name}, ${mb(i.size)}`)
+  return `The images this export would embed hold ${mb(total)}, more than the ${EMBED_TOTAL_LIMIT / 1024 / 1024} MB an HTML export embeds in all. The largest: ${largest.join('; ')}. Choose fewer images, or leave a report's images out.`
+}
+
 /** A file's version by its bytes, as a seal names it. */
 export const versionOf = (bytes: Uint8Array) => 'h' + createHash('sha256').update(bytes).digest('hex').slice(0, 12)
 
