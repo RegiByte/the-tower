@@ -5,6 +5,7 @@
  * watch's events in between. On Linux it is inotify, a watch per directory, ignored ones skipped.
  */
 import watcher from '@parcel/watcher'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { logged, loggedRead } from './logged.ts'
 
@@ -14,17 +15,18 @@ export type Subscription = { close: () => Promise<void> }
 const MUST_RESCAN = 'must be re-scanned.'
 
 /**
- * How long a watch whose root was removed waits before it unsubscribes. On macOS parcel stops and releases that FSEvents
- * stream itself, on its own thread, just after handing the removal on, and an unsubscribe that reaches the stream
- * meanwhile releases it a second time and corrupts the heap (parcel-bundler/watcher#271). Long after, the stream is
- * gone and unsubscribing only lets go of the callback.
+ * How long a watch whose root was removed waits before it unsubscribes, whether it heard the removal or is closed
+ * after it, before its own removal is heard. On macOS parcel stops and releases that FSEvents stream itself, on its own
+ * thread, just after handing the removal on, and an unsubscribe that reaches the stream meanwhile releases it a second
+ * time and corrupts the heap (parcel-bundler/watcher#271). Long after, the stream is gone and unsubscribing only lets go
+ * of the callback.
  */
 const REMOVED_ROOT_GRACE_MS = 1000
 
 /**
- * Roots whose watch saw them removed, each until its unsubscribe is done. Parcel hands a subscription of a root and
- * ignores it already watches the same native watcher, and one whose root was removed has no stream left: a root made
- * again and watched meanwhile would hear nothing.
+ * Roots removed under a watch, each until every such watch's unsubscribe is done. Parcel hands a subscription of a
+ * root and ignores it already watches the same native watcher, and one whose root was removed has no stream left: a
+ * root made again and watched meanwhile would hear nothing.
  */
 const removedRoots = new Map<string, Promise<void>>()
 
@@ -43,6 +45,14 @@ export const subscribe = async (root: string, ignore: string[], changed: (paths:
   /** Relative to `root`: parcel reads an absolute path holding `[`, `{` or `*` as a glob, and a relative one never. */
   const options = { ignore: ignore.map((dir) => path.relative(root, dir)) }
   const unsubscribe = loggedRead(`unwatch of ${root}`, () => watcher.unsubscribe(root, onEvents, options))
+  const unsubscribeRemoved = () => {
+    stopped = true
+    const done = new Promise((resolve) => setTimeout(resolve, REMOVED_ROOT_GRACE_MS)).then(unsubscribe)
+    const pending: Promise<void> = Promise.all([removedRoots.get(root), done]).then(() => void (removedRoots.get(root) === pending && removedRoots.delete(root)))
+    removedRoots.set(root, pending)
+    unsubscribing = done
+    return done
+  }
   const onEvents = logged(`watch of ${root}`, (err: Error | null, events: watcher.Event[]) => {
     if (stopped) return
     if (err && !err.message.endsWith(MUST_RESCAN)) {
@@ -50,12 +60,7 @@ export const subscribe = async (root: string, ignore: string[], changed: (paths:
       return failed(err)
     }
     if (events.some((e) => e.type === 'delete' && e.path === root)) {
-      stopped = true
-      const done: Promise<void> = new Promise((resolve) => setTimeout(resolve, REMOVED_ROOT_GRACE_MS))
-        .then(unsubscribe)
-        .then(() => void (removedRoots.get(root) === done && removedRoots.delete(root)))
-      unsubscribing = done
-      removedRoots.set(root, done)
+      void unsubscribeRemoved()
       return failed(new Error(`${root} was removed`))
     }
     changed(err ? null : events.map((e) => e.path))
@@ -64,6 +69,7 @@ export const subscribe = async (root: string, ignore: string[], changed: (paths:
   return {
     close: () => {
       if (stopped) return unsubscribing ?? Promise.resolve()
+      if (!existsSync(root)) return unsubscribeRemoved()
       stopped = true
       return unsubscribe()
     },
