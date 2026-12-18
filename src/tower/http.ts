@@ -89,7 +89,7 @@
  */
 import { defineResource, type StartedResource } from 'braided'
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync, type Stats as FileStats } from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import type { Writable } from 'node:stream'
@@ -104,7 +104,7 @@ import { isLive } from '../bridge/verbs.ts'
 import { changesIn, goneChangesIn } from '../changes.ts'
 import { platform } from '../platform.ts'
 import { thumbnailOf } from '../thumbnails.ts'
-import { itemPath, itemsIn, itemText, itemVersion } from '../collections.ts'
+import { itemPath, itemsIn, itemText, itemVersion, versionOf } from '../collections.ts'
 import { readLanded } from '../landed.ts'
 import { originUrl, REPO } from '../machine.ts'
 import { fontFile, packageDir } from '../packages.ts'
@@ -834,25 +834,47 @@ export const httpServer = defineResource({
       return { t: 'file', file: await thumbnailOf(drawThumbnail, paths.cache, file) }
     }
 
-    /** A shown file's text, or none when the tower is refused it (its permissions, a folder macOS keeps from it): one such file costs only its own title. */
+    /** Whether a file system error is the tower being refused (its permissions, a folder macOS keeps from it), not a file gone. */
+    const isRefusal = (err: unknown) => (err as NodeJS.ErrnoException).code === 'EACCES' || (err as NodeJS.ErrnoException).code === 'EPERM'
+
+    /** A shown file's text, or none when the tower is refused it: one such file costs only its own title. */
     const textIfReadable = (file: string): string | undefined => {
       try {
         return readFileSync(file, 'utf8')
       } catch (err) {
-        if ((err as NodeJS.ErrnoException).code === 'EACCES' || (err as NodeJS.ErrnoException).code === 'EPERM') return undefined
+        if (isRefusal(err)) return undefined
         throw err
       }
     }
 
-    /** Each file the session showed as a list names it, by its path (`Headline`), newest first, each once; a file since gone left out, one the tower can't read named by its file name. */
+    /** A shown file's stat; `gone` when nothing is at its path; the tower's refusal when it may not even look. */
+    const statIfReachable = (file: string): FileStats | 'gone' | { refused: string } => {
+      try {
+        return statSync(file)
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code
+        if (code === 'ENOENT' || code === 'ENOTDIR') return 'gone'
+        if (isRefusal(err)) return { refused: (err as Error).message }
+        throw err
+      }
+    }
+
+    /**
+     * Each file the session showed as a list names it, by its path (`Headline`), newest first, each once; a file since
+     * gone left out, one the tower can't read or look at named by its file name.
+     */
     function shownTitles(id: string): ReadReply {
       const session = system.session(id)
       if (!session) return failed('not_found', `No session "${id}"`)
       const targets = [...new Set(session.facts.shown.filter((s) => s.kind === 'file').map((s) => s.target).reverse())]
+      const nameOf = (file: string) => path.basename(file).replace(/\.[^.]+$/, '')
       return json(
-        targets.flatMap((file): (Headline & { size: number })[] =>
-          existsSync(file) ? [{ ...headlineOf(file, path.basename(file).replace(/\.[^.]+$/, ''), titled(file) ? textIfReadable(file) : undefined, itemVersion(file)), size: statSync(file).size }] : [],
-        ) satisfies Reads['titles/shown/<id>'],
+        targets.flatMap((file): Reads['titles/shown/<id>'] => {
+          const stat = statIfReachable(file)
+          if (stat === 'gone') return []
+          if ('refused' in stat) return [{ id: file, title: nameOf(file), line: '', refused: stat.refused }]
+          return [{ ...headlineOf(file, nameOf(file), titled(file) ? textIfReadable(file) : undefined, versionOf(stat)), size: stat.size }]
+        }) satisfies Reads['titles/shown/<id>'],
       )
     }
 
