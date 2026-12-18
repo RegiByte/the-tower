@@ -1,4 +1,4 @@
-import { Marked } from 'marked'
+import { Marked, type Token, type Tokens } from 'marked'
 import { langOf } from '/lib/files.js'
 import { handleOf, pathless, type Document } from './files.ts'
 import type { history } from './history.ts'
@@ -71,11 +71,39 @@ const activity = (step: Step, include: ReadonlySet<string>, chosen: ReadonlySet<
   }
 }
 
-/** A markdown report's headings set below the level of the section that holds it, none deeper than six. Code is left alone. */
-const demoted = (text: string, by: number) =>
+const holdsHeading = (token: Token) => {
+  let found = false
+  parser.walkTokens([token], (t) => void (found ||= t.type === 'heading'))
+  return found
+}
+
+const trailing = (raw: string) => /\n*$/.exec(raw)![0]
+
+/** A list item's marker as written, its task box included, and the width its continuation lines are indented by. */
+const markerOf = (item: Tokens.ListItem) => {
+  const [, marker, box = ''] = /^( *(?:[-*+]|\d{1,9}[.)])[ \t]+)(\[[ xX]\][ \t]+)?/.exec(item.raw)!
+  return { lead: marker + (item.task ? box : ''), indent: ' '.repeat(marker.length) }
+}
+
+/**
+ * A markdown report's headings set below the level of the section that holds it, none deeper than six, those in a quote
+ * or a list item too. Code is left alone, and a quote or list that holds no heading keeps its text as written.
+ */
+const demoted = (text: string, by: number): string =>
   parser.lexer(text).map((token) => {
-    if (token.type !== 'heading') return token.raw
-    return '#'.repeat(Math.min(6, token.depth + by)) + ' ' + token.text.replace(/\n/g, ' ') + /\n*$/.exec(token.raw)![0]
+    if (token.type === 'heading') return '#'.repeat(Math.min(6, token.depth + by)) + ' ' + token.text.replace(/\n/g, ' ') + trailing(token.raw)
+    if (!holdsHeading(token)) return token.raw
+    if (token.type === 'blockquote') return demoted(token.text, by).split('\n').map((line) => (line ? '> ' + line : '>')).join('\n') + trailing(token.raw)
+    if (token.type === 'list') {
+      const items = (token as Tokens.List).items
+      const written = items.map((item) => {
+        const { lead, indent } = markerOf(item)
+        const [first, ...rest] = demoted(item.text, by).split('\n')
+        return lead + first + rest.map((line) => '\n' + (line ? indent + line : '')).join('') + trailing(item.raw)
+      })
+      return written.join('') + token.raw.slice(items.map((item) => item.raw).join('').length)
+    }
+    return token.raw
   }).join('')
 
 const plural = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's')
