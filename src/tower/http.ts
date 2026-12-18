@@ -285,8 +285,10 @@ export const httpServer = defineResource({
      * no script at the tower's origin and which a browser won't play or open as a sandboxed document, a type the browser
      * may not second-guess.
      */
-    const sandboxed = (file: string): http.OutgoingHttpHeaders =>
-      /^(video\/|audio\/|application\/pdf$)/.test(mediaTypeOf(file)) ? { 'x-content-type-options': 'nosniff' } : { 'content-security-policy': SHELF_SANDBOX }
+    const sandboxedAs = (type: string): http.OutgoingHttpHeaders =>
+      /^(video\/|audio\/|application\/pdf$)/.test(type) ? { 'x-content-type-options': 'nosniff' } : { 'content-security-policy': SHELF_SANDBOX }
+
+    const sandboxed = (file: string) => sandboxedAs(mediaTypeOf(file))
 
     /**
      * A viewer that stops reading (a suspended tab, a frozen web view) is closed once it has read nothing of what waits
@@ -901,6 +903,10 @@ export const httpServer = defineResource({
         ? serveBytes(res, file, sandboxed(file), (f) => readFileSync(f, 'utf8') + FRAME_KEYS_TAG)
         : serveFile(res, file, sandboxed(file))
 
+    /** Bytes a read made, sent as they are with their type, under the headers a shown file of that type gets. */
+    const serveMade = (res: http.ServerResponse, { type, bytes }: ReadBytes) =>
+      res.writeHead(200, { 'content-type': type, 'content-length': bytes.byteLength, ...FRESH, ...sandboxedAs(type) }).end(bytes)
+
     /** Media whose format is compressed already: gzip would spend the work and save nothing. */
     const COMPRESSED = /^(image\/(?!svg)|video\/|audio\/|font\/)/
 
@@ -1314,6 +1320,7 @@ export const httpServer = defineResource({
       deprecate(res, dispatch.deprecationOf(cap, found.name))
       const answer = await dispatch.read(cap, found.name, found.params, Object.fromEntries(new URLSearchParams(search)), callerOf(req))
       if (found.serves === 'file' && !isApiError(answer)) return serveSandboxed(req, res, (answer as { file: string }).file)
+      if (found.serves === 'bytes' && !isApiError(answer)) return serveMade(res, answer as ReadBytes)
       send(res, answer)
     }
 

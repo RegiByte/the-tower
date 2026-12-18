@@ -107,6 +107,9 @@ export type CompiledRead = { spec: NonNullable<Manifest['reads']>[string]; query
 /** What a read that serves a file answers: the file, by its absolute path. */
 export const FILE_SERVED = z.strictObject({ file: z.string().refine((file) => path.isAbsolute(file), 'an absolute path') })
 
+/** What a read that serves bytes answers: `ReadBytes`, a media type and the bytes it made. */
+export const BYTES_SERVED = z.strictObject({ t: z.literal('bytes'), type: z.string().regex(/^[\w.+-]+\/[\w.+-]+$/, 'a media type, such as application/zip'), bytes: z.instanceof(Uint8Array) })
+
 /** A fold a manifest declares: the zod of the `x` it makes, what it adds, and the fold itself when the manifest projects it. */
 export type CompiledFold = { x?: z.ZodType; adds: Add[]; projected?: Fold }
 
@@ -757,12 +760,13 @@ const compileCalls = (manifest: Manifest): { verbs: Map<string, CompiledVerb>; r
     if (spec.scope === 'project' && !paramsOf(name).includes('project') && !requiresProject(spec.query)) {
       problems.push(error('invalid', 'a project-scoped read names its floor: a <project> param, or project, a string, required in its query', at))
     }
-    if (spec.serves === 'file' ? spec.reply !== undefined : spec.reply === undefined) {
-      problems.push(error('invalid', spec.serves === 'file' ? 'a read that serves a file declares no reply: its handler answers {file}' : 'a read declares its reply, unless it serves a file', at))
+    if (spec.serves !== undefined ? spec.reply !== undefined : spec.reply === undefined) {
+      problems.push(error('invalid', spec.serves === 'file' ? 'a read that serves a file declares no reply: its handler answers {file}'
+        : spec.serves === 'bytes' ? 'a read that serves bytes declares no reply: its handler answers ReadBytes' : 'a read declares its reply, unless it serves a file or bytes', at))
       continue
     }
     const query = spec.query && compiled(spec.query, `${at}.query`)
-    const reply = spec.reply === undefined ? FILE_SERVED : compiled(spec.reply, `${at}.reply`)
+    const reply = spec.serves === 'file' ? FILE_SERVED : spec.serves === 'bytes' ? BYTES_SERVED : compiled(spec.reply!, `${at}.reply`)
     if (reply && (!spec.query || query)) reads.set(name, { spec, ...(query && { query }), reply })
   }
   const hooks = new Map<string, CompiledHook>()

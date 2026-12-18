@@ -913,6 +913,7 @@ test('server: an extension the config adds is started as x:<cap>, after the core
     ],
     reads: [
       { path: 'page/<project>/<file...>', scope: 'project', description: 'A page of its own, below its pages folder.' },
+      { path: 'stamp/<project>', scope: 'project', description: "Bytes it makes: the floor's name between two markers." },
       { path: 'beats/<project>', scope: 'project', description: 'How often it beats on the floor, and the word it beats with.' },
       { path: 'kept/<project>', scope: 'project', description: "What it keeps on the floor as the tower folds it: its beats stream reduced, its items parsed, and a session's beat facts." },
     ],
@@ -1080,6 +1081,14 @@ test("server: an extension's read that serves a file serves the path its handler
   assert.equal(errorCode(await get('/pulse/page/lab/..%2Fserver.ts')), 'refused')
   assert.equal(errorCode(await get('/pulse/page/lab/gone.html')), 'not_found')
   assert.equal(errorCode(await get('/pulse/page/lab')), 'not_found', 'a rest param takes one segment at least')
+})
+
+test("server: an extension's read that serves bytes sends the bytes its handler made, with their type, sandboxed", async () => {
+  const res = await fetch(`${base}/pulse/stamp/lab`)
+  assert.equal(res.status, 200)
+  assert.deepEqual([res.headers.get('content-type'), res.headers.get('content-security-policy')?.startsWith('sandbox')], ['application/x-pulse', true])
+  assert.deepEqual([...new Uint8Array(await res.arrayBuffer())], [0, 0x6c, 0x61, 0x62, 0xff])
+  assert.equal(JSON.parse((await get('/schema')).body).reads['pulse/stamp/<project>'].kind, 'bytes')
 })
 
 test('server: an extension reaches only the core and what it declares', async () => {
