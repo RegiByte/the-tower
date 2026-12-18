@@ -178,14 +178,14 @@ screen the list fills the dialog and the bar at its foot opens the preview.
 
 **What travels** counts what the chosen turns hold. Prompts, intermediate words and answers (including recorded
 errors) start on; outgoing peer messages, tool summaries, timing and showing events can join them, and **Everything**
-turns them all on. **Documents**, folded under them, lists the files shown in the chosen turns with their state; none
-travels until you choose it. **Browse all** lists every file the worker showed; one shown only in turns not chosen
-can't be chosen, and its **Add turn** adds a turn that showed it. Files stay on your machine. Review the preview for sensitive text and commands, then copy
-or save it: a save is refused, and the preview fetched again, when a chosen file changed since the preview, so the
-saved file is the one you read. Messages keep Markdown formatting. Raw HTML appears as text and images in prose do
-not load automatically. Code, tool summaries and error details are fenced. Tower.app opens a macOS save panel for
-**Save Markdown**. An ongoing turn includes what was recorded by preview time. A fork exports the worker's own turns.
-
+turns them all on. **Documents**, folded under them, lists the files shown in the chosen turns with their state;
+none travels until you choose it. **Browse all** lists every file the worker showed; one shown only in turns not
+chosen can't be chosen, and its **Add turn** adds a turn that showed it. Files stay on your machine. Review the
+preview for sensitive text and commands, then copy or save it: a save is refused, and the preview fetched again,
+when a chosen file changed since the preview, so the saved file is the one you read. Messages keep Markdown
+formatting. Raw HTML appears as text and images in prose do not load automatically. Code, tool summaries and error
+details are fenced. Tower.app opens a macOS save panel for **Save Markdown**. An ongoing turn includes what was
+recorded by preview time. A fork exports the worker's own turns.
 From a terminal, list the turn numbers, then set `session` to the ID on the first line.
 
 ```sh
