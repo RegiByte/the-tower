@@ -15,12 +15,10 @@ const utf8 = new TextDecoder()
 const isBuildFailure = (e: unknown): e is BuildFailure => e instanceof Error && Array.isArray((e as Partial<BuildFailure>).errors)
 
 /**
- * An import esbuild would expand into every file a pattern matches: a template literal or a string joined to something,
- * starting `./` or `../` (``import(`./x/${n}.js`)``, `import('../x/' + n)`, the same with `require`). Such a pattern
- * never reaches a plugin, so a module holding one is refused before esbuild reads it. A computed name with any other
- * start (an address, a variable) stays an `import()` that runs as written.
+ * esbuild's failure for an import it would expand into every file a pattern matches (``import(`./x/${n}.js`)``,
+ * `require('./x/' + n)`): with no `resolveDir` it has no folder to search, and names the pattern with a `*`.
  */
-const COMPUTED = /\b(?:import|require)\s*\(\s*(?:`\.\.?\/|(["'])\.\.?\/[^"'\n]*\1\s*\+)/
+const GLOB = /^Could not resolve (?:import|require)\(".*\*.*"\)$/
 
 /** What a page's module scripts need to be bundled: the page's path, the files carried, and its import map's `imports`. */
 export type Bundling = { target: string; carried: Carried; imports: Readonly<Record<string, string>> }
@@ -33,17 +31,14 @@ type Built = { t: 'built'; text: string; used: readonly string[]; unresolved: re
 
 /**
  * One esbuild build whose only entry is `contents`, every import answered by `resolve` and every module read from the
- * carried bytes or the page's inline text. Nothing is read from disk: no module is given a `resolveDir`, and a module
- * holding an import esbuild would expand from a pattern is refused (`COMPUTED`).
+ * carried bytes or the page's inline text. Nothing is read from disk because no module is given a `resolveDir`: an
+ * import esbuild expands from a pattern never reaches the plugin, and without one it has no folder to search, so it
+ * fails, named as an import of a computed name.
  */
 const built = async (contents: string, page: Bundling, entries: readonly ModuleEntry[], resolve: Resolve): Promise<Built> => {
   const used = new Set<string>()
   const unresolved: Unresolved[] = []
-  const load = (text: string, file: string) => {
-    const at = text.search(COMPUTED)
-    if (at < 0) return { contents: text, loader: 'js' as const }
-    return { errors: [{ text: 'an import of a computed name', location: { file, line: text.slice(0, at).split('\n').length } }] }
-  }
+  const load = (text: string) => ({ contents: text, loader: 'js' as const })
   const plugin: Plugin = {
     name: 'carried-only',
     setup(b) {
@@ -51,11 +46,11 @@ const built = async (contents: string, page: Bundling, entries: readonly ModuleE
       b.onLoad({ filter: /.*/, namespace: JOINT }, () => ({ contents, loader: 'js' }))
       b.onLoad({ filter: /.*/, namespace: PAGE }, (a) => {
         const entry = entries[Number(a.path)]!
-        return load(entry.t === 'inline' ? entry.text : '', 'itself')
+        return load(entry.t === 'inline' ? entry.text : '')
       })
       b.onLoad({ filter: /.*/, namespace: CARRIED }, (a) => {
         used.add(a.path)
-        return load(utf8.decode(page.carried.get(a.path)!.bytes), a.path)
+        return load(utf8.decode(page.carried.get(a.path)!.bytes))
       })
     },
   }
@@ -67,7 +62,7 @@ const built = async (contents: string, page: Bundling, entries: readonly ModuleE
     const [first] = e.errors
     const file = first.location?.file
     const where = file === undefined ? '' : ` (${file.startsWith(`${PAGE}:`) ? 'itself' : file.replace(/^[a-z]+:/, '')}, line ${first.location!.line})`
-    return { t: 'failed', why: first.text + where, used: [...used] }
+    return { t: 'failed', why: (GLOB.test(first.text) ? 'an import of a computed name' : first.text) + where, used: [...used] }
   }
 }
 
