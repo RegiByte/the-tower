@@ -10,7 +10,7 @@ import { history, rowsOf } from './history.ts'
 import { clockOf, html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
 import { markdown } from './markdown.ts'
 import { belowReport, bundleMarkdown, carriedPath } from './bundle.ts'
-import { zip } from './zip.ts'
+import { datable, zip } from './zip.ts'
 import { creditHtml, creditMarkdown, webUrlOf, type Credit, type Origin } from './credit.ts'
 
 type Selection = { session: string; digest?: string; from?: number; through?: number; turns?: string; include?: string }
@@ -477,6 +477,7 @@ type Bundle = { filename: string; seal: string; at: number; assets: Record<strin
  * entry is dated by the moment the export says it was made, so an equal seal means the same bytes.
  */
 const bundled = async (input: Chosen & { assets?: string }, ctx: CallCtx, origin: Origin): Promise<Bundle | ApiError> => {
+  if (input.at !== undefined && !datable(new Date(input.at))) return apiError('invalid', `--at ${input.at} is outside 1980 to 2107, the years a ZIP can date its files in.`)
   const p = await projection(input, ctx, origin)
   if (isApiError(p)) return p
   const opted = optedOf(p, input.assets)

@@ -3,6 +3,9 @@ import { crc32, deflateRawSync } from 'node:zlib'
 /** A file in an archive: its path inside it, its bytes, and whether they are deflated or stored as they are. */
 export type ZipEntry = { name: string; bytes: Uint8Array; deflate: boolean }
 
+/** Whether an archive can date its entries at this moment: an MS-DOS date holds the years 1980 to 2107. */
+export const datable = (at: Date) => at.getFullYear() >= 1980 && at.getFullYear() <= 2107
+
 /** A moment as an archive's entries carry it: MS-DOS time and date, in the zone of the system writing it, to two seconds. */
 const dosTime = (at: Date) => (at.getHours() << 11) | (at.getMinutes() << 5) | (at.getSeconds() >> 1)
 const dosDate = (at: Date) => ((at.getFullYear() - 1980) << 9) | ((at.getMonth() + 1) << 5) | at.getDate()

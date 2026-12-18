@@ -5,7 +5,7 @@ import { belowReport, bundleMarkdown, carriedPath } from '../extensions/exports/
 import { documentOf, shownIn } from '../extensions/exports/files.ts'
 import type { history } from '../extensions/exports/history.ts'
 import { markdown } from '../extensions/exports/markdown.ts'
-import { zip } from '../extensions/exports/zip.ts'
+import { datable, zip } from '../extensions/exports/zip.ts'
 
 type History = ReturnType<typeof history>
 
@@ -45,6 +45,7 @@ test('a ZIP holds each entry by its UTF-8 name, deflated or stored as asked, and
   assert.ok(archive.length < text.length, 'the text is deflated')
   assert.deepEqual(zip(entries, at), archive)
   assert.notDeepEqual(zip(entries, new Date(2026, 11, 18, 12, 18, 0)), archive, 'the moment is written')
+  assert.deepEqual([new Date(1979, 11, 31), new Date(1980, 0, 1), new Date(2107, 11, 31), new Date(2108, 0, 1)].map(datable), [false, true, true, false])
 })
 
 test('a carried file sits under its document\'s handle, a report\'s image at its path below the report', () => {
