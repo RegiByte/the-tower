@@ -61,7 +61,8 @@ export type Part = (typeof PARTS)[number]
 export type Turn = { n: number; words: unknown[]; answer?: string; failed: boolean; sent: number; tools: number; showings: unknown[] }
 /**
  * An image a chosen Markdown report embeds, as an export's reply lists it: only an `available` one can go along; one
- * `refused` (too large, or one the tower won't read) fails an export that takes the report's images.
+ * `refused` (too large, an svg, a link out of the report's folder, or bytes that aren't the image named) is drawn as a
+ * placeholder.
  */
 export type Asset = { ref: string; state: 'available' | 'missing' | 'refused' | 'remote' | 'outside'; size?: number }
 /** The images of each chosen report that embeds any, by the report's handle. */
@@ -195,8 +196,8 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
   const travelling = (s: S) => offered(s).filter((d) => d.selectable && inTurns(s, d) && s.picks.has(d.handle))
   /** The chosen reports' images as the last preview listed them. */
   const assetsOf = (s: S): Assets => (s.preview.t === 'idle' || s.preview.t === 'closed' ? {} : s.preview.assets ?? {})
-  /** Whether a report's images can go along: one is available, and none the tower refuses. */
-  const imageable = (images: Asset[] = []) => images.some((a) => a.state === 'available') && !images.some((a) => a.state === 'refused')
+  /** Whether a report's images can go along: one of them is available. */
+  const imageable = (images: Asset[] = []) => images.some((a) => a.state === 'available')
   /** The travelling reports whose images go along: only in HTML, which inlines them, and only those that can. */
   const imaged = (s: S) => (s.format === 'html' ? travelling(s).filter((d) => s.images.has(d.handle) && imageable(assetsOf(s)[d.handle])) : [])
   /** The parts chosen that the chosen turns hold: a part with nothing in them neither travels nor shows as chosen. */

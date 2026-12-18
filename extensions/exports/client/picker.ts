@@ -303,7 +303,7 @@ const cardHtml = (d: Document, chosen: boolean) => {
 /** Why an image of a report can't go along, by its state. */
 const UNAVAILABLE: Record<Exclude<Asset['state'], 'available'>, string> = {
   missing: 'missing',
-  refused: 'can’t be included',
+  refused: 'drawn as a placeholder',
   remote: 'on the web, not included',
   outside: 'outside the report’s folder',
 }
