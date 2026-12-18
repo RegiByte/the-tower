@@ -176,6 +176,7 @@ export type PickerEffect<D extends Shown> =
   | { type: 'fetchDocuments' }
   | { type: 'save'; key: string; request: Request; seal?: string }
   | { type: 'download'; format: Format; filename: string; text: string }
+  | { type: 'remember'; format: Format }
 
 /** How long the selection rests before the preview is asked for again. */
 const SETTLE_MS = 200
@@ -276,8 +277,11 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       if (imaged(s).includes(d)) return settle({ ...s, images: toggle(s.images, handle) })
       return settle({ ...s, images: new Set([...s.images, handle]), picks: new Set([...s.picks, handle]) })
     },
-    /** The format changes: the other format's text is no preview of this one, so none shows until this one is written. */
-    format: (s, { format }) => (s.format === format || s.preview.t === 'closed' ? [] : settle({ ...s, format, preview: { t: 'idle' } })),
+    /**
+     * The format changes, and the picker opens in it next time: the other format's text is no preview of this one, so
+     * none shows until this one is written.
+     */
+    format: (s, { format }) => (s.format === format || s.preview.t === 'closed' ? [] : [...settle({ ...s, format, preview: { t: 'idle' } }), { type: 'remember', format }]),
     /** The page's look as it is now: an HTML preview written with another is written again. */
     look: (s, { look }) => settle({ ...s, look }),
     source: (s) => [{ type: 'state', state: { ...s, source: !s.source } }, { type: 'draw' }],

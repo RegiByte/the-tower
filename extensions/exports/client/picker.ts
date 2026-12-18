@@ -43,6 +43,9 @@ const FORMAT: Record<Format, { name: string; type: string }> = {
   html: { name: 'HTML', type: 'text/html;charset=utf-8' },
 }
 
+/** Where `tower.store` keeps the format the viewer last chose, which the picker opens in. */
+const FORMAT_KEY = 'exports.format'
+
 /**
  * The design tokens an HTML export takes, named as the design's variables are: the palette's colours, its shadows left
  * out, and the faces.
@@ -387,11 +390,12 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   const text = $('pre')
   const frame = $<HTMLIFrameElement>('iframe')
   const format = $<HTMLElementTagNameMap['tower-choice']>('tower-choice')
+  const remembered = await tower.store.get(FORMAT_KEY)
   const steps = picker<Document>({ session, digest, turns: rows })
   const machine = loop<Picker<Document>, PickerEvent<Document>, PickerEffect<Document>>({
     state: {
       selection: { picked: new Set(chosen.map((r) => r.n)), anchor: chosen.length === 1 ? chosen[0].n : undefined, through: false },
-      include: new Set(FIRST), picks: new Set(), images: new Set(), format: 'markdown', source: false, documents: [], browsing: false, shelf: false, runsOpen: false, preview: { t: 'idle' },
+      include: new Set(FIRST), picks: new Set(), images: new Set(), format: remembered === 'html' ? 'html' : 'markdown', source: false, documents: [], browsing: false, shelf: false, runsOpen: false, preview: { t: 'idle' },
     },
     handlers: steps.handlers,
     execute: {
@@ -405,6 +409,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
           },
           (err: Error) => dispatch({ type: 'previewFailed', key, message: err.message }))
       },
+      remember: ({ format }) => void tower.store.set(FORMAT_KEY, format),
       fetchDocuments: (_, dispatch) => {
         tower.call('exports/documents' as never, { session, digest } as never).then(
           (reply) => dispatch({ type: 'documents', documents: (reply as { documents: Document[] }).documents }),
