@@ -264,9 +264,12 @@ of its own, so it can't read the export around it, navigate it, open windows, su
 (`localStorage` throws). The frame inherits the export's policy, which names each of the page's scripts and inline
 handlers by hash (with `'unsafe-hashes'` when it has handlers) and nothing else: no host, no `'unsafe-inline'`
 script, no `eval`. So the page's scripts run, but it can't reach the network: `fetch`, images, scripts, styles,
-frames and its own navigation all fail as they would offline. The one way out is WebRTC, which no browser lets a
-page's policy close: an embedded page that runs `RTCPeerConnection` can send packets to a server it names, revealing
-the reader's address. `loads` names it when a page's scripts use it. WebKit loads a page when its section is first
+frames and its own navigation all fail as they would offline. Two ways out remain, which no browser lets a page's
+policy or sandbox close: WebRTC, by which an embedded page that runs `RTCPeerConnection` can send packets to a server
+it names, and a hint to connect ahead (`<link rel="preconnect">` or `dns-prefetch`), which opens a connection to, or
+looks up, the host it names. Either tells that host the export was opened, and from where. The export drops a page's
+own hints, naming each on its bar, but a script can add one while it runs: `loads` names WebRTC and any `preconnect`
+or `dns-prefetch` a page's scripts write. WebKit loads a page when its section is first
 opened; Chrome loads every page when the export opens.
 
 Without `--assets` a page is embedded alone. With its handle in `--assets`, the files it names plainly are inlined
