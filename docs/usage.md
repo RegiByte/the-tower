@@ -191,6 +191,28 @@ Without a range the export includes every saved turn. Pass the printed `--digest
 even when new turns arrive. Changes to the original turn identities invalidate it. Activity within an existing
 turn can continue. Use `tower x exports markdown --help` for the categories.
 
+Files a worker showed can go along. `turns` prints each turn's shown files with a handle, and `documents` lists the
+files shown in a range once each, with how often and in which turns, and their state now: **current**, **changed**
+(modified after the worker last showed it, in any turn: the export holds the file as it is now, since no earlier
+copy is kept) or **missing**. A file is named by as few of its folders as tell it apart from the other shown files
+of its name, never the home folder: when two such files sit in different folders outside it, a folder that tells
+them apart, such as another account's or a volume's, can appear in the name, so review it before sharing.
+
+```sh
+tower x exports documents "$session" --turns 7-14
+tower x exports markdown "$session" --turns 7-14 --documents d3b561df,deda3e6d > excerpt.md
+```
+
+Each showing of a chosen file links to its section in a **Documents** appendix. A Markdown report is included as
+Markdown, its headings set below the appendix's, with raw HTML and image embeds shown as text, and the relative
+images it uses listed but not included. Code and text files are fenced: those of the text types the tower knows by
+extension (`.txt`, `.json`, `.csv`, `.yaml`, `.css`, `.js` and the common sources such as `.ts`, `.py`, `.go`,
+`.rs`, `.sh`). Others, such as `.java` or a `Makefile`, are listed only, as are images, since Markdown carries text.
+HTML pages can't be exported yet. A missing or unreadable file, a text file over 20 MB, an HTML page or a file not
+shown in the range is refused by the title it was shown with. A file the tower can't read is marked in `documents`, and an export that leaves it out isn't
+affected. For a client that previews before saving, the verb's reply carries a `seal`: an export given it is refused
+if a chosen file changed or went in between, so the saved file is the preview.
+
 ## Resume and carry on
 
 Every session's log is kept, so a worker that ended (killed, sent home, its terminal closed) can be **resumed**: a
