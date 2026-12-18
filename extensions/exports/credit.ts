@@ -47,5 +47,5 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '
 export const creditHtml = (c: Credit, locale: string, zone: string) => {
   const { said, link } = partsOf(c)
   const moment = `<time datetime="${new Date(c.at).toISOString()}">${esc(momentOf(c.at, locale, zone))}</time>`
-  return `<p class="credit">${[esc(said), moment, ...(link ? [`<a href="${esc(link.href)}">${esc(link.text)}</a>`] : [])].join(' · ')}</p>`
+  return `<p class="credit">${[esc(said), moment, ...(link ? [`<a href="${esc(link.href)}" target="_blank" rel="noopener noreferrer">${esc(link.text)}</a>`] : [])].join(' · ')}</p>`
 }
