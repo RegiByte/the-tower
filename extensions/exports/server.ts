@@ -137,7 +137,9 @@ const listed = async (wanted: Wanted[], ctx: CallCtx) => {
 
 /**
  * A file a document names, or the document itself, read through what serves it: a shown file's session's showing, or a
- * kept item's collection, which serves only the items beside it (`besideOf` says whether a file is one).
+ * kept item's collection, which serves only the items beside it (`besideOf` says whether a file is one). The collection
+ * serves an id from the store before an extension's folder, so beside a contributed item a sibling the user also keeps
+ * under that id is read as the user's copy: the collection's item of that name, as every reader of it gets it.
  */
 const readOf = (w: Wanted, file: string, ctx: CallCtx) =>
   'kept' in w
@@ -226,9 +228,12 @@ const keptAll = async (found: OnBoard[], project: string, ctx: CallCtx) => {
 /** The items a worker kept, in any of its sessions, as the board's `keptBy` says. */
 const keptByWorker = (board: Board, sessions: ReadonlySet<string>) => itemsOn(board).filter((x) => x.item.keptBy && sessions.has(x.item.keptBy.session))
 
+/** The kept items a word names: one, or none once it is no longer kept, or several a tag shares. */
+const keptHits = (board: Board, word: string, project: string) => itemsOn(board).filter((x) => namesKept(placeOfItem(x), word, project))
+
 /** The kept item a word names, refused by name when it names none or several. */
 const keptNamed = (board: Board, word: string, project: string) => {
-  const hits = itemsOn(board).filter((x) => namesKept(placeOfItem(x), word, project))
+  const hits = keptHits(board, word, project)
   if (hits.length === 1) return hits[0]
   if (!hits.length) return apiError('invalid', `No document or kept item is named ${word}. Run tower x exports documents <session> to list the documents, tower kept to list kept items.`)
   return apiError('invalid', `${word} names ${hits.length} kept items: ${hits.map((x) => `${x.project}/${x.collection.id}/${x.item.id}`).join(', ')}. Name one as <floor>/<collection>/<id>.`)
@@ -250,7 +255,9 @@ const documents = async (input: Selection & { documents?: string }, ctx: CallCtx
   const shown = await listed(shownOf(result, result.selected), ctx)
   const board = ctx.board()
   const found = new Map(keptByWorker(board, sessionsOf(result)).map((x) => [keptHandleOf(placeOfItem(x)), x]))
+  // A list names what is kept now: an item named once and no longer kept (a draft sent since) is left out, not refused.
   for (const word of new Set(input.documents ? input.documents.split(',') : [])) {
+    if (!keptHits(board, word, result.project).length) continue
     const x = keptNamed(board, word, result.project)
     if (isApiError(x)) return x
     found.set(keptHandleOf(placeOfItem(x)), x)
