@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Asset } from '../extensions/exports/assets.ts'
-import { embedPage, hashSource } from '../extensions/exports/embed.ts'
+import { embedPage, hashSource, onlineOf } from '../extensions/exports/embed.ts'
 import { bare, cssRefs, loadsIn, mapped, moduleRefs, pageRefs, placeIn, scanOf, type Load } from '../extensions/exports/pages.ts'
 
 test('a page lists the files it loads, never the places its links go', () => {
@@ -168,4 +168,27 @@ test('a hint to connect ahead is dropped and named, and a handler the export can
     'the handler of <button onclick>: holds a character reference the export can\'t read, so it may not run',
   ])
   assert.deepEqual(loadsIn('l.rel = "preconnect"', 'page').map((l) => l.kind), ['a preconnect, dns-prefetch or prerender hint'])
+})
+
+test('a reference carries the directive its load is held to, a frame none', () => {
+  const { refs } = pageRefs(`<link rel="stylesheet" href="a.css"><link rel="modulepreload" href="m.js"><link rel="preload" as="font" href="f.woff2">
+<script src="s.js"></script><img src="i.png" srcset="i2.png 2x"><video poster="p.jpg" src="v.mp4"></video><iframe src="f.html"></iframe>
+<style>@import "b.css"; @font-face { src: url(g.woff2) } body { background: url(bg.png) }</style><script type="module">import 'three'</script>`)
+  assert.deepEqual(refs.map((r) => [r.ref, r.directive]), [
+    ['a.css', 'style-src'], ['m.js', 'script-src'], ['f.woff2', 'font-src'], ['s.js', 'script-src'], ['i.png', 'img-src'], ['i2.png', 'img-src'],
+    ['p.jpg', 'img-src'], ['v.mp4', 'media-src'], ['f.html', undefined], ['b.css', 'style-src'], ['g.woff2', 'font-src'], ['bg.png', 'img-src'], ['three', 'script-src'],
+  ])
+})
+
+test('an embedded page loads online only an https address a directive holds, by its exact origin', () => {
+  const remote = (ref: string, directive?: 'script-src' | 'img-src') => ({ ref, state: 'remote' as const, ...(directive && { directive }) })
+  assert.deepEqual(onlineOf(remote('https://cdn.example:8443/lib/x.js?v=1', 'script-src')), { ref: 'https://cdn.example:8443/lib/x.js?v=1', origin: 'https://cdn.example:8443', directive: 'script-src' })
+  for (const a of [remote('http://cdn.example/x.js', 'script-src'), remote('https://cdn.example/frame.html'), remote('//cdn.example/x.js', 'script-src'), { ref: 'x.js', state: 'missing' as const }])
+    assert.equal(onlineOf(a), undefined, a.ref)
+  const page = embedded('<body><img src="https://img.example/a.png"><script src="http://cdn.example/x.js"></script></body>',
+    [remote('https://img.example/a.png', 'img-src'), remote('http://cdn.example/x.js', 'script-src')], [])
+  assert.deepEqual(page.online, [{ ref: 'https://img.example/a.png', origin: 'https://img.example', directive: 'img-src' }])
+  assert.deepEqual(page.lost, ['http://cdn.example/x.js: an http: address, which an export never loads'])
+  assert.match(page.html, /It loads online, when the export is opened:.*https:\/\/img\.example\/a\.png/)
+  assert.match(page.html, /<img src="https:\/\/img\.example\/a\.png">/, 'kept as written')
 })

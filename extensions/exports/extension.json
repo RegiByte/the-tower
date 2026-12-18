@@ -165,7 +165,7 @@
     },
     "html": {
       "scope": "system",
-      "description": "Export the same selection as exports/markdown as one self-contained HTML file: it opens from disk with no tower and no network. A chosen page (@since 1.8) is embedded in a sandboxed frame of its own, its scripts allowed by hash, with a bar at its top naming what it was exported without. Review it before sharing.",
+      "description": "Export the same selection as exports/markdown as one self-contained HTML file: it opens from disk with no tower and no network. A chosen page (@since 1.8) is embedded in a sandboxed frame of its own, its scripts allowed by hash, with a bar at its top naming what it was exported without. A page's https: scripts, stylesheets, fonts, images and media load online when the export is opened, their exact origins named in its policy (online lists them); with none it loads nothing. Review it before sharing.",
       "input": {
         "type": "object",
         "additionalProperties": false,
@@ -193,6 +193,7 @@
               }
             }
           },
+          "online": {"type": "object", "description": "@since 1.8. By chosen page's handle, the addresses elsewhere it loads when the export is opened, as the page writes them: each an https: address of a script, stylesheet, font, image or media file, whose exact origin the export's policy names under that kind's directive. A page that loads none has no entry; an export with none loads nothing.", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
           "loads": {"type": "object", "description": "@since 1.7. By chosen page's handle, what its scripts load or need while running, which no reading of the page can name and no export carries: fetch, XMLHttpRequest, WebSocket, EventSource, import() of a computed name, Worker, an address made from import.meta.url, a src or href set by script, eval or new Function, storage, WebRTC, and (@since 1.8) a preconnect, dns-prefetch or prerender hint. Each by kind, file (page for the page's own scripts, else its path below the page) and line; a page whose scripts load none has no entry.", "additionalProperties": {"type": "array", "items": {"type": "object", "required": ["kind", "file", "line"], "properties": {"kind": {"type": "string"}, "file": {"type": "string"}, "line": {"type": "integer"}}}}},
           "filename": { "type": "string" },
           "text": { "type": "string" },

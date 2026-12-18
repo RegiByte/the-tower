@@ -7,7 +7,7 @@ import { drawnRefs, EMBED_TOTAL_LIMIT, overTotal, placeOf, realInside, sniffed }
 import { documentOf, handleOf, shownIn } from '../extensions/exports/files.ts'
 import type { history } from '../extensions/exports/history.ts'
 import { creditHtml, creditMarkdown, webUrlOf } from '../extensions/exports/credit.ts'
-import { clockOf, html, reportHtml, safeToken, TOKEN_NAMES } from '../extensions/exports/html.ts'
+import { clockOf, html, policyOf, reportHtml, safeToken, TOKEN_NAMES } from '../extensions/exports/html.ts'
 import { markdown } from '../extensions/exports/markdown.ts'
 
 type History = ReturnType<typeof history>
@@ -161,4 +161,17 @@ test('an image a report points at is embedded only from inside the report\'s rea
   } finally {
     await rm(root, { recursive: true, force: true })
   }
+})
+
+test('the policy names each page\'s online origins under their kind\'s directive alone, and an export without them names no host', () => {
+  const page = (online: { ref: string; origin: string; directive: 'script-src' | 'img-src' | 'font-src' }[]) => ({ html: '', scripts: ["'sha256-p'"], handlers: [], online, lost: [] })
+  const closed = policyOf(new Map([['d1', page([])]]))
+  assert.doesNotMatch(closed, /https?:/)
+  const open = policyOf(new Map([['d1', page([{ ref: 'https://cdn.example/a.js', origin: 'https://cdn.example', directive: 'script-src' }, { ref: 'https://cdn.example/b.js', origin: 'https://cdn.example', directive: 'script-src' }])],
+    ['d2', page([{ ref: 'https://fonts.example/f.woff2', origin: 'https://fonts.example', directive: 'font-src' }])]]))
+  assert.match(open, /script-src 'sha256-[^']+' 'sha256-p' https:\/\/cdn\.example;/)
+  assert.match(open, /font-src data: https:\/\/fonts\.example;/)
+  assert.match(open, /img-src data:; /)
+  assert.doesNotMatch(open, /connect-src|\*/)
+  assert.equal(policyOf(new Map()).includes('font-src'), false, 'an export without pages keeps the policy it had')
 })

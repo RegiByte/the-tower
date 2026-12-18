@@ -276,7 +276,10 @@ const frameOf = (page: Embedding, title: string) =>
   `<iframe sandbox="allow-scripts" loading="lazy" title="${title}" srcdoc="${esc(page.html)}"></iframe>`
 
 /** What a page's facts line says of what it lost; the bar inside the page names each. */
-const lostLine = (page: Embedding) => page.lost.length ? `exported without ${plural(page.lost.length, 'thing')} it loads, named at its top` : 'everything it names is carried'
+const lostLine = (page: Embedding) => [
+  page.lost.length ? `exported without ${plural(page.lost.length, 'thing')} it loads, named at its top` : 'everything it names is carried',
+  ...(page.online.length ? [`loads online from ${[...new Set(page.online.map((o) => new URL(o.origin).host))].map(esc).join(', ')} when opened`] : []),
+].join(' · ')
 
 /** A document's entry in the navigation: its title, wrapping, its file beneath when the title isn't the file. */
 const entryOf = (d: Document) => `<span class="title">${titleOf(d)}</span>${d.titles.some(pathless) ? `<span class="file">${esc(d.where)}</span>` : ''}`
@@ -284,15 +287,21 @@ const entryOf = (d: Document) => `<span class="title">${titleOf(d)}</span>${d.ti
 /**
  * The export's policy: nothing loads, and only its own script runs. Each embedded page's scripts are named by hash, and
  * its inline handlers too with `'unsafe-hashes'`, since a page's frame inherits this policy and runs only what it names;
- * with pages, the `data:` fonts and media they were given may load. No host, no `'unsafe-inline'` script, no eval.
+ * with pages, the `data:` fonts and media they were given may load, and each exact `https:` origin a page loads a
+ * script, stylesheet, font, image or media file from, under that kind's directive alone. No wildcard, no `http:`, no
+ * `'unsafe-inline'` script, no eval, and `connect-src` stays closed. An export without pages, or whose pages load
+ * nothing elsewhere, names no host.
  */
-const policyOf = (pages: ReadonlyMap<string, Embedding>) => {
+export const policyOf = (pages: ReadonlyMap<string, Embedding>) => {
   const own = `'sha256-${createHash('sha256').update(SCRIPT).digest('base64')}'`
-  const scripts = [...new Set([...pages.values()].flatMap((p) => p.scripts))]
-  const handlers = [...new Set([...pages.values()].flatMap((p) => p.handlers))]
-  const media = pages.size ? ' font-src data:; media-src data:;' : ''
-  const scriptSrc = [own, ...scripts, ...(handlers.length ? ["'unsafe-hashes'", ...handlers] : [])].join(' ')
-  return `default-src 'none'; img-src data:;${media} style-src 'unsafe-inline'; script-src ${scriptSrc}; base-uri 'none'; form-action 'none'`
+  const embedded = [...pages.values()]
+  const scripts = [...new Set(embedded.flatMap((p) => p.scripts))]
+  const handlers = [...new Set(embedded.flatMap((p) => p.handlers))]
+  const origins = (directive: string) => [...new Set(embedded.flatMap((p) => p.online.filter((o) => o.directive === directive).map((o) => o.origin)))].sort()
+  const sources = (directive: string, base: string[]) => `${directive} ${[...base, ...origins(directive)].join(' ')};`
+  const media = pages.size ? ` ${sources('font-src', ['data:'])} ${sources('media-src', ['data:'])}` : ''
+  const scriptSrc = [own, ...scripts, ...(handlers.length ? ["'unsafe-hashes'", ...handlers] : [])]
+  return `default-src 'none'; ${sources('img-src', ['data:'])}${media} ${sources('style-src', ["'unsafe-inline'"])} ${sources('script-src', scriptSrc)} base-uri 'none'; form-action 'none'`
 }
 
 const base64 = (text: string) => Buffer.from(text, 'utf8').toString('base64')
