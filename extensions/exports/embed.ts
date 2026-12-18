@@ -15,21 +15,50 @@ export type Online = { ref: string; origin: string; directive: Directive }
  */
 export type Embedding = { html: string; scripts: string[]; handlers: string[]; online: Online[]; lost: string[] }
 
-/** A file of a page as the scan lists it, with the directive its load is held to when it is an address elsewhere. */
-export type Listed = Asset & { directive?: Directive }
+/**
+ * A file of a page as the scan lists it, with the directive its load is held to when it is an address elsewhere, and
+ * the files that name it (`page` for the page's own text, else each file's path below the page).
+ */
+export type Listed = Asset & { directive?: Directive; from?: readonly string[] }
+
+/** A host the export may name in its policy: a dotted DNS name of letters, digits and hyphens, as the URL parser gives it (lowercased, punycode). */
+const DNS_NAME = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/
+
+/** Why a host means the reader's own machine or network: an IP literal, localhost, a `.local` name or a single label. */
+const local = (host: string) => host.startsWith('[') || /^\d+$/.test(host.slice(host.lastIndexOf('.') + 1)) || host === 'localhost'
+  || host.endsWith('.localhost') || host.endsWith('.local') || !host.includes('.')
+
+/**
+ * The origin an `https:` address lets into an export's policy, built from the parsed URL, never from the address as
+ * written; or why it can't be: one with credentials, one whose host is local or an IP (an export is opened on other
+ * machines, where those mean something else), or one whose host is no plain DNS name (a `*` would widen the policy to
+ * every host).
+ */
+export const originOf = (ref: string): { origin: string } | { why: string } => {
+  let url: URL
+  try {
+    url = new URL(ref)
+  } catch {
+    return { why: 'an address the export can\'t read' }
+  }
+  if (url.protocol !== 'https:') return { why: 'an address the export never loads' }
+  if (url.username || url.password) return { why: 'an address with credentials: not let into the export\'s policy' }
+  if (!url.hostname.startsWith('[') && !/^[a-z0-9.-]+$/.test(url.hostname)) return { why: 'an address the export can\'t name in its policy' }
+  if (local(url.hostname)) return { why: 'a local or IP address: not let into the export\'s policy' }
+  if (!DNS_NAME.test(url.hostname)) return { why: 'an address the export can\'t name in its policy' }
+  return { origin: url.origin }
+}
 
 /**
  * Where a page's file loads online from an export: an `https:` address whose load a directive holds (a script, a
- * stylesheet, a font, an image or media), by its exact origin. Anything else elsewhere (`http:`, a frame, a fetch)
+ * stylesheet, a font, an image or media), named by the page's own text or a file the export inlined (`placed`), whose
+ * origin the policy may name. Anything else elsewhere (`http:`, a frame, a fetch, one only a file left out names)
  * loads nothing.
  */
-export const onlineOf = (a: Listed): Online | undefined => {
-  if (a.state !== 'remote' || a.directive === undefined || !/^https:\/\//i.test(a.ref)) return undefined
-  try {
-    return { ref: a.ref, origin: new URL(a.ref).origin, directive: a.directive }
-  } catch {
-    return undefined
-  }
+export const onlineOf = (a: Listed, placed: (from: string) => boolean): Online | undefined => {
+  if (a.state !== 'remote' || a.directive === undefined || !/^https:\/\//i.test(a.ref) || !(a.from ?? []).some(placed)) return undefined
+  const found = originOf(a.ref)
+  return 'origin' in found ? { ref: a.ref, origin: found.origin, directive: a.directive } : undefined
 }
 
 /** What a page needs to be embedded: its path and text, what the scan found it loads, the files carried, and the tower's own files carried, by the absolute path a page names them by. */
@@ -69,12 +98,16 @@ const NAVIGATING = new Set(['a', 'area', 'form', 'base'])
 const tagText = (tag: Tag) => `<${tag.name}${[...tag.attrs].map(([k, v]) => ` ${k}="${attrEsc(v)}"`).join('')}${tag.closed ? ' /' : ''}>`
 
 /** Why a file the page loads isn't in the export, by what the scan found of it. */
-const whyNot = (a: Asset, carried: boolean) => {
+const whyNot = (a: Listed, carried: boolean) => {
   switch (a.state) {
     case 'available': return carried ? 'carried, but an HTML export inlines only images, fonts, media, stylesheets and classic scripts it names' : 'left out of this export'
     case 'missing': return a.reason ?? 'missing'
     case 'refused': return a.reason ?? 'the tower won’t read it'
-    case 'remote': return a.ref.startsWith('http:') ? 'an http: address, which an export never loads' : 'loads nothing in this file'
+    case 'remote': {
+      if (a.ref.startsWith('http:')) return 'an http: address, which an export never loads'
+      const found = a.directive !== undefined && /^https:\/\//i.test(a.ref) ? originOf(a.ref) : undefined
+      return found && 'why' in found ? found.why : 'loads nothing in this file'
+    }
     case 'outside': return a.ref.startsWith('/') ? 'a path from the tower’s root: not carried' : 'outside the page’s folder'
   }
 }
@@ -222,9 +255,10 @@ export const embedPage = (page: Embeddable): Embedding => {
   }
 
   const handlers = tags.flatMap((t) => [...t.attrs].filter(([k, v]) => /^on[a-z]+$/.test(k) && /&[a-z][a-z0-9]*;?/i.test(v)).map(([k]) => `<${t.name} ${k}>`))
-  const online = page.files.flatMap((a) => onlineOf(a) ?? [])
+  const placed = (from: string) => from === 'page' || used.has(from)
+  const online = page.files.flatMap((a) => onlineOf(a, placed) ?? [])
   const lost = [
-    ...page.files.flatMap((a) => (a.state === 'available' && used.has(a.ref)) || (a.state === 'outside' && used.has(a.ref.replace(/[?#].*$/, ''))) || onlineOf(a)
+    ...page.files.flatMap((a) => (a.state === 'available' && used.has(a.ref)) || (a.state === 'outside' && used.has(a.ref.replace(/[?#].*$/, ''))) || onlineOf(a, placed)
       ? [] : [`${a.ref}: ${whyNot(a, page.carried.has(a.ref))}`]),
     ...hints.map((href) => `${href}: a hint to connect ahead, dropped, since it would reach its host`),
     ...handlers.map((h) => `the handler of ${h}: holds a character reference the export can't read, so it may not run`),

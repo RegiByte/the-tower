@@ -277,7 +277,7 @@ const sealed = (p: Projection, entries: Sealed[], given: string | undefined) => 
   return apiError('moved', `${[...new Set(unsealed(given, seal).map(named))].join(', ')} changed since the preview. Preview again before saving.`)
 }
 
-type Embedded = Asset & { type?: string; bytes?: Uint8Array; directive?: Directive }
+type Embedded = Asset & { type?: string; bytes?: Uint8Array; directive?: Directive; from?: string[] }
 
 /**
  * One image a report embeds, read through the report's showing when the shown read's rule serves it, and only when it
@@ -354,13 +354,17 @@ const pageOf = async (page: Shown, text: string, ctx: CallCtx, keep: boolean, bu
       const place = placeIn(page.target, module ? page.target : from, ref)
       if (place.t === 'none') continue
       const key = place.t === 'file' ? place.below : ref
-      if (files.has(key)) continue
+      const known = files.get(key)
+      if (known) {
+        if (known.from && !known.from.includes(at)) known.from.push(at)
+        continue
+      }
       if (place.t === 'refused') {
         files.set(key, { ref, state: 'refused', reason: place.why })
         continue
       }
       if (place.t !== 'file') {
-        files.set(key, { ref, state: place.t, ...(place.t === 'remote' && directive && { directive }) })
+        files.set(key, { ref, state: place.t, ...(place.t === 'remote' && { from: [at], ...(directive && { directive }) }) })
         continue
       }
       const inside = await realInside(page.target, place.file)

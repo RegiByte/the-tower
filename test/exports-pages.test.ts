@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Asset } from '../extensions/exports/assets.ts'
-import { embedPage, hashSource, onlineOf } from '../extensions/exports/embed.ts'
+import { embedPage, hashSource, onlineOf, originOf, type Listed } from '../extensions/exports/embed.ts'
 import { bare, cssRefs, loadsIn, mapped, moduleRefs, pageRefs, placeIn, scanOf, type Load } from '../extensions/exports/pages.ts'
 
 test('a page lists the files it loads, never the places its links go', () => {
@@ -181,14 +181,43 @@ test('a reference carries the directive its load is held to, a frame none', () =
 })
 
 test('an embedded page loads online only an https address a directive holds, by its exact origin', () => {
-  const remote = (ref: string, directive?: 'script-src' | 'img-src') => ({ ref, state: 'remote' as const, ...(directive && { directive }) })
-  assert.deepEqual(onlineOf(remote('https://cdn.example:8443/lib/x.js?v=1', 'script-src')), { ref: 'https://cdn.example:8443/lib/x.js?v=1', origin: 'https://cdn.example:8443', directive: 'script-src' })
+  const remote = (ref: string, directive?: 'script-src' | 'img-src') => ({ ref, state: 'remote' as const, from: ['page'], ...(directive && { directive }) })
+  const fromPage = (from: string) => from === 'page'
+  assert.deepEqual(onlineOf(remote('https://cdn.example:8443/lib/x.js?v=1', 'script-src'), fromPage), { ref: 'https://cdn.example:8443/lib/x.js?v=1', origin: 'https://cdn.example:8443', directive: 'script-src' })
   for (const a of [remote('http://cdn.example/x.js', 'script-src'), remote('https://cdn.example/frame.html'), remote('//cdn.example/x.js', 'script-src'), { ref: 'x.js', state: 'missing' as const }])
-    assert.equal(onlineOf(a), undefined, a.ref)
+    assert.equal(onlineOf(a, fromPage), undefined, a.ref)
   const page = embedded('<body><img src="https://img.example/a.png"><script src="http://cdn.example/x.js"></script></body>',
     [remote('https://img.example/a.png', 'img-src'), remote('http://cdn.example/x.js', 'script-src')], [])
   assert.deepEqual(page.online, [{ ref: 'https://img.example/a.png', origin: 'https://img.example', directive: 'img-src' }])
   assert.deepEqual(page.lost, ['http://cdn.example/x.js: an http: address, which an export never loads'])
   assert.match(page.html, /It loads online, when the export is opened:.*https:\/\/img\.example\/a\.png/)
   assert.match(page.html, /<img src="https:\/\/img\.example\/a\.png">/, 'kept as written')
+})
+
+test('an origin enters the policy only from a plain public DNS name, built from the parsed address', () => {
+  for (const [ref, origin] of [['https://CDN.Example/x.js', 'https://cdn.example'], ['https://cdn.example:443/x', 'https://cdn.example'], ['https://bücher.example/x', 'https://xn--bcher-kva.example']])
+    assert.deepEqual(originOf(ref), { origin }, ref)
+  const why = (ref: string) => (originOf(ref) as { why: string }).why
+  for (const ref of ['https://*/x.png', 'https://*.com/x.js', 'https://a;style-src/x.js', 'https://a"b.example/x.js', "https://a'b.example/x", 'https://a,b.example/x'])
+    assert.equal(why(ref), 'an address the export can\'t name in its policy', ref)
+  for (const ref of ['https://localhost/x', 'https://app.localhost/x', 'https://printer.local/x', 'https://intranet/x', 'https://127.0.0.1:4318/x', 'https://0x7f.1/x', 'https://192.168.1.10/x', 'https://[::1]/x'])
+    assert.equal(why(ref), 'a local or IP address: not let into the export\'s policy', ref)
+  assert.equal(why('https://user:pw@cdn.example/x'), 'an address with credentials: not let into the export\'s policy')
+  const page = embedded('<img src="https://*/x.png"><img src="https://127.0.0.1/y.png">', [
+    { ref: 'https://*/x.png', state: 'remote', directive: 'img-src', from: ['page'] }, { ref: 'https://127.0.0.1/y.png', state: 'remote', directive: 'img-src', from: ['page'] },
+  ] as Listed[], [])
+  assert.deepEqual(page.online, [])
+  assert.deepEqual(page.lost, ['https://*/x.png: an address the export can\'t name in its policy', 'https://127.0.0.1/y.png: a local or IP address: not let into the export\'s policy'])
+})
+
+test('an origin enters the policy only from the page or a file the export inlined', () => {
+  const files = [
+    { ref: 's.css', state: 'available' }, { ref: 'https://fonts.example/css', state: 'remote', directive: 'style-src', from: ['s.css'] },
+    { ref: 'https://img.example/a.png', state: 'remote', directive: 'img-src', from: ['main.js', 'page'] },
+  ] as Listed[]
+  const alone = embedded('<link rel="stylesheet" href="s.css"><img src="https://img.example/a.png">', files, [])
+  assert.deepEqual(alone.online.map((o) => o.origin), ['https://img.example'], 'a stylesheet left out lets nothing in')
+  assert.ok(alone.lost.includes('https://fonts.example/css: loads nothing in this file'))
+  const carried = embedded('<link rel="stylesheet" href="s.css">', files, [['s.css', 'text/css', '@import url(https://fonts.example/css);']])
+  assert.deepEqual(carried.online.map((o) => o.origin).toSorted(), ['https://fonts.example', 'https://img.example'])
 })
