@@ -1,7 +1,10 @@
 import path from 'node:path'
 
-/** A reference a file makes to another, as written, and what makes it: an attribute, a CSS rule or an import. */
-export type Ref = { ref: string; via: string }
+/**
+ * A reference a file makes to another, as written, and what makes it: an attribute, a CSS rule or an import; `module`
+ * when a script imports it as a module, whose name an import map may resolve.
+ */
+export type Ref = { ref: string; via: string; module?: true }
 
 /**
  * Something a script loads while it runs, which no reading of the page can name: the export can carry nothing for it,
@@ -62,9 +65,9 @@ export const cssRefs = (css: string): Ref[] => {
 
 /** The modules a script imports by a name written in it: `import … from`, `export … from`, a bare `import '…'` and `import('…')`. */
 export const moduleRefs = (js: string): Ref[] => [
-  ...[...js.matchAll(/(?:^|[;\n}])\s*(?:import|export)\s[^'"`;]*?\bfrom\s*["']([^"']+)["']/g)].map((m) => ({ ref: m[1], via: 'import' })),
-  ...[...js.matchAll(/(?:^|[;\n}])\s*import\s*["']([^"']+)["']/g)].map((m) => ({ ref: m[1], via: 'import' })),
-  ...[...js.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g)].map((m) => ({ ref: m[1], via: 'import()' })),
+  ...[...js.matchAll(/(?:^|[;\n}])\s*(?:import|export)\s[^'"`;]*?\bfrom\s*["']([^"']+)["']/g)].map((m) => ({ ref: m[1], via: 'import', module: true as const })),
+  ...[...js.matchAll(/(?:^|[;\n}])\s*import\s*["']([^"']+)["']/g)].map((m) => ({ ref: m[1], via: 'import', module: true as const })),
+  ...[...js.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g)].map((m) => ({ ref: m[1], via: 'import()', module: true as const })),
 ]
 
 /** What a script may load or need while it runs, by the words that do it. */

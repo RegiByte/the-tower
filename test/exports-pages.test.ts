@@ -77,3 +77,11 @@ test('a page not named .html reaches none of the files beside it, as the shown r
   assert.match((place as { why: string }).why, /ends in \.html/)
   assert.equal(placeIn('/lab/site/old.htm', '/lab/site/old.htm', 'https://cdn.example.com/x.js').t, 'remote')
 })
+
+test('only a script\'s imports are modules: a stylesheet\'s @import is a file beside it, never a bare name', () => {
+  const css = scanOf('/p/css/site.css', '@import "theme.css"; @import url(fonts.css)', 'css/site.css').refs
+  assert.deepEqual(css.map((r) => [r.ref, r.module === true]), [['theme.css', false], ['fonts.css', false]])
+  assert.deepEqual(placeIn('/p/index.html', '/p/css/site.css', 'theme.css'), { t: 'file', file: '/p/css/theme.css', below: 'css/theme.css' })
+  const page = pageRefs('<style>@import "local.css";</style><script type="module">import "three"</script>').refs
+  assert.deepEqual(page.map((r) => [r.ref, r.module === true]), [['local.css', false], ['three', true]])
+})
