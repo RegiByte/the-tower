@@ -190,8 +190,6 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     e.stopPropagation()
     host.dispatchEvent(new CustomEvent('pick', { bubbles: true, detail: { id: (e as CustomEvent<{ value: string }>).detail.value } }))
   })
-  picker?.addEventListener('openchange', (e) => e.stopPropagation())
-  picker?.addEventListener('payloadchange', (e) => e.stopPropagation())
   async function openPicker(button: HTMLElement) {
     if (!picker || !opts.pick) return
     picker.items = pickItems(opts.pick)
