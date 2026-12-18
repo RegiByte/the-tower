@@ -10,7 +10,7 @@ import { loop, timers } from '/lib/machine.js'
 import { copyText, ICON, morphPanel } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import type { rowsOf } from '../history.ts'
-import { picker, runsOf, tally, PARTS, type Asset, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
+import { picker, runsOf, tally, PARTS, type Asset, type Assets, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
 
 type Rows = ReturnType<typeof rowsOf>
 type Row = Rows[number]
@@ -32,7 +32,6 @@ type Document = {
   problem?: string
   selectable: boolean
   thumbnail?: string
-  assets?: Asset[]
 }
 
 /** The pills' words, in the order of `PARTS`, and the parts that travel at first. */
@@ -44,8 +43,12 @@ const FORMAT: Record<Format, { name: string; type: string }> = {
   html: { name: 'HTML', type: 'text/html;charset=utf-8' },
 }
 
-/** The design tokens an HTML export takes: the palette's colours and the faces, named as the design's variables are. */
-const TOKENS = [...Object.keys(palettes.light), ...Object.keys(type)].map((name) => name.replace(/[A-Z0-9]/g, (c) => '-' + c.toLowerCase()))
+/**
+ * The design tokens an HTML export takes, named as the design's variables are: the palette's colours, its shadows left
+ * out, and the faces.
+ */
+const TOKENS = [...Object.entries(palettes.light).filter(([, value]) => CSS.supports('color', value)).map(([name]) => name), ...Object.keys(type)]
+  .map((name) => name.replace(/[A-Z0-9]/g, (c) => '-' + c.toLowerCase()))
 /** The page's look as it draws now: its scheme and each token's computed value. */
 const lookOf = (): Look => {
   const css = getComputedStyle(document.documentElement)
@@ -144,7 +147,7 @@ const style = `
   & .preview :is(pre, iframe)[aria-busy=true] { opacity: .6; }
   & .preview iframe { flex: 1 1 8rem; min-height: 8rem; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); transition: opacity .15s; }
   & .preview header .pill { min-height: calc(var(--control) - 2px); font-size: var(--fs-xs); }
-  & .preview footer tower-choice { flex: none; }
+  & .preview footer tower-choice { flex: none; margin-inline-end: auto; }
   & .doc { display: flex; flex-direction: column; min-width: 0; }
   & .doc .images { display: flex; flex-wrap: wrap; gap: var(--sp-xs); align-items: center; padding: var(--sp-2xs) var(--sp-s); color: var(--muted); font-size: var(--fs-xs); }
   & .doc .images .gone { color: var(--broken-text); }
@@ -154,7 +157,7 @@ const style = `
   @media (pointer: coarse) { & .doc .images button { min-height: 32px; } }
   & .preview .empty { color: var(--muted); font: var(--fs-s)/1.5 var(--ui); }
   & .preview footer { display: flex; align-items: center; gap: var(--sp-s); flex-wrap: wrap; }
-  & .preview footer span { flex: 1; color: var(--muted); font-size: var(--fs-xs); min-width: 10rem; }
+  & .preview footer span { flex-basis: 100%; color: var(--muted); font-size: var(--fs-xs); }
   & .back { display: none; align-self: start; align-items: center; gap: var(--sp-2xs); }
   & .bar { display: none; }
   & .problem:empty { display: none; }
@@ -172,9 +175,8 @@ const style = `
     &[data-sheet] .preview { display: flex; position: absolute; inset: 0; z-index: 3; overflow-y: auto; padding-inline: var(--sp-s); background: var(--panel); }
     &[data-sheet] .preview :is(pre, iframe) { flex: 1 0 16rem; }
     &[data-sheet] .preview footer { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding-block: var(--sp-s) calc(var(--sp-s) + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
-    &[data-sheet] .preview footer span { flex-basis: 100%; }
     &[data-sheet] .preview footer button { flex: 1; }
-    &[data-sheet] .preview footer tower-choice { flex-basis: 100%; }
+    &[data-sheet] .preview footer tower-choice { flex-basis: 100%; margin: 0; }
     &[data-sheet] .docs { flex: none; }
     &[data-sheet] .back { display: inline-flex; }
   }
@@ -292,21 +294,38 @@ const cardHtml = (d: Document, chosen: boolean) => {
     `<span class="thumb">${thumb}</span><strong>${esc(title)}</strong>${badge}<small>${esc(d.problem ?? (d.where !== d.name ? `${d.where} · ${shownIn(d)}` : shownIn(d)))}</small></button>`
 }
 
-/** An image the tower can read, so an HTML export can inline it. */
-const available = (a: Asset) => a.handle !== undefined && (a.state === 'current' || a.state === 'changed')
+/** Why an image of a report can't go along, by its state. */
+const UNAVAILABLE: Record<Exclude<Asset['state'], 'available'>, string> = {
+  missing: 'missing',
+  refused: 'can’t be included',
+  remote: 'on the web, not included',
+  outside: 'outside the report’s folder',
+}
 
 /**
- * A Markdown report's images under its card: how many, those that can't go along named, and in HTML a toggle that
- * takes the rest along, choosing the report with them.
+ * A chosen Markdown report's images under its card, as the preview listed them: how many, each that can't go along
+ * named with why, and in HTML a toggle that takes the rest along.
  */
-const imagesHtml = (d: Document, format: Format, on: boolean) => {
-  const assets = d.assets!
-  const gone = assets.filter((a) => !available(a))
-  const goneHtml = gone.length ? `<span class="gone">${gone.length} unavailable: ${esc(gone.map((a) => a.ref).join(', '))}</span>` : ''
+const imagesHtml = (d: Document, images: Asset[], format: Format, on: boolean, can: boolean) => {
+  const gone = [...Map.groupBy(images.filter((a) => a.state !== 'available'), (a) => a.state as keyof typeof UNAVAILABLE)]
+    .map(([state, refs]) => `<span class="gone">${esc(refs.map((a) => a.ref).join(', '))} · ${UNAVAILABLE[state]}</span>`).join('')
   const toggle = format === 'html'
-    ? `<button type="button" data-images="${esc(d.handle)}" aria-pressed="${on}" aria-label="Include the images of ${esc(titleOf(d))}"${d.selectable && gone.length < assets.length ? '' : ' disabled'}>Include</button>`
+    ? `<button type="button" data-images="${esc(d.handle)}" aria-pressed="${on}" aria-label="Include the images of ${esc(titleOf(d))}"${can ? '' : ' disabled'}>Include</button>`
     : ''
-  return `<div class="images"><span>${plural(assets.length, 'image')}</span>${goneHtml}${toggle}</div>`
+  return `<div class="images"><span>${plural(images.length, 'image')}</span>${gone}${toggle}</div>`
+}
+
+/**
+ * Every link in the HTML preview that would leave its document loses its href, its title saying why, so nothing pressed
+ * in the preview takes it elsewhere; a `#fragment` link, which moves between the export's tabs, stays. Written into the
+ * document, not heard: WebKit calls no listener inside a frame where nothing runs.
+ */
+const keepLinksIn = (doc: globalThis.Document) => {
+  for (const a of doc.querySelectorAll('a[href], area[href]')) {
+    if (a.getAttribute('href')!.startsWith('#')) continue
+    a.removeAttribute('href')
+    a.setAttribute('title', 'Links open from the saved file, not the preview.')
+  }
 }
 
 const html = (index: Index) => `<style>${style}</style>
@@ -333,7 +352,8 @@ const html = (index: Index) => `<style>${style}</style>
     </section>
     <header><h3>Preview · exactly what is written</h3><button type="button" class="pill" name="source" aria-pressed="false" hidden>Source</button></header>
     <pre tabindex="0"></pre>
-    <iframe sandbox="" title="Preview of the HTML export" hidden></iframe>
+    <!-- Nothing runs in it, so the same origin lends the document no power, as in a document frame (src/shared/view-frame.ts). -->
+    <iframe sandbox="allow-same-origin" title="Preview of the HTML export" hidden></iframe>
     <footer><span>Review for sensitive text before sharing.</span>${choiceHtml({ label: 'Format', value: 'markdown', options: [{ value: 'markdown', label: 'Markdown' }, { value: 'html', label: 'HTML' }] })}<button type="button" name="copy">Copy Markdown</button><button type="button" name="save">Save Markdown</button></footer>
   </section>
   </div>
@@ -380,8 +400,8 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       fetchPreview: ({ key, request }, dispatch) => {
         tower.call(`exports/${request.format}` as never, request.input as never).then(
           (reply) => {
-            const { text, seal } = reply as { text: string; seal?: string }
-            dispatch({ type: 'previewed', key, text, seal })
+            const { text, seal, assets } = reply as { text: string; seal?: string; assets: Assets }
+            dispatch({ type: 'previewed', key, text, assets, seal })
           },
           (err: Error) => dispatch({ type: 'previewFailed', key, message: err.message }))
       },
@@ -413,6 +433,10 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     },
   })
 
+  /** The text the frame's document was made from, whose address is revoked when another replaces it or the picker closes. */
+  let framedText: string | undefined
+  frame.addEventListener('load', () => keepLinksIn(frame.contentDocument!))
+
   function draw() {
     if (!dialog.isConnected) return
     const state = machine.state()
@@ -435,21 +459,23 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       return `<button type="button" class="pill" data-part="${key}" aria-pressed="${sent.includes(key)}"${count ? '' : ' disabled'}>${LABELS[key]}${key === 'timing' ? '' : ` <small>${count}</small>`}</button>`
     }).join('') + '<button type="button" class="quiet" name="everything">Everything</button>')
     const docs = steps.offered(state)
-    const imaged = new Set(steps.imaged({ ...state, format: 'html' }).map((d) => d.handle))
+    const imaged = new Set(steps.imaged(state).map((d) => d.handle))
+    const assets = steps.assetsOf(state)
+    const going = new Set(steps.travelling(state).map((d) => d.handle))
     morphPanel($('.cards'), docs.map((d) => {
       if (!steps.inTurns(state, d) && d.selectable) return outsideCardHtml(d)
       const card = cardHtml(d, d.selectable && state.picks.has(d.handle))
-      return d.assets?.length ? `<div class="doc">${card}${imagesHtml(d, state.format, imaged.has(d.handle))}</div>` : card
+      const images = going.has(d.handle) ? assets[d.handle] : undefined
+      return images ? `<div class="doc">${card}${imagesHtml(d, images, state.format, imaged.has(d.handle), steps.imageable(images))}</div>` : card
     }).join(''))
     $('.docs .note').textContent = state.documentsProblem ?? (docs.length ? '' : state.browsing ? 'This worker showed no documents.' : 'No documents were shown in these turns.')
     button('browse').textContent = state.browsing ? 'Only those shown in these turns' : 'Browse all shown by this worker'
-    const going = steps.travelling(state).length
     const fold = button('fold')
-    fold.innerHTML = `${ICON.caret}Documents · ${docs.length} shown${state.browsing ? ' by this worker' : ''} · ${going} chosen`
+    fold.innerHTML = `${ICON.caret}Documents · ${docs.length} shown${state.browsing ? ' by this worker' : ''} · ${going.size} chosen`
     fold.setAttribute('aria-expanded', String(state.shelf))
     $('.shelf').hidden = !state.shelf
     button('browse').hidden = !state.shelf
-    button('sheet').innerHTML = `<span>${plural(selection.picked.size, 'turn')} · ${plural(going, 'document')}</span><span>Preview</span>`
+    button('sheet').innerHTML = `<span>${plural(selection.picked.size, 'turn')} · ${plural(going.size, 'document')}</span><span>Preview</span>`
     button('sheet').disabled = !selection.picked.size
     const name = FORMAT[state.format].name
     format.setAttribute('value', state.format)
@@ -467,7 +493,11 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     if (preview.t === 'idle') text.innerHTML = `<span class="empty">${selection.picked.size ? 'Choose at least one part to travel.' : 'Choose turns on the left to see what will be written.'}</span>`
     else if (shown === undefined) text.innerHTML = '<span class="empty">Writing the preview…</span>'
     else if (framed) {
-      if (frame.srcdoc !== shown) frame.srcdoc = shown
+      if (framedText !== shown) {
+        if (frame.src) URL.revokeObjectURL(frame.src)
+        frame.src = URL.createObjectURL(new Blob([shown], { type: FORMAT.html.type }))
+        framedText = shown
+      }
     } else if (text.textContent !== shown) text.textContent = shown
     const notice = preview.t === 'ready' || preview.t === 'stale' || preview.t === 'fetching' ? preview.notice : undefined
     problem.textContent = preview.t === 'refused' ? preview.message : (state.saveProblem ?? notice ?? '')
@@ -663,6 +693,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     machine.dispatch({ type: 'closed' })
     fitting.disconnect()
     looks.disconnect()
+    if (frame.src) URL.revokeObjectURL(frame.src)
     dark.removeEventListener('change', relook)
     dialog.open = false
     dialog.remove()
