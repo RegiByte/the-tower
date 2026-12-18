@@ -1,9 +1,9 @@
 {
   "id": "exports",
-  "version": "1.1",
+  "version": "1.2",
   "title": "Session exports",
   "description": "Choose turns from a worker's Brief and export them as Markdown.",
-  "requires": { "tower": "2.93" },
+  "requires": { "tower": "2.94" },
   "server": "server.ts",
   "client": "client",
   "commands": {
@@ -143,7 +143,7 @@
                 },
                 "problem": { "type": "string", "description": "Why an unreadable file can't be read, in the tower's words." },
                 "modifiedAt": { "type": "number" },
-                "size": { "type": "integer", "description": "Bytes of a text file whose text was read: set when exported, not in documents, which reads no file." },
+                "size": { "type": "integer", "description": "Bytes, as the tower lists the file." },
                 "version": { "type": "string", "description": "By content when its text was read, else by modification time." },
                 "dependencies": {
                   "type": "array",
