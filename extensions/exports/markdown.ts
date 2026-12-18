@@ -42,7 +42,6 @@ const message = (text: string) => {
 
 const anchorOf = (handle: string) => 'doc-' + handle
 
-
 /** A link's text, kept from closing the link or opening markup. */
 const plain = (text: string) => text.replace(/[\\[\]<>`*_&]/g, '\\$&')
 
