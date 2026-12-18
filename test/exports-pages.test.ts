@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cssRefs, loadsIn, moduleRefs, pageRefs, placeIn, scanOf } from '../extensions/exports/pages.ts'
+import { bare, cssRefs, loadsIn, mapped, moduleRefs, pageRefs, placeIn, scanOf } from '../extensions/exports/pages.ts'
 
 test('a page lists the files it loads, never the places its links go', () => {
   const { refs } = pageRefs(`<!doctype html><html><head>
@@ -34,7 +34,7 @@ test('a stylesheet loads its imports and urls, a script its written imports', ()
   ['base.css', 'theme.css', 'img/a.png', 'fonts/f.woff2'])
   assert.deepEqual(moduleRefs(`import a from './a.js'\nimport './side.js'\nexport { b } from "../b.js"\nconst c = await import('./c.js')\nconst text = 'import nothing'`).map((r) => r.ref),
     ['./a.js', '../b.js', './side.js', './c.js'])
-  assert.deepEqual(scanOf('/p/sub/x.md', 'url(a.png)', 'sub/x.md'), { refs: [], loads: [] })
+  assert.deepEqual(scanOf('/p/sub/x.md', 'url(a.png)', 'sub/x.md'), { refs: [], loads: [], imports: {} })
 })
 
 test('a reference is placed by the bounds the shown read serves a page by', () => {
@@ -50,4 +50,30 @@ test('a reference is placed by the bounds the shown read serves a page by', () =
   assert.equal(placeIn(page, page, '%E0%A4%A').t, 'missing')
   assert.equal(placeIn(page, page, '.secret/key.png').t, 'refused', 'nothing hidden is served')
   assert.equal(placeIn(page, '/lab/site/css/site.css', '../.cache/x.png').t, 'refused')
+})
+
+test("a module named bare resolves through the page's import map, never as a file beside it", () => {
+  const { refs, imports } = pageRefs(`<script type="importmap">{"imports":{"three":"https://cdn.example.com/three.module.js","lib/":"./vendor/lib/"}}</script>
+<script type="module">import * as THREE from 'three'\nimport { x } from 'lib/x.js'\nimport { y } from 'nowhere'\nimport { z } from './z.js'</script>`)
+  assert.deepEqual(refs.map((r) => r.ref), ['three', 'lib/x.js', 'nowhere', './z.js'])
+  assert.deepEqual(refs.map((r) => bare(r.ref)), [true, true, true, false])
+  assert.equal(mapped('three', imports), 'https://cdn.example.com/three.module.js')
+  assert.equal(mapped('lib/x.js', imports), './vendor/lib/x.js', 'the longest prefix ending in a slash')
+  assert.equal(mapped('nowhere', imports), undefined)
+  assert.equal(bare('https://cdn.example.com/a.js'), false)
+  assert.equal(bare('/abs.js'), false)
+})
+
+test("a srcset keeps a data: candidate whole, a base href is named, and a script's lines count past comments and twins", () => {
+  const { refs } = pageRefs('<img srcset="data:image/png;base64,AAAA 1x, b.png 2x"><img srcset="c.png 1x,d.png 2x">')
+  assert.deepEqual(refs.map((r) => r.ref), ['data:image/png;base64,AAAA', 'b.png', 'c.png', 'd.png'])
+  const html = '<base href="sub/">\n<!-- a\ncomment -->\n<script>fetch("a")</script>\n<script>fetch("a")</script>'
+  assert.deepEqual(pageRefs(html).loads.map((l) => `${l.kind.slice(0, 13)}:${l.line}`), ['a <base href>:1', 'fetch:4', 'fetch:5'])
+})
+
+test('a page not named .html reaches none of the files beside it, as the shown read serves them', () => {
+  const place = placeIn('/lab/site/old.htm', '/lab/site/old.htm', 'img/a.png')
+  assert.equal(place.t, 'refused')
+  assert.match((place as { why: string }).why, /ends in \.html/)
+  assert.equal(placeIn('/lab/site/old.htm', '/lab/site/old.htm', 'https://cdn.example.com/x.js').t, 'remote')
 })
