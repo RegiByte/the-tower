@@ -18,8 +18,8 @@ test('an exported page says nothing of its folder on disk, whatever its modules 
     + '<script type="module" src="lib/ok.js"></script><script type="module">import x from "../../../../etc/x.js"</script></body>'
   const target = `${FOLDER}/index.html`
   const modules = await bundleModules(moduleEntries(text), { target, carried, imports: {} })
-  const { html } = embedPage({ target, text, files: [], loads: [], carried, tower: new Map(), modules })
-  assert.ok(!html.includes('/Users/someone'), 'no part of the page\'s folder on disk')
-  assert.match(html, /No matching export in &quot;carried:lib\/b\.js&quot;/)
-  assert.match(html, /\/\/ carried:lib\/ok\.js/)
+  const page = embedPage({ target, text, files: [], loads: [], carried, tower: new Map(), modules })
+  assert.ok(!JSON.stringify(page).includes('/Users/someone'), 'no part of the page\'s folder on disk, in its text or in what the export says of it')
+  assert.ok(page.lost.some((l) => l.includes('No matching export in "carried:lib/b.js"')))
+  assert.match(page.html, /\/\/ carried:lib\/ok\.js/)
 })

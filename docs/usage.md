@@ -276,7 +276,7 @@ offline. Two ways out remain, which no browser lets a page's
 policy or sandbox close: WebRTC, by which an embedded page that runs `RTCPeerConnection` can send packets to a server
 it names, and a hint to connect ahead (`<link rel="preconnect">`, `dns-prefetch`, or `prerender` in Chrome), which
 opens a connection to, or looks up, the host it names. Either tells that host the export was opened, and from where. The export drops a page's
-own hints, naming each on its bar, but a script can add one while it runs: `loads` names WebRTC and the hints a
+own hints, naming each under the page, but a script can add one while it runs: `loads` names WebRTC and the hints a
 page's scripts write plainly; a page that hides them can't be told from one that doesn't, so open an export only with
 pages you'd open yourself. WebKit loads a page when its section is first
 opened; Chrome loads every page when the export opens.
@@ -291,7 +291,7 @@ would, through the page's import map for a bare name, and taken only from the pa
 them is read. An import of an address elsewhere stays as written and loads online (below). A module script that imports
 anything else (a path out of the page's folder, a name no import map entry resolves, a file left out, a path beside
 it computed while it runs, such as `` import(`./locale/${lang}.js`) ``), or that doesn't parse, stays as written, runs only as far as
-its imports load, and is named on the bar with why. A module script by an `https:` address stays as written too, its
+its imports load, and is named under the page with why. A module script by an `https:` address stays as written too, its
 `integrity` kept, and shares the modules it imports with the bundle. The
 tower's own `/design.css` is carried whenever a page links it, its tokens without its fonts; nothing else of the tower
 is. Anything else, a frame, a file a script fetches, stays as written and loads nothing.
@@ -306,13 +306,16 @@ the save. An export whose pages name nothing elsewhere still makes none. What a 
 and a CDN module's imports from another origin likewise. Only origins the page itself or a file the export inlined
 names are listed, each built from the parsed address and only for a plain DNS name: a local or IP address
 (`localhost`, a `.local` name, `127.0.0.1`), one with credentials or one that would widen the policy (`https://*`)
-is named on the bar instead, as is an `http:` address, a frame or an object, and none of them loads. The check goes by
+is named under the page instead, as is an `http:` address, a frame or an object, and none of them loads. The check goes by
 the address as written, never by what its name resolves to, so a public name that resolves to a local address still
 gets in. The policy is one
 for the whole export, so a page's scripts can also reach the origins another page lists.
 
-A bar at the top of the page lists each thing it was exported without, with why, what its scripts load while
-running, and what it loads online; the section's line above it repeats the count and names the hosts. A script that writes another inline script while it runs
+Nothing is written over the page. When it goes without files it loads, the line above it says how many; a folded
+"About this export" under it names each with why (and, when the page's files stayed behind for the 50 MB limit, says
+so), what its scripts load while running, what it loads online, and the connection hints and handlers the export
+dropped or can't vouch for. A page that lost nothing gets no line, and the section only when there is something else
+to say: what it loads while running or online, a dropped hint. A script that writes another inline script while it runs
 is blocked, its body having no hash, and only the browser's console says so. A page's text and inlined files count
 toward the 50 MB an export embeds in all. A link to a place in the page (`href="#…"`), including one its script
 builds, stays in the page: it scrolls there and sets the page's own hash, so `:target` and `hashchange` work, as do the

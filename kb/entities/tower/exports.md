@@ -103,14 +103,19 @@ its name says, or past the 50 MB total) is read whole and stays out of it too.
   a fragment-only link or area no handler of the page took into a change of the frame's own hash: `:target`,
   `hashchange`, links built at runtime and a nested export's tabs work. `location.href = '#x'` and `pushState` still
   resolve against the export's address.
-- **The bar.** At the top of each embedded page, a [bar](ref:hub/extensions/exports/embed.ts#barOf) the page's CSS
-  can't hide lists what it was exported without and why, what its scripts load while running, and what it loads online.
+- **About this export.** Nothing is written over an embedded page. The pane's facts line counts the files it goes
+  without, only when there are some ([lostLine](ref:hub/extensions/exports/html.ts#lostLine)), and a folded section
+  under its frame ([aboutOf](ref:hub/extensions/exports/html.ts#aboutOf)) names each with why, the export's limit when
+  the page's files [stayed behind](ref:hub/extensions/exports/embed.ts#LeftBehind) for it, what its scripts load while
+  running, what it loads online, and what else the export dropped or can't vouch for. It sits outside the page because
+  a section inside it would hide under a fixed or full-height layout, or never scroll into view, and would have to
+  guess its colours against the page's; outside, it is drawn in the export's own tokens.
 
 ## Known limits
 
 - **WebRTC and runtime connection hints still reach the network.** No policy or sandbox flag closes WebRTC, or a
   preconnect, dns-prefetch or prerender hint. The export [drops a page's own hints](ref:hub/extensions/exports/embed.ts#HINT)
-  and names them on the bar. One a script adds while it runs can only be [named where the scan sees it](ref:hub/extensions/exports/embed.ts#OPEN).
+  and names them under the page. One a script adds while it runs can only be [named where the scan sees it](ref:hub/extensions/exports/embed.ts#OPEN).
 - **Chrome loads every embedded page when the export opens.** The frames ask for `loading="lazy"`, which WebKit honours
   by loading a page when its pane first opens. Chrome loads hidden `srcdoc` frames at once, so a page's scripts, and
   its WebRTC, run on open there.
@@ -119,7 +124,7 @@ its name says, or past the 50 MB total) is read whole and stays out of it too.
   by name. Binary files go byte for byte.
 - **The origin check goes by the address as written.** An origin enters the policy only from a plain public DNS name
   in the address ([originOf](ref:hub/extensions/exports/embed.ts#originOf)). A local or IP address, one with
-  credentials, or one that would widen the policy is named on the bar instead. What the name resolves to is never
+  credentials, or one that would widen the policy is named under the page instead. What the name resolves to is never
   checked, so a public name that resolves to a local address still gets in. The policy is one for the whole export,
   so a page's scripts can reach the origins another page lists.
 

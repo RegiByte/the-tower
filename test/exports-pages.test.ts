@@ -143,7 +143,7 @@ test('an embedded page has what it was given inlined where it names it, and ever
     'img/b.png: left out of this export', 'https://cdn.example/x.png: loads nothing in this file',
     'inner.html: carried, but an HTML export inlines only the images, fonts, media, stylesheets and scripts a page names, and the modules they import',
   ])
-  assert.match(page.html, /<body><div role="note"[^>]*>.*This page is exported without 3 things it loads:/, 'the bar opens the body')
+  assert.doesNotMatch(page.html, /role="note"|exported without/, 'nothing written into the page about it')
 })
 
 test('an embedded page names exactly the scripts and handlers it runs, and a deferred script still runs after parsing', () => {
@@ -156,21 +156,20 @@ test('an embedded page names exactly the scripts and handlers it runs, and a def
   assert.deepEqual(page.scripts.toSorted(), [hashSource('{"imports":{}}'), hashSource('\n  inline()\n'), hashSource('late()')].toSorted(), 'no data block')
   assert.deepEqual(page.handlers, [hashSource('go("a\'!")')], 'a handler as the browser decodes it')
   assert.deepEqual(page.lost, [])
-  assert.match(page.html, /Its scripts load while running, and nothing here answers:.*fetch in the page, line 3/)
+  assert.deepEqual(page.loads, ['fetch in the page, line 3'])
 })
 
-test('a page that loses nothing has no bar, and one with no body gets its bar after its head', () => {
+test('a page keeps its text as written, whatever it loses', () => {
   assert.equal(embedded('<p>hi</p>', [], []).html, '<p>hi</p>')
   const page = embedded('<!doctype html><head><title>t</title></head><p>hi</p>', [{ ref: 'x.png', state: 'missing' }], [])
-  assert.match(page.html, /^<!doctype html><head><title>t<\/title><\/head><div role="note".*x\.png: missing.*<\/div><p>hi<\/p>$/)
+  assert.equal(page.html, '<!doctype html><head><title>t</title></head><p>hi</p>')
+  assert.deepEqual(page.lost, ['x.png: missing'])
 })
 
-test('a deferred script and the bar find the end tags the parser reads, never one in a script or a comment', () => {
+test('a deferred script finds the end tag the parser reads, never one in a script or a comment', () => {
   const page = embedded('<html><head><script>const h = "</head>"</script></head><body><script>const t = "</body>"; go()</script><!-- </body> --><p>x</p><script src="late.js" defer></script></body></html>',
     [{ ref: 'late.js', state: 'available' }, { ref: 'gone.png', state: 'missing' }], [['late.js', 'text/javascript', 'late()']])
   assert.match(page.html, /<script>const t = "<\/body>"; go\(\)<\/script><!-- <\/body> --><p>x<\/p><script>late\(\)<\/script><\/body><\/html>$/)
-  const headless = embedded('<!doctype html><head><script>const h = "</head>"</script></head><p>x</p>', [{ ref: 'gone.png', state: 'missing' }], [])
-  assert.match(headless.html, /^<!doctype html><head><script>const h = "<\/head>"<\/script><\/head><div role="note"/)
 })
 
 test('a comment opener inside a script is the script\'s, so every script after it is still named', () => {
@@ -189,7 +188,8 @@ test('an imported sheet keeps its layer, supports and media conditions', () => {
 test('a hint to connect ahead is dropped and named, and a handler the export can\'t read is named', () => {
   const page = embedded('<link rel="preconnect" href="https://fonts.example"><link rel="dns-prefetch" href="//cdn.example"><link rel="prerender" href="http://next.example/"><button onclick="say(\'a&hellip;\')">x</button>', [], [])
   assert.doesNotMatch(page.html, /<link/)
-  assert.deepEqual(page.lost, [
+  assert.deepEqual(page.lost, [])
+  assert.deepEqual(page.notes, [
     'https://fonts.example: a hint to connect ahead, dropped, since it would reach its host',
     '//cdn.example: a hint to connect ahead, dropped, since it would reach its host',
     'http://next.example/: a hint to connect ahead, dropped, since it would reach its host',
@@ -218,7 +218,6 @@ test('an embedded page loads online only an https address a directive holds, by 
     [remote('https://img.example/a.png', 'img-src'), remote('http://cdn.example/x.js', 'script-src')], [])
   assert.deepEqual(page.online, [{ ref: 'https://img.example/a.png', origin: 'https://img.example', directive: 'img-src' }])
   assert.deepEqual(page.lost, ['http://cdn.example/x.js: an http: address, which an export never loads'])
-  assert.match(page.html, /It loads online, when the export is opened:.*https:\/\/img\.example\/a\.png/)
   assert.match(page.html, /<img src="https:\/\/img\.example\/a\.png">/, 'kept as written')
 })
 
