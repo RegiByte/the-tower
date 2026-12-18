@@ -1,5 +1,6 @@
-/** The library's `/lib/design.js`: palettes, type, the terminal theme, the sky. */
+/** The library's `/lib/design.js`: palettes, type, the stylesheet `/design.css` serves, the terminal theme, the sky. */
 export {
+  designCss,
   documentCss,
   frameLook,
   /** @provisional */ mixOklab,
