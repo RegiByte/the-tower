@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { Asset } from './assets.ts'
-import { isModule, scriptSafe, tagsOf, type Tag } from '/lib/modules.js'
+import { isModule, moduleScripts, scriptSafe, tagsOf, type Tag } from '/lib/modules.js'
 import { placeIn, type Directive, type Load } from './pages.ts'
 
 export { moduleEntries, scriptSafe, type ModuleEntry } from '/lib/modules.js'
@@ -232,12 +232,14 @@ export const embedPage = (page: Embeddable): Embedding => {
   const { bundle, left } = page.modules
   for (const u of bundle?.used ?? []) used.add(u)
   let module = -1
+  const live = new Set(moduleScripts(html).map((s) => s.tag.at))
   const bodies = new Set([...scripts, ...styles].map((b) => b.tag))
 
   for (const s of styles) edits.push({ at: s.at, end: s.close, text: styleSafe(css(s.text, page.target, new Set())) })
   for (const s of scripts) {
     const src = s.attrs.get('src')
     if (isModule(s.attrs)) {
+      if (!live.has(s.tag.at)) continue
       module += 1
       const label = src ?? `the inline module at line ${html.slice(0, s.tag.at).split('\n').length}`
       const out = left.get(module)

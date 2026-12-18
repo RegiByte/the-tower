@@ -288,7 +288,6 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `IconName` | `/lib/view.js` | The name of one of `ICON`'s icons. |
 | `imagePath` | `/lib/markdown.js` | Where a markdown page served at `url` reads a relative image from, a path of the tower's; none for an absolute or remote one. |
 | `importsOf` | `/lib/modules.js` | An import map's `imports` as written, or none when it isn't one: a map that doesn't parse resolves nothing. |
-| `inert` | `/lib/modules.js` | Whether a place in a page (`tagsOf`'s tags and markup) is inside an element whose scripts never run, by the start and end tags before it. |
 | `isAddedId` | `/lib/keys.js` | Whether `id` names an extension's command or view, `<cap>/<name>`, beside the keymap's own ids. |
 | `isApiError` | `/lib/extension.js` | Whether a reply is an `ApiError`: what an extension's handler answers to refuse. |
 | `isAsk` | `/lib/cards.js` | Whether what waits is an extension's ask, not a worker. |
@@ -405,10 +404,11 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `mixOklab` | `/lib/design.js` | `color-mix(in oklab, a percent%, b)` of two `#rrggbb` colours, for surfaces that can't take CSS (canvas, WebGL). |
 | `modelName` | `/lib/words.js` | `claude-haiku-4-5-20251001` → `haiku 4.5` |
 | `modeText` | `/lib/terminal.js` | How a view holds the PTY, in words. |
-| `moduleEntries` | `/lib/modules.js` | The module scripts of a page, in document order. |
+| `moduleEntries` | `/lib/modules.js` | The module scripts of a page that run (`moduleScripts`), in document order, a `src` as the browser reads it, trimmed. |
 | `ModuleEntry` | `/lib/modules.js` | A module script of a page: one it names by `src`, or an inline one. |
 | `ModuleGraph` | `/lib/modules.js` | A page's module scripts bundled: the scripts that run, by their place among the entries, as one module that imports them in order, and the files it read; and each script left as written, with why. |
 | `ModulePlace` | `/lib/modules.js` | Where a reference a module makes leads, as the caller reaches its files: a `file` it reads by the id given, an address elsewhere left as written to load `online`, or `refused`, with the caller's reason. |
+| `moduleScripts` | `/lib/modules.js` | The module scripts of a page that run, in document order, as `tagsOf` reads them: none inside a `<template>`, a `<noscript>` or a `<textarea>`, whose scripts never run. |
 | `ModuleSource` | `/lib/modules.js` | How a bundle reaches a page's files: `place` resolves a reference made by the page (`from` null) or by a file it placed before, by its id; `read` gives a placed file's text, and fails that script's bundle when it throws. |
 | `MonthGroup` | `/lib/view.js` | A run of rows of one month, in the order given; `month` is empty for undated rows. |
 | `morph` | `/lib/morph.js` | Makes `root`'s children what `html` describes, changing only what differs. |
@@ -453,7 +453,6 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `originIcon` | `/lib/view.js` | A remote's icon: GitHub's mark for github.com, an outward arrow for any other host. |
 | `Overflow` | `/lib/layout.js` | A form a full region is drawn in: the rest behind a menu, a count, wrapped, or scrolled. |
 | `overflowOf` | `/lib/layout.js` | The form `region` is drawn in under `entry`: the layout's when the region offers it, else its default. |
-| `ownMeta` | `/lib/modules.js` | A module's text whose `import.meta.url` and `import.meta.resolve` answer for `url`, the module's own address, as they do when the browser loads it by itself, not for the page it is bundled into. esbuild replaces each as an expression, which no text in a string or a comment can look like, and a bundle renames the names the module is given, so two modules' names never meet. |
 | `pace` | `/lib/cards.js` | The pace of the weekly budget at `now`, from `day`, the account's spend since the day's start (the board's `today.budget.day`). |
 | `Pace` | `/lib/cards.js` | Whether the day's spending lasts: `perDay`, the even daily spend that spends what is left exactly at the reset (all of it in the reset's last day), and `runsOutAt` (epoch ms), when what is left runs out at today's rate, only when that is before the reset. |
 | `paceLine` | `/lib/cards.js` | A limit's pace in words: `61% of the week gone, 34 points under pace`. |
@@ -773,6 +772,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `weekElapsed` | `/lib/cards.js` | How much of a weekly limit's window has passed, in percent: spending at an even pace, `percentUsed` would sit here. |
 | `WEEKLY` | `/lib/stats.js` | The `kind` of an account's weekly rate limit. |
 | `when` | `/lib/words.js` | A moment in the viewer's locale: `Oct 6, 21:40`. |
+| `Where` | `/lib/modules.js` | Where a bundle failed, for the caller to name in its own words: the file by its id (null for the page's inline module) and the line, when esbuild says one. |
 | `whereLineOf` | `/lib/cards.js` | Where a worker works, short: its floor, then its branch in a worktree or its folder off the hub, and `pairLineOf`. |
 | `whereParts` | `/lib/cards.js` | Where a worker works, as the parts `whereLineOf` joins: its floor, then its branch in a worktree (`branch`, which holds `branchLine`) or its folder off the hub (`text`), and `pairLineOf`. |
 | `whyNot` | `/lib/cards.js` | Why a verb can't run now because a daemon it needs is down, as a sentence: a renderer draws the verb disabled with it in place of leaving it out. |

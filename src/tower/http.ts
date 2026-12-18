@@ -842,7 +842,7 @@ export const httpServer = defineResource({
     /** Why the shown read won't serve a file to a page `id` showed as a module: `shownFile` refuses it, or it is no JavaScript file. */
     const moduleRefusal = (id: string, file: string): string | undefined => {
       const reply = shownFile(id, file)
-      if (reply.t === 'json') return (reply.body as ApiError).message
+      if (reply.t === 'json') return (reply.body as ApiError).code === 'refused' ? 'the shown read refuses it' : 'nothing this session showed serves it here, or it is gone'
       if (mediaTypeOf(file) !== 'text/javascript') return `"${path.basename(file)}" is no JavaScript file, the only kind of module bundled here`
       return undefined
     }
