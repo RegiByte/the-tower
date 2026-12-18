@@ -138,11 +138,14 @@ const holdsHeading = (token: Token) => {
 
 const trailing = (raw: string) => /\n*$/.exec(raw)![0]
 
-/** A list item's marker as written, its task box included, and the width its continuation lines are indented by. */
+/** A list item's marker as written, its task box included, and the columns its continuation lines are indented by. */
 const markerOf = (item: Tokens.ListItem) => {
   const [, marker, box = ''] = /^( *(?:[-*+]|\d{1,9}[.)])[ \t]+)(\[[ xX]\][ \t]+)?/.exec(item.raw)!
-  return { lead: marker + (item.task ? box : ''), indent: ' '.repeat(marker.length) }
+  return { lead: marker + (item.task ? box : ''), indent: ' '.repeat(columns(marker)) }
 }
+
+/** How many columns text takes, a tab reaching the next multiple of four as Markdown reads it. */
+const columns = (text: string) => [...text].reduce((col, ch) => (ch === '\t' ? col + 4 - (col % 4) : col + 1), 0)
 
 /**
  * A markdown report's headings set below the level of the section that holds it, none deeper than six, those in a quote
