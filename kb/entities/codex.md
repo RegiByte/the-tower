@@ -86,8 +86,11 @@ to the next output line, which is read with it first. A prompt queued behind a
 request that fails for good joins its turn, which carries on and answers it, so nothing failed and Codex writes none.
 
 **Its asks.** Codex can settle a `PermissionRequest` automatically, with no dialog: its automatic review
-(`--approve-for-me`) settles the check itself. Only `state=blocked` makes the latest
-check a permission the user must answer.
+(`--approve-for-me`) settles the check itself. Checks are pending in the order their hooks came, as parallel calls
+can raise several, until each one's dialog shows, its call's `PostToolUse` answers it, or the turn ends. Only
+`state=blocked:app=codex:kind=permission` makes the oldest pending check a permission the user must answer; a
+question's blocked state (`kind=question`) is its call's own ask, and another dialog closing leaves the pending checks
+as they are.
 The hook names no call and adds a `description` to the call's input:
 the ask is keyed by the call's tool and input, tied to the call in flight with them (any of Codex's calls may ask, its
 sandbox deciding as it runs); a denial ends the turn. A question is the
