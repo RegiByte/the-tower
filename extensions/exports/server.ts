@@ -550,8 +550,8 @@ const aloneOf = (p: Projection, alone: string | undefined, opted: ReadonlySet<st
   return pages
 }
 
-/** Why a page's files stay behind by default: they don't fit beside what goes already. */
-type Left = 'too-large'
+/** Why a page's files stay behind by default: they don't fit beside what goes already, within `limit` bytes in all. */
+type Left = { reason: 'too-large'; limit: number }
 
 /**
  * The chosen reports and pages whose files go along: those `opted` names, and each page neither `opted` nor `alone`
@@ -565,7 +565,7 @@ const includedOf = (p: Projection, opted: ReadonlySet<string>, alone: ReadonlySe
   for (const { document: d } of p.chosen) {
     const page = pages.get(d.handle)
     if (!page?.files.some((f) => f.state === 'available') || opted.has(d.handle) || alone.has(d.handle)) continue
-    if (overTotal(total(new Set([...included, d.handle])))) left[d.handle] = 'too-large'
+    if (overTotal(total(new Set([...included, d.handle])))) left[d.handle] = { reason: 'too-large', limit: EMBED_TOTAL_LIMIT }
     else included.add(d.handle)
   }
   return { included, left }
