@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-05",
-  "reviewed": "2026-12-17",
+  "reviewed": "2026-12-18",
   "refs": ["hub/src/shared/tags.ts#tagOf", "hub/src/shared/hash.ts", "hub/src/bridge/board.ts#FloorItem", "hub/src/bridge/board.ts#FloorCollection", "hub/src/directory.ts#itemNamed", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/extensions/tower3d/renderer/src/cork.ts#noteTexture", "hub/extensions/tower3d/renderer/src/ui.ts#draftHeadHtml"]
 }
 ---
