@@ -130,7 +130,7 @@ const shownOf = (result: { entries: ReturnType<typeof history> }, turns: ReturnT
 
 const documentLine = (d: Document) =>
   [`${d.handle}  ${d.where}  ${d.kind}  ${d.state === 'changed' ? 'changed (modified after it was shown)' : d.state}${d.selectable || d.state === 'missing' || d.state === 'unreadable' ? '' : ' (not exportable yet)'}`,
-    `   shown ${d.showings.length}× · turns ${[...new Set(d.showings.map((s) => s.n))].join(', ')}${d.titles.length ? ' · ' + d.titles.map(excerpt).join(' / ') : ''}`,
+    `   shown ${d.showings.length}× · ${turnsWord([...new Set(d.showings.map((s) => s.n))].join(', '))}${d.titles.length ? ' · ' + d.titles.map(excerpt).join(' / ') : ''}`,
     ...(d.problem ? [`   ${d.problem}`] : [])]
 
 const documents = async (input: Selection, ctx: CallCtx) => {
@@ -144,8 +144,11 @@ const documents = async (input: Selection, ctx: CallCtx) => {
   }
 }
 
+/** `turn 5` for one turn, `turns 3, 6` or `turns 1-4,7` for more. */
+const turnsWord = (list: string) => (/^\d+$/.test(list) ? `turn ${list}` : `turns ${list}`)
+
 const rangeOf = ({ turns, from, through }: Selection) =>
-  turns !== undefined ? `turns ${turns}` : from !== undefined || through !== undefined ? `turns ${from ?? 1}–${through ?? 'the last'}` : 'any turn'
+  turns !== undefined ? turnsWord(turns) : from !== undefined || through !== undefined ? `turns ${from ?? 1}–${through ?? 'the last'}` : 'any turn'
 
 /**
  * The documents a selection asks for, before any is read: each refused by name when it wasn't shown there or is of a
