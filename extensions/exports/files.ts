@@ -52,7 +52,7 @@ export const readsText = (kind: Kind) => kind === 'markdown' || kind === 'text'
 const basename = (target: string) => target.slice(target.lastIndexOf('/') + 1)
 
 /** Each target named by its basename and as few of its folders as tell it apart from the others' names. */
-const placesOf = (targets: string[]): Map<string, string> => {
+export const placesOf = (targets: string[]): Map<string, string> => {
   const parts = new Map(targets.map((t) => [t, t.split('/').filter(Boolean)]))
   return new Map(targets.map((target) => {
     const own = parts.get(target)!
@@ -64,8 +64,15 @@ const placesOf = (targets: string[]): Map<string, string> => {
   }))
 }
 
-/** The files shown in the given turns, once each by target, in the order of their first showing. Addresses and links are no files. */
-export const shownIn = (entries: History): Shown[] => {
+/** Every file shown in the given turns, by path. */
+export const shownFiles = (entries: History): string[] =>
+  [...new Set(entries.flatMap(({ turn }) => turn.steps.flatMap((s) => s.t === 'shown' && s.kind === 'file' ? [s.target] : [])))]
+
+/**
+ * The files shown in the given turns, once each by target, in the order of their first showing, each named as `places`
+ * names it. Addresses and links are no files.
+ */
+export const shownIn = (entries: History, places: ReadonlyMap<string, string>): Shown[] => {
   const byTarget = new Map<string, Omit<Shown, 'where'>>()
   for (const { n, session, turn } of entries) {
     for (const step of turn.steps) {
@@ -81,7 +88,6 @@ export const shownIn = (entries: History): Shown[] => {
       byTarget.set(step.target, seen)
     }
   }
-  const places = placesOf([...byTarget.keys()])
   return [...byTarget.values()].map((s) => ({ ...s, where: places.get(s.target)! }))
 }
 
@@ -125,7 +131,7 @@ export const sealOf = (documents: Pick<Document, 'handle' | 'version'>[]) =>
 
 /** The handles whose version differs between two seals, or that only one of them holds. */
 export const unsealed = (seal: string, now: string) => {
-  const was = seal.split(','), is = now.split(',')
+  const was = seal.split(',').filter(Boolean), is = now.split(',').filter(Boolean)
   const differ = [...was.filter((e) => !is.includes(e)), ...is.filter((e) => !was.includes(e))]
   return [...new Set(differ.map((entry) => entry.split('.', 1)[0]))]
 }

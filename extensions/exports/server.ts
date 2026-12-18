@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { workerNamed } from '/lib/board.js'
 import type { Brief } from '/lib/brief.js'
 import { apiError, isApiError, type ApiError, type CallCtx, type Start } from '/lib/extension.js'
-import { documentOf, readsText, sealOf, shownIn, unsealed, type Document, type Found, type Shown } from './files.ts'
+import { documentOf, placesOf, readsText, sealOf, shownFiles, shownIn, unsealed, type Document, type Found, type Shown } from './files.ts'
 import { history, rowsOf } from './history.ts'
 import { markdown } from './markdown.ts'
 
@@ -122,7 +122,7 @@ const documentLine = (d: Document) =>
 const documents = async (input: Selection, ctx: CallCtx) => {
   const result = await selection(input, ctx)
   if (isApiError(result)) return result
-  const read = await inventory(shownIn(result.selected), ctx)
+  const read = await inventory(shownIn(result.selected, placesOf(shownFiles(result.entries))), ctx)
   if (isApiError(read)) return read
   const docs = read.map((r) => r.document)
   const head = `${result.callsign} · ${result.session} · ${docs.length} documents shown in ${result.selected.length} turns`
@@ -150,7 +150,7 @@ const exportMarkdown = async (input: Chosen, ctx: CallCtx) => {
   for (const part of include) if (!categories.has(part)) return apiError('invalid', `Choose --include from ${[...categories].join(',')}.`)
   const result = await selection(input, ctx)
   if (isApiError(result)) return result
-  const read = await inventory(shownIn(result.selected), ctx)
+  const read = await inventory(shownIn(result.selected, placesOf(shownFiles(result.entries))), ctx)
   if (isApiError(read)) return read
   const chosen = chosenDocuments(input.documents, read)
   if (isApiError(chosen)) return chosen
