@@ -255,9 +255,9 @@ export const embedPage = (page: Embeddable): Embedding => {
       const out = left.get(module)
       if (out) {
         for (const r of out.reached) quiet.add(r)
-        if (out.t === 'failed') unbundled.push(`${label}: a module the export couldn't bundle, so it doesn't run: ${out.why}`)
+        if (out.t === 'failed') unbundled.push(`${label}: left as written, since the export couldn't bundle it (${out.why}); it runs only as far as its imports load`)
         else {
-          unbundled.push(`${label}: doesn't run, since it imports what this export doesn't hold`)
+          unbundled.push(`${label}: left as written, since it imports what this export doesn't hold; it runs only as far as its imports load`)
           unresolved.push(...out.unresolved)
         }
         continue

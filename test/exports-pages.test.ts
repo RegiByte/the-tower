@@ -320,9 +320,9 @@ test("an embedded page runs its module graph in place of its first module script
     'lib/unused.js: carried, but an HTML export inlines only the images, fonts, media, stylesheets and scripts a page names, and the modules they import',
     'lib/concat.js: carried, but an HTML export inlines only the images, fonts, media, stylesheets and scripts a page names, and the modules they import',
     '../../up.js: outside the page’s folder', '/abs.js: a path from the tower’s root: not carried', 'js/missing.js: missing',
-    "the inline module at line 4: doesn't run, since it imports what this export doesn't hold",
-    "the inline module at line 5: a module the export couldn't bundle, so it doesn't run: Unexpected end of file (lib/broken.js, line 1)",
-    "the inline module at line 9: a module the export couldn't bundle, so it doesn't run: an import of a computed name (lib/glob.js, line 1)",
+    "the inline module at line 4: left as written, since it imports what this export doesn't hold; it runs only as far as its imports load",
+    "the inline module at line 5: left as written, since the export couldn't bundle it (Unexpected end of file (lib/broken.js, line 1)); it runs only as far as its imports load",
+    "the inline module at line 9: left as written, since the export couldn't bundle it (an import of a computed name (lib/glob.js, line 1)); it runs only as far as its imports load",
   ], 'a file only a script left out reaches is covered by that script\'s line')
 })
 
