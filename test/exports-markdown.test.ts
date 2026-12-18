@@ -8,6 +8,7 @@ const report = (text: string) => reportBlocks([], message(text)).join('\n\n')
 test('a report\'s headings in a quote or a list item move down with the rest, code left alone', () => {
   const text = '# Top\n\n> ## Quoted\n> text\n>\n> > # Deep\n\n- item\n\n  ### Listed\n\n  ```\n  # code\n  ```\n- [x] task\n  ## Task\n\n10. ## Ten\n\n- plain\n- list\n'
   assert.equal(report(text), '#### Top\n\n> ##### Quoted\n> text\n>\n> > #### Deep\n\n- item\n\n  ###### Listed\n\n  ```\n  # code\n  ```\n- [x] task\n  ##### Task\n\n10. ##### Ten\n\n- plain\n- list')
+  assert.equal(report('-\t# Tab\n\tmore\n'), '-\t#### Tab\n    more')
 })
 
 test('each text\'s link references resolve within it alone, code and footnotes left as written', () => {
