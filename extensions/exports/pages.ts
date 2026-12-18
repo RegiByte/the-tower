@@ -10,8 +10,11 @@ export type Ref = { ref: string; via: string }
  */
 export type Load = { kind: string; file: string; line: number }
 
-/** What one file of a page references, and what its scripts load while they run. */
-export type Scanned = { refs: Ref[]; loads: Load[] }
+/**
+ * What one file of a page references, what its scripts load while they run, and for a page its import map's
+ * `imports`, by which a module named bare resolves.
+ */
+export type Scanned = { refs: Ref[]; loads: Load[]; imports: Readonly<Record<string, string>> }
 
 /** The attributes whose value loads a file, on any element but the ones that only navigate. */
 const LOADING = new Set(['src', 'href', 'poster', 'data', 'background', 'xlink:href'])
@@ -21,7 +24,7 @@ const NAVIGATING = new Set(['a', 'area', 'form', 'base'])
 const LOADED_LINK = /(?:^|\s)(?:stylesheet|icon|apple-touch-icon|preload|modulepreload|manifest)(?:\s|$)/i
 
 type Tag = { name: string; attrs: Map<string, string> }
-type Body = { attrs: Map<string, string>; text: string }
+type Body = { attrs: Map<string, string>; text: string; at: number }
 
 const entity = (s: string) => s.replace(/&(amp|quot|#39|apos|lt|gt);/g, (_, e: string) => ({ amp: '&', quot: '"', '#39': "'", apos: "'", lt: '<', gt: '>' })[e]!)
 
@@ -31,7 +34,7 @@ const entity = (s: string) => s.replace(/&(amp|quot|#39|apos|lt|gt);/g, (_, e: s
  */
 const tagsOf = (html: string) => {
   const tags: Tag[] = [], scripts: Body[] = [], styles: Body[] = []
-  const src = html.replace(/<!--[\s\S]*?-->/g, '')
+  const src = html.replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ' '))
   const start = /<([a-zA-Z][\w:-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/g
   let m: RegExpExecArray | null
   while ((m = start.exec(src))) {
@@ -41,7 +44,7 @@ const tagsOf = (html: string) => {
     tags.push({ name, attrs })
     if (name === 'script' || name === 'style') {
       const end = src.toLowerCase().indexOf(`</${name}`, start.lastIndex)
-      ;(name === 'script' ? scripts : styles).push({ attrs, text: src.slice(start.lastIndex, end < 0 ? undefined : end) })
+      ;(name === 'script' ? scripts : styles).push({ attrs, text: src.slice(start.lastIndex, end < 0 ? undefined : end), at: start.lastIndex })
       if (end >= 0) start.lastIndex = end
     }
   }
@@ -83,11 +86,34 @@ const RUNTIME: [string, RegExp][] = [
 export const loadsIn = (js: string, file: string, offset = 0): Load[] =>
   js.split('\n').flatMap((line, i) => RUNTIME.filter(([, re]) => re.test(line)).map(([kind]) => ({ kind, file, line: offset + i + 1 })))
 
-/** The line a body of text starts on in the file that holds it. */
-const lineAt = (whole: string, part: string) => {
-  const at = whole.indexOf(part)
-  return at < 0 ? 0 : whole.slice(0, at).split('\n').length - 1
+/** The lines before a place in a file's text. */
+const linesBefore = (whole: string, at: number) => whole.slice(0, at).split('\n').length - 1
+
+/** An import map's `imports` as written, or none when it isn't one: a map that doesn't parse resolves nothing. */
+const importsOf = (json: string): Record<string, string> => {
+  try {
+    const imports = (JSON.parse(json) as { imports?: unknown }).imports
+    return imports && typeof imports === 'object' ? Object.fromEntries(Object.entries(imports).filter(([, v]) => typeof v === 'string')) as Record<string, string> : {}
+  } catch {
+    return {}
+  }
 }
+
+/** Whether a module specifier is bare: no relative or absolute path and no address, so only an import map resolves it. */
+export const bare = (specifier: string) => !/^(?:\.{0,2}\/|[a-z][a-z0-9+.-]*:)/i.test(specifier)
+
+/**
+ * Where an import map sends a bare module specifier, as the browser resolves it: its exact entry, else the longest
+ * entry ending in `/` that it starts with; undefined when none does.
+ */
+export const mapped = (specifier: string, imports: Readonly<Record<string, string>>): string | undefined => {
+  if (Object.hasOwn(imports, specifier)) return imports[specifier]
+  const prefix = Object.keys(imports).filter((k) => k.endsWith('/') && specifier.startsWith(k)).sort((a, b) => b.length - a.length)[0]
+  return prefix === undefined ? undefined : imports[prefix] + specifier.slice(prefix.length)
+}
+
+/** A `srcset`'s candidates' addresses: split where a comma is followed by space or follows a descriptor, so a `data:` address keeps its comma. */
+const candidates = (srcset: string) => srcset.split(/,\s+|(?<=\s[\d.]+[wx])\s*,\s*/).map((c) => c.trim().split(/\s+/)[0]).filter(Boolean)
 
 /**
  * What a page references and what its own scripts load: every attribute that loads a file (a link only when it loads
@@ -96,35 +122,41 @@ const lineAt = (whole: string, part: string) => {
  */
 export const pageRefs = (html: string): Scanned => {
   const { tags, scripts, styles } = tagsOf(html)
+  const loads: Load[] = []
   const refs: Ref[] = []
   for (const { name, attrs } of tags) {
+    if (name === 'base' && attrs.has('href')) loads.push({ kind: 'a <base href>, which moves every relative reference elsewhere', file: 'page', line: linesBefore(html, html.search(/<base\b/i)) + 1 })
     if (NAVIGATING.has(name)) continue
     for (const [attr, value] of attrs) {
       if (LOADING.has(attr) && !(name === 'link' && !LOADED_LINK.test(attrs.get('rel') ?? ''))) refs.push({ ref: value.trim(), via: `<${name} ${attr}>` })
-      if (attr === 'srcset' || attr === 'imagesrcset') for (const c of value.split(',')) refs.push({ ref: c.trim().split(/\s+/)[0], via: `<${name} ${attr}>` })
+      if (attr === 'srcset' || attr === 'imagesrcset') for (const ref of candidates(value)) refs.push({ ref, via: `<${name} ${attr}>` })
       if (attr === 'style') refs.push(...cssRefs(value).map((r) => ({ ...r, via: `style ${r.via}` })))
     }
   }
   for (const s of styles) refs.push(...cssRefs(s.text).map((r) => ({ ...r, via: `<style> ${r.via}` })))
-  const loads: Load[] = []
+  let imports: Record<string, string> = {}
   for (const s of scripts) {
     if (s.attrs.has('src')) continue
+    if (s.attrs.get('type') === 'importmap') {
+      imports = { ...imports, ...importsOf(s.text) }
+      continue
+    }
     if (s.attrs.get('type') === 'module') refs.push(...moduleRefs(s.text).map((r) => ({ ...r, via: `<script type=module> ${r.via}` })))
-    loads.push(...loadsIn(s.text, 'page', lineAt(html, s.text)))
+    loads.push(...loadsIn(s.text, 'page', linesBefore(html, s.at)))
   }
-  return { refs: refs.filter((r) => r.ref !== ''), loads }
+  return { refs: refs.filter((r) => r.ref !== ''), loads: loads.sort((a, b) => a.line - b.line), imports }
 }
 
 /** What a file of a page references and loads, read by its kind as its name says it: a page, a stylesheet or a script. */
 export const scanOf = (file: string, text: string, below: string): Scanned => {
   const ext = path.posix.extname(file).toLowerCase()
   if (ext === '.html' || ext === '.htm') {
-    const { refs, loads } = pageRefs(text)
-    return { refs, loads: loads.map((l) => ({ ...l, file: below })) }
+    const { refs, loads, imports } = pageRefs(text)
+    return { refs, loads: loads.map((l) => ({ ...l, file: below })), imports }
   }
-  if (ext === '.css') return { refs: cssRefs(text), loads: [] }
-  if (ext === '.js' || ext === '.mjs') return { refs: moduleRefs(text), loads: loadsIn(text, below) }
-  return { refs: [], loads: [] }
+  if (ext === '.css') return { refs: cssRefs(text), loads: [], imports: {} }
+  if (ext === '.js' || ext === '.mjs') return { refs: moduleRefs(text), loads: loadsIn(text, below), imports: {} }
+  return { refs: [], loads: [], imports: {} }
 }
 
 /** Whether a file is one a scan reads on: a page, a stylesheet or a script. */
@@ -136,10 +168,11 @@ export const scannable = (file: string) => /\.(?:html?|css|m?js)$/i.test(file)
  * address elsewhere, which loads online and is never fetched by the export; `outside`, a path from the root of the
  * address the page was shown at, a `file:` address or a path above the page's folder; `refused`, a path through a
  * hidden folder or to a hidden file, which the shown read never serves; `missing`, a path that can't be decoded; or
- * `none`, nothing to load (a fragment, a `data:` or `blob:` address, the page itself).
+ * `none`, nothing to load (a fragment, a `data:` or `blob:` address, the page itself). A page whose name doesn't end in
+ * `.html` has every file beside it `refused`: the shown read serves the files beside a page only for `.html`.
  */
 export const placeIn = (page: string, from: string, ref: string):
-  { t: 'file'; file: string; below: string } | { t: 'remote' | 'outside' | 'refused' | 'missing' | 'none' } => {
+  { t: 'file'; file: string; below: string } | { t: 'refused'; why: string } | { t: 'remote' | 'outside' | 'missing' | 'none' } => {
   if (ref.startsWith('#') || /^(?:data|blob|about|javascript|mailto|tel):/i.test(ref)) return { t: 'none' }
   if (/^[a-z][a-z0-9+.-]*:/i.test(ref) && !/^file:/i.test(ref)) return { t: 'remote' }
   if (ref.startsWith('//')) return { t: 'remote' }
@@ -156,6 +189,7 @@ export const placeIn = (page: string, from: string, ref: string):
   const below = path.posix.relative(dir, file)
   if (below.startsWith('..') || path.posix.isAbsolute(below)) return { t: 'outside' }
   if (below === '' || file === page) return { t: 'none' }
-  if (below.split('/').some((part) => part.startsWith('.'))) return { t: 'refused' }
+  if (below.split('/').some((part) => part.startsWith('.'))) return { t: 'refused', why: 'hidden: the tower serves nothing hidden' }
+  if (path.posix.extname(page) !== '.html') return { t: 'refused', why: 'the tower serves the files beside a page only when its name ends in .html' }
   return { t: 'file', file, below }
 }
