@@ -1906,6 +1906,9 @@
     "/lib/extension.js": {
       "runtime": "server",
       "values": {
+        "READ_BYTES_LIMIT": {
+          "since": "2.93"
+        },
         "apiError": {
           "since": "2.0"
         },

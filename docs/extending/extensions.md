@@ -150,7 +150,7 @@ names, the core's under `tower/`, and reach the core, the extension itself, and 
 else is refused until declared. `ctx.deps.<capability>` holds the same calls as functions. Each answers the reply, or an
 error as a value; a core read that serves a file (`tower/shelf/…`, `tower/collection/…`, `tower/shown/…`) answers a
 text file's text, and any other file as `{ t: 'bytes', type, bytes }`: its media type and its bytes as a `Uint8Array`
-(`ReadBytes`, since 2.93). A handler's `ctx.caller` says who the call is for, and the calls
+(`ReadBytes`, since 2.93), up to `READ_BYTES_LIMIT` (20 MB); a larger one is refused as `invalid`, naming its size. A handler's `ctx.caller` says who the call is for, and the calls
 it makes carry that caller one step deeper; past 8 deep a call is refused.
 
 **Stores** are declared in the manifest and named by the capability. `collections` join the floors the extension is
