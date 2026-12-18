@@ -263,9 +263,10 @@ the navigation works without its one script, which only adds working copy button
 A chosen HTML page is embedded as a section of its own, in a frame sandboxed to scripts alone: it runs at an origin
 of its own, so it can't read the export around it, navigate it, open windows, submit forms or keep storage
 (`localStorage` throws). The frame inherits the export's policy, which names each of the page's scripts and inline
-handlers by hash (with `'unsafe-hashes'` when it has handlers) and nothing else: no host, no `'unsafe-inline'`
-script, no `eval`. So the page's scripts run, but it can't reach the network: `fetch`, images, scripts, styles,
-frames and its own navigation all fail as they would offline. Two ways out remain, which no browser lets a page's
+handlers by hash (with `'unsafe-hashes'` when it has handlers) and, besides the online origins below, nothing else:
+no other host, no `'unsafe-inline'` script, no `eval`. So the page's scripts run, but beyond those origins it can't
+reach the network: `fetch`, other images, scripts and styles, frames and its own navigation all fail as they would
+offline. Two ways out remain, which no browser lets a page's
 policy or sandbox close: WebRTC, by which an embedded page that runs `RTCPeerConnection` can send packets to a server
 it names, and a hint to connect ahead (`<link rel="preconnect">`, `dns-prefetch`, or `prerender` in Chrome), which
 opens a connection to, or looks up, the host it names. Either tells that host the export was opened, and from where. The export drops a page's
