@@ -109,7 +109,8 @@ const style = `
   & .card.outside { cursor: default; grid-template-rows: auto auto auto; }
   & .card.outside :is(.thumb, strong) { opacity: .6; }
   & .card .adds { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: var(--sp-2xs); padding-top: var(--sp-2xs); }
-  & .card .adds button { border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: none; color: var(--ink); cursor: pointer; padding: 0 var(--sp-s); font-size: var(--fs-xs); }
+  & .card .adds button { border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: none; color: var(--ink); cursor: pointer; padding: 0 var(--sp-s); min-height: 24px; font-size: var(--fs-xs); }
+  @media (pointer: coarse) { & .card .adds button { min-height: 32px; } }
   & .card .adds button:hover { background: var(--hover); }
   & .card:disabled :is(.thumb, strong) { opacity: .6; }
   & .card .thumb { grid-row: 1 / 3; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: var(--radius-s); background: var(--panel-2); overflow: hidden; color: var(--muted); }
@@ -227,6 +228,8 @@ const runHtml = (run: Run, rows: Rows) => {
     `<button type="button" class="drop" data-drop="${run.first}-${run.last}" aria-label="Remove ${name}">${ICON.close}</button></span>`
 }
 
+/** A document's name on its card: the first title it was shown with that holds no path, as a refusal names it. */
+const titleOf = (d: Document) => d.titles.find((t) => !/[\\/]/.test(t)) ?? d.name
 /** The turns that showed a document, each once, in order. */
 const turnsOf = (d: Document) => [...new Set(d.showings.map((s) => s.n))]
 /** `turn 4`, or `turns 3, 6`. */
@@ -236,12 +239,12 @@ const shownIn = (d: Document) => `shown ${d.showings.length}× · ${turnsWord(tu
 const BADGE = { current: 'Current copy', changed: 'Changed since shown', missing: 'Missing', unreadable: 'Can’t be read' }
 
 /**
- * A browsed document none of whose showings is in the chosen turns: it can't be chosen, so it is no button, and each
- * turn that showed it is a button that adds that turn.
+ * A browsed document none of whose showings is in the chosen turns, which adding one of them would make choosable: it
+ * can't be chosen, so it is no button, and each turn that showed it is a button that adds that turn.
  */
 const outsideCardHtml = (d: Document) => {
   const thumb = d.thumbnail && d.state !== 'missing' ? `<img src="${esc(d.thumbnail)}" alt="" loading="lazy">` : documentIcon(d)
-  const title = d.titles[0] ?? d.name
+  const title = titleOf(d)
   const turns = turnsOf(d)
   return `<div class="card outside" data-outside="${esc(d.handle)}" role="group" aria-label="${esc(`${title}, shown in ${turnsWord(turns)}, outside the chosen turns`)}" title="${esc(d.where)}">` +
     `<span class="thumb">${thumb}</span><strong>${esc(title)}</strong><span class="badge">Not in these turns</span>` +
@@ -251,7 +254,7 @@ const outsideCardHtml = (d: Document) => {
 
 const cardHtml = (d: Document, chosen: boolean) => {
   const thumb = d.thumbnail && d.state !== 'missing' ? `<img src="${esc(d.thumbnail)}" alt="" loading="lazy">` : documentIcon(d)
-  const title = d.titles[0] ?? d.name
+  const title = titleOf(d)
   const unsupported = (d.state === 'current' || d.state === 'changed') && !d.selectable
   const badge = unsupported ? `<span class="badge">Can’t export yet</span>` : `<span class="badge ${d.state}">${BADGE[d.state]}</span>`
   return `<button type="button" class="card" data-doc="${esc(d.handle)}" aria-pressed="${chosen}"${d.selectable ? '' : ' disabled'} title="${esc(d.problem ?? d.where)}">` +
@@ -381,7 +384,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
       return `<button type="button" class="pill" data-part="${key}" aria-pressed="${sent.includes(key)}"${count ? '' : ' disabled'}>${LABELS[key]}${key === 'timing' ? '' : ` <small>${count}</small>`}</button>`
     }).join('') + '<button type="button" class="quiet" name="everything">Everything</button>')
     const docs = steps.offered(state)
-    morphPanel($('.cards'), docs.map((d) => (steps.inTurns(state, d) ? cardHtml(d, d.selectable && state.picks.has(d.handle)) : outsideCardHtml(d))).join(''))
+    morphPanel($('.cards'), docs.map((d) => (steps.inTurns(state, d) || !d.selectable ? cardHtml(d, d.selectable && state.picks.has(d.handle)) : outsideCardHtml(d))).join(''))
     $('.docs .note').textContent = state.documentsProblem ?? (docs.length ? '' : state.browsing ? 'This worker showed no documents.' : 'No documents were shown in these turns.')
     button('browse').textContent = state.browsing ? 'Only those shown in these turns' : 'Browse all shown by this worker'
     const going = steps.travelling(state).length
