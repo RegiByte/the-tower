@@ -477,6 +477,7 @@ const optedOf = (p: Projection, opted: string | undefined, kinds: ReadonlySet<Ki
 }
 
 const REPORTS: ReadonlySet<Kind> = new Set(['markdown'])
+const REPORTS_AND_PAGES: ReadonlySet<Kind> = new Set(['markdown', 'html'])
 
 /** The available images of the opted-in reports: by report, as data: URIs by ref, and sealed by their bytes. */
 const inlinedOf = (opted: ReadonlySet<string>, found: ReadonlyMap<string, Embedded[]>) => {
@@ -532,12 +533,15 @@ const exportHtml = async (input: Chosen & { assets?: string; scheme?: Scheme; to
   return { filename: `${p.callsign}-${p.session}.html`, seal, at: p.at, assets, loads: listedLoads(pages), text }
 }
 
-/** What a bundle carries as files: chosen images and any other file Markdown can't hold as text. */
-const BINARIES: ReadonlySet<Kind> = new Set(['image', 'other'])
+/** What a bundle carries as files: chosen images, pages, and any other file Markdown can't hold as text. */
+const BINARIES: ReadonlySet<Kind> = new Set(['image', 'html', 'other'])
 
-/** What a bundle would carry, each named as a refusal names it: the chosen images and other files, and the opted-in reports' available images. */
+/**
+ * What a bundle would carry, each named as a refusal names it: the chosen images, pages and other files, and the
+ * opted-in reports' and pages' available files.
+ */
 const carriedOf = (p: Projection, opted: ReadonlySet<string>, found: ReadonlyMap<string, Embedded[]>) => [
-  ...p.chosen.flatMap(({ document: d }) => d.kind === 'other' ? [{ name: nameOf(d), size: d.size ?? 0 }] : []),
+  ...p.chosen.flatMap(({ document: d }) => d.kind === 'other' || d.kind === 'html' ? [{ name: nameOf(d), size: d.size ?? 0 }] : []),
   ...embeddedOf(p, opted, found),
 ]
 
@@ -552,12 +556,12 @@ const bundled = async (input: Chosen & { assets?: string }, ctx: CallCtx, origin
   if (input.at !== undefined && !datable(new Date(input.at))) return apiError('invalid', `--at ${input.at} is outside 1980 to 2107, the years a ZIP can date its files in.`)
   const p = await projection(input, ctx, origin)
   if (isApiError(p)) return p
-  const opted = optedOf(p, input.assets, REPORTS)
+  const opted = optedOf(p, input.assets, REPORTS_AND_PAGES)
   if (isApiError(opted)) return opted
   const big = tooLarge(p, BINARIES, 'an export carries from one file')
   if (big) return big
   const reports = await assetsOf(p, ctx, opted)
-  const pages = await pagesOf(p, ctx, new Set())
+  const pages = await pagesOf(p, ctx, opted)
   const found = withPages(reports, pages)
   const tooMuch = overTotal(carriedOf(p, opted, found))
   if (tooMuch) return apiError('invalid', tooMuch)
@@ -567,12 +571,11 @@ const bundled = async (input: Chosen & { assets?: string }, ctx: CallCtx, origin
   const images = new Map<string, Map<string, string>>()
   const sealedAssets: Sealed[] = []
   for (const h of opted) {
-    const report = p.wanted.find((w) => w.handle === h)!.target
+    const document = p.wanted.find((w) => w.handle === h)!
     const paths = new Map<string, string>()
     for (const a of found.get(h) ?? []) {
       if (a.bytes === undefined) continue
-      const place = placeOf(report, a.ref) as { t: 'file'; file: string }
-      const at = carriedPath(h, belowReport(report, place.file))
+      const at = carriedPath(h, document.kind === 'html' ? a.ref : belowReport(document.target, (placeOf(document.target, a.ref) as { t: 'file'; file: string }).file))
       paths.set(a.ref, at)
       files.set(at, a.bytes)
       sealedAssets.push({ ...assetSeal(h, a.ref, a.bytes), ref: a.ref })
@@ -588,7 +591,7 @@ const bundled = async (input: Chosen & { assets?: string }, ctx: CallCtx, origin
   }
   const assets = listedAssets(found)
   const loads = listedLoads(pages)
-  const text = bundleMarkdown({ images, files: chosenFiles })(p.callsign, p.user, p.selected, p.include, p.chosen, leadOf(p))
+  const text = bundleMarkdown({ images, files: chosenFiles, assets, loads })(p.callsign, p.user, p.selected, p.include, p.chosen, leadOf(p))
   const written = new TextEncoder().encode(text)
   const documents = p.chosen.map(({ document: d }) => ({ ...d, version: read.versions.get(d.handle) ?? d.version }))
   const seal = sealed(p, [...documents, ...sealedAssets, { handle: TEXT_SEAL, version: versionOf(written), state: 'written' }], input.seal)

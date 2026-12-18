@@ -80,7 +80,7 @@ test("a bundle's session.md draws what it carries from its path and leaves the r
   const [report, shot, trace] = docs.map((c) => c.document.handle)
   const write = (files: Map<string, string>) => bundleMarkdown({
     images: new Map([[report, new Map([['./diff.png', carriedPath(report, 'diff.png')]])]]),
-    files,
+    files, assets: {}, loads: {},
   })('JANK-22', 'Ada', selected, new Set(['prompts', 'answers']), docs, [])
   const text = write(new Map([[shot, carriedPath(shot, 'shot (1).png')], [trace, carriedPath(trace, 'trace.bin')]]))
   assert.ok(text.includes(`![diff](assets/${report}/diff.png)`), 'a carried image is drawn from its path')
@@ -93,4 +93,26 @@ test("a bundle's session.md draws what it carries from its path and leaves the r
   assert.ok(write(new Map([[trace, carriedPath(trace, 'trace.bin')]])).includes('*Image not carried: its bytes are no png, jpeg, gif or webp image.*'))
   const plain = markdown('JANK-22', 'Ada', selected, new Set(['prompts', 'answers']), docs, [])
   assert.equal(text.slice(0, text.indexOf('## Documents')), plain.slice(0, plain.indexOf('## Documents')), 'the turns are the Markdown export\'s')
+})
+
+test("a page in a bundle is linked from its path, with what it names but doesn't carry and what its scripts load", () => {
+  const PAGE = '/lab/site/index.html'
+  const steps = [{ n: 3, session: 's1', conversation: 'c1', turn: { startedAt: 1000, answeredAt: 2000, prompt: 'Build it', answer: 'Built.', steps: [{ t: 'shown', kind: 'file', target: PAGE, at: 1500 }] } }] as unknown as History
+  const [page] = shownIn(steps, new Map([[PAGE, 'site/index.html']]), new Map([[PAGE, 1500]]))
+  const docs = [{ document: documentOf(page, { modifiedAt: 1400, size: 20, text: '<p>page</p>' }), text: '<p>page</p>' }]
+  const h = page.handle
+  const text = bundleMarkdown({
+    images: new Map([[h, new Map([['img/a.png', carriedPath(h, 'img/a.png')]])]]),
+    files: new Map([[h, carriedPath(h, 'index.html')]]),
+    assets: { [h]: [{ ref: 'img/a.png', state: 'available', size: 9 }, { ref: 'img/gone.png', state: 'missing' }, { ref: '/design.css', state: 'outside' }, { ref: 'https://cdn.example.com/x.js', state: 'remote' }] },
+    loads: { [h]: [{ kind: 'fetch', file: 'js/app.js', line: 12 }, { kind: 'storage', file: 'page', line: 3 }] },
+  })('JANK-22', 'Ada', steps, new Set(['prompts', 'answers']), docs, [])
+  assert.ok(text.includes(`[index.html](assets/${h}/index.html)`), 'the page is linked from its path')
+  assert.ok(text.includes('with 1 file it loads'), 'what it carries is counted')
+  assert.ok(!text.includes('- `img/a.png`'), 'a carried file is not listed as left out')
+  assert.ok(text.includes('- `img/gone.png` · missing'))
+  assert.ok(text.includes("- `/design.css` · a path from the root of the address the page was shown at"))
+  assert.ok(text.includes('- `https://cdn.example.com/x.js` · loads online when the page is opened'))
+  assert.ok(text.includes('- fetch in `js/app.js`, line 12\n- storage in the page, line 3'))
+  assert.ok(markdown('JANK-22', 'Ada', steps, new Set(['prompts']), docs, []).includes('*A page: Markdown carries text only.'), 'Markdown names the page, never its source')
 })
