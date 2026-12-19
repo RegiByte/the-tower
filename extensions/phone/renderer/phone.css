@@ -153,7 +153,8 @@ tower-drawer[data-shutting] :is(.opt, .act).primary { visibility: hidden; }
 #menu-drawer .entry.destructive, #menu-drawer .entry.destructive .icon { color: var(--needs-text, var(--needs)); }
 #menu-drawer .entry .label { min-width: 0; display: grid; }
 #menu-drawer .entry b { font-size: var(--fs-l); font-weight: 600; }
-#menu-drawer .entry small { color: var(--muted); font: var(--fs-s) var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#menu-drawer .entry small { color: var(--muted); font-size: var(--fs-s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#menu-drawer .entry small.code { font-family: var(--mono); }
 
 /*
  * The sheet over the screen (board.dialog): nearly the whole screen, its view filling it under the title. Its height

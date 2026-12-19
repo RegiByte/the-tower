@@ -13,6 +13,7 @@
     "hub/extensions/phone/renderer/inbox.js",
     "hub/extensions/phone/renderer/workers.js",
     "hub/extensions/phone/renderer/library.js",
+    "hub/extensions/phone/renderer/menu.js",
     "hub/extensions/phone/renderer/renderer.json",
     "hub/extensions/phone/renderer/manifest.json",
     "hub/src/shared/floor-picker.ts#floorSheet",
@@ -68,6 +69,10 @@ renderer off or replaces it as any other, and a whole renderer used every day st
   view host; a location naming another view than that pick (an image of a document, `tower/image` on the document with
   the image's read) has a route of its own, `#v/<view>/<key>~<arg>`, so the image opens alone on its screen and Back
   returns to the document.
+- *What extensions offer, in the ⋯ sheets.* The worker's ⋯ sheet is its `card.head` region and a shown document's its
+  `shown.head`, each holding verbs and commands ([`menu.js`](ref:hub/extensions/phone/renderer/menu.js)): every action
+  an extension offers there, as the layout ranks it, its glyph and hint, above the phone's own entries; a press runs it
+  as a button of the page does, a destructive one once confirmed, a command with what the phone lends it.
 - *A view over the screen.* Its `board.dialog` region is a tall sheet from the screen's foot, titled as the page's
   dialog is (`dialogLabel`): display with a view the region offers on the subject, or on one it is of, opens it there,
   as an extension's command opens its own place on screen (the exports picker). Its height follows the visual viewport,
