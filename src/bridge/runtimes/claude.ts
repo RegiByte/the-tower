@@ -140,11 +140,12 @@ const happeningOf = (hook: Hook): Happening => {
     case 'turn.start':
       return { t: 'turn.started', ...agent }
     case 'turn.step': {
-      const { answer, usage } = hook.result as { answer?: string; usage?: Usage }
+      const { answer, usage, stopReason } = hook.result as { answer?: string; usage?: Usage; stopReason?: string | null }
       return {
         t: 'turn.step', ...agent, model: String(hook.model),
         ...(hook.effort !== undefined && { effort: hook.effort as string }),
         ...(answer !== undefined && { answer }),
+        ...(typeof stopReason === 'string' && { stopReason }),
         ...(usage && { tokens: tokensOf(usage) }),
       }
     }
