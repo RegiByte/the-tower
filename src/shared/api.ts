@@ -13,7 +13,7 @@ import type { Restored } from './launch.ts'
  * a read, a stream. The major moves, and the minor returns to 0, when a change breaks a renderer: a rename, a removal, a
  * changed meaning; the release's notes say why.
  */
-export const API_VERSION = '2.103'
+export const API_VERSION = '2.104'
 
 const id = z.string().min(1)
 
@@ -29,6 +29,13 @@ export const ITEM_ID = /^[^./\\][^/\\]*$/
 export const ITEM_EXT = /^[a-z0-9]+$/i
 
 const item = { project: id, collection: id }
+
+/** A new item's place and name, before what it holds. */
+const newItem = {
+  ...item,
+  name: z.string().optional().describe("Words the item's id carries after the moment, as a slug: `life-garden` from `Life Garden`."),
+  ext: z.string().regex(ITEM_EXT),
+}
 
 const ok = z.object({ t: z.literal('ok') })
 
@@ -390,13 +397,8 @@ export const VERBS = {
   },
   'collection/create': {
     input: z
-      .object({
-        ...item,
-        name: z.string().optional().describe("Words the item's id carries after the moment, as a slug: `life-garden` from `Life Garden`."),
-        ext: z.string().regex(ITEM_EXT),
-        content: z.string(),
-      })
-      .describe("A new file in one of the project's collections, named by the moment it was made (to the second, UTC) and by `name`."),
+      .xor([z.object({ ...newItem, content: z.string().describe("The item's text, written as UTF-8.") }), z.object({ ...newItem, data: z.base64().describe("The item's bytes, base64, written as they are: a file that isn't text, such as an image. @since 2.104") })])
+      .describe("A new file in one of the project's collections, named by the moment it was made (to the second, UTC) and by `name`. It holds `content` or `data`, never both."),
     reply: created,
   },
   'collection/write': {

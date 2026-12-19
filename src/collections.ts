@@ -40,7 +40,7 @@ export const itemPath = (paths: SystemPaths, project: string, collection: string
 }
 
 /** Writes `content` beside `file` under a dot name, so the caller can move it into place whole. */
-const staged = (file: string, content: string): string => {
+const staged = (file: string, content: string | Uint8Array): string => {
   const temp = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}.${Date.now()}`)
   writeFileSync(temp, content)
   return temp
@@ -85,7 +85,7 @@ export const createItem = (
   collection: string,
   name: string | undefined,
   ext: string,
-  content: string,
+  content: string | Uint8Array,
 ): { id: string; modifiedAt: number } => {
   if (!ITEM_EXT.test(ext)) throw new Error(`"${ext}" is not a file extension`)
   const slug = slugOf(name ?? '')

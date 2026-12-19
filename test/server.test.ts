@@ -1450,6 +1450,16 @@ test('server: a collection item is created, written, read back and deleted', asy
   assert.equal(errorCode(await get(at)), 'not_found')
 })
 
+test("server: a collection item created from base64 bytes holds them as they were, read back byte for byte; content and data together are refused", async () => {
+  const item = { project: 'lab', collection: 'drafts' }
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0xff, 0xfe, 0x80, 0xc3])
+  const created = await command('collection/create', { ...item, name: 'a picture', ext: 'png', data: png.toString('base64') })
+  const served = await fetch(`${base}/collection/lab/drafts/${created.id}`)
+  assert.deepEqual(Buffer.from(await served.arrayBuffer()), png)
+  assert.equal(errorCode(await post('collection/create', { ...item, ext: 'png', content: 'text', data: png.toString('base64') })), 'invalid')
+  await command('collection/delete', { ...item, id: created.id })
+})
+
 const CONFIG = path.join(ROOT, 'config.json')
 const configNow = () => JSON.parse(readFileSync(CONFIG, 'utf8'))
 /** An edit of the config file as the user makes one by hand. */
