@@ -8,6 +8,7 @@
     "verbs.markdown",
     "verbs.bundle",
     "reads.zip",
+    "client.picker.js#mount",
     "client.picker.js#openPicker",
     "client.selection.js#FORMATS",
     "client.selection.js#PARTS",
