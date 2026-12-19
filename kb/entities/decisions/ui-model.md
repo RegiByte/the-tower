@@ -247,12 +247,15 @@ and a framed document's section are the same thing.
 - *The dialog region*: the tower page's `board.dialog` is a `dialog` region on the board, drawn in a
   `<tower-dialog>` ([[tower-elements]]) over the page: a view declares it by listing `dialog` in its `scales`, and
   display with that view named opens it there ([`display`](ref:hub/renderers/page/page.js#display), through
-  [`overPage`](ref:hub/renderers/page/page.js#overPage)), titled by the view's label, the main pane and the location
+  [`overPage`](ref:hub/renderers/page/page.js#overPage)), titled by [`dialogLabel`](ref:hub/src/shared/views.ts#dialogLabel)
+  (the view's label, and on a worker its callsign after it), the main pane and the location
   left as they are, so a reload closes it; display of anything else closes it. The region mounts the one view as it
   opens, hands it each board and closes it with the dialog, however that closes
   ([`dialog`](ref:hub/renderers/page/regions.js#dialog)); while it is open the page behind is inert and the page's
   shortcuts don't run. A renderer without the region offers the view at `pane` in its main region, so a dialog view
-  lists `pane` too: the learning center (`guides/center`) is `["dialog", "pane"]`.
+  lists `pane` too: the learning center (`guides/center`) is `["dialog", "pane"]`; one that has no place in a main
+  pane, the exports picker, is `["dialog"]` alone. The phone draws the region as a tall sheet from the screen's foot
+  ([[phone]]).
   [`tower/tray`](ref:hub/src/views/tray.ts#mount) draws any collection
   ([`mountKeptTray`](ref:hub/src/shared/items.ts#mountKeptTray)); the drafts, reviews and policies extensions draw
   their own ([`drafts/tray`](ref:hub/extensions/drafts/client/tray.ts#mount),

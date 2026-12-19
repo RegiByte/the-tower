@@ -2,7 +2,7 @@ import { can, findCard, parentOf, shownSubject } from '/lib/board.js'
 import { shownFrom } from '/lib/brief.js'
 import { subjectAreaHtml, subjectButtonHtml } from '/lib/elements.js'
 import { heldActions, shownKey, shownTitle } from '/lib/cards.js'
-import { addedActions, drawnActions, heldIn, offeredIn, ordered, overflowOf, paneShows, pickView, placedEntries, sectionViews, shownOf } from '/lib/layout.js'
+import { addedActions, dialogLabel, drawnActions, heldIn, offeredIn, ordered, overflowOf, paneShows, pickView, placedEntries, sectionViews, shownOf } from '/lib/layout.js'
 import { panesOf } from '/lib/keys.js'
 import { domId } from '/lib/morph.js'
 import { menuPins, subjectMenu } from '/lib/palette.js'
@@ -1100,7 +1100,7 @@ export function regions(deps) {
         drop()
         const root = Object.assign(document.createElement('div'), { className: 'view-root' })
         el.body.append(root)
-        el.setAttribute('label', view.words.label)
+        el.setAttribute('label', dialogLabel(view, subject))
         el.dataset.subject = subject.key
         const hosted = hosting.mountView(view, root, subject, { scale: 'dialog', options: { ...laid, ...options } })
         held = { key: subject.key, view: view.id, root, hosted }

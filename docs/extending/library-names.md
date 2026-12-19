@@ -166,6 +166,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `deleteAsk` | `/lib/view.js` | What a renderer asks before deleting an item: deleting is the user's, and a deleted item is gone for good. |
 | `designCss` | `/lib/design.js` | The stylesheet every tower page links first: the order of its cascade layers, the faces, and in the design's layer every token as a `--` variable and the shared components. |
 | `detailsOf` | `/lib/cards.js` | What a worker's header keeps out of sight until asked, as label and value: only what is known. |
+| `dialogLabel` | `/lib/layout.js` | The title of a region over the page (`board.dialog`) holding `view` on `subject`: the view's label, and on a worker its callsign after it, so a dialog about one worker names it ("Export HYPATIA-08"). |
 | `DiffFile` | `/lib/changes.js` | A changed file of a repo, as git's diff has it. |
 | `DiffLayout` | `/lib/changes.js` | How the Changes panel draws a file's diff: one column of lines, or the old side and the new side by side. |
 | `DiffLine` | `/lib/diff.js` | A line of a diff: the same in both texts, or in one alone. |

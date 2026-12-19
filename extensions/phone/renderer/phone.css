@@ -155,6 +155,14 @@ tower-drawer[data-shutting] :is(.opt, .act).primary { visibility: hidden; }
 #menu-drawer .entry b { font-size: var(--fs-l); font-weight: 600; }
 #menu-drawer .entry small { color: var(--muted); font: var(--fs-s) var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/*
+ * The sheet over the screen (board.dialog): nearly the whole screen, its view filling it under the title. Its height
+ * follows the visual viewport (--vvh), so a field in it keeps above the keyboard.
+ */
+#dialog-drawer [data-slot="drawer-content"] { height: calc(var(--vvh, 100dvh) - var(--sp-3xl) - var(--sp-l)); max-height: none; }
+#dialog-drawer [data-tower-drawer="body"] { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 var(--sp-m) var(--sp-s); }
+#dialog-drawer .view-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
 /* A confirm: its question the sheet's title, what it means below, Cancel beside the verb that goes ahead. */
 #confirm-drawer [data-tower-drawer="body"] { padding: 0 var(--sp-l) calc(var(--sp-l) + env(safe-area-inset-bottom)); }
 #confirm-drawer .confirm { display: grid; gap: var(--sp-l); }
