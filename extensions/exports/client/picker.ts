@@ -58,6 +58,8 @@ const contentsOf = (bundle: Bundle) => `session.md and ${plural(bundle.files.len
 
 /** Whether the viewer chooses with a finger, where no Shift key makes a run. */
 const TOUCH = matchMedia('(pointer: coarse)').matches
+/** Whether a save goes to the share sheet, which holds Save to Files among the apps: on a touch screen that shares files. */
+const SHARES = TOUCH && typeof navigator.canShare === 'function'
 
 /** Where `tower.store` keeps the format the viewer last chose, which the picker opens in. */
 const FORMAT_KEY = 'exports.format'
@@ -555,9 +557,19 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
       /**
        * Runs once the save's round trip has checked the text against the preview, outside the press's user activation:
        * Chrome, WebKit (Tower.app's download delegate included) and iOS Safari download a blob link clicked from script
-       * without one, so the check can sit between the press and the file.
+       * without one, so the check can sit between the press and the file. The share sheet needs the press's activation,
+       * which lapses a few seconds after it: a file it refuses for that waits for another press (`held`), and one the
+       * viewer dismisses is no failure.
        */
-      download: ({ format, filename, body }) => {
+      download: ({ key, format, filename, body }, dispatch) => {
+        const file = new File([body], filename, { type: FORMAT[format].type })
+        if (SHARES && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file] }).catch((err: Error) => {
+            if (err.name === 'NotAllowedError') dispatch({ type: 'held', key, format, filename, body })
+            else if (err.name !== 'AbortError') dispatch({ type: 'shareFailed', message: err.message })
+          })
+          return
+        }
         const link = document.createElement('a')
         link.href = URL.createObjectURL(new Blob([body], { type: FORMAT[format].type }))
         link.download = filename
@@ -625,8 +637,9 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     button('copy').textContent = `Copy ${name}`
     // A ZIP's text points at files a clipboard can't hold.
     button('copy').hidden = state.format === 'zip'
+    const held = heldNow()
     button('save').disabled = preview.t !== 'ready' || state.saving !== undefined
-    button('save').textContent = state.saving ? 'Saving…' : `Save ${name}`
+    button('save').textContent = held ? `Share ${held.filename}` : state.saving ? (SHARES ? 'Writing…' : 'Saving…') : SHARES ? `Share ${name}…` : `Save ${name}`
     button('source').hidden = state.format !== 'html'
     button('source').setAttribute('aria-pressed', String(state.source))
     const shown = preview.t === 'idle' || preview.t === 'closed' ? undefined : preview.text
@@ -867,7 +880,12 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
       found.textContent = (err as Error).message
     }
   }
-  button('save').onclick = () => machine.dispatch({ type: 'save' })
+  /** The file the share sheet waits on a press for, while the preview is still the one it was saved from. */
+  function heldNow() {
+    const { held, preview } = machine.state()
+    return held && preview.t === 'ready' && preview.key === held.key ? held : undefined
+  }
+  button('save').onclick = () => machine.dispatch({ type: heldNow() ? 'share' : 'save' })
   button('source').onclick = () => machine.dispatch({ type: 'source' })
   format.addEventListener('valuechange', (e) => machine.dispatch({ type: 'format', format: (e as CustomEvent<{ value: Format }>).detail.value }))
   /** The page's look is read as it opens and again whenever the viewer's appearance, the scheme or the themes change, so the HTML follows it. */

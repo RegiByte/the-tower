@@ -2,11 +2,11 @@
 {
   "type": "flow",
   "name": "Previewing and saving an export",
-  "summary": "The user chooses turns and documents in the export picker, which asks the format's verb for a preview; Save asks the same verb again with the preview's seal and moment, and the file is downloaded only when nothing it carries changed in between.",
+  "summary": "The user chooses turns and documents in the export picker, which asks the format's verb for a preview; Save asks the same verb again with the preview's seal and moment, and the file is downloaded, or handed to the share sheet on a touch screen, only when nothing it carries changed in between.",
   "in": "tower-core",
   "reviewed": "2026-12-18",
   "involves": ["operator", "web-tower", "exports", "tower-server"],
-  "refs": ["hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#selection", "hub/extensions/exports/server.ts#sealed", "hub/extensions/exports/server.ts#exportZip"]
+  "refs": ["hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/picker.ts#mount", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#selection", "hub/extensions/exports/server.ts#sealed", "hub/extensions/exports/server.ts#exportZip"]
 }
 ---
 ```mermaid
@@ -30,7 +30,7 @@ sequenceDiagram
   X->>T: the same reads again
   alt the seal it computes is the preview's
     X-->>P: the same text or bytes
-    P-->>U: download
+    P-->>U: download, or the share sheet on a touch screen
   else something changed
     X-->>P: moved, naming what changed
     P->>X: preview again
@@ -40,6 +40,10 @@ sequenceDiagram
 - The turn index is held to the digest it was listed with
   ([selection](ref:hub/extensions/exports/server.ts#selection)). New turns arriving while the picker is open don't move
   a selection. A changed index is refused as `moved`.
+- On a touch screen that shares files the save goes to the share sheet, Save to Files among its apps. The sheet needs
+  the press's activation, which lapses a few seconds after it: a file it refuses for that waits, the save button then
+  naming it, and the next press shares it (`held` and `share` in [picker](ref:hub/extensions/exports/client/selection.ts#picker)).
+  A sheet the user dismisses is no failure.
 - A save sends back the preview's `at`, so the attribution line, and with it the text, is the preview's.
 - A ZIP's save is a read that answers bytes ([exportZip](ref:hub/extensions/exports/server.ts#exportZip)), its query
   the bundle preview's input. Its seal covers `session.md`'s text too, so a turn still running when the preview was
