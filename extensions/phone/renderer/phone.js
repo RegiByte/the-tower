@@ -20,14 +20,14 @@ import { archivedCard, archivesMoved, archiveWant, lampOf, sendHomeAsk, shelfKin
 import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
-import { actionRegion, actionWords, addedActions, busOf, declaredLayout, dialogLabel, isCommand, layoutKey, layoutOf, offeredIn, ordered, pickView, regionsOf, runActionOn, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
+import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, dialogLabel, isCommand, layoutKey, layoutOf, offeredIn, ordered, pickView, regionsOf, runActionOn, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
 import { closedIn, spawnIn, spawnSource } from '/lib/spawn.js'
 import { allFloorsRow, componentsLayer, copyTelling, floorPickCss, floorPickHtml, floorRows, floorSheet, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost, writeSince } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { clearAsk, inboxHtml, inboxLine, TERMINAL } from './inbox.js'
-import { confirmHtml, menuHtml, phoneMenu, shownMenu, workerMenu } from './menu.js'
+import { addedMenu, confirmHtml, menuHtml, phoneMenu, workerMenu } from './menu.js'
 import { collectionRows, docHash, libraryHtml, listHash, listOfDoc, neighbours, rowHash, shelfRows, viewHash } from './library.js'
 import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './workers.js'
 
@@ -109,6 +109,9 @@ const SCREEN = /** @type {Region} */ ((declared.regions ?? []).find((r) => r.id 
 const PANES = /** @type {Region} */ ((declared.regions ?? []).find((r) => r.id === 'card.panes'))
 /** The region over the screen: a view display asks for there, drawn in a tall sheet. */
 const DIALOG = /** @type {Region} */ ((declared.regions ?? []).find((r) => r.id === 'board.dialog'))
+/** The worker's ⋯ sheet, and a shown document's: what extensions offer on each, above the phone's own entries. */
+const CARD_HEAD = /** @type {Region} */ ((declared.regions ?? []).find((r) => r.id === 'card.head'))
+const SHOWN_HEAD = /** @type {Region} */ ((declared.regions ?? []).find((r) => r.id === 'shown.head'))
 const LAYOUT_KEY = layoutKey('phone')
 const CONFIG_LAYOUT = usableConfigLayout(declared)
 /** @type {Layout | undefined} */
@@ -426,7 +429,7 @@ const barHtml = (r) => {
   if (r.t === 'doc' && r.view !== undefined && r.arg !== undefined) return `${BACK}${titleHtml(decodeURIComponent(r.arg.split('/').pop() ?? r.arg), '')}`
   if (s?.kind === 'shown') {
     const shown = /** @type {CardShown} */ (s.value)
-    const more = shownMenu(board(), s).length ? `<button class="more" type="button" data-menu="${esc(s.key)}" aria-label="More on ${esc(shownTitle(shown))}">${ICON.more}</button>` : ''
+    const more = addedMenu(board(), SHOWN_HEAD, layout(), s).length ? `<button class="more" type="button" data-menu="${esc(s.key)}" aria-label="More on ${esc(shownTitle(shown))}">${ICON.more}</button>` : ''
     return `${BACK}${titleHtml(shownTitle(shown), `shown by ${esc(cardOf(shown.session)?.callsign ?? 'a worker')}`, more)}`
   }
   const row = of && lists.get(of.list)?.rows.find((x) => x.key === of.row)
@@ -709,7 +712,7 @@ const drawMenu = () => {
   const s = menuShown()
   const own = place.entry().sheet === 'menu'
   if (!own && !c && !s) return void (menu.open && shut(menu))
-  morphPanel(menu.body, menuHtml(c ? workerMenu(c) : s ? shownMenu(board(), s) : phoneMenu(tower.scheme())))
+  morphPanel(menu.body, menuHtml(c ? [...addedMenu(board(), CARD_HEAD, layout(), cardSubject(c)), ...workerMenu(c)] : s ? addedMenu(board(), SHOWN_HEAD, layout(), s) : phoneMenu(tower.scheme())))
   if (menu.open) return
   menu.setAttribute('label', c ? c.callsign : s ? shownTitle(/** @type {CardShown} */ (s.value)) : 'The phone')
   delete menu.dataset.shutting
@@ -771,10 +774,25 @@ const menuAct = (act) => {
   const s = menuShown()
   if (c && act === 'send-home') return void sendHomeFrom(c)
   if (act === 'scheme') return void flipScheme()
+  const on = c ? cardSubject(c) : s
+  if (on && act.startsWith('added:')) return void moving(() => place.closeSheet()).then(() => runAdded(on, act.slice('added:'.length))).catch((/** @type {Error} */ err) => toast(err.message))
   place.closeSheet()
   if (c && act === 'copy-id') void copyTelling(c.id, 'its id', toast)
-  const action = s && addedActions(board(), s).find((a) => !isCommand(a) && `verb:${a.verb}` === act)
-  if (action && !isCommand(action)) void runVerb(action).then((reply) => toast(/** @type {{ said?: string }} */ (reply)?.said ?? actionWords(board(), action).label), (/** @type {Error} */ err) => toast(err.message))
+}
+
+/**
+ * Runs what an extension offers on `s` by its id, as its entry in a ⋯ sheet does: a destructive one once confirmed, a
+ * command with what the phone lends it, a verb said done.
+ * @param {Subject} s @param {string} id
+ */
+const runAdded = async (s, id) => {
+  const action = addedActions(board(), s).find((a) => actionId(a) === id)
+  if (!action) return toast('It no longer offers that.')
+  const words = actionWords(board(), action)
+  if (words.destructive && !(await confirm(`${words.label}?`, words.label))) return
+  if (isCommand(action)) return void (await runCommandWith(board(), action, s, kit))
+  const reply = /** @type {{ said?: string } | undefined} */ (await runVerb(action))
+  toast(reply?.said ?? words.label)
 }
 
 /**

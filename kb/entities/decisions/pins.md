@@ -13,7 +13,7 @@
     "hub/extensions/pins/pins.ts#step",
     "hub/extensions/pins/pins.ts#pinsOf",
     "hub/extensions/pins/pins.ts#shownPinsOf",
-    "hub/extensions/phone/renderer/menu.js#shownMenu",
+    "hub/extensions/phone/renderer/menu.js#addedMenu",
     "hub/extensions/pins/client/section.ts#mount",
     "hub/extensions/pins/client/section.ts#tab",
     "hub/src/shared/extensions.ts#BUNDLED"
@@ -81,7 +81,7 @@ page offers it from the start. A pin has to be listed once its worker went home,
   `board.x.pins.shown` carries each with its callsign, its title and `subject`, the key of its latest showing. A
   `shown` fold adds the `pinned` badge and Pin document or Unpin document on every showing of it, which the page draws
   beside the open document's tab and in its ⋯ menu, and the phone in the ⋯ sheet of a document's screen
-  ([`shownMenu`](ref:hub/extensions/phone/renderer/menu.js#shownMenu), which lists any extension's verbs on a showing). The
+  ([`addedMenu`](ref:hub/extensions/phone/renderer/menu.js#addedMenu), its `shown.head`, which lists any extension's verbs and commands on a showing). The
   labels say "document" because the page draws them beside the worker's own Pin to sidebar. In the section a document
   is its own row (a page glyph, its title, "shown by" its worker and the note), not a child of its worker's row: the
   worker needn't be pinned, and one list by pin time stays one list. The row displays its `subject`, which the page

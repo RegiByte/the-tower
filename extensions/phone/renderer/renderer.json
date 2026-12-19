@@ -2,6 +2,8 @@
   "regions": [
     { "id": "board.main", "subject": "board", "holds": ["views"], "scale": "pane", "arity": "one", "description": "the screen a shown file or a shelf entry opens on, in the view the tower picks for its type: a document, an image, a page" },
     { "id": "board.dialog", "subject": "board", "holds": ["views"], "scale": "dialog", "arity": "one", "description": "a tall sheet over the screen, from its foot: a view to read or act in while the screen stays behind it, opened by display with that view, closed by Back, a swipe down or a press outside" },
+    { "id": "card.head", "subject": "card", "holds": ["verbs", "commands"], "description": "the ⋯ sheet of the worker's header, above its id and Send home" },
+    { "id": "shown.head", "subject": "shown", "holds": ["verbs", "commands"], "description": "the ⋯ sheet of a document a worker showed" },
     { "id": "card.panes", "subject": "card", "holds": ["views"], "scale": "pane", "arity": "tabs", "description": "the worker's screens, as segments under its header: its Brief, what it showed, its changes, its review thread, and any view on a card an extension adds" },
     { "id": "card.composer", "subject": "card", "holds": ["views"], "scale": "row", "arity": "one", "description": "at the foot of the worker's Brief, under its latest turn: what writes to the worker" },
     { "id": "conversation.head", "subject": "conversation", "holds": ["badges", "verbs", "commands"], "description": "the conversation's heading in the Brief", "overflows": ["wrap"] },

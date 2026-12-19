@@ -3,33 +3,41 @@
  * screens, as entries drawn in a drawer from the bottom. Pure: the entries, and their html.
  */
 import { callOf } from '/lib/board.js'
-import { verbLabel } from '/lib/cards.js'
-import { actionWords, addedActions, isCommand } from '/lib/layout.js'
+import { heldActions, verbLabel } from '/lib/cards.js'
+import { actionId, actionWords, addedActions, glyphHtml, glyphOf, rankedActions } from '/lib/layout.js'
 import { ICON } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 
 /**
  * @import { Board, Card, Subject } from '/lib/board.js'
- * @typedef {'copy-id' | 'send-home' | 'scheme' | `verb:${string}`} MenuAct
- * @typedef {{ act: MenuAct, icon: string, label: string, line?: string, destructive?: boolean }} MenuEntry
+ * @import { Layout, Region } from '/lib/layout.js'
+ * @typedef {'copy-id' | 'send-home' | 'scheme' | `added:${string}`} MenuAct
+ * @typedef {{ act: MenuAct, icon: string, label: string, line?: string, code?: boolean, destructive?: boolean }} MenuEntry `line` is drawn as code where `code`.
  */
-
-/** What the menu on `c` offers: its id to copy, and Send home while it is offered. @param {Card} c @returns {MenuEntry[]} */
-export const workerMenu = (c) => [
-  { act: 'copy-id', icon: ICON.copy, label: 'Copy its id', line: c.id },
-  ...(callOf(c, 'send-home') ? [{ act: /** @type {const} */ ('send-home'), icon: ICON.sendHome, label: verbLabel('card', 'send-home'), destructive: true }] : []),
-]
 
 /**
- * What the menu on a document a worker showed offers: the verbs extensions add on it (Pin document, …), each by its
- * name, `verb:<capability>/<verb>`.
- * @param {Board} board @param {Subject} s @returns {MenuEntry[]}
+ * What extensions offer on `s` in `region`, one of the ⋯ sheets: the verbs and commands it holds, as its layout ranks
+ * them, each by its id, `added:<id>`, its glyph where it names one, its hint the second line.
+ * @param {Board} board @param {Region} region @param {Layout} layout @param {Subject} s @returns {MenuEntry[]}
  */
-export const shownMenu = (board, s) =>
-  addedActions(board, s).flatMap((a) => {
-    if (isCommand(a)) return []
-    return [{ act: /** @type {MenuAct} */ (`verb:${a.verb}`), icon: '', label: actionWords(board, a).label }]
+export const addedMenu = (board, region, layout, s) =>
+  rankedActions(heldActions(region.holds, addedActions(board, s)), layout[region.id]).map(({ action }) => {
+    const words = actionWords(board, action)
+    const glyph = glyphOf(board, action)
+    return {
+      act: /** @type {MenuAct} */ (`added:${actionId(action)}`),
+      icon: glyph ? glyphHtml(glyph) : ICON.doc,
+      label: words.label,
+      ...(words.hint && { line: words.hint }),
+      ...(words.destructive && { destructive: true }),
+    }
   })
+
+/** What the menu on `c` offers of its own: its id to copy, and Send home while it is offered. @param {Card} c @returns {MenuEntry[]} */
+export const workerMenu = (c) => [
+  { act: 'copy-id', icon: ICON.copy, label: 'Copy its id', line: c.id, code: true },
+  ...(callOf(c, 'send-home') ? [{ act: /** @type {const} */ ('send-home'), icon: ICON.sendHome, label: verbLabel('card', 'send-home'), destructive: true }] : []),
+]
 
 /**
  * What the phone's own menu offers: the other colour scheme than `drawn`, kept for this browser as the tower page's
@@ -46,7 +54,7 @@ export const menuHtml = (entries) =>
   `<div class="menu" role="menu">${entries
     .map(
       (e) =>
-        `<button type="button" role="menuitem" class="entry${e.destructive ? ' destructive' : ''}" data-menu-act="${e.act}">${e.icon}<span class="label"><b>${esc(e.label)}</b>${e.line ? `<small>${esc(e.line)}</small>` : ''}</span></button>`,
+        `<button type="button" role="menuitem" class="entry${e.destructive ? ' destructive' : ''}" data-menu-act="${esc(e.act)}">${e.icon}<span class="label"><b>${esc(e.label)}</b>${e.line ? `<small${e.code ? ' class="code"' : ''}>${esc(e.line)}</small>` : ''}</span></button>`,
     )
     .join('')}</div>`
 
