@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { heldAfter, promptRefusal } from '../src/bridge/composer.ts'
+import { COMPOSER_CLEARED, heldAfter, promptRefusal } from '../src/bridge/composer.ts'
 import { factsOf } from '../src/bridge/facts.ts'
 import { isTyped } from '../src/bridge/input.ts'
 import type { SessionLog } from '../src/shared/model.ts'
@@ -22,6 +22,13 @@ test('text typed into the composer after an answer holds it until a prompt or Ct
   assert.equal(refusalAt(log, 6), 'at_prompt', 'PING answered')
   assert.equal(refusalAt(log, 8), 'composer_holds', '"half typed" sits in the composer')
   assert.equal(refusalAt(log, 9.5), 'at_prompt', 'Ctrl+C cleared it')
+})
+
+test("the tower's tower.composer-cleared empties the composer it typed into", () => {
+  const log = fixture('composer-typed')
+  const cleared = { ...log, events: [...log.events.filter((e) => e[0] <= 8), [8.1, 'h', { hook_event_name: COMPOSER_CLEARED }] as (typeof log.events)[number]] }
+  assert.equal(refusalAt(cleared, 8.05), 'composer_holds', '"half typed", then Backspaces')
+  assert.equal(refusalAt(cleared, 8.2), 'at_prompt')
 })
 
 test('Shift+Tab at the prompt cycles the permission mode and fills nothing', () => {
