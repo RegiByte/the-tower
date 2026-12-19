@@ -75,6 +75,46 @@ export const onLines = (sock: { setEncoding(encoding: 'utf8'): unknown; on(event
 const PASTE_CHARS = 400
 const PASTE_NEWLINES = 2
 
+/** A piece of a prompt as it is typed: text, or the path of an image the runtime takes as an attachment, pasted alone. */
+export type PromptPiece = { t: 'text'; text: string } | { t: 'image'; path: string }
+
+/** The images a runtime takes from a pasted path: an absolute path, as Claude, Codex and opencode read one. */
+const IMAGE_PATH = /^\/\S+\.(?:png|jpe?g|gif|webp)$/i
+
+/** An image path opening a word, before the punctuation typed after it. */
+const IMAGE_OPENING = /^\/\S+?\.(?:png|jpe?g|gif|webp)(?![\w/-])/i
+
+/**
+ * A prompt cut into text and the image paths in it that are attachments: those `attached` names (wherever they stand,
+ * punctuation typed right after them left as text, as a terminal pastes a file dragged in) and those on a line made
+ * only of image paths, which Claude takes as attachments from any paste. Every other path stays text.
+ */
+export const promptPieces = (text: string, attached: (path: string) => boolean): PromptPiece[] => {
+  const pieces: PromptPiece[] = []
+  const typeText = (t: string) => {
+    const last = pieces.at(-1)
+    if (!t) return
+    if (last?.t === 'text') last.text += t
+    else pieces.push({ t: 'text', text: t })
+  }
+  for (const line of text.replaceAll('\r\n', '\n').split(/(?<=\n)/)) {
+    const words = line.split(/(\s+)/)
+    const onlyImages = words.some((w) => IMAGE_PATH.test(w)) && words.every((w) => !w.trim() || IMAGE_PATH.test(w))
+    for (const word of words) {
+      const opening = IMAGE_OPENING.exec(word)?.[0]
+      if (onlyImages && IMAGE_PATH.test(word)) pieces.push({ t: 'image', path: word })
+      else if (opening && attached(opening)) {
+        pieces.push({ t: 'image', path: opening })
+        typeText(word.slice(opening.length))
+      } else typeText(word)
+    }
+  }
+  return pieces
+}
+
+/** An image's path, pasted alone, so the runtime takes it as an attachment. */
+export const imagePaste = (path: string): string => `\x1b[200~${path}\x1b[201~`
+
 /** Text split into bracketed pastes small enough to land as typed text, in order. Newlines inside don't submit. */
 export const promptPastes = (text: string): string[] => {
   const pastes: string[] = []

@@ -1,0 +1,85 @@
+---
+{
+  "type": "decision",
+  "name": "An image in a prompt is pasted alone and taken before the rest is typed",
+  "summary": "The tower types a prompt in pieces: an image path that is an attachment (a file a page uploaded, or one on a line of image paths) is pasted on its own, and nothing more is typed, nor Enter pressed, until the runtime's composer shows the image or the path back as text. A prompt holding an image ends once the composer is drawn empty, so the next one waits. A runtime that takes too long gets not_attached and no Enter.",
+  "in": "tower",
+  "status": "accepted",
+  "date": "2026-12-18",
+  "reviewed": "2026-12-18",
+  "refs": [
+    "hub/src/shared/protocol.ts#promptPieces",
+    "hub/src/shared/protocol.ts#imagePaste",
+    "hub/src/tower/dispatch.ts#typePrompt",
+    "hub/src/tower/dispatch.ts#attachImage",
+    "hub/src/tower/dispatch.ts#pressSubmitOf",
+    "hub/src/tower/dispatch.ts#prompting",
+    "hub/src/bridge/runtimes/claude-composer.ts#readClaudeComposer",
+    "hub/src/bridge/normalize.ts#composerOf",
+    "hub/src/bridge/events.ts#RuntimeReader",
+    "hub/src/machine.ts#isUpload",
+    "hub/src/shared/api.ts#ERROR_CODES",
+    "hub/test/prompt-images.test.ts"
+  ],
+  "links": [
+    { "to": "submit-at-prompt", "verb": "refines", "carries": "how submit and submit/at-prompt type a prompt" },
+    { "to": "tower-server", "verb": "uses", "carries": "the screens' mirrors, read while a prompt is typed" },
+    { "to": "renderer-api-contract", "verb": "refines", "carries": "the error code not_attached (API 2.102)" }
+  ]
+}
+---
+**Problem.** A prompt sent from the phone with two images attached reached Claude without them, and they were attached
+to the next prompt instead. The tower typed the whole prompt, the image paths among its pastes, and Enter within a
+millisecond. Claude takes a pasted image path as an attachment asynchronously: it removes the path, reads the file,
+and inserts `[Image #N]` at the caret once done. Enter had already submitted the text typed meanwhile, without the
+paste that held the paths, which came back into the composer after. A large image took about a second; two prompts
+sent back to back also mixed, the second's keys landing in the first while Claude still submitted it.
+
+**Why.** Attach is a promise every composer outside the terminal makes ([[renderer-is-disposable]]): the core keeps
+it, by observing the runtime rather than sleeping.
+
+**How.**
+- [`promptPieces`](ref:hub/src/shared/protocol.ts#promptPieces) cuts the prompt into text and images. An absolute
+  path ending in png, jpg, jpeg, gif or webp is an image when a page uploaded it
+  ([`isUpload`](ref:hub/src/machine.ts#isUpload)), wherever it stands, as a terminal pastes a file dragged in, or
+  when it stands on a line made only of image paths, which Claude reads as attachments from any paste. Any other path
+  stays text, so a worker naming a screenshot in a sentence still gives its path.
+- [`typePrompt`](ref:hub/src/tower/dispatch.ts#typePrompt) types the text as before and each image path as a paste
+  of its own. For a runtime whose reader draws its composer
+  ([`composerOf`](ref:hub/src/bridge/normalize.ts#composerOf), Claude's
+  [`readClaudeComposer`](ref:hub/src/bridge/runtimes/claude-composer.ts#readClaudeComposer): the rows between the
+  screen's last two rules), [`attachImage`](ref:hub/src/tower/dispatch.ts#attachImage) reads the composer off the
+  session's screen mirror before the paste, then polls it until it shows an image numbered past any it showed
+  before (Claude numbers a session's images in order, so this holds when a tall composer, capped and scrolled to its
+  caret, drops an earlier image out of view), or the path once more as
+  text than the composer held or the prompt typed before it (the mirror may not have drawn that text yet), which Claude keeps for a file it can't read as an image (a missing file, bytes no decoder takes): that prompt
+  is sent with the path, as the terminal would send it. Recorded on Claude 2.1.349: a slow image is drawn nowhere
+  while it is read, never as its path.
+- Past 15 s it answers `not_attached`; Enter is not pressed, and the message says what was typed waits in the
+  composer. A composer not on the screen is `not_attached` too.
+- [`pressSubmitOf`](ref:hub/src/tower/dispatch.ts#pressSubmitOf): after Enter on a prompt holding an image, the verb
+  answers once the composer is drawn empty (Claude read the images again and took the prompt) or not drawn at all
+  (the turn opened on a dialog), or after the same 15 s. Prompts to one session are typed one at a time ([`prompting`](ref:hub/src/tower/dispatch.ts#prompting)), so
+  the next starts on an empty composer.
+
+**Codex and opencode.** Both take a path pasted alone as an image before the next key (Codex 0.179.0 draws
+`[Image #N]`, opencode 2.4.5 `[Image N]`), a large one included, and neither reads an image out of a paste that holds
+other text. Their readers draw no composer, so nothing is waited on; the pieces still paste each attached image alone,
+so an upload mid-sentence is an attachment there too. Once, an opencode Enter sent a millisecond after an 18 MB image
+was dropped; three more tries didn't repeat it.
+
+**Alternatives considered.**
+- *A fixed pause after each image*: too short on a slow machine or a large image, wasted on a small one, and it never
+  says when it failed.
+- *A hook fact*: Claude raises none for a paste; `UserPromptSubmit` comes after Enter, too late to hold it.
+- *Counting `[Image #N]` over the whole screen*: the transcript above shows earlier prompts' images, which scroll
+  away as the composer grows.
+- *Every image path pasted alone, whatever stands around it*: a worker's prompt naming a file in a sentence would
+  lose the path the model may need.
+- *Refusing a prompt whose image Claude won't read*: the terminal sends it with the path as text, and the model can
+  still read the file.
+
+**Impact.** A prompt with images takes as long as its runtime reads them (about 0.3 s for a small one, 1 s for 18 MB
+on Claude 2.1.349) before Enter. A Claude release that draws its composer or `[Image #N]` differently turns every
+attachment into `not_attached` after 15 s, never a prompt without its images. The test replays a recorded session's
+composer.

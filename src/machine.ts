@@ -46,12 +46,6 @@ export const typeText = (paths: SystemPaths, id: string, text: string): Promise<
 /** Submits what the session's composer holds. */
 export const pressSubmit = (paths: SystemPaths, id: string): Promise<FromHost> => writeAll(paths, id, [SUBMIT_KEY])
 
-/** Types `text` into a session's composer and submits it. Whatever the composer held stays, ahead of the text. */
-export const submitText = async (paths: SystemPaths, id: string, text: string): Promise<FromHost> => {
-  const typed = await typeText(paths, id, text)
-  return typed.t === 'error' ? typed : pressSubmit(paths, id)
-}
-
 /** What a request to a socket nobody listens on, or whose server went away mid-request, fails with. */
 const NO_HOST = new Set(['ENOENT', 'ECONNREFUSED', 'ECONNRESET', 'EPIPE'])
 
@@ -204,8 +198,13 @@ export const reveal = (target: string): Promise<void> => platform().reveal(targe
  * machine clears, not the tower. On Linux the temp folder is every account's `/tmp`, so the folder is the user's alone:
  * one another account made first, or a link, is refused, never written into.
  */
+const uploadsPath = (): string => path.join(os.tmpdir(), `tower-uploads-${process.getuid!()}`)
+
+/** Whether `file` is one a browser page handed the tower (`writeUpload`). */
+export const isUpload = (file: string): boolean => path.dirname(file) === uploadsPath()
+
 const uploadsDir = (): string => {
-  const dir = path.join(os.tmpdir(), `tower-uploads-${process.getuid!()}`)
+  const dir = uploadsPath()
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const at = lstatSync(dir)
   if (!at.isDirectory() || at.uid !== process.getuid!() || (at.mode & 0o077) !== 0)

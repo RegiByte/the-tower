@@ -5,6 +5,7 @@
 import type { ClaudeHookInput, LogEvent, ModEvent, SessionHeader } from '../../shared/model.ts'
 import { askOption, listsQuestions, permissionAsk, withWrites, type AskCall, type WritesFields } from '../asks.ts'
 import { claudeAsks } from './claude-asks.ts'
+import { readClaudeComposer } from './claude-composer.ts'
 import { towerFactOf, type AskKind, type Happening, type Normalizer, type RuntimeReader, type ToolFormat } from '../events.ts'
 import type { RateLimit, Tokens } from '../facts.ts'
 
@@ -240,4 +241,4 @@ export const claudeAskCall = (tool: string, input: Record<string, unknown>): Ask
   }
 }
 
-export const claude: RuntimeReader = { normalizer: normalizeClaude, tools: claudeTools, askCall: claudeAskCall, asks: claudeAsks }
+export const claude: RuntimeReader = { normalizer: normalizeClaude, tools: claudeTools, askCall: claudeAskCall, asks: claudeAsks, composer: readClaudeComposer }

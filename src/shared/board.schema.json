@@ -4645,7 +4645,8 @@
         "not_shown",
         "no_option",
         "not_offered",
-        "mismatch"
+        "mismatch",
+        "not_attached"
       ]
     }
   }

@@ -18,7 +18,7 @@
     "hub/src/tower/dispatch.ts#submitAtPrompt",
     "hub/src/tower/dispatch.ts#submit",
     "hub/src/tower/dispatch.ts#movedWhileTyped",
-    "hub/src/machine.ts#typeText",
+    "hub/src/tower/dispatch.ts#typePrompt",
     "hub/src/machine.ts#pressSubmit",
     "hub/src/bridge/verbs.ts#cardVerbs",
     "hub/src/shared/api.ts#VERBS",
@@ -57,7 +57,7 @@ always submitting.
 - At its prompt is [`AT_PROMPT`](ref:hub/src/bridge/composer.ts#AT_PROMPT): idle, done, failed or watching.
   [`promptRefusal`](ref:hub/src/bridge/composer.ts#promptRefusal) says `not_at_prompt` outside it, `composer_holds`
   while `heldSince` is set. The card offers `prompt` when it says neither ([`cardVerbs`](ref:hub/src/bridge/verbs.ts#cardVerbs)).
-- [`submitAtPrompt`](ref:hub/src/tower/dispatch.ts#submitAtPrompt) refuses on that, types the pastes ([`typeText`](ref:hub/src/machine.ts#typeText)), then waits for the fold to
+- [`submitAtPrompt`](ref:hub/src/tower/dispatch.ts#submitAtPrompt) refuses on that, types the prompt ([`typePrompt`](ref:hub/src/tower/dispatch.ts#typePrompt), its images each taken first, [[prompt-images]]), then waits for the fold to
   read every paste back from the log (the fold counts typed input, `typed`). Enter
   ([`pressSubmit`](ref:hub/src/machine.ts#pressSubmit)) is pressed only if the status and its `since` are unchanged and
   nobody else typed, a worker's prompt named in the log just before it ([[worker-prompts]]), so text left unsent
@@ -86,7 +86,7 @@ screen fold (`screen.ts`, as `blocked.ts` matches startup screens) is where a `d
 
 **Alternatives considered.**
 - *Change `submit`'s meaning to refuse while Claude works*: its queueing is a feature workers use (`tower x reviews send`, a
-  hire's brief), so the safe verb is a second one sharing `submitText`'s core.
+  hire's brief), so the safe verb is a second one sharing `typePrompt`'s core.
 - *Clear the composer first (Ctrl-U)*: it destroys someone's typing and sends keys whose meaning depends on the
   screen.
 - *Append, as `submit` does*: it merges two people's words into one prompt.

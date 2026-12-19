@@ -1,6 +1,7 @@
 import type { LogEvent, ModEvent, SessionHeader } from '../shared/model.ts'
 import type { AskCall, AskTable } from './asks.ts'
 import type { RateLimit, Tokens } from './facts.ts'
+import type { ScreenGrid } from './grid.ts'
 
 /** What an ask waits on the user for: a tool's permission, a question tool's answers, or a plan's approval. */
 export type AskKind = 'permission' | 'question' | 'plan'
@@ -141,13 +142,24 @@ export type ToolFormat = {
 }
 
 /**
+ * A composer as its screen draws it: its text, rows joined with nothing between, and the highest number of the image
+ * attachments it shows (0 for none), which grows with each image the runtime takes, whatever scrolled out of view.
+ */
+export type Composer = { text: string; image: number }
+
+/** A runtime's composer read off its screen, `undefined` where the screen doesn't draw it. */
+export type ComposerRead = (grid: ScreenGrid) => Composer | undefined
+
+/**
  * A runtime as the bridge reads it: its log, its tool calls in words, a tool call as the ask about it
- * (`askCall`, read from its own input fields, `undefined` for a question or plan whose input doesn't hold one), and its
- * dialogs, answered by keys, for a runtime the tower answers them on.
+ * (`askCall`, read from its own input fields, `undefined` for a question or plan whose input doesn't hold one), its
+ * dialogs, answered by keys, for a runtime the tower answers them on, and its composer read off the screen
+ * (`undefined` where it isn't drawn), for a runtime that takes a pasted image after the keys that follow it.
  */
 export type RuntimeReader = {
   normalizer: (header: SessionHeader) => Normalizer
   tools: (header: SessionHeader) => ToolFormat
   askCall: (tool: string, input: Record<string, unknown>) => AskCall | undefined
   asks?: AskTable
+  composer?: ComposerRead
 }
