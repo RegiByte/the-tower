@@ -94,7 +94,7 @@ export const CLI_VERBS = {
   keep: {
     of: 'worker',
     usage: 'keep [<collection> [file] [name <words>]]',
-    help: "a new item in one of the floor's collections, from a file (its bytes as they are) or stdin (markdown), its id named by [name] or the file's base name or the markdown's title; no collection named, the floor's collections",
+    help: "a new item in one of the floor's collections, from a file (text, or any other file's bytes as they are) or stdin (markdown), its id named by [name] or the file's base name or the markdown's title; no collection named, the floor's collections",
   },
   kept: {
     of: 'worker',

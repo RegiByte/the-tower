@@ -622,9 +622,21 @@ const keepArgs = (args: string[]): { file?: string; name?: string } => {
   return { file, name: at === -1 ? undefined : args.slice(at + 1).join(' ') }
 }
 
+/** UTF-8 that refuses an invalid sequence and keeps a byte order mark: a file it reads is text, byte for byte. */
+const UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+
+/** A file's text, `undefined` when its bytes aren't UTF-8. */
+const textOf = (bytes: Uint8Array): string | undefined => {
+  try {
+    return UTF8.decode(bytes)
+  } catch {
+    return undefined
+  }
+}
+
 /**
- * What an item is made of, as `collection/create` takes it: a file's bytes as they are, or the markdown on stdin.
- * `name`: a file's base name, or the markdown's title. `text`: what the item reads as, for its title.
+ * What an item is made of, as `collection/create` takes it: a text file's or stdin's markdown as `content`, any other
+ * file's bytes as `data`. `name`: a file's base name, or the markdown's title. `text`: what the item reads as, for its title.
  */
 const keepContent = async (file: string | undefined): Promise<{ ext: string; held: { data: string } | { content: string }; text: string; name: string | undefined }> => {
   if (file) {
@@ -633,7 +645,8 @@ const keepContent = async (file: string | undefined): Promise<{ ext: string; hel
     const ext = path.extname(resolved).slice(1)
     if (!ext) throw new CliError(`${resolved} has no extension: the item's type is its extension`)
     const bytes = readFileSync(resolved)
-    return { ext, held: { data: bytes.toString('base64') }, text: bytes.toString('utf8'), name: path.basename(resolved, `.${ext}`) }
+    const text = textOf(bytes)
+    return { ext, held: text === undefined ? { data: bytes.toString('base64') } : { content: text }, text: text ?? bytes.toString('utf8'), name: path.basename(resolved, `.${ext}`) }
   }
   if (!textOnStdin()) throw new CliError(KEEP_USAGE)
   const content = await readStdin()
