@@ -53,9 +53,12 @@ const HOLDS = { why: 'holding text in its composer, typed in its terminal or a p
 
 /**
  * Claude runs a prompt that starts with `/` as a slash command, whose menus take the keys of whatever is sent next,
- * and one that starts with `!` as a shell command.
+ * and one that starts with `!` as a shell command. Images attached first are no command: the composer holds them as
+ * attachments, ahead of the text.
  */
 const NOT_PLAIN = /^\s*[/!]/
+const LEADING_IMAGES = /^(?:\s*\/\S+?\.(?:png|jpe?g|gif|webp)(?![\w/-]))+/i
+const notPlain = (/** @type {string} */ value) => NOT_PLAIN.test(value.replace(LEADING_IMAGES, ''))
 const SLASH = 'Plain text only: run slash and shell commands in its terminal.'
 
 const TERMINAL = '<button data-chat-terminal>Open its terminal</button>'
@@ -120,7 +123,7 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
     const terminal = (kit.displays?.(cardSubject(card), TO_TERMINAL) ?? true) ? TERMINAL : ''
     const chord = sendChord(board.keys)
     const sent = said.t === 'sent' && card.status === said.status && card.enteredAt === said.enteredAt
-    const slash = NOT_PLAIN.test(text.value)
+    const slash = notPlain(text.value)
     text.placeholder = `A prompt for ${card.callsign}`
     send.disabled = sending || !!not || slash || !text.value.trim()
     hint.textContent = chord ? `${chord} sends` : ''
@@ -138,7 +141,7 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
   async function submit() {
     const value = text.value
     const call = callOf(card, 'prompt')
-    if (sending || !value.trim() || NOT_PLAIN.test(value) || !call) return
+    if (sending || !value.trim() || notPlain(value) || !call) return
     sending = true
     said = { t: 'none' }
     draw()

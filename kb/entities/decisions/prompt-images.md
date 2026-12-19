@@ -19,10 +19,11 @@
     "hub/src/bridge/events.ts#RuntimeReader",
     "hub/src/machine.ts#isUpload",
     "hub/src/shared/api.ts#ERROR_CODES",
+    "hub/extensions/chat/client/input.js",
     "hub/test/prompt-images.test.ts"
   ],
   "links": [
-    { "to": "submit-at-prompt", "verb": "refines", "carries": "how submit and submit/at-prompt type a prompt" },
+    { "to": "submit-at-prompt", "verb": "refines", "carries": "how submit and submit/at-prompt type a prompt, and the not_plain check on its first text" },
     { "to": "tower-server", "verb": "uses", "carries": "the screens' mirrors, read while a prompt is typed" },
     { "to": "renderer-api-contract", "verb": "refines", "carries": "the error code not_attached (API 2.102)" }
   ]
@@ -61,6 +62,9 @@ it, by observing the runtime rather than sleeping.
   answers once the composer is drawn empty (Claude read the images again and took the prompt) or not drawn at all
   (the turn opened on a dialog), or after the same 15 s. Prompts to one session are typed one at a time ([`prompting`](ref:hub/src/tower/dispatch.ts#prompting)), so
   the next starts on an empty composer.
+- `submit/at-prompt` checks `not_plain` on the prompt's first text piece: one opening with an attached image opens
+  with `[Image #1]` in the composer, not a command. The chat box ([`input.js`](ref:hub/extensions/chat/client/input.js))
+  reads its text the same way, leading image paths left out.
 
 **Codex and opencode.** Both take a path pasted alone as an image before the next key (Codex 0.179.0 draws
 `[Image #N]`, opencode 2.4.5 `[Image N]`), a large one included, and neither reads an image out of a paste that holds

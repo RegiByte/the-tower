@@ -421,13 +421,14 @@ export const dispatch = defineResource({
     const submitAtPrompt = (id: string, text: string, by: string | undefined) =>
       withSession(id, () =>
         fromWorker(by, () => prompting(id, async () => {
-          if (!isPlain(text)) return apiError('not_plain', `Claude reads a prompt starting with "${text.trimStart().charAt(0)}" as a command, not a prompt: run it in ${nameOf(id)}'s terminal`)
+          const pieces = piecesOf(text)
+          const [first] = pieces
+          if (first?.t === 'text' && !isPlain(first.text)) return apiError('not_plain', `Claude reads a prompt starting with "${first.text.trimStart().charAt(0)}" as a command, not a prompt: run it in ${nameOf(id)}'s terminal`)
           const before = system.session(id)!.facts
           const refused = promptRefused(id, before)
           if (refused) return refused
           const unnamed = by ? hostRefused(PROMPT_FROM_WORKER) : undefined
           if (unnamed) return unnamed
-          const pieces = piecesOf(text)
           const typing = await typePrompt(id, pieces)
           if (typing.t === 'error') return typing
           const typed = before.typed + writesOf(pieces)
