@@ -28,7 +28,9 @@ stream, one line each, `tower api <name>` prints one's schema, and `GET /schema`
   comes from `viewer/active` alone). A consumer that wants an answer then can take the one entry of
   `viewers.selected` when it holds exactly one.
 - **Reads**: `GET /board` (SSE: `{v, board}`, again on every change), `GET /board/changes` (the board as changes, which
-  `tower.js` folds), `/renderers`, `/stats` (`Stats` in `/lib/stats.js`), `/changes/<id>`, `/conversations/<id>`,
+  `tower.js` folds), `/board/summary` (the board once, as JSON cut down to how it stands: the health, each floor's
+  counts and compact cards, every string a worker writes clipped; `?project=<id>` for one floor), `/renderers`,
+  `/stats` (`Stats` in `/lib/stats.js`), `/changes/<id>`, `/conversations/<id>`,
   `/archive/<project>` (the floor's cards the board leaves out, the board's `Card` shape), `/collection/…`,
   `/titles/…`, `/thumbnail/<id>/<path>`, `/landing`, `/origins`, `/patterns`, `/extensions`, and the extensions' reads
   (`/reviews/history/<project>`, `/policies/runs/<project>`). `/thumbnail` draws only on macOS and answers

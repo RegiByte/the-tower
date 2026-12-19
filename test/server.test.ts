@@ -19,7 +19,7 @@ import path from 'node:path'
 import { inspect, isDeepStrictEqual } from 'node:util'
 import { after, before, test } from 'node:test'
 import { z } from 'zod'
-import { ApiError, callerHeaders, ROUTES, type Replies, type Verb } from '../src/shared/api.ts'
+import { ApiError, BOARD_SUMMARY, callerHeaders, ROUTES, type Replies, type Verb } from '../src/shared/api.ts'
 import boardSchema from '../src/shared/board.schema.json' with { type: 'json' }
 import { fonts } from '../src/shared/design.ts'
 import { parseThread, unseenBy } from '../extensions/reviews/client/reviews.ts'
@@ -510,6 +510,7 @@ test('server: every read answers', async () => {
     [`/changes/${SESSION}`, 'application/json', isArray],
     [`/changes/${SESSION}?scope=uncommitted`, 'application/json', isArray],
     ['/stats', 'application/json', has('from', 'to', 'bucket', 'all')],
+    ['/board/summary', 'application/json', has('v', 'served', 'hostUp', 'hostOutdated', 'termsUp', 'jobsUp', 'asks', 'waiting', 'floors')],
     ['/shelf/lab/0', 'application/json', (body) => (json(body) as string[]).includes('report/index.html')],
     ['/shelf/lab/0/report/index.html', 'text/html'],
     ['/run/lab/0/report/index.html', 'text/html'],
@@ -527,6 +528,10 @@ test('server: every read answers', async () => {
     if (shape) assert.ok(shape(reply.body), `${pathname}: ${reply.body.slice(0, 300)}`)
   }
   assert.equal((await get('/archive/lab?x=1')).status, 200)
+  const summary = JSON.parse((await get('/board/summary?project=lab')).body) as unknown
+  assert.deepEqual(BOARD_SUMMARY.parse(summary), summary, 'the summary is its schema, no key more')
+  assert.deepEqual((summary as { floors: { id: string }[] }).floors.map((f) => f.id), ['lab'])
+  assert.equal(errorCode(await get('/board/summary?project=nowhere')), 'not_found')
   assert.equal((await get('/')).status, 302)
   assert.ok(await firstEvent(`/screen/${SESSION}`))
   assert.equal(((await firstEvent('/shell/none')) as { t: string }).t, 'error')

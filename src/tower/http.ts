@@ -95,6 +95,7 @@ import http from 'node:http'
 import path from 'node:path'
 import type { Writable } from 'node:stream'
 import { z } from 'zod'
+import { boardSummary } from '../bridge/summary.ts'
 import { accountsOf } from '../bridge/rate-limits.ts'
 import { bucketStart, outsideIn, stats, weeklyBudget, weeklyRead, type Stats, type WeeklyBudget } from '../bridge/stats.ts'
 import { pace } from '../shared/limits.ts'
@@ -112,7 +113,7 @@ import { fontFile, packageDir } from '../packages.ts'
 import { readPatterns } from '../patterns.ts'
 import { declaredOf, defaultName, defaultRenderer, layoutReachOf, pickedThemeUrls, rendererFile, renderersOf, themeFile, themedAs, themesOf, themesPicking, themeSheet, themeUrls, withLayoutProblems, type Themes } from '../renderers.ts'
 import { CLI_REGIONS } from '../shared/regions.ts'
-import { API_VERSION, apiError, ApiError as ApiErrorSchema, CALLER_HEADERS, ERROR_STATUS, HOOK_DEADLINE, HOOKS, isApiError, ITEM_ID, QUERIES, refusal, TRANSPORT, VERBS, VIEWER_ID, VIEWER_RENDERER, type ApiError, type ErrorCode, type Query, type RouteInput } from '../shared/api.ts'
+import { API_VERSION, apiError, ApiError as ApiErrorSchema, CALLER_HEADERS, ERROR_STATUS, HOOK_DEADLINE, HOOKS, isApiError, ITEM_ID, QUERIES, READ_REPLIES, refusal, TRANSPORT, VERBS, VIEWER_ID, VIEWER_RENDERER, type ApiError, type ErrorCode, type Query, type RouteInput } from '../shared/api.ts'
 import { FLOWS } from '../shared/flows.ts'
 import { megabytes, UPLOAD_LIMIT } from '../shared/uploads.ts'
 import boardSchema from '../shared/board.schema.json' with { type: 'json' }
@@ -375,6 +376,14 @@ export const httpServer = defineResource({
 
     /** By default, the day `to` falls in and the six whole local days before it. */
     /** What landing changed on a branch of a project, read from git now. */
+    function summaryRead({ project }: z.output<typeof QUERIES['board/summary']>): ReadReply {
+      const board = boardOf()
+      if (project === undefined) return json(boardSummary(board, servedNow, board.floors) satisfies Reads['board/summary'])
+      const floor = board.floors.find((f) => f.id === project)
+      if (!floor) return failed('not_found', `No floor "${project}" on the board: GET /board/summary lists every floor`)
+      return json(boardSummary(board, servedNow, [floor]) satisfies Reads['board/summary'])
+    }
+
     async function landingRead(query: z.output<typeof QUERIES.landing>): Promise<ReadReply> {
       const project = readConfig().projects[query.project]
       if (!project) return failed('not_found', `No project "${query.project}"`)
@@ -1274,6 +1283,7 @@ export const httpServer = defineResource({
         description: 'The board as changes: the whole board first, then each change from the board before it.',
         read: "GET /board/changes is SSE: its first event is /board's envelope with the whole `board`, and so is any event that starts the chain again (after the tower could not build a board, or once a client that fell behind has caught up); every other is `{v, served, change}`, the board before it with `change` applied, its shape in src/shared/board-patch.ts. Takes /board's `viewer` and `renderer`.",
       }, { path: /^\/board\/changes$/, serve: ({ req, res, search }) => boardStream(req, res, search, streamChanges) }),
+      apiRead('board/summary', { path: /^\/board\/summary$/, answer: ({ query }) => summaryRead(query) }),
       streamRead({ description: 'The screen, terminal, shell, job and version streams on one connection; POST /mux/watch {mux, key, path} adds one, /mux/unwatch {mux, key} drops it.' }, { path: /^\/mux$/, serve: ({ req, res }) => openMux(req, res) }),
       plain('schema', { path: /^\/schema$/, serve: ({ res }): void => void res.writeHead(200, { 'content-type': 'application/json' }).end(apiSchema()) }),
       apiRead('origins', { path: /^\/origins$/, answer: () => origins() }),
@@ -1331,13 +1341,17 @@ export const httpServer = defineResource({
       'version/<read>': { description: 'The version of the file a read serves (`shown/<id>/<path>`, a shelf file, a kept item) once watching, then on each change to the file at its path (for a shown html page, to a module file bundled into it too: its version is the latest of theirs): `VersionMsg`, `modifiedAt` in epoch ms or null while there is none. `tower.versions` reads it.' },
     })
 
-    /** Every entry of `READS` as `{ path, kind, query? }`, keyed by its API read or, for a route that is none, by its path. */
+    /** Every entry of `READS` as `{ path, kind, query?, reply? }`, keyed by its API read or, for a route that is none, by its path. */
     const describeReads = (reads: readonly Read[]) =>
       Object.fromEntries(
         reads.map((entry) => {
           const path = pathOf(entry.path)
           const kind = 'read' in entry ? 'json' : entry.kind
-          return [keyOf(entry), { path, kind, ...('read' in entry && entry.query && { query: z.toJSONSchema(entry.query, { io: 'input' }) }) }]
+          const reply = 'read' in entry && Object.hasOwn(READ_REPLIES, entry.read) ? READ_REPLIES[entry.read as keyof typeof READ_REPLIES] : undefined
+          return [
+            keyOf(entry),
+            { path, kind, ...('read' in entry && entry.query && { query: z.toJSONSchema(entry.query, { io: 'input' }) }), ...(reply && { reply: z.toJSONSchema(reply) }) },
+          ]
         }),
       )
 
