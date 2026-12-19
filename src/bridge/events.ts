@@ -47,7 +47,8 @@ export type Neutral =
   | { t: 'prompt'; origin: string; text: string; id?: string }
   | { t: 'command'; origin?: string }
   | { t: 'turn.started'; agent?: string }
-  | { t: 'turn.step'; agent?: string; model: string; effort?: string; answer?: string; tokens?: Tokens }
+  /** `stopReason`: why the model stopped, as the runtime names it (Claude's `tool_use` is the only one that asks for tool calls). */
+  | { t: 'turn.step'; agent?: string; model: string; effort?: string; answer?: string; stopReason?: string; tokens?: Tokens }
   /** The text a step said, for a runtime that logs it apart from the step: the last one before a turn ends is its answer. */
   | { t: 'said'; agent?: string; text: string }
   | { t: 'turn.ended'; agent?: string; reason: string; answer?: string }

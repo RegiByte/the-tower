@@ -76,6 +76,16 @@ test('a turn holds what Claude did on the way to its answer: its words before ea
   assert.equal(turn.answer, 'The project uses TypeScript target `es2024`.')
 })
 
+test('a call that starts after its step ended, waiting on another, comes before the next step\'s words, and the answer is not drawn again', () => {
+  const turns = Object.values(turnsByConversation(fixture('sent-after-step'))).flat()
+  const steps = turns.map((t) => t.steps.map((s) => (s.t === 'tool' ? s.tool : s.t === 'sent' ? `sent ${s.text}` : s.t)))
+  assert.deepEqual(steps.slice(0, 2), [
+    ['text', 'ToolSearch', 'Bash', 'sent ping one'],
+    ['Bash', 'sent ping two', 'sent ping three'],
+  ])
+  assert.deepEqual(turns.slice(0, 2).map((t) => t.answer), ['Sent ping one.', 'Sent two pings.'])
+})
+
 test('a tool call says how it ended: failed, or stopped by a denied permission', () => {
   const outcomes = (name: string) => Object.values(turnsByConversation(fixture(name))).flat().flatMap((t) => t.steps.flatMap((s) => (s.t === 'tool' ? [[s.tool, s.outcome]] : [])))
   assert.deepEqual(outcomes('tool-error'), [['Read', 'error']])

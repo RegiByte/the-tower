@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-18",
+  "reviewed": "2026-12-19",
   "refs": [
     "hub/src/bridge/turns.ts#turnsByConversation",
     "hub/src/bridge/turns.ts#turnsOf",
@@ -116,8 +116,11 @@ renderer can draw the brief alike, inline.
   so it goes after the calls logged so far, past the words when they came first (with calls in parallel, after the
   last of them, not the one that showed): a showing is part of the
   conversation, read where it happened, and every showing is one, a target shown twice appearing twice. A step's calls
-  are logged before its words, since they run while Claude streams: the fold puts the words first. The answer is not a
-  step. A subagent's events stay out, its steps counted on the `Agent` call that started it (`agent.spawn`). A call
+  are logged before its words, since they run while Claude streams: the fold puts the words first. A call that waits on
+  another of its message to end is logged after its step, so it joins the next step's calls; but a step that stopped
+  for anything but tool use (`turn.step`'s `stopReason`, the answer's step among them) asked for none, so what is still
+  pending goes before its words. A `SendMessage` after a slow `Bash` in one message would otherwise put the message
+  after the answer's words, which were then drawn as a step and again as the answer. The answer is not a step. A subagent's events stay out, its steps counted on the `Agent` call that started it (`agent.spawn`). A call
   reads in full on demand at `GET /conversations/<id>/tool/<call>` ([`toolCallOf`](ref:hub/src/bridge/turns.ts#toolCallOf),
   [`toolCall`](ref:hub/src/tower/http.ts#toolCall)): its input as logged, its permission check, how it ended, its
   error. The tool's output is not in the log (the host leaves it out), so it is not served. A question dialog
