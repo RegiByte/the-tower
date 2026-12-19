@@ -14,7 +14,7 @@ import type { Occupant } from '../bridge/worktrees.ts'
 import { carriesOn, chainsOf, continues, heldBy, heldCallsigns, lineage, resumeName, runsAs } from '../bridge/chains.ts'
 import { AT_COMPOSER, isPlain, promptRefusal } from '../bridge/composer.ts'
 import { HIRED, KEYED_BY, KILLED_BY, leavesNow, LET_GO, PROMPTED_BY, type Facts, type Session } from '../bridge/facts.ts'
-import { towerFact } from '../bridge/events.ts'
+import { towerFact, type ComposerRead } from '../bridge/events.ts'
 import { hireSettled } from './hires.ts'
 import type { Status } from '../bridge/status.ts'
 import { askedFact, coreFacts, fieldFacts, forkFacts, resumesFact, mergeParts, parsedFields, placeable, promptedFacts, startedFromFacts, takenEnv, takenFlags, withFields, type Contribution, type Merged } from '../bridge/launch.ts'
@@ -25,7 +25,7 @@ import { editConfig, keyName, type ConfigEdit } from '../config-edit.ts'
 import { createItem, deleteItem, itemPath, itemVersion, putItem, restoreItem, writeItem } from '../collections.ts'
 import { logged } from '../logged.ts'
 import { thrownWords } from '../shared/thrown.ts'
-import { hostRequest, jobsRequest, pressSubmit, reap, reveal, runEditor, submitText, termsRequest, typeText, writeUpload } from '../machine.ts'
+import { hostRequest, isUpload, jobsRequest, pressSubmit, reap, reveal, runEditor, termsRequest, typeText, writeUpload } from '../machine.ts'
 import { apiError, isApiError, ITEM_EXT, refusal, ROUTES, VERBS, type ApiError, type Replies, type Route, type RouteInput, type SpawnGate } from '../shared/api.ts'
 import { callsignRefused, freshId, nameIn, typedCallsign } from '../shared/callsign.ts'
 import { callOf, can, hireRefusal, workerNamed } from '../shared/cards.ts'
@@ -66,7 +66,7 @@ import {
   type Runtime,
 } from '../shared/model.ts'
 import { keptPaths, sessionLogPath } from '../shared/paths.ts'
-import { HOST_PROTOCOL, promptPastes, sessionKeys, type FromHost, type ToHost } from '../shared/protocol.ts'
+import { HOST_PROTOCOL, imagePaste, promptPastes, promptPieces, sessionKeys, type FromHost, type PromptPiece, type ToHost } from '../shared/protocol.ts'
 import { STATUS_NAME } from '../shared/status-words.ts'
 import { SHELL_SIZE, type FromTerms, type ToTerms } from '../shared/terms.ts'
 import type { FromJobs, ToJobs } from '../shared/jobs.ts'
@@ -79,7 +79,7 @@ import { PUBLISH_DEBOUNCE_MS, type PublisherResource } from './publisher.ts'
 import type { ScreensResource } from './screens.ts'
 import type { ConfigResource, SystemResource } from './spine.ts'
 import { moveOf, otherPermission, otherQuestion, pendingBeside, trustMove, type Answer as AskAnswer, type Dialog, type Move, type ScreenGrid } from '../bridge/asks.ts'
-import { asksOf } from '../bridge/normalize.ts'
+import { asksOf, composerOf } from '../bridge/normalize.ts'
 
 /** The tower mod (`src/mod`), loaded by every session the tower starts: it posts Claude's events to the host. */
 const MOD_DIR = path.join(import.meta.dirname, '..', 'mod')
@@ -300,13 +300,101 @@ export const dispatch = defineResource({
 
     const notAtPrompt = (id: string, status: Status) => apiError('not_at_prompt', `${nameOf(id)} ${NOT_AT_PROMPT[status as keyof typeof NOT_AT_PROMPT]}`)
 
+    /** How long a runtime may take to read a pasted image before the prompt is left unsent. */
+    const ATTACH_TIMEOUT_MS = 15_000
+    const ATTACH_POLL_MS = 40
+
+    const occurrences = (text: string, part: string) => text.split(part).length - 1
+
+    /**
+     * Pastes an image's path alone, then waits until the session's composer shows an image numbered past any before it, or
+     * the path once more as text, which the runtime keeps when it can't read the file as an image. Keys typed before
+     * then would land ahead of the image, and Enter would submit the prompt without it. `typedAsText` counts the path
+     * in the prompt's text typed before it, which the screen may not have drawn yet when the wait starts.
+     */
+    const attachImage = async (id: string, file: string, typedAsText: number, read: ComposerRead, which: string): Promise<Answer> => {
+      const composer = async () => {
+        const grid = await screens.grid(id)
+        return grid && read(grid)
+      }
+      const unsent = 'the prompt was not sent, and what was typed of it waits in its composer: finish it in its terminal, or clear it there with Ctrl+C'
+      const before = await composer()
+      if (!before) return apiError('not_attached', `${nameOf(id)}'s composer isn't on its screen, so the tower can't see it take ${which}: ${unsent}`)
+      const asText = Math.max(occurrences(before.text, file), typedAsText)
+      const pasted = await host({ t: 'write', id, data: imagePaste(file) })
+      if (pasted.t === 'error') return pasted
+      const until = Date.now() + ATTACH_TIMEOUT_MS
+      for (;;) {
+        const now = await composer()
+        if (now && (now.image > before.image || occurrences(now.text, file) > asText)) return OK
+        if (Date.now() > until) return apiError('not_attached', `${nameOf(id)} did not take ${which} within ${ATTACH_TIMEOUT_MS / 1000} s: ${unsent}`)
+        await new Promise((resolve) => setTimeout(resolve, ATTACH_POLL_MS))
+      }
+    }
+
+    /** A prompt cut into what is typed: text, and the image paths the runtime takes as attachments (`promptPieces`). */
+    const piecesOf = (text: string) => promptPieces(text, isUpload)
+
+    /** How many writes typing `pieces` takes, each one typed input the fold counts. */
+    const writesOf = (pieces: PromptPiece[]) => pieces.reduce((n, piece) => n + (piece.t === 'text' ? promptPastes(piece.text).length : 1), 0)
+
+    /**
+     * Presses Enter on a prompt typed as `pieces`. One holding an image is submitted once its runtime has read the image
+     * again, so the session's next prompt waits until the composer no longer holds it: drawn empty, or not drawn at
+     * all (the turn opened on a dialog). Keys typed before then land in the prompt being submitted, or are lost. A
+     * composer still holding text after the wait is left as it is.
+     */
+    const pressSubmitOf = async (id: string, pieces: PromptPiece[]): Promise<Answer> => {
+      const pressed = await daemon(() => pressSubmit(paths, id))
+      const read = composerOf(system.session(id)!.header)
+      if (pressed.t === 'error' || !read || !pieces.some((piece) => piece.t === 'image')) return pressed
+      const until = Date.now() + ATTACH_TIMEOUT_MS
+      for (;;) {
+        const grid = await screens.grid(id)
+        const text = grid && read(grid)?.text
+        if (!text || Date.now() > until) return pressed
+        await new Promise((resolve) => setTimeout(resolve, ATTACH_POLL_MS))
+      }
+    }
+
+    /** Types a prompt's pieces in order, each image taken by the runtime before anything after it is typed. */
+    const typePrompt = async (id: string, pieces: PromptPiece[]): Promise<Answer> => {
+      const read = composerOf(system.session(id)!.header)
+      const images = pieces.filter((piece) => piece.t === 'image').length
+      let n = 0
+      let typedText = ''
+      for (const piece of pieces) {
+        if (piece.t === 'text') typedText += piece.text
+        else n++
+        const which = images === 1 ? 'the image' : `image ${n} of ${images}`
+        const typed =
+          piece.t === 'text' ? await daemon(() => typeText(paths, id, piece.text))
+          : read ? await attachImage(id, piece.path, occurrences(typedText, piece.path), read, which)
+          : await host({ t: 'write', id, data: imagePaste(piece.path) })
+        if (typed.t === 'error') return typed
+      }
+      return OK
+    }
+
+    /**
+     * A session's prompts are typed one at a time, each to its Enter: a prompt typed while another waits on an image
+     * would land inside it.
+     */
+    const prompting = queue()
+
     /** Text typed while a worker asks something or waits on a screen would answer it. */
     const submit = (id: string, text: string, by: string | undefined) =>
-      withSession(id, () => {
-        const { status } = system.session(id)!.facts.state
-        if (!AT_COMPOSER.has(status)) return notAtPrompt(id, status)
-        return namedFirst(id, PROMPTED_BY, by, PROMPT_FROM_WORKER, () => daemon(() => submitText(paths, id, text)))
-      })
+      withSession(id, () =>
+        prompting(id, async () => {
+          const { status } = system.session(id)!.facts.state
+          if (!AT_COMPOSER.has(status)) return notAtPrompt(id, status)
+          return namedFirst(id, PROMPTED_BY, by, PROMPT_FROM_WORKER, async () => {
+            const pieces = piecesOf(text)
+            const typed = await typePrompt(id, pieces)
+            return typed.t === 'error' ? typed : pressSubmitOf(id, pieces)
+          })
+        }),
+      )
 
     const promptRefused = (id: string, { state, heldSince }: Facts) => {
       const refusal = promptRefusal(state.status, heldSince)
@@ -332,23 +420,24 @@ export const dispatch = defineResource({
      */
     const submitAtPrompt = (id: string, text: string, by: string | undefined) =>
       withSession(id, () =>
-        fromWorker(by, async () => {
+        fromWorker(by, () => prompting(id, async () => {
           if (!isPlain(text)) return apiError('not_plain', `Claude reads a prompt starting with "${text.trimStart().charAt(0)}" as a command, not a prompt: run it in ${nameOf(id)}'s terminal`)
           const before = system.session(id)!.facts
           const refused = promptRefused(id, before)
           if (refused) return refused
           const unnamed = by ? hostRefused(PROMPT_FROM_WORKER) : undefined
           if (unnamed) return unnamed
-          const typing = await daemon(() => typeText(paths, id, text))
+          const pieces = piecesOf(text)
+          const typing = await typePrompt(id, pieces)
           if (typing.t === 'error') return typing
-          const typed = before.typed + promptPastes(text).length
+          const typed = before.typed + writesOf(pieces)
           await system.until(() => system.session(id)!.facts.typed >= typed, TRACK_TIMEOUT_MS)
           const after = system.session(id)!.facts
           const still = after.state.status === before.state.status && after.state.since === before.state.since && after.typed === typed
           if (!still) return movedWhileTyped(id, before, after, typed)
           const named = by ? await actedBy(id, PROMPTED_BY, by) : OK
-          return named.t === 'error' ? named : daemon(() => pressSubmit(paths, id))
-        }),
+          return named.t === 'error' ? named : pressSubmitOf(id, pieces)
+        })),
       )
 
     /**

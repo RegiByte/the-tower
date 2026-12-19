@@ -1,6 +1,6 @@
 import { runtimeOf, type SessionHeader, type SessionLog } from '../shared/model.ts'
 import type { AskCall, AskTable } from './asks.ts'
-import type { NormalEvent, Normalizer, RuntimeReader, ToolFormat } from './events.ts'
+import type { ComposerRead, NormalEvent, Normalizer, RuntimeReader, ToolFormat } from './events.ts'
 import { claude } from './runtimes/claude.ts'
 import { codex } from './runtimes/codex.ts'
 import { opencode } from './runtimes/opencode.ts'
@@ -25,6 +25,9 @@ export const normalizerOf = (header: SessionHeader): Normalizer => readerOf(head
 
 /** How the session's runtime draws and takes its dialogs, for a runtime the bridge reads and answers them on. */
 export const asksOf = (header: SessionHeader): AskTable | undefined => READERS[runtimeOf(header)]?.asks
+
+/** How the session's runtime draws its composer, for a runtime that takes a pasted image after the keys that follow it. */
+export const composerOf = (header: SessionHeader): ComposerRead | undefined => READERS[runtimeOf(header)]?.composer
 
 /** A tool call of the session as the ask about it, read by its runtime. */
 export const askCallOf = (header: SessionHeader, tool: string, input: Record<string, unknown>): AskCall | undefined => readerOf(header).askCall(tool, input)

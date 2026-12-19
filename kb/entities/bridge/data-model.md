@@ -4,8 +4,8 @@
   "name": "Data model",
   "summary": "The shared types and pure builders: projects and config, the session header and log events, the host and terms protocols, and spawn/resume requests.",
   "in": "bridge",
-  "reviewed": "2026-12-16",
-  "refs": ["hub/src/shared/launch.ts#launchOf", "hub/src/shared/model.ts", "hub/src/shared/model.ts#projectCollections", "hub/src/shared/protocol.ts#ToHost", "hub/src/shared/protocol.ts#HOST_PROTOCOL", "hub/src/shared/protocol.ts#promptPastes", "hub/src/shared/terms.ts#ToTerms", "hub/src/shared/launches.ts#spawnRequest", "hub/src/shared/launch-opencode.ts#opencodeSpawn", "hub/src/shared/model.ts#configuredRuntimes", "hub/src/shared/model.ts#runtimeConfig", "hub/src/shared/env.ts#withoutParentSession", "hub/src/shared/model.ts#sessionDirs", "hub/src/shared/model.ts#inProject", "hub/src/shared/model.ts#worktreesConfig", "hub/src/shared/launch.ts#worktreeBrief", "hub/src/shared/model.ts#runtimePlugins", "hub/src/shared/model.ts#runtimeOf", "hub/src/moved-keys.ts#movedKeys", "hub/src/shared/model.ts#editorArgv", "hub/src/shared/model.ts#configuredCallsigns", "hub/src/shared/model.ts#callsignsOf"]
+  "reviewed": "2026-12-19",
+  "refs": ["hub/src/shared/launch.ts#launchOf", "hub/src/shared/model.ts", "hub/src/shared/model.ts#projectCollections", "hub/src/shared/protocol.ts#ToHost", "hub/src/shared/protocol.ts#HOST_PROTOCOL", "hub/src/shared/protocol.ts#promptPastes", "hub/src/shared/protocol.ts#promptPieces", "hub/src/shared/terms.ts#ToTerms", "hub/src/shared/launches.ts#spawnRequest", "hub/src/shared/launch-opencode.ts#opencodeSpawn", "hub/src/shared/model.ts#configuredRuntimes", "hub/src/shared/model.ts#runtimeConfig", "hub/src/shared/env.ts#withoutParentSession", "hub/src/shared/model.ts#sessionDirs", "hub/src/shared/model.ts#inProject", "hub/src/shared/model.ts#worktreesConfig", "hub/src/shared/launch.ts#worktreeBrief", "hub/src/shared/model.ts#runtimePlugins", "hub/src/shared/model.ts#runtimeOf", "hub/src/moved-keys.ts#movedKeys", "hub/src/shared/model.ts#editorArgv", "hub/src/shared/model.ts#configuredCallsigns", "hub/src/shared/model.ts#callsignsOf"]
 }
 ---
 `src/shared`. Every client builds host requests with [`spawnRequest`](ref:hub/src/shared/launches.ts#spawnRequest)
@@ -33,7 +33,9 @@ refuses the config, naming where it moved ([`movedKeys`](ref:hub/src/moved-keys.
 
 [`promptPastes`](ref:hub/src/shared/protocol.ts#promptPastes) cuts a prompt into bracketed pastes small enough
 for Claude to take as typed text (at most 400 characters and two newlines each; past 800 characters or 3 lines it
-wraps a paste as `<pasted_content>`), and `\r` follows as its own write ([[collections]]).
+wraps a paste as `<pasted_content>`), and `\r` follows as its own write ([[collections]]). Before that,
+[`promptPieces`](ref:hub/src/shared/protocol.ts#promptPieces) takes out the image paths the runtime should take as
+attachments, each pasted alone ([[prompt-images]]).
 [`projectCollections`](ref:hub/src/shared/model.ts#projectCollections) gives a project the collections declared
 for every project, then its own, and [`runtimePlugins`](ref:hub/src/shared/model.ts#runtimePlugins) the plugin
 directories its sessions of a runtime load, the same way; Claude's spawn and resume requests pass each as
