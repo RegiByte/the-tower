@@ -136,6 +136,12 @@ export type Bundle = { filename: string; files: { path: string; size: number }[]
 export type Saving = { key: string; text: string; format: Format; bundle?: Bundle }
 
 /**
+ * A saved file the share sheet refused for want of a fresh press, its tap's moment having passed while the tower wrote
+ * it: shared by the next press, while the preview is still the one of `key`.
+ */
+export type Held = { key: string; format: Format; filename: string; body: string | Blob }
+
+/**
  * The picker: the selection, what travels with it, the documents offered and whose images go along, how much of them
  * shows, the format and the look it is written with, whether the HTML preview shows its source, and the preview.
  */
@@ -163,6 +169,7 @@ export type Picker<D extends Shown> = {
   saving?: Saving
   /** What came of the last save, when it wasn't a file: a refusal, or a text that wasn't the one previewed. */
   saveProblem?: string
+  held?: Held
 }
 
 /** What `exports/markdown` is asked for: the selection, the clock its attribution line is written in, and that line left out. */
@@ -202,6 +209,9 @@ export type PickerEvent<D extends Shown> =
   | { type: 'saved'; key: string; text: string; filename: string }
   | { type: 'savedBundle'; key: string; bytes: Blob }
   | { type: 'saveFailed'; key: string; code?: string; message: string }
+  | ({ type: 'held' } & Held)
+  | { type: 'share' }
+  | { type: 'shareFailed'; message: string }
 
 export type PickerEffect<D extends Shown> =
   | StateEffect<Picker<D>>
@@ -210,7 +220,7 @@ export type PickerEffect<D extends Shown> =
   | { type: 'fetchPreview'; key: string; request: Request }
   | { type: 'fetchDocuments'; added: string[] }
   | { type: 'save'; key: string; request: Request; seal?: string; at: number }
-  | { type: 'download'; format: Format; filename: string; body: string | Blob }
+  | { type: 'download'; key: string; format: Format; filename: string; body: string | Blob }
   | { type: 'remember'; format: Format }
 
 /** How long the selection rests before the preview is asked for again. */
@@ -396,7 +406,7 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       const p = s.preview
       if (p.t !== 'ready' || s.saving) return []
       return [
-        { type: 'state', state: { ...s, saving: { key: p.key, text: p.text, format: s.format, ...(p.bundle && { bundle: p.bundle }) }, saveProblem: undefined } },
+        { type: 'state', state: { ...s, saving: { key: p.key, text: p.text, format: s.format, ...(p.bundle && { bundle: p.bundle }) }, saveProblem: undefined, held: undefined } },
         { type: 'save', key: p.key, request: requestOf(s)!, seal: p.seal, at: p.at },
         { type: 'draw' },
       ]
@@ -411,7 +421,7 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       if (text === s.saving.text) {
         // The notice that asked for this save has been acted on.
         const preview: Preview = s.preview.t === 'ready' ? { ...s.preview, notice: undefined } : s.preview
-        return [{ type: 'state', state: { ...done, preview } }, { type: 'download', format: s.saving.format, filename, body: text }, { type: 'draw' }]
+        return [{ type: 'state', state: { ...done, preview } }, { type: 'download', key, format: s.saving.format, filename, body: text }, { type: 'draw' }]
       }
       const why = s.selection.picked.has(context.turns.length)
         ? 'The export changed since the preview: the worker’s latest turn, chosen here, may still be running.'
@@ -426,7 +436,7 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
     savedBundle: (s, { key, bytes }) => {
       if (s.preview.t === 'closed' || s.saving?.key !== key) return []
       const preview: Preview = s.preview.t === 'ready' ? { ...s.preview, notice: undefined } : s.preview
-      return [{ type: 'state', state: { ...s, saving: undefined, preview } }, { type: 'download', format: 'zip', filename: s.saving.bundle!.filename, body: bytes }, { type: 'draw' }]
+      return [{ type: 'state', state: { ...s, saving: undefined, preview } }, { type: 'download', key, format: 'zip', filename: s.saving.bundle!.filename, body: bytes }, { type: 'draw' }]
     },
     /** A save refused because a chosen document changed since the preview previews again, with what changed. */
     saveFailed: (s, { key, code, message }) => {
@@ -435,6 +445,15 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
       if (code === 'moved' && s.preview.t !== 'idle' && s.preview.key === key) return refetch(done, message.replace(/ Preview again before saving\.$/, ''))
       return [{ type: 'state', state: { ...done, saveProblem: message } }, { type: 'draw' }]
     },
+    /** A file the share sheet refused for want of a fresh press waits for one. */
+    held: (s, { type: _, ...held }) => (s.preview.t === 'closed' ? [] : [{ type: 'state', state: { ...s, held } }, { type: 'draw' }]),
+    /** The press a held file waited for shares it, while the preview is still the one it was saved from. */
+    share: (s) => {
+      const held = s.held
+      if (!held || s.preview.t !== 'ready' || s.preview.key !== held.key) return []
+      return [{ type: 'state', state: { ...s, held: undefined } }, { type: 'download', ...held }, { type: 'draw' }]
+    },
+    shareFailed: (s, { message }) => (s.preview.t === 'closed' ? [] : [{ type: 'state', state: { ...s, saveProblem: message } }, { type: 'draw' }]),
   }
   return { handlers, settle, offered, travelling, assetsOf, loadsOf, onlineOf, leftOf, imageable, takesFiles, imaged, inTurns, parts, chosenTurns }
 }

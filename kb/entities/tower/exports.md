@@ -72,7 +72,8 @@ those turns there. Wide, the picker draws turns on the left, a live preview of e
 right, the format and **What travels** above it, the documents folded under it; narrower than 44rem it is two steps,
 the turns, then what travels, the documents, the preview, the format and Copy or Save over them. Its state is a [machine](ref:hub/extensions/exports/client/selection.ts#picker) run by the shared loop
 ([[machines]]): a change of selection rests, then asks the format's verb for a preview; a save asks again with the
-preview's seal and moment and downloads only what that answer holds. Under a chosen report or page it lists the
+preview's seal and moment and downloads only what that answer holds, or on a touch screen that shares files hands it
+to the share sheet ([[export-preview-save]]). Under a chosen report or page it lists the
 images or files the preview found, why each can't go along, and an **Include** toggle where the format takes them:
 on for a page whose files the export takes by default, off for a report until pressed.
 
