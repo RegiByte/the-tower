@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-18",
+  "reviewed": "2026-12-19",
   "refs": [
     "hub/extensions/drafts/client/drafts.ts",
     "hub/extensions/tower3d/renderer/src/layout.ts#corkFor",

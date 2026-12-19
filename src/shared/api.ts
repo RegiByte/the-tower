@@ -13,7 +13,7 @@ import type { Restored } from './launch.ts'
  * a read, a stream. The major moves, and the minor returns to 0, when a change breaks a renderer: a rename, a removal, a
  * changed meaning; the release's notes say why.
  */
-export const API_VERSION = '2.102'
+export const API_VERSION = '2.103'
 
 const id = z.string().min(1)
 
@@ -554,11 +554,76 @@ export const VERBS = {
   },
 }
 
+/** How long a summary's free text runs at most: the latest thing a worker said, and its tool's line. */
+export const SUMMARY_SAYS_CHARS = 160
+export const SUMMARY_TOOL_CHARS = 80
+
+const cardSummary = z
+  .object({
+    id,
+    callsign: z.string(),
+    status: z.string().describe("The card's `status`: any string, so a reader reads past one it doesn't know."),
+    live: z.boolean().describe('Its PTY runs.'),
+    waiting: z.boolean().describe('It waits on the user.'),
+    runtime: z.string(),
+    model: z.string().optional(),
+    context: z.number().optional().describe("The card's `context`, as the board carries it."),
+    costUsd: z.number().optional(),
+    checkout: z.string().describe("Its worktree's name, or `main`."),
+    tool: z.string().optional().describe(`The tool it runs or asks about, on one line of at most ${SUMMARY_TOOL_CHARS} characters.`),
+    says: z.string().optional().describe(`The latest thing it told the user in the current turn, on one line of at most ${SUMMARY_SAYS_CHARS} characters.`),
+  })
+  .describe("One card of a floor's present, as `GET /board/summary` gives it.")
+
+const floorSummary = z
+  .object({
+    id,
+    name: z.string(),
+    git: z.boolean().describe('Every dir of the floor reads as a git repo.'),
+    main: z
+      .object({ dirty: z.int(), ahead: z.int(), changed: z.int(), unread: z.int().describe('Main checkouts git could not read.') })
+      .optional()
+      .describe('Its main checkouts summed, once every dir was read (`floor.main`).'),
+    defaultBase: z.string().optional(),
+    worktrees: z.int(),
+    branches: z.int().describe('Kept branches.'),
+    archived: z.int().describe('Cards its archive holds, read at `GET /archive/<project>`.'),
+    collections: z.record(z.string(), z.int()).describe("Each of its collections' item count, by collection id."),
+    cards: z.array(cardSummary).describe('Its present, in board order.'),
+  })
+  .describe('One floor, as `GET /board/summary` gives it.')
+
+/**
+ * GET `/board/summary`: the board cut down to what says how the system stands, each string bounded, read once as JSON.
+ * The counts and health are the whole tower's; `floors` is one floor when the query names it.
+ */
+export const BOARD_SUMMARY = z.object({
+  v: z.string(),
+  served: z.object({ id: z.string(), version: z.string().nullable() }).describe('The code the tower started on.'),
+  hostUp: z.boolean(),
+  hostOutdated: z.boolean(),
+  termsUp: z.boolean(),
+  jobsUp: z.boolean(),
+  asks: z.int().describe("What extensions' folds ask of the user (`board.asks`)."),
+  waiting: z.int().describe('The waits on the user (`board.waiting`).'),
+  floors: z.array(floorSummary),
+})
+
+export type BoardSummary = z.infer<typeof BOARD_SUMMARY>
+export type FloorSummary = BoardSummary['floors'][number]
+export type CardSummary = FloorSummary['cards'][number]
+
+/** The reads whose reply the API declares as a schema, served at `/schema` as the read's `reply`. */
+export const READ_REPLIES = { 'board/summary': BOARD_SUMMARY }
+
 /**
  * The reads that take a query, GET `/<read>?<query>`: each query parsed by its schema, served at `/schema` beside the
  * verbs. Times are epoch ms.
  */
 export const QUERIES = {
+  'board/summary': z
+    .object({ project: id.optional().describe('Only this floor, `not_found` when the board has none of its id.') })
+    .describe('The board as a summary: the health, and each floor with its counts and compact cards (@since 2.103).'),
   'changes/<id>': z
     .object({
       scope: z
