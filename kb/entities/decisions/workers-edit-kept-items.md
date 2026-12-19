@@ -39,11 +39,12 @@ versions of one idea with nothing saying which was current.
 
 **Decision.**
 - Three commands on the mod's `tower` ([[agent-directory]]), on the worker's own floor:
-  `tower keep <collection> [file] [name <words>]` (a file, its extension the item's type, or markdown on stdin; the
+  `tower keep <collection> [file] [name <words>]` (a file, its extension the item's type, sent as its bytes so a binary
+  one is kept whole, or markdown on stdin; the
   item's id carries a slug of `name`, else of the file's base name or the markdown's title, [[collections]]; `tower
   keep` alone lists the floor's collections with what each is for), `tower kept [collection]` (alone, each
   collection's item count and its latest few; with a collection, every item: tag, title, age, size, keeper and file,
-  [[item-tags]]) and `tower read <tag|id>`.
+  [[item-tags]]) and `tower read <tag|id>`, which writes the item's bytes as the collection serves them.
 - `keep` creates the item with the renderer API's `collection/create` ([[collections]]), then calls the
   tower's `fact` verb, `{name: 'keep', value: {project, collection, id}}`, which logs `{hook_event_name: 'tower.keep',
   project, collection, id}` in the worker's own log, as `tower.show` goes ([[agent-show]]). Two acts: a link that

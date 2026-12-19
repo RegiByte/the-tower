@@ -94,14 +94,14 @@ export const CLI_VERBS = {
   keep: {
     of: 'worker',
     usage: 'keep [<collection> [file] [name <words>]]',
-    help: "a new item in one of the floor's collections, from a file or stdin (markdown), its id named by [name] or the file's base name or the markdown's title; no collection named, the floor's collections",
+    help: "a new item in one of the floor's collections, from a file (its bytes as they are) or stdin (markdown), its id named by [name] or the file's base name or the markdown's title; no collection named, the floor's collections",
   },
   kept: {
     of: 'worker',
     usage: 'kept [collection]',
     help: "the floor's collections with their item counts and latest items, or every item of one: tag, title, age, size, keeper and file",
   },
-  read: { of: 'worker', usage: 'read <tag|id>', help: "one item of the floor's collections, in full" },
+  read: { of: 'worker', usage: 'read <tag|id>', help: "one item of the floor's collections, in full: its bytes as the collection holds them" },
   own: {
     of: 'worker',
     usage: 'own <tag|id>',
