@@ -65,7 +65,8 @@ it, by observing the runtime rather than sleeping.
   when the prompt started ([[submit-at-prompt]]'s `heldSince`, which `submit/at-prompt` refuses on; `submit`
   types after what the composer holds), that nobody typed into since (the fold's count of typed input, the tower's
   own writes included), and that still has focus. [`clearComposer`](ref:hub/src/tower/dispatch.ts#clearComposer)
-  types one Backspace per character the tower typed, an image's path counted whole, and waits until the screen
+  presses nothing unless the screen draws the composer (keys would reach whatever covers it), then types one
+  Backspace per character the tower typed, an image's path counted whole, and waits until the screen
   draws the composer empty: Backspace deletes an `[Image #N]` in one press and does nothing in an empty composer,
   so presses past what it holds are harmless, and it neither interrupts a turn nor arms an exit. Once drawn empty,
   with Claude no longer reading a pasted file (the composer's `pasting`, the line under it reading `Pasting…`), the
@@ -73,7 +74,7 @@ it, by observing the runtime rather than sleeping.
   empty composer. Otherwise the message says what waits: the user's text with the tower's after it, the composer
   covered by a dialog, text Backspace didn't delete, or an image Claude still reads and may yet put in the composer
   (recorded: a file read after the clear lands as `[Image #N]`), in which case no fact is logged and the fold
-  keeps refusing `composer_holds` until the user clears it.
+  keeps refusing `composer_holds` until one Ctrl+C at the composer, which the message names.
 - [`pressSubmitOf`](ref:hub/src/tower/dispatch.ts#pressSubmitOf): after Enter on a prompt holding an image, the verb
   answers once the composer is drawn empty (Claude read the images again and took the prompt) or not drawn at all
   (the turn opened on a dialog), or after the same 15 s. Prompts to one session are typed one at a time ([`prompting`](ref:hub/src/tower/dispatch.ts#prompting)), so
