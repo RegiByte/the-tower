@@ -2232,6 +2232,10 @@
         "declaredLayout": {
           "since": "2.0"
         },
+        "dialogLabel": {
+          "since": "2.101",
+          "stability": "provisional"
+        },
         "displayed": {
           "since": "2.0",
           "stability": "provisional"

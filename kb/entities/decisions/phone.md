@@ -57,7 +57,8 @@ renderer off or replaces it as any other, and a whole renderer used every day st
   (`mountItemList` over the titles reads) whose document steps to its neighbours in the list
   ([`library.js`](ref:hub/extensions/phone/renderer/library.js)). The tabs hide inside a subject.
 - *Back closes what opened last.* Every screen stands on the shared history helper: each keeps its scroll, floor and
-  search on its entry, and each sheet, its own (the ask, a ⋯ menu, a confirm, the floors, the floors over the form)
+  search on its entry, and each sheet, its own (the ask, a ⋯ menu, a confirm, the floors, the floors over the form,
+  the view over the screen)
   and every `<tower-drawer>` a view opens on its screen (heard by its `opened` and `closed`), is an entry of its own,
   so Back and the OS gesture close it first and nothing else.
 - *A worker and a document.* A worker opened is marked seen through the inbox's `seen`; Done goes through its `done`,
@@ -67,6 +68,11 @@ renderer off or replaces it as any other, and a whole renderer used every day st
   view host; a location naming another view than that pick (an image of a document, `tower/image` on the document with
   the image's read) has a route of its own, `#v/<view>/<key>~<arg>`, so the image opens alone on its screen and Back
   returns to the document.
+- *A view over the screen.* Its `board.dialog` region is a tall sheet from the screen's foot, titled as the page's
+  dialog is (`dialogLabel`): display with a view the region offers on the subject, or on one it is of, opens it there,
+  as an extension's command opens its own place on screen (the exports picker). Its height follows the visual viewport,
+  so a field in it stays above the keyboard; a reload closes it, as on the page, and display of a screen closes it
+  first. `tower/settings` is hidden there: its tabs are regions the phone doesn't draw.
 - *An ask answered on the phone.* The library's form ([[ask-by-keys]]) answers it: at the foot of the worker's Brief,
   which the Brief brings, and in a sheet over the Inbox, which the phone runs with `answerIn`. The phone shows no
   terminal, so it names the worker's as one on the computer, where a wait only a terminal answers is answered.

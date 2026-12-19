@@ -1,4 +1,4 @@
-import type { Board } from '../bridge/board.ts'
+import type { Board, Card } from '../bridge/board.ts'
 import type { ExtensionViewEntry, Words } from './extensions.ts'
 import type { Renderer } from './model.ts'
 import type { Tower } from './shelf-page.ts'
@@ -632,6 +632,13 @@ export const openable = (p: Placing, subject: Subject, beside: readonly string[]
   const picked = pickView(p.board, offered, p.layout[p.main.id]?.order, subject)
   return offered.filter((v) => v !== picked && !beside.includes(v.id) && (type === undefined || fit(v.accepts, type) > 0))
 }
+
+/**
+ * The title of a region over the page (`board.dialog`) holding `view` on `subject`: the view's label, and on a worker
+ * its callsign after it, so a dialog about one worker names it ("Export HYPATIA-08"). @since 2.101
+ */
+export const dialogLabel = (view: View, subject: Subject): string =>
+  subject.kind === 'card' ? `${view.words.label} ${(subject.value as Card).callsign}` : view.words.label
 
 const segment = (part: string) => encodeURIComponent(part)
 
