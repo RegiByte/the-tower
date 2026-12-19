@@ -1282,8 +1282,11 @@ export const dispatch = defineResource({
       'shell/kill': ({ id }) => terms({ t: 'kill', id }),
       'job/start': ({ argv, cwd, env, label }, caller) => jobs({ t: 'start', argv, cwd, env, label, owner: ownerOf(caller) }),
       'job/cancel': ({ id }, caller) => jobs({ t: 'cancel', id, by: ownerOf(caller) }),
-      'collection/create': ({ project, collection, name, ext, content }) =>
-        inCollection(project, collection, () => ({ t: 'created', ...createItem(paths, project, collection, name, ext, content) })),
+      'collection/create': (input) =>
+        inCollection(input.project, input.collection, () => ({
+          t: 'created',
+          ...createItem(paths, input.project, input.collection, input.name, input.ext, 'data' in input ? Buffer.from(input.data, 'base64') : input.content),
+        })),
       'collection/write': ({ project, collection, id, content, modifiedAt }) => writeTo(project, collection, id, content, modifiedAt),
       'collection/restore': ({ project, collection, id, content }) =>
         inCollection(project, collection, () => {

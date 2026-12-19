@@ -63,7 +63,8 @@ primitives every renderer can reach.
   format is a view's business. A view fetches content (`collection/<project>/<collection>/<item>`, as text with
   `tower.text` whatever its type) and fetches again when `modifiedAt` changes. Undeclared directories stay off the
   board.
-- [[renderer-api]] verbs: `collection/create`, `collection/write` (names the version it edited and is `refused` once
+- [[renderer-api]] verbs: `collection/create` (its `content` text written as UTF-8, or, since 2.104, its `data`
+  base64 bytes written as they are, so an image is kept whole; never both), `collection/write` (names the version it edited and is `refused` once
   the file moved on, [[renderer-api-contract]]; an item that no longer exists is `not_found`, never recreated),
   `collection/delete`, `collection/restore` (an undo of a delete, claimed as a create claims a name, so it never
   overwrites, [[press-feedback]]), and `submit`.

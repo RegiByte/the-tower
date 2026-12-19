@@ -61,9 +61,9 @@ const start: Start = (ctx) => {
         const rung = (await next({ times: times * 2 })) as Rung
         return refused(rung) ? rung : { ...rung, trail: ['pulse', ...(rung.trail ?? [])] }
       },
-      'tower/collection/create': async (input: { name?: string; content: string }, next) => {
+      'tower/collection/create': async (input: { name?: string } & ({ content: string } | { data: string }), next) => {
         if (input.name === 'boom') throw new Error('a guard that breaks')
-        if (input.content.includes('secret')) return { t: 'error', code: 'refused', message: 'pulse keeps secrets out of collections' }
+        if ('content' in input && input.content.includes('secret')) return { t: 'error', code: 'refused', message: 'pulse keeps secrets out of collections' }
         return next(input)
       },
     },
