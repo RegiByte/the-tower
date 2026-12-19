@@ -20,6 +20,8 @@
  *                     Alt+, Shift+ before it (Meta+Backspace, Shift+Enter, Alt+ArrowLeft, Ctrl+c)
  *     --type <text>   type text into the focused element
  *     --drop <file>   drag a file from outside the browser and drop it where the pointer is (after --hover), as Finder would
+ *     --choose <file> pick this file in the next file chooser the page opens (a click on an `<input type=file>` or a button
+ *                     that clicks one), as the dialog would; several before the click pick several
  *
  *   npm run drive -- 'http://127.0.0.1:4399/r/tower3d/?board=busy&seed=1' \
  *     --eval 'tower3d.ready()' --eval 'tower3d.capture()' --eval 'tower3d.step(60).counts' --shot /tmp/busy.png
@@ -35,7 +37,7 @@ import { parseArgs } from 'node:util'
 
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
-const STEPS = ['eval', 'shot', 'wait', 'hover', 'wheel', 'down', 'up', 'key', 'type', 'drop'] as const
+const STEPS = ['eval', 'shot', 'wait', 'hover', 'wheel', 'down', 'up', 'key', 'type', 'drop', 'choose'] as const
 type Step = { kind: (typeof STEPS)[number]; value: string }
 
 function parse(argv: string[]) {
@@ -46,7 +48,7 @@ function parse(argv: string[]) {
     options: { size: { type: 'string', default: '1280x800' }, scheme: { type: 'string' }, motion: { type: 'string' }, touch: { type: 'boolean' }, throttle: { type: 'string' }, ...Object.fromEntries(STEPS.map((s) => [s, { type: 'string', multiple: true }])) },
   })
   const url = tokens.find((t) => t.kind === 'positional')?.value
-  if (!url) throw new Error('usage: npm run drive -- <url> [--size WxH] [--scheme light|dark] [--motion reduce] [--touch] [--throttle latencyMs,downKbps] [--eval js | --shot file | --wait ms | --hover css | --wheel dy | --down b | --up b | --key chord | --type text | --drop file]…')
+  if (!url) throw new Error('usage: npm run drive -- <url> [--size WxH] [--scheme light|dark] [--motion reduce] [--touch] [--throttle latencyMs,downKbps] [--eval js | --shot file | --wait ms | --hover css | --wheel dy | --down b | --up b | --key chord | --type text | --drop file | --choose file]…')
   const steps: Step[] = tokens.flatMap((t) => (t.kind === 'option' && (STEPS as readonly string[]).includes(t.name) ? [{ kind: t.name as Step['kind'], value: t.value! }] : []))
   const [width, height] = values.size.split('x').map(Number)
   return { url, steps, width, height, scheme: values.scheme, motion: values.motion, touch: values.touch === true, throttle: values.throttle === undefined ? undefined : throttleOf(values.throttle) }
@@ -170,6 +172,8 @@ export type Page = {
   type(text: string): Promise<void>
   /** A file from outside the browser dragged in and dropped at the pointer. */
   drop(file: string): Promise<void>
+  /** A file the next file chooser the page opens picks, beside any chosen before it. */
+  choose(file: string): Promise<void>
   /** Every page error, unhandled rejection and console error so far, as printed. */
   errors: string[]
   /** The url of every request the page has sent, in the order it sent them, each added when sent, not when answered. */
@@ -204,6 +208,8 @@ export async function withPage<T>(url: string, { width = 1280, height = 800, sca
     await cdp.send('Runtime.enable')
     await cdp.send('Log.enable')
     await cdp.send('Page.enable')
+    const chosen: string[] = []
+    cdp.on('Page.fileChooserOpened', ({ backendNodeId }) => void cdp.send('DOM.setFileInputFiles', { files: chosen.splice(0), backendNodeId }))
     await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false })
     const features = [scheme && { name: 'prefers-color-scheme', value: scheme }, motion && { name: 'prefers-reduced-motion', value: motion }].filter(Boolean)
     if (features.length) await cdp.send('Emulation.setEmulatedMedia', { features })
@@ -267,6 +273,10 @@ export async function withPage<T>(url: string, { width = 1280, height = 800, sca
         const data = { items: [], files: [path.resolve(file)], dragOperationsMask: 1 }
         for (const type of ['dragEnter', 'dragOver', 'drop']) await cdp.send('Input.dispatchDragEvent', { type, ...pointer, data })
       },
+      async choose(file) {
+        if (!chosen.length) await cdp.send('Page.setInterceptFileChooserDialog', { enabled: true })
+        chosen.push(path.resolve(file))
+      },
     })
     cdp.close()
     return result
@@ -289,6 +299,7 @@ async function main() {
       if (step.kind === 'key') await page.key(step.value)
       if (step.kind === 'type') await page.type(step.value)
       if (step.kind === 'drop') await page.drop(step.value)
+      if (step.kind === 'choose') await page.choose(step.value)
       if (step.kind === 'hover') {
         const at = (await page.eval(`(() => { const r = document.querySelector(${JSON.stringify(step.value)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()`)) as [number, number]
         await page.mouse(...at)
