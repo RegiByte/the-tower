@@ -1,6 +1,6 @@
 {
   "id": "exports",
-  "version": "1.11",
+  "version": "1.12",
   "title": "Session exports",
   "description": "Choose turns from a worker's Brief and export them as Markdown, as one self-contained HTML file, or as a ZIP of the Markdown and the images and files it carries.",
   "requires": { "tower": "2.97" },
@@ -12,6 +12,15 @@
       "export": "openPicker",
       "on": ["card", "conversation", "said"],
       "words": { "label": "Export", "hint": "Select turns to copy or save as Markdown, HTML or a ZIP" }
+    }
+  },
+  "views": {
+    "picker": {
+      "module": "picker.js",
+      "export": "mount",
+      "on": ["card"],
+      "scales": ["dialog"],
+      "words": { "label": "Export", "hint": "the worker's turns to choose from, what travels, a preview, then Copy or Save" }
     }
   },
   "verbs": {

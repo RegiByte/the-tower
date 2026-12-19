@@ -5,7 +5,7 @@
   "summary": "A bundled extension that writes a chosen slice of a worker's Brief, with the files it showed and any kept items chosen, as Markdown, one self-contained HTML file or a ZIP, previewed before it is saved and sealed so the saved file is the one previewed.",
   "in": "tower-core",
   "reviewed": "2026-12-18",
-  "refs": ["hub/extensions/exports/extension.json", "hub/extensions/exports/server.ts#start", "hub/extensions/exports/server.ts#projection", "hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#headOf", "hub/extensions/exports/assets.ts#realInside", "hub/extensions/exports/server.ts#keptNamed", "hub/extensions/exports/server.ts#readOf", "hub/extensions/exports/files.ts#keptDocumentOf", "hub/docs/usage.md#L168-L366"],
+  "refs": ["hub/extensions/exports/extension.json", "hub/extensions/exports/server.ts#start", "hub/extensions/exports/server.ts#projection", "hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/picker.ts#mount", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#headOf", "hub/extensions/exports/assets.ts#realInside", "hub/extensions/exports/server.ts#keptNamed", "hub/extensions/exports/server.ts#readOf", "hub/extensions/exports/files.ts#keptDocumentOf", "hub/docs/usage.md#L168-L366"],
   "links": [
     { "to": "tower-server", "verb": "calls", "carries": "through its server's call context: the worker's conversations, the titles, sizes and times of the files it showed, those files' text or bytes through its showings, the board's kept items, their titles and their text or bytes through the collection read, and the config's user name" }
   ]
@@ -64,9 +64,13 @@ chooses one from a floor's collections, the worker's floor first, from the board
 
 ## The picker
 
-The Export command opens [the picker](ref:hub/extensions/exports/client/picker.ts#openPicker): turns on the left, a
-live preview of exactly what will be written on the right, the format and **What travels** above it, the documents
-folded under it. Its state is a [machine](ref:hub/extensions/exports/client/selection.ts#picker) run by the shared loop
+The Export command ([openPicker](ref:hub/extensions/exports/client/picker.ts#openPicker)) reads the worker's turns,
+says where it was pressed when a turn can't be found, and displays [the picker](ref:hub/extensions/exports/client/picker.ts#mount),
+the view `exports/picker`, on the worker over the page, with the conversation's or the turn's turns chosen first
+([[ui-model]]'s dialog region: the page's dialog, the phone's tall sheet). Pressed again while it is open, it chooses
+those turns there. Wide, the picker draws turns on the left, a live preview of exactly what will be written on the
+right, the format and **What travels** above it, the documents folded under it; narrower than 44rem it is two steps,
+the turns, then what travels, the documents, the preview, the format and Copy or Save over them. Its state is a [machine](ref:hub/extensions/exports/client/selection.ts#picker) run by the shared loop
 ([[machines]]): a change of selection rests, then asks the format's verb for a preview; a save asks again with the
 preview's seal and moment and downloads only what that answer holds. Under a chosen report or page it lists the
 images or files the preview found, why each can't go along, and an **Include** toggle where the format takes them:

@@ -1,15 +1,14 @@
 import '/lib-ui/choice.js'
 import '/lib-ui/combobox.js'
-import '/lib-ui/dialog.js'
 import '/lib-ui/listbox.js'
 import '/lib-ui/menu.js'
-import type { Board } from '/lib/board.js'
+import type { Board, Subject } from '/lib/board.js'
 import type { Tower } from '/lib/client.js'
 import { palettes, type } from '/lib/design.js'
 import { choiceHtml, comboboxHtml, listboxHtml, type ComboboxOption, type ListboxEntry } from '/lib/elements.js'
 import { mediaTypeOf } from '/lib/files.js'
 import { loop, timers } from '/lib/machine.js'
-import { copyText, ICON, morphPanel } from '/lib/view.js'
+import { copyText, ICON, morphPanel, type CommandKit, type Mount } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import type { rowsOf } from '../history.ts'
 import { keptName, picker, runsOf, tally, PARTS, type Asset, type Assets, type Bundle, type Load, type Loads, type Online, type Left, type BundleRequest, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
@@ -56,6 +55,9 @@ const zipQuery = (input: BundleRequest & { seal?: string; at: number }) =>
 
 /** A ZIP preview's contents, said before Save: its text, how many files go with it, and the archive's size. */
 const contentsOf = (bundle: Bundle) => `session.md and ${plural(bundle.files.length - 1, 'file')} · ${sizeOf(bundle.size)}`
+
+/** Whether the viewer chooses with a finger, where no Shift key makes a run. */
+const TOUCH = matchMedia('(pointer: coarse)').matches
 
 /** Where `tower.store` keeps the format the viewer last chose, which the picker opens in. */
 const FORMAT_KEY = 'exports.format'
@@ -184,6 +186,7 @@ const style = `
   & .bar { display: none; }
   & .problem:empty { display: none; }
   & .problem { color: var(--broken-text); }
+  & > .none { margin: 0; color: var(--muted); }
 }
 @container export-picker (width < 44rem) {
   .export-picker {
@@ -465,20 +468,44 @@ const initial = (target: Target, rows: Rows) => {
   return rows.filter((r) => r.conversation === target.value.conversation && r.startedAt === target.value.startedAt)
 }
 
-export async function openPicker({ tower, target }: { tower: Tower; target: Target }) {
+/** A worker's turns, as `exports/turns` lists them. */
+const readTurns = (tower: Tower, session: string) => tower.call('exports/turns' as never, { session } as never) as Promise<Index>
+
+/** What the picker opens with: `picked`, the numbers of the turns chosen first. */
+type Options = { picked?: number[] }
+
+/**
+ * `exports/export`, on a worker, a conversation or a turn: the picker (`exports/picker`) over the page on the worker, its
+ * turns read first so a turn it can't find is said where Export was pressed. The turns chosen first: none on a worker,
+ * since a slice is picked from it, else the conversation's or the turn's.
+ */
+export async function openPicker({ tower, target, kit }: { tower: Tower; target: Target; kit: CommandKit }) {
   const id = target.kind === 'card' ? target.value.id : target.value.card
-  const index = await tower.call('exports/turns' as never, { session: id } as never) as Index
-  const { rows, session, digest } = index
+  const { rows } = await readTurns(tower, id)
   const chosen = initial(target, rows)
   if (target.kind === 'said' && !chosen.length) throw new Error('This turn is outside this worker’s history. For a turn inherited by a fork, open Export on the original worker.')
   if (target.kind === 'said' && chosen.length > 1) throw new Error('Several turns share this timestamp. Choose Export from the worker to select one manually.')
   if (!rows.length) throw new Error('This worker has no saved turns to export.')
-  const remembered = await tower.store.get(FORMAT_KEY)
-  const dialog = document.createElement('tower-dialog')
-  dialog.setAttribute('label', 'Export ' + index.callsign)
-  document.body.append(dialog)
-  const root = dialog.body
+  kit.display(`card:${id}`, { view: 'exports/picker', options: { picked: chosen.map((r) => r.n) } satisfies Options })
+}
+
+/**
+ * `exports/picker`, on a worker, over the page: its turns to choose from, what travels, the preview and the format, then
+ * Copy or Save. Its options name the turns chosen first, and choose them again when handed while it is open.
+ */
+export const mount: Mount = async (host, { tower, board: first, subject, options }) => {
+  const index = await readTurns(tower, (subject.value as { id: string }).id)
+  const { rows, session, digest } = index
+  const root = host.appendChild(document.createElement('div'))
   root.className = 'export-picker'
+  if (!rows.length) {
+    root.innerHTML = `<style>${style}</style><p class="none">This worker has no saved turns to export.</p>`
+    return { update() {}, close: () => root.remove() }
+  }
+  /** The turns `options` names that the worker has. */
+  const pickedIn = (o: Record<string, unknown>) => rows.filter((r) => (o as Options).picked?.includes(r.n))
+  const chosen = pickedIn(options)
+  const remembered = await tower.store.get(FORMAT_KEY)
   root.innerHTML = html(index)
   const $ = <T extends Element = HTMLElement>(selector: string) => root.querySelector<T>(selector)!
   const button = (name: string) => $<HTMLButtonElement>(`button[name="${name}"]`)
@@ -545,7 +572,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   frame.addEventListener('load', () => keepLinksIn(frame.contentDocument!))
 
   function draw() {
-    if (!dialog.isConnected) return
+    if (!root.isConnected) return
     const state = machine.state()
     const { selection, preview } = state
     const counts = tally(steps.chosenTurns(state))
@@ -559,7 +586,7 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
     button('clear').disabled = !selection.picked.size
     $('.runs').innerHTML = selection.picked.size
       ? runsOf(selection.picked).map((run) => runHtml(run, rows)).join('') + '<button type="button" class="more" name="more"></button>'
-      : '<span class="hint">Press a turn to choose it · Shift or Select range for a run</span>'
+      : `<span class="hint">${TOUCH ? 'Tap a turn to choose it · Select range for a run' : 'Press a turn to choose it · Shift or Select range for a run'}</span>`
     fitRuns()
     morphPanel($('.travel'), '<h3>What travels</h3>' + PARTS.map((key) => {
       const count = counts[key]
@@ -705,20 +732,19 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
    * The chooser of a kept item from anywhere in the tower: a floor, the worker's at first, then one of its items, which
    * joins the documents chosen. The board it lists is the one the page has now; titles are read per floor as it opens.
    */
-  let board: Board | undefined
-  const offBoard = tower.subscribe((b) => { board = b })
+  let board: Board = first
   const adding = $('.adding')
   const titles = new Map<string, string>()
   let floor: string | undefined
   const drawChooser = () => {
-    if (!board || adding.hidden) return
+    if (adding.hidden) return
     floor ??= board.floors.find((f) => f.cards.some((c) => c.id === session))?.id ?? board.floors[0]?.id ?? TOWER_WIDE
     const options = keptOptions(board, floor, titles)
     adding.innerHTML = choiceHtml({ label: 'Floor', value: floor, options: floorsOf(board) }) +
       comboboxHtml({ place: 'export', name: 'kept', label: 'Kept item', placeholder: 'Find a kept item…', empty: options.length ? 'No kept item matches' : 'Nothing is kept here', options })
   }
   const readTitles = async (on: string) => {
-    const collections = on === TOWER_WIDE ? board!.collections : board!.floors.find((f) => f.id === on)?.collections ?? []
+    const collections = on === TOWER_WIDE ? board.collections : board.floors.find((f) => f.id === on)?.collections ?? []
     await Promise.all(collections.filter((c) => c.items.length).map(async (c) => {
       const list = await tower.get(`titles/collection/${on}/${c.id}` as 'titles/collection/<project>/<collection>')
       for (const h of list) titles.set(keptName({ project: on, collection: c.id, id: h.id }), h.title)
@@ -849,32 +875,38 @@ export async function openPicker({ tower, target }: { tower: Tower; target: Targ
   const looks = [tower.prefs.on(relook), tower.onScheme(relook), tower.onThemes(relook)]
   refusal.onclick = (e) => (e.target as Element).closest('[name="retry"]') && machine.dispatch({ type: 'retry' })
 
-  dialog.onkeydown = (e) => e.stopPropagation()
-  dialog.addEventListener('openchange', (e) => {
-    const { value, reason } = (e as CustomEvent<{ value: boolean; reason: string }>).detail
-    // The menu inside fires its own openchange, which bubbles here.
-    if (value || e.target !== dialog) return
-    if (reason === 'escape-key' && machine.state().selection.through) {
-      e.preventDefault()
-      machine.dispatch({ type: 'through' })
-      return
-    }
-    if (reason === 'escape-key' && root.hasAttribute('data-sheet')) {
-      e.preventDefault()
-      closeSheet()
-      return
-    }
-    machine.dispatch({ type: 'closed' })
-    offBoard()
-    fitting.disconnect()
-    for (const off of looks) off()
-    if (frame.src) URL.revokeObjectURL(frame.src)
-    dialog.open = false
-    dialog.remove()
+  /**
+   * Escape leaves a range waiting for its end, then the preview's step on a narrow screen, before it reaches the region
+   * the picker is in, which closes it.
+   */
+  root.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented) return
+    if (machine.state().selection.through) machine.dispatch({ type: 'through' })
+    else if (root.hasAttribute('data-sheet')) closeSheet()
+    else return
+    e.preventDefault()
   })
   relook()
   machine.dispatch({ type: 'opened' })
-  dialog.open = true
   const start = chosen[0] ?? rows.at(-1)!
   requestAnimationFrame(() => list.reveal(String(start.n)))
+  return {
+    update(next: Board, _: Subject) {
+      board = next
+    },
+    /** Chooses the turns `next` names, as a press of Export on a conversation or a turn while the picker is open. */
+    options(next: Record<string, unknown>) {
+      const picked = pickedIn(next)
+      if (!picked.length) return
+      machine.dispatch({ type: 'replace', picked: new Set(picked.map((r) => r.n)) })
+      list.reveal(String(picked[0].n))
+    },
+    close() {
+      machine.dispatch({ type: 'closed' })
+      fitting.disconnect()
+      for (const off of looks) off()
+      if (frame.src) URL.revokeObjectURL(frame.src)
+      root.remove()
+    },
+  }
 }
