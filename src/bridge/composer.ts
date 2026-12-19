@@ -27,9 +27,16 @@ const CTRL_C = '\x03'
 const fillsComposer = (input: string) => isTyped(input) && input !== ESC && input !== ENTER && input !== SHIFT_TAB
 
 /**
+ * The fact the tower appends once it has deleted what it typed into a composer and seen the composer drawn empty, with
+ * no pasted file still being read: a prompt whose image the runtime didn't take (`not_attached`).
+ */
+export const COMPOSER_CLEARED = 'tower.composer-cleared'
+
+/**
  * When the composer may have started holding text, until something empties it: typed input while it has focus, or an
  * Esc before Claude streamed anything, which puts the turn's prompt back in it. A prompt or command submitted from the
- * composer empties it, as do Ctrl+C typed at it and a new conversation; a compaction keeps what it held. `status` is the session's before
+ * composer empties it, as do Ctrl+C typed at it, a new conversation and the tower's `tower.composer-cleared`; a
+ * compaction keeps what it held. `status` is the session's before
  * the event; `streamed`, whether the main loop's current turn has stepped or called a tool.
  */
 export const heldAfter = (heldSince: number | undefined, status: Status, streamed: boolean, event: NormalEvent): number | undefined => {
@@ -45,6 +52,7 @@ export const heldAfter = (heldSince: number | undefined, status: Status, streame
     case 'command':
       return happening.origin === 'composer' ? undefined : heldSince
     case 'conversation.entered':
+    case COMPOSER_CLEARED:
       return undefined
     case 'turn.ended':
       return happening.reason === 'aborted' && !happening.answer && !streamed ? (heldSince ?? event[0]) : heldSince

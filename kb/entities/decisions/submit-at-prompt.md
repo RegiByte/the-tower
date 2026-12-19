@@ -10,6 +10,7 @@
   "refs": [
     "hub/src/bridge/composer.ts",
     "hub/src/bridge/composer.ts#heldAfter",
+    "hub/src/bridge/composer.ts#COMPOSER_CLEARED",
     "hub/src/bridge/composer.ts#promptRefusal",
     "hub/src/bridge/composer.ts#isPlain",
     "hub/src/bridge/composer.ts#AT_PROMPT",
@@ -51,8 +52,9 @@ always submitting.
   ([`AT_COMPOSER`](ref:hub/src/bridge/composer.ts#AT_COMPOSER)), but not a bare Esc, Enter or Shift+Tab; and an Esc before Claude
   streamed anything, a main-loop `turn.complete` aborted with no answer and no step or call in the turn, which puts the
   prompt back in the composer ([recorded](ref:hub/test/fixtures/escaped-prompt.jsonl)). A `prompt.submit` or
-  `command.run` from the composer, Ctrl+C typed at it ([recorded](ref:hub/test/fixtures/composer-typed.jsonl)), or a
-  new conversation, empties it; a compaction keeps it. Keys answering a
+  `command.run` from the composer, Ctrl+C typed at it ([recorded](ref:hub/test/fixtures/composer-typed.jsonl)), a
+  new conversation, or the tower's `tower.composer-cleared` once it deleted a prompt it couldn't finish
+  ([[prompt-images]]), empties it; a compaction keeps it. Keys answering a
   permission dialog or the trust screen are typed while the composer has no focus, and fill nothing.
 - At its prompt is [`AT_PROMPT`](ref:hub/src/bridge/composer.ts#AT_PROMPT): idle, done, failed or watching.
   [`promptRefusal`](ref:hub/src/bridge/composer.ts#promptRefusal) says `not_at_prompt` outside it, `composer_holds`

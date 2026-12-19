@@ -142,10 +142,11 @@ export type ToolFormat = {
 }
 
 /**
- * A composer as its screen draws it: its text, rows joined with nothing between, and the highest number of the image
- * attachments it shows (0 for none), which grows with each image the runtime takes, whatever scrolled out of view.
+ * A composer as its screen draws it: its text, rows joined with nothing between, the highest number of the image
+ * attachments it shows (0 for none), which grows with each image the runtime takes, whatever scrolled out of view,
+ * and whether the runtime still reads a pasted file, which it puts at the caret once read.
  */
-export type Composer = { text: string; image: number }
+export type Composer = { text: string; image: number; pasting: boolean }
 
 /** A runtime's composer read off its screen, `undefined` where the screen doesn't draw it. */
 export type ComposerRead = (grid: ScreenGrid) => Composer | undefined

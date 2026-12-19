@@ -12,7 +12,7 @@ import { archiveLog, archiveStream, monthPath } from '../archive.ts'
 import { firstAskOf, occupantsOf, placedOn, type TidyPlan } from '../bridge/board.ts'
 import type { Occupant } from '../bridge/worktrees.ts'
 import { carriesOn, chainsOf, continues, heldBy, heldCallsigns, lineage, resumeName, runsAs } from '../bridge/chains.ts'
-import { AT_COMPOSER, isPlain, promptRefusal } from '../bridge/composer.ts'
+import { AT_COMPOSER, COMPOSER_CLEARED, isPlain, promptRefusal } from '../bridge/composer.ts'
 import { HIRED, KEYED_BY, KILLED_BY, leavesNow, LET_GO, PROMPTED_BY, type Facts, type Session } from '../bridge/facts.ts'
 import { towerFact, type ComposerRead } from '../bridge/events.ts'
 import { hireSettled } from './hires.ts'
@@ -306,30 +306,94 @@ export const dispatch = defineResource({
 
     const occurrences = (text: string, part: string) => text.split(part).length - 1
 
+    const composerOn = async (id: string, read: ComposerRead) => {
+      const grid = await screens.grid(id)
+      return grid ? read(grid) : undefined
+    }
+
+    /** Why an image wasn't seen taken: its composer wasn't drawn before the paste, or the runtime didn't take it in time. */
+    type Untaken = { t: 'undrawn' } | { t: 'untaken' }
+
     /**
      * Pastes an image's path alone, then waits until the session's composer shows an image numbered past any before it, or
      * the path once more as text, which the runtime keeps when it can't read the file as an image. Keys typed before
      * then would land ahead of the image, and Enter would submit the prompt without it. `typedAsText` counts the path
      * in the prompt's text typed before it, which the screen may not have drawn yet when the wait starts.
      */
-    const attachImage = async (id: string, file: string, typedAsText: number, read: ComposerRead, which: string): Promise<Answer> => {
-      const composer = async () => {
-        const grid = await screens.grid(id)
-        return grid && read(grid)
-      }
-      const unsent = 'the prompt was not sent, and what was typed of it waits in its composer: finish it in its terminal, or clear it there with Ctrl+C'
-      const before = await composer()
-      if (!before) return apiError('not_attached', `${nameOf(id)}'s composer isn't on its screen, so the tower can't see it take ${which}: ${unsent}`)
+    const attachImage = async (id: string, file: string, typedAsText: number, read: ComposerRead): Promise<Answer | Untaken> => {
+      const before = await composerOn(id, read)
+      if (!before) return { t: 'undrawn' }
       const asText = Math.max(occurrences(before.text, file), typedAsText)
       const pasted = await host({ t: 'write', id, data: imagePaste(file) })
       if (pasted.t === 'error') return pasted
       const until = Date.now() + ATTACH_TIMEOUT_MS
       for (;;) {
-        const now = await composer()
+        const now = await composerOn(id, read)
         if (now && (now.image > before.image || occurrences(now.text, file) > asText)) return OK
-        if (Date.now() > until) return apiError('not_attached', `${nameOf(id)} did not take ${which} within ${ATTACH_TIMEOUT_MS / 1000} s: ${unsent}`)
+        if (Date.now() > until) return { t: 'untaken' }
         await new Promise((resolve) => setTimeout(resolve, ATTACH_POLL_MS))
       }
+    }
+
+    /** Backspace deletes the character or attachment before the caret, and nothing in an empty composer. */
+    const BACKSPACE = '\x7f'
+
+    /** How long a composer may take to be drawn empty once the Backspaces that clear it are typed. */
+    const CLEAR_TIMEOUT_MS = 5_000
+
+    /**
+     * Backspaces enough to delete what `pieces` typed into a composer: a press per character, an image's path counted
+     * whole, which the runtime may have kept as text or made one attachment.
+     */
+    const clearingPresses = (pieces: PromptPiece[]) => pieces.reduce((n, piece) => n + [...(piece.t === 'text' ? piece.text : piece.path)].length, 0)
+
+    /** How clearing a composer ended: drawn empty, with a pasted file still being read or not; still holding text; not drawn. */
+    type Cleared = { t: 'cleared'; pasting: boolean } | { t: 'held'; text: string } | { t: 'undrawn' }
+
+    /**
+     * Types `presses` Backspaces into an empty composer the tower typed into, then waits until its screen draws it empty.
+     * More presses than it holds land on an empty composer and do nothing. Backspace neither interrupts a turn nor, as
+     * Ctrl+C does on an empty composer, arms the runtime's exit.
+     */
+    const clearComposer = async (id: string, read: ComposerRead, presses: number): Promise<Cleared | ApiError> => {
+      const pressed = await host({ t: 'write', id, data: BACKSPACE.repeat(presses) })
+      if (isApiError(pressed)) return pressed
+      const until = Date.now() + CLEAR_TIMEOUT_MS
+      for (;;) {
+        const now = await composerOn(id, read)
+        if (now?.text === '') return { t: 'cleared', pasting: now.pasting }
+        if (Date.now() > until) return now ? { t: 'held', text: now.text } : { t: 'undrawn' }
+        await new Promise((resolve) => setTimeout(resolve, ATTACH_POLL_MS))
+      }
+    }
+
+    /** The end of a composer's text, short enough for a message. */
+    const tailOf = (text: string) => (text.length > 60 ? `…${text.slice(-60)}` : text)
+
+    /**
+     * Answers a prompt whose image wasn't seen taken, `why`, after clearing what the tower typed of it, `typed`. It
+     * clears only a composer the fold read as empty when the prompt started (`heldSince`, on which `submit/at-prompt`
+     * refuses), that nobody typed into since, and that still has focus; else, and when clearing fails, the message says
+     * what waits there for the user to clear. Once the composer is drawn empty with no pasted file still being read, the
+     * tower logs `tower.composer-cleared`, so the fold reads it empty again and a prompt sent next starts clean.
+     */
+    const unsentPrompt = async (id: string, read: ComposerRead, start: Facts, typed: PromptPiece[], why: string): Promise<Answer> => {
+      const unsent = (what: string) => apiError('not_attached', `${why}: the prompt was not sent, and ${what}`)
+      const byHand = 'clear it in its terminal with Ctrl+C'
+      if (!typed.length) return unsent('nothing of it was typed')
+      if (start.heldSince !== undefined) return unsent('what the tower typed of it waits in its composer, after the text the composer held already: delete it there')
+      const writes = start.typed + writesOf(typed)
+      await system.until(() => system.session(id)!.facts.typed >= writes, TRACK_TIMEOUT_MS)
+      const now = system.session(id)!.facts
+      if (now.typed > writes) return unsent(`someone typed into its terminal meanwhile, so the tower left what it typed in its composer: ${byHand}`)
+      if (!AT_COMPOSER.has(now.state.status)) return unsent(`what the tower typed waits in its composer, which ${nameOf(id)}'s screen now covers: ${byHand} once it is back`)
+      const cleared = await clearComposer(id, read, clearingPresses(typed))
+      if (cleared.t === 'error') return cleared
+      if (cleared.t === 'undrawn') return unsent(`its composer is no longer on its screen, so the tower couldn't see it clear what it typed: ${byHand}`)
+      if (cleared.t === 'held') return unsent(`the tower couldn't clear what it typed: its composer still reads "${tailOf(cleared.text)}": ${byHand}`)
+      if (cleared.pasting) return unsent(`the tower cleared what it typed, but ${nameOf(id)} still reads a pasted image, which it may yet put in its composer: if it appears, ${byHand}`)
+      const logged = hostRefused('log that it cleared a composer') ?? (await host({ t: 'fact', id, fact: towerFact(COMPOSER_CLEARED) }))
+      return logged.t === 'error' ? logged : unsent('the tower cleared what it typed of it from its composer')
     }
 
     /** A prompt cut into what is typed: text, and the image paths the runtime takes as attachments (`promptPieces`). */
@@ -357,21 +421,29 @@ export const dispatch = defineResource({
       }
     }
 
-    /** Types a prompt's pieces in order, each image taken by the runtime before anything after it is typed. */
+    /**
+     * Types a prompt's pieces in order, each image taken by the runtime before anything after it is typed. A prompt whose
+     * image isn't seen taken is not finished, and what the tower typed of it is cleared where it can be (`unsentPrompt`).
+     */
     const typePrompt = async (id: string, pieces: PromptPiece[]): Promise<Answer> => {
       const read = composerOf(system.session(id)!.header)
+      const start = system.session(id)!.facts
       const images = pieces.filter((piece) => piece.t === 'image').length
+      const typed: PromptPiece[] = []
       let n = 0
       let typedText = ''
       for (const piece of pieces) {
         if (piece.t === 'text') typedText += piece.text
         else n++
         const which = images === 1 ? 'the image' : `image ${n} of ${images}`
-        const typed =
+        const done =
           piece.t === 'text' ? await daemon(() => typeText(paths, id, piece.text))
-          : read ? await attachImage(id, piece.path, occurrences(typedText, piece.path), read, which)
+          : read ? await attachImage(id, piece.path, occurrences(typedText, piece.path), read)
           : await host({ t: 'write', id, data: imagePaste(piece.path) })
-        if (typed.t === 'error') return typed
+        if (read && done.t === 'undrawn') return unsentPrompt(id, read, start, typed, `${nameOf(id)}'s composer isn't on its screen, so the tower can't see it take ${which}`)
+        if (read && done.t === 'untaken') return unsentPrompt(id, read, start, [...typed, piece], `${nameOf(id)} did not take ${which} within ${ATTACH_TIMEOUT_MS / 1000} s`)
+        if (done.t === 'error') return done
+        typed.push(piece)
       }
       return OK
     }
