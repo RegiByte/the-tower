@@ -351,11 +351,13 @@ export const dispatch = defineResource({
     type Cleared = { t: 'cleared'; pasting: boolean } | { t: 'held'; text: string } | { t: 'undrawn' }
 
     /**
-     * Types `presses` Backspaces into an empty composer the tower typed into, then waits until its screen draws it empty.
-     * More presses than it holds land on an empty composer and do nothing. Backspace neither interrupts a turn nor, as
-     * Ctrl+C does on an empty composer, arms the runtime's exit.
+     * Types `presses` Backspaces into a composer that held nothing before the tower typed into it, once its screen draws
+     * it, then waits until the screen draws it empty. Nothing is pressed while the composer isn't drawn, where the keys
+     * would reach whatever covers it. More presses than it holds land on an empty composer and do nothing. Backspace
+     * neither interrupts a turn nor, as Ctrl+C does on an empty composer, arms the runtime's exit.
      */
     const clearComposer = async (id: string, read: ComposerRead, presses: number): Promise<Cleared | ApiError> => {
+      if (!(await composerOn(id, read))) return { t: 'undrawn' }
       const pressed = await host({ t: 'write', id, data: BACKSPACE.repeat(presses) })
       if (isApiError(pressed)) return pressed
       const until = Date.now() + CLEAR_TIMEOUT_MS
@@ -389,9 +391,12 @@ export const dispatch = defineResource({
       if (!AT_COMPOSER.has(now.state.status)) return unsent(`what the tower typed waits in its composer, which ${nameOf(id)}'s screen now covers: ${byHand} once it is back`)
       const cleared = await clearComposer(id, read, clearingPresses(typed))
       if (cleared.t === 'error') return cleared
-      if (cleared.t === 'undrawn') return unsent(`its composer is no longer on its screen, so the tower couldn't see it clear what it typed: ${byHand}`)
+      if (cleared.t === 'undrawn') return unsent(`its composer isn't on its screen, so the tower left what it typed there: ${byHand} once it is back`)
       if (cleared.t === 'held') return unsent(`the tower couldn't clear what it typed: its composer still reads "${tailOf(cleared.text)}": ${byHand}`)
-      if (cleared.pasting) return unsent(`the tower cleared what it typed, but ${nameOf(id)} still reads a pasted image, which it may yet put in its composer: if it appears, ${byHand}`)
+      if (cleared.pasting)
+        return unsent(
+          `the tower cleared what it typed, but ${nameOf(id)} still reads a pasted image, which it may yet put in its composer. Until Ctrl+C is pressed once at it, in its terminal, the tower reads the composer as holding text and refuses to type a prompt into it (a second Ctrl+C on an empty composer exits)`,
+        )
       const logged = hostRefused('log that it cleared a composer') ?? (await host({ t: 'fact', id, fact: towerFact(COMPOSER_CLEARED) }))
       return logged.t === 'error' ? logged : unsent('the tower cleared what it typed of it from its composer')
     }
