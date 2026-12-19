@@ -63,7 +63,8 @@ always submitting.
   nobody else typed, a worker's prompt named in the log just before it ([[worker-prompts]]), so text left unsent
   names nobody; otherwise it answers `moved` ([`movedWhileTyped`](ref:hub/src/tower/dispatch.ts#movedWhileTyped))
   and the text waits, visible, in the composer, which then reads `composer_holds`.
-- [`isPlain`](ref:hub/src/bridge/composer.ts#isPlain) is checked first, on the text alone: Claude's composer leaves
+- [`isPlain`](ref:hub/src/bridge/composer.ts#isPlain) is checked first, on the text the prompt opens with (a prompt
+  opening with an attached image opens with no text, so it is plain, [[prompt-images]]): Claude's composer leaves
   plain-prompt mode on a leading `/` (a command, opening a panel that takes keys while no status moves) and `!` (the
   rest runs as a shell command, likewise unseen by the status, and the composer then reads `composer_holds`), even
   after whitespace. The verb refuses them `not_plain`, its message naming the worker's terminal as the place to run
