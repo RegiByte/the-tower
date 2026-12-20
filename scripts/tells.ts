@@ -6,7 +6,13 @@
  * - a side border (`border-left`, `-right`, `-inline-start`, `-inline-end`, or their `-width`) wider than 2px, or as
  *   wide as a variable says, or 2px in anything but `--line` or `--line-strong`: a quote's 2px rule in `--line` is
  *   allowed;
- * - an inset shadow offset sideways (`inset 3px 0 …`), the stripe drawn as a shadow.
+ * - a side border's colour (`border-left-color` and the rest) other than `--line`, `--line-strong` or transparent,
+ *   which turns that quote's rule into a stripe;
+ * - a four-value `border-width` whose left or right side is wider than 1px and than its top and bottom;
+ * - an inset `box-shadow` layer offset sideways and not down, `inset` first or last, in any unit or a variable.
+ *
+ * It reads one line at a time, so a declaration split over lines, or a stripe drawn by a pseudo-element's background,
+ * goes unseen: it checks the stripe's common forms, not every way to draw one.
  *
  *   npm run tool:tells     every stripe found, by file and line; exits 1 on any
  *
@@ -29,8 +35,12 @@ const PENDING = new Set([
 ])
 
 const SIDE_BORDER = /border-(?:left|right|inline-start|inline-end)(?:-width)?\s*:\s*([^;}]+)/g
-const INSET_SIDEWAYS = /inset\s+(-?[\d.]+)px\s+0(?:px)?\b/g
+const SIDE_COLOUR = /border-(?:left|right|inline-start|inline-end)-color\s*:\s*([^;}]+)/g
+const BORDER_WIDTHS = /border-width\s*:\s*([^;}]+)/g
+const SHADOW = /box-shadow\s*:\s*([^;}]+)/g
 const QUIET = /^\s*(?:0(?![.\d])|[01](?:\.\d+)?px\b|2px\s+solid\s+var\(--line(?:-strong)?\))/
+const QUIET_COLOUR = /^\s*(?:var\(--line(?:-strong)?\)|transparent|inherit|initial|unset)\s*$/
+const ZERO = /^-?0(?:\.0+)?(?:[a-z%]+)?$/
 
 /** Why a side border's value is a stripe, or nothing when it isn't one. */
 function borderTell(value: string): string | undefined {
@@ -40,6 +50,64 @@ function borderTell(value: string): string | undefined {
   if (/^\s*(?:var|calc|round|max|min)\(/.test(value)) return 'a side border as wide as a variable says'
   return undefined
 }
+
+/** The space-separated parts of a value, a function call with its arguments one part. */
+function parts(value: string): string[] {
+  const out: string[] = []
+  let depth = 0
+  let part = ''
+  for (const c of value.trim()) {
+    if (c === '(') depth++
+    if (c === ')') depth--
+    if (/\s/.test(c) && depth === 0) {
+      if (part) out.push(part)
+      part = ''
+    } else part += c
+  }
+  return part ? [...out, part] : out
+}
+
+/** The comma-separated layers of a `box-shadow`, commas inside a function call kept. */
+function layers(value: string): string[] {
+  const out: string[] = []
+  let depth = 0
+  let layer = ''
+  for (const c of value) {
+    if (c === '(') depth++
+    if (c === ')') depth--
+    if (c === ',' && depth === 0) {
+      out.push(layer)
+      layer = ''
+    } else layer += c
+  }
+  return [...out, layer]
+}
+
+const isLength = (part: string) => /^-?[\d.]/.test(part) || /^(?:var|calc|round|max|min)\(/.test(part)
+
+/** Why a `box-shadow` draws a stripe: an inset layer offset sideways and not down, in any unit or as a variable says. */
+function shadowTell(value: string): string | undefined {
+  for (const layer of layers(value)) {
+    const p = parts(layer)
+    if (!p.includes('inset')) continue
+    const [x, y] = p.filter((q) => q !== 'inset' && isLength(q))
+    if (x !== undefined && !ZERO.test(x) && (y === undefined ? false : ZERO.test(y))) return `an inset shadow ${x} sideways`
+  }
+  return undefined
+}
+
+/** Why a four-value `border-width` draws a stripe: a left or right side wider than 1px and wider than the others. */
+function widthsTell(value: string): string | undefined {
+  const p = parts(value)
+  if (p.length !== 4) return undefined
+  const px = p.map((q) => (/^[\d.]+px$/.test(q) ? Number.parseFloat(q) : ZERO.test(q) ? 0 : Number.NaN))
+  const [top, right, bottom, left] = px
+  const side = Math.max(right, left)
+  return side > 1 && side > Math.max(top, bottom) ? `a side border ${side}px wide in a border-width` : undefined
+}
+
+/** Why a side border's colour is a stripe: any colour but the line's, which turns a quote's rule into a stripe. */
+const colourTell = (value: string) => (QUIET_COLOUR.test(value) ? undefined : 'a side border in a colour')
 
 function* files(dir: string): Generator<string> {
   for (const name of readdirSync(dir)) {
@@ -60,7 +128,9 @@ function tellsIn(file: string): Tell[] {
     .flatMap((text, i) => {
       const found = [
         ...[...text.matchAll(SIDE_BORDER)].flatMap((m) => borderTell(m[1]) ?? []),
-        ...[...text.matchAll(INSET_SIDEWAYS)].filter((m) => Number(m[1]) !== 0).map((m) => `an inset shadow ${m[1]}px sideways`),
+        ...[...text.matchAll(SIDE_COLOUR)].flatMap((m) => colourTell(m[1]) ?? []),
+        ...[...text.matchAll(BORDER_WIDTHS)].flatMap((m) => widthsTell(m[1]) ?? []),
+        ...[...text.matchAll(SHADOW)].flatMap((m) => shadowTell(m[1]) ?? []),
       ]
       return found.map((why) => ({ file: rel, line: i + 1, why, text: text.trim() }))
     })
