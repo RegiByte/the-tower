@@ -44,9 +44,13 @@ A follow belongs to your assignment. It ends when you go home or are let go, and
 - `tower m sent`: your own messages, with who still has each.
 - `--before <n>` / `--after <n>` page through; times are this machine's, with how long ago.
 
+To check on someone else:
+- `tower m pending --worker @user`: what waits for the user now; `--worker @HOLMES-42` for a worker.
+- `tower m sent`, or `tower m read m412` for one message: who it reached and who still has it, so you can tell whether a recipient has cleared it.
+
 ## When something goes wrong
 
 - **"Send unconfirmed"**: the tower may have written it but the answer never came back. Run `tower m sent` before sending again: a second send may post twice.
 - **"Messages unavailable … Inbox incomplete"**: the log can't be read whole. Tell the user; nothing you send now would be kept in order.
 - **"hasn't settled into a worker yet"** or **"still opening"**: try again in a moment.
-- A refusal names the fix: `tower m <word> --help` says what each word takes and what it does.
+- A refusal names the fix. `tower m --help` lists every word; `tower m <word> --help` says what one takes and what it does.

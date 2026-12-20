@@ -21,7 +21,7 @@ import { callerHeaders, type Replies } from './shared/api.ts'
 import type { Flow, OpenStage, Stage } from './shared/flows.ts'
 import { nextSlot, ruleWords, slotWords } from './shared/slots.ts'
 import { capabilityOf, FACT_DOOR, type Deprecated, type ExtensionView } from './shared/extensions.ts'
-import { MESSAGING_WORDS, printed, requestOf, wordsHelp } from './messaging/words.ts'
+import { MESSAGING_WORDS, printed, requestOf, wordHelp, wordsHelp } from './messaging/words.ts'
 import { helpLines, jsonArgument, jsonRefusal, missingLine, parseWord, printedOf, readUrl, unknownWordLines, usageOf, wordNamed, type Word } from './shared/cli-words.ts'
 import { renderersOf } from './renderers.ts'
 import { contributedIn } from './extensions.ts'
@@ -984,7 +984,7 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     const parsed = parseWord('tower m', word, args)
     if (parsed.t === 'bad') throw new CliError(parsed.message, parsed.fix)
     if (parsed.t === 'help') {
-      console.log(helpLines('tower m', word).join('\n'))
+      console.log(wordHelp(helpLines('tower m', word)))
       return
     }
     const input = await withStdin(word, parsed.input)

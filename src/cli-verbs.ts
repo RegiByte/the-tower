@@ -13,6 +13,8 @@ export type CliVerb = {
   /** What it takes, after `tower `. */
   usage: string
   help: string
+  /** Its `--help` is its own to answer, word by word, past the usage line. */
+  ownHelp?: true
 }
 
 export const CLI_VERBS = {
@@ -146,6 +148,7 @@ export const CLI_VERBS = {
   m: {
     of: 'worker',
     usage: 'm [<word> [<argument> …] [--<flag> <value> …]]',
+    ownHelp: true,
     help: "messages between workers, the user and extensions, kept by the tower across resumes and restarts: alone, its words; `tower m pending` what waits for you, `tower m send <home> <text>` opens a thread, `tower m reply <m> <text>` answers one and clears it, `tower m read <m|#channel|@CALLSIGN>` reads; `tower m <word> --help` says what each takes",
   },
   x: {
