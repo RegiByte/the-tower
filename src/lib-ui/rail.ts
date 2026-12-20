@@ -29,6 +29,7 @@ import {
   viewGlyphOf,
 } from '/lib/layout.js'
 import { ICON, type TabWords, type View } from '/lib/view.js'
+import { domId, morph } from '/lib/morph.js'
 import { esc } from '/lib/words.js'
 import './sdk.ts'
 import type { ElementContract } from './contract.d.ts'
@@ -98,8 +99,12 @@ class TowerRail extends HTMLElement implements TowerRailElement {
   #renderers: { default: string; renderers: Renderer[] } | undefined
   #places: RailPlaces = {}
   #layout: Stored
-  /** Each tally view's module, once imported, by the view's id. */
-  #modules = new Map<string, { tab?: (board: Board, subject: ReturnType<typeof boardSubject>) => TabWords | undefined } | null>()
+  /** Each tally view's module, once imported, by the view's id: `null` while it arrives, `'broken'` once it failed. */
+  #modules = new Map<string, Record<string, unknown> | null | 'broken'>()
+  /** The views whose `tab` threw, reported once each. */
+  #threw = new Set<string>()
+  /** The html last drawn, so a board that changes nothing the rail shows leaves its links as they are. */
+  #drawn = ''
 
   connectedCallback() {
     if (this.#nav) return
@@ -194,19 +199,30 @@ class TowerRail extends HTMLElement implements TowerRailElement {
     return `/r/${encodeURIComponent(this.#host!.name)}/${hash}`
   }
 
+  /**
+   * What an entry's badge says: its tally view's `tab` export, named by the view, on the board, as a tabs region reads
+   * it. A module that fails to import, or a `tab` that throws, is reported once and draws no badge: one view's break
+   * costs its badge alone.
+   */
   #tally(e: RailEntry): TabWords | undefined {
     const view = 'tally' in e ? e.tally : undefined
-    if (!view?.module || !this.#board) return undefined
+    if (!view?.module || !view.tab || !this.#board) return undefined
     const mod = this.#modules.get(view.id)
     if (mod === undefined) return void this.#import(view)
-    return mod?.tab?.(this.#board, boardSubject(this.#board))
+    if (!mod || mod === 'broken') return undefined
+    try {
+      return (mod[view.tab] as (board: Board, subject: ReturnType<typeof boardSubject>) => TabWords | undefined)(this.#board, boardSubject(this.#board))
+    } catch (err) {
+      if (!this.#threw.has(view.id)) (this.#threw.add(view.id), reportError(err))
+      return undefined
+    }
   }
 
   #import(view: View) {
     this.#modules.set(view.id, null)
     import(`/x/${view.cap}/${view.module}`).then(
       (mod) => (this.#modules.set(view.id, mod), this.#draw()),
-      () => {},
+      (err) => (this.#modules.set(view.id, 'broken'), reportError(err)),
     )
   }
 
@@ -216,15 +232,18 @@ class TowerRail extends HTMLElement implements TowerRailElement {
     if (entries.length) this.#internals.states.delete('empty')
     else this.#internals.states.add('empty')
     const current = this.#current(entries)
-    this.#nav.innerHTML = entries
+    const html = entries
       .map((e) => {
         const words = this.#tally(e)
         const on = e.id === current
         const tally = words?.text ? `<b class="rail-tally${words.tone === 'unseen' ? ' loud' : ''}">${esc(words.text)}</b>` : ''
         const tip = [e.hint, words?.tip].filter(Boolean).join(' · ')
-        return `<a class="rail-entry" href="${esc(this.#href(e))}" data-rail-entry="${esc(e.id)}"${on ? ' aria-current="page"' : ''} data-tip="${esc(tip)}"><span class="rail-mark">${markHtml(e)}${tally}</span><span class="rail-label">${esc(e.label)}</span></a>`
+        return `<a class="rail-entry" id="${esc(domId('rail', e.id))}" href="${esc(this.#href(e))}" data-rail-entry="${esc(e.id)}"${on ? ' aria-current="page"' : ''} data-tip="${esc(tip)}"><span class="rail-mark">${markHtml(e)}${tally}</span><span class="rail-label">${esc(e.label)}</span></a>`
       })
       .join('')
+    if (html === this.#drawn) return
+    this.#drawn = html
+    morph(this.#nav, html)
   }
 
   #pressed(e: MouseEvent) {

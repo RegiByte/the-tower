@@ -1448,6 +1448,7 @@ const mainRegion = regions({
   subjectOf,
   unshown: () => unshown,
   mainPane: () => viewing('view')?.location.pane,
+  mainArgs: () => viewing('view')?.location.args,
   now: pageNow,
   gone: () => goHome(),
   left: () => void subjectLeft(),
