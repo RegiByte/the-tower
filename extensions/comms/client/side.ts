@@ -1,14 +1,19 @@
+import type { Board } from '/lib/board.js'
 import { lampOf } from '/lib/cards.js'
+import { clientOf } from '/lib/client.js'
 import { morph } from '/lib/morph.js'
 import { type Mount, type TabWords, type ViewCtx, ICON, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
-import { type MessageView, type Party, WAITING, argsOf, cardOf, partnersOf, placeOf, placesOf } from './model.ts'
+import { type MessageView, type Party, type Seen, WAITING, argsOf, cardOf, partnersOf, placeOf, placesOf, unreadIn } from './model.ts'
+
+const inbox = await clientOf<{ homesSeenOn(board: Board): Seen | undefined }>('/x/inbox/inbox.js', { homesSeenOn: () => undefined })
 
 /**
  * `comms/side`: Messages' column beside the main pane, at the rail's `side` scale. What waits on the user, then the
  * channels, the workers the user has direct messages with (the latest first) and the documents they follow or have
- * mail in, each a link to its place in `comms/home`, with how many of its messages wait on the user. The open place is
- * marked from the main pane's location. Its tab is the rail's badge: how many messages wait on the user.
+ * mail in, each a link to its place in `comms/home`, with how many of its messages wait on the user, else, while the
+ * Inbox keeps how far the user read each place, how many are new to them. The open place is marked from the main
+ * pane's location. Its tab is the rail's badge: how many messages wait on the user.
  */
 
 const ID = 'comms/side'
@@ -16,6 +21,9 @@ const HOME = 'comms/home'
 
 /** How many of the user's direct messages are read to list who they are with: the latest. */
 const PAGE = 500
+
+/** How many of a place's latest messages are read to count what is new there: past it, the count reads `99+`. */
+const RECENT = 100
 
 const STYLE = `:where([data-view="${ID}"]) {
   display: flex; flex-direction: column; min-height: 0; height: 100%; font: var(--fs-l)/1.4 var(--ui); color: var(--ink);
@@ -28,7 +36,8 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .home:hover { background: var(--hover); color: var(--ink); }
   & .home:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   & .home[aria-current] { background: var(--panel-2); color: var(--ink); }
-  & .home.waits { color: var(--ink); font-weight: 700; }
+  & .home:is(.waits, .unread) { color: var(--ink); font-weight: 700; }
+  & .new { color: var(--muted); font: 400 var(--fs-s)/1 var(--ui); font-variant-numeric: tabular-nums; }
   & .pre { width: 14px; flex: none; display: grid; place-items: center; color: var(--faint); }
   & .pre .icon { width: 14px; height: 14px; }
   & .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -43,8 +52,8 @@ const STYLE = `:where([data-view="${ID}"]) {
 
 const INBOX = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l2-6h8l2 6v4H2zM2 9h3.5l1 1.5h3l1-1.5H14"/></svg>'
 
-/** A place the column lists: its home, its words, and how many of its messages wait on the user. */
-type Entry = { home: string; name: string; waits: number; party?: Party }
+/** A place the column lists: its home, its words, how many of its messages wait on the user, and its latest messages, read while the Inbox keeps marks. */
+type Entry = { home: string; name: string; waits: number; party?: Party; recent?: MessageView[] }
 
 type Read = { waiting: number; channels: Entry[]; direct: Entry[]; documents: Entry[] }
 
@@ -57,7 +66,17 @@ const waitsByPlace = (messages: readonly MessageView[], placeOf: (m: MessageView
   return by
 }
 
-const readSide = async (tower: Tower): Promise<Read> => {
+/** Each of `entries` with its latest messages. */
+const withRecent = (tower: Tower, entries: Entry[]): Promise<Entry[]> =>
+  Promise.all(
+    entries.map(async (e) => {
+      const { messages } = await tower.get(`messaging/history?home=${encodeURIComponent(e.home)}&limit=${RECENT}` as 'messaging/history')
+      return { ...e, recent: messages }
+    }),
+  )
+
+/** What the column lists; with each place's latest messages when `counting`, so what is new there can be counted. */
+const readSide = async (tower: Tower, counting: boolean): Promise<Read> => {
   const [pending, follows, channels, inbox] = await Promise.all([
     tower.get('messaging/pending?worker=@user' as 'messaging/pending'),
     tower.get('messaging/follows?worker=@user' as 'messaging/follows'),
@@ -68,12 +87,19 @@ const readSide = async (tower: Tower): Promise<Read> => {
   const waits = waitsByPlace(pending.messages, placeOf)
   const named = { ...follows.names, ...pending.names }
   const documents = [...new Set([...follows.follows.map((f) => f.on), ...pending.messages.map((m) => m.home)])].filter((h) => /^(doc|path):/.test(h))
-  return {
-    waiting: pending.messages.length,
-    channels: channels.channels.map((c) => ({ home: c.home, name: c.name, waits: waits.get(c.home) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name)),
-    direct: partnersOf(inbox.messages, pending.messages, placeOf).map((p) => ({ home: `@${p.w}`, name: p.name, waits: waits.get(`@${p.w}`) ?? 0, party: p })),
-    documents: documents.map((h) => ({ home: h, name: named[h] ?? h, waits: waits.get(h) ?? 0 })),
-  }
+  const recent = (entries: Entry[]) => (counting ? withRecent(tower, entries) : entries)
+  const [listed, direct, docs] = await Promise.all([
+    recent(channels.channels.map((c) => ({ home: c.home, name: c.name, waits: waits.get(c.home) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name))),
+    recent(partnersOf(inbox.messages, pending.messages, placeOf).map((p) => ({ home: `@${p.w}`, name: p.name, waits: waits.get(`@${p.w}`) ?? 0, party: p }))),
+    recent(documents.map((h) => ({ home: h, name: named[h] ?? h, waits: waits.get(h) ?? 0 }))),
+  ])
+  return { waiting: pending.messages.length, channels: listed, direct, documents: docs }
+}
+
+/** How many of a place's messages are new to the user, as the column writes it; none while the Inbox keeps no marks. */
+const newWords = (e: Entry, seen: Seen | undefined): string => {
+  const n = seen && e.recent ? unreadIn(e.recent, seen, e.home) : 0
+  return n === 0 ? '' : n >= RECENT ? `${RECENT - 1}+` : String(n)
 }
 
 export const mount: Mount = (host, ctx) => {
@@ -94,8 +120,11 @@ export const mount: Mount = (host, ctx) => {
     return at?.view === HOME ? placeOf(at.args).home : undefined
   }
   const href = (home: string) => esc(kit.href?.({ view: HOME, subject: 'board', args: argsOf({ home }) }) ?? '#')
-  const row = (open: string | undefined, e: Entry, pre: string, sub = '') =>
-    `<a class="home${e.waits ? ' waits' : ''}" href="${href(e.home)}" data-go="${esc(e.home)}"${e.home === open ? ' aria-current="page"' : ''}><span class="pre">${pre}</span><span class="name">${esc(e.name)}${sub}</span>${e.waits ? `<span class="count">${e.waits}</span>` : ''}</a>`
+  const row = (open: string | undefined, e: Entry, pre: string, sub = '') => {
+    const fresh = e.waits ? '' : newWords(e, inbox.homesSeenOn(board))
+    const tally = e.waits ? `<span class="count">${e.waits}</span>` : fresh ? `<span class="new" title="${esc(`${fresh} new`)}">${fresh}</span>` : ''
+    return `<a class="home${e.waits ? ' waits' : fresh ? ' unread' : ''}" href="${href(e.home)}" data-go="${esc(e.home)}"${e.home === open ? ' aria-current="page"' : ''}><span class="pre">${pre}</span><span class="name">${esc(e.name)}${sub}</span>${tally}</a>`
+  }
 
   const draw = () => {
     if (hidden) return
@@ -131,7 +160,7 @@ export const mount: Mount = (host, ctx) => {
   const reread = (): Promise<void> => {
     if (reading) return ((again = true), reading)
     const going = opening
-    reading = readSide(tower)
+    reading = readSide(tower, inbox.homesSeenOn(board) !== undefined)
       .then((read) => void (shown = { t: 'read', read }), (err: Error) => void (shown = { t: 'failed', message: `Messages couldn't be read: ${err.message}` }))
       .then(() => {
         reading = undefined
@@ -211,7 +240,9 @@ export const mount: Mount = (host, ctx) => {
 
   return {
     update(next) {
+      const counting = !inbox.homesSeenOn(board) && inbox.homesSeenOn(next)
       board = next
+      if (counting) void reread()
       draw()
     },
     visible(on) {

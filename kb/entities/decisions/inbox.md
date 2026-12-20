@@ -18,6 +18,9 @@
     "hub/extensions/inbox/retention.ts#homeAt",
     "hub/extensions/inbox/client/inbox.ts#inboxOf",
     "hub/extensions/inbox/client/inbox.ts#doneCall",
+    "hub/extensions/inbox/client/inbox.ts#homesSeenOn",
+    "hub/extensions/inbox/client/inbox.ts#homeSeenCall",
+    "hub/extensions/comms/client/model.ts#unreadIn",
     "hub/extensions/inbox/inbox.ts#mailItemsOf",
     "hub/extensions/inbox/inbox.ts#withMail",
     "hub/extensions/phone/renderer/inbox.js",
@@ -75,6 +78,17 @@ kinds of state.
   ([`baselineOf`](ref:hub/extensions/inbox/marks.ts#baselineOf)), every worker then on the board seen and every review
   note on it done, written by the server's start when the stream is empty: without it, "nothing marked" has to mean
   "read up to now", and now slides forward so nothing is ever unread.
+- **Places of messaging seen**: `h` facts mark a place (a channel, a document's or path's home, `@<worker key>` for the
+  direct messages with a worker, each as `messaging/history` takes it) seen up to a message's number; a mark never
+  moves back, and there is one per place, never one number for all of messaging. The first `h` fact is their baseline,
+  holding no place, written by the server's start when the stream has none: a message written before it is no news,
+  so a tower that had messaging before the mark doesn't open with every channel unread. The board part carries them
+  as `homes` ([`homesSeenOn`](ref:hub/extensions/inbox/client/inbox.ts#homesSeenOn)); `seen-home {home, through}`
+  writes one, refusing a number past messaging's log
+  ([`homeSeenCall`](ref:hub/extensions/inbox/client/inbox.ts#homeSeenCall)). Messages (`comms`) marks the place open
+  in front of the user and counts what is new in each place's latest messages
+  ([`unreadIn`](ref:hub/extensions/comms/client/model.ts#unreadIn)): messages by others past its mark and after the
+  baseline. The Inbox lists none of it: what waits on the user there is already their pending mail.
 - **The derivation** ([`itemsOf`](ref:hub/extensions/inbox/inbox.ts#itemsOf)) is the board fold's: waits (`ask`,
   `failed`, key the wait's), then `stranded` workers on duty, then news newest first: `answer` (unread turns, left out
   while the worker waits on the user, key `answer:<worker>@<turns>`), `shown` (shown after its worker was last seen),
@@ -121,7 +135,8 @@ kinds of state.
 server-kept viewer record (a fourth kind of state); marks as a collection file (bends what collections are); the core's
 Inbox reading `x.reviews` (the first core module coupled to an extension's shape); a fold `adds` kind any extension feeds
 (more API than one consumer needs today). For the user's messages, a board fold fed by messaging (every post reaching the user would rebuild the board), and a
-Done mark of the Inbox's own beside messaging's ack (two stores saying whether one message still waits). For forgetting, a test "the branch was absorbed" in place of a retention (reviewers' branches never land; absorbed-detection has gaps
+Done mark of the Inbox's own beside messaging's ack (two stores saying whether one message still waits). For places
+seen, `tower.store` (one browser's), and one global "read through" number (opening one channel would clear them all). For forgetting, a test "the branch was absorbed" in place of a retention (reviewers' branches never land; absorbed-detection has gaps
 of its own); a fact written when the retention passes (a rule derived on read needs none and covers the past).
 
 **Impact.** The marks are the user's, not one renderer's: Done on the phone clears the desktop. The page's own wait
