@@ -109,7 +109,9 @@ permission (`opencode-permission`); `superseded` and `inactivity` aren't the use
 follows a denial too, and a denial reads in the hooks as Esc after an approval while the approved call runs
 (`codex-interrupt`): its normalizer says `user`, and the facts fold keeps it only when no call Codex raised a permission
 check about is in flight ([`stoppedByAfter`](ref:hub/src/bridge/facts.ts#stoppedByAfter)), since a normalizer reads one
-line and holds no state across lines. A key a worker types through the tower (`POST /keys`) reads as the user's on
+line and holds no state across lines. Under Codex's automatic review (`codex-auto-review`) every escalated call raises
+that check, settled with no dialog, so an Esc while one runs reads as unknown though no one was asked: stops read
+unknown more often on a reviewed launch than on a plain one. A key a worker types through the tower (`POST /keys`) reads as the user's on
 every runtime: only `tower.keys` says a worker typed.
 
 **Alternatives considered.** Reading Codex's approval and denial from the words its screen draws ("You approved",
