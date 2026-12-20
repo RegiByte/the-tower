@@ -104,6 +104,6 @@ export const check = (state: State, fact: Fact, world: World): Refusal | undefin
     case 'unfollow':
       return state.follows.get(fact.w)?.has(fact.on) ? undefined : refusal('inactive', `you don't follow ${fact.on}: list your follows`)
     case 'retire':
-      return state.retired.has(fact.session) ? refusal('inactive', `${fact.session}'s assignment already ended`) : undefined
+      return state.retired.has(fact.session) ? refusal('inactive', `${fact.session}'s assignment already ended, and its follows with it: nothing is left to retire`) : undefined
   }
 }
