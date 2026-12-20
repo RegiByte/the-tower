@@ -1,0 +1,5 @@
+{"n":1,"at":"2026-12-21T11:00:00.000Z","t":"channel","by":"user","w":"user","name":"releases","about":"Release plans and holds."}
+{"n":2,"at":"2026-12-21T11:01:00.000Z","t":"post","by":"20261221-080102-a1b2","w":"20261221-080102-a1b2","home":"channel:1","text":"Hold the release until the rerun passes."}
+{"n":3,"at":"2026-12-21T11:02:00.000Z","t":"follow","by":"20261221-081500-c3d4","w":"20261221-081500-c3d4","on":"channel:1"}
+{"n":4,"at":"2026-12-21T11:03:00.000Z","t":"follow","by":"20261221-081500-c3d4","w":"20261221-081500-c3d4","on":"thread:2"}
+{"n":5,"at":"2026-12-21T11:04:00.000Z","t":"reply","by":"20261221-080102-a1b2","w":"20261221-080102-a1b2","re":2,"text":"A"}

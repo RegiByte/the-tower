@@ -1,0 +1,219 @@
+/**
+ * The messaging log folded into an index: who each message reached, what is still pending for whom, who follows what.
+ * Pure over the log alone, so the writer's live state and a cold fold of the same lines are equal. No bodies: a
+ * message's words stay in its line, found by `month` and `offset`.
+ */
+import type { Fact, Message } from './facts.ts'
+import { channelHome, inboxHome, placeOf, threadKey, USER } from './keys.ts'
+
+/** A line of the log: its fact, the month file it is in (`2026-12`) and its byte offset there. */
+export type Line = { fact: Fact; month: string; offset: number }
+
+/** An indexed message: where its thread is, who wrote it, where its line is, and every worker it reached. */
+export type Indexed = { root: number; home: string; w: string; month: string; offset: number; reached: string[] }
+
+export type State = {
+  /** The last `n` folded: the writer's next fact is one past it. */
+  last: number
+  /** When the log's first fact was written: no session that ended before it can hold a follow. */
+  began?: string
+  channels: Map<number, { name: string; about: string }>
+  msgs: Map<number, Indexed>
+  /** Each thread's messages by its root, in order. */
+  threads: Map<number, number[]>
+  /** Each home's threads by root, in order. */
+  homes: Map<string, number[]>
+  /** Each worker's messages, in order. */
+  authored: Map<string, number[]>
+  /** What each worker still has: by worker, each message's reasons. */
+  pending: Map<string, Map<number, string[]>>
+  /** Each worker's follows: by target, the session that followed it last. */
+  follows: Map<string, Map<string, string>>
+  /** Each message's reactions: by emoji, the workers who gave it. */
+  reactions: Map<number, Map<string, Set<string>>>
+  /** The sessions whose assignment ended. */
+  retired: Set<string>
+}
+
+export const emptyState = (): State => ({
+  last: 0,
+  channels: new Map(),
+  msgs: new Map(),
+  threads: new Map(),
+  homes: new Map(),
+  authored: new Map(),
+  pending: new Map(),
+  follows: new Map(),
+  reactions: new Map(),
+  retired: new Set(),
+})
+
+/** `map` with `key`'s value replaced by `f` of it: nested values are never changed in place, so a shallow copy of a state is a whole one. */
+const updated = <K, V>(map: Map<K, V>, key: K, f: (held: V | undefined) => V) => map.set(key, f(map.get(key)))
+
+const pushed = <K>(map: Map<K, number[]>, key: K, n: number) => updated(map, key, (held) => [...(held ?? []), n])
+
+/** A message's thread: a post opens one at its home, a reply joins the thread of the message it answers. */
+export const placeIn = (state: State, m: Message): { root: number; home: string } =>
+  m.t === 'post' ? { root: m.n, home: m.home } : { root: state.msgs.get(m.re)!.root, home: state.msgs.get(m.re)!.home }
+
+/** Every worker a message reaches, each with its reasons, its author left out. */
+export const reachOf = (state: State, m: Message): Map<string, string[]> => {
+  const { root, home } = placeIn(state, m)
+  const reasons = new Map<string, string[]>()
+  const add = (w: string, reason: string) => reasons.set(w, [...(reasons.get(w) ?? []), reason])
+  const thread = threadKey(root)
+  for (const [w, ons] of state.follows) {
+    if (ons.has(home)) add(w, `follow ${home}`)
+    if (ons.has(thread)) add(w, `follow ${thread}`)
+  }
+  for (const w of m.to ?? []) add(w, 'to')
+  const place = placeOf(home)
+  if (place.t === 'inbox' && m.t === 'post') add(place.owner, 'inbox')
+  if (place.t === 'inbox' && m.t === 'reply') {
+    add(place.owner, 'direct')
+    add(state.msgs.get(root)!.w, 'direct')
+  }
+  if (m.t === 'reply') add(state.msgs.get(m.re)!.w, 'reply')
+  reasons.delete(m.w)
+  return reasons
+}
+
+const cleared = (state: State, w: string, ids: number[]) => {
+  if (!ids.some((id) => state.pending.get(w)?.has(id))) return
+  updated(state.pending, w, (held) => new Map([...held!].filter(([m]) => !ids.includes(m))))
+}
+
+const followsChanged = (state: State, w: string, f: (ons: Map<string, string>) => void) =>
+  updated(state.follows, w, (held) => {
+    const ons = new Map(held)
+    f(ons)
+    return ons
+  })
+
+const reactionsChanged = (state: State, m: number, emoji: string, f: (ws: Set<string>) => void) =>
+  updated(state.reactions, m, (held) => {
+    const ws = new Set(held?.get(emoji))
+    f(ws)
+    return new Map(held).set(emoji, ws)
+  })
+
+/**
+ * The state after one line. It sets entries of `state`'s own maps and never changes a value inside them, so a step on
+ * `copyState(state)` leaves `state` as it was: the writer's next state, computed before its line is durable.
+ */
+export const step = (state: State, { fact, month, offset }: Line): State => {
+  state.last = fact.n
+  state.began ??= fact.at
+  switch (fact.t) {
+    case 'channel':
+    case 'describe':
+      state.channels.set(fact.t === 'channel' ? fact.n : fact.channel, { name: fact.name, about: fact.about })
+      break
+    case 'post':
+    case 'reply': {
+      const { root, home } = placeIn(state, fact)
+      const reach = reachOf(state, fact)
+      state.msgs.set(fact.n, { root, home, w: fact.w, month, offset, reached: [...reach.keys()] })
+      pushed(state.threads, root, fact.n)
+      if (root === fact.n) pushed(state.homes, home, fact.n)
+      pushed(state.authored, fact.w, fact.n)
+      for (const [w, reasons] of reach) updated(state.pending, w, (held) => new Map(held).set(fact.n, reasons))
+      cleared(state, fact.w, fact.ack ?? [])
+      break
+    }
+    case 'ack':
+      cleared(state, fact.w, fact.ids)
+      break
+    case 'react':
+      reactionsChanged(state, fact.m, fact.emoji, (ws) => ws.add(fact.w))
+      break
+    case 'unreact':
+      reactionsChanged(state, fact.m, fact.emoji, (ws) => ws.delete(fact.w))
+      break
+    case 'follow':
+      followsChanged(state, fact.w, (ons) => ons.set(fact.on, fact.by))
+      break
+    case 'unfollow':
+      followsChanged(state, fact.w, (ons) => ons.delete(fact.on))
+      break
+    case 'retire':
+      followsChanged(state, fact.w, (ons) => (fact.ends ?? []).forEach((on) => ons.delete(on)))
+      state.retired.add(fact.session)
+      break
+  }
+  return state
+}
+
+/** A copy `step` can change without touching `state`: its maps and set copied, the values they hold shared. */
+export const copyState = (state: State): State => ({
+  ...state,
+  channels: new Map(state.channels),
+  msgs: new Map(state.msgs),
+  threads: new Map(state.threads),
+  homes: new Map(state.homes),
+  authored: new Map(state.authored),
+  pending: new Map(state.pending),
+  follows: new Map(state.follows),
+  reactions: new Map(state.reactions),
+  retired: new Set(state.retired),
+})
+
+/** Lines folded from the empty state: the cold fold. */
+export const fold = (lines: Iterable<Line>): State => {
+  let state = emptyState()
+  for (const line of lines) state = step(state, line)
+  return state
+}
+
+/** A page of a list in `n` order: up to `limit` before or after a cursor, oldest first. */
+export type Page = ({ before: number } | { after: number }) & { limit: number }
+
+const paged = (ns: number[], page: Page): number[] =>
+  'before' in page ? ns.filter((n) => n < page.before).slice(-page.limit) : ns.filter((n) => n > page.after).slice(0, page.limit)
+
+/** What a worker still has, in `n` order, each with its reasons. */
+export const pending = (state: State, w: string): { m: number; reasons: string[] }[] =>
+  [...(state.pending.get(w) ?? [])].map(([m, reasons]) => ({ m, reasons }))
+
+/** A worker's messages. */
+export const sent = (state: State, w: string, page: Page): number[] => paged(state.authored.get(w) ?? [], page)
+
+/** A thread's messages, its root first. */
+export const thread = (state: State, root: number, page: Page): number[] => paged(state.threads.get(root) ?? [], page)
+
+/** Every message at a home, threads interleaved in `n` order. */
+export const history = (state: State, home: string, page: Page): number[] =>
+  paged((state.homes.get(home) ?? []).flatMap((root) => state.threads.get(root)!).sort((a, b) => a - b), page)
+
+/** The direct messages between two workers: the threads either opened in the other's inbox. */
+export const pairOf = (state: State, a: string, b: string, page: Page): number[] => {
+  const opened = (owner: string, by: string) => (state.homes.get(inboxHome(owner)) ?? []).filter((root) => state.msgs.get(root)!.w === by)
+  const roots = [...opened(a, b), ...opened(b, a)]
+  return paged(roots.flatMap((root) => state.threads.get(root)!).sort((x, y) => x - y), page)
+}
+
+/** A worker's follows, each with the session that made it. */
+export const followsOf = (state: State, w: string): { on: string; session: string }[] =>
+  [...(state.follows.get(w) ?? [])].map(([on, session]) => ({ on, session }))
+
+/** The workers following a home or thread. */
+export const followers = (state: State, on: string): string[] => [...state.follows].filter(([, ons]) => ons.has(on)).map(([w]) => w)
+
+/** Who a message reached, and who of them still has it. */
+export const reach = (state: State, m: number): { reached: string[]; pending: string[] } => {
+  const reached = state.msgs.get(m)!.reached
+  return { reached, pending: reached.filter((w) => state.pending.get(w)?.has(m)) }
+}
+
+/** A channel's key by its current name. */
+export const channelNamed = (state: State, name: string): string | undefined => {
+  const found = [...state.channels].find(([, c]) => c.name === name)
+  return found && channelHome(found[0])
+}
+
+/** Whether a home is the user's or a worker's inbox owned by someone other than the user. */
+export const isWorkerInbox = (home: string): boolean => {
+  const place = placeOf(home)
+  return place.t === 'inbox' && place.owner !== USER
+}
