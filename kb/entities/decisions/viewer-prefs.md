@@ -116,8 +116,7 @@ they are written once in shared code and a next renderer gets them by importing 
   The settings draw a line of terminal text under the size, in the terminal's colours at the size typed, as it is
   typed, so the number shows what it means.
 - *Waits that flash* (`waits: 'flash'`, `data-waits` on the root) are for a viewer who reads past colour alone: the
-  tower page marks what waits on them and isn't dismissed `calls` (a worker's row, a folded floor's count, a lamp of
-  the rail), pulses it in its attention's colour, and stands an arrow at the sidebar's edge counting those scrolled
+  tower page marks what waits on them and isn't dismissed `calls` (a worker's row, a folded floor's count), pulses it in its attention's colour, and stands an arrow at the sidebar's edge counting those scrolled
   out of sight, which scrolls to the nearest ([`watchCalls`](ref:hub/renderers/page/calls.js#watchCalls)). Every
   flash starts on one beat, wherever it is drawn, so they all blink together. The skyline blinks their windows and their
   building's beacon ([`mount`](ref:hub/src/views/skyline.ts#mount)); Tower 3D pulses a floor's lamp, its wall tile

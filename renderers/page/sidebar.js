@@ -1,5 +1,5 @@
-import { boardSubject, callOf, can, cardSubject, crewFoldsOf, crewTreeIn, dutyOrderIn, floorSubject, goneHome, goneHomeLine, hiresBy, orderMoving, projectOfKey, workerKeyOf, workersIn } from '/lib/board.js'
-import { addedTidyOf, ATTENTION_NAME, branchLine, carriedLine, editedRows, extraUsageLine, gistLine, goneBases, heededAsks, heededWaits, heldActions, keptBranchLines, lampOf, mainUnreadHtml, LIMITS_STALE_MS, limitsFromTitle, loudest, paceLine, pairLineOf, pastCount, renderersHtml, resetLine, risky, satellitesOf, shelfKind, shelfSource, statusName, statusTitle, statusWord, strandedOf, SUBAGENT_FADE_MS, subagentTitle, tidyLine, tidyRowAsk, tidyRows, verbHint, verbLabel, WAITING_NAME, weekElapsed, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, worktreeBranch, worktreeRisk } from '/lib/cards.js'
+import { boardSubject, callOf, can, cardSubject, crewFoldsOf, crewTreeIn, floorSubject, goneHome, goneHomeLine, hiresBy, orderMoving, projectOfKey, workerKeyOf, workersIn } from '/lib/board.js'
+import { addedTidyOf, ATTENTION_NAME, branchLine, carriedLine, editedRows, extraUsageLine, goneBases, heededAsks, heededWaits, heldActions, keptBranchLines, lampOf, mainUnreadHtml, LIMITS_STALE_MS, limitsFromTitle, loudest, paceLine, pairLineOf, pastCount, renderersHtml, resetLine, risky, satellitesOf, shelfKind, shelfSource, statusName, statusTitle, statusWord, strandedOf, SUBAGENT_FADE_MS, subagentTitle, tidyLine, tidyRowAsk, tidyRows, verbHint, verbLabel, WAITING_NAME, weekElapsed, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, worktreeBranch, worktreeRisk } from '/lib/cards.js'
 import { subjectAreaHtml, subjectButtonHtml, subjectHtml } from '/lib/elements.js'
 import { keyshortcuts } from '/lib/keys.js'
 import { addedActions, badgesOf, drawnActions, exemptionsOf, isOnScreen, lineId, overflowOf, rankedBadges, rankedLines } from '/lib/layout.js'
@@ -86,7 +86,7 @@ export const floorPlateHtml = (f, { n, open, style, sign, body }) => `<section c
 
 /**
  * The sidebar: each floor under its sign, folded or open, with its directories, shelf, offers, workers by crew and
- * trays of what it keeps; the counts and the limits above them, the rail it folds to, and the drawer it opens as on a
+ * trays of what it keeps; the counts and the limits above them, how it hides beside the rail, and the drawer it opens as on a
  * narrow window.
  * @param {SidebarDeps} deps
  */
@@ -647,16 +647,6 @@ export async function sidebar(deps) {
     morphPanel($('limits').body, limitsHtml(now))
   }
 
-  /** The collapsed sidebar: a way back, the waiting count, and a lamp per session on duty, each by its card's id. */
-  /** @param {number} waiting */
-  const railHtml = (waiting) =>
-    `<button class="icon-btn" data-toggle-side aria-label="show the sidebar" ${keyedTip(board().keys, 'show the sidebar', 'sidebar')}>${ICON.sidebar}</button>
-  ${waiting ? `<span class="count" data-tip="waiting on you">${waiting}<span class="sr-only"> waiting on you</span></span>` : ''}
-  ${dutyOrderIn(board(), viewer().crewsOrder).map((c) => {
-      const title = esc(callsign(c.id) + ' · ' + statusName(c) + (gistLine(c) ? ' · ' + gistLine(c) : ''))
-      return `<a class="lamp ${lampOf(c)} ${callsYou(c) ? 'calls' : ''} ${c.id === selected() ? 'sel' : ''}" id="${esc(domId('rail', `card:${c.id}`))}" href="#${c.id}"${c.id === selected() ? ' aria-current="true"' : ''} aria-label="${title}" data-tip="${title}"></a>`
-    }).join('')}`
-
   /** The header's buttons name the chords of the commands they share, as the config binds them. */
   function paintKeys() {
     $('keys-open').dataset.tip = withKeys('shortcuts and what the statuses mean', 'help')
@@ -665,15 +655,15 @@ export async function sidebar(deps) {
     $('side-hide').setAttribute('aria-keyshortcuts', keyshortcuts(board().keys, 'sidebar'))
   }
 
-  /** Under this width the sidebar is a rail, and the sidebar key opens it over the main pane until something opens there. */
+  /** Under this width the sidebar is hidden beside the rail, and the sidebar key opens it over the main pane until something opens there. */
   const narrow = matchMedia('(max-width: 900px)')
 
   function closeDrawer() {
     document.body.classList.remove('drawer')
   }
 
-  /** The sidebar's split resizes it only at its full width: a rail or a drawer keeps its own. */
-  const fitSplit = () => $('side-split').toggleAttribute('disabled', narrow.matches || document.body.classList.contains('collapsed'))
+  /** The sidebar's split resizes it only at its full width: hidden, a drawer or under a framed renderer, it takes no room of its own. */
+  const fitSplit = () => $('side-split').toggleAttribute('disabled', narrow.matches || document.body.classList.contains('collapsed') || document.body.classList.contains('staged'))
   narrow.addEventListener('change', fitSplit)
 
   const COLLAPSED_KEY = 'side.collapsed'
@@ -715,5 +705,5 @@ export async function sidebar(deps) {
   /** Every renderer of the same system: this one, the others to open, and those not built yet. */
   told(tower.get('renderers')).then((r) => r && ($('renderers').innerHTML = renderersHtml(r.renderers, location.pathname.split('/')[2], tower.framed)))
 
-  return { origins: () => origins, wireCrewGrips, toggleSection, toggleCrewFold, forgetFold, toggleFloor, floorHtml, boardSignHtml, paintLimits, railHtml, paintKeys, closeDrawer, toggleSide }
+  return { origins: () => origins, wireCrewGrips, toggleSection, toggleCrewFold, forgetFold, toggleFloor, floorHtml, boardSignHtml, paintLimits, paintKeys, closeDrawer, toggleSide, fitSplit }
 }

@@ -68,6 +68,7 @@ export {
   /** @provisional */ linkedFile,
   /** @provisional */ parentOf,
   projectOfKey,
+  /** @provisional */ rendererSubject,
   /** @provisional */ saidSubject,
   /** @provisional */ sectionSubject,
   /** @provisional */ SETTINGS_TABS,

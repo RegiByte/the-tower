@@ -32,7 +32,7 @@ what it means, in its tip, which a pointer resting on it or keyboard focus shows
 right, a lamp and a dash while nothing has read the limits. The line wraps only when every count and the limits can't
 fit on it, so no count is ever hidden. Between the tally and the Floors row, `board.sections` draws every `list` view on the board as a
 section that folds to its heading and tally, Waiting first ([[sidebar-regions]]). The row under them is
-`board.nav`: Floors, the way home to the skyline, then an entry per view that asks for the row, Stats and the Learning
+`board.nav`: an entry per view that asks for the row, Stats and the Learning
 center by default, as many in place after any pins as the layout's budget for the row allows and its one line fits, and the rest behind More…, each opening it there and marked while it is open ([`paintNav`](ref:hub/renderers/page/page.js#paintNav), [[sidebar-nav]]). Each project directory links the web page of its origin remote (`GET /origins`). Each floor lists
 its workers by crew ([[crews]]), each row with its lamp, callsign, status word
 ([`statusWord`](ref:hub/src/shared/status-words.ts#statusWord)), time in state, and what extensions add, drawn in the
@@ -68,8 +68,15 @@ worker whose command never started its runtime says why in its gist, as every re
 other asks do ([[policies]], [[attention-list]]). The shell dock starts a shell in any directory of a floor. The
 sidebar and the shell dock are each a `<tower-split>` ([[tower-elements]]): the sidebar's width and an open shell's
 height are the viewer's, kept in `tower.store` (`side.width`, `shells.height`) once dragged and forgotten on a
-double-click, which goes back to the default size the page's markup gives. The rail, the drawer and a closed dock turn
+double-click, which goes back to the default size the page's markup gives. The hidden sidebar, the drawer, a renderer on the stage and a closed dock turn
 the split off.
+
+**The rail** ([[rail]]) is the page's left column, a `<tower-rail>` ([[tower-elements]]) in the `board.rail` region:
+Floors, each surface, each renderer listed. Floors is the sidebar above. A surface's `side` view replaces the
+sidebar under the brand row while its entry is open ([`surfaces`](ref:hub/renderers/page/regions.js#regions)),
+and a renderer (`#r/<name>`) is framed over the sidebar and the main pane (`staged`). The entry open follows the
+location ([`paintRail`](ref:hub/renderers/page/page.js#paintRail)); pressed again, it shows or hides the sidebar. The
+renderer left last stays alive, hidden, as a worker left does.
 
 **The main pane** shows one value, a `MainView` ([`view.js`](ref:hub/renderers/page/view.js)): a view mounted at a
 location, a worker's (`tower/card`) among them, or a worker the page started until the board carries it, drawn as the
@@ -188,6 +195,6 @@ another pane lies over it, and redraws give focus back to the control that had i
 ([`keepingFocus`](ref:hub/src/shared/panel-kit.ts#keepingFocus)), one inside a `tower-*` element by the element's id. Presses that ask the tower something stay busy until
 the reply ([[press-feedback]]); the toast stack is a polite live region, and another says a line for each wait that
 begins ([`waitsBeganLine`](ref:hub/src/shared/waits.ts#waitsBeganLine)). It holds at 200% zoom and at the largest
-text size: narrow, the sidebar becomes a rail ([[design-system]]). On a narrow, coarse-pointer screen (a phone) it offers once, by its `title`, the renderer
+text size: narrow, the sidebar hides beside the rail and opens as a drawer over the main pane. On a narrow, coarse-pointer screen (a phone) it offers once, by its `title`, the renderer
 whose `renderer.json` says `madeFor: "phone"`, the last listed when several do, a notice whose close is
 kept per screen ([[renderers-in-config]]); it never sends a phone there on its own.

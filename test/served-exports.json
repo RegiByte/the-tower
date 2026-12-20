@@ -848,6 +848,10 @@
         "projectOfKey": {
           "since": "2.0"
         },
+        "rendererSubject": {
+          "since": "2.112",
+          "stability": "provisional"
+        },
         "runVerb": {
           "since": "2.0"
         },
@@ -2212,6 +2216,18 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "RAIL_PLACES_KEY": {
+          "since": "2.112",
+          "stability": "provisional"
+        },
+        "RAIL_REGION": {
+          "since": "2.112",
+          "stability": "provisional"
+        },
+        "RENDERER_VIEW": {
+          "since": "2.112",
+          "stability": "provisional"
+        },
         "actionId": {
           "since": "2.0"
         },
@@ -2349,6 +2365,22 @@
           "since": "2.35",
           "stability": "provisional"
         },
+        "railCurrent": {
+          "since": "2.112",
+          "stability": "provisional"
+        },
+        "railEntries": {
+          "since": "2.112",
+          "stability": "provisional"
+        },
+        "railHome": {
+          "since": "2.112",
+          "stability": "provisional"
+        },
+        "railHost": {
+          "since": "2.112",
+          "stability": "provisional"
+        },
         "rankedActions": {
           "since": "2.0"
         },
@@ -2361,6 +2393,10 @@
         },
         "regionsOf": {
           "since": "2.47"
+        },
+        "rendererLocation": {
+          "since": "2.112",
+          "stability": "provisional"
         },
         "runActionOn": {
           "since": "2.89"
@@ -2445,6 +2481,14 @@
         },
         "Overflow": {
           "since": "2.0",
+          "stability": "provisional"
+        },
+        "RailEntry": {
+          "since": "2.112",
+          "stability": "provisional"
+        },
+        "RailPlaces": {
+          "since": "2.112",
           "stability": "provisional"
         },
         "Ranked": {
@@ -3879,6 +3923,33 @@
         "properties": {},
         "events": {},
         "states": {}
+      }
+    },
+    "/lib-ui/rail.js": {
+      "tower-rail": {
+        "attributes": {
+          "label": {
+            "since": "2.112"
+          }
+        },
+        "properties": {
+          "foot": {
+            "since": "2.112"
+          },
+          "located": {
+            "since": "2.112"
+          }
+        },
+        "events": {
+          "reselect": {
+            "since": "2.112"
+          }
+        },
+        "states": {
+          "empty": {
+            "since": "2.112"
+          }
+        }
       }
     },
     "/lib-ui/split.js": {

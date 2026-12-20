@@ -189,6 +189,11 @@ export type TowerVerb =
   | { verb: 'display'; subject: Subject | string; view?: string }
   /** Some of the viewer's appearance, kept by the tower page for every page of theirs and sent back as `prefs`. */
   | { verb: 'prefs'; prefs: Partial<Prefs> }
+  /**
+   * Where the framed page now is: its own hash, without its `#`, sent by `/tower.js` once it says hello and on each
+   * change, so the framing page names it in its own location (`#r/<name>/<hash>`). @since 2.112
+   */
+  | { verb: 'at'; hash: string }
 
 /** The shelf entry a page was opened from: the `n`th entry of `project`'s shelf. */
 export type ShelfSelf = { project: string; n: number }
@@ -228,10 +233,11 @@ export type FromPage =
 export type ToPage =
   /**
    * Sent after `hello`, then whenever the board changes: the board, or why the tower can't build it, and the code the
-   * tower serves as the board said it (`BoardMsg`).
+   * tower serves as the board said it (`BoardMsg`); `self`, the shelf entry the page is, left out for a renderer the
+   * tower page frames on its own (since 2.112).
    */
-  | { t: 'board'; v: typeof API_VERSION; served: Served; self: ShelfSelf; board: Board }
-  | { t: 'board'; v: typeof API_VERSION; served: Served; self: ShelfSelf; error: BoardError }
+  | { t: 'board'; v: typeof API_VERSION; served: Served; self?: ShelfSelf; board: Board }
+  | { t: 'board'; v: typeof API_VERSION; served: Served; self?: ShelfSelf; error: BoardError }
   | { t: 'answer'; id: number; data: unknown }
   | { t: 'answer'; id: number; error: string; code: ErrorCode }
   /** One message of a watched stream. */
@@ -253,7 +259,7 @@ export type ToPage =
 
 /** The verbs a framed page moves its framing page's own view with; `go` and `display` (since 1.104) where the framing renderer hosts views. */
 export type RelayedUi = { [V in 'select' | 'home' | 'shelf']: (fields: Extract<TowerVerb, { verb: V }>) => void } & {
-  [V in 'go' | 'display']?: (fields: Extract<TowerVerb, { verb: V }>) => void
+  [V in 'go' | 'display' | 'at']?: (fields: Extract<TowerVerb, { verb: V }>) => void
 }
 
 /**
@@ -341,7 +347,7 @@ export type Tower = {
   store: { set(key: string, value: unknown): void; get(key: string): Promise<unknown>; on(fn: (key: string) => void): () => void }
   ui<V extends TowerVerb['verb']>(verb: V, fields?: Omit<Extract<TowerVerb, { verb: V }>, 'verb'>): void
   /** A shelf page framed by this page, given the board and the API: `ui` is this page's own view, `stored` hears each key it sets in `store`. */
-  relay(frame: HTMLIFrameElement, url: string, opts: { self: ShelfSelf; ui: RelayedUi; stored(key: string): void }): { close(): void }
+  relay(frame: HTMLIFrameElement, url: string, opts: { self?: ShelfSelf; ui: RelayedUi; stored(key: string): void }): { close(): void }
   /** The viewer's appearance, on the root before the page paints. */
   prefs: { get(): Prefs; set(patch: Partial<Prefs>): void; on(fn: (prefs: Prefs) => void): () => void; attributes(): string }
   scheme(): Scheme

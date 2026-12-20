@@ -6,6 +6,7 @@
     { "id": "lines.acts", "subject": "lines", "holds": ["views"], "scale": "row", "arity": "one", "description": "under lines picked in a worker's Changes at its desk: what writes a note on them" },
     { "id": "limits.foot", "subject": "limits", "holds": ["views"], "scale": "chip", "arity": "all", "description": "at the end of the HUD's rate limits, the default command's: every view offered, each a chip" }
   ],
+  "title": "Tower 3D",
   "kit": ["region", "toast", "display", "now"],
   "keeps": [
     "W", "A", "S", "D", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space",

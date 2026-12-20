@@ -1,11 +1,11 @@
 import { attending, attendNext, watchedIn } from '/lib/attend.js'
-import { boardSubject, callOf, can, cardSubject, limitsSubject, noLongerOffered, offeredCall, parentOf, projectOfKey, runVerb, sentHome, shownSubject, subjectAt } from '/lib/board.js'
+import { boardSubject, callOf, can, cardSubject, limitsSubject, rendererSubject, noLongerOffered, offeredCall, parentOf, projectOfKey, runVerb, sentHome, shownSubject, subjectAt } from '/lib/board.js'
 import { briefCss } from '/lib/brief.js'
 import { CAPABILITIES } from '/lib/capabilities.js'
 import { addedTidyOf, ATTENTION_MEANS, ATTENTION_NAME, attentionOrder, boardErrorTitle, untestedHtml, discardAsk, discardedLine, DISMISS_TITLE, heededAsks, heededWaits, heldActions, HOST_ATTENTION, HOST_MEANS, HOST_NAME, hostState, isAsk, keptLine, killShellAsk, letGoAsk, letGoneLine, loudest, neighboursIn, nextAttended, offDutyVerb, ON_DUTY_MEANS, reapAsk, rendererUrl, resumeAllAsk, resumeStranded, sendHomeAsk, shownKey, SOUNDS, strandedOf, tidiedLine, tidyAllAsk, verbLabel, WAITING_MEANS, WAITING_NAME, WORKTREE_ASK, WORKTREE_DONE, WORKTREE_VERB_NAME } from '/lib/cards.js'
 import { ask, asking, closePopoversOnFramePress, toastsCss, watchTips } from '/lib/chrome.js'
 import { addedCommandOf, commandOf, COMMANDS, DEFAULT_KEYS, frameCommandOf, isAddedId, MOVE_COMMAND, PANES, panesOf, typedInto } from '/lib/keys.js'
-import { actionId, actionWords, addedActions, busOf, declaredLayout, displayed, heldIn, offeredIn, drawnEntry, isOnScreen, exemptionsOf, fill, headRanked, isCommand, isFresh, layoutKey, layoutOf, lineId, offeredIds, openable, overflowOf, rankedActions, rankedBadges, rankedLines, regionsOf, runCommandWith, usableConfigLayout, viewOn, viewsOf, withFolded, withOnScreen } from '/lib/layout.js'
+import { actionId, actionWords, addedActions, busOf, railCurrent, railEntries, declaredLayout, displayed, heldIn, offeredIn, drawnEntry, isOnScreen, exemptionsOf, fill, headRanked, isCommand, isFresh, layoutKey, layoutOf, lineId, offeredIds, openable, overflowOf, rankedActions, rankedBadges, rankedLines, regionsOf, runCommandWith, usableConfigLayout, viewOn, viewsOf, withFolded, withOnScreen } from '/lib/layout.js'
 import { loop, timers } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
 import { settingsCss } from '/lib/settings.js'
@@ -16,6 +16,7 @@ import '/lib-ui/split.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/collapsible.js'
 import '/lib-ui/choice.js'
+import '/lib-ui/rail.js'
 import { loadTerminalFont } from '/lib/terminal.js'
 import { ICON, pressOf, componentsLayer, copyTelling, fileButtonsHtml, fileCall, itemPath, itemsCss, keptTitles, morphPanel, panelsCss, pressing, pressingAs, traysInOrder, writeSince } from '/lib/view.js'
 import { readViewer, seenMarker, seenOf, VIEWER_KEYS } from '/lib/viewer.js'
@@ -131,7 +132,7 @@ function render() {
   floorTrays.place(floors)
   holdRow(floors, anchor)
   paintNav()
-  morphPanel($('rail'), railHtml(waiting))
+  paintRail()
   extensionsFoot.paint()
   morphPanel($('side-foot'), board().config ? `<span>config</span><code data-tip="${esc(board().config)}"><bdi>${esc(board().config)}</bdi></code>${fileButtonsHtml(board().config)}` : '')
   mainRegion.update()
@@ -439,7 +440,7 @@ function noticeShown(all) {
   shownPrimed = true
 }
 
-const { origins, wireCrewGrips, toggleSection, toggleCrewFold, forgetFold, toggleFloor, floorHtml, boardSignHtml, paintLimits, railHtml, paintKeys, closeDrawer, toggleSide } = await sidebar({ render, selected, callsign, heldWhy, heldHtml, letGoHtml, unresumableHtml, board, pageNow, floorOf, paint, viewer, keepViewer, findCard, at, trayRowsHtml: (f) => trayRowsHtml(f), limitsFootHtml: (limits) => limitsFoot.slotHtml(limitsSubject(limits)), heed, withKeys, opensHtml: (subject) => opensHtml(subject), holdsOf: (region) => placing().regions.find((r) => r.id === region)?.holds ?? [], regionLayout: (region) => { const p = placing(); return { region: p.regions.find((r) => r.id === region), entry: p.layout[region] } } })
+const { origins, wireCrewGrips, toggleSection, toggleCrewFold, forgetFold, toggleFloor, floorHtml, boardSignHtml, paintLimits, paintKeys, closeDrawer, toggleSide, fitSplit } = await sidebar({ render, selected, callsign, heldWhy, heldHtml, letGoHtml, unresumableHtml, board, pageNow, floorOf, paint, viewer, keepViewer, findCard, at, trayRowsHtml: (f) => trayRowsHtml(f), limitsFootHtml: (limits) => limitsFoot.slotHtml(limitsSubject(limits)), heed, withKeys, opensHtml: (subject) => opensHtml(subject), holdsOf: (region) => placing().regions.find((r) => r.id === region)?.holds ?? [], regionLayout: (region) => { const p = placing(); return { region: p.regions.find((r) => r.id === region), entry: p.layout[region] } } })
 watchCalls(/** @type {HTMLElement} */ (document.querySelector('.side')))
 wireCrewGrips($('floors'))
 
@@ -667,6 +668,10 @@ function subjectOf(key) {
   if (key.startsWith('card:')) {
     const c = findCard(key.slice('card:'.length))
     return c && cardSubject(c)
+  }
+  if (key.startsWith('renderer:')) {
+    const r = renderers.renderers.find((r) => r.name === key.slice('renderer:'.length))
+    return r && rendererSubject(r)
   }
   const showing = shownAt(key)
   if (!showing) return undefined
@@ -1469,6 +1474,31 @@ const paintStrip = () => {
   boardStrip.place(strip)
 }
 
+/** The rail (`<tower-rail>`), which draws itself; the page puts its sidebar toggle at its foot and hears it pressed again. */
+const railNav = /** @type {import('/lib-ui/rail.js').TowerRailElement} */ ($('rail-nav'))
+railNav.foot.innerHTML = `<button class="icon-btn" data-toggle-side aria-label="show or hide the sidebar" data-tip="show or hide the sidebar">${ICON.sidebar}</button>`
+railNav.addEventListener('reselect', () => toggleSide())
+
+/** The surfaces' views in the sidebar, the one whose rail entry is open shown. */
+const railSurfaces = mainRegion.surfaces($('surface'))
+
+/**
+ * What the rail's entry open asks of the page, read from the location: a surface's view in the sidebar, the sidebar
+ * gone under a renderer framed; the rail told where the page now is.
+ */
+const paintRail = () => {
+  const entries = railEntries(board(), renderers.renderers, layout())
+  const at = view()
+  const current = railCurrent(entries, at.t === 'view' ? at.location : undefined)
+  const surface = entries.find((e) => e.t === 'surface' && e.id === current)
+  railSurfaces.update(entries.filter((e) => e.t === 'surface').map((e) => e.id))
+  railSurfaces.show(surface?.id)
+  document.body.classList.toggle('surfaced', !!surface)
+  const staged = current.startsWith('renderer:')
+  if (document.body.classList.contains('staged') !== staged) (document.body.classList.toggle('staged', staged), fitSplit())
+  railNav.located()
+}
+
 /** The sidebar's sections (`board.sections`): every view the region offers on the board, each under its heading. */
 const sidebarSections = mainRegion.sections('board.sections', 'section', () => paintSections())
 
@@ -1495,7 +1525,7 @@ navMore.addEventListener('checkedchange', (e) => {
 
 /** @typedef {import('/lib/view.js').View} NavView */
 
-/** The row Floors, the sidebar's entries, More… and `board.sign`'s icons share. */
+/** The row the sidebar's entries, More… and `board.sign`'s icons share. */
 const navRow = /** @type {HTMLElement} */ (document.querySelector('.side-views'))
 
 /**
@@ -1510,9 +1540,9 @@ let navFit = { was: 0, sig: '' }
 let navMoreSaid = ''
 
 /**
- * Floors, the way home to the skyline, then the sidebar's entries in place, the one the main pane shows marked. In the
- * `menu` form the row keeps one line: the frame that reads it (`navFitting`) tucks the entries that don't fit beside
- * Floors and `board.sign`'s icons behind More…, the last ranked first.
+ * The sidebar's entries in place, the one the main pane shows marked; Floors, the way home to the skyline, is the
+ * rail's. In the `menu` form the row keeps one line: the frame that reads it (`navFitting`) tucks the entries that
+ * don't fit beside `board.sign`'s icons behind More…, the last ranked first.
  */
 const paintNav = () => {
   const at = view()
@@ -1520,10 +1550,7 @@ const paintNav = () => {
   const shown = at.t === 'view' && !home ? at.location.view : undefined
   navPlaced = { ...sidebarEntries.placed(), shown, form: sidebarEntries.form() }
   navRow.dataset.overflow = navPlaced.form
-  morphPanel(
-    $('nav-entries'),
-    `<button class="eyebrow" data-nav-home${home ? ' aria-current="page"' : ''} data-tip="every floor and who works on it">Floors</button>${sidebarEntries.html(navPlaced.inPlace, shown)}`,
-  )
+  morphPanel($('nav-entries'), sidebarEntries.html(navPlaced.inPlace, shown))
   readNext(navFitting)
 }
 
@@ -1551,7 +1578,7 @@ const paintNavMore = (behind) => {
 
 /**
  * The entries row as each frame reads it: every entry and More… drawn, then measured on one line, then as many entries
- * as fit beside Floors and the icons kept in place (`fill`), the rest tucked. The paint before it is never seen: the
+ * as fit beside the icons kept in place (`fill`), the rest tucked. The paint before it is never seen: the
  * frame writes before it is drawn.
  * @type {PlacedRegion}
  */
@@ -1943,7 +1970,6 @@ document.addEventListener('click', async (e) => {
   const fold = target.closest('[data-fold-section]')
   if (fold) return foldIn('board.sections', /** @type {string} */ (fold.dataset.foldSection), fold.getAttribute('aria-expanded') === 'true')
   if (target.closest('[data-toggle-side]')) return toggleSide()
-  if (target.closest('[data-nav-home]')) return goHome()
   const navTo = target.closest('[data-nav-view]')?.dataset.navView
   if (navTo) return display('board', { view: navTo })
   if (target.closest('[data-keys]')) return showKeys()

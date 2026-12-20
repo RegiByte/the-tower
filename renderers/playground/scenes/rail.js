@@ -1,0 +1,84 @@
+import { fail } from '../checks.js'
+
+/**
+ * `<tower-rail>` on a fixture board and an in-memory tower: the host (`page`, declaring `board.rail`) with Floors, one
+ * surface an extension offers at `side` scale and two renderers, one of them made for a phone and left out. Its steps
+ * read the entries and the one open as the hash moves, press the open entry again for `reselect`, and keep a place.
+ */
+
+const SURFACE = { module: 'desk.js', export: 'side', on: ['board'], scales: ['side'], optsInto: ['board.rail'], words: { label: 'Messages', hint: 'rooms and what waits on you', icon: 'thread' } }
+const HOME = { module: 'desk.js', export: 'home', on: ['board'], scales: ['pane'], words: { label: 'Room', hint: 'one room' } }
+
+const BOARD = { floors: [], waiting: [], asks: [], limits: [], keys: {}, adds: {}, themes: {}, offeredThemes: {}, extensions: [{ id: 'desk', provides: 'desk', state: 'started', commands: [], views: [{ id: 'desk/side', ...SURFACE }, { id: 'desk/home', ...HOME }] }] }
+
+const PAGE = {
+  name: 'page',
+  root: '/r/page',
+  entry: 'index.html',
+  available: true,
+  settings: {},
+  configLayout: {},
+  kit: ['display', 'go'],
+  regions: [
+    { id: 'board.main', subject: 'board', holds: ['views'], scale: 'pane', arity: 'one' },
+    { id: 'board.rail', subject: 'board', holds: ['views'], scale: 'side', arity: 'all', optIn: true },
+  ],
+}
+const RENDERERS = [
+  PAGE,
+  { name: 'week', root: '/r/week', entry: 'index.html', available: true, settings: {}, configLayout: {}, title: 'The Week' },
+  { name: 'tower3d', root: '/r/tower3d', entry: 'index.html', available: true, settings: {}, configLayout: {}, title: 'Tower 3D' },
+  { name: 'phone', root: '/r/phone', entry: 'index.html', available: true, settings: {}, configLayout: {}, madeFor: 'phone' },
+]
+
+/** A tower kept in memory, as far as the rail reads it: the board, the renderers and the store. */
+const memoryTower = () => {
+  /** @type {Map<string, unknown>} */
+  const stored = new Map()
+  /** @type {Set<(key: string) => void>} */
+  const watchers = new Set()
+  return {
+    framed: false,
+    stored,
+    subscribe: (/** @type {(board: unknown) => void} */ fn) => (fn(BOARD), () => {}),
+    get: async (/** @type {string} */ path) => (path === 'renderers' ? { default: 'page', renderers: RENDERERS } : fail('the rail read', path)),
+    store: {
+      get: async (/** @type {string} */ key) => stored.get(key),
+      set: (/** @type {string} */ key, /** @type {unknown} */ value) => (stored.set(key, value), watchers.forEach((fn) => fn(key))),
+      on: (/** @type {(key: string) => void} */ fn) => (watchers.add(fn), () => watchers.delete(fn)),
+    },
+  }
+}
+
+/** @type {import('../scenes.js').Scene} */
+export const scene = {
+  id: 'rail',
+  title: '<tower-rail>',
+  about: 'The rail: Floors, a surface and the renderers listed, each its mark and label, the one the location names filled; pressed again, it fires reselect.',
+  size: [120, 420],
+  css: `#view { height: 380px; display: flex; } #view tower-rail { border-right: 1px solid var(--line); }`,
+  html: () => '<div id="view"></div>',
+  async wire(doc, win) {
+    const tower = memoryTower()
+    Object.assign(win, { tower })
+    await import('/lib-ui/rail.js')
+    const root = /** @type {HTMLElement} */ (doc.getElementById('view'))
+    root.innerHTML = '<tower-rail label="the rail"></tower-rail>'
+    const rail = /** @type {import('/lib-ui/rail.js').TowerRailElement} */ (root.querySelector('tower-rail'))
+    /** @type {string[]} */
+    const reselected = []
+    rail.addEventListener('reselect', (e) => reselected.push(/** @type {CustomEvent<{ id: string }>} */ (e).detail.id))
+    const settled = () => new Promise((resolve) => setTimeout(resolve, 50))
+    await settled()
+    const links = () => /** @type {HTMLAnchorElement[]} */ ([...rail.querySelectorAll('[data-rail-entry]')])
+    const open = () => links().find((a) => a.getAttribute('aria-current') === 'page')?.dataset.railEntry
+
+    return {
+      entries: () => links().map((a) => `${a.dataset.railEntry} ${a.getAttribute('href')}`),
+      open,
+      go: async (/** @type {string} */ hash) => ((win.location.hash = hash), await settled(), open()),
+      press: (/** @type {string} */ id) => (links().find((a) => a.dataset.railEntry === id)?.click(), reselected.slice()),
+      places: () => tower.stored.get('rail.places'),
+    }
+  },
+}

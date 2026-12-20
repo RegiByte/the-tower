@@ -16,9 +16,11 @@ export type Hold = (typeof HOLDS)[number]
 
 /**
  * The room a view gets in a region that holds views. `list` (@since 2.32): a block in a stack of blocks, the width of
- * the region, a few rows high and scrolling past that, where `row` is one line.
+ * the region, a few rows high and scrolling past that, where `row` is one line. `side` (@since 2.112): a sidebar
+ * column, the window's height beside the main pane and a sidebar's width, scrolling inside itself: what a rail entry
+ * draws while it is open, listing the places it opens in the main pane.
  */
-export const SCALES = ['chip', 'row', 'cell', 'pane', 'dialog', 'list'] as const
+export const SCALES = ['chip', 'row', 'cell', 'pane', 'dialog', 'list', 'side'] as const
 /** The room a view is drawn in, from a `chip` to a `pane`. */
 export type Scale = (typeof SCALES)[number]
 
@@ -162,7 +164,7 @@ export type RendererRegions = { name: string; regions: string[] }[]
  * draws in, picked as that renderer's are, in place of its own (@since 2.54); `listed: false`, left out of the lists of
  * renderers drawn to the user, for one that is only opened on a subject (@since 2.55), which an extension's manifest can
  * also say of the renderer it contributes (@since 2.87); `madeFor`, the kind of screen it is sized for, where the tower
- * page offers it (@since 2.86); `title`, what that offer calls it, its name when left out (@since 2.86).
+ * page offers it (@since 2.86); `title`, what that offer and the rail call it, its name when left out (@since 2.86).
  */
 export type Declared = { regions: Region[]; kit: KitMember[]; keeps: string[]; layout: Layout; themeSample?: string; themesOf?: string; listed?: boolean; madeFor?: MadeFor; title?: string }
 
