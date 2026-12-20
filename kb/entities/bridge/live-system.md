@@ -54,7 +54,8 @@ An extension's stream is folded by its `reduce` once registered (`foldStream`), 
 again once a write settles: only facts past where it stood are stepped, from `init` again if the stream holds fewer
 ([`foldOn`](ref:hub/src/system.ts#foldOn)); a step that throws stops the fold before that fact, kept with why
 (`threw`, a `threw` problem on the extension at its next board), and the state is frozen ([[extensions]]). A stream file at the same size, and a `reviews` item at the same `modifiedAt` (an extension's collection item: its
-`parse`, cached the same way), is not read again.
+`parse`, cached the same way), is not read again. The messaging log's folder, `messaging/`, is watched too, only for a month file made or archived, which moves the
+months Tidy lists: its appends change nothing the board shows ([[messaging-log]]).
 
 **Config.** The config's directory is watched for the config file (an editor's save replaces it), and so is its
 target's directory when the config is a link into another folder, where its writes land, each through
