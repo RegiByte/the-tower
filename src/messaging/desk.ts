@@ -20,6 +20,7 @@ import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, th
 import { factsAfter, lineAt, LogBroken } from './log.ts'
 import type { MessageView, MessagingMsg, Party } from './reads.ts'
 import { endingsOf, endsDue, retireOf } from './retire.ts'
+import { deferred, noticeOf } from './wakes.ts'
 import { openWriter, type Writer } from './writer.ts'
 
 /** How long a worker's call waits for its session to settle before it is refused as `unsettled`. */
@@ -68,6 +69,10 @@ export const isSettled = ({ header, facts }: Session): boolean =>
 export const messagingDesk = (deps: DeskDeps) => {
   let opened: Opened = { t: 'closed' }
   const dir = deps.paths.messaging
+  const listeners = new Set<() => void>()
+  const changed = () => {
+    for (const listener of listeners) listener()
+  }
 
   /** Each session's worker key: the first session of its lineage. `undefined` for an id no session has. */
   const workerOf = (key: string): string | undefined => {
@@ -114,6 +119,8 @@ export const messagingDesk = (deps: DeskDeps) => {
           retireEnded(w)
         }, RETIRE_GATHER_MS)
       })
+      w.onWrite(changed)
+      changed()
     } catch (err) {
       if (!(err instanceof LogBroken)) throw err
       console.error(err.message)
@@ -376,6 +383,14 @@ export const messagingDesk = (deps: DeskDeps) => {
       const w = writer()
       return isError(w) ? w : { channels: channelsOf(w.state()).map((c) => ({ ...c, home: channelHome(c.n) })) }
     },
+    'messaging/notice': (caller: Caller) => {
+      if (caller.t !== 'worker' || !caller.id) return apiError('refused', 'A notice is for a worker\'s session: call as one, with its `tower-session` header')
+      const s = deps.session(caller.id)
+      if (!s) return apiError('not_found', `No session "${caller.id}"`)
+      const notice = noticeOf(s.facts)
+      const card = cards().find((c) => c.id === caller.id)
+      return notice && card && !deferred(card.status) ? { notice } : {}
+    },
   }
 
   /**
@@ -389,7 +404,16 @@ export const messagingDesk = (deps: DeskDeps) => {
     return w.onWrite((fact, state) => send({ t: 'fact', fact: enriched(state, fact) }))
   }
 
-  return { open, close, verbs, reads, live }
+  /** The folded state while the log is open. */
+  const state = (): State | undefined => (opened.t === 'open' ? opened.writer.state() : undefined)
+
+  /** Calls `listener` once the log opens and after each fact its writer writes, by any path, until the returned function is called. */
+  const onChange = (listener: () => void) => {
+    listeners.add(listener)
+    return () => void listeners.delete(listener)
+  }
+
+  return { open, close, verbs, reads, live, state, onChange }
 }
 
 export type MessagingDesk = ReturnType<typeof messagingDesk>

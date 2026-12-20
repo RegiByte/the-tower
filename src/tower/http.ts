@@ -1295,6 +1295,7 @@ export const httpServer = defineResource({
       apiRead('messaging/channels', { path: /^\/messaging\/channels$/, answer: () => json(messaging.reads['messaging/channels']()) }),
       apiRead('messaging/follows', { path: /^\/messaging\/follows$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/follows'](query, caller)) }),
       apiRead('messaging/followers', { path: /^\/messaging\/followers$/, answer: ({ query }) => json(messaging.reads['messaging/followers'](query)) }),
+      apiRead('messaging/notice', { path: /^\/messaging\/notice$/, answer: ({ caller }) => json(messaging.reads['messaging/notice'](caller)) }),
       streamRead({ description: 'The screen, terminal, shell, job, version and messaging streams on one connection; POST /mux/watch {mux, key, path} adds one, /mux/unwatch {mux, key} drops it.' }, { path: /^\/mux$/, serve: ({ req, res }) => openMux(req, res) }),
       plain('schema', { path: /^\/schema$/, serve: ({ res }): void => void res.writeHead(200, { 'content-type': 'application/json' }).end(apiSchema()) }),
       apiRead('origins', { path: /^\/origins$/, answer: () => origins() }),

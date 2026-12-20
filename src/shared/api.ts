@@ -13,7 +13,7 @@ import type { Restored } from './launch.ts'
  * a read, a stream. The major moves, and the minor returns to 0, when a change breaks a renderer: a rename, a removal, a
  * changed meaning; the release's notes say why.
  */
-export const API_VERSION = '2.107'
+export const API_VERSION = '2.108'
 
 const id = z.string().min(1)
 
@@ -717,6 +717,11 @@ const MESSAGING_QUERIES = {
   'messaging/channels': z.object({}).describe('Every channel, with its current name and description. @since 2.105'),
   'messaging/follows': z.object({ worker }).describe('What a worker follows, each with the session that followed it last. @since 2.106'),
   'messaging/followers': z.object({ on: followTarget }).describe('The workers following a home or a thread. @since 2.106'),
+  'messaging/notice': z
+    .object({})
+    .describe(
+      "The calling worker session's notice of waiting messages while its latest wake (`tower.wake`) is outstanding: `notice`, the wake's `through` and the tower's fixed text, which quotes no message; `{}` with none. The tower mod and the opencode plugin read it. @since 2.108",
+    ),
 }
 
 /**

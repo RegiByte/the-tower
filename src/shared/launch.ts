@@ -273,6 +273,9 @@ export type Place = { mod: string; state: string; skills: Skill[]; links: string
  */
 export const NAMED = 'tower.named'
 
+/** The variable every session the tower starts finds the tower's address in, for its mod or plugin to read from. */
+export const TOWER_URL = 'TOWER_URL'
+
 export const hostStart = (s: Start, args: string[], env: Record<string, string>, command: string | undefined): HostStart => ({
   id: s.id,
   project: s.project,
