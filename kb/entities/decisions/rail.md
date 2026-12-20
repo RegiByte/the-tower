@@ -71,5 +71,5 @@ warm, and links between a thread and a worker that are one `display` away, with 
 **Impact.** A core region, scale, viewer kind, core view and element; `API_VERSION` 2.114. The page's nav row loses
 Floors and its collapsed column of lamps goes: the rail stays when the sidebar hides. Measured in headless Chrome,
 Tower 3D shown costs about 10% of a core in the GPU process; kept hidden it costs nothing measurable, since the
-browser stops drawing a hidden cross-origin frame. The sidebar foot's renderer links are now redundant. Tower 3D's
+browser stops drawing a hidden cross-origin frame. The sidebar foot's renderer links are gone: the rail lists every renderer. Tower 3D's
 help card still lists renderers its own way. The phone draws no rail yet.
