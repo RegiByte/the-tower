@@ -15,9 +15,14 @@ Its place is the location's args, `#v/comms/home/board/<home>[/m<n>]`: `channel:
 `messaging/pending`, `messaging/follows`) and read again as `tower.messaging` hears the log move; it writes only
 through messaging's verbs, as the user. It keeps nothing but the text typed and not yet sent, in its view state.
 
+- **Seen.** A place open in the main pane, and in front of the user, is marked seen up to its newest message, through
+  the Inbox's `seen-home` (it `wants` inbox): the mark is a fact in the Inbox's `marks` stream, so every device reads
+  it, and `board.x.inbox.homes` carries it. Without the Inbox nothing is new and nothing is marked.
+
 - **The column** (`comms/side`, at the rail's `side` scale): Waiting on you, the channels with New channel, the workers
   the user has direct messages with, the latest first, and the documents they follow or have mail in, each a link to
-  its place with how many of its messages wait on the user. Its `tab()` is the rail's badge: what waits on the user.
+  its place with how many of its messages wait on the user; with none waiting, a place holding messages by others past
+  its mark is bold with how many (`unreadIn`, over its latest 100). Its `tab()` is the rail's badge: what waits on the user.
 
 `client/model.ts` is the pure part (places, threads, runs and days); `client/home.ts` draws a place and
 `client/side.ts` the column.

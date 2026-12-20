@@ -1,5 +1,6 @@
 import { type Board, cardSubject, workerKeyOf } from '/lib/board.js'
 import { lampOf, statusWord } from '/lib/cards.js'
+import { clientOf } from '/lib/client.js'
 import { markdownCss, markdownKept } from '/lib/markdown.js'
 import { morph } from '/lib/morph.js'
 import { type Mount, type ViewCtx, ICON, componentsLayer, viewLayer } from '/lib/view.js'
@@ -19,13 +20,19 @@ import {
   followable,
   homeOf,
   isDirect,
+  latestOf,
   placeOf,
   reasonWords,
   repliersOf,
   replyOf,
   rowsOf,
   threadsOf,
+  type Seen,
 } from './model.ts'
+
+const inbox = await clientOf<{ homesSeenOn(board: Board): Seen | undefined; homeSeenCall(home: string, through: number): readonly [string, unknown] }>('/x/inbox/inbox.js', {
+  homesSeenOn: () => undefined,
+})
 
 /**
  * `comms/home`: one place of Messages in the main pane. A home (a channel, a document, the direct messages with a
@@ -132,6 +139,8 @@ type Read = {
   follows: ReadonlySet<string>
   pending: ReadonlyMap<number, string[]>
   rows: Row[]
+  /** The newest message's number the place's read holds, 0 for what waits on the user, which is no place to mark seen. */
+  latest: number
   waiting: { m: MessageView; reasons: string[]; where: string }[]
   open?: Thread & { where: string }
 }
@@ -270,13 +279,14 @@ const readPlace = async (tower: Tower, place: Place): Promise<Read> => {
   const base = { follows: new Set(follows.follows.map((f) => f.on)), pending: waitingOn, ...(open && { open }) }
   if (place.home === WAITING) {
     const waiting = pending.messages.map((m) => ({ m, reasons: m.reasons, where: m.home === `inbox:${USER}` ? 'Direct message' : named(pending.names, m.home) }))
-    return { ...base, title: 'Waiting on you', about: 'What reached you and still waits: a reply clears it, and so does Clear.', rows: [], waiting }
+    return { ...base, title: 'Waiting on you', about: 'What reached you and still waits: a reply clears it, and so does Clear.', rows: [], latest: 0, waiting }
   }
   const history = await tower.get(`messaging/history?home=${q(place.home)}&limit=${PAGE}` as 'messaging/history')
   const rows = rowsOf(threadsOf(history.messages))
-  if (isDirect(place.home)) return { ...base, title: history.with?.name ?? place.home.slice(1), with: history.with, rows, waiting: [] }
+  const latest = latestOf(history.messages)
+  if (isDirect(place.home)) return { ...base, title: history.with?.name ?? place.home.slice(1), with: history.with, rows, latest, waiting: [] }
   const channel = place.home.startsWith('channel:') ? (await tower.get('messaging/channels')).channels.find((c) => c.home === place.home) : undefined
-  return { ...base, title: channel ? `#${channel.name}` : named(history.names, place.home), about: channel?.about ?? '', rows, waiting: [] }
+  return { ...base, title: channel ? `#${channel.name}` : named(history.names, place.home), about: channel?.about ?? '', rows, latest, waiting: [] }
 }
 
 /** How long a burst of facts rests before the place is read again. */
@@ -334,6 +344,7 @@ export const mount: Mount = async (host, ctx) => {
       .then(() => {
         reading = undefined
         draw()
+        markSeen()
         if (again) return ((again = false), reread())
       })
     return reading
@@ -349,6 +360,21 @@ export const mount: Mount = async (host, ctx) => {
   const link: Link = (root) => to({ home: place.home, open: root })
   const call = (verb: string, body: unknown) => (tower.call as (v: string, b: unknown) => Promise<unknown>)(verb, body)
   const failed = (err: Error) => kit.toast(err.message)
+
+  /** Hidden while another tab or rail entry is shown over it: nothing it holds is seen then. */
+  let hidden = false
+  /** The message the place was last marked seen up to from here, so a board still behind doesn't ask twice. */
+  let marked = 0
+  /** Marks the place seen up to its newest message while it is open and seen, when the Inbox keeps marks. */
+  const markSeen = () => {
+    if (hidden || document.visibilityState !== 'visible' || shown.t !== 'read' || !shown.read.latest) return
+    const seen = inbox.homesSeenOn(board)
+    const through = shown.read.latest
+    if (!seen || through <= Math.max(marked, seen.seen[place.home] ?? 0)) return
+    marked = through
+    void call(...inbox.homeSeenCall(place.home, through)).catch(failed)
+  }
+  document.addEventListener('visibilitychange', markSeen)
 
   const draftKey = (kind: string) => `draft:${kind}:${argsOf(place).join('/')}`
   for (const form of host.querySelectorAll<HTMLFormElement>('[data-composer]')) {
@@ -426,8 +452,14 @@ export const mount: Mount = async (host, ctx) => {
       const before = shown.t === 'read' ? lampsOf(board, shown.read) : undefined
       board = next
       if (shown.t === 'read' && lampsOf(board, shown.read) !== before) draw()
+      markSeen()
+    },
+    visible(on) {
+      hidden = !on
+      markSeen()
     },
     close() {
+      document.removeEventListener('visibilitychange', markSeen)
       clearTimeout(settle)
       unwatch()
     },

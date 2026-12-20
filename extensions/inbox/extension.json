@@ -1,8 +1,8 @@
 {
   "id": "inbox",
-  "version": "1.4",
+  "version": "1.5",
   "title": "Inbox",
-  "description": "The user's Inbox, derived from the board: what waits on them (a worker's ask or failure, an extension's ask, a stranded worker, a message pending for them in the tower's messaging) and what is new to them (answers past their read mark, documents shown since, review notes others left), with the read and Done marks it needs kept as facts, so every renderer on every device reads the same. What a worker gone home some days ago left is forgotten, unless it is pinned; a document it showed that is pinned stays.",
+  "description": "The user's Inbox, derived from the board: what waits on them (a worker's ask or failure, an extension's ask, a stranded worker, a message pending for them in the tower's messaging) and what is new to them (answers past their read mark, documents shown since, review notes others left), with the read and Done marks it needs kept as facts, and how far the user read each place of messaging, so every renderer on every device reads the same. What a worker gone home some days ago left is forgotten, unless it is pinned; a document it showed that is pinned stays.",
   "requires": {
     "tower": "2.107"
   },
@@ -31,7 +31,7 @@
   "streams": {
     "marks": {
       "scope": "system",
-      "description": "What the user saw, read and is done with, oldest first. The first fact is the baseline: every worker then on the board seen up to its turns, every review note then on it done.",
+      "description": "What the user saw, read and is done with, oldest first. The first fact is the baseline: every worker then on the board seen up to its turns, every review note then on it done. The first `h` fact is the places' baseline, holding none.",
       "facts": {
         "s": {
           "description": "Workers seen up to some of their turns, at the fact's time: their answers up to those turns, and what they showed until then, are no news. Each worker by its first session, so a mark survives a resume. A mark never lowers a worker's turns.",
@@ -66,6 +66,25 @@
                 "additionalProperties": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "h": {
+          "description": "Places of messaging seen, each up to the number of the latest message the viewer saw there, by its key as `messaging/history` takes it: `channel:2`, a `doc:` or `path:` home, `@<worker key>` for the direct messages with a worker. A mark never moves back. The first `h` fact holds no place: messages written before it are no news.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "homes"
+            ],
+            "properties": {
+              "homes": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1
                 }
               }
             }
@@ -132,6 +151,45 @@
       "cli": {
         "print": "said",
         "usage": "seen --session <id> --turns <n>"
+      }
+    },
+    "seen-home": {
+      "scope": "system",
+      "description": "Mark a place of messaging seen up to a message (`through`), the latest the viewer saw there: its messages up to it are no news. A renderer makes it while the place is open and seen. Writes nothing when the place was already seen that far; refuses a number past messaging's log.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "home",
+          "through"
+        ],
+        "properties": {
+          "home": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The place, as `messaging/history` takes it: `channel:2`, a `doc:` or `path:` home, `@<worker key>` for the direct messages with a worker."
+          },
+          "through": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The number of the latest message the viewer saw there."
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "required": [
+          "said"
+        ],
+        "properties": {
+          "said": {
+            "type": "string"
+          }
+        }
+      },
+      "cli": {
+        "print": "said",
+        "usage": "seen-home --home <key> --through <n>"
       }
     },
     "done": {
@@ -351,6 +409,26 @@
           "items"
         ],
         "properties": {
+          "homes": {
+            "type": "object",
+            "required": [
+              "since",
+              "seen"
+            ],
+            "description": "How far the user read each place of messaging, from the first `h` fact on: `seen`, each place's mark by its key, the number of the latest message seen there; `since`, the first `h` fact's time (epoch ms), before which every message is no news. Absent until that fact is written.",
+            "properties": {
+              "since": {
+                "type": "number"
+              },
+              "seen": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
           "items": {
             "type": "array",
             "description": "The Inbox but the extensions' asks (board.asks), which `inboxOf` in /x/inbox/inbox.js adds: what needs the user first, then what is new, newest first, but what a worker gone home `retentionDays` ago left, unless pinned (the worker, or the document it showed). `t`: ask, failed, stranded, answer (`unread` of its `turns`), shown, note (the newest, `n`, by `author`). `subject`: the subject opening it shows. `key`: what `done` takes.",
@@ -406,6 +484,6 @@
   },
   "guidance": {
     "brief": "The user's Inbox, what waits on them and what is new to them: `tower x inbox list`. It is the user's: don't mark it done unless they ask.",
-    "full": "The Inbox is the user's: what waits on them (a worker's ask or failure, an extension's ask, a worker stranded on duty) and what is new to them (a worker's answers past their read mark, a document shown since they read its worker, the newest review note someone else left on a live thread). What a worker gone home `retentionDays` ago (a setting, 3 by default) left leaves the Inbox, unless the worker is pinned (`tower x pins pin`); a document it showed that is pinned (`tower x pins pin-shown`) stays. Renderers draw it; read marks and Done marks are kept as facts, shared by every renderer and device. `tower x inbox list` prints it, one line each, `!` when it waits on the user, the item's key last. Mark items done only when the user asks you to: `tower x inbox done <key>...`. `tower x inbox clear --workers '<json>' --notes <key>...` clears the news `GET /inbox/list` listed, from its `clears` (workers seen, review notes done), only when the user asks. `tower x inbox seen --session <id> --turns <n>` marks a worker seen up to its turns, as opening its Brief does."
+    "full": "The Inbox is the user's: what waits on them (a worker's ask or failure, an extension's ask, a worker stranded on duty) and what is new to them (a worker's answers past their read mark, a document shown since they read its worker, the newest review note someone else left on a live thread). What a worker gone home `retentionDays` ago (a setting, 3 by default) left leaves the Inbox, unless the worker is pinned (`tower x pins pin`); a document it showed that is pinned (`tower x pins pin-shown`) stays. Renderers draw it; read marks and Done marks are kept as facts, shared by every renderer and device. `tower x inbox list` prints it, one line each, `!` when it waits on the user, the item's key last. Mark items done only when the user asks you to: `tower x inbox done <key>...`. `tower x inbox clear --workers '<json>' --notes <key>...` clears the news `GET /inbox/list` listed, from its `clears` (workers seen, review notes done), only when the user asks. `tower x inbox seen --session <id> --turns <n>` marks a worker seen up to its turns, as opening its Brief does. `tower x inbox seen-home --home <key> --through <n>` marks a place of messaging seen up to a message, as having it open in Messages does: only when the user asks."
   }
 }

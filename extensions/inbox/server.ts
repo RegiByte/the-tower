@@ -48,14 +48,25 @@ const userMail = async (c: CallCtx): Promise<Mail[] | ApiErrorValue> => {
 
 /**
  * The first fact ever written: every worker now on the board seen up to its turns, and every review note now on it done
- * with, so a tower that never ran the extension starts with an Inbox holding only what needs the viewer.
+ * with, so a tower that never ran the extension starts with an Inbox holding only what needs the viewer. Then the
+ * places' baseline, the first `h` fact, holding no place: what messaging held before it is no news.
  */
 const baseline = async (ctx: Parameters<Start>[0]) => {
-  for await (const _ of ctx.streams.read(MARKS, {})) return
-  const board = ctx.board()
-  await ctx.streams.append(MARKS, {}, 's', baselineOf(board))
-  const notes = noteKeysOf(board)
-  if (notes.length) await ctx.streams.append(MARKS, {}, 'd', { keys: notes })
+  const codes = new Set<string>()
+  for await (const [, code] of ctx.streams.read(MARKS, {})) codes.add(code)
+  if (!codes.size) {
+    const board = ctx.board()
+    await ctx.streams.append(MARKS, {}, 's', baselineOf(board))
+    const notes = noteKeysOf(board)
+    if (notes.length) await ctx.streams.append(MARKS, {}, 'd', { keys: notes })
+  }
+  if (!codes.has('h')) await ctx.streams.append(MARKS, {}, 'h', { homes: {} })
+}
+
+/** The number of messaging's last fact, or why messaging can't say now. */
+const lastFact = async (c: CallCtx): Promise<number | ApiErrorValue> => {
+  const got = await c.read('messaging/facts', {}, { after: '0', limit: '1' })
+  return isError(got) ? got : (got as { last: number }).last
 }
 
 /**
@@ -75,7 +86,10 @@ const start: Start = (ctx) => {
     reduce: { [MARKS]: { init: NO_MARKS, step } },
     folds: {
       card: (card: Card, { own }: FoldCtx): Part => ({ x: { unread: unreadOf(own.streams[MARKS] as Marks, card) } }),
-      board: (board: Board, { own, cards, now, settings }: FoldCtx): Part => ({ x: { items: itemsOf(board, own.streams[MARKS] as Marks, forgottenOn(board, cards(), now, settings)) } }),
+      board: (board: Board, { own, cards, now, settings }: FoldCtx): Part => {
+        const marks = own.streams[MARKS] as Marks
+        return { x: { items: itemsOf(board, marks, forgottenOn(board, cards(), now, settings)), ...(marks.homes && { homes: marks.homes }) } }
+      },
     },
     verbs: {
       seen: async ({ session, turns }: { session: string; turns: number }, c: CallCtx) => {
@@ -85,6 +99,14 @@ const start: Start = (ctx) => {
         if (!isNews(marks(), card, turns)) return { said: `${card.callsign} was already seen up to ${plural(turns, 'turn')}` }
         await c.streams.append(MARKS, {}, 's', { workers: { [workerKeyOf(card)]: turns } })
         return { said: `${card.callsign} is seen up to ${plural(turns, 'turn')}` }
+      },
+      'seen-home': async ({ home, through }: { home: string; through: number }, c: CallCtx) => {
+        const last = await lastFact(c)
+        if (isError(last)) return last
+        if (through > last) return apiError('invalid', `Messaging's log ends at ${last}, before ${through}: see a place up to a message its history read gave`)
+        if (through <= (marks().homes?.seen[home] ?? 0)) return { said: `${home} was already seen up to m${through}` }
+        await c.streams.append(MARKS, {}, 'h', { homes: { [home]: through } })
+        return { said: `${home} is seen up to m${through}` }
       },
       done: async ({ keys: asked }: { keys: string[] }, c: CallCtx) => {
         const messages = asked.flatMap((key) => mailOf(key) ?? [])
