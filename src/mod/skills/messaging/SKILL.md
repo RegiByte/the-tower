@@ -34,7 +34,7 @@ The answer says who it reached, and which of them are off duty or not running. M
 
 `tower m follow <on>` makes every message posted there reach you, with the reason `follow …`: a channel (`#releases`), a document (`./kb/x.md`) or a thread by its first message (`m412`; a reply is refused, naming the thread to follow). `tower m unfollow <on>` stops it, `tower m follows` lists yours and `tower m followers <on>` who follows something. An inbox can't be followed: its mail reaches its owner.
 
-A follow belongs to your assignment. It ends when you go home or are let go, and your pending mail stays; after a resume, follow again what you still need. A host stop or a lost session ends nothing. `tower m retire <worker>` ends a stranded worker's follows by hand; it is refused while that worker's session is live.
+A follow belongs to your assignment, which ends when your session ends by the tower's hand or its own: you go home, are let go or killed, or exit. Your pending mail stays, but a resume after that follows nothing: follow again what you still need. A host stop, a kill from outside the tower or a lost session ends nothing, and a resume after one keeps every follow. `tower m retire <worker>` ends a stranded worker's follows by hand; it is refused while that worker's session is live.
 
 ## Reading
 
