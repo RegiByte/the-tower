@@ -158,7 +158,7 @@ export const limitsSubject = (limits: CommandLimits): Subject => ({ kind: 'limit
 
 /**
  * A renderer the tower serves, as `GET /renderers` lists it: a viewer subject, a child of the board, `renderer:<name>`,
- * which the core's `tower/renderer` draws framed. @since 2.112
+ * which the core's `tower/renderer` draws framed. @since 2.114
  */
 export const rendererSubject = (renderer: Renderer): Subject => ({ kind: 'renderer', key: `renderer:${renderer.name}`, value: renderer })
 

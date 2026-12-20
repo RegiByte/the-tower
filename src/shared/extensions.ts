@@ -816,7 +816,7 @@ const MediaTypes = z.array(z.string().regex(/^[a-z]+\/([a-z0-9][a-z0-9.+-]*|\*)$
  * or one command's limits, which the board carries with no place for a fold's part: views, commands and regions are on
  * one, and no fold is.
  */
-const ViewerKind = z.union([since(z.literal('file')), since(z.literal('lines')), since(z.enum(['said', 'section'])), since(z.literal('passage')), sinceAt('2.47')(z.literal('settings')), sinceAt('2.73')(z.literal('subsection')), sinceAt('2.84')(z.literal('limits')), sinceAt('2.112')(z.literal('renderer'))])
+const ViewerKind = z.union([since(z.literal('file')), since(z.literal('lines')), since(z.enum(['said', 'section'])), since(z.literal('passage')), sinceAt('2.47')(z.literal('settings')), sinceAt('2.73')(z.literal('subsection')), sinceAt('2.84')(z.literal('limits')), sinceAt('2.114')(z.literal('renderer'))])
 /** A kind a view or a command is on: a board subject's or a viewer subject's. */
 const OnKind = z.union([SubjectKind, z.literal('item.*'), ViewerKind])
 const Kinds = z.array(OnKind).min(1)
@@ -1038,7 +1038,7 @@ const View = z.strictObject({
   on: since(Kinds.describe('The subject kinds it mounts on: a region offers it on these, at a scale it has.')),
   shows: since(Kinds.optional().describe('The kinds it is handed through show while mounted on an ancestor, never mounted on.')),
   accepts: since(MediaTypes.optional().describe("The media types of a file-bearing subject it draws, matched against the subject's value.type.")),
-  scales: since(z.array(z.enum(SCALES)).min(1).describe('The room it can draw in: chip, row, cell, pane, dialog (2.31: over the page, modal; list pane too, for a renderer that draws no dialog), list (2.32: a section in a stack of them, under a heading with its tally), side (2.112: a sidebar column, what a rail entry draws, listing the places it opens in the main pane).')),
+  scales: since(z.array(z.enum(SCALES)).min(1).describe('The room it can draw in: chip, row, cell, pane, dialog (2.31: over the page, modal; list pane too, for a renderer that draws no dialog), list (2.32: a section in a stack of them, under a heading with its tally), side (2.114: a sidebar column, what a rail entry draws, listing the places it opens in the main pane).')),
   needs: since(z.array(z.enum(KIT_MEMBERS)).optional().describe("The kit members it can't draw without: a renderer whose kit lacks one doesn't offer it.")),
   regions: since(z.array(z.string()).optional().describe("The regions it declares inside it, each one of the manifest's regions.")),
   options: since(Schema.optional().describe("Its options' JSON Schema, as a region's layout sets them.")),

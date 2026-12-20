@@ -16,7 +16,7 @@ export type Hold = (typeof HOLDS)[number]
 
 /**
  * The room a view gets in a region that holds views. `list` (@since 2.32): a block in a stack of blocks, the width of
- * the region, a few rows high and scrolling past that, where `row` is one line. `side` (@since 2.112): a sidebar
+ * the region, a few rows high and scrolling past that, where `row` is one line. `side` (@since 2.114): a sidebar
  * column, the window's height beside the main pane and a sidebar's width, scrolling inside itself: what a rail entry
  * draws while it is open, listing the places it opens in the main pane.
  */

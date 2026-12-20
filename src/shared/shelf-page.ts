@@ -191,7 +191,7 @@ export type TowerVerb =
   | { verb: 'prefs'; prefs: Partial<Prefs> }
   /**
    * Where the framed page now is: its own hash, without its `#`, sent by `/tower.js` once it says hello and on each
-   * change, so the framing page names it in its own location (`#r/<name>/<hash>`). @since 2.112
+   * change, so the framing page names it in its own location (`#r/<name>/<hash>`). @since 2.114
    */
   | { verb: 'at'; hash: string }
 
@@ -234,7 +234,7 @@ export type ToPage =
   /**
    * Sent after `hello`, then whenever the board changes: the board, or why the tower can't build it, and the code the
    * tower serves as the board said it (`BoardMsg`); `self`, the shelf entry the page is, left out for a renderer the
-   * tower page frames on its own (since 2.112).
+   * tower page frames on its own (since 2.114).
    */
   | { t: 'board'; v: typeof API_VERSION; served: Served; self?: ShelfSelf; board: Board }
   | { t: 'board'; v: typeof API_VERSION; served: Served; self?: ShelfSelf; error: BoardError }

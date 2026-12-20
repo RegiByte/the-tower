@@ -227,7 +227,7 @@ offers each as "Open <label>". The view's `tab` export is the entry's tally. Its
 `views` and `overflow` arrange it. A renderer of your own lists the entries with `placedEntries(placing, region)`, and
 `offeredIn` already applies `optIn`.
 
-**The rail.** `board.rail` (since 2.112) is the tower page's left column: Floors, then each surface, then every
+**The rail.** `board.rail` (since 2.114) is the tower page's left column: Floors, then each surface, then every
 renderer listed. A surface is a view on the board at `side` scale that names it, `"optsInto": ["board.rail"]`: while
 its entry is open it is drawn in place of the sidebar, a column the window's height, and once another opens it is
 told `visible(false)` and kept. Its places are views of your extension on `board.main`. The first one on the board is
