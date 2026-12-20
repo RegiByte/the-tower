@@ -1,6 +1,6 @@
 import type { LogEvent, SessionHeader } from '../shared/model.ts'
 import { NAMED } from '../shared/launch.ts'
-import { isTowerFact, type Happening, type NormalEvent, type RuntimeModel, type ToolFormat } from './events.ts'
+import { isTowerFact, type Happening, type NormalEvent, type RuntimeModel, type ToolFormat, type TowerFact } from './events.ts'
 import { normalizerOf, toolFormatOf } from './normalize.ts'
 import { conversationsAfter, USER_ORIGINS, type Conversation } from './conversation.ts'
 import { heldAfter } from './composer.ts'
@@ -154,11 +154,24 @@ export type Facts = {
    * wake was for. Folded beside the user letting it go, so a wake is never heard from the runtime.
    */
   wokeThrough?: number
-  /**
-   * The largest `through` the session's runtime submitted the tower's notice for (`tower.noticed`), whether it entered
-   * or the runtime refused it: a wake past it is still outstanding.
-   */
+  /** How many wakes the tower logged in the session: each wake's number, which its notice carries as `wake`. */
+  wakes?: number
+  /** The session's latest wake while its runtime has neither taken nor refused its notice (`tower.noticed`). */
+  outstanding?: { wake: number; through: number }
+  /** The largest `through` the session's runtime took or refused the tower's notice for (`tower.noticed`). */
   noticedThrough?: number
+  /**
+   * The largest `through` of the notices taken into turns that ended other than by the user's stop: the mail the
+   * session's notices invited it to read for good.
+   */
+  coveredThrough?: number
+  /** The largest `through` of the notices taken since the main loop's last turn ended: undone by the user's stop. */
+  takenThrough?: number
+  /**
+   * The largest `through` of the notices the runtime refused since the session's last prompt: Claude refuses one after a
+   * stop until input comes, and drops one queued in a turn the user stopped, so the next prompt uncovers their mail.
+   */
+  refusedThrough?: number
   /**
    * Each prompt submitted, at its time (epoch ms), by who it came from (`composer` is the user, `peer` another worker,
    * `hand-back` a subagent). A worker typing through the tower types in the composer: its prompt is `peer`.
@@ -254,8 +267,8 @@ export const LET_GO = 'tower.letGo'
 export const WAKE = 'tower.wake'
 
 /**
- * The fact the tower mod or plugin posts once its runtime took or refused the tower's notice: `{through}`, the wake's,
- * and `drop`, the runtime's reason, when it refused.
+ * The fact the tower mod or plugin posts once its runtime took or refused the tower's notice: `{through, wake}`, the
+ * notice's, and `drop`, the runtime's reason, when it refused. A mod older than `wake` posts `{through}` alone.
  */
 export const NOTICED = 'tower.noticed'
 
@@ -494,6 +507,36 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, 
   }
 }
 
+/** A wake logged: outstanding until its runtime takes or refuses its notice. */
+const wokeAfter = (facts: Facts, through: number): Facts => {
+  const wake = (facts.wakes ?? 0) + 1
+  return { ...facts, wokeThrough: Math.max(facts.wokeThrough ?? 0, through), wakes: wake, outstanding: { wake, through } }
+}
+
+/**
+ * A notice taken or refused, for the outstanding wake it names: by its number, or, from a mod that posts none, by a
+ * `through` at least the wake's.
+ */
+const noticedAfter = (facts: Facts, { through, wake, drop }: TowerFact): Facts => {
+  const n = Number(through)
+  const its = facts.outstanding !== undefined && (wake !== undefined ? Number(wake) === facts.outstanding.wake : n >= facts.outstanding.through)
+  const noticed = { ...facts, noticedThrough: Math.max(facts.noticedThrough ?? 0, n), ...(its && { outstanding: undefined }) }
+  return drop !== undefined ? { ...noticed, refusedThrough: Math.max(facts.refusedThrough ?? 0, n) } : { ...noticed, takenThrough: Math.max(facts.takenThrough ?? 0, n) }
+}
+
+/**
+ * Where a turn's end or a prompt leaves the notices: the main loop's turn ending settles the notices taken in it,
+ * unless the user stopped it, which undoes them; a prompt uncovers the refused ones, as the runtime takes notices again.
+ */
+const settledAfter = (facts: Facts, event: NormalEvent): Facts => {
+  if (event[1] !== 'e') return facts
+  const happening = event[2]
+  if (happening.t === 'prompt' && facts.refusedThrough !== undefined) return { ...facts, refusedThrough: undefined }
+  if (happening.t !== 'turn.ended' || happening.agent !== undefined || facts.takenThrough === undefined) return facts
+  const stoppedByUser = happening.reason === 'aborted' && facts.stoppedBy === 'user'
+  return { ...facts, takenThrough: undefined, ...(!stoppedByUser && { coveredThrough: Math.max(facts.coveredThrough ?? 0, facts.takenThrough) }) }
+}
+
 /** Who stopped the main loop's last turn (`Facts.stoppedBy`), read in the state before the event. */
 const stoppedByAfter = (facts: Facts, event: NormalEvent): Facts['stoppedBy'] => {
   if (event[1] !== 'e') return facts.stoppedBy
@@ -535,12 +578,12 @@ const stepAfter = (reading: Reading, facts: Facts, event: NormalEvent): Facts =>
   if (event[1] === 'x') return { ...next, hostStopped: event[2].hostStopped, exitCode: event[2].exitCode, signal: event[2].signal, exitedFrom: facts.state.status }
   if (event[1] !== 'e') return next
   if (event[2].t === LET_GO) return { ...next, letGoAt: event[0] }
-  if (event[2].t === WAKE) return { ...next, wokeThrough: Math.max(facts.wokeThrough ?? 0, Number(event[2].through)) }
-  if (event[2].t === NOTICED) return { ...next, noticedThrough: Math.max(facts.noticedThrough ?? 0, Number(event[2].through)) }
+  if (event[2].t === WAKE) return wokeAfter(next, Number(event[2].through))
+  if (event[2].t === NOTICED) return noticedAfter(next, event[2])
   if (event[2].t === NOTICE_FAILED) return next
   const stoppedBy = stoppedByAfter(facts, event)
   const stopped = stoppedBy !== facts.stoppedBy && { stoppedBy, ...(stoppedBy === 'user' && { userStopHolds: true as const }) }
-  return happeningFacts({ ...next, heardAt: event[0], ...stopped }, event[0], reading, event[2])
+  return happeningFacts(settledAfter({ ...next, heardAt: event[0], ...stopped }, event), event[0], reading, event[2])
 }
 
 const isLetGo = (event: LogEvent) => isTowerFact(event, LET_GO)

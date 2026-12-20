@@ -52,10 +52,10 @@ const post = (name: string, data: object): Promise<void> =>
   })
 
 /** The notice the tower has for this session, if any: a tower that can't be reached has none to give now. */
-const noticeOf = async (tower: string): Promise<{ through: number; text: string } | undefined> => {
+const noticeOf = async (tower: string): Promise<{ through: number; wake: number; text: string } | undefined> => {
   const response = await fetch(`${tower}/messaging/notice`, { headers: { 'tower-session': String(process.env.TOWER_SESSION_ID) }, signal: AbortSignal.timeout(5000) }).catch(() => undefined)
   if (!response?.ok) return undefined
-  return ((await response.json()) as { notice?: { through: number; text: string } }).notice
+  return ((await response.json()) as { notice?: { through: number; wake: number; text: string } }).notice
 }
 
 type LoadedThread = { id: string; ephemeral: boolean; parentThreadId: string | null; updatedAt: number }
@@ -81,16 +81,16 @@ const takeNotices = (tower: string, socket: string): (() => void) => {
   let submitted = 0
   const take = async () => {
     const notice = await noticeOf(tower)
-    if (!notice || notice.through <= submitted) return
+    if (!notice || notice.wake <= submitted) return
     const rpc = await connectCodex(socket, 'tower')
     try {
       const threadId = await shownThread(rpc)
       if (threadId === undefined) return
       const before = submitted
-      submitted = notice.through
+      submitted = notice.wake
       try {
         await rpc.call('turn/start', { threadId, input: [], toolOutput: { name: NOTICE_TOOL, namespace: null, output: notice.text } })
-        await post(NOTICED, { through: notice.through })
+        await post(NOTICED, { through: notice.through, wake: notice.wake })
       } catch (err) {
         submitted = before
         throw err

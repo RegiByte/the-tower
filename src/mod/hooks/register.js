@@ -47,15 +47,15 @@ let polling = false
 let noticing = false
 
 /**
- * The `through` of the last notice submitted: until `tower.noticed` folds back, the tower still gives it, and a later
- * tick must not submit it again.
+ * The number of the last wake whose notice was submitted: until `tower.noticed` folds back, the tower still gives it,
+ * and a later tick must not submit it again.
  */
 let submitted = 0
 
 /**
  * The notice the tower has for this session, if any. A tower that can't be reached, or one older than the notice read,
  * has none to give now: the next tick asks again.
- * @param {Engine} $ @param {string} tower @returns {Promise<{ through: number, text: string } | undefined>}
+ * @param {Engine} $ @param {string} tower @returns {Promise<{ through: number, wake: number, text: string } | undefined>}
  */
 async function noticeOf($, tower) {
   const session = await $.env.get('TOWER_SESSION_ID')
@@ -70,12 +70,12 @@ async function takeNotice($, tower) {
   noticing = true
   try {
     const notice = await noticeOf($, tower)
-    if (!notice || notice.through <= submitted) return
+    if (!notice || notice.wake <= submitted) return
     const before = submitted
-    submitted = notice.through
+    submitted = notice.wake
     try {
       const result = await $.prompt.submit({ text: notice.text, wait: false })
-      await forward($, 'tower.noticed', { through: notice.through, ...(result.drop !== undefined && { drop: result.drop }) })
+      await forward($, 'tower.noticed', { through: notice.through, wake: notice.wake, ...(result.drop !== undefined && { drop: result.drop }) })
     } catch (err) {
       // Without `tower.noticed` the wake stays outstanding and no later wake comes: the next tick takes it again.
       submitted = before

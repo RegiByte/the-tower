@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { factsOf, NOTICED, WAKE } from '../src/bridge/facts.ts'
 import type { LogEvent, SessionLog } from '../src/shared/model.ts'
-import { noticeOf, takesNotices, wakeDue, type Wakeable } from '../src/messaging/wakes.ts'
+import { coveredBy, NOTICE, noticeOf, takesNotices, wakeDue, type Wakeable } from '../src/messaging/wakes.ts'
 import { fixture, stopsTimeline } from './replay.ts'
 
 /** Each wake or notice the log holds, with the session's facts just before it and just after. */
@@ -21,14 +21,43 @@ test('wakes: a wake and its notice fold beside the runtime, so neither moves whe
     assert.equal(seen.length, seenCount)
     for (const { before, after } of seen) assert.equal(after.heardAt, before.heardAt)
     const facts = factsOf(log)
-    assert.deepEqual([facts.wokeThrough, facts.noticedThrough], [through, through])
+    assert.deepEqual([facts.wokeThrough, facts.noticedThrough, facts.outstanding], [through, through, undefined])
   }
 })
 
-test("wakes: a wake is the session's notice until its runtime takes or refuses it", () => {
+test("wakes: a wake is outstanding until its runtime takes or refuses its notice", () => {
   const log = fixture('opencode-wake')
-  assert.deepEqual(around(log, WAKE).map(({ after }) => noticeOf(after)?.through), [8, 10, 12, 14])
-  assert.deepEqual(around(log, NOTICED).map(({ after }) => noticeOf(after)), [undefined, undefined, undefined, undefined])
+  assert.deepEqual(around(log, WAKE).map(({ after }) => after.outstanding), [1, 2, 3, 4].map((wake, i) => ({ wake, through: [8, 10, 12, 14][i] })))
+  assert.deepEqual(around(log, NOTICED).map(({ after }) => after.outstanding), [undefined, undefined, undefined, undefined])
+})
+
+test('wakes: a notice is given while its worker still has mail no notice covers, never while the user\'s stop holds, and carries the mail as read', () => {
+  const x = { status: 'idle' as const, userStopHolds: false, covered: 4 }
+  const wake = { wake: 2, through: 5 }
+  assert.deepEqual(noticeOf(x, wake, 7), { through: 7, wake: 2, text: NOTICE })
+  assert.equal(noticeOf(x, wake, 4), undefined)
+  assert.equal(noticeOf(x, undefined, 7), undefined)
+  assert.equal(noticeOf({ ...x, userStopHolds: true }, wake, 7), undefined)
+  assert.equal(noticeOf({ ...x, status: 'needs_input' }, wake, 7), undefined)
+})
+
+test("wakes: a notice the user's stop dropped or Claude refused covers its mail only until the user's next prompt, so the worker is woken after it", () => {
+  // The mail lands mid-turn, the user presses Esc a second later, and Claude refuses the notice the mod submits then.
+  const log = fixture('claude-wake-stopped')
+  const at = (t: number) => factsOf({ ...log, events: log.events.filter((e) => 'unreadable' in e || e[0] <= t) })
+  assert.deepEqual(stopsTimeline(log), [[42.563, 'user']])
+  const refused = around(log, NOTICED)[0]
+  assert.equal(refused.fact.drop, 'the session was stopped and nobody has sent input since')
+  assert.deepEqual([coveredBy(refused.after), refused.after.userStopHolds], [1, true])
+  const after = at(47.749)
+  assert.deepEqual([coveredBy(after), after.userStopHolds, after.outstanding], [0, undefined, undefined])
+  const worker: Wakeable = { session: log.header.id, w: log.header.id, notices: true, status: 'working', userStopHolds: false, outstanding: false, covered: coveredBy(after) }
+  assert.equal(wakeDue(worker, 1), 1)
+  // An Esc that pulls a queued notice out of the turn: the same, from the user's next prompt on.
+  const earlier = fixture('claude-wake')
+  const atEarlier = (t: number) => factsOf({ ...earlier, events: earlier.events.filter((e) => 'unreadable' in e || e[0] <= t) })
+  assert.equal(coveredBy(atEarlier(383.18)), 7)
+  assert.ok(coveredBy(atEarlier(801.536)) < 7)
 })
 
 test("wakes: the tower's notice is never the user's prompt, and leaves a draft held in the composer", () => {

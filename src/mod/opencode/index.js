@@ -121,21 +121,21 @@ export default {
     let main
     /** A notice is being asked for or queued: a tick meanwhile asks nothing, so one wake is never queued twice. */
     let noticing = false
-    /** The `through` of the last notice queued: until `tower.noticed` folds back, the tower still gives it. */
+    /** The number of the last wake whose notice was queued: until `tower.noticed` folds back, the tower still gives it. */
     let submitted = 0
     const takeNotice = async (tower) => {
       if (noticing || main === undefined) return
       noticing = true
       try {
         const notice = await noticeOf(tower)
-        if (!notice || notice.through <= submitted) return
+        if (!notice || notice.wake <= submitted) return
         const before = submitted
-        submitted = notice.through
+        submitted = notice.wake
         const taken = await ctx.session
           .synthetic({ sessionID: main, text: notice.text, description: 'Tower notice', metadata: { tower: 'notice' }, delivery: 'queue', resume: true })
           .then(() => ({}), (err) => ({ drop: String(err?.message ?? err) }))
         // Without `tower.noticed` the wake stays outstanding and no later wake comes: the next tick takes it again.
-        await post('tower.noticed', { through: notice.through, ...taken }).catch((err) => {
+        await post('tower.noticed', { through: notice.through, wake: notice.wake, ...taken }).catch((err) => {
           submitted = before
           throw err
         })

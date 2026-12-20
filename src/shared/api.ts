@@ -13,7 +13,7 @@ import type { Restored } from './launch.ts'
  * a read, a stream. The major moves, and the minor returns to 0, when a change breaks a renderer: a rename, a removal, a
  * changed meaning; the release's notes say why.
  */
-export const API_VERSION = '2.110'
+export const API_VERSION = '2.111'
 
 const id = z.string().min(1)
 
@@ -735,7 +735,7 @@ const MESSAGING_QUERIES = {
   'messaging/notice': z
     .object({})
     .describe(
-      "The calling worker session's notice of waiting messages while its latest wake (`tower.wake`) is outstanding: `notice`, the wake's `through` and the tower's fixed text, which quotes no message; `{}` with none. The tower mod and the opencode plugin read it. @since 2.108",
+      "The calling worker session's notice of waiting messages while its latest wake (`tower.wake`) is outstanding and it still has mail no notice covers: `notice`, its `through` (the worker's last pending message as read), `wake` (the wake's number in the session, to post back with `tower.noticed`, @since 2.111) and the tower's fixed text, which quotes no message; `{}` with none, and while the user's stop holds. The tower mod, the opencode plugin and the Codex wrapper read it. @since 2.108",
     ),
 }
 
