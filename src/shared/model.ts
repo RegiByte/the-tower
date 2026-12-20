@@ -410,6 +410,11 @@ export type RuntimeConfig = {
    * a directory holding a v2 plugin's `index.js`.
    */
   plugins?: string[]
+  /**
+   * Codex only: each session runs behind its own app-server, its TUI connected to it (`tower codex`), so the tower's
+   * notice reaches it. Off, a session runs `--no-daemon`. A running session moves on its next resume.
+   */
+  appServer?: boolean
 }
 
 /** Every key of `T`, from a list the typecheck holds to it: a key of `T` missing from the list, or one `T` lacks, fails it. */
@@ -432,7 +437,7 @@ export const BRIEF_KEYS = keysOf<BriefConfig>()(['pairs'])
 export const RETENTION_KEYS = keysOf<RetentionConfig>()(['days'])
 export const USER_KEYS = keysOf<UserConfig>()(['name'])
 export const EDITOR_KEYS = keysOf<EditorConfig>()(['window', 'open', 'goto'])
-export const RUNTIME_KEYS = keysOf<RuntimeConfig>()(['argv', 'plugins'])
+export const RUNTIME_KEYS = keysOf<RuntimeConfig>()(['argv', 'plugins', 'appServer'])
 export const PROJECT_RUNTIME_KEYS = keysOf<ProjectRuntimeConfig>()(['plugins', 'command'])
 export const RENDERER_KEYS = keysOf<RendererConfig>()(['root', 'entry', 'settings', 'layout', 'theme', 'themes'])
 export const EXTENSION_KEYS = keysOf<ExtensionConfig>()(['path', 'off', 'settings', 'guidance'])

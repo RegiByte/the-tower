@@ -5,9 +5,10 @@
   "summary": "The Codex CLI's TUI, the tower's third runtime: one session per worker in a real PTY, configured by -c overrides alone and read through hooks the tower declares and trusts per session.",
   "in": "tower",
   "reviewed": "2026-12-20",
-  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex.ts#STATE", "hub/src/bridge/runtimes/codex-lines.ts#statedLines", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/runtimes/codex-asks.ts#readCodexDialog", "hub/src/bridge/asks.ts#otherPermission", "hub/src/bridge/asks.ts#pendingBeside", "hub/src/bridge/asks.ts#withFilesIn", "hub/src/bridge/runtimes/codex.ts#patchFiles", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
+  "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#viaAppServer", "hub/src/shared/launch-codex.ts#appServerLaunch", "hub/src/shared/launch-codex.ts#runsAppServer", "hub/src/codex-session.ts#codexSession", "hub/src/codex-rpc.ts#connectCodex", "hub/src/shared/paths.ts#codexSocketPath", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex.ts#STATE", "hub/src/bridge/runtimes/codex-lines.ts#statedLines", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/runtimes/codex-asks.ts#readCodexDialog", "hub/src/bridge/asks.ts#otherPermission", "hub/src/bridge/asks.ts#pendingBeside", "hub/src/bridge/asks.ts#withFilesIn", "hub/src/bridge/runtimes/codex.ts#patchFiles", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
   "links": [
-    { "to": "host-daemon", "verb": "posts to", "carries": "every hook event Codex raises, by the same curl command Claude's hooks use, on the hooks socket" }
+    { "to": "host-daemon", "verb": "posts to", "carries": "every hook event Codex raises, by the same curl command Claude's hooks use, on the hooks socket" },
+    { "to": "messaging-wakes", "verb": "takes", "carries": "the tower's notice, as a turn its wrapper starts on its app-server, under runtimes.codex.appServer" }
   ]
 }
 ---
@@ -49,6 +50,25 @@ conversation too. The overrides:
   The key replaces any `developer_instructions` of the user's own.
 - **The model**, `--model`, and its effort, `model_reasoning_effort`; the first prompt is the positional argument,
   after `--`. A resume runs `codex resume <thread>` with the same overrides.
+
+**Behind its own app-server** (config `runtimes.codex.appServer`, off by default). The session runs as
+`tower codex <socket> <n> <argv…>` ([`viaAppServer`](ref:hub/src/shared/launch-codex.ts#viaAppServer)), the
+command line above whole, its first `n` words the config's command. The wrapper
+([`codexSession`](ref:hub/src/codex-session.ts#codexSession)) splits it
+([`appServerLaunch`](ref:hub/src/shared/launch-codex.ts#appServerLaunch)): `codex app-server --listen unix://<socket>`
+gets every `-c`, `--enable` and `--disable`, so hooks, trust and brief apply to every turn the server runs (Codex
+files them as the session-flags layer the trust hashes against); the TUI gets `--remote` (`resume --remote <thread>`
+on a resume), the model, the prompt and any other flag; `--no-daemon` is dropped. The config's command starts both, so
+a wrapper of the user's own still runs. The socket is a cache under `<root>/cache/codex/`
+([`codexSocketPath`](ref:hub/src/shared/paths.ts#codexSocketPath)). The server, the TUI and the wrapper share the PTY's
+process group: the tower's kill, the kernel's hang-up after a hard kill of the wrapper, and the wrapper's end when the
+TUI exits all stop the server; the session ends as the TUI did (`signal: 1` on the tower's kill, as plain Codex). The
+host knows nothing of it. The tower marks the wrapper `TOWER_LAUNCHER`, which it passes to neither child, so the
+server and the TUI aren't counted as left running ([[leftover]]). Through the socket the wrapper gives the tower's
+notice ([[messaging-wakes]]). The header says which topology a session ran
+([`runsAppServer`](ref:hub/src/shared/launch-codex.ts#runsAppServer)), and a resume composes again from the config, so
+a worker moves either way on its next resume. Codex labels the app-server experimental; on 0.179.0 `/exit` leaves
+"Disconnected… To reconnect, run: codex --remote unix://…" as the last screen, and a hard kill leaves no socket.
 
 The `tower` command comes from the PATH every runtime inherits (`npm link` at setup): Codex has no plugin to put the
 mod's `bin` on it. Codex's sandbox and approvals stay the user's: by default a worker asks before a command that

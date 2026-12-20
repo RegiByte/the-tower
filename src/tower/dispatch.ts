@@ -30,6 +30,8 @@ import { apiError, isApiError, ITEM_EXT, refusal, ROUTES, VERBS, type ApiError, 
 import { callsignRefused, freshId, nameIn, typedCallsign } from '../shared/callsign.ts'
 import { callOf, can, hireRefusal, workerNamed } from '../shared/cards.ts'
 import { uploadRefusal } from '../shared/uploads.ts'
+import { viaAppServer } from '../shared/launch-codex.ts'
+import { LAUNCHER } from '../bridge/resources.ts'
 import { hostSpawn, newSessionId, restoredPrompt, TOWER_URL, worktreeBrief, type HostStart, type Launch, type Place, type SpawnLaunch } from '../shared/launch.ts'
 import { resumeRequest, skillLinks, skillPrompt, spawnRequest } from '../shared/launches.ts'
 import { skillId, type Skill, type SkillCall } from '../shared/skills.ts'
@@ -66,7 +68,7 @@ import {
   type Project,
   type Runtime,
 } from '../shared/model.ts'
-import { keptPaths, sessionLogPath } from '../shared/paths.ts'
+import { codexSocketPath, keptPaths, sessionLogPath } from '../shared/paths.ts'
 import { HOST_PROTOCOL, imagePaste, promptPastes, promptPieces, sessionKeys, type FromHost, type PromptPiece, type ToHost } from '../shared/protocol.ts'
 import { STATUS_NAME } from '../shared/status-words.ts'
 import { SHELL_SIZE, type FromTerms, type ToTerms } from '../shared/terms.ts'
@@ -84,6 +86,9 @@ import { asksOf, composerOf } from '../bridge/normalize.ts'
 
 /** The tower mod (`src/mod`), loaded by every session the tower starts: it posts Claude's events to the host. */
 const MOD_DIR = path.join(import.meta.dirname, '..', 'mod')
+
+/** This checkout's `tower` command, which a Codex session behind its own app-server runs under (`viaAppServer`). */
+const TOWER_BIN = path.join(MOD_DIR, 'bin', 'tower')
 
 /** The tower's own skills, which every worker is given: one it can't read is the tower's bug, so it doesn't start. */
 const modSkills = (): Skill[] => {
@@ -210,7 +215,12 @@ export const dispatch = defineResource({
       const config = readConfig()
       const command = sessionCommand(config, s.runtime, s.command)
       const facts = s.runtime === 'codex' ? [...s.facts, ...(await codexModels(command))] : s.facts
-      return host(hostSpawn({ ...s, facts, env: { ...s.env, [TOWER_URL]: towerUrl(config) } }, command))
+      const spawn = hostSpawn({ ...s, facts, env: { ...s.env, [TOWER_URL]: towerUrl(config) } }, command)
+      return host(
+        s.runtime === 'codex' && config.runtimes.codex?.appServer === true
+          ? { ...spawn, argv: viaAppServer(spawn.argv, command.argv, TOWER_BIN, codexSocketPath(paths, s.id)), env: { ...spawn.env, [LAUNCHER]: '1' } }
+          : spawn,
+      )
     }
 
     /**

@@ -7,6 +7,7 @@ import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { openApp } from './app.ts'
 import { attach } from './attach.ts'
+import { codexSession } from './codex-session.ts'
 import { CliError, reported } from './cli-error.ts'
 import { helpLines, movedLine, unknownLine, usageLine, verbNamed, type Run, type VerbName, type VerbOf } from './cli-verbs.ts'
 import { readStdin, textOnStdin, WORKER_RUNS, wordOwners } from './directory.ts'
@@ -238,6 +239,7 @@ const USER_RUNS: Record<VerbOf<'user'>, Run> = {
     console.log(rows.join('\n'))
   },
   app: async () => console.log(await openApp(paths)),
+  codex: (args) => codexSession(args),
   types: async ([dir]) => {
     if (!dir) throw new CliError(usageLine('types'))
     if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) throw new CliError(`No folder at ${dir}`, 'name an extension\'s folder: `tower types .` from inside it')
