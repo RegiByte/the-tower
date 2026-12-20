@@ -2395,6 +2395,10 @@
         "regionsOf": {
           "since": "2.47"
         },
+        "rendererGlyphOf": {
+          "since": "2.115",
+          "stability": "provisional"
+        },
         "rendererLocation": {
           "since": "2.112",
           "stability": "provisional"
