@@ -22,7 +22,7 @@ const HOME = 'comms/home'
 /** How many of the user's direct messages are read to list who they are with: the latest. */
 const PAGE = 500
 
-/** How many of a place's latest messages are read to count what is new there: past it, the count reads `99+`. */
+/** How many of a place's messages past its mark are read to count what is new there: past it, the count reads `99+`. */
 const RECENT = 100
 
 const STYLE = `:where([data-view="${ID}"]) {
@@ -66,17 +66,19 @@ const waitsByPlace = (messages: readonly MessageView[], placeOf: (m: MessageView
   return by
 }
 
-/** Each of `entries` with its latest messages. */
-const withRecent = (tower: Tower, entries: Entry[]): Promise<Entry[]> =>
+/** Each of `entries` with its messages past its mark, or its latest while it has none: what can be new there. */
+const withRecent = (tower: Tower, entries: Entry[], seen: Seen): Promise<Entry[]> =>
   Promise.all(
     entries.map(async (e) => {
-      const { messages } = await tower.get(`messaging/history?home=${encodeURIComponent(e.home)}&limit=${RECENT}` as 'messaging/history')
+      const mark = seen.seen[e.home]
+      const page = mark === undefined ? '' : `&after=${mark}`
+      const { messages } = await tower.get(`messaging/history?home=${encodeURIComponent(e.home)}${page}&limit=${RECENT}` as 'messaging/history')
       return { ...e, recent: messages }
     }),
   )
 
-/** What the column lists; with each place's latest messages when `counting`, so what is new there can be counted. */
-const readSide = async (tower: Tower, counting: boolean): Promise<Read> => {
+/** What the column lists; with what can be new in each place while the Inbox keeps marks (`seen`), so it can be counted. */
+const readSide = async (tower: Tower, seen: Seen | undefined): Promise<Read> => {
   const [pending, follows, channels, inbox] = await Promise.all([
     tower.get('messaging/pending?worker=@user' as 'messaging/pending'),
     tower.get('messaging/follows?worker=@user' as 'messaging/follows'),
@@ -87,7 +89,7 @@ const readSide = async (tower: Tower, counting: boolean): Promise<Read> => {
   const waits = waitsByPlace(pending.messages, placeOf)
   const named = { ...follows.names, ...pending.names }
   const documents = [...new Set([...follows.follows.map((f) => f.on), ...pending.messages.map((m) => m.home)])].filter((h) => /^(doc|path):/.test(h))
-  const recent = (entries: Entry[]) => (counting ? withRecent(tower, entries) : entries)
+  const recent = (entries: Entry[]) => (seen ? withRecent(tower, entries, seen) : entries)
   const [listed, direct, docs] = await Promise.all([
     recent(channels.channels.map((c) => ({ home: c.home, name: c.name, waits: waits.get(c.home) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name))),
     recent(partnersOf(inbox.messages, pending.messages, placeOf).map((p) => ({ home: `@${p.w}`, name: p.name, waits: waits.get(`@${p.w}`) ?? 0, party: p }))),
@@ -175,7 +177,7 @@ export const mount: Mount = (host, ctx) => {
   const reread = (): Promise<void> => {
     if (reading) return ((again = true), reading)
     const going = opening
-    reading = readSide(tower, inbox.homesSeenOn(board) !== undefined)
+    reading = readSide(tower, inbox.homesSeenOn(board))
       .then((read) => void (shown = { t: 'read', read }), (err: Error) => void (shown = { t: 'failed', message: `Messages couldn't be read: ${err.message}` }))
       .then(() => {
         reading = undefined
