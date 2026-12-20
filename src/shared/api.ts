@@ -13,7 +13,7 @@ import type { Restored } from './launch.ts'
  * a read, a stream. The major moves, and the minor returns to 0, when a change breaks a renderer: a rename, a removal, a
  * changed meaning; the release's notes say why.
  */
-export const API_VERSION = '2.109'
+export const API_VERSION = '2.110'
 
 const id = z.string().min(1)
 
@@ -250,7 +250,9 @@ const MESSAGING_VERBS = {
   'messaging/post': {
     input: z
       .strictObject({
-        home: id.describe('Where the thread opens: `#<channel>`, `@CALLSIGN` or `@user` (their inbox), a worker key, an absolute path (its document), or a home key (`channel:3`, `inbox:<key>`, `doc:…`, `path:…`).'),
+        home: id.describe(
+          'Where the thread opens: `#<channel>`, `@CALLSIGN` or `@user` (their inbox), a worker key, an absolute path (its document), or a home key (`channel:3`, `inbox:<key>`, `doc:…`, `path:…`). The user naming a worker by callsign or key writes to it from their own inbox, `inbox:user`, the worker in `to` (since 2.110).',
+        ),
         ...carried,
       })
       .describe('Open a thread with a message. It reaches the home\'s followers, an inbox\'s owner and each `to`, never its author. @since 2.105'),

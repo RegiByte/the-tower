@@ -13,8 +13,8 @@ import { launchOf } from '../shared/launch.ts'
 import { userName, type Config, type SystemPaths } from '../shared/model.ts'
 import { projectDirs, repoName } from '../shared/repos.ts'
 import type { World } from './check.ts'
-import type { Draft, Fact, FollowFact, Message, UnfollowFact } from './facts.ts'
-import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, pairOf, pending, reach, sent, thread, type Page, type State } from './fold.ts'
+import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
+import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, isWorkerInbox, pairOf, pending, reach, sent, thread, type Page, type State } from './fold.ts'
 import { documentHome, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
 import { factsAfter, lineAt, LogBroken } from './log.ts'
@@ -65,6 +65,15 @@ const pageOf = ({ before, after, limit }: { before?: number; after?: number; lim
  */
 export const isSettled = ({ header, facts }: Session): boolean =>
   facts.conversations.length > 0 || ((header.runtime ?? 'claude') === 'claude' && launchOf(header.argv).resume === undefined)
+
+/**
+ * The user's direct message to a worker, named as its home: a post in the user's own inbox addressed to it, since the
+ * user doesn't post in a worker's inbox (they talk to a worker through its terminal and Brief). Its thread reaches both.
+ */
+const userDirect = (post: Draft<PostFact>): Draft<PostFact> => {
+  const owner = (placeOf(post.home) as { owner: string }).owner
+  return { ...post, home: inboxHome(USER), to: [...new Set([...(post.to ?? []), owner])] }
+}
 
 export const messagingDesk = (deps: DeskDeps) => {
   let opened: Opened = { t: 'closed' }
@@ -281,7 +290,8 @@ export const messagingDesk = (deps: DeskDeps) => {
           const ws = addressed(to)
           if (isError(ws)) return ws
           const file = at.startsWith('doc:') && (home.startsWith('/') || home.startsWith('~')) ? home : undefined
-          return { t: 'post', ...a, home: at, ...carried, ...(ws && { to: ws }), ...(file && { file }), ...viaOf(caller) }
+          const post: Draft<PostFact> = { t: 'post', ...a, home: at, ...carried, ...(ws && { to: ws }), ...(file && { file }), ...viaOf(caller) }
+          return a.w === USER && isWorkerInbox(at) && !home.startsWith('inbox:') ? userDirect(post) : post
         }),
       ),
     'messaging/reply': async ({ re, to, ...carried }: RouteInput['messaging/reply'], caller: Caller) =>

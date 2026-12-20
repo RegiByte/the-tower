@@ -30,6 +30,7 @@
     "hub/test/messaging.test.ts",
     "hub/src/messaging/desk.ts#messagingDesk",
     "hub/src/messaging/desk.ts#isSettled",
+    "hub/src/messaging/fold.ts#pairOf",
     "hub/src/messaging/reads.ts#MessagingReads",
     "hub/src/messaging/words.ts#MESSAGING_WORDS",
     "hub/src/messaging/words.ts#requestOf",
@@ -114,6 +115,12 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   one is, so a live end and one read at the next start give the same fact. A host stop strands a worker with its
   follows; `messaging/retire` (`tower m retire <worker>`) ends them by hand with `end: user`, refused while the
   worker's latest session is live, since that session's own end will.
+- *The user writes to a worker from their own inbox.* The user doesn't post in a worker's inbox (they talk to a worker
+  through its terminal and Brief), so the user naming a worker as a post's home (`@CALLSIGN`, a worker key) posts at
+  `inbox:user` with the worker in `to`; a home key `inbox:<worker>` is still refused. A direct conversation
+  ([`pairOf`](ref:hub/src/messaging/fold.ts#pairOf)) is then the threads in either's inbox the other opened, or its
+  owner opened and the other was reached by, so `read @ALPHA-01` as the user and `read @user` as ALPHA-01 show the same
+  threads.
 - *What is never a fact:* pending, threads, follows as a list, seen, delivery, wakes. All are folded. A wake is a
   fact of the woken worker's session log, not of this one ([[messaging-wakes]]).
 - *Served.* The [`messagingDesk`](ref:hub/src/messaging/desk.ts#messagingDesk) is the core resource
@@ -182,4 +189,4 @@ and the writer's state equal to a cold fold of what it wrote.
 **Impact.** A fourth log beside `sessions/`, `jobs/` and `streams/` ([[logs-are-facts]]), with the tower as its one
 writer. Tidy lists its closed months with the system's streams. API 2.105 adds its verbs, reads and the `unsettled`
 code, and `messaging` is reserved; 2.106 adds following and retiring; 2.107 its live view, `tower.messaging`,
-extensions reaching it by its own names and `Caller.of`. 2.109 adds a party's `live`, the reads' `names`, and the follow target with its name on `follow` and `unfollow`'s answers.
+extensions reaching it by its own names and `Caller.of`. 2.109 adds a party's `live`, the reads' `names`, and the follow target with its name on `follow` and `unfollow`'s answers. 2.110 adds the user's direct message to a worker.

@@ -7,7 +7,7 @@ import { initialFacts, type Session } from '../src/bridge/facts.ts'
 import type { SessionHeader } from '../src/shared/model.ts'
 import { check, type World } from '../src/messaging/check.ts'
 import { parseFact, type Draft, type Fact } from '../src/messaging/facts.ts'
-import { fold, pending, thread, type Line } from '../src/messaging/fold.ts'
+import { fold, pairOf, pending, thread, type Line } from '../src/messaging/fold.ts'
 import { readLines } from '../src/messaging/log.ts'
 import { endingsOf } from '../src/messaging/retire.ts'
 import { openWriter } from '../src/messaging/writer.ts'
@@ -173,4 +173,18 @@ test("a session settles into its worker once it has entered a conversation, or a
     ],
     [true, false, true, false, false, true, false, true],
   )
+})
+
+test("the user's message to a worker, posted in their own inbox to it, is their direct conversation from either side", () => {
+  const C = '20261221-090000-0c0c'
+  const at = '2026-12-21T11:00:00.000Z'
+  const facts: Fact[] = [
+    { n: 1, at, t: 'post', by: 'user', w: 'user', home: 'inbox:user', text: 'please look at the schema', to: [M] },
+    { n: 2, at, t: 'reply', by: M, w: M, re: 1, text: 'on it' },
+    { n: 3, at, t: 'post', by: C, w: C, home: 'inbox:user', text: 'seed data is untouched' },
+  ]
+  const state = fold(asLines(facts))
+  const page = { after: 0, limit: 50 }
+  assert.deepEqual([pairOf(state, 'user', M, page), pairOf(state, M, 'user', page), pairOf(state, 'user', C, page)], [[1, 2], [1, 2], [3]])
+  assert.deepEqual(pendingOf(facts, 'user').map(({ m }) => m), [2, 3])
 })
