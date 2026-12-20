@@ -104,6 +104,27 @@ export const dayLabel = (day: string, now: number) => {
 /** A message's time of day, `15:02`. */
 export const clockOf = (m: MessageView) => new Date(atOf(m)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
+/** A worker the composer offers to mention, as `<tower-trigger-menu>` lists it: its callsign, its floor, and off duty when it is. */
+export type Mentionable = { value: string; label: string; hint: string }
+
+/**
+ * The workers on the board the user can mention, one per callsign: its holder on duty, else its latest holder. Those on
+ * duty come first, each group by callsign. The user is not offered: the composer writes as the user, and a mention of
+ * one's self addresses no one.
+ */
+export const mentionablesOf = (board: Board): Mentionable[] => {
+  const latest = new Map<string, { card: Card; floor: string }>()
+  for (const floor of board.floors)
+    for (const card of floor.cards) {
+      if (card.continuedBy) continue
+      const held = latest.get(card.callsign)
+      if (!held || (card.onDuty && !held.card.onDuty) || (card.onDuty === held.card.onDuty && card.id > held.card.id)) latest.set(card.callsign, { card, floor: floor.name })
+    }
+  return [...latest.values()]
+    .sort((a, b) => Number(b.card.onDuty) - Number(a.card.onDuty) || a.card.callsign.localeCompare(b.card.callsign))
+    .map(({ card, floor }) => ({ value: workerKeyOf(card), label: card.callsign, hint: card.onDuty ? floor : `${floor} · off duty` }))
+}
+
 /** The addressee a mention in a message's text names (`HERMES-43`, `user` or a worker key), as the message's read names it now. */
 export const mentionedIn = (m: MessageView, word: string): Party | undefined => m.addressed?.find((p) => p.w === word || p.name === word)
 

@@ -1,0 +1,94 @@
+/**
+ * The tower's trigger menu, served as `/lib-ui/trigger-menu.js`. Importing it defines `<tower-trigger-menu>`: around a
+ * page's own `<textarea>` or `<input>`, a list that opens at the caret when the viewer types its `char` at the start of
+ * a word (`@` for a mention), narrows as they type, and, as one item is chosen, replaces the char and what was typed
+ * after it with the char, the item's label and a space.
+ *
+ * A page writes the element with its field inside it and marks it `data-owned="children"`: as it is put in the page it
+ * moves the field into its parts. The keys are the SDK's, bound on the field as it moves in: while the list is open,
+ * the arrows move the highlight, Enter and Tab choose the highlighted item (the first match, as it opens), and Escape
+ * closes it and keeps what was typed, typing on reopening nothing until the char is typed again. An Enter or a Tab the
+ * list takes has its default prevented on the field, so a page that sends on Enter listens above the field (its form)
+ * and skips one whose `defaultPrevented` is set.
+ */
+import { relay } from './sdk.ts'
+import type { ElementContract } from './contract.d.ts'
+import { esc } from '/lib/words.js'
+
+/** What the element takes and fires. */
+export const elements = {
+  'tower-trigger-menu': {
+    attributes: {
+      char: 'The text that opens the list where a word starts: `@`, `#`, `[[`.',
+      items: 'What the list offers, as JSON: each `{value, label, hint?, keywords?}`, in order. `label` is what typing narrows by and what choosing inserts; `hint`, words drawn after it in a quieter ink; `keywords`, more words typing matches. They may change while the list is open.',
+      empty: 'What the list says when no item matches what was typed; absent, the list closes until one does.',
+      side: 'The side of the caret the list opens on: `bottom`, the default, or `top`, for a field at the foot of its page. It flips when there is no room.',
+    },
+    properties: {
+      open: 'Whether the list is open.',
+    },
+    events: {
+      openchange: '`detail.value`: whether the list opens or closes, `detail.reason` why (`input-change`, `item-press`, `escape-key`, `caret-move`, `focus-out`).',
+      itemselect: '`detail.value`: the value of the item chosen, before its label is inserted. `preventDefault()` inserts nothing.',
+    },
+    states: {},
+  },
+} satisfies Record<string, ElementContract>
+
+/** An item of the list, as `items` holds it. */
+export type TriggerItem = { value: string; label: string; hint?: string; keywords?: string[] }
+
+/** A `<tower-trigger-menu>` as a script uses it. */
+export type TowerTriggerMenuElement = HTMLElement & { readonly open: boolean }
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-trigger-menu': TowerTriggerMenuElement
+  }
+}
+
+const itemHtml = (item: TriggerItem) =>
+  `<ui-trigger-menu-item value="${esc(item.value)}" label="${esc(item.label)}"${item.keywords?.length ? ` keywords="${esc(item.keywords.join(','))}"` : ''}>` +
+  `<span>${esc(item.label)}</span>${item.hint ? `<small>${esc(item.hint)}</small>` : ''}</ui-trigger-menu-item>`
+
+class TowerTriggerMenu extends HTMLElement implements TowerTriggerMenuElement {
+  static observedAttributes = Object.keys(elements['tower-trigger-menu'].attributes)
+  #inner?: HTMLElementTagNameMap['ui-trigger-menu']
+
+  connectedCallback() {
+    if (this.#inner) return
+    const field = this.querySelector('textarea, input')
+    if (!field) throw new Error('<tower-trigger-menu> suggests into the <textarea> or <input> inside it, and it holds none')
+    const inner = document.createElement('ui-trigger-menu')
+    inner.innerHTML =
+      '<ui-trigger-menu-input></ui-trigger-menu-input><ui-trigger-menu-status></ui-trigger-menu-status>' +
+      '<ui-trigger-menu-content><ui-trigger-menu-empty></ui-trigger-menu-empty><ui-trigger-menu-list></ui-trigger-menu-list></ui-trigger-menu-content>'
+    inner.querySelector('ui-trigger-menu-input')!.append(field)
+    this.replaceChildren(inner)
+    this.#inner = inner
+    for (const name of TowerTriggerMenu.observedAttributes) this.#sync(inner, name)
+    relay(inner, this, Object.keys(elements['tower-trigger-menu'].events))
+  }
+
+  attributeChangedCallback(name: string, was: string | null, value: string | null) {
+    if (this.#inner && was !== value) this.#sync(this.#inner, name)
+  }
+
+  #sync(inner: HTMLElementTagNameMap['ui-trigger-menu'], name: string) {
+    const value = this.getAttribute(name)
+    if (name === 'char') inner.triggers = value ? [{ char: value }] : []
+    else if (name === 'side') inner.querySelector('ui-trigger-menu-content')!.setAttribute('side', value ?? 'bottom')
+    else if (name === 'items') inner.querySelector('ui-trigger-menu-list')!.innerHTML = (value === null ? [] : (JSON.parse(value) as TriggerItem[])).map(itemHtml).join('')
+    else if (name === 'empty') {
+      const empty = inner.querySelector('ui-trigger-menu-empty')
+      if (value === null) empty?.remove()
+      else (empty ?? inner.querySelector('ui-trigger-menu-content')!.insertAdjacentElement('afterbegin', document.createElement('ui-trigger-menu-empty'))!).textContent = value
+    }
+  }
+
+  get open() {
+    return !!this.#inner?.open
+  }
+}
+
+customElements.define('tower-trigger-menu', TowerTriggerMenu)

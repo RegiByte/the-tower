@@ -4080,6 +4080,38 @@
         "states": {}
       }
     },
+    "/lib-ui/trigger-menu.js": {
+      "tower-trigger-menu": {
+        "attributes": {
+          "char": {
+            "since": "2.118"
+          },
+          "empty": {
+            "since": "2.118"
+          },
+          "items": {
+            "since": "2.118"
+          },
+          "side": {
+            "since": "2.118"
+          }
+        },
+        "properties": {
+          "open": {
+            "since": "2.118"
+          }
+        },
+        "events": {
+          "itemselect": {
+            "since": "2.118"
+          },
+          "openchange": {
+            "since": "2.118"
+          }
+        },
+        "states": {}
+      }
+    },
     "/lib-ui/zoom.js": {
       "tower-zoom": {
         "attributes": {
