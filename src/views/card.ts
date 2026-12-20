@@ -57,16 +57,23 @@ const CSS = `:where([data-view="${ID}"]) {
   & .bar-info .call { flex: none; font: var(--name-weight) var(--fs-2xl)/1 var(--display); letter-spacing: var(--name-tracking); color: var(--ink); }
   & :is(.call, .where) .copy { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: copy; }
   & :is(.call, .where) .copy:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
-  & .bar-info .pill { flex: none; font-variant-numeric: tabular-nums; }
+  & .bar-info .state { flex: none; display: inline-flex; align-items: center; gap: var(--sp-s); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
+  & .bar-info .state .status-word { font-weight: 600; color: var(--muted); }
+  & .bar-info .state:is(.needs, .broken, .working, .ready) .status-word, & .bar-info .state.stuck .status-word { color: var(--c-text); }
+  & .bar-info .state.stuck { --c: var(--needs); --c-text: var(--needs-text); }
   & .bar-info .stats { flex: none; display: flex; align-items: center; gap: var(--sp-l); }
   & .bar-info b { color: var(--ink); font-variant-numeric: tabular-nums; }
   & .bar-info .meter { width: 56px; --fill: var(--working); }
   & .bar-info .ports { color: var(--ink); cursor: pointer; font-family: var(--mono); font-size: var(--fs-xs); padding: 1px var(--sp-s); border: 0; border-radius: var(--radius-control); background: var(--panel-2); }
   & .bar-info .ports.orphan { color: var(--on-broken); background: var(--broken); }
-  & .bar-info .dismiss { flex: none; min-height: 0; padding: 1px var(--sp-s); font-size: var(--fs-xs); font-weight: 400; color: var(--muted); background: none; }
+  & .bar-info .dismiss { flex: none; min-height: 0; padding: 1px var(--sp-s); font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
+  & .bar-info .dismiss:hover { color: var(--ink); }
   & .bar-actions { flex: 0 1 auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--sp-s); margin-left: auto; }
   & .bar-actions .icon-btn { aspect-ratio: 1; }
   & .verb { display: inline-flex; align-items: center; gap: var(--sp-xs); }
+  & .verb:not(.primary, .danger) { display: inline-grid; place-items: center; min-width: var(--control); min-height: var(--control); padding: 0; color: var(--muted); }
+  & .verb:not(.primary, .danger) .word { display: none; }
+  & .verb:not(.primary, .danger) .icon { width: var(--icon-m); height: var(--icon-m); }
   & .bar-sub { display: flex; align-items: center; gap: var(--sp-l); min-width: 0; white-space: nowrap; color: var(--muted); font-size: var(--fs-s); }
   & .bar-sub .where { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   & .bar-sub:has(.adds-line) .where { flex: none; max-width: 50%; }
@@ -90,8 +97,8 @@ const CSS = `:where([data-view="${ID}"]) {
   @container card-head (width < 480px) {
     & .bar-info { flex: 1 1 0; }
     & .bar-actions { flex: 1000 1 0; max-width: max-content; }
-    & .pill .status-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    & .pill { gap: var(--sp-xs); padding-inline: var(--sp-s); }
+    & .state .status-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    & .state { gap: var(--sp-xs); }
   }
   & :is(.bar-details, .bar-left) [data-tower-popover="body"] { box-sizing: border-box; width: min(620px, calc(100vw - 16px)); max-height: 70vh; padding: var(--sp-l) var(--sp-xl) var(--sp-xl); scrollbar-gutter: stable; }
   & .bar-details h3, & .bar-left h3 { margin: 0 0 var(--sp-l); font: var(--name-weight) var(--fs-l)/1 var(--display); letter-spacing: var(--name-tracking); }
@@ -307,7 +314,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     morphPanel(
       $('.lead'),
       `<span class="call" role="heading" aria-level="2"><button type="button" class="copy" data-copy="${esc(c.callsign)}" data-tip="${esc(c.callsign)} · click to copy the callsign">${c.callsign}</button></span>${cell ? pickHtml() : ''}
-    <span class="pill ${lampOf(c)}${c.stuck ? ' stuck' : ''}" data-tip="${esc(statusTitle(c))}"><span class="lamp"></span><span class="status-word">${statusName(c)} ·</span><span translate="no" data-since="${c.enteredAt}"></span></span>`,
+    <span class="state ${lampOf(c)}${c.stuck ? ' stuck' : ''}" data-tip="${esc(statusTitle(c))}"><span class="lamp"></span><span class="status-word">${statusName(c)}</span><span translate="no" data-since="${c.enteredAt}"></span></span>`,
     )
     morphPanel($('.where-part'), `<span class="where" data-tuck-text data-tip="${esc(c.cwd)}">${whereHtml(c)}</span>`)
     morphPanel(

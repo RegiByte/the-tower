@@ -356,7 +356,7 @@ export const answerCss = `${writesCss}
 .answer-form .question { min-width: 0; margin: 0; padding: 0; border: 0; }
 .answer-form .question legend { margin-bottom: var(--sp-s); }
 .answer-form .note, .answer-form .said { margin: 0; color: var(--muted); font-size: var(--fs-m); overflow-wrap: anywhere; }
-.answer-form .said { color: var(--ink); padding: var(--sp-s) var(--sp-l); border-left: 3px solid var(--needs); background: var(--panel); }
+.answer-form .said { color: var(--ink); padding: var(--sp-s) var(--sp-l); border: 1px solid color-mix(in oklab, var(--needs) 55%, var(--line)); border-radius: var(--radius-control); background: color-mix(in oklab, var(--needs) 7%, var(--panel)); }
 .answer-form pre { margin: 0; padding: var(--sp-m) var(--sp-l); border-radius: var(--radius-control); background: var(--panel); border: 1px solid var(--line); font: var(--fs-s)/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; }
 .answer-form .opts { display: grid; gap: var(--sp-s); }
 .answer-form .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); gap: var(--sp-s); }

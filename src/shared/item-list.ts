@@ -83,7 +83,7 @@ export const itemListCss = `
 .item-row .line { grid-column: 1 / -1; color: var(--muted); font-size: var(--fs-xs); line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .item-row .meta { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: var(--fs-xs)/1.4 var(--mono); }
 .item-row:hover { background: var(--hover); }
-.item-row.sel { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--p, var(--ink)); }
+.item-row.sel { background: var(--selected-fill); }
 .item-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .item-empty { padding: var(--sp-m); color: var(--faint); font-style: italic; font-size: var(--fs-s); }
 @media (pointer: coarse) { .item-row { padding-block: var(--sp-s); } .item-search { min-height: 44px; } }

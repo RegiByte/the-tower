@@ -38,7 +38,7 @@ a.badge:hover { background: color-mix(in oklab, var(--c) 12%, transparent); }
 .file-act:hover { color: var(--ink); border-color: var(--line); background: var(--panel); }
 .changes-panel .add { color: var(--added); } .changes-panel .del { color: var(--removed); }
 .changes-panel .none { margin: var(--sp-s) 0; color: var(--faint); font-style: italic; }
-.changes-panel .settled { margin: var(--sp-s) 0 var(--sp-m); padding: var(--sp-s) var(--sp-l); border-left: 3px solid var(--quiet); color: var(--muted); }
+.changes-panel .settled { margin: var(--sp-s) 0 var(--sp-m); color: var(--muted); }
 .landing h3 { margin: var(--sp-l) 0 var(--sp-s); font-size: var(--fs-m); }
 .landing h3 small, .landing p { color: var(--faint); font-weight: 400; }
 .landing-edit { margin-bottom: var(--sp-l); }
@@ -122,7 +122,7 @@ a.badge:hover { background: color-mix(in oklab, var(--c) 12%, transparent); }
 .changes-panel .file tr.eof td { color: var(--faint); font-style: italic; }
 .changes-panel .file td.ln[data-pick] { cursor: pointer; }
 .changes-panel .file td.ln[data-pick]:hover { color: var(--ink); background: color-mix(in oklab, var(--accent) 22%, var(--panel)); }
-.changes-panel .file td.ln.noted { color: var(--ink); font-weight: 700; box-shadow: inset 3px 0 var(--accent); }
+.changes-panel .file td.ln.noted { color: var(--ink); font-weight: 700; background: color-mix(in oklab, var(--accent) 14%, var(--panel)); }
 .changes-panel .file tr.picked td { background: color-mix(in oklab, var(--accent) 20%, var(--panel)); }
 .changes-panel .file tr.note-row td { padding: 0; white-space: normal; }
 .changes-panel .file table.split { table-layout: fixed; }
@@ -147,7 +147,7 @@ a.badge:hover { background: color-mix(in oklab, var(--c) 12%, transparent); }
 ${highlightCss('.changes-panel')}
 .stats-panel { font: var(--fs-m)/1.4 var(--ui); color: var(--ink); }
 .stats-panel .none { margin: var(--sp-s) 0; color: var(--faint); font-style: italic; }
-.read-failed { margin: var(--sp-s) 0; padding: var(--sp-m) var(--sp-l); border-left: 3px solid var(--broken); display: flex; align-items: center; gap: var(--sp-l); flex-wrap: wrap; }
+.read-failed { margin: var(--sp-s) 0; padding: var(--sp-m) var(--sp-l); border: 1px solid var(--broken); border-radius: var(--radius-control); display: flex; align-items: center; gap: var(--sp-l); flex-wrap: wrap; }
 .read-failed p { margin: 0; flex: 1; min-width: 12em; }
 .stats-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-s) var(--sp-l); padding: var(--sp-l) 0 var(--sp-m); }
 .stats-head .scopes, .stats-head .ranges { display: flex; flex-wrap: wrap; gap: var(--sp-xs); }
@@ -188,8 +188,7 @@ ${highlightCss('.changes-panel')}
 .stats-panel .as-of { margin: var(--sp-l) 0 0; color: var(--faint); font-size: var(--fs-xs); }
 .extensions-panel { display: grid; gap: var(--sp-m); font: var(--fs-m)/1.4 var(--ui); color: var(--ink); }
 .extensions-panel .none, .extensions-list .none { margin: var(--sp-s) 0; color: var(--faint); font-style: italic; }
-.extension-entry { padding: var(--sp-m) var(--sp-l); border: 1px solid var(--line); border-left: 3px solid var(--c); border-radius: var(--radius-card); background: var(--panel); scroll-margin: var(--sp-m); }
-.extension-entry.quiet { border-left-color: var(--line); }
+.extension-entry { padding: var(--sp-m) var(--sp-l); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel); scroll-margin: var(--sp-m); }
 .extension-entry:target, .extension-entry.spot { outline: 2px solid var(--accent); outline-offset: -1px; }
 .extension-entry .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs) var(--sp-m); }
 .extension-entry .title { font-weight: 700; }
@@ -200,7 +199,7 @@ ${highlightCss('.changes-panel')}
 .extension-entry .ids code { font: var(--fs-s) var(--mono); color: var(--muted); }
 .extension-entry .brief { margin: var(--sp-xs) 0 0; color: var(--muted); }
 .extension-entry .problems { margin: var(--sp-s) 0 0; padding: 0; list-style: none; display: grid; gap: var(--sp-xs); }
-.extension-entry .problem { padding-left: var(--sp-m); border-left: 2px solid var(--c); color: var(--c-text); overflow-wrap: anywhere; }
+.extension-entry .problem { color: var(--c-text); overflow-wrap: anywhere; }
 .extension-entry .problem .fix { display: block; color: var(--muted); }
 .extension-entry .times, .extension-row .times { color: var(--faint); }
 .extensions-list { display: grid; gap: var(--sp-2xs); }

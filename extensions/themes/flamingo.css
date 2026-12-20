@@ -180,8 +180,8 @@
   --heading-case: uppercase;
   --heading-tracking: .05em;
   --name-tracking: .03em;
-  --label-case: uppercase;
-  --label-tracking: .1em;
+  --label-case: none;
+  --label-tracking: 0;
   --side-surface: transparent;
   --side-rule: transparent;
   --main-surface: var(--panel);
@@ -189,8 +189,6 @@
   --main-inset: 8px;
   --main-pad: 0px;
   --main-radius: 18px;
-  --status-edge: 1.5px;
-  --status-ring-mix: 100%;
   --ansi-black: #26224a;
   --ansi-red: #ff3d86;
   --ansi-green: #1ff2d2;

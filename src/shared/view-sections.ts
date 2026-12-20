@@ -81,7 +81,7 @@ export const SECTIONS_RULES = `& .doc-view { flex: 1; min-width: 0; min-height: 
   & .doc-more { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: var(--control); height: var(--control); padding: 0; pointer-events: auto;
     border: 1px solid transparent; border-radius: var(--radius-control); background: none; color: var(--faint); cursor: pointer; }
   & .doc-more:hover, & .doc-more[aria-expanded="true"] { color: var(--ink); border-color: var(--line); }
-  & .doc-more.marked { color: var(--ink); box-shadow: var(--selected); }
+  & .doc-more.marked { color: var(--ink); background: var(--selected-fill); }
   @media (pointer: coarse) {
     & .doc-more { width: 44px; height: 44px; }
   }

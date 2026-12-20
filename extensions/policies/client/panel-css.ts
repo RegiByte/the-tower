@@ -6,8 +6,7 @@ export const policiesPanelCss = `
 .policies-panel .none { margin: var(--sp-s) 0; color: var(--faint); font-style: italic; }
 .policies-panel code { font: var(--fs-s) var(--mono); }
 .policies-panel .policy, .policies-panel .need { margin: 0 0 var(--sp-m); padding: var(--sp-m) var(--sp-l); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel); }
-.policies-panel .need { border-left: 3px solid var(--accent); }
-.policies-panel .policy.invalid { border-left: 3px solid var(--broken); }
+.policies-panel .policy.invalid { border-color: var(--broken); }
 .policies-panel header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-s); }
 .policies-panel button.title { padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--fs-l)/1.3 var(--ui); cursor: pointer; text-align: left; }
 .policies-panel button.title:hover { text-decoration: underline; }

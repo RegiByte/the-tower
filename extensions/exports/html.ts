@@ -342,7 +342,7 @@ export const html = (x: HtmlExport): string => {
   }
   const entries = [`<a href="#brief">Brief</a>`, ...x.chosen.map(({ document: d }) => `<a href="#doc-${d.handle}">${entryOf(d)}</a>`), `<a href="#markdown">Markdown</a>`]
   const panes = ['brief', ...x.chosen.map((c) => 'doc-' + c.document.handle), 'markdown']
-  const current = `body:not(:has(.pane:target)) nav.toc a[href="#brief"], ${panes.map((id) => `body:has(#${id}:target) nav.toc a[href="#${id}"]`).join(', ')} { background: var(--panel); border-color: var(--line); box-shadow: inset 3px 0 0 var(--accent); font-weight: 700; }`
+  const current = `body:not(:has(.pane:target)) nav.toc a[href="#brief"], ${panes.map((id) => `body:has(#${id}:target) nav.toc a[href="#${id}"]`).join(', ')} { background: var(--panel); border-color: var(--line); font-weight: 700; }`
   const vars = { ...Object.fromEntries(Object.entries({ ...palettes[x.scheme], ...faces }).map(([k, v]) => [kebab(k), v])), ...x.tokens }
   const root = `:root { color-scheme: ${x.scheme}; ${Object.entries(vars).map(([k, v]) => `--${k}: ${v};`).join(' ')} }`
   const csp = policyOf(x.pages)

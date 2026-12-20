@@ -5,8 +5,8 @@ export const reviewsPanelCss = `
 .reviews-panel .anchor .where .file-acts { margin-left: auto; }
 .reviews-panel .add { color: var(--added); } .reviews-panel .del { color: var(--removed); }
 .reviews-panel .none { margin: var(--sp-s) 0; color: var(--faint); font-style: italic; }
-.reviews-panel .settled { margin: var(--sp-s) 0 var(--sp-m); padding: var(--sp-s) var(--sp-l); border-left: 3px solid var(--quiet); color: var(--muted); }
-.reviews-panel .settled + .filed { margin: calc(-1 * var(--sp-m)) 0 var(--sp-m); padding: 0 var(--sp-l) var(--sp-s); border-left: 3px solid var(--quiet); color: var(--muted); }
+.reviews-panel .settled { margin: var(--sp-s) 0 var(--sp-m); color: var(--muted); }
+.reviews-panel .settled + .filed { margin: calc(-1 * var(--sp-s)) 0 var(--sp-m); color: var(--muted); }
 .reviews-panel code { font: var(--fs-s) var(--mono); color: var(--ink); }
 .reviews-panel .composer .re-chip { display: flex; align-items: center; gap: var(--sp-s); margin-bottom: var(--sp-s); color: var(--muted); font-size: var(--fs-s); }
 .reviews-panel .composer textarea { display: block; width: 100%; min-height: 72px; resize: vertical; padding: var(--sp-s) var(--sp-m);
@@ -21,9 +21,8 @@ export const reviewsPanelCss = `
 .reviews-panel .reviews-head .send tower-menu-button { display: flex; }
 .reviews-panel .reviews-head .send .send-pick { display: inline-flex; align-items: center; justify-content: center; min-width: var(--control); padding: 0 var(--sp-xs); }
 .reviews-panel .reviews-head .send .send-pick svg { width: 12px; height: 12px; }
-.reviews-panel .note { max-width: 980px; margin: 0 0 var(--sp-l); padding: var(--sp-m) var(--sp-l) var(--sp-l); border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: var(--radius-card); }
-.reviews-panel .note.mine { border-left-color: var(--accent); }
-.reviews-panel .note.new { border-color: var(--accent); border-left-color: var(--accent); }
+.reviews-panel .note { max-width: 980px; margin: 0 0 var(--sp-l); padding: var(--sp-m) var(--sp-l) var(--sp-l); border: 1px solid var(--line); border-radius: var(--radius-card); }
+.reviews-panel .note.new { border-color: var(--accent); }
 .reviews-panel .note > header { display: flex; align-items: baseline; gap: var(--sp-m); margin-bottom: var(--sp-xs); font-size: var(--fs-s); color: var(--muted); }
 .reviews-panel .note > header b { font: var(--display-weight) var(--fs-m)/1 var(--display); letter-spacing: var(--name-tracking); color: var(--ink); }
 .reviews-panel .note > header .n { font: var(--fs-s) var(--mono); }

@@ -43,7 +43,7 @@ const askDialog = () => {
   dialog.dataset.towerAsk = ''
   dialog.setAttribute('aria-labelledby', 'tower-ask-title')
   dialog.setAttribute('aria-describedby', 'tower-ask-body')
-  dialog.innerHTML = `<style>${viewLayer(ASK_CSS)}</style><form method="dialog"><h2 id="tower-ask-title"></h2><div class="confirm-body" id="tower-ask-body"></div><div class="actions"><button value="">Cancel</button><button class="primary" id="tower-ask-yes" value="yes"></button></div></form>`
+  dialog.innerHTML = `<style>${viewLayer(ASK_CSS)}</style><form method="dialog"><h2 id="tower-ask-title"></h2><div class="confirm-body" id="tower-ask-body"></div><div class="actions"><button class="secondary" value="">Cancel</button><button class="primary" id="tower-ask-yes" value="yes"></button></div></form>`
   closeOnBackdrop(dialog)
   // Framed, a key the page leaves alone goes on to the tower (`/frame-keys.js`), where Escape goes home.
   dialog.addEventListener('keydown', (e) => e.key === 'Escape' && (e.preventDefault(), dialog.close()))

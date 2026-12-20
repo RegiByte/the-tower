@@ -33,7 +33,7 @@ export const scene = {
   #view .pops { position: absolute; left: ${BUTTON.left}px; top: ${BUTTON.top}px; }
   #view .pops button { height: 24px; }
   #view .head { position: absolute; left: ${BUTTON.left}px; top: 4px; color: var(--muted); }
-  #view tower-popover-button > button[aria-expanded="true"] { box-shadow: var(--selected); }
+  #view tower-popover-button > button[aria-expanded="true"] { background: var(--selected-fill); }
   #pop [data-tower-popover="body"] { width: 16rem; }
   #pop p { margin: 0 0 var(--sp-m); }
   .frame { position: absolute; top: ${FRAME.top}px; width: ${FRAME.width}px; height: ${FRAME.height}px; border: 1px solid var(--line); border-radius: var(--radius); }
