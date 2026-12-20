@@ -157,7 +157,31 @@ else is refused until declared. `ctx.deps.<capability>` holds the same calls as 
 error as a value; a core read that serves a file (`tower/shelf/…`, `tower/collection/…`, `tower/shown/…`) answers a
 text file's text, and any other file as `{ t: 'bytes', type, bytes }`: its media type and its bytes as a `Uint8Array`
 (`ReadBytes`, since 2.94), up to `READ_BYTES_LIMIT` (20 MB); a larger one is refused as `invalid`, naming its size. A handler's `ctx.caller` says who the call is for, and the calls
-it makes carry that caller one step deeper; past 8 deep a call is refused.
+it makes carry that caller one step deeper; past 8 deep a call is refused. A slot's and a board trigger's calls are
+the tower's for the extension, `{t: 'tower', of: <capability>}` (`of` since 2.106).
+
+**Messaging** is reachable from every extension (since 2.106), with nothing to declare: `ctx.call('messaging/post',
+…)`, `ctx.read('messaging/facts', {}, { after, home, limit })` and the rest of `tower api messaging`, the same verbs and
+reads as `tower/messaging/…`. Who a message is from follows the caller: start code, a slot and a board trigger write
+as the extension, `x:<capability>`; a verb or read handler writes as whoever called it, the worker or the user, with
+the extension verbs it passed through as the message's `via`. A handler that must speak as the extension calls
+through the `call` it captured at start:
+
+```ts
+const start: Start = (ctx) => {
+  const asSelf = ctx.call
+  return {
+    verbs: {
+      warn: async ({ m }) => asSelf('messaging/reply', { re: m, text: 'noted', refs: [{ t: 'message', m }] }),
+    },
+  }
+}
+```
+
+To catch up after time offline, keep the last `n` you read in a stream of your own and read `messaging/facts` past it
+on `ctx.every`: `through` is your next cursor, the home filter (`home: 'channel:'`) narrowing the facts and not the
+cursor. Derive what you already did from the log, not your cursor: your own messages are `messaging/sent` (a reply's
+`refs` naming what it answered), so a cursor lost or behind never posts twice. Messaging's writes change no board.
 
 **Stores** are declared in the manifest and named by the capability. `collections` join the floors the extension is
 on, or with `"scope": "system"` are one tower-wide collection that `ctx.collections` reaches with the project

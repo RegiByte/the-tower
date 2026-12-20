@@ -49,6 +49,9 @@ type Opened = { t: 'closed' } | { t: 'broken'; why: string } | { t: 'open'; writ
 
 const isError = (value: unknown): value is ApiError => (value as ApiError)?.t === 'error'
 
+/** The extension verbs a message's call was made inside, outermost first: a handler speaks for its caller, through them. */
+const viaOf = ({ within }: Caller): { via?: string[] } => (within.length ? { via: within } : {})
+
 /** The page a read asks for: before or after a cursor, else the latest. */
 const pageOf = ({ before, after, limit }: { before?: number; after?: number; limit: number }): Page =>
   after !== undefined ? { after, limit } : { before: before ?? Number.MAX_SAFE_INTEGER, limit }
@@ -234,14 +237,14 @@ export const messagingDesk = (deps: DeskDeps) => {
           const ws = addressed(to)
           if (isError(ws)) return ws
           const file = at.startsWith('doc:') && (home.startsWith('/') || home.startsWith('~')) ? home : undefined
-          return { t: 'post', ...a, home: at, ...carried, ...(ws && { to: ws }), ...(file && { file }) }
+          return { t: 'post', ...a, home: at, ...carried, ...(ws && { to: ws }), ...(file && { file }), ...viaOf(caller) }
         }),
       ),
     'messaging/reply': async ({ re, to, ...carried }: RouteInput['messaging/reply'], caller: Caller) =>
       messageAnswer(
         await written(caller, (_, a) => {
           const ws = addressed(to)
-          return isError(ws) ? ws : { t: 'reply', ...a, re, ...carried, ...(ws && { to: ws }) }
+          return isError(ws) ? ws : { t: 'reply', ...a, re, ...carried, ...(ws && { to: ws }), ...viaOf(caller) }
         }),
       ),
     'messaging/ack': async ({ ids }: RouteInput['messaging/ack'], caller: Caller) => factAnswer(await written(caller, (_, a) => ({ t: 'ack', ...a, ids }))),
