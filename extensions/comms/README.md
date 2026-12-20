@@ -20,6 +20,10 @@ through messaging's verbs, as the user. It keeps nothing but the text typed and 
   it, and `board.x.inbox.homes` carries it. Without the Inbox nothing is new and nothing is marked. A place's history holds its threads' replies, so a reply in
   an old thread counts as new in its place, and opening the place marks it seen though the thread shows only as
   **N replies**: threads keep no seen mark of their own.
+- **Mute**, on a place's head beside Follow: nothing written in a muted place is new to the user (its row in the
+  column goes faint, with no count, and it adds nothing to the rail's badge), through the Inbox's `mute` and
+  `unmute`, kept beside the seen marks. What reaches the user there still waits, with its pill: muting hides news,
+  never what asks. It is not unfollowing, which decides what reaches the user.
 
 - **The column** (`comms/side`, at the rail's `side` scale): Waiting on you, the channels with New channel, the workers
   the user has direct messages with, the latest first, and the documents they follow or have mail in, each a link to

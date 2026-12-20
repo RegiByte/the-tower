@@ -1,8 +1,8 @@
 {
   "id": "inbox",
-  "version": "1.5",
+  "version": "1.6",
   "title": "Inbox",
-  "description": "The user's Inbox, derived from the board: what waits on them (a worker's ask or failure, an extension's ask, a stranded worker, a message pending for them in the tower's messaging) and what is new to them (answers past their read mark, documents shown since, review notes others left), with the read and Done marks it needs kept as facts, and how far the user read each place of messaging, so every renderer on every device reads the same. What a worker gone home some days ago left is forgotten, unless it is pinned; a document it showed that is pinned stays.",
+  "description": "The user's Inbox, derived from the board: what waits on them (a worker's ask or failure, an extension's ask, a stranded worker, a message pending for them in the tower's messaging) and what is new to them (answers past their read mark, documents shown since, review notes others left), with the read and Done marks it needs kept as facts, how far the user read each place of messaging and which places they muted, so every renderer on every device reads the same. What a worker gone home some days ago left is forgotten, unless it is pinned; a document it showed that is pinned stays.",
   "requires": {
     "tower": "2.107"
   },
@@ -86,6 +86,38 @@
                   "type": "integer",
                   "minimum": 1
                 }
+              }
+            }
+          }
+        },
+        "m": {
+          "description": "A place of messaging muted, by its key as `h` takes it: nothing written there is new to the user until it is unmuted, while what reaches them there still waits on them. Muting decides only what counts as new; following decides what reaches the user.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "home"
+            ],
+            "properties": {
+              "home": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "u": {
+          "description": "A muted place of messaging unmuted: what is written there past its mark is new to the user again.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "home"
+            ],
+            "properties": {
+              "home": {
+                "type": "string",
+                "minLength": 1
               }
             }
           }
@@ -190,6 +222,86 @@
       "cli": {
         "print": "said",
         "usage": "seen-home --home <key> --through <n>"
+      }
+    },
+    "mute": {
+      "scope": "system",
+      "description": "Mute a place of messaging: nothing written there is new to the user, on every device, until it is unmuted. What reaches them there (a follow, an address, a reply) still waits on them: muting hides news, never what asks. Writes nothing when it is muted already.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "home"
+        ],
+        "properties": {
+          "home": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The place, as `messaging/history` takes it: `channel:2`, a `doc:` or `path:` home, `@<worker key>` for the direct messages with a worker."
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "required": [
+          "said"
+        ],
+        "properties": {
+          "said": {
+            "type": "string"
+          }
+        }
+      },
+      "words": {
+        "label": "Mute",
+        "hint": "nothing there is new to you, on every device; what reaches you still waits"
+      },
+      "cli": {
+        "positional": [
+          "home"
+        ],
+        "print": "said",
+        "usage": "mute <home>"
+      }
+    },
+    "unmute": {
+      "scope": "system",
+      "description": "Unmute a muted place of messaging: what is written there past its mark is new to the user again. Writes nothing when it wasn't muted.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "home"
+        ],
+        "properties": {
+          "home": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The place, as `messaging/history` takes it: `channel:2`, a `doc:` or `path:` home, `@<worker key>` for the direct messages with a worker."
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "required": [
+          "said"
+        ],
+        "properties": {
+          "said": {
+            "type": "string"
+          }
+        }
+      },
+      "words": {
+        "label": "Unmute",
+        "hint": "what is written there is new to you again"
+      },
+      "cli": {
+        "positional": [
+          "home"
+        ],
+        "print": "said",
+        "usage": "unmute <home>"
       }
     },
     "done": {
@@ -413,10 +525,17 @@
             "type": "object",
             "required": [
               "since",
-              "seen"
+              "seen",
+              "muted"
             ],
-            "description": "How far the user read each place of messaging, from the first `h` fact on: `seen`, each place's mark by its key, the number of the latest message seen there; `since`, the first `h` fact's time (epoch ms), before which every message is no news. Absent until that fact is written.",
+            "description": "How far the user read each place of messaging, from the first `h` fact on: `seen`, each place's mark by its key, the number of the latest message seen there; `since`, the first `h` fact's time (epoch ms), before which every message is no news; `muted`, the places the user muted, where nothing is news. Absent until that fact is written.",
             "properties": {
+              "muted": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
               "since": {
                 "type": "number"
               },
@@ -484,6 +603,6 @@
   },
   "guidance": {
     "brief": "The user's Inbox, what waits on them and what is new to them: `tower x inbox list`. It is the user's: don't mark it done unless they ask.",
-    "full": "The Inbox is the user's: what waits on them (a worker's ask or failure, an extension's ask, a worker stranded on duty) and what is new to them (a worker's answers past their read mark, a document shown since they read its worker, the newest review note someone else left on a live thread). What a worker gone home `retentionDays` ago (a setting, 3 by default) left leaves the Inbox, unless the worker is pinned (`tower x pins pin`); a document it showed that is pinned (`tower x pins pin-shown`) stays. Renderers draw it; read marks and Done marks are kept as facts, shared by every renderer and device. `tower x inbox list` prints it, one line each, `!` when it waits on the user, the item's key last. Mark items done only when the user asks you to: `tower x inbox done <key>...`. `tower x inbox clear --workers '<json>' --notes <key>...` clears the news `GET /inbox/list` listed, from its `clears` (workers seen, review notes done), only when the user asks. `tower x inbox seen --session <id> --turns <n>` marks a worker seen up to its turns, as opening its Brief does. `tower x inbox seen-home --home <key> --through <n>` marks a place of messaging seen up to a message, as having it open in Messages does: only when the user asks."
+    "full": "The Inbox is the user's: what waits on them (a worker's ask or failure, an extension's ask, a worker stranded on duty) and what is new to them (a worker's answers past their read mark, a document shown since they read its worker, the newest review note someone else left on a live thread). What a worker gone home `retentionDays` ago (a setting, 3 by default) left leaves the Inbox, unless the worker is pinned (`tower x pins pin`); a document it showed that is pinned (`tower x pins pin-shown`) stays. Renderers draw it; read marks and Done marks are kept as facts, shared by every renderer and device. `tower x inbox list` prints it, one line each, `!` when it waits on the user, the item's key last. Mark items done only when the user asks you to: `tower x inbox done <key>...`. `tower x inbox clear --workers '<json>' --notes <key>...` clears the news `GET /inbox/list` listed, from its `clears` (workers seen, review notes done), only when the user asks. `tower x inbox seen --session <id> --turns <n>` marks a worker seen up to its turns, as opening its Brief does. `tower x inbox seen-home --home <key> --through <n>` marks a place of messaging seen up to a message, as having it open in Messages does: only when the user asks. `tower x inbox mute <home>` and `unmute <home>` mute a place and unmute it, as Messages' Mute does: only when the user asks."
   }
 }

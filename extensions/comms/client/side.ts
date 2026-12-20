@@ -37,6 +37,10 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .home:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   & .home[aria-current] { background: var(--panel-2); color: var(--ink); }
   & .home:is(.waits, .unread) { color: var(--ink); font-weight: 700; }
+  & .home.muted:not(.waits) { color: var(--faint); }
+  & .home.muted:not(.waits):hover { color: var(--ink); }
+  & .mute { display: grid; place-items: center; width: 14px; flex: none; color: var(--faint); }
+  & .mute .icon { width: 14px; height: 14px; }
   & .new { color: var(--muted); font: 400 var(--fs-s)/1 var(--ui); font-variant-numeric: tabular-nums; }
   & .pre { width: 14px; flex: none; display: grid; place-items: center; color: var(--faint); }
   & .pre .icon { width: 14px; height: 14px; }
@@ -49,6 +53,8 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .said { padding: 0 var(--sp-m); color: var(--ink); font-size: var(--fs-s); }
   & .failed { margin: var(--sp-l); color: var(--ink); }
 }`
+
+const MUTED = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5a3.5 3.5 0 0 1 6.2-2.2M11.5 7.5v1.8l1.3 2.2H5M6.6 13.2a1.6 1.6 0 0 0 2.8 0M2 14 14 2"/></svg>'
 
 const INBOX = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l2-6h8l2 6v4H2zM2 9h3.5l1 1.5h3l1-1.5H14"/></svg>'
 
@@ -70,6 +76,7 @@ const waitsByPlace = (messages: readonly MessageView[], placeOf: (m: MessageView
 const withRecent = (tower: Tower, entries: Entry[], seen: Seen): Promise<Entry[]> =>
   Promise.all(
     entries.map(async (e) => {
+      if (seen.muted.includes(e.home)) return e
       const mark = seen.seen[e.home]
       const page = mark === undefined ? '' : `&after=${mark}`
       const { messages } = await tower.get(`messaging/history?home=${encodeURIComponent(e.home)}${page}&limit=${RECENT}` as 'messaging/history')
@@ -133,9 +140,11 @@ export const mount: Mount = (host, ctx) => {
   }
   const href = (home: string) => esc(kit.href?.({ view: HOME, subject: 'board', args: argsOf({ home }) }) ?? '#')
   const row = (open: string | undefined, e: Entry, pre: string, sub = '') => {
-    const fresh = e.waits ? '' : newWords(newIn(e, inbox.homesSeenOn(board)))
-    const tally = e.waits ? `<span class="count">${e.waits}</span>` : fresh ? `<span class="new" title="${esc(`${fresh} new`)}">${fresh}</span>` : ''
-    return `<a class="home${e.waits ? ' waits' : fresh ? ' unread' : ''}" href="${href(e.home)}" data-go="${esc(e.home)}"${e.home === open ? ' aria-current="page"' : ''}><span class="pre">${pre}</span><span class="name">${esc(e.name)}${sub}</span>${tally}</a>`
+    const seen = inbox.homesSeenOn(board)
+    const fresh = e.waits ? '' : newWords(newIn(e, seen))
+    const muted = seen?.muted.includes(e.home) ? ' muted' : ''
+    const tally = e.waits ? `<span class="count">${e.waits}</span>` : muted ? `<span class="mute">${MUTED}</span>` : fresh ? `<span class="new" title="${esc(`${fresh} new`)}">${fresh}</span>` : ''
+    return `<a class="home${e.waits ? ' waits' : fresh ? ' unread' : ''}${muted}"${muted && ' title="Muted"'} href="${href(e.home)}" data-go="${esc(e.home)}"${e.home === open ? ' aria-current="page"' : ''}><span class="pre">${pre}</span><span class="name">${esc(e.name)}${sub}</span>${tally}</a>`
   }
 
   const draw = () => {
@@ -253,9 +262,9 @@ export const mount: Mount = (host, ctx) => {
 
   return {
     update(next) {
-      const counting = !inbox.homesSeenOn(board) && inbox.homesSeenOn(next)
+      const [was, now] = [inbox.homesSeenOn(board), inbox.homesSeenOn(next)]
       board = next
-      if (counting) void reread()
+      if (now && (!was || was.muted.join('\n') !== now.muted.join('\n'))) void reread()
       draw()
       retab()
     },

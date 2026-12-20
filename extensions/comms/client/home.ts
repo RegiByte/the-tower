@@ -30,7 +30,12 @@ import {
   type Seen,
 } from './model.ts'
 
-const inbox = await clientOf<{ homesSeenOn(board: Board): Seen | undefined; homeSeenCall(home: string, through: number): readonly [string, unknown] }>('/x/inbox/inbox.js', {
+const inbox = await clientOf<{
+  homesSeenOn(board: Board): Seen | undefined
+  homeSeenCall(home: string, through: number): readonly [string, unknown]
+  muteCall(home: string): readonly [string, unknown]
+  unmuteCall(home: string): readonly [string, unknown]
+}>('/x/inbox/inbox.js', {
   homesSeenOn: () => undefined,
 })
 
@@ -221,11 +226,22 @@ const rowHtml = (board: Board, read: Read, row: Row, now: number, link: Link) =>
 const followHtml = (on: string, following: boolean) =>
   `<button class="act" data-follow="${esc(on)}" data-following="${following}" title="${following ? 'Stop following: what is written here no longer reaches you' : 'Follow: what is written here reaches you and waits on you'}">${following ? `${CHECK}Following` : 'Follow'}</button>`
 
+/**
+ * Mute or Muted on a place, while the Inbox keeps marks: in a muted place nothing is new to the user, and what reaches
+ * them still waits.
+ */
+const muteHtml = (board: Board, home: string) => {
+  const seen = inbox.homesSeenOn(board)
+  if (!seen) return ''
+  const muted = seen.muted.includes(home)
+  return `<button class="act" data-mute="${esc(home)}" data-muted="${muted}" title="${muted ? 'Unmute: what is written here is new to you again' : 'Mute: nothing written here counts as new; what reaches you still waits'}">${muted ? `${CHECK}Muted` : 'Mute'}</button>`
+}
+
 const homeHeadHtml = (board: Board, place: Place, read: Read) => {
   const card = read.with && cardOf(board, read.with.w)
   const lamp = card ? `<span class="lamp ${lampOf(card)}"></span>` : ''
   const about = card ? `${esc(statusWord(card))} · <button class="act" data-worker="${esc(card ? workerKeyOf(card) : '')}">Open worker</button>` : esc(read.about ?? '')
-  return `<h2>${lamp}${esc(read.title)}</h2><span class="about">${about}</span>${followable(place.home) ? followHtml(place.home, read.follows.has(place.home)) : ''}`
+  return `<h2>${lamp}${esc(read.title)}</h2><span class="about">${about}</span>${muteHtml(board, place.home)}${followable(place.home) ? followHtml(place.home, read.follows.has(place.home)) : ''}`
 }
 
 const listHtml = (board: Board, read: Read, now: number, link: Link) =>
@@ -418,7 +434,7 @@ export const mount: Mount = async (host, ctx) => {
   }
 
   host.addEventListener('click', (e) => {
-    const at = (e.target as Element).closest<HTMLElement>('[data-go],[data-clear],[data-react],[data-follow],[data-worker]')
+    const at = (e.target as Element).closest<HTMLElement>('[data-go],[data-clear],[data-react],[data-follow],[data-mute],[data-worker]')
     if (!at) return
     const d = at.dataset
     if (d.go) {
@@ -435,6 +451,7 @@ export const mount: Mount = async (host, ctx) => {
       const mine = at.classList.contains('mine')
       return void call(mine ? 'messaging/unreact' : 'messaging/react', { m, emoji: d.emoji }).catch(failed)
     }
+    if (d.mute) return void call(...(d.muted === 'true' ? inbox.unmuteCall(d.mute) : inbox.muteCall(d.mute))).catch(failed)
     if (d.follow) return void call(d.following === 'true' ? 'messaging/unfollow' : 'messaging/follow', { on: d.follow }).catch(failed)
     if (d.worker) {
       const card = d.worker === USER ? undefined : cardOf(board, d.worker)
@@ -450,8 +467,9 @@ export const mount: Mount = async (host, ctx) => {
   return {
     update(next) {
       const before = shown.t === 'read' ? lampsOf(board, shown.read) : undefined
+      const wasMuted = inbox.homesSeenOn(board)?.muted.includes(place.home)
       board = next
-      if (shown.t === 'read' && lampsOf(board, shown.read) !== before) draw()
+      if (shown.t === 'read' && (lampsOf(board, shown.read) !== before || inbox.homesSeenOn(board)?.muted.includes(place.home) !== wasMuted)) draw()
       markSeen()
     },
     visible(on) {

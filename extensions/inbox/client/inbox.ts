@@ -39,6 +39,13 @@ export const homesSeenOn = (board: Board): HomesSeen | undefined => (board.x?.in
 /** The call that marks a place of messaging (`home`, as `messaging/history` takes it) seen up to message `through`. */
 export const homeSeenCall = (home: string, through: number) => ['inbox/seen-home', { home, through }] as const
 
+/** Whether the user muted a place of messaging; none is while the extension doesn't run. */
+export const isMuted = (board: Board, home: string): boolean => homesSeenOn(board)?.muted.includes(home) ?? false
+
+/** The calls that mute a place of messaging and unmute it: in it nothing is new to the user, and what reaches them still waits. */
+export const muteCall = (home: string) => ['inbox/mute', { home }] as const
+export const unmuteCall = (home: string) => ['inbox/unmute', { home }] as const
+
 /** The call that marks the worker on `card` seen up to the turns the viewer saw: a renderer makes it on opening its Brief. */
 export const seenCall = (card: Card) => ['inbox/seen', { session: card.id, turns: card.turns }] as const
 
