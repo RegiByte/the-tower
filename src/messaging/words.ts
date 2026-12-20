@@ -6,7 +6,7 @@ import type { Word, WordField } from '../shared/cli-words.ts'
 import { ago, when } from '../shared/format.ts'
 import type { Ref } from './facts.ts'
 import type { MessagingReads, MessageView, Names, Party } from './reads.ts'
-import { messageLabel, messageNumber } from './keys.ts'
+import { channelHome, messageLabel, messageNumber } from './keys.ts'
 
 const field = (name: string, takes: WordField['takes'], description: string, more: Partial<WordField> = {}): WordField => ({ name, takes, many: false, required: false, description, ...more })
 
@@ -56,7 +56,7 @@ export const MESSAGING_WORDS: Word[] = [
   word({ kind: 'read', name: 'followers', word: 'followers', positional: ['on'], fields: [{ ...ON, description: 'A channel, a document or a thread, named as `tower m follow` takes it.' }], description: 'Who follows a channel, a document or a thread.' }),
   word({ kind: 'verb', name: 'retire', word: 'retire', positional: ['worker'], fields: [field('worker', 'string', '`@CALLSIGN` or a worker key.', { required: true })], description: "End a worker's assignment by hand: the follows its sessions made end, its pending mail stays. For a worker whose session ended with no end the tower saw (a host stop, a lost session); going home or being let go ends them on its own. Refused while its session is live." }),
   word({ kind: 'read', name: 'channels', word: 'channels', fields: [], description: 'Every channel, with its number and what it is for.' }),
-  word({ kind: 'verb', name: 'channel', word: 'new-channel', positional: ['name'], fields: [field('name', 'string', 'Lowercase letters, digits and dashes; unique among channels.', { required: true }), field('about', 'string', 'What the channel is for.', { required: true })], description: 'Open a channel anyone can post at and follow.' }),
+  word({ kind: 'verb', name: 'channel', word: 'new-channel', positional: ['name'], fields: [field('name', 'string', 'Lowercase letters, digits and dashes; unique among channels.', { required: true }), field('about', 'string', 'What the channel is for.', { required: true })], description: 'Open a channel anyone can post at and follow. Opening it follows nothing: `tower m follow` it to hear what is posted there.' }),
   word({ kind: 'verb', name: 'describe', word: 'describe', positional: ['channel'], fields: [field('channel', 'integer', "The channel's number, as `tower m channels` shows it.", { required: true }), field('name', 'string', 'Its name now.', { required: true }), field('about', 'string', 'What it is for now.', { required: true })], description: 'Rename or redescribe a channel.' }),
   word({ kind: 'read', name: 'facts', word: 'log', fields: [field('after', 'integer', 'Facts after this number; from the start when left out.'), field('home', 'string', 'Only messages and reactions at homes starting with this (`channel:`, `doc:the-tower/`).'), field('limit', 'integer', 'At most this many; 500 when left out.')], description: "The messaging log's facts in order, each message with its thread's root and home." }),
 ]
@@ -208,8 +208,11 @@ const messageLines = (v: MessageView, names: Names, now: number, extra: string[]
 const reachLine = (reach: { reached: Party[]; pending: Party[] }) =>
   reach.reached.length ? `reached ${reach.reached.map(named).join(', ')}; ${reach.pending.length ? `still with ${reach.pending.map((p) => p.name).join(', ')}` : 'cleared by all'}` : 'reached nobody'
 
-/** What a word's reply prints, `now` the moment it is read. */
-export const printed = (w: Word, reply: unknown, now: number): string => {
+/** A message number as typed (`412` or `m412`) as people name it. */
+const labelOf = (typed: string) => messageLabel(messageNumber(typed)!)
+
+/** What a word's reply prints, `input` what the word was given, `now` the moment it is read. */
+export const printed = (w: Word, reply: unknown, now: number, input: Record<string, unknown>): string => {
   switch (w.name) {
     case 'post':
     case 'reply': {
@@ -228,14 +231,24 @@ export const printed = (w: Word, reply: unknown, now: number): string => {
       const r = reply as MessagingReads['messaging/followers']
       return r.followers.length ? `${withKey(r.names, r.on)} is followed by ${r.followers.map(named).join(', ')}.` : `Nobody follows ${withKey(r.names, r.on)}.`
     }
-    case 'follow':
+    case 'follow': {
+      const r = reply as { on: string; name: string }
+      return `Following ${r.name}: what is posted ${r.on.startsWith('thread:') ? 'in it' : 'there'} reaches you until you unfollow it or your assignment ends.`
+    }
     case 'unfollow':
+      return `No longer following ${(reply as { name: string }).name}.`
     case 'ack':
+      return `Cleared ${(input.ids as string[]).map(labelOf).join(', ')} from your pending.`
     case 'react':
+      return `Reacted ${input.emoji} to ${labelOf(input.m as string)}.`
     case 'unreact':
-    case 'channel':
+      return `Took back your ${input.emoji} on ${labelOf(input.m as string)}.`
+    case 'channel': {
+      const name = `#${input.name}`
+      return `Opened ${name} (${channelHome((reply as { n: number }).n)}). You don't follow it: \`tower m follow '${name}'\` makes what is posted there reach you.`
+    }
     case 'describe':
-      return `Done (${messageLabel((reply as { n: number }).n)} in the log).`
+      return `${channelHome(input.channel as number)} is now #${input.name}: ${input.about}`
     case 'pending': {
       const r = reply as MessagingReads['messaging/pending']
       if (!r.messages.length) return `Nothing pending for ${r.worker.name}.`

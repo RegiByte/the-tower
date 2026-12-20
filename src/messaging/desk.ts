@@ -13,7 +13,7 @@ import { launchOf } from '../shared/launch.ts'
 import { userName, type Config, type SystemPaths } from '../shared/model.ts'
 import { projectDirs, repoName } from '../shared/repos.ts'
 import type { World } from './check.ts'
-import type { Draft, Fact, Message } from './facts.ts'
+import type { Draft, Fact, FollowFact, Message, UnfollowFact } from './facts.ts'
 import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, pairOf, pending, reach, sent, thread, type Page, type State } from './fold.ts'
 import { documentHome, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
@@ -262,6 +262,11 @@ export const messagingDesk = (deps: DeskDeps) => {
     return { t: 'written' as const, n: got.fact.n, reached: got.state.msgs.get(got.fact.n)!.reached.map((w) => partyOf(w, all)) }
   }
   const factAnswer = (got: Answer<{ fact: Fact; state: State }>) => (isError(got) ? got : { t: 'written' as const, n: got.fact.n })
+  const followAnswer = (got: Answer<{ fact: Fact; state: State }>) => {
+    if (isError(got)) return got
+    const { n, on } = got.fact as FollowFact | UnfollowFact
+    return { t: 'written' as const, n, on, name: nameOf(got.state, on, cards()) }
+  }
 
   const verbs = {
     'messaging/channel': async ({ name, about }: RouteInput['messaging/channel'], caller: Caller) =>
@@ -290,7 +295,7 @@ export const messagingDesk = (deps: DeskDeps) => {
     'messaging/react': async ({ m, emoji }: RouteInput['messaging/react'], caller: Caller) => factAnswer(await written(caller, (_, a) => ({ t: 'react', ...a, m, emoji }))),
     'messaging/unreact': async ({ m, emoji }: RouteInput['messaging/unreact'], caller: Caller) => factAnswer(await written(caller, (_, a) => ({ t: 'unreact', ...a, m, emoji }))),
     'messaging/follow': async ({ on }: RouteInput['messaging/follow'], caller: Caller) =>
-      factAnswer(
+      followAnswer(
         await written(caller, (state, a) => {
           const at = targetNamed(state, on)
           if (isError(at)) return at
@@ -299,7 +304,7 @@ export const messagingDesk = (deps: DeskDeps) => {
         }),
       ),
     'messaging/unfollow': async ({ on }: RouteInput['messaging/unfollow'], caller: Caller) =>
-      factAnswer(
+      followAnswer(
         await written(caller, (state, a) => {
           const at = targetNamed(state, on)
           return isError(at) ? at : { t: 'unfollow', ...a, on: at }
