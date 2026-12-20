@@ -4,7 +4,7 @@ body:has(.week-rail:not(:state(empty))) { padding-left: var(--rail-w, 64px); }
 .masthead { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-l); padding: var(--sp-m) var(--sp-xl); background: var(--panel); border-bottom: 1px solid var(--line); }
 .back { color: var(--accent); text-decoration: none; font-size: var(--fs-m); }
 .back:hover { text-decoration: underline; }
-.steps { display: flex; align-items: center; gap: var(--sp-s); font-size: var(--fs-m); }
+.steps { margin-inline-start: auto; display: flex; align-items: center; gap: var(--sp-s); font-size: var(--fs-m); }
 .steps button { min-width: var(--control); height: var(--control); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--panel-2); color: var(--ink); font: 700 var(--fs-l)/1 var(--ui); cursor: pointer; }
 .steps button:disabled { opacity: .4; cursor: default; }
 .range { color: var(--muted); text-align: center; }

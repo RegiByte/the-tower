@@ -300,6 +300,8 @@ const book = /** @type {HTMLElement} */ (document.getElementById('book'))
 const range = /** @type {HTMLElement} */ (document.getElementById('range'))
 const earlier = /** @type {HTMLButtonElement} */ (document.getElementById('earlier'))
 const later = /** @type {HTMLButtonElement} */ (document.getElementById('later'))
+const back = /** @type {HTMLAnchorElement} */ (document.querySelector('.masthead .back'))
+back.hidden = tower.framed
 document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(markdownCss) }))
 
 /** @param {Board} board */
