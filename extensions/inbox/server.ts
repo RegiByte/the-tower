@@ -93,6 +93,8 @@ const start: Start = (ctx) => {
         const turnsOf = new Map(c.cards().map((card) => [workerKeyOf(card), card.turns]))
         const unknown = keys.filter((key) => !inbox.has(key) && !answerHeld(answerRead(key), turnsOf))
         if (unknown.length) return apiError('not_found', `${unknown.join(', ')} ${unknown.length === 1 ? 'is' : 'are'} in no Inbox item: done already, over, or never one; \`tower x inbox list\` lists each item's key`)
+        if (messages.length && c.caller.t !== 'user')
+          return apiError('refused', `${messages.map((m) => `mail:${m}`).join(', ')} ${messages.length === 1 ? 'is a message' : 'are messages'} to the user: only the user acknowledges their messages, here or with \`tower m ack\` as themself`)
         const offers = keys.filter((key) => inbox.get(key)?.t === 'offer')
         if (offers.length) return apiError('refused', `${offers.join(', ')} ${offers.length === 1 ? 'is an ask' : 'are asks'} of an extension, which leave by their own actions: answer them there`)
         if (messages.length) {

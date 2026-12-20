@@ -136,7 +136,7 @@
     },
     "done": {
       "scope": "system",
-      "description": "Mark Inbox items done, by key: they leave the Inbox for good, an answer by reading its worker's answers up to its turns, what it showed left as news. Refuses a key no item of the Inbox has now, and an extension's ask, which leaves by its own actions. A message's key (`mail:<m>`) acknowledges that message in messaging, where it stays pending until then.",
+      "description": "Mark Inbox items done, by key: they leave the Inbox for good, an answer by reading its worker's answers up to its turns, what it showed left as news. Refuses a key no item of the Inbox has now, and an extension's ask, which leaves by its own actions. A message's key (`mail:<m>`) acknowledges that message in messaging, where it stays pending until then; only the user's call may, since the message is theirs.",
       "input": {
         "type": "object",
         "additionalProperties": false,
