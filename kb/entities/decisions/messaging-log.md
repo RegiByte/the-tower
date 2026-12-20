@@ -32,6 +32,7 @@
     "hub/src/messaging/desk.ts#isSettled",
     "hub/src/messaging/desk.ts#authorFollow",
     "hub/src/shared/mentions.ts#mentionsIn",
+    "hub/src/messaging/desk.ts#addresseesOf",
     "hub/src/shared/markdown.ts#markdownMentions",
     "hub/extensions/comms/client/model.ts#mentionedIn",
     "hub/src/messaging/fold.ts#pairOf",
@@ -193,7 +194,9 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   refuses the send, saying to put it in backticks to write it as text. Resolving at the send is forced, not chosen:
   the fold reads the log alone and never the board, so it can't turn a callsign into a worker, and a callsign comes
   back to a new worker once its holder is off duty, so a mention resolved when read would follow the name to today's
-  holder. It also means a message written before mentions were addresses reaches no one new. Messages draws a
+  holder. It also means a message written before mentions were addresses reaches no one new. A message's author is
+  never its addressee ([`addresseesOf`](ref:hub/src/messaging/desk.ts#addresseesOf)): quoting one's own callsign, or
+  `--to` one's self, addresses no one. Messages draws a
   mention that addressed someone as one, through
   [`markdownMentions`](ref:hub/src/shared/markdown.ts#markdownMentions) and
   [`mentionedIn`](ref:hub/extensions/comms/client/model.ts#mentionedIn), and an `@` that addressed nobody as written.
