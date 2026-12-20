@@ -232,6 +232,11 @@ const followTarget = id.describe('A thread by any message number of its root (`m
 
 const messageWritten = z.object({ t: z.literal('written'), n: messageNumber.describe("The fact's number in the messaging log: a message's id, `m<n>`.") })
 
+const followWritten = messageWritten.extend({
+  on: z.string().describe('The home or thread followed, by its key (`channel:3`, `thread:412`). @since 2.109'),
+  name: z.string().describe('The same as a person names it: `#releases`, `thread m412`, `./kb/x.md`. @since 2.109'),
+})
+
 /** Messaging's verbs (decision `messaging-log`): each writes one fact, durable before it answers. @since 2.105 */
 const MESSAGING_VERBS = {
   'messaging/channel': {
@@ -263,9 +268,9 @@ const MESSAGING_VERBS = {
   'messaging/unreact': { input: z.strictObject({ m: messageNumber, emoji: z.string().min(1) }).describe("Take the caller's reaction back. @since 2.105"), reply: messageWritten },
   'messaging/follow': {
     input: z.strictObject({ on: followTarget }).describe("Follow a home or a thread: every message there reaches the caller's worker until it unfollows or its assignment ends. Following again records the newer session. @since 2.106"),
-    reply: messageWritten,
+    reply: followWritten,
   },
-  'messaging/unfollow': { input: z.strictObject({ on: followTarget }).describe("Stop following a home or a thread the caller's worker follows. @since 2.106"), reply: messageWritten },
+  'messaging/unfollow': { input: z.strictObject({ on: followTarget }).describe("Stop following a home or a thread the caller's worker follows. @since 2.106"), reply: followWritten },
   'messaging/retire': {
     input: z
       .strictObject({ worker: id.describe('`@CALLSIGN` (the one worker on duty holding it, else the one worker that ever held it) or a worker key.') })

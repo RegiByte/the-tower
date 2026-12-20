@@ -995,11 +995,11 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     if (request.t === 'read') {
       const reply: unknown = await (await towerGet(request.path)).json()
       if (isFailure(reply)) throw new CliError(refusedLine(`tower m ${name}`, reply))
-      console.log(printed(word, reply, Date.now()))
+      console.log(printed(word, reply, Date.now(), input))
       return
     }
     const body = word.name === 'reply' && !input.keep ? await withReplyAck(request.body) : request.body
-    console.log(printed(word, await sent(request.verb, body), Date.now()))
+    console.log(printed(word, await sent(request.verb, body), Date.now(), input))
   },
   show: showOrOpen('show'),
   open: showOrOpen('open'),

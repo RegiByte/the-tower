@@ -179,4 +179,4 @@ and the writer's state equal to a cold fold of what it wrote.
 **Impact.** A fourth log beside `sessions/`, `jobs/` and `streams/` ([[logs-are-facts]]), with the tower as its one
 writer. Tidy lists its closed months with the system's streams. API 2.105 adds its verbs, reads and the `unsettled`
 code, and `messaging` is reserved; 2.106 adds following and retiring; 2.107 its live view, `tower.messaging`,
-extensions reaching it by its own names and `Caller.of`. 2.109 adds a party's `live` and the reads' `names`.
+extensions reaching it by its own names and `Caller.of`. 2.109 adds a party's `live`, the reads' `names`, and the follow target with its name on `follow` and `unfollow`'s answers.
