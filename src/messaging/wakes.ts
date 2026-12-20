@@ -103,7 +103,8 @@ export const noticeOf = (x: Pick<Wakeable, 'status' | 'userStopHolds' | 'covered
 
 /**
  * Why a worker still has message `m`, as its card and its sessions' facts tell: `undefined` for a pending holder that
- * is no worker's card (the user, an extension).
+ * is no worker's card (the user, an extension). Mail a settled notice covers was woken for; otherwise the user's stop,
+ * which holds back any outstanding or refused notice, comes before a wake.
  */
 export const heldOf = (m: number, card: Card | undefined, sessionOf: (session: string) => Session | undefined): Held | undefined => {
   if (!card) return undefined
@@ -112,8 +113,10 @@ export const heldOf = (m: number, card: Card | undefined, sessionOf: (session: s
   if (!x) return { t: 'not-running' }
   const lineage = card.lineage.map((s) => sessionOf(s.id)?.facts)
   const wokeAt = Math.max(0, ...lineage.map((f) => f?.wokeAt ?? 0))
-  if ((m <= x.covered || x.outstanding) && wokeAt) return { t: 'woken', at: wokeAt }
-  if (!x.notices) return { t: 'no-notices' }
+  const settled = Math.max(0, ...lineage.map((f) => f?.coveredThrough ?? 0))
+  if (m <= settled && wokeAt) return { t: 'woken', at: wokeAt }
   if (x.userStopHolds) return { t: 'stopped' }
+  if (!x.notices) return { t: 'no-notices' }
+  if ((m <= x.covered || x.outstanding) && wokeAt) return { t: 'woken', at: wokeAt }
   return { t: 'not-woken' }
 }

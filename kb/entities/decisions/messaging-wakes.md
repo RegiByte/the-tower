@@ -108,7 +108,8 @@ named in the worker's log before it lands ([[worker-prompts]]).
 - *Why mail is still with someone.* `sent` and `read m<n>` say who hasn't cleared a message, which is not whether they
   read it (no seen mark), each with why when the tower can tell ([`heldOf`](ref:hub/src/messaging/wakes.ts#heldOf),
   printed by [`printed`](ref:hub/src/messaging/words.ts#printed)): off duty, not running, the user's stop holds, its
-  runtime takes no notices, woken at a time, or not woken yet.
+  runtime takes no notices, woken at a time, or not woken yet. Mail a notice covered for good reads woken; past that,
+  the user's stop comes first, since it holds back any outstanding or refused notice.
 
 **Alternatives considered.**
 - *Typing into the composer* (`tower submit`): it competes with the user's draft and reads as a typed prompt.
