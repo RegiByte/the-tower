@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict'
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { test } from 'node:test'
+import { initialFacts, type Session } from '../src/bridge/facts.ts'
+import type { SessionHeader } from '../src/shared/model.ts'
+import { check, type World } from '../src/messaging/check.ts'
+import { parseFact, type Draft, type Fact } from '../src/messaging/facts.ts'
+import { fold, pending, thread, type Line } from '../src/messaging/fold.ts'
+import { readLines } from '../src/messaging/log.ts'
+import { endingsOf } from '../src/messaging/retire.ts'
+import { openWriter } from '../src/messaging/writer.ts'
+
+const FIXTURES = path.join(import.meta.dirname, 'fixtures', 'messaging')
+const S = '20261221-080102-a1b2'
+const M = '20261221-081500-c3d4'
+const M2 = '20261222-090000-e5f6'
+const world: World = { workerOf: (key) => ({ [S]: S, [M]: M, [M2]: M })[key] }
+
+const fixtureFacts = (name: string): Fact[] =>
+  readFileSync(path.join(FIXTURES, name), 'utf8').split('\n').filter(Boolean).map(parseFact)
+
+/** The facts as lines folded, `month` and `offset` aside: the fold reads neither. */
+const asLines = (facts: Fact[]): Line[] => facts.map((fact) => ({ fact, month: '2026-12', offset: 0 }))
+
+/** A system root's messaging folder holding the fixture as December's file. */
+const logDir = (fixture?: string) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'messaging-'))
+  if (fixture) copyFileSync(path.join(FIXTURES, fixture), path.join(dir, '2026-12.jsonl'))
+  return dir
+}
+
+/** A clock reading each instant once, in order. */
+const clock = (...instants: string[]) => () => new Date(instants.shift()!)
+
+const draftOf = ({ n, at, ...draft }: Fact) => draft as Draft
+
+const pendingOf = (facts: Fact[], w: string) => pending(fold(asLines(facts)), w)
+
+test('M078: follows reach while they hold, an address reaches without one, a reply reaches the author it answers, and acks clear only the author', () => {
+  const facts = fixtureFacts('m078.jsonl')
+  const at = (n: number) => pendingOf(facts.slice(0, n), M).map(({ m }) => m)
+  assert.deepEqual([at(5), at(7), at(9), at(10), at(11)], [[5], [5, 7], [5, 7], [5, 7, 10], [10]])
+  assert.deepEqual(pendingOf(facts.slice(0, 10), M), [
+    { m: 5, reasons: ['follow channel:1', 'follow thread:2'] },
+    { m: 7, reasons: ['follow thread:2'] },
+    { m: 10, reasons: ['to'] },
+  ])
+  assert.deepEqual(pendingOf(facts, S), [{ m: 11, reasons: ['reply'] }])
+  const state = fold(asLines(facts))
+  const successor = '20261223-100000-0a0b'
+  assert.deepEqual([thread(state, 2, { after: 0, limit: 50 }), pending(state, successor)], [[2, 5, 7, 9, 10, 11], []])
+})
+
+test('the writer refuses what the log can’t take, and takes an ack of what reached the author already cleared', () => {
+  const state = fold(asLines(fixtureFacts('m078.jsonl')))
+  const stamp = { n: 12, at: '2026-12-21T12:00:00.000Z' }
+  assert.equal(check(state, { ...stamp, t: 'follow', by: S, w: S, on: 'thread:5' }, world)?.code, 'not-root')
+  assert.equal(check(state, { ...stamp, t: 'ack', by: S, w: S, ids: [9] }, world)?.code, 'never-reached')
+  assert.equal(check(state, { ...stamp, t: 'ack', by: M, w: M, ids: [5] }, world), undefined)
+  assert.equal(check(state, { ...stamp, t: 'post', by: S, w: S, home: `inbox:${M2}`, text: 'hi' }, world)?.code, 'not-worker')
+  assert.equal(check(state, { ...stamp, t: 'post', by: 'user', w: 'user', home: `inbox:${M}`, text: 'hi' }, world)?.code, 'not-yours')
+})
+
+test('M005: a line torn by power loss is cut at open, its reply and acks gone together, and the resend gets its n', () => {
+  const dir = logDir('m005-torn.jsonl')
+  try {
+    const writer = openWriter(dir, clock('2026-12-21T11:10:00.000Z'))
+    assert.deepEqual([writer.state().last, pending(writer.state(), M).map(({ m }) => m)], [10, [5, 7, 10]])
+    const resent = writer.write(draftOf(fixtureFacts('m078.jsonl')[10]), world)
+    writer.close()
+    assert.deepEqual(resent.t === 'written' && resent.fact.n, 11)
+    assert.equal(readFileSync(path.join(dir, '2026-12.jsonl'), 'utf8'), readFileSync(path.join(FIXTURES, 'm078.jsonl'), 'utf8'))
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
+})
+
+test('live state is cold state: the writer prints the log line for line, and a fold of what it wrote holds what it held', () => {
+  const dir = logDir()
+  try {
+    const facts = fixtureFacts('m078.jsonl')
+    const writer = openWriter(dir, clock(...facts.map((f) => f.at)))
+    for (const fact of facts) assert.equal(writer.write(draftOf(fact), world).t, 'written')
+    writer.close()
+    assert.equal(readFileSync(path.join(dir, '2026-12.jsonl'), 'utf8'), readFileSync(path.join(FIXTURES, 'm078.jsonl'), 'utf8'))
+    assert.deepEqual(writer.state(), fold(readLines(dir)))
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
+})
+
+const HOUR = 3_600_000
+
+/** A session's log as folded: started at `startedAt`, ended `ran` ms later, by its own exit or the host stopping. */
+const session = (id: string, startedAt: string, ran: number, ended: 'exit' | 'host-stop'): Session => {
+  const header = { id, project: 'p', cwd: '/', argv: [], startedAt: Date.parse(startedAt), cols: 80, rows: 24 } satisfies SessionHeader
+  const facts = initialFacts(header)
+  return { header, facts: { ...facts, exitCode: 0, hostStopped: ended === 'host-stop' || undefined, state: { status: 'exited', since: ran / 1000 } } }
+}
+
+const M1 = session(M, '2026-12-21T10:00:00.000Z', 2 * HOUR, 'exit')
+
+test('Pass 5: a session that ended while the tower was down is retired once at startup, its follows with it, and a resume follows again', () => {
+  const dir = logDir('restart.jsonl')
+  const reply = (text: string): Draft => ({ t: 'reply', by: S, w: S, re: 2, text })
+  try {
+    const endings = endingsOf([M1], new Map())
+    const writer = openWriter(dir, clock('2027-01-02T09:00:00.000Z', '2027-01-02T09:01:00.000Z', '2027-01-02T09:02:00.000Z', '2026-12-31T23:00:00.000Z'))
+    const retires = writer.reconcile(endings, world)
+    assert.deepEqual(retires.map((r) => r.t === 'retire' && [r.n, r.session, r.end, r.ends]), [[6, M, 'exit', ['channel:1', 'thread:2']]])
+    writer.write(reply('B'), world)
+    writer.write({ t: 'follow', by: M2, w: M, on: 'thread:2' }, world)
+    writer.write(reply('C'), world)
+    writer.close()
+    assert.deepEqual(pending(writer.state(), M).map(({ m }) => m), [5, 9])
+
+    const again = openWriter(dir, clock())
+    assert.deepEqual(again.reconcile(endings, world), [])
+    assert.deepEqual(again.state(), writer.state())
+    again.close()
+    assert.deepEqual(readLines(dir).map(({ fact, month }) => [fact.n, month]), [[1, '2026-12'], [2, '2026-12'], [3, '2026-12'], [4, '2026-12'], [5, '2026-12'], [6, '2027-01'], [7, '2027-01'], [8, '2027-01'], [9, '2027-01']])
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
+})
+
+test('Pass 5, late: a follow a resume renewed before the retire landed stays, and a host stop retires nobody', () => {
+  const dir = logDir('restart.jsonl')
+  try {
+    const M2s = session(M2, '2026-12-22T09:00:00.000Z', HOUR, 'host-stop')
+    const writer = openWriter(dir, clock('2026-12-22T09:30:00.000Z', '2026-12-22T09:31:00.000Z', '2026-12-22T09:32:00.000Z'))
+    writer.write({ t: 'follow', by: M2, w: M, on: 'thread:2' }, world)
+    const retires = writer.reconcile(endingsOf([M1, M2s], new Map([[M2s, M1]])), world)
+    assert.deepEqual(retires.map((r) => r.t === 'retire' && [r.session, r.ends]), [[M, ['channel:1']]])
+    writer.write({ t: 'reply', by: S, w: S, re: 2, text: 'C' }, world)
+    writer.close()
+    assert.deepEqual(pending(writer.state(), M), [{ m: 5, reasons: ['follow channel:1', 'follow thread:2'] }, { m: 8, reasons: ['follow thread:2'] }])
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
+})
+
+test('a log missing a line names its file and where it breaks, never reads as a shorter log', () => {
+  const dir = logDir()
+  try {
+    const lines = readFileSync(path.join(FIXTURES, 'm078.jsonl'), 'utf8').split('\n')
+    writeFileSync(path.join(dir, '2026-12.jsonl'), [...lines.slice(0, 4), ...lines.slice(5)].join('\n'))
+    assert.throws(() => readLines(dir), { message: 'Inbox incomplete: messaging/2026-12.jsonl breaks after n 4: the next line is n 6' })
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
+})

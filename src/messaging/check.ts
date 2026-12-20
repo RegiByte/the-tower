@@ -1,0 +1,109 @@
+/**
+ * What the writer refuses before a fact is written, each refusal with a code a client branches on and a message that
+ * names the fix (decision `messaging-log`).
+ */
+import type { Fact, Message, Ref } from './facts.ts'
+import { isWorkerInbox, placeIn, type State } from './fold.ts'
+import { messageLabel, placeOf, USER } from './keys.ts'
+
+export type RefusalCode = 'unknown' | 'not-root' | 'not-worker' | 'never-reached' | 'name-taken' | 'inactive' | 'not-yours' | 'not-home'
+
+export type Refusal = { code: RefusalCode; message: string }
+
+/**
+ * What the writer asks of the system beyond the log: the worker a key names (its lineage's first session), `undefined`
+ * when it names no session at all.
+ */
+export type World = { workerOf: (key: string) => string | undefined }
+
+const refusal = (code: RefusalCode, message: string): Refusal => ({ code, message })
+
+const noMessage = (state: State, m: number): Refusal | undefined =>
+  state.msgs.has(m) ? undefined : refusal('unknown', `${messageLabel(m)} is no message: read the thread for its number`)
+
+const notWorker = (world: World, key: string): Refusal | undefined => {
+  if (key === USER) return undefined
+  const w = world.workerOf(key)
+  if (w === undefined) return refusal('not-worker', `${key} is no worker: address one by its worker key`)
+  if (w !== key) return refusal('not-worker', `${key} is a later session of ${w}: address the worker`)
+  return undefined
+}
+
+/** A home a thread can open at: a channel that exists, the user's or a worker's inbox, a document or a path. */
+const notHome = (state: State, world: World, home: string): Refusal | undefined => {
+  const place = placeOf(home)
+  if (place.t === 'channel') return state.channels.has(place.channel) ? undefined : refusal('unknown', `${home} is no channel: list them for its number`)
+  if (place.t === 'inbox') return notWorker(world, place.owner)
+  if (place.t === 'doc' || place.t === 'path') return undefined
+  return refusal('not-home', `${home} is no home: post at a channel, an inbox, a document or a path`)
+}
+
+const refRefusal = (state: State, ref: Ref): Refusal | undefined => (ref.t === 'message' ? noMessage(state, ref.m) : undefined)
+
+const ackRefusal = (state: State, w: string, ids: number[]): Refusal | undefined => {
+  for (const id of ids) {
+    const reachedYou = state.pending.get(w)?.has(id) || state.msgs.get(id)?.reached.includes(w)
+    if (!reachedYou) return refusal('never-reached', `${messageLabel(id)} never reached you: acknowledge only what you were sent`)
+  }
+  return undefined
+}
+
+const messageRefusal = (state: State, world: World, m: Message): Refusal | undefined => {
+  if (m.t === 'post') {
+    const home = notHome(state, world, m.home)
+    if (home) return home
+  } else {
+    const re = noMessage(state, m.re)
+    if (re) return re
+  }
+  if (m.w === USER && isWorkerInbox(placeIn(state, m).home))
+    return refusal('not-yours', m.t === 'post' ? `${m.home} is a worker's inbox: post at inbox:user or a channel` : `${messageLabel(m.re)} is in a worker's inbox: answer at inbox:user or a channel`)
+  for (const to of m.to ?? []) {
+    const r = notWorker(world, to)
+    if (r) return r
+  }
+  for (const ref of m.refs ?? []) {
+    const r = refRefusal(state, ref)
+    if (r) return r
+  }
+  return ackRefusal(state, m.w, m.ack ?? [])
+}
+
+/** A follow's target: a home, or a thread by its root; never an inbox. */
+const followRefusal = (state: State, world: World, on: string): Refusal | undefined => {
+  const place = placeOf(on)
+  if (place.t === 'inbox') return refusal('not-home', `${on} is an inbox, whose mail reaches its owner: follow a channel, a document or a thread`)
+  if (place.t !== 'thread') return notHome(state, world, on)
+  const msg = state.msgs.get(place.root)
+  if (!msg) return noMessage(state, place.root)
+  if (msg.root !== place.root) return refusal('not-root', `${messageLabel(place.root)} is a reply: follow its thread, ${messageLabel(msg.root)}`)
+  return undefined
+}
+
+const nameTaken = (state: State, name: string, except?: number): Refusal | undefined =>
+  [...state.channels].some(([n, c]) => c.name === name && n !== except) ? refusal('name-taken', `#${name} is taken: pick another name`) : undefined
+
+/** Why the writer refuses `fact` given `state`, or `undefined` when it may be written. */
+export const check = (state: State, fact: Fact, world: World): Refusal | undefined => {
+  switch (fact.t) {
+    case 'channel':
+      return nameTaken(state, fact.name)
+    case 'describe':
+      return state.channels.has(fact.channel) ? nameTaken(state, fact.name, fact.channel) : refusal('unknown', `channel:${fact.channel} is no channel: list them for its number`)
+    case 'post':
+    case 'reply':
+      return messageRefusal(state, world, fact)
+    case 'ack':
+      return ackRefusal(state, fact.w, fact.ids)
+    case 'react':
+      return noMessage(state, fact.m)
+    case 'unreact':
+      return noMessage(state, fact.m) ?? (state.reactions.get(fact.m)?.get(fact.emoji)?.has(fact.w) ? undefined : refusal('inactive', `you gave ${messageLabel(fact.m)} no ${fact.emoji}`))
+    case 'follow':
+      return followRefusal(state, world, fact.on)
+    case 'unfollow':
+      return state.follows.get(fact.w)?.has(fact.on) ? undefined : refusal('inactive', `you don't follow ${fact.on}: list your follows`)
+    case 'retire':
+      return state.retired.has(fact.session) ? refusal('inactive', `${fact.session}'s assignment already ended`) : undefined
+  }
+}
