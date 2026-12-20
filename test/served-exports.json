@@ -2614,6 +2614,9 @@
         "markdownKept": {
           "since": "2.21"
         },
+        "markdownMentions": {
+          "since": "2.117"
+        },
         "relativeHref": {
           "since": "2.0",
           "stability": "provisional"

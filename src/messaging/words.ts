@@ -17,7 +17,7 @@ const PAGE = [
 ]
 
 const MESSAGE = field('m', 'string', 'A message by its number: `412` or `m412`, as `tower m pending` and `tower m read` show them.', { required: true })
-const TEXT = field('text', 'string', 'The words. Quote them, or give them on stdin.', { required: true })
+const TEXT = field('text', 'string', 'The words. Quote them, or give them on stdin. A mention in them (`@CALLSIGN`, `@user`) reaches that worker as `--to` does; in backticks it is only text.', { required: true })
 const CARRIED = [
   TEXT,
   field('to', 'string', 'Address a worker, so it lands in their pending: `@CALLSIGN`, `@user`, or a worker key (`@<key>`). Off duty is fine: it waits in their pending.', { many: true }),
