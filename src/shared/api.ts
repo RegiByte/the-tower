@@ -218,7 +218,7 @@ const refs = z
   .describe('What the message points at, quoted or not: another message, a subject by its key, a link. A reference adds nobody to its audience.')
 
 const carried = {
-  text: z.string().min(1).describe('The words, as written: they never change.'),
+  text: z.string().min(1).describe('The words, as written: they never change. A mention in them, `@CALLSIGN`, `@user` or `@<worker key>` at the start of a word outside code and links, addresses that worker as `to` does, and one that names no worker, or several, refuses the write (since 2.117).'),
   refs,
   to: z.array(id).optional().describe('Who it is addressed to: `@CALLSIGN` (the one worker on duty holding it, else the one worker that ever held it), `@user`, or a worker key. Each gets it in their pending.'),
   ack: z.array(messageNumber).optional().describe("Messages of the caller's own pending this one clears, published with it or not at all. One already cleared is no error; one that never reached the caller is."),

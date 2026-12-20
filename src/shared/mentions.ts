@@ -9,8 +9,11 @@ import { Marked, type TokenizerAndRendererExtension, type Tokens } from 'marked'
 /** A mention token: the word after its `@`, as written. */
 export type MentionToken = Tokens.Generic & { type: 'mention'; raw: string; word: string }
 
-/** The word a mention names: `user`, a callsign (a name, a dash and its number) or a worker key (a session id). */
-const MENTION = /^@(user|\d{8}-\d{6}-[0-9a-f]{4}|[A-Za-z][A-Za-z0-9_]*-\d+)(?![\w-])/
+/**
+ * The word a mention names: `user`, a callsign (a name in capitals, a dash and its number, as callsigns are minted) or a
+ * worker key (a session id). Capitals keep `@node-24` and `@vue-3` words.
+ */
+const MENTION = /^@(user|\d{8}-\d{6}-[0-9a-f]{4}|[A-Z][A-Z0-9_]*-\d+)(?![\w-])/
 
 /** What ends a word: a mention starts only where the character before it doesn't continue one (`a@b.com`, `./@x`). */
 const IN_WORD = /[\w@./\\-]/
@@ -23,13 +26,14 @@ const nextAt = (src: string) => {
 
 /**
  * The tokenizer every reading of a message's words uses. Marked hands it the text from where the last token ended, so
- * the character before the `@` is read from that token.
+ * the character before the `@` is read from that token. A link's words are the link's: an `@` in them is no mention.
  */
 export const mentionExtension: TokenizerAndRendererExtension = {
   name: 'mention',
   level: 'inline',
   start: nextAt,
   tokenizer(src, tokens): MentionToken | undefined {
+    if (this.lexer.state.inLink) return undefined
     const before = tokens.at(-1)?.raw.at(-1)
     if (before !== undefined && IN_WORD.test(before)) return undefined
     const match = MENTION.exec(src)
