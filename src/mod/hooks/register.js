@@ -10,7 +10,8 @@
  * It also takes the tower's wakes: from its session's start it asks the tower every `NOTICE_POLL_MS` for a notice of
  * waiting messages (`GET /messaging/notice`, at the `TOWER_URL` the tower started it with), submits the notice's fixed
  * text as its own prompt, which enters a running turn or starts one and leaves the composer alone, and posts
- * `tower.noticed` once Claude took or refused it (decision `messaging-wakes`).
+ * `tower.noticed` once Claude took or refused it, `tower.notice-failed` when asking or taking failed (decision
+ * `messaging-wakes`).
  */
 
 /**
@@ -46,6 +47,12 @@ let polling = false
 let noticing = false
 
 /**
+ * The `through` of the last notice submitted: until `tower.noticed` folds back, the tower still gives it, and a later
+ * tick must not submit it again.
+ */
+let submitted = 0
+
+/**
  * The notice the tower has for this session, if any. A tower that can't be reached, or one older than the notice read,
  * has none to give now: the next tick asks again.
  * @param {Engine} $ @param {string} tower @returns {Promise<{ through: number, text: string } | undefined>}
@@ -63,7 +70,8 @@ async function takeNotice($, tower) {
   noticing = true
   try {
     const notice = await noticeOf($, tower)
-    if (!notice) return
+    if (!notice || notice.through <= submitted) return
+    submitted = notice.through
     const result = await $.prompt.submit({ text: notice.text, wait: false })
     await forward($, 'tower.noticed', { through: notice.through, ...(result.drop !== undefined && { drop: result.drop }) })
   } finally {
@@ -76,7 +84,8 @@ async function pollNotices($) {
   const tower = await $.env.get('TOWER_URL')
   if (polling || !tower) return
   polling = true
-  $.clock.every(NOTICE_POLL_MS, () => void takeNotice($, tower))
+  // A hooks module has no console: a failure is posted to the session's log, where the tower and the user read it.
+  $.clock.every(NOTICE_POLL_MS, () => void takeNotice($, tower).catch((err) => forward($, 'tower.notice-failed', { message: String(err?.stack ?? err) })))
 }
 
 /** @param {Engine} $ @param {string} name @param {object} data */

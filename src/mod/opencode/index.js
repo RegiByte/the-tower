@@ -15,7 +15,8 @@
 // And it takes the tower's wakes: every NOTICE_POLL_MS it asks the tower for a notice of waiting messages
 // (`GET /messaging/notice`, at the TOWER_URL the tower started it with), queues the notice's fixed text in the main
 // session's inbox as its own synthetic item, tagged `metadata.tower: 'notice'` and resuming an idle session, and posts
-// `tower.noticed` once opencode took it (decision `messaging-wakes`).
+// `tower.noticed` once opencode took it, `tower.notice-failed` when asking or queueing failed (decision
+// `messaging-wakes`).
 import { fileURLToPath } from 'node:url'
 
 const BIN = fileURLToPath(new URL('../bin', import.meta.url))
@@ -120,12 +121,15 @@ export default {
     let main
     /** A notice is being asked for or queued: a tick meanwhile asks nothing, so one wake is never queued twice. */
     let noticing = false
+    /** The `through` of the last notice queued: until `tower.noticed` folds back, the tower still gives it. */
+    let submitted = 0
     const takeNotice = async (tower) => {
       if (noticing || main === undefined) return
       noticing = true
       try {
         const notice = await noticeOf(tower)
-        if (!notice) return
+        if (!notice || notice.through <= submitted) return
+        submitted = notice.through
         const taken = await ctx.session
           .synthetic({ sessionID: main, text: notice.text, description: 'Tower notice', metadata: { tower: 'notice' }, delivery: 'queue', resume: true })
           .then(() => ({}), (err) => ({ drop: String(err?.message ?? err) }))
@@ -135,7 +139,7 @@ export default {
       }
     }
     const tower = process.env.TOWER_URL
-    const poll = tower ? setInterval(() => void takeNotice(tower).catch((err) => console.error(`the tower's notice: ${err?.stack ?? err}`)), NOTICE_POLL_MS) : undefined
+    const poll = tower ? setInterval(() => void takeNotice(tower).catch((err) => post('tower.notice-failed', { message: String(err?.stack ?? err) })), NOTICE_POLL_MS) : undefined
 
     const steps = new Map()
     const abort = new AbortController()
