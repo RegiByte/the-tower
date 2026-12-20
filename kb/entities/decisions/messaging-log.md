@@ -28,6 +28,7 @@
     "hub/src/shared/paths.ts#systemPaths",
     "hub/test/messaging.test.ts",
     "hub/src/messaging/desk.ts#messagingDesk",
+    "hub/src/messaging/desk.ts#isSettled",
     "hub/src/messaging/reads.ts#MessagingReads",
     "hub/src/messaging/words.ts#MESSAGING_WORDS",
     "hub/src/messaging/words.ts#requestOf",
@@ -119,8 +120,9 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   `thread/<m>`, `history`, `facts` (enriched with `root` and `home`, filtered by a home prefix, from a cursor) and
   `channels` read. A message as read carries its author's and addressees' names and whether each is on duty, read
   now, never stored; `post` and `reply` answer who they reached, so mail to an off-duty worker says so.
-- *Callers.* A worker's call waits for its session to settle (a conversation entered, or a launch that resumes none)
-  and is refused `unsettled` when it doesn't, so `w` is never a guess; the user is `user`, an extension `x:<cap>`.
+- *Callers.* A worker's call waits for its session to settle ([`isSettled`](ref:hub/src/messaging/desk.ts#isSettled): a
+  conversation entered, or a Claude launch that resumes none; another runtime's resume isn't read from its argv, so
+  its session settles only with its first conversation) and is refused `unsettled` when it doesn't, so `w` is never a guess; the user is `user`, an extension `x:<cap>`.
   A home or addressee is named as `#channel`, `@CALLSIGN` (only the one holder on duty: otherwise the refusal lists
   each holder's key and status), `@user`, a worker key, an absolute path (its document), or a home key.
 - *`tower m`.* Its words are data ([`MESSAGING_WORDS`](ref:hub/src/messaging/words.ts#MESSAGING_WORDS)) parsed by the

@@ -48,6 +48,15 @@ const isError = (value: unknown): value is ApiError => (value as ApiError)?.t ==
 const pageOf = ({ before, after, limit }: { before?: number; after?: number; limit: number }): Page =>
   after !== undefined ? { after, limit } : { before: before ?? Number.MAX_SAFE_INTEGER, limit }
 
+/**
+ * Whether a session has settled into its worker, so the worker it resolves to is the one it is: it entered a
+ * conversation, or it is Claude's and its launch resumes none. Only Claude's resume is read from its argv; a session of
+ * another runtime settles once its first conversation is entered, since a resume it hasn't reported yet would put its
+ * first call under a new worker.
+ */
+export const isSettled = ({ header, facts }: Session): boolean =>
+  facts.conversations.length > 0 || ((header.runtime ?? 'claude') === 'claude' && launchOf(header.argv).resume === undefined)
+
 export const messagingDesk = (deps: DeskDeps) => {
   let opened: Opened = { t: 'closed' }
   const dir = deps.paths.messaging
@@ -93,10 +102,9 @@ export const messagingDesk = (deps: DeskDeps) => {
     opened = { t: 'closed' }
   }
 
-  /** Whether a session has settled into its worker: it entered a conversation, or its launch resumes none. */
   const settled = (id: string): boolean => {
     const s = deps.session(id)
-    return s !== undefined && (s.facts.conversations.length > 0 || launchOf(s.header.argv).resume === undefined)
+    return s !== undefined && isSettled(s)
   }
 
   /** Who acts: the session or actor that called (`by`), and the worker it is now (`w`). A worker waits to settle. */

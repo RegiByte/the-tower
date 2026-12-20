@@ -11,6 +11,7 @@ import { fold, pending, thread, type Line } from '../src/messaging/fold.ts'
 import { readLines } from '../src/messaging/log.ts'
 import { endingsOf } from '../src/messaging/retire.ts'
 import { openWriter } from '../src/messaging/writer.ts'
+import { isSettled } from '../src/messaging/desk.ts'
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures', 'messaging')
 const S = '20261221-080102-a1b2'
@@ -151,4 +152,25 @@ test('a log missing a line names its file and where it breaks, never reads as a 
   } finally {
     rmSync(dir, { recursive: true })
   }
+})
+
+test("a session settles into its worker once it has entered a conversation, or at once when it is Claude's and resumes none", () => {
+  const launched = (runtime: string | undefined, argv: string[], entered: boolean): Session => {
+    const header = { id: M2, project: 'p', cwd: '/', argv, startedAt: 0, cols: 80, rows: 24, ...(runtime && { runtime }) } satisfies SessionHeader
+    const facts = initialFacts(header)
+    return { header, facts: { ...facts, conversations: (entered ? [{ id: 'c0' }] : []) as typeof facts.conversations } }
+  }
+  assert.deepEqual(
+    [
+      isSettled(launched(undefined, ['claude', '--name', 'ODIN-07'], false)),
+      isSettled(launched(undefined, ['claude', '--resume', 'c0'], false)),
+      isSettled(launched(undefined, ['claude', '--resume', 'c0'], true)),
+      isSettled(launched('codex', ['codex', 'resume', 't0'], false)),
+      isSettled(launched('codex', ['codex'], false)),
+      isSettled(launched('codex', ['codex', 'resume', 't0'], true)),
+      isSettled(launched('opencode', ['opencode', '--session', 's0'], false)),
+      isSettled(launched('opencode', ['opencode'], true)),
+    ],
+    [true, false, true, false, false, true, false, true],
+  )
 })
