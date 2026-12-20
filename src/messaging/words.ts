@@ -1,0 +1,211 @@
+/**
+ * `tower m`: messaging's words as data, parsed by the CLI's word machinery (`parseWord`), each turned into one call of
+ * the API and its reply into lines. Pure: the CLI does the calling.
+ */
+import type { Word, WordField } from '../shared/cli-words.ts'
+import { ago, when } from '../shared/format.ts'
+import type { Ref } from './facts.ts'
+import type { MessagingReads, MessageView, Party } from './reads.ts'
+import { messageLabel, messageNumber } from './keys.ts'
+
+const field = (name: string, takes: WordField['takes'], description: string, more: Partial<WordField> = {}): WordField => ({ name, takes, many: false, required: false, description, ...more })
+
+const PAGE = [
+  field('before', 'integer', 'Only messages before this number (the latest of them).'),
+  field('after', 'integer', 'Only messages after this number (the earliest of them). Neither: the latest page.'),
+  field('limit', 'integer', 'At most this many; 50 when left out.'),
+]
+
+const MESSAGE = field('m', 'string', 'A message by its number: `412` or `m412`, as `tower m pending` and `tower m read` show them.', { required: true })
+const TEXT = field('text', 'string', 'The words. Quote them, or give them on stdin.', { required: true })
+const CARRIED = [
+  TEXT,
+  field('to', 'string', 'Address a worker, so it lands in their pending: `@CALLSIGN` (the one on duty holding it), `@user`, or a worker key.', { many: true }),
+  field('ref', 'string', 'Point at a message (`m398`) without adding its author to the audience.', { many: true }),
+  field('quote', 'string', 'Quote a message: `398:the words quoted`. Nobody is added to the audience.', { many: true }),
+  field('ack', 'string', 'Clear one of your own pending messages with this one, published together or not at all. One already cleared is fine.', { many: true }),
+]
+
+const RECOVER_SEND = 'If the command says "Send unconfirmed", check `tower m sent` before sending again: a second send may post twice.'
+
+const word = (w: Omit<Word, 'scope' | 'positional'> & { positional?: string[] }): Word => ({ scope: 'system', positional: [], ...w })
+
+/** Every word of `tower m`, in the order `tower m` lists them. `name` is the verb or read it calls. */
+export const MESSAGING_WORDS: Word[] = [
+  word({ kind: 'read', name: 'pending', word: 'pending', fields: [field('worker', 'string', "Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.")], description: 'What still waits for you, oldest first, each with why it reached you. Clear one by replying with `--ack`, or with `tower m ack`.' }),
+  word({ kind: 'verb', name: 'post', word: 'send', positional: ['home', 'text'], stdin: 'text', fields: [field('home', 'string', 'Where the thread opens: `#channel`, `@CALLSIGN` or `@user` (their inbox), `./path` or an absolute path (that document), or a home key.', { required: true }), ...CARRIED], description: `Open a thread. It reaches the home's followers, an inbox's owner and each --to, never you; the answer names who it reached and whether each is on duty. ${RECOVER_SEND}` }),
+  word({ kind: 'verb', name: 'reply', word: 'reply', positional: ['m', 'text'], stdin: 'text', fields: [MESSAGE, ...CARRIED, field('keep', 'boolean', 'Leave the message you answer in your pending; by default the reply clears it when it is there.')], description: `Answer a message in its thread; its author gets it. ${RECOVER_SEND}` }),
+  word({ kind: 'read', name: 'read', word: 'read', positional: ['what'], fields: [field('what', 'string', '`m412` (its thread, and who it reached and who still has it), `#channel`, `@CALLSIGN` (your direct messages with them), `@user`, a path, or a home key.', { required: true }), ...PAGE], description: 'Read a thread, a home or a conversation, in order, times in this machine\'s time with how long ago.' }),
+  word({ kind: 'read', name: 'sent', word: 'sent', fields: [field('worker', 'string', 'Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.'), ...PAGE], description: 'Your own messages, latest page first, each with who it reached and who still has it. After "Send unconfirmed", look here before sending again.' }),
+  word({ kind: 'verb', name: 'ack', word: 'ack', positional: ['ids'], fields: [field('ids', 'string', 'Messages to clear from your pending: `m412 m415`.', { many: true, required: true })], description: 'Clear messages from your pending without replying. One already cleared is fine; one that never reached you is refused.' }),
+  word({ kind: 'verb', name: 'react', word: 'react', positional: ['m', 'emoji'], fields: [MESSAGE, field('emoji', 'string', 'The symbol.', { required: true })], description: 'React to a message: everyone sees it, and it clears nothing.' }),
+  word({ kind: 'verb', name: 'unreact', word: 'unreact', positional: ['m', 'emoji'], fields: [MESSAGE, field('emoji', 'string', 'The symbol you gave.', { required: true })], description: 'Take your reaction back.' }),
+  word({ kind: 'read', name: 'channels', word: 'channels', fields: [], description: 'Every channel, with its number and what it is for.' }),
+  word({ kind: 'verb', name: 'channel', word: 'new-channel', positional: ['name'], fields: [field('name', 'string', 'Lowercase letters, digits and dashes; unique among channels.', { required: true }), field('about', 'string', 'What the channel is for.', { required: true })], description: 'Open a channel anyone can post at and follow.' }),
+  word({ kind: 'verb', name: 'describe', word: 'describe', positional: ['channel'], fields: [field('channel', 'integer', "The channel's number, as `tower m channels` shows it.", { required: true }), field('name', 'string', 'Its name now.', { required: true }), field('about', 'string', 'What it is for now.', { required: true })], description: 'Rename or redescribe a channel.' }),
+  word({ kind: 'read', name: 'facts', word: 'log', fields: [field('after', 'integer', 'Facts after this number; from the start when left out.'), field('home', 'string', 'Only messages and reactions at homes starting with this (`channel:`, `doc:the-tower/`).'), field('limit', 'integer', 'At most this many; 500 when left out.')], description: "The messaging log's facts in order, each message with its thread's root and home." }),
+]
+
+/** One call a word makes: a verb's POST, or a read's GET path. */
+export type Request = { t: 'verb'; verb: string; body: Record<string, unknown> } | { t: 'read'; path: string }
+
+/** What was wrong with a word's input, and what to do. */
+export type Bad = { t: 'bad'; message: string; fix: string }
+
+const numberOf = (text: string): number | Bad => messageNumber(text) ?? { t: 'bad', message: `"${text}" is no message number`, fix: 'write it as `412` or `m412`, as `tower m pending` shows them' }
+
+const isBad = (value: unknown): value is Bad => (value as Bad)?.t === 'bad'
+
+const numbersOf = (texts: string[]): number[] | Bad => {
+  const ns: number[] = []
+  for (const text of texts) {
+    const n = numberOf(text)
+    if (isBad(n)) return n
+    ns.push(n)
+  }
+  return ns
+}
+
+const refsOf = (refs: string[] = [], quotes: string[] = []): Ref[] | Bad => {
+  const out: Ref[] = []
+  for (const ref of refs) {
+    const m = numberOf(ref)
+    if (isBad(m)) return m
+    out.push({ t: 'message', m })
+  }
+  for (const quote of quotes) {
+    const colon = quote.indexOf(':')
+    const m = colon === -1 ? undefined : messageNumber(quote.slice(0, colon))
+    if (m === undefined) return { t: 'bad', message: `--quote "${quote}" names no message`, fix: 'write it as `398:the words quoted`' }
+    out.push({ t: 'message', m, quote: quote.slice(colon + 1) })
+  }
+  return out
+}
+
+/** A message's carried fields as the API takes them, from a word's input. */
+const carriedOf = (input: Record<string, unknown>): Record<string, unknown> | Bad => {
+  const refs = refsOf(input.ref as string[] | undefined, input.quote as string[] | undefined)
+  if (isBad(refs)) return refs
+  const ack = numbersOf((input.ack as string[] | undefined) ?? [])
+  if (isBad(ack)) return ack
+  return { text: input.text, ...(input.to ? { to: input.to } : {}), ...(refs.length ? { refs } : {}), ...(ack.length ? { ack } : {}) }
+}
+
+const query = (input: Record<string, unknown>, names: string[]) => {
+  const q = new URLSearchParams(names.filter((n) => input[n] !== undefined).map((n) => [n, String(input[n])])).toString()
+  return q ? `?${q}` : ''
+}
+
+/** A path a document is named by, made absolute against `cwd`: the tower runs elsewhere. */
+const absolute = (home: string, cwd: string) => (home.startsWith('./') || home.startsWith('../') ? `${cwd}/${home}`.replace(/\/\.\//g, '/') : home)
+
+/**
+ * The call a word makes with `input`; `cwd`, where the command runs, makes a relative path absolute. `reply` gets its
+ * `ack` of `re` from the CLI, which reads the caller's pending first (`withReplyAck`).
+ */
+export const requestOf = (w: Word, input: Record<string, unknown>, cwd: string): Request | Bad => {
+  switch (w.name) {
+    case 'post': {
+      const carried = carriedOf(input)
+      return isBad(carried) ? carried : { t: 'verb', verb: 'messaging/post', body: { home: absolute(input.home as string, cwd), ...carried } }
+    }
+    case 'reply': {
+      const re = numberOf(input.m as string)
+      if (isBad(re)) return re
+      const carried = carriedOf(input)
+      return isBad(carried) ? carried : { t: 'verb', verb: 'messaging/reply', body: { re, ...carried } }
+    }
+    case 'ack': {
+      const ids = numbersOf(input.ids as string[])
+      return isBad(ids) ? ids : { t: 'verb', verb: 'messaging/ack', body: { ids } }
+    }
+    case 'react':
+    case 'unreact': {
+      const m = numberOf(input.m as string)
+      return isBad(m) ? m : { t: 'verb', verb: `messaging/${w.name}`, body: { m, emoji: input.emoji } }
+    }
+    case 'channel':
+      return { t: 'verb', verb: 'messaging/channel', body: { name: input.name, about: input.about } }
+    case 'describe':
+      return { t: 'verb', verb: 'messaging/describe', body: { channel: input.channel, name: input.name, about: input.about } }
+    case 'read': {
+      const what = absolute(input.what as string, cwd)
+      const m = messageNumber(what)
+      const page = query(input, ['before', 'after', 'limit'])
+      if (m !== undefined) return { t: 'read', path: `/messaging/thread/${m}${page}` }
+      return { t: 'read', path: `/messaging/history${query({ ...input, home: what }, ['home', 'before', 'after', 'limit'])}` }
+    }
+    case 'pending':
+      return { t: 'read', path: `/messaging/pending${query(input, ['worker'])}` }
+    case 'sent':
+      return { t: 'read', path: `/messaging/sent${query(input, ['worker', 'before', 'after', 'limit'])}` }
+    case 'channels':
+      return { t: 'read', path: '/messaging/channels' }
+    case 'facts':
+      return { t: 'read', path: `/messaging/facts${query(input, ['after', 'home', 'limit'])}` }
+  }
+  throw new Error(`tower m has no request for ${w.name}`)
+}
+
+/** A party as a line names it: its name, and `off duty` beside a worker who is. */
+const named = (p: Party) => (p.onDuty ? p.name : `${p.name} (off duty)`)
+
+/** A moment in this machine's time, with how long ago. */
+const at = (iso: string, now: number) => `${when(Date.parse(iso))} (${ago(now - Date.parse(iso))} ago)`
+
+const messageLines = (v: MessageView, now: number, extra: string[] = []): string[] => {
+  const head = [`${messageLabel(v.n)}`, v.t === 'reply' ? `re ${messageLabel(v.re)}` : `at ${v.home}`, `by ${named(v.author)}`, at(v.at, now)]
+  const lines = [head.join(' · ')]
+  if (v.addressed?.length) lines.push(`  to ${v.addressed.map(named).join(', ')}`)
+  for (const line of v.text.split('\n')) lines.push(`  ${line}`)
+  for (const ref of v.refs ?? []) lines.push(`  ↳ ${ref.t === 'message' ? `${messageLabel(ref.m)}${ref.quote ? `: "${ref.quote}"` : ''}` : ref.t === 'link' ? ref.href : `${ref.id}${ref.quote ? `: "${ref.quote}"` : ''}`}`)
+  if (v.ack?.length) lines.push(`  acks ${v.ack.map(messageLabel).join(', ')}`)
+  if (v.reactions?.length) lines.push(`  ${v.reactions.map((r) => `${r.emoji} ${r.by.map((p) => p.name).join(', ')}`).join('  ')}`)
+  return [...lines, ...extra.map((e) => `  ${e}`)]
+}
+
+const reachLine = (reach: { reached: Party[]; pending: Party[] }) =>
+  reach.reached.length ? `reached ${reach.reached.map(named).join(', ')}; ${reach.pending.length ? `still with ${reach.pending.map((p) => p.name).join(', ')}` : 'cleared by all'}` : 'reached nobody'
+
+/** What a word's reply prints, `now` the moment it is read. */
+export const printed = (w: Word, reply: unknown, now: number): string => {
+  switch (w.name) {
+    case 'post':
+    case 'reply': {
+      const r = reply as { n: number; reached: Party[] }
+      const off = r.reached.filter((p) => !p.onDuty)
+      return [`Sent ${messageLabel(r.n)}: ${r.reached.length ? `reached ${r.reached.map(named).join(', ')}` : 'reached nobody yet (no follower, no addressee)'}.`, ...(off.length ? [`${off.map((p) => p.name).join(', ')} ${off.length === 1 ? 'is' : 'are'} off duty: it waits in their pending until they are back.`] : [])].join('\n')
+    }
+    case 'ack':
+    case 'react':
+    case 'unreact':
+    case 'channel':
+    case 'describe':
+      return `Done (${messageLabel((reply as { n: number }).n)} in the log).`
+    case 'pending': {
+      const r = reply as MessagingReads['messaging/pending']
+      if (!r.messages.length) return `Nothing pending for ${r.worker.name}.`
+      return [`${r.messages.length} pending for ${r.worker.name}:`, ...r.messages.flatMap((m) => messageLines(m, now, [`why: ${m.reasons.join(', ')}`]))].join('\n')
+    }
+    case 'sent': {
+      const r = reply as MessagingReads['messaging/sent']
+      return r.messages.length ? r.messages.flatMap((m) => messageLines(m, now, [reachLine(m.reach)])).join('\n') : `${r.worker.name} has sent nothing yet.`
+    }
+    case 'read': {
+      const r = reply as MessagingReads['messaging/thread/<m>'] | MessagingReads['messaging/history']
+      const head = 'root' in r ? [`Thread ${messageLabel(r.root)} at ${r.home}; ${messageLabel(r.m)} ${reachLine(r.reach)}.`] : r.with ? [`Direct messages with ${named(r.with)}:`] : [`At ${r.home}:`]
+      return [...head, ...(r.messages.length ? r.messages.flatMap((m) => messageLines(m, now)) : ['Nothing here yet.'])].join('\n')
+    }
+    case 'channels': {
+      const r = reply as MessagingReads['messaging/channels']
+      return r.channels.length ? r.channels.map((c) => `#${c.name} (${c.home}): ${c.about}`).join('\n') : 'No channels yet: `tower m new-channel <name> --about <what for>` opens one.'
+    }
+    case 'facts':
+      return JSON.stringify(reply, null, 2)
+  }
+  throw new Error(`tower m prints nothing for ${w.name}`)
+}
+
+/** `tower m` alone: each word's usage line and what it does. */
+export const wordsHelp = (usage: (w: Word) => string): string =>
+  [...MESSAGING_WORDS.map((w) => `tower m ${usage(w)}\n  ${w.description}`), '`tower m <word> --help` says what each takes.'].join('\n')

@@ -21,6 +21,7 @@ import { callerHeaders, type Replies } from './shared/api.ts'
 import type { Flow, OpenStage, Stage } from './shared/flows.ts'
 import { nextSlot, ruleWords, slotWords } from './shared/slots.ts'
 import { capabilityOf, FACT_DOOR, type Deprecated, type ExtensionView } from './shared/extensions.ts'
+import { MESSAGING_WORDS, printed, requestOf, wordsHelp } from './messaging/words.ts'
 import { helpLines, jsonArgument, jsonRefusal, missingLine, parseWord, printedOf, readUrl, unknownWordLines, usageOf, wordNamed, type Word } from './shared/cli-words.ts'
 import { renderersOf } from './renderers.ts'
 import { contributedIn } from './extensions.ts'
@@ -486,6 +487,31 @@ const runWord = async (cap: string, word: Word, input: unknown): Promise<void> =
   printReply(word, reply)
 }
 
+/**
+ * A message the tower may have written though its answer never came back: said so, never sent again on its own. A
+ * tower that refused the connection wrote nothing.
+ */
+const sent = async (verb: string, body: unknown): Promise<unknown> => {
+  let reply: unknown
+  try {
+    reply = await ask(verb, body)
+  } catch (err) {
+    if ((err as { cause?: { code?: string } }).cause?.code === 'ECONNREFUSED') throw err
+    throw new CliError('Send unconfirmed. Check `tower m sent` before sending again. A second send may post twice.')
+  }
+  if (isFailure(reply)) throw new CliError(refusedLine(verb, reply))
+  return reply
+}
+
+/** A reply's body acking the message it answers, when that message waits in the caller's pending. */
+const withReplyAck = async (body: Record<string, unknown>): Promise<Record<string, unknown>> => {
+  const reply: unknown = await (await towerGet('/messaging/pending')).json()
+  if (isFailure(reply)) throw new CliError(refusedLine('tower m reply', reply))
+  const waiting = (reply as { messages: { n: number }[] }).messages.some((m) => m.n === body.re)
+  const ack = (body.ack as number[] | undefined) ?? []
+  return waiting && !ack.includes(body.re as number) ? { ...body, ack: [...ack, body.re] } : body
+}
+
 const isFailure = (reply: unknown): reply is Failure => (reply as Failure).t === 'error'
 
 /** Whether a reply of this media type reads as text in a terminal. */
@@ -939,6 +965,36 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     const missing = missingLine(`tower x ${cap}`, word, input)
     if (missing) throw new CliError(missing)
     await runWord(cap, word, input)
+  },
+  m: async ([name, ...args]) => {
+    if (!name || name === '--help' || name === '-h') {
+      console.log(wordsHelp(usageOf))
+      return
+    }
+    const word = MESSAGING_WORDS.find((w) => w.word === name)
+    if (!word) {
+      const { fix } = unknownWordLines('m', MESSAGING_WORDS, name)
+      throw new CliError(`tower m has no word "${name}"`, fix.replace('`tower x m`', '`tower m`'))
+    }
+    const parsed = parseWord('tower m', word, args)
+    if (parsed.t === 'bad') throw new CliError(parsed.message, parsed.fix)
+    if (parsed.t === 'help') {
+      console.log(helpLines('tower m', word).join('\n'))
+      return
+    }
+    const input = await withStdin(word, parsed.input)
+    const missing = missingLine('tower m', word, input)
+    if (missing) throw new CliError(missing)
+    const request = requestOf(word, input, process.cwd())
+    if (request.t === 'bad') throw new CliError(request.message, request.fix)
+    if (request.t === 'read') {
+      const reply: unknown = await (await towerGet(request.path)).json()
+      if (isFailure(reply)) throw new CliError(refusedLine(`tower m ${name}`, reply))
+      console.log(printed(word, reply, Date.now()))
+      return
+    }
+    const body = word.name === 'reply' && !input.keep ? await withReplyAck(request.body) : request.body
+    console.log(printed(word, await sent(request.verb, body), Date.now()))
   },
   show: showOrOpen('show'),
   open: showOrOpen('open'),
