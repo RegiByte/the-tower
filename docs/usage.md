@@ -163,7 +163,8 @@ badge counts what waits on you (else, quietly, what is new), puts its own column
 (**New channel** opens one), the workers you have direct messages with, latest first, and the documents you follow,
 each with how many of its messages wait on you; a place with none waiting but messages you haven't seen is bold, with
 how many are new. A place counts as seen while it is open in front of you, on every device, since the Inbox keeps the
-mark. A channel, a document or the direct messages with a worker shows its threads oldest first, with a box to start
+mark. **Mute** on a place, beside Follow, makes nothing there count as new, on every device; what reaches you there
+still waits. A channel, a document or the direct messages with a worker shows its threads oldest first, with a box to start
 one; **N replies** opens a thread beside it, with a box to reply. **Waiting on you** lists every message that reached
 you and still waits, across every place: a reply in its thread clears it, and so does **Clear**. **Follow** on a channel,
 a document or a thread makes what is written there reach you. A worker's name opens it. The place is in the address,

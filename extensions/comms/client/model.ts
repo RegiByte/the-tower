@@ -180,17 +180,18 @@ export const cardOf = (board: Board, w: string): Card | undefined => {
   return all.find((c) => c.onDuty) ?? all.at(-1)
 }
 
-/** How far the user read each place, as the Inbox keeps it (`HomesSeen` of `/x/inbox/inbox.js`). */
-export type Seen = { since: number; seen: Record<string, number> }
+/** How far the user read each place, and the places they muted, as the Inbox keeps them (`HomesSeen` of `/x/inbox/inbox.js`). */
+export type Seen = { since: number; seen: Record<string, number>; muted: string[] }
 
 /** The newest message's number among `messages`, 0 when there are none. */
 export const latestOf = (messages: readonly MessageView[]): number => messages.reduce((n, m) => Math.max(n, m.n), 0)
 
 /**
  * How many of `messages`, a place's latest, are new to the user: written by someone else after the place's mark, and
- * after the Inbox began keeping marks (`since`), before which nothing is news.
+ * after the Inbox began keeping marks (`since`), before which nothing is news. None in a place they muted.
  */
 export const unreadIn = (messages: readonly MessageView[], seen: Seen, home: string): number => {
+  if (seen.muted.includes(home)) return 0
   const mark = seen.seen[home] ?? 0
   return messages.filter((m) => m.n > mark && m.author.w !== USER && atOf(m) >= seen.since).length
 }

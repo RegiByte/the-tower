@@ -21,6 +21,7 @@
     "hub/extensions/inbox/client/inbox.ts#homesSeenOn",
     "hub/extensions/inbox/client/inbox.ts#homeSeenCall",
     "hub/extensions/comms/client/model.ts#unreadIn",
+    "hub/extensions/inbox/client/inbox.ts#muteCall",
     "hub/extensions/inbox/inbox.ts#mailItemsOf",
     "hub/extensions/inbox/inbox.ts#withMail",
     "hub/extensions/phone/renderer/inbox.js",
@@ -89,6 +90,10 @@ kinds of state.
   in front of the user and counts what is new in each place's latest messages
   ([`unreadIn`](ref:hub/extensions/comms/client/model.ts#unreadIn)): messages by others past its mark and after the
   baseline. The Inbox lists none of it: what waits on the user there is already their pending mail.
+- **Places muted**: `m` and `u` facts mute a place and unmute it (verbs `mute` and `unmute`,
+  [`muteCall`](ref:hub/extensions/inbox/client/inbox.ts#muteCall)), folded into `homes.muted`. In a muted place
+  nothing is news; what reaches the user there still waits, since muting decides only what counts as new and
+  following what reaches them. Two facts, not one with a flag: each is what the user did.
 - **The derivation** ([`itemsOf`](ref:hub/extensions/inbox/inbox.ts#itemsOf)) is the board fold's: waits (`ask`,
   `failed`, key the wait's), then `stranded` workers on duty, then news newest first: `answer` (unread turns, left out
   while the worker waits on the user, key `answer:<worker>@<turns>`), `shown` (shown after its worker was last seen),

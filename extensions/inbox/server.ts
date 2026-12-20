@@ -108,6 +108,16 @@ const start: Start = (ctx) => {
         await c.streams.append(MARKS, {}, 'h', { homes: { [home]: through } })
         return { said: `${home} is seen up to m${through}` }
       },
+      mute: async ({ home }: { home: string }, c: CallCtx) => {
+        if (marks().homes?.muted.includes(home)) return { said: `${home} was already muted` }
+        await c.streams.append(MARKS, {}, 'm', { home })
+        return { said: `${home} is muted: nothing there is new to the user, and what reaches them there still waits` }
+      },
+      unmute: async ({ home }: { home: string }, c: CallCtx) => {
+        if (!marks().homes?.muted.includes(home)) return { said: `${home} wasn't muted` }
+        await c.streams.append(MARKS, {}, 'u', { home })
+        return { said: `${home} is unmuted` }
+      },
       done: async ({ keys: asked }: { keys: string[] }, c: CallCtx) => {
         const messages = asked.flatMap((key) => mailOf(key) ?? [])
         const keys = asked.filter((key) => mailOf(key) === undefined)
