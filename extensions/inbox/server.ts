@@ -63,6 +63,15 @@ const baseline = async (ctx: Parameters<Start>[0]) => {
   if (!codes.has('h')) await ctx.streams.append(MARKS, {}, 'h', { homes: {} })
 }
 
+/**
+ * Why `home` names no place of messaging, as `messaging/history` takes one: a channel, a document's or a path's home,
+ * or `@<worker key>` for the direct messages with a worker. None when it does.
+ */
+const placeProblem = (home: string) =>
+  /^(channel:\d+|doc:.+|path:.+|@.+)$/.test(home)
+    ? undefined
+    : apiError('invalid', `${home} is no place of messaging: name it as \`tower m log\` gives homes (channel:2, doc:…, path:…) or @<worker key> for the direct messages with a worker; \`tower m channels\` gives a channel's key`)
+
 /** The number of messaging's last fact, or why messaging can't say now. */
 const lastFact = async (c: CallCtx): Promise<number | ApiErrorValue> => {
   const got = await c.read('messaging/facts', {}, { after: '0', limit: '1' })
@@ -101,6 +110,8 @@ const start: Start = (ctx) => {
         return { said: `${card.callsign} is seen up to ${plural(turns, 'turn')}` }
       },
       'seen-home': async ({ home, through }: { home: string; through: number }, c: CallCtx) => {
+        const wrong = placeProblem(home)
+        if (wrong) return wrong
         const last = await lastFact(c)
         if (isError(last)) return last
         if (through > last) return apiError('invalid', `Messaging's log ends at ${last}, before ${through}: see a place up to a message its history read gave`)
@@ -109,6 +120,8 @@ const start: Start = (ctx) => {
         return { said: `${home} is seen up to m${through}` }
       },
       mute: async ({ home }: { home: string }, c: CallCtx) => {
+        const wrong = placeProblem(home)
+        if (wrong) return wrong
         if (marks().homes?.muted.includes(home)) return { said: `${home} was already muted` }
         await c.streams.append(MARKS, {}, 'm', { home })
         return { said: `${home} is muted: nothing there is new to the user, and what reaches them there still waits` }

@@ -32,11 +32,13 @@ import {
 
 const inbox = await clientOf<{
   homesSeenOn(board: Board): Seen | undefined
+  isMuted(board: Board, home: string): boolean
   homeSeenCall(home: string, through: number): readonly [string, unknown]
   muteCall(home: string): readonly [string, unknown]
   unmuteCall(home: string): readonly [string, unknown]
 }>('/x/inbox/inbox.js', {
   homesSeenOn: () => undefined,
+  isMuted: () => false,
 })
 
 /**
@@ -231,9 +233,8 @@ const followHtml = (on: string, following: boolean) =>
  * them still waits.
  */
 const muteHtml = (board: Board, home: string) => {
-  const seen = inbox.homesSeenOn(board)
-  if (!seen) return ''
-  const muted = seen.muted.includes(home)
+  if (!inbox.homesSeenOn(board)) return ''
+  const muted = inbox.isMuted(board, home)
   return `<button class="act" data-mute="${esc(home)}" data-muted="${muted}" title="${muted ? 'Unmute: what is written here is new to you again' : 'Mute: nothing written here counts as new; what reaches you still waits'}">${muted ? `${CHECK}Muted` : 'Mute'}</button>`
 }
 
@@ -467,9 +468,9 @@ export const mount: Mount = async (host, ctx) => {
   return {
     update(next) {
       const before = shown.t === 'read' ? lampsOf(board, shown.read) : undefined
-      const wasMuted = inbox.homesSeenOn(board)?.muted.includes(place.home)
+      const wasMuted = inbox.isMuted(board, place.home)
       board = next
-      if (shown.t === 'read' && (lampsOf(board, shown.read) !== before || inbox.homesSeenOn(board)?.muted.includes(place.home) !== wasMuted)) draw()
+      if (shown.t === 'read' && (lampsOf(board, shown.read) !== before || inbox.isMuted(board, place.home) !== wasMuted)) draw()
       markSeen()
     },
     visible(on) {

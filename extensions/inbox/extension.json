@@ -187,7 +187,7 @@
     },
     "seen-home": {
       "scope": "system",
-      "description": "Mark a place of messaging seen up to a message (`through`), the latest the viewer saw there: its messages up to it are no news. A renderer makes it while the place is open and seen. Writes nothing when the place was already seen that far; refuses a number past messaging's log.",
+      "description": "Mark a place of messaging seen up to a message (`through`), the latest the viewer saw there: its messages up to it are no news. A renderer makes it while the place is open and seen. Writes nothing when the place was already seen that far; refuses a key that names no place, and a number past messaging's log.",
       "input": {
         "type": "object",
         "additionalProperties": false,
@@ -226,7 +226,7 @@
     },
     "mute": {
       "scope": "system",
-      "description": "Mute a place of messaging: nothing written there is new to the user, on every device, until it is unmuted. What reaches them there (a follow, an address, a reply) still waits on them: muting hides news, never what asks. Writes nothing when it is muted already.",
+      "description": "Mute a place of messaging: nothing written there is new to the user, on every device, until it is unmuted. What reaches them there (a follow, an address, a reply) still waits on them: muting hides news, never what asks. Writes nothing when it is muted already; refuses a key that names no place.",
       "input": {
         "type": "object",
         "additionalProperties": false,
