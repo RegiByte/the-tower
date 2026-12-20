@@ -11,12 +11,12 @@ const WORDS = wordsOf(manifest)
 const REFUSED = 'tower x takes flags, not a JSON argument'
 const word = (name: string): Word => wordNamed(WORDS, name)!
 const input = (name: string, ...args: string[]) => {
-  const parsed = parseWord('typed', word(name), args)
+  const parsed = parseWord('tower x typed', word(name), args)
   assert.equal(parsed.t, 'input', JSON.stringify(parsed))
   return (parsed as Extract<typeof parsed, { t: 'input' }>).input
 }
 const bad = (name: string, ...args: string[]) => {
-  const parsed = parseWord('typed', word(name), args)
+  const parsed = parseWord('tower x typed', word(name), args)
   assert.equal(parsed.t, 'bad', JSON.stringify(parsed))
   const { message, fix } = parsed as Extract<typeof parsed, { t: 'bad' }>
   return [message, fix]
@@ -70,18 +70,18 @@ test('a read is typed by its params and query, and reached by its path with the 
   assert.deepEqual(input('thread', 'odin-1', '--project', 'lab'), { checkout: 'odin-1', project: 'lab' })
   assert.equal(readUrl('typed', thread, { checkout: 'odin 1', project: 'lab' }), '/typed/said/lab?checkout=odin+1')
   const path = wordNamed(WORDS, 'plain/42')!
-  assert.deepEqual(parseWord('typed', path, ['--limit', '3']), { t: 'input', input: { limit: '3' } })
+  assert.deepEqual(parseWord('tower x typed', path, ['--limit', '3']), { t: 'input', input: { limit: '3' } })
   assert.equal(readUrl('typed', path, { limit: '3' }), '/typed/plain/42?limit=3')
   assert.equal(path.word, undefined)
   assert.equal(wordNamed(WORDS, 'plain'), undefined)
 })
 
 test('a missing flag or input names it, with an example that keeps what was typed', () => {
-  assert.equal(missingLine('typed', word('note'), { project: 'lab', re: 3 }), "note needs its body on stdin: tower x typed note --re 3 <<'EOF' … EOF")
-  assert.equal(missingLine('typed', word('note'), { body: 'b\n' }), "note needs --project: tower x typed note --project <project> <<'EOF' … EOF")
-  assert.equal(missingLine('typed', word('count'), {}), 'count needs --times: tower x typed count --times <times>')
-  assert.equal(missingLine('typed', word('send'), {}), 'send needs <to>: tower x typed send <to>')
-  assert.equal(missingLine('typed', word('note'), { project: 'lab', body: 'b' }), undefined)
+  assert.equal(missingLine('tower x typed', word('note'), { project: 'lab', re: 3 }), "note needs its body on stdin: tower x typed note --re 3 <<'EOF' … EOF")
+  assert.equal(missingLine('tower x typed', word('note'), { body: 'b\n' }), "note needs --project: tower x typed note --project <project> <<'EOF' … EOF")
+  assert.equal(missingLine('tower x typed', word('count'), {}), 'count needs --times: tower x typed count --times <times>')
+  assert.equal(missingLine('tower x typed', word('send'), {}), 'send needs <to>: tower x typed send <to>')
+  assert.equal(missingLine('tower x typed', word('note'), { project: 'lab', body: 'b' }), undefined)
 })
 
 test('an unknown word suggests the nearest of its words and the listing command; an unknown flag the nearest flag', () => {
@@ -98,9 +98,9 @@ test("usage comes from cli.usage, else from the fields; help lists each flag", (
   assert.equal(usageOf(word('resolve')), "resolve <notes> … [<<'EOF' … EOF]")
   assert.equal(usageOf(word('review')), 'review <of> [--tell]')
   assert.equal(usageOf(word('thread')), 'thread [<checkout>] [--project <project>]')
-  assert.deepEqual(helpLines('typed', word('echo')), ['tower x typed echo --text <text>', 'Says the text back.', '  --text  a string, required: What to say back.'])
-  assert.deepEqual(parseWord('typed', word('echo'), ['--help']), { t: 'help' })
-  assert.deepEqual(helpLines('typed', word('note')).slice(1, 3), ["  --project  a string, your floor's when left out", '  --body  a string, or text on stdin, required'])
+  assert.deepEqual(helpLines('tower x typed', word('echo')), ['tower x typed echo --text <text>', 'Says the text back.', '  --text  a string, required: What to say back.'])
+  assert.deepEqual(parseWord('tower x typed', word('echo'), ['--help']), { t: 'help' })
+  assert.deepEqual(helpLines('tower x typed', word('note')).slice(1, 3), ["  --project  a string, your floor's when left out", '  --body  a string, or text on stdin, required'])
 })
 
 test('a JSON argument is refused, naming what to type instead', () => {
@@ -111,8 +111,8 @@ test('a JSON argument is refused, naming what to type instead', () => {
   assert.deepEqual(jsonArgument(wordNamed(WORDS, 'plain/42')!, ['{"limit": "3"}']), { body: { limit: '3' } })
   assert.deepEqual(jsonRefusal('typed', word('count'), { times: 3 }), { message: REFUSED, fix: 'type tower x typed count --times 3' })
   assert.deepEqual(jsonRefusal('typed', word('note'), { body: 'b', at: ['a:b:1', 'a:c d:2'], re: 3 }), { message: REFUSED, fix: "type tower x typed note --re 3 --at a:b:1 --at 'a:c d:2' <<'EOF' … EOF" })
-  assert.equal(typedLine('typed', word('review'), { of: 'ODIN-7', tell: true }), 'tower x typed review ODIN-7 --tell')
-  assert.equal(typedLine('typed', word('shape'), { box: { w: 1 } }), `tower x typed shape --box '{"w":1}'`)
+  assert.equal(typedLine('tower x typed', word('review'), { of: 'ODIN-7', tell: true }), 'tower x typed review ODIN-7 --tell')
+  assert.equal(typedLine('tower x typed', word('shape'), { box: { w: 1 } }), `tower x typed shape --box '{"w":1}'`)
   const help = (name: string) => ({ message: REFUSED, fix: `\`tower x typed ${name} --help\` lists its flags` })
   assert.deepEqual(jsonRefusal('typed', word('count'), [1]), help('count'))
   assert.deepEqual(jsonRefusal('typed', word('tags'), { tag: 'x' }), help('tags'))
@@ -127,11 +127,11 @@ test('a JSON argument is refused, naming what to type instead', () => {
 test('a door needs --value, a blank reaches it as an empty string, and a null is typed only on a string door', () => {
   const tabline = Manifest.parse(JSON.parse(readFileSync(path.join(import.meta.dirname, '..', 'examples', 'extensions', 'tabline', 'extension.json'), 'utf8')))
   const door = wordNamed(wordsOf(tabline), 'facts/line')!
-  assert.equal(missingLine('tabline', door, {}), 'facts/line needs --value: tower x tabline facts/line --value <value>')
-  assert.deepEqual(parseWord('tabline', door, ['--value', '']), { t: 'input', input: { value: '' } })
-  assert.deepEqual(parseWord('tabline', door, ['--value=']), { t: 'input', input: { value: '' } })
-  assert.equal(missingLine('tabline', door, { value: '' }), undefined)
-  assert.deepEqual(parseWord('tabline', door, ['--value', 'null']), { t: 'input', input: { value: 'null' } })
+  assert.equal(missingLine('tower x tabline', door, {}), 'facts/line needs --value: tower x tabline facts/line --value <value>')
+  assert.deepEqual(parseWord('tower x tabline', door, ['--value', '']), { t: 'input', input: { value: '' } })
+  assert.deepEqual(parseWord('tower x tabline', door, ['--value=']), { t: 'input', input: { value: '' } })
+  assert.equal(missingLine('tower x tabline', door, { value: '' }), undefined)
+  assert.deepEqual(parseWord('tower x tabline', door, ['--value', 'null']), { t: 'input', input: { value: 'null' } })
   assert.deepEqual(jsonArgument(door, ['{"value": null}']), { body: { value: null } })
   assert.equal(usageOf(door), 'facts/line --value <value> [--session <session>]')
   assert.deepEqual(jsonRefusal('tabline', door, { value: null }), { message: REFUSED, fix: 'type tower x tabline facts/line --value ""' })
@@ -140,7 +140,7 @@ test('a door needs --value, a blank reaches it as an empty string, and a null is
   assert.deepEqual(jsonRefusal('tabline', counter, { value: null }), { message: `${REFUSED}, and a null has no typed form on facts/line`, fix: 'a door that needs one should offer a verb' })
   const shaped: Word = { ...door, fields: [{ ...door.fields[0], takes: 'json' }, door.fields[1]] }
   assert.deepEqual(jsonRefusal('tabline', shaped, { value: null }), { message: REFUSED, fix: 'type tower x tabline facts/line --value null' })
-  assert.deepEqual(parseWord('tabline', shaped, ['--value', 'null']), { t: 'input', input: { value: null } })
+  assert.deepEqual(parseWord('tower x tabline', shaped, ['--value', 'null']), { t: 'input', input: { value: null } })
 })
 
 test('printing names a string or lines, and a field the reply left out prints nothing', () => {
