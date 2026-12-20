@@ -507,7 +507,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `projectOfKey` | `/lib/board.js` | The floor a subject key is on, as the board holds it now; none for the board's and one the board no longer holds. |
 | `projectTones` | `/lib/design.js` | A project's tones in a scheme from its `#rrggbb` colour, as `projectMix` gives them to pages through `color-mix`. |
 | `pushOnLinks` | `/lib/history.js` | Turns a press on a link to a hash of this page under `root` into `place.push`, so the screen left is saved before the viewer moves: a link the browser followed itself would change the entry before anything could be saved on it. |
-| `RAIL_PLACES_KEY` | `/lib/layout.js` | The prefix of the keys `railPlacesKey` names. |
+| `RAIL_PLACES_KEY` | `/lib/layout.js` | @deprecated 2.116: read by nothing, since each host keeps its places apart: use `railPlacesKey(host)`. |
 | `RAIL_REGION` | `/lib/layout.js` | The region a renderer declares to host the rail (`railHost`). |
 | `railCurrent` | `/lib/layout.js` | The entry a location of the host names: a renderer framed names its own, a view of a surface's extension names that surface, anything else Floors. |
 | `railEntries` | `/lib/layout.js` | The rail's entries in `host` (`railHost`), Floors first, then the surfaces and the renderers, in the layout's `order` of `board.rail` less its `hidden` (the host's own layout, the config's and the viewer's, as `layoutOf` merged them). |

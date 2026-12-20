@@ -87,11 +87,11 @@ export const railCurrent = (entries: readonly RailEntry[], location: Location | 
 export const railHome = (entry: RailEntry): string =>
   entry.t === 'floors' ? '' : entry.t === 'renderer' ? hashOf(rendererLocation(entry.renderer.name)) : entry.home ? hashOf({ view: entry.home, subject: 'board' }) : ''
 
-/** The prefix of the keys `railPlacesKey` names. */
-export const RAIL_PLACES_KEY = 'rail.places'
-
 /** Where `tower.store` keeps each entry's last place in the host `name`, a hash by entry id: view state, safe to lose. */
-export const railPlacesKey = (name: string) => `${RAIL_PLACES_KEY}.${name}`
+export const railPlacesKey = (name: string) => `rail.places.${name}`
+
+/** @deprecated 2.116: read by nothing, since each host keeps its places apart: use `railPlacesKey(host)`. */
+export const RAIL_PLACES_KEY = 'rail.places'
 
 /** The places kept, by entry id. */
 export type RailPlaces = Record<string, string>
