@@ -78,15 +78,14 @@ body[data-tabs] .scroll { padding-bottom: 0; }
 #tabs .tab { position: relative; display: grid; justify-items: center; gap: 2px; min-height: 56px; padding: 6px 0 4px; color: var(--muted); text-decoration: none; font-size: var(--fs-xs); font-weight: 700; -webkit-tap-highlight-color: transparent; }
 #tabs .tab svg { width: 26px; height: 26px; }
 #tabs .tab[aria-current] { color: var(--accent); }
-#tabs .badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: var(--radius-control); display: grid; place-items: center; font-size: .6875rem; font-weight: 700; color: #fff; background: var(--needs); }
-#tabs .badge.broken { background: var(--broken, var(--needs)); }
+#tabs .badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: var(--radius-pill); display: grid; place-items: center; font-size: .6875rem; font-weight: 700; color: #fff; background: var(--needs); }
+#tabs .badge.broken { background: var(--broken); }
 
 /* Needs you: a card each, answered in place where one tap answers it. */
 .need-cards { display: grid; gap: var(--sp-m); padding: 0 var(--sp-l) var(--sp-s); }
 .need { display: grid; gap: var(--sp-s); padding: var(--sp-l); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel-2); }
 .need .head { display: flex; align-items: center; gap: var(--sp-m); min-height: var(--tap); margin: calc(-1 * var(--sp-s)) 0; color: var(--ink); text-decoration: none; }
-.need .head .lamp { align-self: center; width: 10px; height: 10px; }
-.need .head .lamp { background: var(--needs); }
+.need .head .lamp { align-self: center; width: 10px; height: 10px; background: var(--needs); }
 .need.broken .head .lamp { background: var(--broken); }
 .need .call { font: var(--name-weight, 700) var(--fs-l)/1.2 var(--display); letter-spacing: var(--name-tracking); }
 .need .floor, .row .floor { color: color-mix(in oklab, var(--p, var(--ink)) var(--p-text-mix, 70%), var(--ink)); font-size: var(--fs-s); white-space: nowrap; }
@@ -120,7 +119,7 @@ body[data-tabs] .scroll { padding-bottom: 0; }
 .new-worker { flex: none; display: inline-flex; align-items: center; gap: var(--sp-xs); min-height: var(--tap); padding: 0 var(--sp-l) 0 var(--sp-m); border-radius: var(--radius-control);
   border: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .new-worker svg { width: 16px; height: 16px; color: var(--accent); }
-.row .unread { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: var(--radius-control); display: inline-grid; place-items: center; align-self: center; background: var(--accent); color: var(--on-primary, #fff); font-size: .6875rem; font-weight: 700; }
+.row .unread { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: var(--radius-pill); display: inline-grid; place-items: center; align-self: center; background: var(--accent); color: var(--on-primary, #fff); font-size: .6875rem; font-weight: 700; }
 .row .shown { color: var(--faint); font-size: var(--fs-s); white-space: nowrap; }
 .row .gist { overflow-wrap: anywhere; }
 
