@@ -31,9 +31,16 @@ export const archiveLog = async (paths: SystemPaths, id: string) => {
   await gzipInPlace(plain)
 }
 
-/** Where a stream's month is: by its path under `streams/` (`system/probe.quota/2026-09.jsonl`), or the jobs log's (`jobs/2026-09.jsonl`). */
-export const monthPath = (paths: SystemPaths, file: string): string =>
-  file.startsWith('jobs/') ? path.join(paths.jobs, file.slice('jobs/'.length)) : path.join(paths.streams, file)
+/**
+ * Where a stream's month is: by its path under `streams/` (`system/probe.quota/2026-09.jsonl`), or the jobs log's
+ * (`jobs/2026-09.jsonl`) or the messaging log's (`messaging/2026-09.jsonl`) under its own folder.
+ */
+export const monthPath = (paths: SystemPaths, file: string): string => {
+  const [folder, rest] = [file.slice(0, file.indexOf('/')), file.slice(file.indexOf('/') + 1)]
+  if (folder === 'jobs') return path.join(paths.jobs, rest)
+  if (folder === 'messaging') return path.join(paths.messaging, rest)
+  return path.join(paths.streams, file)
+}
 
 /** A stream's closed month, named as `monthPath` names it. */
 export const archiveStream = (paths: SystemPaths, file: string) => gzipInPlace(monthPath(paths, file))

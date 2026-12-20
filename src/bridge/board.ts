@@ -1036,7 +1036,7 @@ export const boardOf = (view: SystemView, cards: Card[]): Board => {
   const occupants = occupantsOf(cards, shells)
   const accounts = accountsOf(config, sessions, readings)
   const limits = accounts.map(commandLimits)
-  const systemStreams = oldStreams(streams.filter((m) => m.file.startsWith('system/') || m.file.startsWith('jobs/')), config.retention?.days, now)
+  const systemStreams = oldStreams(streams.filter((m) => m.file.startsWith('system/') || m.file.startsWith('jobs/') || m.file.startsWith('messaging/')), config.retention?.days, now)
   return {
     user: { name: userName(config) },
     keys,

@@ -143,8 +143,8 @@ const streamIn = (dir: string, held: Map<string, HeldFacts>, files: Map<string, 
 
 /**
  * Every stream's month files under `streams/`, the system's (`system/<stream>/`) and each project's
- * (`projects/<project>/<stream>/`), whoever writes them: the core's and the extensions' alike; and the jobs log's,
- * as `jobs/<month>`. Read by size only.
+ * (`projects/<project>/<stream>/`), whoever writes them: the core's and the extensions' alike; the jobs log's, as
+ * `jobs/<month>`, and the messaging log's, as `messaging/<month>`. Read by size only.
  */
 const streamMonthsIn = (paths: SystemPaths): StreamMonth[] => {
   const streamDirs = (root: string) => readdirSync(root, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? [path.join(root, d.name)] : []))
@@ -154,7 +154,11 @@ const streamMonthsIn = (paths: SystemPaths): StreamMonth[] => {
       const file = path.join(dir, f)
       return { file: named(file), archived: isArchived(file), bytes: statSync(file).size }
     })
-  return [...dirs.flatMap((dir) => monthsIn(dir, (file) => path.relative(paths.streams, file))), ...monthsIn(paths.jobs, (file) => path.join('jobs', path.basename(file)))]
+  return [
+    ...dirs.flatMap((dir) => monthsIn(dir, (file) => path.relative(paths.streams, file))),
+    ...monthsIn(paths.jobs, (file) => path.join('jobs', path.basename(file))),
+    ...monthsIn(paths.messaging, (file) => path.join('messaging', path.basename(file))),
+  ]
 }
 
 /** A stream folded as its facts arrive: `system`'s one, or each project's. */
@@ -423,6 +427,18 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
     onChange()
   })
 
+  /**
+   * The messaging log's folder changes on every fact its writer appends, which the board doesn't show; only a month file
+   * made or archived moves the months Tidy lists.
+   */
+  let messagingMonths = ''
+  const messagingChanged = logged('messaging log', () => {
+    const names = readdirSync(paths.messaging).sort().join('\n')
+    if (names === messagingMonths) return
+    messagingMonths = names
+    rescanMonths()
+  })
+
   /** The jobs daemon appends a line per fact: the log is read again once the write settles, each month file only once its size changed. */
   let jobsTimer: NodeJS.Timeout | undefined
   const readJobs = logged('jobs log', () => {
@@ -561,6 +577,8 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
   await subscribed(projectsStreamsPath(paths), scheduleProjectStreams)
   await subscribed(paths.jobs, scheduleJobs)
   readJobs()
+  await subscribed(paths.messaging, messagingChanged)
+  messagingChanged()
   rescanMonths()
   const configChanged = () => {
     repoWatch.reconcile()

@@ -565,6 +565,8 @@ export type SystemPaths = {
   streams: string
   /** The jobs log, `YYYY-MM.jsonl` in the streams' format, which the jobs daemon alone writes. */
   jobs: string
+  /** The messaging log, `YYYY-MM.jsonl` by UTC month, which the tower alone writes (`src/messaging`). */
+  messaging: string
   control: string
   hooks: string
   terms: string
