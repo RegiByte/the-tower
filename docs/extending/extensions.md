@@ -158,9 +158,9 @@ error as a value; a core read that serves a file (`tower/shelf/…`, `tower/coll
 text file's text, and any other file as `{ t: 'bytes', type, bytes }`: its media type and its bytes as a `Uint8Array`
 (`ReadBytes`, since 2.94), up to `READ_BYTES_LIMIT` (20 MB); a larger one is refused as `invalid`, naming its size. A handler's `ctx.caller` says who the call is for, and the calls
 it makes carry that caller one step deeper; past 8 deep a call is refused. A slot's and a board trigger's calls are
-the tower's for the extension, `{t: 'tower', of: <capability>}` (`of` since 2.106).
+the tower's for the extension, `{t: 'tower', of: <capability>}` (`of` since 2.107).
 
-**Messaging** is reachable from every extension (since 2.106), with nothing to declare: `ctx.call('messaging/post',
+**Messaging** is reachable from every extension (since 2.107), with nothing to declare: `ctx.call('messaging/post',
 …)`, `ctx.read('messaging/facts', {}, { after, home, limit })` and the rest of `tower api messaging`, the same verbs and
 reads as `tower/messaging/…`. Who a message is from follows the caller: start code, a slot and a board trigger write
 as the extension, `x:<capability>`; a verb or read handler writes as whoever called it, the worker or the user, with

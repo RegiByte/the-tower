@@ -1349,7 +1349,7 @@ export const httpServer = defineResource({
     const describeStreams = (reads: readonly Read[]): Record<string, StreamDoc> => ({
       ...Object.fromEntries(reads.flatMap((entry) => ('stream' in entry && entry.stream ? [[keyOf(entry), entry.stream]] : []))),
       'terminal/<id>': { description: 'The screen stream as an interactive terminal opens it (`TerminalMsg`).' },
-      'messaging/live': { description: "Messaging as it is written (`MessagingMsg`): the log's last `n` once watching, then each fact as it is written, a message's and a reaction's with their thread's `root` and `home`. A reader reads `messaging/facts` from its own cursor up to that `n`, so a reconnect loses nothing; `tower.messaging` does both. A reader is no board viewer. @since 2.106" },
+      'messaging/live': { description: "Messaging as it is written (`MessagingMsg`): the log's last `n` once watching, then each fact as it is written, a message's and a reaction's with their thread's `root` and `home`. A reader reads `messaging/facts` from its own cursor up to that `n`, so a reconnect loses nothing; `tower.messaging` does both. A reader is no board viewer. @since 2.107" },
       'version/<read>': { description: 'The version of the file a read serves (`shown/<id>/<path>`, a shelf file, a kept item) once watching, then on each change to the file at its path (for a shown html page, to a module file bundled into it too: its version is the latest of theirs): `VersionMsg`, `modifiedAt` in epoch ms or null while there is none. `tower.versions` reads it.' },
     })
 

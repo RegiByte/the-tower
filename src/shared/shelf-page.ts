@@ -332,7 +332,7 @@ export type Tower = {
   /**
    * Messaging's facts past the cursor `after`, in order and each once: those the log holds (`messaging/facts`), then
    * each as it is written (`messaging/live`), catching up again after a reconnect; or the error that ends it. Opens no
-   * board. Returns unwatch. @since 2.106
+   * board. Returns unwatch. @since 2.107
    */
   messaging(after: number, fn: (msg: { t: 'fact'; fact: Enriched } | { t: 'error'; message: string }) => void): () => void
   remember(value: unknown): void

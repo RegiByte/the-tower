@@ -362,7 +362,7 @@ export type ParsedItem = Item & { parsed: unknown }
 export type Caller = {
   t: 'user' | 'worker' | 'extension' | 'tower' | (string & {})
   id?: string
-  /** A `tower` caller's extension, by the capability it provides: a slot's or a board trigger's. @since 2.106 */
+  /** A `tower` caller's extension, by the capability it provides: a slot's or a board trigger's. @since 2.107 */
   of?: string
   via: 'http' | 'cli' | 'ctx' | 'loop' | (string & {})
   within: string[]
@@ -744,7 +744,7 @@ export const CTX_SINCE: {
     runtime: SINCE,
     commands: SINCE,
   },
-  call: { caller: { t: SINCE, id: SINCE, of: '2.106', via: SINCE, within: SINCE }, cards: SINCE },
+  call: { caller: { t: SINCE, id: SINCE, of: '2.107', via: SINCE, within: SINCE }, cards: SINCE },
   fold: { now: SINCE, settings: SINCE, board: SINCE, callsignOf: SINCE, cards: '2.75', own: { streams: SINCE, collections: SINCE, facts: SINCE } },
   launch: { settings: SINCE, read: SINCE, collections: { list: SINCE, read: SINCE } },
 }

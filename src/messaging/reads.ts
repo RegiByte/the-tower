@@ -33,6 +33,6 @@ export type MessagingReads = {
 /**
  * The live view's messages, `messaging/live` on the mux: the log's last `n` as watching begins, then each fact as it is
  * written, enriched as the facts read gives it; `error` ends it. A reader catches up to `last` with the facts read from
- * its own cursor, so a reconnect loses nothing. @since 2.106
+ * its own cursor, so a reconnect loses nothing. @since 2.107
  */
 export type MessagingMsg = { t: 'messaging'; last: number } | { t: 'fact'; fact: Enriched } | { t: 'error'; message: string }
