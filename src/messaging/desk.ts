@@ -25,6 +25,9 @@ import { openWriter, type Writer } from './writer.ts'
 /** How long a worker's call waits for its session to settle before it is refused as `unsettled`. */
 const SETTLE_MS = 5000
 
+/** How long the system's changes gather before the ends they show are retired: a busy system changes on every hook event. */
+const RETIRE_GATHER_MS = 150
+
 /** A session id, which is also a worker key when it is its lineage's first. */
 const SESSION_ID = /^\d{8}-\d{6}-[0-9a-f]{4}$/
 
@@ -90,6 +93,7 @@ export const messagingDesk = (deps: DeskDeps) => {
   }
 
   let unsubscribe = () => {}
+  let retireTimer: NodeJS.Timeout | undefined
 
   /**
    * Opens the log, once the tower holds its port: the port is the writer's lock. The system has tracked every log by
@@ -101,7 +105,12 @@ export const messagingDesk = (deps: DeskDeps) => {
       const w = openWriter(dir, deps.now)
       retireEnded(w)
       opened = { t: 'open', writer: w }
-      unsubscribe = deps.onChange(() => retireEnded(w))
+      unsubscribe = deps.onChange(() => {
+        retireTimer ??= setTimeout(() => {
+          retireTimer = undefined
+          retireEnded(w)
+        }, RETIRE_GATHER_MS)
+      })
     } catch (err) {
       if (!(err instanceof LogBroken)) throw err
       console.error(err.message)
@@ -111,6 +120,8 @@ export const messagingDesk = (deps: DeskDeps) => {
 
   const close = () => {
     unsubscribe()
+    clearTimeout(retireTimer)
+    retireTimer = undefined
     if (opened.t === 'open') opened.writer.close()
     opened = { t: 'closed' }
   }
@@ -255,14 +266,16 @@ export const messagingDesk = (deps: DeskDeps) => {
       if (isError(open)) return open
       const w = workerNamed(worker)
       if (isError(w)) return w
-      const card = cards().find((c) => workerKeyOf(c) === w && !c.continuedBy)
-      if (!card) return apiError('not_found', `${worker} names no worker the tower has sessions of: \`tower agents --all\` lists the workers`)
+      const all = cards()
+      const head = all.find((c) => c.lineage.some((s) => s.id === w))
+      const card = head && all.find((c) => workerKeyOf(c) === workerKeyOf(head) && !c.continuedBy)
+      if (!card) return apiError('not_found', `${worker} names no session the tower holds: \`tower agents --all\` lists the workers`)
       if (card.live)
         return apiError(
           'refused',
           `${card.callsign}'s session ${card.id} is live, and its assignment ends with it: send it home (\`tower home ${card.callsign}\`), or have it \`tower m unfollow\` what it no longer needs`,
         )
-      const result = open.write(retireOf(open.state(), { session: card.id, w, upTo: card.lineage.map((s) => s.id), end: 'user' }), world)
+      const result = open.write(retireOf(open.state(), { session: card.id, w: workerKeyOf(card), upTo: card.lineage.map((s) => s.id), end: 'user' }), world)
       if (result.t === 'refused') return refusalOf(result.refusal)
       return { t: 'written' as const, n: result.fact.n, ends: result.fact.t === 'retire' ? (result.fact.ends ?? []) : [] }
     },
