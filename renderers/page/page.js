@@ -1485,13 +1485,23 @@ const railSurfaces = mainRegion.surfaces($('surface'))
 // A surface's view says its tally changed: the rail is told again, and no view is updated.
 $('surface').addEventListener('tab', () => tellRail())
 
-/** The rail told what each surface's mounted view says its tally is, where it says. */
+/** Whether a frame is due to tell the rail again, for a surface still on its way. */
+let tellingNext = false
+
+/**
+ * The rail told what each surface's mounted view says its tally is, where it says. One still mounting is asked again
+ * each frame until it settles: a `tab` it fires before its mount resolves can't be read yet, and a quiet board may not
+ * redraw the page for a long while.
+ */
 const tellRail = () => {
+  let waiting = false
   for (const e of railEntries(board(), renderers.renderers, layout())) {
     if (e.t !== 'surface') continue
     const said = railSurfaces.said(e.id)
-    if (said !== false) railNav.tell(e.id, said)
+    if (said === 'waiting') waiting = true
+    else if (said !== false) railNav.tell(e.id, said)
   }
+  if (waiting && !tellingNext) (tellingNext = true), requestAnimationFrame(() => ((tellingNext = false), tellRail()))
 }
 
 /**

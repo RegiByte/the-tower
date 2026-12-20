@@ -1149,7 +1149,7 @@ export function regions(deps) {
    * @param {HTMLElement} root
    */
   function surfaces(root) {
-    /** @type {Map<string, { el: HTMLElement, hosted: Hosted }>} */
+    /** Each surface by id: its element, and its hosted view unless it had no module to mount. @type {Map<string, { el: HTMLElement, hosted?: Hosted }>} */
     const held = new Map()
     /** @type {string | undefined} */
     let shown
@@ -1161,7 +1161,7 @@ export function regions(deps) {
       el.dataset.region = 'board.rail'
       el.dataset.subject = 'board'
       root.append(el)
-      if (!view?.module) return hosting.failed(el, id, 'nothing running declares it with a module')
+      if (!view?.module) return void (hosting.failed(el, id, 'nothing running declares it with a module'), held.set(id, { el }))
       const hosted = hosting.mountView(view, el, boardSubject(), { scale: 'side', options: layout()['board.rail']?.options?.[id] ?? {} })
       hosted.visible(false)
       held.set(id, { el, hosted })
@@ -1171,28 +1171,31 @@ export function regions(deps) {
       show(id) {
         if (id === shown) return
         const was = shown && held.get(shown)
-        if (was) ((was.el.hidden = true), was.hosted.visible(false))
+        if (was) ((was.el.hidden = true), was.hosted?.visible(false))
         shown = id
         const at = id && held.get(id)
-        if (at) ((at.el.hidden = false), at.hosted.visible(true))
+        if (at) ((at.el.hidden = false), at.hosted?.visible(true))
       },
       /** Each surface offered mounted, or given the board; one no longer offered is closed. @param {string[]} offered */
       update(offered) {
         for (const [id, { el, hosted }] of held) {
-          if (offered.includes(id)) hosted.update(boardSubject())
-          else (hosted.close(), el.remove(), held.delete(id), shown === id && (shown = undefined))
+          if (offered.includes(id)) hosted?.update(boardSubject())
+          else (hosted?.close(), el.remove(), held.delete(id), shown === id && (shown = undefined))
         }
         for (const id of offered) if (!held.has(id)) mount(id)
       },
       /**
        * What the surface `id` says its tally is: its `tab()` once mounted and answering it; `undefined`, no badge, once
-       * its view failed or closed; `false` while it is still on its way, so the last word stands.
-       * @param {string} id @returns {TabWords | undefined | false}
+       * its view failed or closed; `'waiting'` while it is on its way; `false` when it is mounted and has no `tab()`, so
+       * its `tab` export speaks for it.
+       * @param {string} id @returns {TabWords | undefined | false | 'waiting'}
        */
       said(id) {
         const hosted = held.get(id)?.hosted
-        if (!hosted) return false
-        return hosted.tallies() ? hosted.tab() : hosted.live() ? false : undefined
+        if (!hosted) return undefined
+        if (hosted.tallies()) return hosted.tab()
+        const stage = hosted.stage()
+        return stage === 'importing' || stage === 'mounting' ? 'waiting' : stage === 'mounted' ? false : undefined
       },
     }
   }
