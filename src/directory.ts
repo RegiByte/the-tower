@@ -66,6 +66,9 @@ export const readStdin = async (): Promise<string> => {
   return Buffer.concat(chunks).toString('utf8')
 }
 
+/** A fetch no tower took: nothing listens at its address. */
+const isRefused = (err: { cause?: { code?: string } }) => err.cause?.code === 'ECONNREFUSED'
+
 const noTower = (err: { cause?: { code?: string }; message: string }) => new CliError(`No tower answers at ${towerAt()} (${err.cause?.code ?? err.message})`, 'the user starts it with `tower up`')
 
 const towerGet = (route: string): Promise<Response> =>
@@ -76,7 +79,7 @@ const towerGet = (route: string): Promise<Response> =>
 /** Every extension and its words, as `tower x` reads them; none when no tower listens, or one too old to read them. */
 export const wordOwners = async (): Promise<WordOwner[] | undefined> => {
   const res = await fetch(`${towerAt()}/extensions`, { headers: callerHeaders(me) }).catch((err) => {
-    if (err.cause?.code === 'ECONNREFUSED') return undefined
+    if (isRefused(err)) return undefined
     throw noTower(err)
   })
   return res?.ok ? ((await res.json()) as Reads['extensions']).extensions : undefined
@@ -438,7 +441,9 @@ type Failure = { t: 'error'; code: string; message: string }
 
 /** POSTs are taken only from the tower's own origin. */
 const ask = async <T>(verb: string, body: unknown): Promise<T | Failure> => {
-  const res = await fetch(`${towerAt()}/${verb}`, { method: 'POST', headers: { origin: towerAt(), 'content-type': 'application/json', ...callerHeaders(me) }, body: JSON.stringify(body) })
+  const res = await fetch(`${towerAt()}/${verb}`, { method: 'POST', headers: { origin: towerAt(), 'content-type': 'application/json', ...callerHeaders(me) }, body: JSON.stringify(body) }).catch((err) => {
+    throw isRefused(err) ? noTower(err) : err
+  })
   return (await res.json()) as T | Failure
 }
 
@@ -496,7 +501,7 @@ const sent = async (verb: string, body: unknown): Promise<unknown> => {
   try {
     reply = await ask(verb, body)
   } catch (err) {
-    if ((err as { cause?: { code?: string } }).cause?.code === 'ECONNREFUSED') throw err
+    if (err instanceof CliError) throw new CliError(`${err.message}, so nothing was sent`, err.fix)
     throw new CliError('Send unconfirmed. Check `tower m sent` before sending again. A second send may post twice.')
   }
   if (isFailure(reply)) throw new CliError(refusedLine(verb, reply))
