@@ -9,7 +9,7 @@ import type { Board, Card } from '/lib/board.js'
 import { workerKeyOf } from '/lib/board.js'
 import { apiError, type CallCtx, type FoldCtx, type Part, type Start } from '/lib/extension.js'
 import { inboxOf } from './client/inbox.ts'
-import { answerRead, clearingInputOf, clearingOf, itemsOf, needsYou, noteKeysOf, type Clearing, type InboxItem } from './inbox.ts'
+import { answerRead, clearingInputOf, clearingOf, itemsOf, mailItemsOf, mailOf, needsYou, noteKeysOf, withMail, type Clearing, type InboxItem, type Mail } from './inbox.ts'
 import { baselineOf, isNews, MARKS, NO_MARKS, step, unreadOf, type Marks } from './marks.ts'
 import { forgottenOf, type Pinned } from './retention.ts'
 
@@ -31,8 +31,19 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 const lineOf = (board: Board, item: InboxItem) => {
   const card = board.floors.flatMap((f) => f.cards).find((c) => item.subject === `card:${c.id}` || item.subject.startsWith(`shown:${c.id}/`))
   const who = item.t === 'note' ? `${item.author} on ${item.subject.split('/').slice(-1)[0]}` : (card?.callsign ?? item.subject)
+  if (item.t === 'mail') return `! ${item.author}  m${item.m}: ${item.text.split('\n')[0]}  ${item.key}`
   const what = item.t === 'answer' ? `${plural(item.unread, 'answer')} unread` : item.t === 'note' ? `note n${item.n}` : item.t
   return `${needsYou(item) ? '!' : ' '} ${who}  ${what}  ${item.key}`
+}
+
+type ApiErrorValue = { t: 'error'; code: string; message: string }
+
+const isError = (value: unknown): value is ApiErrorValue => (value as ApiErrorValue | undefined)?.t === 'error'
+
+/** The user's pending messages, read from messaging as `c`'s caller; why not, when messaging can't answer now. */
+const userMail = async (c: CallCtx): Promise<Mail[] | ApiErrorValue> => {
+  const got = await c.read('messaging/pending', {}, { worker: '@user' })
+  return isError(got) ? got : (got as { messages: Mail[] }).messages
 }
 
 /**
@@ -75,18 +86,24 @@ const start: Start = (ctx) => {
         await c.streams.append(MARKS, {}, 's', { workers: { [workerKeyOf(card)]: turns } })
         return { said: `${card.callsign} is seen up to ${plural(turns, 'turn')}` }
       },
-      done: async ({ keys }: { keys: string[] }, c: CallCtx) => {
+      done: async ({ keys: asked }: { keys: string[] }, c: CallCtx) => {
+        const messages = asked.flatMap((key) => mailOf(key) ?? [])
+        const keys = asked.filter((key) => mailOf(key) === undefined)
         const inbox = new Map(inboxOf(c.board()).map((i) => [i.key, i]))
         const turnsOf = new Map(c.cards().map((card) => [workerKeyOf(card), card.turns]))
         const unknown = keys.filter((key) => !inbox.has(key) && !answerHeld(answerRead(key), turnsOf))
         if (unknown.length) return apiError('not_found', `${unknown.join(', ')} ${unknown.length === 1 ? 'is' : 'are'} in no Inbox item: done already, over, or never one; \`tower x inbox list\` lists each item's key`)
         const offers = keys.filter((key) => inbox.get(key)?.t === 'offer')
         if (offers.length) return apiError('refused', `${offers.join(', ')} ${offers.length === 1 ? 'is an ask' : 'are asks'} of an extension, which leave by their own actions: answer them there`)
+        if (messages.length) {
+          const acked = await c.call('messaging/ack', { ids: messages })
+          if (isError(acked)) return acked
+        }
         const answers = keys.flatMap((key) => answerRead(key) ?? []).filter((a) => (marks().read[a.worker]?.turns ?? 0) < a.turns)
         const rest = keys.filter((key) => !answerRead(key))
         if (answers.length) await c.streams.append(MARKS, {}, 'a', { workers: Object.fromEntries(answers.map((a) => [a.worker, a.turns])) })
         if (rest.length) await c.streams.append(MARKS, {}, 'd', { keys: rest })
-        return { said: `${plural(keys.length, 'item')} done` }
+        return { said: [keys.length ? `${plural(keys.length, 'item')} done` : '', messages.length ? `${plural(messages.length, 'message')} acknowledged` : ''].filter(Boolean).join(', ') }
       },
       clear: async ({ workers: seeing = {}, notes: closing = [] }: Partial<Clearing>, c: CallCtx) => {
         const board = c.board()
@@ -105,10 +122,14 @@ const start: Start = (ctx) => {
       },
     },
     reads: {
-      list: (_req: unknown, c: CallCtx) => {
+      list: async (_req: unknown, c: CallCtx) => {
         const board = c.board()
-        const items = inboxOf(board)
-        return { items, clears: clearingInputOf(board, items.filter((i) => !needsYou(i))), said: items.length ? items.map((i) => lineOf(board, i)).join('\n') : 'The Inbox is empty: nothing waits on the user, and nothing is new to them' }
+        const mail = await userMail(c)
+        const items = withMail(inboxOf(board), isError(mail) ? [] : mailItemsOf(mail, c.cards()))
+        const empty = isError(mail) ? 'Nothing else waits on the user, and nothing is new to them' : 'The Inbox is empty: nothing waits on the user, and nothing is new to them'
+        const lines = items.length ? items.map((i) => lineOf(board, i)) : [empty]
+        const unlisted = isError(mail) ? [`The user's messages aren't listed: ${mail.message}`] : []
+        return { items, clears: clearingInputOf(board, items.filter((i) => !needsYou(i))), said: [...unlisted, ...lines].join('\n') }
       },
     },
   }

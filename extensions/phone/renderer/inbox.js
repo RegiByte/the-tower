@@ -74,6 +74,18 @@ const askBody = (c, w, deps) => {
 const workerHead = (c, at, why) =>
   `<a class="head" href="#w/${encodeURIComponent(c.id)}"><span class="lamp"></span><span class="call">${esc(c.callsign)}</span><span class="floors"></span><span class="age">${esc(ago(at))}</span></a><p class="why">${esc(why)}</p>`
 
+/**
+ * A message pending for the user: who wrote it, its words, and Done, which acknowledges it. Its author's name opens
+ * their worker, where they have one.
+ * @param {Extract<InboxItem, { t: 'mail' }>} item @param {InboxDeps} deps
+ */
+const mailHtml = (item, deps) => {
+  const c = item.subject.startsWith('card:') ? deps.card(item.subject.slice('card:'.length)) : undefined
+  const who = `<span class="call">${esc(item.author)}</span>${c ? deps.floorHtml(c.project) : ''}<span class="age">${esc(ago(item.at))}</span>`
+  const head = c ? `<a class="head" href="#w/${encodeURIComponent(c.id)}"><span class="lamp"></span>${who}</a>` : `<span class="head">${who}</span>`
+  return `<article class="need mail${c ? ` ${esc(lampOf(c))}` : ''}" id="${domId('need', item.key)}">${head}<p class="why">wrote to you · m${item.m}</p><p class="what">${esc(item.text)}</p><div class="acts">${btn(`data-done="${esc(item.key)}"`, 'Done', 'wide')}</div></article>`
+}
+
 /** @param {InboxItem} item @param {Board} board @param {InboxDeps} deps */
 const needHtml = (item, board, deps) => {
   if (item.t === 'offer') {
@@ -82,6 +94,7 @@ const needHtml = (item, board, deps) => {
     const acts = ask.actions.map((a, n) => { const words = actionWords(board, a); return btn(`data-offer="${esc(ask.key)}" data-n="${n}"`, words.label, words.destructive ? 'deny' : '') }).join('')
     return `<article class="need offer" id="${domId('need', item.key)}"><p class="why">${esc(ask.title)}</p>${ask.hint ? `<p class="what">${esc(ask.hint)}</p>` : ''}${acts ? `<div class="acts">${acts}</div>` : ''}</article>`
   }
+  if (item.t === 'mail') return mailHtml(item, deps)
   const c = deps.card(item.subject.slice('card:'.length))
   if (!c) return ''
   const head = (/** @type {string} */ why) => workerHead(c, item.at, why).replace('<span class="floors"></span>', deps.floorHtml(c.project))

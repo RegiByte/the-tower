@@ -17,11 +17,17 @@ shows:
 | `failed` | a worker's turn failed | yes |
 | `offer` | an extension asks (`key`: the ask's) | yes |
 | `stranded` | a worker on duty stopped while nobody meant it to | yes |
+| `mail` | a message `m` pending for the user in the tower's messaging, by `author`, its `text` (`key`: `mail:<m>`) | yes |
 | `answer` | a worker's turns past the user's mark: `unread` of its `turns` | no |
 | `shown` | a document a worker showed after the user last saw it | no |
 | `note` | the newest note, `n` by `author`, on a live review thread, by someone other than the user | no |
 
 `needsYou(item)` tells the two apart. The phone draws it as its Inbox tab.
+
+The user's messages are messaging's, not the board's, so no board part holds them: a renderer reads what waits for the
+user (`GET /messaging/pending?worker=@user`, again on each fact `tower.messaging` hands it), makes them items with
+`mailItemsOf(messages, cards)` and joins them with `withMail(inboxOf(board), mail)`, among what needs the user. Done
+on one acknowledges the message in messaging; the Inbox keeps no mark of it.
 
 ### The marks
 
@@ -46,7 +52,7 @@ user is never forgotten.
 
 ### The CLI
 
-`tower x inbox list` prints the Inbox, `!` on what needs the user, each item's key last; `tower x inbox done <key>...`
+`tower x inbox list` prints the Inbox, the user's messages included, `!` on what needs the user, each item's key last; `tower x inbox done <key>...`
 and `tower x inbox seen --session <id> --turns <n>` mark it, `tower x inbox clear --workers '<json>' --notes <key>...` clears the news a list gave, from `clears` in `GET /inbox/list`. `GET /inbox/list` answers the same as JSON.
 
 ## Add it

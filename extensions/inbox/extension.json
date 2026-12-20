@@ -1,10 +1,10 @@
 {
   "id": "inbox",
-  "version": "1.3",
+  "version": "1.4",
   "title": "Inbox",
-  "description": "The user's Inbox, derived from the board: what waits on them (a worker's ask or failure, an extension's ask, a stranded worker) and what is new to them (answers past their read mark, documents shown since, review notes others left), with the read and Done marks it needs kept as facts, so every renderer on every device reads the same. What a worker gone home some days ago left is forgotten, unless it is pinned; a document it showed that is pinned stays.",
+  "description": "The user's Inbox, derived from the board: what waits on them (a worker's ask or failure, an extension's ask, a stranded worker, a message pending for them in the tower's messaging) and what is new to them (answers past their read mark, documents shown since, review notes others left), with the read and Done marks it needs kept as facts, so every renderer on every device reads the same. What a worker gone home some days ago left is forgotten, unless it is pinned; a document it showed that is pinned stays.",
   "requires": {
-    "tower": "2.75"
+    "tower": "2.107"
   },
   "items": { "guides": "guides" },
   "wants": {
@@ -136,7 +136,7 @@
     },
     "done": {
       "scope": "system",
-      "description": "Mark Inbox items done, by key: they leave the Inbox for good, an answer by reading its worker's answers up to its turns, what it showed left as news. Refuses a key no item of the Inbox has now, and an extension's ask, which leaves by its own actions.",
+      "description": "Mark Inbox items done, by key: they leave the Inbox for good, an answer by reading its worker's answers up to its turns, what it showed left as news. Refuses a key no item of the Inbox has now, and an extension's ask, which leaves by its own actions. A message's key (`mail:<m>`) acknowledges that message in messaging, where it stays pending until then.",
       "input": {
         "type": "object",
         "additionalProperties": false,
@@ -227,7 +227,7 @@
   "reads": {
     "list": {
       "scope": "system",
-      "description": "The Inbox: what needs the user first, in the board's order, then what is new to them, newest first, but what a worker gone home `retentionDays` ago left, unless pinned (the worker, or the document it showed); each item's key is what `done` takes.",
+      "description": "The Inbox: what needs the user first, in the board's order, their pending messages after it (`mail`, read from messaging), then what is new to them, newest first, but what a worker gone home `retentionDays` ago left, unless pinned (the worker, or the document it showed); each item's key is what `done` takes.",
       "reply": {
         "type": "object",
         "required": [
@@ -255,7 +255,8 @@
                     "stranded",
                     "answer",
                     "shown",
-                    "note"
+                    "note",
+                    "mail"
                   ]
                 },
                 "key": {
@@ -280,6 +281,13 @@
                   "minimum": 1
                 },
                 "author": {
+                  "type": "string"
+                },
+                "m": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "text": {
                   "type": "string"
                 }
               }

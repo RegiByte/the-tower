@@ -19,15 +19,46 @@ import type { Forgotten } from './retention.ts'
  * its wait's. `failed`: its turn failed. `offer`: an extension asks, `key` the ask's (`<cap>:<key>`). `stranded`: a
  * worker on duty stopped while nobody meant it to. `answer`: turns of a worker the viewer hasn't read, `unread` of them,
  * up to `turns`. `shown`: a document a worker showed after the viewer last read it. `note`: the newest note `n` on a live
- * review thread, by `author`, someone other than the user.
+ * review thread, by `author`, someone other than the user. `mail`: a message `m` still pending for the user in the tower's
+ * messaging, by `author` (a callsign, the user's name or an extension's), its `text`; `subject` its author's card, or
+ * the message's own key where its author has none.
  */
 export type InboxItem =
   | { t: 'ask' | 'failed' | 'offer' | 'stranded' | 'shown'; key: string; at: number; subject: string }
+  | { t: 'mail'; key: string; at: number; subject: string; m: number; author: string; text: string }
   | { t: 'answer'; key: string; at: number; subject: string; unread: number; turns: number }
   | { t: 'note'; key: string; at: number; subject: string; n: number; author: string }
 
 /** Whether `item` waits on the viewer, as against news they read when they like. */
-export const needsYou = (item: InboxItem) => item.t === 'ask' || item.t === 'failed' || item.t === 'offer' || item.t === 'stranded'
+export const needsYou = (item: InboxItem) => item.t === 'ask' || item.t === 'failed' || item.t === 'offer' || item.t === 'stranded' || item.t === 'mail'
+
+/**
+ * A message pending for the user, as messaging's `messaging/pending` read gives it (`worker: @user`): what the Inbox
+ * reads of it.
+ */
+export type Mail = { n: number; at: string; text: string; author: { w: string; name: string } }
+
+/** A mail item's key: Done on it acknowledges the message in messaging, which keeps what is pending. */
+export const mailKey = (m: number) => `mail:${m}`
+
+/** The message a mail item's key stands for, `undefined` for any other key. */
+export const mailOf = (key: string): number | undefined => {
+  const m = /^mail:([1-9]\d*)$/.exec(key)
+  return m ? Number(m[1]) : undefined
+}
+
+/** The user's pending messages as Inbox items, oldest first, each opening its author's card when it has one in `cards`. */
+export const mailItemsOf = (mail: Mail[], cards: Card[]): InboxItem[] =>
+  mail.map((msg) => {
+    const card = cards.find((c) => workerKeyOf(c) === msg.author.w && !c.continuedBy)
+    return { t: 'mail', key: mailKey(msg.n), at: Date.parse(msg.at), subject: card ? cardKey(card) : `m${msg.n}`, m: msg.n, author: msg.author.name, text: msg.text }
+  })
+
+/**
+ * `items` with the user's pending messages, `mail`, among what needs them: after the workers' and extensions' asks and
+ * stranded workers, before the news. Messaging keeps them, not the board, so a renderer reads them apart and joins them here.
+ */
+export const withMail = (items: InboxItem[], mail: InboxItem[]): InboxItem[] => [...items.filter(needsYou), ...mail, ...items.filter((i) => !needsYou(i))]
 
 /** The key of a worker's unread answers up to `turns`: Done on it reads the worker up to them. */
 export const answerKey = (workerKey: string, turns: number) => `answer:${workerKey}@${turns}`
