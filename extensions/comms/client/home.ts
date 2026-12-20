@@ -1,4 +1,4 @@
-import { type Board, type Card, cardsOf, cardSubject, workerKeyOf } from '/lib/board.js'
+import { type Board, cardSubject, workerKeyOf } from '/lib/board.js'
 import { lampOf, statusWord } from '/lib/cards.js'
 import { markdownCss, markdownKept } from '/lib/markdown.js'
 import { morph } from '/lib/morph.js'
@@ -15,6 +15,7 @@ import {
   argsOf,
   clockOf,
   dayLabel,
+  cardOf,
   followable,
   homeOf,
   isDirect,
@@ -158,11 +159,6 @@ type To = (place: Place) => string
 
 type Shown = { t: 'reading' } | { t: 'read'; read: Read } | { t: 'failed'; message: string }
 
-/** The worker a key names on the board, the one on duty first. */
-const cardOf = (board: Board, w: string): Card | undefined => {
-  const all = cardsOf(board).filter((c) => workerKeyOf(c) === w)
-  return all.find((c) => c.onDuty) ?? all.at(-1)
-}
 
 const avatarHtml = (board: Board, p: Party, small = false) => {
   const card = cardOf(board, p.w)

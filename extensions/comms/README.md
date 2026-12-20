@@ -1,6 +1,6 @@
 # Messages
 
-The tower's messaging for the user, in the page's main pane. Its id is `comms`: `messages` is taken by a community
+The tower's messaging for the user: a surface on the rail, its column beside the page's main pane. Its id is `comms`: `messages` is taken by a community
 extension and `messaging` is the core's.
 
 - **A home**: a channel, a document's discussion or the direct messages with a worker. Its threads are listed oldest
@@ -15,4 +15,9 @@ Its place is the location's args, `#v/comms/home/board/<home>[/m<n>]`: `channel:
 `messaging/pending`, `messaging/follows`) and read again as `tower.messaging` hears the log move; it writes only
 through messaging's verbs, as the user. It keeps nothing but the text typed and not yet sent, in its view state.
 
-`client/model.ts` is the pure part (places, threads, runs and days); `client/home.ts` draws it.
+- **The column** (`comms/side`, at the rail's `side` scale): Waiting on you, the channels with New channel, the workers
+  the user has direct messages with, the latest first, and the documents they follow or have mail in, each a link to
+  its place with how many of its messages wait on the user. Its `tab()` is the rail's badge: what waits on the user.
+
+`client/model.ts` is the pure part (places, threads, runs and days); `client/home.ts` draws a place and
+`client/side.ts` the column.
