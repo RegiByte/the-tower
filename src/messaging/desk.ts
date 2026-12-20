@@ -14,12 +14,12 @@ import { userName, type Config, type SystemPaths } from '../shared/model.ts'
 import { projectDirs, repoName } from '../shared/repos.ts'
 import type { World } from './check.ts'
 import type { Draft, Fact, Message } from './facts.ts'
-import { channelNamed, channelsOf, enriched, atHome, history, pairOf, pending, reach, sent, thread, type Page, type State } from './fold.ts'
+import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, pairOf, pending, reach, sent, thread, type Page, type State } from './fold.ts'
 import { documentHome, type Checkout } from './documents.ts'
-import { channelHome, extensionActor, inboxHome, messageLabel, USER } from './keys.ts'
+import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, threadKey, USER } from './keys.ts'
 import { factsAfter, lineAt, LogBroken } from './log.ts'
 import type { MessageView, Party } from './reads.ts'
-import { endingsOf } from './retire.ts'
+import { endingsOf, endsDue, retireOf } from './retire.ts'
 import { openWriter, type Writer } from './writer.ts'
 
 /** How long a worker's call waits for its session to settle before it is refused as `unsettled`. */
@@ -36,6 +36,8 @@ export type DeskDeps = {
   until: (holds: () => boolean, ms: number) => Promise<void>
   cards: () => Card[]
   now: () => Date
+  /** Calls `listener` after anything the system holds changes, until the returned function is called. */
+  onChange: (listener: () => void) => () => void
 }
 
 type Answer<T> = T | ApiError
@@ -80,16 +82,26 @@ export const messagingDesk = (deps: DeskDeps) => {
     return apiError('unsettled', 'Messaging is still opening: try again in a moment.')
   }
 
+  /** Writes the retire of every evidenced end the log lacks one for, in the order the sessions ended. */
+  const retireEnded = (w: Writer) => {
+    const sessions = deps.sessions()
+    const due = endsDue(w.state(), sessions)
+    if (due.length) w.reconcile(endingsOf(due, continuations(sessions, chainsOf(sessions))), world)
+  }
+
+  let unsubscribe = () => {}
+
   /**
    * Opens the log, once the tower holds its port: the port is the writer's lock. The system has tracked every log by
-   * then, so each evidenced end the log lacks a retire for is written first.
+   * then, so each evidenced end the log lacks a retire for is written first, and from then on each as the system sees
+   * it: a session's end, live or read at startup, gives the same retire.
    */
   const open = () => {
     try {
       const w = openWriter(dir, deps.now)
-      const sessions = deps.sessions()
-      w.reconcile(endingsOf(sessions, continuations(sessions, chainsOf(sessions))), world)
+      retireEnded(w)
       opened = { t: 'open', writer: w }
+      unsubscribe = deps.onChange(() => retireEnded(w))
     } catch (err) {
       if (!(err instanceof LogBroken)) throw err
       console.error(err.message)
@@ -98,6 +110,7 @@ export const messagingDesk = (deps: DeskDeps) => {
   }
 
   const close = () => {
+    unsubscribe()
     if (opened.t === 'open') opened.writer.close()
     opened = { t: 'closed' }
   }
@@ -145,6 +158,12 @@ export const messagingDesk = (deps: DeskDeps) => {
   /** The floors' repos by their main checkouts, which hold their worktrees. */
   const checkouts = (): Checkout[] =>
     Object.entries(deps.readConfig().projects).flatMap(([floor, project]) => projectDirs(project).map((root) => ({ floor, repo: repoName(root), root })))
+
+  /** A follow's target as a caller names it: a thread by a message number (`m412`, `thread:412`), or a home. */
+  const targetNamed = (state: State, word: string): Answer<string> => {
+    const m = messageNumber(word)
+    return m !== undefined ? threadKey(m) : homeNamed(state, word)
+  }
 
   /** A home as a caller names it: `#channel`, `@worker`, a worker key, an absolute path, or a home key as it is. */
   const homeNamed = (state: State, word: string): Answer<string> => {
@@ -215,6 +234,38 @@ export const messagingDesk = (deps: DeskDeps) => {
     'messaging/ack': async ({ ids }: RouteInput['messaging/ack'], caller: Caller) => factAnswer(await written(caller, (_, a) => ({ t: 'ack', ...a, ids }))),
     'messaging/react': async ({ m, emoji }: RouteInput['messaging/react'], caller: Caller) => factAnswer(await written(caller, (_, a) => ({ t: 'react', ...a, m, emoji }))),
     'messaging/unreact': async ({ m, emoji }: RouteInput['messaging/unreact'], caller: Caller) => factAnswer(await written(caller, (_, a) => ({ t: 'unreact', ...a, m, emoji }))),
+    'messaging/follow': async ({ on }: RouteInput['messaging/follow'], caller: Caller) =>
+      factAnswer(
+        await written(caller, (state, a) => {
+          const at = targetNamed(state, on)
+          if (isError(at)) return at
+          const file = at.startsWith('doc:') && (on.startsWith('/') || on.startsWith('~')) ? on : undefined
+          return { t: 'follow', ...a, on: at, ...(file && { file }) }
+        }),
+      ),
+    'messaging/unfollow': async ({ on }: RouteInput['messaging/unfollow'], caller: Caller) =>
+      factAnswer(
+        await written(caller, (state, a) => {
+          const at = targetNamed(state, on)
+          return isError(at) ? at : { t: 'unfollow', ...a, on: at }
+        }),
+      ),
+    'messaging/retire': ({ worker }: RouteInput['messaging/retire']) => {
+      const open = writer()
+      if (isError(open)) return open
+      const w = workerNamed(worker)
+      if (isError(w)) return w
+      const card = cards().find((c) => workerKeyOf(c) === w && !c.continuedBy)
+      if (!card) return apiError('not_found', `${worker} names no worker the tower has sessions of: \`tower agents --all\` lists the workers`)
+      if (card.live)
+        return apiError(
+          'refused',
+          `${card.callsign}'s session ${card.id} is live, and its assignment ends with it: send it home (\`tower home ${card.callsign}\`), or have it \`tower m unfollow\` what it no longer needs`,
+        )
+      const result = open.write(retireOf(open.state(), { session: card.id, w, upTo: card.lineage.map((s) => s.id), end: 'user' }), world)
+      if (result.t === 'refused') return refusalOf(result.refusal)
+      return { t: 'written' as const, n: result.fact.n, ends: result.fact.t === 'retire' ? (result.fact.ends ?? []) : [] }
+    },
   }
 
   /** The state to read, and the worker a read is for: `worker` as named, else the caller's own. */
@@ -288,6 +339,20 @@ export const messagingDesk = (deps: DeskDeps) => {
       const through = facts.at(-1)?.n ?? after
       const lines = facts.map((f) => enriched(state, f))
       return { facts: home === undefined ? lines : lines.filter((f) => atHome(f, home)), through, last: state.last }
+    },
+    'messaging/follows': async ({ worker }: { worker?: string }, caller: Caller) => {
+      const r = await readingFor(caller, worker)
+      if (isError(r)) return r
+      return { worker: partyOf(r.w), follows: followsOf(r.state, r.w) }
+    },
+    'messaging/followers': ({ on }: { on: string }) => {
+      const w = writer()
+      if (isError(w)) return w
+      const state = w.state()
+      const at = targetNamed(state, on)
+      if (isError(at)) return at
+      const all = cards()
+      return { on: at, followers: followers(state, at).map((x) => partyOf(x, all)) }
     },
     'messaging/channels': () => {
       const w = writer()

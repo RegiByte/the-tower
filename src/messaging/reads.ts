@@ -24,4 +24,8 @@ export type MessagingReads = {
   'messaging/facts': { facts: Enriched[]; through: number; last: number }
   /** Every channel with its home key. @since 2.105 */
   'messaging/channels': { channels: { n: number; name: string; about: string; home: string }[] }
+  /** A worker's follows, each with the session that made it last. @since 2.106 */
+  'messaging/follows': { worker: Party; follows: { on: string; session: string }[] }
+  /** The workers following a home or a thread. @since 2.106 */
+  'messaging/followers': { on: string; followers: Party[] }
 }

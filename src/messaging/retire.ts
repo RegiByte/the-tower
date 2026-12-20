@@ -35,6 +35,19 @@ export const endingsOf = (sessions: Session[], continued: Map<Session, Session>)
   })
 }
 
+/**
+ * The sessions among `sessions` whose evidenced end came after the log began and that the log holds no retire for:
+ * cheap to ask of every session on every change, so the lineage `endingsOf` needs is read only when one is due.
+ */
+export const endsDue = (state: State, sessions: Session[]): Session[] => {
+  if (state.began === undefined) return []
+  const began = Date.parse(state.began)
+  return sessions.filter((s) => {
+    const ended = endOf(s)
+    return ended !== undefined && ended.at > began && !state.retired.has(s.header.id)
+  })
+}
+
 /** The follows a session's end takes away: its worker's, made by a session of its lineage up to it, not renewed by a later one. */
 export const endsOf = (state: State, w: string, upTo: string[]): string[] =>
   [...(state.follows.get(w) ?? [])].filter(([, session]) => upTo.includes(session)).map(([on]) => on)
@@ -50,7 +63,7 @@ export const missingRetires = (state: State, endings: Ending[]): Ending[] => {
 }
 
 /** The retire of an ending, its `ends` read from `state` as it stands when the retire is written. */
-export const retireOf = (state: State, { session, w, upTo, end }: Ending): Draft<RetireFact> => {
+export const retireOf = (state: State, { session, w, upTo, end }: Pick<Ending, 'session' | 'w' | 'upTo'> & { end: End }): Draft<RetireFact> => {
   const ends = endsOf(state, w, upTo)
   return { t: 'retire', by: TOWER, w, session, end, ...(ends.length ? { ends } : {}) }
 }

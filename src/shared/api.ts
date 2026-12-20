@@ -13,7 +13,7 @@ import type { Restored } from './launch.ts'
  * a read, a stream. The major moves, and the minor returns to 0, when a change breaks a renderer: a rename, a removal, a
  * changed meaning; the release's notes say why.
  */
-export const API_VERSION = '2.105'
+export const API_VERSION = '2.106'
 
 const id = z.string().min(1)
 
@@ -228,6 +228,8 @@ const carried = {
 /** Who a message reached, by worker: its name now and whether it is on duty, so a sender sees mail to an off-duty worker for what it is. */
 const reachedParty = z.object({ w: z.string(), name: z.string(), onDuty: z.boolean() })
 
+const followTarget = id.describe('A thread by any message number of its root (`m412`, `412`, `thread:412`), `#<channel>`, an absolute path (its document), or a home key. Never an inbox: its mail reaches its owner already.')
+
 const messageWritten = z.object({ t: z.literal('written'), n: messageNumber.describe("The fact's number in the messaging log: a message's id, `m<n>`.") })
 
 /** Messaging's verbs (decision `messaging-log`): each writes one fact, durable before it answers. @since 2.105 */
@@ -259,6 +261,19 @@ const MESSAGING_VERBS = {
   },
   'messaging/react': { input: z.strictObject({ m: messageNumber, emoji: z.string().min(1) }).describe('React to a message: a public symbol, apart from acks. @since 2.105'), reply: messageWritten },
   'messaging/unreact': { input: z.strictObject({ m: messageNumber, emoji: z.string().min(1) }).describe("Take the caller's reaction back. @since 2.105"), reply: messageWritten },
+  'messaging/follow': {
+    input: z.strictObject({ on: followTarget }).describe("Follow a home or a thread: every message there reaches the caller's worker until it unfollows or its assignment ends. Following again records the newer session. @since 2.106"),
+    reply: messageWritten,
+  },
+  'messaging/unfollow': { input: z.strictObject({ on: followTarget }).describe("Stop following a home or a thread the caller's worker follows. @since 2.106"), reply: messageWritten },
+  'messaging/retire': {
+    input: z
+      .strictObject({ worker: id.describe('`@CALLSIGN` (the one worker on duty holding it) or a worker key.') })
+      .describe(
+        "End a worker's assignment by hand: the follows its sessions made end, its pending mail stays. For follows a session left behind with no end the tower saw (a host stop, a lost session); an exit or a let-go ends them on its own. Refused while the worker's session is live. @since 2.106",
+      ),
+    reply: messageWritten.extend({ ends: z.array(z.string()).describe('The follows it ended.') }),
+  },
 }
 
 export const VERBS = {
@@ -700,6 +715,8 @@ const MESSAGING_QUERIES = {
     })
     .describe("The log's facts in order, a message's and a reaction's with their thread's `root` and `home`. @since 2.105"),
   'messaging/channels': z.object({}).describe('Every channel, with its current name and description. @since 2.105'),
+  'messaging/follows': z.object({ worker }).describe('What a worker follows, each with the session that followed it last. @since 2.106'),
+  'messaging/followers': z.object({ on: followTarget }).describe('The workers following a home or a thread. @since 2.106'),
 }
 
 /**
