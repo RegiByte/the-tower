@@ -252,10 +252,11 @@ test('documentHome matches checkouts on real paths, keeps linked files in their 
 
 test('a mention is an @ at the start of a word naming a callsign, the user or a worker key, outside code', () => {
   assert.deepEqual(mentionsIn('Hello @HERMES-43 are you there?'), ['HERMES-43'])
-  assert.deepEqual(mentionsIn('cc @user, @hermes-43. And **@ODIN-07** (@TYR-12) @20261220-225439-860a'), ['user', 'hermes-43', 'ODIN-07', 'TYR-12', '20261220-225439-860a'])
+  assert.deepEqual(mentionsIn('cc @user. And **@ODIN-07** (@TYR-12) @20261220-225439-860a'), ['user', 'ODIN-07', 'TYR-12', '20261220-225439-860a'])
   assert.deepEqual(mentionsIn('@ODIN-07 then @ODIN-07 again'), ['ODIN-07'], 'each word once')
   assert.deepEqual(mentionsIn("@ODIN-07's turn, @ODIN-07-x"), ['ODIN-07'], 'a word that runs on past the number is none')
   assert.deepEqual(mentionsIn('a@b.com, foo@HERMES-43, ./@ODIN-07, path/@ODIN-07'), [], 'inside a word or a path is none')
-  assert.deepEqual(mentionsIn('@types/node and @HERMES name no worker'), [])
+  assert.deepEqual(mentionsIn('@types/node, @HERMES, @node-24, @vue-3 and @hermes-43 name no worker'), [], 'a callsign is in capitals, as minted')
+  assert.deepEqual(mentionsIn('[@ODIN-07](https://example.com/) and <https://example.com/@TYR-12>'), [], "a link's words are the link's")
   assert.deepEqual(mentionsIn('`@HERMES-43` and\n```\n@ODIN-07\n```'), [], 'code names a worker without addressing it')
 })

@@ -98,7 +98,7 @@ export const markdownHtml = (text: string) => words.parse(text, { async: false }
 
 /**
  * A message's words as `markdownHtml` draws them, each mention as `mention` draws it: an `@` starting a word outside
- * code and naming a callsign, `user` or a worker key, which messaging reads as an address. `mention` gets the word named
+ * code and links and naming a callsign, `user` or a worker key, which messaging reads as an address. `mention` gets the word named
  * (`HERMES-43` for `@HERMES-43`) and the mention as written (`raw`), and the html it returns is put in as it is. @since 2.117
  */
 export const markdownMentions = (text: string, mention: (word: string, raw: string) => string): string => {

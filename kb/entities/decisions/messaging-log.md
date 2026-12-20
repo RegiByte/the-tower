@@ -185,8 +185,9 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   even reading the history with a worker gone home; the user amended the rule on 2026-12-20. The send's answer
   still says a worker is off duty before anyone relies on it.
 - *Mentions.* A mention in a message's text is an address, the same as `to`: an `@` at the start of a word, outside
-  code, naming a callsign, `user` or a worker key ([`mentionsIn`](ref:hub/src/shared/mentions.ts#mentionsIn), read
-  by markdown's own lexer, so a code span or a fence names a worker without addressing it). The desk resolves each
+  code and links, naming a callsign in capitals as minted (so `@node-24` stays a word), `user` or a worker key
+  ([`mentionsIn`](ref:hub/src/shared/mentions.ts#mentionsIn), read by markdown's own lexer, so a code span, a fence
+  or a link's words name a worker without addressing it). The desk resolves each
   one as it resolves `to`, when the message is sent, and writes the keys into the message's `to`, merged with those
   named there ([`messagingDesk`](ref:hub/src/messaging/desk.ts#messagingDesk)). One that names no worker, or several,
   refuses the send, saying to put it in backticks to write it as text. Resolving at the send is forced, not chosen:
