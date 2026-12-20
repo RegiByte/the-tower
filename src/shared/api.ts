@@ -690,7 +690,7 @@ const MESSAGING_QUERIES = {
   'messaging/sent': z.object({ worker, ...page }).describe('A worker\'s own messages, each with who it reached and who still has it. @since 2.105'),
   'messaging/thread/<m>': z.object(page).describe('The thread of a message, its root first, and who the message reached and who still has it. @since 2.105'),
   'messaging/history': z
-    .object({ home: id.describe('`#<channel>`, `@CALLSIGN` or `@user` (the direct messages between the caller and them), an absolute path, or a home key.'), ...page })
+    .object({ home: id.describe('`#<channel>`, `@CALLSIGN` or `@user` (the direct messages between the caller and them; the caller naming themself, their whole inbox), an absolute path, or a home key.'), ...page })
     .describe('Every message at a home, or between the caller and a worker, in order. @since 2.105'),
   'messaging/facts': z
     .object({
