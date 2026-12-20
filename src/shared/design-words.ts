@@ -75,6 +75,7 @@ export const CHARACTER_WORDS: TokenWords[] = [
   { tokens: ['sign-bar'], sets: '`0px`, read by nothing since 2.112: a sign is a header row with no bar' },
   { tokens: ['sign-badge'], sets: "the height of a floor sign's number badge (since 2.38)" },
   { tokens: ['side-surface', 'side-rule'], sets: "the sidebar's fill, and the rule between it and the main pane (since 2.34)" },
+  { tokens: ['rail-surface'], sets: "the rail's fill: the sidebar's, so the two stand on one ground, a theme's gradient running unbroken across both; a theme that wants the rail apart sets it (since 2.114)" },
   { tokens: ['main-surface', 'main-inset', 'main-radius', 'main-shadow'], sets: "the main pane's fill, margin, corners and elevation: set in, rounded and raised over a transparent sidebar, it floats over one ground (since 2.34)" },
   { tokens: ['main-pad'], sets: 'how far what the main pane holds sits from its edges and above its foot, never rounder than that gap; lent to the views it holds as `--pane-pad` (`var(--sp-xl)` where nothing lends it) (since 2.41)' },
   { tokens: ['dock-surface'], sets: "the main pane's foot, the shells' strip and their pane, rounded as the pane is (since 2.38)" },
