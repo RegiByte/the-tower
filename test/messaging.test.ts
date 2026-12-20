@@ -11,7 +11,7 @@ import { fold, pairOf, pending, thread, type Line } from '../src/messaging/fold.
 import { readLines } from '../src/messaging/log.ts'
 import { endingsOf } from '../src/messaging/retire.ts'
 import { openWriter } from '../src/messaging/writer.ts'
-import { isSettled, openerFollow } from '../src/messaging/desk.ts'
+import { authorFollow, isSettled } from '../src/messaging/desk.ts'
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures', 'messaging')
 const S = '20261221-080102-a1b2'
@@ -189,24 +189,30 @@ test("the user's message to a worker, posted in their own inbox to it, is their 
   assert.deepEqual(pendingOf(facts, 'user').map(({ m }) => m), [2, 3])
 })
 
-test("H2: a thread's opener at a channel or a document follows it, and hears an answer to someone else's reply", () => {
+test("H2: a thread's author at a channel or a document follows it: a worker that opened it, the user that wrote in it at all", () => {
   const C = '20261221-090000-0c0c'
   const at = '2026-12-21T11:00:00.000Z'
   const post = (n: number, w: string, home: string) => ({ n, at, t: 'post', by: w, w, home, text: `m${n}` }) as Fact & { t: 'post' }
-  const opened = post(2, S, 'channel:1')
-  const followed = { n: 3, at, ...openerFollow(opened)! } as Fact
-  const facts: Fact[] = [
-    { n: 1, at, t: 'channel', by: 'user', w: 'user', name: 'migration', about: 'the migration' },
-    opened,
-    followed,
-    { n: 4, at, t: 'reply', by: M, w: M, re: 2, text: 'keep it nullable' },
-    { n: 5, at, t: 'reply', by: C, w: C, re: 4, text: 'drop it next week' },
-  ]
-  assert.deepEqual(followed, { n: 3, at, t: 'follow', by: S, w: S, on: 'thread:2' })
+  const reply = (n: number, w: string, re: number) => ({ n, at, t: 'reply', by: w, w, re, text: `m${n}` }) as Fact & { t: 'reply' }
+  const facts: Fact[] = [{ n: 1, at, t: 'channel', by: 'user', w: 'user', name: 'migration', about: 'the migration' }]
+  const followOf = (m: Fact & { t: 'post' | 'reply' }) => {
+    facts.push(m)
+    const follow = authorFollow(fold(asLines(facts)), m)
+    if (follow) facts.push({ n: m.n + 1, at, ...follow } as Fact)
+    return follow?.on
+  }
+  assert.equal(followOf(post(2, S, 'channel:1')), 'thread:2')
+  assert.equal(followOf(reply(4, M, 2)), undefined)
+  assert.equal(followOf(reply(5, C, 4)), undefined)
   assert.deepEqual(pendingOf(facts, S), [
     { m: 4, reasons: ['follow thread:2', 'reply'] },
     { m: 5, reasons: ['follow thread:2'] },
   ])
-  assert.deepEqual([post(6, S, 'inbox:user'), post(6, S, `inbox:${M}`), post(6, 'x:lab', 'channel:1')].map(openerFollow), [undefined, undefined, undefined])
-  assert.deepEqual([post(6, 'user', 'doc:the-tower/the-tower/kb/x.md'), post(6, M, 'path:/etc/hosts')].map((p) => openerFollow(p)?.on), ['thread:6', 'thread:6'])
+  assert.deepEqual([followOf(reply(6, 'user', 5)), followOf(reply(8, 'user', 4))], ['thread:2', undefined])
+  assert.deepEqual(pendingOf(facts, 'user'), [])
+  assert.equal(followOf(reply(9, M, 2)), undefined)
+  assert.deepEqual(pendingOf(facts, 'user').map(({ m, reasons }) => [m, reasons]), [[9, ['follow thread:2']]])
+  const state = fold(asLines(facts))
+  const at6 = (w: string, home: string) => authorFollow(state, post(10, w, home))?.on
+  assert.deepEqual([at6(S, 'inbox:user'), at6(S, `inbox:${M}`), at6('x:lab', 'channel:1'), at6('user', 'doc:the-tower/the-tower/kb/x.md'), at6(M, 'path:/etc/hosts')], [undefined, undefined, undefined, 'thread:10', 'thread:10'])
 })

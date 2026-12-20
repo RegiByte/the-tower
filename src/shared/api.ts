@@ -255,15 +255,20 @@ const MESSAGING_VERBS = {
         ),
         ...carried,
       })
-      .describe("Open a thread with a message. It reaches the home's followers, an inbox's owner and each `to`, never its author. A worker or the user opening it at a channel or a document follows its thread (since 2.110). @since 2.105"),
+      .describe("Open a thread with a message. It reaches the home's followers, an inbox's owner and each `to`, never its author. A worker or the user opening it at a channel, a document or a path follows its thread (since 2.110). @since 2.105"),
     reply: messageWritten.extend({
       reached: z.array(reachedParty),
       followed: z.string().optional().describe('The thread its author now follows (`thread:<n>`), when it opened at a channel or a document. @since 2.110'),
     }),
   },
   'messaging/reply': {
-    input: z.strictObject({ re: messageNumber.describe('The message it answers; its author gets it.'), ...carried }).describe("Answer a message in its thread. Acks the reply names are published with it, or not at all. @since 2.105"),
-    reply: messageWritten.extend({ reached: z.array(reachedParty) }),
+    input: z
+      .strictObject({ re: messageNumber.describe('The message it answers; its author gets it.'), ...carried })
+      .describe("Answer a message in its thread. Acks the reply names are published with it, or not at all. The user replying in a thread at a channel, a document or a path follows it (since 2.110). @since 2.105"),
+    reply: messageWritten.extend({
+      reached: z.array(reachedParty),
+      followed: z.string().optional().describe('The thread the user now follows (`thread:<root>`), when they replied in one at a channel, a document or a path they didn\'t follow. @since 2.110'),
+    }),
   },
   'messaging/ack': {
     input: z.strictObject({ ids: z.array(messageNumber).min(1) }).describe("Clear messages from the caller's own pending. @since 2.105"),

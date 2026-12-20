@@ -14,7 +14,7 @@ import { userName, type Config, type SystemPaths } from '../shared/model.ts'
 import { projectDirs, repoName } from '../shared/repos.ts'
 import type { World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
-import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, isWorkerInbox, pairOf, pending, reach, sent, thread, type Page, type State } from './fold.ts'
+import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, isWorkerInbox, pairOf, placeIn, pending, reach, sent, thread, type Page, type State } from './fold.ts'
 import { documentHome, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
 import { factsAfter, lineAt, LogBroken } from './log.ts'
@@ -67,14 +67,20 @@ export const isSettled = ({ header, facts }: Session): boolean =>
   facts.conversations.length > 0 || ((header.runtime ?? 'claude') === 'claude' && launchOf(header.argv).resume === undefined)
 
 /**
- * The follow a thread's opener gets: whoever opens a thread at a channel or a document, a worker or the user, follows
- * it, so every answer in it reaches them, not only one to their own message. Ended with their assignment like any
- * follow. An inbox's thread already reaches both sides, and an extension catches up from its cursor instead.
+ * The follow a message's author gets of its thread, at a channel, a document or a path, with `state` as it is once the
+ * message is written: a worker follows a thread it opens, so every answer in it reaches it, not only one to its own
+ * message; the user follows every thread they write in, opened or replied to, since answers matter to them where they
+ * have to give a follow-up, while talk between agents can wait for a later look. A worker's ends with its assignment,
+ * the user's only when they unfollow. None when it follows the thread already, for an extension (it catches up from its
+ * cursor), or in an inbox, whose threads reach both sides.
  */
-export const openerFollow = (post: PostFact): Draft<FollowFact> | undefined => {
-  const kind = placeOf(post.home).t
-  const opens = kind === 'channel' || kind === 'doc' || kind === 'path'
-  return opens && !post.w.startsWith('x:') ? { t: 'follow', by: post.by, w: post.w, on: threadKey(post.n) } : undefined
+export const authorFollow = (state: State, m: Message): Draft<FollowFact> | undefined => {
+  const { root, home } = placeIn(state, m)
+  const kind = placeOf(home).t
+  const on = threadKey(root)
+  const writes = m.t === 'post' ? !m.w.startsWith('x:') : m.w === USER
+  const follows = (kind === 'channel' || kind === 'doc' || kind === 'path') && writes && !state.follows.get(m.w)?.has(on)
+  return follows ? { t: 'follow', by: m.by, w: m.w, on } : undefined
 }
 
 /**
@@ -260,7 +266,7 @@ export const messagingDesk = (deps: DeskDeps) => {
   const written = async (
     caller: Caller,
     draftOf: (state: State, actor: { by: string; w: string }) => Answer<Draft>,
-    after: (fact: Fact) => Draft | undefined = () => undefined,
+    after: (fact: Fact, state: State) => Draft | undefined = () => undefined,
   ): Promise<Answer<{ fact: Fact; state: State; then?: Fact }>> => {
     const actor = await actorOf(caller)
     if (isError(actor)) return actor
@@ -270,9 +276,9 @@ export const messagingDesk = (deps: DeskDeps) => {
     if (isError(draft)) return draft
     const result = w.write(draft, world)
     if (result.t === 'refused') return refusalOf(result.refusal)
-    const next = after(result.fact)
+    const next = after(result.fact, w.state())
     const then = next && w.write(next, world)
-    if (then?.t === 'refused') throw new Error(`The follow of ${messageLabel(result.fact.n)}'s thread by its opener was refused: ${then.refusal.message}`)
+    if (then?.t === 'refused') throw new Error(`The follow of ${messageLabel(result.fact.n)}'s thread by its author was refused: ${then.refusal.message}`)
     return { fact: result.fact, state: w.state(), ...(then && { then: then.fact }) }
   }
 
@@ -318,15 +324,19 @@ export const messagingDesk = (deps: DeskDeps) => {
             const post: Draft<PostFact> = { t: 'post', ...a, home: at, ...carried, ...(ws && { to: ws }), ...(file && { file }), ...viaOf(caller) }
             return a.w === USER && isWorkerInbox(at) && !home.startsWith('inbox:') ? userDirect(post) : post
           },
-          (fact) => (fact.t === 'post' ? openerFollow(fact) : undefined),
+          (fact, state) => (fact.t === 'post' ? authorFollow(state, fact) : undefined),
         ),
       ),
     'messaging/reply': async ({ re, to, ...carried }: RouteInput['messaging/reply'], caller: Caller) =>
       messageAnswer(
-        await written(caller, (_, a) => {
-          const ws = addressed(to)
-          return isError(ws) ? ws : { t: 'reply', ...a, re, ...carried, ...(ws && { to: ws }), ...viaOf(caller) }
-        }),
+        await written(
+          caller,
+          (_, a) => {
+            const ws = addressed(to)
+            return isError(ws) ? ws : { t: 'reply', ...a, re, ...carried, ...(ws && { to: ws }), ...viaOf(caller) }
+          },
+          (fact, state) => (fact.t === 'reply' ? authorFollow(state, fact) : undefined),
+        ),
       ),
     'messaging/ack': async ({ ids }: RouteInput['messaging/ack'], caller: Caller) => factAnswer(await written(caller, (_, a) => ({ t: 'ack', ...a, ids }))),
     'messaging/react': async ({ m, emoji }: RouteInput['messaging/react'], caller: Caller) => factAnswer(await written(caller, (_, a) => ({ t: 'react', ...a, m, emoji }))),

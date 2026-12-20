@@ -220,7 +220,7 @@ export const printed = (w: Word, reply: unknown, now: number, input: Record<stri
       return [
         `Sent ${messageLabel(r.n)}: ${r.reached.length ? `reached ${r.reached.map(named).join(', ')}` : 'reached nobody yet (no follower, no addressee)'}.`,
         ...waitingLines(r.reached),
-        ...(r.followed ? [`You follow its thread: every answer in it reaches you (\`tower m unfollow ${messageLabel(r.n)}\` to stop).`] : []),
+        ...(r.followed ? [`You follow its thread: every answer in it reaches you (\`tower m unfollow m${r.followed.replace('thread:', '')}\` to stop).`] : []),
       ].join('\n')
     }
     case 'retire': {
