@@ -298,7 +298,8 @@ body.surfaced .side > :not(.brand, .side-surface) { display: none; }
 body.surfaced .side-surface { display: flex; flex-direction: column; }
 .side-surface > .surface-root { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
 .side-surface > .surface-root[hidden] { display: none; }
-body.staged .side { display: none; }
+/* A renderer framed takes everything right of the rail: the shells it has, if any, are its own. */
+body.staged :is(.side, .dock) { display: none; }
 .keys { display: grid; grid-template-columns: auto 1fr; gap: var(--sp-m) var(--sp-xl); align-items: baseline; color: var(--muted); font-size: var(--fs-m); }
 .keys > .chords { white-space: nowrap; color: var(--faint); font-size: var(--fs-s); }
 .keys > h3 { grid-column: 1 / -1; margin: var(--sp-l) 0 0; }

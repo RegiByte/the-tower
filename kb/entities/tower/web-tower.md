@@ -74,7 +74,8 @@ the split off.
 **The rail** ([[rail]]) is the page's left column, a `<tower-rail>` ([[tower-elements]]) in the `board.rail` region:
 Floors, each surface, each renderer listed. Floors is the sidebar above. A surface's `side` view replaces the
 sidebar under the brand row while its entry is open ([`surfaces`](ref:hub/renderers/page/regions.js#regions)),
-and a renderer (`#r/<name>`) is framed over the sidebar and the main pane (`staged`). The entry open follows the
+and a renderer (`#r/<name>`) is framed over the sidebar and the main pane, the shell dock
+hidden under it (`staged`). The entry open follows the
 location ([`paintRail`](ref:hub/renderers/page/page.js#paintRail)); pressed again, it shows or hides the sidebar. The
 renderer left last stays alive, hidden, as a worker left does.
 
