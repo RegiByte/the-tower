@@ -16,6 +16,8 @@ each one as `tower extensions check` does, so every example here works with the 
   and a Claude hook.
 - [`handoff`](handoff/): a skill that teaches workers to leave a handoff note, an extension that is only a Claude
   plugin, the one to copy for an extension that teaches workers.
+- [`tower-design`](tower-design/): the tower's design rules as a skill, each with the anti-pattern it stops, for
+  workers who draw tower UI; a reference for a design skill of your own project.
 - [`grid`](grid/): a view in the main pane, workers' terminals side by side, kept per floor across reloads.
 - [`files`](files/): a Files tab on every worker, its checkout as a tree with git's marks, a file opened beside it by
   the view its type picks, code highlighted as VS Code draws it. A copy runs `npm install` for Shiki.

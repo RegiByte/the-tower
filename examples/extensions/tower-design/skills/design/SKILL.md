@@ -1,0 +1,96 @@
+---
+name: design
+description: The tower's design rules for drawing or restyling UI, each with the anti-pattern it stops. Use before you write or change CSS, a page, a view, a renderer or a mock, when you review UI, or when the user asks why something looks "AI-made" or unpolished.
+---
+
+# Designing for the tower
+
+Rules for anyone, person or agent, drawing UI on the tower's design system. Each says what to do and the
+anti-pattern it stops. Fix a broken rule in the tokens (`src/shared/design.ts`) or a shared rule, never on one
+screen: the same tell is in every place that copied it.
+
+## Structure
+
+1. **No bar down one side of a box,** in any colour or state, for status or for selection: not a `border-left`,
+   not an inset shadow, not a pseudo-element. Status is a lamp and a word; selection is a fill; a box that must
+   shout takes a full tinted border. A 2px rule in `--line` on a block that is not a box (a quote, a nested thread)
+   is allowed.
+   *Anti-pattern:* a coloured stripe on every card; on a rounded card it bends into a "shark tail".
+2. **One loud thing per list.** Only the state that needs the user ("needs you") tints its row or card. Other status
+   colour lives in lamps and one status word, never in fills or outlines.
+   *Anti-pattern:* every card outlined in its status colour, so the one red card no longer stands out.
+3. **Flat, not boxed.** Cards never nest. Group with space and at most one hairline. A box is for one thing the user
+   acts on.
+   *Anti-pattern:* a grey box with its own bar inside a card inside a floor; a grid of identical stat tiles.
+4. **Declare elevation once:** a border or a shadow, not both.
+   *Anti-pattern:* a card with a border, a shadow and a glow at rest.
+5. **Visual structure is information.** A border, number, label or divider must say something about the content. If
+   removing it loses nothing, remove it. Before you finish, remove one more.
+   *Anti-pattern:* dividers between every row of a three-row list.
+6. **A floor's colour appears once: its number.** Colour says "which floor" in one small mark.
+   *Anti-pattern:* tinted plates, coloured chips, coloured names and a coloured edge around the same number.
+7. **Numbers and labels only when they carry meaning.** No small label above content. A number marks a real sequence
+   or name (a floor number is a name; a section "01" is not).
+   *Anti-pattern:* an eyebrow over every group saying what the group plainly is.
+8. **Monospace for code and data only:** branches, commands, paths, ids.
+   *Anti-pattern:* a version, a file label or a count in mono to look technical.
+9. **Accent means action or selection,** never decoration.
+   *Anti-pattern:* accent-coloured section heads.
+10. **Numbers are type, not tiles.** A stat is a big number and a muted label on the surface it sits on.
+    *Anti-pattern:* a dashed box with a glow and five identical tiles.
+11. **Icons, not monograms.** A kind of thing gets its icon from `icons.ts`.
+    *Anti-pattern:* grey tiles reading "MD", "LINK", "SVG".
+12. **Shape from tokens only.** Corners are `--radius-card` and `--radius-control`; no radius literal above 2px
+    outside `design.ts`. A renderer that draws tower chrome declares `themesOf: "page"`.
+    *Anti-pattern:* the page in Aqua linking to a surface still in the default look, its cards 12px round on a 4px theme.
+
+## Type
+
+13. **Capitals once: the brand.** Labels, heads, nav and field names are sentence case with no tracking; the default
+    comes from the tokens (`--label-case`, `--heading-case`). A theme may set capitals for headings as its voice, a
+    screen may not. Callsigns are names and keep theirs.
+    *Anti-pattern:* every label 800-weight, uppercase and tracked, so there is no heading.
+14. **Tabular figures** for times and counts that change.
+    *Anti-pattern:* a timer whose width jumps every second.
+
+## Controls
+
+15. **Controls are quiet by default.** A button is text or an icon until hovered. One emphasized action per surface
+    (`.primary`); bordered buttons (`.secondary`) only in a dialog's footer. Toolbars draw icons, the label as tip.
+    *Anti-pattern:* a head of four equal bordered slabs, so nothing is emphasized.
+16. **Selected is a fill; focus is a ring.** Never one mark for both. Selected uses `--selected-fill`; the ring is
+    `:focus-visible`'s.
+    *Anti-pattern:* a black ring for the selected card that looks like the keyboard focus.
+17. **Secondary row controls show on hover and focus;** always on touch (`hover: none`).
+    *Anti-pattern:* a column of ✕ down a list, inviting mis-clicks.
+18. **A pill is a control.** Pills and chips are for what you press or filter; at most one pill per surface, for what
+    waits on the user. Counts are a lamp and a number.
+    *Anti-pattern:* a header of five filled pills; a HUD made of pill groups.
+19. **Chrome per view, not per item.** What is the same for every item (runtime, kind) is said once, in the head. An
+    item's actions appear on hover or focus, or behind ⋯ on touch.
+    *Anti-pattern:* Export, copy and a runtime chip on every message.
+
+## State
+
+20. **Status is said once:** one lamp and one word. Never colour alone. On a "needs you" item the lamp shows the ask,
+    not the worker's run state.
+    *Anti-pattern:* a pill, a banner and a mono line saying the same thing; a green "done" dot on a red "needs you" card.
+21. **Interaction raises contrast:** hover, active and focus are each more contrasted than rest. Focus is always
+    visible.
+22. **Order by what the user must do:** needs you, then working, then done.
+23. **Every list has an empty state with a next step.**
+    *Anti-pattern:* a floor sign with nothing under it.
+
+## Motion
+
+24. **Nothing seen a hundred times a day animates,** and nothing a key triggers.
+25. **UI motion is ease-out, under 300 ms,** never ease-in; transitions name their properties, never `all`.
+26. **Nested radii are concentric:** a child's corner is at most its parent's.
+
+## Process
+
+27. **Diagnose before fixing.** List which rules a screen breaks, then fix only those: re-layout for structure,
+    remove for decoration.
+28. **Check before you show.** Take a shot in Default dark and in Aqua light, walk each screen as the user would, and
+    cut repeats and needless presses.
+29. **Every correction becomes a rule here,** with its reason and anti-pattern, so the next worker doesn't repeat it.

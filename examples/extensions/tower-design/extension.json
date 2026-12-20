@@ -1,0 +1,11 @@
+{
+  "id": "tower-design",
+  "version": "1.0",
+  "title": "Tower design",
+  "description": "A skill that teaches workers the tower's design rules before they draw UI: each rule with the anti-pattern it stops.",
+  "requires": { "tower": "2.82" },
+  "skills": "skills",
+  "guidance": {
+    "brief": "Before you draw or restyle UI, read the `tower-design:design` skill: the tower's design rules, each with its anti-pattern."
+  }
+}

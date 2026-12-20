@@ -75,7 +75,8 @@ re-renders (`kb.mjs render`). `/kb verify` for a full check; `/kb build` to docu
   when Claude shows a behavior the bridge must handle. No other tests unless asked. One file:
   `npm run test:one -- test/<name>.test.ts` (plain `node --test` fails on the served `/lib/…` imports). The runner
   prints `ℹ pass`/`ℹ fail` and `✖`, not `# pass`.
-- Agent tools are npm scripts named `tool:<name>`, documented in their script's header. Run `tool:contrast` after any
+- Agent tools are npm scripts named `tool:<name>`, documented in their script's header. `tool:tells` (in CI) fails on a side stripe in any CSS, the
+  first of the design rules in `examples/extensions/tower-design`. Run `tool:contrast` after any
   change to `design.ts`'s palettes or a new use of a token as text.
 
 ## Checking a renderer
