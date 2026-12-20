@@ -165,7 +165,10 @@ export const messagingDesk = (deps: DeskDeps) => {
     return { w, name: card?.callsign ?? w, onDuty: card?.onDuty ?? false }
   }
 
-  /** `@CALLSIGN`, `@user` or a worker key as the worker it names: a callsign only by its one holder on duty. */
+  /**
+   * `@CALLSIGN`, `@user` or a worker key as the worker it names. A callsign names its one holder on duty, else the one
+   * worker that ever held it, on duty or not; several holders and none on duty is the only ambiguity.
+   */
   const workerNamed = (word: string): Answer<string> => {
     const name = word.replace(/^@/, '')
     if (name === USER) return USER
@@ -173,9 +176,11 @@ export const messagingDesk = (deps: DeskDeps) => {
     const holders = holdersOf(cards(), name)
     const onDuty = holders.filter((c) => c.onDuty)
     if (onDuty.length === 1) return workerKeyOf(onDuty[0])
+    const keys = [...new Set(holders.map(workerKeyOf))]
+    if (keys.length === 1 && !onDuty.length) return keys[0]
     if (!holders.length) return apiError('not_found', `No worker has held ${name.toUpperCase()}: \`tower agents --all\` lists the workers on duty`)
-    const listed = holders.map((c) => `${workerKeyOf(c)} (${c.onDuty ? 'on duty' : 'off duty'}, ${c.status})`).join(', ')
-    return apiError('refused', `${name.toUpperCase()} names ${onDuty.length ? 'several workers on duty' : 'no worker on duty'}: ${listed}. Name the one you mean by its worker key`)
+    const listed = holders.map((c) => `@${workerKeyOf(c)} (${c.onDuty ? 'on duty' : 'off duty'}, ${c.status})`).join(', ')
+    return apiError('refused', `${name.toUpperCase()} names several workers${onDuty.length ? ' on duty' : ''}: ${listed}. Name the one you mean by its worker key, as listed, in place of the callsign`)
   }
 
   /** The floors' repos by their main checkouts, which hold their worktrees. */

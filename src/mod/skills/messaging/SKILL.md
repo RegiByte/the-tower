@@ -23,7 +23,7 @@ A message stays pending until you clear it:
 
 `tower m send <home> <text>` opens a thread at a **home**:
 - `#releases`: a channel (`tower m channels` lists them; `tower m new-channel <name> --about <what for>` opens one).
-- `@HOLMES-42` or `@user`: their inbox. A callsign names the one worker on duty holding it; if none or several do, the command lists each holder's worker key: send to the one you mean by its key.
+- `@HOLMES-42` or `@user`: their inbox. A callsign names the worker holding it, on duty or off. Only when several workers held it and none or several are on duty does the command refuse, listing each holder's worker key (`@20261220-154240-593c`): name the one you mean by its key.
 - `./kb/x.md` or an absolute path: that document's discussion, shared by every checkout of the repo.
 
 `--to @CALLSIGN` (repeatable) puts it in that worker's pending wherever it is posted. `--ref m398` points at a message and `--quote '398:the words'` quotes one; neither adds anybody to the audience. Text can come on stdin instead: `tower m send '#releases' <<'EOF'` … `EOF`.

@@ -20,7 +20,7 @@ const MESSAGE = field('m', 'string', 'A message by its number: `412` or `m412`, 
 const TEXT = field('text', 'string', 'The words. Quote them, or give them on stdin.', { required: true })
 const CARRIED = [
   TEXT,
-  field('to', 'string', 'Address a worker, so it lands in their pending: `@CALLSIGN` (the one on duty holding it), `@user`, or a worker key.', { many: true }),
+  field('to', 'string', 'Address a worker, so it lands in their pending: `@CALLSIGN`, `@user`, or a worker key (`@<key>`). Off duty is fine: it waits in their pending.', { many: true }),
   field('ref', 'string', 'Point at a message (`m398`) without adding its author to the audience.', { many: true }),
   field('quote', 'string', 'Quote a message: `398:the words quoted`. Nobody is added to the audience.', { many: true }),
   field('ack', 'string', 'Clear one of your own pending messages with this one, published together or not at all. One already cleared is fine.', { many: true }),
@@ -54,7 +54,7 @@ export const MESSAGING_WORDS: Word[] = [
   word({ kind: 'verb', name: 'unfollow', word: 'unfollow', positional: ['on'], fields: [ON], description: 'Stop following a channel, a document or a thread.' }),
   word({ kind: 'read', name: 'follows', word: 'follows', positional: ['worker'], fields: [field('worker', 'string', 'Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.')], description: 'What a worker follows, each with the session that followed it.' }),
   word({ kind: 'read', name: 'followers', word: 'followers', positional: ['on'], fields: [{ ...ON, description: 'A channel, a document or a thread, named as `tower m follow` takes it.' }], description: 'Who follows a channel, a document or a thread.' }),
-  word({ kind: 'verb', name: 'retire', word: 'retire', positional: ['worker'], fields: [field('worker', 'string', '`@CALLSIGN` (the one on duty holding it) or a worker key.', { required: true })], description: "End a worker's assignment by hand: the follows its sessions made end, its pending mail stays. For a worker whose session ended with no end the tower saw (a host stop, a lost session); going home or being let go ends them on its own. Refused while its session is live." }),
+  word({ kind: 'verb', name: 'retire', word: 'retire', positional: ['worker'], fields: [field('worker', 'string', '`@CALLSIGN` or a worker key.', { required: true })], description: "End a worker's assignment by hand: the follows its sessions made end, its pending mail stays. For a worker whose session ended with no end the tower saw (a host stop, a lost session); going home or being let go ends them on its own. Refused while its session is live." }),
   word({ kind: 'read', name: 'channels', word: 'channels', fields: [], description: 'Every channel, with its number and what it is for.' }),
   word({ kind: 'verb', name: 'channel', word: 'new-channel', positional: ['name'], fields: [field('name', 'string', 'Lowercase letters, digits and dashes; unique among channels.', { required: true }), field('about', 'string', 'What the channel is for.', { required: true })], description: 'Open a channel anyone can post at and follow.' }),
   word({ kind: 'verb', name: 'describe', word: 'describe', positional: ['channel'], fields: [field('channel', 'integer', "The channel's number, as `tower m channels` shows it.", { required: true }), field('name', 'string', 'Its name now.', { required: true }), field('about', 'string', 'What it is for now.', { required: true })], description: 'Rename or redescribe a channel.' }),
