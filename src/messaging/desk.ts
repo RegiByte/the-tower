@@ -292,6 +292,17 @@ export const messagingDesk = (deps: DeskDeps) => {
   }
 
   /**
+   * Why a mention refused the send, said for whoever typed it, in a terminal or a composer: a callsign no worker held is
+   * most often a typo, and backticks write any mention as text.
+   */
+  const mentionRefused = (word: string, why: ApiError): ApiError => {
+    const asText = `or put it in backticks to write it as text: \`@${word}\``
+    return why.code === 'not_found'
+      ? apiError('not_found', `@${word} names no worker. Check the callsign, ${asText}`)
+      : apiError(why.code, `@${word} is a mention, and ${why.message}, ${asText}`)
+  }
+
+  /**
    * The workers a message addresses: those `to` names and those its text mentions (`mentionsIn`), each once, or
    * `undefined` for none. A mention resolves as `to` does; one that names no worker, or several, refuses the send.
    */
@@ -304,7 +315,7 @@ export const messagingDesk = (deps: DeskDeps) => {
     }
     for (const word of mentionsIn(text)) {
       const w = workerNamed(word)
-      if (isError(w)) return apiError(w.code, `Your text mentions @${word}, and a mention addresses the worker it names. ${w.message}. To write it as text without reaching anyone, put it in backticks: \`@${word}\``)
+      if (isError(w)) return mentionRefused(word, w)
       ws.add(w)
     }
     return ws.size ? [...ws] : undefined
