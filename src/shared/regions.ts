@@ -164,9 +164,11 @@ export type RendererRegions = { name: string; regions: string[] }[]
  * draws in, picked as that renderer's are, in place of its own (@since 2.54); `listed: false`, left out of the lists of
  * renderers drawn to the user, for one that is only opened on a subject (@since 2.55), which an extension's manifest can
  * also say of the renderer it contributes (@since 2.87); `madeFor`, the kind of screen it is sized for, where the tower
- * page offers it (@since 2.86); `title`, what that offer and the rail call it, its name when left out (@since 2.86).
+ * page offers it (@since 2.86); `title`, what that offer and the rail call it, its name when left out (@since 2.86);
+ * `icon`, its glyph on the rail: one of the core's icons by name, or an SVG below its root, drawn as a mask in the ink
+ * around it (@since 2.115).
  */
-export type Declared = { regions: Region[]; kit: KitMember[]; keeps: string[]; layout: Layout; themeSample?: string; themesOf?: string; listed?: boolean; madeFor?: MadeFor; title?: string }
+export type Declared = { regions: Region[]; kit: KitMember[]; keeps: string[]; layout: Layout; themeSample?: string; themesOf?: string; listed?: boolean; madeFor?: MadeFor; title?: string; icon?: string }
 
 /** The kinds of screen a renderer can say it is made for: `phone`, narrow and touched. @since 2.86 */
 export const MADE_FOR = ['phone'] as const

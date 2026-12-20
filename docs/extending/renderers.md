@@ -69,6 +69,8 @@ Its keys are those a `Renderer` of `/lib/board.js` carries, each region a `Regio
 - `madeFor: "phone"` (since 2.86): sized for a phone's screen. On one, the tower page offers it once, by its `title`
   (since 2.86; its name when left out). Of several that are available it offers the last in `GET /renderers`, so one you
   added comes before one that ships; a viewer who closed the offer isn't asked again, whichever renderer it was.
+- `icon` (since 2.115): its glyph on the rail, one of the core's icons by name (`ICON` of `/lib/view.js`) or an SVG below
+  its root (`icon.svg`), drawn as a mask in the ink around it. Without one the rail draws a plain page.
 - `entry`: the page the file declares for, `index.html` unless set. Two renderers may share a root with different
   entries (`tower3d.lab`, Tower 3D's Lab, is its `out/` with `lab.html`): only the one whose `entry` matches reads the file.
 
