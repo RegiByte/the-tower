@@ -83,7 +83,7 @@ const mailHtml = (item, deps) => {
   const c = item.subject.startsWith('card:') ? deps.card(item.subject.slice('card:'.length)) : undefined
   const who = `<span class="call">${esc(item.author)}</span>${c ? deps.floorHtml(c.project) : ''}<span class="age">${esc(ago(item.at))}</span>`
   const head = c ? `<a class="head" href="#w/${encodeURIComponent(c.id)}"><span class="lamp"></span>${who}</a>` : `<span class="head">${who}</span>`
-  return `<article class="need mail${c ? ` ${esc(lampOf(c))}` : ''}" id="${domId('need', item.key)}">${head}<p class="why">wrote to you · m${item.m}</p><p class="what">${esc(item.text)}</p><div class="acts">${btn(`data-done="${esc(item.key)}"`, 'Done', 'wide')}</div></article>`
+  return `<article class="need mail needs" id="${domId('need', item.key)}"><div class="top">${head}${btn(`data-done="${esc(item.key)}"`, 'Done', '')}</div><p class="why">wrote to you · m${item.m}</p><p class="what">${esc(item.text)}</p></article>`
 }
 
 /** @param {InboxItem} item @param {Board} board @param {InboxDeps} deps */
