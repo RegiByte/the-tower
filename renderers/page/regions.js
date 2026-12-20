@@ -1143,9 +1143,9 @@ export function regions(deps) {
   }
 
   /**
-   * The rail's surfaces in the sidebar (`board.rail`, scale `side`): the view of the entry open mounted in `root` on the
-   * board the first time it opens, then kept, hidden and told it is not seen while another entry is open, so each is as
-   * it was left; closed once the region no longer offers it.
+   * The rail's surfaces in the sidebar (`board.rail`, scale `side`): each view the region offers mounted in `root` on the
+   * board as it is offered, so its tally is live from the page's load, hidden and told it is not seen but while its
+   * entry is open, so each is as it was left; closed once the region no longer offers it.
    * @param {HTMLElement} root
    */
   function surfaces(root) {
@@ -1154,6 +1154,18 @@ export function regions(deps) {
     /** @type {string | undefined} */
     let shown
     const boardSubject = () => /** @type {Subject} */ (subjectOf('board'))
+    /** Mounts the surface `id`, hidden. @param {string} id */
+    const mount = (id) => {
+      const view = views().find((v) => v.id === id)
+      const el = Object.assign(document.createElement('div'), { className: 'surface-root', hidden: true })
+      el.dataset.region = 'board.rail'
+      el.dataset.subject = 'board'
+      root.append(el)
+      if (!view?.module) return hosting.failed(el, id, 'nothing running declares it with a module')
+      const hosted = hosting.mountView(view, el, boardSubject(), { scale: 'side', options: layout()['board.rail']?.options?.[id] ?? {} })
+      hosted.visible(false)
+      held.set(id, { el, hosted })
+    }
     return {
       /** Shows the surface `id`, or none. @param {string | undefined} id */
       show(id) {
@@ -1161,23 +1173,24 @@ export function regions(deps) {
         const was = shown && held.get(shown)
         if (was) ((was.el.hidden = true), was.hosted.visible(false))
         shown = id
-        if (!id) return
-        const at = held.get(id)
-        if (at) return void ((at.el.hidden = false), at.hosted.visible(true), at.hosted.update(boardSubject()))
-        const view = views().find((v) => v.id === id)
-        const el = Object.assign(document.createElement('div'), { className: 'surface-root' })
-        el.dataset.region = 'board.rail'
-        el.dataset.subject = 'board'
-        root.append(el)
-        if (!view?.module) return hosting.failed(el, id, 'nothing running declares it with a module')
-        held.set(id, { el, hosted: hosting.mountView(view, el, boardSubject(), { scale: 'side', options: layout()['board.rail']?.options?.[id] ?? {} }) })
+        const at = id && held.get(id)
+        if (at) ((at.el.hidden = false), at.hosted.visible(true))
       },
-      /** Every surface held gets the board; one no longer offered is closed. @param {string[]} offered */
+      /** Each surface offered mounted, or given the board; one no longer offered is closed. @param {string[]} offered */
       update(offered) {
         for (const [id, { el, hosted }] of held) {
           if (offered.includes(id)) hosted.update(boardSubject())
           else (hosted.close(), el.remove(), held.delete(id), shown === id && (shown = undefined))
         }
+        for (const id of offered) if (!held.has(id)) mount(id)
+      },
+      /**
+       * What the mounted surface `id` says its tally is, once it is mounted and answers `tab()` itself; `false` until then.
+       * @param {string} id @returns {TabWords | undefined | false}
+       */
+      said(id) {
+        const hosted = held.get(id)?.hosted
+        return hosted?.tallies() ? hosted.tab() : false
       },
     }
   }
