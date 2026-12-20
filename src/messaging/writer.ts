@@ -20,7 +20,11 @@ export type Writer = {
   write: (draft: Draft, world: World) => Written
   /** Writes the retire of every evidenced end the log lacks one for (`missingRetires`): the facts written. */
   reconcile: (endings: Ending[], world: World) => Fact[]
-  /** Calls `fn` with each fact once it is durable and the state holds it, until the returned function is called. */
+  /**
+   * Calls `fn` with each fact after its write has answered, in the order written, with the state that write made, until
+   * the returned function is called. A listener subscribed after a write never hears it, nor one unsubscribed before it
+   * is delivered. A throw is the listener's own: the write was answered as written.
+   */
   onWrite: (fn: (fact: Fact, state: State) => void) => () => void
   close: () => void
 }
@@ -50,7 +54,8 @@ export const openWriter = (dir: string, now: () => Date): Writer => {
     files.append(into, fact)
     state = next
     month = into
-    for (const fn of listeners) fn(fact, state)
+    const hearing = [...listeners]
+    queueMicrotask(() => hearing.forEach((fn) => listeners.has(fn) && fn(fact, next)))
     return { t: 'written', fact }
   }
 
