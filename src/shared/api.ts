@@ -255,8 +255,11 @@ const MESSAGING_VERBS = {
         ),
         ...carried,
       })
-      .describe('Open a thread with a message. It reaches the home\'s followers, an inbox\'s owner and each `to`, never its author. @since 2.105'),
-    reply: messageWritten.extend({ reached: z.array(reachedParty) }),
+      .describe("Open a thread with a message. It reaches the home's followers, an inbox's owner and each `to`, never its author. A worker or the user opening it at a channel or a document follows its thread (since 2.110). @since 2.105"),
+    reply: messageWritten.extend({
+      reached: z.array(reachedParty),
+      followed: z.string().optional().describe('The thread its author now follows (`thread:<n>`), when it opened at a channel or a document. @since 2.110'),
+    }),
   },
   'messaging/reply': {
     input: z.strictObject({ re: messageNumber.describe('The message it answers; its author gets it.'), ...carried }).describe("Answer a message in its thread. Acks the reply names are published with it, or not at all. @since 2.105"),

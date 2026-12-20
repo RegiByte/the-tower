@@ -11,7 +11,7 @@ import { fold, pairOf, pending, thread, type Line } from '../src/messaging/fold.
 import { readLines } from '../src/messaging/log.ts'
 import { endingsOf } from '../src/messaging/retire.ts'
 import { openWriter } from '../src/messaging/writer.ts'
-import { isSettled } from '../src/messaging/desk.ts'
+import { isSettled, openerFollow } from '../src/messaging/desk.ts'
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures', 'messaging')
 const S = '20261221-080102-a1b2'
@@ -187,4 +187,26 @@ test("the user's message to a worker, posted in their own inbox to it, is their 
   const page = { after: 0, limit: 50 }
   assert.deepEqual([pairOf(state, 'user', M, page), pairOf(state, M, 'user', page), pairOf(state, 'user', C, page)], [[1, 2], [1, 2], [3]])
   assert.deepEqual(pendingOf(facts, 'user').map(({ m }) => m), [2, 3])
+})
+
+test("H2: a thread's opener at a channel or a document follows it, and hears an answer to someone else's reply", () => {
+  const C = '20261221-090000-0c0c'
+  const at = '2026-12-21T11:00:00.000Z'
+  const post = (n: number, w: string, home: string) => ({ n, at, t: 'post', by: w, w, home, text: `m${n}` }) as Fact & { t: 'post' }
+  const opened = post(2, S, 'channel:1')
+  const followed = { n: 3, at, ...openerFollow(opened)! } as Fact
+  const facts: Fact[] = [
+    { n: 1, at, t: 'channel', by: 'user', w: 'user', name: 'migration', about: 'the migration' },
+    opened,
+    followed,
+    { n: 4, at, t: 'reply', by: M, w: M, re: 2, text: 'keep it nullable' },
+    { n: 5, at, t: 'reply', by: C, w: C, re: 4, text: 'drop it next week' },
+  ]
+  assert.deepEqual(followed, { n: 3, at, t: 'follow', by: S, w: S, on: 'thread:2' })
+  assert.deepEqual(pendingOf(facts, S), [
+    { m: 4, reasons: ['follow thread:2', 'reply'] },
+    { m: 5, reasons: ['follow thread:2'] },
+  ])
+  assert.deepEqual([post(6, S, 'inbox:user'), post(6, S, `inbox:${M}`), post(6, 'x:lab', 'channel:1')].map(openerFollow), [undefined, undefined, undefined])
+  assert.deepEqual([post(6, 'user', 'doc:the-tower/the-tower/kb/x.md'), post(6, M, 'path:/etc/hosts')].map((p) => openerFollow(p)?.on), ['thread:6', 'thread:6'])
 })
