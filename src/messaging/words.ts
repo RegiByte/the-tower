@@ -43,7 +43,7 @@ const word = ({ description, ...w }: Omit<Word, 'scope' | 'positional'> & { posi
 /** Every word of `tower m`, in the order `tower m` lists them. `name` is the verb or read it calls. */
 export const MESSAGING_WORDS: Word[] = [
   word({ kind: 'read', name: 'pending', word: 'pending', fields: [field('worker', 'string', "Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.")], description: 'What still waits for you, oldest first, each with why it reached you. Clear one by replying with `--ack`, or with `tower m ack`.' }),
-  word({ kind: 'verb', name: 'post', word: 'send', positional: ['home', 'text'], stdin: 'text', fields: [field('home', 'string', 'Where the thread opens: `#channel`, `@CALLSIGN` or `@user` (their inbox; the user writing to `@CALLSIGN` writes from their own inbox to that worker), `./path` or an absolute path (that document), or a home key.', { required: true }), ...CARRIED], description: `Open a thread. It reaches the home's followers, an inbox's owner and each --to, never you; the answer names who it reached and whether each is off duty or not running. ${RECOVER_SEND}` }),
+  word({ kind: 'verb', name: 'post', word: 'send', positional: ['home', 'text'], stdin: 'text', fields: [field('home', 'string', 'Where the thread opens: `#channel`, `@CALLSIGN` or `@user` (their inbox; the user writing to `@CALLSIGN` writes from their own inbox to that worker), `./path` or an absolute path (that document), or a home key.', { required: true }), ...CARRIED], description: `Open a thread. It reaches the home's followers, an inbox's owner and each --to, never you; the answer names who it reached and whether each is off duty or not running. Opening one at a channel or a document follows its thread, so every answer in it reaches you. ${RECOVER_SEND}` }),
   word({ kind: 'verb', name: 'reply', word: 'reply', positional: ['m', 'text'], stdin: 'text', fields: [MESSAGE, ...CARRIED, field('keep', 'boolean', 'Leave the message you answer in your pending; by default the reply clears it when it is there.')], description: `Answer a message in its thread; its author gets it. ${RECOVER_SEND}` }),
   word({ kind: 'read', name: 'read', word: 'read', positional: ['what'], fields: [field('what', 'string', '`m412` (its thread, and who it reached and who still has it), `#channel`, `@CALLSIGN` or `@user` (your direct messages with them; the user naming themself reads their inbox), a path, or a home key.', { required: true }), ...PAGE], description: 'Read a thread, a home or a conversation, in order, times in this machine\'s time with how long ago.' }),
   word({ kind: 'read', name: 'sent', word: 'sent', fields: [field('worker', 'string', 'Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.'), ...PAGE], description: 'Your own messages, latest page first, each with who it reached and who still has it. After "Send unconfirmed", look here before sending again.' }),
@@ -216,8 +216,12 @@ export const printed = (w: Word, reply: unknown, now: number, input: Record<stri
   switch (w.name) {
     case 'post':
     case 'reply': {
-      const r = reply as { n: number; reached: Party[] }
-      return [`Sent ${messageLabel(r.n)}: ${r.reached.length ? `reached ${r.reached.map(named).join(', ')}` : 'reached nobody yet (no follower, no addressee)'}.`, ...waitingLines(r.reached)].join('\n')
+      const r = reply as { n: number; reached: Party[]; followed?: string }
+      return [
+        `Sent ${messageLabel(r.n)}: ${r.reached.length ? `reached ${r.reached.map(named).join(', ')}` : 'reached nobody yet (no follower, no addressee)'}.`,
+        ...waitingLines(r.reached),
+        ...(r.followed ? [`You follow its thread: every answer in it reaches you (\`tower m unfollow ${messageLabel(r.n)}\` to stop).`] : []),
+      ].join('\n')
     }
     case 'retire': {
       const r = reply as { n: number; ends: string[] }

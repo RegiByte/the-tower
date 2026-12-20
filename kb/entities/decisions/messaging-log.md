@@ -30,6 +30,7 @@
     "hub/test/messaging.test.ts",
     "hub/src/messaging/desk.ts#messagingDesk",
     "hub/src/messaging/desk.ts#isSettled",
+    "hub/src/messaging/desk.ts#openerFollow",
     "hub/src/messaging/fold.ts#pairOf",
     "hub/src/messaging/reads.ts#MessagingReads",
     "hub/src/messaging/words.ts#MESSAGING_WORDS",
@@ -115,6 +116,17 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   one is, so a live end and one read at the next start give the same fact. A host stop strands a worker with its
   follows; `messaging/retire` (`tower m retire <worker>`) ends them by hand with `end: user`, refused while the
   worker's latest session is live, since that session's own end will.
+- *An opener follows its thread.* Whoever opens a thread at a channel or a document, a worker or the user, follows it
+  ([`openerFollow`](ref:hub/src/messaging/desk.ts#openerFollow)): the desk writes the `follow` of `thread:<n>` right
+  after the post, in the same synchronous step, so nothing is written between them, and the post's answer names it
+  (`followed`). A reply follows nothing, and an extension opener none (it catches up from its cursor, and has no
+  assignment to end a follow). This amends the first rule that a reply reaches only the author of the message it
+  answers, which left the asker deaf to the rest of their own thread: in the cold critique a question at a channel got
+  one answer, and the answer to that answer, which reversed it, reached only the one who answered first; the asker had
+  no sign that more was said. Written as a fact, not derived in `step`: a derived follow would reach every old log as
+  it is replayed, where retires already written list `ends` without it, so a worker that went home before the change
+  would follow its threads for good; written, it is ended by its retire like any follow, shows in `tower m follows`
+  with its session, and old logs read as they did.
 - *The user writes to a worker from their own inbox.* The user doesn't post in a worker's inbox (they talk to a worker
   through its terminal and Brief), so the user naming a worker as a post's home (`@CALLSIGN`, a worker key) posts at
   `inbox:user` with the worker in `to`; a home key `inbox:<worker>` is still refused. A direct conversation
@@ -189,4 +201,4 @@ and the writer's state equal to a cold fold of what it wrote.
 **Impact.** A fourth log beside `sessions/`, `jobs/` and `streams/` ([[logs-are-facts]]), with the tower as its one
 writer. Tidy lists its closed months with the system's streams. API 2.105 adds its verbs, reads and the `unsettled`
 code, and `messaging` is reserved; 2.106 adds following and retiring; 2.107 its live view, `tower.messaging`,
-extensions reaching it by its own names and `Caller.of`. 2.109 adds a party's `live`, the reads' `names`, and the follow target with its name on `follow` and `unfollow`'s answers. 2.110 adds the user's direct message to a worker.
+extensions reaching it by its own names and `Caller.of`. 2.109 adds a party's `live`, the reads' `names`, and the follow target with its name on `follow` and `unfollow`'s answers. 2.110 adds the opener's follow (`followed` on a post's answer) and the user's direct message to a worker.

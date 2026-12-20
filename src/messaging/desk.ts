@@ -67,6 +67,17 @@ export const isSettled = ({ header, facts }: Session): boolean =>
   facts.conversations.length > 0 || ((header.runtime ?? 'claude') === 'claude' && launchOf(header.argv).resume === undefined)
 
 /**
+ * The follow a thread's opener gets: whoever opens a thread at a channel or a document, a worker or the user, follows
+ * it, so every answer in it reaches them, not only one to their own message. Ended with their assignment like any
+ * follow. An inbox's thread already reaches both sides, and an extension catches up from its cursor instead.
+ */
+export const openerFollow = (post: PostFact): Draft<FollowFact> | undefined => {
+  const kind = placeOf(post.home).t
+  const opens = kind === 'channel' || kind === 'doc' || kind === 'path'
+  return opens && !post.w.startsWith('x:') ? { t: 'follow', by: post.by, w: post.w, on: threadKey(post.n) } : undefined
+}
+
+/**
  * The user's direct message to a worker, named as its home: a post in the user's own inbox addressed to it, since the
  * user doesn't post in a worker's inbox (they talk to a worker through its terminal and Brief). Its thread reaches both.
  */
@@ -242,8 +253,15 @@ export const messagingDesk = (deps: DeskDeps) => {
 
   const refusalOf = (refusal: { code: string; message: string }): ApiError => apiError(refusal.code === 'unknown' ? 'not_found' : 'refused', refusal.message)
 
-  /** Writes a draft as the caller, the writer's state read and changed with no wait between. */
-  const written = async (caller: Caller, draftOf: (state: State, actor: { by: string; w: string }) => Answer<Draft>): Promise<Answer<{ fact: Fact; state: State }>> => {
+  /**
+   * Writes a draft as the caller, the writer's state read and changed with no wait between, then what `after` asks of
+   * the fact written, in the same step: nothing can be written between the two.
+   */
+  const written = async (
+    caller: Caller,
+    draftOf: (state: State, actor: { by: string; w: string }) => Answer<Draft>,
+    after: (fact: Fact) => Draft | undefined = () => undefined,
+  ): Promise<Answer<{ fact: Fact; state: State; then?: Fact }>> => {
     const actor = await actorOf(caller)
     if (isError(actor)) return actor
     const w = writer()
@@ -251,7 +269,11 @@ export const messagingDesk = (deps: DeskDeps) => {
     const draft = draftOf(w.state(), actor)
     if (isError(draft)) return draft
     const result = w.write(draft, world)
-    return result.t === 'refused' ? refusalOf(result.refusal) : { fact: result.fact, state: w.state() }
+    if (result.t === 'refused') return refusalOf(result.refusal)
+    const next = after(result.fact)
+    const then = next && w.write(next, world)
+    if (then?.t === 'refused') throw new Error(`The follow of ${messageLabel(result.fact.n)}'s thread by its opener was refused: ${then.refusal.message}`)
+    return { fact: result.fact, state: w.state(), ...(then && { then: then.fact }) }
   }
 
   const addressed = (words: string[] | undefined): Answer<string[] | undefined> => {
@@ -265,10 +287,11 @@ export const messagingDesk = (deps: DeskDeps) => {
     return ws
   }
 
-  const messageAnswer = (got: Answer<{ fact: Fact; state: State }>) => {
+  const messageAnswer = (got: Answer<{ fact: Fact; state: State; then?: Fact }>) => {
     if (isError(got)) return got
     const all = cards()
-    return { t: 'written' as const, n: got.fact.n, reached: got.state.msgs.get(got.fact.n)!.reached.map((w) => partyOf(w, all)) }
+    const followed = got.then?.t === 'follow' ? { followed: got.then.on } : {}
+    return { t: 'written' as const, n: got.fact.n, reached: got.state.msgs.get(got.fact.n)!.reached.map((w) => partyOf(w, all)), ...followed }
   }
   const factAnswer = (got: Answer<{ fact: Fact; state: State }>) => (isError(got) ? got : { t: 'written' as const, n: got.fact.n })
   const followAnswer = (got: Answer<{ fact: Fact; state: State }>) => {
@@ -284,15 +307,19 @@ export const messagingDesk = (deps: DeskDeps) => {
       factAnswer(await written(caller, (_, a) => ({ t: 'describe', ...a, channel, name, about }))),
     'messaging/post': async ({ home, to, ...carried }: RouteInput['messaging/post'], caller: Caller) =>
       messageAnswer(
-        await written(caller, (state, a) => {
-          const at = homeNamed(state, home)
-          if (isError(at)) return at
-          const ws = addressed(to)
-          if (isError(ws)) return ws
-          const file = at.startsWith('doc:') && (home.startsWith('/') || home.startsWith('~')) ? home : undefined
-          const post: Draft<PostFact> = { t: 'post', ...a, home: at, ...carried, ...(ws && { to: ws }), ...(file && { file }), ...viaOf(caller) }
-          return a.w === USER && isWorkerInbox(at) && !home.startsWith('inbox:') ? userDirect(post) : post
-        }),
+        await written(
+          caller,
+          (state, a) => {
+            const at = homeNamed(state, home)
+            if (isError(at)) return at
+            const ws = addressed(to)
+            if (isError(ws)) return ws
+            const file = at.startsWith('doc:') && (home.startsWith('/') || home.startsWith('~')) ? home : undefined
+            const post: Draft<PostFact> = { t: 'post', ...a, home: at, ...carried, ...(ws && { to: ws }), ...(file && { file }), ...viaOf(caller) }
+            return a.w === USER && isWorkerInbox(at) && !home.startsWith('inbox:') ? userDirect(post) : post
+          },
+          (fact) => (fact.t === 'post' ? openerFollow(fact) : undefined),
+        ),
       ),
     'messaging/reply': async ({ re, to, ...carried }: RouteInput['messaging/reply'], caller: Caller) =>
       messageAnswer(
