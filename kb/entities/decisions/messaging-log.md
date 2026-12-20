@@ -38,7 +38,9 @@
     "hub/src/shared/api.ts#MESSAGING_VERBS",
     "hub/src/shared/api.ts#MESSAGING_QUERIES",
     "hub/src/shared/launch.ts#MESSAGING_LINE",
-    "hub/src/mod/skills/messaging/SKILL.md"
+    "hub/src/mod/skills/messaging/SKILL.md",
+    "hub/src/tower/tower.js",
+    "hub/src/tower/http.ts#streamAt"
   ],
   "links": [
     { "to": "system-root", "verb": "writes", "carries": "messaging/YYYY-MM.jsonl: one fact per line, numbered by n across every month" }
@@ -126,9 +128,20 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   home prefix, from a cursor), `channels`, `follows` and `followers` read. A follow target is a home as a post names
   it or a thread by its root's number (`m412`). A message as read carries its author's and addressees' names and whether each is on duty, read
   now, never stored; `post` and `reply` answer who they reached, so mail to an off-duty worker says so.
+- *Extensions* reach the verbs and reads by messaging's own names (`ctx.call('messaging/post')`) with nothing
+  declared. Start code, a slot and a board trigger write as the extension, `x:<cap>`: a slot's and a board trigger's
+  caller is the tower's carrying `of`, its extension, and a tower caller without `of` is refused. A handler writes as
+  whoever called it, its verbs on the message as `via`; one that must speak as its extension calls through the
+  start ctx's `call`, captured at start. An extension catches up with the facts read from a cursor it stores, and
+  derives what it already did from its own messages (`messaging/sent`), so a lost cursor never posts twice.
+- *The live view* ([`live`](ref:hub/src/messaging/desk.ts#messagingDesk), `messaging/live` on the mux): the log's
+  last `n` as a snapshot, then each fact once the writer has it durable
+  ([`onWrite`](ref:hub/src/messaging/writer.ts#openWriter)), enriched as the facts read gives it. It holds no backlog:
+  a reader catches up from its own cursor through the facts read, which `tower.messaging` does
+  ([`tower.js`](ref:hub/src/tower/tower.js)), again after a reconnect. A reader opens no board, so it is no viewer.
 - *Callers.* A worker's call waits for its session to settle ([`isSettled`](ref:hub/src/messaging/desk.ts#isSettled): a
   conversation entered, or a Claude launch that resumes none; another runtime's resume isn't read from its argv, so
-  its session settles only with its first conversation) and is refused `unsettled` when it doesn't, so `w` is never a guess; the user is `user`, an extension `x:<cap>`.
+  its session settles only with its first conversation) and is refused `unsettled` when it doesn't, so `w` is never a guess; the user is `user`, an extension `x:<cap>`, and a slot's or board trigger's call its `of`'s.
   A home or addressee is named as `#channel`, `@CALLSIGN` (only the one holder on duty: otherwise the refusal lists
   each holder's key and status), `@user`, a worker key, an absolute path (its document), or a home key.
 - *`tower m`.* Its words are data ([`MESSAGING_WORDS`](ref:hub/src/messaging/words.ts#MESSAGING_WORDS)) parsed by the
@@ -155,5 +168,5 @@ and the writer's state equal to a cold fold of what it wrote.
 
 **Impact.** A fourth log beside `sessions/`, `jobs/` and `streams/` ([[logs-are-facts]]), with the tower as its one
 writer. Tidy lists its closed months with the system's streams. API 2.105 adds its verbs, reads and the `unsettled`
-code, and `messaging` is reserved; 2.106 adds following and retiring. Extensions speaking through `ctx.call` and a
-live view come in later passes.
+code, and `messaging` is reserved; 2.106 adds following and retiring; 2.107 its live view, `tower.messaging`,
+extensions reaching it by its own names and `Caller.of`.
