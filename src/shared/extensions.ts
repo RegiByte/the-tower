@@ -60,6 +60,7 @@ export const RESERVED = [
   ...['ask', 'asks', 'adds', 'subject', 'subjects', 'command', 'commands'],
   ...['runtime', 'runtimes', 'claude', 'codex', 'opencode'],
   ...['item', 'card', 'floor', 'conversation'],
+  ...['messaging'],
 ] as const
 
 /**

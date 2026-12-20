@@ -146,7 +146,7 @@ import type { ExtensionsResource } from './extensions.ts'
 import type { PublisherResource } from './publisher.ts'
 import type { ScreensResource } from './screens.ts'
 import { clientModule, CORE_VIEWS_DIR, FRAME_KEYS, FRAME_PICKS, hashedUrl, importMap, moduleGraph, moduleScripts, servedModule, towerClient, unhashedUrl, withImportMap, withPreloads } from './served.ts'
-import type { ConfigResource, SystemResource } from './spine.ts'
+import type { ConfigResource, MessagingResource, SystemResource } from './spine.ts'
 
 /**
  * The bytes a `Range` header asks of a body this long: one range, inclusive, or `unsatisfiable` when it starts past
@@ -194,12 +194,13 @@ type Deps = {
   'core:dispatch': DispatchResource
   'core:extensions': ExtensionsResource
   'core:screens': ScreensResource
+  'core:messaging': MessagingResource
 }
 
 /** The server on the config's port as it is at start: it serves there until it is halted. */
 export const httpServer = defineResource({
-  dependencies: ['core:config', 'core:system', 'core:publisher', 'core:dispatch', 'core:extensions', 'core:screens'],
-  start: async ({ 'core:config': { paths, read: readConfig, port: configPort, served: servedNow }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, archivedCards, streamBoard, streamChanges }, 'core:dispatch': dispatch, 'core:extensions': extensions, 'core:screens': mirrors }: Deps) => {
+  dependencies: ['core:config', 'core:system', 'core:publisher', 'core:dispatch', 'core:extensions', 'core:screens', 'core:messaging'],
+  start: async ({ 'core:config': { paths, read: readConfig, port: configPort, served: servedNow }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, archivedCards, streamBoard, streamChanges }, 'core:dispatch': dispatch, 'core:extensions': extensions, 'core:screens': mirrors, 'core:messaging': messaging }: Deps) => {
     const PORT = configPort()
 
     const STATIC: Record<string, [file: string, type: string]> = {
@@ -1284,6 +1285,12 @@ export const httpServer = defineResource({
         read: "GET /board/changes is SSE: its first event is /board's envelope with the whole `board`, and so is any event that starts the chain again (after the tower could not build a board, or once a client that fell behind has caught up); every other is `{v, served, change}`, the board before it with `change` applied, its shape in src/shared/board-patch.ts. Takes /board's `viewer` and `renderer`.",
       }, { path: /^\/board\/changes$/, serve: ({ req, res, search }) => boardStream(req, res, search, streamChanges) }),
       apiRead('board/summary', { path: /^\/board\/summary$/, answer: ({ query }) => summaryRead(query) }),
+      apiRead('messaging/pending', { path: /^\/messaging\/pending$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/pending'](query, caller)) }),
+      apiRead('messaging/sent', { path: /^\/messaging\/sent$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/sent'](query, caller)) }),
+      apiRead('messaging/thread/<m>', { path: /^\/messaging\/thread\/(?<m>m?\d+)$/, answer: async ({ params, query }) => json(await messaging.reads['messaging/thread/<m>'](params.m!, query)) }),
+      apiRead('messaging/history', { path: /^\/messaging\/history$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/history'](query, caller)) }),
+      apiRead('messaging/facts', { path: /^\/messaging\/facts$/, answer: ({ query }) => json(messaging.reads['messaging/facts'](query)) }),
+      apiRead('messaging/channels', { path: /^\/messaging\/channels$/, answer: () => json(messaging.reads['messaging/channels']()) }),
       streamRead({ description: 'The screen, terminal, shell, job and version streams on one connection; POST /mux/watch {mux, key, path} adds one, /mux/unwatch {mux, key} drops it.' }, { path: /^\/mux$/, serve: ({ req, res }) => openMux(req, res) }),
       plain('schema', { path: /^\/schema$/, serve: ({ res }): void => void res.writeHead(200, { 'content-type': 'application/json' }).end(apiSchema()) }),
       apiRead('origins', { path: /^\/origins$/, answer: () => origins() }),
@@ -1518,6 +1525,8 @@ export const httpServer = defineResource({
         resolve()
       })
     })
+    /** Messaging's one writer opens only now: a second tower on the same root never holds the port. */
+    messaging.open()
 
     /** Every connection closed, and its streams stopped with it. */
     const stop = async () => {

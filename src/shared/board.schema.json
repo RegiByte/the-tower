@@ -4646,7 +4646,8 @@
         "no_option",
         "not_offered",
         "mismatch",
-        "not_attached"
+        "not_attached",
+        "unsettled"
       ]
     }
   }

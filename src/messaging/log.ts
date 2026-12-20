@@ -7,7 +7,7 @@ import path from 'node:path'
 import { wholeLinesLength } from '../shared/log-file.ts'
 import { ARCHIVED, isArchived, logBytes } from '../tail.ts'
 import { parseFact, printFact, type Fact } from './facts.ts'
-import type { Line } from './fold.ts'
+import { monthsAfter, type Line, type State } from './fold.ts'
 
 const MONTH_FILE = /^(\d{4}-\d{2})\.jsonl(\.gz)?$/
 
@@ -57,6 +57,23 @@ export const readLines = (dir: string): Line[] => {
     }
   }
   return lines
+}
+
+/** The facts after `after`, in order, at most `limit`: read from the month that holds the first of them on. */
+export const factsAfter = (dir: string, state: State, after: number, limit: number): Fact[] => {
+  const facts: Fact[] = []
+  for (const month of monthsAfter(state, after)) {
+    const plain = plainFile(dir, month)
+    const bytes = logBytes(existsSync(plain) ? plain : `${plain}${ARCHIVED}`)
+    for (let offset = 0; offset < bytes.length && facts.length < limit; ) {
+      const end = bytes.indexOf(0x0a, offset)
+      const fact = parseFact(bytes.subarray(offset, end).toString('utf8'))
+      if (fact.n > after && fact.n <= state.last) facts.push(fact)
+      offset = end + 1
+    }
+    if (facts.length >= limit) break
+  }
+  return facts
 }
 
 /** The latest month's unfinished last line cut away: a write that never returned published nothing. */

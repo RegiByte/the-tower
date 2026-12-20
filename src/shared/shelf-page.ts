@@ -22,6 +22,7 @@ import type { Config, Renderer } from './model.ts'
 import type { Prefs } from './prefs.ts'
 import type { ShellStream } from './terms.ts'
 import type { Job } from '../bridge/jobs.ts'
+import type { MessagingReads } from '../messaging/reads.ts'
 import type { Subject } from './subjects.ts'
 import type { Location } from './views.ts'
 
@@ -32,7 +33,7 @@ export type SchemeChoice = '' | 'light' | 'dark'
  * GET `/<path>`: reads, JSON as data and anything else as text (`tower.text` reads any of them as text, `tower.blob` as
  * a Blob of its type).
  */
-export type Reads = {
+export type Reads = MessagingReads & {
   'conversations/<id>': Brief[]
   /** One saved conversation of the session as `conversations/<id>` lists it, with every one of its turns: those of the sessions it resumed first. @since 1.133 */
   'conversations/<id>/<conversation>': Brief

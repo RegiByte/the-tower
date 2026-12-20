@@ -2158,3 +2158,33 @@ test("server: resume recuts a worktree that was removed with its landed branch f
   const quiet = await command('resume', { id: sessions.quiet, conversation: 'c-quiet', prompt: '' })
   assert.deepEqual((await argvOf(quiet.id)).slice(-4), ['--resume', 'c-quiet', '--', `${note('moth-5')}\n\nMake no changes now: answer briefly that you've read this, then wait for the next message.`])
 })
+
+test("server: messaging posts at a channel and an inbox, a worker's reply clears what it answers with its ack, and the reads say who still has what", async () => {
+  const asWorker = { 'tower-session': SESSION, 'tower-client': 'cli' }
+  const channel = await command('messaging/channel', { name: 'releases', about: 'Release plans and holds.' })
+  assert.equal(errorCode(await post('messaging/channel', { name: 'releases', about: 'again' })), 'refused')
+  const hold = await command('messaging/post', { home: '#releases', text: 'Hold the release.', to: [SESSION] })
+  assert.deepEqual(hold.reached.map((p) => p.w), [SESSION])
+  const ask = JSON.parse((await post('messaging/post', { home: '@user', text: 'Can it ship?' }, asWorker)).body)
+  assert.equal(ask.t, 'written')
+
+  const pendingOf = async (headers: http.OutgoingHttpHeaders = {}) => JSON.parse((await request('/messaging/pending', { headers })).body).messages.map((m: { n: number; reasons: string[] }) => [m.n, m.reasons])
+  assert.deepEqual(await pendingOf(asWorker), [[hold.n, ['to']]])
+  assert.deepEqual(await pendingOf(), [[ask.n, ['inbox']]])
+
+  const answer = JSON.parse((await post('messaging/reply', { re: hold.n, text: 'Holding.', ack: [hold.n] }, asWorker)).body)
+  assert.equal(answer.t, 'written')
+  assert.deepEqual(await pendingOf(asWorker), [])
+  assert.equal(JSON.parse((await post('messaging/ack', { ids: [hold.n] }, asWorker)).body).t, 'written', 'an ack of what is already cleared is no error')
+  assert.equal(errorCode(await post('messaging/ack', { ids: [ask.n] }, asWorker)), 'refused', 'a worker acks only what reached it')
+  assert.equal(errorCode(await post('messaging/reply', { re: 9999, text: 'Yes.' })), 'not_found')
+
+  const thread = JSON.parse((await get(`/messaging/thread/m${hold.n}`)).body)
+  assert.deepEqual([thread.root, thread.messages.map((m: { n: number }) => m.n), thread.reach.pending], [hold.n, [hold.n, answer.n], []])
+  const history = JSON.parse((await get(`/messaging/history?home=${encodeURIComponent('#releases')}`)).body)
+  assert.deepEqual([history.home, history.messages.map((m: { text: string }) => m.text)], [`channel:${channel.n}`, ['Hold the release.', 'Holding.']])
+  const facts = JSON.parse((await get(`/messaging/facts?after=0&home=${encodeURIComponent('inbox:')}`)).body)
+  assert.deepEqual(facts.facts.map((f: { n: number; home: string }) => [f.n, f.home]), [[ask.n, 'inbox:user']])
+  assert.deepEqual(JSON.parse((await get('/messaging/channels')).body).channels.map((c: { name: string }) => c.name), ['releases'])
+  assert.equal(errorCode(await get('/messaging/thread/9999')), 'not_found')
+})
