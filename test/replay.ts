@@ -34,3 +34,17 @@ export const timeline = ({ header, events }: { header: SessionLog['header']; eve
   }, initialFacts(header))
   return steps
 }
+
+/** Each main-loop turn that ended aborted, at its second, with who its facts say stopped it (`unknown` when none). */
+export const stopsTimeline = ({ header, events }: SessionLog): [number, string][] => {
+  const stops: [number, string][] = []
+  const normalize = normalizerOf(header)
+  const step = factsAfter(header)
+  events.reduce((facts, event) => {
+    const next = step(facts, event)
+    const aborted = normalize(event).some((e) => e[1] === 'e' && e[2].t === 'turn.ended' && e[2].agent === undefined && e[2].reason === 'aborted')
+    if (aborted) stops.push([event[0], next.stoppedBy ?? 'unknown'])
+    return next
+  }, initialFacts(header))
+  return stops
+}

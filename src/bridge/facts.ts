@@ -138,6 +138,12 @@ export type Facts = {
   /** When the main loop last stopped, in seconds since the session's start, until its next turn starts. */
   stoppedAt?: number
   /**
+   * Who stopped the main loop's last turn that ended `aborted`, until its next turn starts: `user` where its runtime
+   * said its interrupt key did and no call it was asking permission about was in flight, since a key that denies a
+   * permission ends the turn alike (Codex). Absent, it is not known.
+   */
+  stoppedBy?: 'user'
+  /**
    * Each prompt submitted, at its time (epoch ms), by who it came from (`composer` is the user, `peer` another worker,
    * `hand-back` a subagent). A worker typing through the tower types in the composer: its prompt is `peer`.
    */
@@ -459,6 +465,16 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, 
   }
 }
 
+/** Who stopped the main loop's last turn (`Facts.stoppedBy`), read in the state before the event. */
+const stoppedByAfter = (stoppedBy: Facts['stoppedBy'], state: SessionState, event: NormalEvent): Facts['stoppedBy'] => {
+  if (event[1] !== 'e') return stoppedBy
+  const happening = event[2]
+  if (happening.t === 'turn.started' && happening.agent === undefined) return undefined
+  if (happening.t !== 'turn.ended' || happening.agent !== undefined || happening.reason !== 'aborted') return stoppedBy
+  const asking = state.calls?.some((c) => c.reviewed && c.agent === undefined)
+  return happening.by === 'user' && !asking ? 'user' : undefined
+}
+
 /** The main loop's current turn has called a tool or stepped: an Esc now leaves its prompt out of the composer. */
 const streamed = (startedAt: number, { tool, steppedAt, turnStartedAt }: Facts) =>
   tool !== undefined || (steppedAt !== undefined && turnStartedAt !== undefined && steppedAt >= startedAt + turnStartedAt * 1000)
@@ -487,7 +503,8 @@ const stepAfter = (reading: Reading, facts: Facts, event: NormalEvent): Facts =>
   if (event[1] === 'x') return { ...next, hostStopped: event[2].hostStopped, exitCode: event[2].exitCode, signal: event[2].signal, exitedFrom: facts.state.status }
   if (event[1] !== 'e') return next
   if (event[2].t === LET_GO) return { ...next, letGoAt: event[0] }
-  return happeningFacts({ ...next, heardAt: event[0] }, event[0], reading, event[2])
+  const stoppedBy = stoppedByAfter(facts.stoppedBy, facts.state, event)
+  return happeningFacts({ ...next, heardAt: event[0], ...(stoppedBy !== facts.stoppedBy && { stoppedBy }) }, event[0], reading, event[2])
 }
 
 const isLetGo = (event: LogEvent) => isTowerFact(event, LET_GO)

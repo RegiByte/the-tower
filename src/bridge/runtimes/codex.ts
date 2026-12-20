@@ -140,7 +140,7 @@ const happeningsOf = (hook: ModEvent): Happening[] => {
     case 'Stop':
       return [{ t: 'turn.ended', reason: 'ok', ...(hook.last_assistant_message ? { answer: String(hook.last_assistant_message) } : {}) }, { t: 'turn.stopped', wakes: false }]
     case 'Interrupt':
-      return [{ t: 'turn.ended', reason: 'aborted' }]
+      return [{ t: 'turn.ended', reason: 'aborted', by: 'user' }]
     case 'PreCompact':
       return [{ t: 'compaction.started', trigger: hook.trigger === 'manual' ? 'manual' : 'auto' }]
     case 'PostCompact':

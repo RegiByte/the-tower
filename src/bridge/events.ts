@@ -52,7 +52,12 @@ export type Neutral =
   | { t: 'turn.step'; agent?: string; model: string; effort?: string; answer?: string; stopReason?: string; tokens?: Tokens }
   /** The text a step said, for a runtime that logs it apart from the step: the last one before a turn ends is its answer. */
   | { t: 'said'; agent?: string; text: string }
-  | { t: 'turn.ended'; agent?: string; reason: string; answer?: string }
+  /**
+   * `by`: who stopped a turn that ended `aborted`, where the runtime's own event says it: `user`, its interrupt key.
+   * Absent, it is not known, and never taken for the user. Codex raises the same event when the key denies a
+   * permission, which the facts fold reads by the calls in flight (`stoppedBy`).
+   */
+  | { t: 'turn.ended'; agent?: string; reason: string; answer?: string; by?: 'user' }
   /** The model's request failed and is tried again at `at` (epoch ms): an outage or a provider's limit. */
   | { t: 'turn.retrying'; agent?: string; at: number }
   /**
