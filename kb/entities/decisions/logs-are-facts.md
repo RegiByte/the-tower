@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-09-30",
   "reviewed": "2026-12-20",
-  "refs": ["hub/src/shared/model.ts#LogEvent", "hub/src/bridge/facts.ts#factsOf", "hub/src/bridge/chains.ts#resumes", "hub/src/host/session.ts#hookFact", "hub/src/bridge/status.ts#statusOf"]
+  "refs": ["hub/src/shared/model.ts#LogEvent", "hub/src/messaging/writer.ts#openWriter", "hub/src/bridge/facts.ts#factsOf", "hub/src/bridge/chains.ts#resumes", "hub/src/host/session.ts#hookFact", "hub/src/bridge/status.ts#statusOf"]
 }
 ---
 **Context.** Renderers come and go, and what a renderer wants to show keeps changing (status, waiting on
@@ -22,7 +22,9 @@ derived from Claude's `session_id` in the hooks, never written down. The rule:
 - **One writer per log.** The host writes the session logs (`sessions/`) and stays the single writer of everything
   about a session; the jobs daemon writes the jobs log (`jobs/`), what happened to each command it runs, since a job's
   end must be written by what outlives the tower ([[jobs-own-daemon]]); the tower writes the logs of what it observes
-  that belong to no session, and each project's (`streams/`, [[probes]], [[policies]]). A stream is a log.
+  that belong to no session, and each project's (`streams/`, [[probes]], [[policies]]), and the messaging log
+  (`messaging/`): what it did for each caller who posted, followed or acknowledged, which it alone checks and appends
+  ([[messaging-log]]). A stream is a log.
 - **A fact is what happened, not a copy.** The host appends a hook as [`hookFact`](ref:hub/src/host/session.ts#hookFact)
   of its body: `PostToolUse` without its `tool_response`, everything else as posted. The event stays, with its
   `tool_name`, `tool_input` and `tool_use_id` (the bridge reads it only as a `working` signal,

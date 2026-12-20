@@ -1,12 +1,12 @@
 ---
 {
   "type": "decision",
-  "name": "The tower is a directory for its agents, not a transport",
-  "summary": "Every worker the tower runs can learn who it is and who else is on duty, on every floor, through a tower command the mod puts on its PATH; a Claude worker reaches another through Claude Code's own session messaging, by the peer name the board joins onto each card.",
+  "name": "The tower is a directory for its agents, and carries their messages",
+  "summary": "Every worker the tower runs can learn who it is and who else is on duty, on every floor, through a tower command the mod puts on its PATH; a Claude worker reaches a live peer through Claude Code's own session messaging, by the peer name the board joins onto each card, and the tower carries messages of its own that outlive sessions and restarts, addressed to workers, in its messaging log.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-19",
+  "reviewed": "2026-12-20",
   "refs": ["hub/src/cli-verbs.ts#CLI_VERBS", "hub/src/directory.ts#cardAt", "hub/src/directory.ts#cardFacts", "hub/src/shared/crews.ts#workerAt", "hub/src/shared/crews.ts#holdersOf", "hub/src/mod/bin/tower", "hub/src/mod/skills/handbook/SKILL.md", "hub/src/bridge/resources.ts#sessionClaudes", "hub/src/bridge/resources.ts#registrationFile", "hub/src/machine.ts#peersIn", "hub/src/bridge/board.ts#board", "hub/src/shared/launches.ts#resumeRequest", "hub/src/bridge/chains.ts#resumeName", "hub/src/shared/callsign.ts#callsigns", "hub/src/shared/launches.ts#spawnRequest", "hub/src/shared/spawn-form.ts#spawnCall"]
 }
 ---
@@ -58,15 +58,19 @@ name belongs to which callsign, floor or task.
 - An opencode worker has no peer: opencode carries no messages between sessions, so its board runtime lists `peers`
   in `absent`, and its brief, which the tower's opencode plugin adds to every request, tells it to say what another
   worker needs in its answer for the user or its hirer to pass on.
-- A peer message is Claude Code's, visible in both sessions. Workers hold every verb of the renderer API
-  ([[agents-have-every-capability]]).
+- A peer message is Claude Code's, visible in both sessions, and reaches only a Claude running now. Workers hold
+  every verb of the renderer API ([[agents-have-every-capability]]).
+- The tower also carries messages of its own ([[messaging-log]]): addressed to a worker by its key, so they reach it
+  across resumes, kept in a log of its own and read back after any restart, with who still owes an answer folded
+  from it. A worker of any runtime, the user and an extension post and read them alike.
 
 **Alternatives considered.**
 - *The join only, without `--name`.* Every worker would answer to two names forever.
 - *The command folds the logs itself, like `tower ls`.* Every log read per call, and a second reader beside the
   renderer API.
-- *A transport of the tower's own (a mailbox in collections).* Claude Code already delivers messages,
-  and peer messages stay Claude's.
+- *A mailbox in collections.* Items are files kept for later, not facts in order: no single writer to check an
+  acknowledgment against, no order to read who still has what. The tower's own messages are a log ([[messaging-log]]);
+  Claude Code's peer messages stay Claude's.
 - *The skill alone, no brief.* A skill loads when Claude judges it relevant, and Claude's own messaging tools match
   "reach out" first.
 

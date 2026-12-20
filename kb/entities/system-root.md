@@ -2,9 +2,9 @@
 {
   "type": "store",
   "name": "System root",
-  "summary": "The directory holding config.json (intent), the logs (facts: sessions/<id>.jsonl by the host, jobs/ by the jobs daemon, streams/ by the tower) and collections/ (files kept for later): the only stored state of the system.",
+  "summary": "The directory holding config.json (intent), the logs (facts: sessions/<id>.jsonl by the host, jobs/ by the jobs daemon, streams/ and messaging/ by the tower) and collections/ (files kept for later): the only stored state of the system.",
   "in": "tower",
-  "reviewed": "2026-12-19",
+  "reviewed": "2026-12-20",
   "refs": ["hub/src/shared/paths.ts#systemPaths", "hub/src/shared/paths.ts#systemStreamsPath", "hub/src/checkpoints.ts#foldLog", "hub/src/shared/model.ts#Config", "hub/src/shared/model.ts#LogEvent", "hub/src/collections.ts", "hub/src/shared/paths.ts#configPath"]
 }
 ---
@@ -26,6 +26,8 @@
   Logs like the session logs, not a fourth kind of state ([[logs-are-facts]]).
 - `jobs/YYYY-MM.jsonl`: the jobs log, in the streams' format (stream `jobs`), written only by the [[jobs-daemon]]:
   each job's `started`, `cancelled` and `ended`, never its output or env ([[jobs-own-daemon]]).
+- `messaging/YYYY-MM.jsonl`: the messaging log, one fact per line numbered by `n` across every month, written only by
+  the tower ([[messaging-log]]).
 - `collections/<project>/<collection>/<item>`: each project's [[collections]], and under `_tower/` the tower-wide
   ones (never a floor id), any format, written by the tower
   ([`src/collections.ts`](ref:hub/src/collections.ts)), by sessions or by hand. Dot files are staging files, never
