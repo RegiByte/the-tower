@@ -30,7 +30,7 @@ import { apiError, isApiError, ITEM_EXT, refusal, ROUTES, VERBS, type ApiError, 
 import { callsignRefused, freshId, nameIn, typedCallsign } from '../shared/callsign.ts'
 import { callOf, can, hireRefusal, workerNamed } from '../shared/cards.ts'
 import { uploadRefusal } from '../shared/uploads.ts'
-import { hostSpawn, newSessionId, restoredPrompt, worktreeBrief, type HostStart, type Launch, type Place, type SpawnLaunch } from '../shared/launch.ts'
+import { hostSpawn, newSessionId, restoredPrompt, TOWER_URL, worktreeBrief, type HostStart, type Launch, type Place, type SpawnLaunch } from '../shared/launch.ts'
 import { resumeRequest, skillLinks, skillPrompt, spawnRequest } from '../shared/launches.ts'
 import { skillId, type Skill, type SkillCall } from '../shared/skills.ts'
 import { codexModelsFact } from '../codex.ts'
@@ -55,6 +55,7 @@ import {
   RUNTIMES,
   sessionCommand,
   sessionDirs,
+  towerUrl,
   worktreeName,
   worktreePath,
   worktreesConfig,
@@ -206,9 +207,10 @@ export const dispatch = defineResource({
       const refused = hostRefused('start a session')
       if (refused) return refused
       if (s.runtime === 'opencode') await sweepOpencodeStates(paths)
-      const command = sessionCommand(readConfig(), s.runtime, s.command)
+      const config = readConfig()
+      const command = sessionCommand(config, s.runtime, s.command)
       const facts = s.runtime === 'codex' ? [...s.facts, ...(await codexModels(command))] : s.facts
-      return host(hostSpawn({ ...s, facts }, command))
+      return host(hostSpawn({ ...s, facts, env: { ...s.env, [TOWER_URL]: towerUrl(config) } }, command))
     }
 
     /**

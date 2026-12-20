@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { factsOf, NOTICED, WAKE } from '../src/bridge/facts.ts'
+import type { LogEvent, SessionLog } from '../src/shared/model.ts'
+import { noticeOf, wakeDue, type Wakeable } from '../src/messaging/wakes.ts'
+import { fixture, stopsTimeline } from './replay.ts'
+
+/** Each wake or notice the log holds, with the session's facts just before it and just after. */
+const around = (log: SessionLog, name: string) =>
+  log.events.flatMap((event, i) => {
+    const e = event as LogEvent
+    if (e[1] !== 'h' || e[2].hook_event_name !== name) return []
+    return [{ at: e[0], fact: e[2], before: factsOf({ ...log, events: log.events.slice(0, i) }), after: factsOf({ ...log, events: log.events.slice(0, i + 1) }) }]
+  })
+
+test('wakes: a wake and its notice fold beside the runtime, so neither moves when the session was last heard', () => {
+  for (const name of ['claude-wake', 'opencode-wake']) {
+    const log = fixture(name)
+    const seen = [...around(log, WAKE), ...around(log, NOTICED)]
+    assert.equal(seen.length, name === 'claude-wake' ? 10 : 8)
+    for (const { before, after } of seen) assert.equal(after.heardAt, before.heardAt)
+    const facts = factsOf(log)
+    assert.deepEqual([facts.wokeThrough, facts.noticedThrough], name === 'claude-wake' ? [16, 16] : [14, 14])
+  }
+})
+
+test("wakes: a wake is the session's notice until its runtime takes or refuses it", () => {
+  const log = fixture('opencode-wake')
+  assert.deepEqual(around(log, WAKE).map(({ after }) => noticeOf(after)?.through), [8, 10, 12, 14])
+  assert.deepEqual(around(log, NOTICED).map(({ after }) => noticeOf(after)), [undefined, undefined, undefined, undefined])
+})
+
+test("wakes: the tower's notice is never the user's prompt, and leaves a draft held in the composer", () => {
+  // Claude raises no prompt for a mod's own submission: its five prompts are the ones typed.
+  assert.deepEqual(factsOf(fixture('claude-wake')).prompts.map(([, origin]) => origin), ['composer', 'composer', 'composer', 'composer', 'composer'])
+  assert.deepEqual(factsOf(fixture('opencode-wake')).prompts.map(([, origin]) => origin), [
+    'composer', 'plugin', 'composer', 'plugin', 'plugin', 'composer', 'composer', 'plugin', 'composer',
+  ])
+  for (const name of ['claude-wake', 'opencode-wake']) {
+    const drafted = around(fixture(name), NOTICED).filter(({ before }) => before.heldSince !== undefined)
+    assert.equal(drafted.length, 1)
+    assert.equal(drafted[0].after.heldSince, drafted[0].before.heldSince)
+  }
+})
+
+test('wakes: a stop is the user\'s unless a worker typed keys into the turn; Claude refuses a notice after either, and the mod logs why', () => {
+  const log = fixture('claude-wake')
+  assert.deepEqual(stopsTimeline(log), [[330.22, 'user'], [383.18, 'user'], [810.589, 'unknown']])
+  assert.deepEqual(
+    around(log, NOTICED).flatMap(({ at, fact }) => (fact.drop ? [[at, fact.drop]] : [])),
+    [
+      [383.16, 'the prompt was removed from the queue before it ran'],
+      [815.592, 'the session was stopped and nobody has sent input since'],
+    ],
+  )
+})
+
+test('wakes: a worker is woken for mail newer than every wake of its lineage, one wake at a time, never after the user stopped it or while it asks', () => {
+  const idle: Wakeable = { session: 's2', w: 's1', runtime: 'claude', status: 'idle', outstanding: false, covered: 4 }
+  assert.equal(wakeDue(idle, 5), 5)
+  assert.equal(wakeDue({ ...idle, status: 'working' }, 5), 5)
+  assert.equal(wakeDue({ ...idle, runtime: 'opencode' }, 5), 5)
+  assert.equal(wakeDue(idle, 4), undefined)
+  assert.equal(wakeDue({ ...idle, outstanding: true }, 5), undefined)
+  assert.equal(wakeDue({ ...idle, stoppedBy: 'user' }, 5), undefined)
+  assert.equal(wakeDue({ ...idle, status: 'needs_input' }, 5), undefined)
+  assert.equal(wakeDue({ ...idle, status: 'blocked' }, 5), undefined)
+  assert.equal(wakeDue({ ...idle, runtime: 'codex' }, 5), undefined)
+})

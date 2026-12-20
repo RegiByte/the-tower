@@ -28,6 +28,8 @@ export type MessagingReads = {
   'messaging/follows': { worker: Party; follows: { on: string; session: string }[] }
   /** The workers following a home or a thread. @since 2.106 */
   'messaging/followers': { on: string; followers: Party[] }
+  /** The calling session's notice while its latest wake is outstanding: the wake's `through` and the fixed text. @since 2.108 */
+  'messaging/notice': { notice?: { through: number; text: string } }
 }
 
 /**
