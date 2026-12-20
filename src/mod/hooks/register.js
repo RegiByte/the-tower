@@ -6,6 +6,11 @@
  * messages it summarizes, which hold the whole conversation).
  * What this mod derives is posted under `tower.*` (`tower.claude`: the release of Claude the session runs, as it starts). Each hook awaits its post, so events reach the log in the
  * order Claude raised them.
+ *
+ * It also takes the tower's wakes: from its session's start it asks the tower every `NOTICE_POLL_MS` for a notice of
+ * waiting messages (`GET /messaging/notice`, at the `TOWER_URL` the tower started it with), submits the notice's fixed
+ * text as its own prompt, which enters a running turn or starts one and leaves the composer alone, and posts
+ * `tower.noticed` once Claude took or refused it (decision `messaging-wakes`).
  */
 
 /**
@@ -14,8 +19,10 @@
  * results are Claude's, forwarded as they come.
  * @typedef {{
  *   env: { get(name: string): Promise<string | undefined> },
- *   http: { fetch(url: string, init: { method: string, socketPath?: string, headers: Record<string, string>, body: string }): Promise<{ ok: boolean, status: number }> },
+ *   http: { fetch(url: string, init: { method: string, socketPath?: string, headers: Record<string, string>, body?: string, timeoutMs?: number }): Promise<{ ok: boolean, status: number, text: string }> },
  *   session: { version(): Promise<object> },
+ *   clock: { every(ms: number, fn: () => void): unknown },
+ *   prompt: { submit(input: { text: string, wait?: boolean }): Promise<{ drop?: string }> },
  * }} Engine
  * @typedef {((e: any) => any) & { signal: AbortSignal }} Next
  * @typedef {(event: string, hook: ($: Engine, e: any, next: Next) => unknown) => void} On
@@ -28,6 +35,49 @@
  * @type {{ tool: string, tool_use_id: string, agentId: string | undefined }[]}
  */
 let abandoned = []
+
+/** How often the mod asks the tower whether its session has a notice to take. */
+const NOTICE_POLL_MS = 2000
+
+/** The mod asks for notices from the first `session.start` on: a later one (a resume, `/clear`) starts no second poll. */
+let polling = false
+
+/** A notice is being asked for or submitted: a tick meanwhile asks nothing, so one wake is never submitted twice. */
+let noticing = false
+
+/**
+ * The notice the tower has for this session, if any. A tower that can't be reached, or one older than the notice read,
+ * has none to give now: the next tick asks again.
+ * @param {Engine} $ @param {string} tower @returns {Promise<{ through: number, text: string } | undefined>}
+ */
+async function noticeOf($, tower) {
+  const session = await $.env.get('TOWER_SESSION_ID')
+  const response = await $.http.fetch(`${tower}/messaging/notice`, { method: 'GET', headers: { 'tower-session': String(session) }, timeoutMs: 5000 }).catch(() => undefined)
+  if (!response?.ok) return undefined
+  return JSON.parse(response.text).notice
+}
+
+/** @param {Engine} $ @param {string} tower */
+async function takeNotice($, tower) {
+  if (noticing) return
+  noticing = true
+  try {
+    const notice = await noticeOf($, tower)
+    if (!notice) return
+    const result = await $.prompt.submit({ text: notice.text, wait: false })
+    await forward($, 'tower.noticed', { through: notice.through, ...(result.drop !== undefined && { drop: result.drop }) })
+  } finally {
+    noticing = false
+  }
+}
+
+/** @param {Engine} $ */
+async function pollNotices($) {
+  const tower = await $.env.get('TOWER_URL')
+  if (polling || !tower) return
+  polling = true
+  $.clock.every(NOTICE_POLL_MS, () => void takeNotice($, tower))
+}
 
 /** @param {Engine} $ @param {string} name @param {object} data */
 async function forward($, name, data) {
@@ -48,6 +98,7 @@ export function register(on) {
     await forward($, 'session.start', e)
     const result = await next(e)
     await forward($, 'tower.claude', await $.session.version())
+    await pollNotices($)
     return result
   })
   on('session.end', async ($, e, next) => {
