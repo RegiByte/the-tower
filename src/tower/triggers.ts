@@ -11,8 +11,8 @@ import type { BoardTrigger, Caller, ExtensionProblem, TriggerCall } from '../sha
 import { frozen } from '../shared/frozen.ts'
 import { thrownWords } from '../shared/thrown.ts'
 
-/** Who a board trigger's calls are made for: the tower, at a board change. */
-export const BOARD_CALLER: Caller = { t: 'tower', id: 'board', via: 'loop', within: [] }
+/** Who a board trigger's calls are made for: the tower, at a board change, for the extension providing `of`. */
+export const boardCaller = (of: string): Caller => ({ t: 'tower', id: 'board', of, via: 'loop', within: [] })
 
 const LIMIT = 30
 const WINDOW_MS = 60_000
@@ -24,7 +24,7 @@ const isCall = (value: unknown): value is TriggerCall => typeof value === 'objec
 
 /**
  * A listener of the publisher's boards running `trigger`. `off`: the floors where its capability is off now. `call`: a
- * verb dispatched as `BOARD_CALLER`. `problem`: each failure, a throw, an answer off its shape, a refused call or a pause.
+ * verb dispatched as its extension's `boardCaller`. `problem`: each failure, a throw, an answer off its shape, a refused call or a pause.
  */
 export const runBoardTrigger = (
   trigger: BoardTrigger,

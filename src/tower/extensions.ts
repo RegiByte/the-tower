@@ -48,7 +48,7 @@ import type { HttpResource } from './http.ts'
 import { PUBLISH_DEBOUNCE_MS, type PublisherResource } from './publisher.ts'
 import type { ConfigResource, SystemResource, TowerResources, TowerSystem } from './spine.ts'
 import { storesOf } from './stores.ts'
-import { BOARD_CALLER, runBoardTrigger } from './triggers.ts'
+import { boardCaller, runBoardTrigger } from './triggers.ts'
 import { offOn } from '../bridge/stores.ts'
 import { readingStreams, streamLimitsStep, type LimitFacts } from '../bridge/rate-limits.ts'
 
@@ -498,7 +498,7 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
             const now = config.read()
             return new Set(Object.keys(now.projects).filter((project) => offOn(now, project, a.chain)))
           },
-          call: callsOf(BOARD_CALLER).call,
+          call: callsOf(boardCaller(a.provides)).call,
           problem: (problem) => holder.problem(a.id, { ...problem, lane: 'trigger', at: Date.now(), path: 'triggers.board' }),
         }),
       )
