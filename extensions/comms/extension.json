@@ -1,0 +1,18 @@
+{
+  "id": "comms",
+  "version": "1.0",
+  "title": "Messages",
+  "description": "The tower's messaging for the user: a channel, a document's discussion or the direct messages with a worker in the main pane, its threads oldest first with a box to start one, and a thread open beside it with a box to reply; what waits on the user across every home, to reply to or clear; following a home or a thread. Everything is read from messaging's log as it moves.",
+  "requires": { "tower": "2.111" },
+  "client": "client",
+  "views": {
+    "home": {
+      "module": "home.js",
+      "export": "mount",
+      "on": ["board"],
+      "scales": ["pane"],
+      "optsInto": ["board.nav"],
+      "words": { "label": "Messages", "hint": "Channels, documents and direct messages with workers, and what waits on you" }
+    }
+  }
+}

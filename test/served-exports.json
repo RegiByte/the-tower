@@ -534,6 +534,7 @@
       "adds.tidy",
       "bundled.autotidy",
       "bundled.chat",
+      "bundled.comms",
       "bundled.drafts",
       "bundled.exports",
       "bundled.floors",
