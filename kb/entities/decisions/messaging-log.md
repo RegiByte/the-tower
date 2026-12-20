@@ -114,7 +114,8 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   one is, so a live end and one read at the next start give the same fact. A host stop strands a worker with its
   follows; `messaging/retire` (`tower m retire <worker>`) ends them by hand with `end: user`, refused while the
   worker's latest session is live, since that session's own end will.
-- *What is never a fact:* pending, threads, follows as a list, seen, delivery, wakes. All are folded.
+- *What is never a fact:* pending, threads, follows as a list, seen, delivery, wakes. All are folded. A wake is a
+  fact of the woken worker's session log, not of this one ([[messaging-wakes]]).
 - *Served.* The [`messagingDesk`](ref:hub/src/messaging/desk.ts#messagingDesk) is the core resource
   [`core:messaging`](ref:hub/src/tower/spine.ts#messaging): closed until the [http server](ref:hub/src/tower/http.ts#httpServer)
   holds its port and opens it, the port being the writer's lock. Opening writes the retires the log lacks (the system

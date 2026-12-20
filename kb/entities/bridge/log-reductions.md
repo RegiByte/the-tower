@@ -66,7 +66,10 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   idle counts no turn, and a manual compaction opens no turn span. `stoppedBy` says who stopped the main
   loop's last turn that ended aborted, until its next turn starts ([`stoppedByAfter`](ref:hub/src/bridge/facts.ts#stoppedByAfter),
   [[runtime-normalizers]]): `user` only where the runtime's event said its interrupt key did and no call it asked
-  permission about (`reviewed`, Codex's `permission.review`) was in flight; absent, it is not known. `ran` notes the runtime showed it runs (output, or
+  permission about (`reviewed`, Codex's `permission.review`) was in flight, and no worker typed keys into the turn
+  (`tower.keys`, whose Esc the runtime can't tell from the user's); absent, it is not known. `tower.wake`, the tower's
+  wake of a worker for its messages, and `tower.noticed`, the mod's or plugin's word that its runtime took or refused
+  the notice, fold beside `tower.letGo` into `wokeThrough` and `noticedThrough`, never `heardAt` ([[messaging-wakes]]). `ran` notes the runtime showed it runs (output, or
   an event of its own, not a tower fact); a session that exited non-zero by itself before that gets the card's
   `startFailure`, naming the command and `tower doctor`, as a command that isn't installed does. While a session stands `failed`,
   the card's `failure` says why, clipped, and the failed turn's `error` in the Brief says it whole, for a runtime whose log
