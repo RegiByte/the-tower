@@ -6,7 +6,7 @@ import { current } from '../shared/status-words.ts'
 import { crewsOf } from '../shared/crews.ts'
 import { HOST_PROTOCOL, type HostLive } from '../shared/protocol.ts'
 import { CLAUDE_EFFORTS, CLAUDE_LABEL, CLAUDE_MODELS, CLAUDE_TESTED, releaseRange, type TestedRange } from '../shared/claude.ts'
-import { CODEX_LABEL, CODEX_TESTED } from '../shared/codex.ts'
+import { CODEX_LABEL, CODEX_TESTED, programOf } from '../shared/codex.ts'
 import { OPENCODE_LABEL, OPENCODE_TESTED } from '../shared/opencode.ts'
 import type { SessionHeader, SystemPaths } from '../shared/model.ts'
 import { shellActivity, type Shell } from '../shared/terms.ts'
@@ -612,7 +612,7 @@ const eventsLost = (label: string, error: string, live: boolean): string =>
   `The tower stopped hearing ${label}'s events (${error.split('\n')[0]}): its status stands where they stopped.${live ? ' Kill it and resume its conversation to hear it again.' : ''}`
 
 const startFailure = (header: SessionHeader, label: string, exitCode: number): string =>
-  `${header.argv[0]} exited with code ${exitCode} before ${label} started: is it installed, and does the config's argv name it? \`tower doctor\` checks.`
+  `${programOf(header)} exited with code ${exitCode} before ${label} started: is it installed, and does the config's argv name it? \`tower doctor\` checks.`
 
 /** A release of `runtime` outside its tested range; a runtime the tower doesn't know has none it is tested on to compare. */
 const untested = (runtime: string, release: string | undefined): boolean =>

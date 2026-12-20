@@ -16,7 +16,7 @@
     "hub/src/messaging/wakes.ts#WAKES_ON",
     "hub/src/messaging/wakes.ts#takesNotices",
     "hub/src/codex-session.ts#codexSession",
-    "hub/src/shared/launch-codex.ts#runsAppServer",
+    "hub/src/shared/codex.ts#runsAppServer",
     "hub/src/tower/wakes.ts#wakes",
     "hub/src/tower/spine.ts#tower",
     "hub/src/messaging/desk.ts#messagingDesk",
@@ -56,7 +56,7 @@ named in the worker's log before it lands ([[worker-prompts]]).
   path (the writer's `onWrite`), and each board.
   For each running worker whose session takes notices ([`takesNotices`](ref:hub/src/messaging/wakes.ts#takesNotices),
   read from its header: Claude and opencode, [`WAKES_ON`](ref:hub/src/messaging/wakes.ts#WAKES_ON), and a Codex that
-  [`runsAppServer`](ref:hub/src/shared/launch-codex.ts#runsAppServer)) it reads ([`wakeableOf`](ref:hub/src/messaging/wakes.ts#wakeableOf)) its last pending message
+  [`runsAppServer`](ref:hub/src/shared/codex.ts#runsAppServer)) it reads ([`wakeableOf`](ref:hub/src/messaging/wakes.ts#wakeableOf)) its last pending message
   ([`lastPending`](ref:hub/src/messaging/wakes.ts#lastPending)) against the largest `through` of a wake in any session
   of its lineage, and [`wakeDue`](ref:hub/src/messaging/wakes.ts#wakeDue) says whether it is due one: mail newer than
   every wake, no wake of its session outstanding, no stop of the user's holding (`userStopHolds`), and it not

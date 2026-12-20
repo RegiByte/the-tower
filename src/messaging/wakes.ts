@@ -7,7 +7,7 @@ import type { Card } from '../bridge/board.ts'
 import type { Facts, Session } from '../bridge/facts.ts'
 import type { Status } from '../bridge/status.ts'
 import { workerKeyOf } from '../shared/crews.ts'
-import { runsAppServer } from '../shared/launch-codex.ts'
+import { runsAppServer } from '../shared/codex.ts'
 import { runtimeOf, type SessionHeader } from '../shared/model.ts'
 import type { State } from './fold.ts'
 
