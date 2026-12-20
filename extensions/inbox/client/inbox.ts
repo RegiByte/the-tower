@@ -5,9 +5,9 @@
  */
 import type { Board, Card } from '/lib/board.js'
 import type { BoardAsk } from '/lib/extension.js'
-import { clearingInputOf, needsYou, type InboxItem } from '../inbox.ts'
+import { clearingInputOf, mailItemsOf, needsYou, withMail, type InboxItem, type Mail } from '../inbox.ts'
 
-export { needsYou, type InboxItem }
+export { mailItemsOf, needsYou, withMail, type InboxItem, type Mail }
 
 /** The extension's part of the board: every item but the extensions' asks. */
 export type BoardPart = { items: InboxItem[] }
@@ -18,7 +18,7 @@ export type CardPart = { unread: number }
 const offerOf = (ask: BoardAsk): InboxItem => ({ t: 'offer', key: ask.key, at: ask.since, subject: ask.subject })
 
 /**
- * The viewer's Inbox: what needs them first (the workers' asks and failures, the extensions' asks, stranded workers),
+ * The viewer's Inbox but their messages, which messaging keeps (`withMail` joins them): what needs them first (the workers' asks and failures, the extensions' asks, stranded workers),
  * then the news, newest first. Empty while the extension doesn't run. An extension's ask leaves by its own actions or
  * its `until`, so Done never holds one.
  */
@@ -40,5 +40,8 @@ export const seenCall = (card: Card) => ['inbox/seen', { session: card.id, turns
  */
 export const clearCall = (board: Board, news: InboxItem[]) => ['inbox/clear', clearingInputOf(board, news)] as const
 
-/** The call that marks `items` done: an answer marks its worker seen up to its turns. Never an extension's ask (`offer`). */
+/**
+ * The call that marks `items` done: an answer marks its worker seen up to its turns, a message (`mail`) is acknowledged
+ * in messaging. Never an extension's ask (`offer`).
+ */
 export const doneCall = (items: InboxItem[]) => ['inbox/done', { keys: items.filter((i) => i.t !== 'offer').map((i) => i.key) }] as const

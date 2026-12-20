@@ -28,6 +28,8 @@
     "words.clear",
     "words.clear.--workers",
     "words.clear.--notes",
-    "words.clear.print.said"
+    "words.clear.print.said",
+    "client.inbox.js#mailItemsOf",
+    "client.inbox.js#withMail"
   ]
 }

@@ -18,6 +18,9 @@
     "hub/extensions/inbox/retention.ts#homeAt",
     "hub/extensions/inbox/client/inbox.ts#inboxOf",
     "hub/extensions/inbox/client/inbox.ts#doneCall",
+    "hub/extensions/inbox/inbox.ts#mailItemsOf",
+    "hub/extensions/inbox/inbox.ts#withMail",
+    "hub/extensions/phone/renderer/inbox.js",
     "hub/src/shared/extensions.ts#BUNDLED"
   ],
   "links": [
@@ -81,6 +84,14 @@ kinds of state.
 - **The extensions' asks** (`board.asks`) are built beside the folds, so no board fold sees them:
   [`inboxOf`](ref:hub/extensions/inbox/client/inbox.ts#inboxOf) in `/x/inbox/inbox.js` adds them after the waits, as
   `offer` items. They leave by their own actions or `until`, so `done` refuses them.
+- **The user's messages** are messaging's, not the board's: a post must not rebuild the board ([[messaging-log]]), so
+  no board fold sees them. What waits on the user there is what `messaging/pending` holds for `@user`, read apart:
+  [`mailItemsOf`](ref:hub/extensions/inbox/inbox.ts#mailItemsOf) makes each a `mail` item (key `mail:<m>`, its
+  author, its words, opening its author's card), and [`withMail`](ref:hub/extensions/inbox/inbox.ts#withMail) puts them
+  among what needs the user, after the asks and stranded workers. The `list` read joins them itself, and says so when
+  messaging can't answer; a renderer reads the pending read and reads it again on each fact of `tower.messaging`, as
+  the phone's Inbox does. Done on one acknowledges it in messaging (`messaging/ack`, as whoever called), which keeps
+  what is pending: the Inbox writes no mark of its own for it, so `tower m pending` and the Inbox never disagree.
 - **Verbs**: `seen {session, turns}`, the turns the viewer saw, writes only when it tells something new; `clear {workers, notes}`
   clears the news the viewer saw at once ([`clearingOf`](ref:hub/extensions/inbox/inbox.ts#clearingOf)): every worker
   in it seen up to the turns they saw as one `s`, every review note in it done as one `d`, so a first look at a
@@ -109,7 +120,8 @@ kinds of state.
 **Alternatives considered.** Marks per browser in `tower.store` (built first, superseded: no crossing devices); a
 server-kept viewer record (a fourth kind of state); marks as a collection file (bends what collections are); the core's
 Inbox reading `x.reviews` (the first core module coupled to an extension's shape); a fold `adds` kind any extension feeds
-(more API than one consumer needs today). For forgetting, a test "the branch was absorbed" in place of a retention (reviewers' branches never land; absorbed-detection has gaps
+(more API than one consumer needs today). For the user's messages, a board fold fed by messaging (every post reaching the user would rebuild the board), and a
+Done mark of the Inbox's own beside messaging's ack (two stores saying whether one message still waits). For forgetting, a test "the branch was absorbed" in place of a retention (reviewers' branches never land; absorbed-detection has gaps
 of its own); a fact written when the retention passes (a rule derived on read needs none and covers the past).
 
 **Impact.** The marks are the user's, not one renderer's: Done on the phone clears the desktop. The page's own wait

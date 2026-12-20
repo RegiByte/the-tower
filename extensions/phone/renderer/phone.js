@@ -100,7 +100,7 @@ const notice = closableNoticer(stack)
 const bus = busOf()
 
 /** The Inbox as the bundled `inbox` extension derives it; empty, and nothing marked, where it doesn't run. */
-const inbox = await /** @type {typeof clientOf<InboxClient>} */ (clientOf)('/x/inbox/inbox.js', { inboxOf: () => [], needsYou: () => false, unreadOn: () => 0 })
+const inbox = await /** @type {typeof clientOf<InboxClient>} */ (clientOf)('/x/inbox/inbox.js', { inboxOf: () => [], needsYou: () => false, unreadOn: () => 0, withMail: (items) => items, mailItemsOf: () => [] })
 
 const declared = /** @type {Renderer} */ ((await tower.get('renderers')).renderers.find((/** @type {Renderer} */ r) => r.name === 'phone'))
 /** The region a document's screen is: a shown file or a shelf entry opens there in the view the tower picks for its type. */
@@ -330,8 +330,39 @@ const hosting = viewHost({
 // A segment's words wait for its view's module.
 hosting.onArrival(() => draw())
 
-/** The Inbox now: what the extension derives, and the waits an answer from a row is on its way for. */
-const items = () => inbox.inboxOf(board())
+/** The user's messages still pending in the tower's messaging, as it last answered. @type {import('/x/inbox/inbox.js').Mail[]} */
+let mail = []
+
+/** The Inbox now: what the extension derives, with the user's pending messages among what needs them. */
+const items = () => inbox.withMail(inbox.inboxOf(board()), inbox.mailItemsOf(mail, cards()))
+
+/** Reads the user's pending messages again and draws them; a read already on its way reads once more after it. */
+const readMail = (() => {
+  /** @type {Promise<void> | undefined} */
+  let reading
+  let again = false
+  const read = async () => {
+    const got = /** @type {{ messages: import('/x/inbox/inbox.js').Mail[] }} */ (await tower.get(/** @type {never} */ ('messaging/pending?worker=%40user')))
+    mail = got.messages
+    draw()
+  }
+  const run = () => {
+    reading = read()
+      .catch((/** @type {Error} */ err) => toast(`Your messages aren't in the Inbox: ${err.message}`))
+      .finally(() => {
+        reading = undefined
+        if (again) (again = false), run()
+      })
+  }
+  return () => (reading ? (again = true) : run())
+})()
+
+/** From the log's last fact on, each fact messaging writes reads the user's pending messages again. */
+const watchMail = async () => {
+  const { last } = /** @type {{ last: number }} */ (await tower.get(/** @type {never} */ ('messaging/facts?after=0&limit=1')))
+  readMail()
+  tower.messaging(last, (msg) => (msg.t === 'error' ? toast(`Your messages stopped updating: ${msg.message}`) : readMail()))
+}
 /** Answers from an Inbox row on their way, by the wait's key. @type {Set<string>} */
 const sending = new Set()
 
@@ -1215,6 +1246,7 @@ document.addEventListener('click', (e) => {
   }
 })
 boards.next = draw
+watchMail().catch((/** @type {Error} */ err) => toast(`Your messages aren't in the Inbox: ${err.message}`))
 tower.store.on((key) => {
   if (key !== LAYOUT_KEY) return
   void tower.store.get(LAYOUT_KEY).then((stored) => {
