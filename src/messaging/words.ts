@@ -5,7 +5,7 @@
 import type { Word, WordField } from '../shared/cli-words.ts'
 import { ago, when } from '../shared/format.ts'
 import type { Ref } from './facts.ts'
-import type { MessagingReads, MessageView, Names, Party } from './reads.ts'
+import type { Held, MessagingReads, MessageView, Names, Party, Reach } from './reads.ts'
 import { channelHome, messageLabel, messageNumber } from './keys.ts'
 
 const field = (name: string, takes: WordField['takes'], description: string, more: Partial<WordField> = {}): WordField => ({ name, takes, many: false, required: false, description, ...more })
@@ -45,8 +45,8 @@ export const MESSAGING_WORDS: Word[] = [
   word({ kind: 'read', name: 'pending', word: 'pending', fields: [field('worker', 'string', "Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.")], description: 'What still waits for you, oldest first, each with why it reached you. Clear what you have dealt with, or every later look lists it again: reply to one that asks something of you, `tower m ack` one that asks nothing.' }),
   word({ kind: 'verb', name: 'post', word: 'send', positional: ['home', 'text'], stdin: 'text', fields: [field('home', 'string', 'Where the thread opens: `#channel`, `@CALLSIGN` or `@user` (their inbox; the user writing to `@CALLSIGN` writes from their own inbox to that worker), `./path` or an absolute path (that document), or a home key.', { required: true }), ...CARRIED], description: `Open a thread. It reaches the home's followers, an inbox's owner and each --to, never you; the answer names who it reached and whether each is off duty or not running. Opening one at a channel or a document follows its thread, so every answer in it reaches you. ${RECOVER_SEND}` }),
   word({ kind: 'verb', name: 'reply', word: 'reply', positional: ['m', 'text'], stdin: 'text', fields: [MESSAGE, ...CARRIED, field('keep', 'boolean', 'Leave the message you answer in your pending; by default the reply clears it when it is there.')], description: `Answer a message in its thread; its author gets it. ${RECOVER_SEND}` }),
-  word({ kind: 'read', name: 'read', word: 'read', positional: ['what'], fields: [field('what', 'string', '`m412` (its thread, and who it reached and who still has it), `#channel`, `@CALLSIGN` or `@user` (your direct messages with them; the user naming themself reads their inbox), a path, or a home key.', { required: true }), ...PAGE], description: 'Read a thread, a home or a conversation, in order, times in this machine\'s time with how long ago.' }),
-  word({ kind: 'read', name: 'sent', word: 'sent', fields: [field('worker', 'string', 'Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.'), ...PAGE], description: 'Your own messages, latest page first, each with who it reached and who still has it. After "Send unconfirmed", look here before sending again.' }),
+  word({ kind: 'read', name: 'read', word: 'read', positional: ['what'], fields: [field('what', 'string', '`m412` (its thread, who it reached and who hasn\'t cleared it, and why), `#channel`, `@CALLSIGN` or `@user` (your direct messages with them; the user naming themself reads their inbox), a path, or a home key.', { required: true }), ...PAGE], description: 'Read a thread, a home or a conversation, in order, times in this machine\'s time with how long ago.' }),
+  word({ kind: 'read', name: 'sent', word: 'sent', fields: [field('worker', 'string', 'Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.'), ...PAGE], description: 'Your own messages, latest page first, each with who it reached and who hasn\'t cleared it, and why. After "Send unconfirmed", look here before sending again.' }),
   word({ kind: 'verb', name: 'ack', word: 'ack', positional: ['ids'], fields: [field('ids', 'string', 'Messages to clear from your pending: `m412 m415`.', { many: true, required: true })], description: 'Clear messages from your pending without replying: a status note or one that asks nothing of you. One already cleared is fine; one that never reached you is refused.' }),
   word({ kind: 'verb', name: 'react', word: 'react', positional: ['m', 'emoji'], fields: [MESSAGE, field('emoji', 'string', 'The symbol.', { required: true })], description: 'React to a message: everyone sees it, and it clears nothing.' }),
   word({ kind: 'verb', name: 'unreact', word: 'unreact', positional: ['m', 'emoji'], fields: [MESSAGE, field('emoji', 'string', 'The symbol you gave.', { required: true })], description: 'Take your reaction back.' }),
@@ -205,8 +205,30 @@ const messageLines = (v: MessageView, names: Names, now: number, extra: string[]
   return [...lines, ...extra.map((e) => `  ${e}`)]
 }
 
-const reachLine = (reach: { reached: Party[]; pending: Party[] }) =>
-  reach.reached.length ? `reached ${reach.reached.map(named).join(', ')}; ${reach.pending.length ? `still with ${reach.pending.map((p) => p.name).join(', ')}` : 'cleared by all'}` : 'reached nobody'
+/** Why a worker hasn't cleared a message, as a line says it. */
+const heldWords = (held: Held, now: number): string => {
+  switch (held.t) {
+    case 'off-duty':
+      return 'off duty: it waits until they are back'
+    case 'not-running':
+      return 'not running: it waits until they are resumed'
+    case 'stopped':
+      return "the user's stop holds: woken after the user's next prompt"
+    case 'no-notices':
+      return "its runtime takes no tower notices: they see it when they run `tower m pending`"
+    case 'woken':
+      return `woken ${ago(now - held.at)} ago, at ${when(held.at)}`
+    case 'not-woken':
+      return 'not woken yet'
+  }
+}
+
+/** Who a message reached and who hasn't cleared it, which is not whether they read it: each with why, when the tower can tell. */
+const reachLine = (reach: Reach, now: number) => {
+  if (!reach.reached.length) return 'reached nobody'
+  const held = reach.pending.map((p) => (p.held ? `${p.name} (${heldWords(p.held, now)})` : p.name))
+  return `reached ${reach.reached.map(named).join(', ')}; ${held.length ? `not cleared by ${held.join(', ')}` : 'cleared by all'}`
+}
 
 /** A message number as typed (`412` or `m412`) as people name it. */
 const labelOf = (typed: string) => messageLabel(messageNumber(typed)!)
@@ -260,11 +282,11 @@ export const printed = (w: Word, reply: unknown, now: number, input: Record<stri
     }
     case 'sent': {
       const r = reply as MessagingReads['messaging/sent']
-      return r.messages.length ? r.messages.flatMap((m) => messageLines(m, r.names, now, [reachLine(m.reach)])).join('\n') : `${r.worker.name} has sent nothing yet.`
+      return r.messages.length ? r.messages.flatMap((m) => messageLines(m, r.names, now, [reachLine(m.reach, now)])).join('\n') : `${r.worker.name} has sent nothing yet.`
     }
     case 'read': {
       const r = reply as MessagingReads['messaging/thread/<m>'] | MessagingReads['messaging/history']
-      const head = 'root' in r ? [`Thread ${messageLabel(r.root)} at ${withKey(r.names, r.home)}; ${messageLabel(r.m)} ${reachLine(r.reach)}.`] : r.with ? [`Direct messages with ${named(r.with)}:`] : [`At ${withKey(r.names, r.home)}:`]
+      const head = 'root' in r ? [`Thread ${messageLabel(r.root)} at ${withKey(r.names, r.home)}; ${messageLabel(r.m)} ${reachLine(r.reach, now)}.`] : r.with ? [`Direct messages with ${named(r.with)}:`] : [`At ${withKey(r.names, r.home)}:`]
       return [...head, ...(r.messages.length ? r.messages.flatMap((m) => messageLines(m, r.names, now)) : ['Nothing here yet.'])].join('\n')
     }
     case 'channels': {

@@ -18,8 +18,14 @@ export type MessageView = Message & { root: number; home: string; author: Party;
  */
 export type Names = Record<string, string>
 
-/** Who a message reached, and who of them still has it. */
-export type Reach = { reached: Party[]; pending: Party[] }
+/**
+ * Why a worker hasn't cleared a message yet, where the tower can tell: it is off duty, its session isn't running, the
+ * user's stop holds its wake, its runtime takes no notices, the tower woke it (`at`, epoch ms), or not yet.
+ */
+export type Held = { t: 'off-duty' } | { t: 'not-running' } | { t: 'stopped' } | { t: 'no-notices' } | { t: 'woken'; at: number } | { t: 'not-woken' }
+
+/** Who a message reached, and who of them still has it, each with why when the tower can tell (`held`, @since 2.111). */
+export type Reach = { reached: Party[]; pending: (Party & { held?: Held })[] }
 
 export type MessagingReads = {
   /** What a worker still has, oldest first, each with why it reached them. @since 2.105 */

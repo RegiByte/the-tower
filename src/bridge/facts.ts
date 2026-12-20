@@ -156,6 +156,8 @@ export type Facts = {
   wokeThrough?: number
   /** How many wakes the tower logged in the session: each wake's number, which its notice carries as `wake`. */
   wakes?: number
+  /** When the tower logged the session's latest wake (epoch ms). */
+  wokeAt?: number
   /** The session's latest wake while its runtime has neither taken nor refused its notice (`tower.noticed`). */
   outstanding?: { wake: number; through: number }
   /** The largest `through` the session's runtime took or refused the tower's notice for (`tower.noticed`). */
@@ -508,9 +510,9 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, 
 }
 
 /** A wake logged: outstanding until its runtime takes or refuses its notice. */
-const wokeAfter = (facts: Facts, through: number): Facts => {
+const wokeAfter = (facts: Facts, through: number, at: number): Facts => {
   const wake = (facts.wakes ?? 0) + 1
-  return { ...facts, wokeThrough: Math.max(facts.wokeThrough ?? 0, through), wakes: wake, outstanding: { wake, through } }
+  return { ...facts, wokeThrough: Math.max(facts.wokeThrough ?? 0, through), wakes: wake, wokeAt: at, outstanding: { wake, through } }
 }
 
 /**
@@ -578,7 +580,7 @@ const stepAfter = (reading: Reading, facts: Facts, event: NormalEvent): Facts =>
   if (event[1] === 'x') return { ...next, hostStopped: event[2].hostStopped, exitCode: event[2].exitCode, signal: event[2].signal, exitedFrom: facts.state.status }
   if (event[1] !== 'e') return next
   if (event[2].t === LET_GO) return { ...next, letGoAt: event[0] }
-  if (event[2].t === WAKE) return wokeAfter(next, Number(event[2].through))
+  if (event[2].t === WAKE) return wokeAfter(next, Number(event[2].through), startedAt + event[0] * 1000)
   if (event[2].t === NOTICED) return noticedAfter(next, event[2])
   if (event[2].t === NOTICE_FAILED) return next
   const stoppedBy = stoppedByAfter(facts, event)

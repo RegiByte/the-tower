@@ -10,6 +10,7 @@ import { workerKeyOf } from '../shared/crews.ts'
 import { runsAppServer } from '../shared/codex.ts'
 import { runtimeOf, type SessionHeader } from '../shared/model.ts'
 import type { State } from './fold.ts'
+import type { Held } from './reads.ts'
 
 /** The runtimes whose tower mod or plugin takes the notice in every session. */
 export const WAKES_ON: ReadonlySet<string> = new Set(['claude', 'opencode'])
@@ -100,3 +101,19 @@ export const wakeDue = (x: Wakeable, last: number): number | undefined =>
 export const noticeOf = (x: Pick<Wakeable, 'status' | 'userStopHolds' | 'covered'>, wake: Facts['outstanding'], last: number): { through: number; wake: number; text: string } | undefined =>
   wake !== undefined && last > x.covered && !x.userStopHolds && !deferred(x.status) ? { through: last, wake: wake.wake, text: NOTICE } : undefined
 
+/**
+ * Why a worker still has message `m`, as its card and its sessions' facts tell: `undefined` for a pending holder that
+ * is no worker's card (the user, an extension).
+ */
+export const heldOf = (m: number, card: Card | undefined, sessionOf: (session: string) => Session | undefined): Held | undefined => {
+  if (!card) return undefined
+  if (!card.onDuty) return { t: 'off-duty' }
+  const x = wakeableOf(card, sessionOf)
+  if (!x) return { t: 'not-running' }
+  const lineage = card.lineage.map((s) => sessionOf(s.id)?.facts)
+  const wokeAt = Math.max(0, ...lineage.map((f) => f?.wokeAt ?? 0))
+  if ((m <= x.covered || x.outstanding) && wokeAt) return { t: 'woken', at: wokeAt }
+  if (!x.notices) return { t: 'no-notices' }
+  if (x.userStopHolds) return { t: 'stopped' }
+  return { t: 'not-woken' }
+}

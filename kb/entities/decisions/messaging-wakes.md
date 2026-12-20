@@ -25,6 +25,8 @@
     "hub/src/bridge/facts.ts#NOTICE_FAILED",
     "hub/src/messaging/wakes.ts#deferred",
     "hub/src/messaging/wakes.ts#coveredBy",
+    "hub/src/messaging/wakes.ts#heldOf",
+    "hub/src/messaging/words.ts#printed",
     "hub/src/shared/launch.ts#TOWER_URL",
     "hub/src/mod/hooks/register.js#pollNotices",
     "hub/src/mod/opencode/index.js",
@@ -103,6 +105,10 @@ named in the worker's log before it lands ([[worker-prompts]]).
 - *Old mail stays quiet.* Covered is folded across the lineage, so a resumed worker isn't woken again for what an
   earlier session's notices covered. Mail that arrives while the user's stop stands is uncovered, so it invites a
   check once the user's next turn starts.
+- *Why mail is still with someone.* `sent` and `read m<n>` say who hasn't cleared a message, which is not whether they
+  read it (no seen mark), each with why when the tower can tell ([`heldOf`](ref:hub/src/messaging/wakes.ts#heldOf),
+  printed by [`printed`](ref:hub/src/messaging/words.ts#printed)): off duty, not running, the user's stop holds, its
+  runtime takes no notices, woken at a time, or not woken yet.
 
 **Alternatives considered.**
 - *Typing into the composer* (`tower submit`): it competes with the user's draft and reads as a typed prompt.
@@ -119,7 +125,8 @@ named in the worker's log before it lands ([[worker-prompts]]).
 - *A wake after a busy turn ends without reading the mail*: it would land on top of the worker's closing message and
   could pull it off waiting for the user. Mail a worker saw and didn't read stays pending until the next wake.
 
-**Impact.** No host change. API minor (2.108): `GET /messaging/notice`; 2.111 adds its `wake`. A mod, plugin or wrapper older than `wake` posts `tower.noticed {through}` and skips a second notice for mail
+**Impact.** No host change. API minor (2.108): `GET /messaging/notice`; 2.111 adds its `wake` and the reach's
+`held`. A mod, plugin or wrapper older than `wake` posts `tower.noticed {through}` and skips a second notice for mail
 it was already given, so a re-wake for that mail stays outstanding in its session; the sandbox showed a running Claude
 picks up the new mod without a resume. Sessions started before the change take no
 notices; a wake logged for one stays outstanding, so it gets no second. A Codex takes notices only behind its own
