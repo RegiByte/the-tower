@@ -46,6 +46,7 @@ let tabMenus = 0
  *   subjectOf: (key: string) => Subject | undefined,
  *   unshown: () => ReadonlySet<string>,
  *   mainPane: () => Pane | undefined,
+ *   mainArgs: () => string[] | undefined,
  *   gone: () => void,
  *   left: () => void,
  *   bus: Bus,
@@ -83,7 +84,7 @@ const tabKey = (view, subject) => `${view}|${subject}`
  * @param {RegionsDeps} deps
  */
 export function regions(deps) {
-  const { board, views, layout, declared, termFont, run, commandKit, tower, contributions, subjectOf, unshown, mainPane, gone, left } = deps
+  const { board, views, layout, declared, termFont, run, commandKit, tower, contributions, subjectOf, unshown, mainPane, mainArgs, gone, left } = deps
 
   /** The command that opens the view `id` where it is a pane. @param {string} id */
   const paneCommand = (id) => panesOf(board()).find((p) => p.view === id)?.command
@@ -781,10 +782,13 @@ export function regions(deps) {
    * The main pane: the view at the location, and the workers left recently, kept drawn and hidden so each is as it was
    * left when gone back to (its tab, scroll, pick, terminal), the least recently left closed past `CARDS_KEPT`; and the
    * renderer framed last, kept alive the same way (`RENDERERS_KEPT`).
-   * @type {{ key: string, view: string, el: HTMLElement, hosted: Hosted } | undefined}
+   * Each is left with the args its location had last (`args`, followed as the location moves in place, a framed
+   * renderer's own hash), and is brought back only at those.
+   * @typedef {{ key: string, view: string, el: HTMLElement, hosted: Hosted, args?: string[] }} MainMount
+   * @type {MainMount | undefined}
    */
   let open
-  /** @type {{ key: string, view: string, el: HTMLElement, hosted: Hosted }[]} */
+  /** @type {MainMount[]} */
   let kept = []
 
   /** @type {(key: string, pane: Pane) => void} */
@@ -811,7 +815,9 @@ export function regions(deps) {
   function enter(location) {
     const key = location.subject ?? 'board'
     main.dataset.subject = key
-    const back = KEPT_BUDGET[location.view] ? kept.find((k) => k.key === key && k.view === location.view) : undefined
+    const like = KEPT_BUDGET[location.view] ? kept.find((k) => k.key === key && k.view === location.view) : undefined
+    const back = like && String(like.args) === String(location.args) ? like : undefined
+    if (like && !back) (drop(like), (kept = kept.filter((k) => k !== like)))
     if (back) {
       kept = kept.filter((k) => k !== back)
       open = back
@@ -834,7 +840,7 @@ export function regions(deps) {
     const scope = view.id === WORKER ? { pane: () => ({ on: open?.key === key, pane: mainPane() }), pick: (pane) => pickMain(key, pane) } : undefined
     if (scope) scopes.set(el, scope)
     const hosted = hosting.mountView(view, el, subject, { scale: 'pane', options: layout()['board.main']?.options?.[view.id] ?? {}, ...(location.args && { args: location.args }) })
-    open = { key, view: view.id, el, hosted }
+    open = { key, view: view.id, el, hosted, ...(location.args && { args: location.args }) }
   }
 
   /** Leaves the view open: a worker is kept, hidden, any other closed. */
@@ -861,6 +867,7 @@ export function regions(deps) {
     if (!open) return
     const at = subjectOf(open.key)
     if (!at) return left()
+    open.args = mainArgs()
     open.hosted.update(at)
   }
 
