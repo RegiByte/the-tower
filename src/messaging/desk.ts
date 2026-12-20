@@ -2,7 +2,9 @@
  * Messaging as the tower serves it: the one writer, opened once the tower holds its port, and the verbs and reads over
  * it, each caller resolved to the worker it is when it acts (decision `messaging-log`).
  */
+import { existsSync, realpathSync } from 'node:fs'
 import os from 'node:os'
+import path from 'node:path'
 import { chainsOf, continuations } from '../bridge/chains.ts'
 import type { Card } from '../bridge/board.ts'
 import type { Session } from '../bridge/facts.ts'
@@ -15,7 +17,7 @@ import { projectDirs, repoName } from '../shared/repos.ts'
 import type { World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
 import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, isWorkerInbox, pairOf, placeIn, pending, reach, sent, thread, type Page, type State } from './fold.ts'
-import { documentHome, type Checkout } from './documents.ts'
+import { absolutePath, documentHome, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
 import { factsAfter, lineAt, LogBroken } from './log.ts'
 import type { MessageView, MessagingMsg, Names, Party } from './reads.ts'
@@ -28,6 +30,9 @@ const SETTLE_MS = 5000
 
 /** How long the system's changes gather before the ends they show are retired: a busy system changes on every hook event. */
 const RETIRE_GATHER_MS = 150
+
+/** A path with its links followed, so `/tmp/x` and `/private/tmp/x` are one: a missing path's nearest existing folder's. */
+const real = (p: string): string => (existsSync(p) || p === path.dirname(p) ? realpathSync(p) : path.join(real(path.dirname(p)), path.basename(p)))
 
 /** A session id, which is also a worker key when it is its lineage's first. */
 const SESSION_ID = /^\d{8}-\d{6}-[0-9a-f]{4}$/
@@ -236,9 +241,11 @@ export const messagingDesk = (deps: DeskDeps) => {
   /** The follow targets among a message's reasons for reaching someone: `follow <key>`. */
   const followedIn = (reasons: string[]) => reasons.filter((r) => r.startsWith('follow ')).map((r) => r.slice('follow '.length))
 
-  /** The floors' repos by their main checkouts, which hold their worktrees. */
+  /** The floors' repos by their main checkouts, real paths so a symlinked checkout or file matches. */
   const checkouts = (): Checkout[] =>
-    Object.entries(deps.readConfig().projects).flatMap(([floor, project]) => projectDirs(project).map((root) => ({ floor, repo: repoName(root), root })))
+    Object.entries(deps.readConfig().projects).flatMap(([floor, project]) =>
+      projectDirs(project).map((dir) => ({ floor, repo: repoName(dir), root: real(path.resolve(dir)) })),
+    )
 
   /** A follow's target as a caller names it: a thread by a message number (`m412`, `thread:412`), or a home. */
   const targetNamed = (state: State, word: string): Answer<string> => {
@@ -253,7 +260,10 @@ export const messagingDesk = (deps: DeskDeps) => {
       const w = workerNamed(word)
       return isError(w) ? w : inboxHome(w)
     }
-    if (word.startsWith('/') || word.startsWith('~')) return documentHome(word, checkouts(), os.homedir())
+    if (word.startsWith('/') || word.startsWith('~')) {
+      const file = absolutePath(word, os.homedir())
+      return documentHome(file, real(file), checkouts())
+    }
     return word
   }
 

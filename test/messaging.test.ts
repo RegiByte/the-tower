@@ -12,6 +12,7 @@ import { readLines } from '../src/messaging/log.ts'
 import { endingsOf } from '../src/messaging/retire.ts'
 import { openWriter } from '../src/messaging/writer.ts'
 import { authorFollow, isSettled } from '../src/messaging/desk.ts'
+import { absolutePath, documentHome, type Checkout } from '../src/messaging/documents.ts'
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures', 'messaging')
 const S = '20261221-080102-a1b2'
@@ -215,4 +216,27 @@ test("H2: a thread's author at a channel or a document follows it: a worker that
   const state = fold(asLines(facts))
   const at6 = (w: string, home: string) => authorFollow(state, post(10, w, home))?.on
   assert.deepEqual([at6(S, 'inbox:user'), at6(S, `inbox:${M}`), at6('x:lab', 'channel:1'), at6('user', 'doc:the-tower/the-tower/kb/x.md'), at6(M, 'path:/etc/hosts')], [undefined, undefined, undefined, 'thread:10', 'thread:10'])
+})
+
+test('documentHome matches checkouts on real paths while keeping path: homes unresolved', () => {
+  const checkouts: Checkout[] = [{ floor: 'lab', repo: 'lab', root: '/private/tmp/sandbox/lab' }]
+  const via = (file: string, real: string) => documentHome(absolutePath(file, '/Users/u'), real, checkouts)
+  assert.deepEqual(
+    [
+      via('/tmp/sandbox/lab/README.md', '/private/tmp/sandbox/lab/README.md'),
+      via('/private/tmp/sandbox/lab/README.md', '/private/tmp/sandbox/lab/README.md'),
+      via('/tmp/sandbox/lab/.worktrees/w1/README.md', '/private/tmp/sandbox/lab/.worktrees/w1/README.md'),
+      via('~/link-to-lab/README.md', '/private/tmp/sandbox/lab/README.md'),
+      via('/tmp/outside.md', '/private/tmp/outside.md'),
+      via('~/outside-link.md', '/Users/u/real/outside.md'),
+    ],
+    [
+      'doc:lab/lab/README.md',
+      'doc:lab/lab/README.md',
+      'doc:lab/lab/README.md',
+      'doc:lab/lab/README.md',
+      'path:/tmp/outside.md',
+      'path:/Users/u/outside-link.md',
+    ],
+  )
 })

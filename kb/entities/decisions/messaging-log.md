@@ -99,8 +99,10 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   session); the fold never reads lineage, so a later change of a card's lineage leaves what was written as it was,
   and an extension can fold the log by itself.
 - *Homes.* `channel:<n>`, `inbox:user`, `inbox:<worker key>`, `doc:<floor>/<repo>/<path>` for a file in any checkout
-  of a floor's repo, else `path:<absolute path>` ([`documentHome`](ref:hub/src/messaging/documents.ts#documentHome)); a
-  follow names a home or `thread:<root>`, never an inbox ([`placeOf`](ref:hub/src/messaging/keys.ts#placeOf)).
+  of a floor's repo (matched on both sides' real paths, so a symlinked checkout or file, such as macOS's `/tmp`, shares
+  one home), else `path:<absolute path>` with symlinks left unresolved
+  ([`documentHome`](ref:hub/src/messaging/documents.ts#documentHome)); a follow names a home or `thread:<root>`,
+  never an inbox ([`placeOf`](ref:hub/src/messaging/keys.ts#placeOf)).
 - *Checks* name the fix: a reply, react or ref names a message; a follow names a root ("m415 is a reply: follow its
   thread, m3"); `to` and an inbox's owner are worker keys, not later sessions; an ack names only what reached its
   author, an ack of one already cleared doing nothing; channel names are unique; an unfollow or unreact names
