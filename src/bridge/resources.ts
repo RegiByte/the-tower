@@ -6,14 +6,25 @@
  * environment and are never listed.
  */
 
-/** `configDir`: the `CLAUDE_CONFIG_DIR` in the process's environment, where Claude Code keeps its account's files. */
-export type Process = { pid: number; ppid: number; command: string; session: string | undefined; configDir?: string }
+/**
+ * `configDir`: the `CLAUDE_CONFIG_DIR` in the process's environment, where Claude Code keeps its account's files.
+ * `launcher`: the process is the tower's launcher in front of a session's runtime (`LAUNCHER`).
+ */
+export type Process = { pid: number; ppid: number; command: string; session: string | undefined; configDir?: string; launcher?: true }
 
 /** `orphan`: re-parented out of the host's tree, so nothing will end it with its session. */
 export type Resource = { pid: number; session: string; command: string; ports: number[]; orphan: boolean }
 
 const SESSION_MARKER = / TOWER_SESSION_ID=([\w-]+)/
 const CONFIG_DIR = / CLAUDE_CONFIG_DIR=(\S+)/
+
+/**
+ * The variable the tower sets on a session's process when it is the tower's launcher in front of the runtime (`tower
+ * codex`), which passes it on to none of the processes it starts: those are the session's runtime, not what it left running.
+ */
+export const LAUNCHER = 'TOWER_LAUNCHER'
+
+const LAUNCHER_MARKER = new RegExp(` ${LAUNCHER}=1(?: |$)`)
 
 const COMMAND_LINE = /^\s*(\d+)\s+(\d+)\s+(.*)$/
 const ENVIRONMENT_LINE = /^\s*(\d+)\s+(.*)$/
@@ -29,15 +40,17 @@ const matches = (text: string, line: RegExp): RegExpExecArray[] =>
  * command runs into the environment with nothing to tell them apart, so it is read only for the session marker and the Claude config dir (a path with a space is cut at it).
  */
 export const parseProcesses = (commands: string, environments: string): Process[] => {
-  const read = matches(environments, ENVIRONMENT_LINE).map(([, pid, rest]) => [Number(pid), SESSION_MARKER.exec(rest)?.[1], CONFIG_DIR.exec(rest)?.[1]] as const)
+  const read = matches(environments, ENVIRONMENT_LINE).map(([, pid, rest]) => [Number(pid), SESSION_MARKER.exec(rest)?.[1], CONFIG_DIR.exec(rest)?.[1], LAUNCHER_MARKER.test(rest)] as const)
   const sessions = new Map(read.map(([pid, session]) => [pid, session]))
   const configDirs = new Map(read.map(([pid, , configDir]) => [pid, configDir]))
+  const launchers = new Set(read.flatMap(([pid, , , launcher]) => (launcher ? [pid] : [])))
   return matches(commands, COMMAND_LINE).map(([, pid, ppid, command]) => ({
     pid: Number(pid),
     ppid: Number(ppid),
     command,
     session: sessions.get(Number(pid)),
     ...(configDirs.get(Number(pid)) === undefined ? {} : { configDir: configDirs.get(Number(pid)) }),
+    ...(launchers.has(Number(pid)) && { launcher: true as const }),
   }))
 }
 
@@ -69,11 +82,15 @@ const underHosts = (procs: Process[], hosts: Set<number>): Set<number> => {
   return under
 }
 
-/** `hosts` are the pids of running hosts: a session's own Claude is the host's child, not one of its resources. */
+/**
+ * `hosts` are the pids of running hosts: a session's own Claude is the host's child, not one of its resources, and so
+ * is what a launcher the host started starts, the runtime behind it.
+ */
 export const resources = (procs: Process[], listening: Map<number, number[]>, hosts: Set<number>): Resource[] => {
   const under = underHosts(procs, hosts)
+  const launchers = new Set(procs.flatMap((proc) => (proc.launcher && hosts.has(proc.ppid) ? [proc.pid] : [])))
   return procs.flatMap((proc) =>
-    proc.session === undefined || hosts.has(proc.ppid)
+    proc.session === undefined || hosts.has(proc.ppid) || launchers.has(proc.ppid)
       ? []
       : [{ pid: proc.pid, session: proc.session, command: proc.command, ports: listening.get(proc.pid) ?? [], orphan: !under.has(proc.ppid) }],
   )
