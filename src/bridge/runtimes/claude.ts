@@ -151,7 +151,7 @@ const happeningOf = (hook: Hook): Happening => {
       }
     }
     case 'turn.complete':
-      return { t: 'turn.ended', ...agent, reason: String(hook.reason), ...(hook.answer ? { answer: String(hook.answer) } : {}) }
+      return { t: 'turn.ended', ...agent, reason: String(hook.reason), ...(hook.answer ? { answer: String(hook.answer) } : {}), ...(hook.reason === 'aborted' && { by: 'user' as const }) }
     case 'Stop':
       return { t: 'turn.stopped', ...agent, wakes: wakes(hook) }
     case 'tool.call':

@@ -101,7 +101,20 @@ read breaks its own session ([[broken-logs]]). [`turnsByConversation`](ref:hub/s
 can't read: a broken session's brief holds what came before that line, as its facts do. A
 header naming a runtime with no normalizer breaks that session at its first event; a header naming none is Claude's.
 
-**Alternatives considered.** Translating Claude's events into a common log format at write time: rejected, the log
+**Who stopped a turn.** A turn that ended `aborted` carries `by: 'user'` where the runtime's line says its interrupt
+key ended it, and nothing otherwise: an unknown stop is never taken for the user's. Claude's `turn.complete` says
+`aborted` only for Esc: a denied permission ends its turn `answer` (`interrupts`, `permission-denied`). opencode's
+`session.execution.interrupted` says `user` for Esc, and `shutdown`, its reason when none is given, for a rejected
+permission (`opencode-permission`); `superseded` and `inactivity` aren't the user's either. Codex's `Interrupt`
+follows a denial too, and a denial reads in the hooks as Esc after an approval while the approved call runs
+(`codex-interrupt`): its normalizer says `user`, and the facts fold keeps it only when no call Codex raised a permission
+check about is in flight ([`stoppedByAfter`](ref:hub/src/bridge/facts.ts#stoppedByAfter)), since a normalizer reads one
+line and holds no state across lines. A key a worker types through the tower (`POST /keys`) reads as the user's on
+every runtime: only `tower.keys` says a worker typed.
+
+**Alternatives considered.** Reading Codex's approval and denial from the words its screen draws ("You approved",
+"You canceled"): rejected, they are presentation, drawn again on repaints. Taking every Codex `Interrupt` for the
+user's: rejected, a Codex denial would then read as a stop where Claude's and opencode's don't. Translating Claude's events into a common log format at write time: rejected, the log
 would hold an interpretation, and changing it would need a migration. A separate fold for a runtime's extras beside
 the neutral ones: rejected, the brief interleaves both and would have to merge them back into log order. A neutral
 vocabulary for prompt origins and turn-end reasons: Claude's strings serve as one, and opencode's normalizer writes

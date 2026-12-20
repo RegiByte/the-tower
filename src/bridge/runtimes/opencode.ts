@@ -78,7 +78,7 @@ const happeningsOf = (line: Line): Happening[] => {
     case 'session.execution.succeeded':
       return main ? [{ t: 'turn.ended', reason: 'ok' }, { t: 'turn.stopped', wakes: false }] : [{ t: 'turn.ended', ...agent, reason: 'ok' }]
     case 'session.execution.interrupted':
-      return [{ t: 'turn.ended', ...agent, reason: 'aborted' }]
+      return [{ t: 'turn.ended', ...agent, reason: 'aborted', ...(data.reason === 'user' && { by: 'user' as const }) }]
     case 'session.execution.failed':
       return [{ t: 'turn.error', ...agent, error: (data.error as { message: string }).message }, { t: 'turn.ended', ...agent, reason: 'error' }]
     case 'session.step.ended':

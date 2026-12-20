@@ -63,7 +63,10 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   `tower.asked` the model and effort a spawn asked its runtime for (every spawn logs it, as only Claude's argv says
   them), `tower.started-from` the subject a spawn's prompt came from ([[extensions]]), `tower.prompt` makes a worker's typed prompt `peer`, `tower.keys` and `tower.kill`
   name who typed or killed ([[worker-prompts]]), `tower.leave` a worker asking to go home ([[leave]]). A stop while
-  idle counts no turn, and a manual compaction opens no turn span. `ran` notes the runtime showed it runs (output, or
+  idle counts no turn, and a manual compaction opens no turn span. `stoppedBy` says who stopped the main
+  loop's last turn that ended aborted, until its next turn starts ([`stoppedByAfter`](ref:hub/src/bridge/facts.ts#stoppedByAfter),
+  [[runtime-normalizers]]): `user` only where the runtime's event said its interrupt key did and no call it asked
+  permission about (`reviewed`, Codex's `permission.review`) was in flight; absent, it is not known. `ran` notes the runtime showed it runs (output, or
   an event of its own, not a tower fact); a session that exited non-zero by itself before that gets the card's
   `startFailure`, naming the command and `tower doctor`, as a command that isn't installed does. While a session stands `failed`,
   the card's `failure` says why, clipped, and the failed turn's `error` in the Brief says it whole, for a runtime whose log

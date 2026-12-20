@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { NormalEvent } from '../src/bridge/events.ts'
 import { BOOTING, nextState, type SessionState } from '../src/bridge/status.ts'
-import { asksTimeline, fixture, normalized, timeline } from './replay.ts'
+import { asksTimeline, fixture, normalized, stopsTimeline, timeline } from './replay.ts'
 
 test('a turn the API rejects fails, with no Stop to end it', () => {
   assert.deepEqual(timeline(fixture('api-error')), [
@@ -36,6 +36,12 @@ test('Esc and a denied permission leave the session idle', () => {
     ['done', 159.731],
     ['exited', 176.73],
   ])
+})
+
+test("Esc stops Claude's turn as the user: a denied permission's turn ends answered, with no stop", () => {
+  assert.deepEqual(stopsTimeline(fixture('interrupts')), [[127.448, 'user']])
+  assert.deepEqual(stopsTimeline(fixture('interrupt-says')), [[6.194, 'user']])
+  assert.deepEqual(stopsTimeline(fixture('permission-denied')), [])
 })
 
 test("a session blocked on the trust dialog, then an answered permission prompt: it waits on you until the call's result is in, then works on to done", () => {

@@ -69,7 +69,11 @@ while it boots). A positional prompt starts the conversation as Codex boots. Its
 conversation a resume continues. `UserPromptSubmit` opens a turn. A sampling `PostModelRequest` gives the step and
 its model even when `token_usage` is null. That step leaves token totals and the last context reading unchanged.
 A compaction's request belongs to the compaction. `Stop` ends the turn with its final answer.
-`Interrupt` (Esc, or a denied permission) ends it idle, and the calls it cut off read abandoned in the Brief.
+`Interrupt` (Esc, or a denied permission) ends it idle, and the calls it cut off read abandoned in the Brief. A
+denial and Esc after an approval, while the approved call runs, raise the same hooks: `PermissionRequest`, the dialog
+shown and closed, `Interrupt`, and no `PostToolUse` ([`codex-interrupt`](ref:hub/test/fixtures/codex-interrupt.jsonl));
+only the screen's words differ. So an `Interrupt` is the user's stop only with no such call in flight
+([[runtime-normalizers]]).
 `PreCompact` and `PostCompact` bound a compaction, manual or
 automatic. The models a spawn can name are those `codex debug models` lists, logged as a fact as each session starts
 ([`codexModelsFact`](ref:hub/src/codex.ts#codexModelsFact)); with their context windows, a step's tokens give its

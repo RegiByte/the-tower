@@ -6,7 +6,7 @@ import { factsOf } from '../src/bridge/facts.ts'
 import { turnsByConversation, type Step } from '../src/bridge/turns.ts'
 import type { Config, LogEvent, SessionLog } from '../src/shared/model.ts'
 import { HOST_PROTOCOL } from '../src/shared/protocol.ts'
-import { asksTimeline, fixture, normalized, timeline } from './replay.ts'
+import { asksTimeline, fixture, normalized, stopsTimeline, timeline } from './replay.ts'
 import { viewOf } from './view.ts'
 
 const turnsOf = (log: SessionLog) => Object.values(turnsByConversation(log)).flat()
@@ -113,6 +113,11 @@ test('opencode: a resumed conversation is named from the start; Esc abandons the
   assert.deepEqual(turnsOf(log).map((t) => stepWords(t.steps)), [['shell abandoned: sleep 60 && echo done']])
   const facts = factsOf(log)
   assert.deepEqual([facts.turns, facts.turnSpans.length], [0, 1])
+})
+
+test("opencode: Esc stops the turn as the user (`user`); a rejected permission's interruption (`shutdown`) is not known to be the user's", () => {
+  assert.deepEqual(stopsTimeline(fixture('opencode-resume')), [[26.961, 'user']])
+  assert.deepEqual(stopsTimeline(fixture('opencode-permission')), [[198.657, 'unknown']])
 })
 
 test('opencode: a resumed session spends only what its own requests charged', () => {

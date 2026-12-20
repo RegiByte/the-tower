@@ -32,8 +32,9 @@ export type Ask = { kind: AskKind; since: number; queued?: true; call?: string; 
  * A tool call in flight: its tool and the input it was called with, which is what an ask about it asks, the subagent
  * whose loop called it, whether the user may be asked about it (its permission check said so, or its runtime asks
  * with no check), and the folder its runtime resolves its relative paths against, where it names one.
+ * `reviewed`: its runtime raised a permission check about it (`permission.review`), whose answer no event says.
  */
-export type CallInFlight = { call: string; tool: string; input: Record<string, unknown>; agent?: string; asked?: true; folder?: string }
+export type CallInFlight = { call: string; tool: string; input: Record<string, unknown>; agent?: string; asked?: true; folder?: string; reviewed?: true }
 
 /**
  * `since` is when the session entered `status`, in seconds since its start. `blocked`: the screen a `blocked` session
@@ -206,6 +207,8 @@ const asksAfter = ({ asks, calls, reviews }: SessionState, event: NormalEvent): 
       const left = calls?.filter((c) => c.call !== happening.id)
       return { asks, calls: left?.length ? left : undefined }
     }
+    case 'permission.review':
+      return { asks, calls: calls?.map((c) => (identityOfCall(c) === happening.request ? { ...c, reviewed: true } : c)) }
     case 'ask.shown': {
       const review = reviews?.[0]
       if (review === undefined) return { asks, calls }
