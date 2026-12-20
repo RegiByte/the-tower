@@ -6,7 +6,7 @@ description: The tower's design rules for drawing or restyling UI, each with the
 # Designing for the tower
 
 Rules for anyone, person or agent, drawing UI on the tower's design system. Each says what to do and the
-anti-pattern it stops. Fix a broken rule in the tokens (`src/shared/design.ts`) or a shared rule, never on one
+anti-pattern it stops; the last, how to keep this list, is a habit and has none. Fix a broken rule in the tokens (`src/shared/design.ts`) or a shared rule, never on one
 screen: the same tell is in every place that copied it.
 
 ## Structure
@@ -77,20 +77,27 @@ screen: the same tell is in every place that copied it.
     *Anti-pattern:* a pill, a banner and a mono line saying the same thing; a green "done" dot on a red "needs you" card.
 21. **Interaction raises contrast:** hover, active and focus are each more contrasted than rest. Focus is always
     visible.
+    *Anti-pattern:* a hover that fades a button lighter than it rests; `outline: none` with nothing in its place.
 22. **Order by what the user must do:** needs you, then working, then done.
+    *Anti-pattern:* a "done" card listed above the one that needs you.
 23. **Every list has an empty state with a next step.**
     *Anti-pattern:* a floor sign with nothing under it.
 
 ## Motion
 
 24. **Nothing seen a hundred times a day animates,** and nothing a key triggers.
+    *Anti-pattern:* a card that pulses every time it redraws; a palette that slides in on every keystroke.
 25. **UI motion is ease-out, under 300 ms,** never ease-in; transitions name their properties, never `all`.
+    *Anti-pattern:* `transition: all .4s ease-in`.
 26. **Nested radii are concentric:** a child's corner is at most its parent's.
+    *Anti-pattern:* a 12px-round child inside a 4px card.
 
 ## Process
 
 27. **Diagnose before fixing.** List which rules a screen breaks, then fix only those: re-layout for structure,
     remove for decoration.
+    *Anti-pattern:* restyling a whole screen to fix one stripe, and adding two new tells on the way.
 28. **Check before you show.** Take a shot in Default dark and in Aqua light, walk each screen as the user would, and
     cut repeats and needless presses.
+    *Anti-pattern:* a mock shown only in dark, whose cards vanish in Aqua light.
 29. **Every correction becomes a rule here,** with its reason and anti-pattern, so the next worker doesn't repeat it.
