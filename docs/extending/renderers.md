@@ -63,7 +63,7 @@ Its keys are those a `Renderer` of `/lib/board.js` carries, each region a `Regio
   region whose config entry fails is drawn by its default.
 - `themeSample`: a module in its root whose `sample()` returns `{ html, bodyClass }`, its own parts on sample data,
   which the tower's theme previews frame with each theme. A renderer without one previews the shared parts alone.
-- `themesOf`: another renderer whose themes it draws in, in place of its own (the doc renderer names `page`).
+- `themesOf`: another renderer whose themes it draws in, in place of its own (the doc renderer and The Week name `page`).
 - `listed: false`: left out of the lists of renderers drawn to the user, for one only opened on a subject. An extension's
   manifest says it too (since 2.87), beside the renderer's `root`.
 - `madeFor: "phone"` (since 2.86): sized for a phone's screen. On one, the tower page offers it once, by its `title`
