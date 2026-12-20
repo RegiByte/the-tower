@@ -16,6 +16,7 @@ export const systemPaths = (config: string): SystemPaths => {
     cache: path.join(root, 'cache'),
     streams: path.join(root, 'streams'),
     jobs: path.join(root, 'jobs'),
+    messaging: path.join(root, 'messaging'),
     control: path.join(root, 'control.sock'),
     hooks: path.join(root, 'hooks.sock'),
     terms: path.join(root, 'terms.sock'),

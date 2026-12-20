@@ -6,7 +6,7 @@
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-19",
+  "reviewed": "2026-12-20",
   "refs": [
     "hub/src/bridge/retention.ts#oldLogs",
     "hub/src/bridge/retention.ts#LogFile",
@@ -72,7 +72,8 @@ times over: compressing keeps every fact readable and gives back most of the spa
   Streams under `streams/system/` belong to no floor, so every floor's Tidy lists them in the plan's `streams`, each
   `{file, bytes}` by its path under `streams/`, as one row; so does the jobs log, written by the [[jobs-daemon]] in the
   streams' format outside `streams/`, its months listed as `jobs/<month>` (no stream folder is named `jobs`) and
-  archived from the system root; whichever
+  archived from the system root, and so is the messaging log ([[messaging-log]]), as `messaging/<month>`, its folder
+  watched only for a month file made or archived, since the board shows none of its appends; whichever
   floor applies it archives them, and the others' plans move on. Two floors' Tidy pressed together pass the same check,
   so the tower archives stream months one at a time and skips, naming it in `skipped`, a month already gone. A project's own streams (`streams/projects/<project>/`,
   [[policies]]' runs and approvals) are listed in that floor's Tidy alone, after the system's. [`archiveStream`](ref:hub/src/archive.ts#archiveStream) gzips in place the same way, with
