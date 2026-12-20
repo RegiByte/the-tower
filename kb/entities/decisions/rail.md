@@ -68,7 +68,7 @@ warm, and links between a thread and a worker that are one `display` away, with 
   one column.
 - *Storing the current entry.* It would drift from the URL. The location already says it.
 
-**Impact.** A core region, scale, viewer kind, core view and element; `API_VERSION` 2.112. The page's nav row loses
+**Impact.** A core region, scale, viewer kind, core view and element; `API_VERSION` 2.114. The page's nav row loses
 Floors and its collapsed column of lamps goes: the rail stays when the sidebar hides. Measured in headless Chrome,
 Tower 3D shown costs about 10% of a core in the GPU process; kept hidden it costs nothing measurable, since the
 browser stops drawing a hidden cross-origin frame. The sidebar foot's renderer links are now redundant. Tower 3D's

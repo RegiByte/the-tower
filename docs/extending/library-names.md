@@ -262,7 +262,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `goneHome` | `/lib/board.js` | A worker gone home from a crew: off duty, and nobody under it on duty, so drawing it holds no one up. |
 | `goneHomeLine` | `/lib/board.js` | How many of a crew went home, in words: `3 gone home`. |
 | `Handlers` | `/lib/machine.js` | One handler per event type: a missing one is a type error. |
-| `hashOf` | `/lib/layout.js` | The hash naming `location`, by its grammar: `#v/<cap>/<name>[/<key>[/<arg>…]][;<cap>/<name>[/<key>[/<shows>[/<arg>…]]]]`, every key and arg one encoded segment, so `;` never appears in one; a renderer framed, `#r/<name>[/<its own hash>]` (since 2.112). |
+| `hashOf` | `/lib/layout.js` | The hash naming `location`, by its grammar: `#v/<cap>/<name>[/<key>[/<arg>…]][;<cap>/<name>[/<key>[/<shows>[/<arg>…]]]]`, every key and arg one encoded segment, so `;` never appears in one; a renderer framed, `#r/<name>[/<its own hash>]` (since 2.114). |
 | `HeadItem` | `/lib/layout.js` | An item of a head's fill order. |
 | `headRanked` | `/lib/layout.js` | A head's fill order: the severe badges, the pinned actions, the other badges, the other actions. |
 | `Heed` | `/lib/cards.js` | What one viewer did about the waits on the board, keyed by `Wait.key`: `dismissed`, out of their way until the worker's next wait (kept in `tower.store` under `DISMISSED_KEY`, so every renderer of theirs agrees), and `visited`, gone to in this round of `nextWait` (kept by each renderer). |

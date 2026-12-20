@@ -232,10 +232,10 @@ export type CommandKit = Pick<Kit, 'display' | 'toast' | 'notice' | 'confirm' | 
 
 const core = (id: string, on: string[], scales: Scale[], words: Words): View => ({ id, cap: 'tower', on, scales, words })
 
-/** The core's view of a `renderer` subject: the renderer framed, at the hash its location's one arg holds. @since 2.112 */
+/** The core's view of a `renderer` subject: the renderer framed, at the hash its location's one arg holds. @since 2.114 */
 export const RENDERER_VIEW = 'tower/renderer'
 
-/** The location of the renderer `name` framed at its own `hash` (without its `#`), `''` for where it opens. @since 2.112 */
+/** The location of the renderer `name` framed at its own `hash` (without its `#`), `''` for where it opens. @since 2.114 */
 export const rendererLocation = (name: string, hash = ''): Location => ({ view: RENDERER_VIEW, subject: `renderer:${name}`, ...(hash && { args: [hash] }) })
 
 /** A core view whose module the tower serves at `/x/tower/<name>.js`, its export `mount`, lent the kit members it `needs`. */
@@ -652,7 +652,7 @@ const segment = (part: string) => encodeURIComponent(part)
 /**
  * The hash naming `location`, by its grammar: `#v/<cap>/<name>[/<key>[/<arg>…]][;<cap>/<name>[/<key>[/<shows>[/<arg>…]]]]`,
  * every key and arg one encoded segment, so `;` never appears in one; a renderer framed, `#r/<name>[/<its own hash>]`
- * (since 2.112).
+ * (since 2.114).
  */
 export const hashOf = (location: Location): string => {
   if (location.view === RENDERER_VIEW && location.subject?.startsWith('renderer:') && !location.pane) {

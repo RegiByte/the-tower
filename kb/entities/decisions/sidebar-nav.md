@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "The sidebar's entries: board.nav opens views in the main pane",
-  "summary": "The row above the tower page's floors is board.nav, a region of arity all that opens in board.main: an entry per view on the board the main pane draws (Floors, the way home to the skyline, moved to the rail in 2.112), each displayed there on a press and marked while it is open. Stats is one, the core view tower/stats; an extension's board pane view is one when it asks for the row (optsInto), since the region is opt-in; past a budget of four, or past what fits on its one line, the rest are behind More…, and pins choose.",
+  "summary": "The row above the tower page's floors is board.nav, a region of arity all that opens in board.main: an entry per view on the board the main pane draws (Floors, the way home to the skyline, moved to the rail in 2.114), each displayed there on a press and marked while it is open. Stats is one, the core view tower/stats; an extension's board pane view is one when it asks for the row (optsInto), since the region is opt-in; past a budget of four, or past what fits on its one line, the rest are behind More…, and pins choose.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-25",
@@ -47,7 +47,7 @@ an extension to reach into ([[sidebar-regions]], [[renderer-is-disposable]]).
   and its hint as the tip; a press displays the view on the board, and the entry is marked `aria-current` while the
   main pane's location names it ([`regions`](ref:hub/renderers/page/regions.js#regions),
   [`paintNav`](ref:hub/renderers/page/page.js#paintNav)). The mark is derived from the location, so nothing is stored.
-- *Floors* was first on the row, the page's own way home; since 2.112 it is the rail's first entry ([[rail]]).
+- *Floors* was first on the row, the page's own way home; since 2.114 it is the rail's first entry ([[rail]]).
 - *Who is on the row.* The views that ask: `tower/stats` and the Learning center (`guides/center`) by default, then any
   extension view with `optsInto: ["board.nav"]`. Skyline, Extensions, New floor and Clones don't ask, so nothing has to
   hide them. The user trims the row with `hidden`, in the config's or the viewer's layer; the palette still offers

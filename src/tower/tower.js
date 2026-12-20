@@ -57,7 +57,7 @@
  *                                                   where the framing page's layout puts it
  *   tower.relay(frame, url, { self, ui, stored })   a page framed by this page, given the board and the API: `frame` an
  *                                                   iframe sandboxed without allow-same-origin, loaded with `url` (its hash kept); `self` the
- *                                                   shelf entry it is ({ project, n }), left out for a renderer framed on its own (since 2.112);
+ *                                                   shelf entry it is ({ project, n }), left out for a renderer framed on its own (since 2.114);
  *                                                   `ui` this page's `select`, `home`, `shelf`, `go`, `display`, and `at`, the framed page's hash;
  *                                                   `stored(key)` called on each key it sets in tower.store; returns { close }
  *   tower.prefs.get()                               the viewer's appearance (`Tower['prefs']`, /lib/client.js): scheme, ui, display and mono
