@@ -123,11 +123,12 @@ export const palettes = {
 export type Scheme = keyof typeof palettes
 
 /**
- * A project's colour from config (picked for dark backgrounds) made readable on paper: `band` is the colour itself,
- * `text` and `wash` its mixes with ink and panel, in percent of the project colour. A floor sign is a plate of
- * `plate` on panel, edged in `plateEdge` on panel, its name in `plateText` on ink.
+ * A project's colour from config (picked for dark backgrounds) and its mixes, in percent of the project colour: `text`
+ * and `wash` with ink and panel, a sign's `plate` and `plateEdge` on panel and its name, `plateText`, on ink. A floor's
+ * colour names the floor in one place, the number on its sign (`band`), so every mix is 0: a theme that raises one
+ * paints the floor's colour wider than its name.
  */
-export const projectMix = { text: 58, wash: 14, plate: 16, plateEdge: 45, plateText: 45 }
+export const projectMix = { text: 0, wash: 0, plate: 0, plateEdge: 0, plateText: 0 }
 
 const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
 const gamma = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055)
@@ -192,9 +193,11 @@ export const shape = { radius: '4px', radiusS: '2px', radiusPill: '999px' }
 
 /**
  * Controls: `control`, the least height and width of a small control, the 24 px target WCAG 2.5.8 asks for; a row of
- * controls shares it. `selected`, the ring inside an ink border that marks the selected card or tab, wherever it is.
+ * controls shares it. `selectedFill` fills what is selected (a card, a row, a nav entry), wherever it is: selected is
+ * a fill and focus a ring, so the two never share a mark. `selected`, once a ring marking the selected card or tab, is
+ * `none` and read by nothing.
  */
-export const controls = { control: '24px', selected: 'inset 0 0 0 1px var(--ink)' }
+export const controls = { control: '24px', selected: 'none', selectedFill: 'color-mix(in oklab, var(--ink) 7%, var(--card-surface))' }
 
 /**
  * Colour roles, each a palette token by name, emitted as `--<role>: var(--<token>)`, so a role follows the scheme and
@@ -212,11 +215,11 @@ export const roles = { primary: 'ink', onPrimary: 'panel', hover: 'panel2' } as 
  * headings and signs, in `heading`'s colour at `displayWeight`, in `headingCase`, tracked `headingTracking`; names
  * (callsigns) at `nameWeight`, tracked `nameTracking`; and labels (eyebrows, group heads, chips and pills, these in the
  * body face, which draws `labelWeight` as the nearest weight it has) at `labelWeight`, small, in `labelCase`, tracked `labelTracking`. The brand and the greeting draw at
- * `brandWeight`. Body text is tracked `bodyTracking` with lines `bodyLeading` high.
+ * `brandWeight`; the brand alone is set in `brandCase`, tracked `brandTracking`, the one place capitals are a voice.
+ * Body text is tracked `bodyTracking` with lines `bodyLeading` high.
  *
- * A floor sign is a plate of its project's colour on panel: `--p-plate-mix` of it fills the plate,
- * `--p-plate-edge-mix` edges it and `--p-plate-text-mix` colours its name (the rest `heading`), from `projectMix`. An
- * inset bar `signBar` wide marks its leading edge, and its number sits on a badge `signBadge` high.
+ * A floor sign is a header row in `heading`: its project's colour fills only the badge of its number, `signBadge`
+ * high. `signBar`, once an inset bar on its leading edge, is `0px` and read by nothing.
  *
  * Emphasis is a glow on what is active: a worker card glows `cardGlow` wide in `cardGlowMix` of its status colour,
  * `cardGlowHover` and its mix under the pointer, `cardGlowActive` and its mix when it is the selected worker; the main
@@ -231,9 +234,10 @@ export const roles = { primary: 'ink', onPrimary: 'panel', hover: 'panel2' } as 
  * gap, so at `0px` it runs to the pane's edges, its corners the pane's where they meet; the page lends it to the views
  * it holds as `--pane-pad`, which a view unlent reads as `var(--sp-xl)`. By default the
  * sidebar is a panel ruled off a bare main pane; a transparent sidebar and a panel main
- * pane, inset, rounded and raised, float the main pane over one ground. A worker card's status is a stroke
- * `statusEdge` wide on its leading side, its other sides the line with `statusRingMix` of the status colour mixed in:
- * `100%` with a thin edge draws a full status border.
+ * pane, inset, rounded and raised, float the main pane over one ground. A worker card's status is its lamp and its
+ * status word; its border is the line, and only a card that needs the user tints its border and its surface.
+ * `statusEdge` and `statusRingMix`, once a stroke on its leading side and a status ring, are `0px` and `0%` and read by
+ * nothing.
  * A `.tree`, a crew hung from its head, draws its trunk and elbows in `treeLine`, each elbow rounded `treeRadius`.
  */
 export const character = {
@@ -241,11 +245,11 @@ export const character = {
   radiusControl: 'var(--radius)',
   shadowCard: 'none',
   displayWeight: '800',
-  headingCase: 'uppercase',
-  headingTracking: '.06em',
+  headingCase: 'none',
+  headingTracking: '0',
   nameTracking: '.04em',
-  labelCase: 'uppercase',
-  labelTracking: '.08em',
+  labelCase: 'none',
+  labelTracking: '0',
   sideSurface: 'var(--panel)',
   sideRule: 'var(--line)',
   mainSurface: 'transparent',
@@ -254,7 +258,7 @@ export const character = {
   mainShadow: 'none',
   mainPad: 'var(--sp-xl)',
   dockSurface: 'var(--panel)',
-  statusEdge: '4px',
+  statusEdge: '0px',
   statusRingMix: '0%',
   radiusPrimary: 'var(--radius-control)',
   buttonPad: 'var(--sp-xs) var(--sp-l)',
@@ -263,12 +267,14 @@ export const character = {
   shadowLift: 'var(--shadow)',
   shadowHead: 'var(--shadow)',
   heading: 'var(--ink)',
-  nameWeight: 'var(--display-weight)',
+  nameWeight: '650',
   labelWeight: 'var(--display-weight)',
   brandWeight: 'calc(var(--display-weight) + 100)',
+  brandCase: 'uppercase',
+  brandTracking: '.06em',
   bodyTracking: 'normal',
   bodyLeading: '1.45',
-  signBar: '5px',
+  signBar: '0px',
   signBadge: '22px',
   cardGlow: '0px',
   cardGlowMix: '0%',
@@ -439,7 +445,7 @@ h2 { font-size: 1.3em; border-bottom: 1px solid var(--line); padding-bottom: .3e
 a { color: var(--accent); } li { margin: .2em 0; } article img { max-width: 100%; height: auto; } hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
 code { font: .86em var(--mono); background: var(--panel-2); padding: .1em .35em; border-radius: var(--radius); }
 pre { background: var(--enamel); color: var(--term-fg); border-radius: var(--radius); padding: var(--sp-l) var(--sp-xl); overflow: auto; } pre code { background: none; padding: 0; color: inherit; }
-blockquote { margin: 0; padding: 0 1em; border-left: 3px solid var(--line); color: var(--muted); }
+blockquote { margin: 0; padding: 0 1em; border-left: 2px solid var(--line); color: var(--muted); }
 .table-scroll { max-width: 100%; overflow-x: auto; margin: 1em 0; } table { border-collapse: collapse; } th, td { border: 1px solid var(--line); padding: var(--sp-xs) var(--sp-l); } th { background: var(--panel-2); }`
 
 /**
@@ -454,15 +460,18 @@ export const PANE_FIT = `--fit-pad: var(--pane-pad, var(--sp-xl)); --fit-hair: m
 /**
  * The components every renderer draws the same way, by class: an attention class (`needs`, `ready`, `working`,
  * `quiet`, `broken`, and `offered`, a policy's slot waiting to be started, its text tone its own colour) sets `--c`, the text colour on it, `--on`, and its tone as text on paper, `--c-text`; a lamp,
- * pill, chip and meter read them; an unfilled chip is in ink, whatever it sits on. A floor sign takes its project colour as `--p`. A meter's `s` is a tick on its track.
- * Only `needs` fills or washes in red: a count of waits (`.chip.waits`) is ringed in ink, its lamp in the loudest wait's
- * attention; something new is drawn in `--accent`, a problem that waits on no one in `--broken-text`.
+ * pill, chip and meter read them. A chip is a count: its lamp and its number on nothing, muted at zero. A floor sign
+ * takes its project colour as `--p`, which fills its number and nothing else. A meter's `s` is a tick on its track.
+ * Only `needs` fills or washes in red: a count of waits (`.chip.waits`), the one count that asks, keeps a ring, its lamp
+ * in the loudest wait's attention; something new is drawn in `--accent`, a problem that waits on no one in `--broken-text`.
  * Only a needs lamp blinks, and a `watching` one breathes; with reduced motion (`reduced`), every animation runs once.
- * A button's states, whatever the renderer's own look: pressed (`:active`) it sinks a pixel, held (`disabled` or
+ * Buttons are quiet by default, text or an icon until hovered, as each renderer draws a bare one; two variants say more:
+ * `.primary`, the one emphasized action of a surface, filled `--primary`, and `.secondary`, the other choices of a
+ * dialog's footer, a bordered slab. A button's states, whatever the renderer's own look: pressed (`:active`) it sinks a pixel, held (`disabled` or
  * `aria-disabled`, which keeps it focusable) it fades, and busy (`aria-busy`, while what it asks is in flight:
  * `pressing` in `press.ts`) a bar sweeps along its foot in its text colour, which stays at full contrast.
  * An `.icon` (icons.ts) sits on the text beside it; an `.icon-btn` is a control that is only an icon, every close
- * included: at least `--control` square, quiet until hovered, busy as a button is. A `.glyph` is an extension's SVG
+ * included: at least `--control` square, quiet until hovered, then filled `--hover`, busy as a button is. A `.glyph` is an extension's SVG
  * (`--glyph: url(…)`) drawn as a mask in the ink around it, so it follows the palette as the core's icons do.
  */
 const COMPONENTS = `
@@ -471,10 +480,10 @@ const COMPONENTS = `
 .icon-btn { display: inline-grid; place-items: center; min-width: var(--control); min-height: var(--control); padding: 0; border: 1px solid transparent; border-radius: var(--radius-control);
   background: none; color: var(--muted); cursor: pointer; }
 .icon-btn .icon { width: var(--icon-m); height: var(--icon-m); }
-.icon-btn:hover { color: var(--ink); border-color: var(--line); background: var(--panel); }
+.icon-btn:hover { color: var(--ink); background: var(--hover); }
 .icon-btn small { padding-inline: var(--sp-xs); font-size: var(--fs-xs); }
 .glyph { display: inline-block; background: currentColor; mask: var(--glyph) center / contain no-repeat; }
-.eyebrow { font: var(--label-weight) var(--fs-xs)/1 var(--display); letter-spacing: var(--label-tracking); text-transform: var(--label-case); color: var(--muted); }
+.eyebrow { font: var(--label-weight) var(--fs-s)/1 var(--ui); letter-spacing: var(--label-tracking); text-transform: var(--label-case); color: var(--muted); }
 .needs { --c: var(--needs); --on: var(--on-needs); --c-text: var(--needs-text); } .ready { --c: var(--ready); --on: var(--on-ready); --c-text: var(--ready-text); }
 .working { --c: var(--working); --on: var(--on-working); --c-text: var(--working-text); }
 .quiet { --c: var(--quiet); --on: var(--on-quiet); --c-text: var(--muted); } .offered { --c: var(--offered); --on: var(--on-offered); --c-text: var(--offered); } .broken { --c: var(--broken); --on: var(--on-broken); --c-text: var(--broken-text); }
@@ -504,14 +513,15 @@ const COMPONENTS = `
 .pill { display: inline-flex; align-items: center; gap: var(--sp-s); padding: var(--sp-2xs) var(--sp-l) var(--sp-2xs) var(--sp-m); border-radius: var(--radius-pill); font-size: var(--fs-s); font-weight: var(--label-weight);
   white-space: nowrap; background: var(--c); color: var(--on); }
 .pill .lamp { background: var(--on); }
-.chip { display: inline-flex; align-items: center; gap: var(--sp-s); padding: var(--sp-2xs) var(--sp-m); border-radius: var(--radius-pill); font-size: var(--fs-s); font-weight: var(--label-weight);
-  background: var(--panel-2); color: var(--ink); white-space: nowrap; }
+.chip { display: inline-flex; align-items: center; gap: var(--sp-s); padding: var(--sp-2xs) var(--sp-xs); border-radius: var(--radius-pill); font-size: var(--fs-s); font-weight: var(--label-weight);
+  background: none; color: var(--muted); white-space: nowrap; }
 .chip b { font-variant-numeric: tabular-nums; }
-.chip.some { background: var(--c); color: var(--on); }
-.chip.some .lamp { background: var(--on); }
+.chip.some { color: var(--ink); }
 .chip:not(.some) .lamp { animation: none; }
-.chip.waits.some { background: var(--panel-2); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
-.chip.waits.some .lamp { background: var(--c); }
+.chip.waits.some { padding-inline: var(--sp-s); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+button.primary, button.primary:hover { background: var(--primary); color: var(--on-primary); border: 1px solid var(--primary); border-radius: var(--radius-primary); }
+button.secondary { background: var(--panel-2); border: 1px solid var(--line); }
+button.secondary:hover { background: var(--panel-2); border-color: var(--deco); }
 button:active:not(:disabled, [aria-disabled='true'], [aria-busy='true']) { translate: 0 1px; }
 button:is(:disabled, [aria-disabled='true']) { opacity: .45; cursor: not-allowed; }
 button[aria-busy='true'], .icon-btn[aria-busy='true'] { position: relative; cursor: progress; }
@@ -523,12 +533,10 @@ ${reduced("button[aria-busy='true']::after, .icon-btn[aria-busy='true']::after",
 .meter { position: relative; height: 6px; border-radius: var(--radius-pill); background: var(--sunk); }
 .meter i { display: block; max-width: 100%; height: 100%; border-radius: inherit; background: var(--fill, var(--ink)); }
 .meter s { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); box-shadow: 0 0 0 1px var(--panel); }
-.sign { --pp: var(--p, var(--deco)); display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-s) var(--sp-s) var(--sp-s) var(--sp-l); border-radius: var(--radius-card);
-  background: color-mix(in oklab, var(--pp) var(--p-plate-mix), var(--panel)); border: 1px solid color-mix(in oklab, var(--pp) var(--p-plate-edge-mix), var(--panel));
-  color: color-mix(in oklab, var(--pp) var(--p-plate-text-mix), var(--heading)); box-shadow: inset var(--sign-bar) 0 0 var(--pp); }
-.sign .num { display: grid; place-items: center; min-width: calc(var(--sign-badge) + 4px); min-height: var(--sign-badge); padding: 0 var(--sp-xs); border-radius: var(--radius-s); background: var(--pp);
-  color: var(--enamel); font: var(--fs-l)/1 var(--display); font-weight: calc(var(--display-weight) + 100); font-variant-numeric: tabular-nums; }
-.sign .name { font: var(--display-weight) var(--fs-l)/1 var(--display); text-transform: var(--heading-case); letter-spacing: var(--heading-tracking); white-space: nowrap;
+.sign { --pp: var(--p, var(--deco)); display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-xs) var(--sp-xs) var(--sp-xs) 0; color: var(--heading); }
+.sign .num { display: grid; place-items: center; min-width: var(--sign-badge); min-height: calc(var(--sign-badge) - 2px); padding: 0 var(--sp-xs); border-radius: var(--radius-s); background: var(--pp);
+  color: var(--enamel); font: var(--fs-s)/1 var(--display); font-weight: calc(var(--display-weight) + 100); font-variant-numeric: tabular-nums; }
+.sign .name { font: 700 var(--fs-l)/1 var(--display); text-transform: var(--heading-case); letter-spacing: var(--heading-tracking); white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis; }
 .spawn-form { --pp: var(--p, var(--accent)); --pe: color-mix(in oklab, var(--pp) var(--p-edge-mix), var(--ink)); display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; width: min(1000px, calc(100vw - 32px));
   min-height: min(680px, calc(100vh - 48px)); height: auto; max-height: calc(100vh - 48px); overflow: hidden; color: var(--ink); font: var(--fs-l)/1.45 var(--ui); }
@@ -560,7 +568,7 @@ ${reduced("button[aria-busy='true']::after, .icon-btn[aria-busy='true']::after",
   border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); cursor: pointer; transition: border-color .15s ease-out, background .15s ease-out; }
 .spawn-form .choice:hover { border-color: var(--deco); }
 .spawn-form .choice small { grid-column: 2 / -1; color: var(--muted); font-size: var(--fs-s); }
-.spawn-form .choice:has(:checked) { border-color: var(--pe); background: color-mix(in oklab, var(--pp) 12%, var(--panel-2)); box-shadow: inset 4px 0 0 var(--pp); }
+.spawn-form .choice:has(:checked) { border-color: var(--line-strong); background: var(--selected-fill); }
 .spawn-form .choice:has(:disabled) { opacity: .55; cursor: default; }
 .spawn-form .choice:has(:disabled) .aside { font: 400 var(--fs-xs)/1.3 var(--ui); text-transform: none; letter-spacing: 0; }
 .spawn-form input[type=radio] { accent-color: var(--pp); margin: 0; translate: 0 2px; }
@@ -576,12 +584,12 @@ ${reduced("button[aria-busy='true']::after, .icon-btn[aria-busy='true']::after",
 .spawn-form .picks { display: grid; gap: var(--sp-xs); }
 .spawn-form .pick { display: flex; align-items: baseline; gap: var(--sp-l); padding: var(--sp-s) var(--sp-l); border-radius: var(--radius-control); cursor: pointer; }
 .spawn-form .pick:hover { background: var(--hover); }
-.spawn-form .pick:has(:checked) { background: color-mix(in oklab, var(--pp) 12%, var(--panel-2)); }
+.spawn-form .pick:has(:checked) { background: var(--selected-fill); }
 .spawn-form .pick span { color: var(--muted); font-size: var(--fs-s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .spawn-form .pick .st { margin-left: auto; }
 .spawn-form .pick .st.at-risk, .spawn-form .pick .st.unread { color: var(--broken-text); }
 .spawn-form .pick .st.live { color: var(--working-text); }
-.spawn-form .if-new, .spawn-form .if-worktree, .spawn-form .if-main { display: none; margin-top: calc(-1 * var(--sp-s)); padding-left: var(--sp-xl); border-left: 2px solid color-mix(in oklab, var(--pp) 45%, transparent); }
+.spawn-form .if-new, .spawn-form .if-worktree, .spawn-form .if-main { display: none; margin-top: calc(-1 * var(--sp-s)); padding-left: var(--sp-xl); }
 .spawn-form:has([name=where][value=new]:checked) .if-new, .spawn-form:has([name=where][value=worktree]:checked) .if-worktree,
   .spawn-form:has([name=where][value=main]:checked) .if-main { display: grid; }
 .attach { display: flex; align-items: center; gap: var(--sp-m); min-width: 0; color: var(--muted); font-size: var(--fs-s); }

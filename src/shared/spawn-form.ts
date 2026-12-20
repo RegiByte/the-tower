@@ -367,7 +367,7 @@ const taskHtml = (label: string) => `<div class="task"><label>${labelHtml('First
 /** The error line, then the summary `summary` over Cancel and Start; `disabled`, Start's attribute while it can't start. */
 const footerHtml = (summary: string, disabled: '' | ' disabled') => `<p class="spawn-error" role="alert" data-spawn-error></p>
   <footer><p class="summary" data-summary>${summary}</p>
-    <button type="button" data-close="cancel">Cancel</button><button type="button" class="primary" data-close="start"${disabled}>Start <kbd>⌘⏎</kbd></button></footer>`
+    <button type="button" class="secondary" data-close="cancel">Cancel</button><button type="button" class="primary" data-close="start"${disabled}>Start <kbd>⌘⏎</kbd></button></footer>`
 
 /**
  * The new-worker form before a floor is picked: the first prompt, typed while the floor is still to choose, and Start

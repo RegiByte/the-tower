@@ -85,6 +85,8 @@
   --name-tracking: .01em;
   --label-case: none;
   --label-tracking: .02em;
+  --brand-case: none;
+  --brand-tracking: 0;
 }
 
 /* More contrast, the viewer's or the system's: muted text closer to the ink, every line strong. */

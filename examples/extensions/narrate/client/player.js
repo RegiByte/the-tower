@@ -16,7 +16,7 @@ const STYLE = `
 [data-narrate-players] { position: fixed; right: 20px; bottom: 56px; z-index: 20; display: flex; flex-direction: column; align-items: flex-end;
   gap: var(--sp-s); max-width: min(560px, calc(100vw - 32px)); }
 [data-narrate-player] { display: flex; align-items: center; gap: var(--sp-m); max-width: 100%; padding: var(--sp-s) var(--sp-s) var(--sp-s) var(--sp-l);
-  background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--radius); box-shadow: var(--shadow); }
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 [data-narrate-player] .words { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-narrate-player] button { flex: none; }
 [data-narrate-player] .speed { min-width: 3.5em; font-variant-numeric: tabular-nums; }

@@ -279,7 +279,7 @@ export const markdownCss = `.md { overflow-wrap: anywhere; }
 .md a { color: var(--accent); }
 .md img { max-width: 100%; height: auto; }
 .md hr { border: 0; border-top: 1px solid var(--line); margin: 1em 0; }
-.md blockquote { padding: 0 1em; border-left: 3px solid var(--line); color: var(--muted); }
+.md blockquote { padding: 0 1em; border-left: 2px solid var(--line); color: var(--muted); }
 .md .table-scroll { max-width: 100%; overflow-x: auto; } .md table { border-collapse: collapse; }
 .md th, .md td { border: 1px solid var(--line); padding: var(--sp-xs) var(--sp-m); text-align: left; } .md th { background: var(--sunk); }
 .md code { font: .88em var(--mono); background: var(--sunk); padding: .1em .35em; border-radius: var(--radius); overflow-wrap: anywhere; }

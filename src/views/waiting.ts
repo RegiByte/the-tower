@@ -20,12 +20,12 @@ const STYLE = viewCss(
   ID,
   `& .waiting { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
   & .wait { display: flex; align-items: center; min-width: 0; border-radius: var(--radius-control); }
-  & .wait:hover, & .wait[aria-current] { background: var(--hover); }
-  & .wait[aria-current] { box-shadow: inset 2px 0 0 var(--accent); }
+  & .wait:hover { background: var(--hover); }
+  & .wait[aria-current] { background: var(--selected-fill); }
   & .go { flex: 1; min-width: 0; display: grid; gap: var(--sp-2xs); padding: var(--sp-xs) var(--sp-s); border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
   & .line { display: flex; align-items: center; gap: var(--sp-s); min-width: 0; font-size: var(--fs-s); white-space: nowrap; }
   & .call { font: var(--name-weight) var(--fs-s)/1 var(--display); letter-spacing: var(--name-tracking); overflow: hidden; text-overflow: ellipsis; }
-  & .floor { flex: none; color: color-mix(in oklab, var(--p, var(--ink)) var(--p-text-mix), var(--ink)); font-size: var(--fs-xs); }
+  & .floor { flex: none; color: var(--muted); font-size: var(--fs-xs); }
   & .why { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
   & .age { margin-left: auto; flex: none; color: var(--faint); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
   & .gist { color: var(--faint); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

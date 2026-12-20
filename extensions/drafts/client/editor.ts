@@ -35,7 +35,7 @@ const STYLE = viewCss(
   & dialog.sheet .actions { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-m); margin-top: var(--sp-xl); color: var(--faint); font-size: var(--fs-s); }
   & dialog.sheet .actions small { margin-right: auto; }
   & .targets { display: grid; gap: var(--sp-s); max-height: 60vh; overflow-y: auto; scrollbar-gutter: stable; }
-  & .targets button { min-width: 0; display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-m) var(--sp-l); text-align: left; font-weight: 400; border-left: 4px solid var(--p, var(--deco)); }
+  & .targets button { min-width: 0; display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-m) var(--sp-l); text-align: left; font-weight: 400; }
   & .targets .call { font: var(--display-weight) var(--fs-m)/1 var(--display); letter-spacing: var(--name-tracking); }
   & .targets .where { color: var(--muted); font-size: var(--fs-s); white-space: nowrap; }
   & .targets .line { flex: 1; min-width: 0; color: var(--muted); font-size: var(--fs-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -60,7 +60,7 @@ const STYLE = viewCss(
   & .draft-acts [data-tower-drawer="body"] { padding: 0 0 calc(var(--sp-m) + env(safe-area-inset-bottom)); }
   & .draft-targets [data-tower-drawer="body"] { display: grid; gap: var(--sp-m); padding: 0 var(--sp-l) calc(var(--sp-m) + env(safe-area-inset-bottom)); }
   & .draft-targets .targets { max-height: none; overflow: visible; scrollbar-gutter: auto; }
-  & .draft-targets .targets button { min-height: 52px; flex-wrap: wrap; row-gap: 2px; font: inherit; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-left: 4px solid var(--p, var(--deco)); border-radius: var(--radius-control); }
+  & .draft-targets .targets button { min-height: 52px; flex-wrap: wrap; row-gap: 2px; font: inherit; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-control); }
   & .draft-targets .targets .line { flex-basis: 100%; }
   & .draft-targets small { color: var(--faint); font-size: var(--fs-s); }`,
 )

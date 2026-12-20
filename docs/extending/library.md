@@ -291,8 +291,9 @@ The tower serves a few things next to the library, each on its own terms:
 | `--icon-s`, `--icon-m` | an icon's size, beside small text and alone in a control | `.75rem`, `1rem` |
 | `--radius`, `--radius-s`, `--radius-pill` | corners: the base every other follows, small marks, pills | `4px`, `2px`, `999px` |
 | `--control` | the least height and width of a small control | `24px` |
-| `--selected` | the ring inside the border of the selected card or tab | `inset 0 0 0 1px var(--ink)` |
-| `--p-text-mix`, `--p-wash-mix` | how much of a floor's colour is in its text and in its wash | `58%`, `14%` |
+| `--selected-fill` | the fill of what is selected: a card, a row, a tab, a nav entry; focus is a ring, never this (since 2.112) | `color-mix(in oklab, var(--ink) 7%, var(--card-surface))` |
+| `--selected` | `none`, read by nothing since 2.112: selected is `--selected-fill` | `none` |
+| `--p-text-mix`, `--p-wash-mix` | how much of a floor's colour is in its text and in its wash: `0%`, since a floor's colour names it only on its number (since 2.112) | `0%` |
 | `--term-fg` | a terminal's text | `#e6e4dc` |
 | `--ansi-black`, `--ansi-red`, `--ansi-green`, `--ansi-yellow`, `--ansi-blue`, `--ansi-magenta`, `--ansi-cyan`, `--ansi-white` | a terminal's ANSI colours | `#2c3537`, `#e5676b`, `#8fc79a`, `#e8b45a`, `#6aa6c4`, `#c08fc9`, `#6fc1bb`, `#d8d4c8` |
 | `--ansi-bright-black`, `--ansi-bright-red`, `--ansi-bright-green`, `--ansi-bright-yellow`, `--ansi-bright-blue`, `--ansi-bright-magenta`, `--ansi-bright-cyan`, `--ansi-bright-white` | the same, bright | `#7d8682`, `#f08a8c`, `#a9d9b2`, `#f2c879`, `#8cc0da`, `#d4a9dc`, `#93d6cf`, `#f6f3ea` |
@@ -315,18 +316,20 @@ renderer at once, each defaulting to an existing token or a fixed value, alike i
 | `--shadow-lift`, `--shadow-head` | a worker's card under the pointer, and the heads of views (since 2.38) | `var(--shadow)` |
 | `--heading` | the colour of headings, signs, the brand and the greeting (since 2.38) | `var(--ink)` |
 | `--display-weight` | the display face's weight, a number (100 to 900): headings and signs | `800` |
-| `--name-weight`, `--label-weight`, `--brand-weight` | names, labels (chips and pills too), and the brand and the greeting, each a number (since 2.38) | `var(--display-weight)`, `var(--display-weight)`, `calc(var(--display-weight) + 100)` |
-| `--heading-case`, `--heading-tracking` | headings and signs | `uppercase`, `.06em` |
+| `--name-weight`, `--label-weight`, `--brand-weight` | names, labels (chips and pills too), and the brand and the greeting, each a number (since 2.38) | `650`, `var(--display-weight)`, `calc(var(--display-weight) + 100)` |
+| `--heading-case`, `--heading-tracking` | headings and signs: sentence case by default, a theme may set capitals as its voice | `none`, `0` |
+| `--brand-case`, `--brand-tracking` | the brand, the one place capitals are drawn by default (since 2.112) | `uppercase`, `.06em` |
 | `--name-tracking` | names: callsigns wherever they are drawn | `.04em` |
-| `--label-case`, `--label-tracking` | labels: `.eyebrow`, menu group labels, the heads of lists | `uppercase`, `.08em` |
+| `--label-case`, `--label-tracking` | labels: `.eyebrow`, menu group labels, the heads of lists | `none`, `0` |
 | `--body-tracking`, `--body-leading` | the body text's letter-spacing and line height (since 2.38) | `normal`, `1.45` |
-| `--p-plate-mix`, `--p-plate-edge-mix`, `--p-plate-text-mix` | a floor sign: the percent of its project's colour in its plate, its edge and its name; `0%` all three draws a quiet sign | `16%`, `45%`, `45%` |
-| `--sign-bar`, `--sign-badge` | a floor sign's inset bar's width (`0px` for none), and the height of its number's badge (since 2.38) | `5px`, `22px` |
+| `--p-plate-mix`, `--p-plate-edge-mix`, `--p-plate-text-mix` | a floor sign: the percent of its project's colour in its plate, its edge and its name; `0%` since 2.112: the colour fills only the sign's number | `0%` |
+| `--sign-bar` | `0px`, read by nothing since 2.112: a sign is a header row with no bar | `0px` |
+| `--sign-badge` | the height of a floor sign's number badge (since 2.38) | `22px` |
 | `--side-surface`, `--side-rule` | the sidebar's fill, and the rule between it and the main pane (since 2.34) | `var(--panel)`, `var(--line)` |
 | `--main-surface`, `--main-inset`, `--main-radius`, `--main-shadow` | the main pane's fill, margin, corners and elevation: set in, rounded and raised over a transparent sidebar, it floats over one ground (since 2.34) | `transparent`, `0px`, `0px`, `none` |
 | `--main-pad` | how far what the main pane holds sits from its edges and above its foot, never rounder than that gap; lent to the views it holds as `--pane-pad` (`var(--sp-xl)` where nothing lends it) (since 2.41) | `var(--sp-xl)` |
 | `--dock-surface` | the main pane's foot, the shells' strip and their pane, rounded as the pane is (since 2.38) | `var(--panel)` |
-| `--status-edge`, `--status-ring-mix` | a worker card's status: the stroke's width on its leading side, and the percent of the status colour in its other sides' line (since 2.34) | `4px`, `0%` |
+| `--status-edge`, `--status-ring-mix` | `0px` and `0%`, read by nothing since 2.112: a worker card's status is its lamp and word, and only a card that needs the user tints its border | `0px`, `0%` |
 | `--card-glow`, `--card-glow-mix` | a worker card's glow at rest: its blur, and the percent of its status colour (since 2.38) | `0px`, `0%` |
 | `--card-glow-hover`, `--card-glow-hover-mix`, `--card-glow-active`, `--card-glow-active-mix` | the same under the pointer, and on the selected worker's card (since 2.38) | `var(--card-glow)`, `var(--card-glow-mix)`, `var(--card-glow)`, `var(--card-glow-mix)` |
 | `--main-glow`, `--main-glow-mix`, `--main-glow-active`, `--main-glow-active-mix` | the main pane's glow, in the accent, at rest and while focus is in it (since 2.38) | `0px`, `0%`, `var(--main-glow)`, `var(--main-glow-mix)` |

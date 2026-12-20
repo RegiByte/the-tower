@@ -31,8 +31,8 @@ const timeOf = (at) => new Date(at).toLocaleTimeString([], { hour: '2-digit', mi
 
 const STYLE = `
 :where([data-view="narrate/memos"]) .memos { display: grid; gap: var(--sp-xs); font-size: var(--fs-s); }
-:where([data-view="narrate/memos"]) .memo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--sp-s); padding: var(--sp-xs) var(--sp-s); border-left: 2px solid var(--line-strong); }
-:where([data-view="narrate/memos"]) .memo.sounding { border-left-color: var(--accent); }
+:where([data-view="narrate/memos"]) .memo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--sp-s); padding: var(--sp-xs) var(--sp-s); border-radius: var(--radius-control); }
+:where([data-view="narrate/memos"]) .memo.sounding { background: var(--selected-fill); }
 :where([data-view="narrate/memos"]) .who { color: var(--muted); }
 :where([data-view="narrate/memos"]) .who b { color: var(--ink); font-weight: 600; }
 :where([data-view="narrate/memos"]) .memo p { grid-column: 1; margin: 0; overflow-wrap: anywhere; }

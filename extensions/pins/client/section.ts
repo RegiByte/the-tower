@@ -19,13 +19,13 @@ const STYLE = viewCss(
   ID,
   `& .pins { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
   & .pin { display: flex; align-items: center; min-width: 0; border-radius: var(--radius-control); }
-  & .pin:hover, & .pin[aria-current] { background: var(--hover); }
-  & .pin[aria-current] { box-shadow: inset 2px 0 0 var(--accent); }
+  & .pin:hover { background: var(--hover); }
+  & .pin[aria-current] { background: var(--selected-fill); }
   & .go { flex: 1; min-width: 0; display: grid; gap: var(--sp-2xs); padding: var(--sp-xs) var(--sp-s); border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
   & .line { display: flex; align-items: center; gap: var(--sp-s); min-width: 0; font-size: var(--fs-s); white-space: nowrap; }
   & .call { font: var(--display-weight) var(--fs-s)/1 var(--display); letter-spacing: var(--name-tracking); overflow: hidden; text-overflow: ellipsis; }
   & .doc { flex: none; width: 1em; height: 1em; color: var(--faint); }
-  & .floor { flex: none; color: color-mix(in oklab, var(--p, var(--ink)) var(--p-text-mix), var(--ink)); font-size: var(--fs-xs); }
+  & .floor { flex: none; color: var(--muted); font-size: var(--fs-xs); }
   & .age { margin-left: auto; flex: none; color: var(--faint); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
   & .note { color: var(--faint); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .pin .icon-btn { flex: none; min-width: var(--control); }`,

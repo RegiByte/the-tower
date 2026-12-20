@@ -58,7 +58,7 @@ export const scene = {
   #view { position: absolute; left: ${ROWS.left}px; top: ${ROWS.top - 24}px; width: ${ROWS.width}px; }
   #view .head { height: 24px; color: var(--muted); }
   tower-menu-area { display: flex; align-items: center; gap: var(--sp-m); box-sizing: border-box; height: ${ROWS.height}px; padding: 0 var(--sp-m); border-radius: var(--radius); }
-  tower-menu-area:state(open) { background: var(--panel-2); box-shadow: var(--selected); }
+  tower-menu-area:state(open) { background: var(--selected-fill); }
   tower-menu-area .name { flex: 1; }
   tower-menu-area .age { color: var(--muted); font-variant-numeric: tabular-nums; }
   .more { position: absolute; left: ${ROWS.left}px; top: ${MORE_TOP}px; }`,

@@ -48,8 +48,7 @@ const STYLE = `@keyframes beacon { 0%, 60%, 100% { opacity: .2; } 70%, 85% { opa
   & .hello .clock { color: var(--faint); font-size: var(--fs-s); margin-top: var(--sp-2xs); font-variant-numeric: tabular-nums; }
   & .city { position: relative; margin-top: auto; display: flex; align-items: flex-end; justify-content: center; gap: min(34px, 2vw); padding: 0 var(--sp-2xl); }
   & .building { flex: 0 1 196px; min-width: 0; container-type: inline-size; display: flex; flex-direction: column; align-items: center; }
-  & .building .sign { max-width: 100%; margin-bottom: var(--sp-m); padding: var(--sp-xs) min(var(--sp-l), 5cqi); gap: min(var(--sp-m), 3cqi); background: var(--enamel); border-color: var(--enamel); color: #fff;
-    box-shadow: inset 5px 0 0 var(--pp), var(--shadow); }
+  & .building .sign { max-width: 100%; margin-bottom: var(--sp-m); padding: var(--sp-xs) min(var(--sp-l), 5cqi); gap: min(var(--sp-m), 3cqi); border-radius: var(--radius-control); background: var(--enamel); color: #fff; box-shadow: var(--shadow); }
   & .building .sign .num { min-width: 22px; min-height: 19px; font-size: var(--fs-s); }
   & .building .sign .name { font-size: var(--fs-s); }
   & .building .mast { width: 2px; height: 22px; background: var(--ink); position: relative; }
