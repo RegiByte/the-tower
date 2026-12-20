@@ -30,11 +30,15 @@ const ON = field('on', 'string', 'A thread by any message number of its root (`m
 
 const RECOVER_SEND = 'If the command says "Send unconfirmed", check `tower m sent` before sending again: a second send may post twice.'
 
-/** How every word recovers from the refusals any of them can meet. */
+/** How every word recovers from the refusals any of them can meet: said once, after the words. */
 const RECOVER =
-  '"still opening" or "hasn\'t settled into a worker yet": run it again in a moment. "Messages unavailable": the log can\'t be read whole; tell the user. A callsign "names no worker on duty" or "several": use the worker key the refusal lists. Any other refusal names its fix.'
+  'When a word is refused: "still opening" or "hasn\'t settled into a worker yet": run it again in a moment. "Messages unavailable": the log can\'t be read whole; tell the user. A callsign that "names several workers": name the one you mean by the worker key the refusal lists, as `@<key>`. Any other refusal names its fix.'
 
-const word = ({ description, ...w }: Omit<Word, 'scope' | 'positional'> & { positional?: string[] }): Word => ({ scope: 'system', positional: [], ...w, description: `${description} ${RECOVER}` })
+/** Where to look for what waits on someone else, and whether a message still waits. */
+const OTHERS =
+  "What waits for the user: `tower m pending --worker @user` (any worker's: `--worker @CALLSIGN`). Whether your message still waits with someone: `tower m sent`, or `tower m read m<n>` for one."
+
+const word = ({ description, ...w }: Omit<Word, 'scope' | 'positional'> & { positional?: string[] }): Word => ({ scope: 'system', positional: [], ...w, description })
 
 /** Every word of `tower m`, in the order `tower m` lists them. `name` is the verb or read it calls. */
 export const MESSAGING_WORDS: Word[] = [
@@ -240,6 +244,9 @@ export const printed = (w: Word, reply: unknown, now: number): string => {
   throw new Error(`tower m prints nothing for ${w.name}`)
 }
 
-/** `tower m` alone: each word's usage line and what it does. */
+/** `tower m` alone, or with `--help`: each word's usage line and what it does, then what holds for every word. */
 export const wordsHelp = (usage: (w: Word) => string): string =>
-  [...MESSAGING_WORDS.map((w) => `tower m ${usage(w)}\n  ${w.description}`), '`tower m <word> --help` says what each takes.'].join('\n')
+  [...MESSAGING_WORDS.map((w) => `tower m ${usage(w)}\n  ${w.description}`), '', OTHERS, RECOVER, '`tower m <word> --help` says what each takes.'].join('\n')
+
+/** `tower m <word> --help`: the word's own help, then what holds for every word. */
+export const wordHelp = (lines: string[]): string => [...lines, '', RECOVER].join('\n')
