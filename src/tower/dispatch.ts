@@ -77,7 +77,7 @@ import { chainCalls, hookDeadline } from './chains.ts'
 import { UnsettledError, type ExtensionsResource } from './extensions.ts'
 import { PUBLISH_DEBOUNCE_MS, type PublisherResource } from './publisher.ts'
 import type { ScreensResource } from './screens.ts'
-import type { ConfigResource, SystemResource } from './spine.ts'
+import type { ConfigResource, MessagingResource, SystemResource } from './spine.ts'
 import { moveOf, otherPermission, otherQuestion, pendingBeside, trustMove, type Answer as AskAnswer, type Dialog, type Move, type ScreenGrid } from '../bridge/asks.ts'
 import { asksOf, composerOf } from '../bridge/normalize.ts'
 
@@ -127,6 +127,7 @@ type Deps = {
   'core:publisher': PublisherResource
   'core:extensions': ExtensionsResource
   'core:screens': ScreensResource
+  'core:messaging': MessagingResource
 }
 
 const isVerb = (name: string): name is Verb => Object.hasOwn(VERBS, name)
@@ -150,8 +151,8 @@ const queue = () => {
 type Spawn = { runtime: Runtime; fields: Map<string, Record<string, unknown>>; facts: ModEvent[]; by?: string; hire: boolean; prompt?: string; within: Caller }
 
 export const dispatch = defineResource({
-  dependencies: ['core:config', 'core:system', 'core:publisher', 'core:extensions', 'core:screens'],
-  start: ({ 'core:config': { paths, read: readConfig }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, viewerActive, viewerSelected }, 'core:extensions': holder, 'core:screens': screens }: Deps) => {
+  dependencies: ['core:config', 'core:system', 'core:publisher', 'core:extensions', 'core:screens', 'core:messaging'],
+  start: ({ 'core:config': { paths, read: readConfig }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, viewerActive, viewerSelected }, 'core:extensions': holder, 'core:screens': screens, 'core:messaging': messaging }: Deps) => {
 
     /** The branches a verb kept, each with why, when it kept any. */
     const keptOf = (kept: string[]) => (kept.length ? { kept } : {})
@@ -1309,6 +1310,7 @@ export const dispatch = defineResource({
       })
 
     const HANDLERS: { [R in Verb]: (input: RouteInput[R], caller: Caller) => Answer | Promise<Answer> } = {
+      ...messaging.verbs,
       spawn: ({ project, cwd, cut, callsign, runtime = 'claude', model, effort, prompt: typed, skill, command, x, startedFrom, by, hire }, caller) => {
         const fields = spawnFields(project, x ?? {})
         if ('t' in fields) return fields

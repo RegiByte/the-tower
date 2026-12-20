@@ -594,6 +594,7 @@
       "reserved.kill",
       "reserved.landing",
       "reserved.let-go",
+      "reserved.messaging",
       "reserved.mux",
       "reserved.open",
       "reserved.opencode",

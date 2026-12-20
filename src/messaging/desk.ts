@@ -1,0 +1,291 @@
+/**
+ * Messaging as the tower serves it: the one writer, opened once the tower holds its port, and the verbs and reads over
+ * it, each caller resolved to the worker it is when it acts (decision `messaging-log`).
+ */
+import os from 'node:os'
+import { chainsOf, continuations } from '../bridge/chains.ts'
+import type { Card } from '../bridge/board.ts'
+import type { Session } from '../bridge/facts.ts'
+import { apiError, type ApiError, type RouteInput } from '../shared/api.ts'
+import { holdersOf, workerKeyOf } from '../shared/crews.ts'
+import type { Caller } from '../shared/extensions.ts'
+import { launchOf } from '../shared/launch.ts'
+import { userName, type Config, type SystemPaths } from '../shared/model.ts'
+import { projectDirs, repoName } from '../shared/repos.ts'
+import type { World } from './check.ts'
+import type { Draft, Fact, Message } from './facts.ts'
+import { channelNamed, channelsOf, enriched, atHome, history, pairOf, pending, reach, sent, thread, type Page, type State } from './fold.ts'
+import { documentHome, type Checkout } from './documents.ts'
+import { channelHome, extensionActor, inboxHome, messageLabel, USER } from './keys.ts'
+import { factsAfter, lineAt, LogBroken } from './log.ts'
+import type { MessageView, Party } from './reads.ts'
+import { endingsOf } from './retire.ts'
+import { openWriter, type Writer } from './writer.ts'
+
+/** How long a worker's call waits for its session to settle before it is refused as `unsettled`. */
+const SETTLE_MS = 5000
+
+/** A session id, which is also a worker key when it is its lineage's first. */
+const SESSION_ID = /^\d{8}-\d{6}-[0-9a-f]{4}$/
+
+export type DeskDeps = {
+  paths: SystemPaths
+  readConfig: () => Config
+  sessions: () => Session[]
+  session: (id: string) => Session | undefined
+  until: (holds: () => boolean, ms: number) => Promise<void>
+  cards: () => Card[]
+  now: () => Date
+}
+
+type Answer<T> = T | ApiError
+
+type Opened = { t: 'closed' } | { t: 'broken'; why: string } | { t: 'open'; writer: Writer }
+
+const isError = (value: unknown): value is ApiError => (value as ApiError)?.t === 'error'
+
+/** The page a read asks for: before or after a cursor, else the latest. */
+const pageOf = ({ before, after, limit }: { before?: number; after?: number; limit: number }): Page =>
+  after !== undefined ? { after, limit } : { before: before ?? Number.MAX_SAFE_INTEGER, limit }
+
+export const messagingDesk = (deps: DeskDeps) => {
+  let opened: Opened = { t: 'closed' }
+  const dir = deps.paths.messaging
+
+  /** Each session's worker key: the first session of its lineage. `undefined` for an id no session has. */
+  const workerOf = (key: string): string | undefined => {
+    const sessions = deps.sessions()
+    const byId = new Map(sessions.map((s) => [s.header.id, s]))
+    const continued = continuations(sessions, chainsOf(sessions))
+    let s = byId.get(key)
+    if (!s) return undefined
+    for (let before = continued.get(s); before; before = continued.get(s)) s = before
+    return s.header.id
+  }
+  const world: World = { workerOf }
+
+  /** The writer, once open; why not otherwise, as the API answers it. */
+  const writer = (): Answer<Writer> => {
+    if (opened.t === 'open') return opened.writer
+    if (opened.t === 'broken') return apiError('unavailable', `Messages unavailable. ${opened.why}. The log is the tower's alone to write: restore the month file it names, then restart the tower.`)
+    return apiError('unsettled', 'Messaging is still opening: try again in a moment.')
+  }
+
+  /**
+   * Opens the log, once the tower holds its port: the port is the writer's lock. The system has tracked every log by
+   * then, so each evidenced end the log lacks a retire for is written first.
+   */
+  const open = () => {
+    try {
+      const w = openWriter(dir, deps.now)
+      const sessions = deps.sessions()
+      w.reconcile(endingsOf(sessions, continuations(sessions, chainsOf(sessions))), world)
+      opened = { t: 'open', writer: w }
+    } catch (err) {
+      if (!(err instanceof LogBroken)) throw err
+      console.error(err.message)
+      opened = { t: 'broken', why: err.message }
+    }
+  }
+
+  const close = () => {
+    if (opened.t === 'open') opened.writer.close()
+    opened = { t: 'closed' }
+  }
+
+  /** Whether a session has settled into its worker: it entered a conversation, or its launch resumes none. */
+  const settled = (id: string): boolean => {
+    const s = deps.session(id)
+    return s !== undefined && (s.facts.conversations.length > 0 || launchOf(s.header.argv).resume === undefined)
+  }
+
+  /** Who acts: the session or actor that called (`by`), and the worker it is now (`w`). A worker waits to settle. */
+  const actorOf = async (caller: Caller): Promise<Answer<{ by: string; w: string }>> => {
+    if (caller.t === 'user') return { by: USER, w: USER }
+    if (caller.t === 'extension' && caller.id) return { by: extensionActor(caller.id), w: extensionActor(caller.id) }
+    if (caller.t !== 'worker' || !caller.id) return apiError('refused', `A ${caller.t} caller names no worker, user or extension: messaging can't say who wrote it`)
+    const id = caller.id
+    if (!settled(id)) await deps.until(() => settled(id), SETTLE_MS)
+    const w = settled(id) ? workerOf(id) : undefined
+    if (w === undefined) return apiError('unsettled', `Your session ${id} hasn't settled into a worker yet (the tower doesn't know its conversation): try again in a moment.`)
+    return { by: id, w }
+  }
+
+  const cards = () => deps.cards()
+
+  /** A worker key, `user` or `x:<cap>` as a reader names it now; never stored. */
+  const partyOf = (w: string, all = cards()): Party => {
+    if (w === USER) return { w, name: userName(deps.readConfig()), onDuty: true }
+    if (w.startsWith('x:')) return { w, name: w, onDuty: true }
+    const card = all.find((c) => workerKeyOf(c) === w && !c.continuedBy)
+    return { w, name: card?.callsign ?? w, onDuty: card?.onDuty ?? false }
+  }
+
+  /** `@CALLSIGN`, `@user` or a worker key as the worker it names: a callsign only by its one holder on duty. */
+  const workerNamed = (word: string): Answer<string> => {
+    const name = word.replace(/^@/, '')
+    if (name === USER) return USER
+    if (SESSION_ID.test(name)) return name
+    const holders = holdersOf(cards(), name)
+    const onDuty = holders.filter((c) => c.onDuty)
+    if (onDuty.length === 1) return workerKeyOf(onDuty[0])
+    if (!holders.length) return apiError('not_found', `No worker has held ${name.toUpperCase()}: \`tower agents --all\` lists the workers on duty`)
+    const listed = holders.map((c) => `${workerKeyOf(c)} (${c.onDuty ? 'on duty' : 'off duty'}, ${c.status})`).join(', ')
+    return apiError('refused', `${name.toUpperCase()} names ${onDuty.length ? 'several workers on duty' : 'no worker on duty'}: ${listed}. Name the one you mean by its worker key`)
+  }
+
+  /** The floors' repos by their main checkouts, which hold their worktrees. */
+  const checkouts = (): Checkout[] =>
+    Object.entries(deps.readConfig().projects).flatMap(([floor, project]) => projectDirs(project).map((root) => ({ floor, repo: repoName(root), root })))
+
+  /** A home as a caller names it: `#channel`, `@worker`, a worker key, an absolute path, or a home key as it is. */
+  const homeNamed = (state: State, word: string): Answer<string> => {
+    if (word.startsWith('#')) return channelNamed(state, word.slice(1)) ?? apiError('not_found', `No channel is named ${word}: \`tower m channels\` lists them`)
+    if (word.startsWith('@') || SESSION_ID.test(word)) {
+      const w = workerNamed(word)
+      return isError(w) ? w : inboxHome(w)
+    }
+    if (word.startsWith('/') || word.startsWith('~')) return documentHome(word, checkouts(), os.homedir())
+    return word
+  }
+
+  const refusalOf = (refusal: { code: string; message: string }): ApiError => apiError(refusal.code === 'unknown' ? 'not_found' : 'refused', refusal.message)
+
+  /** Writes a draft as the caller, the writer's state read and changed with no wait between. */
+  const written = async (caller: Caller, draftOf: (state: State, actor: { by: string; w: string }) => Answer<Draft>): Promise<Answer<{ fact: Fact; state: State }>> => {
+    const actor = await actorOf(caller)
+    if (isError(actor)) return actor
+    const w = writer()
+    if (isError(w)) return w
+    const draft = draftOf(w.state(), actor)
+    if (isError(draft)) return draft
+    const result = w.write(draft, world)
+    return result.t === 'refused' ? refusalOf(result.refusal) : { fact: result.fact, state: w.state() }
+  }
+
+  const addressed = (words: string[] | undefined): Answer<string[] | undefined> => {
+    if (!words) return undefined
+    const ws: string[] = []
+    for (const word of words) {
+      const w = workerNamed(word)
+      if (isError(w)) return w
+      ws.push(w)
+    }
+    return ws
+  }
+
+  const messageAnswer = (got: Answer<{ fact: Fact; state: State }>) => {
+    if (isError(got)) return got
+    const all = cards()
+    return { t: 'written' as const, n: got.fact.n, reached: got.state.msgs.get(got.fact.n)!.reached.map((w) => partyOf(w, all)) }
+  }
+  const factAnswer = (got: Answer<{ fact: Fact; state: State }>) => (isError(got) ? got : { t: 'written' as const, n: got.fact.n })
+
+  const verbs = {
+    'messaging/channel': async ({ name, about }: RouteInput['messaging/channel'], caller: Caller) =>
+      factAnswer(await written(caller, (_, a) => ({ t: 'channel', ...a, name, about }))),
+    'messaging/describe': async ({ channel, name, about }: RouteInput['messaging/describe'], caller: Caller) =>
+      factAnswer(await written(caller, (_, a) => ({ t: 'describe', ...a, channel, name, about }))),
+    'messaging/post': async ({ home, to, ...carried }: RouteInput['messaging/post'], caller: Caller) =>
+      messageAnswer(
+        await written(caller, (state, a) => {
+          const at = homeNamed(state, home)
+          if (isError(at)) return at
+          const ws = addressed(to)
+          if (isError(ws)) return ws
+          const file = at.startsWith('doc:') && (home.startsWith('/') || home.startsWith('~')) ? home : undefined
+          return { t: 'post', ...a, home: at, ...carried, ...(ws && { to: ws }), ...(file && { file }) }
+        }),
+      ),
+    'messaging/reply': async ({ re, to, ...carried }: RouteInput['messaging/reply'], caller: Caller) =>
+      messageAnswer(
+        await written(caller, (_, a) => {
+          const ws = addressed(to)
+          return isError(ws) ? ws : { t: 'reply', ...a, re, ...carried, ...(ws && { to: ws }) }
+        }),
+      ),
+    'messaging/ack': async ({ ids }: RouteInput['messaging/ack'], caller: Caller) => factAnswer(await written(caller, (_, a) => ({ t: 'ack', ...a, ids }))),
+    'messaging/react': async ({ m, emoji }: RouteInput['messaging/react'], caller: Caller) => factAnswer(await written(caller, (_, a) => ({ t: 'react', ...a, m, emoji }))),
+    'messaging/unreact': async ({ m, emoji }: RouteInput['messaging/unreact'], caller: Caller) => factAnswer(await written(caller, (_, a) => ({ t: 'unreact', ...a, m, emoji }))),
+  }
+
+  /** The state to read, and the worker a read is for: `worker` as named, else the caller's own. */
+  const readingFor = async (caller: Caller, worker: string | undefined): Promise<Answer<{ state: State; w: string }>> => {
+    const open = writer()
+    if (isError(open)) return open
+    const w = worker !== undefined ? workerNamed(worker) : await actorOf(caller).then((a) => (isError(a) ? a : a.w))
+    return isError(w) ? w : { state: open.state(), w }
+  }
+
+  const viewsOf = (state: State, ns: number[]): MessageView[] => {
+    const all = cards()
+    return ns.map((n) => {
+      const { root, home, w, month, offset } = state.msgs.get(n)!
+      const fact = lineAt(dir, month, offset) as Message
+      const reactions = [...(state.reactions.get(n) ?? [])].filter(([, ws]) => ws.size).map(([emoji, ws]) => ({ emoji, by: [...ws].map((x) => partyOf(x, all)) }))
+      return { ...fact, root, home, author: partyOf(w, all), ...(fact.to && { addressed: fact.to.map((x) => partyOf(x, all)) }), ...(reactions.length && { reactions }) }
+    })
+  }
+
+  const reachOf = (state: State, m: number) => {
+    const all = cards()
+    const { reached, pending: still } = reach(state, m)
+    return { reached: reached.map((w) => partyOf(w, all)), pending: still.map((w) => partyOf(w, all)) }
+  }
+
+  const reads = {
+    'messaging/pending': async ({ worker }: { worker?: string }, caller: Caller) => {
+      const r = await readingFor(caller, worker)
+      if (isError(r)) return r
+      const items = pending(r.state, r.w)
+      const views = viewsOf(r.state, items.map((i) => i.m))
+      return { worker: partyOf(r.w), messages: views.map((v, i) => ({ ...v, reasons: items[i].reasons })) }
+    },
+    'messaging/sent': async ({ worker, ...page }: { worker?: string; before?: number; after?: number; limit: number }, caller: Caller) => {
+      const r = await readingFor(caller, worker)
+      if (isError(r)) return r
+      return { worker: partyOf(r.w), messages: viewsOf(r.state, sent(r.state, r.w, pageOf(page))).map((v) => ({ ...v, reach: reachOf(r.state, v.n) })) }
+    },
+    'messaging/thread/<m>': async (m: string, page: { before?: number; after?: number; limit: number }) => {
+      const w = writer()
+      if (isError(w)) return w
+      const state = w.state()
+      const n = Number(m.replace(/^m/, ''))
+      const msg = state.msgs.get(n)
+      if (!msg) return apiError('not_found', `${messageLabel(n)} is no message: \`tower m pending\` or \`tower m read #<channel>\` show message numbers`)
+      return { m: n, root: msg.root, home: msg.home, reach: reachOf(state, n), messages: viewsOf(state, thread(state, msg.root, pageOf(page))) }
+    },
+    'messaging/history': async ({ home, ...page }: { home: string; before?: number; after?: number; limit: number }, caller: Caller) => {
+      if (home.startsWith('@') && home !== `@${USER}`) {
+        const r = await readingFor(caller, undefined)
+        if (isError(r)) return r
+        const other = workerNamed(home)
+        if (isError(other)) return other
+        return { home, with: partyOf(other), messages: viewsOf(r.state, pairOf(r.state, r.w, other, pageOf(page))) }
+      }
+      const w = writer()
+      if (isError(w)) return w
+      const state = w.state()
+      const at = homeNamed(state, home === `@${USER}` ? `inbox:${USER}` : home)
+      if (isError(at)) return at
+      return { home: at, messages: viewsOf(state, history(state, at, pageOf(page))) }
+    },
+    'messaging/facts': ({ after, limit, home }: { after: number; limit: number; home?: string }) => {
+      const w = writer()
+      if (isError(w)) return w
+      const state = w.state()
+      const facts = factsAfter(dir, state, after, limit)
+      const through = facts.at(-1)?.n ?? after
+      const lines = facts.map((f) => enriched(state, f))
+      return { facts: home === undefined ? lines : lines.filter((f) => atHome(f, home)), through, last: state.last }
+    },
+    'messaging/channels': () => {
+      const w = writer()
+      return isError(w) ? w : { channels: channelsOf(w.state()).map((c) => ({ ...c, home: channelHome(c.n) })) }
+    },
+  }
+
+  return { open, close, verbs, reads }
+}
+
+export type MessagingDesk = ReturnType<typeof messagingDesk>

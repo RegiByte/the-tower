@@ -19,6 +19,7 @@ import { towerPort } from '../shared/model.ts'
 import { configPath, systemPaths } from '../shared/paths.ts'
 import { extensionSlots, runSlots } from '../slots.ts'
 import { readConfig, takenConfig, watchSystem } from '../system.ts'
+import { messagingDesk } from '../messaging/desk.ts'
 import { dispatch } from './dispatch.ts'
 import { extensions, type ExtensionsResource } from './extensions.ts'
 import { httpServer } from './http.ts'
@@ -58,6 +59,17 @@ export const system = defineResource({
 })
 export type SystemResource = StartedResource<typeof system>
 
+type MessagingDeps = { 'core:config': ConfigResource; 'core:system': SystemResource; 'core:publisher': PublisherResource }
+
+/** Messaging's desk: closed until the http server, holding the port, opens it (decision `messaging-log`). */
+export const messaging = defineResource({
+  dependencies: ['core:config', 'core:system', 'core:publisher'],
+  start: ({ 'core:config': { paths, read }, 'core:system': system, 'core:publisher': { everyCard } }: MessagingDeps) =>
+    messagingDesk({ paths, readConfig: read, sessions: system.sessions, session: system.session, until: system.until, cards: () => everyCard(Date.now()), now: () => new Date() }),
+  halt: (desk) => desk.close(),
+})
+export type MessagingResource = StartedResource<typeof messaging>
+
 type SlotsDeps = { 'core:config': ConfigResource; 'core:publisher': PublisherResource; 'core:extensions': ExtensionsResource }
 
 export const slots = defineResource({
@@ -72,6 +84,7 @@ export const tower = () => ({
   'core:system': system,
   'core:extensions': extensions,
   'core:publisher': publisher,
+  'core:messaging': messaging,
   'core:screens': screens,
   'core:dispatch': dispatch,
   'core:slots': slots,

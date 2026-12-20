@@ -17,6 +17,8 @@ export type State = {
   last: number
   /** When the log's first fact was written: no session that ended before it can hold a follow. */
   began?: string
+  /** Each month file's first `n`: a read from a cursor opens no earlier month. */
+  months: Map<string, number>
   channels: Map<number, { name: string; about: string }>
   msgs: Map<number, Indexed>
   /** Each thread's messages by its root, in order. */
@@ -37,6 +39,7 @@ export type State = {
 
 export const emptyState = (): State => ({
   last: 0,
+  months: new Map(),
   channels: new Map(),
   msgs: new Map(),
   threads: new Map(),
@@ -105,6 +108,7 @@ const reactionsChanged = (state: State, m: number, emoji: string, f: (ws: Set<st
 export const step = (state: State, { fact, month, offset }: Line): State => {
   state.last = fact.n
   state.began ??= fact.at
+  if (!state.months.has(month)) state.months.set(month, fact.n)
   switch (fact.t) {
     case 'channel':
     case 'describe':
@@ -148,6 +152,7 @@ export const step = (state: State, { fact, month, offset }: Line): State => {
 /** A copy `step` can change without touching `state`: its maps and set copied, the values they hold shared. */
 export const copyState = (state: State): State => ({
   ...state,
+  months: new Map(state.months),
   channels: new Map(state.channels),
   msgs: new Map(state.msgs),
   threads: new Map(state.threads),
@@ -217,3 +222,26 @@ export const isWorkerInbox = (home: string): boolean => {
   const place = placeOf(home)
   return place.t === 'inbox' && place.owner !== USER
 }
+
+/** A fact as the facts read gives it: a message, or a reaction to one, with its thread's root and home. */
+export type Enriched = Fact & { root?: number; home?: string }
+
+/** `fact` with its thread's root and home, when it is a message or names one. */
+export const enriched = (state: State, fact: Fact): Enriched => {
+  const m = fact.t === 'post' || fact.t === 'reply' ? fact.n : fact.t === 'react' || fact.t === 'unreact' ? fact.m : undefined
+  const msg = m === undefined ? undefined : state.msgs.get(m)
+  return msg ? { ...fact, root: msg.root, home: msg.home } : fact
+}
+
+/** Whether an enriched fact is at a home starting with `prefix`: only messages and reactions are at a home. */
+export const atHome = (fact: Enriched, prefix: string): boolean => fact.home !== undefined && fact.home.startsWith(prefix)
+
+/** The months a read after `after` opens: the one holding `after + 1` and every later one. */
+export const monthsAfter = (state: State, after: number): string[] => {
+  const months = [...state.months].sort((a, b) => a[1] - b[1])
+  const from = months.findLastIndex(([, first]) => first <= after + 1)
+  return months.slice(Math.max(0, from)).map(([month]) => month)
+}
+
+/** Every channel by its `n`, with its current name and description. */
+export const channelsOf = (state: State): { n: number; name: string; about: string }[] => [...state.channels].map(([n, c]) => ({ n, ...c }))
