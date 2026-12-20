@@ -227,7 +227,8 @@ export const roles = { primary: 'ink', onPrimary: 'panel', hover: 'panel2' } as 
  * is a blur and a percent, not a colour, for the reason the status ring is. Unset states take the resting glow, and
  * the resting glows are none.
  *
- * Elevation is how a renderer's frame stands on the wall: `sideSurface` fills the sidebar, `sideRule` divides it from
+ * Elevation is how a renderer's frame stands on the wall: `sideSurface` fills the sidebar, and the rail beside it
+ * stands on the same ground (`railSurface`, the sidebar's unless a theme sets it apart), `sideRule` divides it from
  * the main pane, and the main pane is `mainSurface`, set in by `mainInset` on every side, rounded `mainRadius`, raised
  * `mainShadow`; its foot (the shells' strip and their pane) is `dockSurface`, rounded as the pane is. What the pane
  * holds (a view's head and body, the shells) sits `mainPad` from its edges and above its foot, never rounder than that
@@ -251,6 +252,7 @@ export const character = {
   labelCase: 'none',
   labelTracking: '0',
   sideSurface: 'var(--panel)',
+  railSurface: 'var(--side-surface)',
   sideRule: 'var(--line)',
   mainSurface: 'transparent',
   mainInset: '0px',

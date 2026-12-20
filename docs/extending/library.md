@@ -327,6 +327,7 @@ renderer at once, each defaulting to an existing token or a fixed value, alike i
 | `--sign-bar` | `0px`, read by nothing since 2.112: a sign is a header row with no bar | `0px` |
 | `--sign-badge` | the height of a floor sign's number badge (since 2.38) | `22px` |
 | `--side-surface`, `--side-rule` | the sidebar's fill, and the rule between it and the main pane (since 2.34) | `var(--panel)`, `var(--line)` |
+| `--rail-surface` | the rail's fill: the sidebar's, so the two stand on one ground, a theme's gradient running unbroken across both; a theme that wants the rail apart sets it (since 2.114) | `var(--side-surface)` |
 | `--main-surface`, `--main-inset`, `--main-radius`, `--main-shadow` | the main pane's fill, margin, corners and elevation: set in, rounded and raised over a transparent sidebar, it floats over one ground (since 2.34) | `transparent`, `0px`, `0px`, `none` |
 | `--main-pad` | how far what the main pane holds sits from its edges and above its foot, never rounder than that gap; lent to the views it holds as `--pane-pad` (`var(--sp-xl)` where nothing lends it) (since 2.41) | `var(--sp-xl)` |
 | `--dock-surface` | the main pane's foot, the shells' strip and their pane, rounded as the pane is (since 2.38) | `var(--panel)` |

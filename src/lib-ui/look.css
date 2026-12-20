@@ -921,7 +921,7 @@
     min-height: 0;
     padding: var(--sp-m) var(--sp-2xs);
     box-sizing: border-box;
-    background: var(--rail-surface, var(--wall));
+    background: var(--rail-surface);
     color: var(--muted);
   }
   :where(tower-rail):state(empty) { display: none; }
@@ -938,6 +938,6 @@
   tower-rail .rail-entry:focus-visible .rail-mark { box-shadow: 0 0 0 2px var(--accent); }
   tower-rail .rail-entry[aria-current='page'] .rail-mark { background: var(--primary); color: var(--on-primary); }
   tower-rail .rail-entry[aria-current='page'] .rail-label { color: var(--ink); font-weight: 700; }
-  tower-rail .rail-tally { position: absolute; top: -5px; right: -7px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--panel-2); color: var(--ink); box-shadow: 0 0 0 2px var(--rail-surface, var(--wall)); font: 700 var(--fs-xs)/16px var(--ui); text-align: center; font-variant-numeric: tabular-nums; }
+  tower-rail .rail-tally { position: absolute; top: -5px; right: -7px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--panel-2); color: var(--ink); box-shadow: 0 0 0 2px var(--rail-surface); font: 700 var(--fs-xs)/16px var(--ui); text-align: center; font-variant-numeric: tabular-nums; }
   tower-rail .rail-tally.loud { background: var(--needs); color: var(--on-needs); }
 }
