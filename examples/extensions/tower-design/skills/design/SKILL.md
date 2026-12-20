@@ -100,4 +100,9 @@ screen: the same tell is in every place that copied it.
 28. **Check before you show.** Take a shot in Default dark and in Aqua light, walk each screen as the user would, and
     cut repeats and needless presses.
     *Anti-pattern:* a mock shown only in dark, whose cards vanish in Aqua light.
-29. **Every correction becomes a rule here,** with its reason and anti-pattern, so the next worker doesn't repeat it.
+29. **Check where regions meet,** not only each region alone. Look at every seam in each theme: a rail beside a
+    sidebar, a sidebar beside the main pane, a head over its body. Their grounds, edges and lines must read as one
+    surface or as a plain step, and a badge or ring that crosses an edge must stay whole there.
+    *Anti-pattern:* a rail with a flat fill beside Aqua's gradient sidebar, passed by reviews that each looked at one
+    region.
+30. **Every correction becomes a rule here,** with its reason and anti-pattern, so the next worker doesn't repeat it.
