@@ -2187,4 +2187,7 @@ test("server: messaging posts at a channel and an inbox, a worker's reply clears
   assert.deepEqual(facts.facts.map((f: { n: number; home: string }) => [f.n, f.home]), [[ask.n, 'inbox:user']])
   assert.deepEqual(JSON.parse((await get('/messaging/channels')).body).channels.map((c: { name: string }) => c.name), ['releases'])
   assert.equal(errorCode(await get('/messaging/thread/9999')), 'not_found')
+  const withUser = JSON.parse((await request(`/messaging/history?home=${encodeURIComponent('@user')}`, { headers: asWorker })).body)
+  assert.deepEqual([withUser.with.w, withUser.messages.map((m: { n: number }) => m.n)], ['user', [ask.n]], "a worker's @user is its own conversation with the user")
+  assert.equal(JSON.parse((await get(`/messaging/history?home=${encodeURIComponent('@user')}`)).body).home, 'inbox:user', "the user's own @user is their inbox")
 })

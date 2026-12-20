@@ -264,17 +264,19 @@ export const messagingDesk = (deps: DeskDeps) => {
       return { m: n, root: msg.root, home: msg.home, reach: reachOf(state, n), messages: viewsOf(state, thread(state, msg.root, pageOf(page))) }
     },
     'messaging/history': async ({ home, ...page }: { home: string; before?: number; after?: number; limit: number }, caller: Caller) => {
-      if (home.startsWith('@') && home !== `@${USER}`) {
+      if (home.startsWith('@')) {
         const r = await readingFor(caller, undefined)
         if (isError(r)) return r
         const other = workerNamed(home)
         if (isError(other)) return other
-        return { home, with: partyOf(other), messages: viewsOf(r.state, pairOf(r.state, r.w, other, pageOf(page))) }
+        if (other !== r.w) return { home, with: partyOf(other), messages: viewsOf(r.state, pairOf(r.state, r.w, other, pageOf(page))) }
+        const own = inboxHome(r.w)
+        return { home: own, messages: viewsOf(r.state, history(r.state, own, pageOf(page))) }
       }
       const w = writer()
       if (isError(w)) return w
       const state = w.state()
-      const at = homeNamed(state, home === `@${USER}` ? `inbox:${USER}` : home)
+      const at = homeNamed(state, home)
       if (isError(at)) return at
       return { home: at, messages: viewsOf(state, history(state, at, pageOf(page))) }
     },
