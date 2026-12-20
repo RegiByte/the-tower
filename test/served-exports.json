@@ -3938,6 +3938,9 @@
           },
           "located": {
             "since": "2.112"
+          },
+          "tell": {
+            "since": "2.114"
           }
         },
         "events": {
