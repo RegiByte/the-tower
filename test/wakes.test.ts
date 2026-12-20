@@ -56,14 +56,23 @@ test('wakes: a stop is the user\'s unless a worker typed keys into the turn; Cla
 })
 
 test('wakes: a worker is woken for mail newer than every wake of its lineage, one wake at a time, never after the user stopped it or while it asks', () => {
-  const idle: Wakeable = { session: 's2', w: 's1', runtime: 'claude', status: 'idle', outstanding: false, covered: 4 }
+  const idle: Wakeable = { session: 's2', w: 's1', runtime: 'claude', status: 'idle', userStopHolds: false, outstanding: false, covered: 4 }
   assert.equal(wakeDue(idle, 5), 5)
   assert.equal(wakeDue({ ...idle, status: 'working' }, 5), 5)
   assert.equal(wakeDue({ ...idle, runtime: 'opencode' }, 5), 5)
   assert.equal(wakeDue(idle, 4), undefined)
   assert.equal(wakeDue({ ...idle, outstanding: true }, 5), undefined)
-  assert.equal(wakeDue({ ...idle, stoppedBy: 'user' }, 5), undefined)
+  assert.equal(wakeDue({ ...idle, userStopHolds: true }, 5), undefined)
   assert.equal(wakeDue({ ...idle, status: 'needs_input' }, 5), undefined)
   assert.equal(wakeDue({ ...idle, status: 'blocked' }, 5), undefined)
   assert.equal(wakeDue({ ...idle, runtime: 'codex' }, 5), undefined)
+})
+
+test("wakes: the user's stop holds wakes until the user's next prompt; a stop no one is known to have made holds none", () => {
+  for (const name of ['claude-wake', 'opencode-wake']) {
+    const log = fixture(name)
+    const at = (t: number) => factsOf({ ...log, events: log.events.filter((e) => 'unreadable' in e || e[0] <= t) })
+    for (const [t, by] of stopsTimeline(log)) assert.equal(at(t).userStopHolds, by === 'user' ? true : undefined, `${name} at ${t}`)
+    assert.equal(factsOf(log).userStopHolds, undefined)
+  }
 })

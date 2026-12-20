@@ -145,6 +145,11 @@ export type Facts = {
    */
   stoppedBy?: 'user'
   /**
+   * The user stopped the main loop's turn (`stoppedBy: 'user'`) and has submitted no prompt since: a turn anything else
+   * starts (a peer, a task's notification, the tower's notice) doesn't end it. The tower wakes no worker while it holds.
+   */
+  userStopHolds?: true
+  /**
    * The largest `through` of the wakes the tower logged in the session (`tower.wake`): the messaging log's `n` its last
    * wake was for. Folded beside the user letting it go, so a wake is never heard from the runtime.
    */
@@ -253,6 +258,9 @@ export const WAKE = 'tower.wake'
  * and `drop`, the runtime's reason, when it refused.
  */
 export const NOTICED = 'tower.noticed'
+
+/** The fact the tower mod or plugin posts when asking for or taking the tower's notice failed: `{message}`. */
+export const NOTICE_FAILED = 'tower.notice-failed'
 
 /** The fact a worker logs in its own log to go home once its turn ends (`tower home <its callsign>`). */
 export const LEAVE = 'tower.leave'
@@ -400,6 +408,7 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, 
       const byWorker = facts.promptedBy !== undefined && USER_ORIGINS.has(kind)
       const origin = byWorker ? 'peer' : promptOrigin(kind, happening.text)
       const prompted = { ...facts, prompts: [...facts.prompts, [at, origin] as [number, string]], promptedBy: byWorker ? undefined : facts.promptedBy, leaveAt: USER_ORIGINS.has(origin) ? undefined : facts.leaveAt }
+      if (USER_ORIGINS.has(origin)) delete prompted.userStopHolds
       return facts.stoppedAt === undefined || !USER_ORIGINS.has(origin)
         ? prompted
         : { ...prompted, waits: [...facts.waits, [at, t - facts.stoppedAt]], stoppedAt: undefined }
@@ -528,8 +537,10 @@ const stepAfter = (reading: Reading, facts: Facts, event: NormalEvent): Facts =>
   if (event[2].t === LET_GO) return { ...next, letGoAt: event[0] }
   if (event[2].t === WAKE) return { ...next, wokeThrough: Math.max(facts.wokeThrough ?? 0, Number(event[2].through)) }
   if (event[2].t === NOTICED) return { ...next, noticedThrough: Math.max(facts.noticedThrough ?? 0, Number(event[2].through)) }
+  if (event[2].t === NOTICE_FAILED) return next
   const stoppedBy = stoppedByAfter(facts, event)
-  return happeningFacts({ ...next, heardAt: event[0], ...(stoppedBy !== facts.stoppedBy && { stoppedBy }) }, event[0], reading, event[2])
+  const stopped = stoppedBy !== facts.stoppedBy && { stoppedBy, ...(stoppedBy === 'user' && { userStopHolds: true as const }) }
+  return happeningFacts({ ...next, heardAt: event[0], ...stopped }, event[0], reading, event[2])
 }
 
 const isLetGo = (event: LogEvent) => isTowerFact(event, LET_GO)

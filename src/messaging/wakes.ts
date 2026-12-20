@@ -34,7 +34,8 @@ export type Wakeable = {
   w: string
   runtime: string
   status: Status
-  stoppedBy?: Facts['stoppedBy']
+  /** The user stopped its last turn and hasn't prompted since (`userStopHolds`). */
+  userStopHolds: boolean
   /** Its session's latest wake is neither taken nor refused by its runtime yet. */
   outstanding: boolean
   /** The largest `through` of a wake in any session of its lineage: the messages a wake was already for. */
@@ -50,7 +51,7 @@ export const wakeableOf = (card: Card, factsOf: (session: string) => Facts | und
     w: workerKeyOf(card),
     runtime: card.runtime,
     status: card.status,
-    stoppedBy: own.stoppedBy,
+    userStopHolds: own.userStopHolds === true,
     outstanding: (own.wokeThrough ?? 0) > (own.noticedThrough ?? 0),
     covered: Math.max(0, ...card.lineage.map((s) => factsOf(s.id)?.wokeThrough ?? 0)),
   }
@@ -62,11 +63,11 @@ export const lastPending = (state: State, w: string): number => Math.max(0, ...(
 /**
  * The `through` of the wake a worker is due, or `undefined`. A message that arrived after every wake of its lineage
  * invites one, so mail a resumed worker was already woken for never wakes it again. One at a time: none while its
- * last is outstanding. None after the user stopped its turn, until its next turn starts, and none while it is
- * starting or waits on the user, until it doesn't.
+ * last is outstanding. None after the user stopped its turn, until the user's next prompt: a stop no one is known to
+ * have made doesn't hold wakes. None while it is starting or waits on the user, until it doesn't.
  */
 export const wakeDue = (x: Wakeable, last: number): number | undefined =>
-  WAKES_ON.has(x.runtime) && last > x.covered && !x.outstanding && x.stoppedBy !== 'user' && !deferred(x.status) ? last : undefined
+  WAKES_ON.has(x.runtime) && last > x.covered && !x.outstanding && !x.userStopHolds && !deferred(x.status) ? last : undefined
 
 /**
  * The notice a session's runtime is to take: its latest wake, while the runtime has neither taken nor refused it. A
