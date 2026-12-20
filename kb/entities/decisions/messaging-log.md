@@ -11,7 +11,7 @@
     "hub/src/messaging/facts.ts#Fact",
     "hub/src/messaging/facts.ts#parseFact",
     "hub/src/messaging/keys.ts#placeOf",
-    "hub/src/messaging/keys.ts#documentHome",
+    "hub/src/messaging/documents.ts#documentHome",
     "hub/src/messaging/fold.ts#State",
     "hub/src/messaging/fold.ts#reachOf",
     "hub/src/messaging/fold.ts#step",
@@ -26,7 +26,17 @@
     "hub/src/messaging/writer.ts#openWriter",
     "hub/src/shared/log-file.ts#wholeLinesLength",
     "hub/src/shared/paths.ts#systemPaths",
-    "hub/test/messaging.test.ts"
+    "hub/test/messaging.test.ts",
+    "hub/src/messaging/desk.ts#messagingDesk",
+    "hub/src/messaging/reads.ts#MessagingReads",
+    "hub/src/messaging/words.ts#MESSAGING_WORDS",
+    "hub/src/messaging/words.ts#requestOf",
+    "hub/src/tower/spine.ts#messaging",
+    "hub/src/tower/http.ts#httpServer",
+    "hub/src/shared/api.ts#MESSAGING_VERBS",
+    "hub/src/shared/api.ts#MESSAGING_QUERIES",
+    "hub/src/shared/launch.ts#MESSAGING_LINE",
+    "hub/src/mod/skills/messaging/SKILL.md"
   ],
   "links": [
     { "to": "system-root", "verb": "writes", "carries": "messaging/YYYY-MM.jsonl: one fact per line, numbered by n across every month" }
@@ -83,7 +93,7 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   session); the fold never reads lineage, so a later change of a card's lineage leaves what was written as it was,
   and an extension can fold the log by itself.
 - *Homes.* `channel:<n>`, `inbox:user`, `inbox:<worker key>`, `doc:<floor>/<repo>/<path>` for a file in any checkout
-  of a floor's repo, else `path:<absolute path>` ([`documentHome`](ref:hub/src/messaging/keys.ts#documentHome)); a
+  of a floor's repo, else `path:<absolute path>` ([`documentHome`](ref:hub/src/messaging/documents.ts#documentHome)); a
   follow names a home or `thread:<root>`, never an inbox ([`placeOf`](ref:hub/src/messaging/keys.ts#placeOf)).
 - *Checks* name the fix: a reply, react or ref names a message; a follow names a root ("m415 is a reply: follow its
   thread, m3"); `to` and an inbox's owner are worker keys, not later sessions; an ack names only what reached its
@@ -97,6 +107,29 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   written ([`retireOf`](ref:hub/src/messaging/retire.ts#retireOf)): a follow a later resume renewed stays. Pending
   mail is never retired.
 - *What is never a fact:* pending, threads, follows as a list, seen, delivery, wakes. All are folded.
+- *Served.* The [`messagingDesk`](ref:hub/src/messaging/desk.ts#messagingDesk) is the core resource
+  [`core:messaging`](ref:hub/src/tower/spine.ts#messaging): closed until the [http server](ref:hub/src/tower/http.ts#httpServer)
+  holds its port and opens it, the port being the writer's lock. Opening writes the retires the log lacks (the system
+  has tracked every log by then); a log that can't be read whole leaves messaging `unavailable` ("Messages
+  unavailable. Inbox incomplete: …"), the rest of the tower up. Until it is open a call answers `unsettled`, an error
+  code meaning "the same call a moment later may succeed".
+- *Its API* ([`MESSAGING_VERBS`](ref:hub/src/shared/api.ts#MESSAGING_VERBS),
+  [`MESSAGING_QUERIES`](ref:hub/src/shared/api.ts#MESSAGING_QUERIES), [`MessagingReads`](ref:hub/src/messaging/reads.ts#MessagingReads)):
+  `messaging/channel`, `describe`, `post`, `reply`, `ack`, `react`, `unreact` each write one fact; `pending`, `sent`,
+  `thread/<m>`, `history`, `facts` (enriched with `root` and `home`, filtered by a home prefix, from a cursor) and
+  `channels` read. A message as read carries its author's and addressees' names and whether each is on duty, read
+  now, never stored; `post` and `reply` answer who they reached, so mail to an off-duty worker says so.
+- *Callers.* A worker's call waits for its session to settle (a conversation entered, or a launch that resumes none)
+  and is refused `unsettled` when it doesn't, so `w` is never a guess; the user is `user`, an extension `x:<cap>`.
+  A home or addressee is named as `#channel`, `@CALLSIGN` (only the one holder on duty: otherwise the refusal lists
+  each holder's key and status), `@user`, a worker key, an absolute path (its document), or a home key.
+- *`tower m`.* Its words are data ([`MESSAGING_WORDS`](ref:hub/src/messaging/words.ts#MESSAGING_WORDS)) parsed by the
+  CLI's word machinery ([[cli-words]]), each one call ([`requestOf`](ref:hub/src/messaging/words.ts#requestOf)), its
+  reply printed with times in the machine's zone and how long ago. `reply` acks the message it answers when it is
+  pending, unless `--keep`. A send whose answer never comes back says "Send unconfirmed. Check `tower m sent` before
+  sending again. A second send may post twice." and never resends. Workers learn it from one brief line
+  ([`MESSAGING_LINE`](ref:hub/src/shared/launch.ts#MESSAGING_LINE)) and the
+  [`tower:messaging` skill](ref:hub/src/mod/skills/messaging/SKILL.md).
 
 [`test/messaging.test.ts`](ref:hub/test/messaging.test.ts) replays fixture logs: who a message reaches as follows come
 and go, a torn last line cut at open, a session that ended while the tower was down retired once with its follows,
@@ -113,5 +146,6 @@ and the writer's state equal to a cold fold of what it wrote.
 - *Storing the index.* It is folded; a checkpoint of a closed month in `cache/` may come later, as a cache.
 
 **Impact.** A fourth log beside `sessions/`, `jobs/` and `streams/` ([[logs-are-facts]]), with the tower as its one
-writer. Tidy lists its closed months with the system's streams. The writer is not yet opened by the running tower:
-routes, `tower m` and the tower's startup reconcile come next.
+writer. Tidy lists its closed months with the system's streams. API 2.105 adds its verbs, reads and the `unsettled`
+code, and `messaging` is reserved. Follows, live retires, extensions speaking through `ctx.call`, and a live view come
+in later passes.
