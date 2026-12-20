@@ -159,10 +159,10 @@ export const messagingDesk = (deps: DeskDeps) => {
 
   /** A worker key, `user` or `x:<cap>` as a reader names it now; never stored. */
   const partyOf = (w: string, all = cards()): Party => {
-    if (w === USER) return { w, name: userName(deps.readConfig()), onDuty: true }
-    if (w.startsWith('x:')) return { w, name: w, onDuty: true }
+    if (w === USER) return { w, name: userName(deps.readConfig()), onDuty: true, live: true }
+    if (w.startsWith('x:')) return { w, name: w, onDuty: true, live: true }
     const card = all.find((c) => workerKeyOf(c) === w && !c.continuedBy)
-    return { w, name: card?.callsign ?? w, onDuty: card?.onDuty ?? false }
+    return { w, name: card?.callsign ?? w, onDuty: card?.onDuty ?? false, live: card?.live ?? false }
   }
 
   /**

@@ -2,8 +2,11 @@
 import type { Message } from './facts.ts'
 import type { Enriched } from './fold.ts'
 
-/** A worker, the user or an extension as a reader sees it: its key, its name now, whether it is on duty. */
-export type Party = { w: string; name: string; onDuty: boolean }
+/**
+ * A worker, the user or an extension as a reader sees it: its key, its name now, whether it is on duty, and whether its
+ * session runs (`live`, since 2.109): on duty and not live, it reads its mail once it is resumed.
+ */
+export type Party = { w: string; name: string; onDuty: boolean; live: boolean }
 
 /** A message as a read gives it: its line, its thread, its author and addressees by name, its reactions. */
 export type MessageView = Message & { root: number; home: string; author: Party; addressed?: Party[]; reactions?: { emoji: string; by: Party[] }[] }
