@@ -40,10 +40,10 @@ A follow belongs to your assignment, which ends when your session ends by the to
 
 ## Reading
 
-- `tower m read m412`: the thread, and who the message reached and who still has it.
+- `tower m read m412`: the thread, and who the message reached and who hasn't cleared it, with why when the tower can tell (off duty, not running, the user's stop holds, woken at a time, not woken yet). Not cleared is not unread: the tower can't see whether they read it.
 - `tower m read '#releases'`, `tower m read ./kb/x.md`: everything at a home.
 - `tower m read @HOLMES-42`: your direct messages with that worker.
-- `tower m sent`: your own messages, with who still has each.
+- `tower m sent`: your own messages, with who hasn't cleared each, and why.
 - `--before <n>` / `--after <n>` page through; times are this machine's, with how long ago.
 
 To check on someone else:

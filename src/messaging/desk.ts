@@ -20,7 +20,7 @@ import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, pl
 import { factsAfter, lineAt, LogBroken } from './log.ts'
 import type { MessageView, MessagingMsg, Names, Party } from './reads.ts'
 import { endingsOf, endsDue, retireOf } from './retire.ts'
-import { lastPending, noticeOf, wakeableOf } from './wakes.ts'
+import { heldOf, lastPending, noticeOf, wakeableOf } from './wakes.ts'
 import { openWriter, type Writer } from './writer.ts'
 
 /** How long a worker's call waits for its session to settle before it is refused as `unsettled`. */
@@ -398,7 +398,11 @@ export const messagingDesk = (deps: DeskDeps) => {
   const reachOf = (state: State, m: number) => {
     const all = cards()
     const { reached, pending: still } = reach(state, m)
-    return { reached: reached.map((w) => partyOf(w, all)), pending: still.map((w) => partyOf(w, all)) }
+    const pendingOf = (w: string) => {
+      const held = heldOf(m, all.find((c) => workerKeyOf(c) === w && !c.continuedBy), deps.session)
+      return { ...partyOf(w, all), ...(held && { held }) }
+    }
+    return { reached: reached.map((w) => partyOf(w, all)), pending: still.map(pendingOf) }
   }
 
   const reads = {
