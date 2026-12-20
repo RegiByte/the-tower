@@ -76,6 +76,10 @@ test('codex: a denied permission interrupts the turn, which ends idle with no an
 test("codex: Esc stops a turn as the user, unless a call it asked permission about is in flight: a denial and Esc after an approval raise the same events", () => {
   assert.deepEqual(stopsTimeline(fixture('codex-interrupt')), [[6.387, 'user'], [10.8, 'user'], [21.038, 'unknown']])
   assert.deepEqual(stopsTimeline(fixture('codex-deny')), [[9.237, 'unknown']])
+  const log = fixture('codex-interrupt')
+  const next = log.events.findIndex((e) => e[0] > 6.387 && e[1] === 'h' && (e[2] as { hook_event_name?: string }).hook_event_name === 'UserPromptSubmit')
+  assert.equal(factsOf({ ...log, events: log.events.slice(0, next) }).stoppedBy, 'user')
+  assert.equal(factsOf({ ...log, events: log.events.slice(0, next + 1) }).stoppedBy, undefined)
 })
 
 test('codex: a question is its tool call, asked about until the user answers its dialog', () => {
