@@ -90,7 +90,7 @@ kinds of state.
   author, its words, opening its author's card), and [`withMail`](ref:hub/extensions/inbox/inbox.ts#withMail) puts them
   among what needs the user, after the asks and stranded workers. The `list` read joins them itself, and says so when
   messaging can't answer; a renderer reads the pending read and reads it again on each fact of `tower.messaging`, as
-  the phone's Inbox does. Done on one acknowledges it in messaging (`messaging/ack`, as whoever called), which keeps
+  the phone's Inbox does. Done on one acknowledges it in messaging (`messaging/ack`, the user's call alone: a worker's would clear its own copy of a message that reached it too), which keeps
   what is pending: the Inbox writes no mark of its own for it, so `tower m pending` and the Inbox never disagree.
 - **Verbs**: `seen {session, turns}`, the turns the viewer saw, writes only when it tells something new; `clear {workers, notes}`
   clears the news the viewer saw at once ([`clearingOf`](ref:hub/extensions/inbox/inbox.ts#clearingOf)): every worker

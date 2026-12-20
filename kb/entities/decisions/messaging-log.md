@@ -125,7 +125,7 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   one answer, and the answer to that answer, which reversed it, reached only the one who answered first; the asker had
   no sign that more was said. Written as a fact, not derived in `step`: a derived follow would reach every old log as
   it is replayed, where retires already written list `ends` without it, so a worker that went home before the change
-  would follow its threads for good; written, it is ended by its retire like any follow, shows in `tower m follows`
+  would follow its threads for good; written, a worker's is ended by its retire like any follow (the user, who has no assignment, follows until they unfollow), shows in `tower m follows`
   with its session, and old logs read as they did.
 - *The user writes to a worker from their own inbox.* The user doesn't post in a worker's inbox (they talk to a worker
   through its terminal and Brief), so the user naming a worker as a post's home (`@CALLSIGN`, a worker key) posts at
