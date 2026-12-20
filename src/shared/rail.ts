@@ -12,7 +12,7 @@ import { hashOf, type Location, offeredIn, RENDERER_VIEW, rendererLocation, type
  * and the main pane. Which entry is open is read from the location, never stored.
  */
 
-/** The region a renderer declares to host the rail: the renderer that declares it is the rail's host. */
+/** The region a renderer declares to host the rail (`railHost`). */
 export const RAIL_REGION = 'board.rail'
 
 /** The view whose `tab` export says the Floors entry's tally: who waits on the user. */
@@ -27,8 +27,18 @@ export type RailEntry =
   | { t: 'surface'; id: string; label: string; hint: string; icon?: View['words']['icon']; view: View; home: string | undefined; tally: View }
   | { t: 'renderer'; id: string; label: string; hint: string; renderer: Renderer }
 
-/** The renderer that hosts the rail: the one that declares `board.rail`. */
-export const railHost = (renderers: readonly Renderer[]): Renderer | undefined => renderers.find((r) => r.regions?.some((g) => g.id === RAIL_REGION))
+/** `GET /renderers`: the renderers served and the name `/` serves. */
+type Served = { default: string; renderers: readonly Renderer[] }
+
+/**
+ * The renderer that hosts the rail drawn in renderer `here`: `here` itself when it declares `board.rail`, else the
+ * default renderer when it does, else the first that does. A renderer that declares none carries the rail as a guest,
+ * its links opening the host.
+ */
+export const railHost = ({ default: fallback, renderers }: Served, here: string): Renderer | undefined => {
+  const hosts = renderers.filter((r) => r.regions?.some((g) => g.id === RAIL_REGION))
+  return hosts.find((r) => r.name === here) ?? hosts.find((r) => r.name === fallback) ?? hosts[0]
+}
 
 /** The renderers on the rail: those listed to the user, made for any screen, but the host. */
 const railRenderers = (renderers: readonly Renderer[], host: Renderer) =>
@@ -38,13 +48,10 @@ const railRenderers = (renderers: readonly Renderer[], host: Renderer) =>
 const homeOf = (view: View, offered: View[]) => offered.find((v) => v.cap === view.cap && v.id !== view.id)?.id
 
 /**
- * The rail's entries, Floors first, then the surfaces and the renderers, in the layout's `order` of `board.rail` less
- * its `hidden` (the host's own layout, the config's and the viewer's, as `layoutOf` merged them). Empty when no
- * renderer hosts the rail.
+ * The rail's entries in `host` (`railHost`), Floors first, then the surfaces and the renderers, in the layout's `order`
+ * of `board.rail` less its `hidden` (the host's own layout, the config's and the viewer's, as `layoutOf` merged them).
  */
-export const railEntries = (board: Board, renderers: readonly Renderer[], layout: Layout): RailEntry[] => {
-  const host = railHost(renderers)
-  if (!host) return []
+export const railEntries = (board: Board, renderers: readonly Renderer[], host: Renderer, layout: Layout): RailEntry[] => {
   const regions = host.regions ?? []
   const rail = regions.find((g) => g.id === RAIL_REGION) as Region
   const main = regions.find((g) => g.id === 'board.main')
@@ -80,8 +87,11 @@ export const railCurrent = (entries: readonly RailEntry[], location: Location | 
 export const railHome = (entry: RailEntry): string =>
   entry.t === 'floors' ? '' : entry.t === 'renderer' ? hashOf(rendererLocation(entry.renderer.name)) : entry.home ? hashOf({ view: entry.home, subject: 'board' }) : ''
 
-/** Where `tower.store` keeps each entry's last place in the host, a hash by entry id: view state, safe to lose. */
+/** The prefix of the keys `railPlacesKey` names. */
 export const RAIL_PLACES_KEY = 'rail.places'
+
+/** Where `tower.store` keeps each entry's last place in the host `name`, a hash by entry id: view state, safe to lose. */
+export const railPlacesKey = (name: string) => `${RAIL_PLACES_KEY}.${name}`
 
 /** The places kept, by entry id. */
 export type RailPlaces = Record<string, string>

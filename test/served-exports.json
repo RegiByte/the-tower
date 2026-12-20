@@ -2382,6 +2382,10 @@
           "since": "2.112",
           "stability": "provisional"
         },
+        "railPlacesKey": {
+          "since": "2.116",
+          "stability": "provisional"
+        },
         "rankedActions": {
           "since": "2.0"
         },

@@ -5,7 +5,8 @@
  * tag and nothing else: Floors, each surface and each renderer listed (`railEntries` of `/lib/layout.js`), each a link
  * with its mark, its label under it and its tally, the open one filled.
  *
- * In the host, each link goes to the place its entry was left at (kept in `tower.store` as the location changes), else
+ * Its host is the renderer drawing it when that renderer declares `board.rail`, else the default or the first that does
+ * (`railHost`). In the host, each link goes to the place its entry was left at (kept in `tower.store` as the location changes), else
  * its home, and the entry open is the one the location names; pressing it again fires `reselect` instead of going
  * anywhere. In any other renderer each link opens the host there, and the entry open is that renderer's. Framed by the
  * tower, it draws nothing: the page framing it has its own.
@@ -18,11 +19,11 @@ import {
   layoutKey,
   layoutOf,
   locationOf,
-  RAIL_PLACES_KEY,
   railCurrent,
   railEntries,
   railHome,
   railHost,
+  railPlacesKey,
   type RailEntry,
   type RailPlaces,
   usableConfigLayout,
@@ -81,8 +82,8 @@ type Stored = Parameters<typeof layoutOf>[2]
 /** `window.tower`, from `/tower.js`, when the page loaded it. */
 const towerOf = () => (globalThis as unknown as { tower?: Tower }).tower
 
-/** The renderer this page is, from the path it is served at: `/r/<name>/`. */
-const hereName = () => /^\/r\/([^/]+)\//.exec(location.pathname)?.[1]
+/** The renderer this page is, from the path it is served at: `/r/<name>/`, else the default, which `/` serves. */
+const hereName = (fallback: string) => /^\/r\/([^/]+)\//.exec(location.pathname)?.[1] ?? fallback
 
 class TowerRail extends HTMLElement implements TowerRailElement {
   static observedAttributes = ['label']
@@ -151,21 +152,24 @@ class TowerRail extends HTMLElement implements TowerRailElement {
     this.#nav!.setAttribute('aria-label', this.getAttribute('label') ?? 'the rail')
   }
 
-  get #host() {
-    return this.#renderers && railHost(this.#renderers.renderers)
+  get #here() {
+    return hereName(this.#renderers!.default)
   }
 
-  /** Whether this page is the host: served at its path, or at `/` while it is the default. */
+  get #host() {
+    return this.#renderers && railHost(this.#renderers, this.#here)
+  }
+
+  /** Whether this page is the host: a renderer that declares the rail's region hosts the rail it draws. */
   get #inHost() {
-    const host = this.#host
-    return !!host && (hereName() ?? this.#renderers!.default) === host.name
+    return this.#host?.name === this.#here
   }
 
   /** The places kept and the viewer's layout of the host, read again when `key` (or, with none, every key) changes. */
   async #read(key?: string) {
     const host = this.#host
     if (!host) return
-    if (key === undefined || key === RAIL_PLACES_KEY) this.#places = ((await towerOf()!.store.get(RAIL_PLACES_KEY)) as RailPlaces | undefined) ?? {}
+    if (key === undefined || key === railPlacesKey(host.name)) this.#places = ((await towerOf()!.store.get(railPlacesKey(host.name))) as RailPlaces | undefined) ?? {}
     if (key === undefined || key === layoutKey(host.name)) this.#layout = (await towerOf()!.store.get(layoutKey(host.name))) as Stored
     if (key !== undefined) this.#draw()
   }
@@ -174,13 +178,13 @@ class TowerRail extends HTMLElement implements TowerRailElement {
     const host = this.#host
     if (!host || !this.#board) return []
     const layout = layoutOf(declaredLayout(this.#board, host.layout ?? {}), usableConfigLayout(host), this.#layout)
-    return railEntries(this.#board, this.#renderers!.renderers, layout)
+    return railEntries(this.#board, this.#renderers!.renderers, host, layout)
   }
 
   /** The entry open: in the host, the one its location names; elsewhere, this renderer's own. */
   #current(entries: RailEntry[]) {
     if (this.#inHost) return railCurrent(entries, locationOf(location.hash, this.#board!))
-    return `renderer:${hereName()}`
+    return `renderer:${this.#here}`
   }
 
   /** In the host, the place the location is at, kept as its entry's. */
@@ -190,7 +194,7 @@ class TowerRail extends HTMLElement implements TowerRailElement {
     const hash = location.hash.slice(1) ? location.hash : ''
     if (this.#places[id] === hash) return
     this.#places = { ...this.#places, [id]: hash }
-    towerOf()!.store.set(RAIL_PLACES_KEY, this.#places)
+    towerOf()!.store.set(railPlacesKey(this.#host!.name), this.#places)
   }
 
   /** Where an entry's link goes: the place kept, else its home; elsewhere, the host at it. */

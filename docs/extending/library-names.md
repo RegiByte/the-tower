@@ -507,14 +507,15 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `projectOfKey` | `/lib/board.js` | The floor a subject key is on, as the board holds it now; none for the board's and one the board no longer holds. |
 | `projectTones` | `/lib/design.js` | A project's tones in a scheme from its `#rrggbb` colour, as `projectMix` gives them to pages through `color-mix`. |
 | `pushOnLinks` | `/lib/history.js` | Turns a press on a link to a hash of this page under `root` into `place.push`, so the screen left is saved before the viewer moves: a link the browser followed itself would change the entry before anything could be saved on it. |
-| `RAIL_PLACES_KEY` | `/lib/layout.js` | Where `tower.store` keeps each entry's last place in the host, a hash by entry id: view state, safe to lose. |
-| `RAIL_REGION` | `/lib/layout.js` | The region a renderer declares to host the rail: the renderer that declares it is the rail's host. |
+| `RAIL_PLACES_KEY` | `/lib/layout.js` | The prefix of the keys `railPlacesKey` names. |
+| `RAIL_REGION` | `/lib/layout.js` | The region a renderer declares to host the rail (`railHost`). |
 | `railCurrent` | `/lib/layout.js` | The entry a location of the host names: a renderer framed names its own, a view of a surface's extension names that surface, anything else Floors. |
-| `railEntries` | `/lib/layout.js` | The rail's entries, Floors first, then the surfaces and the renderers, in the layout's `order` of `board.rail` less its `hidden` (the host's own layout, the config's and the viewer's, as `layoutOf` merged them). |
+| `railEntries` | `/lib/layout.js` | The rail's entries in `host` (`railHost`), Floors first, then the surfaces and the renderers, in the layout's `order` of `board.rail` less its `hidden` (the host's own layout, the config's and the viewer's, as `layoutOf` merged them). |
 | `RailEntry` | `/lib/layout.js` | An entry of the rail: `id` its key in the layout's `order` and `hidden` and in the places kept (`floors`, a surface's view id, `renderer:<name>`); `tally`, the view whose `tab` export, on the board, says its badge. |
 | `railHome` | `/lib/layout.js` | The hash an entry opens at in the host when it keeps no place: the skyline, a surface's home, a renderer where it opens. |
-| `railHost` | `/lib/layout.js` | The renderer that hosts the rail: the one that declares `board.rail`. |
+| `railHost` | `/lib/layout.js` | The renderer that hosts the rail drawn in renderer `here`: `here` itself when it declares `board.rail`, else the default renderer when it does, else the first that does. |
 | `RailPlaces` | `/lib/layout.js` | The places kept, by entry id. |
+| `railPlacesKey` | `/lib/layout.js` | Where `tower.store` keeps each entry's last place in the host `name`, a hash by entry id: view state, safe to lose. |
 | `Ranked` | `/lib/layout.js` | An action as a region ranks it: the action, its id and whether the layout pins it. |
 | `rankedActions` | `/lib/layout.js` | `actions` as a region draws them under its layout `entry`: less the hidden, the pinned first in `pinned`'s order, then the rest in board order. |
 | `rankedBadges` | `/lib/layout.js` | The badges folds add beside `subject`, most severe first, in board order within a tone. |
