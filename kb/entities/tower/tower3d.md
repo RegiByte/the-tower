@@ -84,7 +84,7 @@ review threads has a pigeonhole holding them on the game room's outer wall, betw
 desk.
 
 **Panels and world** ([[design-system]]). The panels are the shared components of `/design.css` in the viewer's
-scheme: the HUD ([`hudHtml`](ref:hub/extensions/tower3d/renderer/src/ui.ts#hudHtml); at the end of its limits, the views extensions
+scheme and the page's theme (`themesOf: "page"`, [[themes]]): the HUD ([`hudHtml`](ref:hub/extensions/tower3d/renderer/src/ui.ts#hudHtml); at the end of its limits, the views extensions
 draw on them, [`limitsFoot`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#limitsFoot)), the prompt card, the elevator list, the
 floor panel and directory, the desk panel (Terminal, Logbook, Changes, Reviews and a tab per showing,
 [[shared-panels]]; Changes and Reviews are the page's views, mounted through the library's view host,

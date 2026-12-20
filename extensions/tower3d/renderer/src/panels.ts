@@ -22,7 +22,7 @@ import { sharing, startShare, stopShare } from './tv.ts'
 import { bigScreens, cabinetOf, kioskOf, levelY } from './layout.ts'
 import { isMarkdown, type Pictures, type Shown } from './showing.ts'
 import { sessionIo, shellIo, type TowerIo } from '/lib/terminal.js'
-import { mdPage, activityHtml, keptFileHtml, keptHeadHtml, keptTextHtml, archiveListHtml, archiveSideHtml, askHtml, drawerSideHtml, logbookBriefHtml, logbookHeadHtml, logbookHtml, logbookTabsHtml, sessionsHtml, stampHtml, deskHeadHtml, detailsHtml, deskDismissHtml, deskTabsHtml, directoryHtml, shellPickHtml, docHeadHtml, statsHeadHtml, docHtml, relayedFrameHtml, draftHeadHtml, draftNoteHtml, floorHtml, gameHeadHtml, gameHtml, pictureHeadHtml, shellHeadHtml, shownHtml, shownTab, threadHeadHtml, type LogbookTab } from './ui.ts'
+import { mdPage, activityHtml, asking, keptFileHtml, keptHeadHtml, keptTextHtml, archiveListHtml, archiveSideHtml, askHtml, drawerSideHtml, logbookBriefHtml, logbookHeadHtml, logbookHtml, logbookTabsHtml, sessionsHtml, stampHtml, deskHeadHtml, detailsHtml, deskDismissHtml, deskTabsHtml, directoryHtml, shellPickHtml, docHeadHtml, statsHeadHtml, docHtml, relayedFrameHtml, draftHeadHtml, draftNoteHtml, floorHtml, gameHeadHtml, gameHtml, pictureHeadHtml, shellHeadHtml, shownHtml, shownTab, threadHeadHtml, type LogbookTab } from './ui.ts'
 import { commandOf, panesOf } from '/lib/keys.js'
 import type { Clock } from './clock.ts'
 import type { Sim } from './sim.ts'
@@ -112,7 +112,7 @@ export function startPanels(started: PanelsDeps) {
       $('desk-dismiss').innerHTML = deskDismissHtml(board, c, heed())
       $('desk-details').innerHTML = detailsHtml(board, c)
       $('desk-ask').innerHTML = askHtml(c)
-      show('desk-ask', c.status === 'needs_input' || c.status === 'blocked')
+      show('desk-ask', asking(c))
     }
     if (panel.kind === 'shell') {
       const id = panel.id

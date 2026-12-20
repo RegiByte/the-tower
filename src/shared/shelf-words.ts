@@ -68,7 +68,7 @@ export const shelfPaths = (floor: Pick<Floor, 'hub' | 'collections'>, entry: She
  */
 export const renderersHtml = (renderers: Renderer[], here: string | undefined, framed: boolean) => {
   const target = framed ? ' target="_blank" rel="noopener"' : ''
-  return `<span>renderers</span>${renderers.filter((r) => r.listed !== false).map((r) =>
+  return `<span>Renderers</span>${renderers.filter((r) => r.listed !== false).map((r) =>
     r.name === here ? `<b>${esc(r.name)}</b>`
     : r.available ? `<a href="${esc(rendererUrl(r.name))}"${target} data-tip="open ${esc(r.name)}">${esc(r.name)}</a>`
     : `<span data-tip="not built: ${esc(r.root)}/${esc(r.entry)} doesn't exist">${esc(r.name)}</span>`).join('')}`
