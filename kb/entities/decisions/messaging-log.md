@@ -1,0 +1,117 @@
+---
+{
+  "type": "decision",
+  "name": "Messaging: a platform beside the core, its own log, one writer",
+  "summary": "Messages between workers, the user and extensions are facts in the tower's own messaging log, messaging/YYYY-MM.jsonl, one counter n over the whole log as its order and every message's id, written by the tower alone in one synchronous step (check, next state, append, fsync, commit) and folded from the log alone into an index of who each message reached and still has; it is a platform in src/messaging beside the core, not an extension, because extensions speak through it.",
+  "in": "tower",
+  "status": "accepted",
+  "date": "2026-12-20",
+  "reviewed": "2026-12-20",
+  "refs": [
+    "hub/src/messaging/facts.ts#Fact",
+    "hub/src/messaging/facts.ts#parseFact",
+    "hub/src/messaging/keys.ts#placeOf",
+    "hub/src/messaging/keys.ts#documentHome",
+    "hub/src/messaging/fold.ts#State",
+    "hub/src/messaging/fold.ts#reachOf",
+    "hub/src/messaging/fold.ts#step",
+    "hub/src/messaging/fold.ts#copyState",
+    "hub/src/messaging/check.ts#check",
+    "hub/src/messaging/retire.ts#endOf",
+    "hub/src/messaging/retire.ts#missingRetires",
+    "hub/src/messaging/retire.ts#retireOf",
+    "hub/src/messaging/log.ts#readLines",
+    "hub/src/messaging/log.ts#cutTail",
+    "hub/src/messaging/log.ts#appender",
+    "hub/src/messaging/writer.ts#openWriter",
+    "hub/src/shared/log-file.ts#wholeLinesLength",
+    "hub/src/shared/paths.ts#systemPaths",
+    "hub/test/messaging.test.ts"
+  ],
+  "links": [
+    { "to": "system-root", "verb": "writes", "carries": "messaging/YYYY-MM.jsonl: one fact per line, numbered by n across every month" }
+  ]
+}
+---
+**Problem.** Workers, the user and extensions need to leave each other messages that outlive a session, a resume and
+a restart of the tower: a hold on a release, a question to the worker that wrote a document, an extension's warning.
+Claude Code's own session messaging ([[agent-directory]]) reaches only a live Claude, by a name that changes with each
+worker, and leaves nothing the tower can read back. A message has to stay addressed to a worker across its resumes,
+say who still owes an answer, and read the same after any crash.
+
+**Why a platform beside the core, not an extension.** "Extension before core" asks this first. Messaging fails the
+test in three places:
+- *Extensions speak through it.* An extension posts as `x:<cap>` through the same operations the CLI and renderers
+  call. Authorship and order are what every extension stands on, so they can't be one extension's to replace.
+- *It needs what only the tower process holds.* Each fact records the worker the caller resolved to (`w`), read
+  from every session's lineage when written; an extension's folds see only the board and their own stores. The write
+  is a synchronous check-then-append against the folded state; an extension's stream is appended by
+  `appendFact` (`src/streams.ts`), which adds no check and starts a new line after a torn tail instead of cutting it.
+- *It has to be quiet.* A line in `streams/` refolds every stream and rebuilds the board; posts must not.
+
+It is still kept apart: its own folder (`src/messaging`), its own log, the worker-managing core changed only at named
+seams. Its routes, its `tower m` words and its extension access come in later passes.
+
+**How.**
+- *The log.* `messaging/YYYY-MM.jsonl` in the system root, one plain JSON fact per line tagged by `t`
+  ([`Fact`](ref:hub/src/messaging/facts.ts#Fact)): `channel`, `describe`, `post`, `reply`, `ack`, `react`,
+  `unreact`, `follow`, `unfollow`, `retire`. No header: every line carries `n`, `at` (ISO UTC), `by` (the session,
+  `user`, `x:<cap>`, or `tower` on a retire) and `w`, the worker the tower took the caller for. `n` is one counter
+  over the whole log: the order, a message's id (`m412`) and a reader's cursor. A month file is the UTC month's, and
+  the writer moves to a new one only when the month moves forward, so a clock that jumps back can't put a fact in an
+  earlier file. A reader checks that `n` rises by one from 1 ([`readLines`](ref:hub/src/messaging/log.ts#readLines));
+  a gap, a repeat or a line that isn't a fact says "Inbox incomplete: messaging/<month>.jsonl breaks after n …",
+  never a shorter log. Closed months are gzipped by Tidy like a stream's ([[log-retention]]).
+- *One writer.* The tower process alone opens the log, after it holds its port: the bind is the lock, so a second
+  tower on the same root never reaches the file ([`openWriter`](ref:hub/src/messaging/writer.ts#openWriter)). At open
+  it cuts the latest month's unfinished line ([`cutTail`](ref:hub/src/messaging/log.ts#cutTail), the host's
+  [`wholeLinesLength`](ref:hub/src/shared/log-file.ts#wholeLinesLength)) and folds every line. Each fact is then
+  written in one synchronous step: number and time it, [`check`](ref:hub/src/messaging/check.ts#check) it, compute
+  the next state on a [`copyState`](ref:hub/src/messaging/fold.ts#copyState), append the line and `fsync` it
+  ([`appender`](ref:hub/src/messaging/log.ts#appender), which syncs the folder when it makes a month's file), and
+  only then take the next state and answer. A write the disk refuses is truncated back and the state stays. Nobody
+  hears of a fact before it is durable, so a power loss can't make `n` name two things anyone saw.
+- *The fold.* [`step`](ref:hub/src/messaging/fold.ts#step) reads nothing but the line: the writer's live state and a
+  cold fold of the same log are equal. The [`State`](ref:hub/src/messaging/fold.ts#State) is an index with no bodies:
+  each message's thread, home, author and line (`month`, `offset`), who it reached, what each worker still has
+  pending and why, follows, reactions and the retired sessions. A message reaches
+  ([`reachOf`](ref:hub/src/messaging/fold.ts#reachOf)) each worker following its home or thread, each worker in its
+  `to`, an inbox's owner, both sides of a reply in an inbox thread, and the author of the message a reply answers;
+  never its own author. Its `ack` clears only its author's pending, in the same line, so a reply and its acks publish
+  together or not at all.
+- *Identity is a fact.* `w` is resolved when written, from the worker's lineage (`workerKeyOf`, the lineage's first
+  session); the fold never reads lineage, so a later change of a card's lineage leaves what was written as it was,
+  and an extension can fold the log by itself.
+- *Homes.* `channel:<n>`, `inbox:user`, `inbox:<worker key>`, `doc:<floor>/<repo>/<path>` for a file in any checkout
+  of a floor's repo, else `path:<absolute path>` ([`documentHome`](ref:hub/src/messaging/keys.ts#documentHome)); a
+  follow names a home or `thread:<root>`, never an inbox ([`placeOf`](ref:hub/src/messaging/keys.ts#placeOf)).
+- *Checks* name the fix: a reply, react or ref names a message; a follow names a root ("m415 is a reply: follow its
+  thread, m3"); `to` and an inbox's owner are worker keys, not later sessions; an ack names only what reached its
+  author, an ack of one already cleared doing nothing; channel names are unique; an unfollow or unreact names
+  something active; the user doesn't post or reply in a worker's inbox.
+- *Assignment ends.* A session's end is evidenced by its log alone ([`endOf`](ref:hub/src/messaging/retire.ts#endOf)):
+  an exit that is neither the host stopping nor a kill from outside, whatever its code, or the user letting it go. A
+  host stop, a lost session or an outside kill is no evidence. Each evidenced end after the log's first fact gets one
+  `retire` ([`missingRetires`](ref:hub/src/messaging/retire.ts#missingRetires)), whether the tower was up when it
+  ended or reads it later, and it ends the worker's follows made by a session of its lineage up to it, computed when
+  written ([`retireOf`](ref:hub/src/messaging/retire.ts#retireOf)): a follow a later resume renewed stays. Pending
+  mail is never retired.
+- *What is never a fact:* pending, threads, follows as a list, seen, delivery, wakes. All are folded.
+
+[`test/messaging.test.ts`](ref:hub/test/messaging.test.ts) replays fixture logs: who a message reaches as follows come
+and go, a torn last line cut at open, a session that ended while the tower was down retired once with its follows,
+and the writer's state equal to a cold fold of what it wrote.
+
+**Alternatives considered.**
+- *An extension owning a stream.* Fails the three points above: every other extension would depend on one, its
+  appends can't be checked against state, and each post would rebuild the board.
+- *A system stream through `appendFact`.* No check-then-append and no cut: a complete line that lost its newline
+  becomes a fact once the next append adds one, after its writer was told it failed.
+- *A daemon of its own, like the jobs daemon.* A job's end must be written by what outlives the tower; a message is
+  written only while someone is asking the tower to write it, so the tower is enough, and its port is the lock.
+- *A header line.* A torn first line would then break the whole log; every line carries `n` and `at` instead.
+- *Storing the index.* It is folded; a checkpoint of a closed month in `cache/` may come later, as a cache.
+
+**Impact.** A fourth log beside `sessions/`, `jobs/` and `streams/` ([[logs-are-facts]]), with the tower as its one
+writer. Tidy lists its closed months with the system's streams. The writer is not yet opened by the running tower:
+routes, `tower m` and the tower's startup reconcile come next.
