@@ -502,7 +502,7 @@ test('a card says it compacts while Claude compacts, by /compact or inside a tur
   }
   assert.equal(at('compact-auto', 18).compacting, false)
   assert.equal(at('compact-auto', 19).compacting, true)
-  assert.equal(gistLine(at('compact-auto', 19)), '≡ compacting the conversation')
+  assert.equal(gistLine(at('compact-auto', 19)), 'compacting the conversation')
   assert.equal(at('compact-auto', 20.4).compacting, false)
   assert.equal(at('compact-auto', 22).compacting, true)
   assert.equal(at('compact-auto', 26).compacting, false)
@@ -625,7 +625,7 @@ test("a log that lost its header reads broken on the floor its directory is on, 
   assert.equal(card.attention, 'broken')
   assert.equal(statusName(card), 'broken')
   assert.deepEqual(card.broken, { message: "its first line isn't a session's header (null)", at: Date.UTC(2026, 9, 2, 2, 39, 9), code: 'header' })
-  assert.equal(gistLine(card).split('× ')[1] ?? gistLine(card), "log unreadable from its start: its first line isn't a session's header (null)")
+  assert.equal(gistLine(card), "log unreadable from its start: its first line isn't a session's header (null)")
   assert.match(statusTitle(card), /nothing resumes it/)
   assert.equal(card.onDuty, false)
   assert.ok(!verbsOf(card).includes('resume') && !verbsOf(card).includes('let-go'))
@@ -651,7 +651,7 @@ test("an event the fold can't follow breaks its session there: its facts stop, t
   assert.equal(running.stuck, false)
   assert.deepEqual(running.broken, { message: UNFOLLOWABLE, at: log.header.startedAt + 8056, code: 'h' })
   assert.equal(statusName(running), 'broken')
-  assert.match(gistLine(running), /^× log unreadable past a hook \(.+\): the fold threw on purpose$/)
+  assert.match(gistLine(running), /^log unreadable past a hook \(.+\): the fold threw on purpose$/)
   assert.deepEqual(speechOf(running), [])
   assert.deepEqual(verbsOf(running), ['drive', 'submit', 'brief', 'kill', 'send-home'])
 

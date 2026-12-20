@@ -1,7 +1,7 @@
-import { asksYou, gistOf, shownHref, shownKey } from '/lib/cards.js'
+import { asksYou, gistLine, gistOf, shownHref, shownKey } from '/lib/cards.js'
 import { closableNoticer, noticer, toaster } from '/lib/chrome.js'
 import { keysHint } from '/lib/keys.js'
-import { GIST_ICON, ICON, keyedTip } from '/lib/view.js'
+import { ICON, keyedTip } from '/lib/view.js'
 import { esc, when } from '/lib/words.js'
 
 /**
@@ -29,13 +29,13 @@ import { esc, when } from '/lib/words.js'
 /** @param {Card} c */
 const onDuty = (c) => c.onDuty
 
-/** The card's gist as HTML: a tool's name in bold, said words after their mark. @param {Card} c */
+/** The card's gist as HTML: a tool's name in bold, other gists as text. @param {Card} c */
 const lineOf = (c) => {
   const gist = gistOf(c)
   if (!gist) return '<i>no prompt yet</i>'
   if (asksYou(c)) return esc(gist.text)
   if (gist.kind === 'asks' || gist.kind === 'runs') return toolHtml(gist.text)
-  return `<span class="said">${GIST_ICON[gist.kind]}</span> ${esc(gist.text)}`
+  return esc(gistLine(c))
 }
 
 /** `Bash npm test` → the tool's name in bold, then what it acts on. @param {string} tool */

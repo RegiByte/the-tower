@@ -68,7 +68,7 @@ the session's start) and its code. A broken session's facts fold nothing more.
   `broken` and leaves its status as folded, still read through the host's live set (`lost` once the host no longer
   runs it). Its facts say nothing reliable after the break, so it waits on no one and is never stuck. The shared
   words ([`statusName`](ref:hub/src/shared/status-words.ts#statusName), [`gistOf`](ref:hub/src/shared/status-words.ts#gistOf),
-  [`statusTitle`](ref:hub/src/shared/status-words.ts#statusTitle)) say `broken`, the reason as its gist (`× log unreadable
+  [`statusTitle`](ref:hub/src/shared/status-words.ts#statusTitle)) say `broken`, the reason as its gist (`log unreadable
   past a hook (time): <error>`) and what to do on hover, so every renderer draws it alike.
 
 **What the user does** (runbook [[broken-log]]): the verbs stand as the facts allow. While the host runs it, drive
@@ -106,7 +106,7 @@ the log's whole lines ([`appendFact`](ref:hub/src/host/main.ts#appendFact), [[le
 brief all need one. It is read in one step ([`readHeader`](ref:hub/src/tail.ts#readHeader), and `readLog` through it). A first line that isn't JSON or
 isn't a header's shape gives a [`Head`](ref:hub/src/tail.ts#Head) with a header made of what is left, and `unreadable`,
 which [`foldLog`](ref:hub/src/checkpoints.ts#foldLog) starts the facts broken on: at 0, code `header`, so the facts are the
-initial ones and only `afterBreak` reads on. That code is the one a card tells it by: its line reads `× log unreadable
+initial ones and only `afterBreak` reads on. That code is the one a card tells it by: its line reads `log unreadable
 from its start: <error>` with no time, and its hover says nothing resumes it. A log with no whole line is still a log the host hasn't finished writing a
 header to, not a broken one.
 
