@@ -145,6 +145,16 @@ export type Facts = {
    */
   stoppedBy?: 'user'
   /**
+   * The largest `through` of the wakes the tower logged in the session (`tower.wake`): the messaging log's `n` its last
+   * wake was for. Folded beside the user letting it go, so a wake is never heard from the runtime.
+   */
+  wokeThrough?: number
+  /**
+   * The largest `through` the session's runtime submitted the tower's notice for (`tower.noticed`), whether it entered
+   * or the runtime refused it: a wake past it is still outstanding.
+   */
+  noticedThrough?: number
+  /**
    * Each prompt submitted, at its time (epoch ms), by who it came from (`composer` is the user, `peer` another worker,
    * `hand-back` a subagent). A worker typing through the tower types in the composer: its prompt is `peer`.
    */
@@ -234,6 +244,15 @@ export type StartedFrom = { subject: string; modifiedAt?: number }
 
 /** The fact the tower appends through the host when the user lets a stranded session go: the user's, not Claude's. */
 export const LET_GO = 'tower.letGo'
+
+/** The fact the tower appends before it wakes a worker for its messages: `{through}`, the last message it is woken for. */
+export const WAKE = 'tower.wake'
+
+/**
+ * The fact the tower mod or plugin posts once its runtime took or refused the tower's notice: `{through}`, the wake's,
+ * and `drop`, the runtime's reason, when it refused.
+ */
+export const NOTICED = 'tower.noticed'
 
 /** The fact a worker logs in its own log to go home once its turn ends (`tower home <its callsign>`). */
 export const LEAVE = 'tower.leave'
@@ -507,6 +526,8 @@ const stepAfter = (reading: Reading, facts: Facts, event: NormalEvent): Facts =>
   if (event[1] === 'x') return { ...next, hostStopped: event[2].hostStopped, exitCode: event[2].exitCode, signal: event[2].signal, exitedFrom: facts.state.status }
   if (event[1] !== 'e') return next
   if (event[2].t === LET_GO) return { ...next, letGoAt: event[0] }
+  if (event[2].t === WAKE) return { ...next, wokeThrough: Math.max(facts.wokeThrough ?? 0, Number(event[2].through)) }
+  if (event[2].t === NOTICED) return { ...next, noticedThrough: Math.max(facts.noticedThrough ?? 0, Number(event[2].through)) }
   const stoppedBy = stoppedByAfter(facts, event)
   return happeningFacts({ ...next, heardAt: event[0], ...(stoppedBy !== facts.stoppedBy && { stoppedBy }) }, event[0], reading, event[2])
 }

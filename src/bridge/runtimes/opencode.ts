@@ -4,7 +4,9 @@
  * names stay here.
  *
  * One execution is not one prompt: a prompt sent while one runs waits in the session's inbox and is delivered inside
- * it, so status follows executions and the Brief opens a turn where its prompt is delivered. A subagent runs in a child
+ * it, so status follows executions and the Brief opens a turn where its prompt is delivered. The tower's notice of
+ * waiting messages enters the inbox as the plugin's synthetic item, tagged `metadata.tower: 'notice'`: a prompt of the
+ * plugin's, never the user's. A subagent runs in a child
  * session, whose lines carry the `parentID` the plugin adds; its session id is the subagent.
  */
 import type { LogEvent, ModEvent, SessionHeader } from '../../shared/model.ts'
@@ -67,8 +69,9 @@ const happeningsOf = (line: Line): Happening[] => {
       return main ? [{ t: 'conversation.entered', id: String(data.sessionID), resumed: false }] : [{ t: 'heard' }]
     case 'session.inbox.enqueued': {
       if (!main) return [{ t: 'heard' }]
-      const item = data.item as { type: string; payload: { text?: string } }
+      const item = data.item as { type: string; payload: { text?: string; metadata?: { tower?: string } } }
       if (item.type === 'user') return [{ t: 'prompt', origin: 'composer', text: String(item.payload.text), id: String(data.inboxID) }]
+      if (item.type === 'synthetic' && item.payload.metadata?.tower === 'notice') return [{ t: 'prompt', origin: 'plugin', text: String(item.payload.text), id: String(data.inboxID) }]
       return [{ t: 'command', origin: 'composer' }]
     }
     case 'session.inbox.delivered':
