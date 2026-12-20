@@ -22,7 +22,7 @@ and a framed document's section are the same thing.
 
 **How.**
 - *Regions* ([[renderers-in-config]]): a renderer declares, in its `renderer.json`, places for one subject kind
-  (`board.main`, `card.panes`), each holding contributions or views at a scale (`chip`, `row`, `cell`, `pane`, `dialog`, `list`), one at
+  (`board.main`, `card.panes`), each holding contributions or views at a scale (`chip`, `row`, `cell`, `pane`, `dialog`, `list`, `side`: a sidebar column, a rail surface's ([[rail]])), one at
   a time, as tabs, or all of them, each a section of its own ([[sidebar-regions]]). A view declares the regions inside it in its manifest's `regions`; one id has one meaning, and two
   extensions declaring it with other fields are both refused ([`resolve`](ref:hub/src/bridge/extensions.ts#resolve)).
 - *Views* ([`Manifest`](ref:hub/src/shared/extensions.ts#Manifest)'s `views`): a module's export `mount(host, ctx)`
@@ -137,7 +137,8 @@ and a framed document's section are the same thing.
   view once it has; a mount that settles after its view failed or closed is closed at once; a failed view takes nothing
   more until closed.
 - *Viewer subjects* are what a renderer page holds and the board never carries: their kinds are `file`, `lines`,
-  `said`, `section`, `passage` and `settings`, a tab of the settings dialog ([`ViewerKind`](ref:hub/src/shared/extensions.ts#ViewerKind)); views, commands and
+  `said`, `section`, `passage`, `settings`, a tab of the settings dialog, and `renderer`, a renderer the tower serves,
+  which the core's `tower/renderer` frames ([[rail]]) ([`ViewerKind`](ref:hub/src/shared/extensions.ts#ViewerKind)); views, commands and
   regions may be on one, and no fold may. A command's limits (`limits:<command>`, or `limits` alone in a single-command
   system: [`limitsSubject`](ref:hub/src/shared/subjects.ts#limitsSubject)) are of the same kinds, though the board
   carries them, as entries of `board.limits`: an entry has no place for a fold's part.
@@ -268,8 +269,9 @@ and a framed document's section are the same thing.
   so `;` only starts the pane. A pane ([`Pane`](ref:hub/src/shared/views.ts#Pane)) names its tab's view and subject,
   `shows`, the key of a subject below that one the tab shows (a checkout file in the files example's explorer), and
   `args`, where in it (a link's fragment). A worker's short form, `#<id>` with its tab, is read as its card
-  ([`locationOf`](ref:hub/src/shared/views.ts#locationOf)), and the tower page and Tower.app write it; every other
-  location is written by the grammar.
+  ([`locationOf`](ref:hub/src/shared/views.ts#locationOf)), and the tower page and Tower.app write it; a renderer framed,
+  `#r/<name>[/<its own hash>]`, is `tower/renderer` on `renderer:<name>` with that hash its one arg ([[rail]]); every
+  other location is written by the grammar.
 - *Display* ([`displayed`](ref:hub/src/shared/views.ts#displayed)): the one navigation, `kit.display(subject, { view?,
   options? })`, `options` handed to the view a region over the page opens, or `tower.ui('display')` from a framed page ([`TowerVerb`](ref:hub/src/shared/shelf-page.ts#TowerVerb)). It walks
   the subject's chain outward to the nearest level whose main view hosts the one below as a tab, else the first level

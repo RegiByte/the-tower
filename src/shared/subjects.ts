@@ -1,7 +1,7 @@
 import type { Board, Card, CardConversation, CardShown, CommandLimits, Floor, FloorCollection, FloorItem } from '../bridge/board.ts'
 import type { ExtensionSubject } from './extensions.ts'
 import { mediaTypeOf } from './media.ts'
-import type { ShelfEntry } from './model.ts'
+import type { Renderer, ShelfEntry } from './model.ts'
 import { shownHref } from './worker-details.ts'
 
 /**
@@ -156,6 +156,12 @@ export const settingsSubject = (tab: SettingsTab): Subject => ({ kind: 'settings
  */
 export const limitsSubject = (limits: CommandLimits): Subject => ({ kind: 'limits', key: limits.command === undefined ? 'limits' : `limits:${limits.command}`, value: limits })
 
+/**
+ * A renderer the tower serves, as `GET /renderers` lists it: a viewer subject, a child of the board, `renderer:<name>`,
+ * which the core's `tower/renderer` draws framed. @since 2.112
+ */
+export const rendererSubject = (renderer: Renderer): Subject => ({ kind: 'renderer', key: `renderer:${renderer.name}`, value: renderer })
+
 /** The key of a floor's collection's item. */
 export const itemKey = (project: string, collection: string, id: string) => `item.${collection}:${project}/${id}`
 
@@ -228,7 +234,7 @@ export const parentOf = (subject: Subject): string | undefined => {
   const { kind, key, project } = subject
   const value = subject.value as { card?: string; collection?: string; conversation?: string; of?: string }
   if (kind === 'board') return undefined
-  if (kind === 'floor' || kind === 'settings' || kind === 'limits') return 'board'
+  if (kind === 'floor' || kind === 'settings' || kind === 'limits' || kind === 'renderer') return 'board'
   if (kind === 'card' || kind === 'collection' || kind === 'shelf') return `floor:${project}`
   if (kind === 'conversation' || kind === 'shown' || kind === 'lines' || kind === 'file') return `card:${value.card}`
   if (kind === 'said') return `conversation:${value.conversation}`

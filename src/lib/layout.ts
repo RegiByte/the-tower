@@ -57,12 +57,26 @@ export {
   /** @provisional */ paneShows,
   /** @provisional */ pickView,
   /** @provisional */ placedEntries,
+  /** @provisional */ RENDERER_VIEW,
+  /** @provisional */ rendererLocation,
   /** @provisional */ sectionViews,
   /** @provisional */ shownOf,
   usableConfigLayout,
   /** @provisional */ viewOn,
   viewsOf,
 } from '../shared/views.ts'
+export {
+  /** @provisional */ RAIL_PLACES_KEY,
+  /** @provisional */ RAIL_REGION,
+  /** @provisional */ railCurrent,
+  /** @provisional */ railEntries,
+  /** @provisional */ railHome,
+  /** @provisional */ railHost,
+} from '../shared/rail.ts'
+export type {
+  /** @provisional */ RailEntry,
+  /** @provisional */ RailPlaces,
+} from '../shared/rail.ts'
 export {
   /** @provisional */ layoutBelow,
   /** @provisional */ layoutWith,

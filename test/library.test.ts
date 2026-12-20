@@ -97,6 +97,6 @@ test('library: the reach check counts every way in but the library', () => {
   for (const specifier of ['/lib/words.js', '/tower.js', '/cards.js', 'tower:media.js', './own.ts', 'zod']) assert.ok(!reaching(specifier), specifier)
 })
 
-test('library: the core never imports it by path, and only a core view imports it by URL', () => {
+test('library: the core never imports it by path, and only a core view or an element imports it by URL', () => {
   assert.deepEqual(libraryInCore(), [])
 })

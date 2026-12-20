@@ -15,6 +15,7 @@ Each module of `src/lib-ui/` is served at `/lib-ui/<module>.js`
 [`/lib-ui/dialog.js`](ref:hub/src/lib-ui/dialog.ts#elements) `<tower-dialog>`,
 [`/lib-ui/drawer.js`](ref:hub/src/lib-ui/drawer.ts#elements) `<tower-drawer>`,
 [`/lib-ui/split.js`](ref:hub/src/lib-ui/split.ts#elements) `<tower-split>`,
+[`/lib-ui/rail.js`](ref:hub/src/lib-ui/rail.ts#elements) `<tower-rail>`,
 [`/lib-ui/popover.js`](ref:hub/src/lib-ui/popover.ts#elements) `<tower-popover>` and `<tower-popover-button>`,
 [`/lib-ui/toolbar.js`](ref:hub/src/lib-ui/toolbar.ts#elements) `<tower-toolbar>` and `<tower-toolbar-button>`,
 [`/lib-ui/collapsible.js`](ref:hub/src/lib-ui/collapsible.ts#elements) `<tower-collapsible>` and `<tower-collapsible-button>`,
@@ -84,6 +85,12 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   renderer with history hears every drawer a view opens inside its element and gives each an entry of its own
   ([playground scene](ref:hub/renderers/playground/scenes/drawer.js)). It is a touch screen's place for what a
   popover holds beside a button on a fine pointer.
+- **A rail any renderer drops in.** `<tower-rail>` ([[rail]]) is the one element that reads the tower itself: it draws
+  `railEntries` from `window.tower` (the board, `GET /renderers`, `tower.store`), so a renderer writes the tag and
+  nothing else. It keeps each entry's place as the host's location moves (`located()` for a move with no
+  `hashchange`), fires `reselect` for the open entry pressed again, puts the renderer's own controls in its `foot`, and
+  draws nothing framed (`:state(empty)`). Its look is in `look.css`: a mark in a rounded square, the label under it, the
+  open entry a fill.
 - **A split that holds pixels.** `<tower-split>` moves its two element children into the SDK's resizable group at
   connect, one of them sized. The SDK's model is percent of the space the panels share, so the element keeps px as its
   contract: `size`, `default-size`, `min` and `max` are CSS lengths, resolved by an inline-styled probe inside it (its

@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-05",
-  "reviewed": "2026-12-18",
+  "reviewed": "2026-12-20",
   "refs": ["hub/src/lib/words.ts", "hub/src/shared/view-parts.ts", "hub/src/lib/extension.ts", "hub/src/lib/modules.ts", "hub/src/page-modules.ts#bundleGraph", "hub/src/tower/served.ts#LIBRARY", "hub/src/tower/served.ts#SERVER_ONLY", "hub/src/tower/served.ts#serverOnlyModule", "hub/src/lent-modules.ts", "hub/src/types.ts#writeTypes", "hub/test/types.test.ts", "hub/tsconfig.types.json", "hub/test/library.ts#shapeOf", "hub/test/library.ts#reachNow", "hub/test/library.ts#libraryInCore", "hub/test/library.test.ts", "hub/test/runtimes/generic.json"]
 }
 ---
@@ -64,7 +64,7 @@ contract if authors can find everything they need on it.
   declarations; reach, nothing in `extensions/`, `examples/`, `renderers/` and `apps/` importing the core by path, nor through
   its old served modules or a core view's URL (the tower's elements, `/lib-ui/<module>.js` but its internal SDK bundle,
   are reached by URL like the library, [[tower-elements]]); runtimes; direction, nothing in `src/` importing the library by path, and only a core
-  view by URL.
+  view or an element (`<tower-rail>` reads the board through it) by URL.
 - **The old way out is closed.** The modules served before the library answer `not_found`;
   `docs/migrating-to-2.md` maps each, and every 1.x name the library no longer exports, to what replaces it.
 - **Types outside the checkout.** `tower types <dir>` ([`writeTypes`](ref:hub/src/types.ts#writeTypes)) writes the

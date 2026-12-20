@@ -232,6 +232,12 @@ export type CommandKit = Pick<Kit, 'display' | 'toast' | 'notice' | 'confirm' | 
 
 const core = (id: string, on: string[], scales: Scale[], words: Words): View => ({ id, cap: 'tower', on, scales, words })
 
+/** The core's view of a `renderer` subject: the renderer framed, at the hash its location's one arg holds. @since 2.112 */
+export const RENDERER_VIEW = 'tower/renderer'
+
+/** The location of the renderer `name` framed at its own `hash` (without its `#`), `''` for where it opens. @since 2.112 */
+export const rendererLocation = (name: string, hash = ''): Location => ({ view: RENDERER_VIEW, subject: `renderer:${name}`, ...(hash && { args: [hash] }) })
+
 /** A core view whose module the tower serves at `/x/tower/<name>.js`, its export `mount`, lent the kit members it `needs`. */
 const served = (view: View, needs: KitMember[]): View => ({ ...view, module: `${view.id.slice('tower/'.length)}.js`, export: 'mount', needs })
 
@@ -316,6 +322,7 @@ export const CORE_VIEWS: readonly View[] = [
   { ...byType('text', ['text/*', 'application/json', 'application/x-ndjson'], { label: 'Text', hint: 'its text as written' }), regions: ['passage.acts'] },
   byType('file', [], { label: 'File', hint: 'the file, left to Finder and the editor' }),
   served({ ...core('tower/link', ['shown'], ['pane'], { label: 'Link', hint: 'the address the worker showed, framed, or a page to open it from' }), accepts: [ADDRESS_TYPE] }, []),
+  served(core(RENDERER_VIEW, ['renderer'], ['pane'], { label: 'Renderer', hint: 'another renderer of the tower, framed where the page shows it' }), ['display', 'go', 'showing']),
 ]
 
 /** The core's view by type for a subject of `kind` of type `type`: the most specific `accepts`, else the fallback. */
@@ -644,9 +651,14 @@ const segment = (part: string) => encodeURIComponent(part)
 
 /**
  * The hash naming `location`, by its grammar: `#v/<cap>/<name>[/<key>[/<arg>…]][;<cap>/<name>[/<key>[/<shows>[/<arg>…]]]]`,
- * every key and arg one encoded segment, so `;` never appears in one.
+ * every key and arg one encoded segment, so `;` never appears in one; a renderer framed, `#r/<name>[/<its own hash>]`
+ * (since 2.112).
  */
 export const hashOf = (location: Location): string => {
+  if (location.view === RENDERER_VIEW && location.subject?.startsWith('renderer:') && !location.pane) {
+    const hash = location.args?.[0]
+    return `#r/${encodeURIComponent(location.subject.slice('renderer:'.length))}${hash ? `/${hash}` : ''}`
+  }
   const main = [location.view, ...(location.subject === undefined ? [] : [segment(location.subject), ...(location.args ?? []).map(segment)])].join('/')
   const at = location.pane
   const shows = at?.shows === undefined ? [] : [at.shows, ...(at.args ?? [])]
@@ -662,6 +674,16 @@ const latestShown = (board: Board, id: string, target: string) => {
   const card = board.floors.flatMap((f) => f.cards).find((c) => c.id === id)
   const shown = card?.shown.filter((s) => s.target === target).at(-1)
   return card && shown && shownSubject(card, shown)
+}
+
+/**
+ * A renderer's location by its short form, `r/<name>[/<its own hash>]`: the hash is the framed renderer's, as it
+ * wrote it, everything after the name's slash.
+ */
+const rendererForm = (body: string): Location | undefined => {
+  const at = body.indexOf('/')
+  const name = decodeURIComponent(at < 0 ? body : body.slice(0, at))
+  return name ? rendererLocation(name, at < 0 ? '' : body.slice(at + 1)) : undefined
 }
 
 /**
@@ -689,6 +711,7 @@ const cardForm = (body: string, board: Board): Location | undefined => {
 export const locationOf = (hash: string, board: Board): Location | undefined => {
   const body = hash.replace(/^#/, '')
   if (!body) return undefined
+  if (body.startsWith('r/')) return rendererForm(body.slice(2))
   if (!body.startsWith('v/')) return cardForm(body, board)
   const [main, pane] = body.slice(2).split(';')
   const [cap, name, key, ...args] = main.split('/')

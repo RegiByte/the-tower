@@ -55,9 +55,10 @@
  *   tower.ui('select', { id }) / ('home') / ('shelf', { project, n })   the framing tower's own view, when framed
  *   tower.ui('go', { location }) / ('display', { subject, view? })      a location (`hashOf`, /lib/layout.js), or a subject or its key shown
  *                                                   where the framing page's layout puts it
- *   tower.relay(frame, url, { self, ui, stored })   a shelf page framed by this page, given the board and the API: `frame` an
- *                                                   iframe sandboxed without allow-same-origin, loaded with `url`; `self` the
- *                                                   entry it is ({ project, n }); `ui` this page's `select`, `home`, `shelf`, `go`, `display`;
+ *   tower.relay(frame, url, { self, ui, stored })   a page framed by this page, given the board and the API: `frame` an
+ *                                                   iframe sandboxed without allow-same-origin, loaded with `url` (its hash kept); `self` the
+ *                                                   shelf entry it is ({ project, n }), left out for a renderer framed on its own (since 2.112);
+ *                                                   `ui` this page's `select`, `home`, `shelf`, `go`, `display`, and `at`, the framed page's hash;
  *                                                   `stored(key)` called on each key it sets in tower.store; returns { close }
  *   tower.prefs.get()                               the viewer's appearance (`Tower['prefs']`, /lib/client.js): scheme, ui, display and mono
  *                                                   faces, termSize, motion, contrast, waits, scale; on this page's root before it paints
@@ -575,6 +576,9 @@
       }
     })
     send({ t: 'hello' })
+    const sayAt = () => send({ t: 'tower', verb: 'at', hash: location.hash.slice(1) })
+    sayAt()
+    addEventListener('hashchange', sayAt)
     return {
       board: () => {},
       viewer: undefined,
@@ -865,13 +869,13 @@
     const toPage = (msg) => open && paired && frame.contentWindow?.postMessage(msg, '*')
     const sendBoard = () => {
       if (!latest || !serving) return
-      /** @type {{ t: 'board', v: typeof VERSION, served: Served, self: ShelfSelf }} */
+      /** @type {{ t: 'board', v: typeof VERSION, served: Served, self: ShelfSelf | undefined }} */
       const msg = { t: 'board', v: VERSION, served: serving, self }
       toPage(latest.error ? { ...msg, error: { code: latest.error.code, message: latest.error.message } } : { ...msg, board: latest.board })
     }
     const sendPrefs = () => toPage({ t: 'prefs', prefs })
-    /** Where the page's remembered value is kept: one per shelf entry. */
-    const memoryKey = `shelf-page:${self.project}/${self.n}`
+    /** Where the page's remembered value is kept: one per shelf entry, else one per page framed. */
+    const memoryKey = self ? `shelf-page:${self.project}/${self.n}` : `framed-page:${new URL(url, location.href).pathname}`
     /** @type {Record<string, (msg: any) => unknown>} */
     const requests = {
       call: ({ verb, body }) => api.call(verb, body),
@@ -919,7 +923,9 @@
     addEventListener('message', onMessage)
     frame.addEventListener('load', onLoad)
     const unsubscribe = [window.tower.subscribe(sendBoard), window.tower.onBoardError(sendBoard), window.tower.prefs.on(sendPrefs)]
-    frame.src = `${url}?tower=${token}`
+    const src = new URL(url, location.href)
+    src.searchParams.set('tower', token)
+    frame.src = src.href
     return {
       close() {
         open = false

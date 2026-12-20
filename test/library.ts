@@ -168,13 +168,13 @@ export const reachNow = (): string[] => [
 /** A source with its comments blanked, so what is read is what runs. */
 const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`/g, (m) => (m.startsWith('/') ? '' : m))
 
-/** The imports of the library from inside the core: any by path, and any by URL but a core view's, which is a client. */
+/** The imports of the library from inside the core: any by path, and any by URL but a core view's or an element's, which are clients. */
 export const libraryInCore = (): string[] =>
   sourcesIn('src')
     .filter((file) => !file.startsWith(path.join('src', 'lib') + path.sep))
     .flatMap((file) =>
       specifiersOf(code(readFileSync(path.join(REPO, file), 'utf8')))
-        .filter((specifier) => (specifier.startsWith('.') ? path.resolve(REPO, path.dirname(file), specifier).startsWith(path.join(REPO, 'src', 'lib') + path.sep) : specifier.startsWith('/lib/') && !file.startsWith(path.join('src', 'views') + path.sep)))
+        .filter((specifier) => (specifier.startsWith('.') ? path.resolve(REPO, path.dirname(file), specifier).startsWith(path.join(REPO, 'src', 'lib') + path.sep) : specifier.startsWith('/lib/') && !file.startsWith(path.join('src', 'views') + path.sep) && !file.startsWith(path.join('src', 'lib-ui') + path.sep)))
         .map((specifier) => `${file} -> ${specifier}`),
     )
 
