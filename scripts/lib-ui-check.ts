@@ -3,7 +3,8 @@
  * (`renderers/playground/`), each drawn alone in one frame over the whole window: `<tower-combobox>` redrawn through
  * the morph every 100 ms as a view redraws it, typing into it and choosing from it, its Enter and ⌘↵ kept from the page
  * while open and passed on while closed, one named by a label drawn apart (`labelledby`), one taking text typed
- * (`custom`) by Enter alone; `<tower-menu>` opened by a right-click on a `<tower-menu-area>` and by Enter on a
+ * (`custom`) by Enter alone; `<tower-trigger-menu>` opened by `@` at a word's start and not inside one, narrowed by
+ * typing, chosen by Enter without its form hearing it, closed by Escape; `<tower-menu>` opened by a right-click on a `<tower-menu-area>` and by Enter on a
  * `<tower-menu-button>`, its submenu, its action, its focus coming back and its subject said again on an opening for
  * the same one, and one opened from a button of the page's own by ↓ and ↑, typing, a checkbox item keeping it open;
  * `<tower-split>` stepped by its keys, its size written back and held as it narrows and widens, its grip naming its
@@ -47,7 +48,7 @@
  * This script serves the playground itself, with no tower behind it (`?alone`): the scenes in the default look only,
  * which the page says. Every theme the page is offered is drawn on a tower, the sandbox's at `/r/playground/`.
  *
- * `--shots` saves a PNG of the open combobox, the menu with its submenu, the menu a button opened, the split, the
+ * `--shots` saves a PNG of the open combobox, the trigger menu's narrowed list, the menu with its submenu, the menu a button opened, the split, the
  * dialog holding a frame, the menu open inside a dialog, the open popover, the toolbar with a tip above it and below it, the unfolded collapsible, the toasts, the choice, the listbox, the tabs, the markdown editor with its toolbar and its slash list, and a document outside the page, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
  * (`rowPoint`), and `?bare` puts its frame at the window's top left, so a right-click lands on a row in either engine
  * without reading the page first.
@@ -980,7 +981,44 @@ const DOCUMENT = (shots: (name: string) => Step[]): Step[] => {
   return [READY, d('ready'), d('subjects'), ...shots('document')]
 }
 
-const RUNS = { combobox: COMBOBOX, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF }
+/**
+ * `<tower-trigger-menu>`: `@` typed at a word's start opens the list above the caret, a letter narrows it, ↓ moves the
+ * highlight and Enter chooses without the form hearing it; Enter again sends; Escape closes a list and keeps the text;
+ * an `@` inside a word opens nothing.
+ */
+const TRIGGER_MENU = (shots: (name: string) => Step[]): Step[] => {
+  const t = (step: string, ...args: unknown[]) => act('trigger-menu', step, ...args)
+  return [
+    READY,
+    t('focus'),
+    t('insert', 'Ask @'),
+    { wait: 300 },
+    t('listing', ['HERMES-43', 'HOLMES-42', 'ODIN-07', 'TYR-12'], 'HERMES-43'),
+    { key: 'o' },
+    { wait: 300 },
+    t('listing', ['HOLMES-42', 'ODIN-07'], 'HOLMES-42'),
+    { key: 'ArrowDown' },
+    { wait: 200 },
+    t('listing', ['HOLMES-42', 'ODIN-07'], 'ODIN-07'),
+    ...shots('trigger-menu'),
+    { key: 'Enter' },
+    { wait: 300 },
+    t('closed', 'Ask @ODIN-07 ', []),
+    { key: 'Enter' },
+    { wait: 200 },
+    t('closed', '', ['Ask @ODIN-07 ']),
+    t('insert', 'hi @'),
+    { wait: 300 },
+    { key: 'Escape' },
+    { wait: 300 },
+    t('closed', 'hi @', ['Ask @ODIN-07 ']),
+    t('insert', ' mail a@'),
+    { wait: 300 },
+    t('closed', 'hi @ mail a@', ['Ask @ODIN-07 ']),
+  ]
+}
+
+const RUNS = { combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {

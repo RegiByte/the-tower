@@ -2,6 +2,7 @@ import { type Board, cardSubject, workerKeyOf } from '/lib/board.js'
 import { lampOf, statusWord } from '/lib/cards.js'
 import { clientOf } from '/lib/client.js'
 import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
+import '/lib-ui/trigger-menu.js'
 import { morph } from '/lib/morph.js'
 import { type Mount, type ViewCtx, ICON, componentsLayer, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
@@ -19,6 +20,7 @@ import {
   cardOf,
   followable,
   mentionedIn,
+  mentionablesOf,
   homeOf,
   isDirect,
   latestOf,
@@ -313,7 +315,7 @@ const threadHtml = (board: Board, read: Read) => {
 }
 
 const composerHtml = (kind: 'home' | 'thread', placeholder: string) => `<form class="composer" data-composer="${kind}">
-  <textarea rows="1" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"></textarea>
+  <tower-trigger-menu char="@" side="top" empty="No worker by that callsign" data-owned="children"><textarea rows="1" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"></textarea></tower-trigger-menu>
   <div class="foot"><span class="say"></span><span class="hint">Enter sends · Shift+Enter for a new line</span><button class="send" type="submit">${kind === 'home' ? 'Send' : 'Reply'}</button></div>
 </form>`
 
@@ -442,6 +444,13 @@ export const mount: Mount = async (host, ctx) => {
   }
   document.addEventListener('visibilitychange', markSeen)
 
+  /** The workers the composers offer after `@`, as the board has them now. */
+  const offerMentions = () => {
+    const items = JSON.stringify(mentionablesOf(board))
+    for (const menu of host.querySelectorAll('tower-trigger-menu')) if (menu.getAttribute('items') !== items) menu.setAttribute('items', items)
+  }
+  offerMentions()
+
   const draftKey = (kind: string) => `draft:${kind}:${argsOf(place).join('/')}`
   for (const form of host.querySelectorAll<HTMLFormElement>('[data-composer]')) {
     const kind = form.dataset.composer!
@@ -450,8 +459,8 @@ export const mount: Mount = async (host, ctx) => {
     const send = form.querySelector<HTMLButtonElement>('.send')!
     void ctx.state.get(draftKey(kind)).then((kept) => typeof kept === 'string' && !box.value && (box.value = kept))
     box.addEventListener('input', () => ctx.state.set(draftKey(kind), box.value))
-    box.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    form.addEventListener('keydown', (e) => {
+      if (e.target === box && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !e.defaultPrevented) {
         e.preventDefault()
         form.requestSubmit()
       }
@@ -519,6 +528,7 @@ export const mount: Mount = async (host, ctx) => {
       const before = shown.t === 'read' ? lampsOf(board, shown.read) : undefined
       const wasMuted = inbox.isMuted(board, place.home)
       board = next
+      offerMentions()
       if (shown.t === 'read' && (lampsOf(board, shown.read) !== before || inbox.isMuted(board, place.home) !== wasMuted)) draw()
       markSeen()
     },

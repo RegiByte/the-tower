@@ -6,7 +6,7 @@
  */
 
 @layer tower.design {
-  :where(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-drawer, tower-popover, tower-choice, tower-tabs, tower-listbox) {
+  :where(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-drawer, tower-popover, tower-choice, tower-tabs, tower-listbox, tower-trigger-menu) {
     --ui-background: var(--panel);
     --ui-foreground: var(--ink);
     --ui-muted: var(--panel-2);
@@ -29,7 +29,7 @@
 }
 
 @layer tower.elements {
-  :where(tower-combobox) {
+  :where(tower-combobox, tower-trigger-menu) {
     display: block;
   }
 
@@ -42,11 +42,11 @@
     -webkit-touch-callout: none;
   }
 
-  :is(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-drawer, tower-popover, tower-collapsible, tower-tabs) [data-slot][hidden]:not([hidden="until-found"]) {
+  :is(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-drawer, tower-popover, tower-collapsible, tower-tabs, tower-trigger-menu) [data-slot][hidden]:not([hidden="until-found"]) {
     display: none;
   }
 
-  :is(tower-menu, tower-combobox) :is([data-slot="menu-content"], [data-slot="combobox-content"]) {
+  :is(tower-menu, tower-combobox, tower-trigger-menu) :is([data-slot="menu-content"], [data-slot="combobox-content"], [data-slot="trigger-menu-content"]) {
     box-sizing: border-box;
     min-width: 12rem;
     max-width: min(26rem, calc(100vw - 16px));
@@ -68,7 +68,7 @@
     min-width: var(--anchor-width);
   }
 
-  :is(tower-menu, tower-combobox) :is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="menu-content"] [data-slot="menu-trigger"], [data-slot="combobox-item"]) {
+  :is(tower-menu, tower-combobox, tower-trigger-menu) :is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="menu-content"] [data-slot="menu-trigger"], [data-slot="combobox-item"], [data-slot="trigger-menu-item"]) {
     display: flex;
     align-items: center;
     gap: calc(var(--ui-spacing) * 2);
@@ -255,6 +255,23 @@
     }
   }
 
+  /* A suggestion's hint, its floor, sits at the row's end in the muted ink, on the same line as its name. */
+  tower-trigger-menu [data-slot="trigger-menu-item"] > small {
+    margin-inline-start: auto;
+    color: var(--ui-muted-foreground);
+    font-size: inherit;
+  }
+
+  tower-trigger-menu [data-slot="trigger-menu-status"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  tower-trigger-menu [data-slot="trigger-menu-empty"]:not(:empty),
   tower-combobox [data-slot="combobox-empty"]:not(:empty) {
     padding: var(--ui-spacing) calc(var(--ui-spacing) * 1.5);
     color: var(--ui-muted-foreground);

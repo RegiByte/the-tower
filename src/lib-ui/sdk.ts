@@ -16,6 +16,7 @@ import '@ui-sdk/web/collapsible'
 import '@ui-sdk/web/segmented-control'
 import '@ui-sdk/web/tabs'
 import '@ui-sdk/web/toolbar'
+import '@ui-sdk/web/trigger-menu'
 import look from './look.css'
 
 const sheet = new CSSStyleSheet()
