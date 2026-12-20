@@ -220,7 +220,7 @@ const refs = z
 const carried = {
   text: z.string().min(1).describe('The words, as written: they never change.'),
   refs,
-  to: z.array(id).optional().describe('Who it is addressed to: `@CALLSIGN` (the one worker on duty holding it), `@user`, or a worker key. Each gets it in their pending.'),
+  to: z.array(id).optional().describe('Who it is addressed to: `@CALLSIGN` (the one worker on duty holding it, else the one worker that ever held it), `@user`, or a worker key. Each gets it in their pending.'),
   ack: z.array(messageNumber).optional().describe("Messages of the caller's own pending this one clears, published with it or not at all. One already cleared is no error; one that never reached the caller is."),
   x: z.record(z.string(), z.unknown()).optional().describe('Data by extension, carried and never read by the tower.'),
 }
@@ -268,7 +268,7 @@ const MESSAGING_VERBS = {
   'messaging/unfollow': { input: z.strictObject({ on: followTarget }).describe("Stop following a home or a thread the caller's worker follows. @since 2.106"), reply: messageWritten },
   'messaging/retire': {
     input: z
-      .strictObject({ worker: id.describe('`@CALLSIGN` (the one worker on duty holding it) or a worker key.') })
+      .strictObject({ worker: id.describe('`@CALLSIGN` (the one worker on duty holding it, else the one worker that ever held it) or a worker key.') })
       .describe(
         "End a worker's assignment by hand: the follows its sessions made end, its pending mail stays. For follows a session left behind with no end the tower saw (a host stop, a lost session); an exit or a let-go ends them on its own. Refused while the worker's session is live. @since 2.106",
       ),

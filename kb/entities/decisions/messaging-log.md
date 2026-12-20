@@ -143,8 +143,14 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
 - *Callers.* A worker's call waits for its session to settle ([`isSettled`](ref:hub/src/messaging/desk.ts#isSettled): a
   conversation entered, or a Claude launch that resumes none; another runtime's resume isn't read from its argv, so
   its session settles only with its first conversation) and is refused `unsettled` when it doesn't, so `w` is never a guess; the user is `user`, an extension `x:<cap>`, and a slot's or board trigger's call its `of`'s.
-  A home or addressee is named as `#channel`, `@CALLSIGN` (only the one holder on duty: otherwise the refusal lists
-  each holder's key and status), `@user`, a worker key, an absolute path (its document), or a home key.
+  A home or addressee is named as `#channel`, `@CALLSIGN`, `@user`, a worker key, an absolute path (its document), or
+  a home key. A callsign names its one holder on duty, else the one worker that ever held it, on or off duty
+  ([`workerNamed`](ref:hub/src/messaging/desk.ts#messagingDesk)); only several holders with none or several on duty
+  is ambiguous, and the refusal lists each holder as `@<key>` with its status. The design first resolved a callsign
+  only to a holder on duty, so that mail to an off-duty worker named its key on purpose (M095). The cold critiques
+  showed that costs a retry and a copied key when only one worker ever held the callsign, and that it refused
+  even reading the history with a worker gone home; the user amended the rule on 2026-12-20. The send's answer
+  still says a worker is off duty before anyone relies on it.
 - *`tower m`.* Its words are data ([`MESSAGING_WORDS`](ref:hub/src/messaging/words.ts#MESSAGING_WORDS)) parsed by the
   CLI's word machinery ([[cli-words]]), each one call ([`requestOf`](ref:hub/src/messaging/words.ts#requestOf)), its
   reply printed with times in the machine's zone and how long ago. `reply` acks the message it answers when it is
