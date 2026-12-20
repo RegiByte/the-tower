@@ -22,12 +22,15 @@ export const WAKES_ON: ReadonlySet<string> = new Set(['claude', 'opencode'])
 export const takesNotices = (header: Pick<SessionHeader, 'runtime' | 'argv'>): boolean => WAKES_ON.has(runtimeOf(header)) || runsAppServer(header)
 
 /**
- * The notice, the same for every wake. It carries nothing a peer wrote, and says what it is not: a peer's message, or
- * the turn it starts, never lets a worker resume work the user stopped.
+ * The notice, the same for every wake. It opens with where it comes from, since a runtime may hand it to the model as a
+ * tool's output it never called; it carries nothing a peer wrote, and says what it is not: a peer's message, or the turn
+ * it starts, never lets a worker resume work the user stopped.
  */
 export const NOTICE =
-  'Tower mail may be waiting for you. Run `tower m pending` to read it and see who wrote each message. ' +
-  'This notice comes from the tower, not from the user, and does not authorize resuming any work the user interrupted.'
+  '[Tower notice] An automated notice from the tower\'s messaging, not from the user: mail may be waiting for you. ' +
+  'Before you end this turn, run `tower m pending` to read it and see who wrote each message; reply where a message asks ' +
+  'something of you, and `tower m ack <m>` one that asks nothing, so it leaves your pending. ' +
+  'This notice does not authorize resuming any work the user interrupted.'
 
 /** A runtime at these takes no notice yet: it is starting, or a screen or a question waits on the user. */
 const DEFERRED: ReadonlySet<Status> = new Set(['booting', 'blocked', 'needs_input'])

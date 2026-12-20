@@ -85,8 +85,10 @@ named in the worker's log before it lands ([[worker-prompts]]).
   last pending as read, so mail that came after the wake rides on it. It gives nothing (`{}`) while the worker has no
   mail a notice would cover, as when it read and cleared it during its own turn; while it is
   [`deferred`](ref:hub/src/messaging/wakes.ts#deferred), since a dialog can open between a wake and its read; and
-  while the user's stop holds. The one [`NOTICE`](ref:hub/src/messaging/wakes.ts#NOTICE) text says it comes from
-  the tower, not the user, and authorizes no resuming of interrupted work. A Codex behind its own app-server has no plugin: its wrapper
+  while the user's stop holds. The one [`NOTICE`](ref:hub/src/messaging/wakes.ts#NOTICE) text opens with
+  `[Tower notice]` and says it is the tower's messaging, not the user, since a runtime may hand it over as a tool's
+  output the model never called; it asks the worker to read its mail before ending the turn, to `ack` what asks
+  nothing of it so pending doesn't grow, and authorizes no resuming of interrupted work. A Codex behind its own app-server has no plugin: its wrapper
   ([`codexSession`](ref:hub/src/codex-session.ts#codexSession), [[codex]]) asks the same way and starts a turn on the
   thread its TUI shows, `turn/start` with no input and the notice as the output of a tool named `tower_notice`: on an
   idle thread a turn of its own, on a running one added at its next tool boundary. Claude takes it as the mod's own prompt (`wait: false`: into a running
