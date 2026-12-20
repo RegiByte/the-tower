@@ -26,6 +26,7 @@ import {
   type RailEntry,
   type RailPlaces,
   usableConfigLayout,
+  rendererGlyphOf,
   viewGlyphOf,
 } from '/lib/layout.js'
 import { ICON, type TabWords, type View } from '/lib/view.js'
@@ -63,10 +64,6 @@ declare global {
   }
 }
 
-/** A glyph as an icon's name or an SVG's address, drawn as `glyphHtml` draws a view's. */
-const glyphOf = (icon: string, svgAt: (path: string) => string) =>
-  glyphHtml(icon.endsWith('.svg') ? { t: 'svg', href: svgAt(icon) } : { t: 'core', name: icon as keyof typeof ICON })
-
 /** An entry's mark: Floors the tower; a surface its view's icon; a renderer the icon its `renderer.json` names, served below its root; else a plain page. */
 const markHtml = (e: RailEntry) => {
   if (e.t === 'floors') return ICON.tower
@@ -74,8 +71,8 @@ const markHtml = (e: RailEntry) => {
     const glyph = viewGlyphOf(e.view)
     return glyph ? glyphHtml(glyph) : ICON.page
   }
-  const { name, icon } = e.renderer
-  return icon ? glyphOf(icon, (path) => `/r/${encodeURIComponent(name)}/${path}`) : ICON.page
+  const glyph = rendererGlyphOf(e.renderer)
+  return glyph ? glyphHtml(glyph) : ICON.page
 }
 
 /** The viewer's layout of a renderer, as `tower.store` keeps it. */

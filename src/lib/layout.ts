@@ -17,6 +17,7 @@ export {
   rankedActions,
   /** @provisional */ rankedBadges,
   rankedLines,
+  /** @provisional */ rendererGlyphOf,
   viewGlyphOf,
 } from '../shared/adds.ts'
 export {

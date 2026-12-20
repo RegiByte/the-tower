@@ -134,8 +134,15 @@ export const commandUrl = (cap: string, module: string) => `/x/${cap}/${module}`
 /** A command's glyph: one of the core's icons by name (`ICON` of `/lib/view.js`), or an SVG its extension serves at `href`. @since 1.130 */
 export type Glyph = { t: 'core'; name: keyof typeof ICON } | { t: 'svg'; href: string }
 
+/** The glyph `icon` names: one of the core's icons by name, else an SVG served where `svgAt` says its path is. */
+const glyphAt = (icon: string, svgAt: (path: string) => string): Glyph => (SVG_PATH.test(icon) ? { t: 'svg', href: svgAt(icon) } : { t: 'core', name: icon as keyof typeof ICON })
+
 /** The glyph `icon` names for the extension `cap`: one of the core's icons by name, else an SVG it serves. */
-const glyphFor = (cap: string, icon: string): Glyph => (SVG_PATH.test(icon) ? { t: 'svg', href: commandUrl(cap, icon) } : { t: 'core', name: icon as keyof typeof ICON })
+const glyphFor = (cap: string, icon: string): Glyph => glyphAt(icon, (path) => commandUrl(cap, path))
+
+/** The glyph a renderer's `renderer.json` names: one of the core's icons, or an SVG below its root; none when it names none. @since 2.115 */
+export const rendererGlyphOf = (renderer: { name: string; icon?: string }): Glyph | undefined =>
+  renderer.icon ? glyphAt(renderer.icon, (path) => `/r/${encodeURIComponent(renderer.name)}/${path}`) : undefined
 
 /** The glyph an action's words name: a command's, while its extension runs; none for a verb, or a command that names none. */
 export const glyphOf = (board: Board, action: Added<Action>): Glyph | undefined => {
