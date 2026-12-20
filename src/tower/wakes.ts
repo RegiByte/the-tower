@@ -17,6 +17,9 @@ type WakesDeps = { 'core:config': ConfigResource; 'core:system': SystemResource;
 /** How long a worker's mail must stop arriving before it is woken for it. */
 const BURST_MS = 1500
 
+/** The longest a worker due a wake waits for its mail to stop arriving. */
+const BURST_CAP_MS = 5000
+
 const cardsOf = (board: Board): Card[] => board.floors.flatMap((f) => f.cards)
 
 export const wakes = defineResource({
@@ -28,11 +31,13 @@ export const wakes = defineResource({
      */
     const sent = new Map<string, number>()
     /**
-     * Each worker's last pending message when the engine last found it due a wake, with when it first did: the wake
-     * waits until that has stood for `BURST_MS`, so a burst of mail gets one notice.
+     * Each worker due a wake, with its last pending message as the engine last saw it, when it first did (`at`), and
+     * when the worker first became due (`since`): the wake waits until that message has stood for `BURST_MS`, so a burst
+     * of mail gets one notice, but never past `BURST_CAP_MS` from `since`, so a steady stream still wakes it.
      */
-    const seen = new Map<string, { last: number; at: number }>()
-    let later: ReturnType<typeof setTimeout> | undefined
+    const seen = new Map<string, { last: number; at: number; since: number }>()
+    /** The run set for when the soonest waiting worker is due its wake. */
+    let later: { at: number; timer: ReturnType<typeof setTimeout> } | undefined
     const sessionOf = (id: string) => system.session(id)
     const factsOf = (id: string) => sessionOf(id)?.facts
 
@@ -51,16 +56,22 @@ export const wakes = defineResource({
       )
     }
 
-    /** Whether `w`'s mail has stopped arriving: false while its last pending is younger than `BURST_MS`, with a run due then. */
+    /** Whether `w`'s mail has settled enough to wake it for, with a run set for when it will if not. */
     const settled = (w: string, last: number, now: number) => {
       const held = seen.get(w)
-      if (held?.last !== last) seen.set(w, { last, at: now })
-      const at = held?.last === last ? held.at : now
-      if (now - at >= BURST_MS) return true
-      later ??= setTimeout(() => {
-        later = undefined
-        run(publisher.everyCard(Date.now()))
-      }, at + BURST_MS - now)
+      const next = held?.last === last ? held : { last, at: now, since: held?.since ?? now }
+      seen.set(w, next)
+      const due = Math.min(next.at + BURST_MS, next.since + BURST_CAP_MS)
+      if (now >= due) return true
+      if (later && later.at <= due) return false
+      if (later) clearTimeout(later.timer)
+      later = {
+        at: due,
+        timer: setTimeout(() => {
+          later = undefined
+          run(publisher.everyCard(Date.now()))
+        }, due - now),
+      }
       return false
     }
 
@@ -74,7 +85,11 @@ export const wakes = defineResource({
         if (!x) continue
         const last = lastPending(state, x.w)
         const through = wakeDue({ ...x, outstanding: x.outstanding || sent.has(x.session) }, last)
-        if (through !== undefined && settled(x.w, last, now)) log(x.session, through)
+        if (through === undefined) seen.delete(x.w)
+        else if (settled(x.w, last, now)) {
+          seen.delete(x.w)
+          log(x.session, through)
+        }
       }
     }
 
@@ -82,7 +97,7 @@ export const wakes = defineResource({
     const offMessages = messaging.onChange(() => run(publisher.everyCard(Date.now())))
     return {
       stop: () => {
-        clearTimeout(later)
+        if (later) clearTimeout(later.timer)
         offBoard()
         offMessages()
       },

@@ -65,7 +65,8 @@ named in the worker's log before it lands ([[worker-prompts]]).
   ([`coveredBy`](ref:hub/src/messaging/wakes.ts#coveredBy), below), and [`wakeDue`](ref:hub/src/messaging/wakes.ts#wakeDue)
   says whether it is due one: mail no notice covers, no wake of its session outstanding, no stop of the user's holding
   (`userStopHolds`), and it not starting, blocked or asking. Due, and once its last pending has stood for a moment
-  (1.5 s, so a burst of mail gets one notice), the tower has the host append `tower.wake {through}` to its log.
+  (1.5 s, so a burst of mail gets one notice, and at most 5 s from when it became due, so a steady stream
+  still wakes it), the tower has the host append `tower.wake {through}` to its log.
 - *Stops.* M055's "respect a stop only where reliably signaled" is read as: only a proven stop holds wakes. The user's
   stop (`stoppedBy: 'user'`) holds them until the user's own next prompt (composer or Remote Control), as M065 asks: a
   turn a peer, a task's notification or the tower's notice starts doesn't end it ([[log-reductions]]). A stop no one is
