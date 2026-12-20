@@ -42,6 +42,7 @@ export const elements = {
     },
     properties: {
       foot: "The element at its foot that the renderer's own controls go in (a sidebar toggle, settings), stacked under the entries.",
+      tell: "`tell(id, words)`: what the surface `id`'s view, mounted by the renderer, says its tally is (`TabWords`, or `undefined` for none): drawn over what the view's `tab` export says from the board, which the renderer can't know past the board (a count it reads elsewhere). A renderer that mounts no surface never calls it.",
       located: '`located()`: the host moved its location without a `hashchange` (`history.replaceState`); the rail keeps the place and marks the entry open again.',
     },
     events: {
@@ -54,7 +55,7 @@ export const elements = {
 } satisfies Record<string, ElementContract>
 
 /** A `<tower-rail>` as a script uses it. */
-export type TowerRailElement = HTMLElement & { readonly foot: HTMLElement; located(): void }
+export type TowerRailElement = HTMLElement & { readonly foot: HTMLElement; located(): void; tell(id: string, words: TabWords | undefined): void }
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -103,6 +104,8 @@ class TowerRail extends HTMLElement implements TowerRailElement {
   #modules = new Map<string, Record<string, unknown> | null | 'broken'>()
   /** The views whose `tab` threw, reported once each. */
   #threw = new Set<string>()
+  /** What each surface the renderer mounted says its tally is, by entry id (`tell`). */
+  #told = new Map<string, TabWords | undefined>()
   /** The html last drawn, so a board that changes nothing the rail shows leaves its links as they are. */
   #drawn = ''
 
@@ -137,6 +140,11 @@ class TowerRail extends HTMLElement implements TowerRailElement {
   get foot(): HTMLElement {
     if (!this.#foot) throw new Error('<tower-rail> has a foot only once it is in the page')
     return this.#foot
+  }
+
+  tell(id: string, words: TabWords | undefined) {
+    this.#told.set(id, words)
+    this.#draw()
   }
 
   located() {
@@ -205,6 +213,7 @@ class TowerRail extends HTMLElement implements TowerRailElement {
    * costs its badge alone.
    */
   #tally(e: RailEntry): TabWords | undefined {
+    if (this.#told.has(e.id)) return this.#told.get(e.id)
     const view = 'tally' in e ? e.tally : undefined
     if (!view?.module || !view.tab || !this.#board) return undefined
     const mod = this.#modules.get(view.id)
