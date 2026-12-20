@@ -19,8 +19,8 @@ export const TICK_MS = 30_000
 /** What decides and acts on slots at each tick. `label`: how the tower's log names it. */
 export type SlotSource = { label: string; tick: () => Promise<void> }
 
-/** Who a slot's handler calls for: the tower, at a slot. */
-export const SLOT_CALLER: Caller = { t: 'tower', id: 'slot', via: 'loop', within: [] }
+/** Who a slot's handler calls for: the tower, at a slot of the extension providing `of`. */
+export const slotCaller = (of: string): Caller => ({ t: 'tower', id: 'slot', of, via: 'loop', within: [] })
 
 /** One slot of an extension's to decide: by its manifest's name (`*` for one its folds give), and for which subject and floor. */
 type Declared = { a: Accepted; instance: Instance; name: string; when: When; key?: string; project?: string }
@@ -41,7 +41,7 @@ export const extensionSlots = (holder: ExtensionsResource, readConfig: () => Con
     const at = dueSlot(when, fired.get(id), now)
     if (at === undefined) return
     fired.set(id, at)
-    void instance.slot(name, { name, at, ...(key && { key }), ...(project && { project }) }, SLOT_CALLER).catch((err) => {
+    void instance.slot(name, { name, at, ...(key && { key }), ...(project && { project }) }, slotCaller(a.provides)).catch((err) => {
       console.error(`${a.id}: slot ${name}${key ? ` (${key})` : ''}:`, err)
       holder.problem(a.id, { lane: 'trigger', level: 'error', code: 'threw', message: `slot ${name} threw: ${thrownWords(err)}`, at: Date.now(), path: `slots.${name}` })
     })

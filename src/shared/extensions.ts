@@ -362,6 +362,8 @@ export type ParsedItem = Item & { parsed: unknown }
 export type Caller = {
   t: 'user' | 'worker' | 'extension' | 'tower' | (string & {})
   id?: string
+  /** A `tower` caller's extension, by the capability it provides: a slot's or a board trigger's. @since 2.106 */
+  of?: string
   via: 'http' | 'cli' | 'ctx' | 'loop' | (string & {})
   within: string[]
 }
@@ -654,7 +656,7 @@ export type AnswerHandler = (payload: any, ctx: CallCtx) => unknown
  */
 export type Slot = { name: string; at: number; project?: string; key?: string }
 
-/** What fires at a slot, called as the tower (`{t: 'tower', id: 'slot', via: 'loop'}`). */
+/** What fires at a slot, called as the tower for its extension (`{t: 'tower', id: 'slot', of: <capability>, via: 'loop'}`). */
 export type SlotHandler = (slot: Slot, ctx: CallCtx) => void | Promise<void>
 
 /** A call a trigger asks for: a verb by its qualified name, and its input. */
@@ -742,7 +744,7 @@ export const CTX_SINCE: {
     runtime: SINCE,
     commands: SINCE,
   },
-  call: { caller: { t: SINCE, id: SINCE, via: SINCE, within: SINCE }, cards: SINCE },
+  call: { caller: { t: SINCE, id: SINCE, of: '2.106', via: SINCE, within: SINCE }, cards: SINCE },
   fold: { now: SINCE, settings: SINCE, board: SINCE, callsignOf: SINCE, cards: '2.75', own: { streams: SINCE, collections: SINCE, facts: SINCE } },
   launch: { settings: SINCE, read: SINCE, collections: { list: SINCE, read: SINCE } },
 }

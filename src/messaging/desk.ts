@@ -135,6 +135,8 @@ export const messagingDesk = (deps: DeskDeps) => {
   const actorOf = async (caller: Caller): Promise<Answer<{ by: string; w: string }>> => {
     if (caller.t === 'user') return { by: USER, w: USER }
     if (caller.t === 'extension' && caller.id) return { by: extensionActor(caller.id), w: extensionActor(caller.id) }
+    if (caller.t === 'tower' && caller.of) return { by: extensionActor(caller.of), w: extensionActor(caller.of) }
+    if (caller.t === 'tower') return apiError('refused', `A tower caller (${caller.id ?? 'no lane'}) carries no \`of\`, the extension it calls for: messaging can't say who wrote it. A slot or board trigger's call carries its extension's`)
     if (caller.t !== 'worker' || !caller.id) return apiError('refused', `A ${caller.t} caller names no worker, user or extension: messaging can't say who wrote it`)
     const id = caller.id
     if (!settled(id)) await deps.until(() => settled(id), SETTLE_MS)
