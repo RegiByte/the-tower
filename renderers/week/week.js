@@ -231,11 +231,10 @@ function coverHtml(week, stats) {
   </section>`
 }
 
-/** @param {Worker} worker @param {string | undefined} color */
-function tileHtml(worker, color) {
+/** @param {Worker} worker */
+function tileHtml(worker) {
   const line = didLine(worker)
-  return `<li class="tile" style="${floorStyle(color)}">
-    <span class="face" aria-hidden="true">${esc(worker.callsign.slice(0, 2))}</span>
+  return `<li class="tile">
     <span class="name">${esc(worker.callsign)}${worker.sessions > 1 ? ` <small>×${worker.sessions}</small>` : ''}</span>
     <span class="did" title="${esc(line)}">${esc(line) || '<i>no words saved</i>'}</span>
     <span class="tally">${worker.turns ? `${count(worker.turns)} ${worker.turns === 1 ? 'turn' : 'turns'} · ${usd(worker.spend)}` : 'no turns this week'}</span>
@@ -251,8 +250,8 @@ function photoHtml(workers, floors) {
   return `<section><h2>The class photo</h2>${groups.map(({ f, ws }) => `
     <div class="floor" style="${floorStyle(f.color)}">
       <h3><span class="swatch"></span>${esc(f.name)} <small>${ws.length} ${ws.length === 1 ? 'worker' : 'workers'}</small></h3>
-      <ul class="tiles">${ws.slice(0, PHOTO_ROWS).map((w) => tileHtml(w, f.color)).join('')}</ul>
-      ${ws.length > PHOTO_ROWS ? `<details><summary>and ${ws.length - PHOTO_ROWS} more</summary><ul class="tiles">${ws.slice(PHOTO_ROWS).map((w) => tileHtml(w, f.color)).join('')}</ul></details>` : ''}
+      <ul class="tiles">${ws.slice(0, PHOTO_ROWS).map((w) => tileHtml(w)).join('')}</ul>
+      ${ws.length > PHOTO_ROWS ? `<details><summary>and ${ws.length - PHOTO_ROWS} more</summary><ul class="tiles">${ws.slice(PHOTO_ROWS).map((w) => tileHtml(w)).join('')}</ul></details>` : ''}
     </div>`).join('')}</section>`
 }
 
@@ -282,7 +281,7 @@ function rhythmHtml(days) {
 
 /** @param {Superlative[]} said */
 const superlativesHtml = (said) => said.length ? `<section><h2>Superlatives</h2><ul class="awards">${said.map((s) => `
-  <li class="award" style="${floorStyle(s.color)}">
+  <li class="award">
     <span class="eyebrow">${esc(s.title)}</span>
     <b>${esc(s.value)}</b>
     ${s.who ? `<span class="who">${esc(s.who)}</span>` : ''}
