@@ -4,6 +4,7 @@
  * (`card.runtimeUntested`, `board.runtimes.codex.untested`).
  */
 import type { TestedRange } from './claude.ts'
+import type { SessionHeader } from './model.ts'
 
 /** The releases recorded with every surface below checked, both included: 0.174.0 is the one the fixtures hold. */
 export const CODEX_TESTED: TestedRange = { lowest: '0.174.0', highest: '0.179.0' }
@@ -26,3 +27,17 @@ export const CODEX_SURFACES: { surface: string; read: string }[] = [
   { surface: 'a queued question as drawn, closed and open, and its keys (Shift+Left, Shift+Right)', read: 'src/bridge/runtimes/codex-asks.ts' },
   { surface: 'the permission dialog and the question dialog (its notes, "None of the above") as drawn, and the keys each takes', read: 'src/bridge/runtimes/codex-asks.ts' },
 ]
+
+/**
+ * The `tower` verb a Codex session runs under when the config's `runtimes.codex.appServer` is on (`src/codex-session.ts`):
+ * the session's own app-server on a unix socket, with Codex's TUI connected to it by `--remote`, so the tower can start
+ * a turn in it to give it a notice (decision `messaging-wakes`).
+ */
+export const APP_SERVER_VERB = 'codex'
+
+/** Whether a session ran behind its own app-server, read from its header: only such a Codex takes the tower's notice. */
+export const runsAppServer = ({ runtime, argv }: Pick<SessionHeader, 'runtime' | 'argv'>): boolean =>
+  runtime === 'codex' && argv[0].endsWith('/tower') && argv[1] === APP_SERVER_VERB
+
+/** The program a session ran: the config's command's, behind the wrapper of a Codex that runs its own app-server. */
+export const programOf = (header: Pick<SessionHeader, 'runtime' | 'argv'>): string => header.argv[runsAppServer(header) ? 4 : 0]

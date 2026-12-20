@@ -9,7 +9,7 @@
  * `config.toml` and dropped. The session's folder is trusted the same way, under its realpath, for that session only.
  */
 import { createHash } from 'node:crypto'
-import type { SessionHeader } from './model.ts'
+import { APP_SERVER_VERB } from './codex.ts'
 import {
   flagName, HANDBOOK_LINE, hostStart, MESSAGING_LINE, KEPT_LINE, opening, promptOf, SHOWING_LINE, STOPPING_LINE, WHOAMI_LINE, worktreeLine,
   type HostStart, type Place, type ResumeLaunch, type SpawnLaunch, type Start,
@@ -146,21 +146,10 @@ export const codexResume = (s: ResumeLaunch, place: Place): HostStart =>
   hostStart(s, [...s.contributed.args, 'resume', ...startArgs(s, place), s.conversation, ...promptArgs(s.prompt)], s.contributed.env, s.command)
 
 /**
- * The `tower` verb a Codex session runs under when the config's `runtimes.codex.appServer` is on (`src/codex-session.ts`):
- * the session's own app-server on a unix socket, with Codex's TUI connected to it by `--remote`, so the tower can start
- * a turn in it to give it a notice (decision `messaging-wakes`).
- */
-export const APP_SERVER_VERB = 'codex'
-
-/**
  * A Codex session's command line run behind its own app-server: `tower codex <socket> <n> <argv…>`, its argv whole,
  * the first `n` words the config's command.
  */
 export const viaAppServer = (argv: string[], command: string[], tower: string, socket: string): string[] => [tower, APP_SERVER_VERB, socket, String(command.length), ...argv]
-
-/** Whether a session ran behind its own app-server, read from its header: only such a Codex takes the tower's notice. */
-export const runsAppServer = ({ runtime, argv }: Pick<SessionHeader, 'runtime' | 'argv'>): boolean =>
-  runtime === 'codex' && argv[0].endsWith('/tower') && argv[1] === APP_SERVER_VERB
 
 /** The flags that configure Codex, given to the app-server, which runs every turn: its hooks, their trust, the brief. */
 const SERVER_FLAGS: ReadonlySet<string> = new Set(['-c', '--config', '--enable', '--disable'])
@@ -188,6 +177,6 @@ export const appServerLaunch = ([command, args]: [string[], string[]], socket: s
   const tui =
     resume === -1
       ? ['--remote', listen, ...own, ...prompt]
-      : ['resume', '--remote', listen, ...own.slice(0, resume), ...own.slice(resume + 1, -1), own.at(-1)!, ...prompt]
+      : ['resume', '--remote', listen, ...own.slice(0, resume), ...own.slice(resume + 1), ...prompt]
   return { server: [...command, 'app-server', '--listen', listen, ...server], tui: [...command, ...tui] }
 }
