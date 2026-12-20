@@ -270,6 +270,16 @@ const runtimesIn = (at: string, value: unknown, known: readonly string[], each: 
 const codexPlugins = (key: string, id: string, plugins: unknown): ConfigProblem[] =>
   id === 'codex' && plugins !== undefined ? [fail(`${key}.plugins`, "Codex loads no plugin the tower names: install it with Codex's own `codex plugin add`, and drop this key")] : []
 
+/** Only a Codex session runs behind an app-server the tower starts for it. */
+const appServer = (key: string, id: string, value: unknown): ConfigProblem[] =>
+  value === undefined
+    ? []
+    : id !== 'codex'
+      ? [fail(`${key}.appServer`, 'is read for Codex alone: drop this key')]
+      : typeof value === 'boolean'
+        ? []
+        : [fail(`${key}.appServer`, 'takes true or false')]
+
 /** A project's `command` of Claude's: one of `runtimes.claude.argv`'s names, ignored when it names only one. */
 const projectCommand = (config: Config, key: string, command: unknown): ConfigProblem[] => {
   if (command === undefined) return []
@@ -400,6 +410,7 @@ export const configProblems = (config: Config): ConfigProblem[] => {
       ...(validArgv(r.argv) ? [] : [fail(`${key}.argv`, 'takes the command sessions start with (["claude"]), or several named ones ({"claude": ["claude"], "mom": ["claude-mom"]})')]),
       ...directories(`${key}.plugins`, r.plugins, 'absolute plugin directories'),
       ...codexPlugins(key, id, r.plugins),
+      ...appServer(key, id, r.appServer),
     ]),
     ...(isObject(config.runtimes) && !isObject(config.runtimes.claude) ? [fail('runtimes.claude', 'takes an object with argv, the command Claude sessions start with')] : []),
     ...(config.env === undefined || (isObject(config.env) && Object.values(config.env).every((v) => typeof v === 'string')) ? [] : [fail('env', 'takes an object of strings, {} for none')]),

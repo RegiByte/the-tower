@@ -67,7 +67,8 @@ append `tower.kill` to a running target's log, naming the worker that runs it. `
 terminal at a session (its live screen, your keyboard); Ctrl-] detaches. `up` and `down` take daemons by name
 ([[bring-up]]). `init` and `doctor`: [[setup]]. `update` moves the checkout to the newest release (a branch it descends from is fast-forwarded) and restarts
 the tower, never the host, and refuses while the tower or the jobs daemon runs from another checkout ([[releases]]). `app` builds the Mac app from this checkout when its source changed and opens it
-([[macos-app]]).
+([[macos-app]]). `codex` is not typed: it is what the host runs for a Codex worker behind its own app-server
+([[codex]]).
 
 `types <dir>` ([`writeTypes`](ref:hub/src/types.ts#writeTypes)) needs no daemon: it builds the library's declarations
 with the checkout's own TypeScript into `cache/types/` and copies them to `<dir>/.tower/`, so an extension outside the

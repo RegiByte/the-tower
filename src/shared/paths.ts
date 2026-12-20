@@ -51,3 +51,9 @@ export const projectsStreamsPath = (paths: SystemPaths): string => path.join(pat
 
 /** The directory of a project's stream. */
 export const projectStreamPath = (paths: SystemPaths, project: string, stream: string): string => path.join(projectsStreamsPath(paths), project, stream)
+
+/**
+ * The unix socket a Codex session's own app-server listens on (`tower codex`). A cache: the session's wrapper removes it
+ * as it ends, and one a hard kill left behind is free to delete.
+ */
+export const codexSocketPath = (paths: SystemPaths, id: string): string => path.join(paths.cache, 'codex', `${id}.sock`)

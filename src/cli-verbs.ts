@@ -56,6 +56,11 @@ export const CLI_VERBS = {
   reap: { of: 'user', usage: 'reap [id]', help: 'end what <id> left running, or what every session of this root no longer live left running' },
   screen: { of: 'user', usage: 'screen <id> [seconds]', help: "the session's screen, now or at a moment, rebuilt from its log" },
   attach: { of: 'user', usage: 'attach <id>', help: 'sit at the session: its live screen, your keyboard. Ctrl-] detaches' },
+  codex: {
+    of: 'user',
+    usage: 'codex <socket> <n> <codex argv...>',
+    help: "run a Codex session behind its own app-server on <socket>, the first <n> words of its argv the config's command, its TUI connected to it, taking the tower's notices: what the host runs for a Codex worker when the config's runtimes.codex.appServer is on, not a verb to type",
+  },
   app: {
     of: 'user',
     usage: 'app',
