@@ -16,9 +16,9 @@ import type { World } from './check.ts'
 import type { Draft, Fact, Message } from './facts.ts'
 import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, pairOf, pending, reach, sent, thread, type Page, type State } from './fold.ts'
 import { documentHome, type Checkout } from './documents.ts'
-import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, threadKey, USER } from './keys.ts'
+import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
 import { factsAfter, lineAt, LogBroken } from './log.ts'
-import type { MessageView, MessagingMsg, Party } from './reads.ts'
+import type { MessageView, MessagingMsg, Names, Party } from './reads.ts'
 import { endingsOf, endsDue, retireOf } from './retire.ts'
 import { deferred, noticeOf } from './wakes.ts'
 import { openWriter, type Writer } from './writer.ts'
@@ -183,6 +183,33 @@ export const messagingDesk = (deps: DeskDeps) => {
     return apiError('refused', `${name.toUpperCase()} names several workers${onDuty.length ? ' on duty' : ''}: ${listed}. Name the one you mean by its worker key, as listed, in place of the callsign`)
   }
 
+  /** A home or follow target as a person names it (`Names`), read now. */
+  const nameOf = (state: State, key: string, all: Card[]): string => {
+    const place = placeOf(key)
+    switch (place.t) {
+      case 'channel':
+        return `#${channelsOf(state).find((c) => c.n === place.channel)!.name}`
+      case 'inbox':
+        return `@${partyOf(place.owner, all).name}`
+      case 'thread':
+        return `thread ${messageLabel(place.root)}`
+      case 'doc':
+        return `./${key.split('/').slice(2).join('/')}`
+      case 'path':
+        return key.slice('path:'.length)
+      case 'subject':
+        return key
+    }
+  }
+
+  const namesOf = (state: State, keys: string[]): Names => {
+    const all = cards()
+    return Object.fromEntries([...new Set(keys)].map((key) => [key, nameOf(state, key, all)]))
+  }
+
+  /** The follow targets among a message's reasons for reaching someone: `follow <key>`. */
+  const followedIn = (reasons: string[]) => reasons.filter((r) => r.startsWith('follow ')).map((r) => r.slice('follow '.length))
+
   /** The floors' repos by their main checkouts, which hold their worktrees. */
   const checkouts = (): Checkout[] =>
     Object.entries(deps.readConfig().projects).flatMap(([floor, project]) => projectDirs(project).map((root) => ({ floor, repo: repoName(root), root })))
@@ -328,12 +355,13 @@ export const messagingDesk = (deps: DeskDeps) => {
       if (isError(r)) return r
       const items = pending(r.state, r.w)
       const views = viewsOf(r.state, items.map((i) => i.m))
-      return { worker: partyOf(r.w), messages: views.map((v, i) => ({ ...v, reasons: items[i].reasons })) }
+      return { worker: partyOf(r.w), messages: views.map((v, i) => ({ ...v, reasons: items[i].reasons })), names: namesOf(r.state, [...views.map((v) => v.home), ...items.flatMap((i) => followedIn(i.reasons))]) }
     },
     'messaging/sent': async ({ worker, ...page }: { worker?: string; before?: number; after?: number; limit: number }, caller: Caller) => {
       const r = await readingFor(caller, worker)
       if (isError(r)) return r
-      return { worker: partyOf(r.w), messages: viewsOf(r.state, sent(r.state, r.w, pageOf(page))).map((v) => ({ ...v, reach: reachOf(r.state, v.n) })) }
+      const views = viewsOf(r.state, sent(r.state, r.w, pageOf(page)))
+      return { worker: partyOf(r.w), messages: views.map((v) => ({ ...v, reach: reachOf(r.state, v.n) })), names: namesOf(r.state, views.map((v) => v.home)) }
     },
     'messaging/thread/<m>': async (m: string, page: { before?: number; after?: number; limit: number }) => {
       const w = writer()
@@ -342,7 +370,7 @@ export const messagingDesk = (deps: DeskDeps) => {
       const n = Number(m.replace(/^m/, ''))
       const msg = state.msgs.get(n)
       if (!msg) return apiError('not_found', `${messageLabel(n)} is no message: \`tower m pending\` or \`tower m read #<channel>\` show message numbers`)
-      return { m: n, root: msg.root, home: msg.home, reach: reachOf(state, n), messages: viewsOf(state, thread(state, msg.root, pageOf(page))) }
+      return { m: n, root: msg.root, home: msg.home, reach: reachOf(state, n), messages: viewsOf(state, thread(state, msg.root, pageOf(page))), names: namesOf(state, [msg.home]) }
     },
     'messaging/history': async ({ home, ...page }: { home: string; before?: number; after?: number; limit: number }, caller: Caller) => {
       if (home.startsWith('@')) {
@@ -350,16 +378,19 @@ export const messagingDesk = (deps: DeskDeps) => {
         if (isError(r)) return r
         const other = workerNamed(home)
         if (isError(other)) return other
-        if (other !== r.w) return { home, with: partyOf(other), messages: viewsOf(r.state, pairOf(r.state, r.w, other, pageOf(page))) }
+        if (other !== r.w) {
+          const views = viewsOf(r.state, pairOf(r.state, r.w, other, pageOf(page)))
+          return { home, with: partyOf(other), messages: views, names: namesOf(r.state, views.map((v) => v.home)) }
+        }
         const own = inboxHome(r.w)
-        return { home: own, messages: viewsOf(r.state, history(r.state, own, pageOf(page))) }
+        return { home: own, messages: viewsOf(r.state, history(r.state, own, pageOf(page))), names: namesOf(r.state, [own]) }
       }
       const w = writer()
       if (isError(w)) return w
       const state = w.state()
       const at = homeNamed(state, home)
       if (isError(at)) return at
-      return { home: at, messages: viewsOf(state, history(state, at, pageOf(page))) }
+      return { home: at, messages: viewsOf(state, history(state, at, pageOf(page))), names: namesOf(state, [at]) }
     },
     'messaging/facts': ({ after, limit, home }: { after: number; limit: number; home?: string }) => {
       const w = writer()
@@ -373,7 +404,8 @@ export const messagingDesk = (deps: DeskDeps) => {
     'messaging/follows': async ({ worker }: { worker?: string }, caller: Caller) => {
       const r = await readingFor(caller, worker)
       if (isError(r)) return r
-      return { worker: partyOf(r.w), follows: followsOf(r.state, r.w) }
+      const follows = followsOf(r.state, r.w)
+      return { worker: partyOf(r.w), follows, names: namesOf(r.state, follows.map((f) => f.on)) }
     },
     'messaging/followers': ({ on }: { on: string }) => {
       const w = writer()
@@ -382,7 +414,7 @@ export const messagingDesk = (deps: DeskDeps) => {
       const at = targetNamed(state, on)
       if (isError(at)) return at
       const all = cards()
-      return { on: at, followers: followers(state, at).map((x) => partyOf(x, all)) }
+      return { on: at, followers: followers(state, at).map((x) => partyOf(x, all)), names: namesOf(state, [at]) }
     },
     'messaging/channels': () => {
       const w = writer()

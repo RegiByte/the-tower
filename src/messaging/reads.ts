@@ -11,26 +11,33 @@ export type Party = { w: string; name: string; onDuty: boolean; live: boolean }
 /** A message as a read gives it: its line, its thread, its author and addressees by name, its reactions. */
 export type MessageView = Message & { root: number; home: string; author: Party; addressed?: Party[]; reactions?: { emoji: string; by: Party[] }[] }
 
+/**
+ * The homes and follow targets a read mentions, each by its key, as a person names them: `#releases`, `@HOLMES-42`,
+ * `@user`, `./kb/x.md` (a document by its path in its repo), an absolute path, `thread m412`; a subject's key as it is.
+ * @since 2.109
+ */
+export type Names = Record<string, string>
+
 /** Who a message reached, and who of them still has it. */
 export type Reach = { reached: Party[]; pending: Party[] }
 
 export type MessagingReads = {
   /** What a worker still has, oldest first, each with why it reached them. @since 2.105 */
-  'messaging/pending': { worker: Party; messages: (MessageView & { reasons: string[] })[] }
+  'messaging/pending': { worker: Party; messages: (MessageView & { reasons: string[] })[]; names: Names }
   /** A worker's own messages, each with who it reached and who still has it. @since 2.105 */
-  'messaging/sent': { worker: Party; messages: (MessageView & { reach: Reach })[] }
+  'messaging/sent': { worker: Party; messages: (MessageView & { reach: Reach })[]; names: Names }
   /** A message's thread, its root first, and the message's reach. @since 2.105 */
-  'messaging/thread/<m>': { m: number; root: number; home: string; reach: Reach; messages: MessageView[] }
+  'messaging/thread/<m>': { m: number; root: number; home: string; reach: Reach; messages: MessageView[]; names: Names }
   /** A home's messages, or the direct messages between the caller and a worker (`with`). @since 2.105 */
-  'messaging/history': { home: string; with?: Party; messages: MessageView[] }
+  'messaging/history': { home: string; with?: Party; messages: MessageView[]; names: Names }
   /** The log's facts after the cursor; `through`, the last one read; `last`, the log's last. @since 2.105 */
   'messaging/facts': { facts: Enriched[]; through: number; last: number }
   /** Every channel with its home key. @since 2.105 */
   'messaging/channels': { channels: { n: number; name: string; about: string; home: string }[] }
   /** A worker's follows, each with the session that made it last. @since 2.106 */
-  'messaging/follows': { worker: Party; follows: { on: string; session: string }[] }
+  'messaging/follows': { worker: Party; follows: { on: string; session: string }[]; names: Names }
   /** The workers following a home or a thread. @since 2.106 */
-  'messaging/followers': { on: string; followers: Party[] }
+  'messaging/followers': { on: string; followers: Party[]; names: Names }
   /** The calling session's notice while its latest wake is outstanding: the wake's `through` and the fixed text. @since 2.108 */
   'messaging/notice': { notice?: { through: number; text: string } }
 }
