@@ -2,7 +2,8 @@ import { fail } from '../checks.js'
 
 /**
  * `<tower-rail>` on a fixture board and an in-memory tower: the host (`page`, declaring `board.rail`) with Floors, one
- * surface an extension offers at `side` scale and two renderers, one of them made for a phone and left out. Its steps
+ * surface an extension offers at `side` scale and two renderers, one of them made for a phone and left out; Floors,
+ * the first entry, carries a loud tally, whose ring crosses the top of the scrolling entries. Its steps
  * read the entries and the one open as the hash moves, press the open entry again for `reselect`, and keep a place.
  */
 
@@ -54,7 +55,7 @@ const memoryTower = () => {
 export const scene = {
   id: 'rail',
   title: '<tower-rail>',
-  about: 'The rail: Floors, a surface and the renderers listed, each its mark and label, the one the location names filled; pressed again, it fires reselect.',
+  about: 'The rail: Floors, a surface and the renderers listed, each its mark and label, Floors with a tally, the one the location names filled; pressed again, it fires reselect.',
   size: [120, 420],
   css: `#view { height: 380px; display: flex; } #view tower-rail { border-right: 1px solid var(--line); }`,
   html: () => '<div id="view"></div>',
@@ -69,6 +70,7 @@ export const scene = {
     const reselected = []
     rail.addEventListener('reselect', (e) => reselected.push(/** @type {CustomEvent<{ id: string }>} */ (e).detail.id))
     const settled = () => new Promise((resolve) => setTimeout(resolve, 50))
+    rail.tell('floors', { text: '2', tone: 'unseen' })
     await settled()
     const links = () => /** @type {HTMLAnchorElement[]} */ ([...rail.querySelectorAll('[data-rail-entry]')])
     const open = () => links().find((a) => a.getAttribute('aria-current') === 'page')?.dataset.railEntry
