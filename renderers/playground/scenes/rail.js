@@ -80,7 +80,7 @@ export const scene = {
       open,
       go: async (/** @type {string} */ hash) => ((win.location.hash = hash), await settled(), open()),
       press: (/** @type {string} */ id) => (links().find((a) => a.dataset.railEntry === id)?.click(), reselected.slice()),
-      places: () => tower.stored.get('rail.places'),
+      places: () => tower.stored.get('rail.places.page'),
     }
   },
 }

@@ -73,6 +73,7 @@ export {
   /** @provisional */ railEntries,
   /** @provisional */ railHome,
   /** @provisional */ railHost,
+  /** @provisional */ railPlacesKey,
 } from '../shared/rail.ts'
 export type {
   /** @provisional */ RailEntry,

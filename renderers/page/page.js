@@ -1495,7 +1495,7 @@ let tellingNext = false
  */
 const tellRail = () => {
   let waiting = false
-  for (const e of railEntries(board(), renderers.renderers, layout())) {
+  for (const e of railEntries(board(), renderers.renderers, declared, layout())) {
     if (e.t !== 'surface') continue
     const said = railSurfaces.said(e.id)
     if (said === 'waiting') waiting = true
@@ -1509,7 +1509,7 @@ const tellRail = () => {
  * gone under a renderer framed; the rail told where the page now is.
  */
 const paintRail = () => {
-  const entries = railEntries(board(), renderers.renderers, layout())
+  const entries = railEntries(board(), renderers.renderers, declared, layout())
   const at = view()
   const current = railCurrent(entries, at.t === 'view' ? at.location : undefined)
   const surface = entries.find((e) => e.t === 'surface' && e.id === current)

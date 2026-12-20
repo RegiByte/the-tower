@@ -12,6 +12,7 @@
     "hub/src/shared/rail.ts#railCurrent",
     "hub/src/shared/rail.ts#railHome",
     "hub/src/shared/rail.ts#railHost",
+    "hub/src/shared/rail.ts#railPlacesKey",
     "hub/src/shared/regions.ts#SCALES",
     "hub/src/shared/views.ts#RENDERER_VIEW",
     "hub/src/shared/views.ts#rendererLocation",
@@ -50,11 +51,16 @@ warm, and links between a thread and a worker that are one `display` away, with 
   framed `tower.js` says its hash with the `at` verb on hello and on each change, and the view follows it in place
   (`kit.go`). The page puts the stage over the sidebar and the main pane (`body.staged`). The renderer left last is
   kept alive, hidden (`RENDERERS_KEPT`, one).
-- *Derived, not stored.* `railEntries(board, renderers, layout)`: Floors, then the surfaces the host's region offers,
+- *Derived, not stored.* `railEntries(board, renderers, host, layout)`: Floors, then the surfaces the host's region offers,
   then each renderer listed and not made for a phone, ordered and hidden by the layout of `board.rail` (ids: the view's,
   `renderer:<name>`). `railCurrent` reads the entry open from the location: a renderer location names its renderer,
   a view of a surface's extension that surface, anything else Floors. Only each entry's last place is kept
-  (`rail.places` in `tower.store`, view state).
+  (`railPlacesKey(host)` in `tower.store`, `rail.places.<host>`, view state), by host, since two hosts' places need
+  not be places of each other.
+- *The drawer hosts.* `railHost`: the renderer drawing the rail is its host when it declares `board.rail`, else the
+  config's default renderer when it does, else the first that does. So a page-like renderer that declares the region
+  (one the user makes the default, or any other) carries the rail as its own, and a renderer that declares none (The
+  Week) carries it as a guest of the default's. Other hosts are framed entries of a host's rail, like any renderer.
 - *Any renderer.* `<tower-rail>` draws itself from `window.tower`. In the host each entry is a link to its kept place
   or home, so Back is the browser's, and pressing the open entry fires `reselect`: the page shows or hides its sidebar.
   In another renderer each link opens the host there (The Week carries it with one tag). Framed, it draws nothing.
@@ -63,6 +69,8 @@ warm, and links between a thread and a worker that are one `display` away, with 
   one, a plain page.
 
 **Alternatives considered.**
+- *One host for every renderer: the first that declares `board.rail`.* Always the page, so another renderer declaring
+  the region drew the rail as a guest: its links opened the page and its own entry showed as open.
 - *A shell above renderers (the dock in core).* Two navigation columns beside the page's own sidebar, a reload on
   every switch, and Messages as a whole renderer repeating the floors' chrome. Its strength, a full-screen renderer one
   press away, is kept as the stage.
