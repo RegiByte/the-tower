@@ -11,7 +11,7 @@
 import { createHash } from 'node:crypto'
 import { APP_SERVER_VERB } from './codex.ts'
 import {
-  flagName, HANDBOOK_LINE, hostStart, MESSAGING_LINE, KEPT_LINE, opening, promptOf, SHOWING_LINE, STOPPING_LINE, WHOAMI_LINE, worktreeLine,
+  flagName, HANDBOOK_LINE, hostStart, MAIL_REACHING_LINE, MESSAGING_LINE, KEPT_LINE, opening, promptOf, SHOWING_LINE, STOPPING_LINE, WHOAMI_LINE, worktreeLine,
   type HostStart, type Place, type ResumeLaunch, type SpawnLaunch, type Start,
 } from './launch.ts'
 import { SKILL_FILE, skillId } from './skills.ts'
@@ -79,8 +79,7 @@ const towerBrief = (user: string | undefined) =>
   [
     opening(user, 'coding agent'),
     WHOAMI_LINE,
-    '- Reaching another worker: `tower agents` (`--all` for every floor) lists them, but this runtime has no messaging ' +
-      'between workers: say what another worker needs in your answer, and the user or the worker that hired you passes it on.',
+    MAIL_REACHING_LINE,
     SHOWING_LINE,
     ASKING_LINE,
     STOPPING_LINE,

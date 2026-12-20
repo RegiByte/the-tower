@@ -25,8 +25,9 @@ keep its ideas and reach a peer correctly.
   Where the floor has drafts, the drafts extension's launch contributor adds the line that sends off-goal ideas and
   later prompts to `tower keep drafts`. A last line names
   what the skill holds and keeps the worktree rule.
-- An opencode worker's brief shares those lines but one: its runtime carries no messages between workers, so its
-  reaching line says to put what another worker needs in its answer. The tower's opencode plugin adds it to every
+- An opencode worker's brief shares those lines but one: its runtime has no SendMessage, so its reaching line
+  ([`MAIL_REACHING_LINE`](ref:hub/src/shared/launch.ts#MAIL_REACHING_LINE)) names the tower's mail, `tower m send
+  @CALLSIGN`, which reaches a worker on any runtime. The tower's opencode plugin adds it to every
   request, from the option its launch's config gives it
   ([`opencodeSpawn`](ref:hub/src/shared/launch-opencode.ts#opencodeSpawn)).
 - The skill (`SKILL.md`) is the handbook: the CLI in full, reaching out step by step, reviews, hiring and crews,

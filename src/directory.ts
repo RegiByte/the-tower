@@ -106,13 +106,13 @@ const readBoard = async (): Promise<Board> => {
 
 const floorTitle = (floor: Floor) => `${floor.name} (floor "${floor.id}")`
 
-/** How another worker reaches this one: its messaging name, or, on a runtime with no messages between workers, its prompt. */
+/** How another worker reaches this one now: its SendMessage name, or, on a runtime with none, the tower's mail or a prompt. */
 const reachWords = (runtimes: Board['runtimes'], card: Card): string => {
   if (card.peer) return `message as "${card.peer}"`
   const runtime = runtimes[card.runtime]
   if (!card.live) return `not reachable: its ${runtime.label} is not running`
   return runtime.absent.includes('peers')
-    ? `no messages between workers on ${runtime.label}: \`tower submit ${card.id} <text>\` types a prompt to it`
+    ? `no SendMessage on ${runtime.label}: \`tower m send @${card.callsign} <text>\` mails it, \`tower submit ${card.id} <text>\` types a prompt to it`
     : `not reachable yet: its ${runtime.label} is not up`
 }
 
@@ -170,7 +170,7 @@ const ownCard = (board: Board, me: string | undefined): Card => {
 const peerLine = (runtime: Board['runtimes'][string], card: Card): string => {
   if (card.peer) return `Other Claude sessions message you as "${card.peer}".`
   return runtime.absent.includes('peers')
-    ? `${runtime.label} has no messages between workers: others reach you with \`tower submit ${card.id} <text>\`, which types a prompt to you.`
+    ? `${runtime.label} has no SendMessage: others mail you with \`tower m send @${card.callsign} <text>\`, or type a prompt to you with \`tower submit ${card.id} <text>\`.`
     : `Your ${runtime.label} session name is not known to the tower yet.`
 }
 
@@ -739,9 +739,10 @@ const hiredLines = (board: Board, floor: Floor, reply: Replies['spawn'], form: S
     : `in ${form.where === 'worktree' ? form.worktree : form.checkout}, beside whoever works there`
   return [
     `Hired ${who}, session ${reply.id}, on ${floorTitle(floor)}, ${place}.`,
+    `\`tower agent ${who}\` follows its work, and \`tower m send @${who} <text>\` mails it on any runtime.`,
     board.runtimes[form.runtime].absent.includes('peers')
-      ? `\`tower agent ${who}\` follows its work; ${board.runtimes[form.runtime].label} has no messages between workers, so it can't be messaged.`
-      : `\`tower agent ${who}\` follows its work; once its ${board.runtimes[form.runtime].label} is up, \`tower agents\` names how to message it.`,
+      ? `${board.runtimes[form.runtime].label} has no SendMessage: \`tower submit ${reply.id} <text>\` types a prompt to it.`
+      : `Once its ${board.runtimes[form.runtime].label} is up, \`tower agents\` names its SendMessage name.`,
   ]
 }
 
