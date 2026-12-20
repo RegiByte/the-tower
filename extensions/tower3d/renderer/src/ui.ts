@@ -35,8 +35,10 @@ const levelKey = (l: Level) => (l.kind === 'roof' ? 'R' : String(l.index))
 
 /** A project's lamp: its colour, never an attention. */
 const swatch = (color: string) => `<span class="lamp" style="--c:${color}"></span>`
-const pill = (c: Card, now: number) => `<span class="pill ${lampOf(c)}" data-tip="${esc(statusTitle(c))}"><span class="lamp"></span>${esc(statusName(c))} · ${ago(now - c.enteredAt)}</span>`
-/** A floor sign: a plate tinted by the band on its edge, the key that rides there on a tile, the name in caps. */
+/** A worker's status, said once: its lamp, its word and how long it has been so. */
+const stateHtml = (c: Card, now: number) =>
+  `<span class="state ${lampOf(c)}" data-tip="${esc(statusTitle(c))}"><span class="lamp"></span><span class="word">${esc(statusName(c))}</span> ${ago(now - c.enteredAt)}</span>`
+/** A floor sign: the key that rides there on a tile in the floor's colour, then the name. */
 const sign = (key: string, name: string, band: string, extra = '') =>
   `<div class="sign" style="--p:${band}"><span class="num">${esc(key)}</span><span class="name">${esc(name)}</span>${extra}</div>`
 /** A project's floor sign, as the elevator and the HUD draw it. */
@@ -112,7 +114,7 @@ function aimedHead(act: Act, board: Board, cats: CatNames, galleries: GallerySho
   if (act.kind === 'desk' || act.kind === 'tile') {
     const c = findCard(board, act.id)
     if (!c) return ''
-    return `<div class="head"><span class="call">${esc(c.callsign)}</span>${pill(c, now)}</div>
+    return `<div class="head"><span class="call">${esc(c.callsign)}</span>${stateHtml(c, now)}</div>
       <div class="meta">${esc(metaOf(c, reviewerOf))}</div>${gistLine(c) ? `<div class="gist">${esc(gistLine(c))}</div>` : ''}${leftHtml(c)}`
   }
   if (act.kind === 'binder') {
@@ -344,16 +346,19 @@ export function deskHeadHtml(board: Board, c: Card, cards: Card[], floor: Floor 
     can(c, 'send-home') && askingButton(`data-act="kill" data-of="${esc(c.id)}" class="danger"`, 'Send home', `ends ${sentHome(cards, c).map((h) => h.callsign).join(', ')}`, sendHomeAsk(c, sentHome(cards, c)), verbLabel('card', 'send-home')),
     `<button class="icon-btn" data-act="close" aria-label="back to walking" data-tip="back to walking (or click the world)">${ICON.close}</button>`,
   ].filter(Boolean).join('')
-  return `<span class="call">${esc(c.callsign)}</span>${pill(c, now)}${cardBadgesHtml(board, c)}${cardLinesHtml(board, c, desk.entry)}<span class="meta" data-tip="${esc(c.cwd)}">${esc(whereLineOf(c, floor, undefined))}</span>
+  return `<span class="call">${esc(c.callsign)}</span>${stateHtml(c, now)}${cardBadgesHtml(board, c)}${cardLinesHtml(board, c, desk.entry)}<span class="meta" data-tip="${esc(c.cwd)}">${esc(whereLineOf(c, floor, undefined))}</span>
     <span class="stats">${stats}</span><span class="acts">${acts}</span>`
 }
 
-/** What a worker does now, on one line: a tool by its name in bold, said words after their mark. */
+/** Whether the desk says what the worker waits on above its terminal (`askHtml`): it asks you something, or a screen holds it. */
+export const asking = (c: Card) => c.status === 'needs_input' || c.status === 'blocked'
+
+/** What a worker does now, on one line: a tool by its name in bold, said words after their mark; nothing while it is `asking`, which the desk says above. */
 export function activityHtml(c: Card) {
+  if (asking(c)) return ''
   const gist = gistOf(c)
   if (!gist) return '<i>no prompt yet</i>'
-  if (asksYou(c)) return esc(gist.text)
-  if (gist.kind === 'asks' || gist.kind === 'runs') return toolHtml(gist.text)
+  if (gist.kind === 'runs') return toolHtml(gist.text)
   return `<span class="said">${GIST_MARK[gist.kind]}</span> ${esc(gist.text)}`
 }
 
@@ -513,7 +518,7 @@ export const drawerSideHtml = (f: Floor, d: Drawer) =>
     <div class="drawer-list">${d.folders.map((c) => `<div class="past" data-logbook="${esc(c.id)}"><span class="call">${esc(c.callsign)}</span> · ${esc(sessionWhen(c.startedAt))}${c.lineage.length > 1 ? ` · ${c.lineage.length} sessions` : ''}
       ${gistLine(c) ? `<div class="conv"><span>${esc(plain(gistLine(c)))}</span></div>` : ''}</div>`).join('')}</div>`
 
-/** A worker card: its attention on the left edge, the callsign, the status word and what it's up to. */
+/** A worker's row: its lamp, the callsign, the status word and what it's up to. */
 const workerCards = (cards: Card[], now: number) =>
   cards.map((c) => `<div class="sess ${lampOf(c)}" data-desk="${esc(c.id)}"><div class="top"><span class="lamp"></span><span class="call">${esc(c.callsign)}</span>
     <span class="st">${esc(statusName(c))} · ${ago(now - c.enteredAt)}</span></div>${gistLine(c) ? `<div class="line">${esc(gistLine(c))}</div>` : ''}</div>`).join('')
@@ -706,14 +711,13 @@ export function directoryHtml(p: Plan, held: HeldWhy, heeded: Wait[], now: numbe
     const count = `<small>${waits ? `<b class="waits">${waits} waiting</b> · ` : ''}${l.desks.length} on duty</small>`
     return `<div class="go" data-go="${l.index}">${sign(levelKey(l), l.name, tint(l), count)}</div>
       <div class="cards">${workerCards(l.desks.map((d) => d.card), now)}
-      ${l.kiosks.map((k) => `<div class="sess" data-shell="${esc(k.shell.id)}"><div class="top">${swatch(tint(l))}<span class="call">shell · ${esc(base(k.shell.cwd))}</span>
+      ${l.kiosks.map((k) => `<div class="sess" data-shell="${esc(k.shell.id)}"><div class="top">${ICON.shell}<span class="call">shell · ${esc(base(k.shell.cwd))}</span>
         <span class="st">${esc(k.shell.activity)}</span></div></div>`).join('')}</div>
       ${spawnButton(l.floor, held)}`
   }).join('')
-  const legend = (['needs', 'ready', 'working', 'quiet', 'broken'] as const).map((a) => `<span class="chip ${a}"><span class="lamp"></span>${ATTENTION_NAME[a]}</span>`).join('')
   const roof = p.levels.at(-1)!
   return `<div class="side-title"><h2>Directory</h2>${closeButton}</div>
-    <div class="tally">${legend}</div>${body}
+    ${body}
     <div class="go" data-go="0">${sign('0', 'Lobby', LOBBY_BAND)}</div>
     <div class="go" data-go="${roof.index}">${sign('R', 'Roof', LOBBY_BAND, '<small>rate limits</small>')}</div>`
 }

@@ -7,6 +7,7 @@
     { "id": "limits.foot", "subject": "limits", "holds": ["views"], "scale": "chip", "arity": "all", "description": "at the end of the HUD's rate limits, the default command's: every view offered, each a chip" }
   ],
   "title": "Tower 3D",
+  "themesOf": "page",
   "icon": "icon.svg",
   "kit": ["region", "toast", "display", "now"],
   "keeps": [

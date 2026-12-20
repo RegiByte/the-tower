@@ -26,11 +26,8 @@ const SCANNED = ['src', 'renderers', 'extensions', 'examples']
 const SKIPPED_DIRS = new Set(['node_modules', 'out', 'dist'])
 const EXTENSIONS = new Set(['.css', '.ts', '.js', '.html'])
 
-/** The surfaces the next design pass covers (Tower 3D's panels, the phone, The Week), skipped until it lands. */
-const PENDING = new Set([
-  'extensions/tower3d/renderer/index.html',
-  'extensions/tower3d/kaykit/index.html',
-])
+/** The files a later design pass covers, skipped until it lands: none now. */
+const PENDING = new Set<string>()
 
 const SIDE_BORDER = /border-(?:left|right|inline-start|inline-end)(?:-width)?\s*:\s*([^;}]+)/g
 const SIDE_COLOUR = /border-(?:left|right|inline-start|inline-end)-color\s*:\s*([^;}]+)/g

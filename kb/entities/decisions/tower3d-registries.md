@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-20",
   "refs": ["hub/extensions/tower3d/renderer/src/app.ts#Db", "hub/extensions/tower3d/renderer/src/layers.ts#reconcile", "hub/extensions/tower3d/renderer/src/acts.ts#byKind", "hub/extensions/tower3d/renderer/src/panels.ts", "hub/extensions/tower3d/renderer/src/stage.ts#startStage", "hub/extensions/tower3d/renderer/src/door.ts#installDoor"]
 }
 ---
