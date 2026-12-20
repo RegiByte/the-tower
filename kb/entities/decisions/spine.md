@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "The spine: the tower process as braided resources",
-  "summary": "The tower process is eight braided resources (core:config, core:system, core:extensions, core:publisher, core:screens, core:dispatch, core:slots, core:http) and one per extension (x:<cap>), started in dependency order and halted in reverse on SIGTERM and SIGINT; each holds its own state in its closure, a core resource that fails to start fails the boot, an extension fails alone, and GET /extensions answers their topology.",
+  "summary": "The tower process is ten braided resources (core:config, core:system, core:extensions, core:publisher, core:messaging, core:wakes, core:screens, core:dispatch, core:slots, core:http) and one per extension (x:<cap>), started in dependency order and halted in reverse on SIGTERM and SIGINT; each holds its own state in its closure, a core resource that fails to start fails the boot, an extension fails alone, and GET /extensions answers their topology.",
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-24",
@@ -38,6 +38,9 @@ lifecycle inside a renderer; the spine covers resources with one inside the proc
 - `core:publisher` ([`publisher`](ref:hub/src/tower/publisher.ts#publisher)): the board derived from the config and
   the system, its SSE clients and the minute's clock, and the listeners each changed board is handed to, frozen (the
   extensions' board triggers).
+- `core:messaging` ([`messaging`](ref:hub/src/tower/spine.ts#messaging)): the messaging log's desk, opened by
+  `core:http` once it holds the port ([[messaging-log]]), and `core:wakes` ([`wakes`](ref:hub/src/tower/wakes.ts#wakes)):
+  the wake engine, run after each message written and each board ([[messaging-wakes]]).
 - `core:screens` ([`screens`](ref:hub/src/tower/screens.ts#screens)): the sessions' screens, a running one's
   [mirror](ref:hub/src/tower/screens.ts#screenMirrors) shared by its viewers and the verbs that read it as a grid
   ([[ask-by-keys]]), and an ended one's last frame; its halt drops the mirrors.

@@ -5,10 +5,11 @@
   "summary": "The Claude Code mod loaded into every Claude session, and its opencode plugin loaded into every opencode session, posting the runtime's events and a few derived ones to the host, and teaching the session the tower: the tower command on its PATH and two skills, tower:handbook and tower:guide.",
   "in": "host",
   "reviewed": "2026-12-20",
-  "refs": ["hub/src/mod/hooks/register.js#register", "hub/src/mod/hooks/register.js#forward", "hub/src/mod/hooks/hooks.json", "hub/src/mod/.claude-plugin/plugin.json", "hub/src/mod/bin/tower", "hub/src/mod/skills/handbook/SKILL.md", "hub/src/mod/skills/guide/SKILL.md", "hub/src/mod/opencode/index.js", "hub/src/mod/opencode/tui.ts", "hub/src/shared/launch-opencode.ts#configOf", "hub/src/shared/launch.ts#WHOAMI_LINE"],
+  "refs": ["hub/src/mod/hooks/register.js#register", "hub/src/mod/hooks/register.js#pollNotices", "hub/src/mod/hooks/register.js#takeNotice", "hub/src/mod/hooks/register.js#forward", "hub/src/mod/hooks/hooks.json", "hub/src/mod/.claude-plugin/plugin.json", "hub/src/mod/bin/tower", "hub/src/mod/skills/handbook/SKILL.md", "hub/src/mod/skills/guide/SKILL.md", "hub/src/mod/opencode/index.js", "hub/src/mod/opencode/tui.ts", "hub/src/shared/launch-opencode.ts#configOf", "hub/src/shared/launch.ts#WHOAMI_LINE"],
   "links": [
     { "to": "host-daemon", "verb": "sends", "carries": "from the opencode plugin: opencode's bus events under their own types (tool output left out, a child session's lines with its parentID, a step's end with its model, a subagent call's first progress with the child it spawned, a session's usage with the total of it and its subagents), plugin.started (release, reloaded, models), tool.execute.before, mcp.status and plugin.failed, POST /hooks/<id> on hooks.sock" },
     { "to": "host-daemon", "verb": "sends", "carries": "mod events under Claude's names (turn.step with usage and the step's visible text, tool.call, session.measure, ...) and tower.tool.result / tower.tool.abandoned / tower.claude, POST /hooks/<id> on hooks.sock" },
+    { "to": "tower-server", "verb": "reads", "carries": "from the mod and the plugin: GET /messaging/notice every two seconds, at the TOWER_URL the tower started the session with" },
     { "to": "tower-server", "verb": "reads", "carries": "from the tower command: GET /board, the first event; /conversations/<id> (agent); /archive/<project> for a callsign no worker on duty has; collection items (kept, read); /extensions and /schema (extensions, api); any extension's read through `tower x`" },
     { "to": "tower-server", "verb": "calls", "carries": "from the tower command: collection/create (keep), spawn (hire), submit, the calls a card offers (home, let-go), extension/restart (extensions restart), reveal and edit, any extension's verb through `tower x`; and fact, the worker's facts about itself: tower.show (show, open), tower.keep (keep) and tower.leave (`tower home` with the caller's own callsign, [[leave]])" }
   ]
@@ -20,6 +21,14 @@ conversation are cut: `tool.check` leaves out the tool input its `tool.call` car
 posts `trigger`, `instructions` and a `messageCount` in place of the messages it summarizes (the whole
 conversation, megabytes in a long session). Each hook awaits its post, so
 events reach the log in the order Claude raised them.
+
+Both take the tower's wakes ([[messaging-wakes]]): from the session's start they ask the tower for its notice every two
+seconds ([`pollNotices`](ref:hub/src/mod/hooks/register.js#pollNotices)). The mod submits the notice's fixed text as its own
+prompt with `wait: false`, which enters a running turn at its next tool boundary or starts one, and never touches the
+composer; Claude raises no `prompt.submit` to a mod for its own submission, so the notice turn has no prompt in the log.
+The plugin queues it in the main session's inbox as a synthetic item tagged `metadata.tower: 'notice'`, resuming an
+idle session. Each posts `tower.noticed` once its runtime took or refused it, with the runtime's reason when refused:
+Claude refuses one after a stop with no input since, and drops one still queued when its turn is stopped.
 
 `agent.spawn` is posted once Claude has started the subagent, with Claude's answer under `result`: the
 `agentId` every event of the subagent's loop carries, and the model it runs on. It joins a spawn to its loop
