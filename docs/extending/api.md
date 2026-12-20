@@ -44,7 +44,11 @@ stream, one line each, `tower api <name>` prints one's schema, and `GET /schema`
   connection, `GET /mux`. `tower.versions(read, fn)` hands `fn` `{t: 'version', modifiedAt}` as the watch begins and
   each time the file changes, `modifiedAt` null while it is gone: draw the read again on each. A shown html page
   changes with the module files bundled into it too. The tower watches the
-  file's folder only while someone listens.
+  file's folder only while someone listens. Messaging as it is written (`messaging/live`, `MessagingMsg`) gives the
+  log's last `n` as the watch begins, then each fact as it is written; `tower.messaging(after, fn)` hands `fn` every
+  fact past your cursor `after`, in order and once each, reading `/messaging/facts` up to that `n` first and again after
+  a reconnect. Keep the last `n` you handled as your cursor. Neither opens the board, so a page reading messages is no
+  board viewer.
 - **Errors** are data: `{t: 'error', code, message}`. Branch on `code` (`invalid`, `not_found`, `refused`,
   `unavailable`, `not_at_prompt`…, all of them in `/schema`'s `error`), never on `message`.
 

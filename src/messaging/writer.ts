@@ -20,6 +20,8 @@ export type Writer = {
   write: (draft: Draft, world: World) => Written
   /** Writes the retire of every evidenced end the log lacks one for (`missingRetires`): the facts written. */
   reconcile: (endings: Ending[], world: World) => Fact[]
+  /** Calls `fn` with each fact once it is durable and the state holds it, until the returned function is called. */
+  onWrite: (fn: (fact: Fact, state: State) => void) => () => void
   close: () => void
 }
 
@@ -34,6 +36,7 @@ export const openWriter = (dir: string, now: () => Date): Writer => {
   const lines = readLines(dir)
   let state = fold(lines)
   let month = lines.at(-1)?.month
+  const listeners = new Set<(fact: Fact, state: State) => void>()
 
   const write = (draft: Draft, world: World): Written => {
     const at = now().toISOString()
@@ -47,6 +50,7 @@ export const openWriter = (dir: string, now: () => Date): Writer => {
     files.append(into, fact)
     state = next
     month = into
+    for (const fn of listeners) fn(fact, state)
     return { t: 'written', fact }
   }
 
@@ -59,6 +63,10 @@ export const openWriter = (dir: string, now: () => Date): Writer => {
         if (written.t === 'refused') throw new Error(`retiring ${ending.session} was refused: ${written.refusal.message}`)
         return [written.fact]
       }),
+    onWrite: (fn) => {
+      listeners.add(fn)
+      return () => void listeners.delete(fn)
+    },
     close: files.close,
   }
 }
