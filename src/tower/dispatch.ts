@@ -6,7 +6,7 @@
  * through `call` too, with its own verb in the caller's `within`, so whatever guards a verb sees every act of it.
  */
 import { defineResource, type StartedResource } from 'braided'
-import { existsSync, realpathSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { archiveLog, archiveStream, monthPath } from '../archive.ts'
 import { firstAskOf, occupantsOf, placedOn, type TidyPlan } from '../bridge/board.ts'
@@ -69,6 +69,7 @@ import {
   type Runtime,
 } from '../shared/model.ts'
 import { codexSocketPath, keptPaths, sessionLogPath } from '../shared/paths.ts'
+import { realPath } from '../shared/real-path.ts'
 import { HOST_PROTOCOL, imagePaste, promptPastes, promptPieces, sessionKeys, type FromHost, type PromptPiece, type ToHost } from '../shared/protocol.ts'
 import { STATUS_NAME } from '../shared/status-words.ts'
 import { SHELL_SIZE, type FromTerms, type ToTerms } from '../shared/terms.ts'
@@ -243,7 +244,7 @@ export const dispatch = defineResource({
     /** Where a session finds the tower mod, its own state dir and its skills, read and linked now; its folder may not be cut yet. */
     const placeOf = ({ id, cwd, project, runtime }: Pick<SpawnLaunch, 'id' | 'cwd' | 'project' | 'runtime'>): Place => {
       const skills = skillsOn(project)
-      return { mod: MOD_DIR, state: opencodeStateDir(paths, id), skills, links: linkedSkills(paths, skillLinks(runtime, skills)), real: real(cwd) }
+      return { mod: MOD_DIR, state: opencodeStateDir(paths, id), skills, links: linkedSkills(paths, skillLinks(runtime, skills)), real: realPath(cwd) }
     }
 
     /** The first prompt of a worker of `runtime` that starts on the skill `call` names, refused when the project's workers aren't given it. */
@@ -1130,16 +1131,13 @@ export const dispatch = defineResource({
       return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel))
     }
 
-    /** A path with its links followed, so `/tmp/x` and `/private/tmp/x` are one: a missing path's nearest existing folder's. */
-    const real = (p: string): string => (existsSync(p) || p === path.dirname(p) ? realpathSync(p) : path.join(real(path.dirname(p)), path.basename(p)))
-
     /** Why the system doesn't name `target`, if it doesn't: it names its projects' dirs, its root and the files workers showed. */
     const unnamed = (target: string): string | undefined => {
-      const file = real(target)
+      const file = realPath(target)
       const named =
-        Object.values(readConfig().projects).some((p) => projectDirs(p).some((dir) => isWithin(real(dir), file))) ||
-        isWithin(real(path.dirname(paths.config)), file) ||
-        system.sessions().some((s) => s.facts.shown.some((shown) => shown.kind === 'file' && real(shown.target) === file))
+        Object.values(readConfig().projects).some((p) => projectDirs(p).some((dir) => isWithin(realPath(dir), file))) ||
+        isWithin(realPath(path.dirname(paths.config)), file) ||
+        system.sessions().some((s) => s.facts.shown.some((shown) => shown.kind === 'file' && realPath(shown.target) === file))
       return named ? undefined : `"${target}" is inside no project directory nor the system root, and no worker showed it`
     }
 

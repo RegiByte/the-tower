@@ -218,22 +218,30 @@ test("H2: a thread's author at a channel or a document follows it: a worker that
   assert.deepEqual([at6(S, 'inbox:user'), at6(S, `inbox:${M}`), at6('x:lab', 'channel:1'), at6('user', 'doc:the-tower/the-tower/kb/x.md'), at6(M, 'path:/etc/hosts')], [undefined, undefined, undefined, 'thread:10', 'thread:10'])
 })
 
-test('documentHome matches checkouts on real paths while keeping path: homes unresolved', () => {
+test('documentHome matches checkouts on real paths, keeps linked files in their checkout, and leaves path: homes unresolved', () => {
   const checkouts: Checkout[] = [{ floor: 'lab', repo: 'lab', root: '/private/tmp/sandbox/lab' }]
-  const via = (file: string, real: string) => documentHome(absolutePath(file, '/Users/u'), real, checkouts)
+  const via = (file: string, inDir: string, target = inDir) => documentHome(absolutePath(file, '/Users/u'), inDir, target, checkouts)
   assert.deepEqual(
     [
       via('/tmp/sandbox/lab/README.md', '/private/tmp/sandbox/lab/README.md'),
       via('/private/tmp/sandbox/lab/README.md', '/private/tmp/sandbox/lab/README.md'),
       via('/tmp/sandbox/lab/.worktrees/w1/README.md', '/private/tmp/sandbox/lab/.worktrees/w1/README.md'),
       via('~/link-to-lab/README.md', '/private/tmp/sandbox/lab/README.md'),
+      via('/tmp/sandbox/lab/docs/shared.md', '/private/tmp/sandbox/lab/docs/shared.md', '/Users/u/notes/shared.md'),
+      via('/tmp/sandbox/lab/.worktrees/w1/docs/shared.md', '/private/tmp/sandbox/lab/.worktrees/w1/docs/shared.md', '/Users/u/notes/shared.md'),
+      via('/tmp/sandbox/lab/CLAUDE.md', '/private/tmp/sandbox/lab/CLAUDE.md', '/private/tmp/sandbox/lab/AGENTS.md'),
+      via('~/shortcut.md', '/Users/u/shortcut.md', '/private/tmp/sandbox/lab/README.md'),
       via('/tmp/outside.md', '/private/tmp/outside.md'),
-      via('~/outside-link.md', '/Users/u/real/outside.md'),
+      via('~/outside-link.md', '/Users/u/outside-link.md', '/Users/u/real/outside.md'),
     ],
     [
       'doc:lab/lab/README.md',
       'doc:lab/lab/README.md',
       'doc:lab/lab/README.md',
+      'doc:lab/lab/README.md',
+      'doc:lab/lab/docs/shared.md',
+      'doc:lab/lab/docs/shared.md',
+      'doc:lab/lab/CLAUDE.md',
       'doc:lab/lab/README.md',
       'path:/tmp/outside.md',
       'path:/Users/u/outside-link.md',

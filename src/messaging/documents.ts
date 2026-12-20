@@ -9,18 +9,24 @@ export type Checkout = { floor: string; repo: string; root: string }
 export const absolutePath = (file: string, home: string): string =>
   file === '~' || file.startsWith('~/') ? path.join(home, file.slice(1)) : path.resolve(file)
 
-/**
- * A document's home: `doc:<floor>/<repo>/<path in the repo>` for a file inside any checkout of a floor's repo, its main
- * checkout's or a worktree's, so every copy shares one discussion; otherwise `path:<absolute path>`, links left as they
- * are. `real` and each checkout's `root` are real paths so a symlinked checkout or file (such as macOS's `/tmp` to
- * `/private/tmp`) matches; `file` is the unresolved absolute path kept when no checkout holds it.
- */
-export const documentHome = (file: string, real: string, checkouts: Checkout[]): string => {
+/** `doc:<floor>/<repo>/<path>` when `candidate` lies inside a checkout's main tree or worktree; `undefined` otherwise. */
+const docIn = (candidate: string, checkouts: Checkout[]): string | undefined => {
   const inside = checkouts
-    .map((c) => ({ c, rel: path.relative(c.root, real).split(path.sep) }))
+    .map((c) => ({ c, rel: path.relative(c.root, candidate).split(path.sep) }))
     .filter(({ rel }) => rel[0] !== '' && rel[0] !== '..' && !path.isAbsolute(rel.join('/')))
     .map(({ c, rel }) => ({ c, rel: rel[0] === WORKTREES_DIR && rel.length > 2 ? rel.slice(2) : rel }))
     .filter(({ rel }) => rel[0] !== WORKTREES_DIR)
     .sort((a, b) => a.rel.length - b.rel.length)[0]
-  return inside ? `doc:${inside.c.floor}/${inside.c.repo}/${inside.rel.join('/')}` : `path:${file}`
+  return inside && `doc:${inside.c.floor}/${inside.c.repo}/${inside.rel.join('/')}`
 }
+
+/**
+ * A document's home: `doc:<floor>/<repo>/<path in the repo>` for a file inside any checkout of a floor's repo, its main
+ * checkout's or a worktree's, so every copy shares one discussion; otherwise `path:<absolute path>`, links left as they
+ * are. Matches `inDir` (the file's folder resolved, its basename kept) first so a tracked symlink inside a checkout
+ * stays a document of that checkout across worktrees, then `target` (the file itself resolved) so a symlink outside
+ * pointing into a checkout reaches its `doc:` home; each checkout's `root` is a real path. `file` is the unresolved
+ * absolute path kept when no checkout holds either.
+ */
+export const documentHome = (file: string, inDir: string, target: string, checkouts: Checkout[]): string =>
+  docIn(inDir, checkouts) ?? docIn(target, checkouts) ?? `path:${file}`

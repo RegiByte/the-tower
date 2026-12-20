@@ -2,7 +2,6 @@
  * Messaging as the tower serves it: the one writer, opened once the tower holds its port, and the verbs and reads over
  * it, each caller resolved to the worker it is when it acts (decision `messaging-log`).
  */
-import { existsSync, realpathSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { chainsOf, continuations } from '../bridge/chains.ts'
@@ -13,6 +12,7 @@ import { holdersOf, workerKeyOf } from '../shared/crews.ts'
 import type { Caller } from '../shared/extensions.ts'
 import { launchOf } from '../shared/launch.ts'
 import { userName, type Config, type SystemPaths } from '../shared/model.ts'
+import { realPath } from '../shared/real-path.ts'
 import { projectDirs, repoName } from '../shared/repos.ts'
 import type { World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
@@ -30,9 +30,6 @@ const SETTLE_MS = 5000
 
 /** How long the system's changes gather before the ends they show are retired: a busy system changes on every hook event. */
 const RETIRE_GATHER_MS = 150
-
-/** A path with its links followed, so `/tmp/x` and `/private/tmp/x` are one: a missing path's nearest existing folder's. */
-const real = (p: string): string => (existsSync(p) || p === path.dirname(p) ? realpathSync(p) : path.join(real(path.dirname(p)), path.basename(p)))
 
 /** A session id, which is also a worker key when it is its lineage's first. */
 const SESSION_ID = /^\d{8}-\d{6}-[0-9a-f]{4}$/
@@ -244,7 +241,7 @@ export const messagingDesk = (deps: DeskDeps) => {
   /** The floors' repos by their main checkouts, real paths so a symlinked checkout or file matches. */
   const checkouts = (): Checkout[] =>
     Object.entries(deps.readConfig().projects).flatMap(([floor, project]) =>
-      projectDirs(project).map((dir) => ({ floor, repo: repoName(dir), root: real(path.resolve(dir)) })),
+      projectDirs(project).map((dir) => ({ floor, repo: repoName(dir), root: realPath(path.resolve(dir)) })),
     )
 
   /** A follow's target as a caller names it: a thread by a message number (`m412`, `thread:412`), or a home. */
@@ -262,7 +259,8 @@ export const messagingDesk = (deps: DeskDeps) => {
     }
     if (word.startsWith('/') || word.startsWith('~')) {
       const file = absolutePath(word, os.homedir())
-      return documentHome(file, real(file), checkouts())
+      const inDir = path.join(realPath(path.dirname(file)), path.basename(file))
+      return documentHome(file, inDir, realPath(file), checkouts())
     }
     return word
   }
