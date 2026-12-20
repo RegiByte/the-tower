@@ -161,7 +161,7 @@ const holeOf = (field: WordField) => (field.takes === 'boolean' ? `--${field.nam
  * The command that types `word` with `input`, in the order its usage reads, each required field nothing gave as a
  * hole to fill: a missing flag's example, and what a deprecated JSON argument should have been.
  */
-export const typedLine = (cap: string, word: Word, input: Record<string, unknown>): string => {
+export const typedLine = (at: string, word: Word, input: Record<string, unknown>): string => {
   const given = (f: WordField) => input[f.name] !== undefined
   const positional = word.positional.flatMap((name) => {
     const field = word.fields.find((f) => f.name === name)!
@@ -176,7 +176,7 @@ export const typedLine = (cap: string, word: Word, input: Record<string, unknown
       return valueWords(f, input[f.name]).map((value) => `--${f.name} ${value}`)
     })
   const stdin = word.fields.find((f) => f.name === word.stdin)
-  return ['tower x', cap, typedName(word), ...positional, ...flags, ...(stdin && (stdin.required || given(stdin)) ? [STDIN_WORDS] : [])].join(' ')
+  return [at, typedName(word), ...positional, ...flags, ...(stdin && (stdin.required || given(stdin)) ? [STDIN_WORDS] : [])].join(' ')
 }
 
 const optional = (text: string, required: boolean) => (required ? text : `[${text}]`)
@@ -197,9 +197,9 @@ export const usageOf = (word: Word): string => {
 
 const TAKES_WORDS: Record<Takes, string> = { string: 'a string', integer: 'an integer', number: 'a number', boolean: 'true or false', json: 'JSON' }
 
-/** What `tower x <cap> <word> --help` prints: its usage, what it does, and each flag. */
-export const helpLines = (cap: string, word: Word): string[] => [
-  `tower x ${cap} ${usageOf(word)}`,
+/** What `<at> <word> --help` prints, `at` the command the word is typed after (`tower x <cap>`): its usage, what it does, and each flag. */
+export const helpLines = (at: string, word: Word): string[] => [
+  `${at} ${usageOf(word)}`,
   ...(word.description ? [word.description] : []),
   ...word.fields.map((f) => `  --${f.name}  ${TAKES_WORDS[f.takes]}${f.many ? ', repeated' : ''}${f.name === word.stdin ? ', or text on stdin' : ''}${fillsProject(word, f) ? ", your floor's when left out" : f.required ? ', required' : ''}${f.description ? `: ${f.description}` : ''}`),
 ]
@@ -220,8 +220,8 @@ const converted = (field: WordField, text: string): { value: unknown } | undefin
 }
 
 /** The arguments after a word: flags by its fields, what is left its positional fields, nothing filled in. */
-export const parseWord = (cap: string, word: Word, args: string[]): Parsed => {
-  const help = `\`tower x ${cap} ${typedName(word)} --help\` says what it takes`
+export const parseWord = (at: string, word: Word, args: string[]): Parsed => {
+  const help = `\`${at} ${typedName(word)} --help\` says what it takes`
   const bad = (message: string, fix = help): Parsed => ({ t: 'bad', message, fix })
   const input: Record<string, unknown> = {}
   const put = (field: WordField, text: string, typed: string): Parsed | undefined => {
@@ -317,15 +317,15 @@ const JSON_REFUSED = 'tower x takes flags, not a JSON argument'
  */
 export const jsonRefusal = (cap: string, word: Word, body: unknown): { message: string; fix: string } => {
   if (word.kind === 'door' && isRecord(body) && body.value === null && !['string', 'json'].includes(word.fields[0].takes)) return { message: `${JSON_REFUSED}, and a null has no typed form on ${typedName(word)}`, fix: 'a door that needs one should offer a verb' }
-  return { message: JSON_REFUSED, fix: isTypable(word, body) ? `type ${typedLine(cap, word, body)}` : `\`tower x ${cap} ${typedName(word)} --help\` lists its flags` }
+  return { message: JSON_REFUSED, fix: isTypable(word, body) ? `type ${typedLine(`tower x ${cap}`, word, body)}` : `\`tower x ${cap} ${typedName(word)} --help\` lists its flags` }
 }
 
 /** The first required field nothing gave, as what to say and an example, which leaves out the floor a worker's word fills; none when the input is whole. */
-export const missingLine = (cap: string, word: Word, input: Record<string, unknown>): string | undefined => {
+export const missingLine = (at: string, word: Word, input: Record<string, unknown>): string | undefined => {
   const field = word.fields.find((f) => f.required && input[f.name] === undefined)
   if (!field) return undefined
   const { project: _, ...typed } = input
-  const example = typedLine(cap, field.name === 'project' ? { ...word, scope: 'system' } : word, word.scope === 'project' ? typed : input)
+  const example = typedLine(at, field.name === 'project' ? { ...word, scope: 'system' } : word, word.scope === 'project' ? typed : input)
   if (field.name === word.stdin) return `${typedName(word)} needs its ${field.name} on stdin: ${example}`
   return `${typedName(word)} needs ${word.positional.includes(field.name) ? `<${field.name}>` : `--${field.name}`}: ${example}`
 }

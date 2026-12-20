@@ -929,14 +929,14 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
       const { message, fix } = jsonRefusal(cap, word, json.body)
       throw new CliError(message, fix)
     }
-    const parsed = parseWord(cap, word, args)
+    const parsed = parseWord(`tower x ${cap}`, word, args)
     if (parsed.t === 'bad') throw new CliError(parsed.message, parsed.fix)
     if (parsed.t === 'help') {
-      console.log(helpLines(cap, word).join('\n'))
+      console.log(helpLines(`tower x ${cap}`, word).join('\n'))
       return
     }
     const input = (await withCallerFloor(word, await withStdin(word, parsed.input))) as Record<string, unknown>
-    const missing = missingLine(cap, word, input)
+    const missing = missingLine(`tower x ${cap}`, word, input)
     if (missing) throw new CliError(missing)
     await runWord(cap, word, input)
   },
