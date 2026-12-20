@@ -24,7 +24,8 @@ export const wakes = defineResource({
      * from its log, the next board would find the worker due it again.
      */
     const sent = new Map<string, number>()
-    const factsOf = (id: string) => system.session(id)?.facts
+    const sessionOf = (id: string) => system.session(id)
+    const factsOf = (id: string) => sessionOf(id)?.facts
 
     const log = (session: string, through: number) => {
       sent.set(session, through)
@@ -46,7 +47,7 @@ export const wakes = defineResource({
       if (!state) return
       for (const [session, through] of sent) if ((factsOf(session)?.wokeThrough ?? 0) >= through) sent.delete(session)
       for (const card of cards) {
-        const x = wakeableOf(card, factsOf)
+        const x = wakeableOf(card, sessionOf)
         if (!x) continue
         const through = wakeDue({ ...x, outstanding: x.outstanding || sent.has(x.session) }, lastPending(state, x.w))
         if (through !== undefined) log(x.session, through)
