@@ -66,6 +66,7 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .pane + .pane { border-left: 1px solid var(--line); }
   & .head { display: flex; align-items: center; gap: var(--sp-l); min-height: 52px; padding: var(--sp-s) var(--sp-l) var(--sp-s) var(--sp-xl);
     border-bottom: 1px solid var(--line); flex: none; }
+  & .head:empty { display: none; }
   & .head h2 { margin: 0; font: var(--display-weight) var(--fs-xl)/1.2 var(--display); white-space: nowrap; display: flex; align-items: center; gap: var(--sp-s); }
   & .head .about { flex: 1; min-width: 0; color: var(--faint); font-size: var(--fs-m); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .head .about button { color: inherit; }
@@ -84,7 +85,15 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .msg.cont { padding-top: 0; }
   & .msg:hover { background: color-mix(in oklab, var(--hover) 70%, transparent); }
   & .msg.open { background: var(--hover); }
-  & .msg.waits { background: color-mix(in oklab, var(--accent) 12%, var(--panel)); }
+  & .unread-mark { display: inline-block; align-self: center; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: .45; flex: none; }
+  & .gutter { display: flex; justify-content: flex-end; align-items: center; height: 1.5em; padding-right: 4px; }
+  & .msg-acts { position: absolute; top: 1px; right: calc(var(--sp-xl) + 44px); display: flex; align-items: center; gap: 2px;
+    padding: 1px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel);
+    opacity: 0; pointer-events: none; z-index: 1; }
+  & .msg.cont .msg-acts { top: -14px; }
+  & .msg-acts .act { min-height: 22px; padding: 0 var(--sp-s); font-size: var(--fs-s); }
+  & .msg:is(:hover, :focus-within) .msg-acts { opacity: 1; pointer-events: auto; }
+  @media (hover: none) { & .msg-acts { opacity: 1; pointer-events: auto; } }
   & .av { position: relative; width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--panel-2); color: var(--muted);
     display: grid; place-items: center; border: 0; padding: 0; cursor: pointer; }
   & .av .icon { width: 18px; height: 18px; }
@@ -110,9 +119,6 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .replies a { padding: 0 0 0 var(--sp-xs); color: var(--accent); font: 700 var(--fs-m)/1.4 var(--ui); }
   & .replies a:hover { text-decoration: underline; }
   & .replies span { color: var(--faint); }
-  & .waits-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs); margin-top: var(--sp-s); font-size: var(--fs-m); }
-  & .waits-line b { color: var(--accent); margin-right: var(--sp-xs); }
-  & .waits-line .why { color: var(--faint); margin-right: var(--sp-s); }
   & .item { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: var(--sp-m); padding: var(--sp-l) var(--sp-xl); border-bottom: 1px solid var(--line); cursor: pointer; }
   & .item:hover { background: var(--hover); }
   & .item .cover { position: absolute; inset: 0; }
@@ -124,6 +130,7 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .item .acts { display: flex; gap: var(--sp-2xs); margin: var(--sp-s) 0 0 calc(-1 * var(--sp-m)); }
   & .empty { margin: var(--sp-3xl) var(--sp-xl); color: var(--faint); text-align: center; }
   & .failed { margin: var(--sp-l) var(--sp-xl); color: var(--ink); }
+  & .comms.failed .composer { display: none; }
   & .composer { flex: none; display: grid; gap: var(--sp-xs); margin: 0 var(--sp-xl) var(--sp-l); padding: var(--sp-m) var(--sp-l) var(--sp-s);
     border: 1px solid var(--line-strong); border-radius: var(--radius-card); }
   & .composer:focus-within { border-color: var(--accent); }
@@ -215,17 +222,19 @@ const textHtml = (m: MessageView) =>
 const CHECK = ICON.check
 const CLOSE = ICON.close
 
-/** A message as a list draws it, `top` when it starts a run, with what goes under it. */
-const messageHtml = (board: Board, m: MessageView, top: boolean, under = '', cls = '') => `<div class="msg${top ? '' : ' cont'}${cls}" data-row="${m.n}" tabindex="-1">
-  ${top ? avatarHtml(board, m.author) : '<span></span>'}
+/** A message as a list draws it, `top` when it starts a run, with what goes under it, hover actions and a muted unread mark. */
+const messageHtml = (board: Board, m: MessageView, top: boolean, under = '', cls = '', actions = '', unread = false) => {
+  const mark = unread ? '<span class="unread-mark" title="Waiting on you" aria-label="Waiting on you"></span>' : ''
+  const lead = top ? avatarHtml(board, m.author) : unread ? `<span class="gutter">${mark}</span>` : '<span></span>'
+  const acts = actions ? `<div class="msg-acts">${actions}</div>` : ''
+  return `<div class="msg${top ? '' : ' cont'}${cls}" data-row="${m.n}" tabindex="-1">
+  ${lead}
   <div>
-    ${top ? `<div class="meta">${authorHtml(m.author)}<span class="when">${esc(clockOf(m))}</span><span class="num">m${m.n}</span></div>` : ''}
+    ${top ? `<div class="meta">${authorHtml(m.author)}<span class="when">${esc(clockOf(m))}</span>${mark}<span class="num">m${m.n}</span></div>` : ''}
     <div class="text md">${textHtml(m)}</div>
     ${reactsHtml(m)}${under}
-  </div></div>`
-
-const waitsHtml = (ids: number[], reasons: string[], reply: string) =>
-  `<div class="waits-line"><b>Waits on you</b><span class="why">${esc(reasonWords(reasons))}</span><a class="act" ${reply}>Reply</a><button class="act" data-clear="${ids.join(',')}">${CHECK}Clear</button></div>`
+  </div>${acts}</div>`
+}
 
 const rowHtml = (board: Board, read: Read, row: Row, now: number, link: Link) => {
   const { root } = row
@@ -235,11 +244,11 @@ const rowHtml = (board: Board, read: Read, row: Row, now: number, link: Link) =>
     ? `<div class="replies">${repliers.slice(0, 3).map((p) => avatarHtml(board, p, true)).join('')}<a ${link(root.n)}>${row.replies.length} ${row.replies.length === 1 ? 'reply' : 'replies'}</a><span>last ${esc(clockOf(last!))}</span></div>`
     : ''
   const { ack } = replyOf(row, new Set(read.pending.keys()))
-  const reasons = ack.length ? read.pending.get(ack.at(-1)!)! : undefined
-  const waits = reasons ? waitsHtml(ack, reasons, link(root.n)) : ''
+  const clear = ack.length ? `<button class="act" data-clear="${ack.join(',')}">${CHECK}Clear</button>` : ''
+  const acts = `<a class="act" ${link(root.n)}>Reply</a>${clear}`
   const day = row.day ? `<div class="day"><span>${esc(dayLabel(row.day, now))}</span></div>` : ''
-  const cls = `${reasons ? ' waits' : ''}${read.open?.root.n === root.n ? ' open' : ''}`
-  return day + messageHtml(board, root, !row.cont, replies + waits, cls)
+  const cls = read.open?.root.n === root.n ? ' open' : ''
+  return day + messageHtml(board, root, !row.cont, replies, cls, acts, ack.length > 0)
 }
 
 const followHtml = (on: string, following: boolean) =>
@@ -265,6 +274,13 @@ const homeHeadHtml = (board: Board, place: Place, read: Read) => {
 const listHtml = (board: Board, read: Read, now: number, link: Link) =>
   read.rows.length ? read.rows.map((r) => rowHtml(board, read, r, now, link)).join('') : '<p class="empty">Nothing written here yet: write the first message below.</p>'
 
+const waitingHeadHtml = (read: Read) => {
+  const clear = read.waiting.length
+    ? `<button class="act" data-clear="${read.waiting.map(({ m }) => m.n).join(',')}" title="Clear every message listed here">${CHECK}Clear all</button>`
+    : ''
+  return `<h2>${esc(read.title)}</h2><span class="about">${esc(read.about ?? '')}</span>${clear}`
+}
+
 const waitingHtml = (board: Board, read: Read, link: Link) =>
   read.waiting.length
     ? read.waiting
@@ -288,9 +304,13 @@ const threadHeadHtml = (read: Read, place: Place, to: To) => {
 
 const threadHtml = (board: Board, read: Read) => {
   const { root, replies } = read.open!
-  const waits = (m: MessageView) => (read.pending.has(m.n) ? ' waits' : '')
+  const one = (m: MessageView, top: boolean) => {
+    const waiting = read.pending.has(m.n)
+    const acts = waiting ? `<button class="act" data-clear="${m.n}">${CHECK}Clear</button>` : ''
+    return messageHtml(board, m, top, '', '', acts, waiting)
+  }
   const count = replies.length ? `<div class="day"><span>${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}</span></div>` : ''
-  return messageHtml(board, root, true, '', waits(root)) + count + replies.map((m, i) => messageHtml(board, m, i === 0 || replies[i - 1].author.w !== m.author.w, '', waits(m))).join('')
+  return one(root, true) + count + replies.map((m, i) => one(m, i === 0 || replies[i - 1].author.w !== m.author.w)).join('')
 }
 
 const composerHtml = (kind: 'home' | 'thread', placeholder: string) => `<form class="composer" data-composer="${kind}">
@@ -315,7 +335,13 @@ const readPlace = async (tower: Tower, place: Place): Promise<Read> => {
     const waiting = pending.messages.map((m) => ({ m, reasons: m.reasons, where: m.home === `inbox:${USER}` ? 'Direct message' : named(pending.names, m.home) }))
     return { ...base, title: 'Waiting on you', about: 'What reached you and still waits: a reply clears it, and so does Clear.', rows: [], latest: 0, waiting }
   }
-  const history = await tower.get(`messaging/history?home=${q(place.home)}&limit=${PAGE}` as 'messaging/history')
+  const history = await tower.get(`messaging/history?home=${q(place.home)}&limit=${PAGE}` as 'messaging/history').catch((err: Error & { code?: string }) => {
+    if (err.code === 'not_found' && place.home.startsWith('channel:'))
+      throw Object.assign(new Error(`This channel doesn't exist (${place.home}). Pick one from the sidebar or start a new one.`), { plain: true })
+    if (err.code === 'not_found' && place.home.startsWith('#'))
+      throw Object.assign(new Error(`Channel ${place.home} doesn't exist. Pick one from the sidebar or start a new one.`), { plain: true })
+    throw err
+  })
   const rows = rowsOf(threadsOf(history.messages))
   const latest = latestOf(history.messages)
   if (isDirect(place.home)) return { ...base, title: history.with?.name ?? place.home.slice(1), with: history.with, rows, latest, waiting: [] }
@@ -346,13 +372,18 @@ export const mount: Mount = async (host, ctx) => {
   const draw = () => {
     const now = kit.now?.() ?? Date.now()
     const stick = [list, tlist].map((el) => !!el && (!placed || atBottom(el)))
+    $('.comms')!.classList.toggle('failed', shown.t === 'failed')
     if (shown.t !== 'read') {
       morph($('[data-head]')!, '')
       morph(list, shown.t === 'failed' ? `<p class="failed">${esc(shown.message)}</p>` : '')
+      if (tlist) {
+        morph($('[data-thead]')!, '')
+        morph(tlist, '')
+      }
       return
     }
     const { read } = shown
-    morph($('[data-head]')!, feed ? `<h2>${esc(read.title)}</h2><span class="about">${esc(read.about ?? '')}</span>` : homeHeadHtml(board, place, read))
+    morph($('[data-head]')!, feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read))
     morph(list, feed ? waitingHtml(board, read, link) : listHtml(board, read, now, link))
     const box = host.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')
     if (box) box.placeholder = box.ariaLabel = `Message ${read.title}`
@@ -374,7 +405,7 @@ export const mount: Mount = async (host, ctx) => {
   const reread = (): Promise<void> => {
     if (reading) return ((again = true), reading)
     reading = readPlace(tower, place)
-      .then((read) => void (shown = { t: 'read', read }), (err: Error) => void (shown = { t: 'failed', message: `Messages couldn't be read: ${err.message}` }))
+      .then((read) => void (shown = { t: 'read', read }), (err: Error & { plain?: boolean }) => void (shown = { t: 'failed', message: err.plain ? err.message : `Messages couldn't be read: ${err.message}` }))
       .then(() => {
         reading = undefined
         draw()
