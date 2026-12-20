@@ -389,6 +389,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `markdownCss` | `/lib/markdown.js` | `markdownHtml` drawn inside an element of class `md`, at any width; reads the design's tokens from `/design.css`. |
 | `markdownHtml` | `/lib/markdown.js` | Words nobody vetted as html safe in any element: raw HTML escaped, links `safeHref` opening a tab of their own, remote images as links to them. |
 | `markdownKept` | `/lib/markdown.js` | A text as `markdownHtml` draws it, a pure function of the text, kept for the texts this page drew most lately. |
+| `markdownMentions` | `/lib/markdown.js` | A message's words as `markdownHtml` draws them, each mention as `mention` draws it: an `@` starting a word outside code and naming a callsign, `user` or a worker key, which messaging reads as an address. |
 | `markdownSection` | `/lib/settings.js` | How the brief draws prompts and answers, as a section of the popover (`markdownBody`). |
 | `marksOf` | `/lib/layout.js` | The marks extensions put on the lines the worker of `card` changed, in fold order. |
 | `marksToggled` | `/lib/changes.js` | A repo's marks with `f`'s flipped, keeping only files still changed: what to store under its `viewedKey`. |

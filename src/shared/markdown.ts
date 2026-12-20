@@ -6,14 +6,17 @@
  *
  *   data-copy-code    copy the fence's code as written (`fenceText`)
  *
+ * `markdownMentions` draws a message's words the same way, each mention as its caller says (`mentions.ts`).
+ *
  * `documentHtml` is for a file a worker showed or a shelf keeps: raw HTML stays, its own links and scripts included,
  * so its html belongs in a frame without scripts; only its markdown links obey `safeHref`. `sectionsOf` splits a
  * document into its sections and `sectionsHtml` draws each one, both from one split, so every renderer splits a
  * document the same way.
  */
-import { Marked, Renderer, type Token, type Tokens, type TokensList } from 'marked'
+import { Marked, Renderer, type MarkedExtension, type Token, type Tokens, type TokensList } from 'marked'
 import { esc } from './format.ts'
 import { fenceLang, highlightCss, highlightLines } from './highlight.ts'
+import { mentionExtension, type MentionToken } from './mentions.ts'
 import { sourceMark, type SourceLines } from './source-lines.ts'
 
 /** Where a relative URL is resolved for checking: a path of the tower's, whatever origin the tower answers at. */
@@ -56,7 +59,7 @@ function tableHtml(this: Renderer, token: Tokens.Table) {
   return `<div class="table-scroll">${tables.table.call(this, token)}</div>\n`
 }
 
-const words = new Marked({
+const wordsOptions: MarkedExtension = {
   breaks: true,
   renderer: {
     table: tableHtml,
@@ -69,6 +72,15 @@ const words = new Marked({
       return towerImage(token.href) ? imageHtml(token) : linkHtml(token, esc(token.text || token.href), AWAY)
     },
   },
+}
+
+const words = new Marked(wordsOptions)
+
+/** A mention as `markdownMentions` draws it: the html its caller chose, set on the token before it is drawn. */
+type DrawnMention = MentionToken & { html: string }
+
+const messages = new Marked(wordsOptions, {
+  extensions: [{ ...mentionExtension, renderer: (token) => (token as DrawnMention).html }],
 })
 
 const documents = new Marked({
@@ -83,6 +95,19 @@ const documents = new Marked({
 
 /** Words nobody vetted as html safe in any element: raw HTML escaped, links `safeHref` opening a tab of their own, remote images as links to them. */
 export const markdownHtml = (text: string) => words.parse(text, { async: false })
+
+/**
+ * A message's words as `markdownHtml` draws them, each mention as `mention` draws it: an `@` starting a word outside
+ * code and naming a callsign, `user` or a worker key, which messaging reads as an address. `mention` gets the word named
+ * (`HERMES-43` for `@HERMES-43`) and the mention as written (`raw`), and the html it returns is put in as it is. @since 2.117
+ */
+export const markdownMentions = (text: string, mention: (word: string, raw: string) => string): string => {
+  const tokens = messages.lexer(text)
+  messages.walkTokens(tokens, (token) => {
+    if (token.type === 'mention') (token as DrawnMention).html = mention((token as MentionToken).word, token.raw)
+  })
+  return messages.parser(tokens)
+}
 
 /** How many texts' markdown a page keeps drawn: a brief at work is drawn on every event, its words mostly the same. */
 const MARKDOWN_KEPT = 500

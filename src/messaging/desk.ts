@@ -11,6 +11,7 @@ import { apiError, type ApiError, type RouteInput } from '../shared/api.ts'
 import { holdersOf, workerKeyOf } from '../shared/crews.ts'
 import type { Caller } from '../shared/extensions.ts'
 import { launchOf } from '../shared/launch.ts'
+import { mentionsIn } from '../shared/mentions.ts'
 import { userName, type Config, type SystemPaths } from '../shared/model.ts'
 import { realPath } from '../shared/real-path.ts'
 import { projectDirs, repoName } from '../shared/repos.ts'
@@ -290,15 +291,23 @@ export const messagingDesk = (deps: DeskDeps) => {
     return { fact: result.fact, state: w.state(), ...(then && { then: then.fact }) }
   }
 
-  const addressed = (words: string[] | undefined): Answer<string[] | undefined> => {
-    if (!words) return undefined
-    const ws: string[] = []
-    for (const word of words) {
+  /**
+   * The workers a message addresses: those `to` names and those its text mentions (`mentionsIn`), each once, or
+   * `undefined` for none. A mention resolves as `to` does; one that names no worker, or several, refuses the send.
+   */
+  const addressed = (to: string[] | undefined, text: string): Answer<string[] | undefined> => {
+    const ws = new Set<string>()
+    for (const word of to ?? []) {
       const w = workerNamed(word)
       if (isError(w)) return w
-      ws.push(w)
+      ws.add(w)
     }
-    return ws
+    for (const word of mentionsIn(text)) {
+      const w = workerNamed(word)
+      if (isError(w)) return apiError(w.code, `Your text mentions @${word}, and a mention addresses the worker it names. ${w.message}. To write it as text without reaching anyone, put it in backticks: \`@${word}\``)
+      ws.add(w)
+    }
+    return ws.size ? [...ws] : undefined
   }
 
   const messageAnswer = (got: Answer<{ fact: Fact; state: State; then?: Fact }>) => {
@@ -326,7 +335,7 @@ export const messagingDesk = (deps: DeskDeps) => {
           (state, a) => {
             const at = homeNamed(state, home)
             if (isError(at)) return at
-            const ws = addressed(to)
+            const ws = addressed(to, carried.text)
             if (isError(ws)) return ws
             const file = at.startsWith('doc:') && (home.startsWith('/') || home.startsWith('~')) ? home : undefined
             const post: Draft<PostFact> = { t: 'post', ...a, home: at, ...carried, ...(ws && { to: ws }), ...(file && { file }), ...viaOf(caller) }
@@ -340,7 +349,7 @@ export const messagingDesk = (deps: DeskDeps) => {
         await written(
           caller,
           (_, a) => {
-            const ws = addressed(to)
+            const ws = addressed(to, carried.text)
             return isError(ws) ? ws : { t: 'reply', ...a, re, ...carried, ...(ws && { to: ws }), ...viaOf(caller) }
           },
           (fact, state) => (fact.t === 'reply' ? authorFollow(state, fact) : undefined),

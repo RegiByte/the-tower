@@ -50,6 +50,8 @@ Claude Code carries messages between sessions on this machine; the tower only sa
 
 A worker marked "not reachable" has no running runtime: tell the user, who can resume it. A worker on a runtime with no SendMessage (opencode, Codex) has no **message as** name: `tower m send @CALLSIGN <text>` mails it, as it does a worker on any runtime, and `tower agents` names the `tower submit` that types a prompt to it. Don't message yourself.
 
+In a `tower m` message, a mention in the text (`@CALLSIGN`, `@user`) reaches that worker as `--to` does, in a channel post or a thread reply alike. To name a worker without reaching it, write its callsign without the `@`, or in backticks.
+
 ## Reviews
 
 Every checkout has one **review thread**: your worktree (by name, across every repo of the floor), or `main` for the main checkouts. The user, the checkout's workers and reviewers append notes about work that hasn't landed. They come from the bundled `reviews` extension, whose `reviews:threads` skill says how to get yourself reviewed and answer notes, and whose `reviews:review` skill says how to review a worker. `tower x reviews` lists its words. The user signs notes with the name your system prompt gives them, or `user`; workers sign with callsigns.

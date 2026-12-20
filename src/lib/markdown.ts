@@ -6,6 +6,7 @@ export {
   markdownCss,
   markdownHtml,
   markdownKept,
+  markdownMentions,
   /** @provisional */ relativeHref,
   /** @provisional */ sectionLabels,
   /** @provisional */ sectionsHtml,

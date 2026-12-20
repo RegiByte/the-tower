@@ -1,7 +1,7 @@
 import { type Board, cardSubject, workerKeyOf } from '/lib/board.js'
 import { lampOf, statusWord } from '/lib/cards.js'
 import { clientOf } from '/lib/client.js'
-import { markdownCss, markdownKept } from '/lib/markdown.js'
+import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
 import { morph } from '/lib/morph.js'
 import { type Mount, type ViewCtx, ICON, componentsLayer, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
@@ -18,6 +18,7 @@ import {
   dayLabel,
   cardOf,
   followable,
+  mentionedIn,
   homeOf,
   isDirect,
   latestOf,
@@ -93,6 +94,9 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .meta { display: flex; align-items: baseline; gap: var(--sp-m); line-height: 1.3; min-width: 0; }
   & .who { padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--fs-l)/1.3 var(--ui); cursor: pointer; }
   & .who:hover { text-decoration: underline; }
+  & .mention { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; }
+  & button.mention { cursor: pointer; }
+  & button.mention:hover { text-decoration: underline; }
   & .when { color: var(--faint); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
   & .num { margin-left: auto; color: var(--faint); font: var(--fs-xs)/1 var(--mono); opacity: 0; }
   & .msg:hover .num, & .msg.open .num { opacity: 1; }
@@ -113,7 +117,7 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .item:hover { background: var(--hover); }
   & .item .cover { position: absolute; inset: 0; }
   & .item .cover:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  & .item :is(.av, .who, .acts) { position: relative; }
+  & .item :is(.av, .who, .acts, .mention) { position: relative; }
   & .item[aria-current] { background: var(--panel-2); }
   & .item .text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); }
   & .item .where { margin-top: var(--sp-xs); color: var(--faint); font-size: var(--fs-s); }
@@ -195,6 +199,19 @@ const reactsHtml = (m: MessageView) =>
         .join('')}</div>`
     : ''
 
+/** A mention that addressed a worker opens it; one of the user or an extension is only named. */
+const mentionHtml = (p: Party) =>
+  p.w === USER || p.w.startsWith('x:') ? `<span class="mention">@${esc(p.name)}</span>` : `<button class="mention" data-worker="${esc(p.w)}">@${esc(p.name)}</button>`
+
+/** A message's words, each mention that addressed someone drawn as a mention; an `@` that addressed nobody stays as written. */
+const textHtml = (m: MessageView) =>
+  m.addressed?.length && m.text.includes('@')
+    ? markdownMentions(m.text, (word, raw) => {
+        const p = mentionedIn(m, word)
+        return p ? mentionHtml(p) : esc(raw)
+      })
+    : markdownKept(m.text)
+
 const CHECK = ICON.check
 const CLOSE = ICON.close
 
@@ -203,7 +220,7 @@ const messageHtml = (board: Board, m: MessageView, top: boolean, under = '', cls
   ${top ? avatarHtml(board, m.author) : '<span></span>'}
   <div>
     ${top ? `<div class="meta">${authorHtml(m.author)}<span class="when">${esc(clockOf(m))}</span><span class="num">m${m.n}</span></div>` : ''}
-    <div class="text md">${markdownKept(m.text)}</div>
+    <div class="text md">${textHtml(m)}</div>
     ${reactsHtml(m)}${under}
   </div></div>`
 
@@ -256,7 +273,7 @@ const waitingHtml = (board: Board, read: Read, link: Link) =>
     <a class="cover" ${link(m.root)} aria-label="${esc(`Open the thread of m${m.n}`)}"></a>
     ${avatarHtml(board, m.author)}
     <div><div class="meta">${authorHtml(m.author)}<span class="when">${esc(clockOf(m))}</span></div>
-    <div class="text md">${markdownKept(m.text)}</div>
+    <div class="text md">${textHtml(m)}</div>
     <div class="where">${esc(where)} · ${esc(reasonWords(reasons))}</div>
     <div class="acts"><a class="act" ${link(m.root)}>Reply</a><button class="act" data-clear="${m.n}">${CHECK}Clear</button></div></div></div>`,
         )

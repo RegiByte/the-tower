@@ -31,6 +31,9 @@
     "hub/src/messaging/desk.ts#messagingDesk",
     "hub/src/messaging/desk.ts#isSettled",
     "hub/src/messaging/desk.ts#authorFollow",
+    "hub/src/shared/mentions.ts#mentionsIn",
+    "hub/src/shared/markdown.ts#markdownMentions",
+    "hub/extensions/comms/client/model.ts#mentionedIn",
     "hub/src/messaging/fold.ts#pairOf",
     "hub/src/messaging/reads.ts#MessagingReads",
     "hub/src/messaging/words.ts#MESSAGING_WORDS",
@@ -181,6 +184,18 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   showed that costs a retry and a copied key when only one worker ever held the callsign, and that it refused
   even reading the history with a worker gone home; the user amended the rule on 2026-12-20. The send's answer
   still says a worker is off duty before anyone relies on it.
+- *Mentions.* A mention in a message's text is an address, the same as `to`: an `@` at the start of a word, outside
+  code, naming a callsign, `user` or a worker key ([`mentionsIn`](ref:hub/src/shared/mentions.ts#mentionsIn), read
+  by markdown's own lexer, so a code span or a fence names a worker without addressing it). The desk resolves each
+  one as it resolves `to`, when the message is sent, and writes the keys into the message's `to`, merged with those
+  named there ([`messagingDesk`](ref:hub/src/messaging/desk.ts#messagingDesk)). One that names no worker, or several,
+  refuses the send, saying to put it in backticks to write it as text. Resolving at the send is forced, not chosen:
+  the fold reads the log alone and never the board, so it can't turn a callsign into a worker, and a callsign comes
+  back to a new worker once its holder is off duty, so a mention resolved when read would follow the name to today's
+  holder. It also means a message written before mentions were addresses reaches no one new. Messages draws a
+  mention that addressed someone as one, through
+  [`markdownMentions`](ref:hub/src/shared/markdown.ts#markdownMentions) and
+  [`mentionedIn`](ref:hub/extensions/comms/client/model.ts#mentionedIn), and an `@` that addressed nobody as written.
 - *`tower m`.* Its words are data ([`MESSAGING_WORDS`](ref:hub/src/messaging/words.ts#MESSAGING_WORDS)) parsed by the
   CLI's word machinery ([[cli-words]]), each one call ([`requestOf`](ref:hub/src/messaging/words.ts#requestOf)), its
   reply printed with times in the machine's zone and how long ago. `reply` acks the message it answers when it is

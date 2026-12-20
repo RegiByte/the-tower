@@ -13,6 +13,7 @@ import { endingsOf } from '../src/messaging/retire.ts'
 import { openWriter } from '../src/messaging/writer.ts'
 import { authorFollow, isSettled } from '../src/messaging/desk.ts'
 import { absolutePath, documentHome, type Checkout } from '../src/messaging/documents.ts'
+import { mentionsIn } from '../src/shared/mentions.ts'
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures', 'messaging')
 const S = '20261221-080102-a1b2'
@@ -247,4 +248,14 @@ test('documentHome matches checkouts on real paths, keeps linked files in their 
       'path:/Users/u/outside-link.md',
     ],
   )
+})
+
+test('a mention is an @ at the start of a word naming a callsign, the user or a worker key, outside code', () => {
+  assert.deepEqual(mentionsIn('Hello @HERMES-43 are you there?'), ['HERMES-43'])
+  assert.deepEqual(mentionsIn('cc @user, @hermes-43. And **@ODIN-07** (@TYR-12) @20261220-225439-860a'), ['user', 'hermes-43', 'ODIN-07', 'TYR-12', '20261220-225439-860a'])
+  assert.deepEqual(mentionsIn('@ODIN-07 then @ODIN-07 again'), ['ODIN-07'], 'each word once')
+  assert.deepEqual(mentionsIn("@ODIN-07's turn, @ODIN-07-x"), ['ODIN-07'], 'a word that runs on past the number is none')
+  assert.deepEqual(mentionsIn('a@b.com, foo@HERMES-43, ./@ODIN-07, path/@ODIN-07'), [], 'inside a word or a path is none')
+  assert.deepEqual(mentionsIn('@types/node and @HERMES name no worker'), [])
+  assert.deepEqual(mentionsIn('`@HERMES-43` and\n```\n@ODIN-07\n```'), [], 'code names a worker without addressing it')
 })

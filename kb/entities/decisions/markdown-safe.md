@@ -11,6 +11,7 @@
     "hub/src/shared/markdown.ts",
     "hub/src/shared/markdown.ts#markdownHtml",
     "hub/src/shared/markdown.ts#markdownKept",
+    "hub/src/shared/markdown.ts#markdownMentions",
     "hub/src/shared/markdown.ts#documentHtml",
     "hub/src/shared/markdown.ts#safeHref",
     "hub/src/shared/markdown.ts#imagePath",
@@ -61,7 +62,9 @@ would reach for a markdown library's `parse` and draw it inline.
   Markdown syntax emits only a fixed set of tags, so with raw HTML escaped and URLs allowlisted the output is safe by
   construction, in any element. [`markdownKept`](ref:hub/src/shared/markdown.ts#markdownKept) is the
   same function remembered for the texts the page drew most lately: a brief at work is drawn on every event, its
-  words mostly the same, and the page's Brief and Tower 3D's logbook draw through it.
+  words mostly the same, and the page's Brief and Tower 3D's logbook draw through it. [`markdownMentions`](ref:hub/src/shared/markdown.ts#markdownMentions)
+  draws a message's words the same way, each mention as its caller's html: the caller escapes what it puts in, as
+  Messages does with the names it draws.
 - [`documentHtml`](ref:hub/src/shared/markdown.ts#documentHtml), for a file a worker showed or a shelf keeps: raw HTML
   stays (the user's documents may use it), relative images are read beside the file
   ([`imagePath`](ref:hub/src/shared/markdown.ts#imagePath)), and markdown links obey

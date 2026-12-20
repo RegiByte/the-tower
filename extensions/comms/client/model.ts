@@ -108,6 +108,10 @@ export const clockOf = (m: MessageView) => new Date(atOf(m)).toLocaleTimeString(
  * The other side of a direct message to or from the user: its author, or the worker it was sent to when the user
  * wrote it.
  */
+/** The addressee a mention in a message's text names (`HERMES-43`, `user` or a worker key), as the message's read names it now. */
+export const mentionedIn = (m: MessageView, word: string): Party | undefined =>
+  m.addressed?.find((p) => p.w === word || p.name.toUpperCase() === word.toUpperCase())
+
 export const otherOf = (m: MessageView): Party | undefined => (m.author.w === USER ? m.addressed?.find((p) => p.w !== USER) : m.author)
 
 /**
