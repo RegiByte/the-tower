@@ -124,3 +124,15 @@ export const reasonWords = (reasons: readonly string[]): string => {
   )
   return [...new Set(words)].join(', ')
 }
+
+/**
+ * The place a message's thread belongs to, as Messages names places: its home, except a direct message's, which lives
+ * in an inbox (`inbox:user`, or `inbox:<worker key>` where the user was reached in a worker's) and belongs to the
+ * direct messages with the worker on the other side, `@<worker key>`.
+ */
+export const homeOf = (m: MessageView): string => {
+  if (!m.home.startsWith('inbox:')) return m.home
+  const owner = m.home.slice('inbox:'.length)
+  const other = owner === USER ? otherOf(m)?.w : owner
+  return other ? `@${other}` : m.home
+}

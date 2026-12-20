@@ -1,6 +1,6 @@
 import { type Board, type Card, cardsOf, cardSubject, workerKeyOf } from '/lib/board.js'
 import { lampOf, statusWord } from '/lib/cards.js'
-import { markdownCss, markdownHtml } from '/lib/markdown.js'
+import { markdownCss, markdownKept } from '/lib/markdown.js'
 import { morph } from '/lib/morph.js'
 import { type Mount, type ViewCtx, ICON, componentsLayer, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
@@ -16,6 +16,7 @@ import {
   clockOf,
   dayLabel,
   followable,
+  homeOf,
   isDirect,
   placeOf,
   reasonWords,
@@ -134,6 +135,21 @@ type Read = {
   open?: Thread & { where: string }
 }
 
+/** The workers a read shows, by key: whose lamps and names the board can change. */
+const shownWorkers = (read: Read): string[] => {
+  const messages = [...read.rows.flatMap((r) => [r.root, ...r.replies]), ...(read.open ? [read.open.root, ...read.open.replies] : []), ...read.waiting.map((w) => w.m)]
+  return [...new Set([...messages.map((m) => m.author.w), ...(read.with ? [read.with.w] : [])])]
+}
+
+/** What the board says of the workers a read shows: a draw needs redoing only when it changes. */
+const lampsOf = (board: Board, read: Read): string =>
+  shownWorkers(read)
+    .map((w) => {
+      const card = cardOf(board, w)
+      return card ? `${w}:${lampOf(card)}:${statusWord(card)}:${card.callsign}` : w
+    })
+    .join('|')
+
 /** A link's attributes to a thread of the place, by its root's number: its href, and the place it goes to. */
 type Link = (root: number) => string
 
@@ -175,12 +191,12 @@ const messageHtml = (board: Board, m: MessageView, top: boolean, under = '', cls
   ${top ? avatarHtml(board, m.author) : '<span></span>'}
   <div>
     ${top ? `<div class="meta">${authorHtml(m.author)}<span class="when">${esc(clockOf(m))}</span><span class="num">m${m.n}</span></div>` : ''}
-    <div class="text md">${markdownHtml(m.text)}</div>
+    <div class="text md">${markdownKept(m.text)}</div>
     ${reactsHtml(m)}${under}
   </div></div>`
 
-const waitsHtml = (m: MessageView, reasons: string[], reply: string) =>
-  `<div class="waits-line"><b>Waits on you</b><span class="why">${esc(reasonWords(reasons))}</span><a class="act" ${reply}>Reply</a><button class="act" data-clear="${m.n}">${CHECK}Clear</button></div>`
+const waitsHtml = (ids: number[], reasons: string[], reply: string) =>
+  `<div class="waits-line"><b>Waits on you</b><span class="why">${esc(reasonWords(reasons))}</span><a class="act" ${reply}>Reply</a><button class="act" data-clear="${ids.join(',')}">${CHECK}Clear</button></div>`
 
 const rowHtml = (board: Board, read: Read, row: Row, now: number, link: Link) => {
   const { root } = row
@@ -189,8 +205,9 @@ const rowHtml = (board: Board, read: Read, row: Row, now: number, link: Link) =>
   const replies = row.replies.length
     ? `<div class="replies">${repliers.slice(0, 3).map((p) => avatarHtml(board, p, true)).join('')}<a ${link(root.n)}>${row.replies.length} ${row.replies.length === 1 ? 'reply' : 'replies'}</a><span>last ${esc(clockOf(last!))}</span></div>`
     : ''
-  const reasons = read.pending.get(root.n)
-  const waits = reasons ? waitsHtml(root, reasons, link(root.n)) : ''
+  const { ack } = replyOf(row, new Set(read.pending.keys()))
+  const reasons = ack.length ? read.pending.get(ack.at(-1)!)! : undefined
+  const waits = reasons ? waitsHtml(ack, reasons, link(root.n)) : ''
   const day = row.day ? `<div class="day"><span>${esc(dayLabel(row.day, now))}</span></div>` : ''
   const cls = `${reasons ? ' waits' : ''}${read.open?.root.n === root.n ? ' open' : ''}`
   return day + messageHtml(board, root, !row.cont, replies + waits, cls)
@@ -217,7 +234,7 @@ const waitingHtml = (board: Board, read: Read, link: Link) =>
     <a class="cover" ${link(m.root)} aria-label="${esc(`Open the thread of m${m.n}`)}"></a>
     ${avatarHtml(board, m.author)}
     <div><div class="meta">${authorHtml(m.author)}<span class="when">${esc(clockOf(m))}</span></div>
-    <div class="text md">${markdownHtml(m.text)}</div>
+    <div class="text md">${markdownKept(m.text)}</div>
     <div class="where">${esc(where)} · ${esc(reasonWords(reasons))}</div>
     <div class="acts"><a class="act" ${link(m.root)}>Reply</a><button class="act" data-clear="${m.n}">${CHECK}Clear</button></div></div></div>`,
         )
@@ -227,7 +244,7 @@ const waitingHtml = (board: Board, read: Read, link: Link) =>
 const threadHeadHtml = (read: Read, place: Place, to: To) => {
   const open = read.open!
   const on = `thread:${open.root.n}`
-  return `<h2>Thread</h2><span class="about"><a class="act" ${to({ home: open.root.home, open: open.root.n })}>${esc(open.where)}</a></span>${followable(open.root.home) ? followHtml(on, read.follows.has(on)) : ''}<a class="act" ${to({ home: place.home })} aria-label="Close the thread" title="Close the thread">${CLOSE}</a>`
+  return `<h2>Thread</h2><span class="about"><a class="act" ${to({ home: homeOf(open.root), open: open.root.n })}>${esc(open.where)}</a></span>${followable(open.root.home) ? followHtml(on, read.follows.has(on)) : ''}<a class="act" ${to({ home: place.home })} aria-label="Close the thread" title="Close the thread">${CLOSE}</a>`
 }
 
 const threadHtml = (board: Board, read: Read) => {
@@ -390,7 +407,7 @@ export const mount: Mount = async (host, ctx) => {
       if (!kit.href) kit.go(locationOf(goes))
       return
     }
-    if (d.clear) return void call('messaging/ack', { ids: [Number(d.clear)] }).catch(failed)
+    if (d.clear) return void call('messaging/ack', { ids: d.clear.split(',').map(Number) }).catch(failed)
     if (d.react && shown.t === 'read') {
       const m = Number(d.react)
       const mine = at.classList.contains('mine')
@@ -410,8 +427,9 @@ export const mount: Mount = async (host, ctx) => {
 
   return {
     update(next) {
+      const before = shown.t === 'read' ? lampsOf(board, shown.read) : undefined
       board = next
-      if (shown.t === 'read') draw()
+      if (shown.t === 'read' && lampsOf(board, shown.read) !== before) draw()
     },
     close() {
       clearTimeout(settle)
