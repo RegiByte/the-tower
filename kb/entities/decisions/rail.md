@@ -58,6 +58,9 @@ warm, and links between a thread and a worker that are one `display` away, with 
 - *Any renderer.* `<tower-rail>` draws itself from `window.tower`. In the host each entry is a link to its kept place
   or home, so Back is the browser's, and pressing the open entry fires `reselect`: the page shows or hides its sidebar.
   In another renderer each link opens the host there (The Week carries it with one tag). Framed, it draws nothing.
+- *Marks are icons, never initials.* Floors is the tower; a surface its view's `words.icon`; a renderer the `icon` its
+  `renderer.json` names (since 2.115: a core icon, or an SVG below its root, as The Week's and Tower 3D's); without
+  one, a plain page.
 
 **Alternatives considered.**
 - *A shell above renderers (the dock in core).* Two navigation columns beside the page's own sidebar, a reload on

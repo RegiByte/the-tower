@@ -63,23 +63,19 @@ declare global {
   }
 }
 
-/** A renderer's mark: the initials of its title's words, "The" left out ("Tower 3D" is T3). */
-const initials = (title: string) =>
-  title
-    .split(/\s+/)
-    .filter((w) => w && w.toLowerCase() !== 'the')
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join('')
+/** A glyph as an icon's name or an SVG's address, drawn as `glyphHtml` draws a view's. */
+const glyphOf = (icon: string, svgAt: (path: string) => string) =>
+  glyphHtml(icon.endsWith('.svg') ? { t: 'svg', href: svgAt(icon) } : { t: 'core', name: icon as keyof typeof ICON })
 
-/** An entry's mark: Floors the tower, a surface its view's icon or its initials, a renderer its initials. */
+/** An entry's mark: Floors the tower; a surface its view's icon; a renderer the icon its `renderer.json` names, served below its root; else a plain page. */
 const markHtml = (e: RailEntry) => {
   if (e.t === 'floors') return ICON.tower
   if (e.t === 'surface') {
     const glyph = viewGlyphOf(e.view)
-    if (glyph) return glyphHtml(glyph)
+    return glyph ? glyphHtml(glyph) : ICON.page
   }
-  return `<span class="rail-initials">${esc(initials(e.label))}</span>`
+  const { name, icon } = e.renderer
+  return icon ? glyphOf(icon, (path) => `/r/${encodeURIComponent(name)}/${path}`) : ICON.page
 }
 
 /** The viewer's layout of a renderer, as `tower.store` keeps it. */
