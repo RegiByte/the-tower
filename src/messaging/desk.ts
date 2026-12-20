@@ -20,7 +20,7 @@ import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, pl
 import { factsAfter, lineAt, LogBroken } from './log.ts'
 import type { MessageView, MessagingMsg, Names, Party } from './reads.ts'
 import { endingsOf, endsDue, retireOf } from './retire.ts'
-import { deferred, noticeOf } from './wakes.ts'
+import { lastPending, noticeOf, wakeableOf } from './wakes.ts'
 import { openWriter, type Writer } from './writer.ts'
 
 /** How long a worker's call waits for its session to settle before it is refused as `unsettled`. */
@@ -476,9 +476,11 @@ export const messagingDesk = (deps: DeskDeps) => {
       if (caller.t !== 'worker' || !caller.id) return apiError('refused', 'A notice is for a worker\'s session: call as one, with its `tower-session` header')
       const s = deps.session(caller.id)
       if (!s) return apiError('not_found', `No session "${caller.id}"`)
-      const notice = noticeOf(s.facts)
       const card = cards().find((c) => c.id === caller.id)
-      return notice && card && !deferred(card.status) ? { notice } : {}
+      const x = card && wakeableOf(card, deps.session)
+      const held = state()
+      const notice = x && held && noticeOf(x, s.facts.outstanding, lastPending(held, x.w))
+      return notice ? { notice } : {}
     },
   }
 

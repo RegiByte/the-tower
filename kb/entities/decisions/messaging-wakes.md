@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "Wakes: a fact in the worker's own log, taken as one fixed notice",
-  "summary": "When messages arrive for a running worker on Claude, opencode, or a Codex behind its own app-server (runtimes.codex.appServer), the tower logs tower.wake {through} in its session through the host, at most one outstanding per worker, none from the user's stop until the user's next prompt and none while it starts or waits on the user; the session's mod, plugin or Codex wrapper reads GET /messaging/notice and gives its runtime one fixed notice that quotes no message, then posts tower.noticed. The fold reads both beside tower.letGo, so a wake never moves heardAt, and 'covered through' is the largest through across the worker's lineage.",
+  "summary": "When messages arrive for a running worker on Claude, opencode, or a Codex behind its own app-server (runtimes.codex.appServer), the tower logs tower.wake {through} in its session through the host once the mail stops arriving for a moment, at most one outstanding per worker, none from the user's stop until the user's next prompt and none while it starts or waits on the user; the session's mod, plugin or Codex wrapper reads GET /messaging/notice, which gives one fixed notice that quotes no message only while the worker still has mail no notice covers, and posts tower.noticed {through, wake}. The fold reads both beside tower.letGo, so a wake never moves heardAt; a notice covers its mail once the turn it entered ends unstopped, the user's stop undoes it and a refused one covers until the next prompt, so stopped mail wakes the worker after the user's next prompt.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
@@ -24,12 +24,14 @@
     "hub/src/bridge/facts.ts#NOTICED",
     "hub/src/bridge/facts.ts#NOTICE_FAILED",
     "hub/src/messaging/wakes.ts#deferred",
+    "hub/src/messaging/wakes.ts#coveredBy",
     "hub/src/shared/launch.ts#TOWER_URL",
     "hub/src/mod/hooks/register.js#pollNotices",
     "hub/src/mod/opencode/index.js",
     "hub/src/bridge/runtimes/opencode.ts",
     "hub/test/wakes.test.ts",
     "hub/test/fixtures/claude-wake.jsonl",
+    "hub/test/fixtures/claude-wake-stopped.jsonl",
     "hub/test/fixtures/opencode-wake.jsonl",
     "hub/test/fixtures/codex-wake.jsonl"
   ],
@@ -57,10 +59,11 @@ named in the worker's log before it lands ([[worker-prompts]]).
   For each running worker whose session takes notices ([`takesNotices`](ref:hub/src/messaging/wakes.ts#takesNotices),
   read from its header: Claude and opencode, [`WAKES_ON`](ref:hub/src/messaging/wakes.ts#WAKES_ON), and a Codex that
   [`runsAppServer`](ref:hub/src/shared/codex.ts#runsAppServer)) it reads ([`wakeableOf`](ref:hub/src/messaging/wakes.ts#wakeableOf)) its last pending message
-  ([`lastPending`](ref:hub/src/messaging/wakes.ts#lastPending)) against the largest `through` of a wake in any session
-  of its lineage, and [`wakeDue`](ref:hub/src/messaging/wakes.ts#wakeDue) says whether it is due one: mail newer than
-  every wake, no wake of its session outstanding, no stop of the user's holding (`userStopHolds`), and it not
-  starting, blocked or asking. Due, the tower has the host append `tower.wake {through}` to its log.
+  ([`lastPending`](ref:hub/src/messaging/wakes.ts#lastPending)) against what the notices of its lineage cover
+  ([`coveredBy`](ref:hub/src/messaging/wakes.ts#coveredBy), below), and [`wakeDue`](ref:hub/src/messaging/wakes.ts#wakeDue)
+  says whether it is due one: mail no notice covers, no wake of its session outstanding, no stop of the user's holding
+  (`userStopHolds`), and it not starting, blocked or asking. Due, and once its last pending has stood for a moment
+  (1.5 s, so a burst of mail gets one notice), the tower has the host append `tower.wake {through}` to its log.
 - *Stops.* M055's "respect a stop only where reliably signaled" is read as: only a proven stop holds wakes. The user's
   stop (`stoppedBy: 'user'`) holds them until the user's own next prompt (composer or Remote Control), as M065 asks: a
   turn a peer, a task's notification or the tower's notice starts doesn't end it ([[log-reductions]]). A stop no one is
@@ -68,28 +71,36 @@ named in the worker's log before it lands ([[worker-prompts]]).
   is cheap, since the notice authorizes no resuming and the sandbox showed a stale one doesn't resume the work, and a
   missed one leaves mail unread. The known cost: once a worker typed keys into a turn, the user's own Esc in it reads
   unknown too, and opencode, which doesn't refuse a notice after a stop as Claude does, takes the wake.
-- *Outstanding* is derived: a session's `wokeThrough` past its `noticedThrough`. Until the fact reads back from the
-  log, the engine remembers the wake it sent, so the next board doesn't send it again.
+- *Outstanding* is derived: a session's latest wake until a `tower.noticed` names it (by its number in the session,
+  `wake`, or, from a mod older than that, by a `through` at least its own). Until the fact reads back from the log,
+  the engine remembers the wake it sent, so the next board doesn't send it again.
+- *Covered.* A notice covers the mail through its `through` only once the runtime has had it read: taken into a turn,
+  it covers when that turn ends, and the user's stop of that turn undoes it; refused (Claude drops a notice queued in
+  a turn the user stopped, and refuses one after a stop until input comes), it covers until the session's next
+  prompt. So mail that lands just before the user's Esc, in either order, wakes the worker once the user prompts
+  again: the S1 case the stress critique found ([`claude-wake-stopped`](ref:hub/test/fixtures/claude-wake-stopped.jsonl)).
 - *The notice.* Every session the tower starts gets [`TOWER_URL`](ref:hub/src/shared/launch.ts#TOWER_URL). Its mod or
   plugin asks `GET /messaging/notice` with its session header every two seconds and gets
-  ([`noticeOf`](ref:hub/src/messaging/wakes.ts#noticeOf)) the outstanding wake's `through`, held back (`{}`) while the
-  worker is [`deferred`](ref:hub/src/messaging/wakes.ts#deferred), since a dialog can open between a wake and its read, and the one
-  [`NOTICE`](ref:hub/src/messaging/wakes.ts#NOTICE) text, which says it comes from the tower, not the user, and
-  authorizes no resuming of interrupted work. A Codex behind its own app-server has no plugin: its wrapper
+  ([`noticeOf`](ref:hub/src/messaging/wakes.ts#noticeOf)) the outstanding wake's number and, as `through`, the worker's
+  last pending as read, so mail that came after the wake rides on it. It gives nothing (`{}`) while the worker has no
+  mail a notice would cover, as when it read and cleared it during its own turn; while it is
+  [`deferred`](ref:hub/src/messaging/wakes.ts#deferred), since a dialog can open between a wake and its read; and
+  while the user's stop holds. The one [`NOTICE`](ref:hub/src/messaging/wakes.ts#NOTICE) text says it comes from
+  the tower, not the user, and authorizes no resuming of interrupted work. A Codex behind its own app-server has no plugin: its wrapper
   ([`codexSession`](ref:hub/src/codex-session.ts#codexSession), [[codex]]) asks the same way and starts a turn on the
   thread its TUI shows, `turn/start` with no input and the notice as the output of a tool named `tower_notice`: on an
   idle thread a turn of its own, on a running one added at its next tool boundary. Claude takes it as the mod's own prompt (`wait: false`: into a running
   turn at its next tool boundary, or a turn of its own); opencode as the plugin's synthetic inbox item, queued, resuming
-  an idle session. Neither touches the composer. Each remembers the last `through` it submitted, so a tick before the fact folds back
-  doesn't submit it again, then posts `tower.noticed {through, drop?}`, or `tower.notice-failed {message}` when asking
+  an idle session. Neither touches the composer. Each remembers the last wake it submitted, so a tick before the fact folds back
+  doesn't submit it again, then posts `tower.noticed {through, wake, drop?}`, or `tower.notice-failed {message}` when asking
   or taking failed ([[tower-mod]]).
 - *Never the user's.* Claude raises no prompt to a mod for its own submission; opencode's tagged item reads as the
   plugin's prompt ([[runtime-normalizers]]); Codex raises no `UserPromptSubmit` for a turn the app-server's client
   starts, so its turn has no prompt at all. Neither counts as a user turn, lifts a stop's wait or empties a held
   composer. Both facts fold beside `tower.letGo`, so neither moves `heardAt` and stuck detection ([[log-reductions]]).
 - *Old mail stays quiet.* Covered is folded across the lineage, so a resumed worker isn't woken again for what an
-  earlier session was woken for, and a notice its runtime refused still covers its mail. Mail that arrives while the
-  user's stop stands is uncovered, so it invites a check once the user's next turn starts.
+  earlier session's notices covered. Mail that arrives while the user's stop stands is uncovered, so it invites a
+  check once the user's next turn starts.
 
 **Alternatives considered.**
 - *Typing into the composer* (`tower submit`): it competes with the user's draft and reads as a typed prompt.
@@ -99,10 +110,16 @@ named in the worker's log before it lands ([[worker-prompts]]).
 - *Deciding in the notice read*: a read would write. The engine decides; the read only reports.
 - *Pushing to the mod*: the mod can only call out (the host's hooks socket, the tower's port), and a host change
   restarts every session; a two-second poll of a local read costs little.
-- *Raising an outstanding wake's `through` for later arrivals*: it saves one reminder in a long busy turn and makes
-  "one outstanding" mean several facts. Not taken: a later arrival waits for the next wake.
+- *Raising an outstanding wake's `through` for later arrivals in the log*: it makes "one outstanding" mean several
+  facts. The notice read carries later arrivals instead (`through` as read), which writes nothing.
+- *A notice covering its mail once submitted*: the user's Esc can drop it from the queue, or Claude refuse it after
+  the stop, and the mail then waited for unrelated new mail (stress critique, S1).
+- *A wake after a busy turn ends without reading the mail*: it would land on top of the worker's closing message and
+  could pull it off waiting for the user. Mail a worker saw and didn't read stays pending until the next wake.
 
-**Impact.** No host change. API minor (2.108): `GET /messaging/notice`. Sessions started before the change take no
+**Impact.** No host change. API minor (2.108): `GET /messaging/notice`; 2.111 adds its `wake`. A mod, plugin or wrapper older than `wake` posts `tower.noticed {through}` and skips a second notice for mail
+it was already given, so a re-wake for that mail stays outstanding in its session; the sandbox showed a running Claude
+picks up the new mod without a resume. Sessions started before the change take no
 notices; a wake logged for one stays outstanding, so it gets no second. A Codex takes notices only behind its own
 app-server (`runtimes.codex.appServer`, off by default, as Codex labels the app-server experimental): one started
 `--no-daemon` is never woken, and takes notices from its next resume under the key. On Codex a denial and an

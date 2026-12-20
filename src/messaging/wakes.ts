@@ -48,9 +48,16 @@ export type Wakeable = {
   userStopHolds: boolean
   /** Its session's latest wake is neither taken nor refused by its runtime yet. */
   outstanding: boolean
-  /** The largest `through` of a wake in any session of its lineage: the messages a wake was already for. */
+  /**
+   * The mail the notices of its lineage invited it to read: the largest `through` of one taken into a turn the user
+   * didn't stop, or taken or refused since and not yet undone (`coveredBy`).
+   */
   covered: number
 }
+
+/** The mail a session's notices cover: settled, taken into the running turn, or refused since its last prompt. */
+export const coveredBy = (facts: Pick<Facts, 'coveredThrough' | 'takenThrough' | 'refusedThrough'>): number =>
+  Math.max(facts.coveredThrough ?? 0, facts.takenThrough ?? 0, facts.refusedThrough ?? 0)
 
 /** The worker a card shows, as a wake reads it: `undefined` for one not running, broken, or going home. */
 export const wakeableOf = (card: Card, sessionOf: (session: string) => Session | undefined): Wakeable | undefined => {
@@ -63,8 +70,8 @@ export const wakeableOf = (card: Card, sessionOf: (session: string) => Session |
     notices: takesNotices(session.header),
     status: card.status,
     userStopHolds: own.userStopHolds === true,
-    outstanding: (own.wokeThrough ?? 0) > (own.noticedThrough ?? 0),
-    covered: Math.max(0, ...card.lineage.map((s) => sessionOf(s.id)?.facts.wokeThrough ?? 0)),
+    outstanding: own.outstanding !== undefined,
+    covered: Math.max(0, ...card.lineage.map((s) => coveredBy(sessionOf(s.id)?.facts ?? {}))),
   }
 }
 
@@ -72,17 +79,21 @@ export const wakeableOf = (card: Card, sessionOf: (session: string) => Session |
 export const lastPending = (state: State, w: string): number => Math.max(0, ...(state.pending.get(w)?.keys() ?? []))
 
 /**
- * The `through` of the wake a worker is due, or `undefined`. A message that arrived after every wake of its lineage
- * invites one, so mail a resumed worker was already woken for never wakes it again. One at a time: none while its
- * last is outstanding. None after the user stopped its turn, until the user's next prompt: a stop no one is known to
- * have made doesn't hold wakes. None while it is starting or waits on the user, until it doesn't.
+ * The `through` of the wake a worker is due, or `undefined`. A message its lineage's notices don't cover invites one,
+ * so mail a resumed worker was already invited to read never wakes it again, and mail a notice the user's stop undid
+ * or its runtime refused wakes it once the user prompts again. One at a time: none while its last is outstanding.
+ * None after the user stopped its turn, until the user's next prompt: a stop no one is known to have made doesn't hold
+ * wakes. None while it is starting or waits on the user, until it doesn't.
  */
 export const wakeDue = (x: Wakeable, last: number): number | undefined =>
   x.notices && last > x.covered && !x.outstanding && !x.userStopHolds && !deferred(x.status) ? last : undefined
 
 /**
- * The notice a session's runtime is to take: its latest wake, while the runtime has neither taken nor refused it. A
- * reader holds it back while the worker is deferred (`deferred`), since a dialog can open between a wake and its read.
+ * The notice a session's runtime is to take: its outstanding wake, while the worker still has mail the wake's notice
+ * would invite it to read (`last`, its last pending, past `covered`), held back while the worker takes no notice
+ * (`deferred`, as a dialog can open between a wake and its read) or the user's stop holds. Its `through` is the
+ * worker's last pending as it is read, so mail that came after the wake rides on the same notice.
  */
-export const noticeOf = ({ wokeThrough, noticedThrough }: Pick<Facts, 'wokeThrough' | 'noticedThrough'>): { through: number; text: string } | undefined =>
-  wokeThrough !== undefined && wokeThrough > (noticedThrough ?? 0) ? { through: wokeThrough, text: NOTICE } : undefined
+export const noticeOf = (x: Pick<Wakeable, 'status' | 'userStopHolds' | 'covered'>, wake: Facts['outstanding'], last: number): { through: number; wake: number; text: string } | undefined =>
+  wake !== undefined && last > x.covered && !x.userStopHolds && !deferred(x.status) ? { through: last, wake: wake.wake, text: NOTICE } : undefined
+
