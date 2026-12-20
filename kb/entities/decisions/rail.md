@@ -49,7 +49,8 @@ warm, and links between a thread and a worker that are one `display` away, with 
 - *A renderer as a place.* `renderer:<name>` is a viewer subject. The core view `tower/renderer` frames it with the
   shelf's relay at an opaque origin, `self` left out. The location `#r/<name>/<its own hash>` carries where it is: the
   framed `tower.js` says its hash with the `at` verb on hello and on each change, and the view follows it in place
-  (`kit.go`). The page puts the stage over the sidebar and the main pane (`body.staged`). The renderer left last is
+  (`kit.go`). The page puts the stage over the sidebar and the main pane, its shell dock hidden: the
+  renderer framed takes everything right of the rail (`body.staged`). The renderer left last is
   kept alive, hidden (`RENDERERS_KEPT`, one).
 - *Derived, not stored.* `railEntries(board, renderers, host, layout)`: Floors, then the surfaces the host's region offers,
   then each renderer listed and not made for a phone, ordered and hidden by the layout of `board.rail` (ids: the view's,
