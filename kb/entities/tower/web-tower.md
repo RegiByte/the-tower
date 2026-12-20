@@ -64,6 +64,7 @@ choices (from, runtime, command, model, effort, an extension's field with option
 ([[tower-elements]], [`spawnFormHtml`](ref:hub/src/shared/spawn-form.ts#spawnFormHtml)), each named by its own label
 through `labelledby`; a field left to its default is empty, its placeholder saying what the default is. Tower 3D draws
 the same form. A
+gist uses words alone. For a worker outside a working turn, a prompt with no answer begins with `Asked:`. A
 worker whose command never started its runtime says why in its gist, as every renderer draws it (`card.startFailure`), and a failed one what its turn failed with (`card.failure`). A floor's policy offers sit above its workers as its
 other asks do ([[policies]], [[attention-list]]). The shell dock starts a shell in any directory of a floor. The
 sidebar and the shell dock are each a `<tower-split>` ([[tower-elements]]): the sidebar's width and an open shell's

@@ -140,8 +140,9 @@ export const speechOf = (c: Card): string[] => (c.status === 'working' && !c.bro
 /** The mark before a gist, by its kind. */
 export const GIST_MARK: Record<Gist['kind'], string> = { broken: '×', blocked: '⚠', asks: '⚠', compacts: '≡', runs: '⚙', answer: '↳', prompt: '❯' }
 
-/** The gist as plain text, its mark first; `''` for a worker with nothing to say yet. */
+/** The gist as plain text. A prompt shown outside a working turn starts with `Asked:`; an absent gist is empty. */
 export const gistLine = (c: Card) => {
   const gist = gistOf(c)
-  return gist ? `${GIST_MARK[gist.kind]} ${gist.text}` : ''
+  if (!gist) return ''
+  return gist.kind === 'prompt' && c.status !== 'working' ? `Asked: ${gist.text}` : gist.text
 }
