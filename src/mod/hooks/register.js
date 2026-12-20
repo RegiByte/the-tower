@@ -71,9 +71,16 @@ async function takeNotice($, tower) {
   try {
     const notice = await noticeOf($, tower)
     if (!notice || notice.through <= submitted) return
+    const before = submitted
     submitted = notice.through
-    const result = await $.prompt.submit({ text: notice.text, wait: false })
-    await forward($, 'tower.noticed', { through: notice.through, ...(result.drop !== undefined && { drop: result.drop }) })
+    try {
+      const result = await $.prompt.submit({ text: notice.text, wait: false })
+      await forward($, 'tower.noticed', { through: notice.through, ...(result.drop !== undefined && { drop: result.drop }) })
+    } catch (err) {
+      // Without `tower.noticed` the wake stays outstanding and no later wake comes: the next tick takes it again.
+      submitted = before
+      throw err
+    }
   } finally {
     noticing = false
   }
