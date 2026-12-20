@@ -171,7 +171,7 @@ turn ends. An ask that stops the loop (a permission) comes before it. Answering 
 the terminal raises no hook, so it reads as asked until the turn ends; one with no suggested answers, or scrolled, is
 answered in the terminal.
 
-**What it can't offer** ([`DECLARED`](ref:hub/src/bridge/board.ts#DECLARED)): no `watching` status; no rate limits; no messages between workers; no callsign in its TUI; no slash commands in the log (a worker starts on a skill by a sentence naming it); a model list that may
+**What it can't offer** ([`DECLARED`](ref:hub/src/bridge/board.ts#DECLARED)): no `watching` status; no rate limits; no SendMessage between sessions (`tower m` mail reaches it all the same); no callsign in its TUI; no slash commands in the log (a worker starts on a skill by a sentence naming it); a model list that may
 miss the user's own providers (`modelList`); the commentary between tool calls, only the final
 answer (`commentary`); who sent a prompt (`promptOrigin`); and subagents, not yet recorded (`subagents`). Codex names its thread itself, in its own store, which the tower doesn't read.
 `runtimes.codex.plugins` is refused by the config check ([`codexPlugins`](ref:hub/src/config-check.ts#codexPlugins)):

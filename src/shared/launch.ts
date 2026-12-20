@@ -43,6 +43,11 @@ export const HANDBOOK_LINE =
   "tower's API. Load it when the task touches any of them. Don't create or remove " +
   'git worktrees unless the user asks.'
 
+/** How a worker on a runtime with no SendMessage reaches another: by the tower's mail, which reaches every runtime. */
+export const MAIL_REACHING_LINE =
+  '- Reaching another worker: `tower agents` (`--all` for every floor) lists them, and `tower m send @CALLSIGN <text>` ' +
+  'reaches any of them, whatever its runtime: it waits in their pending until they read it.'
+
 export const MESSAGING_LINE =
   '- Messages that outlive sessions: `tower m pending` shows what waits for you, `tower m reply <m> <text>` answers ' +
   'and clears one, `tower m send <home> <text>` opens a thread. The tower:messaging skill has the rest.'
