@@ -27,7 +27,8 @@ seconds ([`pollNotices`](ref:hub/src/mod/hooks/register.js#pollNotices)). The mo
 prompt with `wait: false`, which enters a running turn at its next tool boundary or starts one, and never touches the
 composer; Claude raises no `prompt.submit` to a mod for its own submission, so the notice turn has no prompt in the log.
 The plugin queues it in the main session's inbox as a synthetic item tagged `metadata.tower: 'notice'`, resuming an
-idle session. Each posts `tower.noticed` once its runtime took or refused it, with the runtime's reason when refused:
+idle session. Each submits a `through` once, and posts `tower.notice-failed` when asking or taking failed (a hooks module has no
+console). Each posts `tower.noticed` once its runtime took or refused it, with the runtime's reason when refused:
 Claude refuses one after a stop with no input since, and drops one still queued when its turn is stopped.
 
 `agent.spawn` is posted once Claude has started the subagent, with Claude's answer under `result`: the

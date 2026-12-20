@@ -69,7 +69,8 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   permission about (`reviewed`, Codex's `permission.review`) was in flight, and no worker typed keys into the turn
   (`tower.keys`, whose Esc the runtime can't tell from the user's); absent, it is not known. `tower.wake`, the tower's
   wake of a worker for its messages, and `tower.noticed`, the mod's or plugin's word that its runtime took or refused
-  the notice, fold beside `tower.letGo` into `wokeThrough` and `noticedThrough`, never `heardAt` ([[messaging-wakes]]). `ran` notes the runtime showed it runs (output, or
+  the notice, fold beside `tower.letGo` into `wokeThrough` and `noticedThrough`, never `heardAt`, as does
+  `tower.notice-failed`; `userStopHolds` marks a user's stop until the user's next prompt ([[messaging-wakes]]). `ran` notes the runtime showed it runs (output, or
   an event of its own, not a tower fact); a session that exited non-zero by itself before that gets the card's
   `startFailure`, naming the command and `tower doctor`, as a command that isn't installed does. While a session stands `failed`,
   the card's `failure` says why, clipped, and the failed turn's `error` in the Brief says it whole, for a runtime whose log
