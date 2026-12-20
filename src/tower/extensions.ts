@@ -395,10 +395,14 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
     return provider ? [[cap, provider.manifest] as const] : []
   }))
 
-  /** A qualified name it may call or read: the core's, its own, or one of a capability it declares and that runs. */
+  /**
+   * A qualified name it may call or read: the core's, its own, or one of a capability it declares and that runs.
+   * Messaging's (`messaging/post`) are the core's, which serves them by those names.
+   */
   const reachable = (name: string): { cap: string; name: string } | ApiError => {
     const q = qualifiedOf(name)
     if (!q) return apiError('invalid', `"${name}" is no qualified name: <capability>/<name>, the core's tower/<name>`)
+    if (q.cap === 'messaging') return { cap: 'tower', name }
     if (q.cap === 'tower' || q.cap === a.provides || providers.has(q.cap)) return q
     if (Object.hasOwn(a.manifest.wants ?? {}, q.cap)) return apiError('unavailable', `${a.id} wants ${q.cap}, which doesn't run now: ctx.deps.${q.cap} is undefined`)
     return apiError('refused', `${a.id} reaches ${name} without declaring ${q.cap}: declare requires.${q.cap}, or wants.${q.cap}, in its manifest`)
@@ -431,7 +435,7 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
       const q = reachable(verb)
       if ('t' in q) return q
       noteDeprecated(q, 'verb')
-      return dispatch.call(verb, input, caller)
+      return dispatch.call(`${q.cap}/${q.name}`, input, caller)
     }
     const read: StartCtx['read'] = async (name, params = {}, query = {}) => {
       const q = reachable(name)
