@@ -41,7 +41,7 @@
  *   GET  /shell/<id>    SSE: a snapshot of the shell's screen, then its output, from the terms daemon
  *   GET  /job/<id>/screen  SSE: a snapshot of the job's screen, then its output and its end, from the jobs daemon while it keeps it
  *   GET  /jobs          every job the jobs log holds, newest first, each in its state (src/bridge/jobs.ts `jobsNow`)
- *   GET  /mux           SSE: screen, terminal, shell, job and version streams multiplexed on one connection; POST /mux/watch {mux, key, path},
+ *   GET  /mux           SSE: screen, terminal, shell, job, version and messaging streams multiplexed on one connection; POST /mux/watch {mux, key, path},
  *                       /mux/unwatch {mux, key}
  *   GET  /shelf/<project>/<n>          the files of the project's nth shelf entry, relative to its hub (an item entry's: its id, while its collection holds it)
  *   GET  /shelf/<project>/<n>/<file>   one of them, or a file beside or below an html entry's page
@@ -128,6 +128,7 @@ import { fileVersions } from '../file-versions.ts'
 import { placedOn } from '../bridge/board.ts'
 import { briefConfig, callsignsOf, ConfigError, outsideProject, projectDirs, sessionDirs, shelfItem, towerHosts, worktreeName, type Config, type Project, type Renderer, type SessionLog, type ShelfEntry } from '../shared/model.ts'
 import type { Reads, ScreenMsg, TerminalMsg, VersionMsg } from '../shared/shelf-page.ts'
+import type { MessagingMsg } from '../messaging/reads.ts'
 import type { ShellStream } from '../shared/terms.ts'
 import { MEDIA_TYPES, mediaTypeOf, THUMBNAIL_TYPES, UNKNOWN_TYPE } from '../shared/media.ts'
 import { tagOf } from '../shared/tags.ts'
@@ -568,7 +569,8 @@ export const httpServer = defineResource({
       return apiError('not_found', `No read at "${read}" serves a file`)
     }
 
-    const streamAt = (path: string, send: (msg: ScreenMsg | TerminalMsg | ShellStream | JobStream | VersionMsg) => void, caller: Caller): Promise<Stop | ApiError | undefined> => {
+    const streamAt = (path: string, send: (msg: ScreenMsg | TerminalMsg | ShellStream | JobStream | VersionMsg | MessagingMsg) => void, caller: Caller): Promise<Stop | ApiError | undefined> => {
+      if (path === 'messaging/live') return Promise.resolve(messaging.live(send))
       const version = /^version\/(.+)$/.exec(path)?.[1]
       if (version) return versionStream(version, send, caller)
       const screen = /^screen\/([\w-]+)$/.exec(path)?.[1]
@@ -1293,7 +1295,7 @@ export const httpServer = defineResource({
       apiRead('messaging/channels', { path: /^\/messaging\/channels$/, answer: () => json(messaging.reads['messaging/channels']()) }),
       apiRead('messaging/follows', { path: /^\/messaging\/follows$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/follows'](query, caller)) }),
       apiRead('messaging/followers', { path: /^\/messaging\/followers$/, answer: ({ query }) => json(messaging.reads['messaging/followers'](query)) }),
-      streamRead({ description: 'The screen, terminal, shell, job and version streams on one connection; POST /mux/watch {mux, key, path} adds one, /mux/unwatch {mux, key} drops it.' }, { path: /^\/mux$/, serve: ({ req, res }) => openMux(req, res) }),
+      streamRead({ description: 'The screen, terminal, shell, job, version and messaging streams on one connection; POST /mux/watch {mux, key, path} adds one, /mux/unwatch {mux, key} drops it.' }, { path: /^\/mux$/, serve: ({ req, res }) => openMux(req, res) }),
       plain('schema', { path: /^\/schema$/, serve: ({ res }): void => void res.writeHead(200, { 'content-type': 'application/json' }).end(apiSchema()) }),
       apiRead('origins', { path: /^\/origins$/, answer: () => origins() }),
       apiRead('config', { path: /^\/config$/, answer: () => json(readConfigFile(paths.config) satisfies Reads['config']) }),
@@ -1347,6 +1349,7 @@ export const httpServer = defineResource({
     const describeStreams = (reads: readonly Read[]): Record<string, StreamDoc> => ({
       ...Object.fromEntries(reads.flatMap((entry) => ('stream' in entry && entry.stream ? [[keyOf(entry), entry.stream]] : []))),
       'terminal/<id>': { description: 'The screen stream as an interactive terminal opens it (`TerminalMsg`).' },
+      'messaging/live': { description: "Messaging as it is written (`MessagingMsg`): the log's last `n` once watching, then each fact as it is written, a message's and a reaction's with their thread's `root` and `home`. A reader reads `messaging/facts` from its own cursor up to that `n`, so a reconnect loses nothing; `tower.messaging` does both. A reader is no board viewer. @since 2.106" },
       'version/<read>': { description: 'The version of the file a read serves (`shown/<id>/<path>`, a shelf file, a kept item) once watching, then on each change to the file at its path (for a shown html page, to a module file bundled into it too: its version is the latest of theirs): `VersionMsg`, `modifiedAt` in epoch ms or null while there is none. `tower.versions` reads it.' },
     })
 

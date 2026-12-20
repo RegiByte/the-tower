@@ -18,7 +18,7 @@ import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, histo
 import { documentHome, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, threadKey, USER } from './keys.ts'
 import { factsAfter, lineAt, LogBroken } from './log.ts'
-import type { MessageView, Party } from './reads.ts'
+import type { MessageView, MessagingMsg, Party } from './reads.ts'
 import { endingsOf, endsDue, retireOf } from './retire.ts'
 import { openWriter, type Writer } from './writer.ts'
 
@@ -378,7 +378,18 @@ export const messagingDesk = (deps: DeskDeps) => {
     },
   }
 
-  return { open, close, verbs, reads }
+  /**
+   * The live view: `send` gets the log's last `n` now, then each fact as it is written, a message or reaction with its
+   * thread's root and home. What lies between a reader's cursor and that `n` is the facts read's to give.
+   */
+  const live = (send: (msg: MessagingMsg) => void): Answer<() => void> => {
+    const w = writer()
+    if (isError(w)) return w
+    send({ t: 'messaging', last: w.state().last })
+    return w.onWrite((fact, state) => send({ t: 'fact', fact: enriched(state, fact) }))
+  }
+
+  return { open, close, verbs, reads, live }
 }
 
 export type MessagingDesk = ReturnType<typeof messagingDesk>

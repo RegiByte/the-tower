@@ -11,6 +11,7 @@
       "get",
       "keys",
       "landing",
+      "messaging",
       "onBoardError",
       "onChange",
       "onScheme",
@@ -466,6 +467,7 @@
     ],
     "ctx": [
       "call.caller.id",
+      "call.caller.of",
       "call.caller.t",
       "call.caller.via",
       "call.caller.within",

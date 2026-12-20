@@ -23,6 +23,7 @@ import type { Prefs } from './prefs.ts'
 import type { ShellStream } from './terms.ts'
 import type { Job } from '../bridge/jobs.ts'
 import type { MessagingReads } from '../messaging/reads.ts'
+import type { Enriched } from '../messaging/fold.ts'
 import type { Subject } from './subjects.ts'
 import type { Location } from './views.ts'
 
@@ -328,6 +329,12 @@ export type Tower = {
    * it. Returns unwatch. @since 2.9
    */
   versions(read: string, fn: (msg: VersionMsg) => void): () => void
+  /**
+   * Messaging's facts past the cursor `after`, in order and each once: those the log holds (`messaging/facts`), then
+   * each as it is written (`messaging/live`), catching up again after a reconnect; or the error that ends it. Opens no
+   * board. Returns unwatch. @since 2.106
+   */
+  messaging(after: number, fn: (msg: { t: 'fact'; fact: Enriched } | { t: 'error'; message: string }) => void): () => void
   remember(value: unknown): void
   recall(): Promise<unknown>
   /** `on` hears each key this page sets, a page it relays included. @since 1.108 */

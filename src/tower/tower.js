@@ -50,6 +50,8 @@
  *   tower.versions('shown/<id>/<path>', (msg) => …)   each new version of the file a read serves (a showing, a shelf file, a kept item):
  *                                                   `{ t: 'version', modifiedAt }` as watching begins and on each change, or the `error`
  *                                                   that ends it; returns unwatch
+ *   tower.messaging(after, (msg) => …)             messaging's facts past the cursor `after`, in order and each once, then each as
+ *                                                   it is written: `{ t: 'fact', fact }`, or the `error` that ends it; returns unwatch
  *   tower.ui('select', { id }) / ('home') / ('shelf', { project, n })   the framing tower's own view, when framed
  *   tower.ui('go', { location }) / ('display', { subject, view? })      a location (`hashOf`, /lib/layout.js), or a subject or its key shown
  *                                                   where the framing page's layout puts it
@@ -708,6 +710,50 @@
     })
   }
 
+  /**
+   * Messaging's facts after the cursor `after`, in order and each once: what the log holds past it (`messaging/facts`),
+   * then each fact as it is written (`messaging/live`). After a reconnect it reads from the last fact it handed on, so
+   * none is lost. A failed read hands its error and ends it.
+   * @type {Tower['messaging']}
+   */
+  const messaging = (after, fn) => {
+    let cursor = after
+    let ended = false
+    let queue = Promise.resolve()
+    /** @param {import('../messaging/fold.ts').Enriched} fact */
+    const hand = (fact) => {
+      if (ended || fact.n <= cursor) return
+      cursor = fact.n
+      fn({ t: 'fact', fact })
+    }
+    /** Reads the facts past the cursor until it reaches `last`. @param {number} last */
+    const catchUp = async (last) => {
+      while (!ended && cursor < last) {
+        const read = /** @type {import('../messaging/reads.ts').MessagingReads['messaging/facts']} */ (await api.get(`messaging/facts?after=${cursor}&limit=1000`))
+        read.facts.forEach(hand)
+        if (read.through <= cursor && !read.facts.length) return
+        cursor = Math.max(cursor, read.through)
+      }
+    }
+    /** @param {import('../messaging/reads.ts').MessagingMsg} msg */
+    const take = async (msg) => {
+      if (msg.t === 'error') throw new Error(msg.message)
+      if (msg.t === 'messaging') return catchUp(msg.last)
+      await catchUp(msg.fact.n - 1)
+      hand(msg.fact)
+    }
+    const stop = watch('messaging/live', (streamed) => {
+      const msg = /** @type {import('../messaging/reads.ts').MessagingMsg} */ (/** @type {unknown} */ (streamed))
+      queue = queue.then(() => take(msg)).catch((err) => {
+        if (ended) return
+        end()
+        fn({ t: 'error', message: err.message })
+      })
+    })
+    const end = () => ((ended = true), stop())
+    return end
+  }
+
   /** @typedef {{ id: string, data: string }} Keys */
 
   /**
@@ -930,6 +976,7 @@
     shellKeys: keySender('shell/keys'),
     watch,
     versions,
+    messaging,
     relay,
     ui: api.ui,
     remember: api.remember,

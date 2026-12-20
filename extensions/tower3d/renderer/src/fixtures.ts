@@ -160,6 +160,7 @@ export function fixtureTower({ fixture, clients }: { fixture: Fixture; clients: 
     run: noTower,
     watch: () => () => {},
     versions: () => () => {},
+    messaging: () => () => {},
     keys: () => {},
     shellKeys: () => {},
     blob: (path) => (path.endsWith('.webm') ? film : fixturePlot()),
