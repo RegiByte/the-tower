@@ -31,7 +31,7 @@ export const floorPickHtml = (f: Floor | undefined, none: string) =>
 export const floorPickCss = `
 .floor-pick { display: flex; align-items: center; gap: var(--sp-s); width: 100%; min-height: var(--control); padding: 0 var(--sp-m);
   border: var(--fit-hair, 1px) solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-.floor-pick .lbl { flex: none; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.floor-pick .lbl { flex: none; color: var(--muted); font-size: var(--fs-xs); font-weight: var(--label-weight); letter-spacing: var(--label-tracking); text-transform: var(--label-case); }
 .floor-pick .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .floor-pick .name::before { content: ''; display: inline-block; width: .6em; height: .6em; margin-right: var(--sp-xs); border-radius: 50%; background: var(--p, var(--faint)); vertical-align: .05em; }
 .floor-pick.none .name { color: var(--muted); font-weight: 400; }
