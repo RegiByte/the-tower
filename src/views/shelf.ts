@@ -21,9 +21,9 @@ const ID = 'tower/shelf'
 const STYLE = `${componentsLayer(itemListCss)}
 ${viewCss(
   ID,
-  `&[data-view] :is(button, a):not(.item-list *) { max-width: 100%; padding: var(--sp-2xs) var(--sp-m); font-size: var(--fs-xs); font-weight: 700; border-radius: var(--radius-pill); background: var(--pw); color: var(--pt);
+  `&[data-view] :is(button, a):not(.item-list *) { max-width: 100%; padding: var(--sp-2xs) var(--sp-s); font-size: var(--fs-s); font-weight: 400; border-radius: var(--radius-control); background: none; color: var(--muted);
     border: 1px solid transparent; text-decoration: none; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  &[data-view] :is(button, a):not(.item-list *):hover { border-color: color-mix(in oklab, var(--pt) 40%, transparent); }
+  &[data-view] :is(button, a):not(.item-list *):hover { background: var(--hover); color: var(--ink); }
   & .shelf-files { flex: none; width: 300px; border-right: 1px solid var(--line); background: var(--panel-2); --item-list-bg: var(--panel-2); }
   & .shelf-reader { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   & .shelf-doc { flex: 1; min-height: 0; display: flex; }
