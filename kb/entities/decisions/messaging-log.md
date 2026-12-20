@@ -19,6 +19,7 @@
     "hub/src/messaging/check.ts#check",
     "hub/src/messaging/retire.ts#endOf",
     "hub/src/messaging/retire.ts#missingRetires",
+    "hub/src/messaging/retire.ts#endsDue",
     "hub/src/messaging/retire.ts#retireOf",
     "hub/src/messaging/log.ts#readLines",
     "hub/src/messaging/log.ts#cutTail",
@@ -106,7 +107,11 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   `retire` ([`missingRetires`](ref:hub/src/messaging/retire.ts#missingRetires)), whether the tower was up when it
   ended or reads it later, and it ends the worker's follows made by a session of its lineage up to it, computed when
   written ([`retireOf`](ref:hub/src/messaging/retire.ts#retireOf)): a follow a later resume renewed stays. Pending
-  mail is never retired.
+  mail is never retired. The desk writes them at open and then on every change the system sees, asking each session
+  only whether its end is due ([`endsDue`](ref:hub/src/messaging/retire.ts#endsDue)) and reading lineage only when
+  one is, so a live end and one read at the next start give the same fact. A host stop strands a worker with its
+  follows; `messaging/retire` (`tower m retire <worker>`) ends them by hand with `end: user`, refused while the
+  worker's latest session is live, since that session's own end will.
 - *What is never a fact:* pending, threads, follows as a list, seen, delivery, wakes. All are folded.
 - *Served.* The [`messagingDesk`](ref:hub/src/messaging/desk.ts#messagingDesk) is the core resource
   [`core:messaging`](ref:hub/src/tower/spine.ts#messaging): closed until the [http server](ref:hub/src/tower/http.ts#httpServer)
@@ -116,9 +121,10 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   code meaning "the same call a moment later may succeed".
 - *Its API* ([`MESSAGING_VERBS`](ref:hub/src/shared/api.ts#MESSAGING_VERBS),
   [`MESSAGING_QUERIES`](ref:hub/src/shared/api.ts#MESSAGING_QUERIES), [`MessagingReads`](ref:hub/src/messaging/reads.ts#MessagingReads)):
-  `messaging/channel`, `describe`, `post`, `reply`, `ack`, `react`, `unreact` each write one fact; `pending`, `sent`,
-  `thread/<m>`, `history`, `facts` (enriched with `root` and `home`, filtered by a home prefix, from a cursor) and
-  `channels` read. A message as read carries its author's and addressees' names and whether each is on duty, read
+  `messaging/channel`, `describe`, `post`, `reply`, `ack`, `react`, `unreact`, `follow`, `unfollow` and `retire` each
+  write one fact; `pending`, `sent`, `thread/<m>`, `history`, `facts` (enriched with `root` and `home`, filtered by a
+  home prefix, from a cursor), `channels`, `follows` and `followers` read. A follow target is a home as a post names
+  it or a thread by its root's number (`m412`). A message as read carries its author's and addressees' names and whether each is on duty, read
   now, never stored; `post` and `reply` answer who they reached, so mail to an off-duty worker says so.
 - *Callers.* A worker's call waits for its session to settle ([`isSettled`](ref:hub/src/messaging/desk.ts#isSettled): a
   conversation entered, or a Claude launch that resumes none; another runtime's resume isn't read from its argv, so
@@ -149,5 +155,5 @@ and the writer's state equal to a cold fold of what it wrote.
 
 **Impact.** A fourth log beside `sessions/`, `jobs/` and `streams/` ([[logs-are-facts]]), with the tower as its one
 writer. Tidy lists its closed months with the system's streams. API 2.105 adds its verbs, reads and the `unsettled`
-code, and `messaging` is reserved. Follows, live retires, extensions speaking through `ctx.call`, and a live view come
-in later passes.
+code, and `messaging` is reserved; 2.106 adds following and retiring. Extensions speaking through `ctx.call` and a
+live view come in later passes.

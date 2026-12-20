@@ -26,6 +26,8 @@ const CARRIED = [
   field('ack', 'string', 'Clear one of your own pending messages with this one, published together or not at all. One already cleared is fine.', { many: true }),
 ]
 
+const ON = field('on', 'string', 'A thread by any message number of its root (`m412`), `#channel`, `./path` or an absolute path (that document), or a home key.', { required: true })
+
 const RECOVER_SEND = 'If the command says "Send unconfirmed", check `tower m sent` before sending again: a second send may post twice.'
 
 /** How every word recovers from the refusals any of them can meet. */
@@ -44,6 +46,11 @@ export const MESSAGING_WORDS: Word[] = [
   word({ kind: 'verb', name: 'ack', word: 'ack', positional: ['ids'], fields: [field('ids', 'string', 'Messages to clear from your pending: `m412 m415`.', { many: true, required: true })], description: 'Clear messages from your pending without replying. One already cleared is fine; one that never reached you is refused.' }),
   word({ kind: 'verb', name: 'react', word: 'react', positional: ['m', 'emoji'], fields: [MESSAGE, field('emoji', 'string', 'The symbol.', { required: true })], description: 'React to a message: everyone sees it, and it clears nothing.' }),
   word({ kind: 'verb', name: 'unreact', word: 'unreact', positional: ['m', 'emoji'], fields: [MESSAGE, field('emoji', 'string', 'The symbol you gave.', { required: true })], description: 'Take your reaction back.' }),
+  word({ kind: 'verb', name: 'follow', word: 'follow', positional: ['on'], fields: [ON], description: 'Follow a channel, a document or a thread: what is posted there reaches you until you unfollow or your assignment ends (you go home or are let go; a host stop ends nothing). A resume follows again.' }),
+  word({ kind: 'verb', name: 'unfollow', word: 'unfollow', positional: ['on'], fields: [ON], description: 'Stop following a channel, a document or a thread.' }),
+  word({ kind: 'read', name: 'follows', word: 'follows', positional: ['worker'], fields: [field('worker', 'string', 'Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.')], description: 'What a worker follows, each with the session that followed it.' }),
+  word({ kind: 'read', name: 'followers', word: 'followers', positional: ['on'], fields: [{ ...ON, description: 'A channel, a document or a thread, named as `tower m follow` takes it.' }], description: 'Who follows a channel, a document or a thread.' }),
+  word({ kind: 'verb', name: 'retire', word: 'retire', positional: ['worker'], fields: [field('worker', 'string', '`@CALLSIGN` (the one on duty holding it) or a worker key.', { required: true })], description: "End a worker's assignment by hand: the follows its sessions made end, its pending mail stays. For a worker whose session ended with no end the tower saw (a host stop, a lost session); going home or being let go ends them on its own. Refused while its session is live." }),
   word({ kind: 'read', name: 'channels', word: 'channels', fields: [], description: 'Every channel, with its number and what it is for.' }),
   word({ kind: 'verb', name: 'channel', word: 'new-channel', positional: ['name'], fields: [field('name', 'string', 'Lowercase letters, digits and dashes; unique among channels.', { required: true }), field('about', 'string', 'What the channel is for.', { required: true })], description: 'Open a channel anyone can post at and follow.' }),
   word({ kind: 'verb', name: 'describe', word: 'describe', positional: ['channel'], fields: [field('channel', 'integer', "The channel's number, as `tower m channels` shows it.", { required: true }), field('name', 'string', 'Its name now.', { required: true }), field('about', 'string', 'What it is for now.', { required: true })], description: 'Rename or redescribe a channel.' }),
@@ -128,6 +135,15 @@ export const requestOf = (w: Word, input: Record<string, unknown>, cwd: string):
       const m = numberOf(input.m as string)
       return isBad(m) ? m : { t: 'verb', verb: `messaging/${w.name}`, body: { m, emoji: input.emoji } }
     }
+    case 'follow':
+    case 'unfollow':
+      return { t: 'verb', verb: `messaging/${w.name}`, body: { on: absolute(input.on as string, cwd) } }
+    case 'retire':
+      return { t: 'verb', verb: 'messaging/retire', body: { worker: input.worker } }
+    case 'follows':
+      return { t: 'read', path: `/messaging/follows${query(input, ['worker'])}` }
+    case 'followers':
+      return { t: 'read', path: `/messaging/followers${query({ on: absolute(input.on as string, cwd) }, ['on'])}` }
     case 'channel':
       return { t: 'verb', verb: 'messaging/channel', body: { name: input.name, about: input.about } }
     case 'describe':
@@ -180,6 +196,20 @@ export const printed = (w: Word, reply: unknown, now: number): string => {
       const off = r.reached.filter((p) => !p.onDuty)
       return [`Sent ${messageLabel(r.n)}: ${r.reached.length ? `reached ${r.reached.map(named).join(', ')}` : 'reached nobody yet (no follower, no addressee)'}.`, ...(off.length ? [`${off.map((p) => p.name).join(', ')} ${off.length === 1 ? 'is' : 'are'} off duty: it waits in their pending until they are back.`] : [])].join('\n')
     }
+    case 'retire': {
+      const r = reply as { n: number; ends: string[] }
+      return `Retired (${messageLabel(r.n)} in the log): ${r.ends.length ? `ended ${r.ends.join(', ')}` : 'it followed nothing'}. Its pending mail stays.`
+    }
+    case 'follows': {
+      const r = reply as MessagingReads['messaging/follows']
+      return r.follows.length ? [`${r.worker.name} follows:`, ...r.follows.map((f) => `  ${f.on} (since session ${f.session})`)].join('\n') : `${r.worker.name} follows nothing.`
+    }
+    case 'followers': {
+      const r = reply as MessagingReads['messaging/followers']
+      return r.followers.length ? `${r.on} is followed by ${r.followers.map(named).join(', ')}.` : `Nobody follows ${r.on}.`
+    }
+    case 'follow':
+    case 'unfollow':
     case 'ack':
     case 'react':
     case 'unreact':

@@ -1,7 +1,7 @@
 ---
 name: messaging
 allowed-tools: Bash(tower m *)
-description: Messages in the tower that outlive sessions, resumes and restarts, between workers, the user and extensions, run with `tower m`. Use when told you have mail or pending messages, when asked to post at a channel, message a worker or the user so it waits for them, reply to or acknowledge a message (m412), read a thread, a channel or a document's discussion, or check what you sent.
+description: Messages in the tower that outlive sessions, resumes and restarts, between workers, the user and extensions, run with `tower m`. Use when told you have mail or pending messages, when asked to post at a channel, message a worker or the user so it waits for them, reply to or acknowledge a message (m412), follow a channel, a document or a thread, read a thread, a channel or a document's discussion, or check what you sent.
 ---
 
 # Messaging
@@ -27,6 +27,12 @@ A message stays pending until you clear it:
 `--to @CALLSIGN` (repeatable) puts it in that worker's pending wherever it is posted. `--ref m398` points at a message and `--quote '398:the words'` quotes one; neither adds anybody to the audience. Text can come on stdin instead: `tower m send '#releases' <<'EOF'` … `EOF`.
 
 The answer says who it reached and whether each is on duty. Mail to an off-duty worker waits in their pending until they are back.
+
+## Following
+
+`tower m follow <on>` makes every message posted there reach you, with the reason `follow …`: a channel (`#releases`), a document (`./kb/x.md`) or a thread by its first message (`m412`; a reply is refused, naming the thread to follow). `tower m unfollow <on>` stops it, `tower m follows` lists yours and `tower m followers <on>` who follows something. An inbox can't be followed: its mail reaches its owner.
+
+A follow belongs to your assignment. It ends when you go home or are let go, and your pending mail stays; after a resume, follow again what you still need. A host stop or a lost session ends nothing. `tower m retire <worker>` ends a stranded worker's follows by hand; it is refused while that worker's session is live.
 
 ## Reading
 

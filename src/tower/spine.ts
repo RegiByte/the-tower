@@ -65,7 +65,7 @@ type MessagingDeps = { 'core:config': ConfigResource; 'core:system': SystemResou
 export const messaging = defineResource({
   dependencies: ['core:config', 'core:system', 'core:publisher'],
   start: ({ 'core:config': { paths, read }, 'core:system': system, 'core:publisher': { everyCard } }: MessagingDeps) =>
-    messagingDesk({ paths, readConfig: read, sessions: system.sessions, session: system.session, until: system.until, cards: () => everyCard(Date.now()), now: () => new Date() }),
+    messagingDesk({ paths, readConfig: read, sessions: system.sessions, session: system.session, until: system.until, cards: () => everyCard(Date.now()), now: () => new Date(), onChange: system.onChange }),
   halt: (desk) => desk.close(),
 })
 export type MessagingResource = StartedResource<typeof messaging>
