@@ -37,7 +37,9 @@ export const openWriter = (dir: string, now: () => Date): Writer => {
 
   const write = (draft: Draft, world: World): Written => {
     const at = now().toISOString()
-    const fact = { n: state.last + 1, at, ...draft } as Fact
+    const stamp = { n: state.last + 1, at }
+    // `n` and `at` lead the line, and the writer's own win over any a draft carries.
+    const fact = { ...stamp, ...draft, ...stamp } as Fact
     const refusal = check(state, fact, world)
     if (refusal) return { t: 'refused', refusal }
     const into = month === undefined || monthOf(at) > month ? monthOf(at) : month
