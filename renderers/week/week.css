@@ -28,7 +28,7 @@ h3 small, .tile small { font: 400 var(--fs-s) var(--ui); color: var(--muted); }
 .add { color: var(--added); }
 .del { color: var(--removed); }
 
-.floor { --floor: var(--accent); --on-floor: var(--panel); }
+.floor { --floor: var(--accent); }
 .swatch { width: .8em; height: .8em; border-radius: 50%; background: var(--floor); }
 .tiles { list-style: none; margin: 0; padding: 0; display: grid; }
 .tile { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-l); align-items: baseline; padding: var(--sp-s) 0; border-bottom: 1px solid var(--line); }
