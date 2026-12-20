@@ -1,3 +1,5 @@
+import { type Board, type Card, cardsOf, workerKeyOf } from '/lib/board.js'
+
 /**
  * The pure part of Messages: what messaging's reads answer, as far as Messages reads them, where a location's args put
  * the viewer, and how a home's messages read as threads, runs and days. Nothing here reads or writes.
@@ -126,13 +128,54 @@ export const reasonWords = (reasons: readonly string[]): string => {
 }
 
 /**
- * The place a message's thread belongs to, as Messages names places: its home, except a direct message's, which lives
- * in an inbox (`inbox:user`, or `inbox:<worker key>` where the user was reached in a worker's) and belongs to the
- * direct messages with the worker on the other side, `@<worker key>`.
+ * The place a thread belongs to, by its root, as Messages names places: its home, except a direct message's, which
+ * lives in an inbox and belongs to the direct messages with the worker on the other side, `@<worker key>`, as
+ * messaging pairs them: a thread in the user's inbox with the worker its root is from or to, one in a worker's inbox
+ * that the worker opened. A thread another worker opened in a worker's inbox, reaching the user too, is no direct
+ * message of the user's: it is reached from what waits on them.
  */
-export const homeOf = (m: MessageView): string => {
-  if (!m.home.startsWith('inbox:')) return m.home
-  const owner = m.home.slice('inbox:'.length)
-  const other = owner === USER ? otherOf(m)?.w : owner
-  return other ? `@${other}` : m.home
+export const homeOf = (root: MessageView): string => {
+  if (!root.home.startsWith('inbox:')) return root.home
+  const owner = root.home.slice('inbox:'.length)
+  const other = owner === USER ? otherOf(root)?.w : root.author.w === owner ? owner : undefined
+  return other ? `@${other}` : WAITING
+}
+
+/**
+ * The place of each message's thread, by its root where `messages` hold it: a reply in a direct message's thread
+ * belongs where its root does, whoever wrote it. A message whose root isn't among them is placed by itself.
+ */
+export const placesOf = (messages: readonly MessageView[]): ((m: MessageView) => string) => {
+  const roots = new Map(messages.filter((m) => m.n === m.root).map((m) => [m.n, m]))
+  return (m) => homeOf(roots.get(m.root) ?? m)
+}
+
+/**
+ * The workers the user has direct messages with, the latest first: the other side of each thread among `messages`
+ * (the user's inbox), dated by its latest message, then each worker with a direct place among `waiting` and no thread
+ * there, so whatever waits on the user has a place to be read. Such a worker is named by its key until the board names
+ * it.
+ */
+export const partnersOf = (messages: readonly MessageView[], waiting: readonly MessageView[], placeOf: (m: MessageView) => string): Party[] => {
+  const latest = new Map<string, { party: Party; at: number }>()
+  const roots = new Map(messages.filter((m) => m.n === m.root).map((m) => [m.n, m]))
+  for (const m of messages) {
+    const root = roots.get(m.root)
+    const other = root && otherOf(root)
+    if (other && atOf(m) >= (latest.get(other.w)?.at ?? -Infinity)) latest.set(other.w, { party: other, at: atOf(m) })
+  }
+  for (const m of waiting) {
+    const place = placeOf(m)
+    const w = place.slice(1)
+    if (!place.startsWith('@') || latest.has(w)) continue
+    const party = [m.author, ...(m.addressed ?? [])].find((p) => p.w === w) ?? { w, name: w, onDuty: false, live: false }
+    latest.set(w, { party, at: atOf(m) })
+  }
+  return [...latest.values()].sort((a, b) => b.at - a.at).map((p) => p.party)
+}
+
+/** The worker a key names on the board, the one on duty first. */
+export const cardOf = (board: Board, w: string): Card | undefined => {
+  const all = cardsOf(board).filter((c) => workerKeyOf(c) === w)
+  return all.find((c) => c.onDuty) ?? all.at(-1)
 }

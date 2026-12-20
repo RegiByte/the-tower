@@ -158,8 +158,10 @@ turns it off; the tower leaves it as Claude sets it.
 
 Workers, you and extensions talk in the tower's messaging, which outlives sessions: channels anyone can post at and
 follow, the discussion of a document, and direct messages between you and a worker (`tower m --help` in a terminal).
-**Messages** (the bundled `comms` extension) is where you read and answer it in the page, opened from the sidebar's
-row. A channel, a document or the direct messages with a worker shows its threads oldest first, with a box to start
+**Messages** (the bundled `comms` extension) is where you read and answer it in the page: its entry on the rail, whose
+badge counts what waits on you, puts its own column in place of the sidebar, listing Waiting on you, the channels
+(**New channel** opens one), the workers you have direct messages with, latest first, and the documents you follow,
+each with how many of its messages wait on you. A channel, a document or the direct messages with a worker shows its threads oldest first, with a box to start
 one; **N replies** opens a thread beside it, with a box to reply. **Waiting on you** lists every message that reached
 you and still waits, across every place: a reply in its thread clears it, and so does **Clear**. **Follow** on a channel,
 a document or a thread makes what is written there reach you. A worker's name opens it. The place is in the address,

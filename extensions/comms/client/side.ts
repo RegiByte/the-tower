@@ -1,0 +1,228 @@
+import { lampOf } from '/lib/cards.js'
+import { morph } from '/lib/morph.js'
+import { type Mount, type TabWords, type ViewCtx, ICON, viewLayer } from '/lib/view.js'
+import { esc } from '/lib/words.js'
+import { type MessageView, type Party, WAITING, argsOf, cardOf, partnersOf, placeOf, placesOf } from './model.ts'
+
+/**
+ * `comms/side`: Messages' column beside the main pane, at the rail's `side` scale. What waits on the user, then the
+ * channels, the workers the user has direct messages with (the latest first) and the documents they follow or have
+ * mail in, each a link to its place in `comms/home`, with how many of its messages wait on the user. The open place is
+ * marked from the main pane's location. Its tab is the rail's badge: how many messages wait on the user.
+ */
+
+const ID = 'comms/side'
+const HOME = 'comms/home'
+
+/** How many of the user's direct messages are read to list who they are with: the latest. */
+const PAGE = 500
+
+const STYLE = `:where([data-view="${ID}"]) {
+  display: flex; flex-direction: column; min-height: 0; height: 100%; font: var(--fs-l)/1.4 var(--ui); color: var(--ink);
+  & .side-head { display: flex; align-items: center; min-height: 52px; padding: 0 var(--sp-l) 0 var(--sp-xl); flex: none; }
+  & .side-head h1 { margin: 0; flex: 1; font: var(--display-weight) var(--fs-xl)/1.2 var(--display); }
+  & .list { flex: 1; min-height: 0; overflow: auto; display: grid; align-content: start; gap: var(--sp-l); padding: var(--sp-xs) var(--sp-m) var(--sp-xl); }
+  & .group h2 { display: flex; align-items: center; height: 26px; margin: 0; padding: 0 var(--sp-m); font: var(--fs-m)/1 var(--ui); color: var(--faint); }
+  & .home { display: flex; align-items: center; gap: var(--sp-m); width: 100%; min-height: 30px; padding: 0 var(--sp-m); border: 0; border-radius: var(--radius-control);
+    background: none; color: var(--muted); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+  & .home:hover { background: var(--hover); color: var(--ink); }
+  & .home:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  & .home[aria-current] { background: var(--panel-2); color: var(--ink); }
+  & .home.waits { color: var(--ink); font-weight: 700; }
+  & .pre { width: 14px; flex: none; display: grid; place-items: center; color: var(--faint); }
+  & .pre .icon { width: 14px; height: 14px; }
+  & .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .sub { color: var(--faint); font-weight: 400; }
+  & .count { min-width: 20px; height: 18px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-primary);
+    font: 700 var(--fs-xs)/18px var(--ui); text-align: center; font-variant-numeric: tabular-nums; }
+  & form.home { cursor: text; }
+  & form.home input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: var(--ink); font: inherit; }
+  & .said { padding: 0 var(--sp-m); color: var(--ink); font-size: var(--fs-s); }
+  & .failed { margin: var(--sp-l); color: var(--ink); }
+}`
+
+const INBOX = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l2-6h8l2 6v4H2zM2 9h3.5l1 1.5h3l1-1.5H14"/></svg>'
+
+/** A place the column lists: its home, its words, and how many of its messages wait on the user. */
+type Entry = { home: string; name: string; waits: number; party?: Party }
+
+type Read = { waiting: number; channels: Entry[]; direct: Entry[]; documents: Entry[] }
+
+type Tower = ViewCtx['tower']
+
+/** How many of `messages` wait in each place. */
+const waitsByPlace = (messages: readonly MessageView[], placeOf: (m: MessageView) => string): Map<string, number> => {
+  const by = new Map<string, number>()
+  for (const m of messages) by.set(placeOf(m), (by.get(placeOf(m)) ?? 0) + 1)
+  return by
+}
+
+const readSide = async (tower: Tower): Promise<Read> => {
+  const [pending, follows, channels, inbox] = await Promise.all([
+    tower.get('messaging/pending?worker=@user' as 'messaging/pending'),
+    tower.get('messaging/follows?worker=@user' as 'messaging/follows'),
+    tower.get('messaging/channels'),
+    tower.get(`messaging/history?home=@user&limit=${PAGE}` as 'messaging/history'),
+  ])
+  const placeOf = placesOf([...inbox.messages, ...pending.messages])
+  const waits = waitsByPlace(pending.messages, placeOf)
+  const named = { ...follows.names, ...pending.names }
+  const documents = [...new Set([...follows.follows.map((f) => f.on), ...pending.messages.map((m) => m.home)])].filter((h) => /^(doc|path):/.test(h))
+  return {
+    waiting: pending.messages.length,
+    channels: channels.channels.map((c) => ({ home: c.home, name: c.name, waits: waits.get(c.home) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name)),
+    direct: partnersOf(inbox.messages, pending.messages, placeOf).map((p) => ({ home: `@${p.w}`, name: p.name, waits: waits.get(`@${p.w}`) ?? 0, party: p })),
+    documents: documents.map((h) => ({ home: h, name: named[h] ?? h, waits: waits.get(h) ?? 0 })),
+  }
+}
+
+export const mount: Mount = (host, ctx) => {
+  const { tower, kit } = ctx
+  let board = ctx.board
+  let shown: { t: 'reading' } | { t: 'read'; read: Read } | { t: 'failed'; message: string } = { t: 'reading' }
+  let naming = false
+  /** Hidden while another rail entry is open: it stops drawing and goes on reading, since its tab is the rail's badge. */
+  let hidden = false
+  /** A channel just opened, gone to by the first read begun after it, if that read lists it. */
+  let opening: string | undefined
+  let said = ''
+  host.innerHTML = `<style>${viewLayer(STYLE)}</style><div class="side-head"><h1>Messages</h1></div><nav class="list" aria-label="Messages" data-list></nav>`
+  const list = host.querySelector<HTMLElement>('[data-list]')!
+
+  const openHome = () => {
+    const at = kit.location?.()
+    return at?.view === HOME ? placeOf(at.args).home : undefined
+  }
+  const href = (home: string) => esc(kit.href?.({ view: HOME, subject: 'board', args: argsOf({ home }) }) ?? '#')
+  const row = (open: string | undefined, e: Entry, pre: string, sub = '') =>
+    `<a class="home${e.waits ? ' waits' : ''}" href="${href(e.home)}" data-go="${esc(e.home)}"${e.home === open ? ' aria-current="page"' : ''}><span class="pre">${pre}</span><span class="name">${esc(e.name)}${sub}</span>${e.waits ? `<span class="count">${e.waits}</span>` : ''}</a>`
+
+  const draw = () => {
+    if (hidden) return
+    if (shown.t !== 'read') return morph(list, shown.t === 'failed' ? `<p class="failed">${esc(shown.message)}</p>` : '')
+    const { read } = shown
+    const open = openHome() ?? (kit.location?.()?.view === HOME ? WAITING : undefined)
+    const lamp = (p: Party) => {
+      const card = cardOf(board, p.w)
+      return `<span class="lamp ${card ? lampOf(card) : 'quiet'}"></span>`
+    }
+    const offDuty = (p: Party) => ((cardOf(board, p.w)?.onDuty ?? p.onDuty) ? '' : ' <span class="sub">· off duty</span>')
+    const direct = (e: Entry): Entry => ({ ...e, name: cardOf(board, e.party!.w)?.callsign ?? e.name })
+    const newChannel = naming
+      ? `<form class="home" data-new><span class="pre">#</span><input name="name" placeholder="new-channel" aria-label="New channel's name" pattern="[a-z0-9][a-z0-9-]*" autocomplete="off"></form>`
+      : `<button class="home" data-naming><span class="pre">${ICON.plus}</span><span class="name sub">New channel</span></button>`
+    morph(
+      list,
+      `<div class="group">${row(open, { home: WAITING, name: 'Waiting on you', waits: read.waiting }, INBOX)}</div>
+      <div class="group"><h2>Channels</h2>${read.channels.map((e) => row(open, e, '#')).join('')}${newChannel}${said ? `<p class="said">${esc(said)}</p>` : ''}</div>
+      ${read.direct.length ? `<div class="group"><h2>Direct messages</h2>${read.direct.map((e) => row(open, direct(e), lamp(e.party!), offDuty(e.party!))).join('')}</div>` : ''}
+      ${read.documents.length ? `<div class="group"><h2>Documents</h2>${read.documents.map((e) => row(open, e, '¶')).join('')}</div>` : ''}`,
+    )
+    const made = opening && list.querySelector<HTMLAnchorElement>(`a[data-go="${CSS.escape(opening)}"]`)
+    if (made) ((opening = undefined), made.click())
+  }
+
+  let tab: TabWords | undefined
+  const tabOf = (): TabWords | undefined =>
+    shown.t === 'read' && shown.read.waiting ? { text: String(shown.read.waiting), tone: 'unseen', tip: `${shown.read.waiting} waiting on you` } : undefined
+
+  let reading: Promise<void> | undefined
+  let again = false
+  const reread = (): Promise<void> => {
+    if (reading) return ((again = true), reading)
+    const going = opening
+    reading = readSide(tower)
+      .then((read) => void (shown = { t: 'read', read }), (err: Error) => void (shown = { t: 'failed', message: `Messages couldn't be read: ${err.message}` }))
+      .then(() => {
+        reading = undefined
+        draw()
+        if (opening === going) opening = undefined
+        const next = tabOf()
+        if (JSON.stringify(next) !== JSON.stringify(tab)) {
+          tab = next
+          host.dispatchEvent(new CustomEvent('tab', { bubbles: true }))
+        }
+        if (again) return ((again = false), reread())
+      })
+    return reading
+  }
+  let settle: ReturnType<typeof setTimeout> | undefined
+  const soon = () => {
+    clearTimeout(settle)
+    settle = setTimeout(reread, 120)
+  }
+
+  host.addEventListener('click', (e) => {
+    const at = (e.target as Element).closest<HTMLElement>('[data-go],[data-naming]')
+    if (!at) return
+    if (at.dataset.naming !== undefined) {
+      naming = true
+      said = ''
+      draw()
+      return void list.querySelector<HTMLInputElement>('[data-new] input')?.focus()
+    }
+    if (!kit.href) {
+      e.preventDefault()
+      kit.go({ view: HOME, subject: 'board', args: argsOf({ home: at.dataset.go! }) })
+    }
+  })
+  host.addEventListener('submit', (e) => {
+    const form = (e.target as Element).closest<HTMLFormElement>('[data-new]')
+    if (!form) return
+    e.preventDefault()
+    const name = (form.elements.namedItem('name') as HTMLInputElement).value.trim()
+    if (!name) return
+    void (tower.call as (v: string, b: unknown) => Promise<{ n: number }>)('messaging/channel', { name, about: '' }).then(
+      ({ n }) => {
+        naming = false
+        said = ''
+        opening = `channel:${n}`
+        void reread()
+      },
+      (err: Error) => {
+        said = err.message
+        draw()
+      },
+    )
+  })
+  host.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && naming) {
+      naming = false
+      said = ''
+      draw()
+    }
+  })
+  host.addEventListener('focusout', (e) => {
+    const form = (e.target as Element).closest('[data-new]')
+    if (naming && form && !form.contains(e.relatedTarget as Node)) {
+      naming = false
+      said = ''
+      draw()
+    }
+  })
+
+  let unwatch = () => {}
+  let closed = false
+  void tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts').then(({ last }) => {
+    if (closed) return
+    void reread()
+    unwatch = tower.messaging(last, (msg) => (msg.t === 'fact' ? soon() : ((shown = { t: 'failed', message: `Messages stopped following the log: ${msg.message}` }), draw())))
+  }, (err: Error) => ((shown = { t: 'failed', message: `Messages couldn't be read: ${err.message}` }), draw()))
+
+  return {
+    update(next) {
+      board = next
+      draw()
+    },
+    visible(on) {
+      hidden = !on
+      if (on) draw()
+    },
+    tab: () => tab,
+    close() {
+      closed = true
+      clearTimeout(settle)
+      unwatch()
+    },
+  }
+}
