@@ -254,6 +254,12 @@ export const messagingDesk = (deps: DeskDeps) => {
   /** A home as a caller names it: `#channel`, `@worker`, a worker key, an absolute path, or a home key as it is. */
   const homeNamed = (state: State, word: string): Answer<string> => {
     if (word.startsWith('#')) return channelNamed(state, word.slice(1)) ?? apiError('not_found', `No channel is named ${word}: \`tower m channels\` lists them`)
+    if (word.startsWith('channel:')) {
+      const place = placeOf(word)
+      return place.t === 'channel' && state.channels.has(place.channel)
+        ? word
+        : apiError('not_found', `${word} is no channel: \`tower m channels\` lists them`)
+    }
     if (word.startsWith('@') || SESSION_ID.test(word)) {
       const w = workerNamed(word)
       return isError(w) ? w : inboxHome(w)
