@@ -1,0 +1,421 @@
+import { type Board, type Card, cardsOf, cardSubject, workerKeyOf } from '/lib/board.js'
+import { lampOf, statusWord } from '/lib/cards.js'
+import { markdownCss, markdownHtml } from '/lib/markdown.js'
+import { morph } from '/lib/morph.js'
+import { type Mount, type ViewCtx, ICON, componentsLayer, viewLayer } from '/lib/view.js'
+import { esc } from '/lib/words.js'
+import {
+  type MessageView,
+  type Party,
+  type Place,
+  type Row,
+  type Thread,
+  USER,
+  WAITING,
+  argsOf,
+  clockOf,
+  dayLabel,
+  followable,
+  isDirect,
+  placeOf,
+  reasonWords,
+  repliersOf,
+  replyOf,
+  rowsOf,
+  threadsOf,
+} from './model.ts'
+
+/**
+ * `comms/home`: one place of Messages in the main pane. A home (a channel, a document, the direct messages with a
+ * worker) lists its threads, oldest first, with a box to start one; `waiting` lists what waits on the user across
+ * every home. A thread opens beside it with a box to reply. The place is the location's args (`placeOf`), so a link,
+ * a reload and Back keep it; everything drawn is read from messaging and read again as its log moves.
+ */
+
+const ID = 'comms/home'
+
+/** How many messages a home reads: its latest. */
+const PAGE = 500
+
+const PERSON = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.5 14c.6-2.9 2.8-4.3 5.5-4.3s4.9 1.4 5.5 4.3"/></svg>'
+
+const STYLE = `:where([data-view="${ID}"]) {
+  display: flex; min-height: 0; font: var(--fs-l)/1.5 var(--ui); color: var(--ink);
+  & .comms { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); background: var(--panel);
+    border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); overflow: hidden; }
+  & .comms.split { grid-template-columns: minmax(0, 1fr) minmax(320px, 40%); }
+  & .comms.feed.split { grid-template-columns: minmax(280px, 36%) minmax(0, 1fr); }
+  & .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  & .pane + .pane { border-left: 1px solid var(--line); }
+  & .head { display: flex; align-items: center; gap: var(--sp-l); min-height: 52px; padding: var(--sp-s) var(--sp-l) var(--sp-s) var(--sp-xl);
+    border-bottom: 1px solid var(--line); flex: none; }
+  & .head h2 { margin: 0; font: var(--display-weight) var(--fs-xl)/1.2 var(--display); white-space: nowrap; display: flex; align-items: center; gap: var(--sp-s); }
+  & .head .about { flex: 1; min-width: 0; color: var(--faint); font-size: var(--fs-m); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .head .about button { color: inherit; }
+  & .act { display: inline-flex; align-items: center; gap: var(--sp-xs); min-height: 28px; padding: 0 var(--sp-m); border: 0; border-radius: var(--radius-control);
+    background: none; color: var(--muted); font: var(--fs-m)/1 var(--ui); white-space: nowrap; cursor: pointer; }
+  & .act:hover { background: var(--hover); color: var(--ink); }
+  & a.act, & .replies a { text-decoration: none; }
+  & .act:focus-visible, & .msg:focus-visible, & .replies a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  & .act .icon { width: 14px; height: 14px; }
+  & .msgs { flex: 1; min-height: 0; overflow: auto; padding: var(--sp-s) 0 var(--sp-l); }
+  & .day { position: relative; display: flex; justify-content: center; margin: var(--sp-l) 0 var(--sp-xs); }
+  & .day::before { content: ''; position: absolute; inset: 50% 0 auto; border-top: 1px solid var(--line); }
+  & .day span { position: relative; padding: 1px var(--sp-l); border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--panel);
+    font-size: var(--fs-s); font-weight: 700; color: var(--muted); }
+  & .msg { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: var(--sp-m); padding: var(--sp-s) var(--sp-xl); }
+  & .msg.cont { padding-top: 0; }
+  & .msg:hover { background: color-mix(in oklab, var(--hover) 70%, transparent); }
+  & .msg.open { background: var(--hover); }
+  & .msg.waits { background: color-mix(in oklab, var(--accent) 12%, var(--panel)); }
+  & .av { position: relative; width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--panel-2); color: var(--muted);
+    display: grid; place-items: center; border: 0; padding: 0; cursor: pointer; }
+  & .av .icon { width: 18px; height: 18px; }
+  & .av .lamp { position: absolute; right: -3px; bottom: -3px; width: 10px; height: 10px; box-shadow: 0 0 0 2px var(--panel); }
+  & .av.sm { width: 22px; height: 22px; cursor: default; }
+  & .av.sm .icon { width: 13px; height: 13px; }
+  & .meta { display: flex; align-items: baseline; gap: var(--sp-m); line-height: 1.3; min-width: 0; }
+  & .who { padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--fs-l)/1.3 var(--ui); cursor: pointer; }
+  & .who:hover { text-decoration: underline; }
+  & .when { color: var(--faint); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
+  & .num { margin-left: auto; color: var(--faint); font: var(--fs-xs)/1 var(--mono); opacity: 0; }
+  & .msg:hover .num, & .msg.open .num { opacity: 1; }
+  & .text { min-width: 0; overflow-wrap: anywhere; }
+  & .text > :first-child { margin-top: 0; } & .text > :last-child { margin-bottom: 0; }
+  & .reacts { display: flex; flex-wrap: wrap; gap: var(--sp-xs); margin-top: var(--sp-xs); }
+  & .react { display: inline-flex; align-items: center; gap: var(--sp-xs); height: 24px; padding: 0 var(--sp-m); border: 0; border-radius: var(--radius-pill);
+    background: var(--panel-2); color: var(--muted); font: var(--fs-s)/1 var(--ui); cursor: pointer; }
+  & .react.mine { background: color-mix(in oklab, var(--accent) 14%, var(--panel)); color: var(--ink); box-shadow: inset 0 0 0 1px var(--accent); }
+  & .replies { display: flex; align-items: center; gap: var(--sp-xs); margin-top: var(--sp-xs); font-size: var(--fs-m); }
+  & .replies a { padding: 0 0 0 var(--sp-xs); color: var(--accent); font: 700 var(--fs-m)/1.4 var(--ui); }
+  & .replies a:hover { text-decoration: underline; }
+  & .replies span { color: var(--faint); }
+  & .waits-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs); margin-top: var(--sp-s); font-size: var(--fs-m); }
+  & .waits-line b { color: var(--accent); margin-right: var(--sp-xs); }
+  & .waits-line .why { color: var(--faint); margin-right: var(--sp-s); }
+  & .item { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: var(--sp-m); padding: var(--sp-l) var(--sp-xl); border-bottom: 1px solid var(--line); cursor: pointer; }
+  & .item:hover { background: var(--hover); }
+  & .item .cover { position: absolute; inset: 0; }
+  & .item .cover:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  & .item :is(.av, .who, .acts) { position: relative; }
+  & .item[aria-current] { background: var(--panel-2); }
+  & .item .text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); }
+  & .item .where { margin-top: var(--sp-xs); color: var(--faint); font-size: var(--fs-s); }
+  & .item .acts { display: flex; gap: var(--sp-2xs); margin: var(--sp-s) 0 0 calc(-1 * var(--sp-m)); }
+  & .empty { margin: var(--sp-3xl) var(--sp-xl); color: var(--faint); text-align: center; }
+  & .failed { margin: var(--sp-l) var(--sp-xl); color: var(--ink); }
+  & .composer { flex: none; display: grid; gap: var(--sp-xs); margin: 0 var(--sp-xl) var(--sp-l); padding: var(--sp-m) var(--sp-l) var(--sp-s);
+    border: 1px solid var(--line-strong); border-radius: var(--radius-card); }
+  & .composer:focus-within { border-color: var(--accent); }
+  & .composer textarea { display: block; width: 100%; min-height: 24px; max-height: 40vh; resize: none; padding: 0; border: 0; outline: none; background: none;
+    color: var(--ink); font: var(--fs-l)/1.5 var(--ui); field-sizing: content; }
+  & .composer textarea::placeholder { color: var(--faint); }
+  & .composer .foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs) var(--sp-m); min-height: 28px; color: var(--faint); font-size: var(--fs-s); }
+  & .composer .say { flex: 1 0 100%; min-width: 0; }
+  & .composer .say:empty { display: none; }
+  & .composer .hint { flex: 1; }
+  & .composer .say.refused { color: var(--ink); }
+  & .send { min-height: 28px; padding: 0 var(--sp-l); border: 0; border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary);
+    font: 700 var(--fs-m)/1 var(--ui); cursor: pointer; }
+  & .send:disabled { opacity: .5; cursor: default; }
+  & .icon { width: 16px; height: 16px; flex: none; }
+}`
+
+/** What a read of the place gives, drawn as it is. */
+type Read = {
+  title: string
+  about?: string
+  /** The worker the direct messages are with, for its lamp and its status. */
+  with?: Party
+  follows: ReadonlySet<string>
+  pending: ReadonlyMap<number, string[]>
+  rows: Row[]
+  waiting: { m: MessageView; reasons: string[]; where: string }[]
+  open?: Thread & { where: string }
+}
+
+/** A link's attributes to a thread of the place, by its root's number: its href, and the place it goes to. */
+type Link = (root: number) => string
+
+/** A link's attributes to a place. */
+type To = (place: Place) => string
+
+type Shown = { t: 'reading' } | { t: 'read'; read: Read } | { t: 'failed'; message: string }
+
+/** The worker a key names on the board, the one on duty first. */
+const cardOf = (board: Board, w: string): Card | undefined => {
+  const all = cardsOf(board).filter((c) => workerKeyOf(c) === w)
+  return all.find((c) => c.onDuty) ?? all.at(-1)
+}
+
+const avatarHtml = (board: Board, p: Party, small = false) => {
+  const card = cardOf(board, p.w)
+  const face = p.w === USER ? PERSON : p.w.startsWith('x:') ? ICON.collection : ICON.shell
+  const lamp = small || !card ? '' : `<span class="lamp ${lampOf(card)}"></span>`
+  return small ? `<span class="av sm" title="${esc(p.name)}">${face}</span>` : `<button class="av" data-worker="${esc(p.w)}" tabindex="-1" aria-hidden="true">${face}${lamp}</button>`
+}
+
+const authorHtml = (p: Party) => `<button class="who" data-worker="${esc(p.w)}">${esc(p.w === USER ? 'You' : p.name)}</button>`
+
+const reactsHtml = (m: MessageView) =>
+  m.reactions?.length
+    ? `<div class="reacts">${m.reactions
+        .map((r) => {
+          const mine = r.by.some((p) => p.w === USER)
+          return `<button class="react${mine ? ' mine' : ''}" data-react="${m.n}" data-emoji="${esc(r.emoji)}" title="${esc(r.by.map((p) => (p.w === USER ? 'You' : p.name)).join(', '))}">${esc(r.emoji)} ${r.by.length}</button>`
+        })
+        .join('')}</div>`
+    : ''
+
+const CHECK = ICON.check
+const CLOSE = ICON.close
+
+/** A message as a list draws it, `top` when it starts a run, with what goes under it. */
+const messageHtml = (board: Board, m: MessageView, top: boolean, under = '', cls = '') => `<div class="msg${top ? '' : ' cont'}${cls}" data-row="${m.n}" tabindex="-1">
+  ${top ? avatarHtml(board, m.author) : '<span></span>'}
+  <div>
+    ${top ? `<div class="meta">${authorHtml(m.author)}<span class="when">${esc(clockOf(m))}</span><span class="num">m${m.n}</span></div>` : ''}
+    <div class="text md">${markdownHtml(m.text)}</div>
+    ${reactsHtml(m)}${under}
+  </div></div>`
+
+const waitsHtml = (m: MessageView, reasons: string[], reply: string) =>
+  `<div class="waits-line"><b>Waits on you</b><span class="why">${esc(reasonWords(reasons))}</span><a class="act" ${reply}>Reply</a><button class="act" data-clear="${m.n}">${CHECK}Clear</button></div>`
+
+const rowHtml = (board: Board, read: Read, row: Row, now: number, link: Link) => {
+  const { root } = row
+  const repliers = repliersOf(row)
+  const last = row.replies.at(-1)
+  const replies = row.replies.length
+    ? `<div class="replies">${repliers.slice(0, 3).map((p) => avatarHtml(board, p, true)).join('')}<a ${link(root.n)}>${row.replies.length} ${row.replies.length === 1 ? 'reply' : 'replies'}</a><span>last ${esc(clockOf(last!))}</span></div>`
+    : ''
+  const reasons = read.pending.get(root.n)
+  const waits = reasons ? waitsHtml(root, reasons, link(root.n)) : ''
+  const day = row.day ? `<div class="day"><span>${esc(dayLabel(row.day, now))}</span></div>` : ''
+  const cls = `${reasons ? ' waits' : ''}${read.open?.root.n === root.n ? ' open' : ''}`
+  return day + messageHtml(board, root, !row.cont, replies + waits, cls)
+}
+
+const followHtml = (on: string, following: boolean) =>
+  `<button class="act" data-follow="${esc(on)}" data-following="${following}" title="${following ? 'Stop following: what is written here no longer reaches you' : 'Follow: what is written here reaches you and waits on you'}">${following ? `${CHECK}Following` : 'Follow'}</button>`
+
+const homeHeadHtml = (board: Board, place: Place, read: Read) => {
+  const card = read.with && cardOf(board, read.with.w)
+  const lamp = card ? `<span class="lamp ${lampOf(card)}"></span>` : ''
+  const about = card ? `${esc(statusWord(card))} · <button class="act" data-worker="${esc(card ? workerKeyOf(card) : '')}">Open worker</button>` : esc(read.about ?? '')
+  return `<h2>${lamp}${esc(read.title)}</h2><span class="about">${about}</span>${followable(place.home) ? followHtml(place.home, read.follows.has(place.home)) : ''}`
+}
+
+const listHtml = (board: Board, read: Read, now: number, link: Link) =>
+  read.rows.length ? read.rows.map((r) => rowHtml(board, read, r, now, link)).join('') : '<p class="empty">Nothing written here yet: write the first message below.</p>'
+
+const waitingHtml = (board: Board, read: Read, link: Link) =>
+  read.waiting.length
+    ? read.waiting
+        .map(
+          ({ m, reasons, where }) => `<div class="item"${read.open?.root.n === m.root ? ' aria-current="true"' : ''}>
+    <a class="cover" ${link(m.root)} aria-label="${esc(`Open the thread of m${m.n}`)}"></a>
+    ${avatarHtml(board, m.author)}
+    <div><div class="meta">${authorHtml(m.author)}<span class="when">${esc(clockOf(m))}</span></div>
+    <div class="text md">${markdownHtml(m.text)}</div>
+    <div class="where">${esc(where)} · ${esc(reasonWords(reasons))}</div>
+    <div class="acts"><a class="act" ${link(m.root)}>Reply</a><button class="act" data-clear="${m.n}">${CHECK}Clear</button></div></div></div>`,
+        )
+        .join('')
+    : '<p class="empty">Nothing waits on you.</p>'
+
+const threadHeadHtml = (read: Read, place: Place, to: To) => {
+  const open = read.open!
+  const on = `thread:${open.root.n}`
+  return `<h2>Thread</h2><span class="about"><a class="act" ${to({ home: open.root.home, open: open.root.n })}>${esc(open.where)}</a></span>${followable(open.root.home) ? followHtml(on, read.follows.has(on)) : ''}<a class="act" ${to({ home: place.home })} aria-label="Close the thread" title="Close the thread">${CLOSE}</a>`
+}
+
+const threadHtml = (board: Board, read: Read) => {
+  const { root, replies } = read.open!
+  const waits = (m: MessageView) => (read.pending.has(m.n) ? ' waits' : '')
+  const count = replies.length ? `<div class="day"><span>${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}</span></div>` : ''
+  return messageHtml(board, root, true, '', waits(root)) + count + replies.map((m, i) => messageHtml(board, m, i === 0 || replies[i - 1].author.w !== m.author.w, '', waits(m))).join('')
+}
+
+const composerHtml = (kind: 'home' | 'thread', placeholder: string) => `<form class="composer" data-composer="${kind}">
+  <textarea rows="1" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"></textarea>
+  <div class="foot"><span class="say"></span><span class="hint">Enter sends · Shift+Enter for a new line</span><button class="send" type="submit">${kind === 'home' ? 'Send' : 'Reply'}</button></div>
+</form>`
+
+/** The words for a home as a person names it, from a read's `names`, the home's key when they have none. */
+const named = (names: Record<string, string>, home: string) => names[home] ?? home
+
+type Tower = ViewCtx['tower']
+
+/** Reads everything the place draws, at once. */
+const readPlace = async (tower: Tower, place: Place): Promise<Read> => {
+  const q = (s: string) => encodeURIComponent(s)
+  const [pending, follows] = await Promise.all([tower.get('messaging/pending?worker=@user' as 'messaging/pending'), tower.get('messaging/follows?worker=@user' as 'messaging/follows')])
+  const waitingOn = new Map(pending.messages.map((m) => [m.n, m.reasons]))
+  const opened = place.open === undefined ? undefined : await tower.get(`messaging/thread/${place.open}?limit=${PAGE}` as 'messaging/thread/<m>')
+  const open = opened && { ...threadsOf(opened.messages)[0], where: named(opened.names, opened.home) }
+  const base = { follows: new Set(follows.follows.map((f) => f.on)), pending: waitingOn, ...(open && { open }) }
+  if (place.home === WAITING) {
+    const waiting = pending.messages.map((m) => ({ m, reasons: m.reasons, where: m.home === `inbox:${USER}` ? 'Direct message' : named(pending.names, m.home) }))
+    return { ...base, title: 'Waiting on you', about: 'What reached you and still waits: a reply clears it, and so does Clear.', rows: [], waiting }
+  }
+  const history = await tower.get(`messaging/history?home=${q(place.home)}&limit=${PAGE}` as 'messaging/history')
+  const rows = rowsOf(threadsOf(history.messages))
+  if (isDirect(place.home)) return { ...base, title: history.with?.name ?? place.home.slice(1), with: history.with, rows, waiting: [] }
+  const channel = place.home.startsWith('channel:') ? (await tower.get('messaging/channels')).channels.find((c) => c.home === place.home) : undefined
+  return { ...base, title: channel ? `#${channel.name}` : named(history.names, place.home), about: channel?.about ?? '', rows, waiting: [] }
+}
+
+/** How long a burst of facts rests before the place is read again. */
+const SETTLE_MS = 120
+
+export const mount: Mount = async (host, ctx) => {
+  const { tower, kit } = ctx
+  const place = placeOf(ctx.args)
+  let board = ctx.board
+  let shown: Shown = { t: 'reading' }
+  const feed = place.home === WAITING
+  host.innerHTML = `<style>${viewLayer(STYLE)}${componentsLayer(markdownCss)}</style>
+  <div class="comms${feed ? ' feed' : ''}${place.open !== undefined ? ' split' : ''}">
+    <section class="pane"><header class="head" data-head></header><div class="msgs" data-list></div>${feed ? '' : composerHtml('home', 'Message')}</section>
+    ${place.open !== undefined ? `<section class="pane"><header class="head" data-thead></header><div class="msgs" data-tlist></div>${composerHtml('thread', 'Reply in the thread')}</section>` : ''}
+  </div>`
+  const $ = (sel: string) => host.querySelector<HTMLElement>(sel)
+  const list = $('[data-list]')!
+  const tlist = $('[data-tlist]')
+  let placed = false
+
+  const atBottom = (el: HTMLElement) => el.scrollHeight - el.scrollTop - el.clientHeight < 40
+  const draw = () => {
+    const now = kit.now?.() ?? Date.now()
+    const stick = [list, tlist].map((el) => !!el && (!placed || atBottom(el)))
+    if (shown.t !== 'read') {
+      morph($('[data-head]')!, '')
+      morph(list, shown.t === 'failed' ? `<p class="failed">${esc(shown.message)}</p>` : '')
+      return
+    }
+    const { read } = shown
+    morph($('[data-head]')!, feed ? `<h2>${esc(read.title)}</h2><span class="about">${esc(read.about ?? '')}</span>` : homeHeadHtml(board, place, read))
+    morph(list, feed ? waitingHtml(board, read, link) : listHtml(board, read, now, link))
+    const box = host.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')
+    if (box) box.placeholder = box.ariaLabel = `Message ${read.title}`
+    if (tlist && read.open) {
+      morph($('[data-thead]')!, threadHeadHtml(read, place, to))
+      morph(tlist, threadHtml(board, read))
+      const { ack } = replyOf(read.open, new Set(read.pending.keys()))
+      const say = host.querySelector<HTMLElement>('[data-composer="thread"] .say')
+      if (say && !say.classList.contains('refused')) say.textContent = ack.length ? `Replying clears ${ack.map((n) => `m${n}`).join(', ')} from what waits on you` : ''
+    }
+    if (!feed && stick[0]) list.scrollTop = list.scrollHeight
+    if (tlist && stick[1]) tlist.scrollTop = tlist.scrollHeight
+    if (!placed && place.open !== undefined && !feed) list.querySelector(`[data-row="${place.open}"]`)?.scrollIntoView({ block: 'center' })
+    placed = true
+  }
+
+  let reading: Promise<void> | undefined
+  let again = false
+  const reread = (): Promise<void> => {
+    if (reading) return ((again = true), reading)
+    reading = readPlace(tower, place)
+      .then((read) => void (shown = { t: 'read', read }), (err: Error) => void (shown = { t: 'failed', message: `Messages couldn't be read: ${err.message}` }))
+      .then(() => {
+        reading = undefined
+        draw()
+        if (again) return ((again = false), reread())
+      })
+    return reading
+  }
+  let settle: ReturnType<typeof setTimeout> | undefined
+  const soon = () => {
+    clearTimeout(settle)
+    settle = setTimeout(reread, SETTLE_MS)
+  }
+
+  const locationOf = (to: Place) => ({ view: ID, subject: 'board', args: argsOf(to) })
+  const to: To = (p) => `href="${esc(kit.href?.(locationOf(p)) ?? '#')}" data-go="${esc(JSON.stringify(argsOf(p)))}"`
+  const link: Link = (root) => to({ home: place.home, open: root })
+  const call = (verb: string, body: unknown) => (tower.call as (v: string, b: unknown) => Promise<unknown>)(verb, body)
+  const failed = (err: Error) => kit.toast(err.message)
+
+  const draftKey = (kind: string) => `draft:${kind}:${argsOf(place).join('/')}`
+  for (const form of host.querySelectorAll<HTMLFormElement>('[data-composer]')) {
+    const kind = form.dataset.composer!
+    const box = form.querySelector('textarea')!
+    const say = form.querySelector<HTMLElement>('.say')!
+    const send = form.querySelector<HTMLButtonElement>('.send')!
+    void ctx.state.get(draftKey(kind)).then((kept) => typeof kept === 'string' && !box.value && (box.value = kept))
+    box.addEventListener('input', () => ctx.state.set(draftKey(kind), box.value))
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault()
+        form.requestSubmit()
+      }
+    })
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      const text = box.value.trim()
+      if (!text || send.disabled || shown.t !== 'read') return
+      send.disabled = true
+      say.classList.remove('refused')
+      const open = shown.read.open
+      const written =
+        kind === 'thread' && open
+          ? call('messaging/reply', { text, ...replyOf(open, new Set(shown.read.pending.keys())) })
+          : call('messaging/post', { home: place.home, text })
+      await written.then(
+        () => {
+          box.value = ''
+          ctx.state.set(draftKey(kind), '')
+          say.textContent = ''
+        },
+        (err: Error) => {
+          say.classList.add('refused')
+          say.textContent = `Not sent: ${err.message}`
+        },
+      )
+      send.disabled = false
+      box.focus()
+    })
+  }
+
+  host.addEventListener('click', (e) => {
+    const at = (e.target as Element).closest<HTMLElement>('[data-go],[data-clear],[data-react],[data-follow],[data-worker]')
+    if (!at) return
+    const d = at.dataset
+    if (d.go) {
+      const goes = placeOf(JSON.parse(d.go) as string[])
+      const here = goes.home === place.home && goes.open === place.open
+      if (here || !kit.href) e.preventDefault()
+      if (here) return void host.querySelector<HTMLTextAreaElement>('[data-composer="thread"] textarea')?.focus()
+      if (!kit.href) kit.go(locationOf(goes))
+      return
+    }
+    if (d.clear) return void call('messaging/ack', { ids: [Number(d.clear)] }).catch(failed)
+    if (d.react && shown.t === 'read') {
+      const m = Number(d.react)
+      const mine = at.classList.contains('mine')
+      return void call(mine ? 'messaging/unreact' : 'messaging/react', { m, emoji: d.emoji }).catch(failed)
+    }
+    if (d.follow) return void call(d.following === 'true' ? 'messaging/unfollow' : 'messaging/follow', { on: d.follow }).catch(failed)
+    if (d.worker) {
+      const card = d.worker === USER ? undefined : cardOf(board, d.worker)
+      return void (card && kit.display(cardSubject(card)))
+    }
+  })
+
+  const last = (await tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts')).last
+  await reread()
+  if (place.open !== undefined) host.querySelector<HTMLTextAreaElement>('[data-composer="thread"] textarea')?.focus()
+  const unwatch = tower.messaging(last, (msg) => (msg.t === 'fact' ? soon() : ((shown = { t: 'failed', message: `Messages stopped following the log: ${msg.message}` }), draw())))
+
+  return {
+    update(next) {
+      board = next
+      if (shown.t === 'read') draw()
+    },
+    close() {
+      clearTimeout(settle)
+      unwatch()
+    },
+  }
+}
