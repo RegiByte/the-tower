@@ -11,12 +11,27 @@
 //
 // It also puts the tower command on every shell's PATH, and the tower's brief (its config option `brief`) on every
 // request the model gets.
+//
+// And it takes the tower's wakes: every NOTICE_POLL_MS it asks the tower for a notice of waiting messages
+// (`GET /messaging/notice`, at the TOWER_URL the tower started it with), queues the notice's fixed text in the main
+// session's inbox as its own synthetic item, tagged `metadata.tower: 'notice'` and resuming an idle session, and posts
+// `tower.noticed` once opencode took it (decision `messaging-wakes`).
 import { fileURLToPath } from 'node:url'
 
 const BIN = fileURLToPath(new URL('../bin', import.meta.url))
 
 /** Streaming deltas carry every token of text, and the boot's `*.updated` events say only that a list changed. */
 const SKIPPED = /\.delta$|^session\.step\.streamed$|^(integration|provider|model|agent|command|skill|plugin|reference|mcp\.tools)\.updated$/
+
+/** How often the plugin asks the tower whether its session has a notice to take. */
+const NOTICE_POLL_MS = 2000
+
+/** The notice the tower has for this session, if any: a tower that can't be reached, or an older one, has none now. */
+async function noticeOf(tower) {
+  const response = await fetch(`${tower}/messaging/notice`, { headers: { 'tower-session': process.env.TOWER_SESSION_ID }, signal: AbortSignal.timeout(5000) }).catch(() => undefined)
+  if (!response?.ok) return undefined
+  return (await response.json()).notice
+}
 
 /** Posted once per server process: a later setup is the plugin reloaded mid-session. */
 const STARTED = Symbol.for('tower.opencode.started')
@@ -101,11 +116,33 @@ export default {
       return { ...event, total }
     }
 
+    /** The main session, the latest one an event came from that no other session started: notices go to it. */
+    let main
+    /** A notice is being asked for or queued: a tick meanwhile asks nothing, so one wake is never queued twice. */
+    let noticing = false
+    const takeNotice = async (tower) => {
+      if (noticing || main === undefined) return
+      noticing = true
+      try {
+        const notice = await noticeOf(tower)
+        if (!notice) return
+        const taken = await ctx.session
+          .synthetic({ sessionID: main, text: notice.text, description: 'Tower notice', metadata: { tower: 'notice' }, delivery: 'queue', resume: true })
+          .then(() => ({}), (err) => ({ drop: String(err?.message ?? err) }))
+        await post('tower.noticed', { through: notice.through, ...taken })
+      } finally {
+        noticing = false
+      }
+    }
+    const tower = process.env.TOWER_URL
+    const poll = tower ? setInterval(() => void takeNotice(tower).catch((err) => console.error(`the tower's notice: ${err?.stack ?? err}`)), NOTICE_POLL_MS) : undefined
+
     const steps = new Map()
     const abort = new AbortController()
     ;(async () => {
       for await (const event of ctx.event.subscribe({ signal: abort.signal })) {
         if (SKIPPED.test(event.type)) continue
+        if (sessionOf(event) !== undefined && (await parentOf(sessionOf(event))) === undefined) main = sessionOf(event)
         if (event.type === 'session.created' && event.data.parentID !== undefined) {
           parents.set(event.data.sessionID, event.data.parentID)
           children.set(event.data.sessionID, { agent: event.data.agent, title: event.data.title, model: event.data.model })
@@ -121,6 +158,9 @@ export default {
         }
       }
     })().catch((err) => post('plugin.failed', { message: String(err?.stack ?? err) }))
-    return () => abort.abort()
+    return () => {
+      abort.abort()
+      clearInterval(poll)
+    }
   },
 }
