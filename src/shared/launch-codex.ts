@@ -10,7 +10,7 @@
  */
 import { createHash } from 'node:crypto'
 import {
-  HANDBOOK_LINE, hostStart, KEPT_LINE, opening, promptOf, SHOWING_LINE, STOPPING_LINE, WHOAMI_LINE, worktreeLine,
+  HANDBOOK_LINE, hostStart, MESSAGING_LINE, KEPT_LINE, opening, promptOf, SHOWING_LINE, STOPPING_LINE, WHOAMI_LINE, worktreeLine,
   type HostStart, type Place, type ResumeLaunch, type SpawnLaunch, type Start,
 } from './launch.ts'
 import { SKILL_FILE, skillId } from './skills.ts'
@@ -84,6 +84,7 @@ const towerBrief = (user: string | undefined) =>
     ASKING_LINE,
     STOPPING_LINE,
     KEPT_LINE,
+    MESSAGING_LINE,
     HANDBOOK_LINE,
   ].join('\n')
 

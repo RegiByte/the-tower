@@ -1997,7 +1997,7 @@ test("server: tower/spawn.gate is answered by the core's hiring limits first, th
     assert.deepEqual([handoffs(onLab.id).map((dir) => realpathSync(path.join(dir, 'skills', 'note'))), handoffs(onDesk.id)], [[path.join(HANDOFF, 'skills', 'note')], []], "an extension's skills reach sessions on floors where it is on")
     const unknown = await post('spawn', { project: 'desk', skill: { name: 'handoff:note' } })
     assert.equal(errorCode(unknown), 'invalid')
-    assert.match(JSON.parse(unknown.body).message, /no skill handoff:note: they have tower:guide, tower:handbook, reviews:review, reviews:threads$/)
+    assert.match(JSON.parse(unknown.body).message, /no skill handoff:note: they have tower:guide, tower:handbook, tower:messaging, reviews:review, reviews:threads$/)
     assert.equal(errorCode(await post('spawn', { project: 'desk', prompt: 'Go.', skill: { name: 'tower:guide' } })), 'invalid')
     const read: Reads['extensions'] = JSON.parse((await get('/extensions')).body)
     assert.deepEqual(read.answers['tower/spawn.gate'], ['tally'])

@@ -43,6 +43,10 @@ export const HANDBOOK_LINE =
   "tower's API. Load it when the task touches any of them. Don't create or remove " +
   'git worktrees unless the user asks.'
 
+export const MESSAGING_LINE =
+  '- Messages that outlive sessions: `tower m pending` shows what waits for you, `tower m reply <m> <text>` answers ' +
+  'and clears one, `tower m send <home> <text>` opens a thread. The tower:messaging skill has the rest.'
+
 const towerBrief = (user: string | undefined) =>
   [
     opening(user, 'Claude Code'),
@@ -53,6 +57,7 @@ const towerBrief = (user: string | undefined) =>
     SHOWING_LINE,
     STOPPING_LINE,
     KEPT_LINE,
+    MESSAGING_LINE,
     HANDBOOK_LINE,
   ].join('\n')
 
