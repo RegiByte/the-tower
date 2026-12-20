@@ -129,7 +129,9 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   home prefix, from a cursor), `channels`, `follows` and `followers` read. A follow target is a home as a post names
   it or a thread by its root's number (`m412`). A message as read carries its author's and addressees' names, whether each is on duty and whether
   its session runs (`live`), read now, never stored; `post` and `reply` answer who they reached, so mail to an
-  off-duty worker, or to one whose session isn't running, says it waits.
+  off-duty worker, or to one whose session isn't running, says it waits. Each read that mentions homes or follow targets carries
+  `names`, each key as a person types it (`#releases`, `@HOLMES-42`, `./kb/x.md`, `thread m412`), so `tower m` prints
+  those with the key beside them.
 - *Extensions* reach the verbs and reads by messaging's own names (`ctx.call('messaging/post')`) with nothing
   declared. Start code, a slot and a board trigger write as the extension, `x:<cap>`: a slot's and a board trigger's
   caller is the tower's carrying `of`, its extension, and a tower caller without `of` is refused. A handler writes as
@@ -177,4 +179,4 @@ and the writer's state equal to a cold fold of what it wrote.
 **Impact.** A fourth log beside `sessions/`, `jobs/` and `streams/` ([[logs-are-facts]]), with the tower as its one
 writer. Tidy lists its closed months with the system's streams. API 2.105 adds its verbs, reads and the `unsettled`
 code, and `messaging` is reserved; 2.106 adds following and retiring; 2.107 its live view, `tower.messaging`,
-extensions reaching it by its own names and `Caller.of`. 2.109 adds a party's `live`.
+extensions reaching it by its own names and `Caller.of`. 2.109 adds a party's `live` and the reads' `names`.

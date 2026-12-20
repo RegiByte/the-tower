@@ -5,7 +5,7 @@
 import type { Word, WordField } from '../shared/cli-words.ts'
 import { ago, when } from '../shared/format.ts'
 import type { Ref } from './facts.ts'
-import type { MessagingReads, MessageView, Party } from './reads.ts'
+import type { MessagingReads, MessageView, Names, Party } from './reads.ts'
 import { messageLabel, messageNumber } from './keys.ts'
 
 const field = (name: string, takes: WordField['takes'], description: string, more: Partial<WordField> = {}): WordField => ({ name, takes, many: false, required: false, description, ...more })
@@ -188,8 +188,14 @@ const waitingLines = (reached: Party[]): string[] => {
 /** A moment in this machine's time, with how long ago. */
 const at = (iso: string, now: number) => `${when(Date.parse(iso))} (${ago(now - Date.parse(iso))} ago)`
 
-const messageLines = (v: MessageView, now: number, extra: string[] = []): string[] => {
-  const head = [`${messageLabel(v.n)}`, v.t === 'reply' ? `re ${messageLabel(v.re)}` : `at ${v.home}`, `by ${named(v.author)}`, at(v.at, now)]
+/** A home or follow target as a person names it, its key beside it when that differs. */
+const withKey = (names: Names, key: string) => (names[key] === key ? key : `${names[key]} (${key})`)
+
+/** Why a message reached someone, each reason once, a followed target by its name. */
+const whyLine = (reasons: string[], names: Names) => `why: ${[...new Set(reasons)].map((r) => (r.startsWith('follow ') ? `follow ${names[r.slice('follow '.length)]}` : r)).join(', ')}`
+
+const messageLines = (v: MessageView, names: Names, now: number, extra: string[] = []): string[] => {
+  const head = [`${messageLabel(v.n)}`, v.t === 'reply' ? `re ${messageLabel(v.re)}` : `at ${names[v.home]}`, `by ${named(v.author)}`, at(v.at, now)]
   const lines = [head.join(' · ')]
   if (v.addressed?.length) lines.push(`  to ${v.addressed.map(named).join(', ')}`)
   for (const line of v.text.split('\n')) lines.push(`  ${line}`)
@@ -216,11 +222,11 @@ export const printed = (w: Word, reply: unknown, now: number): string => {
     }
     case 'follows': {
       const r = reply as MessagingReads['messaging/follows']
-      return r.follows.length ? [`${r.worker.name} follows:`, ...r.follows.map((f) => `  ${f.on} (since session ${f.session})`)].join('\n') : `${r.worker.name} follows nothing.`
+      return r.follows.length ? [`${r.worker.name} follows:`, ...r.follows.map((f) => `  ${withKey(r.names, f.on)}, since session ${f.session}`)].join('\n') : `${r.worker.name} follows nothing.`
     }
     case 'followers': {
       const r = reply as MessagingReads['messaging/followers']
-      return r.followers.length ? `${r.on} is followed by ${r.followers.map(named).join(', ')}.` : `Nobody follows ${r.on}.`
+      return r.followers.length ? `${withKey(r.names, r.on)} is followed by ${r.followers.map(named).join(', ')}.` : `Nobody follows ${withKey(r.names, r.on)}.`
     }
     case 'follow':
     case 'unfollow':
@@ -233,16 +239,16 @@ export const printed = (w: Word, reply: unknown, now: number): string => {
     case 'pending': {
       const r = reply as MessagingReads['messaging/pending']
       if (!r.messages.length) return `Nothing pending for ${r.worker.name}.`
-      return [`${r.messages.length} pending for ${r.worker.name}:`, ...r.messages.flatMap((m) => messageLines(m, now, [`why: ${m.reasons.join(', ')}`]))].join('\n')
+      return [`${r.messages.length} pending for ${r.worker.name}:`, ...r.messages.flatMap((m) => messageLines(m, r.names, now, [whyLine(m.reasons, r.names)]))].join('\n')
     }
     case 'sent': {
       const r = reply as MessagingReads['messaging/sent']
-      return r.messages.length ? r.messages.flatMap((m) => messageLines(m, now, [reachLine(m.reach)])).join('\n') : `${r.worker.name} has sent nothing yet.`
+      return r.messages.length ? r.messages.flatMap((m) => messageLines(m, r.names, now, [reachLine(m.reach)])).join('\n') : `${r.worker.name} has sent nothing yet.`
     }
     case 'read': {
       const r = reply as MessagingReads['messaging/thread/<m>'] | MessagingReads['messaging/history']
-      const head = 'root' in r ? [`Thread ${messageLabel(r.root)} at ${r.home}; ${messageLabel(r.m)} ${reachLine(r.reach)}.`] : r.with ? [`Direct messages with ${named(r.with)}:`] : [`At ${r.home}:`]
-      return [...head, ...(r.messages.length ? r.messages.flatMap((m) => messageLines(m, now)) : ['Nothing here yet.'])].join('\n')
+      const head = 'root' in r ? [`Thread ${messageLabel(r.root)} at ${withKey(r.names, r.home)}; ${messageLabel(r.m)} ${reachLine(r.reach)}.`] : r.with ? [`Direct messages with ${named(r.with)}:`] : [`At ${withKey(r.names, r.home)}:`]
+      return [...head, ...(r.messages.length ? r.messages.flatMap((m) => messageLines(m, r.names, now)) : ['Nothing here yet.'])].join('\n')
     }
     case 'channels': {
       const r = reply as MessagingReads['messaging/channels']
