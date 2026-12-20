@@ -407,7 +407,7 @@ const floorInView = () => floorOfView(view(), (id) => findCard(id)?.project) ?? 
 
 const { showMode, termFont, applyTermFont, leaveTerminal } = screen({ board, refont: () => (mainRegion.refont(), refontShell()) })
 
-const { shellFloor, renderDock, refontShell, reschemeShell, toggleShell, spawnShell, spawnShellAt, focusShell, focusedShell, openShellId, closeShell } = shells({ board, floorInView, paint, floorOf, termFont, run, showMode })
+const { shellFloor, renderDock, refontShell, reschemeShell, toggleShell, spawnShell, spawnShellAt, focusShell, focusedShell, openShellId, closeShell } = shells({ board, floorInView, paint, floorOf, termFont, run, showMode, unstage })
 const { paintTip } = tipStrip({ viewer, keys: () => board().keys, now: pageNow })
 
 
@@ -1502,6 +1502,17 @@ const tellRail = () => {
     else if (said !== false) railNav.tell(e.id, said)
   }
   if (waiting && !tellingNext) (tellingNext = true), requestAnimationFrame(() => ((tellingNext = false), tellRail()))
+}
+
+/**
+ * Leaves a renderer framed for where the rail's Floors entry goes, as pressing it does: the dock is hidden under the
+ * stage, and a shell asked for opens there. The stage goes at once, so the shell opens in a dock on screen.
+ */
+function unstage() {
+  if (!document.body.classList.contains('staged')) return
+  location.hash = railNav.querySelector('[data-rail-entry="floors"]')?.getAttribute('href') ?? ''
+  document.body.classList.remove('staged')
+  fitSplit()
 }
 
 /**
