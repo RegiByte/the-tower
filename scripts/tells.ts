@@ -30,7 +30,6 @@ const EXTENSIONS = new Set(['.css', '.ts', '.js', '.html'])
 const PENDING = new Set([
   'extensions/tower3d/renderer/index.html',
   'extensions/tower3d/kaykit/index.html',
-  'extensions/phone/renderer/phone.css',
 ])
 
 const SIDE_BORDER = /border-(?:left|right|inline-start|inline-end)(?:-width)?\s*:\s*([^;}]+)/g
