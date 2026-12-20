@@ -212,7 +212,7 @@ export const channelNamed = (state: State, name: string): string | undefined => 
   return found && channelHome(found[0])
 }
 
-/** Whether a home is the user's or a worker's inbox owned by someone other than the user. */
+/** Whether a home is a worker's inbox, not the user's. */
 export const isWorkerInbox = (home: string): boolean => {
   const place = placeOf(home)
   return place.t === 'inbox' && place.owner !== USER
