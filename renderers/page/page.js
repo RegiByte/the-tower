@@ -1482,8 +1482,17 @@ railNav.addEventListener('reselect', () => toggleSide())
 
 /** The surfaces' views in the sidebar, the one whose rail entry is open shown. */
 const railSurfaces = mainRegion.surfaces($('surface'))
-// A surface's view says its tally changed.
-$('surface').addEventListener('tab', () => paintRail())
+// A surface's view says its tally changed: the rail is told again, and no view is updated.
+$('surface').addEventListener('tab', () => tellRail())
+
+/** The rail told what each surface's mounted view says its tally is, where it says. */
+const tellRail = () => {
+  for (const e of railEntries(board(), renderers.renderers, layout())) {
+    if (e.t !== 'surface') continue
+    const said = railSurfaces.said(e.id)
+    if (said !== false) railNav.tell(e.id, said)
+  }
+}
 
 /**
  * What the rail's entry open asks of the page, read from the location: a surface's view in the sidebar, the sidebar
@@ -1494,13 +1503,9 @@ const paintRail = () => {
   const at = view()
   const current = railCurrent(entries, at.t === 'view' ? at.location : undefined)
   const surface = entries.find((e) => e.t === 'surface' && e.id === current)
-  const surfaces = entries.filter((e) => e.t === 'surface').map((e) => e.id)
-  railSurfaces.update(surfaces)
+  railSurfaces.update(entries.filter((e) => e.t === 'surface').map((e) => e.id))
   railSurfaces.show(surface?.id)
-  for (const id of surfaces) {
-    const said = railSurfaces.said(id)
-    if (said !== false) railNav.tell(id, said)
-  }
+  tellRail()
   document.body.classList.toggle('surfaced', !!surface)
   const staged = current.startsWith('renderer:')
   if (document.body.classList.contains('staged') !== staged) (document.body.classList.toggle('staged', staged), fitSplit())

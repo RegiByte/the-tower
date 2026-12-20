@@ -1185,12 +1185,14 @@ export function regions(deps) {
         for (const id of offered) if (!held.has(id)) mount(id)
       },
       /**
-       * What the mounted surface `id` says its tally is, once it is mounted and answers `tab()` itself; `false` until then.
+       * What the surface `id` says its tally is: its `tab()` once mounted and answering it; `undefined`, no badge, once
+       * its view failed or closed; `false` while it is still on its way, so the last word stands.
        * @param {string} id @returns {TabWords | undefined | false}
        */
       said(id) {
         const hosted = held.get(id)?.hosted
-        return hosted?.tallies() ? hosted.tab() : false
+        if (!hosted) return false
+        return hosted.tallies() ? hosted.tab() : hosted.live() ? false : undefined
       },
     }
   }

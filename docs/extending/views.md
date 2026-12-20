@@ -233,7 +233,9 @@ its entry is open it is drawn in place of the sidebar, a column the window's hei
 told `visible(false)` and kept. Its places are views of your extension on `board.main`. The first one on the board is
 its home, opened when the entry keeps no place: name it `on: ["board"]`, `scales: ["pane"]`, and read where you are from
 the location's `args`. Link with `kit.href` so Back works. The entry is marked while the location's view is one of
-your extension's. Its badge is the side view's `tab`, `tone: 'unseen'` drawn loud. A renderer is framed at
+your extension's. Its badge is what the mounted side view's `tab()` says (its `tab` export's, from the board, before it
+mounts), `tone: 'unseen'` drawn loud. A surface's `tab` must stay live while it is hidden: on `visible(false)`, stop
+drawing but keep reading what the tally counts, since the rail shows the badge most while the surface is out of sight. A renderer is framed at
 `#r/<name>/<its hash>`; one served at `/r/<name>/` that loads `tower.js` gets its hash kept there. Any renderer draws the
 same rail with `<tower-rail>` (`/lib-ui/rail.js`).
 
