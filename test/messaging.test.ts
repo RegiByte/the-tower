@@ -11,7 +11,7 @@ import { fold, pairOf, pending, thread, type Line } from '../src/messaging/fold.
 import { readLines } from '../src/messaging/log.ts'
 import { endingsOf } from '../src/messaging/retire.ts'
 import { openWriter } from '../src/messaging/writer.ts'
-import { authorFollow, isSettled } from '../src/messaging/desk.ts'
+import { addresseesOf, authorFollow, isSettled } from '../src/messaging/desk.ts'
 import { absolutePath, documentHome, type Checkout } from '../src/messaging/documents.ts'
 import { mentionsIn } from '../src/shared/mentions.ts'
 
@@ -259,4 +259,11 @@ test('a mention is an @ at the start of a word naming a callsign, the user or a 
   assert.deepEqual(mentionsIn('@types/node, @HERMES, @node-24, @vue-3 and @hermes-43 name no worker'), [], 'a callsign is in capitals, as minted')
   assert.deepEqual(mentionsIn('[@ODIN-07](https://example.com/) and <https://example.com/@TYR-12>'), [], "a link's words are the link's")
   assert.deepEqual(mentionsIn('`@HERMES-43` and\n```\n@ODIN-07\n```'), [], 'code names a worker without addressing it')
+})
+
+test("a message's addressees are each worker once, its author never: a self-mention addresses no one", () => {
+  assert.equal(addresseesOf(S, [S]), undefined, 'quoting one\'s own callsign')
+  assert.deepEqual(addresseesOf(S, [M, S, M, 'user']), [M, 'user'])
+  assert.deepEqual(addresseesOf('user', ['user', M]), [M])
+  assert.equal(addresseesOf(S, []), undefined)
 })

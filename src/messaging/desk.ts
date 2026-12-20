@@ -77,6 +77,15 @@ export const isSettled = ({ header, facts }: Session): boolean =>
  * the user's only when they unfollow. None when it follows the thread already, for an extension (it catches up from its
  * cursor), or in an inbox, whose threads reach both sides.
  */
+/**
+ * The workers a message addresses, each once, `undefined` for none. Its author is never one: a message reaches no one
+ * by naming its own author, so quoting one's own callsign, or `--to` one's self, addresses nobody.
+ */
+export const addresseesOf = (author: string, ws: string[]): string[] | undefined => {
+  const to = [...new Set(ws)].filter((w) => w !== author)
+  return to.length ? to : undefined
+}
+
 export const authorFollow = (state: State, m: Message): Draft<FollowFact> | undefined => {
   const { root, home } = placeIn(state, m)
   const kind = placeOf(home).t
@@ -309,22 +318,22 @@ export const messagingDesk = (deps: DeskDeps) => {
   }
 
   /**
-   * The workers a message addresses: those `to` names and those its text mentions (`mentionsIn`), each once, or
-   * `undefined` for none. A mention resolves as `to` does; one that names no worker, or several, refuses the send.
+   * The workers a message by `author` addresses (`addresseesOf`): those `to` names and those its text mentions
+   * (`mentionsIn`). A mention resolves as `to` does; one that names no worker, or several, refuses the send.
    */
-  const addressed = (to: string[] | undefined, text: string): Answer<string[] | undefined> => {
-    const ws = new Set<string>()
+  const addressed = (author: string, to: string[] | undefined, text: string): Answer<string[] | undefined> => {
+    const ws: string[] = []
     for (const word of to ?? []) {
       const w = workerNamed(word)
       if (isError(w)) return w
-      ws.add(w)
+      ws.push(w)
     }
     for (const word of mentionsIn(text)) {
       const w = workerNamed(word)
       if (isError(w)) return mentionRefused(word, w)
-      ws.add(w)
+      ws.push(w)
     }
-    return ws.size ? [...ws] : undefined
+    return addresseesOf(author, ws)
   }
 
   const messageAnswer = (got: Answer<{ fact: Fact; state: State; then?: Fact }>) => {
@@ -352,7 +361,7 @@ export const messagingDesk = (deps: DeskDeps) => {
           (state, a) => {
             const at = homeNamed(state, home)
             if (isError(at)) return at
-            const ws = addressed(to, carried.text)
+            const ws = addressed(a.w, to, carried.text)
             if (isError(ws)) return ws
             const file = at.startsWith('doc:') && (home.startsWith('/') || home.startsWith('~')) ? home : undefined
             const post: Draft<PostFact> = { t: 'post', ...a, home: at, ...carried, ...(ws && { to: ws }), ...(file && { file }), ...viaOf(caller) }
@@ -366,7 +375,7 @@ export const messagingDesk = (deps: DeskDeps) => {
         await written(
           caller,
           (_, a) => {
-            const ws = addressed(to, carried.text)
+            const ws = addressed(a.w, to, carried.text)
             return isError(ws) ? ws : { t: 'reply', ...a, re, ...carried, ...(ws && { to: ws }), ...viaOf(caller) }
           },
           (fact, state) => (fact.t === 'reply' ? authorFollow(state, fact) : undefined),
