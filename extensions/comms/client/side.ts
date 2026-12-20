@@ -13,7 +13,7 @@ const inbox = await clientOf<{ homesSeenOn(board: Board): Seen | undefined }>('/
  * channels, the workers the user has direct messages with (the latest first) and the documents they follow or have
  * mail in, each a link to its place in `comms/home`, with how many of its messages wait on the user, else, while the
  * Inbox keeps how far the user read each place, how many are new to them. The open place is marked from the main
- * pane's location. Its tab is the rail's badge: how many messages wait on the user.
+ * pane's location. Its tab is the rail's badge: how many messages wait on the user, else how many are new to them.
  */
 
 const ID = 'comms/side'
@@ -96,10 +96,20 @@ const readSide = async (tower: Tower, counting: boolean): Promise<Read> => {
   return { waiting: pending.messages.length, channels: listed, direct, documents: docs }
 }
 
-/** How many of a place's messages are new to the user, as the column writes it; none while the Inbox keeps no marks. */
-const newWords = (e: Entry, seen: Seen | undefined): string => {
-  const n = seen && e.recent ? unreadIn(e.recent, seen, e.home) : 0
-  return n === 0 ? '' : n >= RECENT ? `${RECENT - 1}+` : String(n)
+/** How many of a place's messages are new to the user, of its latest; none while the Inbox keeps no marks. */
+const newIn = (e: Entry, seen: Seen | undefined): number => (seen && e.recent ? unreadIn(e.recent, seen, e.home) : 0)
+
+/** A count of what is new as the column writes it: past the latest read, `99+`. */
+const newWords = (n: number): string => (n === 0 ? '' : n >= RECENT ? `${RECENT - 1}+` : String(n))
+
+/**
+ * The rail's badge: what waits on the user, loud, else what is new to them across every place, quiet, so new
+ * messages never drown out what waits.
+ */
+const tabOf = (read: Read, seen: Seen | undefined): TabWords | undefined => {
+  if (read.waiting) return { text: String(read.waiting), tone: 'unseen', tip: `${read.waiting} waiting on you` }
+  const fresh = [...read.channels, ...read.direct, ...read.documents].reduce((n, e) => n + newIn(e, seen), 0)
+  return fresh ? { text: newWords(fresh), tip: `${newWords(fresh)} new` } : undefined
 }
 
 export const mount: Mount = (host, ctx) => {
@@ -121,7 +131,7 @@ export const mount: Mount = (host, ctx) => {
   }
   const href = (home: string) => esc(kit.href?.({ view: HOME, subject: 'board', args: argsOf({ home }) }) ?? '#')
   const row = (open: string | undefined, e: Entry, pre: string, sub = '') => {
-    const fresh = e.waits ? '' : newWords(e, inbox.homesSeenOn(board))
+    const fresh = e.waits ? '' : newWords(newIn(e, inbox.homesSeenOn(board)))
     const tally = e.waits ? `<span class="count">${e.waits}</span>` : fresh ? `<span class="new" title="${esc(`${fresh} new`)}">${fresh}</span>` : ''
     return `<a class="home${e.waits ? ' waits' : fresh ? ' unread' : ''}" href="${href(e.home)}" data-go="${esc(e.home)}"${e.home === open ? ' aria-current="page"' : ''}><span class="pre">${pre}</span><span class="name">${esc(e.name)}${sub}</span>${tally}</a>`
   }
@@ -152,8 +162,13 @@ export const mount: Mount = (host, ctx) => {
   }
 
   let tab: TabWords | undefined
-  const tabOf = (): TabWords | undefined =>
-    shown.t === 'read' && shown.read.waiting ? { text: String(shown.read.waiting), tone: 'unseen', tip: `${shown.read.waiting} waiting on you` } : undefined
+  /** Tells the page the rail's badge changed, when it did. */
+  const retab = () => {
+    const next = shown.t === 'read' ? tabOf(shown.read, inbox.homesSeenOn(board)) : undefined
+    if (JSON.stringify(next) === JSON.stringify(tab)) return
+    tab = next
+    host.dispatchEvent(new CustomEvent('tab', { bubbles: true }))
+  }
 
   let reading: Promise<void> | undefined
   let again = false
@@ -166,11 +181,7 @@ export const mount: Mount = (host, ctx) => {
         reading = undefined
         draw()
         if (opening === going) opening = undefined
-        const next = tabOf()
-        if (JSON.stringify(next) !== JSON.stringify(tab)) {
-          tab = next
-          host.dispatchEvent(new CustomEvent('tab', { bubbles: true }))
-        }
+        retab()
         if (again) return ((again = false), reread())
       })
     return reading
@@ -244,6 +255,7 @@ export const mount: Mount = (host, ctx) => {
       board = next
       if (counting) void reread()
       draw()
+      retab()
     },
     visible(on) {
       hidden = !on

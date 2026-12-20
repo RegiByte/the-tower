@@ -22,7 +22,7 @@ through messaging's verbs, as the user. It keeps nothing but the text typed and 
 - **The column** (`comms/side`, at the rail's `side` scale): Waiting on you, the channels with New channel, the workers
   the user has direct messages with, the latest first, and the documents they follow or have mail in, each a link to
   its place with how many of its messages wait on the user; with none waiting, a place holding messages by others past
-  its mark is bold with how many (`unreadIn`, over its latest 100). Its `tab()` is the rail's badge: what waits on the user.
+  its mark is bold with how many (`unreadIn`, over its latest 100). Its `tab()` is the rail's badge: what waits on the user, loud, else what is new to them across every place, quiet; never both.
 
 `client/model.ts` is the pure part (places, threads, runs and days); `client/home.ts` draws a place and
 `client/side.ts` the column.
