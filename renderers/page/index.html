@@ -277,10 +277,6 @@ body:has(.crew-group.dragged) .tower-tip { visibility: hidden; }
 .extensions-open.broken { color: var(--c-text); }
 .extensions-pop:popover-open { display: grid; } .settings-pop.extensions-pop { width: min(22rem, calc(100vw - 16px)); max-height: min(28rem, 70vh); overflow-y: auto; gap: var(--sp-xs); padding: var(--sp-m); }
 .extensions-pop .more { color: var(--faint); font-size: var(--fs-xs); padding: 0 var(--sp-s); }
-.side-renderers { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs) var(--sp-l); padding: 0 var(--sp-xl) var(--sp-m); color: var(--faint); font-size: var(--fs-xs); }
-.side-renderers b { color: var(--ink); }
-.side-renderers a { color: var(--muted); text-decoration: none; }
-.side-renderers a:hover { color: var(--ink); }
 .side-foot code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--fs-xs) var(--mono); direction: rtl; text-align: left; }
 .side-split:not(:defined) { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); }
 @media (min-width: 901px) {
@@ -501,7 +497,7 @@ body.lost :is(#host, #tally, #limits-bar, #floors, #rail-nav, #main, [data-view=
   <nav class="floors" id="floors" aria-label="floors"></nav>
   <tower-collapsible class="side-fold" id="side-fold" data-owned="children">
     <div class="side-extensions"><button class="extensions-open" id="extensions-open"></button><div class="settings-pop extensions-pop" id="extensions-pop" popover="manual" aria-label="extensions"></div><tower-collapsible-button><button type="button" class="fold-open" id="fold-open" data-owned="attributes"></button></tower-collapsible-button></div>
-    <div class="side-fold-panel"><div class="side-foot" id="side-foot"></div><div class="side-renderers" id="renderers"></div></div>
+    <div class="side-fold-panel"><div class="side-foot" id="side-foot"></div></div>
   </tower-collapsible>
   <div class="side-surface" id="surface"></div>
 </aside>

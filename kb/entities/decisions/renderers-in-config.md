@@ -65,8 +65,8 @@ update of the core never touches it.
   A subject the board no longer holds is said, with a link to the file while the read its location names answers;
   with no location it says what it is for. Its board stream says `renderer=doc`, so the page's viewer stays the page.
 - *Discovery.* `GET /renderers` ([`renderersRead`](ref:hub/src/tower/http.ts#renderersRead)), computed per request:
-  the default and each renderer with its root, entry, `available` and `settings`. The tower page and Tower 3D list
-  them with [`renderersHtml`](ref:hub/src/shared/shelf-words.ts#renderersHtml), each but one whose `renderer.json`
+  the default and each renderer with its root, entry, `available` and `settings`. The tower page lists them on its rail ([[rail]]) and Tower 3D
+  with [`renderersHtml`](ref:hub/src/shared/shelf-words.ts#renderersHtml), each but one whose `renderer.json`
   sets `listed: false` (since 2.55): `doc` does, since it only makes sense opened on a subject from its hash. An
   extension's manifest says the same beside the `root` (since 2.87), for a page whose root's `renderer.json` declares
   for another entry: `tower3d.lab` does, a developer's bench nobody else is offered. The route
