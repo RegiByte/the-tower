@@ -139,8 +139,9 @@ export type Facts = {
   stoppedAt?: number
   /**
    * Who stopped the main loop's last turn that ended `aborted`, until its next turn starts: `user` where its runtime
-   * said its interrupt key did and no call it was asking permission about was in flight, since a key that denies a
-   * permission ends the turn alike (Codex). Absent, it is not known.
+   * said its interrupt key did, no call it was asking permission about was in flight, since a key that denies a
+   * permission ends the turn alike (Codex), and no worker typed keys into the turn (`tower.keys`), since its runtime
+   * can't tell their Esc from the user's. Absent, it is not known.
    */
   stoppedBy?: 'user'
   /**
@@ -466,14 +467,17 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, 
 }
 
 /** Who stopped the main loop's last turn (`Facts.stoppedBy`), read in the state before the event. */
-const stoppedByAfter = (stoppedBy: Facts['stoppedBy'], state: SessionState, event: NormalEvent): Facts['stoppedBy'] => {
-  if (event[1] !== 'e') return stoppedBy
+const stoppedByAfter = (facts: Facts, event: NormalEvent): Facts['stoppedBy'] => {
+  if (event[1] !== 'e') return facts.stoppedBy
   const happening = event[2]
   if (happening.t === 'turn.started' && happening.agent === undefined) return undefined
-  if (happening.t !== 'turn.ended' || happening.agent !== undefined || happening.reason !== 'aborted') return stoppedBy
-  const asking = state.calls?.some((c) => c.reviewed && c.agent === undefined)
-  return happening.by === 'user' && !asking ? 'user' : undefined
+  if (happening.t !== 'turn.ended' || happening.agent !== undefined || happening.reason !== 'aborted') return facts.stoppedBy
+  const asking = facts.state.calls?.some((c) => c.reviewed && c.agent === undefined)
+  return happening.by === 'user' && !asking && !keyedInTurn(facts) ? 'user' : undefined
 }
+
+/** A worker typed keys into the main loop's running turn (`tower.keys`): an interrupt key may have been its. */
+const keyedInTurn = ({ keyedBy, turnStartedAt }: Facts) => keyedBy !== undefined && turnStartedAt !== undefined && keyedBy[0] >= turnStartedAt
 
 /** The main loop's current turn has called a tool or stepped: an Esc now leaves its prompt out of the composer. */
 const streamed = (startedAt: number, { tool, steppedAt, turnStartedAt }: Facts) =>
@@ -503,7 +507,7 @@ const stepAfter = (reading: Reading, facts: Facts, event: NormalEvent): Facts =>
   if (event[1] === 'x') return { ...next, hostStopped: event[2].hostStopped, exitCode: event[2].exitCode, signal: event[2].signal, exitedFrom: facts.state.status }
   if (event[1] !== 'e') return next
   if (event[2].t === LET_GO) return { ...next, letGoAt: event[0] }
-  const stoppedBy = stoppedByAfter(facts.stoppedBy, facts.state, event)
+  const stoppedBy = stoppedByAfter(facts, event)
   return happeningFacts({ ...next, heardAt: event[0], ...(stoppedBy !== facts.stoppedBy && { stoppedBy }) }, event[0], reading, event[2])
 }
 
