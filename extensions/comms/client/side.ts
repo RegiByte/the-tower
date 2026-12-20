@@ -6,7 +6,10 @@ import { type Mount, type TabWords, type ViewCtx, ICON, viewLayer } from '/lib/v
 import { esc } from '/lib/words.js'
 import { type MessageView, type Party, type Seen, WAITING, argsOf, cardOf, partnersOf, placeOf, placesOf, unreadIn } from './model.ts'
 
-const inbox = await clientOf<{ homesSeenOn(board: Board): Seen | undefined }>('/x/inbox/inbox.js', { homesSeenOn: () => undefined })
+const inbox = await clientOf<{ homesSeenOn(board: Board): Seen | undefined; isMuted(board: Board, home: string): boolean }>('/x/inbox/inbox.js', {
+  homesSeenOn: () => undefined,
+  isMuted: () => false,
+})
 
 /**
  * `comms/side`: Messages' column beside the main pane, at the rail's `side` scale. What waits on the user, then the
@@ -38,7 +41,7 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .home[aria-current] { background: var(--panel-2); color: var(--ink); }
   & .home:is(.waits, .unread) { color: var(--ink); font-weight: 700; }
   & .home.muted:not(.waits) { color: var(--faint); }
-  & .home.muted:not(.waits):hover { color: var(--ink); }
+  & .home.muted:not(.waits):is(:hover, [aria-current]) { color: var(--ink); }
   & .mute { display: grid; place-items: center; width: 14px; flex: none; color: var(--faint); }
   & .mute .icon { width: 14px; height: 14px; }
   & .new { color: var(--muted); font: 400 var(--fs-s)/1 var(--ui); font-variant-numeric: tabular-nums; }
@@ -142,7 +145,7 @@ export const mount: Mount = (host, ctx) => {
   const row = (open: string | undefined, e: Entry, pre: string, sub = '') => {
     const seen = inbox.homesSeenOn(board)
     const fresh = e.waits ? '' : newWords(newIn(e, seen))
-    const muted = seen?.muted.includes(e.home) ? ' muted' : ''
+    const muted = inbox.isMuted(board, e.home) ? ' muted' : ''
     const tally = e.waits ? `<span class="count">${e.waits}</span>` : muted ? `<span class="mute">${MUTED}</span>` : fresh ? `<span class="new" title="${esc(`${fresh} new`)}">${fresh}</span>` : ''
     return `<a class="home${e.waits ? ' waits' : fresh ? ' unread' : ''}${muted}"${muted && ' title="Muted"'} href="${href(e.home)}" data-go="${esc(e.home)}"${e.home === open ? ' aria-current="page"' : ''}><span class="pre">${pre}</span><span class="name">${esc(e.name)}${sub}</span>${tally}</a>`
   }
