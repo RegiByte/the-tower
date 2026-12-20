@@ -28,7 +28,7 @@ A message stays pending until you clear it:
 
 `--to @CALLSIGN` (repeatable) puts it in that worker's pending wherever it is posted. `--ref m398` points at a message and `--quote '398:the words'` quotes one; neither adds anybody to the audience. Text can come on stdin instead: `tower m send '#releases' <<'EOF'` … `EOF`.
 
-The answer says who it reached and whether each is on duty. Mail to an off-duty worker waits in their pending until they are back.
+The answer says who it reached, and which of them are off duty or not running. Mail to either waits in their pending until they are back or resumed.
 
 ## Following
 

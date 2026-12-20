@@ -13,7 +13,7 @@ import type { Restored } from './launch.ts'
  * a read, a stream. The major moves, and the minor returns to 0, when a change breaks a renderer: a rename, a removal, a
  * changed meaning; the release's notes say why.
  */
-export const API_VERSION = '2.108'
+export const API_VERSION = '2.109'
 
 const id = z.string().min(1)
 
@@ -225,8 +225,8 @@ const carried = {
   x: z.record(z.string(), z.unknown()).optional().describe('Data by extension, carried and never read by the tower.'),
 }
 
-/** Who a message reached, by worker: its name now and whether it is on duty, so a sender sees mail to an off-duty worker for what it is. */
-const reachedParty = z.object({ w: z.string(), name: z.string(), onDuty: z.boolean() })
+/** Who a message reached, by worker: its name now, whether it is on duty and whether its session runs, so a sender sees mail to a worker that isn't running for what it is. */
+const reachedParty = z.object({ w: z.string(), name: z.string(), onDuty: z.boolean(), live: z.boolean().describe('Its session runs. On duty and not live: it reads its mail once it is resumed. @since 2.109') })
 
 const followTarget = id.describe('A thread by any message number of its root (`m412`, `412`, `thread:412`), `#<channel>`, an absolute path (its document), or a home key. Never an inbox: its mail reaches its owner already.')
 

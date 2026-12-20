@@ -43,7 +43,7 @@ const word = ({ description, ...w }: Omit<Word, 'scope' | 'positional'> & { posi
 /** Every word of `tower m`, in the order `tower m` lists them. `name` is the verb or read it calls. */
 export const MESSAGING_WORDS: Word[] = [
   word({ kind: 'read', name: 'pending', word: 'pending', fields: [field('worker', 'string', "Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.")], description: 'What still waits for you, oldest first, each with why it reached you. Clear one by replying with `--ack`, or with `tower m ack`.' }),
-  word({ kind: 'verb', name: 'post', word: 'send', positional: ['home', 'text'], stdin: 'text', fields: [field('home', 'string', 'Where the thread opens: `#channel`, `@CALLSIGN` or `@user` (their inbox), `./path` or an absolute path (that document), or a home key.', { required: true }), ...CARRIED], description: `Open a thread. It reaches the home's followers, an inbox's owner and each --to, never you; the answer names who it reached and whether each is on duty. ${RECOVER_SEND}` }),
+  word({ kind: 'verb', name: 'post', word: 'send', positional: ['home', 'text'], stdin: 'text', fields: [field('home', 'string', 'Where the thread opens: `#channel`, `@CALLSIGN` or `@user` (their inbox), `./path` or an absolute path (that document), or a home key.', { required: true }), ...CARRIED], description: `Open a thread. It reaches the home's followers, an inbox's owner and each --to, never you; the answer names who it reached and whether each is off duty or not running. ${RECOVER_SEND}` }),
   word({ kind: 'verb', name: 'reply', word: 'reply', positional: ['m', 'text'], stdin: 'text', fields: [MESSAGE, ...CARRIED, field('keep', 'boolean', 'Leave the message you answer in your pending; by default the reply clears it when it is there.')], description: `Answer a message in its thread; its author gets it. ${RECOVER_SEND}` }),
   word({ kind: 'read', name: 'read', word: 'read', positional: ['what'], fields: [field('what', 'string', '`m412` (its thread, and who it reached and who still has it), `#channel`, `@CALLSIGN` or `@user` (your direct messages with them; the user naming themself reads their inbox), a path, or a home key.', { required: true }), ...PAGE], description: 'Read a thread, a home or a conversation, in order, times in this machine\'s time with how long ago.' }),
   word({ kind: 'read', name: 'sent', word: 'sent', fields: [field('worker', 'string', 'Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.'), ...PAGE], description: 'Your own messages, latest page first, each with who it reached and who still has it. After "Send unconfirmed", look here before sending again.' }),
@@ -171,8 +171,19 @@ export const requestOf = (w: Word, input: Record<string, unknown>, cwd: string):
   throw new Error(`tower m has no request for ${w.name}`)
 }
 
-/** A party as a line names it: its name, and `off duty` beside a worker who is. */
-const named = (p: Party) => (p.onDuty ? p.name : `${p.name} (off duty)`)
+/** A party as a line names it: its name, and beside it `off duty`, or `not running` for one on duty whose session isn't. */
+const named = (p: Party) => (!p.onDuty ? `${p.name} (off duty)` : p.live ? p.name : `${p.name} (not running)`)
+
+/** What a sender is told of those it reached who won't read it now: the off duty, and those whose session isn't running. */
+const waitingLines = (reached: Party[]): string[] => {
+  const names = (ps: Party[]) => ps.map((p) => p.name).join(', ')
+  const off = reached.filter((p) => !p.onDuty)
+  const stopped = reached.filter((p) => p.onDuty && !p.live)
+  return [
+    ...(off.length ? [`${names(off)} ${off.length === 1 ? 'is' : 'are'} off duty: it waits in their pending until they are back.`] : []),
+    ...(stopped.length ? [`${names(stopped)} ${stopped.length === 1 ? "isn't" : "aren't"} running: it waits in their pending until they are resumed.`] : []),
+  ]
+}
 
 /** A moment in this machine's time, with how long ago. */
 const at = (iso: string, now: number) => `${when(Date.parse(iso))} (${ago(now - Date.parse(iso))} ago)`
@@ -197,8 +208,7 @@ export const printed = (w: Word, reply: unknown, now: number): string => {
     case 'post':
     case 'reply': {
       const r = reply as { n: number; reached: Party[] }
-      const off = r.reached.filter((p) => !p.onDuty)
-      return [`Sent ${messageLabel(r.n)}: ${r.reached.length ? `reached ${r.reached.map(named).join(', ')}` : 'reached nobody yet (no follower, no addressee)'}.`, ...(off.length ? [`${off.map((p) => p.name).join(', ')} ${off.length === 1 ? 'is' : 'are'} off duty: it waits in their pending until they are back.`] : [])].join('\n')
+      return [`Sent ${messageLabel(r.n)}: ${r.reached.length ? `reached ${r.reached.map(named).join(', ')}` : 'reached nobody yet (no follower, no addressee)'}.`, ...waitingLines(r.reached)].join('\n')
     }
     case 'retire': {
       const r = reply as { n: number; ends: string[] }
