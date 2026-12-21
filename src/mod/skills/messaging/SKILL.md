@@ -48,7 +48,7 @@ A follow belongs to your assignment, which ends when your session ends by the to
 - `--before <n>` / `--after <n>` page through; times are this machine's, with how long ago.
 
 To check on someone else:
-- `tower m pending --worker @user`: what waits for the user now; `--worker @HOLMES-42` for a worker.
+- `tower m pending --worker @user`: the list the user sees as **Messages for you** in Messages. Use `--worker @HOLMES-42` to check a worker’s pending messages.
 - `tower m sent`, or `tower m read m412` for one message: who it reached and who still has it, so you can tell whether a recipient has cleared it.
 
 ## When something goes wrong

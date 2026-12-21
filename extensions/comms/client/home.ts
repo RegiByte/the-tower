@@ -451,7 +451,7 @@ const mineOf = (m: MessageView, emoji: string) => !!m.reactions?.some((r) => r.e
 
 /** A message as a list draws it, `top` when it starts a run, with what goes under it, hover actions and a muted unread mark. */
 const messageHtml = (board: Board, picker: string, who: string, m: MessageView, channelLink: ChannelLink, top: boolean, under = '', cls = '', actions = '', unread = false) => {
-  const mark = unread ? '<span class="unread-mark" title="Waiting on you" aria-label="Waiting on you"></span>' : ''
+  const mark = unread ? '<span class="unread-mark" title="In Messages for you" aria-label="In Messages for you"></span>' : ''
   const lead = top ? avatarHtml(board, who, m.author) : unread ? `<span class="gutter">${mark}</span>` : '<span></span>'
   const acts = actions ? `<div class="msg-acts"><span class="msg-copy"><button type="button" class="act num" data-copy-id="m${m.n}" aria-label="Copy m${m.n}" data-tip="Copy m${m.n}">m${m.n}</button><span class="tower-copy-status" role="status" data-owned="children"></span></span>${actions}</div>` : ''
   return `<div class="msg${top ? '' : ' cont'}${cls}" data-row="${m.n}" tabindex="-1">
@@ -483,14 +483,14 @@ const rowHtml = (board: Board, picker: string, who: string, read: Read, row: Row
  * of it waits on the user.
  */
 const followTip = (board: Board, on: string, following: boolean) => {
-  if (on.startsWith('thread:')) return following ? 'Following: every reply here comes to you. Unfollow to stop.' : 'Follow: every reply here comes to you.'
+  if (on.startsWith('thread:')) return following ? 'Following: new replies here appear in Messages for you' : 'Follow: new replies here appear in Messages for you'
   if (on.startsWith('channel:')) {
-    const unread = inbox.homesSeenOn(board) ? (following ? ' Unfollow and you still see them as unread.' : ' Without it you still see them as unread.') : ''
-    return `${following ? 'Following' : 'Follow'}: new posts here come to you.${unread}`
+    const unread = !following && inbox.homesSeenOn(board) ? '. Without it you still see them as unread.' : ''
+    return `${following ? 'Following' : 'Follow'}: new posts here appear in Messages for you${unread}`
   }
   return following
-    ? 'Following: new posts here come to you, and it stays in Documents. Unfollow and it leaves Documents once nothing of it is in Waiting on you.'
-    : 'Follow: new posts here come to you, and it stays in Documents.'
+    ? 'Following: new posts here appear in Messages for you and this document stays in Documents. If you unfollow, the document leaves Documents once its messages are cleared.'
+    : 'Follow: new posts here appear in Messages for you and this document stays in Documents.'
 }
 
 const followHtml = (board: Board, on: string, following: boolean) =>
@@ -503,7 +503,7 @@ const followHtml = (board: Board, on: string, following: boolean) =>
 const muteHtml = (board: Board, home: string) => {
   if (!inbox.homesSeenOn(board)) return ''
   const muted = inbox.isMuted(board, home)
-  return `<button class="act" data-mute="${esc(home)}" data-muted="${muted}" title="${muted ? 'Unmute: what is written here is new to you again' : 'Mute: nothing written here counts as new; what reaches you still waits'}">${muted ? `${CHECK}Muted` : 'Mute'}</button>`
+  return `<button class="act" data-mute="${esc(home)}" data-muted="${muted}" title="${muted ? 'Unmute: what is written here is new to you again' : 'Mute: nothing written here counts as new; messages for you still appear in Messages for you'}">${muted ? `${CHECK}Muted` : 'Mute'}</button>`
 }
 
 const homeHeadHtml = (board: Board, place: Place, read: Read) => {
@@ -550,7 +550,7 @@ const waitingHtml = (board: Board, who: string, read: Read, link: Link, channelL
     <div class="acts"><a class="act" ${link(m.root)}>Reply</a><button class="act" data-clear="${m.n}">${CHECK}Clear</button></div></div></div>`,
         )
         .join('')
-    : '<p class="empty">Nothing waits on you.</p>'
+    : '<p class="empty">No messages for you yet.</p>'
 
 const threadHeadHtml = (board: Board, read: Read, place: Place, to: To) => {
   const open = read.open!
@@ -636,7 +636,7 @@ const readPlace = async (tower: Tower, place: Place): Promise<Shown> => {
       const waiting = pending.messages.toReversed().map((m) => ({ m, reasons: m.reasons, where: m.home === `inbox:${USER}` ? 'Direct message' : named(pending.names, m.home) }))
       const threadMentions = opened && await mentionPlace(tower, opened.home, opened.home.startsWith('channel:') ?
         (await tower.get(`messaging/history?home=${q(opened.home)}&limit=${PAGE}` as 'messaging/history')).messages : [])
-      return { t: 'read', read: { ...base, threadMentions, title: 'Waiting on you', about: 'What reached you and still waits: a reply, a reaction or Clear clears it.', rows: [], latest: 0, waiting } }
+      return { t: 'read', read: { ...base, threadMentions, title: 'Messages for you', about: 'Messages stay here until you reply, react, or select Clear.', rows: [], latest: 0, waiting } }
     }
     const history = await tower.get(`messaging/history?home=${q(place.home)}&limit=${PAGE}` as 'messaging/history').catch((err: Error & { code?: string }) => {
       if (err.code === 'not_found' && (place.home.startsWith('channel:') || place.home.startsWith('#'))) return undefined
@@ -775,7 +775,7 @@ export const mount: Mount = async (host, ctx) => {
       morph(tlist, threadHtml(board, picker, who, read, now, channelLink))
       const { ack } = replyOf(read.open, new Set(read.pending.keys()))
       const say = host.querySelector<HTMLElement>('[data-composer="thread"] .say')
-      if (say && !say.classList.contains('refused')) say.textContent = ack.length ? `Replying clears ${ack.map((n) => `m${n}`).join(', ')} from what waits on you` : ''
+      if (say && !say.classList.contains('refused')) say.textContent = ack.length ? `Replying clears ${ack.map((n) => `m${n}`).join(', ')} from Messages for you` : ''
     }
     for (const pane of [list, tlist]) pane?.querySelectorAll<HTMLElement>(imagePairs).forEach(sizeImagePair)
     if (focusedMessage && !focusedMessage.reactions?.length) focused?.focus({ preventScroll: true })

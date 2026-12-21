@@ -2,7 +2,7 @@
   "id": "inbox",
   "version": "1.6",
   "title": "Inbox",
-  "description": "The user's Inbox, derived from the board: what waits on them (a worker's ask or failure, an extension's ask, a stranded worker, a message pending for them in the tower's messaging) and what is new to them (answers past their read mark, documents shown since, review notes others left), with the read and Done marks it needs kept as facts, how far the user read each place of messaging and which places they muted, so every renderer on every device reads the same. What a worker gone home some days ago left is forgotten, unless it is pinned; a document it showed that is pinned stays.",
+  "description": "See worker questions, messages and recent work.",
   "requires": {
     "tower": "2.107"
   },
@@ -18,11 +18,11 @@
     "properties": {
       "retentionDays": {
         "x-settings": "extensions",
-        "title": "Forget gone workers after (days)",
+        "title": "Days to show a worker’s updates in Inbox after it goes home",
         "type": "integer",
         "minimum": 0,
         "default": 3,
-        "description": "Days after a worker went home that what it left, its answers, what it showed and its checkout's review notes, leaves the Inbox, whether or not its work landed. A pinned worker's stays, and so does a pinned document it showed. What needs the user is never forgotten."
+        "description": "Applies to answers, shown documents and review notes. Updates from pinned workers, pinned documents and items that need you stay in Inbox."
       }
     }
   },
