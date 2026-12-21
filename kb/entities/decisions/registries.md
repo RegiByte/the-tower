@@ -98,7 +98,8 @@ adding a source is the user's consent to look.
   owned, tower-wide collection written only by `verdict`.
 - **The reviewer reads every byte** ([`partsOf`](ref:hub/extensions/registries/pages.ts#partsOf)): the summary, each
   file and the diff come in numbered parts small enough for any runtime to show whole, every character a reader can't
-  see escaped (control bytes, invalid UTF-8, bidi controls, zero-width characters, the BOM, Unicode tags), and its
+  see escaped (control bytes, invalid UTF-8, bidi controls, zero-width characters, the BOM, fillers, variation selectors,
+  Unicode tags), and its
   `pass` or `concerns` is refused until the review's session has read every part (noted in memory); `block` is always
   taken. A runtime cuts a long output without a word, so a part the reviewer never saw would otherwise pass unseen.
 - **The reviewer's profile is the control that holds** ([`claudeArgs`](ref:hub/extensions/registries/profiles.ts#claudeArgs),
@@ -117,7 +118,8 @@ adding a source is the user's consent to look.
   profile), an extension or the tower. A second review of one scope waits while one is starting, or while one is
   unanswered and the session it hired still runs ([`liveReview`](ref:hub/extensions/registries/reviews.ts#liveReview)):
   a reviewer that exits, goes home or is resumed as another session can't give the verdict, so its scope is free again
-  with no timer. The reviewer is told to run each command alone and nothing a worker's own prompts ask of it, since
+  with no timer. One that stops without a verdict and idles at its prompt still runs, and no fact says it won't
+  answer: it holds its scope until its hirer or the user sends it home (`tower home`). The reviewer is told to run each command alone and nothing a worker's own prompts ask of it, since
   its profile refuses `tower whoami` and a joined line whole. A verdict's scope is its
   content, or its content as an update from `base`; the effective one is the newest, except a block the user hasn't
   lifted ([`effectiveVerdict`](ref:hub/extensions/registries/reviews.ts#effectiveVerdict)), and a lift covers only the
