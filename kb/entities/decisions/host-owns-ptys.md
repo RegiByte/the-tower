@@ -6,7 +6,7 @@
   "in": "host",
   "status": "accepted",
   "date": "2026-09-30",
-  "reviewed": "2026-12-20",
+  "reviewed": "2026-12-21",
   "refs": [
     "hub/src/host/main.ts#spawnSession",
     "hub/src/shared/launch.ts#hostSpawn",

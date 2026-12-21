@@ -15,6 +15,12 @@ export const AT_COMPOSER: ReadonlySet<Status> = new Set(['idle', 'working', 'wat
  */
 export const AT_PROMPT: ReadonlySet<Status> = new Set(['idle', 'watching', 'done', 'failed'])
 
+/**
+ * A prompt's origins in the facts fold (`facts.prompts`) when it was submitted from the composer: `composer` typed by
+ * the user, `peer` typed by a worker through the tower (`tower.prompt`).
+ */
+export const TYPED_ORIGINS: ReadonlySet<string> = new Set(['composer', 'peer'])
+
 const ESC = '\x1b'
 const ENTER = '\r'
 const SHIFT_TAB = '\x1b[Z'

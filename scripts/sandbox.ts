@@ -102,7 +102,8 @@ process.env.PATH = `${BIN}${path.delimiter}${process.env.PATH}`
 /**
  * A session that prints a line, reports the newest tested Claude release and one saved conversation with a prompt and an answer as Claude's hooks and mod
  * would (or continues the one `--resume` names, on the prompt after `--` when one is given), its step on the model and
- * effort its flags ask for (`claude-<model>-9-9`, else the made-up defaults `claude-opus-9-9` and `medium`), and waits to be killed,
+ * effort its flags ask for (`claude-<model>-9-9`, else the made-up defaults `claude-opus-9-9` and `medium`), then takes each prompt
+ * typed into it up to Enter, its bracketed pastes unwrapped, as a prompt it submits and answers at once, until it is killed,
  * exiting 143 on SIGTERM as Claude does: Claude's flags land in `$@`.
  */
 const SESSION = String.raw`post() { curl -sS -m 2 --unix-socket "$TOWER_HOOKS_SOCKET" -H 'content-type: application/json' --data-binary "$1" "http://host/hooks/$TOWER_SESSION_ID" >/dev/null; }
@@ -117,7 +118,24 @@ post '{"hook_event_name":"prompt.submit","origin":{"kind":"composer"},"text":'"$
 post '{"hook_event_name":"turn.step","model":"'$model'","effort":"'$effort'","result":{}}'
 post '{"hook_event_name":"turn.complete","answer":"Hello from the sandbox, session '$$'.\n\n- a list\n- of things"}'
 trap 'exit 143' TERM
-while :; do sleep 3600 & wait; done`
+exec 3<&0
+node -e '
+process.stdin.setRawMode(true)
+let typed = ""
+process.stdin.on("data", (data) => {
+  typed += data.toString()
+  for (let enter = typed.indexOf("\r"); enter !== -1; enter = typed.indexOf("\r")) {
+    const prompt = typed.slice(0, enter).replace(/\x1b\[20[01]~/g, "")
+    typed = typed.slice(enter + 1)
+    if (prompt.trim()) process.stdout.write(JSON.stringify(prompt) + "\n")
+  }
+})' <&3 | while IFS= read -r typed; do
+  post '{"hook_event_name":"prompt.submit","origin":{"kind":"composer"},"text":'"$typed"'}'
+  post '{"hook_event_name":"UserPromptSubmit","session_id":"'$conv'","prompt":'"$typed"'}'
+  post '{"hook_event_name":"turn.step","model":"'$model'","effort":"'$effort'","result":{}}'
+  post '{"hook_event_name":"turn.complete","answer":"Taken by the sandbox."}'
+done &
+wait`
 
 const GIT_OUTPUT: ExecFileSyncOptions = { stdio: ['ignore', 'ignore', 'pipe'] }
 const git = (dir: string, ...args: string[]) => execFileSync('git', ['-C', dir, ...args], GIT_OUTPUT)

@@ -10,7 +10,9 @@ stream, one line each, `tower api <name>` prints one's schema, and `GET /schema`
   other web pages.
 - **Prompts**: `submit` types after whatever the worker's composer holds and is queued while Claude works.
   `submit/at-prompt` submits only while the worker sits at its prompt with nothing in its composer, and never presses
-  Enter once the worker moved: a composer for people calls this one. Each says when it refuses in its schema.
+  Enter once the worker moved: a composer for people calls this one. Each answers once the runtime logs the prompt
+  taken, and `not_taken` when nothing took it (something in the terminal holds the keyboard). Each says when it
+  refuses in its schema.
 - **Answering a waiting worker**: a worker blocked on a dialog is a `board.waiting` entry whose `ask` says what it
   asks (`permission`, `question`, `plan`) and whose `call` names the tool call. `/conversations/<id>/tool/<call>` reads
   what it asks as `ask`, one shape for every runtime (`AskCall` in `/lib/board.js`): draw from it, never from a

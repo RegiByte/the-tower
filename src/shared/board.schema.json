@@ -4651,7 +4651,8 @@
         "not_offered",
         "mismatch",
         "not_attached",
-        "unsettled"
+        "unsettled",
+        "not_taken"
       ]
     }
   }

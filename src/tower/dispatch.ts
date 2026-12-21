@@ -12,7 +12,7 @@ import { archiveLog, archiveStream, monthPath } from '../archive.ts'
 import { firstAskOf, occupantsOf, placedOn, type TidyPlan } from '../bridge/board.ts'
 import type { Occupant } from '../bridge/worktrees.ts'
 import { carriesOn, chainsOf, continues, heldBy, heldCallsigns, lineage, resumeName, runsAs } from '../bridge/chains.ts'
-import { AT_COMPOSER, COMPOSER_CLEARED, isPlain, promptRefusal } from '../bridge/composer.ts'
+import { AT_COMPOSER, COMPOSER_CLEARED, isPlain, promptRefusal, TYPED_ORIGINS } from '../bridge/composer.ts'
 import { HIRED, KEYED_BY, KILLED_BY, leavesNow, LET_GO, PROMPTED_BY, type Facts, type Session } from '../bridge/facts.ts'
 import { towerFact, type ComposerRead } from '../bridge/events.ts'
 import { hireSettled } from './hires.ts'
@@ -440,6 +440,31 @@ export const dispatch = defineResource({
       }
     }
 
+    /** How long a runtime may take to log a submitted prompt: the slowest seen took 1.5 s, a Codex mid-turn. */
+    const TAKE_TIMEOUT_MS = 10_000
+
+    /**
+     * The prompts a session's log records from its composer, typed by the user or by a worker through the tower: a
+     * notice an app-server or plugin starts a turn with is not one.
+     */
+    const typedPrompts = (id: string) => system.session(id)!.facts.prompts.filter(([, origin]) => TYPED_ORIGINS.has(origin)).length
+
+    /**
+     * Presses Enter on a typed prompt and answers once the runtime logs it taken, into its conversation or its queue. A
+     * terminal whose keyboard something else holds, such as Codex's file viewer, takes the keys and drops them.
+     */
+    const submitTaken = async (id: string, pieces: PromptPiece[]): Promise<Answer> => {
+      const before = typedPrompts(id)
+      const pressed = await pressSubmitOf(id, pieces)
+      if (pressed.t === 'error') return pressed
+      await system.until(() => typedPrompts(id) > before, TAKE_TIMEOUT_MS)
+      if (typedPrompts(id) > before) return pressed
+      return apiError(
+        'not_taken',
+        `${nameOf(id)} didn't take the prompt within ${TAKE_TIMEOUT_MS / 1000} s: something in its terminal holds the keyboard, such as Codex's file viewer (Esc closes it). Look at its terminal before you send again: what was typed may wait in its composer`,
+      )
+    }
+
     /**
      * Types a prompt's pieces in order, each image taken by the runtime before anything after it is typed. A prompt whose
      * image isn't seen taken is not finished, and what the tower typed of it is cleared where it can be (`unsentPrompt`).
@@ -482,7 +507,7 @@ export const dispatch = defineResource({
           return namedFirst(id, PROMPTED_BY, by, PROMPT_FROM_WORKER, async () => {
             const pieces = piecesOf(text)
             const typed = await typePrompt(id, pieces)
-            return typed.t === 'error' ? typed : pressSubmitOf(id, pieces)
+            return typed.t === 'error' ? typed : submitTaken(id, pieces)
           })
         }),
       )
@@ -528,7 +553,7 @@ export const dispatch = defineResource({
           const still = after.state.status === before.state.status && after.state.since === before.state.since && after.typed === typed
           if (!still) return movedWhileTyped(id, before, after, typed)
           const named = by ? await actedBy(id, PROMPTED_BY, by) : OK
-          return named.t === 'error' ? named : pressSubmitOf(id, pieces)
+          return named.t === 'error' ? named : submitTaken(id, pieces)
         })),
       )
 
