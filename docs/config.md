@@ -164,7 +164,7 @@ says what keeps one from starting, and `GET /schema` serves the manifest's JSON 
 taken without a restart: an extension the edit leaves unchanged keeps running, and one whose entry changed reads its
 folder again and restarts with what depends on it. A code edit is not an edit here, whatever else the config changes:
 `tower extensions restart <id>` takes it, restarting the extension with what depends on it, and until then `tower
-extensions` notes that its folder changed on disk; a page already open keeps its client modules until it reloads.
+extensions` and the Extensions panel note that its folder changed on disk; a page already open keeps its client modules until it reloads.
 
 | Key | Takes | Unset |
 |---|---|---|

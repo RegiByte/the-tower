@@ -1366,6 +1366,21 @@ test('server: a folder changed on disk is shown and waits, an edit elsewhere in 
   assert.equal(errorCode(await post('extension/restart', { id: 'nowhere' })), 'not_found')
 })
 
+test('server: a changed folder read again at a config entry seen before runs what is on disk, not a module cached from that entry', async () => {
+  const entry = ['extensions', 'pulse']
+  const was = { path: PULSE, settings: { every: 3_600_000 } }
+  const word = async (): Promise<string | undefined> => JSON.parse((await get('/pulse/beats/lab')).body).word
+  const stateIs = (state: string) => settled(async () => (JSON.parse((await get('/extensions')).body) as Reads['extensions']).extensions.find((e) => e.id === 'pulse')!, (e) => e.state === state)
+  await command('extension/restart', { id: 'pulse' })
+  const before = await word()
+  await command('config/set', { key: entry, value: { ...was, off: true }, was })
+  await stateIs('off')
+  writeFileSync(path.join(PULSE, 'words.ts'), "export const word = 'after-off'\n")
+  await command('config/set', { key: entry, value: was, was: { ...was, off: true } })
+  const on = await stateIs('started')
+  assert.deepEqual({ word: await word(), changedOnDisk: on.changedOnDisk }, { word: 'after-off', changedOnDisk: undefined }, `before turning it off it answered ${before}`)
+})
+
 test("server: a spawn's extension field is logged as a fact before the worker's first event, its launch adds the role's text, and its card shows the role; a spawn whose role is gone is refused", async () => {
   const lab = () => settled(async () => {
     const msg = (await firstEvent('/board')) as BoardMsg
@@ -2244,4 +2259,59 @@ test("server: messaging posts at a channel and an inbox, a worker's reply clears
   assert.deepEqual(retired.ends, [`thread:${hold.n}`], 'a retire ends the follows left and nothing else')
   assert.deepEqual(JSON.parse((await request('/messaging/follows', { headers: asWorker })).body).follows, [])
   assert.equal(errorCode(await post('messaging/retire', { worker: SESSION })), 'refused', 'an assignment ends once')
+})
+
+test('server: a dependency turned off and on loads nothing of its dependent, whose changed folder stays noted', async () => {
+  const entry = ['extensions', 'chime']
+  const was = { path: CHIME }
+  const pulse = async () => (JSON.parse((await get('/extensions')).body) as Reads['extensions']).extensions.find((e) => e.id === 'pulse')!
+  const word = async (): Promise<string | undefined> => JSON.parse((await get('/pulse/beats/lab')).body).word
+  await command('extension/restart', { id: 'pulse' })
+  const before = { word: await word(), title: (await pulse()).title }
+  writeFileSync(path.join(PULSE, 'words.ts'), "export const word = 'unreviewed'\n")
+  const manifest = path.join(PULSE, 'extension.json')
+  const text = readFileSync(manifest, 'utf8')
+  writeFileSync(manifest, text.replace('"title": "Pulse"', '"title": "Pulse, unreviewed"'))
+  await command('config/set', { key: entry, value: { ...was, off: true }, was })
+  await settled(pulse, (e) => e.state !== 'started')
+  await command('config/set', { key: entry, value: was, was: { ...was, off: true } })
+  const after = await settled(pulse, (e) => e.state === 'started')
+  const running = await word()
+  writeFileSync(manifest, text)
+  await command('extension/restart', { id: 'pulse' })
+  assert.deepEqual({ word: running, title: after.title, changedOnDisk: after.changedOnDisk }, { ...before, changedOnDisk: true })
+})
+
+test('server: a restart asked while another reconcile is under way still reads the folder, its manifest too', async () => {
+  const pulse = async () => (JSON.parse((await get('/extensions')).body) as Reads['extensions']).extensions.find((e) => e.id === 'pulse')!
+  const server = path.join(CHIME, 'server.ts')
+  const code = readFileSync(server, 'utf8')
+  writeFileSync(server, code.replace('export default start', 'export default (async (ctx) => (await new Promise((done) => setTimeout(done, 2000)), start(ctx))) as Start'))
+  const manifest = path.join(PULSE, 'extension.json')
+  const text = readFileSync(manifest, 'utf8')
+  const slow = command('extension/restart', { id: 'chime' })
+  await new Promise((done) => setTimeout(done, 500))
+  writeFileSync(manifest, text.replace(/"title": "[^"]*"/, '"title": "Pulse two"'))
+  await Promise.all([slow, command('extension/restart', { id: 'pulse' })])
+  const after = await pulse()
+  writeFileSync(server, code)
+  writeFileSync(manifest, text)
+  await command('extension/restart', { id: 'chime' })
+  assert.deepEqual({ title: after.title, changedOnDisk: after.changedOnDisk }, { title: 'Pulse two', changedOnDisk: undefined })
+})
+
+test('server: a changed folder reaches the board the panel draws from, with no other change', async () => {
+  const onBoard = async () => ((await firstEvent('/board')) as Extract<BoardMsg, { board: unknown }>).board.extensions.find((e) => e.id === 'pulse')!.changedOnDisk
+  await command('extension/restart', { id: 'pulse' })
+  writeFileSync(path.join(PULSE, 'words.ts'), "export const word = 'pulled'\n")
+  await new Promise((done) => setTimeout(done, 3_000))
+  assert.equal(await settled(onBoard, (marked) => marked === true), true)
+})
+
+test('server: a dangling link in one extension folder leaves GET /extensions answering', async () => {
+  symlinkSync('/nowhere/at/all', path.join(PULSE, 'dangling'))
+  const reply = await get('/extensions')
+  const cli = await post('extension/restart', { id: 'chime' })
+  rmSync(path.join(PULSE, 'dangling'))
+  assert.equal(reply.status, 200, `GET /extensions: ${reply.status} ${reply.body.slice(0, 300)} | restart chime: ${cli.status} ${cli.body.slice(0, 200)}`)
 })

@@ -3,7 +3,8 @@
  * config names by `path`. Each is read as it is now, its manifest and its contract, to be resolved (`src/bridge/extensions.ts`).
  */
 import { buildSync } from 'esbuild'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync, statSync, type Dirent } from 'node:fs'
 import path from 'node:path'
 import { contributedRenderers, previewOf, resolve, type ClientRead, type Found } from './bridge/extensions.ts'
 import type { ContributedItems } from './bridge/stores.ts'
@@ -189,11 +190,40 @@ export const previewIn = (config: Config, { id, path: dir, entry }: Candidate): 
 /** The renderers the extensions the config would accept contribute, as a process with no running tower reads them. */
 export const contributedIn = (config: Config): Contributed => contributedRenderers(resolve(discover(config), config, API_VERSION).accepted.values())
 
-/** The newest modification time of any file below `dir` (epoch ms), dot files and `node_modules` aside: a code edit moves it. */
-export const newestIn = (dir: string): number =>
-  readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => !entry.name.startsWith('.') && entry.name !== 'node_modules')
-    .reduce((newest, entry) => {
-      const full = path.join(dir, entry.name)
-      return Math.max(newest, entry.isDirectory() ? newestIn(full) : statSync(full).mtimeMs)
-    }, 0)
+/** A folder's entries; none once it is gone. */
+const entriesOf = (dir: string): Dirent[] => {
+  try {
+    return readdirSync(dir, { withFileTypes: true })
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw err
+  }
+}
+
+/** What a folder gone from disk is stamped as. */
+const GONE = 'gone'
+
+/**
+ * A digest of the files below `dir` as they are now, dot files and `node_modules` aside: each file's path, size and
+ * modification time, so a file added, removed, renamed or rewritten changes it. A link to nothing is no file, and a
+ * folder removed while it is read, as a `git pull` does, is no folder.
+ */
+export const folderStamp = (dir: string): string => {
+  if (!existsSync(dir)) return GONE
+  const hash = createHash('sha256')
+  const walk = (at: string) => {
+    const entries = entriesOf(at)
+      .filter((entry) => !entry.name.startsWith('.') && entry.name !== 'node_modules')
+      .sort((a, b) => (a.name < b.name ? -1 : 1))
+    for (const entry of entries) {
+      const full = path.join(at, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else {
+        const stat = statSync(full, { throwIfNoEntry: false })
+        if (stat) hash.update(`${path.relative(dir, full)}\0${stat.size}\0${stat.mtimeMs}\n`)
+      }
+    }
+  }
+  walk(dir)
+  return hash.digest('hex').slice(0, 16)
+}
