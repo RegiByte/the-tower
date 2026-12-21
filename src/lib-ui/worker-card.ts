@@ -11,7 +11,8 @@
  *
  * A worker that went home says so, with where it worked and when it left, and offers only `open`, to its past
  * conversation. One the board left out is found in its floor's archive, read through the page's past reads
- * (`pastReadsOf`) as the card first opens on it; one the archive no longer holds says that its conversation is gone.
+ * (`pastReadsOf`) as the card first opens on it, a failed read said and not read again; one the archive no longer holds
+ * says that its conversation is gone.
  *
  * It reads the board and answers through `window.tower`, so a page writes the tags and nothing else. Opening on hover
  * and focus, the delays, Escape, Tab into the card and out, and placement beside the name are the SDK's hover card's. A
@@ -337,7 +338,7 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
     else if (archivesSettled(past.state(), board)) morph(this.#about!, goneHtml(board.floors.map((f) => failureOf(past.state().held[f.id])).find(Boolean)))
     else {
       morph(this.#about!, lookingHtml)
-      void past.readAll(board)
+      past.wantAll(board)
     }
     const followed = card ?? this.#followed
     if (followed) this.#form!.follow(followed, permission ? wait : undefined)
