@@ -1,4 +1,5 @@
 import '/lib-ui/dialog.js'
+import '/lib-ui/zoom.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
 import { type Board, cardSubject, workerCardOf, workerKeyOf } from '/lib/board.js'
@@ -70,7 +71,13 @@ const PAGE = 500
 const PERSON = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.5 14c.6-2.9 2.8-4.3 5.5-4.3s4.9 1.4 5.5 4.3"/></svg>'
 
 const STYLE = `
-tower-dialog.image-preview img { display: block; align-self: start; flex: none; max-width: none; }
+tower-dialog.image-preview {
+  & [data-slot="dialog-content"] { width: calc(100vw - 2 * var(--gutter)); height: calc(100dvh - 2 * var(--gutter)); }
+  & [data-slot="dialog-title"] { text-transform: none; letter-spacing: normal; }
+  & [data-tower-dialog="body"] { padding: 0; overflow: hidden; }
+  & tower-zoom { flex: 1; min-height: 0; --zoom-padding: var(--sp-l); }
+  & img { display: block; max-width: none; }
+}
 :where([data-view="${ID}"]) {
   display: flex; min-height: 0; font: var(--fs-l)/1.5 var(--ui); color: var(--ink);
   & .comms { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); background: var(--panel);
@@ -452,6 +459,9 @@ const composerHtml = (kind: 'home' | 'thread', placeholder: string) => `<form cl
 /** A file waiting in a composer to go with its message: `url` draws it while it waits, `path` is where it was kept once sent. */
 type Attached = { file: File; url?: string; path?: string }
 
+/** Pending files and in-flight sends belong to the draft across view mounts. */
+const attachmentDrafts = new Map<string, { files: Attached[]; sending: boolean; changes: EventTarget }>()
+
 /** The images a page draws: what an attachment of these types is drawn as inline. */
 const DRAWN = /^image\/(png|jpeg|gif|webp|avif|bmp|svg\+xml)$/
 
@@ -702,7 +712,7 @@ export const mount: Mount = async (host, ctx) => {
     menu.addEventListener('openchange', (e) => e.target === menu && (e as CustomEvent<{ value: boolean }>).detail.value && offer(menu))
   }
 
-  const draftKey = (kind: string) => `draft:${kind}:${argsOf(place).join('/')}`
+  const composerListeners = new AbortController()
   for (const form of host.querySelectorAll<HTMLFormElement>('[data-composer]')) {
     const kind = form.dataset.composer!
     const box = form.querySelector('textarea')!
@@ -710,21 +720,30 @@ export const mount: Mount = async (host, ctx) => {
     const send = form.querySelector<HTMLButtonElement>('.send')!
     const pending = form.querySelector<HTMLElement>('[data-pending]')!
     const picker = form.querySelector<HTMLInputElement>('[data-attach-files]')!
-    const attached: Attached[] = []
-    const drawPending = () => morph(pending, pendingHtml(attached))
+    const draftKey = `draft:${kind}:${argsOf(place).join('/')}`
+    const draft = attachmentDrafts.get(draftKey) ?? { files: [], sending: false, changes: new EventTarget() }
+    attachmentDrafts.set(draftKey, draft)
+    const attached = draft.files
+    const drawPending = () => {
+      morph(pending, pendingHtml(attached))
+      send.disabled = draft.sending
+    }
+    const changed = () => draft.changes.dispatchEvent(new Event('change'))
+    draft.changes.addEventListener('change', drawPending, { signal: composerListeners.signal })
+    drawPending()
     const attach = (files: File[]) => {
       const refused = files.map(attachRefusal).filter(Boolean)
       if (refused.length || say.classList.contains('refused')) say.textContent = refused.join(' · ')
       say.classList.toggle('refused', refused.length > 0)
       for (const file of files) if (!attachRefusal(file)) attached.push({ file, ...(DRAWN.test(file.type) && { url: URL.createObjectURL(file) }) })
-      drawPending()
+      changed()
       box.focus()
     }
     const unattach = (i: number) => {
       if (send.disabled) return
       const [gone] = attached.splice(i, 1)
       if (gone?.url) URL.revokeObjectURL(gone.url)
-      drawPending()
+      changed()
     }
     /** Each attachment kept in the attachments collection, once, and its line in the message. */
     const keep = async (a: Attached) => {
@@ -774,8 +793,8 @@ export const mount: Mount = async (host, ctx) => {
       picker.value = ''
       if (files.length) attach(files)
     })
-    void ctx.state.get(draftKey(kind)).then((kept) => typeof kept === 'string' && !box.value && (box.value = kept))
-    box.addEventListener('input', () => ctx.state.set(draftKey(kind), box.value))
+    void ctx.state.get(draftKey).then((kept) => typeof kept === 'string' && !box.value && (box.value = kept))
+    box.addEventListener('input', () => ctx.state.set(draftKey, box.value))
     form.addEventListener('keydown', (e) => {
       if (e.target === box && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !e.defaultPrevented) {
         e.preventDefault()
@@ -786,7 +805,8 @@ export const mount: Mount = async (host, ctx) => {
       e.preventDefault()
       const words = box.value.trim()
       if ((!words && !attached.length) || send.disabled || shown.t !== 'read') return
-      send.disabled = true
+      draft.sending = true
+      changed()
       say.classList.remove('refused')
       const open = shown.read.open
       const waiting = new Set(shown.read.pending.keys())
@@ -800,21 +820,21 @@ export const mount: Mount = async (host, ctx) => {
       await written.then(
         () => {
           box.value = ''
-          ctx.state.set(draftKey(kind), '')
+          ctx.state.set(draftKey, '')
           say.textContent = ''
           for (const a of going) {
             if (a.url) URL.revokeObjectURL(a.url)
             attached.splice(attached.indexOf(a), 1)
           }
-          drawPending()
         },
         (err: Error) => {
           say.classList.add('refused')
           say.textContent = `Not sent: ${err.message}`
         },
       )
-      send.disabled = false
-      box.focus()
+      draft.sending = false
+      changed()
+      if (box.isConnected) box.focus()
     })
   }
 
@@ -825,8 +845,13 @@ export const mount: Mount = async (host, ctx) => {
       const full = new Image()
       full.src = thumbnail.src
       full.alt = thumbnail.alt
-      preview.setAttribute('label', thumbnail.alt || 'Attached image')
-      preview.body.replaceChildren(full)
+      const label = thumbnail.alt || 'Attached image'
+      const zoom = document.createElement('tower-zoom')
+      zoom.setAttribute('data-owned', 'children')
+      zoom.setAttribute('label', label)
+      zoom.append(full)
+      preview.setAttribute('label', label)
+      preview.body.replaceChildren(zoom)
       image.focus({ preventScroll: true })
       preview.open = true
       return
@@ -899,6 +924,7 @@ export const mount: Mount = async (host, ctx) => {
     },
     close() {
       preview.open = false
+      composerListeners.abort()
       document.removeEventListener('visibilitychange', markSeen)
       clearTimeout(settle)
       unwatch()
