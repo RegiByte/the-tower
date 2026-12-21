@@ -103,15 +103,17 @@ export const checkFolder = async (dir: string, config: Config, running: Running 
 
 /**
  * Writes the folder's `contract.json`: its capability's names at its major, its client modules' exports among them.
- * Refused while its manifest or a client module doesn't parse, or while the contract there holds names gone from it
- * at the same major.
+ * Refused while a link leads out of the folder, while its manifest or a client module doesn't parse, or while the
+ * contract there holds names gone from it at the same major.
  */
 export const freezeFolder = (dir: string): { file: string; names: number; major: number; provides: string } => {
+  const found = foundIn(path.basename(dir), false, dir)
+  if (found.escapes) throw new CliError(found.escapes.map((e) => `${e.key}: ${e.message}`).join('\n'), 'tower extensions check <dir> says each problem')
   const parsed = Manifest.safeParse(JSON.parse(readFileSync(path.join(dir, MANIFEST_FILE), 'utf8')))
   if (!parsed.success) throw new CliError(`${MANIFEST_FILE} doesn't parse: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`, 'tower extensions check <dir> says each problem')
   const manifest = parsed.data
   const file = path.join(dir, CONTRACT_FILE)
-  const { contract: held, client } = foundIn(manifest.id, false, dir)
+  const { contract: held, client } = found
   const unreadable = Object.keys(client?.unreadable ?? {})
   if (unreadable.length) throw new CliError(`${unreadable.join(', ')} doesn't parse, so its exports can't be frozen`, 'tower extensions check <dir> says why')
   const before = held === undefined ? undefined : parseContract(held)

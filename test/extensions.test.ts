@@ -455,8 +455,8 @@ test('a floor setting settings on an extension that takes none is a problem, as 
 test("a collection's items: the user's and the extensions' on the floor, the first contributor's of an id, a user's item shadowing one of its id", () => {
   const item = (id: string) => ({ id, size: 1, modifiedAt: 1 })
   const stores = [
-    { provides: 'guides', chain: ['guides'], answers: [], shelf: [], collections: {}, contributed: { notes: { dir: '/g', items: [item('a.md'), item('b.md')] } } },
-    { provides: 'more', chain: ['more'], answers: [], shelf: [], collections: {}, contributed: { notes: { dir: '/m', items: [item('b.md'), item('c.md')] } } },
+    { provides: 'guides', chain: ['guides'], answers: [], shelf: [], collections: {}, contributed: { notes: { dir: '/g', within: '/', items: [item('a.md'), item('b.md')] } } },
+    { provides: 'more', chain: ['more'], answers: [], shelf: [], collections: {}, contributed: { notes: { dir: '/m', within: '/', items: [item('b.md'), item('c.md')] } } },
   ]
   const c = config({ projects: { app: { name: 'App', hub: '/app', repos: [], capabilities: { more: { off: true } } } } })
   const contributed = contributedTo(c, 'app', 'notes', stores)

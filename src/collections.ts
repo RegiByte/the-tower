@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync, type Stats } from 'node:fs'
 import path from 'node:path'
 import { ITEM_EXT, ITEM_ID } from './shared/api.ts'
+import { inside, OutsideError } from './inside.ts'
 import type { CollectionItem } from './shared/model.ts'
 import type { SystemPaths } from './shared/model.ts'
 
@@ -126,9 +127,23 @@ export const readItem = (paths: SystemPaths, project: string, collection: string
   return existsSync(file) ? readFileSync(file, 'utf8') : undefined
 }
 
-/** An item's content as a collection lists it: a contributed item's from its extension's folder, any other's from the store. */
+/**
+ * An item's content as a collection lists it: a contributed item's from its extension's folder, any other's from the
+ * store. A contributed item a link takes outside its extension's folder is an `OutsideError`, its file unread.
+ */
 export const itemText = (paths: SystemPaths, item: CollectionItem): string | undefined =>
-  item.file === undefined ? readItem(paths, item.project, item.collection, item.id) : existsSync(item.file) ? readFileSync(item.file, 'utf8') : undefined
+  item.file === undefined ? readItem(paths, item.project, item.collection, item.id) : existsSync(item.file) ? readFileSync(inside(item.within!, item.file), 'utf8') : undefined
+
+/** `itemText`, with a contributed item a link takes outside its extension's folder handed to `outside` and read as none. */
+export const containedText = (paths: SystemPaths, item: CollectionItem, outside: (err: OutsideError) => void): string | undefined => {
+  try {
+    return itemText(paths, item)
+  } catch (err) {
+    if (!(err instanceof OutsideError)) throw err
+    outside(err)
+    return undefined
+  }
+}
 
 /** An item by a name of the caller's, made or replaced whole, answering its new version. */
 export const putItem = (paths: SystemPaths, project: string, collection: string, id: string, content: string): number => {

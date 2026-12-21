@@ -655,8 +655,13 @@ test("server: a file a link takes out of a renderer's root or an extension's fol
   symlinkSync(path.join(ROOT, 'secret.txt'), path.join(leaky, 'client', 'leak.txt'))
   const swapped = path.join(ROOT, 'swapped')
   mkdirSync(path.join(swapped, 'client'), { recursive: true })
-  writeFileSync(path.join(swapped, 'extension.json'), JSON.stringify({ id: 'swapped', version: '1.0', title: 'Swapped', description: 'A client file swapped for a link out while it runs.', requires: { tower: '2.0' }, client: 'client' }))
+  writeFileSync(
+    path.join(swapped, 'extension.json'),
+    JSON.stringify({ id: 'swapped', version: '1.0', title: 'Swapped', description: 'Files swapped for links out while it runs.', requires: { tower: '2.0' }, client: 'client', collections: { swapped: { label: 'Swapped', description: 'Items given by swapped.' } }, items: { swapped: 'given' }, renderers: { swapped: { root: 'client' } } }),
+  )
   writeFileSync(path.join(swapped, 'client', 'ok.js'), 'export const ok = 1\n')
+  mkdirSync(path.join(swapped, 'given'))
+  writeFileSync(path.join(swapped, 'given', 'given.md'), '# Given\n')
   symlinkSync('loop', path.join(swapped, 'client', 'loop'))
   const before = readFileSync(CONFIG, 'utf8')
   try {
@@ -684,6 +689,20 @@ test("server: a file a link takes out of a renderer's root or an extension's fol
     const swap = await get('/x/swapped/ok.js')
     assert.equal(errorCode(swap), 'refused', 'a file swapped for a link out while the extension runs')
     assert.doesNotMatch(swap.body, /not for the tower/)
+
+    assert.match((await get('/titles/collection/lab/swapped')).body, /"title":"Given"/)
+    rmSync(path.join(swapped, 'given', 'given.md'))
+    symlinkSync(path.join(ROOT, 'secret.txt'), path.join(swapped, 'given', 'given.md'))
+    assert.doesNotMatch((await get('/titles/collection/lab/swapped')).body, /not for the tower/, "an item swapped for a link out is listed unread")
+    assert.equal(errorCode(await get('/collection/lab/swapped/given.md')), 'refused')
+    const said = await settled(
+      async (): Promise<Reads['extensions']> => JSON.parse((await get('/extensions')).body),
+      (r) => r.extensions.some((e) => e.id === 'swapped' && e.problems.some((p) => p.path === 'items.swapped')),
+    )
+    assert.match(said.extensions.find((e) => e.id === 'swapped')!.problems.find((p) => p.path === 'items.swapped')!.message, /^given\/given\.md links to .*secret\.txt, outside /)
+
+    handEdit((config) => (config.renderers.swapped = { root: RENDERER }))
+    assert.equal((await get('/r/swapped/index.html')).body, '<!doctype html><title>renderer</title>', "a root the config sets over an extension's renderer is the user's")
   } finally {
     writeFileSync(CONFIG, before)
     for (const file of ['near.txt', 'far.txt', 'inner']) rmSync(path.join(RENDERER, file), { recursive: true })

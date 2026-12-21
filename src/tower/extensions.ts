@@ -15,7 +15,7 @@ import { contributedRenderers, mismatchOf, NO_EXTENSIONS, PROBLEMS_SHOWN, regist
 import type { Folder, FoldProblem, OwnAt, SubjectDecl } from '../bridge/folds.ts'
 import { discover, folderStamp } from '../extensions.ts'
 import { skillsIn } from '../skills.ts'
-import { escapesIn, escapeWords } from '../inside.ts'
+import { escapesIn, escapeWords, type OutsideError } from '../inside.ts'
 import type { Skill } from '../shared/skills.ts'
 import { importFresh } from '../fresh-imports.ts'
 import { rendererRegions } from '../renderers.ts'
@@ -324,6 +324,15 @@ export const extensions = defineResource({
       running: (): { a: Accepted; instance: Instance }[] => running(),
       /** A problem a call found in extension `id`. */
       problem: record,
+      /**
+       * A contributed item of the extension providing `cap`, in `collection`, that a link takes outside its folder: a
+       * problem of that extension, said once, since the board's builds meet it each time they list the collection.
+       */
+      itemOutside: (cap: string, collection: string, err: OutsideError) => {
+        const a = [...held.resolved.accepted.values()].find((x) => x.provides === cap)
+        if (!a || calls.get(a.id)?.some((p) => p.message === err.message)) return
+        record(a.id, { lane: 'read', level: 'error', code: 'invalid', message: err.message, at: Date.now(), path: `items.${collection}` })
+      },
       /** Calls `listener` after each `set` and each problem, until the returned function is called. */
       onChange: (listener: () => void) => {
         listeners.add(listener)
@@ -410,7 +419,7 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
   const controller = new AbortController()
   const timers = new Set<NodeJS.Timeout>()
   const on = (project: string) => !offOn(config.read(), project, a.chain)
-  const stores = storesOf(a, config, live, on, () => holder.registry().stores)
+  const stores = storesOf(a, config, live, on, () => holder.registry().stores, holder.itemOutside)
   let unheard = () => {}
   const dispose = () => {
     unheard()
