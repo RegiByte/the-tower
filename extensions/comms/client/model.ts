@@ -108,19 +108,20 @@ export const clockOf = (m: MessageView) => new Date(atOf(m)).toLocaleTimeString(
 export type Mentionable = { value: string; label: string; hint: string }
 
 /**
- * The workers on the board the user can mention, one per callsign: its holder on duty, else its latest holder. Those on
- * duty come first, each group by callsign. The user is not offered: the composer writes as the user, and a mention of
- * one's self addresses no one.
+ * The workers on the board the user can mention, one per callsign, as a mention resolves it: its holder on duty, else
+ * the one worker that held it. A callsign several workers held, none of them on duty, names no one worker, and a send
+ * mentioning it is refused, so it is left out. Those on duty come first, each group by callsign. The user is not
+ * offered: the composer writes as the user, and a mention of one's self addresses no one.
  */
 export const mentionablesOf = (board: Board): Mentionable[] => {
-  const latest = new Map<string, { card: Card; floor: string }>()
+  const holders = new Map<string, { card: Card; floor: string }[]>()
   for (const floor of board.floors)
-    for (const card of floor.cards) {
-      if (card.continuedBy) continue
-      const held = latest.get(card.callsign)
-      if (!held || (card.onDuty && !held.card.onDuty) || (card.onDuty === held.card.onDuty && card.id > held.card.id)) latest.set(card.callsign, { card, floor: floor.name })
-    }
-  return [...latest.values()]
+    for (const card of floor.cards) if (!card.continuedBy) holders.set(card.callsign, [...(holders.get(card.callsign) ?? []), { card, floor: floor.name }])
+  const named = [...holders.values()].flatMap((held) => {
+    const onDuty = held.filter((h) => h.card.onDuty)
+    return onDuty.length === 1 ? onDuty : !onDuty.length && new Set(held.map((h) => workerKeyOf(h.card))).size === 1 ? [held[0]] : []
+  })
+  return named
     .sort((a, b) => Number(b.card.onDuty) - Number(a.card.onDuty) || a.card.callsign.localeCompare(b.card.callsign))
     .map(({ card, floor }) => ({ value: workerKeyOf(card), label: card.callsign, hint: card.onDuty ? floor : `${floor} · off duty` }))
 }

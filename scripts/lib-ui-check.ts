@@ -984,7 +984,7 @@ const DOCUMENT = (shots: (name: string) => Step[]): Step[] => {
 /**
  * `<tower-trigger-menu>`: `@` typed at a word's start opens the list above the caret, a letter narrows it, ↓ moves the
  * highlight and Enter chooses without the form hearing it; Enter again sends; Escape closes a list and keeps the text;
- * an `@` inside a word opens nothing.
+ * an `@` inside a word opens nothing, and Enter sends a message ending in an `@word` no item matches.
  */
 const TRIGGER_MENU = (shots: (name: string) => Step[]): Step[] => {
   const t = (step: string, ...args: unknown[]) => act('trigger-menu', step, ...args)
@@ -1015,6 +1015,13 @@ const TRIGGER_MENU = (shots: (name: string) => Step[]): Step[] => {
     t('insert', ' mail a@'),
     { wait: 300 },
     t('closed', 'hi @ mail a@', ['Ask @ODIN-07 ']),
+    { key: 'Enter' },
+    { wait: 200 },
+    t('insert', 'bump to @node-24'),
+    { wait: 300 },
+    { key: 'Enter' },
+    { wait: 300 },
+    t('closed', '', ['Ask @ODIN-07 ', 'hi @ mail a@', 'bump to @node-24']),
   ]
 }
 

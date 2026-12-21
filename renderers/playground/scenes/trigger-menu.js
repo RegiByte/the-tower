@@ -5,7 +5,7 @@ import { fail } from '../checks.js'
  * form. `@` at a word's start opens the list of callsigns at the caret, each with its floor; typing narrows it, the
  * arrows move the highlight, Enter chooses (`@HERMES-43 ` in place of `@` and what was typed) and the form hears no
  * Enter the list took; with the list closed Enter sends. Escape closes the list and keeps the text. An `@` inside a
- * word opens nothing.
+ * word opens nothing, and an `@word` no item matches closes the list, so Enter sends it.
  */
 
 const WORKERS = [
@@ -24,7 +24,7 @@ export const scene = {
   css: `#form { margin-top: 150px; padding: var(--sp-m); border: 1px solid var(--line-strong); border-radius: var(--radius-card); }
   #form textarea { display: block; width: 100%; min-height: 48px; resize: none; border: 0; outline: none; background: none; color: var(--ink); font: var(--fs-l)/1.5 var(--ui); }`,
   html: () =>
-    `<form id="form"><tower-trigger-menu id="menu" char="@" side="top" empty="No worker by that callsign" items='${JSON.stringify(WORKERS)}' data-owned="children"><textarea aria-label="Message"></textarea></tower-trigger-menu></form>`,
+    `<form id="form"><tower-trigger-menu id="menu" char="@" side="top" items='${JSON.stringify(WORKERS)}' data-owned="children"><textarea aria-label="Message"></textarea></tower-trigger-menu></form>`,
   async wire(doc, win) {
     await import('/lib-ui/trigger-menu.js')
     await customElements.whenDefined('tower-trigger-menu')

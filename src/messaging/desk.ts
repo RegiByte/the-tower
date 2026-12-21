@@ -70,14 +70,6 @@ export const isSettled = ({ header, facts }: Session): boolean =>
   facts.conversations.length > 0 || ((header.runtime ?? 'claude') === 'claude' && launchOf(header.argv).resume === undefined)
 
 /**
- * The follow a message's author gets of its thread, at a channel, a document or a path, with `state` as it is once the
- * message is written: a worker follows a thread it opens, so every answer in it reaches it, not only one to its own
- * message; the user follows every thread they write in, opened or replied to, since answers matter to them where they
- * have to give a follow-up, while talk between agents can wait for a later look. A worker's ends with its assignment,
- * the user's only when they unfollow. None when it follows the thread already, for an extension (it catches up from its
- * cursor), or in an inbox, whose threads reach both sides.
- */
-/**
  * The workers a message addresses, each once, `undefined` for none. Its author is never one: a message reaches no one
  * by naming its own author, so quoting one's own callsign, or `--to` one's self, addresses nobody.
  */
@@ -86,6 +78,14 @@ export const addresseesOf = (author: string, ws: string[]): string[] | undefined
   return to.length ? to : undefined
 }
 
+/**
+ * The follow a message's author gets of its thread, at a channel, a document or a path, with `state` as it is once the
+ * message is written: a worker follows a thread it opens, so every answer in it reaches it, not only one to its own
+ * message; the user follows every thread they write in, opened or replied to, since answers matter to them where they
+ * have to give a follow-up, while talk between agents can wait for a later look. A worker's ends with its assignment,
+ * the user's only when they unfollow. None when it follows the thread already, for an extension (it catches up from its
+ * cursor), or in an inbox, whose threads reach both sides.
+ */
 export const authorFollow = (state: State, m: Message): Draft<FollowFact> | undefined => {
   const { root, home } = placeIn(state, m)
   const kind = placeOf(home).t
