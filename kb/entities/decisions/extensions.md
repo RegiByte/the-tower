@@ -354,7 +354,7 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   answers, so the job's owner is the capability ([[jobs-own-daemon]]).
 - **The author's loop and the contract file.** `tower extensions check <dir>`
   ([`checkFolder`](ref:hub/src/extension-check.ts#checkFolder)) reads a folder as the tower would, resolves it
-  against the running tower's registry, and starts it in a throwaway process with a ctx that reaches nothing (its folders in a scratch root removed at its exit) to report
+  against the running tower's registry, and starts it in a throwaway process with a ctx that reaches nothing (its folders in a scratch root the check makes and removes, a killed start included) to report
   `mismatch`, then runs its folds there on the running tower's board through `foldBoard`
   ([`foldProblems`](ref:hub/src/fold-check.ts#foldProblems)), what it requires and wants standing in with the parts the
   board holds: a part the tower would refuse is an error, a throw a warning, since the empty ctx and stores may be its

@@ -220,7 +220,8 @@ tower's log.
 **Folders.** Two folders of the system root are named on the ctx (since 2.135), and the tower makes
 neither: create one before writing to it. `ctx.cacheDir`, `<root>/cache/x/<cap>/`, is the extension's own cache: what
 it fetched or computed to skip doing it again. The user may delete it at any time, so nothing in it may be the only copy
-of anything. `ctx.installationsDir`, `<root>/installations/`, is shared by every extension: the installations, the
+of anything. It outlives every version of the extension and passes to whatever replaces its capability, so key what
+you keep there by the code or format that made it: a new version must not read an old one's shape. `ctx.installationsDir`, `<root>/installations/`, is shared by every extension: the installations, the
 fourth kind of stored state beside the config, the logs and the collections. Each is a version of an extension a
 registry put in place, a folder written once, never edited, and removed when nothing names it. It is not a cache: the
 tower loads it as it is, and its source may be gone. `tower extensions check` gives its throwaway start both folders inside a
