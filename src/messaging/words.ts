@@ -266,9 +266,9 @@ export const printed = (w: Word, reply: unknown, now: number, input: Record<stri
     case 'ack':
       return `Cleared ${(input.ids as string[]).map(labelOf).join(', ')} from your pending.`
     case 'react':
-      return `Reacted ${input.emoji} to ${labelOf(input.m as string)}.`
+      return `Reacted ${input.emoji} to ${labelOf(input.m as string)}: it no longer waits for you.`
     case 'unreact':
-      return `Took back your ${input.emoji} on ${labelOf(input.m as string)}.`
+      return `Took back your ${input.emoji} on ${labelOf(input.m as string)}. It stays cleared.`
     case 'channel': {
       const name = `#${input.name}`
       return `Opened ${name} (${channelHome((reply as { n: number }).n)}). You don't follow it: \`tower m follow '${name}'\` makes what is posted there reach you.`
