@@ -1345,7 +1345,7 @@
     },
     "install": {
       "scope": "system",
-      "description": "Install an entry as a new extension, on the verdict that stands for its content (by its review id): a new folder in the installations, npm ci as a job when it has dependencies, then its config entry. Refused (`changed`, stale:) when the config changed since it was read, (`refused`, busy:) while another act on the id runs, (`refused`, blocked:) on a block or for the reviewer of the verdict, a resume of it or a worker it hired, (`refused`, preflight:) when the tower would not start it or it declares a folder it lacks, (`invalid`, unsupported:) on a dependency not from the npm registry with an integrity hash; the install.gate hook may refuse it.",
+      "description": "Install an entry as a new extension, on the verdict that stands for its content (by its review id): a new folder in the installations, npm ci as a job when it has dependencies, then its config entry. Refused (`changed`, stale:) when the config changed since it was read, (`refused`, busy:) while another act on the id runs, (`refused`, blocked:) on a block or for the reviewer of the verdict, a resume of it or a worker it hired, (`refused`, preflight:) when the tower would not start it or it declares a folder it lacks, (`invalid`, unsupported:) on a locked package not from the npm registry with an integrity hash, or a dependency spec that is no semver range or dist-tag; the install.gate hook may refuse it.",
       "input": {
         "type": "object",
         "additionalProperties": false,
@@ -1777,7 +1777,7 @@
     },
     "sweep": {
       "scope": "system",
-      "description": "Remove the installed folders no config path names, no act waits on and no live worker started while it was installed, and the review copies no reviewer on duty reads.",
+      "description": "Remove the installed folders no config path names, no act waits on and no live worker started while it was installed, and the review copies no reviewer on duty reads. Refused (`refused`, busy:) while an act or a review is writing a folder.",
       "input": {
         "type": "object",
         "additionalProperties": false,

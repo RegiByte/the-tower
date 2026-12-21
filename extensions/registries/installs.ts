@@ -223,7 +223,11 @@ export const asksOf = (views: readonly InstalledView[], titleOf: (id: string) =>
  */
 export const REGISTRY = 'https://registry.npmjs.org/'
 
-const SPEC_REFUSED = /^(file:|link:|git\+|git:|github:|gitlab:|bitbucket:|gist:|https?:|npm:)|^[^@/][^/]*\/[^/]+$/
+/**
+ * A dependency spec npm reads as a version from the registry: a semver range or a dist-tag. Anything with a `/` or `:`
+ * (a path, a URL, `user/repo`, an alias) is something else.
+ */
+const REGISTRY_SPEC = /^[A-Za-z0-9.\-+~^<>=*| ]+$/
 
 export const needsPrepare = (pkg: Record<string, unknown> | undefined): boolean =>
   [pkg?.dependencies, pkg?.optionalDependencies].some((d) => typeof d === 'object' && d !== null && Object.keys(d).length > 0)
@@ -232,7 +236,7 @@ export const lockProblem = (pkg: Record<string, unknown> | undefined, lock: Reco
   if (!needsPrepare(pkg)) return undefined
   for (const field of ['dependencies', 'optionalDependencies'] as const) {
     for (const [name, spec] of Object.entries((pkg![field] ?? {}) as Record<string, unknown>)) {
-      if (typeof spec !== 'string' || SPEC_REFUSED.test(spec))
+      if (typeof spec !== 'string' || !REGISTRY_SPEC.test(spec))
         return `unsupported: package.json's ${field} names ${JSON.stringify(name)} as ${JSON.stringify(spec)}: only packages from the npm registry are installed`
     }
   }
@@ -241,7 +245,7 @@ export const lockProblem = (pkg: Record<string, unknown> | undefined, lock: Reco
   const packages = lock.packages
   if (typeof packages !== 'object' || packages === null) return 'unsupported: package-lock.json has no "packages" (lockfileVersion 2 or newer): run npm install with npm 7 or newer'
   for (const [at, p] of Object.entries(packages as Record<string, Record<string, unknown>>)) {
-    if (at === '' || p?.dev === true) continue
+    if (at === '') continue
     if (p?.link === true) return `unsupported: package-lock.json links ${JSON.stringify(at)} to a folder: only packages from the npm registry are installed`
     if (typeof p?.resolved !== 'string' || !p.resolved.startsWith(REGISTRY))
       return `unsupported: package-lock.json resolves ${JSON.stringify(at)} from ${JSON.stringify(p?.resolved ?? 'nowhere')}: only ${REGISTRY} is taken`

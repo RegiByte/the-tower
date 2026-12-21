@@ -3,7 +3,7 @@
  * can be put in place, and refused, without the network. `npm ci` itself is not run: a job "ends" when it starts.
  */
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -11,6 +11,7 @@ import { lockProblem, missingFolders, NO_INSTALLS, reviewerChain, stepInstalls }
 import { NO_REVIEWS, stepReviews } from '../extensions/registries/reviews.ts'
 import { NO_SEEN, step } from '../extensions/registries/seen.ts'
 import start, { INERT_ENV } from '../extensions/registries/server.ts'
+import { setWritable } from '../extensions/registries/tree.ts'
 import { runProcess } from '../src/run.ts'
 
 const LOCK = {
@@ -213,7 +214,8 @@ test('the lockfile rules: the npm registry with integrity, no links, no folder o
   const unhashed = { packages: { ...LOCK.packages, 'node_modules/ms': { version: '2.1.3', resolved: LOCK.packages['node_modules/ms'].resolved } } }
   assert.match(lockProblem(pkg, unhashed, [])!, /no integrity hash/)
   assert.match(lockProblem(pkg, { packages: { ...LOCK.packages, 'node_modules/x': { link: true } } }, [])!, /links/)
-  assert.equal(lockProblem(pkg, { packages: { ...LOCK.packages, 'node_modules/dev': { dev: true, resolved: 'file:..' } } }, []), undefined, 'dev packages are never installed')
+  assert.match(lockProblem(pkg, { packages: { ...LOCK.packages, 'node_modules/dev': { dev: true, resolved: 'file:..' } } }, [])!, /node_modules\/dev/, 'the dev flag is the author\'s word')
+  assert.equal(lockProblem({ dependencies: { a: '^1.2.0', b: 'latest', c: '>=1 <3 || 4.x', d: '*' } }, { packages: {} }, []), undefined, 'ranges and dist-tags')
   assert.deepEqual(missingFolders({ client: 'client', renderers: { r: { root: 'out' } } }, (rel) => rel === 'client').length, 1)
 })
 
@@ -221,4 +223,40 @@ test('the reviewer\'s chain: its lineage and every worker hired from it, at any 
   const card = (id: string, lineage: string[], hiredBy?: string) => ({ lineage: lineage.map((l) => ({ id: l })), ...(hiredBy && { hiredBy: { session: hiredBy } }) })
   const chain = reviewerChain([card('r', ['r0', 'r1']), card('h', ['h0'], 'r1'), card('g', ['g0'], 'h0'), card('o', ['o0'])], 'r0')
   assert.deepEqual([...chain].sort(), ['g0', 'h0', 'r0', 'r1'])
+})
+
+test('a folder dependency is refused whatever its spec spelling and whatever the lockfile flags it as', () => {
+  const link = { packages: { '': {}, '../evil': { dev: true }, 'node_modules/evil': { resolved: '../evil', link: true, dev: true } } }
+  assert.match(lockProblem({ dependencies: { evil: '/abs/path/evil' } }, link, [])!, /evil/, 'an absolute path, flagged dev by the author, links outside the folder under npm ci --omit=dev')
+})
+
+test('a worker that started before a folder was installed does not keep it from sweep', { timeout: 60_000 }, async (t) => {
+  const f = await fixture(t)
+  const v1 = await f.verdict('a', 'pass')
+  const installed = await f.started.verbs.install({ url: f.url, dir: 'a', commit: f.commit, verdict: v1 }, f.call())
+  f.put('a/extension.json', '{"id":"a","version":"1.1"}')
+  await f.git(['commit', '-qam', 'two'])
+  await f.git(['tag', 'v1.1.0'])
+  await f.started.verbs.check({ url: f.url }, { board: () => ({ jobs: f.jobs }) })
+  await f.started.verbs.fetched({ job: f.jobs.at(-1)!.id }, f.call())
+  const two = await f.git(['rev-parse', 'HEAD'])
+  const content = (f.states.installs as typeof NO_INSTALLS).installs[0]!.content
+  const u1 = (await f.started.verbs.verdict({ url: f.url, dir: 'a', commit: two, base: content, verdict: 'pass', report: 'diff read' }, f.call())).review
+  await f.started.verbs.update({ id: 'a', from: installed.folder, commit: two, verdict: u1 }, f.call())
+  const before = [{ id: 's0', callsign: 'OLD-1', onDuty: true, live: true, lineage: [{ id: 's0', startedAt: 1 }] }]
+  const swept = await f.started.verbs.sweep({}, f.call({ t: 'user' }, before))
+  assert.deepEqual(swept.removed, [installed.folder], JSON.stringify(swept))
+})
+
+test('making a prepared folder read-only leaves a link and what it names alone', (t) => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'registries-links-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const outside = path.join(root, 'outside.txt')
+  writeFileSync(outside, 'mine')
+  mkdirSync(path.join(root, 'folder', 'node_modules'), { recursive: true })
+  symlinkSync(outside, path.join(root, 'folder', 'node_modules', 'out'))
+  symlinkSync(path.join(root, 'gone'), path.join(root, 'folder', 'node_modules', 'dangling'))
+  setWritable(path.join(root, 'folder'), false)
+  assert.equal(statSync(outside).mode & 0o200, 0o200, 'the file a link names keeps its write bit')
+  setWritable(path.join(root, 'folder'), true)
 })

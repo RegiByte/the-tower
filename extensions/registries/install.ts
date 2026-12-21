@@ -52,6 +52,8 @@ export type InstallDeps = {
   copyOf: (origin: { url: string; dir: string; commit: string }) => Promise<{ folder: string } | ApiError>
   /** The folders of review copies in use, by reviewers on duty: never swept. */
   liveCopies: () => Set<string>
+  /** Whether a review is writing its copies and hiring its reviewer now: its `r`, which names the copies, comes after. */
+  reviewsStarting: () => boolean
   reviewsDir: string
 }
 
@@ -59,7 +61,7 @@ type Placed = { t: Act; id: string; folder: string; content: string; ref: string
 
 const refusedConfig = (reply: ApiError): ApiError => (reply.code === 'changed' ? apiError('changed', `stale: the config changed since it was read: ${reply.message}`) : reply)
 
-export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitOf, holds, entryAt, copyOf, liveCopies, reviewsDir }: InstallDeps) => {
+export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitOf, holds, entryAt, copyOf, liveCopies, reviewsStarting, reviewsDir }: InstallDeps) => {
   const appendInstall = (code: string, fact: Record<string, unknown>) => ctx.streams.append(INSTALLS, {}, code, fact)
   /** The ids an act runs on now: the rest of an act, once its job started, is held by its `p` fact. */
   const locked = new Set<string>()
@@ -229,14 +231,14 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
     const offered = offeredEntry(source, dir, commit)
     if (isApiError(offered)) return offered
     const id = offered.entry.id!
-    const held = await configEntry(c, id)
-    if (isApiError(held)) return held
-    if (held !== undefined || ctx.board().extensions.some((e) => e.id === id))
-      return apiError('exists', `The id ${id} is held already${held?.path ? ` by ${held.path}` : ''}: \`update\` a managed one, or uninstall it first`)
     const verdict = standingVerdict(offered.entry.content, undefined, named)
     if (isApiError(verdict)) return verdict
     const caller = callerRefusal(c, verdict)
     if (caller) return caller
+    const held = await configEntry(c, id)
+    if (isApiError(held)) return held
+    if (held !== undefined || ctx.board().extensions.some((e) => e.id === id))
+      return apiError('exists', `The id ${id} is held already${held?.path ? ` by ${held.path}` : ''}: \`update\` a managed one, or uninstall it first`)
     return putInPlace(c, 'install', id, { url: normalUrl(source.url), ref: offered.ref, commit, dir, content: offered.entry.content }, verdict, null)
   }
 
@@ -277,6 +279,8 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
     if (isApiError(now)) return now
     const verdict = stillStanding(now.install)
     if (isApiError(verdict)) return verdict
+    const caller = callerRefusal(c, verdict)
+    if (caller) return caller
     if (!(await holds(now.install.url, now.install.commit))) return apiError('not_found', `The cache no longer holds ${now.install.commit} of ${now.install.url}: check the source again`)
     const { url, ref, commit, dir, content } = now.install
     return putInPlace(c, 'repair', id, { url, ref, commit, dir, content }, verdict, now.path)
@@ -365,34 +369,39 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
     return { t: 'verified' as const, checked: managedNow.length, drifted }
   }
 
-  /** When `folder` stopped being the path of its id: the next act or uninstall after the newest `i` naming it; undefined while it is. */
-  const unnamedAt = (state: InstallsState, folder: string): number | undefined => {
+  /**
+   * When `folder` was the path of its id: from the newest `i` naming it to the next act or uninstall after it (`until`
+   * undefined while it still is). A folder no `i` named never was.
+   */
+  const namedBetween = (state: InstallsState, folder: string): { from: number; until?: number } | undefined => {
     const named = state.installs.findLast((i) => i.folder === folder)
-    if (!named) return 0
+    if (!named) return undefined
     const after = [...state.installs.filter((i) => i.id === named.id && i.at > named.at && i.folder !== folder), ...state.uninstalls.filter((u) => u.id === named.id && u.at > named.at)]
-    return after.length ? Math.min(...after.map((a) => a.at)) : undefined
+    return { from: named.at, ...(after.length && { until: Math.min(...after.map((a) => a.at)) }) }
   }
 
   /**
-   * Installed folders that no config path names, no act waits on, and no live worker started before they stopped being
-   * named (it may run their skills and plugins); and review copies no reviewer on duty reads.
+   * Installed folders that no config path names, no act waits on, and no live worker started while they were named (it
+   * may run their skills and plugins); and review copies no reviewer on duty reads. Refused while an act or a review
+   * writes a folder, which nothing names until it ends.
    */
   const sweep = async (_input: unknown, c: CallCtx) => {
+    if (locked.size || reviewsStarting()) return apiError('refused', `busy: ${locked.size ? `an act on ${[...locked].join(', ')} is` : 'a review is'} writing a folder: sweep once it ends`)
     const state = installsNow()
-    const named = new Set(listed().flatMap((e) => (e.path ? [path.resolve(e.path)] : [])))
+    const paths = new Set(listed().flatMap((e) => (e.path ? [path.resolve(e.path)] : [])))
     const waiting = new Set(Object.values(state.preparing).map((p: Preparing) => p.folder))
     const starts = c.cards().filter((card) => card.live).map((card) => card.lineage.at(-1)?.startedAt ?? card.startedAt)
     const removed: string[] = []
     const kept: { folder: string; why: string }[] = []
     for (const name of existsSync(ctx.installationsDir) ? readdirSync(ctx.installationsDir) : []) {
       const folder = path.join(ctx.installationsDir, name)
-      if (named.has(folder)) continue
+      if (paths.has(folder)) continue
       if (waiting.has(folder)) {
         kept.push({ folder, why: 'an act waits on its npm ci' })
         continue
       }
-      const until = unnamedAt(state, folder)
-      if (until === undefined || starts.some((s) => s < until)) {
+      const named = namedBetween(state, folder)
+      if (named && (named.until === undefined || starts.some((s) => s >= named.from && s < named.until!))) {
         kept.push({ folder, why: 'a live worker started while it was installed' })
         continue
       }
@@ -431,8 +440,13 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
         const how = !ran ? 'is gone from the board' : ran.state === 'ended' ? `ended with ${ran.signal ?? `exit ${ran.exit}`}` : `was ${ran.state}`
         return end('unavailable', `prepare-failed: npm ci for ${p.id} (job ${job}) ${how}: its screen (/job/${job}/screen) shows what npm said while the jobs daemon holds it`)
       }
-      setWritable(p.folder, false)
-      const content = contentIdOf(p.folder)
+      let content: string
+      try {
+        setWritable(p.folder, false)
+        content = contentIdOf(p.folder)
+      } catch (err) {
+        return end('invalid', `unsupported: after npm ci, ${p.folder} can't be read as an entry: ${(err as Error).message}`)
+      }
       if (content !== p.content) return end('mismatch', `mismatch: after npm ci, ${p.folder} holds ${content}, not ${p.content}`)
       const failed = await writePath(c, p.id, p.folder, p.was)
       if (failed) return end(failed.code, failed.message)
