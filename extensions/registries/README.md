@@ -108,7 +108,9 @@ says each.
 - **The reviewer reads every byte before it may pass.** Each text it reads comes in parts of at most 200 lines and
   12,000 characters (Claude Code shows about 30,000 characters of a command's output, opencode about 50 KB), lines
   numbered, and the characters a reader can't see escaped: control bytes, invalid UTF-8, bidi controls, zero-width
-  characters, the BOM, blank fillers, variation selectors and Unicode tags. The extension notes in memory which parts the review's own session
+  characters, the BOM, blank fillers, variation selectors and Unicode tags. The same escaping applies wherever author
+  text is shown, to the reviewer and to every worker: the summary, the file list, a part's header, `reports`, `list`,
+  and the catalog's titles, descriptions and problems. A path shown escaped is taken back as shown. The extension notes in memory which parts the review's own session
   read; its `pass` or `concerns` is refused, naming the parts left, until it has read every part of the summary and of
   every file, or of the diff on an update. `block` is always taken. After the extension restarts, the parts are read
   again.

@@ -1,10 +1,12 @@
 /**
  * What registries says of what it has seen: a catalog entry from an entry, its offered versions and its manifest, and
- * `tower x registries list`'s text. Author text (titles, descriptions) is data: kept to one line and capped. Pure.
+ * `tower x registries list`'s text. Author text (titles, descriptions) is data: kept to one line, the characters a
+ * reader can't see escaped, and capped. Pure.
  */
 import { lockedLine, type Dependencies, type InstalledView, type State } from './installs.ts'
 import type { Notice, Offered, SourceView } from './seen.ts'
 import type { BadSource } from './sources.ts'
+import { unseenEscaped } from './pages.ts'
 import type { Entry } from './tree.ts'
 
 /** Where an entry's code runs or what it reaches, by the manifest keys that say so. */
@@ -29,10 +31,10 @@ export const touchesOf = (manifest: Record<string, unknown>): Place[] => {
   return (Object.keys(PLACES) as Place[]).filter((place) => extra[place] || PLACES[place].some((key) => manifest[key] !== undefined))
 }
 
-/** Author text as one line of at most `max` characters, control characters made spaces. */
+/** Author text as one line of at most `max` characters, control characters made spaces, the other characters a reader can't see escaped. */
 export const oneLine = (text: unknown, max: number): string | undefined => {
   if (typeof text !== 'string') return undefined
-  const line = text.replace(/[\s\x00-\x1f\x7f-\x9f]+/g, ' ').trim()
+  const line = unseenEscaped(text.replace(/[\s\x00-\x1f\x7f-\x9f]+/g, ' ').trim())
   return line.length > max ? `${line.slice(0, max - 1)}…` : line || undefined
 }
 
@@ -72,7 +74,7 @@ export const catalogEntryOf = (entry: Entry, versions: Offered[], manifest: Reco
   return {
     dir: entry.dir,
     ...(entry.id !== undefined && { id: entry.id }),
-    ...(entry.invalid !== undefined && { invalid: entry.invalid }),
+    ...(entry.invalid !== undefined && { invalid: oneLine(entry.invalid, 300) ?? '' }),
     ...(oneLine(manifest?.title, 80) && { title: oneLine(manifest?.title, 80) }),
     ...(oneLine(manifest?.description, 300) && { description: oneLine(manifest?.description, 300) }),
     ...(manifestVersion && { manifestVersion }),

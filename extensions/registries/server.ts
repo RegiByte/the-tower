@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, 
 import path from 'node:path'
 import type { Board, Card, Job } from '/lib/board.js'
 import { apiError, isApiError, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start } from '/lib/extension.js'
-import { dependenciesIn, fileIn, readCopy } from './copy.ts'
+import { dependenciesIn, fileIn, pathsIn, readCopy } from './copy.ts'
 import { claudeArgs, claudeHandIn, codexArgs, codexHandIn, opencodeConfig, opencodeHandIn, RULE } from './profiles.ts'
 import { effectiveVerdict, isLifted, liveReview, NO_REVIEWS, REVIEWS, reviewerRunning, stepReviews, verdictRefusal, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
 import { summaryText, type SummaryInput } from './summary.ts'
@@ -25,7 +25,7 @@ import { entriesAt, GIT_TREE, manifestAt, materialize, TreeRefused, type Entry, 
 import { catalogEntryOf, listText, oneLine, type CatalogEntry } from './views.ts'
 import { installer } from './install.ts'
 import { actsOf, asksOf, dependenciesOf, installedView, INSTALLS, lockedLine, managedOf, NO_INSTALLS, stepInstalls, type ActView, type Dependencies, type InstallsState, type InstalledView, type Listed } from './installs.ts'
-import { pageText, partsOf, textOf } from './pages.ts'
+import { pageText, partsOf, textOf, unseenEscaped } from './pages.ts'
 
 type Reviewer = { runtime?: LaunchRequest['runtime']; model?: string; effort?: string }
 type Settings = { sources?: Source[]; check?: string | null; credentialHelper?: string; reviewer?: Reviewer; reviewFloor?: string }
@@ -40,6 +40,16 @@ const SYSTEM = '_tower'
 /** The flag in Claude's configured command that bypasses permissions, which Claude refuses beside `--restricted`. */
 const bypassOf = (argv: readonly string[]): string | undefined =>
   argv.find((a, i) => a === '--dangerously-skip-permissions' || a === '--permission-mode=bypassPermissions' || (a === '--permission-mode' && argv[i + 1] === 'bypassPermissions'))
+
+/**
+ * A path, or other name an author chose, as a reader sees it: a JSON string, the characters a reader can't see escaped.
+ * A reader gives a path back as shown, with or without its quotes (`part` takes either).
+ */
+const shownPath = (p: string): string => JSON.stringify(unseenEscaped(p))
+
+/** The file of a copy a reader named: by its path, or as `shownPath` showed it. */
+const pathNamed = (paths: readonly string[], named: string): string | undefined =>
+  paths.find((p) => p === named || unseenEscaped(p) === named || shownPath(p) === named || shownPath(p).slice(1, -1) === named)
 
 /** A review's id: what its facts, reads and the reviewer's commands name it by. */
 const REVIEW_ID = /^[a-z0-9][a-z0-9-]{3,40}$/
@@ -566,7 +576,7 @@ const start: Start = (ctx) => {
       if (isApiError(diff)) return diff
       want.push(...partsOf(diff).map((_, i): [string, string] => [`diff:${i + 1}`, `tower x registries diff ${hired.review} ${i + 1}`]))
     } else {
-      for (const f of readCopy(folder).files) for (let i = 1; i <= f.parts; i++) want.push([`part:${f.path}:${i}`, `tower x registries part ${hired.review} ${i} ${JSON.stringify(f.path)}`])
+      for (const f of readCopy(folder).files) for (let i = 1; i <= f.parts; i++) want.push([`part:${f.path}:${i}`, `tower x registries part ${hired.review} ${i} ${shownPath(f.path)}`])
     }
     return want.filter(([key]) => !read.has(key)).map(([, command]) => command)
   }
@@ -583,7 +593,7 @@ const start: Start = (ctx) => {
     const got = hiredCopy(params.review!)
     if (isApiError(got)) return got
     const list = readCopy(got.folder).files.map((f) => ({ path: f.path, size: f.size, parts: f.parts }))
-    return { files: list, text: list.map((f) => `${JSON.stringify(f.path)}  ${f.size} B  ${f.parts} part${f.parts === 1 ? '' : 's'}`).join('\n') }
+    return { files: list, text: list.map((f) => `${shownPath(f.path)}  ${f.size} B  ${f.parts} part${f.parts === 1 ? '' : 's'}`).join('\n') }
   }
 
   /** One file whole, served as a shown file is, for a page to show: a reviewer reads it in parts. */
@@ -597,10 +607,10 @@ const start: Start = (ctx) => {
   const part = ({ params }: { params: Record<string, string> }, c: CallCtx) => {
     const got = hiredCopy(params.review!)
     if (isApiError(got)) return got
-    const rel = params.path!
-    const at = fileIn(got.folder, rel)
-    if (!at) return apiError('not_found', `Review ${params.review} has no file ${JSON.stringify(rel)}: \`tower x registries files ${params.review}\` lists them`)
-    return pageOf(got.hired, c, `part:${rel}`, JSON.stringify(rel), textOf(readFileSync(at)), params.part!, (n) => `tower x registries part ${got.hired.review} ${n} ${JSON.stringify(rel)}`)
+    const rel = pathNamed(pathsIn(got.folder), params.path!)
+    const at = rel === undefined ? undefined : fileIn(got.folder, rel)
+    if (rel === undefined || !at) return apiError('not_found', `Review ${params.review} has no file ${shownPath(params.path!)}: \`tower x registries files ${params.review}\` lists them`)
+    return pageOf(got.hired, c, `part:${rel}`, shownPath(rel), textOf(readFileSync(at)), params.part!, (n) => `tower x registries part ${got.hired.review} ${n} ${shownPath(rel)}`)
   }
 
   const diff = async ({ params }: { params: Record<string, string> }, c: CallCtx) => {
@@ -613,7 +623,7 @@ const start: Start = (ctx) => {
 
   const reportsText = () => {
     const state = reviewsNow()
-    const lines = state.verdicts.map((v) => `${v.review}  ${v.verdict}${isLifted(state, v) ? ' (lifted)' : ''}  ${v.content}${v.base ? ` from ${v.base}` : ''}  ${v.dir ? JSON.stringify(v.dir) : '(root)'} of ${JSON.stringify(v.url)}  by ${v.by}${v.runtime ? ` on ${v.runtime}` : ''}  report ${v.report}`)
+    const lines = state.verdicts.map((v) => `${v.review}  ${v.verdict}${isLifted(state, v) ? ' (lifted)' : ''}  ${v.content}${v.base ? ` from ${v.base}` : ''}  ${v.dir ? shownPath(v.dir) : '(root)'} of ${shownPath(v.url)}  by ${v.by}${v.runtime ? ` on ${v.runtime}` : ''}  report ${v.report}`)
     return { text: lines.length ? lines.join('\n') : 'No verdict given yet.' }
   }
 

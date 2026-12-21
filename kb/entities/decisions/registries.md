@@ -39,6 +39,7 @@
     "hub/extensions/registries/summary.ts#summaryText",
     "hub/extensions/registries/copy.ts#fileIn",
     "hub/extensions/registries/pages.ts#partsOf",
+    "hub/extensions/registries/pages.ts#unseenEscaped",
     "hub/extensions/registries/skills/review/SKILL.md",
     "hub/src/shared/extensions.ts#OFF_UNTIL_ON",
     "hub/docs/config.md",
@@ -110,7 +111,9 @@ adding a source is the user's consent to look.
 - **The reviewer reads every byte** ([`partsOf`](ref:hub/extensions/registries/pages.ts#partsOf)): the summary, each
   file and the diff come in numbered parts small enough for any runtime to show whole, every character a reader can't
   see escaped (control bytes, invalid UTF-8, bidi controls, zero-width characters, the BOM, fillers, variation selectors,
-  Unicode tags), and its
+  Unicode tags), as everywhere author text is shown, by one function
+  ([`unseenEscaped`](ref:hub/extensions/registries/pages.ts#unseenEscaped)): the summary, the file list, part headers,
+  `reports`, `list` and the catalog every worker reads, whose guidance says its text is data. The reviewer's
   `pass` or `concerns` is refused until the review's session has read every part (noted in memory); `block` is always
   taken. A runtime cuts a long output without a word, so a part the reviewer never saw would otherwise pass unseen.
 - **The reviewer's profile is the control that holds** ([`claudeArgs`](ref:hub/extensions/registries/profiles.ts#claudeArgs),
