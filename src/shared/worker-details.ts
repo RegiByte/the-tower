@@ -37,7 +37,7 @@ export const pairLineOf = (c: Card, reviews: string | undefined) =>
     .filter(Boolean)
     .join(' · ')
 
-/** Where a worker works: its floor, then its branch in a worktree (`branch`, which holds `branchLine`) or its folder off the hub (`text`). A part not known is left out. @since 2.124 */
+/** Where a worker works: its floor, then its branch in a worktree (`branch`, which holds `branchLine`) or its folder off the hub (`text`). A part not known is left out. @since 2.125 */
 export const placeParts = (c: Card, f: Floor | undefined): ({ t: 'text'; text: string } | { t: 'branch'; text: string })[] =>
   [
     { t: 'text' as const, text: f?.name ?? c.project },

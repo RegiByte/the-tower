@@ -162,7 +162,7 @@ export const badgeGlyphOf = (badge: Added<Badge>): Glyph | undefined => (badge.i
 
 /**
  * A badge as html, with `attrs` among its attributes: a link when it has `href`, its glyph before its label when it
- * names one, toned by its tone's class; `.badge` of `panelsCss` draws it. @since 2.124
+ * names one, toned by its tone's class; `.badge` of `panelsCss` draws it. @since 2.125
  */
 export const badgeHtmlWith = (badge: Added<Badge>, attrs: string): string => {
   const glyph = badgeGlyphOf(badge)
@@ -171,7 +171,7 @@ export const badgeHtmlWith = (badge: Added<Badge>, attrs: string): string => {
   return badge.href ? `<a ${own} href="${esc(badge.href)}" target="_blank" rel="noreferrer">${face}</a>` : `<span ${own}>${face}</span>`
 }
 
-/** A badge as html (`badgeHtmlWith`, no attributes of its own). @since 2.124 */
+/** A badge as html (`badgeHtmlWith`, no attributes of its own). @since 2.125 */
 export const badgeHtml = (badge: Added<Badge>): string => badgeHtmlWith(badge, '')
 
 /** Calls a verb an extension offers, with its call: no subject needed, the call holds what it acts on. */
