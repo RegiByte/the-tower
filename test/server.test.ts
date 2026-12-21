@@ -1347,11 +1347,22 @@ test("server: tidy hands each extension its listed entries through tower/tidy.ap
   assert.deepEqual(JSON.parse(gone.body), { t: 'error', code: 'refused', message: "Tidy's list moved on: pulse's gone no longer qualifies" })
 })
 
-test('server: extension/restart reads an extension again, a module its server imports included, and an unknown one is not found', async () => {
+test('server: a folder changed on disk is shown and waits, an edit elsewhere in the config aside, until extension/restart reads it again, a module its server imports included; an unknown one is not found', async () => {
+  const pulseOnDisk = async () => (JSON.parse((await get('/extensions')).body) as Reads['extensions']).extensions.find((e) => e.id === 'pulse')!.changedOnDisk
+  assert.equal(await pulseOnDisk(), undefined)
   writeFileSync(path.join(PULSE, 'words.ts'), "export const word = 'thump'\n")
-  assert.equal(JSON.parse((await get('/pulse/beats/lab')).body).word, 'beat', 'an edit waits for a restart')
+  assert.equal(await pulseOnDisk(), true)
+  const name = ['projects', 'bare', 'name']
+  await command('config/set', { key: name, value: 'Bare', was: 'bare' })
+  await settled(
+    async () => ((await firstEvent('/board')) as Extract<BoardMsg, { board: unknown }>).board,
+    (b) => b.extensions.find((e) => e.id === 'pulse')!.changedOnDisk === true,
+  )
+  assert.equal(JSON.parse((await get('/pulse/beats/lab')).body).word, 'beat', 'an edit waits for a restart, whatever else the config changes')
+  await command('config/set', { key: name, value: 'bare', was: 'Bare' })
   assert.deepEqual(await command('extension/restart', { id: 'pulse' }), { t: 'restarted', state: 'started' })
   assert.equal(JSON.parse((await get('/pulse/beats/lab')).body).word, 'thump')
+  assert.equal(await pulseOnDisk(), undefined)
   assert.equal(errorCode(await post('extension/restart', { id: 'nowhere' })), 'not_found')
 })
 
