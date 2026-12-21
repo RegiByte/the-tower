@@ -2,8 +2,8 @@
  * Text a reviewer reads, in parts small enough that every runtime shows each one whole: Claude Code keeps about 30,000
  * characters of a command's output inline and opencode about 50 KB, and either shows a longer one cut. Each part names
  * itself and how many there are, and every line keeps its number. Characters a reader can't see (control characters,
- * invalid UTF-8, bidi controls, zero-width characters, the BOM and Unicode tags) are written as escapes, so nothing in a
- * file is hidden from the reader by its encoding. Pure.
+ * invalid UTF-8, bidi controls, zero-width characters, the BOM, fillers, variation selectors and Unicode tags) are written
+ * as escapes, so none of these hides text from the reader. Pure.
  */
 
 /** The most lines, and characters, of one part. */
@@ -14,14 +14,16 @@ export const PART_CHARS = 12_000
 const PIECE = 2_000
 
 /**
- * What a reader can't see: control characters but tab and newline, line and paragraph separators, the replacement
- * character an invalid byte decodes to, zero-width characters and marks (U+200B-200F, U+2060-2064), bidi embeddings,
- * overrides and isolates (U+202A-202E, U+2066-2069), the BOM, and the Unicode tags (U+E0000-E007F), which spell ASCII
- * invisibly.
+ * Characters a reader can't see: control characters but tab and newline, line and paragraph separators, the replacement
+ * character an invalid byte decodes to, zero-width characters, joiners and marks (U+200B-200F, U+2060-2064, U+061C),
+ * bidi embeddings, overrides and isolates (U+202A-202E, U+2066-2069), the BOM, the soft hyphen, blank fillers (U+034F,
+ * U+115F, U+1160, U+180E, U+2800, U+3164, U+FFA0), variation selectors (U+FE00-FE0F, U+E0100-E01EF) and the Unicode
+ * tags (U+E0000-E007F), the last two able to spell text invisibly.
  */
-const UNSEEN = /[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufffd\u{e0000}-\u{e007f}]/gu
+const UNSEEN =
+  /[\x00-\x08\x0b-\x1f\x7f-\x9f\xad\u034f\u061c\u115f\u1160\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0\ufffd\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu
 
-/** A file's bytes as text, every character a reader can't see written as an escape. */
+/** A file's bytes as text, each of the characters a reader can't see written as an escape. */
 export const textOf = (bytes: Buffer): string =>
   new TextDecoder('utf-8', { fatal: false, ignoreBOM: true }).decode(bytes).replace(UNSEEN, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`)
 
