@@ -90,7 +90,7 @@ tower-dialog.image-preview {
   & .comms { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); background: var(--panel);
     border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); overflow: hidden; }
   & .comms > :not(.head) { grid-row: 2; }
-  & .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  & .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; container-type: size; }
   & .detail { border-inline-start: 1px solid var(--line); }
   & .head { display: flex; align-items: center; gap: var(--sp-l); min-height: 52px; padding: var(--sp-s) var(--sp-l) var(--sp-s) var(--sp-xl);
     border-bottom: 1px solid var(--line); flex: none; }
@@ -166,8 +166,12 @@ tower-dialog.image-preview {
   & .text { min-width: 0; overflow-wrap: anywhere; }
   & .text > :first-child { margin-top: 0; } & .text > :last-child { margin-bottom: 0; }
   & .text .shots { display: flex; flex-wrap: wrap; gap: var(--sp-xs); margin: var(--sp-xs) 0; }
-  & .text button.shot { flex: none; display: block; width: 224px; max-width: 100%; height: 152px; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  & .text button.shot { flex: none; display: block; width: 112px; max-width: 100%; height: 112px; padding: 0; border: 0; background: none; cursor: zoom-in; }
   & .text button.shot img { display: block; box-sizing: border-box; width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--line); border-radius: var(--radius-card); }
+  & .msg .shots:is([data-image-count="1"], [data-image-count="2"]) { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; justify-items: start; }
+  & .msg .shots[data-image-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  & .msg .shots:is([data-image-count="1"], [data-image-count="2"]) .shot { width: fit-content; height: auto; }
+  & .msg .shots:is([data-image-count="1"], [data-image-count="2"]) img { width: auto; height: auto; max-width: 100%; max-height: 50cqh; }
   & .text button.shot:hover img { border-color: var(--accent); }
   & .text button.shot:focus-visible img { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: -2px; }
   & .text .shots + br { display: none; }
@@ -349,11 +353,13 @@ const attachedHtml = (html: string, dir: string | undefined) => {
   const at = reEscaped(esc(`${dir}/`))
   const image = `<img src="${at}([^"/.][^"/]*)"([^>]*)>`
   const imageRun = new RegExp(`${image}(?:(?:<br>|\\s)*${image})*`, 'g')
+  const images = new RegExp(image, 'g')
+  const count = [...html.matchAll(images)].length
   return html
     .replace(imageRun, (run) => {
-      const cards = run.replace(new RegExp(image, 'g'), (_, id: string, rest: string) =>
+      const cards = run.replace(images, (_, id: string, rest: string) =>
         `<button type="button" class="shot" data-image aria-haspopup="dialog"><img src="${attachmentUrl(id)}"${rest}></button>`)
-      return `<span class="shots">${cards.replace(/<\/button>(?:<br>|\s)+(?=<button)/g, '</button>')}</span>`
+      return `<span class="shots" data-image-count="${count}">${cards.replace(/<\/button>(?:<br>|\s)+(?=<button)/g, '</button>')}</span>`
     })
     .replace(new RegExp(`<a href="${at}([^"/.][^"/]*)"([^>]*)>`, 'g'), (_, id: string, rest: string) => `<a class="file" href="${attachmentUrl(id)}"${rest}>${ICON.doc}`)
 }
