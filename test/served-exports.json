@@ -4118,6 +4118,45 @@
         "states": {}
       }
     },
+    "/lib-ui/worker-card.js": {
+      "tower-worker-card": {
+        "attributes": {
+          "acts": {
+            "since": "2.122"
+          },
+          "id": {
+            "since": "2.122"
+          }
+        },
+        "properties": {
+          "worker": {
+            "since": "2.122"
+          }
+        },
+        "events": {
+          "act": {
+            "since": "2.122"
+          },
+          "openchange": {
+            "since": "2.122"
+          }
+        },
+        "states": {}
+      },
+      "tower-worker-card-trigger": {
+        "attributes": {
+          "for": {
+            "since": "2.122"
+          },
+          "payload": {
+            "since": "2.122"
+          }
+        },
+        "properties": {},
+        "events": {},
+        "states": {}
+      }
+    },
     "/lib-ui/zoom.js": {
       "tower-zoom": {
         "attributes": {

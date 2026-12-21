@@ -6,7 +6,7 @@
  */
 
 @layer tower.design {
-  :where(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-drawer, tower-popover, tower-choice, tower-tabs, tower-listbox, tower-trigger-menu) {
+  :where(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-drawer, tower-popover, tower-choice, tower-tabs, tower-listbox, tower-trigger-menu, tower-worker-card) {
     --ui-background: var(--panel);
     --ui-foreground: var(--ink);
     --ui-muted: var(--panel-2);
@@ -42,7 +42,7 @@
     -webkit-touch-callout: none;
   }
 
-  :is(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-drawer, tower-popover, tower-collapsible, tower-tabs, tower-trigger-menu) [data-slot][hidden]:not([hidden="until-found"]) {
+  :is(tower-menu, tower-menu-button, tower-combobox, tower-dialog, tower-drawer, tower-popover, tower-collapsible, tower-tabs, tower-trigger-menu, tower-worker-card) [data-slot][hidden]:not([hidden="until-found"]) {
     display: none;
   }
 
@@ -615,6 +615,176 @@
     overflow: auto;
     overscroll-behavior: contain;
     padding: var(--sp-l);
+  }
+
+  /* Like a popover, the card opens in the top layer; its triggers lay out as if they weren't there. */
+  :where(tower-worker-card) {
+    position: fixed;
+    text-align: start;
+  }
+
+  :where(tower-worker-card-trigger) {
+    display: contents;
+  }
+
+  tower-worker-card [data-slot="hover-card-content"] {
+    box-sizing: border-box;
+    width: min(22rem, calc(100vw - 16px));
+    max-height: var(--available-height);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--radius-card);
+    background: var(--ui-background);
+    box-shadow: var(--ui-shadow);
+    color: var(--ui-foreground);
+    font: var(--fs-m)/1.4 var(--ui);
+    outline: none;
+  }
+
+  tower-worker-card [data-tower-worker-card="body"] {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--sp-l);
+    display: grid;
+    gap: var(--sp-m);
+    --answer-ground: var(--ui-background);
+  }
+
+  tower-worker-card :is(.wc-about, .wc-acts):empty,
+  tower-worker-card .wc-ask:not(:has(.answer-form)) {
+    display: none;
+  }
+
+  tower-worker-card .wc-about {
+    display: grid;
+    gap: var(--sp-xs);
+    min-width: 0;
+  }
+
+  tower-worker-card .wc-about p {
+    margin: 0;
+    min-width: 0;
+  }
+
+  tower-worker-card .wc-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-l);
+  }
+
+  tower-worker-card .wc-call {
+    font: var(--name-weight) var(--fs-xl)/1.2 var(--display);
+    letter-spacing: var(--name-tracking);
+  }
+
+  tower-worker-card .wc-state {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-s);
+    color: var(--muted);
+    font-size: var(--fs-s);
+    white-space: nowrap;
+  }
+
+  tower-worker-card .wc-where {
+    color: var(--muted);
+    font-size: var(--fs-s);
+    overflow-wrap: anywhere;
+  }
+
+  tower-worker-card .wc-where .icon {
+    width: 12px;
+    height: 12px;
+    vertical-align: -1px;
+  }
+
+  tower-worker-card .wc-about .wc-gist {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-s);
+    margin-top: var(--sp-xs);
+  }
+
+  tower-worker-card .wc-gist > span {
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
+  tower-worker-card .wc-gist .icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    color: var(--muted);
+  }
+
+  tower-worker-card .wc-ctx {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-s);
+    color: var(--muted);
+    font-size: var(--fs-s);
+    font-variant-numeric: tabular-nums;
+  }
+
+  tower-worker-card .wc-meter {
+    width: 48px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--panel-2);
+    overflow: hidden;
+  }
+
+  tower-worker-card .wc-meter i {
+    display: block;
+    height: 100%;
+    background: var(--muted);
+  }
+
+  tower-worker-card :is(.wc-note, .wc-none) {
+    color: var(--muted);
+  }
+
+  tower-worker-card .wc-ask .answer-form {
+    padding-top: var(--sp-m);
+    border-top: 1px solid var(--line);
+  }
+
+  tower-worker-card .wc-acts {
+    display: flex;
+    gap: var(--sp-xs);
+    margin: 0 calc(-1 * var(--sp-m)) calc(-1 * var(--sp-xs));
+  }
+
+  tower-worker-card .wc-act {
+    min-height: 28px;
+    padding: 0 var(--sp-m);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--muted);
+    font: var(--fs-m)/1 var(--ui);
+    cursor: pointer;
+  }
+
+  tower-worker-card .wc-act:hover {
+    background: var(--hover);
+    color: var(--ink);
+  }
+
+  tower-worker-card .wc-act:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
   }
 
   /* Its buttons in a row that wraps where it is narrower than they are; each lays out as if its host weren't there. */
