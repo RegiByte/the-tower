@@ -59,6 +59,7 @@ const fixture = async (t: { after(f: () => void): void }) => {
   const config: { extensions: Record<string, { path?: string }> } = { extensions: {} }
   const gates: unknown[] = []
   let gateAnswer: { ok: boolean; message?: string } | undefined
+  let whileGated: (() => Promise<unknown>) | undefined
   const board = () => ({ jobs, floors: [], extensions: Object.entries(config.extensions).map(([id, e]) => ({ id, path: e.path, state: 'started', title: id })) })
   const ctx = {
     id: 'registries',
@@ -80,6 +81,7 @@ const fixture = async (t: { after(f: () => void): void }) => {
     collections: { create: async (_p: string, _c: string, item: { name: string }) => ({ id: `${item.name}.md` }) },
     raise: async (_hook: string, payload: unknown) => {
       gates.push(payload)
+      await whileGated?.()
       return gateAnswer ? [{ cap: 'policy', ok: true, answer: gateAnswer }] : []
     },
     jobs: {
@@ -115,7 +117,7 @@ const fixture = async (t: { after(f: () => void): void }) => {
   const commit = await git(['rev-parse', 'HEAD'])
   const verdict = async (dir: string, v: 'pass' | 'concerns' | 'block', c = commit): Promise<string> =>
     (await started.verbs.verdict({ url, dir, commit: c, verdict: v, report: 'read by hand' }, call())).review
-  return { root, src, url, git, put, started, call, facts, config, commit, verdict, gates, jobs, setGate: (a: typeof gateAnswer) => (gateAnswer = a), states }
+  return { root, src, url, git, put, started, call, facts, config, commit, verdict, gates, jobs, setGate: (a: typeof gateAnswer) => (gateAnswer = a), whileGated: (f: typeof whileGated) => (whileGated = f), states }
 }
 
 test('install on the verdict that stands, then update, roll back, repair and uninstall', { timeout: 60_000 }, async (t) => {
@@ -259,4 +261,22 @@ test('making a prepared folder read-only leaves a link and what it names alone',
   setWritable(path.join(root, 'folder'), false)
   assert.equal(statSync(outside).mode & 0o200, 0o200, 'the file a link names keeps its write bit')
   setWritable(path.join(root, 'folder'), true)
+})
+
+test('a block given while an act runs stops it before the path is written, with or without npm ci', { timeout: 60_000 }, async (t) => {
+  const f = await fixture(t)
+  const a = await f.verdict('a', 'pass')
+  f.whileGated(() => f.verdict('a', 'block'))
+  const refused = await f.started.verbs.install({ url: f.url, dir: 'a', commit: f.commit, verdict: a }, f.call())
+  assert.match(refused.message, /^blocked: review .* blocked .*given while the act ran/, JSON.stringify(refused))
+  assert.equal(f.config.extensions.a, undefined, 'no path written')
+  f.whileGated(undefined)
+  const d = await f.verdict('d', 'pass')
+  const reply = await f.started.verbs.install({ url: f.url, dir: 'd', commit: f.commit, verdict: d }, f.call())
+  assert.ok(reply.preparing, JSON.stringify(reply))
+  await f.verdict('d', 'block')
+  const done = await f.started.verbs.prepared({ job: reply.preparing }, f.call())
+  assert.match(done.message, /^blocked:/, JSON.stringify(done))
+  assert.equal(f.config.extensions.d, undefined, 'no path written once npm ci ended')
+  assert.deepEqual(f.facts.filter(([s]) => s === 'installs').map(([, c]) => c), ['p', 'x'])
 })

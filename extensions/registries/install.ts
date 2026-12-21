@@ -5,8 +5,9 @@
  * its code: the verdict that stands for the content must be the one named and no block; the caller is never the
  * verdict's reviewer, a resume of it or a worker it hired; the act's shape (an id free, or the folder the caller saw);
  * the core's preview of the candidate and its declared folders; the `install.gate` hook, which fails closed. Then the
- * folder is written into the installations, prepared (`npm ci` as a job when it has dependencies), its path written
- * while the config still holds what the caller read, and an `i` recorded. Acts on one id run one at a time.
+ * folder is written into the installations, prepared (`npm ci` as a job when it has dependencies), the verdict and the
+ * caller checked again, so a block given meanwhile stops the act, its path written while the config still holds what
+ * the caller read, and an `i` recorded. Acts on one id run one at a time.
  */
 import { existsSync, readdirSync, readFileSync, statSync, chmodSync } from 'node:fs'
 import path from 'node:path'
@@ -57,6 +58,8 @@ export type InstallDeps = {
   reviewsDir: string
 }
 
+type Cards = Parameters<typeof reviewerChain>[0]
+
 type Placed = { t: Act; id: string; folder: string; content: string; ref: string; commit: string; verdict: string; preparing?: string }
 
 const refusedConfig = (reply: ApiError): ApiError => (reply.code === 'changed' ? apiError('changed', `stale: the config changed since it was read: ${reply.message}`) : reply)
@@ -92,14 +95,27 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
     return standing
   }
 
-  /** Why the caller may not act on `verdict`: it is its reviewer, a resume or fork of it, or a worker it hired at any depth. */
-  const callerRefusal = (c: CallCtx, verdict: Given): ApiError | undefined => {
-    if (c.caller.t !== 'worker' || !c.caller.id) return undefined
+  /** Why the worker session `session` may not act on `verdict`: it is its reviewer, a resume or fork of it, or a worker it hired at any depth. */
+  const chainRefusal = (cards: Cards, session: string | undefined, verdict: Given): ApiError | undefined => {
     const hired = reviewsNow().hired[verdict.review]
-    if (!hired) return undefined
-    if (reviewerChain(c.cards(), hired.session).has(c.caller.id))
+    if (!session || !hired) return undefined
+    if (reviewerChain(cards, hired.session).has(session))
       return apiError('refused', `blocked: a reviewer, its resumes and the workers it hired never install on its own verdict (review ${verdict.review})`)
     return undefined
+  }
+
+  const workerOf = (c: CallCtx): string | undefined => (c.caller.t === 'worker' && c.caller.id ? c.caller.id : undefined)
+
+  const callerRefusal = (c: CallCtx, verdict: Given): ApiError | undefined => chainRefusal(c.cards(), workerOf(c), verdict)
+
+  /**
+   * Why an act may no longer write its path, checked once everything before the write has run: no verdict covers its
+   * content now, or a block does, or the verdict that stands now is the caller's own.
+   */
+  const stillCleared = (cards: Cards, session: string | undefined, content: string, base: string | undefined): ApiError | undefined => {
+    const now = standingVerdict(content, base, undefined)
+    if (isApiError(now)) return apiError(now.code, `${now.message} (given while the act ran: nothing was put in place)`)
+    return chainRefusal(cards, session, now)
   }
 
   /** The ref that offers `commit` for `dir`: a version tag, or the branch followed. */
@@ -158,7 +174,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
    * The act's common steps after its own checks: the preview and the gate on a fresh review copy, then the folder
    * written into the installations, prepared and named by the config. The id is held throughout.
    */
-  const putInPlace = async (c: CallCtx, act: Act, id: string, origin: Origin, verdict: Given, was: string | null, installedManifest?: Record<string, unknown>): Promise<Placed | ApiError> => {
+  const putInPlace = async (c: CallCtx, act: Act, id: string, origin: Origin, verdict: Given, base: string | undefined, was: string | null, installedManifest?: Record<string, unknown>): Promise<Placed | ApiError> => {
     if (locked.has(id)) return apiError('refused', `busy: an act on ${id} is running: wait for it to end`)
     const waiting = preparingOf(installsNow(), id)
     if (waiting) return apiError('refused', `busy: ${id}'s ${waiting.act} waits on npm ci (job ${waiting.job}): wait for it to end`)
@@ -197,10 +213,11 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
       if (needsPrepare(json(folder, 'package.json'))) {
         chmodSync(folder, statSync(folder).mode | 0o200)
         const { id: job } = await ctx.jobs.start(NPM_CI, { cwd: folder, env: NPM_ENV, label: `Prepare ${id} (npm ci)` })
-        await appendInstall('p', { ...facts, job, was })
+        const by = workerOf(c)
+        await appendInstall('p', { ...facts, job, was, ...(base && { base }), ...(by && { by }) })
         return { t: act, id, folder, content: origin.content, ref: origin.ref, commit: origin.commit, verdict: verdict.review, preparing: job }
       }
-      const failed = await writePath(c, id, folder, was)
+      const failed = stillCleared(c.cards(), workerOf(c), origin.content, base) ?? (await writePath(c, id, folder, was))
       if (failed) {
         removeFolder(folder)
         return failed
@@ -239,7 +256,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
     if (isApiError(held)) return held
     if (held !== undefined || ctx.board().extensions.some((e) => e.id === id))
       return apiError('exists', `The id ${id} is held already${held?.path ? ` by ${held.path}` : ''}: \`update\` a managed one, or uninstall it first`)
-    return putInPlace(c, 'install', id, { url: normalUrl(source.url), ref: offered.ref, commit, dir, content: offered.entry.content }, verdict, null)
+    return putInPlace(c, 'install', id, { url: normalUrl(source.url), ref: offered.ref, commit, dir, content: offered.entry.content }, verdict, undefined, null)
   }
 
   /** The managed install `id` runs, read with the folder the config names now, which must be `from` when given. */
@@ -268,7 +285,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
     if (isApiError(verdict)) return verdict
     const caller = callerRefusal(c, verdict)
     if (caller) return caller
-    return putInPlace(c, 'update', id, { url: now.install.url, ref: offered.ref, commit, dir: now.install.dir, content: offered.entry.content }, verdict, now.path, manifestOf(now.path))
+    return putInPlace(c, 'update', id, { url: now.install.url, ref: offered.ref, commit, dir: now.install.dir, content: offered.entry.content }, verdict, now.install.content, now.path, manifestOf(now.path))
   }
 
   /** The verdict an earlier act's content still stands on: its own scope's, no block. */
@@ -283,7 +300,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
     if (caller) return caller
     if (!(await holds(now.install.url, now.install.commit))) return apiError('not_found', `The cache no longer holds ${now.install.commit} of ${now.install.url}: check the source again`)
     const { url, ref, commit, dir, content } = now.install
-    return putInPlace(c, 'repair', id, { url, ref, commit, dir, content }, verdict, now.path)
+    return putInPlace(c, 'repair', id, { url, ref, commit, dir, content }, verdict, baseOf(reviewsNow(), now.install), now.path)
   }
 
   const rollback = async ({ id, to }: { id: string; to: string }, c: CallCtx): Promise<Placed | ApiError> => {
@@ -305,7 +322,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
     }
     if (!intact) {
       if (!(await holds(url, commit))) return apiError('not_found', `${to} is gone or changed, and the cache no longer holds ${commit} of ${url}: check the source again`)
-      return putInPlace(c, 'rollback', id, { url, ref, commit, dir, content }, verdict, now.path, manifestOf(now.path))
+      return putInPlace(c, 'rollback', id, { url, ref, commit, dir, content }, verdict, baseOf(reviewsNow(), earlier), now.path, manifestOf(now.path))
     }
     if (locked.has(id) || preparingOf(installsNow(), id)) return apiError('refused', `busy: an act on ${id} is running: wait for it to end`)
     locked.add(id)
@@ -314,7 +331,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
       if (isApiError(checked)) return checked
       const refused = await gate({ act: 'rollback', id, url, ref, commit, dir, content, path: to, manifest: checked.manifest, widening: widenedKeys(manifestOf(now.path), checked.manifest), verdict: { review: verdict.review, verdict: verdict.verdict, ...(verdict.base && { base: verdict.base }) } })
       if (refused) return refused
-      const failed = await writePath(c, id, to, now.path)
+      const failed = stillCleared(c.cards(), workerOf(c), content, baseOf(reviewsNow(), earlier)) ?? (await writePath(c, id, to, now.path))
       if (failed) return failed
       await appendInstall('i', { id, act: 'rollback', folder: to, url, ref, commit, dir, content, verdict: verdict.review })
       return { t: 'rollback', id, folder: to, content, ref, commit, verdict: verdict.review }
@@ -448,9 +465,9 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
         return end('invalid', `unsupported: after npm ci, ${p.folder} can't be read as an entry: ${(err as Error).message}`)
       }
       if (content !== p.content) return end('mismatch', `mismatch: after npm ci, ${p.folder} holds ${content}, not ${p.content}`)
-      const failed = await writePath(c, p.id, p.folder, p.was)
+      const failed = stillCleared(c.cards(), p.by, p.content, p.base) ?? (await writePath(c, p.id, p.folder, p.was))
       if (failed) return end(failed.code, failed.message)
-      const { at: _at, was: _was, ...facts } = p
+      const { at: _at, was: _was, base: _base, by: _by, ...facts } = p
       await appendInstall('i', facts)
       return { t: p.act, id: p.id, folder: p.folder, content: p.content, ref: p.ref, commit: p.commit, verdict: p.verdict }
     } finally {

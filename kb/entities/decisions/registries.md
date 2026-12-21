@@ -155,8 +155,10 @@ adding a source is the user's consent to look.
   flag, from the npm registry with an integrity hash; specs only as semver ranges or dist-tags; no `.npmrc`); the `install.gate` hook, which nobody answers by default and which
   fails closed. Then the folder is materialized into `ctx.installationsDir`; with dependencies, `npm ci --ignore-scripts
   --omit=dev` runs as a job under an inert npm env ([`NPM_ENV`](ref:hub/extensions/registries/install.ts#NPM_ENV)) and
-  the board trigger hands its end to `prepared`, read once per run; the path is written by `config/add` or by
-  `config/set` with `was`, so a config changed meanwhile refuses. An id is held by one act at a time, in memory and,
+  the board trigger hands its end to `prepared`, read once per run; the verdict and the caller are checked again
+  right before the path is written (the `p` fact keeps the update's base and the asking session), so a block given
+  while the gate, the copy or `npm ci` ran stops the act with nothing put in place; the path is written by
+  `config/add` or by `config/set` with `was`, so a config changed meanwhile refuses. An id is held by one act at a time, in memory and,
   while its job runs, by its `p` fact.
 - **The stream `installs`** ([`stepInstalls`](ref:hub/extensions/registries/installs.ts#stepInstalls)): `p` an act
   waiting on its job, `i` an act that wrote the path, `x` one that ended without, `u` an uninstall, `d` what `verify`

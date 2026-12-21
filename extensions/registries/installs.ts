@@ -22,8 +22,11 @@ export type Origin = { url: string; ref: string; commit: string; dir: string; co
 /** An act that wrote an extension's path: the folder it named, and the verdict (a review id) it rests on. */
 export type InstallFact = Origin & { id: string; act: Act; folder: string; verdict: string; job?: string; at: number }
 
-/** An act waiting on its `npm ci` job: `was`, the path it replaces, `null` for a new id. */
-export type Preparing = Origin & { id: string; act: Act; folder: string; verdict: string; job: string; was: string | null; at: number }
+/**
+ * An act waiting on its `npm ci` job: `was`, the path it replaces, `null` for a new id; `base`, the content an update
+ * is judged from; `by`, the worker session that asked. Both are read again with the verdict before the path is written.
+ */
+export type Preparing = Origin & { id: string; act: Act; folder: string; verdict: string; job: string; was: string | null; base?: string; by?: string; at: number }
 
 /** An act that ended without writing the path: its code, and words that open with it. */
 export type Ended = { id: string; act: Act; folder: string; job?: string; code: string; message: string; at: number }
