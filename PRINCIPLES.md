@@ -74,5 +74,6 @@ change that has to break one says so in its pull request and changes the rule an
 - **Every environment passed to a child goes through the parent-session scrub.** A child that inherits a parent
   session's variables saves no transcript. (`env-scrub`)
 - **The API grows by addition.** `API_VERSION` is `major.minor`: an addition an older renderer reads past moves the
-  minor; a rename, removal or changed meaning is a major, and says why and what to use instead. The served modules
-  and `tower.js` are part of the contract. (`renderer-api-contract`)
+  minor; a rename, removal or a changed meaning a renderer would misread is a major, and says why and what to use
+  instead; a changed meaning every renderer still reads right moves the minor. The served modules and `tower.js` are
+  part of the contract. (`renderer-api-contract`)
