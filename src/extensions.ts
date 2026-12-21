@@ -190,13 +190,30 @@ export const previewIn = (config: Config, { id, path: dir, entry }: Candidate): 
 /** The renderers the extensions the config would accept contribute, as a process with no running tower reads them. */
 export const contributedIn = (config: Config): Contributed => contributedRenderers(resolve(discover(config), config, API_VERSION).accepted.values())
 
-/** A folder's entries; none once it is gone. */
-const entriesOf = (dir: string): Dirent[] => {
+/** What reading an entry below a stamped folder can meet: an error with a code, such as a link to itself or no access. */
+const codeOf = (err: unknown): string => {
+  const code = (err as NodeJS.ErrnoException).code
+  if (typeof code !== 'string') throw err
+  return code
+}
+
+/** A folder's entries, or the code of the error listing it met: a folder gone while it is read, as a `git pull` does, has none. */
+const entriesOf = (dir: string): Dirent[] | string => {
   try {
     return readdirSync(dir, { withFileTypes: true })
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return []
-    throw err
+    const code = codeOf(err)
+    return code === 'ENOENT' ? [] : code
+  }
+}
+
+/** A file's size and modification time, or the code of the error reading them met; nothing for a link to nothing. */
+const fileState = (file: string): string | undefined => {
+  try {
+    const stat = statSync(file, { throwIfNoEntry: false })
+    return stat && `${stat.size}\0${stat.mtimeMs}`
+  } catch (err) {
+    return codeOf(err)
   }
 }
 
@@ -205,22 +222,23 @@ const GONE = 'gone'
 
 /**
  * A digest of the files below `dir` as they are now, dot files and `node_modules` aside: each file's path, size and
- * modification time, so a file added, removed, renamed or rewritten changes it. A link to nothing is no file, and a
- * folder removed while it is read, as a `git pull` does, is no folder.
+ * modification time, so a file added, removed, renamed or rewritten changes it. A link to nothing is no file, a
+ * folder removed while it is read, as a `git pull` does, is no folder, and an entry that can't be read (a link to
+ * itself, no access) is stamped by its error's code: one broken entry never fails the read.
  */
 export const folderStamp = (dir: string): string => {
   if (!existsSync(dir)) return GONE
   const hash = createHash('sha256')
   const walk = (at: string) => {
-    const entries = entriesOf(at)
-      .filter((entry) => !entry.name.startsWith('.') && entry.name !== 'node_modules')
-      .sort((a, b) => (a.name < b.name ? -1 : 1))
+    const listed = entriesOf(at)
+    if (typeof listed === 'string') return void hash.update(`${path.relative(dir, at)}/\0${listed}\n`)
+    const entries = listed.filter((entry) => !entry.name.startsWith('.') && entry.name !== 'node_modules').sort((a, b) => (a.name < b.name ? -1 : 1))
     for (const entry of entries) {
       const full = path.join(at, entry.name)
       if (entry.isDirectory()) walk(full)
       else {
-        const stat = statSync(full, { throwIfNoEntry: false })
-        if (stat) hash.update(`${path.relative(dir, full)}\0${stat.size}\0${stat.mtimeMs}\n`)
+        const state = fileState(full)
+        if (state !== undefined) hash.update(`${path.relative(dir, full)}\0${state}\n`)
       }
     }
   }

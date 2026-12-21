@@ -154,8 +154,10 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   ([`readsOf`](ref:hub/src/tower/extensions.ts#readsOf)) until its own config entry (`extensions.<id>`) changes or
   `extension/restart` (`tower extensions restart <id>`) has the next reconcile read it again; the tower's start reads
   every folder. What it was read as outlives a while refused (a dependency turned off and on, a conflict), so it comes
-  back as it was; only one that hasn't run since it was read is read again at each reconcile, nothing of it being
-  loaded. So a file changed in the folder, an editor's save or a `git pull`, is not loaded by an unrelated config
+  back as it was, and one whose start failed keeps what it failed with; only one that hasn't been started since it was
+  read is read again at each reconcile, nothing of it being loaded, and carries no notice. An entry the stamp can't
+  read (a link to itself, no access) is stamped by its error's code, so one broken entry never fails a read, a
+  `GET /extensions` or the 3-second check. So a file changed in the folder, an editor's save or a `git pull`, is not loaded by an unrelated config
   edit, a reload of another extension or a dependency's restart: someone chose to load it, the moment "no update
   without review" attaches to, and a path switched to a new folder is such a moment. The read's stamp
   ([`folderStamp`](ref:hub/src/extensions.ts#folderStamp), a digest of each file's path, size and modification time)
