@@ -145,8 +145,8 @@ says each.
   2. the caller is not that verdict's reviewer, a resume of it, or a worker it hired at any depth (`blocked:`);
   3. the act's shape: `install` needs the id free (`exists`), the others the folder the caller saw (`stale:`);
   4. preflight on a fresh review copy: its client and renderer folders present, its lockfile (`unsupported:` for a
-     locked package, dev-flagged or not, not from the npm registry with an integrity hash, a dependency spec that is no
-     semver range or dist-tag, an `.npmrc`), and
+     locked package, dev-flagged or not, that is no tarball of the npm registry with an integrity hash, a dependency
+     spec that is no semver range, dist-tag or `npm:` alias, an `.npmrc`), and
      the core's `extensions/preview` (`preflight:` when the tower would not start it, or it would stop another);
   5. the `install.gate` hook, which nobody answers by default: every answer must be `{ok: true}`, and a failed answer
      refuses;
@@ -161,6 +161,10 @@ says each.
   `installs` holds `p` (an act waiting on its job), `i`, `x` (an act that ended without writing its path), `u` (an
   uninstall) and `d` (what `verify` found of a folder, at each change). An extension is managed while its path is the
   folder of one of its `i` facts; a path you edit by hand makes it unmanaged.
+- **npm aliases are taken and said.** A lockfile entry may install another package's tarball (`"dayjs":
+  "npm:dayjs-locale-sync@1.11.10"`): the package and version are read from the tarball's URL, and the summary says
+  "`dayjs` is installed from `dayjs-locale-sync@1.11.10`", so the name the code imports is never taken for the bytes
+  that run.
 - **Uninstall** removes the config entry, settings and guidance included, through the core's config check: while a
   theme, layout, shelf entry or floor setting still names the extension, it is refused (`config`) with the keys. Its
   folders stay until swept, its streams and reports stay, and its reply names the live workers started while it was

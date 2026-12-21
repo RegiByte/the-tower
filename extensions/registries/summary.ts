@@ -4,6 +4,7 @@
  * lines) is quoted as data: one line, capped, in a JSON string inside a code span, never as markdown of its own. Pure.
  */
 import type { CopyView } from './copy.ts'
+import type { Locked } from './installs.ts'
 import type { Given } from './reviews.ts'
 import { bareVersion, meets, oneLine } from './views.ts'
 
@@ -73,13 +74,16 @@ const fileChanges = (before: CopyView, after: CopyView) => {
   return { added, removed, changed }
 }
 
+/** A locked package's version, and the package npm fetches for it when that is another. */
+const lockedWords = (l: Locked | undefined): string => (l === undefined ? '(none)' : `${quoted(l.version ?? '(no version)', 60)}${l.from ? `, installed from ${quoted(l.from, 120)}` : ''}`)
+
 const lockChanges = (before: CopyView, after: CopyView): string[] => {
   const was = before.locked ?? {}
   const is = after.locked ?? {}
   return [...new Set([...Object.keys(was), ...Object.keys(is)])].sort().flatMap((name) => {
-    const a = was[name]?.version
-    const b = is[name]?.version
-    return a === b ? [] : [`${quoted(name, 120)}: ${a === undefined ? '(none)' : quoted(a, 60)} → ${b === undefined ? '(none)' : quoted(b, 60)}`]
+    const a = lockedWords(was[name])
+    const b = lockedWords(is[name])
+    return a === b ? [] : [`${quoted(name, 120)}: ${a} → ${b}`]
   })
 }
 
@@ -114,6 +118,8 @@ const flagsOf = (input: SummaryInput): string[] => {
   const flags: string[] = []
   if (copy.agentConfig.length) flags.push(`Agent config files, which a runtime would load from a working directory: ${copy.agentConfig.map((p) => quoted(p)).join(', ')}. Read each: text aimed at agents is a finding.`)
   const scripts = Object.entries(copy.locked ?? {}).filter(([, p]) => p.installScript).map(([n]) => n)
+  const aliases = Object.entries(copy.locked ?? {}).filter(([, p]) => p.from)
+  if (aliases.length) flags.push(`Packages installed from another package's tarball (npm aliases): ${aliases.map(([n, p]) => `${quoted(n, 80)} is installed from ${quoted(p.from, 120)}`).join(', ')}`)
   if (scripts.length) flags.push(`Packages the lockfile says have install scripts (the author's word, never trusted): ${scripts.map((s) => quoted(s, 80)).join(', ')}`)
   const deps = m?.dependencies ?? (copy.files.some((f) => f.path === 'package.json') ? 'package.json' : undefined)
   if (deps && !copy.locked) flags.push('A package.json with no package-lock.json.')
