@@ -64,6 +64,10 @@
     outline: none;
   }
 
+  tower-trigger-menu [data-slot="trigger-menu-content"] {
+    max-height: min(var(--available-height), calc(8 * (1.4em + 2 * var(--ui-spacing)) + 2 * var(--ui-spacing) + 2px));
+  }
+
   tower-combobox [data-slot="combobox-content"] {
     min-width: var(--anchor-width);
   }

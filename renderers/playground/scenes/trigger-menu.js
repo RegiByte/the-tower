@@ -12,7 +12,7 @@ const WORKERS = [
   { value: 'w1', label: 'HERMES-43', hint: 'the-tower' },
   { value: 'w2', label: 'HOLMES-42', hint: 'the-tower' },
   { value: 'w3', label: 'ODIN-07', hint: 'lab' },
-  { value: 'w4', label: 'TYR-12', hint: 'lab · off duty' },
+  { value: 'w4', label: 'TYR-12', hint: 'lab · off duty', queryOnly: true },
 ]
 
 /** @type {import('../scenes.js').Scene} */
