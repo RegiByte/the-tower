@@ -37,6 +37,7 @@
     "hub/extensions/registries/installs.ts#lockedOf",
     "hub/extensions/registries/installs.ts#missingFolders",
     "hub/extensions/registries/installs.ts#reviewerChain",
+    "hub/extensions/registries/installs.ts#reviewerActRefusal",
     "hub/extensions/registries/install.ts#installer",
     "hub/extensions/registries/install.ts#NPM_ENV",
     "hub/extensions/registries/summary.ts#summaryText",
@@ -176,7 +177,9 @@ adding a source is the user's consent to look.
   right before the path is written (the `p` fact keeps the update's base and the asking session), so a block given
   while the gate, the copy or `npm ci` ran stops the act with nothing put in place; the path is written by
   `config/add` or by `config/set` with `was`, so a config changed meanwhile refuses. An id is held by one act at a time, in memory and,
-  while its job runs, by its `p` fact.
+  while its job runs, by its `p` fact. A reviewer's chain (the session a review hired, its resumes and forks, and the
+  workers it hired) is refused every act, and `remove`
+  ([`reviewerActRefusal`](ref:hub/extensions/registries/installs.ts#reviewerActRefusal)), behind its profile.
 - **The stream `installs`** ([`stepInstalls`](ref:hub/extensions/registries/installs.ts#stepInstalls)): `p` an act
   waiting on its job, `i` an act that wrote the path, `x` one that ended without, `u` an uninstall, `d` what `verify`
   found of a folder, at each change. An extension is managed while its config path is the folder of one of its `i`

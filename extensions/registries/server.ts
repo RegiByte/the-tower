@@ -24,7 +24,7 @@ import { branchRef, coreCodeOf, failCodeOf, followed, gitWords, keyOf, lsRemoteR
 import { entriesAt, GIT_TREE, manifestAt, materialize, TreeRefused, type Entry, type Git } from './tree.ts'
 import { catalogEntryOf, listText, oneLine, type CatalogEntry } from './views.ts'
 import { installer } from './install.ts'
-import { actsOf, asksOf, dependenciesOf, installedView, INSTALLS, lockedLine, managedOf, NO_INSTALLS, stepInstalls, type ActView, type Dependencies, type InstallsState, type InstalledView, type Listed } from './installs.ts'
+import { actsOf, asksOf, dependenciesOf, reviewerActRefusal, installedView, INSTALLS, lockedLine, managedOf, NO_INSTALLS, stepInstalls, type ActView, type Dependencies, type InstallsState, type InstalledView, type Listed } from './installs.ts'
 import { pageText, partAt, partsOf, unseenEscaped } from './pages.ts'
 
 type Reviewer = { runtime?: LaunchRequest['runtime']; model?: string; effort?: string }
@@ -302,6 +302,8 @@ const start: Start = (ctx) => {
   }
 
   const remove = async ({ url }: { url: string }, c: CallCtx): Promise<{ t: 'removed'; url: string } | ApiError> => {
+    const reviewer = reviewerActRefusal(c.cards(), reviewsNow().hired, c.caller.t === 'worker' ? c.caller.id : undefined, 'remove a source')
+    if (reviewer) return apiError('refused', reviewer)
     const now = await configSources(c)
     if (isApiError(now)) return now
     const at = now && sourceAt(now, url)
