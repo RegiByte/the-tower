@@ -153,6 +153,11 @@ export type ExtensionView = {
   version: string
   title: string
   bundled: boolean
+  /**
+   * The folder it is read from, when it has one: the config's `extensions.<id>.path` as written, or the checkout's
+   * `extensions/<id>` for a bundled one. @since 2.135
+   */
+  path?: string
   state: ExtensionState
   off?: string[]
   /** Its settings as they stand on the system, its schema's defaults filled in, when it declares a schema: what every view and renderer reads with `settingsOf`. @since 1.154 */

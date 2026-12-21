@@ -173,7 +173,7 @@ export type Accepted = {
 export type StoreSchemas = { facts: Map<string, z.ZodType>; streams: Map<string, Map<string, z.ZodType>> }
 
 /** An extension that may not start, and why. */
-export type Refusal = { id: string; bundled: boolean; state: 'refused' | 'skipped' | 'off'; manifest?: Manifest; renderers: string[]; problems: LoadProblem[] }
+export type Refusal = { id: string; bundled: boolean; dir?: string; state: 'refused' | 'skipped' | 'off'; manifest?: Manifest; renderers: string[]; problems: LoadProblem[] }
 
 /** `order`: the accepted, each after what it depends on. */
 export type Resolved = { order: string[]; accepted: Map<string, Accepted>; refused: Map<string, Refusal> }
@@ -1045,7 +1045,7 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
   const entries = config.extensions ?? {}
   const refused = new Map<string, Refusal>()
   const refuse = (read: Read, state: Refusal['state'], problems: LoadProblem[]) =>
-    refused.set(read.found.id, { id: read.found.id, bundled: read.found.bundled, state, ...(read.manifest && { manifest: read.manifest }), renderers: renderersNamed(read), problems })
+    refused.set(read.found.id, { id: read.found.id, bundled: read.found.bundled, ...(read.found.dir && { dir: read.found.dir }), state, ...(read.manifest && { manifest: read.manifest }), renderers: renderersNamed(read), problems })
 
   const reads = found.map((f) => readOne(f, entries[f.id], tower))
   const off = reads.filter((r) => entries[r.found.id]?.off === true)
@@ -1139,7 +1139,7 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
     for (const r of remaining()) {
       const down = requiredOf(r.manifest!).filter((cap) => !running(cap))
       if (!down.length) continue
-      refused.set(r.found.id, { id: r.found.id, bundled: r.found.bundled, state: 'skipped', manifest: r.manifest, renderers: renderersNamed(r), problems: [...r.problems, ...down.map((cap) => error('skipped', `${cap} is not running: its problems first`, `requires.${cap}`))] })
+      refused.set(r.found.id, { id: r.found.id, bundled: r.found.bundled, ...(r.found.dir && { dir: r.found.dir }), state: 'skipped', manifest: r.manifest, renderers: renderersNamed(r), problems: [...r.problems, ...down.map((cap) => error('skipped', `${cap} is not running: its problems first`, `requires.${cap}`))] })
       changed = true
     }
   }
@@ -1392,6 +1392,7 @@ export const registry = (
       version: a.manifest.version,
       title: a.manifest.title,
       bundled: a.bundled,
+      path: a.dir,
       state,
       ...(a.off.length && { off: a.off }),
       ...(a.schema && { settings: a.settings }),
@@ -1418,6 +1419,7 @@ export const registry = (
       version: r.manifest?.version ?? '',
       title: r.manifest?.title ?? r.id,
       bundled: r.bundled,
+      ...(r.dir && { path: r.dir }),
       state: r.state,
       problems: [...haltProblems(outcomes.get(r.id)), ...stamp(r.problems, now)].slice(0, PROBLEMS_SHOWN),
       verbs: verbsOf(r.manifest),
