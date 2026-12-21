@@ -3192,6 +3192,9 @@
         "attachHtml": {
           "since": "2.79"
         },
+        "base64Of": {
+          "since": "2.120"
+        },
         "byMonth": {
           "since": "2.71"
         },
@@ -3351,6 +3354,9 @@
         },
         "typeAtCaret": {
           "since": "2.79"
+        },
+        "uploadRefusal": {
+          "since": "2.120"
         },
         "viewCss": {
           "since": "2.0"

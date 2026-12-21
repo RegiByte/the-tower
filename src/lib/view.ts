@@ -24,7 +24,9 @@ export type {
 } from '../shared/icons.ts'
 export {
   attachHtml,
+  base64Of,
   typeAtCaret,
+  uploadRefusal,
   wireAttach,
 } from '../shared/uploads.ts'
 export type {

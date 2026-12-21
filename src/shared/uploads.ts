@@ -12,11 +12,11 @@ export const megabytes = (bytes: number): string => {
   return `${mb < 10 ? Math.round(mb * 10) / 10 : Math.round(mb)} MB`
 }
 
-/** Why a file of `size` bytes can't be uploaded, or `undefined` when it can. */
+/** Why a file of `size` bytes can't be uploaded, or `undefined` when it can. @since 2.120 */
 export const uploadRefusal = (name: string, size: number): string | undefined =>
   size > UPLOAD_LIMIT ? `${name} is ${megabytes(size)}: the tower takes files up to ${megabytes(UPLOAD_LIMIT)}` : undefined
 
-/** A file's bytes, base64, as `upload` takes them. */
+/** A file's bytes, base64, as `upload` and `collection/create` take them. @since 2.120 */
 export const base64Of = (file: File): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader()

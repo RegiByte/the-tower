@@ -7,9 +7,11 @@ import { popoverButtonHtml, popoverHtml, toolbarButtonHtml, toolbarHtml } from '
 import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
 import '/lib-ui/trigger-menu.js'
 import { morph } from '/lib/morph.js'
-import { type Mount, type ViewCtx, ICON, componentsLayer, viewLayer } from '/lib/view.js'
+import { type Mount, type ViewCtx, ICON, base64Of, componentsLayer, uploadRefusal, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import {
+  ATTACHMENTS,
+  TOWER_WIDE,
   type MessageView,
   type Party,
   type Place,
@@ -18,6 +20,8 @@ import {
   USER,
   WAITING,
   argsOf,
+  attachmentLine,
+  attachmentsDir,
   clockOf,
   dayLabel,
   cardOf,
@@ -35,6 +39,7 @@ import {
   rowsOf,
   threadsOf,
   type Seen,
+  withAttachments,
 } from './model.ts'
 
 const inbox = await clientOf<{
@@ -123,6 +128,11 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .msg:hover .num, & .msg.open .num { opacity: 1; }
   & .text { min-width: 0; overflow-wrap: anywhere; }
   & .text > :first-child { margin-top: 0; } & .text > :last-child { margin-bottom: 0; }
+  & .text a.shot { display: block; width: fit-content; margin: var(--sp-xs) 0; }
+  & .text a.shot img { display: block; max-width: min(100%, 420px); max-height: 320px; border: 1px solid var(--line); border-radius: var(--radius-control); }
+  & .text a.shot + br { display: none; }
+  & .text a.file { display: inline-flex; align-items: center; gap: var(--sp-xs); }
+  & .item .text a.shot img { max-height: 64px; }
   & .reacts { display: flex; flex-wrap: wrap; gap: var(--sp-xs); margin-top: var(--sp-xs); }
   & .react { display: inline-flex; align-items: center; gap: var(--sp-xs); height: 24px; padding: 0 var(--sp-m); border: 0; border-radius: var(--radius-pill);
     background: var(--panel-2); color: var(--muted); font: var(--fs-s)/1 var(--ui); cursor: pointer; }
@@ -149,6 +159,16 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .composer textarea { display: block; width: 100%; min-height: 24px; max-height: 40vh; resize: none; padding: 0; border: 0; outline: none; background: none;
     color: var(--ink); font: var(--fs-l)/1.5 var(--ui); field-sizing: content; }
   & .composer textarea::placeholder { color: var(--faint); }
+  & .composer.dropping { border-color: var(--accent); border-style: dashed; }
+  & .composer .pending { display: flex; flex-wrap: wrap; gap: var(--sp-s); }
+  & .composer .pending:empty { display: none; }
+  & .att { display: inline-flex; align-items: center; gap: var(--sp-xs); height: 48px; max-width: 260px; padding-right: var(--sp-2xs);
+    border: 1px solid var(--line); border-radius: var(--radius-control); color: var(--muted); font-size: var(--fs-s); overflow: hidden; }
+  & .att img, & .att .thumb { width: 48px; height: 100%; flex: none; object-fit: cover; }
+  & .att .thumb { display: grid; place-items: center; background: var(--panel-2); }
+  & .att .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .att .act { min-height: 24px; padding: 0 var(--sp-xs); }
+  & .composer .foot .act { min-height: 28px; padding: 0 var(--sp-s); }
   & .composer .foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs) var(--sp-m); min-height: 28px; color: var(--faint); font-size: var(--fs-s); }
   & .composer .say { flex: 1 0 100%; min-width: 0; }
   & .composer .say:empty { display: none; }
@@ -228,13 +248,33 @@ const mentionHtml = (p: Party) =>
   p.w === USER || p.w.startsWith('x:') ? `<span class="mention">@${esc(p.name)}</span>` : `<button class="mention" data-worker="${esc(p.w)}">@${esc(p.name)}</button>`
 
 /** A message's words, each mention that addressed someone drawn as a mention; an `@` that addressed nobody stays as written. */
-const textHtml = (m: MessageView) =>
+const wordsHtml = (m: MessageView) =>
   m.addressed?.length && m.text.includes('@')
     ? markdownMentions(m.text, (word, raw) => {
         const p = mentionedIn(m, word)
         return p ? mentionHtml(p) : esc(raw)
       })
     : markdownKept(m.text)
+
+const reEscaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** Where the page reads an attachment from, by its id. */
+const ATTACHMENT_URL = `/collection/${TOWER_WIDE}/${ATTACHMENTS}/`
+
+/**
+ * A message's html with each image and link naming a file of the attachments collection (`dir`) read from the tower:
+ * an image drawn inline that opens whole, any other file a named link. A path anywhere else stays as markdown drew it.
+ */
+const attachedHtml = (html: string, dir: string | undefined) => {
+  if (!dir || !html.includes(esc(dir))) return html
+  const at = reEscaped(esc(`${dir}/`))
+  return html
+    .replace(new RegExp(`<img src="${at}([^"/.][^"/]*)"([^>]*)>`, 'g'), `<a class="shot" href="${ATTACHMENT_URL}$1" target="_blank" rel="noopener noreferrer"><img src="${ATTACHMENT_URL}$1"$2></a>`)
+    .replace(new RegExp(`<a href="${at}([^"/.][^"/]*)"([^>]*)>`, 'g'), `<a class="file" href="${ATTACHMENT_URL}$1"$2>${ICON.doc}`)
+}
+
+/** A message's words as drawn, its attachments among them. */
+const textHtml = (board: Board, m: MessageView) => attachedHtml(wordsHtml(m), attachmentsDir(board))
 
 const CHECK = ICON.check
 const CLOSE = ICON.close
@@ -274,7 +314,7 @@ const messageHtml = (board: Board, m: MessageView, top: boolean, under = '', cls
   ${lead}
   <div>
     ${top ? `<div class="meta">${authorHtml(m.author)}<span class="when">${esc(clockOf(m))}</span>${mark}<span class="num">m${m.n}</span></div>` : ''}
-    <div class="text md">${textHtml(m)}</div>
+    <div class="text md">${textHtml(board, m)}</div>
     ${reactsHtml(m)}${under}
   </div>${acts}</div>`
 }
@@ -332,7 +372,7 @@ const waitingHtml = (board: Board, read: Read, link: Link) =>
     <a class="cover" ${link(m.root)} aria-label="${esc(`Open the thread of m${m.n}`)}"></a>
     ${avatarHtml(board, m.author)}
     <div><div class="meta">${authorHtml(m.author)}<span class="when">${esc(clockOf(m))}</span></div>
-    <div class="text md">${textHtml(m)}</div>
+    <div class="text md">${textHtml(board, m)}</div>
     <div class="where">${esc(where)} · ${esc(reasonWords(reasons))}</div>
     <div class="acts"><a class="act" ${link(m.root)}>Reply</a><button class="act" data-clear="${m.n}">${CHECK}Clear</button></div></div></div>`,
         )
@@ -358,8 +398,33 @@ const threadHtml = (board: Board, picker: string, read: Read) => {
 
 const composerHtml = (kind: 'home' | 'thread', placeholder: string) => `<form class="composer" data-composer="${kind}">
   <tower-trigger-menu char="@" side="top" data-owned="children"><textarea rows="1" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"></textarea></tower-trigger-menu>
-  <div class="foot"><span class="say"></span><span class="hint">Enter sends · Shift+Enter for a new line</span><button class="send" type="submit">${kind === 'home' ? 'Send' : 'Reply'}</button></div>
+  <div class="pending" data-pending></div>
+  <div class="foot"><span class="say"></span><button type="button" class="act" data-attach aria-label="Attach files" data-tip="Attach files, or paste or drop them here">${ICON.attach}</button><input type="file" multiple hidden data-attach-files><span class="hint">Enter sends · Shift+Enter for a new line</span><button class="send" type="submit">${kind === 'home' ? 'Send' : 'Reply'}</button></div>
 </form>`
+
+/** A file waiting in a composer to go with its message: `url` draws it while it waits, `path` is where it was kept once sent. */
+type Attached = { file: File; url?: string; path?: string }
+
+/** The images a page draws: what an attachment of these types is drawn as inline. */
+const DRAWN = /^image\/(png|jpeg|gif|webp|avif|bmp|svg\+xml)$/
+
+/** A file's name before and after its last dot, the extension as the attachments collection takes it. */
+const partsOf = (file: File) => {
+  const dot = file.name.lastIndexOf('.')
+  return dot > 0 ? { name: file.name.slice(0, dot), ext: file.name.slice(dot + 1).toLowerCase() } : { name: file.name, ext: '' }
+}
+
+/** Why `file` can't be attached, or `undefined` when it can. */
+const attachRefusal = (file: File) =>
+  uploadRefusal(file.name, file.size) ?? (/^[a-z0-9]+$/.test(partsOf(file).ext) ? undefined : `${file.name} has no extension of letters and digits: attach it under a name that has one`)
+
+const pendingHtml = (attached: readonly Attached[]) =>
+  attached
+    .map(
+      ({ file, url }, i) =>
+        `<span class="att">${url ? `<img src="${esc(url)}" alt="">` : `<span class="thumb">${ICON.doc}</span>`}<span class="name" title="${esc(file.name)}">${esc(file.name)}</span><button type="button" class="act" data-unattach="${i}" aria-label="Remove ${esc(file.name)}" data-tip="Remove">${CLOSE}</button></span>`,
+    )
+    .join('')
 
 /** The words for a home as a person names it, from a read's `names`, the home's key when they have none. */
 const named = (names: Record<string, string>, home: string) => names[home] ?? home
@@ -529,6 +594,71 @@ export const mount: Mount = async (host, ctx) => {
     const box = form.querySelector('textarea')!
     const say = form.querySelector<HTMLElement>('.say')!
     const send = form.querySelector<HTMLButtonElement>('.send')!
+    const pending = form.querySelector<HTMLElement>('[data-pending]')!
+    const picker = form.querySelector<HTMLInputElement>('[data-attach-files]')!
+    const attached: Attached[] = []
+    const drawPending = () => morph(pending, pendingHtml(attached))
+    const attach = (files: File[]) => {
+      const refused = files.map(attachRefusal).filter(Boolean)
+      if (refused.length || say.classList.contains('refused')) say.textContent = refused.join(' · ')
+      say.classList.toggle('refused', refused.length > 0)
+      for (const file of files) if (!attachRefusal(file)) attached.push({ file, ...(DRAWN.test(file.type) && { url: URL.createObjectURL(file) }) })
+      drawPending()
+      box.focus()
+    }
+    const unattach = (i: number) => {
+      const [gone] = attached.splice(i, 1)
+      if (gone?.url) URL.revokeObjectURL(gone.url)
+      drawPending()
+    }
+    /** Each attachment kept in the attachments collection, once, and its line in the message. */
+    const keep = async (a: Attached) => {
+      if (!a.path) {
+        const dir = attachmentsDir(board)
+        if (!dir) throw new Error('the board has no attachments collection: Messages keeps attached files there')
+        const { name, ext } = partsOf(a.file)
+        const { id } = await tower.call('collection/create', { project: TOWER_WIDE, collection: ATTACHMENTS, name, ext, data: await base64Of(a.file) })
+        a.path = `${dir}/${id}`
+      }
+      return attachmentLine(a.file.name, a.path, DRAWN.test(a.file.type))
+    }
+    const keepAll = async () => {
+      const lines = []
+      for (const a of attached) lines.push(await keep(a))
+      return lines
+    }
+    box.addEventListener('paste', (e) => {
+      const files = [...(e.clipboardData?.files ?? [])]
+      if (!files.length) return
+      e.preventDefault()
+      attach(files)
+    })
+    const carriesFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files')
+    form.addEventListener('dragover', (e) => {
+      if (!carriesFiles(e)) return
+      e.preventDefault()
+      form.classList.add('dropping')
+    })
+    form.addEventListener('dragleave', (e) => {
+      if (!form.contains(e.relatedTarget as Node | null)) form.classList.remove('dropping')
+    })
+    form.addEventListener('drop', (e) => {
+      if (!carriesFiles(e)) return
+      e.preventDefault()
+      form.classList.remove('dropping')
+      attach([...e.dataTransfer!.files])
+    })
+    form.addEventListener('click', (e) => {
+      const at = (e.target as Element).closest<HTMLElement>('[data-attach],[data-unattach]')
+      if (!at) return
+      if (at.dataset.unattach !== undefined) unattach(Number(at.dataset.unattach))
+      else picker.click()
+    })
+    picker.addEventListener('change', () => {
+      const files = [...(picker.files ?? [])]
+      picker.value = ''
+      if (files.length) attach(files)
+    })
     void ctx.state.get(draftKey(kind)).then((kept) => typeof kept === 'string' && !box.value && (box.value = kept))
     box.addEventListener('input', () => ctx.state.set(draftKey(kind), box.value))
     form.addEventListener('keydown', (e) => {
@@ -539,20 +669,26 @@ export const mount: Mount = async (host, ctx) => {
     })
     form.addEventListener('submit', async (e) => {
       e.preventDefault()
-      const text = box.value.trim()
-      if (!text || send.disabled || shown.t !== 'read') return
+      const words = box.value.trim()
+      if ((!words && !attached.length) || send.disabled || shown.t !== 'read') return
       send.disabled = true
       say.classList.remove('refused')
       const open = shown.read.open
-      const written =
-        kind === 'thread' && open
-          ? call('messaging/reply', { text, ...replyOf(open, new Set(shown.read.pending.keys())) })
+      const waiting = new Set(shown.read.pending.keys())
+      const written = keepAll().then((lines) => {
+        const text = withAttachments(words, lines)
+        return kind === 'thread' && open
+          ? call('messaging/reply', { text, ...replyOf(open, waiting) })
           : call('messaging/post', { home: place.home, text })
+      })
       await written.then(
         () => {
           box.value = ''
           ctx.state.set(draftKey(kind), '')
           say.textContent = ''
+          for (const a of attached) if (a.url) URL.revokeObjectURL(a.url)
+          attached.length = 0
+          drawPending()
         },
         (err: Error) => {
           say.classList.add('refused')
