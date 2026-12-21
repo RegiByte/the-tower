@@ -2,7 +2,7 @@ import { highlightCss } from './highlight.ts'
 
 /**
  * An extension's `.badge` beside a subject, toned by an attention class (`.ready`, `.needs`, …), and a row of a
- * subject's `.badges`: in `panelsCss`, and alone for a view or an element that draws badges and no panel. @since 2.124
+ * subject's `.badges`: in `panelsCss`, and alone for a view or an element that draws badges and no panel. @since 2.125
  */
 export const badgeCss = `
 .badge { display: inline-flex; align-items: center; gap: var(--sp-2xs); flex: none; max-width: 16em; padding: 0 var(--sp-xs); border: 1px solid var(--c); border-radius: var(--radius); color: var(--c-text, var(--ink)); font-size: var(--fs-xs); font-weight: 700; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }

@@ -263,7 +263,7 @@ export type Action = VerbAction | CommandAction
  * icons by name or an SVG of its extension's client folder, as a command's `words.icon` is (since 2.36). `usual`: it
  * says what most subjects of its kind are (a worker's default role), so a place that names many subjects close
  * together, such as the authors in Messages, may leave it out, and what differs stands out; the subject's own card,
- * row and head draw it (since 2.124).
+ * row and head draw it (since 2.125).
  */
 export type Badge = { label: string; tone?: BadgeTone; hint?: string; href?: string; icon?: string; usual?: boolean }
 
