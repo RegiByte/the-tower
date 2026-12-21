@@ -201,6 +201,8 @@ export type ShelfSelf = { project: string; n: number }
 /** What a page framed by the tower posts to it. */
 export type FromPage =
   | { t: 'hello' }
+  /** The answer to `prove`, carrying the page's token: the document the tower framed is still the one there (@since 2.126). */
+  | { t: 'here' }
   /** `id` is the page's own, echoed on the answer or on each event of a watch. */
   | { t: 'call'; id: number; verb: keyof Verbs; body: Verbs[keyof Verbs] }
   | { t: 'get'; id: number; path: string }
@@ -231,6 +233,12 @@ export type FromPage =
   | { t: 'pick'; token: string; sig?: string; quote?: string; rect?: { top: number; bottom: number; left: number; right: number; first: { left: number; right: number } } }
 
 export type ToPage =
+  /**
+   * Sent with no token after each load of the frame, which WebKit fires on a same-document hash change too: the page
+   * answers `here` and the relay goes on; a document the frame navigated to can't, and the relay stays paused (@since
+   * 2.126).
+   */
+  | { t: 'prove' }
   /**
    * Sent after `hello`, then whenever the board changes: the board, or why the tower can't build it, and the code the
    * tower serves as the board said it (`BoardMsg`); `self`, the shelf entry the page is, left out for a renderer the
