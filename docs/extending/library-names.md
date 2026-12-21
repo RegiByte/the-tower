@@ -587,6 +587,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `runActionOn` | `/lib/layout.js` | Runs the action extensions offer on `on` by its id, `<cap>/<name>`, as a press of its button does: a destructive one confirmed first (`kit.confirm`), a command through `runCommandWith` with `kit`, a verb as the tower's call. |
 | `runCommandWith` | `/lib/layout.js` | Runs a client command on `subject` with what the renderer running it lends (`kit`, since 1.104): imports its module from `/x/<cap>/` and calls its export with the tower, the board, `target`, the subject, the action's `args` and the kit. |
 | `RunResult` | `/lib/extension.js` | A command `ctx.run` ran to its end: `exit` its code, `null` when a signal ended it (`signal`); `timedOut` when the tower killed it at its timeout. |
+| `runtimeIcon` | `/lib/view.js` | A worker's face by the runtime it runs (`Card.runtime`): its runtime's mark, or a shell for a runtime the tower doesn't name. |
 | `runVerb` | `/lib/board.js` | Calls a verb an extension offers, with its call: no subject needed, the call holds what it acts on. |
 | `saidKeys` | `/lib/brief.js` | The keys of a brief's prompts and every message written on the way and as its answers, in reading order: never a tool call. |
 | `saidSubject` | `/lib/board.js` | A prompt or an answer as a renderer draws it, a child of its conversation: a viewer subject, never on the board. |

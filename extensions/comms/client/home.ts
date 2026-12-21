@@ -14,7 +14,7 @@ import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
 import '/lib-ui/trigger-menu.js'
 import '/lib-ui/worker-card.js'
 import { morph } from '/lib/morph.js'
-import { type Mount, type ViewCtx, ICON, badgeCss, base64Of, componentsLayer, copyWithStatus, itemPath, uploadRefusal, viewLayer } from '/lib/view.js'
+import { type Mount, type ViewCtx, ICON, badgeCss, base64Of, componentsLayer, copyWithStatus, itemPath, runtimeIcon, uploadRefusal, viewLayer } from '/lib/view.js'
 import type { WorkerActDetail } from '/lib-ui/worker-card.js'
 import { esc } from '/lib/words.js'
 import {
@@ -296,7 +296,18 @@ type TowerPopover = HTMLElementTagNameMap['tower-popover']
 type Shown = { t: 'reading' } | { t: 'read'; read: Read } | { t: 'failed'; message: string }
 
 
-const faceOf = (w: string) => (w === USER ? PERSON : w.startsWith('x:') ? ICON.collection : ICON.shell)
+/**
+ * The runtime whose mark is the face of `w`: its card's, none for the user, an extension, or a worker the board no
+ * longer holds a card of, whose face is a shell.
+ */
+const faceRuntimeOf = (board: Board, w: string) => (w === USER || w.startsWith('x:') ? undefined : workerCardOf(board, w)?.runtime)
+
+const faceOf = (board: Board, w: string) => {
+  if (w === USER) return PERSON
+  if (w.startsWith('x:')) return ICON.collection
+  const runtime = faceRuntimeOf(board, w)
+  return runtime === undefined ? ICON.shell : runtimeIcon(runtime)
+}
 
 /** The class of the lamp on an avatar of the worker `w`, none while the board has no card of it. */
 const lampClassOf = (board: Board, w: string) => {
@@ -307,7 +318,7 @@ const lampClassOf = (board: Board, w: string) => {
 /** What an avatar of the worker `w` holds: its face and its lamp. */
 const avatarInnerHtml = (board: Board, w: string) => {
   const lamp = lampClassOf(board, w)
-  return `${faceOf(w)}${lamp ? `<span class="${lamp}"></span>` : ''}`
+  return `${faceOf(board, w)}${lamp ? `<span class="${lamp}"></span>` : ''}`
 }
 
 /** Whether a party is a worker, whose name opens its card: not the user, nor an extension. */
@@ -324,8 +335,8 @@ const namedHtml = (who: string, p: Party, attrs: string, inner: string) =>
 
 const avatarHtml = (board: Board, who: string, p: Party, small = false) =>
   small
-    ? `<span class="av sm" title="${esc(p.name)}">${faceOf(p.w)}</span>`
-    : namedHtml(who, p, `class="av" data-worker="${esc(p.w)}" tabindex="-1" aria-hidden="true"`, avatarInnerHtml(board, p.w))
+    ? `<span class="av sm" title="${esc(p.name)}">${faceOf(board, p.w)}</span>`
+    : namedHtml(who, p, `class="av" data-worker="${esc(p.w)}" data-face="${esc(faceRuntimeOf(board, p.w) ?? '')}" tabindex="-1" aria-hidden="true"`, avatarInnerHtml(board, p.w))
 
 /**
  * The badges extensions give the worker `w` that set it apart (a role other than the default, whose work it reviews),
@@ -926,12 +937,15 @@ export const mount: Mount = async (host, ctx) => {
     placed = true
   }
 
-  /** What of a drawn read the board changes, drawn again: the head, and each avatar's lamp. */
+  /** What of a drawn read the board changes, drawn again: the head, and each avatar's face and lamp. */
   const relamp = (read: Read) => {
     morph($('[data-head]')!, feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read))
     for (const av of host.querySelectorAll<HTMLElement>('button.av[data-worker]')) {
       const w = av.dataset.worker!
-      if (av.querySelector('.lamp')?.className !== lampClassOf(board, w)) morph(av, avatarInnerHtml(board, w))
+      const face = faceRuntimeOf(board, w) ?? ''
+      if (av.querySelector('.lamp')?.className === lampClassOf(board, w) && av.dataset.face === face) continue
+      av.dataset.face = face
+      morph(av, avatarInnerHtml(board, w))
     }
   }
 
