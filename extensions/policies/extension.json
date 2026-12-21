@@ -2,7 +2,7 @@
   "id": "policies",
   "version": "2.2",
   "title": "Policies",
-  "description": "Standing work the tower starts at its slots: a markdown file with a json header and the prose a run starts on.",
+  "description": "Schedule recurring work. Each policy is a markdown file with a JSON header for the schedule and instructions in the body.",
   "requires": {
     "tower": "2.85"
   },
@@ -46,7 +46,7 @@
       ],
       "words": {
         "label": "Policies",
-        "hint": "the floor's policies counted, with what is offered and what needs you"
+        "hint": "see this floor’s policies and scheduled runs waiting for you"
       }
     }
   },
@@ -863,7 +863,7 @@
       "description": "Pause a policy: each of its slots passes as `paused` (its check not run, nothing offered, its open offer withdrawn for good) until it is resumed or `until` comes. A run by hand still starts and leaves it paused; runs on duty go on. A pause while paused replaces the one in force. Refused for another runner's policy.",
       "words": {
         "label": "Pause",
-        "hint": "Scheduled runs are skipped while paused."
+        "hint": "skip scheduled runs while paused"
       }
     },
     "resume": {
@@ -908,7 +908,7 @@
       "description": "End a policy's pause: its next slot is decided as before. Refused unless it is paused.",
       "words": {
         "label": "Resume",
-        "hint": "end the pause: its next slot runs, is offered or checked as before"
+        "hint": "resume the regular schedule"
       }
     },
     "pause-now": {

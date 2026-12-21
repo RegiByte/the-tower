@@ -15,7 +15,7 @@ A policy runs in one of two ways:
 - **ask**: at each time it waits on you, like a worker does (**N** reaches it), and starts only when you accept;
 - **auto**: it starts by itself, but only once you have approved its words. Any edit asks for a new approval.
 
-Each floor's **Policies** tray in the sidebar opens the Policies panel: each policy in words, where it stands, its last runs, and **Run now**, **Approve** and **Accept**. While paused, scheduled runs are skipped.
+Each floor's **Policies** tray in the sidebar opens the Policies panel: each policy in words, where it stands, its last runs, and **Run now**, **Approve**, **Pause** and **Accept**. While paused, scheduled runs are skipped.
 
 You can ask a worker too: "Which scheduled policies does this floor have, and when did they last run?"
 

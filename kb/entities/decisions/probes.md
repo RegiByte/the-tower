@@ -100,7 +100,7 @@ Facts go in a log ([[logs-are-facts]]); what they mean is folded.
   words it ([`quotaOf`](ref:hub/extensions/quota/client/quota.ts#quotaOf),
   [`probeLine`](ref:hub/extensions/quota/client/quota.ts#probeLine)), and its view `quota/probe`
   ([`mount`](ref:hub/extensions/quota/client/probe.ts#mount)) draws it in a renderer's region on a command's limits
-  (`limits.foot`, [[ui-model]]): a line at `row`, a lamp with its name at `chip`, each with a read now that says what it
+  (`limits.foot`, [[ui-model]]): a line at `row`, a lamp with its name at `chip`, each with a refresh control (the row labels it **Check now**) that says what it
   came to. No renderer names quota. It is a view because the line says how long ago and how soon: the view words it
   again every second from the renderer's clock while the board stays still, where a badge would go stale or bring every
   renderer a kind of text that counts. Its reads (`tower x quota limits`,

@@ -3037,7 +3037,7 @@
                 ],
                 "words": {
                   "label": "Quota probe",
-                  "hint": "when the command's limits were last read, when they are read next, and a read now"
+                  "hint": "see when rate limits were last checked, when the next check happens and how to check now"
                 }
               }
             ],

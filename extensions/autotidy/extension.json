@@ -27,7 +27,7 @@
       },
       "branches": {
         "x-settings": "extensions",
-        "title": "Delete absorbed branches",
+        "title": "Delete merged branches",
         "type": "boolean",
         "default": false,
         "description": "Delete saved branches once their changes are included in the base branch."
