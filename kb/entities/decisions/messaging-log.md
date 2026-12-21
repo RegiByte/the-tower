@@ -254,6 +254,11 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
 - Pressing a message id in Messages copies the bare id (such as `m789`) for use with `tower m read`
   and briefly shows the result beside it. The worker card’s callsign button uses the same
   [`copyWithStatus`](ref:hub/src/shared/clipboard.ts#copyWithStatus) helper.
+- A message sent from a Messages composer is drawn at once, muted and unnumbered, from the composer's draft, and the
+  place is read again as soon as the tower answers the post, not once its fact comes back and settles. The echo goes
+  with the read that holds the message's number, or at once when the tower refuses it, whose text stays in the box.
+  It is view state, never a fact: what the log holds is what any reader draws
+  ([`mount`](ref:hub/extensions/comms/client/home.ts#mount)).
 - *`tower m`.* Its words are data ([`MESSAGING_WORDS`](ref:hub/src/messaging/words.ts#MESSAGING_WORDS)) parsed by the
   CLI's word machinery ([[cli-words]]), each one call ([`requestOf`](ref:hub/src/messaging/words.ts#requestOf)), its
   reply printed with times in the machine's zone and how long ago. `reply` acks the message it answers when it is
