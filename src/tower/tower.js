@@ -361,6 +361,8 @@
   /** @param {Response} res @returns {Promise<Blob>} */
   const blobOf = (res) => (res.ok ? res.blob() : answer(res))
 
+  /** How long a framed page has to answer `prove` after a load before the relay takes it for another document. */
+  const PROVE_MS = 1000
   /**
    * `bytes` random bytes as hex. `getRandomValues`, since `randomUUID` needs a secure context and a tower may be
    * reached by a host name over http.
@@ -566,6 +568,7 @@
       if (e.source !== window.parent) return
       /** @type {ToPage} */
       const msg = e.data
+      if (msg.t === 'prove') return send({ t: 'here' })
       if (msg.t === 'board') publish(msg, msg.self)
       if (msg.t === 'event') watchers.get(msg.id)?.(msg.data)
       if (msg.t === 'answer') {
@@ -849,9 +852,11 @@
   /**
    * A shelf page framed by this page, given the board and the API over `postMessage` (src/shared/shelf-page.ts). The
    * frame loads `url` with a token new to this relay, and the page sends it with every message: a document the frame
-   * navigates to never has it. Nothing is sent until the page says hello; a frame that loads without a word from the page
-   * since the last load holds another document, and the relay pauses until one says hello. WebKit fires `load` on a
-   * frame's same-document hash change too, which the page's own `at` precedes. `self` is the entry the page is; `ui` moves this
+   * navigates to never has it. Nothing is sent until the page says hello. Each load of the frame pauses the relay and
+   * asks the frame, without the token, to prove itself (`prove`): the page answers with its token and the relay goes on,
+   * what it held for the page sent then, since WebKit fires `load` on a same-document hash change too. A document that
+   * gives no tokened word within `PROVE_MS` is another one: its watches close, and the relay stays paused until a page
+   * says hello. `self` is the entry the page is; `ui` moves this
    * page's own view (`select`, `home`, `shelf`); `stored` hears each key the page sets in `tower.store`.
    * @type {Tower['relay']}
    */
@@ -859,7 +864,10 @@
     const token = randomHex(16)
     let open = true
     let paired = false
-    let heardSinceLoad = false
+    /** Paused since the frame's last load, until the page there proves itself: what it would be sent, held. @type {ToPage[] | undefined} */
+    let held
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let proving
     /** @type {Map<number, () => void>} */
     const watches = new Map()
     const closeWatches = () => {
@@ -867,7 +875,11 @@
       watches.clear()
     }
     /** @param {ToPage} msg */
-    const toPage = (msg) => open && paired && frame.contentWindow?.postMessage(msg, '*')
+    const toPage = (msg) => {
+      if (!open || !paired) return
+      if (!held) return frame.contentWindow?.postMessage(msg, '*')
+      if (msg.t !== 'board' && msg.t !== 'prefs') held.push(msg)
+    }
     const sendBoard = () => {
       if (!latest || !serving) return
       /** @type {{ t: 'board', v: typeof VERSION, served: Served, self: ShelfSelf | undefined }} */
@@ -894,8 +906,22 @@
       prefs: ({ prefs }) => api.setPrefs(prefs),
     }
     const onLoad = () => {
-      if (!heardSinceLoad) (paired = false, closeWatches())
-      heardSinceLoad = false
+      held = []
+      clearTimeout(proving)
+      proving = setTimeout(() => {
+        if (held) (closeWatches(), (held = []))
+      }, PROVE_MS)
+      frame.contentWindow?.postMessage({ t: 'prove' }, '*')
+    }
+    /** The page at the frame said a tokened word since its load: what was held goes, then the prefs and the board. */
+    const proven = () => {
+      const was = held
+      if (!was) return
+      clearTimeout(proving)
+      held = undefined
+      for (const msg of was) toPage(msg)
+      sendPrefs()
+      sendBoard()
     }
     /** @param {MessageEvent} e */
     const onMessage = async (e) => {
@@ -903,8 +929,9 @@
       /** @type {PageMsg | undefined} */
       const msg = e.data
       if (msg?.token !== token) return
-      heardSinceLoad = true
-      if (msg.t === 'hello') return ((paired = true), closeWatches(), sendPrefs(), sendBoard())
+      if (msg.t === 'hello') return (clearTimeout(proving), (held = undefined), (paired = true), closeWatches(), sendPrefs(), sendBoard())
+      proven()
+      if (msg.t === 'here') return
       if (!paired || msg.t === 'key' || msg.t === 'pick') return
       if (msg.t === 'tower') return towerVerbs[msg.verb]?.(msg)
       if (msg.t === 'remember') {
@@ -933,6 +960,7 @@
         open = false
         removeEventListener('message', onMessage)
         frame.removeEventListener('load', onLoad)
+        clearTimeout(proving)
         unsubscribe.forEach((fn) => fn())
         closeWatches()
       },
