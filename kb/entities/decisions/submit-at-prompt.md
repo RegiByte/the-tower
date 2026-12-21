@@ -79,7 +79,9 @@ always submitting.
   outside `AT_COMPOSER`. `tower submit` goes through the tower, so the CLI gets the same refusal.
 - Both press Enter through [`submitTaken`](ref:hub/src/tower/dispatch.ts#submitTaken), which answers only once the
   fold records a new prompt from the composer ([`TYPED_ORIGINS`](ref:hub/src/bridge/composer.ts#TYPED_ORIGINS):
-  `composer`, or `peer` for a worker's), and `not_taken` when none comes within 10 s. Writing the keys proves nothing:
+  `composer`, or `peer` for a worker's), and `not_taken` when none comes within 10 s. `peer` is also a Claude
+  SendMessage's delivery, so one landing during the wait on a worker whose keyboard is held reads as taken; Codex,
+  where the keyboard is held, has no SendMessage. Writing the keys proves nothing:
   Codex 0.179's file viewer, opened by a click on a file link in its transcript, takes the keyboard while the composer
   stays drawn and empty, and drops every paste and Enter. Each runtime logs a taken prompt at once, mid-turn too
   (measured on real logs: Claude's `prompt.submit` within 0.15 s, Codex's `UserPromptSubmit` within 1.5 s, steered
