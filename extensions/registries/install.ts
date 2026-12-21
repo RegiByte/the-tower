@@ -14,13 +14,14 @@ import path from 'node:path'
 import { apiError, isApiError, type ApiError, type CallCtx, type Config, type StartCtx } from '/lib/extension.js'
 import { readCopy } from './copy.ts'
 import {
-  baseOf, givenOf, installOf, INSTALLS, lockProblem, managedOf, missingFolders, needsPrepare, preparingOf, REGISTRY, reviewerChain,
-  type Act, type InstallFact, type InstallsState, type Listed, type Origin, type Preparing,
+  baseOf, dependenciesOf, givenOf, installOf, INSTALLS, lockedLine, lockedOf, lockProblem, managedOf, missingFolders, needsPrepare, preparingOf, REGISTRY, reviewerChain,
+  type Act, type Dependencies, type InstallFact, type InstallsState, type Listed, type Origin, type Preparing,
 } from './installs.ts'
 import { coveringVerdict, type Given, type ReviewsState } from './reviews.ts'
 import { offeredOf, type SeenState } from './seen.ts'
 import { normalUrl, sourceAt, withoutUserinfo, type Source } from './sources.ts'
 import { widenedKeys } from './summary.ts'
+import { oneLine } from './views.ts'
 import { contentIdOf, materialize, removeFolder, setWritable, TreeRefused, type Entry, type Git } from './tree.ts'
 
 /**
@@ -60,7 +61,13 @@ export type InstallDeps = {
 
 type Cards = Parameters<typeof reviewerChain>[0]
 
-type Placed = { t: Act; id: string; folder: string; content: string; ref: string; commit: string; verdict: string; preparing?: string }
+type Placed = { t: Act; id: string; folder: string; content: string; ref: string; commit: string; verdict: string; preparing?: string; dependencies?: Dependencies }
+
+/**
+ * Whether the caller acknowledged that the dependencies npm installs are not reviewed: `install` and `update` bring
+ * new content and ask it; `repair` and `rollback` put content in place again that an earlier act brought.
+ */
+type Acknowledged = boolean
 
 const refusedConfig = (reply: ApiError): ApiError => (reply.code === 'changed' ? apiError('changed', `stale: the config changed since it was read: ${reply.message}`) : reply)
 
@@ -125,7 +132,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
   }
 
   /** The preflight of a copy: its manifest's id, its declared folders, its lockfile, then the core's preview. */
-  const preflight = async (c: CallCtx, id: string, copy: string): Promise<{ manifest: Record<string, unknown> } | ApiError> => {
+  const preflight = async (c: CallCtx, id: string, copy: string): Promise<{ manifest: Record<string, unknown>; dependencies?: Dependencies } | ApiError> => {
     const view = readCopy(copy)
     if (!view.manifest) return apiError('invalid', `unsupported: ${view.manifestProblem ?? 'extension.json is no manifest'}`)
     if (view.manifest.id !== id) return apiError('invalid', `The entry's manifest names the id ${JSON.stringify(view.manifest.id)}, not ${id}`)
@@ -137,8 +144,12 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
     if (missing.length) return apiError('refused', `preflight: ${missing.join('; ')}`)
     const json = (file: string) => (existsSync(path.join(copy, file)) ? (JSON.parse(readFileSync(path.join(copy, file), 'utf8')) as Record<string, unknown>) : undefined)
     let lock: string | undefined
+    let dependencies: Dependencies | undefined
     try {
-      lock = lockProblem(json('package.json'), json('package-lock.json'), view.files.map((f) => f.path))
+      const pkg = json('package.json')
+      const lockfile = json('package-lock.json')
+      lock = lockProblem(pkg, lockfile, view.files.map((f) => f.path))
+      if (!lock && needsPrepare(pkg)) dependencies = dependenciesOf(lockedOf(lockfile!))
     } catch (err) {
       lock = `unsupported: package.json or package-lock.json is no JSON: ${(err as Error).message}`
     }
@@ -150,7 +161,16 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
     if (preview.state !== 'accepted') return apiError('refused', `preflight: the tower would leave ${id} ${preview.state}: ${preview.problems.map((p) => p.message).join('; ') || 'no reason given'}`)
     const broken = preview.affected.filter((a) => a.was === 'accepted' && a.state !== 'accepted')
     if (broken.length) return apiError('refused', `preflight: ${id} would leave ${broken.map((a) => `${a.id} ${a.state} (${a.problems.map((p) => p.message).join('; ')})`).join(', ')}`)
-    return { manifest: view.manifest }
+    return { manifest: view.manifest, ...(dependencies && { dependencies }) }
+  }
+
+  /** The refusal of content whose dependencies the caller didn't acknowledge: their code is never reviewed. */
+  const unacknowledged = (id: string, dependencies: Dependencies): ApiError => {
+    const named = dependencies.packages.slice(0, 8).map(({ at, ...l }) => oneLine(lockedLine(at, l), 160)).join('; ')
+    return apiError(
+      'refused',
+      `blocked: npm would install ${dependencies.packages.length} package${dependencies.packages.length === 1 ? '' : 's'} for ${id} whose code no review read (${named}${dependencies.packages.length > 8 ? '; …' : ''}). The verdict covers its own folder only: once the user has read the list (the review's summary, under Dependencies) and agrees, act again with --acceptDependencies`,
+    )
   }
 
   /** The `install.gate` hook: every answerer must answer `{ok: true}`, and a failed answer refuses. */
@@ -174,17 +194,20 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
    * The act's common steps after its own checks: the preview and the gate on a fresh review copy, then the folder
    * written into the installations, prepared and named by the config. The id is held throughout.
    */
-  const putInPlace = async (c: CallCtx, act: Act, id: string, origin: Origin, verdict: Given, base: string | undefined, was: string | null, installedManifest?: Record<string, unknown>): Promise<Placed | ApiError> => {
+  const putInPlace = async (c: CallCtx, act: Act, id: string, origin: Origin, verdict: Given, base: string | undefined, was: string | null, acknowledged: Acknowledged, installedManifest?: Record<string, unknown>): Promise<Placed | ApiError> => {
     if (locked.has(id)) return apiError('refused', `busy: an act on ${id} is running: wait for it to end`)
     const waiting = preparingOf(installsNow(), id)
     if (waiting) return apiError('refused', `busy: ${id}'s ${waiting.act} waits on npm ci (job ${waiting.job}): wait for it to end`)
     locked.add(id)
+    let dependencies: Dependencies | undefined
     try {
       const copy = await copyOf(origin)
       if (isApiError(copy)) return copy
       try {
         const checked = await preflight(c, id, copy.folder)
         if (isApiError(checked)) return checked
+        if (checked.dependencies && !acknowledged) return unacknowledged(id, checked.dependencies)
+        dependencies = checked.dependencies
         const refused = await gate({
           act,
           id,
@@ -215,7 +238,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
         const { id: job } = await ctx.jobs.start(NPM_CI, { cwd: folder, env: NPM_ENV, label: `Prepare ${id} (npm ci)` })
         const by = workerOf(c)
         await appendInstall('p', { ...facts, job, was, ...(base && { base }), ...(by && { by }) })
-        return { t: act, id, folder, content: origin.content, ref: origin.ref, commit: origin.commit, verdict: verdict.review, preparing: job }
+        return { t: act, id, folder, content: origin.content, ref: origin.ref, commit: origin.commit, verdict: verdict.review, preparing: job, ...(dependencies && { dependencies }) }
       }
       const failed = stillCleared(c.cards(), workerOf(c), origin.content, base) ?? (await writePath(c, id, folder, was))
       if (failed) {
@@ -223,7 +246,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
         return failed
       }
       await appendInstall('i', facts)
-      return { t: act, id, folder, content: origin.content, ref: origin.ref, commit: origin.commit, verdict: verdict.review }
+      return { t: act, id, folder, content: origin.content, ref: origin.ref, commit: origin.commit, verdict: verdict.review, ...(dependencies && { dependencies }) }
     } finally {
       locked.delete(id)
     }
@@ -242,7 +265,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
     return { entry, ref }
   }
 
-  const install = async ({ url, dir, commit, verdict: named }: { url: string; dir: string; commit: string; verdict: string }, c: CallCtx): Promise<Placed | ApiError> => {
+  const install = async ({ url, dir, commit, verdict: named, acceptDependencies }: { url: string; dir: string; commit: string; verdict: string; acceptDependencies?: boolean }, c: CallCtx): Promise<Placed | ApiError> => {
     const source = sourceFor(url)
     if (isApiError(source)) return source
     const offered = offeredEntry(source, dir, commit)
@@ -256,7 +279,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
     if (isApiError(held)) return held
     if (held !== undefined || ctx.board().extensions.some((e) => e.id === id))
       return apiError('exists', `The id ${id} is held already${held?.path ? ` by ${held.path}` : ''}: \`update\` a managed one, or uninstall it first`)
-    return putInPlace(c, 'install', id, { url: normalUrl(source.url), ref: offered.ref, commit, dir, content: offered.entry.content }, verdict, undefined, null)
+    return putInPlace(c, 'install', id, { url: normalUrl(source.url), ref: offered.ref, commit, dir, content: offered.entry.content }, verdict, undefined, null, acceptDependencies === true)
   }
 
   /** The managed install `id` runs, read with the folder the config names now, which must be `from` when given. */
@@ -272,7 +295,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
 
   const manifestOf = (folder: string) => (existsSync(folder) ? readCopy(folder).manifest : undefined)
 
-  const update = async ({ id, from, commit, verdict: named }: { id: string; from: string; commit: string; verdict: string }, c: CallCtx): Promise<Placed | ApiError> => {
+  const update = async ({ id, from, commit, verdict: named, acceptDependencies }: { id: string; from: string; commit: string; verdict: string; acceptDependencies?: boolean }, c: CallCtx): Promise<Placed | ApiError> => {
     const now = await managed(c, id, from)
     if (isApiError(now)) return now
     const source = sourceFor(now.install.url)
@@ -285,7 +308,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
     if (isApiError(verdict)) return verdict
     const caller = callerRefusal(c, verdict)
     if (caller) return caller
-    return putInPlace(c, 'update', id, { url: now.install.url, ref: offered.ref, commit, dir: now.install.dir, content: offered.entry.content }, verdict, now.install.content, now.path, manifestOf(now.path))
+    return putInPlace(c, 'update', id, { url: now.install.url, ref: offered.ref, commit, dir: now.install.dir, content: offered.entry.content }, verdict, now.install.content, now.path, acceptDependencies === true, manifestOf(now.path))
   }
 
   /** The verdict an earlier act's content still stands on: its own scope's, no block. */
@@ -300,7 +323,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
     if (caller) return caller
     if (!(await holds(now.install.url, now.install.commit))) return apiError('not_found', `The cache no longer holds ${now.install.commit} of ${now.install.url}: check the source again`)
     const { url, ref, commit, dir, content } = now.install
-    return putInPlace(c, 'repair', id, { url, ref, commit, dir, content }, verdict, baseOf(reviewsNow(), now.install), now.path)
+    return putInPlace(c, 'repair', id, { url, ref, commit, dir, content }, verdict, baseOf(reviewsNow(), now.install), now.path, true)
   }
 
   const rollback = async ({ id, to }: { id: string; to: string }, c: CallCtx): Promise<Placed | ApiError> => {
@@ -322,7 +345,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
     }
     if (!intact) {
       if (!(await holds(url, commit))) return apiError('not_found', `${to} is gone or changed, and the cache no longer holds ${commit} of ${url}: check the source again`)
-      return putInPlace(c, 'rollback', id, { url, ref, commit, dir, content }, verdict, baseOf(reviewsNow(), earlier), now.path, manifestOf(now.path))
+      return putInPlace(c, 'rollback', id, { url, ref, commit, dir, content }, verdict, baseOf(reviewsNow(), earlier), now.path, true, manifestOf(now.path))
     }
     if (locked.has(id) || preparingOf(installsNow(), id)) return apiError('refused', `busy: an act on ${id} is running: wait for it to end`)
     locked.add(id)

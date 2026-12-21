@@ -37,8 +37,8 @@ $ tower x registries materialize --url https://github.com/acme/tower-extensions 
 | `verdict <review> <pass\|concerns\|block>` | the verdict, its report on stdin: by the review's reviewer or the user |
 | `lift <review>` | lifts a review's block, by the user only |
 | `reports` | every verdict given, with the runtime its reviewer ran on, as text |
-| `install --url --dir --commit --verdict <review>` | puts an entry in place as a new extension on the verdict that stands for its content |
-| `update --id --from <folder> --commit --verdict <review>` | moves an installed extension to another version of its source and folder; `--from` is the folder you saw |
+| `install --url --dir --commit --verdict <review> [--acceptDependencies]` | puts an entry in place as a new extension on the verdict that stands for its content; with dependencies, only with `--acceptDependencies` |
+| `update --id --from <folder> --commit --verdict <review> [--acceptDependencies]` | moves an installed extension to another version of its source and folder; `--from` is the folder you saw |
 | `repair <id>` | writes the content it runs again into a new folder |
 | `rollback --id --to <folder>` | names a folder an earlier act put in place again, or writes its content again when it is gone |
 | `uninstall --id --from <folder>` | removes its config entry, settings and guidance included |
@@ -161,6 +161,13 @@ says each.
   `installs` holds `p` (an act waiting on its job), `i`, `x` (an act that ended without writing its path), `u` (an
   uninstall) and `d` (what `verify` found of a folder, at each change). An extension is managed while its path is the
   folder of one of its `i` facts; a path you edit by hand makes it unmanaged.
+- **Dependency code is not reviewed.** A review reads the entry's folder, never the packages npm installs from its
+  lockfile. So the summary lists them under Dependencies (each package, its version, the package it is installed from
+  when that is another, and the install script the lockfile claims, as the author's word) and says their code is not
+  reviewed; a verdict's report and reply name them; `list` shows them for an installed extension; and an `install` or
+  `update` of content with dependencies is refused (`blocked:`) without `--acceptDependencies`, the user's
+  acknowledgement beyond the verdict, its reply listing them. A `repair` or `rollback` puts in place content an earlier
+  act brought, and asks no acknowledgement again.
 - **npm aliases are taken and said.** A lockfile entry may install another package's tarball (`"dayjs":
   "npm:dayjs-locale-sync@1.11.10"`): the package and version are read from the tarball's URL, and the summary says
   "`dayjs` is installed from `dayjs-locale-sync@1.11.10`", so the name the code imports is never taken for the bytes
@@ -170,6 +177,8 @@ says each.
   folders stay until swept, its streams and reports stay, and its reply names the live workers started while it was
   installed, which may still run its skills and plugins.
 - **What stays open.**
+  - Dependency code is never reviewed: the review covers the entry's folder, and the user acknowledges its
+    dependencies apart from the verdict.
   - `node_modules/` after `npm ci` is outside the content id, and `verify` doesn't hash it.
   - A request with no session is the user's, so a same-user process can give a "user" verdict with one `curl`; the
     guards stop accidents and lazy injections, and the profile is what holds a reviewer.

@@ -136,6 +136,16 @@ const flagsOf = (input: SummaryInput): string[] => {
   return flags
 }
 
+/** What npm installs for it, and that no review reads that code. */
+const dependencyLines = (copy: CopyView): string[] => {
+  const locked = Object.entries(copy.locked ?? {})
+  return [
+    "npm installs these packages from the lockfile when it is put in place. **Their code is not reviewed:** this review reads the entry's folder, never what npm fetches, and installing it takes the user's acknowledgement beyond the verdict.",
+    '',
+    ...(locked.length ? locked.map(([at, l]) => `- ${quoted(at, 120)} ${lockedWords(l)}${l.installScript ? ', with an install script (the lockfile says so: the author\'s word; scripts never run)' : ''}`) : ['- No package-lock.json pins them: it is refused at install.']),
+  ]
+}
+
 const sizeOf = (n: number) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KiB`)
 
 export const summaryText = (input: SummaryInput): string => {
@@ -159,6 +169,7 @@ export const summaryText = (input: SummaryInput): string => {
   lines.push('', '## Where its code runs', '', ...placesOf(copy))
   const flags = flagsOf(input)
   if (flags.length) lines.push('', '## Flags', '', ...flags.map((f) => `- ${f}`))
+  if (copy.prepares) lines.push('', '## Dependencies', '', ...dependencyLines(copy))
   if (base) {
     const keys = widenedKeys(base.copy.manifest, m)
     const { added, removed, changed } = fileChanges(base.copy, copy)

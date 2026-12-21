@@ -151,7 +151,9 @@ adding a source is the user's consent to look.
   hired at any depth ([`reviewerChain`](ref:hub/extensions/registries/installs.ts#reviewerChain)); the act's shape; the
   core's `extensions/preview` on a fresh review copy, plus the client and renderer folders the manifest declares
   ([`missingFolders`](ref:hub/extensions/registries/installs.ts#missingFolders): the preview stays faithful to what the
-  core resolves, so the extension refuses those itself); the lockfile rules
+  core resolves, so the extension refuses those itself); for `install` and `update`, content with dependencies only with
+  `acceptDependencies`, the user's acknowledgement that no review reads what npm installs (the summary, the verdict's
+  report, `list` and the act's reply name each package, and say so); the lockfile rules
   ([`lockProblem`](ref:hub/extensions/registries/installs.ts#lockProblem): every locked package, whatever its `dev`
   flag, a tarball of the npm registry with an integrity hash; specs only as semver ranges, dist-tags or `npm:` aliases;
   no `.npmrc`; a package installed from another package's tarball, read from the tarball's URL by
@@ -196,7 +198,11 @@ folder: it would change the content id, and the `i` fact already says it. Instal
 checks a different shape (an id free, the folder seen, an earlier folder), so each is its own verb over one shared
 core.
 
+Having the reviewer audit each dependency's code: a lockfile pulls in far more code than a review can read, so the
+user sees the list and acknowledges it apart from the verdict instead. Refusing a package installed from another
+package's tarball: npm aliases are legitimate, so the tarball's package is read from its URL and named.
+
 **Impact.** The tower can say what a registry offers, hand a reviewer an exact, read-only copy that the reviewer can
 only read, record who judged which content on which runtime, and put exactly that content in place, in a new folder
-per act that the tower reads at its new path. `node_modules` after `npm ci` is outside the content id, and `verify`
-doesn't hash it.
+per act that the tower reads at its new path. Dependency code is never reviewed, only named and acknowledged by the
+user; `node_modules` after `npm ci` is outside the content id, and `verify` doesn't hash it.

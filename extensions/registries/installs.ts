@@ -248,6 +248,18 @@ export const tarballOf = (resolved: string): { name: string; version: string } |
  */
 export type Locked = { version?: string; from?: string; installScript: boolean }
 
+/**
+ * What npm installs for an entry, as an act's reply carries it: every package its lockfile pins, whose code no review
+ * read. A review reads the entry's folder only, so `reviewed` is always false.
+ */
+export type Dependencies = { reviewed: false; packages: ({ at: string } & Locked)[] }
+
+export const dependenciesOf = (locked: Record<string, Locked>): Dependencies => ({ reviewed: false, packages: Object.entries(locked).map(([at, l]) => ({ at, ...l })) })
+
+/** A locked package in words, its text as given: the caller makes author text safe to show. */
+export const lockedLine = (at: string, l: Locked): string =>
+  `${at} ${l.version ?? '(no version)'}${l.from ? `, installed from ${l.from}` : ''}${l.installScript ? ', with an install script (the lockfile says so; scripts never run)' : ''}`
+
 /** The packages a lockfile's `packages` installs, the root left out. */
 export const lockedOf = (lock: Record<string, unknown>): Record<string, Locked> => {
   const packages = (typeof lock.packages === 'object' && lock.packages !== null ? lock.packages : {}) as Record<string, Record<string, unknown> | null>

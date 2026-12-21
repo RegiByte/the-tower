@@ -62,7 +62,9 @@ Markdown, in these sections, each one present even when it says "nothing":
 - **On install**: what happens the first time it starts.
 - **Network**: every host it contacts, and why.
 - **Data it reads**: the user's files, logs, collections, other extensions' stores.
-- **Dependencies**: each package and whether the lockfile pins it with an integrity hash.
+- **Dependencies**: each package the summary lists under Dependencies, with any package it is installed from (an npm
+  alias) and any install script the lockfile claims. You don't audit their code or the npm chain: no review reads what
+  npm installs, and the user acknowledges the list apart from your verdict. Say how the entry's own code uses each.
 - **Text aimed at agents**: each quote, with its file and line.
 - **What stays outside its stores**: acts an uninstall would not undo.
 
