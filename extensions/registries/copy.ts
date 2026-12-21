@@ -118,6 +118,16 @@ export const dependenciesIn = (folder: string): Record<string, Locked> | undefin
   return lockedOf(record(json(path.join(folder, 'package-lock.json'))) ?? {})
 }
 
+/** Every file's path inside `root`, read by name alone. */
+export const pathsIn = (root: string, rel = ''): string[] =>
+  readdirSync(path.join(root, rel))
+    .sort()
+    .flatMap((name) => {
+      const at = rel ? `${rel}/${name}` : name
+      const stat = lstatSync(path.join(root, at))
+      return stat.isDirectory() ? pathsIn(root, at) : stat.isFile() ? [at] : []
+    })
+
 /**
  * The absolute path of `rel` inside the copy at `root`, or `undefined` when it names no file there: a path that
  * leaves the copy, by `..` or through a link, names none.

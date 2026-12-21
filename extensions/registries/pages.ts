@@ -23,9 +23,11 @@ const PIECE = 2_000
 const UNSEEN =
   /[\x00-\x08\x0b-\x1f\x7f-\x9f\xad\u034f\u061c\u115f\u1160\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0\ufffd\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu
 
+/** Text with each of the characters a reader can't see written as an escape: every place author text is shown uses it. */
+export const unseenEscaped = (text: string): string => text.replace(UNSEEN, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`)
+
 /** A file's bytes as text, each of the characters a reader can't see written as an escape. */
-export const textOf = (bytes: Buffer): string =>
-  new TextDecoder('utf-8', { fatal: false, ignoreBOM: true }).decode(bytes).replace(UNSEEN, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`)
+export const textOf = (bytes: Buffer): string => unseenEscaped(new TextDecoder('utf-8', { fatal: false, ignoreBOM: true }).decode(bytes))
 
 /** Numbered lines, a long one in pieces of at most `PIECE` characters, each after the first marked as continuing. */
 const numbered = (text: string): string[] =>
