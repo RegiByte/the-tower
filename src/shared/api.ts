@@ -207,14 +207,11 @@ const CONFIG_WRITE =
 
 const messageNumber = z.number().int().positive()
 
-const ref = z.discriminatedUnion('t', [
-  z.strictObject({ t: z.literal('message'), m: messageNumber, quote: z.string().optional() }),
-  z.strictObject({ t: z.literal('subject'), id, quote: z.string().optional(), where: z.string().optional() }),
-  z.strictObject({ t: z.literal('link'), href: z.string().url() }),
-])
+const messageRef = z.strictObject({ t: z.literal('message'), m: messageNumber, quote: z.string().optional() })
+const subjectRef = z.strictObject({ t: z.literal('subject'), id, quote: z.string().optional(), where: z.string().optional() })
 
 const refs = z
-  .array(ref)
+  .array(z.discriminatedUnion('t', [messageRef, subjectRef, z.strictObject({ t: z.literal('link'), href: z.string().url() })]))
   .optional()
   .describe('What the message points at, quoted or not: another message, a subject by its key, a link. A reference adds nobody to its audience.')
 
@@ -289,7 +286,20 @@ const MESSAGING_VERBS = {
       .strictObject({
         m: messageNumber,
         word: labelWord,
-        ref: ref.optional().describe('What the label points at: a link, a message or a subject by its key. Messages draws the label as a link to it.'),
+        ref: z
+          .discriminatedUnion('t', [
+            messageRef,
+            subjectRef,
+            z.strictObject({
+              t: z.literal('link'),
+              href: z
+                .string()
+                .url()
+                .refine((href) => ['http:', 'https:', 'mailto:'].includes(new URL(href).protocol), 'A label links to a web or mail address: http, https or mailto'),
+            }),
+          ])
+          .optional()
+          .describe('What the label points at: a web or mail address, a message or a subject by its key. Messages draws the label as a link to it.'),
       })
       .describe(
         "Put a label on a message: a short word drawn on it, set by a worker, an extension or the user, pointing at a link, a message or a subject when `ref` names one. A word already on the message is replaced, its setter and ref with it. It reaches nobody, and clears the message from the caller's own pending as an ack does. @since 2.134",
