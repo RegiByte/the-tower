@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "Registries: git repos of extensions, offered by tag, trusted by content",
-  "summary": "The bundled registries extension, off until turned on, keeps the git repos the user trusts as sources in its settings, lists each source's version tags (or a branch, unreleased) with git called inertly, fetches what is new as a job, and records where each ref pointed, what each commit holds and whether the source answers as facts of its own stream. An entry's content id is the git tree id of its folder, written blob by blob into a read-only review copy and computed again from the bytes on disk. A review hires a reviewer, restricted on its runtime (Claude unless the user opts into opencode or Codex) to reading that copy and giving a verdict on the content id, accepted only from that reviewer or the user. Install builds on these facts.",
+  "summary": "The bundled registries extension, off until turned on, keeps the git repos the user trusts as sources in its settings, lists each source's version tags (or a branch, unreleased) with git called inertly, fetches what is new as a job, and records where each ref pointed, what each commit holds and whether the source answers as facts of its own stream. An entry's content id is the git tree id of its folder, written blob by blob into a read-only review copy and computed again from the bytes on disk. A review hires a reviewer, restricted on its runtime (Claude unless the user opts into opencode or Codex) to reading that copy and giving a verdict on the content id, accepted only from that reviewer or the user. Install, update, repair, rollback and uninstall each put a new read-only folder in place under installations/ on the verdict that stands, after the core's preview, the declared-folder and lockfile checks and the install.gate hook, prepare dependencies with npm ci as a job, write the path while the config still holds what the caller read, and record it in a stream of their own.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-21",
@@ -27,6 +27,14 @@
     "hub/extensions/registries/profiles.ts#claudeArgs",
     "hub/extensions/registries/profiles.ts#opencodeConfig",
     "hub/extensions/registries/profiles.ts#codexArgs",
+    "hub/extensions/registries/installs.ts#stepInstalls",
+    "hub/extensions/registries/installs.ts#managedOf",
+    "hub/extensions/registries/installs.ts#installedView",
+    "hub/extensions/registries/installs.ts#lockProblem",
+    "hub/extensions/registries/installs.ts#missingFolders",
+    "hub/extensions/registries/installs.ts#reviewerChain",
+    "hub/extensions/registries/install.ts#installer",
+    "hub/extensions/registries/install.ts#NPM_ENV",
     "hub/extensions/registries/summary.ts#summaryText",
     "hub/extensions/registries/copy.ts#fileIn",
     "hub/extensions/registries/pages.ts#partsOf",
@@ -34,7 +42,8 @@
     "hub/src/shared/extensions.ts#OFF_UNTIL_ON",
     "hub/docs/config.md",
     "hub/test/registries.test.ts",
-    "hub/test/registries-review.test.ts"
+    "hub/test/registries-review.test.ts",
+    "hub/test/registries-install.test.ts"
   ],
   "links": [
     { "to": "extensions", "verb": "uses", "carries": "a bundled extension that ships off, its stream, a board fold and trigger, a slot, ctx.cacheDir" },
@@ -43,7 +52,8 @@
     { "to": "logs-are-facts", "verb": "follows", "carries": "where refs pointed and what commits held as facts; offers, notices and due checks derived" },
     { "to": "no-credentials", "verb": "follows", "carries": "a URL carrying credentials refused; a credential helper named, never a credential" },
     { "to": "env-scrub", "verb": "uses", "carries": "every git call through ctx.run or a job, with an inert env set over the scrubbed one" },
-    { "to": "extension-skills", "verb": "uses", "carries": "the reviewer's skill registries:review, which a review's spawn starts on" }
+    { "to": "extension-skills", "verb": "uses", "carries": "the reviewer's skill registries:review, which a review's spawn starts on" },
+    { "to": "system-root", "verb": "uses", "carries": "installations/, where each act writes a folder that is never written again" }
   ]
 }
 ---
@@ -132,6 +142,35 @@ adding a source is the user's consent to look.
   session is the user's, so a same-user process can pass them. The profile is what keeps a reviewer from being that
   process.
 
+- **Installing is one verb per act** ([`installer`](ref:hub/extensions/registries/install.ts#installer)): `install` a new
+  id, `update` it from the folder the caller saw (`from`), `repair` it into a new folder, `rollback` to a folder an
+  earlier act wrote (written again from its commit when it is gone or changed), `uninstall` it while it names `from`.
+  Each runs in order: the verdict that stands for the content, by its review id, which must be the one named
+  (`stale:` when a newer one stands) and no block; the caller not the verdict's reviewer, its resumes or a worker it
+  hired at any depth ([`reviewerChain`](ref:hub/extensions/registries/installs.ts#reviewerChain)); the act's shape; the
+  core's `extensions/preview` on a fresh review copy, plus the client and renderer folders the manifest declares
+  ([`missingFolders`](ref:hub/extensions/registries/installs.ts#missingFolders): the preview stays faithful to what the
+  core resolves, so the extension refuses those itself); the lockfile rules
+  ([`lockProblem`](ref:hub/extensions/registries/installs.ts#lockProblem): npm registry with an integrity hash only, no
+  folder, link, git or tarball spec, no `.npmrc`); the `install.gate` hook, which nobody answers by default and which
+  fails closed. Then the folder is materialized into `ctx.installationsDir`; with dependencies, `npm ci --ignore-scripts
+  --omit=dev` runs as a job under an inert npm env ([`NPM_ENV`](ref:hub/extensions/registries/install.ts#NPM_ENV)) and
+  the board trigger hands its end to `prepared`, read once per run; the path is written by `config/add` or by
+  `config/set` with `was`, so a config changed meanwhile refuses. An id is held by one act at a time, in memory and,
+  while its job runs, by its `p` fact.
+- **The stream `installs`** ([`stepInstalls`](ref:hub/extensions/registries/installs.ts#stepInstalls)): `p` an act
+  waiting on its job, `i` an act that wrote the path, `x` one that ended without, `u` an uninstall, `d` what `verify`
+  found of a folder, at each change. An extension is managed while its config path is the folder of one of its `i`
+  facts ([`managedOf`](ref:hub/extensions/registries/installs.ts#managedOf)), so provenance needs no file in the folder
+  and a hand-edited path is simply unmanaged. Its state
+  ([`installedView`](ref:hub/extensions/registries/installs.ts#installedView)) is folded with the seen and reviews
+  streams: missing, drifted, failed, blocked, reviewing, source-removed, update-blocked, update-reviewed, outdated,
+  moved, withdrawn or current; the first four are asks, the rest only data. `verify` runs on the hourly tick. `sweep`
+  removes installed folders no path names, no act waits on and no live worker started before they stopped being named,
+  and the review copies no reviewer on duty reads. Uninstall goes through the core's config check, so a theme, layout or
+  floor setting that still names the extension refuses it with the key, and the extension never strips the user's
+  intent for them.
+
 **Alternatives considered.** A `registry.json` beside the manifests: it repeats what the tree says and drifts, and one
 naming other authors' repos extends trust the user never gave. Sparse checkout or `git archive` to write a folder:
 both run the user's checkout machinery or a repo's attributes (`export-subst`, filters). Trusting git's tree id
@@ -146,6 +185,13 @@ message someone succeed. A verdict from a resume of the reviewer, as the spec fi
 even when the profile can't be given. One whole file per read: Claude Code and opencode show a long output cut, and the
 reviewer would pass code it never saw.
 
+Sweeping by the cards' launch argv: the board doesn't carry it, and when a folder stopped being named is already a
+fact, so a folder is kept while any live worker started before then. A sidecar file of provenance in the installed
+folder: it would change the content id, and the `i` fact already says it. Install acts in one verb with flags: each act
+checks a different shape (an id free, the folder seen, an earlier folder), so each is its own verb over one shared
+core.
+
 **Impact.** The tower can say what a registry offers, hand a reviewer an exact, read-only copy that the reviewer can
-only read, and record who judged which content, on which runtime. Installing into `installations/` builds on the verdicts without
-changing them.
+only read, record who judged which content on which runtime, and put exactly that content in place, in a new folder
+per act that the tower reads at its new path. `node_modules` after `npm ci` is outside the content id, and `verify`
+doesn't hash it.

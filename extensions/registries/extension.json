@@ -1,8 +1,8 @@
 {
   "id": "registries",
-  "version": "1.1",
+  "version": "1.2",
   "title": "Registries",
-  "description": "Git repos you trust as sources of extensions: what each offers, by version tag, a review copy of an entry checked against its content id, and a reviewer's verdict on it.",
+  "description": "Git repos you trust as sources of extensions: what each offers, by version tag, a reviewer's verdict on an entry, and installing it, updating, repairing, rolling back and uninstalling it on a verdict.",
   "requires": {
     "tower": "2.141"
   },
@@ -469,6 +469,249 @@
           }
         }
       }
+    },
+    "installs": {
+      "scope": "system",
+      "description": "What registries put in place: each act that wrote an extension's path, each waiting on npm ci or ended without writing it, each uninstall, and what verify found of each installed folder.",
+      "facts": {
+        "p": {
+          "description": "An act whose folder waits on `npm ci`, run as a job. `was`: the path it replaces, null for a new id.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "act",
+              "folder",
+              "url",
+              "ref",
+              "commit",
+              "dir",
+              "content",
+              "verdict",
+              "job",
+              "was"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "An extension, by its id.",
+                "minLength": 1
+              },
+              "act": {
+                "enum": [
+                  "install",
+                  "update",
+                  "repair",
+                  "rollback"
+                ]
+              },
+              "folder": {
+                "type": "string",
+                "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+                "minLength": 1
+              },
+              "url": {
+                "type": "string"
+              },
+              "ref": {
+                "type": "string"
+              },
+              "commit": {
+                "type": "string",
+                "description": "A commit, by its full id.",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "dir": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string",
+                "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+                "pattern": "^git-tree:[0-9a-f]{40}$"
+              },
+              "verdict": {
+                "type": "string",
+                "description": "A review, by its id.",
+                "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+              },
+              "job": {
+                "type": "string"
+              },
+              "was": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "i": {
+          "description": "An act wrote the extension's path: the folder it named, where its content came from, and the verdict it rests on.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "act",
+              "folder",
+              "url",
+              "ref",
+              "commit",
+              "dir",
+              "content",
+              "verdict"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "An extension, by its id.",
+                "minLength": 1
+              },
+              "act": {
+                "enum": [
+                  "install",
+                  "update",
+                  "repair",
+                  "rollback"
+                ]
+              },
+              "folder": {
+                "type": "string",
+                "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+                "minLength": 1
+              },
+              "url": {
+                "type": "string"
+              },
+              "ref": {
+                "type": "string"
+              },
+              "commit": {
+                "type": "string",
+                "description": "A commit, by its full id.",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "dir": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string",
+                "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+                "pattern": "^git-tree:[0-9a-f]{40}$"
+              },
+              "verdict": {
+                "type": "string",
+                "description": "A review, by its id.",
+                "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+              },
+              "job": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "x": {
+          "description": "An act ended without writing the path: its npm ci failed, the folder changed, or the config changed meanwhile. `code` the core's error code.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "act",
+              "folder",
+              "code",
+              "message"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "An extension, by its id.",
+                "minLength": 1
+              },
+              "act": {
+                "enum": [
+                  "install",
+                  "update",
+                  "repair",
+                  "rollback"
+                ]
+              },
+              "folder": {
+                "type": "string",
+                "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+                "minLength": 1
+              },
+              "job": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "u": {
+          "description": "An extension uninstalled: its config entry removed while it named `folder`.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "folder"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "An extension, by its id.",
+                "minLength": 1
+              },
+              "folder": {
+                "type": "string",
+                "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "d": {
+          "description": "What verify found of an installed folder, at each change: `ok`, `missing`, or the content it holds instead of its own.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "folder",
+              "ok"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "An extension, by its id.",
+                "minLength": 1
+              },
+              "folder": {
+                "type": "string",
+                "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+                "minLength": 1
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "missing": {
+                "const": true
+              },
+              "content": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "folds": {
@@ -479,7 +722,9 @@
           "sources",
           "invalid",
           "notices",
-          "reviewing"
+          "reviewing",
+          "installed",
+          "acts"
         ],
         "properties": {
           "sources": {
@@ -541,9 +786,44 @@
                 "callsign"
               ]
             }
+          },
+          "installed": {
+            "type": "array",
+            "description": "Each extension a registry act put in place whose config path names that folder: where it came from, its state (current, outdated, update-reviewed, update-blocked, blocked, moved, withdrawn, reviewing, drifted, failed, missing, source-removed), the verdict it stands on, what is on offer and every folder put in place for it.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "folder",
+                "url",
+                "ref",
+                "commit",
+                "dir",
+                "content",
+                "state",
+                "history"
+              ]
+            }
+          },
+          "acts": {
+            "type": "array",
+            "description": "Each act waiting on its npm ci (`preparing`), and each id's newest act that ended without writing its path (`ended`, with its code and why).",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "act",
+                "folder",
+                "state",
+                "at"
+              ]
+            }
           }
         }
-      }
+      },
+      "adds": [
+        "asks"
+      ]
     },
     "card": {
       "adds": [
@@ -1062,6 +1342,733 @@
           "review"
         ]
       }
+    },
+    "install": {
+      "scope": "system",
+      "description": "Install an entry as a new extension, on the verdict that stands for its content (by its review id): a new folder in the installations, npm ci as a job when it has dependencies, then its config entry. Refused (`changed`, stale:) when the config changed since it was read, (`refused`, busy:) while another act on the id runs, (`refused`, blocked:) on a block or for the reviewer of the verdict, a resume of it or a worker it hired, (`refused`, preflight:) when the tower would not start it or it declares a folder it lacks, (`invalid`, unsupported:) on a dependency not from the npm registry with an integrity hash; the install.gate hook may refuse it.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "dir",
+          "commit",
+          "verdict"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The source as a git URL: https://, ssh://, user@host:path or file:///<absolute path>. Never one starting with \"-\", a \"<transport>::\" one or one carrying credentials.",
+            "minLength": 1
+          },
+          "dir": {
+            "type": "string",
+            "description": "The entry's folder, or '' for the root.",
+            "pattern": "^[^/]*$"
+          },
+          "commit": {
+            "type": "string",
+            "description": "A commit, by its full id.",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "verdict": {
+            "type": "string",
+            "description": "A review, by its id.",
+            "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "id",
+          "folder",
+          "content",
+          "ref",
+          "commit",
+          "verdict"
+        ],
+        "properties": {
+          "t": {
+            "const": "install"
+          },
+          "id": {
+            "type": "string",
+            "description": "An extension, by its id.",
+            "minLength": 1
+          },
+          "folder": {
+            "type": "string",
+            "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+            "minLength": 1
+          },
+          "content": {
+            "type": "string",
+            "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+            "pattern": "^git-tree:[0-9a-f]{40}$"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string",
+            "description": "A commit, by its full id.",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "verdict": {
+            "type": "string",
+            "description": "A review, by its id.",
+            "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+          },
+          "preparing": {
+            "type": "string",
+            "description": "The job of its npm ci: the path is written once it ends."
+          }
+        }
+      },
+      "words": {
+        "label": "Install",
+        "hint": "put a reviewed entry in place"
+      }
+    },
+    "update": {
+      "scope": "system",
+      "description": "Update an installed extension to another version of its source and folder, on the verdict that covers it (the update's from the content it runs, or the whole folder's). `from` is the folder the caller saw. Refused (`changed`, stale:) when the config changed since it was read, (`refused`, busy:) while another act on the id runs, (`refused`, blocked:) on a block or for the reviewer of the verdict, a resume of it or a worker it hired, (`refused`, preflight:) when the tower would not start it or it declares a folder it lacks, (`invalid`, unsupported:) on a dependency not from the npm registry with an integrity hash; the install.gate hook may refuse it.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "from",
+          "commit",
+          "verdict"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An extension, by its id.",
+            "minLength": 1
+          },
+          "from": {
+            "type": "string",
+            "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+            "minLength": 1
+          },
+          "commit": {
+            "type": "string",
+            "description": "A commit, by its full id.",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "verdict": {
+            "type": "string",
+            "description": "A review, by its id.",
+            "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "id",
+          "folder",
+          "content",
+          "ref",
+          "commit",
+          "verdict"
+        ],
+        "properties": {
+          "t": {
+            "const": "update"
+          },
+          "id": {
+            "type": "string",
+            "description": "An extension, by its id.",
+            "minLength": 1
+          },
+          "folder": {
+            "type": "string",
+            "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+            "minLength": 1
+          },
+          "content": {
+            "type": "string",
+            "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+            "pattern": "^git-tree:[0-9a-f]{40}$"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string",
+            "description": "A commit, by its full id.",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "verdict": {
+            "type": "string",
+            "description": "A review, by its id.",
+            "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+          },
+          "preparing": {
+            "type": "string",
+            "description": "The job of its npm ci: the path is written once it ends."
+          }
+        }
+      },
+      "words": {
+        "label": "Update",
+        "hint": "to the reviewed version"
+      }
+    },
+    "repair": {
+      "scope": "system",
+      "description": "Write the content an installed extension runs again into a new folder, prepare it, and name it: the tower reads it at the new path. Refused (`changed`, stale:) when the config changed since it was read, (`refused`, busy:) while another act on the id runs, (`refused`, blocked:) on a block or for the reviewer of the verdict, a resume of it or a worker it hired, (`refused`, preflight:) when the tower would not start it or it declares a folder it lacks, (`invalid`, unsupported:) on a dependency not from the npm registry with an integrity hash; the install.gate hook may refuse it.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An extension, by its id.",
+            "minLength": 1
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "id",
+          "folder",
+          "content",
+          "ref",
+          "commit",
+          "verdict"
+        ],
+        "properties": {
+          "t": {
+            "const": "repair"
+          },
+          "id": {
+            "type": "string",
+            "description": "An extension, by its id.",
+            "minLength": 1
+          },
+          "folder": {
+            "type": "string",
+            "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+            "minLength": 1
+          },
+          "content": {
+            "type": "string",
+            "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+            "pattern": "^git-tree:[0-9a-f]{40}$"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string",
+            "description": "A commit, by its full id.",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "verdict": {
+            "type": "string",
+            "description": "A review, by its id.",
+            "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+          },
+          "preparing": {
+            "type": "string",
+            "description": "The job of its npm ci: the path is written once it ends."
+          }
+        }
+      },
+      "words": {
+        "label": "Repair",
+        "hint": "write the reviewed content again"
+      },
+      "cli": {
+        "positional": [
+          "id"
+        ]
+      }
+    },
+    "rollback": {
+      "scope": "system",
+      "description": "Name again a folder an earlier act put in place for the id, when it still holds its content; else write that content again from its commit. Its verdict must still stand. Refused (`changed`, stale:) when the config changed since it was read, (`refused`, busy:) while another act on the id runs, (`refused`, blocked:) on a block or for the reviewer of the verdict, a resume of it or a worker it hired, (`refused`, preflight:) when the tower would not start it or it declares a folder it lacks, (`invalid`, unsupported:) on a dependency not from the npm registry with an integrity hash; the install.gate hook may refuse it.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "to"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An extension, by its id.",
+            "minLength": 1
+          },
+          "to": {
+            "type": "string",
+            "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+            "minLength": 1
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "id",
+          "folder",
+          "content",
+          "ref",
+          "commit",
+          "verdict"
+        ],
+        "properties": {
+          "t": {
+            "const": "rollback"
+          },
+          "id": {
+            "type": "string",
+            "description": "An extension, by its id.",
+            "minLength": 1
+          },
+          "folder": {
+            "type": "string",
+            "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+            "minLength": 1
+          },
+          "content": {
+            "type": "string",
+            "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+            "pattern": "^git-tree:[0-9a-f]{40}$"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string",
+            "description": "A commit, by its full id.",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "verdict": {
+            "type": "string",
+            "description": "A review, by its id.",
+            "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+          },
+          "preparing": {
+            "type": "string",
+            "description": "The job of its npm ci: the path is written once it ends."
+          }
+        }
+      },
+      "words": {
+        "label": "Roll back",
+        "hint": "to an earlier installed version"
+      }
+    },
+    "uninstall": {
+      "scope": "system",
+      "description": "Remove the extension's config entry, settings and guidance included, while it still names `from`. Refused (`config`) while other keys of the config still name it, each listed: remove them, or turn it off instead. Its folders stay until swept; `running` names the live workers started while it was installed, which may still run its skills and plugins.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "from"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An extension, by its id.",
+            "minLength": 1
+          },
+          "from": {
+            "type": "string",
+            "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+            "minLength": 1
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "id",
+          "folder",
+          "running"
+        ],
+        "properties": {
+          "t": {
+            "const": "uninstalled"
+          },
+          "id": {
+            "type": "string",
+            "description": "An extension, by its id.",
+            "minLength": 1
+          },
+          "folder": {
+            "type": "string",
+            "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+            "minLength": 1
+          },
+          "running": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "words": {
+        "label": "Uninstall",
+        "hint": "remove its config entry",
+        "destructive": true
+      }
+    },
+    "verify": {
+      "scope": "system",
+      "description": "Recompute each installed folder's content id (node_modules aside) and record each change: changed, missing, or whole again. Also run at each hourly tick.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "checked",
+          "drifted"
+        ],
+        "properties": {
+          "t": {
+            "const": "verified"
+          },
+          "checked": {
+            "type": "integer"
+          },
+          "drifted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "words": {
+        "label": "Verify",
+        "hint": "check each installed folder against its content id"
+      }
+    },
+    "sweep": {
+      "scope": "system",
+      "description": "Remove the installed folders no config path names, no act waits on and no live worker started while it was installed, and the review copies no reviewer on duty reads.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "removed",
+          "kept",
+          "copies"
+        ],
+        "properties": {
+          "t": {
+            "const": "swept"
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kept": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "folder",
+                "why"
+              ],
+              "properties": {
+                "folder": {
+                  "type": "string"
+                },
+                "why": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "copies": {
+            "type": "integer"
+          }
+        }
+      },
+      "words": {
+        "label": "Sweep",
+        "hint": "remove folders nothing names",
+        "destructive": true
+      }
+    },
+    "prepared": {
+      "scope": "system",
+      "description": "Read an act's ended npm ci job, which the board trigger hands it: write the path while the config still holds what the act read, or record why not.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "job"
+        ],
+        "properties": {
+          "job": {
+            "type": "string"
+          }
+        }
+      },
+      "reply": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "t",
+              "id",
+              "folder",
+              "content",
+              "ref",
+              "commit",
+              "verdict"
+            ],
+            "properties": {
+              "t": {
+                "const": "install"
+              },
+              "id": {
+                "type": "string",
+                "description": "An extension, by its id.",
+                "minLength": 1
+              },
+              "folder": {
+                "type": "string",
+                "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+                "minLength": 1
+              },
+              "content": {
+                "type": "string",
+                "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+                "pattern": "^git-tree:[0-9a-f]{40}$"
+              },
+              "ref": {
+                "type": "string"
+              },
+              "commit": {
+                "type": "string",
+                "description": "A commit, by its full id.",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "verdict": {
+                "type": "string",
+                "description": "A review, by its id.",
+                "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+              },
+              "preparing": {
+                "type": "string",
+                "description": "The job of its npm ci: the path is written once it ends."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "t",
+              "id",
+              "folder",
+              "content",
+              "ref",
+              "commit",
+              "verdict"
+            ],
+            "properties": {
+              "t": {
+                "const": "update"
+              },
+              "id": {
+                "type": "string",
+                "description": "An extension, by its id.",
+                "minLength": 1
+              },
+              "folder": {
+                "type": "string",
+                "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+                "minLength": 1
+              },
+              "content": {
+                "type": "string",
+                "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+                "pattern": "^git-tree:[0-9a-f]{40}$"
+              },
+              "ref": {
+                "type": "string"
+              },
+              "commit": {
+                "type": "string",
+                "description": "A commit, by its full id.",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "verdict": {
+                "type": "string",
+                "description": "A review, by its id.",
+                "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+              },
+              "preparing": {
+                "type": "string",
+                "description": "The job of its npm ci: the path is written once it ends."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "t",
+              "id",
+              "folder",
+              "content",
+              "ref",
+              "commit",
+              "verdict"
+            ],
+            "properties": {
+              "t": {
+                "const": "repair"
+              },
+              "id": {
+                "type": "string",
+                "description": "An extension, by its id.",
+                "minLength": 1
+              },
+              "folder": {
+                "type": "string",
+                "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+                "minLength": 1
+              },
+              "content": {
+                "type": "string",
+                "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+                "pattern": "^git-tree:[0-9a-f]{40}$"
+              },
+              "ref": {
+                "type": "string"
+              },
+              "commit": {
+                "type": "string",
+                "description": "A commit, by its full id.",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "verdict": {
+                "type": "string",
+                "description": "A review, by its id.",
+                "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+              },
+              "preparing": {
+                "type": "string",
+                "description": "The job of its npm ci: the path is written once it ends."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "t",
+              "id",
+              "folder",
+              "content",
+              "ref",
+              "commit",
+              "verdict"
+            ],
+            "properties": {
+              "t": {
+                "const": "rollback"
+              },
+              "id": {
+                "type": "string",
+                "description": "An extension, by its id.",
+                "minLength": 1
+              },
+              "folder": {
+                "type": "string",
+                "description": "An installed folder, as the config's `extensions.<id>.path` names it.",
+                "minLength": 1
+              },
+              "content": {
+                "type": "string",
+                "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+                "pattern": "^git-tree:[0-9a-f]{40}$"
+              },
+              "ref": {
+                "type": "string"
+              },
+              "commit": {
+                "type": "string",
+                "description": "A commit, by its full id.",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "verdict": {
+                "type": "string",
+                "description": "A review, by its id.",
+                "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+              },
+              "preparing": {
+                "type": "string",
+                "description": "The job of its npm ci: the path is written once it ends."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "t",
+              "job"
+            ],
+            "properties": {
+              "t": {
+                "const": "read"
+              },
+              "job": {
+                "type": "string"
+              }
+            },
+            "description": "The job was read already since the extension started."
+          }
+        ]
+      }
     }
   },
   "reads": {
@@ -1427,5 +2434,116 @@
       }
     }
   },
-  "skills": "skills"
+  "skills": "skills",
+  "hooks": {
+    "install.gate": {
+      "description": "Raised before an install, update, repair or rollback writes its folder: your own policy point (only these owners, no server code, a scanner). Every answerer must answer {ok: true}; nobody answers it by default. `path` is a review copy of the content, for a scanner to read.",
+      "payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "act",
+          "id",
+          "url",
+          "ref",
+          "commit",
+          "dir",
+          "content",
+          "path",
+          "manifest",
+          "widening",
+          "verdict"
+        ],
+        "properties": {
+          "act": {
+            "enum": [
+              "install",
+              "update",
+              "repair",
+              "rollback"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "An extension, by its id.",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string",
+            "description": "A commit, by its full id.",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "dir": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string",
+            "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+            "pattern": "^git-tree:[0-9a-f]{40}$"
+          },
+          "path": {
+            "type": "string"
+          },
+          "manifest": {
+            "type": "object"
+          },
+          "widening": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The manifest keys added, removed or changed since the folder it replaces."
+          },
+          "verdict": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "review",
+              "verdict"
+            ],
+            "properties": {
+              "review": {
+                "type": "string",
+                "description": "A review, by its id.",
+                "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+              },
+              "verdict": {
+                "enum": [
+                  "pass",
+                  "concerns",
+                  "block"
+                ]
+              },
+              "base": {
+                "type": "string",
+                "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+                "pattern": "^git-tree:[0-9a-f]{40}$"
+              }
+            }
+          }
+        }
+      },
+      "answer": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "failure": "refuses"
+    }
+  }
 }
