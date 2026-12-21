@@ -62,11 +62,13 @@ A renderer relays a page it frames with [`tower.relay`](ref:hub/src/tower/tower.
 framed page's requests go to the routes they name, its watches through the framing page's own `tower.watch`, and
 the board, board errors and the viewer's appearance follow as they change. The relay is paired per load: the frame's URL carries a fresh `?tower=<token>`, `tower.js` sends it
 with every message, and nothing reaches the page before its `hello`. A document the frame navigates to never has
-the token. Each load of the frame pauses the relay, which asks the frame with no token to `prove` itself; the page
-answers `here` with its token and the relay goes on, sending what it held. WebKit fires `load` on a same-document hash
-change too, so a framed renderer moving its own hash stays paired there. A document that gives no tokened word within
-a second has its watches closed and stays paused until a page says hello, so a page followed by a link neither reads
-the board nor drives the routes. Streams are multiplexed on one SSE connection per client
+the token. Each load of the frame pauses the relay, which asks the frame with no token to `prove` itself with a nonce
+new to that load; the page echoes it in `here` with its token and the relay goes on, sending what it held. Only that
+echo proves the page: in WebKit what a page posts from `pagehide` arrives after the next document's `load`, and the
+document left can't echo a nonce sent after it went. WebKit fires `load` on a same-document hash change too, so a
+framed renderer moving its own hash stays paired there. A frame that doesn't answer within a second has its watches
+closed and the relay ended until a page says hello, so a page followed by a link neither reads the board nor drives
+the routes. Streams are multiplexed on one SSE connection per client
 ([`openMux`](ref:hub/src/tower/http.ts#openMux)): a browser holds at most six connections to a host, and a
 renderer with a live screen per desk would otherwise starve. The tower page itself streams through
 `tower.js`. A declared renderer runs at the tower's origin at `/r/<name>/` ([[renderers-in-config]]), and
