@@ -165,13 +165,14 @@ tower-dialog.image-preview {
   }
   & .text { min-width: 0; overflow-wrap: anywhere; }
   & .text > :first-child { margin-top: 0; } & .text > :last-child { margin-bottom: 0; }
-  & .text button.shot { position: relative; display: block; width: fit-content; max-width: 100%; margin: var(--sp-xs) 0; padding: 0; border: 0; background: none; cursor: zoom-in; }
-  & .text button.shot img { display: block; max-width: min(100%, 420px); max-height: 320px; border: 1px solid var(--line); border-radius: var(--radius-control); }
+  & .text .shots { display: flex; flex-wrap: wrap; gap: var(--sp-xs); margin: var(--sp-xs) 0; }
+  & .text button.shot { flex: none; display: block; width: 224px; max-width: 100%; height: 152px; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  & .text button.shot img { display: block; box-sizing: border-box; width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--line); border-radius: var(--radius-card); }
   & .text button.shot:hover img { border-color: var(--accent); }
   & .text button.shot:focus-visible img { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: -2px; }
-  & .text button.shot + br { display: none; }
+  & .text .shots + br { display: none; }
   & .text a.file { display: inline-flex; align-items: center; gap: var(--sp-xs); }
-  & .item .text button.shot img { max-height: 64px; }
+  & .item .text button.shot { width: 96px; height: 64px; }
   & .reacts { display: flex; flex-wrap: wrap; gap: var(--sp-xs); margin-top: var(--sp-xs); }
   & .react { display: inline-flex; align-items: center; gap: var(--sp-xs); height: 24px; padding: 0 var(--sp-m); border: 0; border-radius: var(--radius-pill);
     background: var(--panel-2); color: var(--muted); font: var(--fs-s)/1 var(--ui); cursor: pointer; }
@@ -341,15 +342,18 @@ const attachmentUrl = (escaped: string) => esc(`/${itemPath(TOWER_WIDE, ATTACHME
 
 /**
  * A message's html with each image and link naming a file of the attachments collection (`dir`) read from the tower:
- * an image drawn inline that opens whole, any other file a named link. A path anywhere else stays as markdown drew it.
+ * consecutive images share a wrapping row of previews that open whole, and any other file is a named link.
  */
 const attachedHtml = (html: string, dir: string | undefined) => {
   if (!dir || !html.includes(esc(dir))) return html
   const at = reEscaped(esc(`${dir}/`))
+  const image = `<img src="${at}([^"/.][^"/]*)"([^>]*)>`
+  const imageRun = new RegExp(`${image}(?:(?:<br>|\\s)*${image})*`, 'g')
   return html
-    .replace(new RegExp(`<img src="${at}([^"/.][^"/]*)"([^>]*)>`, 'g'), (_, id: string, rest: string) => {
-      const url = attachmentUrl(id)
-      return `<button type="button" class="shot" data-image aria-haspopup="dialog"><img src="${url}"${rest}></button>`
+    .replace(imageRun, (run) => {
+      const cards = run.replace(new RegExp(image, 'g'), (_, id: string, rest: string) =>
+        `<button type="button" class="shot" data-image aria-haspopup="dialog"><img src="${attachmentUrl(id)}"${rest}></button>`)
+      return `<span class="shots">${cards.replace(/<\/button>(?:<br>|\s)+(?=<button)/g, '</button>')}</span>`
     })
     .replace(new RegExp(`<a href="${at}([^"/.][^"/]*)"([^>]*)>`, 'g'), (_, id: string, rest: string) => `<a class="file" href="${attachmentUrl(id)}"${rest}>${ICON.doc}`)
 }
