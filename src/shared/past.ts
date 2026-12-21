@@ -77,14 +77,14 @@ export const archivedCard = (reads: ArchiveReads, id: string) =>
     .flatMap((h) => valueOf(h) ?? [])
     .find((c) => c.id === id)
 
-/** The latest life of the worker `key` names (`workerKeyOf`) in the archives held. @since 2.126 */
+/** The latest life of the worker `key` names (`workerKeyOf`) in the archives held. @since 2.128 */
 export const archivedWorker = (reads: ArchiveReads, key: string) =>
   Object.values(reads.held)
     .flatMap((h) => valueOf(h) ?? [])
     .filter((c) => workerKeyOf(c) === key)
     .reduce<Card | undefined>((latest, c) => (latest && latest.startedAt >= c.startedAt ? latest : c), undefined)
 
-/** Whether every floor's archive that holds workers was read, or failed to be, as `board` stands. @since 2.126 */
+/** Whether every floor's archive that holds workers was read, or failed to be, as `board` stands. @since 2.128 */
 export const archivesSettled = (reads: ArchiveReads, board: Board) =>
   board.floors.filter((f) => f.archived).every((f) => {
     const h = reads.held[f.id]
@@ -99,7 +99,7 @@ export type ArchiveSource = { archive(project: string): Promise<Card[]> }
  * worker's hover card and a view of the same page share what was read. Each archive is read again as its floor's
  * `archiveKey` moves, holding its workers until that read lands. Its `draw` and `toast` effects reach whoever
  * subscribed, as `Loop.subscribe` calls them.
- * @since 2.126
+ * @since 2.128
  */
 export type PastReads = {
   state(): ArchiveReads
@@ -119,7 +119,7 @@ const pastBySource = new WeakMap<object, PastReads>()
 /** The object that holds `archive` itself: a client made from another with `Object.create` (a view's) shares its owner's. */
 const ownerOf = (source: ArchiveSource): object => (Object.hasOwn(source, 'archive') ? source : ownerOf(Object.getPrototypeOf(source)))
 
-/** The past reads of `source` (`PastReads`), started on first use, shared by every client made from it. @since 2.126 */
+/** The past reads of `source` (`PastReads`), started on first use, shared by every client made from it. @since 2.128 */
 export const pastReadsOf = (source: ArchiveSource): PastReads => {
   const owner = ownerOf(source)
   const known = pastBySource.get(owner)
