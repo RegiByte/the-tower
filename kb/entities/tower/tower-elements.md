@@ -134,7 +134,8 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   refusals; the gist, which would say the ask again, is left out then, and any other ask is left to where the worker
   is. A key the board holds no worker for (one sent home and gone) is said so, and the form is told of the card it
   followed last with no wait, so it never keeps another worker's ask under that name. A key names its worker through
-  `workerCardOf` of `/lib/board.js`, the one Messages uses too. Its actions, named by `acts` (`open`, `message`), fire `act` for the page, which decides where a worker opens.
+  `workerCardOf` of `/lib/board.js`, the one Messages uses too. It draws only while open and as it opens, so a board moving
+  under a closed card, as on every worker's step, costs the page nothing. Its actions, named by `acts` (`open`, `message`), fire `act` for the page, which decides where a worker opens.
   Hover and keyboard focus open it after the SDK's delay; the SDK opens on focus only when the keyboard moved it
   (its modality, read from the frame's own keydowns), so Safari, whose Tab skips buttons by default, opens it on
   Option+Tab. A touch screen has no hover: the card takes a tap on a name in the capture phase, opening there in place

@@ -1037,11 +1037,11 @@ const TRIGGER_MENU = (shots: (name: string) => Step[]): Step[] => {
 /**
  * `<tower-worker-card>`: keyboard focus on a mention opens HUGIN-02's card after its delay, and on the author takes it
  * over for ODIN-07's, which holds the form answering its permission, and a worker the board no longer holds takes it
- * over with no form; Tab moves into the card and Escape closes it, focus back
- * on the name; Allow sends one `ask/answer` for the call waited on, and the form goes once the board says nothing waits;
- * Open fires `act` and closes the card. In Chrome, the pointer resting on a name opens its card too. Safari's Tab skips
- * buttons unless the viewer asks it not to, so a key is pressed in the scene's frame, which makes its focus the
- * keyboard's, and the step moves it to the name, as Option+Tab would.
+ * over with no form; Tab moves into the card and Escape closes it, focus back on the name; Allow sends one `ask/answer`
+ * for the call waited on, and with the card open again, its form goes once the board says nothing waits; Open fires
+ * `act` and closes the card. In Chrome, the pointer resting on a name opens its card too. Safari's Tab skips buttons
+ * unless the viewer asks it not to, so a key is pressed in the scene's frame, which makes its focus the keyboard's, and
+ * the step moves it to the name, as Option+Tab would.
  */
 const WORKER_CARD = (shots: (name: string) => Step[]): Step[] => {
   const w = (step: string, ...args: unknown[]) => act('worker-card', step, ...args)
@@ -1071,6 +1071,11 @@ const WORKER_CARD = (shots: (name: string) => Step[]): Step[] => {
     w('press', '[data-answer="allow"]'),
     { wait: 100 },
     w('answered'),
+    w('focusName', 'mention'),
+    { wait: 1000 },
+    w('focusName', 'author'),
+    { wait: 1000 },
+    w('opened', 'ODIN-07', 'trigger-focus', true),
     w('moved'),
     w('press', '[data-wc-act="open"]'),
     w('acted', 'open', 'key-odin-07'),

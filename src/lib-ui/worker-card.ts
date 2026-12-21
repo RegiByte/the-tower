@@ -120,6 +120,8 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
   #about?: HTMLElement
   #acts?: HTMLElement
   #form?: AnswerForm
+  /** Whether it is open, as its last `openchange` that went through said. */
+  #open = false
   /**
    * The card the form last followed. A worker shown that the board doesn't hold has no card to follow, so the form is
    * told of this one with no wait, and empties.
@@ -153,8 +155,12 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
     inner.addEventListener('openchange', (e) => {
       const { detail, cancelable } = e as CustomEvent<{ value: boolean; reason: string }>
       if (e.target !== inner || e.defaultPrevented) return
-      if (detail.value) this.#show(inner.api.getPayload())
-      if (!this.dispatchEvent(new CustomEvent('openchange', { detail, cancelable, bubbles: true }))) e.preventDefault()
+      if (!this.dispatchEvent(new CustomEvent('openchange', { detail, cancelable, bubbles: true }))) return e.preventDefault()
+      this.#open = detail.value
+      if (detail.value) {
+        this.#worker = inner.api.getPayload()
+        this.#draw()
+      }
     })
     this.#acts.addEventListener('click', (e) => {
       const act = (e.target as Element).closest<HTMLElement>('[data-wc-act]')?.dataset.wcAct
@@ -171,8 +177,12 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
     const tower = towerOf()
     if (!tower) throw new Error('<tower-worker-card> reads the board from window.tower: load /tower.js first')
     this.#form = answerIn(this.querySelector<HTMLElement>('.wc-ask')!, { tower, terminal: 'its terminal' })
-    this.#offs.push(tower.subscribe((board) => ((this.#board = board), this.#draw())))
-    this.#draw()
+    this.#offs.push(
+      tower.subscribe((board) => {
+        this.#board = board
+        if (this.#open) this.#draw()
+      }),
+    )
   }
 
   disconnectedCallback() {
@@ -181,7 +191,7 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
   }
 
   attributeChangedCallback() {
-    if (this.#inner) this.#draw()
+    if (this.#open) this.#draw()
   }
 
   /**
@@ -240,7 +250,10 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
     return (this.getAttribute('acts') ?? '').split(/\s+/).filter((a): a is WorkerAct => a in ACT_LABEL)
   }
 
-  /** Draws the worker it shows as the board has it, the form following its wait whether the card is open or not. */
+  /**
+   * Draws the worker it shows as the board has it, the form following its wait. Only while it is open, and as it opens:
+   * a board changing under a closed card costs nothing.
+   */
   #draw() {
     const board = this.#board
     const worker = this.#worker
