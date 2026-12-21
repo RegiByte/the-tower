@@ -86,14 +86,13 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .msg:hover { background: color-mix(in oklab, var(--hover) 70%, transparent); }
   & .msg.open { background: var(--hover); }
   & .unread-mark { display: inline-block; align-self: center; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: .45; flex: none; }
-  & .gutter { display: flex; justify-content: flex-end; align-items: center; height: 1.5em; padding-right: 4px; }
-  & .msg-acts { position: absolute; top: 1px; right: calc(var(--sp-xl) + 44px); display: flex; align-items: center; gap: 2px;
+  & .gutter { display: flex; justify-content: flex-end; align-items: center; height: 1.5em; padding-right: var(--sp-xs); }
+  & .msg-acts { position: absolute; top: var(--sp-2xs); right: var(--sp-xl); display: flex; align-items: center; gap: var(--sp-2xs);
     padding: 1px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel);
     opacity: 0; pointer-events: none; z-index: 1; }
-  & .msg.cont .msg-acts { top: -14px; }
+  & .msg.cont .msg-acts { top: calc(-1 * var(--sp-l)); }
   & .msg-acts .act { min-height: 22px; padding: 0 var(--sp-s); font-size: var(--fs-s); }
-  & .msg:is(:hover, :focus-within) .msg-acts { opacity: 1; pointer-events: auto; }
-  @media (hover: none) { & .msg-acts { opacity: 1; pointer-events: auto; } }
+  & .msg:is(:hover, :focus-within, .open) .msg-acts { opacity: 1; pointer-events: auto; }
   & .av { position: relative; width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--panel-2); color: var(--muted);
     display: grid; place-items: center; border: 0; padding: 0; cursor: pointer; }
   & .av .icon { width: 18px; height: 18px; }
@@ -107,7 +106,7 @@ const STYLE = `:where([data-view="${ID}"]) {
   & button.mention { cursor: pointer; }
   & button.mention:hover { text-decoration: underline; }
   & .when { color: var(--faint); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
-  & .num { margin-left: auto; color: var(--faint); font: var(--fs-xs)/1 var(--mono); opacity: 0; }
+  & .num { color: var(--faint); font: var(--fs-xs)/1 var(--mono); opacity: 0; }
   & .msg:hover .num, & .msg.open .num { opacity: 1; }
   & .text { min-width: 0; overflow-wrap: anywhere; }
   & .text > :first-child { margin-top: 0; } & .text > :last-child { margin-bottom: 0; }
@@ -324,29 +323,31 @@ const named = (names: Record<string, string>, home: string) => names[home] ?? ho
 type Tower = ViewCtx['tower']
 
 /** Reads everything the place draws, at once. */
-const readPlace = async (tower: Tower, place: Place): Promise<Read> => {
-  const q = (s: string) => encodeURIComponent(s)
-  const [pending, follows] = await Promise.all([tower.get('messaging/pending?worker=@user' as 'messaging/pending'), tower.get('messaging/follows?worker=@user' as 'messaging/follows')])
-  const waitingOn = new Map(pending.messages.map((m) => [m.n, m.reasons]))
-  const opened = place.open === undefined ? undefined : await tower.get(`messaging/thread/${place.open}?limit=${PAGE}` as 'messaging/thread/<m>')
-  const open = opened && { ...threadsOf(opened.messages)[0], where: named(opened.names, opened.home) }
-  const base = { follows: new Set(follows.follows.map((f) => f.on)), pending: waitingOn, ...(open && { open }) }
-  if (place.home === WAITING) {
-    const waiting = pending.messages.map((m) => ({ m, reasons: m.reasons, where: m.home === `inbox:${USER}` ? 'Direct message' : named(pending.names, m.home) }))
-    return { ...base, title: 'Waiting on you', about: 'What reached you and still waits: a reply clears it, and so does Clear.', rows: [], latest: 0, waiting }
+const readPlace = async (tower: Tower, place: Place): Promise<Shown> => {
+  try {
+    const q = (s: string) => encodeURIComponent(s)
+    const [pending, follows] = await Promise.all([tower.get('messaging/pending?worker=@user' as 'messaging/pending'), tower.get('messaging/follows?worker=@user' as 'messaging/follows')])
+    const waitingOn = new Map(pending.messages.map((m) => [m.n, m.reasons]))
+    const opened = place.open === undefined ? undefined : await tower.get(`messaging/thread/${place.open}?limit=${PAGE}` as 'messaging/thread/<m>')
+    const open = opened && { ...threadsOf(opened.messages)[0], where: named(opened.names, opened.home) }
+    const base = { follows: new Set(follows.follows.map((f) => f.on)), pending: waitingOn, ...(open && { open }) }
+    if (place.home === WAITING) {
+      const waiting = pending.messages.map((m) => ({ m, reasons: m.reasons, where: m.home === `inbox:${USER}` ? 'Direct message' : named(pending.names, m.home) }))
+      return { t: 'read', read: { ...base, title: 'Waiting on you', about: 'What reached you and still waits: a reply clears it, and so does Clear.', rows: [], latest: 0, waiting } }
+    }
+    const history = await tower.get(`messaging/history?home=${q(place.home)}&limit=${PAGE}` as 'messaging/history').catch((err: Error & { code?: string }) => {
+      if (err.code === 'not_found' && (place.home.startsWith('channel:') || place.home.startsWith('#'))) return undefined
+      throw err
+    })
+    if (!history) return { t: 'failed', message: `No channel ${place.home}: pick one in Messages' column or start one.` }
+    const rows = rowsOf(threadsOf(history.messages))
+    const latest = latestOf(history.messages)
+    if (isDirect(place.home)) return { t: 'read', read: { ...base, title: history.with?.name ?? place.home.slice(1), with: history.with, rows, latest, waiting: [] } }
+    const channel = place.home.startsWith('channel:') ? (await tower.get('messaging/channels')).channels.find((c) => c.home === place.home) : undefined
+    return { t: 'read', read: { ...base, title: channel ? `#${channel.name}` : named(history.names, place.home), about: channel?.about ?? '', rows, latest, waiting: [] } }
+  } catch (err) {
+    return { t: 'failed', message: `Messages couldn't be read: ${(err as Error).message}` }
   }
-  const history = await tower.get(`messaging/history?home=${q(place.home)}&limit=${PAGE}` as 'messaging/history').catch((err: Error & { code?: string }) => {
-    if (err.code === 'not_found' && place.home.startsWith('channel:'))
-      throw Object.assign(new Error(`This channel doesn't exist (${place.home}). Pick one from the sidebar or start a new one.`), { plain: true })
-    if (err.code === 'not_found' && place.home.startsWith('#'))
-      throw Object.assign(new Error(`Channel ${place.home} doesn't exist. Pick one from the sidebar or start a new one.`), { plain: true })
-    throw err
-  })
-  const rows = rowsOf(threadsOf(history.messages))
-  const latest = latestOf(history.messages)
-  if (isDirect(place.home)) return { ...base, title: history.with?.name ?? place.home.slice(1), with: history.with, rows, latest, waiting: [] }
-  const channel = place.home.startsWith('channel:') ? (await tower.get('messaging/channels')).channels.find((c) => c.home === place.home) : undefined
-  return { ...base, title: channel ? `#${channel.name}` : named(history.names, place.home), about: channel?.about ?? '', rows, latest, waiting: [] }
 }
 
 /** How long a burst of facts rests before the place is read again. */
@@ -405,7 +406,7 @@ export const mount: Mount = async (host, ctx) => {
   const reread = (): Promise<void> => {
     if (reading) return ((again = true), reading)
     reading = readPlace(tower, place)
-      .then((read) => void (shown = { t: 'read', read }), (err: Error & { plain?: boolean }) => void (shown = { t: 'failed', message: err.plain ? err.message : `Messages couldn't be read: ${err.message}` }))
+      .then((next) => void (shown = next))
       .then(() => {
         reading = undefined
         draw()
