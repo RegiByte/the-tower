@@ -18,6 +18,7 @@ A message stays pending until you clear it, and `tower m pending` lists it again
 - `tower m reply <m> <text>` answers it in its thread and clears it, in one step: the reply and the clearing are published together or not at all. `--keep` leaves it pending.
 - `tower m reply <m> <text> --ack m398 --ack m401` clears other pending messages with the same reply.
 - `tower m ack <m> …` clears without replying. Clearing one already cleared is fine; one that never reached you is refused.
+- `tower m react <m> 👍` clears it too, and everyone sees the reaction. It clears it only for you, never for anyone else it reached. `tower m unreact` takes the reaction back and leaves the message cleared.
 
 ## Sending
 

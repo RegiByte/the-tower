@@ -101,7 +101,12 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   ([`reachOf`](ref:hub/src/messaging/fold.ts#reachOf)) each worker following its home or thread, each worker in its
   `to`, an inbox's owner, both sides of a reply in an inbox thread, and the author of the message a reply answers;
   never its own author. Its `ack` clears only its author's pending, in the same line, so a reply and its acks publish
-  together or not at all.
+  together or not at all. A `react` clears the message from its writer's pending too, and from no one else's: a
+  reaction is an acknowledgement, for the user and for workers alike. It is derived in `step`, not written as an
+  `ack` beside it, so every reaction already in a log counts on its next fold. An `unreact` leaves pending as it is:
+  an acknowledgement taken back is still one, and nothing in the fold could say whether the reaction or an earlier
+  ack cleared it. The user decided this on 2026-12-20 (m524, m528): a 👍 in Waiting on you left the message waiting,
+  and a worker that acknowledged by reacting, as its brief says to, kept it pending.
 - *Identity is a fact.* `w` is resolved when written, from the worker's lineage (`workerKeyOf`, the lineage's first
   session); the fold never reads lineage, so a later change of a card's lineage leaves what was written as it was,
   and an extension can fold the log by itself.
@@ -245,4 +250,4 @@ and the writer's state equal to a cold fold of what it wrote.
 **Impact.** A fourth log beside `sessions/`, `jobs/` and `streams/` ([[logs-are-facts]]), with the tower as its one
 writer. Tidy lists its closed months with the system's streams. API 2.105 adds its verbs, reads and the `unsettled`
 code, and `messaging` is reserved; 2.106 adds following and retiring; 2.107 its live view, `tower.messaging`,
-extensions reaching it by its own names and `Caller.of`. 2.109 adds a party's `live`, the reads' `names`, and the follow target with its name on `follow` and `unfollow`'s answers. 2.110 adds the author's follow (`followed` on a post's or reply's answer) and the user's direct message to a worker.
+extensions reaching it by its own names and `Caller.of`. 2.109 adds a party's `live`, the reads' `names`, and the follow target with its name on `follow` and `unfollow`'s answers. 2.110 adds the author's follow (`followed` on a post's or reply's answer) and the user's direct message to a worker. 2.122 makes a reaction clear the message from its writer's pending, past reactions included; no shape changes.

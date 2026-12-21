@@ -56,6 +56,21 @@ test('M078: follows reach while they hold, an address reaches without one, a rep
   assert.deepEqual([thread(state, 2, { after: 0, limit: 50 }), pending(state, successor)], [[2, 5, 7, 9, 10, 11], []])
 })
 
+test('a reaction already in the log clears the message for whoever reacted, only for them, and taking it back clears nothing again', () => {
+  const at = (n: number) => `2026-12-21T12:0${n - 12}:00.000Z`
+  const facts: Fact[] = [
+    ...fixtureFacts('m078.jsonl'),
+    { n: 12, at: at(12), t: 'post', by: S, w: S, home: 'channel:1', text: 'Rerun passed.', to: [M, 'user'] },
+    { n: 13, at: at(13), t: 'react', by: 'user', w: 'user', m: 12, emoji: '👍' },
+    { n: 14, at: at(14), t: 'react', by: M, w: M, m: 10, emoji: '👀' },
+    { n: 15, at: at(15), t: 'unreact', by: M, w: M, m: 10, emoji: '👀' },
+  ]
+  const at13 = fold(asLines(facts.slice(0, 13)))
+  assert.deepEqual([pending(at13, 'user'), pending(at13, M).map(({ m }) => m)], [[], [10, 12]])
+  assert.deepEqual(pendingOf(facts.slice(0, 14), M).map(({ m }) => m), [12])
+  assert.deepEqual([pendingOf(facts, M).map(({ m }) => m), pendingOf(facts, S).map(({ m }) => m)], [[12], [11]])
+})
+
 test('the writer refuses what the log can’t take, and takes an ack of what reached the author already cleared', () => {
   const state = fold(asLines(fixtureFacts('m078.jsonl')))
   const stamp = { n: 12, at: '2026-12-21T12:00:00.000Z' }
