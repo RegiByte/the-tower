@@ -199,7 +199,7 @@ export type ExtensionView = {
   guidance?: Guided
   /**
    * Its folder changed on disk since the tower read it: what runs is still what was read, and `extension/restart`
-   * (`tower extensions restart <id>`) reads the folder as it is now. Information, not a problem. @since 2.135
+   * (`tower extensions restart <id>`) reads the folder as it is now. Information, not a problem. @since 2.138
    */
   changedOnDisk?: true
 }
