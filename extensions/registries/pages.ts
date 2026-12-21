@@ -1,8 +1,9 @@
 /**
  * Text a reviewer reads, in parts small enough that every runtime shows each one whole: Claude Code keeps about 30,000
  * characters of a command's output inline and opencode about 50 KB, and either shows a longer one cut. Each part names
- * itself and how many there are, and every line keeps its number. Bytes no text holds (control characters, invalid
- * UTF-8) are written as escapes, so nothing in a file is hidden from the reader by its encoding. Pure.
+ * itself and how many there are, and every line keeps its number. Characters a reader can't see (control characters,
+ * invalid UTF-8, bidi controls, zero-width characters, the BOM and Unicode tags) are written as escapes, so nothing in a
+ * file is hidden from the reader by its encoding. Pure.
  */
 
 /** The most lines, and characters, of one part. */
@@ -12,11 +13,17 @@ export const PART_CHARS = 12_000
 /** The longest piece of one line: a longer line continues on the next, marked. */
 const PIECE = 2_000
 
-/** A file's bytes as text: tab and newline kept, every other control character and invalid byte escaped. */
-export const textOf = (bytes: Buffer): string => {
-  const decoded = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
-  return decoded.replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029\ufffd]/g, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`)
-}
+/**
+ * What a reader can't see: control characters but tab and newline, line and paragraph separators, the replacement
+ * character an invalid byte decodes to, zero-width characters and marks (U+200B-200F, U+2060-2064), bidi embeddings,
+ * overrides and isolates (U+202A-202E, U+2066-2069), the BOM, and the Unicode tags (U+E0000-E007F), which spell ASCII
+ * invisibly.
+ */
+const UNSEEN = /[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufffd\u{e0000}-\u{e007f}]/gu
+
+/** A file's bytes as text, every character a reader can't see written as an escape. */
+export const textOf = (bytes: Buffer): string =>
+  new TextDecoder('utf-8', { fatal: false, ignoreBOM: true }).decode(bytes).replace(UNSEEN, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`)
 
 /** Numbered lines, a long one in pieces of at most `PIECE` characters, each after the first marked as continuing. */
 const numbered = (text: string): string[] =>
