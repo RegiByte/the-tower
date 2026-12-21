@@ -211,8 +211,11 @@ body:has(.crew-group.dragged) .tower-tip { visibility: hidden; }
 @keyframes satellite-leaves { 0% { opacity: 1; max-height: 2em; } 75% { opacity: .35; max-height: 2em; } 100% { opacity: 0; max-height: 0; } }
 @media (prefers-reduced-motion: reduce) { .sub.ended { animation-timing-function: steps(1, end); } }
 .sess .act { margin-top: var(--sp-s); display: flex; gap: var(--sp-s); }
-.sess .act.resumes { display: none; }
-.sess:not(.sel):is(:hover, :focus-within) .act.resumes { display: flex; position: absolute; inset: auto var(--sp-l) var(--sp-m); margin: 0; background: inherit; }
+/* A stopped worker's resume sits in its card's head, shown while the pointer or the focus is on the card and always on a
+   screen with no hover; the selected card's is the bar's. */
+.sess .top .resume { display: none; flex: none; }
+.sess:not(.sel):is(:hover, :focus-within) .top .resume { display: inline-grid; }
+@media (hover: none) { .sess:not(.sel) .top .resume { display: inline-grid; } }
 /* A crew hangs from its head's lamp, 9px wide at the card's padding; each elbow turns in at a row's middle: a card's
    name row, a control's height. A crew within a crew hangs just inside its head's edge, so each level costs the
    sidebar little width; an elbow is no narrower than its rounding. The indent is rounded, so every line of the tree

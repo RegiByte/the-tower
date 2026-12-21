@@ -182,7 +182,9 @@ head has no ⋯ of its own beside the subject menu: its region's ⋯ is the subj
 `renderer.json` labels can be kept on screen or in the menu only ([[region-overflow]]): the extensions' buttons on a
 floor's sign, a floor, a worker's row and head and beside a showing's tabs, a floor's trays, and the groups of the page's
 own buttons declared as regions holding nothing (`floor.dirs`, `floor.shelf`, `card.row-verbs`, `card.head-verbs`, the
-last tucking the head's `data-tuck` controls whole). The viewer chooses in the settings dialog's "Buttons on screen" (its Layout tab, [[viewer-prefs]]) and
+last tucking the head's `data-tuck` controls whole). `card.row-verbs` is a stopped worker's resume, an icon in its row's
+head beside the ⋯, so it never covers the row's badges: shown while the pointer or the focus is on the row, always on a
+screen with no hover, and left to the bar on the selected card; its let go is in the ⋯. The viewer chooses in the settings dialog's "Buttons on screen" (its Layout tab, [[viewer-prefs]]) and
 in a "Show on screen" group at the end of a Pin to… submenu, the menu's written by
 [`screenIn`](ref:hub/renderers/page/page.js#screenIn) to their layer of the layout, both through
 [`withOnScreen`](ref:hub/src/shared/layout-choices.ts#withOnScreen). A floor's asks and every region's badges always stay, and a floor set to Menu lists the views its section opens in its ⋯. A ⋯-opened menu is anchored to its button, which the SDK

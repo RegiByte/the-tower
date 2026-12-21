@@ -1,5 +1,4 @@
-import { can } from '/lib/board.js'
-import { heededWaits, HOST_MEANS, LET_GO_MEANS, UNRESUMABLE_NAME, UNRESUMABLE_TITLE, whyNot } from '/lib/cards.js'
+import { heededWaits, HOST_MEANS, UNRESUMABLE_NAME, UNRESUMABLE_TITLE, whyNot } from '/lib/cards.js'
 import { esc } from '/lib/words.js'
 import { keyedText } from './kit.js'
 
@@ -41,9 +40,6 @@ export function boardKit(deps) {
   /** Top floor first, like an elevator panel. */
   const floorsTopDown = () => [...board().floors].reverse()
 
-  /** Let a stranded worker go, asked first. @param {Card} c @param {string} label */
-  const letGoHtml = (c, label) => !can(c, 'let-go') ? '' : heldWhy('let-go') ? heldHtml('let-go', label, label) : `<button data-let-go="${c.id}" data-tip="${esc(`let ${callsign(c.id)} go: ${LET_GO_MEANS}`)}">${label}</button>`
-
   /** Why a past worker can't be resumed, quietly: it is history, not an alarm. @param {Unresumable} why */
   const unresumableHtml = (why) => `<span class="unresumable" data-tip="${esc(UNRESUMABLE_TITLE[why])}">${UNRESUMABLE_NAME[why]}</span>`
 
@@ -60,5 +56,5 @@ export function boardKit(deps) {
   /** @param {string} project */
   const floorOf = (project) => board().floors.find((f) => f.id === project)
 
-  return { callsign, cards, paint, waitsOnYou, floorsTopDown, letGoHtml, unresumableHtml, heldWhy, heldHtml, withKeys, floorOf }
+  return { callsign, cards, paint, waitsOnYou, floorsTopDown, unresumableHtml, heldWhy, heldHtml, withKeys, floorOf }
 }
