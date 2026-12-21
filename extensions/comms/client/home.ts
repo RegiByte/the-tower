@@ -4,6 +4,7 @@ import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
 import '/lib-ui/split.js'
 import { type Board, cardSubject, workerCardOf, workerKeyOf } from '/lib/board.js'
+import { badgeHtml, rankedBadges } from '/lib/layout.js'
 import { lampOf, statusWord } from '/lib/cards.js'
 import { clientOf } from '/lib/client.js'
 import { popoverButtonHtml, popoverHtml, toolbarButtonHtml, toolbarHtml } from '/lib/elements.js'
@@ -11,7 +12,7 @@ import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
 import '/lib-ui/trigger-menu.js'
 import '/lib-ui/worker-card.js'
 import { morph } from '/lib/morph.js'
-import { type Mount, type ViewCtx, ICON, base64Of, componentsLayer, itemPath, uploadRefusal, viewLayer } from '/lib/view.js'
+import { type Mount, type ViewCtx, ICON, badgeCss, base64Of, componentsLayer, itemPath, uploadRefusal, viewLayer } from '/lib/view.js'
 import type { WorkerAct } from '/lib-ui/worker-card.js'
 import { esc } from '/lib/words.js'
 import {
@@ -60,8 +61,10 @@ const inbox = await clientOf<{
 /**
  * `comms/home`: one place of Messages in the main pane. A home (a channel, a document, the direct messages with a
  * worker) lists its threads, oldest first, with a box to start one; `waiting` lists what waits on the user across
- * every home. A thread opens beside it with a box to reply. The place is the location's args (`placeOf`), so a link,
- * a reload and Back keep it; everything drawn is read from messaging and read again as its log moves.
+ * every home. A thread opens beside it with a box to reply. The place's head is one row across the top, over the list
+ * and the thread, so resizing them never moves it. Each worker's name carries the badges extensions give it that set
+ * it apart (a role other than the default, whose work it reviews). The place is the location's args (`placeOf`), so a link, a reload and Back keep it;
+ * everything drawn is read from messaging and read again as its log moves.
  */
 
 const ID = 'comms/home'
@@ -81,7 +84,7 @@ tower-dialog.image-preview {
 }
 :where([data-view="${ID}"]) {
   display: flex; min-height: 0; font: var(--fs-l)/1.5 var(--ui); color: var(--ink);
-  & .comms { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); background: var(--panel);
+  & .comms { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); background: var(--panel);
     border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); overflow: hidden; }
   & .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   & .detail { border-inline-start: 1px solid var(--line); }
@@ -138,14 +141,16 @@ tower-dialog.image-preview {
   & .av.sm { width: 22px; height: 22px; cursor: default; }
   & .av.sm .icon { width: 13px; height: 13px; }
   & .meta { display: flex; align-items: baseline; gap: var(--sp-m); line-height: 1.3; min-width: 0; }
+  & .meta:has(.badge) { flex-wrap: wrap; row-gap: var(--sp-2xs); }
+  & .meta :is(.who, .when) { white-space: nowrap; }
+  & .meta .badge { align-self: center; }
   & .who { padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--fs-l)/1.3 var(--ui); cursor: pointer; }
   & .who:hover { text-decoration: underline; }
   & .mention { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; }
   & button.mention { cursor: pointer; }
   & button.mention:hover { text-decoration: underline; }
   & .when { color: var(--faint); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
-  & .num { color: var(--faint); font: var(--fs-xs)/1 var(--mono); opacity: 0; }
-  & .msg:hover .num, & .msg.open .num { opacity: 1; }
+  & .num { padding: 0 var(--sp-xs); color: var(--faint); font: var(--fs-xs)/1 var(--mono); }
   & .text { min-width: 0; overflow-wrap: anywhere; }
   & .text > :first-child { margin-top: 0; } & .text > :last-child { margin-bottom: 0; }
   & .text button.shot { position: relative; display: block; width: fit-content; max-width: 100%; margin: var(--sp-xs) 0; padding: 0; border: 0; background: none; cursor: zoom-in; }
@@ -235,6 +240,9 @@ const lampsOf = (board: Board, read: Read): string =>
     })
     .join('|')
 
+/** The badges extensions give the workers a read shows, by key: a draw needs redoing only when they change. */
+const badgesKeyOf = (board: Board, read: Read): string => shownWorkers(read).map((w) => `${w}:${badgesBesideHtml(board, w)}`).join('|')
+
 /** A link's attributes to a thread of the place, by its root's number: its href, and the place it goes to. */
 type Link = (root: number) => string
 
@@ -277,6 +285,15 @@ const avatarHtml = (board: Board, who: string, p: Party, small = false) =>
   small
     ? `<span class="av sm" title="${esc(p.name)}">${faceOf(p.w)}</span>`
     : namedHtml(who, p, `class="av" data-worker="${esc(p.w)}" tabindex="-1" aria-hidden="true"`, avatarInnerHtml(board, p.w))
+
+/**
+ * The badges extensions give the worker `w` that set it apart (a role other than the default, whose work it reviews),
+ * drawn beside its name; none for the user or an extension, nor a badge marked `usual`.
+ */
+const badgesBesideHtml = (board: Board, w: string) => {
+  const card = w !== USER && !w.startsWith('x:') && workerCardOf(board, w)
+  return card ? rankedBadges(board, cardSubject(card)).filter((b) => !b.usual).map(badgeHtml).join('') : ''
+}
 
 const authorHtml = (who: string, p: Party) => namedHtml(who, p, `class="who" data-worker="${esc(p.w)}"`, esc(p.w === USER ? 'You' : p.name))
 
@@ -361,11 +378,11 @@ const mineOf = (m: MessageView, emoji: string) => !!m.reactions?.some((r) => r.e
 const messageHtml = (board: Board, who: string, m: MessageView, top: boolean, under = '', cls = '', actions = '', unread = false) => {
   const mark = unread ? '<span class="unread-mark" title="Waiting on you" aria-label="Waiting on you"></span>' : ''
   const lead = top ? avatarHtml(board, who, m.author) : unread ? `<span class="gutter">${mark}</span>` : '<span></span>'
-  const acts = actions ? `<div class="msg-acts">${actions}</div>` : ''
+  const acts = actions ? `<div class="msg-acts"><span class="num">m${m.n}</span>${actions}</div>` : ''
   return `<div class="msg${top ? '' : ' cont'}${cls}" data-row="${m.n}" tabindex="-1">
   ${lead}
   <div>
-    ${top ? `<div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span>${mark}<span class="num">m${m.n}</span></div>` : ''}
+    ${top ? `<div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span>${mark}${badgesBesideHtml(board, m.author.w)}</div>` : ''}
     <div class="text md">${textHtml(board, who, m)}</div>
     ${reactsHtml(m)}${under}
   </div>${acts}</div>`
@@ -386,8 +403,24 @@ const rowHtml = (board: Board, picker: string, who: string, read: Read, row: Row
   return day + messageHtml(board, who, root, !row.cont, replies, cls, acts, ack.length > 0)
 }
 
-const followHtml = (on: string, following: boolean) =>
-  `<button class="act" data-follow="${esc(on)}" data-following="${following}" title="${following ? 'Stop following: what is written here no longer reaches you' : 'Follow: what is written here reaches you and waits on you'}">${following ? `${CHECK}Following` : 'Follow'}</button>`
+/**
+ * What following `on` does, in words: what is posted there comes to the user. Every channel's posts count as unread
+ * while the Inbox keeps marks, followed or not; a document is listed among Documents while followed, or while something
+ * of it waits on the user.
+ */
+const followTip = (board: Board, on: string, following: boolean) => {
+  if (on.startsWith('thread:')) return following ? 'Following: every reply here comes to you. Unfollow to stop.' : 'Follow: every reply here comes to you.'
+  if (on.startsWith('channel:')) {
+    const unread = inbox.homesSeenOn(board) ? (following ? ' Unfollow and you still see them as unread.' : ' Without it you still see them as unread.') : ''
+    return `${following ? 'Following' : 'Follow'}: new posts here come to you.${unread}`
+  }
+  return following
+    ? 'Following: new posts here come to you, and it stays in Documents. Unfollow and it leaves Documents once nothing of it is in Waiting on you.'
+    : 'Follow: new posts here come to you, and it stays in Documents.'
+}
+
+const followHtml = (board: Board, on: string, following: boolean) =>
+  `<button class="act" data-follow="${esc(on)}" data-following="${following}" data-tip="${esc(followTip(board, on, following))}">${following ? `${CHECK}Following` : 'Follow'}</button>`
 
 /**
  * Mute or Muted on a place, while the Inbox keeps marks: in a muted place nothing is new to the user, and what reaches
@@ -404,7 +437,7 @@ const homeHeadHtml = (board: Board, place: Place, read: Read) => {
   const lamp = card ? `<span class="lamp ${lampOf(card)}"></span>` : ''
   const about = card ? `${esc(statusWord(card))} · <button class="act" data-worker="${esc(card ? workerKeyOf(card) : '')}">Open worker</button>` : esc(read.about ?? '')
   const edit = read.channel === undefined ? '' : `<button type="button" class="icon-btn" data-edit-channel aria-label="Edit channel" data-tip="Edit channel" aria-haspopup="dialog">${ICON.draft}</button>`
-  return `<h2>${lamp}${esc(read.title)}</h2><span class="about">${about}</span>${edit}${muteHtml(board, place.home)}${followable(place.home) ? followHtml(place.home, read.follows.has(place.home)) : ''}`
+  return `<h2>${lamp}${esc(read.title)}</h2><span class="about">${about}</span>${edit}${muteHtml(board, place.home)}${followable(place.home) ? followHtml(board, place.home, read.follows.has(place.home)) : ''}`
 }
 
 const listHtml = (board: Board, picker: string, who: string, read: Read, now: number, link: Link) =>
@@ -424,7 +457,7 @@ const waitingHtml = (board: Board, who: string, read: Read, link: Link) =>
           ({ m, reasons, where }) => `<div class="item" id="waiting-m${m.n}"${read.open?.root.n === m.root ? ' aria-current="true"' : ''}>
     <a class="cover" ${link(m.root)} aria-label="${esc(`Open the thread of m${m.n}`)}"></a>
     ${avatarHtml(board, who, m.author)}
-    <div><div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span></div>
+    <div><div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span>${badgesBesideHtml(board, m.author.w)}</div>
     <div class="text md">${textHtml(board, who, m)}</div>
     <div class="where">${esc(where)} · ${esc(reasonWords(reasons))}</div>
     <div class="acts"><a class="act" ${link(m.root)}>Reply</a><button class="act" data-clear="${m.n}">${CHECK}Clear</button></div></div></div>`,
@@ -432,10 +465,10 @@ const waitingHtml = (board: Board, who: string, read: Read, link: Link) =>
         .join('')
     : '<p class="empty">Nothing waits on you.</p>'
 
-const threadHeadHtml = (read: Read, place: Place, to: To) => {
+const threadHeadHtml = (board: Board, read: Read, place: Place, to: To) => {
   const open = read.open!
   const on = `thread:${open.root.n}`
-  return `<h2>Thread</h2><span class="about"><a class="act" ${to({ home: homeOf(open.root), open: open.root.n })}>${esc(open.where)}</a></span>${followable(open.root.home) ? followHtml(on, read.follows.has(on)) : ''}<a class="act" ${to({ home: place.home })} aria-label="Close the thread" title="Close the thread">${CLOSE}</a>`
+  return `<h2>Thread</h2><span class="about"><a class="act" ${to({ home: homeOf(open.root), open: open.root.n })}>${esc(open.where)}</a></span>${followable(open.root.home) ? followHtml(board, on, read.follows.has(on)) : ''}<a class="act" ${to({ home: place.home })} aria-label="Close the thread" title="Close the thread">${CLOSE}</a>`
 }
 
 const threadHtml = (board: Board, picker: string, who: string, read: Read) => {
@@ -544,10 +577,10 @@ export const mount: Mount = async (host, ctx) => {
   const split = place.open !== undefined
   const saved = split ? await tower.store.get(splitKey) : undefined
   const size = typeof saved === 'number' ? ` size="${saved}px"` : ''
-  const listPane = `<section class="pane"><header class="head" data-head></header><div class="msgs" data-list></div>${feed ? '' : composerHtml('home', 'Message')}</section>`
+  const listPane = `<section class="pane"><div class="msgs" data-list></div>${feed ? '' : composerHtml('home', 'Message')}</section>`
   const detailPane = `<section class="pane detail"><header class="head" data-thead></header><div class="msgs" data-tlist></div>${composerHtml('thread', 'Reply in the thread')}</section>`
-  host.innerHTML = `<style>${viewLayer(STYLE)}${componentsLayer(markdownCss)}</style>
-  <div class="comms">${split ? `<tower-split label="Resize message list" default-size="${feed ? '36%' : '60%'}" min="min(280px, 45%)" max="calc(100% - min(320px, 45%))"${size} data-owned="children">${listPane}${detailPane}</tower-split>` : listPane}</div><tower-dialog class="image-preview" label="Attached image" data-owned="children"></tower-dialog>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}<tower-worker-card id="${who}" acts="open message" data-owned="children"></tower-worker-card>`
+  host.innerHTML = `<style>${viewLayer(STYLE)}${componentsLayer(markdownCss + badgeCss)}</style>
+  <div class="comms"><header class="head" data-head></header>${split ? `<tower-split label="Resize message list" default-size="${feed ? '36%' : '60%'}" min="min(280px, 45%)" max="calc(100% - min(320px, 45%))"${size} data-owned="children">${listPane}${detailPane}</tower-split>` : listPane}</div><tower-dialog class="image-preview" label="Attached image" data-owned="children"></tower-dialog>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}<tower-worker-card id="${who}" acts="open message" data-owned="children"></tower-worker-card>`
   const splitter = host.querySelector('tower-split')
   splitter?.addEventListener('sizecommit', (event) => {
     if (event.target === splitter) tower.store.set(splitKey, (event as CustomEvent<{ value: number | null }>).detail.value)
@@ -633,7 +666,7 @@ export const mount: Mount = async (host, ctx) => {
     const box = host.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')
     if (box) box.placeholder = box.ariaLabel = `Message ${read.title}`
     if (tlist && read.open) {
-      morph($('[data-thead]')!, threadHeadHtml(read, place, to))
+      morph($('[data-thead]')!, threadHeadHtml(board, read, place, to))
       morph(tlist, threadHtml(board, picker, who, read))
       const { ack } = replyOf(read.open, new Set(read.pending.keys()))
       const say = host.querySelector<HTMLElement>('[data-composer="thread"] .say')
@@ -928,11 +961,14 @@ export const mount: Mount = async (host, ctx) => {
 
   return {
     update(next) {
-      const before = shown.t === 'read' ? lampsOf(board, shown.read) : undefined
-      const wasMuted = inbox.isMuted(board, place.home)
+      const read = shown.t === 'read' ? shown.read : undefined
+      const before = read && { lamps: lampsOf(board, read), badges: badgesKeyOf(board, read), muted: inbox.isMuted(board, place.home), marks: !!inbox.homesSeenOn(board) }
       board = next
       offerOpen()
-      if (shown.t === 'read' && (lampsOf(board, shown.read) !== before || inbox.isMuted(board, place.home) !== wasMuted)) relamp(shown.read)
+      if (read && before) {
+        if (badgesKeyOf(board, read) !== before.badges || !!inbox.homesSeenOn(board) !== before.marks) draw()
+        else if (lampsOf(board, read) !== before.lamps || inbox.isMuted(board, place.home) !== before.muted) relamp(read)
+      }
       markSeen()
     },
     visible(on) {
