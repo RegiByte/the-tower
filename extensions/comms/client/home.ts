@@ -68,7 +68,9 @@ const PAGE = 500
 
 const PERSON = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.5 14c.6-2.9 2.8-4.3 5.5-4.3s4.9 1.4 5.5 4.3"/></svg>'
 
-const STYLE = `:where([data-view="${ID}"]) {
+const STYLE = `
+tower-dialog.image-preview img { display: block; align-self: start; flex: none; max-width: none; }
+:where([data-view="${ID}"]) {
   display: flex; min-height: 0; font: var(--fs-l)/1.5 var(--ui); color: var(--ink);
   & .comms { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); background: var(--panel);
     border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); overflow: hidden; }
@@ -139,11 +141,13 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .msg:hover .num, & .msg.open .num { opacity: 1; }
   & .text { min-width: 0; overflow-wrap: anywhere; }
   & .text > :first-child { margin-top: 0; } & .text > :last-child { margin-bottom: 0; }
-  & .text a.shot { display: block; width: fit-content; margin: var(--sp-xs) 0; }
-  & .text a.shot img { display: block; max-width: min(100%, 420px); max-height: 320px; border: 1px solid var(--line); border-radius: var(--radius-control); }
-  & .text a.shot + br { display: none; }
+  & .text button.shot { position: relative; display: block; width: fit-content; max-width: 100%; margin: var(--sp-xs) 0; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  & .text button.shot img { display: block; max-width: min(100%, 420px); max-height: 320px; border: 1px solid var(--line); border-radius: var(--radius-control); }
+  & .text button.shot:hover img { border-color: var(--accent); }
+  & .text button.shot:focus-visible img { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: -2px; }
+  & .text button.shot + br { display: none; }
   & .text a.file { display: inline-flex; align-items: center; gap: var(--sp-xs); }
-  & .item .text a.shot img { max-height: 64px; }
+  & .item .text button.shot img { max-height: 64px; }
   & .reacts { display: flex; flex-wrap: wrap; gap: var(--sp-xs); margin-top: var(--sp-xs); }
   & .react { display: inline-flex; align-items: center; gap: var(--sp-xs); height: 24px; padding: 0 var(--sp-m); border: 0; border-radius: var(--radius-pill);
     background: var(--panel-2); color: var(--muted); font: var(--fs-s)/1 var(--ui); cursor: pointer; }
@@ -285,7 +289,7 @@ const attachedHtml = (html: string, dir: string | undefined) => {
   return html
     .replace(new RegExp(`<img src="${at}([^"/.][^"/]*)"([^>]*)>`, 'g'), (_, id: string, rest: string) => {
       const url = attachmentUrl(id)
-      return `<a class="shot" href="${url}" target="_blank" rel="noopener noreferrer"><img src="${url}"${rest}></a>`
+      return `<button type="button" class="shot" data-image aria-haspopup="dialog"><img src="${url}"${rest}></button>`
     })
     .replace(new RegExp(`<a href="${at}([^"/.][^"/]*)"([^>]*)>`, 'g'), (_, id: string, rest: string) => `<a class="file" href="${attachmentUrl(id)}"${rest}>${ICON.doc}`)
 }
@@ -470,7 +474,7 @@ const readPlace = async (tower: Tower, place: Place): Promise<Shown> => {
     const open = opened && { ...threadsOf(opened.messages)[0], where: named(opened.names, opened.home) }
     const base = { follows: new Set(follows.follows.map((f) => f.on)), pending: waitingOn, ...(open && { open }) }
     if (place.home === WAITING) {
-      const waiting = pending.messages.map((m) => ({ m, reasons: m.reasons, where: m.home === `inbox:${USER}` ? 'Direct message' : named(pending.names, m.home) }))
+      const waiting = pending.messages.toReversed().map((m) => ({ m, reasons: m.reasons, where: m.home === `inbox:${USER}` ? 'Direct message' : named(pending.names, m.home) }))
       const threadMentions = opened && await mentionPlace(tower, opened.home, opened.home.startsWith('channel:') ?
         (await tower.get(`messaging/history?home=${q(opened.home)}&limit=${PAGE}` as 'messaging/history')).messages : [])
       return { t: 'read', read: { ...base, threadMentions, title: 'Waiting on you', about: 'What reached you and still waits: a reply clears it, and so does Clear.', rows: [], latest: 0, waiting } }
@@ -505,10 +509,14 @@ export const mount: Mount = async (host, ctx) => {
   <div class="comms${feed ? ' feed' : ''}${place.open !== undefined ? ' split' : ''}">
     <section class="pane"><header class="head" data-head></header><div class="msgs" data-list></div>${feed ? '' : composerHtml('home', 'Message')}</section>
     ${place.open !== undefined ? `<section class="pane"><header class="head" data-thead></header><div class="msgs" data-tlist></div>${composerHtml('thread', 'Reply in the thread')}</section>` : ''}
-  </div>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}`
+  </div><tower-dialog class="image-preview" label="Attached image" data-owned="children"></tower-dialog>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}`
+  const preview = host.querySelector<HTMLElementTagNameMap['tower-dialog']>('.image-preview')!
+  preview.addEventListener('openchange', (e) => {
+    if (e.target === preview && !(e as CustomEvent<{ value: boolean }>).detail.value) preview.body.replaceChildren()
+  })
   if (place.home.startsWith('channel:')) {
     host.insertAdjacentHTML('beforeend', '<tower-dialog class="channel-editor" label="Edit channel" data-owned="children"></tower-dialog>')
-    const editor = host.querySelector('tower-dialog')!
+    const editor = host.querySelector<HTMLElementTagNameMap['tower-dialog']>('.channel-editor')!
     editor.body.innerHTML = `<form>
       <label>Name <input name="name" type="text" required pattern="[a-z0-9][a-z0-9\\-]*" title="Start with a lowercase letter or digit. Use lowercase letters, digits and dashes." autocomplete="off" spellcheck="false"></label>
       <label>About <textarea name="about" rows="3"></textarea></label>
@@ -767,6 +775,18 @@ export const mount: Mount = async (host, ctx) => {
   }
 
   host.addEventListener('click', (e) => {
+    const image = (e.target as Element).closest<HTMLButtonElement>('[data-image]')
+    if (image) {
+      const thumbnail = image.querySelector('img')!
+      const full = new Image()
+      full.src = thumbnail.src
+      full.alt = thumbnail.alt
+      preview.setAttribute('label', thumbnail.alt || 'Attached image')
+      preview.body.replaceChildren(full)
+      image.focus({ preventScroll: true })
+      preview.open = true
+      return
+    }
     const at = (e.target as Element).closest<HTMLElement>('[data-go],[data-clear],[data-react],[data-pick],[data-emoji-pick],[data-follow],[data-mute],[data-worker]')
     if (!at) return
     const d = at.dataset
@@ -822,6 +842,7 @@ export const mount: Mount = async (host, ctx) => {
       markSeen()
     },
     close() {
+      preview.open = false
       document.removeEventListener('visibilitychange', markSeen)
       clearTimeout(settle)
       unwatch()

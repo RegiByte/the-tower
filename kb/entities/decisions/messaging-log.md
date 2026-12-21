@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-20",
+  "reviewed": "2026-12-21",
   "refs": [
     "hub/src/messaging/facts.ts#Fact",
     "hub/src/messaging/facts.ts#parseFact",
@@ -209,7 +209,7 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   markdown's image for an image and a link for any other file
   ([`attachmentLine`](ref:hub/extensions/comms/client/model.ts#attachmentLine)). The fact keeps one shape and every
   reader, on any runtime, reads a path; Messages draws an image or link whose path is in that collection from the
-  tower (`/collection/_tower/comms.attachments/<id>`), an image inline and any other file as a named link, and leaves
+  tower (`/collection/_tower/comms.attachments/<id>`), an image inline as a button that opens the full-size image in a tower dialog, and any other file as a named link. It leaves
   every other path as markdown drew it, since the page reads no file outside a route. The collection, not
   `upload`'s temp folder, because a message outlives what the OS clears there. A send the tower refuses keeps what
   it already kept, so sending again writes no second copy. An attachments field on the post was rejected: a second
