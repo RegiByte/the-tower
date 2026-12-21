@@ -4084,29 +4084,29 @@
       "tower-trigger-menu": {
         "attributes": {
           "char": {
-            "since": "2.118"
+            "since": "2.119"
           },
           "empty": {
-            "since": "2.118"
+            "since": "2.119"
           },
           "items": {
-            "since": "2.118"
+            "since": "2.119"
           },
           "side": {
-            "since": "2.118"
+            "since": "2.119"
           }
         },
         "properties": {
           "open": {
-            "since": "2.118"
+            "since": "2.119"
           }
         },
         "events": {
           "itemselect": {
-            "since": "2.118"
+            "since": "2.119"
           },
           "openchange": {
-            "since": "2.118"
+            "since": "2.119"
           }
         },
         "states": {}
