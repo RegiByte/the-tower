@@ -30,12 +30,12 @@
         "title": "Delete absorbed branches",
         "type": "boolean",
         "default": false,
-        "description": "Delete the kept branches the tower cut under its checkout once Tidy lists them: absorbed."
+        "description": "Delete saved branches once their changes are included in the base branch."
       },
       "extensions": {
         "type": "boolean",
         "default": false,
-        "description": "Apply the extensions' Tidy entries that name its checkout, once nobody on duty works in it (the reviews extension's landed thread, filed)."
+        "description": "Run cleanup added by extensions when no active worker is using the worktree."
       }
     }
   },

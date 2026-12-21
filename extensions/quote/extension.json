@@ -14,7 +14,7 @@
       "on": ["passage"],
       "scales": ["row"],
       "needs": ["toast"],
-      "words": { "label": "Ask", "hint": "Write the worker that showed this a prompt about the passage picked", "icon": "quote.svg" }
+      "words": { "label": "Ask", "hint": "Ask the worker who showed this file about the selected passage.", "icon": "quote.svg" }
     }
   }
 }

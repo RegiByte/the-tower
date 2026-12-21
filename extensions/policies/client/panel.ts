@@ -34,10 +34,10 @@ export const offerWords = (board: Board, offer: Pick<Offer, 'project' | 'policy'
 
 /** Whether the policy may start on its own, and whose approval lets it. */
 const approvalHtml = (board: Board, p: ValidPolicyView) => {
-  if (p.header.start === 'ask') return `<span data-tip="every slot is offered: start: &quot;ask&quot;">asks at each slot</span>`
+  if (p.header.start === 'ask') return `<span data-tip="The tower asks before starting each scheduled run.">asks before each run</span>`
   if (p.approved) return `<span>auto · approved ${esc(shortHash(p.hash))} by ${p.approved.by ? workerHtml(board, p.approved.by) : esc(board.user.name)}</span>`
-  if (p.needs?.kind === 'reapprove') return `<span class="unapproved">auto · not approved: edited since ${esc(shortHash(p.needs.approved))}</span>`
-  return `<span class="unapproved" data-tip="its slots are offered until its words are approved">auto · not approved</span>`
+  if (p.needs?.kind === 'reapprove') return `<span class="unapproved">auto · instructions changed</span>`
+  return `<span class="unapproved" data-tip="The tower asks before starting scheduled runs until you approve these instructions.">auto · not approved</span>`
 }
 
 /** The policy's latest run: its number, its slot or by hand, and its worker. */
@@ -62,7 +62,7 @@ const approveHtml = (p: PolicyView) => {
 /** Pause while it isn't paused, Resume while it is. */
 const pauseHtml = (p: PolicyView) => {
   const pause = callOf(p, 'pause')
-  if (pause) return callHtml(pause, 'Pause', 'pause it: its slots pass without running until you resume it; Run now still runs it once')
+  if (pause) return callHtml(pause, 'Pause', 'Scheduled runs are skipped while paused. Run now still runs it once.')
   const resume = callOf(p, 'resume')
   return resume ? callHtml(resume, 'Resume', 'end the pause: its next slot runs, is offered or checked as before') : ''
 }
@@ -98,7 +98,7 @@ const needBodyHtml = (v: PoliciesView, p: PolicyView) =>
     ? `${policyHeadHtml(v, p, '')}<p>approved once, invalid now: it doesn't run until fixed</p>${problemsHtml(p.problems)}`
     : p.needs!.kind === 'held'
     ? `${policyHeadHtml(v, p, '')}<p>${esc(heldWords(p, p.needs!, v.now))}${p.next === undefined ? '' : `: end a run for ${esc(slotWords(p.next, tzOf(p), v.now))} to start`}</p>`
-    : `${policyHeadHtml(v, p, approveHtml(p))}<p>edited since its approval of ${esc(shortHash(p.needs!.approved))}: its slots are offered until you approve these words</p>`
+    : `${policyHeadHtml(v, p, approveHtml(p))}<p>The instructions changed since you approved them. The tower asks before starting scheduled runs until you approve these instructions.</p>`
 
 const offerRowHtml = (v: PoliciesView, o: Offer) => {
   const dismissed = v.dismissed.has(offerAskKey(o))
@@ -128,7 +128,7 @@ export const policyDoneLine = (call: PolicyCall, title: string, reply: PolicyRep
   call[0].endsWith('/approve')
     ? `Approved ${title}`
     : call[0].endsWith('/pause')
-      ? `Paused ${title}: its slots pass until you resume it`
+      ? `Paused ${title}. Scheduled runs are skipped while paused.`
       : call[0].endsWith('/resume')
         ? `Resumed ${title}`
         : `Started run ${(reply as PolicyReplies['policies/run']).n} of ${title}`

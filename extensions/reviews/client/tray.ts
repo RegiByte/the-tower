@@ -50,7 +50,7 @@ export const mount: Mount = (host, { board: first, subject, kit, state }) => {
     const open = openItemOf(kit.location?.(), project, REVIEWS)
     const filed = !landed.length
       ? ''
-      : `<button class="landed-fold" data-landed aria-expanded="${landedOpen}" data-tip="threads Tidy filed once their work landed: read them here">${ICON.caret} ${landed.length} landed</button>
+      : `<button class="landed-fold" data-landed aria-expanded="${landedOpen}" data-tip="Read past reviews for work that landed.">${ICON.caret} ${landed.length} landed</button>
     ${landedOpen ? landed.map((t) => `<button class="kept-row ${open === t.id ? 'sel' : ''}" id="${esc(domId('kept', `${project}|${REVIEWS}|${t.id}`))}" data-filed="${esc(t.id)}" data-tip="${esc(t.id)}"><span class="t">${esc(t.checkout)}</span><span class="meta">${esc(`${t.tag} · landed ${t.landed}`)}</span></button>`).join('') : ''}`
     return `<div class="tray-open threads"><div class="threads-head eyebrow">Review threads</div>${rows.join('') || '<div class="threads-none">none open</div>'}${filed}</div>`
   }
@@ -60,7 +60,7 @@ export const mount: Mount = (host, { board: first, subject, kit, state }) => {
     const landed = landedThreads(collection.items).length
     const html = !threads && !landed
       ? ''
-      : `<style>${viewLayer(STYLE)}</style>${foldTrayHtml(unfolded, `${ICON.thread} <b>${threads}</b> ${noun(threads, 'thread')}${landed ? `, ${landed} landed` : ''}`, 'review threads, one per checkout: notes from you, its workers and reviewers')}${unfolded ? threadsHtml() : ''}`
+      : `<style>${viewLayer(STYLE)}</style>${foldTrayHtml(unfolded, `${ICON.thread} <b>${threads}</b> ${noun(threads, 'thread')}${landed ? `, ${landed} landed` : ''}`, 'One review discussion per checkout.')}${unfolded ? threadsHtml() : ''}`
     morphPanel(host, html)
   }
 

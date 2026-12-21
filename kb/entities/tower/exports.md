@@ -59,7 +59,7 @@ the tower by its `k` handle, its tag, `<collection>/<id>` or `<floor>/<collectio
 ([keptDocumentOf](ref:hub/extensions/exports/files.ts#keptDocumentOf)). Its target is its file, so the writers, the scan
 and the embed place what it names exactly as for a shown file; only a file beside it, another item of its collection,
 is read, through the collection read, which serves whole items, so a report's images are read whole even to be stated.
-Nothing is stored: the board says what is kept, by whom and when it last changed. The picker's **Add a kept item…**
+Nothing is stored: the board says what is kept, by whom and when it last changed. The picker's **Add from a collection…**
 chooses one from a floor's collections, the worker's floor first, from the board the page holds.
 
 ## The picker

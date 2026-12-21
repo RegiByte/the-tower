@@ -2,7 +2,7 @@
   "id": "phone",
   "version": "1.0",
   "title": "Phone",
-  "description": "The tower on a phone, at /r/phone/: the Inbox, the workers with their Briefs, and what was shown and kept, as screens sized for a phone and opened full screen from a home screen.",
+  "description": "Open Inbox, workers and saved work on your phone.",
   "requires": { "tower": "2.90" },
   "wants": {
     "guides": "1.0",

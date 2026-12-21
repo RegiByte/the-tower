@@ -127,7 +127,7 @@ worker on it, or, for an `ask` policy, offers the slot to you: offers come after
 (`N`). An `auto` policy runs on its own only while you have approved its words; any edit asks for a new approval.
 
 Each floor's policies are in its sidebar tray, which opens the Policies panel: each rule in words, where it stands,
-its runs, and Run now, Approve, Pause and Accept. A paused policy's slots pass without running until you resume it (Run
+its runs, and Run now, Approve, Pause and Accept. While paused, scheduled runs are skipped (Run
 now still runs it once and leaves it paused). Workers read the same with `tower x policies list` (`approve-now`,
 `run-now`, `pause-now` and `resume-now` act on one) and `tower x policies runs` (a policy's latest runs, and what each
 left for the next).
@@ -201,7 +201,7 @@ errors) start on; outgoing peer messages, tool summaries, timing and showing eve
 turns them all on. **Documents**, folded under them, lists the files shown in the chosen turns with their state;
 none travels until you choose it. **Browse all** lists every file the worker showed; one shown only in turns not
 chosen can't be chosen, and its **Add turn** adds a turn that showed it. The items the worker kept (a game, a report,
-a draft) are listed there too, whatever turns are chosen, and **Add a kept item…** adds any other: choose a floor (the
+a draft) are listed there too, whatever turns are chosen, and **Add from a collection…** adds any other: choose a floor (the
 worker's at first, or Tower-wide) and find the item by its title or tag. Files stay on your machine. **Markdown**,
 **HTML** or **ZIP** above the preview chooses what is written, and the picker opens in Markdown or HTML, whichever you
 chose last: a ZIP is chosen each time. In HTML or a ZIP a chosen Markdown report that embeds images says how many

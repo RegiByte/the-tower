@@ -14,7 +14,7 @@
       "on": ["card"],
       "scales": ["row"],
       "needs": ["display"],
-      "words": { "label": "Chat", "hint": "a text box that sends a prompt to the worker while it waits at its prompt" }
+      "words": { "label": "Chat", "hint": "Send a prompt when the worker is ready for input." }
     }
   }
 }

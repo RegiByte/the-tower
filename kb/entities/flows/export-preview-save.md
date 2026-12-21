@@ -4,7 +4,7 @@
   "name": "Previewing and saving an export",
   "summary": "The user chooses turns and documents in the export picker, which asks the format's verb for a preview; Save asks the same verb again with the preview's seal and moment, and the file is downloaded, or handed to the share sheet on a touch screen, only when nothing it carries changed in between.",
   "in": "tower-core",
-  "reviewed": "2026-12-20",
+  "reviewed": "2026-12-21",
   "involves": ["operator", "web-tower", "exports", "tower-server"],
   "refs": ["hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/picker.ts#mount", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#selection", "hub/extensions/exports/server.ts#sealed", "hub/extensions/exports/server.ts#exportZip"]
 }

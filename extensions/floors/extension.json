@@ -19,7 +19,7 @@
         "title": "New floors start in",
         "type": "string",
         "pattern": "^/",
-        "description": "The absolute folder the New floor form starts in, and puts new projects under. The user's home folder when unset."
+        "description": "Where New floor starts browsing and saves new projects. Enter a full folder path. Defaults to your home folder."
       }
     }
   },
