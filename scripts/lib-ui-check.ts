@@ -40,7 +40,8 @@
  * drawn as a grid, a click on a cell putting the caret in its source; Enter continuing a list, and ending it on an
  * empty item; a block dragged to land under a paragraph set apart by a blank line; `<tower-zoom>` opened fitted,
  * zoomed in and out at the pointer by a plain wheel, turned by `r` and back by Shift+R, zoomed in by its slider's large step
- * and its arrow, out by `-`, its bar's buttons pressed, and in Chrome its bar walked by Tab and the
+ * and its arrow, out by `-`, its bar's buttons pressed, its bar still driving it once
+ * taken out of the page and put back and its slider's range following the frame as it grows, and in Chrome its bar walked by Tab and the
  * toolbar's arrows; each checked as it happens by the scene's own steps
  * (`playground.act`); a check failing fails the run.
  * Run it on every bump of the UI SDK, in both engines:
@@ -1142,6 +1143,8 @@ const ZOOM = (shots: (name: string) => Step[]): Step[] => {
     { wait: 200 },
     z('changed', 'smaller'),
     z('bar'),
+    z('reattach'),
+    z('grown'),
     { chrome: [z('focusFrame'), { key: 'Tab' }, z('focused', 'Zoom out'), { key: 'Tab' }, z('focused', 'Zoom'), { key: 'Tab' }, z('focused', 'Zoom in'), { key: 'Tab' }, z('focused', 'Fit'), { key: 'ArrowRight' }, z('focused', 'Actual size'), z('mark'), { key: 'Enter' }, { wait: 200 }, z('ownSize')] },
     z('errors'),
   ]

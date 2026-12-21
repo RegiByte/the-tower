@@ -3,7 +3,8 @@ import { fail } from '../checks.js'
 /**
  * `<tower-zoom>` around an image smaller than its frame: opened fitted, the image enlarged to fill the frame inside its
  * padding and centred; zoomed by the keys, the wheel, the bar and a double tap at a point, panned by a drag, never past
- * its edges, turned a quarter at a time, and back to fit by a second double tap or the bar's reset. The frame sits where
+ * its edges, turned a quarter at a time, and back to fit by a second double tap or the bar's reset; its bar still
+ * driving it once it is taken out of the page and put back, and its range following the frame's size. The frame sits where
  * `FRAME` says, its bar of controls under it, so a driver's pointer lands on it without reading the page first.
  */
 
@@ -60,6 +61,7 @@ export const scene = {
     const press = (/** @type {string} */ label) => /** @type {HTMLElement} */ (zoom.querySelector(`[data-zoom-bar] button[aria-label="${label}"]`)).click()
     /** The level the bar shows, as its words. */
     const level = () => zoom.querySelector('[data-slot="slider-value"]')?.textContent
+    const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     /** @type {ReturnType<typeof seen> | undefined} */
     let marked
 
@@ -173,6 +175,46 @@ export const scene = {
         if (least !== 'true' || level() !== `${Math.round(Math.min(fitScale, 1) * 100)}%`) fail('Zoom out should stop at the least zoom and turn off there', { least, level: level() })
         press('Fit')
         return { zoomed, own: own.width, level: level() }
+      },
+      /**
+       * The viewer taken out of the page and put back, as a host moving it would: the bar still drives the view and
+       * follows it, a press of Zoom in and the `-` key each moving the image and the level it shows alike.
+       */
+      reattach: async () => {
+        const parent = /** @type {HTMLElement} */ (zoom.parentElement)
+        zoom.remove()
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        parent.append(zoom)
+        await frames()
+        const shownAs = () => {
+          const s = seen()
+          const want = (s.width / IMAGE.width) * 100
+          if (Math.abs(parseFloat(level() ?? '') - want) > 1) fail('the bar should show the zoom the image is drawn at', { level: level(), want, seen: s })
+          return s
+        }
+        const back = shownAs()
+        press('Zoom in')
+        const zoomed = shownAs()
+        if (zoomed.width <= back.width) fail("the bar's Zoom in should zoom the image back in the page", { back, zoomed })
+        key('-')
+        const out = shownAs()
+        if (out.width >= zoomed.width) fail('- should zoom out the image back in the page', { zoomed, out })
+        return { back: back.width, zoomed: zoomed.width, out: out.width, level: level() }
+      },
+      /** Zoomed in, then the frame grown: the slider's range follows the larger fit, no pan or zoom needed. */
+      grown: async () => {
+        press('Zoom in')
+        const slider = /** @type {HTMLElement} */ (zoom.querySelector('ui-slider'))
+        const before = Number(slider.getAttribute('max'))
+        zoom.style.width = `${FRAME.width * 2}px`
+        zoom.style.height = `${(box.height + BAR) * 2}px`
+        await frames()
+        const after = Number(slider.getAttribute('max'))
+        zoom.style.width = ''
+        zoom.style.height = ''
+        await frames()
+        if (!(after > before)) fail("the slider's range should follow the frame's size", { before, after })
+        return { before, after }
       },
       errors: () => errors,
     }
