@@ -800,7 +800,7 @@ export const QUERIES = {
     .describe("Stats over every session's log and what landed on each project's default branches: summaries, series, hours of the day and the weekly budget, per project and for all."),
   'extensions/preview': z
     .object({
-      id: z.string().min(1).describe("The candidate's id, the key its config entry would take: its manifest's `id`."),
+      id: z.string().min(1).describe("The candidate's id, the key its config entry would take: its manifest's `id`. A bundled extension's id is refused, since the config reads no `path` for it."),
       path: z.string().min(1).describe('The absolute folder holding its `extension.json`, as `extensions.<id>.path` would name it.'),
       entry: z
         .string()
@@ -814,7 +814,7 @@ export const QUERIES = {
           }
         })
         .pipe(z.strictObject({ off: z.boolean().optional(), settings: z.record(z.string(), z.unknown()).optional(), guidance: z.looseObject({ brief: z.string().optional(), full: z.string().optional(), also: z.string().optional() }).optional() }))
-        .describe('The rest of its config entry, as JSON: `off`, `settings`, `guidance`; none when left out.'),
+        .describe("The rest of its config entry, as JSON: `off`, `settings`, `guidance`, each laid over the entry the id has now, as `config/set` of its `path` keeps them; `{\"settings\":{}}` clears its settings. Nothing changes them when left out."),
     })
     .describe(
       "What the config would make of one more extension, or of a new folder for one it has, resolved as the tower resolves the config and started nothing: the candidate's outcome (`accepted`, or `refused`, `skipped` or `off`) with the problems loading it would find, and each other extension whose outcome it would change. Reads every extension's folder as it is on disk now, and runs none of their code. @since 2.137",

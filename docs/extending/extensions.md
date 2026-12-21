@@ -12,7 +12,7 @@ To start from a working one, copy a folder of [`examples/extensions/`](../../exa
 config by its path. `npm test` loads every example as `tower extensions check` does, so each works with the tower it
 ships with. To learn whether a folder would load before adding it, without running any of its code,
 `GET /extensions/preview?id=<id>&path=<folder>` resolves the config with it added (`entry`, the rest of its config
-entry as JSON) and answers its state and problems, and each extension already there whose state it would change.
+entry as JSON, laid over the entry its id has now) and answers its state and problems, and each extension already there whose state it would change.
 
 ```json
 {
