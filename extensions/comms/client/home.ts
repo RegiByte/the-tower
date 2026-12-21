@@ -7,8 +7,10 @@ import { clientOf } from '/lib/client.js'
 import { popoverButtonHtml, popoverHtml, toolbarButtonHtml, toolbarHtml } from '/lib/elements.js'
 import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
 import '/lib-ui/trigger-menu.js'
+import '/lib-ui/worker-card.js'
 import { morph } from '/lib/morph.js'
 import { type Mount, type ViewCtx, ICON, base64Of, componentsLayer, itemPath, uploadRefusal, viewLayer } from '/lib/view.js'
+import type { WorkerAct } from '/lib-ui/worker-card.js'
 import { esc } from '/lib/words.js'
 import {
   ATTACHMENTS,
@@ -254,12 +256,24 @@ const avatarInnerHtml = (board: Board, w: string) => {
   return `${faceOf(w)}${lamp ? `<span class="${lamp}"></span>` : ''}`
 }
 
-const avatarHtml = (board: Board, p: Party, small = false) =>
+/** Whether a party is a worker, whose name opens its card: not the user, nor an extension. */
+const isWorker = (p: Party) => p.w !== USER && !p.w.startsWith('x:')
+
+/**
+ * The page's button naming `p`, opening the card `who` (`<tower-worker-card>`) on hover or focus when `p` is a worker.
+ * `attrs` are the button's own; a worker's button is marked owned by its attributes, which the card writes on.
+ */
+const namedHtml = (who: string, p: Party, attrs: string, inner: string) =>
+  isWorker(p)
+    ? `<tower-worker-card-trigger for="${esc(who)}" payload="${esc(p.w)}"><button ${attrs} data-owned="attributes">${inner}</button></tower-worker-card-trigger>`
+    : `<button ${attrs}>${inner}</button>`
+
+const avatarHtml = (board: Board, who: string, p: Party, small = false) =>
   small
     ? `<span class="av sm" title="${esc(p.name)}">${faceOf(p.w)}</span>`
-    : `<button class="av" data-worker="${esc(p.w)}" tabindex="-1" aria-hidden="true">${avatarInnerHtml(board, p.w)}</button>`
+    : namedHtml(who, p, `class="av" data-worker="${esc(p.w)}" tabindex="-1" aria-hidden="true"`, avatarInnerHtml(board, p.w))
 
-const authorHtml = (p: Party) => `<button class="who" data-worker="${esc(p.w)}">${esc(p.w === USER ? 'You' : p.name)}</button>`
+const authorHtml = (who: string, p: Party) => namedHtml(who, p, `class="who" data-worker="${esc(p.w)}"`, esc(p.w === USER ? 'You' : p.name))
 
 const reactsHtml = (m: MessageView) =>
   m.reactions?.length
@@ -271,16 +285,16 @@ const reactsHtml = (m: MessageView) =>
         .join('')}</div>`
     : ''
 
-/** A mention that addressed a worker opens it; one of the user or an extension is only named. */
-const mentionHtml = (p: Party) =>
-  p.w === USER || p.w.startsWith('x:') ? `<span class="mention">@${esc(p.name)}</span>` : `<button class="mention" data-worker="${esc(p.w)}">@${esc(p.name)}</button>`
+/** A mention that addressed a worker opens it, and its card; one of the user or an extension is only named. */
+const mentionHtml = (who: string, p: Party) =>
+  isWorker(p) ? namedHtml(who, p, `class="mention" data-worker="${esc(p.w)}"`, `@${esc(p.name)}`) : `<span class="mention">@${esc(p.name)}</span>`
 
 /** A message's words, each mention that addressed someone drawn as a mention; an `@` that addressed nobody stays as written. */
-const wordsHtml = (m: MessageView) =>
+const wordsHtml = (who: string, m: MessageView) =>
   m.addressed?.length && m.text.includes('@')
     ? markdownMentions(m.text, (word, raw) => {
         const p = mentionedIn(m, word)
-        return p ? mentionHtml(p) : esc(raw)
+        return p ? mentionHtml(who, p) : esc(raw)
       })
     : markdownKept(m.text)
 
@@ -307,7 +321,7 @@ const attachedHtml = (html: string, dir: string | undefined) => {
 }
 
 /** A message's words as drawn, its attachments among them. */
-const textHtml = (board: Board, m: MessageView) => attachedHtml(wordsHtml(m), attachmentsDir(board))
+const textHtml = (board: Board, who: string, m: MessageView) => attachedHtml(wordsHtml(who, m), attachmentsDir(board))
 
 const CHECK = ICON.check
 const CLOSE = ICON.close
@@ -339,32 +353,32 @@ const messageOf = (read: Read, n: number): MessageView | undefined =>
 const mineOf = (m: MessageView, emoji: string) => !!m.reactions?.some((r) => r.emoji === emoji && r.by.some((p) => p.w === USER))
 
 /** A message as a list draws it, `top` when it starts a run, with what goes under it, hover actions and a muted unread mark. */
-const messageHtml = (board: Board, m: MessageView, top: boolean, under = '', cls = '', actions = '', unread = false) => {
+const messageHtml = (board: Board, who: string, m: MessageView, top: boolean, under = '', cls = '', actions = '', unread = false) => {
   const mark = unread ? '<span class="unread-mark" title="Waiting on you" aria-label="Waiting on you"></span>' : ''
-  const lead = top ? avatarHtml(board, m.author) : unread ? `<span class="gutter">${mark}</span>` : '<span></span>'
+  const lead = top ? avatarHtml(board, who, m.author) : unread ? `<span class="gutter">${mark}</span>` : '<span></span>'
   const acts = actions ? `<div class="msg-acts">${actions}</div>` : ''
   return `<div class="msg${top ? '' : ' cont'}${cls}" data-row="${m.n}" tabindex="-1">
   ${lead}
   <div>
-    ${top ? `<div class="meta">${authorHtml(m.author)}<span class="when">${esc(clockOf(m))}</span>${mark}<span class="num">m${m.n}</span></div>` : ''}
-    <div class="text md">${textHtml(board, m)}</div>
+    ${top ? `<div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span>${mark}<span class="num">m${m.n}</span></div>` : ''}
+    <div class="text md">${textHtml(board, who, m)}</div>
     ${reactsHtml(m)}${under}
   </div>${acts}</div>`
 }
 
-const rowHtml = (board: Board, picker: string, read: Read, row: Row, now: number, link: Link) => {
+const rowHtml = (board: Board, picker: string, who: string, read: Read, row: Row, now: number, link: Link) => {
   const { root } = row
   const repliers = repliersOf(row)
   const last = row.replies.at(-1)
   const replies = row.replies.length
-    ? `<div class="replies">${repliers.slice(0, 3).map((p) => avatarHtml(board, p, true)).join('')}<a ${link(root.n)}>${row.replies.length} ${row.replies.length === 1 ? 'reply' : 'replies'}</a><span>last ${esc(clockOf(last!))}</span></div>`
+    ? `<div class="replies">${repliers.slice(0, 3).map((p) => avatarHtml(board, who, p, true)).join('')}<a ${link(root.n)}>${row.replies.length} ${row.replies.length === 1 ? 'reply' : 'replies'}</a><span>last ${esc(clockOf(last!))}</span></div>`
     : ''
   const { ack } = replyOf(row, new Set(read.pending.keys()))
   const clear = ack.length ? `<button class="act" data-clear="${ack.join(',')}">${CHECK}Clear</button>` : ''
   const acts = `${pickHtml(picker, root)}<a class="act" ${link(root.n)}>Reply</a>${clear}`
   const day = row.day ? `<div class="day"><span>${esc(dayLabel(row.day, now))}</span></div>` : ''
   const cls = read.open?.root.n === root.n ? ' open' : ''
-  return day + messageHtml(board, root, !row.cont, replies, cls, acts, ack.length > 0)
+  return day + messageHtml(board, who, root, !row.cont, replies, cls, acts, ack.length > 0)
 }
 
 const followHtml = (on: string, following: boolean) =>
@@ -388,8 +402,8 @@ const homeHeadHtml = (board: Board, place: Place, read: Read) => {
   return `<h2>${lamp}${esc(read.title)}</h2><span class="about">${about}</span>${edit}${muteHtml(board, place.home)}${followable(place.home) ? followHtml(place.home, read.follows.has(place.home)) : ''}`
 }
 
-const listHtml = (board: Board, picker: string, read: Read, now: number, link: Link) =>
-  read.rows.length ? read.rows.map((r) => rowHtml(board, picker, read, r, now, link)).join('') : '<p class="empty">Nothing written here yet: write the first message below.</p>'
+const listHtml = (board: Board, picker: string, who: string, read: Read, now: number, link: Link) =>
+  read.rows.length ? read.rows.map((r) => rowHtml(board, picker, who, read, r, now, link)).join('') : '<p class="empty">Nothing written here yet: write the first message below.</p>'
 
 const waitingHeadHtml = (read: Read) => {
   const clear = read.waiting.length
@@ -398,15 +412,15 @@ const waitingHeadHtml = (read: Read) => {
   return `<h2>${esc(read.title)}</h2><span class="about">${esc(read.about ?? '')}</span>${clear}`
 }
 
-const waitingHtml = (board: Board, read: Read, link: Link) =>
+const waitingHtml = (board: Board, who: string, read: Read, link: Link) =>
   read.waiting.length
     ? read.waiting
         .map(
           ({ m, reasons, where }) => `<div class="item" id="waiting-m${m.n}"${read.open?.root.n === m.root ? ' aria-current="true"' : ''}>
     <a class="cover" ${link(m.root)} aria-label="${esc(`Open the thread of m${m.n}`)}"></a>
-    ${avatarHtml(board, m.author)}
-    <div><div class="meta">${authorHtml(m.author)}<span class="when">${esc(clockOf(m))}</span></div>
-    <div class="text md">${textHtml(board, m)}</div>
+    ${avatarHtml(board, who, m.author)}
+    <div><div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span></div>
+    <div class="text md">${textHtml(board, who, m)}</div>
     <div class="where">${esc(where)} · ${esc(reasonWords(reasons))}</div>
     <div class="acts"><a class="act" ${link(m.root)}>Reply</a><button class="act" data-clear="${m.n}">${CHECK}Clear</button></div></div></div>`,
         )
@@ -419,12 +433,12 @@ const threadHeadHtml = (read: Read, place: Place, to: To) => {
   return `<h2>Thread</h2><span class="about"><a class="act" ${to({ home: homeOf(open.root), open: open.root.n })}>${esc(open.where)}</a></span>${followable(open.root.home) ? followHtml(on, read.follows.has(on)) : ''}<a class="act" ${to({ home: place.home })} aria-label="Close the thread" title="Close the thread">${CLOSE}</a>`
 }
 
-const threadHtml = (board: Board, picker: string, read: Read) => {
+const threadHtml = (board: Board, picker: string, who: string, read: Read) => {
   const { root, replies } = read.open!
   const one = (m: MessageView, top: boolean) => {
     const waiting = read.pending.has(m.n)
     const acts = `${pickHtml(picker, m)}${waiting ? `<button class="act" data-clear="${m.n}">${CHECK}Clear</button>` : ''}`
-    return messageHtml(board, m, top, '', '', acts, waiting)
+    return messageHtml(board, who, m, top, '', '', acts, waiting)
   }
   const count = replies.length ? `<div class="day"><span>${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}</span></div>` : ''
   return one(root, true) + count + replies.map((m, i) => one(m, i === 0 || replies[i - 1].author.w !== m.author.w)).join('')
@@ -517,11 +531,12 @@ export const mount: Mount = async (host, ctx) => {
   let shown: Shown = { t: 'reading' }
   const feed = place.home === WAITING
   const picker = `comms-react-${++mounts}`
+  const who = `comms-who-${mounts}`
   host.innerHTML = `<style>${viewLayer(STYLE)}${componentsLayer(markdownCss)}</style>
   <div class="comms${feed ? ' feed' : ''}${place.open !== undefined ? ' split' : ''}">
     <section class="pane"><header class="head" data-head></header><div class="msgs" data-list></div>${feed ? '' : composerHtml('home', 'Message')}</section>
     ${place.open !== undefined ? `<section class="pane"><header class="head" data-thead></header><div class="msgs" data-tlist></div>${composerHtml('thread', 'Reply in the thread')}</section>` : ''}
-  </div><tower-dialog class="image-preview" label="Attached image" data-owned="children"></tower-dialog>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}`
+  </div><tower-dialog class="image-preview" label="Attached image" data-owned="children"></tower-dialog>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}<tower-worker-card id="${who}" acts="open message" data-owned="children"></tower-worker-card>`
   const preview = host.querySelector<HTMLElementTagNameMap['tower-dialog']>('.image-preview')!
   preview.addEventListener('openchange', (e) => {
     if (e.target === preview && !(e as CustomEvent<{ value: boolean }>).detail.value) preview.body.replaceChildren()
@@ -599,12 +614,12 @@ export const mount: Mount = async (host, ctx) => {
     }
     const { read } = shown
     morph($('[data-head]')!, feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read))
-    morph(list, feed ? waitingHtml(board, read, link) : listHtml(board, picker, read, now, link))
+    morph(list, feed ? waitingHtml(board, who, read, link) : listHtml(board, picker, who, read, now, link))
     const box = host.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')
     if (box) box.placeholder = box.ariaLabel = `Message ${read.title}`
     if (tlist && read.open) {
       morph($('[data-thead]')!, threadHeadHtml(read, place, to))
-      morph(tlist, threadHtml(board, picker, read))
+      morph(tlist, threadHtml(board, picker, who, read))
       const { ack } = replyOf(read.open, new Set(read.pending.keys()))
       const say = host.querySelector<HTMLElement>('[data-composer="thread"] .say')
       if (say && !say.classList.contains('refused')) say.textContent = ack.length ? `Replying clears ${ack.map((n) => `m${n}`).join(', ')} from what waits on you` : ''
@@ -847,10 +862,22 @@ export const mount: Mount = async (host, ctx) => {
     }
     if (d.mute) return void call(...(d.muted === 'true' ? inbox.unmuteCall(d.mute) : inbox.muteCall(d.mute))).catch(failed)
     if (d.follow) return void call(d.following === 'true' ? 'messaging/unfollow' : 'messaging/follow', { on: d.follow }).catch(failed)
-    if (d.worker) {
-      const card = d.worker === USER ? undefined : cardOf(board, d.worker)
-      return void (card && kit.display(cardSubject(card)))
-    }
+    if (d.worker) return openWorker(d.worker)
+  })
+
+  /** Displays the worker a key names, where the renderer displays a worker; the user is no worker. */
+  const openWorker = (worker: string) => {
+    const card = worker === USER ? undefined : cardOf(board, worker)
+    if (card) kit.display(cardSubject(card))
+  }
+
+  /** What a worker's card asks for: the worker itself, or the direct messages with it. */
+  host.addEventListener('act', (e) => {
+    const { act, worker } = (e as CustomEvent<{ act: WorkerAct; worker: string }>).detail
+    if (act === 'open') return openWorker(worker)
+    const direct = { home: `@${worker}` }
+    if (direct.home === place.home) return void host.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')?.focus()
+    kit.go(locationOf(direct))
   })
 
   const last = (await tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts')).last
