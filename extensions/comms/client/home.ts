@@ -12,7 +12,7 @@ import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
 import '/lib-ui/trigger-menu.js'
 import '/lib-ui/worker-card.js'
 import { morph } from '/lib/morph.js'
-import { type Mount, type ViewCtx, ICON, badgeCss, base64Of, componentsLayer, itemPath, uploadRefusal, viewLayer } from '/lib/view.js'
+import { type Mount, type ViewCtx, ICON, badgeCss, base64Of, componentsLayer, copyWithStatus, itemPath, uploadRefusal, viewLayer } from '/lib/view.js'
 import type { WorkerAct } from '/lib-ui/worker-card.js'
 import { esc } from '/lib/words.js'
 import {
@@ -151,7 +151,15 @@ tower-dialog.image-preview {
   & button.mention { cursor: pointer; }
   & button.mention:hover { text-decoration: underline; }
   & .when { color: var(--faint); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
-  & .num { padding: 0 var(--sp-xs); color: var(--faint); font: var(--fs-xs)/1 var(--mono); }
+  & .msg-acts .num { padding: 0 var(--sp-xs); font: var(--fs-xs)/1 var(--mono); }
+  & .num:hover { text-decoration: underline; }
+  & .msg-copy { position: relative; }
+  & .msg-copy [role="status"]:not(:empty) {
+    position: absolute; inset-inline-end: calc(100% + var(--sp-xs)); top: 50%; transform: translateY(-50%); z-index: 1;
+    padding: var(--sp-2xs) var(--sp-s); border: 1px solid var(--line);
+    border-radius: var(--radius-control); background: var(--panel); color: var(--ink);
+    font: var(--fs-s)/1.4 var(--ui); white-space: nowrap; pointer-events: none;
+  }
   & .text { min-width: 0; overflow-wrap: anywhere; }
   & .text > :first-child { margin-top: 0; } & .text > :last-child { margin-bottom: 0; }
   & .text button.shot { position: relative; display: block; width: fit-content; max-width: 100%; margin: var(--sp-xs) 0; padding: 0; border: 0; background: none; cursor: zoom-in; }
@@ -379,7 +387,7 @@ const mineOf = (m: MessageView, emoji: string) => !!m.reactions?.some((r) => r.e
 const messageHtml = (board: Board, who: string, m: MessageView, top: boolean, under = '', cls = '', actions = '', unread = false) => {
   const mark = unread ? '<span class="unread-mark" title="Waiting on you" aria-label="Waiting on you"></span>' : ''
   const lead = top ? avatarHtml(board, who, m.author) : unread ? `<span class="gutter">${mark}</span>` : '<span></span>'
-  const acts = actions ? `<div class="msg-acts"><span class="num">m${m.n}</span>${actions}</div>` : ''
+  const acts = actions ? `<div class="msg-acts"><span class="msg-copy"><button type="button" class="act num" data-copy-id="m${m.n}" aria-label="Copy m${m.n}" data-tip="Copy m${m.n}">m${m.n}</button><span role="status" data-owned="children"></span></span>${actions}</div>` : ''
   return `<div class="msg${top ? '' : ' cont'}${cls}" data-row="${m.n}" tabindex="-1">
   ${lead}
   <div>
@@ -907,9 +915,10 @@ export const mount: Mount = async (host, ctx) => {
       preview.open = true
       return
     }
-    const at = (e.target as Element).closest<HTMLElement>('[data-go],[data-clear],[data-react],[data-pick],[data-emoji-pick],[data-follow],[data-mute],[data-worker]')
+    const at = (e.target as Element).closest<HTMLElement>('[data-go],[data-clear],[data-react],[data-pick],[data-emoji-pick],[data-follow],[data-mute],[data-worker],[data-copy-id]')
     if (!at) return
     const d = at.dataset
+    if (d.copyId) return void copyWithStatus(d.copyId, at.nextElementSibling as HTMLElement)
     if (d.go) {
       const goes = placeOf(JSON.parse(d.go) as string[])
       const here = goes.home === place.home && goes.open === place.open

@@ -228,6 +228,9 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   the Inbox keeps marks, and a document stays among Documents while followed. After each worker's name and time come
   the badges extensions give it, drawn as the page draws them, less those marked `usual` (the default role), so a
   coordinator or a reviewer stands out among plain workers without opening a card, whose hover card says them all.
+- Pressing a message id in Messages copies the bare id (such as `m789`) for use with `tower m read`
+  and briefly shows the result beside it. The worker card’s callsign button uses the same
+  [`copyWithStatus`](ref:hub/src/shared/clipboard.ts#copyWithStatus) helper.
 - *`tower m`.* Its words are data ([`MESSAGING_WORDS`](ref:hub/src/messaging/words.ts#MESSAGING_WORDS)) parsed by the
   CLI's word machinery ([[cli-words]]), each one call ([`requestOf`](ref:hub/src/messaging/words.ts#requestOf)), its
   reply printed with times in the machine's zone and how long ago. `reply` acks the message it answers when it is

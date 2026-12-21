@@ -131,6 +131,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `choiceHtml` | `/lib/elements.js` | A `<tower-choice>`: one value among a few, the value kept by its `valuechange` written back as `value`. |
 | `ChoiceOption` | `/lib/elements.js` | An option of a `<tower-choice>`: its value, its words, a mark drawn before them (`icon`, an svg's html), its tip, and `data`, each key written on its item as a `data-<key>` attribute for a page whose wiring reads a pressed item. |
 | `chordLabel` | `/lib/keys.js` | A chord as a Mac names it: `⌥↓`, `⌘B`, `Esc`. |
+| `clearCopyStatus` | `/lib/view.js` | Clears the inline clipboard result when its control changes context. |
 | `clientOf` | `/lib/client.js` | The extension client at `url`, or `without` when the tower serves no such file: another extension may provide the capability, and `/x/<cap>/` then serves its folder, which may hold no such file. |
 | `CLIPPED_LINES` | `/lib/diff.js` | The lines of what a permission writes shown until it is opened whole. |
 | `clockAt` | `/lib/words.js` | A moment on the wall clock: `22:00` today, `Sun 22:00` another day. |
@@ -154,6 +155,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `conversationSubject` | `/lib/board.js` | One of a card's conversations, handed with the card it is on and its floor. |
 | `copyTelling` | `/lib/view.js` | Puts `text` on the clipboard and toasts the outcome: `Copied <what>`, or why it wasn't. |
 | `copyText` | `/lib/view.js` | Puts `text` on the clipboard, settling when it is there and rejecting with what to do when the browser refuses. |
+| `copyWithStatus` | `/lib/view.js` | Copies text and briefly reports the result in an inline live region. |
 | `crewFoldsOf` | `/lib/board.js` | `crewFold` for every worker of `cards`, indexed once. |
 | `crewsOf` | `/lib/board.js` | Everyone under any worker of `cards` (`crewOf`), each worker's hires indexed once. |
 | `crewTreeIn` | `/lib/board.js` | A floor's crews as a renderer lists them: each worker on duty that reports to nobody on duty, however high, heads one, the heads in the viewer's `order` of worker keys (`workerKeyOf`, kept as `Viewer.crewsOrder`), those it doesn't name after, by first start; everyone under a head follows at its depth, on duty or not, by first start. |

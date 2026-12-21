@@ -26,3 +26,25 @@ export const copyTelling = (text: string, what: string, toast: (said: string) =>
     () => void toast(`Copied ${what}`),
     (err: Error) => void toast(err.message),
   )
+
+const copyResults = new WeakMap<HTMLElement, { timer?: ReturnType<typeof setTimeout> }>()
+
+/** Clears the inline clipboard result when its control changes context. */
+export function clearCopyStatus(status: HTMLElement) {
+  clearTimeout(copyResults.get(status)?.timer)
+  copyResults.delete(status)
+  status.textContent = ''
+}
+
+/** Copies text and briefly reports the result in an inline live region. */
+export function copyWithStatus(text: string, status: HTMLElement) {
+  clearCopyStatus(status)
+  const attempt: { timer?: ReturnType<typeof setTimeout> } = {}
+  copyResults.set(status, attempt)
+  const tell = (result: string) => {
+    if (!status.isConnected || copyResults.get(status) !== attempt) return
+    status.textContent = result
+    attempt.timer = setTimeout(() => clearCopyStatus(status), 1400)
+  }
+  return copyText(text).then(() => tell('Copied'), () => tell('Could not copy'))
+}
