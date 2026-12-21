@@ -60,7 +60,7 @@ export const mount: Mount = (host, { board: first, subject, kit, state }) => {
     const landed = landedThreads(collection.items).length
     const html = !threads && !landed
       ? ''
-      : `<style>${viewLayer(STYLE)}</style>${foldTrayHtml(unfolded, `${ICON.thread} <b>${threads}</b> ${noun(threads, 'thread')}${landed ? `, ${landed} landed` : ''}`, 'One review discussion per checkout.')}${unfolded ? threadsHtml() : ''}`
+      : `<style>${viewLayer(STYLE)}</style>${foldTrayHtml(unfolded, `${ICON.thread} <b>${threads}</b> ${noun(threads, 'thread')}${landed ? `, ${landed} landed` : ''}`, 'Review threads, one per checkout.')}${unfolded ? threadsHtml() : ''}`
     morphPanel(host, html)
   }
 

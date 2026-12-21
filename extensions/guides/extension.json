@@ -8,7 +8,7 @@
   "collections": {
     "guides": {
       "label": "Guides",
-      "description": "Short guides to using the tower.",
+      "description": "Short guides to using the tower. Each guide is a markdown file with a `# Title` line, a JSON header with keywords, category and order, then the body. Images sit beside it.",
       "scope": "system"
     }
   },

@@ -196,7 +196,7 @@ place for an extension's part.
 system. The tower page draws `limits.foot` under each, at `row`, and Tower 3D at the end of its HUD's limits, the default
 command's, at `chip`; both draw every view offered. A view there that says how long ago or how soon words it again from
 `kit.now` on a timer of its own, since the board doesn't move with the clock, and clears the timer in `close`.
-[`extensions/quota`](../../extensions/quota/)'s `probe` is one to copy: a line and its "read now", at both scales.
+[`extensions/quota`](../../extensions/quota/)'s `probe` is one to copy: a line and its "Check now", at both scales.
 
 **The composer region.** At the foot of a worker's Brief the page asks the kit for `card.composer`, a region holding one
 view `on: ["card"]` at `row` scale: what writes to the worker. With none offered, or the layout hiding it, the Brief

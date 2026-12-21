@@ -8,7 +8,7 @@ A worker **waits on you** when it asks you a question, holds a permission dialog
 
 `N` (outside a terminal or a text field) or `⌥J` (anywhere) goes to the next one: a question first, then whoever has waited longest. After the workers come what the extensions ask of you, such as a scheduled policy waiting for your go to run.
 
-Collapse a floor using the button beside its name. You can still see whether a worker needs you. A floor where a worker needs you starts open.
+Click a floor’s name to collapse it. You can still see whether a worker needs you. A floor where a worker needs you starts open.
 
 In **Settings** (the gear), **Accessibility › Waits** picks how a wait looks: coloured with a blinking lamp, or flashing until you answer. Whether the tower rings is set in Settings too.
 
