@@ -7,13 +7,11 @@
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
+import { lockedOf, type Locked } from './installs.ts'
 import { partsOf, textOf } from './pages.ts'
 
 /** A file of the copy: its size, blob id, and how many parts a reviewer reads it in. */
 export type CopyFile = { path: string; size: number; blob: string; parts: number }
-
-/** A package the lockfile resolves: its version, and whether npm says it has an install script (the author's word). */
-export type Locked = { version?: string; installScript: boolean }
 
 export type CopyView = {
   files: CopyFile[]
@@ -93,13 +91,7 @@ export const readCopy = (root: string): CopyView => {
     .filter((i) => i.collection === 'policies' || i.collection.endsWith('.policies'))
     .flatMap((i) => i.files.flatMap((file) => readFileSync(path.join(root, file), 'utf8').split('\n').filter((line) => /"check"\s*:/.test(line)).map((line) => ({ file, line }))))
   const lock = record(json(path.join(root, 'package-lock.json')))
-  const locked = lock
-    ? Object.fromEntries(
-        Object.entries(record(lock.packages) ?? {})
-          .filter(([at]) => at !== '')
-          .map(([at, p]) => [at.replace(/^.*node_modules\//, ''), { ...(typeof record(p)?.version === 'string' && { version: record(p)!.version as string }), installScript: record(p)?.hasInstallScript === true }]),
-      )
-    : undefined
+  const locked = lock ? lockedOf(lock) : undefined
   return {
     files,
     ...(manifest && { manifest }),

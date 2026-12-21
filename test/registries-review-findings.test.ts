@@ -38,3 +38,9 @@ test('manifest folders written with a leading ./ still list their skills, items 
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('the summary says which packages are installed from another package\'s tarball', () => {
+  const copy: CopyView = { files: [], manifest: { id: 'a' }, hooks: [], opencodePlugins: [], skills: [], items: [], policyChecks: [], agentConfig: [], locked: { dayjs: { version: '1.11.10', from: 'dayjs-locale-sync@1.11.10', installScript: false } } }
+  const text = summaryText({ review: 'r', url: 'u', dir: '', commit: 'x', content: 'c', tags: [], api: '2.141', copy })
+  assert.match(text, /`"dayjs"` is installed from `"dayjs-locale-sync@1\.11\.10"`/)
+})

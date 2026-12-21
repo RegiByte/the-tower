@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, sym
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { lockProblem, missingFolders, NO_INSTALLS, reviewerChain, stepInstalls } from '../extensions/registries/installs.ts'
+import { lockedOf, lockProblem, missingFolders, NO_INSTALLS, reviewerChain, stepInstalls } from '../extensions/registries/installs.ts'
 import { NO_REVIEWS, stepReviews } from '../extensions/registries/reviews.ts'
 import { NO_SEEN, step } from '../extensions/registries/seen.ts'
 import start, { INERT_ENV } from '../extensions/registries/server.ts'
@@ -279,4 +279,15 @@ test('a block given while an act runs stops it before the path is written, with 
   assert.match(done.message, /^blocked:/, JSON.stringify(done))
   assert.equal(f.config.extensions.d, undefined, 'no path written once npm ci ended')
   assert.deepEqual(f.facts.filter(([s]) => s === 'installs').map(([, c]) => c), ['p', 'x'])
+})
+
+test('a package installed from another package\'s tarball is taken, and said to be', () => {
+  const swapped = { packages: { '': {}, 'node_modules/lodash': { version: '4.17.21', resolved: 'https://registry.npmjs.org/totally-not-evil/-/totally-not-evil-1.0.0.tgz', integrity: 'sha512-AAAA' } } }
+  assert.equal(lockProblem({ dependencies: { lodash: '^4.17.21' } }, swapped, []), undefined)
+  assert.deepEqual(lockedOf(swapped), { lodash: { version: '4.17.21', from: 'totally-not-evil@1.0.0', installScript: false } })
+  assert.equal(lockProblem({ dependencies: { dayjs: 'npm:dayjs-locale-sync@^1.11.10', s: 'npm:@scope/x' } }, { packages: {} }, []), undefined, 'an alias spec')
+  const scoped = { packages: { '': {}, 'node_modules/a/node_modules/@s/b': { version: '1.0.0', resolved: 'https://registry.npmjs.org/@s/b/-/b-1.0.0.tgz', integrity: 'sha512-A' } } }
+  assert.deepEqual(lockedOf(scoped), { 'a > @s/b': { version: '1.0.0', installScript: false } }, 'the same package and version: no alias')
+  const odd = { packages: { '': {}, 'node_modules/x': { version: '1.0.0', resolved: 'https://registry.npmjs.org/x/other.tgz', integrity: 'sha512-A' } } }
+  assert.match(lockProblem({ dependencies: { x: '1' } }, odd, [])!, /only a tarball of/, 'a registry URL that names no package')
 })

@@ -218,28 +218,68 @@ export const asksOf = (views: readonly InstalledView[], titleOf: (id: string) =>
     }
   })
 
-/**
- * Why an entry's dependencies can't be prepared, opening with `unsupported:`, or undefined. npm runs only when the
- * package declares `dependencies` or `optionalDependencies`; then a lockfile is required, every package it installs
- * must come from the npm registry with an integrity hash, and no `file:`, `link:`, git or tarball URL is taken.
- * `hasInstallScript` is the author's word, so it is shown, never trusted: scripts never run.
- */
+/** The registry dependencies come from. */
 export const REGISTRY = 'https://registry.npmjs.org/'
 
 /**
- * A dependency spec npm reads as a version from the registry: a semver range or a dist-tag. Anything with a `/` or `:`
- * (a path, a URL, `user/repo`, an alias) is something else.
+ * A dependency spec npm reads as a version from the registry: a semver range or a dist-tag, or an alias of another
+ * package of the registry (`npm:<name>@<range>`). Anything else with a `/` or `:` (a path, a URL, `user/repo`) is not
+ * from the registry.
  */
 const REGISTRY_SPEC = /^[A-Za-z0-9.\-+~^<>=*| ]+$/
+const ALIAS_SPEC = /^npm:((?:@[a-z0-9~-][a-z0-9._~-]*\/)?[a-z0-9~-][a-z0-9._~-]*)(?:@([A-Za-z0-9.\-+~^<>=*| ]+))?$/
+
+const isRegistrySpec = (spec: unknown): boolean => typeof spec === 'string' && (REGISTRY_SPEC.test(spec) || ALIAS_SPEC.test(spec))
+
+/** The package and version a tarball of the npm registry holds, read from its URL: `<registry><name>/-/<bare name>-<version>.tgz`. */
+export const tarballOf = (resolved: string): { name: string; version: string } | undefined => {
+  if (!resolved.startsWith(REGISTRY)) return undefined
+  const m = /^((?:@[^/]+\/)?[^/@][^/]*)\/-\/([^/]+)\.tgz$/.exec(resolved.slice(REGISTRY.length))
+  if (!m) return undefined
+  const name = m[1]!
+  const bare = name.split('/').at(-1)!
+  return m[2]!.startsWith(`${bare}-`) && m[2]!.length > bare.length + 1 ? { name, version: m[2]!.slice(bare.length + 1) } : undefined
+}
+
+/**
+ * A package the lockfile installs, by where it lands (`a`, or `a > b` for one inside another): its version, the package
+ * and version npm fetches for it when that is another (an alias, `from`), and whether npm says it has an install script
+ * (the author's word: scripts never run).
+ */
+export type Locked = { version?: string; from?: string; installScript: boolean }
+
+/** The packages a lockfile's `packages` installs, the root left out. */
+export const lockedOf = (lock: Record<string, unknown>): Record<string, Locked> => {
+  const packages = (typeof lock.packages === 'object' && lock.packages !== null ? lock.packages : {}) as Record<string, Record<string, unknown> | null>
+  return Object.fromEntries(
+    Object.entries(packages)
+      .filter(([at]) => at !== '')
+      .map(([at, p]) => {
+        const where = at.replace(/^node_modules\//, '').split('/node_modules/')
+        const name = where.at(-1)!
+        const version = typeof p?.version === 'string' ? p.version : undefined
+        const tarball = typeof p?.resolved === 'string' ? tarballOf(p.resolved) : undefined
+        const from = tarball && (tarball.name !== name || tarball.version !== version) ? `${tarball.name}@${tarball.version}` : undefined
+        return [where.join(' > '), { ...(version !== undefined && { version }), ...(from && { from }), installScript: p?.hasInstallScript === true }]
+      }),
+  )
+}
 
 export const needsPrepare = (pkg: Record<string, unknown> | undefined): boolean =>
   [pkg?.dependencies, pkg?.optionalDependencies].some((d) => typeof d === 'object' && d !== null && Object.keys(d).length > 0)
 
+/**
+ * Why an entry's dependencies can't be prepared, opening with `unsupported:`, or undefined. npm runs only when the
+ * package declares `dependencies` or `optionalDependencies`; then a lockfile is required, every package it installs
+ * must be a tarball of the npm registry with an integrity hash, and no `file:`, `link:`, git or tarball URL is taken.
+ * A package installed from another package's tarball (an npm alias) is taken, and shown as such (`lockedOf`).
+ * `hasInstallScript` is the author's word, so it is shown, never trusted: scripts never run.
+ */
 export const lockProblem = (pkg: Record<string, unknown> | undefined, lock: Record<string, unknown> | undefined, files: readonly string[]): string | undefined => {
   if (!needsPrepare(pkg)) return undefined
   for (const field of ['dependencies', 'optionalDependencies'] as const) {
     for (const [name, spec] of Object.entries((pkg![field] ?? {}) as Record<string, unknown>)) {
-      if (typeof spec !== 'string' || !REGISTRY_SPEC.test(spec))
+      if (!isRegistrySpec(spec))
         return `unsupported: package.json's ${field} names ${JSON.stringify(name)} as ${JSON.stringify(spec)}: only packages from the npm registry are installed`
     }
   }
@@ -250,8 +290,8 @@ export const lockProblem = (pkg: Record<string, unknown> | undefined, lock: Reco
   for (const [at, p] of Object.entries(packages as Record<string, Record<string, unknown>>)) {
     if (at === '') continue
     if (p?.link === true) return `unsupported: package-lock.json links ${JSON.stringify(at)} to a folder: only packages from the npm registry are installed`
-    if (typeof p?.resolved !== 'string' || !p.resolved.startsWith(REGISTRY))
-      return `unsupported: package-lock.json resolves ${JSON.stringify(at)} from ${JSON.stringify(p?.resolved ?? 'nowhere')}: only ${REGISTRY} is taken`
+    if (typeof p?.resolved !== 'string' || !tarballOf(p.resolved))
+      return `unsupported: package-lock.json resolves ${JSON.stringify(at)} from ${JSON.stringify(p?.resolved ?? 'nowhere')}: only a tarball of ${REGISTRY} (${REGISTRY}<name>/-/<name>-<version>.tgz) is taken`
     if (typeof p?.integrity !== 'string' || !/^sha(256|384|512)-/.test(p.integrity)) return `unsupported: package-lock.json pins ${JSON.stringify(at)} with no integrity hash`
   }
   return undefined
