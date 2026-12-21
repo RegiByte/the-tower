@@ -105,18 +105,24 @@ export type PastReads = {
   state(): ArchiveReads
   /** Reads `f`'s archive as `board` stands, unless it holds that read or is reading it; one that failed is read again. */
   read(board: Board, f: Floor): void
-  /** Reads every floor's archive that holds workers as `board` stands, settling once none is being read. */
+  /** Reads every floor's archive that holds workers as `board` stands, those that failed again, settling once none is being read. */
   readAll(board: Board): Promise<void>
+  /** Wants every floor's archive that holds workers as `board` stands: one held, being read or failed at that key is left as it is. */
+  wantAll(board: Board): void
   /** Reads again every archive held whose floor's archive moved since. */
   fresh(board: Board): void
   subscribe(listener: Listener<ReadEvent<Card[]>>): () => void
 }
 
-const pastBySource = new WeakMap<ArchiveSource, PastReads>()
+const pastBySource = new WeakMap<object, PastReads>()
 
-/** The past reads of `source` (`PastReads`), started on first use. @since 2.126 */
+/** The object that holds `archive` itself: a client made from another with `Object.create` (a view's) shares its owner's. */
+const ownerOf = (source: ArchiveSource): object => (Object.hasOwn(source, 'archive') ? source : ownerOf(Object.getPrototypeOf(source)))
+
+/** The past reads of `source` (`PastReads`), started on first use, shared by every client made from it. @since 2.126 */
 export const pastReadsOf = (source: ArchiveSource): PastReads => {
-  const known = pastBySource.get(source)
+  const owner = ownerOf(source)
+  const known = pastBySource.get(owner)
   if (known) return known
   const archives = loop({
     state: noReads<Card[]>(),
@@ -127,24 +133,29 @@ export const pastReadsOf = (source: ArchiveSource): PastReads => {
       toast: () => {},
     },
   })
+  const want = (board: Board, f: Floor) => archives.dispatch(archiveWant(board, f))
   const read = (board: Board, f: Floor) => {
-    const want = archiveWant(board, f)
+    const wanted = archiveWant(board, f)
     const h = archives.state().held[f.id]
-    archives.dispatch(h?.t === 'failed' && h.key === want.key ? { ...want, type: 'refresh' } : want)
+    archives.dispatch(h?.t === 'failed' && h.key === wanted.key ? { ...wanted, type: 'refresh' } : wanted)
   }
+  const withArchives = (board: Board) => board.floors.filter((f) => f.archived)
   const past: PastReads = {
     state: archives.state,
     read,
     async readAll(board) {
-      for (const f of board.floors.filter((f) => f.archived)) read(board, f)
+      for (const f of withArchives(board)) read(board, f)
       await archives.until((r) => archivesSettled(r, board))
+    },
+    wantAll(board) {
+      for (const f of withArchives(board)) want(board, f)
     },
     fresh(board) {
       for (const want of archivesMoved(archives.state(), board)) archives.dispatch(want)
     },
     subscribe: archives.subscribe,
   }
-  pastBySource.set(source, past)
+  pastBySource.set(owner, past)
   return past
 }
 

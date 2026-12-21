@@ -492,7 +492,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `pastCrews` | `/lib/cards.js` | A floor's past workers (`pastOf`) by crew: each worker that reports to none of them heads one, its hires under it and their hires under them, in the order they were hired, as a crew on duty reads. |
 | `pastMatching` | `/lib/cards.js` | The past workers that match `words`, in their crews' order: a worker that doesn't match leaves its place to its crew, so a matching hire is drawn under the nearest worker it reports to, at any depth, that matches too. |
 | `PastReads` | `/lib/cards.js` | A page's reads of the floors' archives, where it finds the workers the board left out, one per source: the page, a worker's hover card and a view of the same page share what was read. |
-| `pastReadsOf` | `/lib/cards.js` | The past reads of `source` (`PastReads`), started on first use. |
+| `pastReadsOf` | `/lib/cards.js` | The past reads of `source` (`PastReads`), started on first use, shared by every client made from it. |
 | `pastSize` | `/lib/cards.js` | How many workers crews hold, every depth counted. |
 | `Pattern` | `/lib/capabilities.js` | A pattern's `id` is its file's name without `.md`; `story` is markdown. |
 | `Pick` | `/lib/palette.js` | What picking an entry does, for the renderer to carry out. |

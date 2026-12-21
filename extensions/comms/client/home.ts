@@ -6,6 +6,7 @@ import '/lib-ui/split.js'
 import { type Board, cardSubject, workerCardOf, workerKeyOf } from '/lib/board.js'
 import { badgeHtml, rankedBadges } from '/lib/layout.js'
 import { archivedWorker, lampOf, pastReadsOf, statusWord } from '/lib/cards.js'
+import { failureOf } from '/lib/machine.js'
 import { clientOf } from '/lib/client.js'
 import { popoverButtonHtml, popoverHtml, toolbarButtonHtml, toolbarHtml } from '/lib/elements.js'
 import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
@@ -948,7 +949,8 @@ export const mount: Mount = async (host, ctx) => {
 
   /**
    * Displays the worker a key names, where the renderer displays a worker: on the board, else its latest session in its
-   * floor's archive, read on a miss, handed whole. The user is no worker.
+   * floor's archive, read on a miss, those that failed read again, handed whole. A read that fails is said as it failed,
+   * not as a conversation gone. The user is no worker.
    */
   const openWorker = async (worker: string) => {
     if (worker === USER) return
@@ -956,8 +958,9 @@ export const mount: Mount = async (host, ctx) => {
     const found = () => workerCardOf(board, worker) ?? archivedWorker(past.state(), worker)
     if (!found()) await past.readAll(board)
     const card = found()
-    if (card) kit.display(cardSubject(card))
-    else kit.toast('This worker’s conversation is no longer kept.')
+    if (card) return kit.display(cardSubject(card))
+    const failed = board.floors.map((f) => failureOf(past.state().held[f.id])).find(Boolean)
+    kit.toast(failed ?? 'This worker’s conversation is no longer kept.')
   }
 
   /**
