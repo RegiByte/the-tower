@@ -4,8 +4,8 @@
  * it, and `<tower-worker-card-trigger>`, around the page's own button that names a worker. One card serves every name on
  * a page: each trigger says the worker it names by its key, and the card draws whichever opened it.
  *
- * The card says what the worker's head says: its callsign, its status, where it works, what it is on or waits on, and
- * how full its context is. While the worker waits on a permission, the card holds the form that answers it
+ * The card says what the worker's head says: its callsign, its status, the badges extensions give it (its role, whose
+ * work it reviews), where it works, who hired it, what it is on or waits on, and how full its context is. While the worker waits on a permission, the card holds the form that answers it
  * (`/lib/answer.js`), saying what it asks; any other ask is answered where the worker is. Under that, the actions its
  * `acts` names, each fired as `act` for the page to do, since where a worker opens is the renderer's.
  *
@@ -14,12 +14,13 @@
  * touch screen has no hover: there a tap on a name opens the card in place of the press, whose own action the card's
  * `open` offers.
  */
-import { type Board, type Card, workerCardOf } from '/lib/board.js'
+import { type Board, type Card, cardSubject, workerCardOf } from '/lib/board.js'
 import { answerCss, answerIn, answerKind, type AnswerForm } from '/lib/answer.js'
-import { gistLineHtml, gistOf, lampOf, statusName, whereLineOf } from '/lib/cards.js'
+import { gistLineHtml, gistOf, lampOf, pairLineOf, placeParts, statusName } from '/lib/cards.js'
+import { badgeHtml, rankedBadges } from '/lib/layout.js'
 import type { Tower } from '/lib/client.js'
 import { morph } from '/lib/morph.js'
-import { componentsLayer, copyText, GIST_ICON, withIcons } from '/lib/view.js'
+import { badgeCss, componentsLayer, copyText, GIST_ICON, withIcons } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { createParts, hoverCard, wrappedButton } from './sdk.ts'
 import type { ElementContract } from './contract.d.ts'
@@ -89,15 +90,20 @@ const towerOf = () => (globalThis as unknown as { tower?: Tower }).tower
 const floorOf = (board: Board, card: Card) => board.floors.find((f) => f.cards.includes(card))
 
 /**
- * What the card says of the worker above the form: its head, where it works, what it is on, its context. While the form
- * says what it asks, `asking`, the gist, which would say it again, is left out.
+ * What the card says of the worker above the form: its head, the badges extensions give it (its role, whose work it
+ * reviews), where it works, who hired it, what it is on, its context. While the form says what it asks, `asking`, the
+ * gist, which would say it again, is left out.
  */
 const aboutHtml = (board: Board, worker: string, card: Card | undefined, asking: boolean) => {
   if (!card) return `<p class="wc-none">${esc(worker)} is not on the board.</p>`
   const gist = asking ? undefined : gistOf(card)
   const ctx = card.context
+  const badges = rankedBadges(board, cardSubject(card))
+  const pair = pairLineOf(card, undefined)
   return `<div class="wc-head"><span class="wc-name"><button type="button" class="wc-call" aria-label="Copy callsign ${esc(card.callsign)}">${esc(card.callsign)}</button><span class="wc-copy-tip" role="status" data-owned="children"></span></span><span class="wc-state ${lampOf(card)}"><span class="lamp"></span>${esc(statusName(card))}</span></div>
-<p class="wc-where">${withIcons(esc(whereLineOf(card, floorOf(board, card), undefined)))}</p>
+${badges.length ? `<div class="badges">${badges.map(badgeHtml).join('')}</div>` : ''}
+<p class="wc-where">${withIcons(esc(placeParts(card, floorOf(board, card)).map((part) => part.text).join(' · ')))}</p>
+${pair ? `<p class="wc-pair">${esc(pair)}</p>` : ''}
 ${gist ? `<p class="wc-gist">${GIST_ICON[gist.kind]}<span>${gistLineHtml(card)}</span></p>` : ''}
 ${ctx === undefined ? '' : `<p class="wc-ctx"><span class="wc-meter" aria-hidden="true"><i style="width:${ctx}%"></i></span>${ctx}% of its context</p>`}`
 }
@@ -141,7 +147,7 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
     if (!this.id) throw new Error('<tower-worker-card> needs an id: its triggers name it with for="<id>"')
     if (!styled) {
       const sheet = new CSSStyleSheet()
-      sheet.replaceSync(componentsLayer(answerCss))
+      sheet.replaceSync(componentsLayer(answerCss + badgeCss))
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
       styled = true
     }

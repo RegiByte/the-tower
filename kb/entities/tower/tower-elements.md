@@ -129,7 +129,10 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   card among its owners as the popover's button is, names its worker by key in the SDK's own `payload` attribute
   (read again as it changes), and the card hands its registration, and the `update` its changed attributes send, to
   the SDK root inside. It reads the board from `window.tower`, as the rail does, and draws what the worker's head
-  says: callsign, status, where it works, what it is on, its context. Pressing the callsign copies it and briefly shows the result. While the worker waits on a permission it holds
+  says: callsign, status, the badges extensions give the worker (`rankedBadges` of `/lib/layout.js`: its role, whose
+  work it reviews), where it works, who hired it (`pairLineOf`, on a line of its own), what it is on, its context. The
+  badges are drawn by `badgeHtml` and `badgeCss`, the same ones the page's rows and heads use, so the card names no
+  extension. Pressing the callsign copies it and briefly shows the result. While the worker waits on a permission it holds
   the shared answer form (`answerIn` of `/lib/answer.js`), so Allow and Deny are `ask/answer` with the form's own
   refusals; the gist, which would say the ask again, is left out then, and any other ask is left to where the worker
   is. A key the board holds no worker for (one sent home and gone) is said so, and the form is told of the card it
