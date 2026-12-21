@@ -2,10 +2,10 @@
 {
   "type": "store",
   "name": "System root",
-  "summary": "The directory holding config.json (intent), the logs (facts: sessions/<id>.jsonl by the host, jobs/ by the jobs daemon, streams/ and messaging/ by the tower) and collections/ (files kept for later): the only stored state of the system.",
+  "summary": "The directory holding config.json (intent), the logs (facts: sessions/<id>.jsonl by the host, jobs/ by the jobs daemon, streams/ and messaging/ by the tower), collections/ (files kept for later) and installations/ (versions of extensions a registry put in place): the only stored state of the system, beside cache/, which is never authoritative.",
   "in": "tower",
   "reviewed": "2026-12-21",
-  "refs": ["hub/src/shared/paths.ts#systemPaths", "hub/src/shared/paths.ts#systemStreamsPath", "hub/src/checkpoints.ts#foldLog", "hub/src/shared/model.ts#Config", "hub/src/shared/model.ts#LogEvent", "hub/src/collections.ts", "hub/src/shared/paths.ts#configPath"]
+  "refs": ["hub/src/shared/paths.ts#systemPaths", "hub/src/shared/paths.ts#systemStreamsPath", "hub/src/checkpoints.ts#foldLog", "hub/src/shared/model.ts#Config", "hub/src/shared/model.ts#LogEvent", "hub/src/collections.ts", "hub/src/shared/paths.ts#configPath", "hub/src/shared/paths.ts#extensionCachePath"]
 }
 ---
 `~/.tower/` by default; `TOWER_CONFIG` names another config, and its directory becomes the root
@@ -23,7 +23,7 @@
   ([`streamFolder`](ref:hub/src/shared/extensions.ts#streamFolder)): the quota extension's reads are in `probe.quota`
   ([[probes]]), a project's policies' runs and approvals in `runs` and `approvals` ([[policies]]). Every stream is appended the same way
   ([`src/streams.ts`](ref:hub/src/streams.ts)) and read the same way ([`src/bridge/streams.ts`](ref:hub/src/bridge/streams.ts)).
-  Logs like the session logs, not a fourth kind of state ([[logs-are-facts]]).
+  Logs like the session logs, not another kind of state ([[logs-are-facts]]).
 - `jobs/YYYY-MM.jsonl`: the jobs log, in the streams' format (stream `jobs`), written only by the [[jobs-daemon]]:
   each job's `started`, `cancelled` and `ended`, never its output or env ([[jobs-own-daemon]]).
 - `messaging/YYYY-MM.jsonl`: the messaging log, one fact per line numbered by `n` across every month, written only by
@@ -38,7 +38,13 @@
   declarations `tower types` copies out, one version of the code at a time ([[library]]);
   `cache/index/<repo>/<checkout>/<inode>-<mtime>-<size>`, a refreshed copy of each checkout's index that the repo reads
   go through, named by the real index it was copied from ([[live-system]]); `cache/skills/<hash>/`, the links a runtime
-  loads a session's skills through ([[extension-skills]]).
+  loads a session's skills through ([[extension-skills]]); `cache/x/<cap>/`, each extension's own, which its ctx names
+  `cacheDir` ([`extensionCachePath`](ref:hub/src/shared/paths.ts#extensionCachePath), [[extensions]]).
+- `installations/`: the fourth kind of stored state ([[logs-are-facts]]), versions of extensions a registry put in
+  place, each a folder written once, never edited, and removed when nothing names it. Not a cache: it is what runs,
+  and its source may be gone (a force-push, a deleted repo, being offline). The core names it, as every extension's
+  ctx `installationsDir`, so a replacement registries extension and the doctor find the same place; the core itself
+  writes nothing there.
 - `control.sock`, `hooks.sock` ([[host-daemon]]), `terms.sock` ([[terms-daemon]]) and `jobs.sock` ([[jobs-daemon]]).
 - `host.log`, `terms.log`, `jobs.log`, `tower.log` and `host.pid`, `terms.pid`, `jobs.pid`, `tower.pid`: what the daemons print, each line dated by [`dated-log`](ref:hub/src/dated-log.ts) from the daemon's next start, and their
   pids, written when `tower up` starts them; `tower down` removes the pids.

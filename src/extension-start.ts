@@ -5,7 +5,8 @@
  * none runs. Each line on stdout is JSON: `{folding}` as a fold first runs, `{folded}` once all have, and last the verdict, `{mismatch?, folds}`,
  * `{unloadable}` or `{threw}`. What the extension logs goes to stderr.
  */
-import { readFileSync, writeSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import './lent-modules.ts'
@@ -27,6 +28,9 @@ const settings: unknown = JSON.parse(settingsJson)
 const input = readFileSync(0, 'utf8')
 const running: Running | undefined = input ? JSON.parse(input) : undefined
 const controller = new AbortController()
+/** A root of its own for the check, so that what start writes to its cache or the installations reaches no real system. */
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'tower-extension-check-'))
+process.on('exit', () => rmSync(scratch, { recursive: true, force: true }))
 const refuse = async (): Promise<never> => {
   throw new Error(NO_TOWER)
 }
@@ -36,6 +40,8 @@ const ctx: StartCtx = {
   provides: capabilityOf(manifest),
   version: manifest.version,
   dir,
+  installationsDir: path.join(scratch, 'installations'),
+  cacheDir: path.join(scratch, 'cache', 'x', capabilityOf(manifest)),
   tower: { version: API_VERSION },
   settings,
   settingsOf: () => settings,

@@ -3,7 +3,7 @@
   "type": "project",
   "name": "tower",
   "summary": "A local-first surface for managing many Claude Code sessions, where sessions are data and the presentation is swappable.",
-  "reviewed": "2026-12-20",
+  "reviewed": "2026-12-21",
   "refs": ["hub/AGENTS.md", "hub/package.json", "hub/src/shared/model.ts"]
 }
 ---
@@ -33,7 +33,8 @@ capability is a primitive in the core, open to every renderer and every worker (
 - [[cli]]: the `tower` command, a terminal renderer and control surface.
 
 **Data.** [[system-root]] holds the only stored state: the config (intent), the logs (facts: the host's session logs,
-the jobs daemon's jobs log and the tower's streams) and the collections (files kept for later). Everything else is computed from them ([[logs-are-facts]]); what is kept to skip
+the jobs daemon's jobs log and the tower's streams), the collections (files kept for later) and the installations
+(versions of extensions a registry put in place). Everything else is computed from them ([[logs-are-facts]]); what is kept to skip
 computing it again lives in a cache that is never authoritative ([[fold-checkpoints]]).
 
 **Where to start.** [[principles]] for the rules a change keeps, `AGENTS.md` for the map and the checks, then [[session-lifecycle]] for one session end to end, then

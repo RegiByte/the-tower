@@ -14,6 +14,7 @@ export const systemPaths = (config: string): SystemPaths => {
     sessions: path.join(root, 'sessions'),
     collections: path.join(root, 'collections'),
     cache: path.join(root, 'cache'),
+    installations: path.join(root, 'installations'),
     streams: path.join(root, 'streams'),
     jobs: path.join(root, 'jobs'),
     messaging: path.join(root, 'messaging'),
@@ -31,6 +32,9 @@ export const systemPaths = (config: string): SystemPaths => {
     towerPid: path.join(root, 'tower.pid'),
   }
 }
+
+/** An extension's cache: what it computed or fetched and keeps to skip doing it again, safe to delete at any time. */
+export const extensionCachePath = (paths: SystemPaths, capability: string): string => path.join(paths.cache, 'x', capability)
 
 /** Where a project's collections are, one directory each. */
 export const projectCollectionsPath = (paths: SystemPaths, project: string): string => path.join(paths.collections, project)

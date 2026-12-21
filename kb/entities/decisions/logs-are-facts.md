@@ -2,11 +2,11 @@
 {
   "type": "decision",
   "name": "Logs are the facts; everything else is derived",
-  "summary": "Three kinds of stored state: the config (intent), the append-only logs (facts, one writer per log, each fact what happened and not a copy of a tool's output) and the collections (files kept for later); status, facts, screens, resume chains and the workers they make (callsign and showings across resumes) are computed from them.",
+  "summary": "Four kinds of stored state: the config (intent), the append-only logs (facts, one writer per log, each fact what happened and not a copy of a tool's output), the collections (files kept for later) and the installations (versions of extensions a registry put in place, never edited, removed when nothing names them); status, facts, screens, resume chains and the workers they make (callsign and showings across resumes) are computed from them.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-09-30",
-  "reviewed": "2026-12-20",
+  "reviewed": "2026-12-21",
   "refs": ["hub/src/shared/model.ts#LogEvent", "hub/src/messaging/writer.ts#openWriter", "hub/src/bridge/facts.ts#factsOf", "hub/src/bridge/chains.ts#resumes", "hub/src/host/session.ts#hookFact", "hub/src/bridge/status.ts#statusOf"]
 }
 ---
@@ -17,8 +17,11 @@ you, cost, resume chains). Stored derived state goes stale and needs migrations.
 resizes, hook and mod events, exit. Nothing else about a session is stored. Which session resumes which is
 derived from Claude's `session_id` in the hooks, never written down. The rule:
 
-- **Three kinds of stored state.** The config (intent), the logs (facts) and the collections ([[collections]]):
-  files a project keeps for later, which are neither intent nor facts about a session.
+- **Four kinds of stored state.** The config (intent), the logs (facts), the collections ([[collections]]): files a
+  project keeps for later, which are neither intent nor facts about a session, and the installations
+  ([[system-root]]): versions of extensions a registry put in place, never edited, removed when nothing names them.
+  An installation is code that runs or data that carries meaning, kept on disk where the tower sees it; it is not a
+  cache, since it is what runs and its source can't always be fetched again.
 - **One writer per log.** The host writes the session logs (`sessions/`) and stays the single writer of everything
   about a session; the jobs daemon writes the jobs log (`jobs/`), what happened to each command it runs, since a job's
   end must be written by what outlives the tower ([[jobs-own-daemon]]); the tower writes the logs of what it observes

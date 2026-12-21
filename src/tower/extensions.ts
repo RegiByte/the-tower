@@ -20,6 +20,7 @@ import { importFresh } from '../fresh-imports.ts'
 import { rendererRegions } from '../renderers.ts'
 import '../lent-modules.ts'
 import { runProcess } from '../run.ts'
+import { extensionCachePath } from '../shared/paths.ts'
 import { API_VERSION, apiError, COMPOSITES, isApiError, type ApiError } from '../shared/api.ts'
 import { stateName } from '../shared/extension-words.ts'
 import {
@@ -475,6 +476,8 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
     provides: a.provides,
     version: a.manifest.version,
     dir: a.dir,
+    installationsDir: config.paths.installations,
+    cacheDir: extensionCachePath(config.paths, a.provides),
     tower: { version: API_VERSION },
     settings: a.settings,
     settingsOf: (project) => settingsOn(config.read(), a, project),
