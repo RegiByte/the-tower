@@ -2301,7 +2301,7 @@
   "reads": {
     "catalog/<key>": {
       "scope": "system",
-      "description": "What a source offers: each entry with its versions newest first (tags, or the branch's commit as unreleased), title, description, where its code runs (`touches`), its `requires.tower` and whether this tower meets it. `not_found` before its first check, or once the cache lost what it fetched: check it again.",
+      "description": "What a source offers: each entry with its versions newest first (tags, or the branch's commit as unreleased), title, description, where its code runs (`touches`), its `requires.tower`, whether this tower meets it, and every verdict its folder was given (`verdicts`, newest first, whatever content each judged: a block never carries to new content, so this is where an earlier one shows). `not_found` before its first check, or once the cache lost what it fetched: check it again.",
       "reply": {
         "type": "object",
         "additionalProperties": false,
@@ -2589,6 +2589,39 @@
       },
       "cli": {
         "word": "reports",
+        "print": "text"
+      }
+    },
+    "history/<review>/<part>": {
+      "scope": "system",
+      "description": "One part of the verdicts given on a review's folder before it, whatever content each judged, newest first, each with its report: why that folder passed, raised concerns or was blocked. A verdict never carries to new content; this is what the reviewer and the user read of what came before. Not required before a verdict.",
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "part",
+          "parts"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The part: what it is, which part of how many, its numbered lines, and the command for the next."
+          },
+          "part": {
+            "type": "integer"
+          },
+          "parts": {
+            "type": "integer"
+          }
+        }
+      },
+      "cli": {
+        "word": "history",
+        "positional": [
+          "review",
+          "part"
+        ],
         "print": "text"
       }
     }

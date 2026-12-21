@@ -5,7 +5,7 @@
  */
 import type { CopyView } from './copy.ts'
 import type { Locked } from './installs.ts'
-import type { Given } from './reviews.ts'
+import type { Given, PastVerdict } from './reviews.ts'
 import { bareVersion, meets, oneLine } from './views.ts'
 
 /** Author text as data: one line, capped, a JSON string in a code span, its backticks made quotes so it can't close the span. */
@@ -39,6 +39,8 @@ export type SummaryInput = {
   tags: { ref: string; version: string; moved: boolean }[]
   copy: CopyView
   base?: { content: string; copy: CopyView; verdict?: Given; diffParts: number }
+  /** Every other verdict given on this folder of the source, newest first, whatever content it judged. */
+  history: PastVerdict[]
   /** The API version of the tower that runs. */
   api: string
 }
@@ -162,7 +164,16 @@ export const summaryText = (input: SummaryInput): string => {
     `- Content: \`${content}\`${base ? `, an update from \`${base.content}\`` : ', reviewed whole'}`,
   ]
   if (base?.verdict?.verdict === 'concerns')
-    lines.push('', '## The base\'s concerns', '', `The version this updates from passed with concerns (verdict on review ${base.verdict.review}, report \`${base.verdict.report}\`: \`tower read\` it from the registries reports). Check each again here.`)
+    lines.push('', '## The base\'s concerns', '', `The version this updates from passed with concerns (verdict on review ${base.verdict.review}): its report is in \`tower x registries history ${review} 1\`. Check each again here.`)
+  if (input.history.length)
+    lines.push(
+      '',
+      '## Earlier verdicts on this folder',
+      '',
+      'A verdict judges one content and never carries to another, so these stand for none of this. Read why each was given: `tower x registries history ' + review + ' 1`.',
+      '',
+      ...input.history.map((v) => `- \`${v.verdict}\`${v.lifted ? ' (lifted by the user)' : ''} on \`${v.content}\`${v.content === input.content ? ' (this content)' : ''}${v.base ? ` as an update from \`${v.base}\`` : ''}, commit \`${v.commit.slice(0, 10)}\`, review ${v.review}, by ${quoted(v.by, 40)}${v.runtime ? ` on ${v.runtime}` : ''}`),
+    )
   lines.push('', '## Identity', '', `- id ${quoted(id, 80)}, title ${quoted(m?.title, 120)}`, `- description ${quoted(m?.description, 300)}`)
   if (provides !== undefined && provides !== id) lines.push(`- **It provides ${quoted(provides, 80)}, not its id**: it takes over that capability's names, stores and answers. The widest change there is.`)
   if (base && base.copy.manifest?.provides !== provides) lines.push(`- **\`provides\` changed** from ${quoted(base.copy.manifest?.provides ?? base.copy.manifest?.id, 80)}.`)

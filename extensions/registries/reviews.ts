@@ -74,6 +74,24 @@ export const coveringVerdict = (state: ReviewsState, content: string, base?: str
   return both.find((v) => v.verdict === 'block') ?? both.sort((a, b) => a.at - b.at).at(-1)
 }
 
+/** A verdict as the catalog and a summary show it among a folder's history: `lifted` when the user lifted that block. */
+export type PastVerdict = Pick<Given, 'review' | 'verdict' | 'content' | 'commit' | 'by' | 'report' | 'at'> & { base?: string; runtime?: string; lifted?: true }
+
+/**
+ * Every verdict given on a folder of a source, whatever its content, newest first: a block is keyed to the content it
+ * judged and never carries to new content, so the next reviewer and the user see that the folder was blocked before.
+ */
+export const folderVerdicts = (state: ReviewsState, url: string, dir: string): PastVerdict[] =>
+  state.verdicts
+    .filter((v) => v.url === url && v.dir === dir)
+    .map(({ review, verdict, content, commit, by, report, at, base, runtime }, i, all): PastVerdict => ({
+      review, verdict, content, commit, by, report, at,
+      ...(base && { base }),
+      ...(runtime && { runtime }),
+      ...(isLifted(state, all[i]!) && { lifted: true as const }),
+    }))
+    .reverse()
+
 /** Whether a review's reviewer has given a verdict on it yet. */
 export const answered = (state: ReviewsState, review: string): boolean => state.verdicts.some((v) => v.review === review)
 

@@ -32,7 +32,7 @@ $ tower x registries materialize --url https://github.com/acme/tower-extensions 
 | `materialize --url --dir --commit` | writes the entry's folder at that commit into a new, read-only review copy in the cache, checked against its content id |
 | `list` | the sources and the notices, as text |
 | `review --url --dir --commit [--base <content>] [--project]` | hires a reviewer on the entry, restricted on its runtime (below); `--base` reviews the update from a content id seen at the same folder |
-| `summary <review> <part>`, `files <review>`, `part <review> <part> <path>`, `diff <review> <part>` | what a reviewer reads, in parts small enough to be shown whole: the summary, the copy's files, a file, an update's diff |
+| `summary <review> <part>`, `files <review>`, `part <review> <part> <path>`, `diff <review> <part>`, `history <review> <part>` | what a reviewer reads, in parts small enough to be shown whole: the summary, the copy's files, a file, an update's diff, the verdicts given on its folder before with their reports |
 | `file <review> <path>` | one file whole, served for a page |
 | `verdict <review> <pass\|concerns\|block>` | the verdict, its report on stdin: by the review's reviewer or the user |
 | `lift <review>` | lifts a review's block, by the user only |
@@ -140,7 +140,9 @@ says each.
   review of the same content and base is refused while one is starting or its reviewer is on duty and hasn't
   answered. A verdict without `base` covers the whole folder; one with it, only the update from that base. A `block`
   stands until the user lifts it, and a lift covers only the blocks its review gave before it: a newer `pass` doesn't
-  replace a block.
+  replace a block. A verdict judges one content and never carries to another, so one changed byte is new content to
+  review; the catalog lists every verdict a folder was given (`verdicts`), and a review's summary lists the earlier
+  ones under "Earlier verdicts on this folder", their reports read with `history`.
 - **Installing** is one verb per act, each run in this order, each refusal with its code:
   1. the verdict, by its review id, must be the one that stands for the content (`stale:` when a newer one stands;
      `blocked:` for a block): on an update, the update's from the content it runs, or the whole folder's;

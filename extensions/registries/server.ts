@@ -17,7 +17,7 @@ import type { Board, Card, Job } from '/lib/board.js'
 import { apiError, isApiError, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start } from '/lib/extension.js'
 import { dependenciesIn, fileIn, pathsIn, readCopy } from './copy.ts'
 import { claudeArgs, claudeHandIn, codexArgs, codexHandIn, opencodeConfig, opencodeHandIn, RULE } from './profiles.ts'
-import { effectiveVerdict, isLifted, liveReview, NO_REVIEWS, REVIEWS, reviewerRunning, stepReviews, verdictRefusal, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
+import { effectiveVerdict, folderVerdicts, isLifted, liveReview, NO_REVIEWS, REVIEWS, reviewerRunning, stepReviews, verdictRefusal, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
 import { summaryText, type SummaryInput } from './summary.ts'
 import { healthChange, isDue, noticesOf, NO_SEEN, offeredOf, refChanges, SEEN, sourceViewOf, step, type Installed, type SeenState, type SourceView } from './seen.ts'
 import { branchRef, coreCodeOf, failCodeOf, followed, gitWords, keyOf, lsRemoteRefs, normalUrl, sourceAt, splitSources, urlProblem, versionTagOf, withoutUserinfo, type FailCode, type Follow, type Source } from './sources.ts'
@@ -542,7 +542,8 @@ const start: Start = (ctx) => {
       const verdict = effectiveVerdict(reviewsNow(), hired.base)
       base = { content: hired.base, copy: readCopy(copyOf(hired.baseCopy)), diffParts: partsOf(text).length, ...(verdict && { verdict }) }
     }
-    return summaryText({ review: hired.review, url: hired.url, dir: hired.dir, commit: hired.commit, content: hired.content, tags, copy: readCopy(folder), ...(base && { base }), api: ctx.tower.version })
+    const history = folderVerdicts(reviewsNow(), hired.url, hired.dir).filter((v) => v.review !== hired.review)
+    return summaryText({ review: hired.review, url: hired.url, dir: hired.dir, commit: hired.commit, content: hired.content, tags, copy: readCopy(folder), ...(base && { base }), history, api: ctx.tower.version })
   }
 
   /**
@@ -621,6 +622,29 @@ const start: Start = (ctx) => {
     return pageOf(got.hired, c, 'diff', `The diff of review ${got.hired.review}`, text, params.part!, (n) => `tower x registries diff ${got.hired.review} ${n}`)
   }
 
+  /**
+   * The verdicts given on a review's folder before it, each with its report as written, newest first: what the summary
+   * lists under its earlier verdicts, read by the reviewer in parts. A report quotes the entry it judged, so it is data
+   * too, its unseen characters escaped.
+   */
+  const historyText = async (hired: Hired): Promise<string> => {
+    const past = folderVerdicts(reviewsNow(), hired.url, hired.dir).filter((v) => v.review !== hired.review)
+    if (!past.length) return 'No verdict was given on this folder before this review.'
+    const sections = await Promise.all(
+      past.map(async (v) => {
+        const report = await ctx.collections.read(SYSTEM, REPORTS, v.report).catch((err: Error) => `(its report can't be read: ${err.message})`)
+        return [`=== ${v.verdict}${v.lifted ? ' (lifted by the user)' : ''} on ${v.content}${v.base ? ` as an update from ${v.base}` : ''}, commit ${v.commit}, review ${v.review}, by ${v.by}${v.runtime ? ` on ${v.runtime}` : ''}, ${new Date(v.at).toISOString()}`, '', report].join('\n')
+      }),
+    )
+    return unseenEscaped(sections.join('\n\n'))
+  }
+
+  const history = async ({ params }: { params: Record<string, string> }, c: CallCtx) => {
+    const hired = reviewsNow().hired[params.review!]
+    if (!hired) return apiError('not_found', `No review ${params.review}`)
+    return pageOf(hired, c, 'history', `The earlier verdicts on the folder of review ${hired.review}`, await historyText(hired), params.part!, (n) => `tower x registries history ${hired.review} ${n}`)
+  }
+
   const reportsText = () => {
     const state = reviewsNow()
     const lines = state.verdicts.map((v) => `${v.review}  ${v.verdict}${isLifted(state, v) ? ' (lifted)' : ''}  ${v.content}${v.base ? ` from ${v.base}` : ''}  ${v.dir ? shownPath(v.dir) : '(root)'} of ${shownPath(v.url)}  by ${v.by}${v.runtime ? ` on ${v.runtime}` : ''}  report ${v.report}`)
@@ -680,7 +704,7 @@ const start: Start = (ctx) => {
     for (const { entry, versions } of Object.values(offered)) {
       const manifest = existsSync(path.join(bareOf(source.url), 'HEAD')) ? await manifestAt(git, versions[0]!.commit, entry.dir) : undefined
       if (!manifest && !entry.invalid) return apiError('not_found', `The cache no longer holds ${source.url}'s ${versions[0]!.ref}: check the source again`)
-      entries.push(catalogEntryOf(entry, versions, manifest, ctx.tower.version))
+      entries.push(catalogEntryOf(entry, versions, manifest, ctx.tower.version, folderVerdicts(reviewsNow(), url, entry.dir)))
     }
     const board = ctx.board()
     const views = installedViews(installsNow(), seenNow(), reviewsNow(), board, board.floors.flatMap((f) => f.cards)).filter((v) => v.url === url)
@@ -786,6 +810,7 @@ const start: Start = (ctx) => {
       'file/<review>/<path...>': file,
       'part/<review>/<part>/<path...>': part,
       'diff/<review>/<part>': diff,
+      'history/<review>/<part>': history,
       reports: reportsText,
       list: () => {
         const board = ctx.board()
