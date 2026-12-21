@@ -28,6 +28,10 @@ If the schema cannot express something, stop and tell the human; propose a custo
 - Existing docs and notes are leads, not truth. Old docs are where rot lives: confirm them against code.
 - Present tense, current truth. History lives in git: a decision holds the reasoning that stands today,
   never a log of how it got there.
+- The KB is public and outlives the project's private channels: it travels with every fork. Never cite
+  internal communication in it (a chat or message id, a session log, a private note), and never attribute
+  a rule to a conversation ("the owner decided this on <date> in <message>"). State the rule and the
+  reason it holds; who decided and when belong in the commit message, without message ids.
 - Code in the other repos is read at `origin/<branch>` (the branch the KB describes), never the
   working tree: those checkouts may be on feature branches. Use `git -C <checkout> show origin/<branch>:<path>`
   and `git -C <checkout> grep -n <pattern> origin/<branch> -- <dir>`. They sit next to the main checkout
