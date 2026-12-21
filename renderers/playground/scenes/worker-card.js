@@ -3,7 +3,8 @@ import { fail } from '../checks.js'
 /**
  * `<tower-worker-card>` over a message as Messages draws one: its author's name and a mention in its text, each a
  * `<tower-worker-card-trigger>` naming a worker on a fixture board read from an in-memory tower. ODIN-07 waits on a
- * permission to run a command, so its card holds the form that answers it; HUGIN-02 works. Focus resting on a name
+ * permission to run a command, so its card holds the form that answers it; HUGIN-02 works; TYR-12 went home, and
+ * the board holds it no more. Focus resting on a name
  * opens the card after its delay, Escape closes it with focus left on the name; Allow sends `ask/answer` for the call
  * the board names; an action fires `act` and closes the card. The name buttons sit where `POINTS` says.
  */
@@ -87,9 +88,12 @@ export const scene = {
   #view .av { width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--panel-2); }
   #view .who { padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--fs-l)/1.3 var(--ui); cursor: pointer; }
   #view .mention { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
-  #view :is(.who, .mention)[data-open] { text-decoration: underline; }
+  #view .gone { padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--fs-l)/1.3 var(--ui); cursor: pointer; }
+  #view .msg + .msg { margin-top: var(--sp-l); }
+  #view :is(.who, .mention, .gone)[data-open] { text-decoration: underline; }
   #view p { margin: 2px 0 0; }`,
-  html: () => `<div id="view"><div class="msg"><span class="av"></span><div>${name(ODIN, 'who', 'ODIN-07')}<p>Ready to push once ${name(HUGIN, 'mention', '@HUGIN-02')} lands the look.</p></div></div></div>
+  html: () => `<div id="view"><div class="msg"><span class="av"></span><div>${name(ODIN, 'who', 'ODIN-07')}<p>Ready to push once ${name(HUGIN, 'mention', '@HUGIN-02')} lands the look.</p></div></div>
+<div class="msg"><span class="av"></span><div>${name({ lineage: [{ id: 'key-tyr-12' }] }, 'gone', 'TYR-12')}<p>Done here.</p></div></div></div>
 <tower-worker-card id="who" acts="open message" data-owned="children"></tower-worker-card>`,
   async wire(doc, win) {
     const tower = memoryTower()
@@ -107,16 +111,22 @@ export const scene = {
     card.addEventListener('act', (e) => acts.push(/** @type {CustomEvent} */ (e).detail))
     const content = () => /** @type {HTMLElement} */ (card.querySelector('[data-slot="hover-card-content"]'))
     const shown = () => content().getClientRects().length > 0
-    const button = (/** @type {'author' | 'mention'} */ which) => /** @type {HTMLButtonElement} */ (doc.querySelector(which === 'author' ? '.who' : '.mention'))
+    const button = (/** @type {'author' | 'mention' | 'gone'} */ which) => /** @type {HTMLButtonElement} */ (doc.querySelector(which === 'author' ? '.who' : `.${which}`))
     return {
       /** Puts the focus on a name, as Tab would: the card takes it for the keyboard's once a key was pressed. */
-      focusName: (/** @type {'author' | 'mention'} */ which) => (button(which).focus({ focusVisible: true }), doc.activeElement === button(which)),
+      focusName: (/** @type {'author' | 'mention' | 'gone'} */ which) => (button(which).focus({ focusVisible: true }), doc.activeElement === button(which)),
       /** The card is open on `callsign`, opened for `reason`, and says it waits on a permission when `asks` says so. */
       opened: (/** @type {string} */ callsign, /** @type {string} */ reason, /** @type {boolean} */ asks) => {
         const said = card.querySelector('.wc-call')?.textContent
         const form = !!card.querySelector('.answer-form [data-answer="allow"]')
         if (!shown() || said !== callsign || changes.at(-1)?.reason !== reason || form !== asks) fail(`the card should be open on ${callsign}`, { shown: shown(), said, changes, form })
         return said
+      },
+      /** The card is open on a worker the board doesn't hold: it says so, and holds no form, nor the last worker's. */
+      stray: () => {
+        const none = card.querySelector('.wc-none')?.textContent
+        if (!shown() || !none || card.querySelector('.answer-form, [data-answer]')) fail("the card on a worker not on the board should say so and hold no form", { shown: shown(), none, html: card.querySelector('.wc-ask')?.innerHTML })
+        return none
       },
       /** The card is closed, focus left on the name. */
       closed: (/** @type {'author' | 'mention'} */ which, /** @type {string} */ reason) => {

@@ -14,7 +14,7 @@
  * touch screen has no hover: there a tap on a name opens the card in place of the press, whose own action the card's
  * `open` offers.
  */
-import { type Board, type Card, cardsOf, workerKeyOf } from '/lib/board.js'
+import { type Board, type Card, workerCardOf } from '/lib/board.js'
 import { answerCss, answerIn, answerKind, type AnswerForm } from '/lib/answer.js'
 import { gistLineHtml, gistOf, lampOf, statusName, whereLineOf } from '/lib/cards.js'
 import type { Tower } from '/lib/client.js'
@@ -86,12 +86,6 @@ const TAP_CLICK_MS = 800
 /** `window.tower`, from `/tower.js`, when the page loaded it. */
 const towerOf = () => (globalThis as unknown as { tower?: Tower }).tower
 
-/** The worker a key names on the board, the one on duty first. */
-const cardOf = (board: Board, worker: string): Card | undefined => {
-  const all = cardsOf(board).filter((c) => workerKeyOf(c) === worker)
-  return all.find((c) => c.onDuty) ?? all.at(-1)
-}
-
 const floorOf = (board: Board, card: Card) => board.floors.find((f) => f.cards.includes(card))
 
 /**
@@ -126,6 +120,11 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
   #about?: HTMLElement
   #acts?: HTMLElement
   #form?: AnswerForm
+  /**
+   * The card the form last followed. A worker shown that the board doesn't hold has no card to follow, so the form is
+   * told of this one with no wait, and empties.
+   */
+  #followed?: Card
   #board?: Board
   #worker?: string
   /** Its triggers' parts that registered before it built its SDK root. */
@@ -246,12 +245,14 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
     const board = this.#board
     const worker = this.#worker
     if (!board || !worker) return
-    const card = cardOf(board, worker)
+    const card = workerCardOf(board, worker)
     const wait = card && (card.status === 'needs_input' || card.status === 'blocked') ? board.waiting.find((w) => w.id === card.id) : undefined
     const permission = card && wait && answerKind(card, wait) === 'permission'
     const acts = card ? this.#actsNamed() : []
     morph(this.#about!, aboutHtml(board, worker, card, !!permission) + (wait && !permission ? elsewhereHtml(acts) : ''))
-    if (card) this.#form!.follow(card, permission ? wait : undefined)
+    const followed = card ?? this.#followed
+    if (followed) this.#form!.follow(followed, permission ? wait : undefined)
+    this.#followed = followed
     morph(this.#acts!, actsHtml(acts))
   }
 }
