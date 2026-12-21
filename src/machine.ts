@@ -190,7 +190,7 @@ export const originUrl = async (dir: string): Promise<string | undefined> => {
   return webUrl(r.stdout.trim())
 }
 
-/** Shows `target` selected in the desktop's file manager: Finder, or Windows' Explorer under WSL. */
+/** Reveals `target` in the desktop's file manager, opening its containing folder on plain Linux. */
 export const reveal = (target: string): Promise<void> => platform().reveal(target)
 
 /**

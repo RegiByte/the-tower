@@ -1,6 +1,6 @@
 /**
  * Thumbnails of the images workers show, for a grid or a list row to draw without reading each image whole. Each is
- * drawn once by the platform's thumbnailer (`Platform.drawThumbnail`: macOS's `sips`; WSL has none), its longer side at
+ * drawn once by the platform's thumbnailer (`Platform.drawThumbnail`: macOS's `sips`; Linux and WSL have none), its longer side at
  * most `THUMBNAIL_PX`, and kept under the system's cache by a key of
  * what made it (this module's version, the size, the file's path, length and modification time): a changed file draws
  * again, and the folder is safe to delete.

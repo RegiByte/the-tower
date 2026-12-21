@@ -19,7 +19,7 @@ export type Platform = {
   newerGit: string
   /** Opens a URL in the user's browser. */
   openUrl: (url: string) => Promise<void>
-  /** Shows `target` selected in the desktop's file manager. */
+  /** Reveals `target` in the desktop's file manager, selecting it where supported. */
   reveal: (target: string) => Promise<void>
   /** A running process's working directory; rejects when it can't be read. */
   cwdOf: (pid: number) => Promise<string>
@@ -33,12 +33,12 @@ export type Platform = {
 const run = promisify(execFile)
 
 /**
- * Starts a Windows program from WSL and waits only for it to start: explorer.exe exits 1 even when it did what it
- * was asked, so its status says nothing. A program that can't start (interop off, no explorer.exe) still fails.
+ * Starts a desktop opener without waiting for its application to close. Explorer's exit status does not indicate
+ * success, and xdg-open can run the application in the foreground.
  */
-const startWindows = (file: string, args: string[]): Promise<void> =>
+const startDesktop = (file: string, args: string[]): Promise<void> =>
   new Promise((resolve, reject) => {
-    const child = spawn(file, args, { stdio: 'ignore', detached: true })
+    const child = spawn(file, args, { stdio: 'ignore', detached: true, env: withoutParentSession(process.env) })
     child.once('error', reject)
     child.once('spawn', () => (child.unref(), resolve()))
   })
@@ -80,16 +80,16 @@ const linuxTools = {
 const WSL: Platform = {
   ...linuxTools,
   name: 'WSL',
-  openUrl: (url) => startWindows('explorer.exe', [url]),
-  reveal: async (target) => startWindows('explorer.exe', [`/select,${(await run('wslpath', ['-w', target])).stdout.trim()}`]),
+  openUrl: (url) => startDesktop('explorer.exe', [url]),
+  reveal: async (target) => startDesktop('explorer.exe', [`/select,${(await run('wslpath', ['-w', target])).stdout.trim()}`]),
 }
 
 const openDesktop = async (target: string): Promise<void> => {
   try {
-    await run('xdg-open', [target])
+    await startDesktop('xdg-open', [target])
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
-      throw new Error('xdg-open is missing: install xdg-utils and run from a Linux desktop session', { cause: err })
+      throw new Error('xdg-open is missing: install xdg-utils and run from a Linux desktop session, or use npm run setup -- --no-open on a headless machine', { cause: err })
     }
     throw err
   }
