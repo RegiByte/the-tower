@@ -46,7 +46,8 @@ with it, `moved` when none did), and for installed extensions `outdated` and `so
 
 It also holds `reviewing`, each review not answered whose reviewer's session still runs, and a reviewer's card
 carries the badge `reviewing <entry>`, then `reviewed <entry>: <verdict>`, or `no verdict on <entry>` once its session
-ended without one.
+ended without one. A reviewer that stopped without a verdict but idles at its prompt still runs, so it holds its
+entry until its hirer or the user sends it home (`tower home <callsign>`); then the entry can be reviewed again.
 
 No view draws them yet; the page, Tower 3D and the phone show nothing of it.
 
@@ -93,8 +94,8 @@ says each.
   collection `registries.reports`, written only by `verdict`.
 - **The reviewer reads every byte before it may pass.** Each text it reads comes in parts of at most 200 lines and
   12,000 characters (Claude Code shows about 30,000 characters of a command's output, opencode about 50 KB), lines
-  numbered, and every character a reader can't see escaped: control bytes, invalid UTF-8, bidi controls, zero-width
-  characters, the BOM and Unicode tags. The extension notes in memory which parts the review's own session
+  numbered, and the characters a reader can't see escaped: control bytes, invalid UTF-8, bidi controls, zero-width
+  characters, the BOM, blank fillers, variation selectors and Unicode tags. The extension notes in memory which parts the review's own session
   read; its `pass` or `concerns` is refused, naming the parts left, until it has read every part of the summary and of
   every file, or of the diff on an update. `block` is always taken. After the extension restarts, the parts are read
   again.
