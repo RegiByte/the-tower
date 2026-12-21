@@ -1332,6 +1332,9 @@
         "gistLine": {
           "since": "2.0"
         },
+        "gistLineHtml": {
+          "since": "2.118"
+        },
         "gistOf": {
           "since": "2.0"
         },

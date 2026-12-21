@@ -10,7 +10,7 @@ import { CAT_CARDS, catName, HELD, KEY, type Act, type CatNames, type Offer } fr
 import type { Board, Brief, Card, Floor, GalleryShowing, KeptBy, SessionRef, Shell, Wait } from './api.ts'
 import { deskVerbs, type DeskRegion } from './desk-verbs.ts'
 import { verbLabel } from '/lib/cards.js'
-import { actionWords, asksYou, badgeGlyphOf, badgesOf, type Glyph, rankedLines, type LayoutEntry, cardSubject, conversationSubject, type Subject, ATTENTION_MEANS, ATTENTION_NAME, HOST_ATTENTION, HOST_MEANS, HOST_NAME, ON_DUTY_MEANS, hostState, BLOCKED_TEXT, DISMISS_TITLE, heededWaits, type Heed, untestedFlagHtml, LIMITS_STALE_MS, extraUsageAmounts, extraUsageLine, limitsFromTitle, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, ago, when, sentHome, shownHref, shownTabHref, base, callOf, can, cardsOf, detailsOf, goneBases, pastCount, pastCrews, pastMatching, pastSize, type PastCrew, resumesRow, pictureOf, rendererUrl, risky, shelfKind, shelfPaths, shelfSource, onDisk, keptBranchLines, mainUnreadHtml, commandName, esc, findCard, gistLine, gistOf, lampOf, leftoversOf, loudest, modelName, paceLine, plain, resetLine, resetWhen, shownTitle, span, statusName, statusTitle, addedTidyOf, tidyLine, tidyRows, type TidyRow, landedRow, KILL_COST, type DaemonVerb, weekElapsed, whereLineOf, worktreeBranch, worktreeRisk, UNRESUMABLE_NAME, UNRESUMABLE_TITLE, LET_GO_MEANS, letGoAsk, resumeAllAsk, strandedOf, sendHomeAsk, reapAsk, killShellAsk, tidyRowAsk, tidyAllAsk, shellPlaces, type ShellPlace, WORKTREE_ASK, carriedLine, discardAsk, editedRows, type EditedRow, pairLineOf } from './cards.ts'
+import { actionWords, asksYou, badgeGlyphOf, badgesOf, type Glyph, rankedLines, type LayoutEntry, cardSubject, conversationSubject, type Subject, ATTENTION_MEANS, ATTENTION_NAME, HOST_ATTENTION, HOST_MEANS, HOST_NAME, ON_DUTY_MEANS, hostState, BLOCKED_TEXT, DISMISS_TITLE, heededWaits, type Heed, untestedFlagHtml, LIMITS_STALE_MS, extraUsageAmounts, extraUsageLine, limitsFromTitle, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, ago, when, sentHome, shownHref, shownTabHref, base, callOf, can, cardsOf, detailsOf, goneBases, pastCount, pastCrews, pastMatching, pastSize, type PastCrew, resumesRow, pictureOf, rendererUrl, risky, shelfKind, shelfPaths, shelfSource, onDisk, keptBranchLines, mainUnreadHtml, commandName, esc, findCard, gistLine, gistLineHtml, gistOf, lampOf, leftoversOf, loudest, modelName, paceLine, plain, resetLine, resetWhen, shownTitle, span, statusName, statusTitle, addedTidyOf, tidyLine, tidyRows, type TidyRow, landedRow, KILL_COST, type DaemonVerb, weekElapsed, whereLineOf, worktreeBranch, worktreeRisk, UNRESUMABLE_NAME, UNRESUMABLE_TITLE, LET_GO_MEANS, letGoAsk, resumeAllAsk, strandedOf, sendHomeAsk, reapAsk, killShellAsk, tidyRowAsk, tidyAllAsk, shellPlaces, type ShellPlace, WORKTREE_ASK, carriedLine, discardAsk, editedRows, type EditedRow, pairLineOf } from './cards.ts'
 import { waitingAt, type Level, type Plan } from './layout.ts'
 import type { Titles } from './titles.ts'
 import type { Clients } from './clients.ts'
@@ -115,7 +115,7 @@ function aimedHead(act: Act, board: Board, cats: CatNames, galleries: GallerySho
     const c = findCard(board, act.id)
     if (!c) return ''
     return `<div class="head"><span class="call">${esc(c.callsign)}</span>${stateHtml(c, now)}</div>
-      <div class="meta">${esc(metaOf(c, reviewerOf))}</div>${gistLine(c) ? `<div class="gist">${esc(gistLine(c))}</div>` : ''}${leftHtml(c)}`
+      <div class="meta">${esc(metaOf(c, reviewerOf))}</div>${gistLine(c) ? `<div class="gist">${gistLineHtml(c)}</div>` : ''}${leftHtml(c)}`
   }
   if (act.kind === 'binder') {
     const c = findCard(board, act.id)
@@ -221,7 +221,7 @@ function aimedHead(act: Act, board: Board, cats: CatNames, galleries: GallerySho
     const c = findCard(board, act.id)
     if (!c) return ''
     return `<div class="head"><span class="call">${esc(c.callsign)}</span><span class="meta">off duty · ${ago(now - c.enteredAt)}</span></div>
-      ${gistLine(c) ? `<div class="gist">${esc(gistLine(c))}</div>` : ''}`
+      ${gistLine(c) ? `<div class="gist">${gistLineHtml(c)}</div>` : ''}`
   }
   if (act.kind === 'cat') {
     const c = act.watching ? findCard(board, act.watching) : undefined
@@ -359,7 +359,7 @@ export function activityHtml(c: Card) {
   const gist = gistOf(c)
   if (!gist) return '<i>no prompt yet</i>'
   if (gist.kind === 'runs') return toolHtml(gist.text)
-  return esc(gistLine(c))
+  return gistLineHtml(c)
 }
 
 /** The rest of what is known about a worker, opened from its desk head: what it does now in full, and every detail. */
@@ -516,12 +516,12 @@ export const drawerSideHtml = (f: Floor, d: Drawer) =>
   `<div class="side-title"><h2>Archive</h2>${closeButton}</div>
     <div class="meta">${esc(f.name)} · ${esc(drawerLabel(d))} · ${d.folders.length} worker${d.folders.length === 1 ? '' : 's'}</div>
     <div class="drawer-list">${d.folders.map((c) => `<div class="past" data-logbook="${esc(c.id)}"><span class="call">${esc(c.callsign)}</span> · ${esc(sessionWhen(c.startedAt))}${c.lineage.length > 1 ? ` · ${c.lineage.length} sessions` : ''}
-      ${gistLine(c) ? `<div class="conv"><span>${esc(plain(gistLine(c)))}</span></div>` : ''}</div>`).join('')}</div>`
+      ${gistLine(c) ? `<div class="conv"><span>${gistLineHtml(c)}</span></div>` : ''}</div>`).join('')}</div>`
 
 /** A worker's row: its lamp, the callsign, the status word and what it's up to. */
 const workerCards = (cards: Card[], now: number) =>
   cards.map((c) => `<div class="sess ${lampOf(c)}" data-desk="${esc(c.id)}"><div class="top"><span class="lamp"></span><span class="call">${esc(c.callsign)}</span>
-    <span class="st">${esc(statusName(c))} · ${ago(now - c.enteredAt)}</span></div>${gistLine(c) ? `<div class="line">${esc(gistLine(c))}</div>` : ''}</div>`).join('')
+    <span class="st">${esc(statusName(c))} · ${ago(now - c.enteredAt)}</span></div>${gistLine(c) ? `<div class="line">${gistLineHtml(c)}</div>` : ''}</div>`).join('')
 
 /** Every process the floor's workers left running, each with its own reap. */
 const runningHtml = (f: Floor) =>

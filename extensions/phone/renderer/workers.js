@@ -4,7 +4,7 @@
  * answer. Pure: html from the board, the floor picked and the archive read.
  */
 import { can } from '/lib/board.js'
-import { gistLine, lampOf, pastCount, pastCrews, pastMatching } from '/lib/cards.js'
+import { gistLineHtml, lampOf, pastCount, pastCrews, pastMatching } from '/lib/cards.js'
 import { domId } from '/lib/morph.js'
 import { floorPickHtml, ICON } from '/lib/view.js'
 import { esc, plain, when } from '/lib/words.js'
@@ -36,7 +36,7 @@ export const onDuty = (board) => board.floors.flatMap((f) => f.cards.filter((c) 
 export const workerRowHtml = (c, floorHtml, unread) =>
   `<a class="row ${esc(lampOf(c))}" id="${domId('worker', c.id)}" href="#w/${encodeURIComponent(c.id)}"><span class="lamp"></span><span class="main">
     <span class="top"><span class="call">${esc(c.callsign)}</span>${floorHtml(c.project)}${unread ? `<span class="unread" aria-label="${unread} unread">${unread}</span>` : ''}<span class="age">${esc(ago(c.heardAt ?? c.enteredAt))}</span></span>
-    <span class="gist">${esc(c.tool ?? gistLine(c))}</span></span></a>`
+    <span class="gist">${c.tool == null ? gistLineHtml(c) : esc(c.tool)}</span></span></a>`
 
 /**
  * The head of the Workers screen: the floor shown, all of them unless one is picked, and New worker, opening the sheet

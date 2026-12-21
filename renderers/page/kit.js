@@ -1,4 +1,4 @@
-import { asksYou, gistLine, gistOf, shownHref, shownKey } from '/lib/cards.js'
+import { asksYou, gistLineHtml, gistOf, shownHref, shownKey } from '/lib/cards.js'
 import { closableNoticer, noticer, toaster } from '/lib/chrome.js'
 import { keysHint } from '/lib/keys.js'
 import { ICON, keyedTip } from '/lib/view.js'
@@ -35,7 +35,7 @@ const lineOf = (c) => {
   if (!gist) return '<i>no prompt yet</i>'
   if (asksYou(c)) return esc(gist.text)
   if (gist.kind === 'asks' || gist.kind === 'runs') return toolHtml(gist.text)
-  return esc(gistLine(c))
+  return gistLineHtml(c)
 }
 
 /** `Bash npm test` → the tool's name in bold, then what it acts on. @param {string} tool */

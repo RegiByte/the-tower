@@ -76,6 +76,7 @@ export {
   current,
   GIST_MARK,
   gistLine,
+  gistLineHtml,
   asksYou,
   gistOf,
   lampOf,
