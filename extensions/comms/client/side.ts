@@ -119,7 +119,7 @@ const newWords = (n: number): string => (n === 0 ? '' : n >= RECENT ? `${RECENT 
  * messages never drown out what waits.
  */
 const tabOf = (read: Read, seen: Seen | undefined): TabWords | undefined => {
-  if (read.waiting) return { text: String(read.waiting), tone: 'unseen', tip: `Messages for you: ${read.waiting}. Messages stay here until you reply, react, or select Clear.` }
+  if (read.waiting) return { text: String(read.waiting), tone: 'unseen', tip: `Messages for you: ${read.waiting}. They stay in Messages for you until you reply, react, or select Clear.` }
   const fresh = [...read.channels, ...read.direct, ...read.documents].reduce((n, e) => n + newIn(e, seen), 0)
   return fresh ? { text: newWords(fresh), tip: `${newWords(fresh)} new` } : undefined
 }

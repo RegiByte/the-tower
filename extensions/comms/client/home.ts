@@ -483,10 +483,10 @@ const rowHtml = (board: Board, picker: string, who: string, read: Read, row: Row
  * of it waits on the user.
  */
 const followTip = (board: Board, on: string, following: boolean) => {
-  if (on.startsWith('thread:')) return following ? 'Following: new replies here appear in Messages for you' : 'Follow: new replies here appear in Messages for you'
+  if (on.startsWith('thread:')) return following ? 'Following: new replies here appear in Messages for you.' : 'Follow: new replies here appear in Messages for you.'
   if (on.startsWith('channel:')) {
-    const unread = !following && inbox.homesSeenOn(board) ? '. Without it you still see them as unread.' : ''
-    return `${following ? 'Following' : 'Follow'}: new posts here appear in Messages for you${unread}`
+    const unread = !following && inbox.homesSeenOn(board) ? ' Without it you still see them as unread.' : ''
+    return `${following ? 'Following' : 'Follow'}: new posts here appear in Messages for you.${unread}`
   }
   return following
     ? 'Following: new posts here appear in Messages for you and this document stays in Documents. If you unfollow, the document leaves Documents once its messages are cleared.'
@@ -550,7 +550,7 @@ const waitingHtml = (board: Board, who: string, read: Read, link: Link, channelL
     <div class="acts"><a class="act" ${link(m.root)}>Reply</a><button class="act" data-clear="${m.n}">${CHECK}Clear</button></div></div></div>`,
         )
         .join('')
-    : '<p class="empty">No messages for you yet.</p>'
+    : '<p class="empty">No messages for you.</p>'
 
 const threadHeadHtml = (board: Board, read: Read, place: Place, to: To) => {
   const open = read.open!
