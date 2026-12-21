@@ -154,11 +154,8 @@ tower-dialog.image-preview {
   & .msg-acts .num { padding: 0 var(--sp-xs); font: var(--fs-xs)/1 var(--mono); }
   & .num:hover { text-decoration: underline; }
   & .msg-copy { position: relative; }
-  & .msg-copy [role="status"]:not(:empty) {
-    position: absolute; inset-inline-end: calc(100% + var(--sp-xs)); top: 50%; transform: translateY(-50%); z-index: 1;
-    padding: var(--sp-2xs) var(--sp-s); border: 1px solid var(--line);
-    border-radius: var(--radius-control); background: var(--panel); color: var(--ink);
-    font: var(--fs-s)/1.4 var(--ui); white-space: nowrap; pointer-events: none;
+  & .msg-copy .tower-copy-status {
+    inset-inline-end: calc(100% + var(--sp-xs)); top: 50%; transform: translateY(-50%);
   }
   & .text { min-width: 0; overflow-wrap: anywhere; }
   & .text > :first-child { margin-top: 0; } & .text > :last-child { margin-bottom: 0; }
@@ -387,7 +384,7 @@ const mineOf = (m: MessageView, emoji: string) => !!m.reactions?.some((r) => r.e
 const messageHtml = (board: Board, who: string, m: MessageView, top: boolean, under = '', cls = '', actions = '', unread = false) => {
   const mark = unread ? '<span class="unread-mark" title="Waiting on you" aria-label="Waiting on you"></span>' : ''
   const lead = top ? avatarHtml(board, who, m.author) : unread ? `<span class="gutter">${mark}</span>` : '<span></span>'
-  const acts = actions ? `<div class="msg-acts"><span class="msg-copy"><button type="button" class="act num" data-copy-id="m${m.n}" aria-label="Copy m${m.n}" data-tip="Copy m${m.n}">m${m.n}</button><span role="status" data-owned="children"></span></span>${actions}</div>` : ''
+  const acts = actions ? `<div class="msg-acts"><span class="msg-copy"><button type="button" class="act num" data-copy-id="m${m.n}" aria-label="Copy m${m.n}" data-tip="Copy m${m.n}">m${m.n}</button><span class="tower-copy-status" role="status" data-owned="children"></span></span>${actions}</div>` : ''
   return `<div class="msg${top ? '' : ' cont'}${cls}" data-row="${m.n}" tabindex="-1">
   ${lead}
   <div>

@@ -702,16 +702,19 @@
     outline-offset: 2px;
   }
 
-  tower-worker-card .wc-copy-tip:not(:empty) {
-    position: absolute;
+  tower-worker-card .tower-copy-status {
     inset-inline-start: 0;
     top: 100%;
+  }
+
+  .tower-copy-status:not(:empty) {
+    position: absolute;
     z-index: 1;
     padding: var(--sp-2xs) var(--sp-s);
-    border: 1px solid var(--ui-border);
+    border: 1px solid var(--ui-border, var(--line));
     border-radius: var(--radius-control);
-    background: var(--ui-background);
-    color: var(--ui-foreground);
+    background: var(--ui-background, var(--panel));
+    color: var(--ui-foreground, var(--ink));
     font: var(--fs-s)/1.4 var(--ui);
     white-space: nowrap;
     pointer-events: none;

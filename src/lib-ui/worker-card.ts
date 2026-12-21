@@ -100,7 +100,7 @@ const aboutHtml = (board: Board, worker: string, card: Card | undefined, asking:
   const ctx = card.context
   const badges = rankedBadges(board, cardSubject(card))
   const pair = pairLineOf(card, undefined)
-  return `<div class="wc-head"><span class="wc-name"><button type="button" class="wc-call" aria-label="Copy callsign ${esc(card.callsign)}">${esc(card.callsign)}</button><span class="wc-copy-tip" role="status" data-owned="children"></span></span><span class="wc-state ${lampOf(card)}"><span class="lamp"></span>${esc(statusName(card))}</span></div>
+  return `<div class="wc-head"><span class="wc-name"><button type="button" class="wc-call" aria-label="Copy callsign ${esc(card.callsign)}">${esc(card.callsign)}</button><span class="tower-copy-status" role="status" data-owned="children"></span></span><span class="wc-state ${lampOf(card)}"><span class="lamp"></span>${esc(statusName(card))}</span></div>
 ${badges.length ? `<div class="badges">${badges.map(badgeHtml).join('')}</div>` : ''}
 <p class="wc-where">${withIcons(esc(placeParts(card, floorOf(board, card)).map((part) => part.text).join(' · ')))}</p>
 ${pair ? `<p class="wc-pair">${esc(pair)}</p>` : ''}
@@ -173,7 +173,7 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
       const button = (e.target as Element).closest<HTMLButtonElement>('.wc-call')
       if (!button) return
       const callsign = button.textContent!
-      const tip = button.parentElement!.querySelector<HTMLElement>('.wc-copy-tip')!
+      const tip = button.parentElement!.querySelector<HTMLElement>('.tower-copy-status')!
       void copyWithStatus(callsign, tip)
     })
     this.#acts.addEventListener('click', (e) => {
@@ -256,7 +256,7 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
   }
 
   #clearCopyTip() {
-    const tip = this.#about?.querySelector<HTMLElement>('.wc-copy-tip')
+    const tip = this.#about?.querySelector<HTMLElement>('.tower-copy-status')
     if (tip) clearCopyStatus(tip)
   }
 
