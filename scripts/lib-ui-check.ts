@@ -12,7 +12,7 @@
  * a `<tower-menu>` inside a `<tower-dialog>`, one Escape closing the menu alone though its `openchange` bubbles
  * through the dialog, a second the dialog; and `<tower-popover>` beside a button redrawn the same way, opened by Enter and by a click, closed by Escape, its button
  * again, a press into a frame with no script, of another origin or of its own, and a press outside; `<tower-worker-card>`
- * opened on a name by keyboard focus and by the pointer resting on it, Tab into it and Escape out, its Allow answering the
+ * opened on a name by keyboard focus and by the pointer resting on it, saying what its worker runs, Tab into it and Escape out, its Allow answering the
  * permission waited on and its action fired; `<tower-toolbar>` redrawn the same way, one tab stop
  * whose arrows move and wrap, its buttons' tips standing on the side its `data-tip-side` names, Tab leaving it and Shift+Tab coming back to the button focused last, Enter pressing it;
  * `<tower-collapsible>` redrawn the same way, folded
@@ -1069,9 +1069,11 @@ const WORKER_CARD = (shots: (name: string) => Step[]): Step[] => {
     { wait: 1000 },
     w('opened', 'HUGIN-02', 'trigger-focus', false),
     w('relations', ['reviewer', 'reviews ODIN-07'], 'hired by ODIN-07'),
+    w('runs', 'Codex · gpt-5.5 · medium'),
     w('focusName', 'author'),
     { wait: 1000 },
     w('opened', 'ODIN-07', 'trigger-focus', true),
+    w('runs', 'Claude Code · opus 4.7 · high'),
     ...shots('worker-card'),
     w('focusName', 'gone'),
     { wait: 1000 },

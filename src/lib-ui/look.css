@@ -776,6 +776,20 @@
     color: var(--muted);
   }
 
+  tower-worker-card .wc-runtime {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-s);
+    color: var(--muted);
+    font-size: var(--fs-s);
+  }
+
+  tower-worker-card .wc-runtime .icon {
+    flex: none;
+    width: 12px;
+    height: 12px;
+  }
+
   tower-worker-card .wc-ended {
     font-variant-numeric: tabular-nums;
   }
