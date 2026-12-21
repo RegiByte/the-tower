@@ -5,7 +5,7 @@
  */
 import { typedWords, type Word } from './shared/cli-words.ts'
 import type { ExtensionView } from './shared/extensions.ts'
-import { EXTENSION_STATE_NAME } from './shared/extension-words.ts'
+import { stateName } from './shared/extension-words.ts'
 
 export type CliVerb = {
   /** `user`: the user's, run from the system root; `worker`: a worker's, run against the running tower. */
@@ -184,7 +184,7 @@ export const helpLines = (): string[] => [
 ]
 
 /** An extension as the moved-word rule reads it: `GET /extensions`'s entry. */
-export type WordOwner = Pick<ExtensionView, 'provides' | 'state'> & { words: Word[] }
+export type WordOwner = Pick<ExtensionView, 'provides' | 'state' | 'offUntilOn'> & { words: Word[] }
 
 /**
  * An unknown top-level word that is a capability's name or an extension's word lives under `tower x`: what to say of
@@ -195,8 +195,8 @@ export const movedLine = (name: string, owners: WordOwner[]): { message: string;
   const owning = owners.filter((o) => typedWords(o.words).includes(name))
   if (!named.length && !owning.length) return undefined
   const providers = Map.groupBy([...named.map((o) => ({ o, form: `tower x ${o.provides}` })), ...owning.map((o) => ({ o, form: `tower x ${o.provides} ${name}` }))], ({ form }) => form)
-  const forms = [...providers].map(([form, of]) => ({ form, provides: of[0].o.provides, stopped: of.some(({ o }) => o.state === 'started') ? undefined : of[0].o.state }))
-  const said = forms.map(({ form, provides, stopped }) => (stopped ? `${form} (${provides}: ${EXTENSION_STATE_NAME[stopped]})` : form))
+  const forms = [...providers].map(([form, of]) => ({ form, provides: of[0].o.provides, stopped: of.some(({ o }) => o.state === 'started') ? undefined : of[0].o }))
+  const said = forms.map(({ form, provides, stopped }) => (stopped ? `${form} (${provides}: ${stateName(stopped)})` : form))
   const listed = forms.map(({ provides }) => `\`tower x ${provides}\``)
   const fix = forms.some((f) => f.stopped) ? '`tower extensions` lists each extension and its state' : forms.length === 1 && owning.length ? `\`${forms[0].form} --help\` says what it takes` : forms.length === 1 ? `${listed[0]} lists its words` : `${listed.join(' and ')} list their words`
   return { message: `"${name}" is under tower x: ${said.join(', or ')}`, fix }
