@@ -11,7 +11,7 @@
  * a check fetches again what a deleted repo held.
  */
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Board, Card, Job } from '/lib/board.js'
 import { apiError, isApiError, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start } from '/lib/extension.js'
@@ -385,15 +385,15 @@ const start: Start = (ctx) => {
     if (live) return apiError('refused', `busy: ${live.worker.callsign} is reviewing ${entry.content}${base ? ` as an update from ${base}` : ''} (review ${live.hired.review}): wait for its verdict`)
     const scope = `${entry.content}\n${base ?? ''}`
     if (starting.has(scope)) return apiError('refused', `busy: a review of ${entry.content}${base ? ` as an update from ${base}` : ''} is starting: wait for it`)
-    if (runtime === 'claude') {
-      const config = (await c.read('tower/config')) as Config | ApiError
-      if (isApiError(config)) return config
-      const argv = config.runtimes?.claude?.argv ?? []
-      const bypass = bypassOf(Array.isArray(argv) ? argv : Object.values(argv).flat())
-      if (bypass) return apiError('refused', `blocked: the config's runtimes.claude.argv passes ${bypass}, and Claude refuses it beside a reviewer's --restricted, so the reviewer would exit at start: remove it, or set the settings' \`reviewer.runtime\` to opencode`)
-    }
     starting.add(scope)
     try {
+      if (runtime === 'claude') {
+        const config = (await c.read('tower/config')) as Config | ApiError
+        if (isApiError(config)) return config
+        const argv = config.runtimes?.claude?.argv ?? []
+        const bypass = bypassOf(Array.isArray(argv) ? argv : Object.values(argv).flat())
+        if (bypass) return apiError('refused', `blocked: the config's runtimes.claude.argv passes ${bypass}, and Claude refuses it beside a reviewer's --restricted, so the reviewer would exit at start: remove it, or set the settings' \`reviewer.runtime\` to opencode`)
+      }
       return await hireReviewer({ project, url, dir, commit, base, entry }, reviewer, runtime, c)
     } finally {
       starting.delete(scope)
@@ -484,17 +484,23 @@ const start: Start = (ctx) => {
     return existsSync(folder) ? { hired, folder } : apiError('not_found', `The copy of review ${review} is gone from the cache: start the review again`)
   }
 
-  /** An update's full diff from its base as text, written once beside the copies, as git prints it with no filter, no config and every file as text. */
+  /**
+   * An update's full diff from its base as text, as git prints it with no filter, no config and every file as text:
+   * written once beside the copies, to a part of its own renamed in place whole, so no reader takes a partial diff.
+   */
   const diffText = async (hired: Hired): Promise<string | ApiError> => {
     if (hired.baseCopy === undefined) return apiError('not_found', `Review ${hired.review} reviews the whole folder: it has no base to diff from`)
     if (!existsSync(copyOf(hired.baseCopy))) return apiError('not_found', `The base copy of review ${hired.review} is gone from the cache: start the review again`)
     const out = path.join(cache, 'diffs', `${hired.review}.diff`)
     if (!existsSync(out)) {
       mkdirSync(path.dirname(out), { recursive: true })
-      const r = await ctx.run(['sh', '-c', 'out=$1; shift; "$@" > "$out"; s=$?; [ "$s" -le 1 ]', 'sh', `${out}.part`, 'git', ...flags(), 'diff', '--no-index', '--no-color', '--no-ext-diff', '--no-textconv', '--text', '--', hired.baseCopy, hired.copy], { cwd: reviews, env: INERT_ENV, timeoutMs: LOCAL_MS })
-      if (r.exit !== 0) return apiError('unavailable', `git diff of review ${hired.review} failed: ${gitWords(r.stderr) || `exit ${r.exit}`}`)
-      writeFileSync(out, readFileSync(`${out}.part`))
-      rmSync(`${out}.part`, { force: true })
+      const part = `${out}.${randomUUID().slice(0, 8)}.part`
+      const r = await ctx.run(['sh', '-c', 'out=$1; shift; "$@" > "$out"; s=$?; [ "$s" -le 1 ]', 'sh', part, 'git', ...flags(), 'diff', '--no-index', '--no-color', '--no-ext-diff', '--no-textconv', '--text', '--', hired.baseCopy, hired.copy], { cwd: reviews, env: INERT_ENV, timeoutMs: LOCAL_MS })
+      if (r.exit !== 0) {
+        rmSync(part, { force: true })
+        return apiError('unavailable', `git diff of review ${hired.review} failed: ${gitWords(r.stderr) || `exit ${r.exit}`}`)
+      }
+      renameSync(part, out)
     }
     return textOf(readFileSync(out))
   }
