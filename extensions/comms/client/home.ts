@@ -658,8 +658,12 @@ export const mount: Mount = async (host, ctx) => {
   }
   document.addEventListener('visibilitychange', markSeen)
 
-  /** The workers the composers offer after `@`, as the board has them now. */
+  /**
+   * The workers the composers offer after `@`, as the board has them now, while the viewer is in a composer: a menu
+   * opens only in a field with focus, so focus entering one offers them afresh.
+   */
   const offerMentions = () => {
+    if (![...host.querySelectorAll('tower-trigger-menu')].some((menu) => menu.contains(document.activeElement))) return
     const read = shown.t === 'read' ? shown.read : undefined
     const at = read?.mentions ?? { floor: undefined, followers: new Set<string>(), history: [] }
     for (const menu of host.querySelectorAll('tower-trigger-menu')) {
@@ -669,7 +673,7 @@ export const mount: Mount = async (host, ctx) => {
       if (menu.getAttribute('items') !== items) menu.setAttribute('items', items)
     }
   }
-  offerMentions()
+  host.addEventListener('focusin', offerMentions)
 
   const draftKey = (kind: string) => `draft:${kind}:${argsOf(place).join('/')}`
   for (const form of host.querySelectorAll<HTMLFormElement>('[data-composer]')) {
