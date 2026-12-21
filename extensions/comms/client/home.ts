@@ -368,26 +368,13 @@ type Tower = ViewCtx['tower']
 
 const q = encodeURIComponent
 
-const earlierMessages = async (latest: MessageView[], readBefore: (before: number) => Promise<MessageView[]>) => {
-  const pages = [latest]
-  let page = latest
-  while (page.length === PAGE) {
-    page = await readBefore(page[0].n)
-    pages.push(page)
-  }
-  return pages.reverse().flat()
-}
-
 const mentionPlace = async (tower: Tower, home: string, latest: MessageView[]): Promise<MentionPlace> => {
   const channel = home.startsWith('channel:')
-  const [followers, history] = channel ? await Promise.all([
-    tower.get(`messaging/followers?on=${q(home)}` as 'messaging/followers').then((read) => read.followers),
-    earlierMessages(latest, (before) => tower.get(`messaging/history?home=${q(home)}&limit=${PAGE}&before=${before}` as 'messaging/history').then((read) => read.messages)),
-  ]) : [[], []]
+  const followers = channel ? (await tower.get(`messaging/followers?on=${q(home)}` as 'messaging/followers')).followers : []
   return {
     floor: home.startsWith('doc:') ? home.slice(4).split('/')[0] : undefined,
     followers: new Set(followers.map((party) => party.w)),
-    history,
+    history: channel ? latest : [],
   }
 }
 
@@ -397,9 +384,7 @@ const readPlace = async (tower: Tower, place: Place): Promise<Shown> => {
     const [pending, follows] = await Promise.all([tower.get('messaging/pending?worker=@user' as 'messaging/pending'), tower.get('messaging/follows?worker=@user' as 'messaging/follows')])
     const waitingOn = new Map(pending.messages.map((m) => [m.n, m.reasons]))
     const opened = place.open === undefined ? undefined : await tower.get(`messaging/thread/${place.open}?limit=${PAGE}` as 'messaging/thread/<m>')
-    const threadMessages = opened && await earlierMessages(opened.messages, (before) =>
-      tower.get(`messaging/thread/${opened.root}?limit=${PAGE}&before=${before}` as 'messaging/thread/<m>').then((read) => read.messages))
-    const open = opened && threadMessages && { ...threadsOf(threadMessages)[0], where: named(opened.names, opened.home) }
+    const open = opened && { ...threadsOf(opened.messages)[0], where: named(opened.names, opened.home) }
     const base = { follows: new Set(follows.follows.map((f) => f.on)), pending: waitingOn, ...(open && { open }) }
     if (place.home === WAITING) {
       const waiting = pending.messages.map((m) => ({ m, reasons: m.reasons, where: m.home === `inbox:${USER}` ? 'Direct message' : named(pending.names, m.home) }))
