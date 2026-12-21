@@ -214,6 +214,9 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   `upload`'s temp folder, because a message outlives what the OS clears there. A send the tower refuses keeps what
   it already kept, so sending again writes no second copy. An attachments field on the post was rejected: a second
   shape of message every reader would have to learn, for what a path already says.
+- The channel header in Messages opens a dialog prefilled with the current name and about. Saving calls
+  `messaging/describe` with the channel number; a refusal stays in the dialog alongside the typed fields
+  ([`mount`](ref:hub/extensions/comms/client/home.ts#mount)).
 - *`tower m`.* Its words are data ([`MESSAGING_WORDS`](ref:hub/src/messaging/words.ts#MESSAGING_WORDS)) parsed by the
   CLI's word machinery ([[cli-words]]), each one call ([`requestOf`](ref:hub/src/messaging/words.ts#requestOf)), its
   reply printed with times in the machine's zone and how long ago. `reply` acks the message it answers when it is
