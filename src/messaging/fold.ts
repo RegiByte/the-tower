@@ -3,11 +3,14 @@
  * Pure over the log alone, so the writer's live state and a cold fold of the same lines are equal. No bodies: a
  * message's words stay in its line, found by `month` and `offset`.
  */
-import type { Fact, Message } from './facts.ts'
+import type { Fact, Message, Ref } from './facts.ts'
 import { channelHome, inboxHome, placeOf, threadKey, USER } from './keys.ts'
 
 /** A line of the log: its fact, the month file it is in (`2026-12`) and its byte offset there. */
 export type Line = { fact: Fact; month: string; offset: number }
+
+/** A label on a message: the worker that set it last, when, and what it points at. */
+export type Label = { w: string; at: string; ref?: Ref }
 
 /** An indexed message: where its thread is, who wrote it, where its line is, and every worker it reached. */
 export type Indexed = { root: number; home: string; w: string; month: string; offset: number; reached: string[] }
@@ -27,12 +30,14 @@ export type State = {
   homes: Map<string, number[]>
   /** Each worker's messages, in order. */
   authored: Map<string, number[]>
-  /** What each worker still has: by worker, each message's reasons. A reply's `ack`, an `ack` and a `react` clear the writer's own. */
+  /** What each worker still has: by worker, each message's reasons. A reply's `ack`, an `ack`, a `react` and a `label` clear the writer's own. */
   pending: Map<string, Map<number, string[]>>
   /** Each worker's follows: by target, the session that followed it last. */
   follows: Map<string, Map<string, string>>
   /** Each message's reactions: by emoji, the workers who gave it. */
   reactions: Map<number, Map<string, Set<string>>>
+  /** Each message's labels by word, in the order each word was first put on: setting a word again replaces its label in place. */
+  labels: Map<number, Map<string, Label>>
   /** The sessions whose assignment ended. */
   retired: Set<string>
 }
@@ -48,6 +53,7 @@ export const emptyState = (): State => ({
   pending: new Map(),
   follows: new Map(),
   reactions: new Map(),
+  labels: new Map(),
   retired: new Set(),
 })
 
@@ -101,6 +107,13 @@ const reactionsChanged = (state: State, m: number, emoji: string, f: (ws: Set<st
     return new Map(held).set(emoji, ws)
   })
 
+const labelsChanged = (state: State, m: number, f: (words: Map<string, Label>) => void) =>
+  updated(state.labels, m, (held) => {
+    const words = new Map(held)
+    f(words)
+    return words
+  })
+
 /**
  * The state after one line. It sets entries of `state`'s own maps and never changes a value inside them, so a step on
  * `copyState(state)` leaves `state` as it was: the writer's next state, computed before its line is durable.
@@ -136,6 +149,13 @@ export const step = (state: State, { fact, month, offset }: Line): State => {
     case 'unreact':
       reactionsChanged(state, fact.m, fact.emoji, (ws) => ws.delete(fact.w))
       break
+    case 'label':
+      labelsChanged(state, fact.m, (words) => words.set(fact.word, { w: fact.w, at: fact.at, ...(fact.ref && { ref: fact.ref }) }))
+      cleared(state, fact.w, [fact.m])
+      break
+    case 'unlabel':
+      labelsChanged(state, fact.m, (words) => words.delete(fact.word))
+      break
     case 'follow':
       followsChanged(state, fact.w, (ons) => ons.set(fact.on, fact.by))
       break
@@ -162,6 +182,7 @@ export const copyState = (state: State): State => ({
   pending: new Map(state.pending),
   follows: new Map(state.follows),
   reactions: new Map(state.reactions),
+  labels: new Map(state.labels),
   retired: new Set(state.retired),
 })
 
@@ -235,17 +256,17 @@ export const isWorkerInbox = (home: string): boolean => {
   return place.t === 'inbox' && place.owner !== USER
 }
 
-/** A fact as the facts read gives it: a message, or a reaction to one, with its thread's root and home. */
+/** A fact as the facts read gives it: a message, or a reaction or label on one, with its thread's root and home. */
 export type Enriched = Fact & { root?: number; home?: string }
 
 /** `fact` with its thread's root and home, when it is a message or names one. */
 export const enriched = (state: State, fact: Fact): Enriched => {
-  const m = fact.t === 'post' || fact.t === 'reply' ? fact.n : fact.t === 'react' || fact.t === 'unreact' ? fact.m : undefined
+  const m = fact.t === 'post' || fact.t === 'reply' ? fact.n : fact.t === 'react' || fact.t === 'unreact' || fact.t === 'label' || fact.t === 'unlabel' ? fact.m : undefined
   const msg = m === undefined ? undefined : state.msgs.get(m)
   return msg ? { ...fact, root: msg.root, home: msg.home } : fact
 }
 
-/** Whether an enriched fact is at a home starting with `prefix`: only messages and reactions are at a home. */
+/** Whether an enriched fact is at a home starting with `prefix`: only messages, reactions and labels are at a home. */
 export const atHome = (fact: Enriched, prefix: string): boolean => fact.home !== undefined && fact.home.startsWith(prefix)
 
 /** The months a read after `after` opens: the one holding `after + 1` and every later one. */

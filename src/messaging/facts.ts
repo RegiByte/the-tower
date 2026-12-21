@@ -34,6 +34,10 @@ export type ReplyFact = Stamped & Carried & { t: 'reply'; re: number }
 export type AckFact = Stamped & { t: 'ack'; ids: number[] }
 export type ReactFact = Stamped & { t: 'react'; m: number; emoji: string }
 export type UnreactFact = Stamped & { t: 'unreact'; m: number; emoji: string }
+/** Puts `word` on message `m`, pointing at `ref` when it names one; a word already there is replaced, its setter and ref with it. */
+export type LabelFact = Stamped & { t: 'label'; m: number; word: string; ref?: Ref }
+/** Takes `word` off message `m`, whoever set it. */
+export type UnlabelFact = Stamped & { t: 'unlabel'; m: number; word: string }
 /** One reason for attention: `on` is a home or `thread:<root>`. */
 export type FollowFact = Stamped & { t: 'follow'; on: string; file?: string }
 export type UnfollowFact = Stamped & { t: 'unfollow'; on: string }
@@ -44,7 +48,7 @@ export type End = 'exit' | 'let-go' | 'user'
 /** A session's assignment ended: `ends` are the follows it took away, computed when written. Written by the tower. */
 export type RetireFact = Omit<Stamped, 'by'> & { t: 'retire'; by: 'tower'; session: string; end: End; ends?: string[] }
 
-export type Fact = ChannelFact | DescribeFact | PostFact | ReplyFact | AckFact | ReactFact | UnreactFact | FollowFact | UnfollowFact | RetireFact
+export type Fact = ChannelFact | DescribeFact | PostFact | ReplyFact | AckFact | ReactFact | UnreactFact | LabelFact | UnlabelFact | FollowFact | UnfollowFact | RetireFact
 
 export type Message = PostFact | ReplyFact
 
@@ -60,6 +64,8 @@ const REQUIRED: Record<Fact['t'], string[]> = {
   ack: ['ids'],
   react: ['m', 'emoji'],
   unreact: ['m', 'emoji'],
+  label: ['m', 'word'],
+  unlabel: ['m', 'word'],
   follow: ['on'],
   unfollow: ['on'],
   retire: ['session', 'end'],

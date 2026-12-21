@@ -50,6 +50,8 @@ export const MESSAGING_WORDS: Word[] = [
   word({ kind: 'verb', name: 'ack', word: 'ack', positional: ['ids'], fields: [field('ids', 'string', 'Messages to clear from your pending: `m412 m415`.', { many: true, required: true })], description: 'Clear messages from your pending without replying: a status note or one that asks nothing of you. One already cleared is fine; one that never reached you is refused.' }),
   word({ kind: 'verb', name: 'react', word: 'react', positional: ['m', 'emoji'], fields: [MESSAGE, field('emoji', 'string', 'The symbol.', { required: true })], description: 'React to a message: everyone sees it, and it clears the message from your pending, as `tower m ack` does, and from no one else\'s.' }),
   word({ kind: 'verb', name: 'unreact', word: 'unreact', positional: ['m', 'emoji'], fields: [MESSAGE, field('emoji', 'string', 'The symbol you gave.', { required: true })], description: 'Take your reaction back. A message your reaction cleared stays cleared.' }),
+  word({ kind: 'verb', name: 'label', word: 'label', positional: ['m', 'word'], fields: [MESSAGE, field('word', 'string', 'The label: a word or a short expression, up to 32 characters on one line.', { required: true }), field('link', 'string', 'A URL the label opens.'), field('ref', 'string', 'A message the label opens: `m412`.'), field('subject', 'string', 'A subject the label opens, by its key: `card:<session>`, a kept item\'s key.')], description: 'Put a label on a message, drawn beside its author: "Landed" on a pull request\'s announcement, linking the merge commit. Everyone sees it and it reaches nobody. A word already on the message is replaced, its link with it. It clears the message from your pending, as `tower m ack` does. At most one of --link, --ref, --subject.' }),
+  word({ kind: 'verb', name: 'unlabel', word: 'unlabel', positional: ['m', 'word'], fields: [MESSAGE, field('word', 'string', 'The label, as it is written on the message.', { required: true })], description: 'Take a label off a message, whoever set it.' }),
   word({ kind: 'verb', name: 'follow', word: 'follow', positional: ['on'], fields: [ON], description: 'Follow a channel, a document or a thread: what is posted there reaches you until you unfollow it or your assignment ends. Your assignment ends when your session ends by the tower\'s hand or its own (you go home, are let go or killed, or exit): a resume after that follows nothing, so follow again what you still need. A host stop ends nothing: a resume after it keeps every follow.' }),
   word({ kind: 'verb', name: 'unfollow', word: 'unfollow', positional: ['on'], fields: [ON], description: 'Stop following a channel, a document or a thread.' }),
   word({ kind: 'read', name: 'follows', word: 'follows', positional: ['worker'], fields: [field('worker', 'string', 'Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.')], description: 'What a worker follows, each with the session that followed it.' }),
@@ -58,7 +60,7 @@ export const MESSAGING_WORDS: Word[] = [
   word({ kind: 'read', name: 'channels', word: 'channels', fields: [], description: 'Every channel, with its number and what it is for.' }),
   word({ kind: 'verb', name: 'channel', word: 'new-channel', positional: ['name'], fields: [field('name', 'string', 'Lowercase letters, digits and dashes; unique among channels.', { required: true }), field('about', 'string', 'What the channel is for.', { required: true })], description: 'Open a channel anyone can post at and follow. Opening it follows nothing: `tower m follow` it to hear what is posted there.' }),
   word({ kind: 'verb', name: 'describe', word: 'describe', positional: ['channel'], fields: [field('channel', 'integer', "The channel's number, as `tower m channels` shows it.", { required: true }), field('name', 'string', 'Its name now.', { required: true }), field('about', 'string', 'What it is for now.', { required: true })], description: 'Rename or redescribe a channel.' }),
-  word({ kind: 'read', name: 'facts', word: 'log', fields: [field('after', 'integer', 'Facts after this number; from the start when left out.'), field('home', 'string', 'Only messages and reactions at homes starting with this (`channel:`, `doc:the-tower/`).'), field('limit', 'integer', 'At most this many; 500 when left out.')], description: "The messaging log's facts in order, each message with its thread's root and home." }),
+  word({ kind: 'read', name: 'facts', word: 'log', fields: [field('after', 'integer', 'Facts after this number; from the start when left out.'), field('home', 'string', 'Only messages, reactions and labels at homes starting with this (`channel:`, `doc:the-tower/`).'), field('limit', 'integer', 'At most this many; 500 when left out.')], description: "The messaging log's facts in order, each message with its thread's root and home." }),
 ]
 
 /** One call a word makes: a verb's POST, or a read's GET path. */
@@ -95,6 +97,17 @@ const refsOf = (refs: string[] = [], quotes: string[] = []): Ref[] | Bad => {
     out.push({ t: 'message', m, quote: quote.slice(colon + 1) })
   }
   return out
+}
+
+/** What a label points at, from `--link`, `--ref` or `--subject`: at most one of them. */
+const labelRefOf = (input: Record<string, unknown>): Ref | undefined | Bad => {
+  const given = (['link', 'ref', 'subject'] as const).filter((k) => input[k] !== undefined)
+  if (given.length > 1) return { t: 'bad', message: `a label points at one thing, and it was given ${given.map((k) => `--${k}`).join(' and ')}`, fix: 'keep one of --link, --ref and --subject' }
+  if (input.link !== undefined) return { t: 'link', href: input.link as string }
+  if (input.subject !== undefined) return { t: 'subject', id: input.subject as string }
+  if (input.ref === undefined) return undefined
+  const m = numberOf(input.ref as string)
+  return isBad(m) ? m : { t: 'message', m }
 }
 
 /** A message's carried fields as the API takes them, from a word's input. */
@@ -138,6 +151,16 @@ export const requestOf = (w: Word, input: Record<string, unknown>, cwd: string):
     case 'unreact': {
       const m = numberOf(input.m as string)
       return isBad(m) ? m : { t: 'verb', verb: `messaging/${w.name}`, body: { m, emoji: input.emoji } }
+    }
+    case 'label': {
+      const m = numberOf(input.m as string)
+      if (isBad(m)) return m
+      const ref = labelRefOf(input)
+      return isBad(ref) ? ref : { t: 'verb', verb: 'messaging/label', body: { m, word: input.word, ...(ref && { ref }) } }
+    }
+    case 'unlabel': {
+      const m = numberOf(input.m as string)
+      return isBad(m) ? m : { t: 'verb', verb: 'messaging/unlabel', body: { m, word: input.word } }
     }
     case 'follow':
     case 'unfollow':
@@ -194,14 +217,17 @@ const withKey = (names: Names, key: string) => (names[key] === key ? key : `${na
 /** Why a message reached someone, each reason once, a followed target by its name. */
 const whyLine = (reasons: string[], names: Names) => `why: ${[...new Set(reasons)].map((r) => (r.startsWith('follow ') ? `follow ${names[r.slice('follow '.length)]}` : r)).join(', ')}`
 
+const refText = (ref: Ref) => (ref.t === 'message' ? `${messageLabel(ref.m)}${ref.quote ? `: "${ref.quote}"` : ''}` : ref.t === 'link' ? ref.href : `${ref.id}${ref.quote ? `: "${ref.quote}"` : ''}`)
+
 const messageLines = (v: MessageView, place: string, now: number, extra: string[] = []): string[] => {
   const head = [`${messageLabel(v.n)}`, v.t === 'reply' ? `re ${messageLabel(v.re)}` : place, `by ${named(v.author)}`, at(v.at, now)]
   const lines = [head.join(' · ')]
   if (v.addressed?.length) lines.push(`  to ${v.addressed.map(named).join(', ')}`)
   for (const line of v.text.split('\n')) lines.push(`  ${line}`)
-  for (const ref of v.refs ?? []) lines.push(`  ↳ ${ref.t === 'message' ? `${messageLabel(ref.m)}${ref.quote ? `: "${ref.quote}"` : ''}` : ref.t === 'link' ? ref.href : `${ref.id}${ref.quote ? `: "${ref.quote}"` : ''}`}`)
+  for (const ref of v.refs ?? []) lines.push(`  ↳ ${refText(ref)}`)
   if (v.ack?.length) lines.push(`  acks ${v.ack.map(messageLabel).join(', ')}`)
   if (v.reactions?.length) lines.push(`  ${v.reactions.map((r) => `${r.emoji} ${r.by.map((p) => p.name).join(', ')}`).join('  ')}`)
+  if (v.labels?.length) lines.push(`  labels: ${v.labels.map((l) => `[${l.word}]${l.ref ? ` → ${refText(l.ref)}` : ''} by ${l.by.name}`).join(', ')}`)
   return [...lines, ...extra.map((e) => `  ${e}`)]
 }
 
@@ -269,6 +295,10 @@ export const printed = (w: Word, reply: unknown, now: number, input: Record<stri
       return `Reacted ${input.emoji} to ${labelOf(input.m as string)}: it no longer waits for you.`
     case 'unreact':
       return `Took back your ${input.emoji} on ${labelOf(input.m as string)}. It stays cleared.`
+    case 'label':
+      return `Labelled ${labelOf(input.m as string)} "${input.word}": it no longer waits for you.`
+    case 'unlabel':
+      return `Took the label "${input.word}" off ${labelOf(input.m as string)}.`
     case 'channel': {
       const name = `#${input.name}`
       return `Opened ${name} (${channelHome((reply as { n: number }).n)}). You don't follow it: \`tower m follow '${name}'\` makes what is posted there reach you.`

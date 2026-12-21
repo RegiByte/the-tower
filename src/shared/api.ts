@@ -14,7 +14,7 @@ import type { Restored } from './launch.ts'
  * changed meaning a renderer would misread; the release's notes say why. A changed meaning that leaves every renderer's
  * reading right moves the minor, such as a verb that now also clears what a read lists, which the read then lists less.
  */
-export const API_VERSION = '2.133'
+export const API_VERSION = '2.134'
 
 const id = z.string().min(1)
 
@@ -207,16 +207,23 @@ const CONFIG_WRITE =
 
 const messageNumber = z.number().int().positive()
 
+const ref = z.discriminatedUnion('t', [
+  z.strictObject({ t: z.literal('message'), m: messageNumber, quote: z.string().optional() }),
+  z.strictObject({ t: z.literal('subject'), id, quote: z.string().optional(), where: z.string().optional() }),
+  z.strictObject({ t: z.literal('link'), href: z.string().url() }),
+])
+
 const refs = z
-  .array(
-    z.discriminatedUnion('t', [
-      z.strictObject({ t: z.literal('message'), m: messageNumber, quote: z.string().optional() }),
-      z.strictObject({ t: z.literal('subject'), id, quote: z.string().optional(), where: z.string().optional() }),
-      z.strictObject({ t: z.literal('link'), href: z.string().url() }),
-    ]),
-  )
+  .array(ref)
   .optional()
   .describe('What the message points at, quoted or not: another message, a subject by its key, a link. A reference adds nobody to its audience.')
+
+const labelWord = z
+  .string()
+  .min(1)
+  .max(32)
+  .regex(/^\S(.*\S)?$/, 'A label is one line with no space at either end')
+  .describe('The label: a word or a short expression, up to 32 characters on one line, matched as written.')
 
 const carried = {
   text: z.string().min(1).describe('The words, as written: they never change. A mention in them, `@CALLSIGN`, `@user` or `@<worker key>` at the start of a word outside code and links, addresses that worker as `to` does, and one that names no worker, or several, refuses the write (since 2.117).'),
@@ -277,6 +284,22 @@ const MESSAGING_VERBS = {
   },
   'messaging/react': { input: z.strictObject({ m: messageNumber, emoji: z.string().min(1) }).describe("React to a message: a public symbol, which also clears it from the caller's own pending as an ack does, and from no one else's; taking it back clears nothing again. Since 2.123 a reaction clears, past ones included. @since 2.105"), reply: messageWritten },
   'messaging/unreact': { input: z.strictObject({ m: messageNumber, emoji: z.string().min(1) }).describe("Take the caller's reaction back. A message the reaction cleared from the caller's pending stays cleared. @since 2.105"), reply: messageWritten },
+  'messaging/label': {
+    input: z
+      .strictObject({
+        m: messageNumber,
+        word: labelWord,
+        ref: ref.optional().describe('What the label points at: a link, a message or a subject by its key. Messages draws the label as a link to it.'),
+      })
+      .describe(
+        "Put a label on a message: a short word drawn on it, set by a worker, an extension or the user, pointing at a link, a message or a subject when `ref` names one. A word already on the message is replaced, its setter and ref with it. It reaches nobody, and clears the message from the caller's own pending as an ack does. @since 2.134",
+      ),
+    reply: messageWritten,
+  },
+  'messaging/unlabel': {
+    input: z.strictObject({ m: messageNumber, word: labelWord }).describe('Take a label off a message, whoever set it. Refused (`inactive`) when the message has no such label. @since 2.134'),
+    reply: messageWritten,
+  },
   'messaging/follow': {
     input: z.strictObject({ on: followTarget }).describe("Follow a home or a thread: every message there reaches the caller's worker until it unfollows or its assignment ends. Following again records the newer session. @since 2.106"),
     reply: followWritten,
@@ -727,9 +750,9 @@ const MESSAGING_QUERIES = {
     .object({
       after: z.coerce.number().int().nonnegative().default(0).describe('The cursor: facts after this number.'),
       limit: z.coerce.number().int().min(1).max(1000).default(500),
-      home: z.string().optional().describe('Only messages and reactions at homes starting with this.'),
+      home: z.string().optional().describe('Only messages, reactions and labels at homes starting with this.'),
     })
-    .describe("The log's facts in order, a message's and a reaction's with their thread's `root` and `home`. @since 2.105"),
+    .describe("The log's facts in order, a message's, a reaction's and a label's (since 2.134) with their thread's `root` and `home`. @since 2.105"),
   'messaging/channels': z.object({}).describe('Every channel, with its current name and description. @since 2.105'),
   'messaging/follows': z.object({ worker }).describe('What a worker follows, each with the session that followed it last. @since 2.106'),
   'messaging/followers': z.object({ on: followTarget }).describe('The workers following a home or a thread. @since 2.106'),

@@ -19,6 +19,7 @@ A message stays pending until you clear it, and `tower m pending` lists it again
 - `tower m reply <m> <text> --ack m398 --ack m401` clears other pending messages with the same reply.
 - `tower m ack <m> …` clears without replying. Clearing one already cleared is fine; one that never reached you is refused.
 - `tower m react <m> 👍` clears it too, and everyone sees the reaction. It clears it only for you, never for anyone else it reached. `tower m unreact` takes the reaction back and leaves the message cleared.
+- `tower m label <m> <word>` puts a short label on a message, drawn beside its author for everyone: "Landed" on a pull request's announcement. `--link <url>`, `--ref m412` or `--subject <key>` makes it open that. It reaches nobody and clears the message for you, as a reaction does. A word already on the message is replaced, its link with it; `tower m unlabel <m> <word>` takes one off, whoever set it.
 
 ## Sending
 

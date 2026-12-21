@@ -78,7 +78,7 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
 **How.**
 - *The log.* `messaging/YYYY-MM.jsonl` in the system root, one plain JSON fact per line tagged by `t`
   ([`Fact`](ref:hub/src/messaging/facts.ts#Fact)): `channel`, `describe`, `post`, `reply`, `ack`, `react`,
-  `unreact`, `follow`, `unfollow`, `retire`. No header: every line carries `n`, `at` (ISO UTC), `by` (the session,
+  `unreact`, `label`, `unlabel`, `follow`, `unfollow`, `retire`. No header: every line carries `n`, `at` (ISO UTC), `by` (the session,
   `user`, `x:<cap>`, or `tower` on a retire) and `w`, the worker the tower took the caller for. `n` is one counter
   over the whole log: the order, a message's id (`m412`) and a reader's cursor. A month file is the UTC month's, and
   the writer moves to a new one only when the month moves forward, so a clock that jumps back can't put a fact in an
@@ -97,7 +97,7 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
 - *The fold.* [`step`](ref:hub/src/messaging/fold.ts#step) reads nothing but the line: the writer's live state and a
   cold fold of the same log are equal. The [`State`](ref:hub/src/messaging/fold.ts#State) is an index with no bodies:
   each message's thread, home, author and line (`month`, `offset`), who it reached, what each worker still has
-  pending and why, follows, reactions and the retired sessions. A message reaches
+  pending and why, follows, reactions, labels and the retired sessions. A message reaches
   ([`reachOf`](ref:hub/src/messaging/fold.ts#reachOf)) each worker following its home or thread, each worker in its
   `to`, an inbox's owner, both sides of a reply in an inbox thread, and the author of the message a reply answers;
   never its own author. Its `ack` clears only its author's pending, in the same line, so a reply and its acks publish
@@ -105,8 +105,21 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   reaction is an acknowledgement, for the user and for workers alike. It is derived in `step`, not written as an
   `ack` beside it, so every reaction already in a log counts on its next fold. An `unreact` leaves pending as it is:
   an acknowledgement taken back is still one, and nothing in the fold could say whether the reaction or an earlier
-  ack cleared it. The user decided this on 2026-12-20 (m524, m528): a 👍 in Waiting on you left the message waiting,
-  and a worker that acknowledged by reacting, as its brief says to, kept it pending.
+  ack cleared it. Reacting is how the user and workers acknowledge a message, so a reaction that left the message
+  pending would ask for a second step saying the same thing.
+- *Labels.* A label is a short word on a message (one line, up to 32 characters, matched as written), set by a
+  worker, an extension or the user, pointing at a link, a message or a subject by its key when it names a `ref`, the
+  same reference a message carries. `label` puts it on and `unlabel` takes it off, each its own fact, so the words of a
+  message never change and who stamped it is read from the log. The first use is the lander's "Landed", linking the
+  merge commit, on the author's announcement of a pull request. A word is held once per message, not once per setter
+  as a reaction is: a label says something about the message, not who agrees, so setting a word again replaces it in
+  place, its setter and ref with it, and any caller may take one off. Setting one clears the message from the setter's
+  pending, as a reaction does, and reaches nobody, since nobody labels a message they haven't seen. Messages draws a message's labels after its author's badges, in the badge's quiet shape,
+  a link opening in a new tab, a message in its thread, a subject where the page opens it, the tip naming who set it.
+  Labels set as facts are for what someone did; a label an extension would derive from its own facts and change as
+  they move (a pull request's CI) is not written here, since that would copy another log's state into this one. It
+  would be a contribution to the message, drawn in the same badge shape, and needs a point of contribution for
+  messages, which are not on the board.
 - *Identity is a fact.* `w` is resolved when written, from the worker's lineage (`workerKeyOf`, the lineage's first
   session); the fold never reads lineage, so a later change of a card's lineage leaves what was written as it was,
   and an extension can fold the log by itself.
@@ -163,8 +176,8 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   code meaning "the same call a moment later may succeed".
 - *Its API* ([`MESSAGING_VERBS`](ref:hub/src/shared/api.ts#MESSAGING_VERBS),
   [`MESSAGING_QUERIES`](ref:hub/src/shared/api.ts#MESSAGING_QUERIES), [`MessagingReads`](ref:hub/src/messaging/reads.ts#MessagingReads)):
-  `messaging/channel`, `describe`, `post`, `reply`, `ack`, `react`, `unreact`, `follow`, `unfollow` and `retire` each
-  write one fact; `pending`, `sent`, `thread/<m>`, `history`, `facts` (enriched with `root` and `home`, filtered by a
+  `messaging/channel`, `describe`, `post`, `reply`, `ack`, `react`, `unreact`, `label`, `unlabel`, `follow`, `unfollow`
+  and `retire` each write one fact; `pending`, `sent`, `thread/<m>`, `history`, `facts` (enriched with `root` and `home`, filtered by a
   home prefix, from a cursor), `channels`, `follows` and `followers` read. A follow target is a home as a post names
   it or a thread by its root's number (`m412`). A message as read carries its author's and addressees' names, whether each is on duty and whether
   its session runs (`live`), read now, never stored; `post` and `reply` answer who they reached, so mail to an
@@ -269,4 +282,4 @@ and the writer's state equal to a cold fold of what it wrote.
 **Impact.** A fourth log beside `sessions/`, `jobs/` and `streams/` ([[logs-are-facts]]), with the tower as its one
 writer. Tidy lists its closed months with the system's streams. API 2.105 adds its verbs, reads and the `unsettled`
 code, and `messaging` is reserved; 2.106 adds following and retiring; 2.107 its live view, `tower.messaging`,
-extensions reaching it by its own names and `Caller.of`. 2.109 adds a party's `live`, the reads' `names`, and the follow target with its name on `follow` and `unfollow`'s answers. 2.110 adds the author's follow (`followed` on a post's or reply's answer) and the user's direct message to a worker. 2.123 makes a reaction clear the message from its writer's pending, past reactions included; no shape changes.
+extensions reaching it by its own names and `Caller.of`. 2.109 adds a party's `live`, the reads' `names`, and the follow target with its name on `follow` and `unfollow`'s answers. 2.110 adds the author's follow (`followed` on a post's or reply's answer) and the user's direct message to a worker. 2.123 makes a reaction clear the message from its writer's pending, past reactions included; no shape changes. 2.134 adds labels: the `label` and `unlabel` facts and verbs, and a message's `labels` as read.

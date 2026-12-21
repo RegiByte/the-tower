@@ -71,6 +71,27 @@ test('a reaction already in the log clears the message for whoever reacted, only
   assert.deepEqual([pendingOf(facts, M).map(({ m }) => m), pendingOf(facts, S).map(({ m }) => m)], [[12], [11]])
 })
 
+test('a label is held once per word: set again it is replaced in place, any caller takes it off, and setting it clears only the setter', () => {
+  const at = (n: number) => `2026-12-21T12:0${n - 12}:00.000Z`
+  const commit = { t: 'link' as const, href: 'https://example.com/commit/a1' }
+  const facts: Fact[] = [
+    ...fixtureFacts('m078.jsonl'),
+    { n: 12, at: at(12), t: 'label', by: M, w: M, m: 10, word: 'Landed', ref: { t: 'link', href: 'https://example.com/commit/old' } },
+    { n: 13, at: at(13), t: 'label', by: 'user', w: 'user', m: 10, word: 'On hold' },
+    { n: 14, at: at(14), t: 'label', by: S, w: S, m: 10, word: 'Landed', ref: commit },
+    { n: 15, at: at(15), t: 'unlabel', by: M, w: M, m: 10, word: 'On hold' },
+  ]
+  const labelsAt = (n: number) => [...(fold(asLines(facts.slice(0, n))).labels.get(10) ?? [])]
+  assert.deepEqual(labelsAt(13), [['Landed', { w: M, at: at(12), ref: { t: 'link', href: 'https://example.com/commit/old' } }], ['On hold', { w: 'user', at: at(13) }]])
+  assert.deepEqual(labelsAt(15), [['Landed', { w: S, at: at(14), ref: commit }]])
+  assert.deepEqual([pendingOf(facts.slice(0, 11), M).map(({ m }) => m), pendingOf(facts, M).map(({ m }) => m)], [[10], []])
+  const state = fold(asLines(facts))
+  const stamp = { n: 16, at: at(16), by: S, w: S }
+  assert.equal(check(state, { ...stamp, t: 'unlabel', m: 10, word: 'On hold' }, world)?.code, 'inactive')
+  assert.equal(check(state, { ...stamp, t: 'label', m: 99, word: 'Landed' }, world)?.code, 'unknown')
+  assert.equal(check(state, { ...stamp, t: 'label', m: 10, word: 'Seen', ref: { t: 'message', m: 99 } }, world)?.code, 'unknown')
+})
+
 test('the writer refuses what the log can’t take, and takes an ack of what reached the author already cleared', () => {
   const state = fold(asLines(fixtureFacts('m078.jsonl')))
   const stamp = { n: 12, at: '2026-12-21T12:00:00.000Z' }

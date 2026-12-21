@@ -99,6 +99,10 @@ export const check = (state: State, fact: Fact, world: World): Refusal | undefin
       return noMessage(state, fact.m)
     case 'unreact':
       return noMessage(state, fact.m) ?? (state.reactions.get(fact.m)?.get(fact.emoji)?.has(fact.w) ? undefined : refusal('inactive', `you gave ${messageLabel(fact.m)} no ${fact.emoji}`))
+    case 'label':
+      return noMessage(state, fact.m) ?? (fact.ref ? refRefusal(state, fact.ref) : undefined)
+    case 'unlabel':
+      return noMessage(state, fact.m) ?? (state.labels.get(fact.m)?.has(fact.word) ? undefined : refusal('inactive', `${messageLabel(fact.m)} has no label ${JSON.stringify(fact.word)}`))
     case 'follow':
       return followRefusal(state, world, fact.on)
     case 'unfollow':
