@@ -94,7 +94,8 @@ and closed as the location leaves, but for the workers left most recently, kept 
 ([`CARDS_KEPT`](ref:hub/renderers/page/regions.js#CARDS_KEPT));
 [`display`](ref:hub/renderers/page/page.js#display) places a subject through `/lib/layout.js` onto a view or one of the
 page's routes. A worker the page doesn't hold, opened by a link, a hash or a view, is looked up in the floors' archives
-first: the machine holds it as `looking` until the reads land, at the location asked for last, and any way the viewer
+(read through [`pastReadsOf`](ref:hub/src/shared/past.ts#pastReadsOf), the page's one reader of them, which the worker card and
+Messages share) first: the machine holds it as `looking` until the reads land, at the location asked for last, and any way the viewer
 goes meanwhile, the history's Back included, but to that worker, cancels it ([`viewed`](ref:hub/renderers/page/page.js#viewed), [`lookedUp`](ref:hub/renderers/page/page.js#lookedUp)),
 so a slow read never takes the viewer back. Found, the page goes to it; not found, the page stays where it is and a
 toast says the worker is gone. What the open view shows leaving what the page holds takes the page home, but for a

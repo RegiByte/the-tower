@@ -34,9 +34,12 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `apiError` | `/lib/extension.js` | An error as the API answers it. |
 | `ApiError` | `/lib/extension.js` | An error's shape, checked: its type is what the API answers, branch on `code`, show `message`. |
 | `archivedCard` | `/lib/cards.js` | A worker by id in the archives held, those being read again among them. |
+| `archivedWorker` | `/lib/cards.js` | The latest life of the worker `key` names (`workerKeyOf`) in the archives held. |
 | `archiveKey` | `/lib/cards.js` | What a renderer holding a floor's archive watches: the archive moved when this did. |
 | `ArchiveReads` | `/lib/cards.js` | The floors' archives a viewer reads, as held reads (`Reads` of `/lib/machine.js`): a slot per floor, named by its project, read at the floor's `archiveKey`. |
 | `archivesMoved` | `/lib/cards.js` | The archives held whose floor's archive moved since they were read, wanted again as `board` stands. |
+| `ArchiveSource` | `/lib/cards.js` | What a page reads past workers through: the floor's archive by project (`tower.archive`). |
+| `archivesSettled` | `/lib/cards.js` | Whether every floor's archive that holds workers was read, or failed to be, as `board` stands. |
 | `archiveWant` | `/lib/cards.js` | The read of a floor's archive as `board` stands. |
 | `ask` | `/lib/chrome.js` | Asks `text` (a question, then what it means after a blank line, as the shared asks are written) with `verb` on the button that goes ahead; answers whether it was pressed. |
 | `Ask` | `/lib/extension.js` | Something asking for the user, in the attention order beside the waits. |
@@ -488,6 +491,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `PastCrew` | `/lib/cards.js` | A past worker and its crew, the workers under it, drawn after it and each the same way (`pastCrews`). |
 | `pastCrews` | `/lib/cards.js` | A floor's past workers (`pastOf`) by crew: each worker that reports to none of them heads one, its hires under it and their hires under them, in the order they were hired, as a crew on duty reads. |
 | `pastMatching` | `/lib/cards.js` | The past workers that match `words`, in their crews' order: a worker that doesn't match leaves its place to its crew, so a matching hire is drawn under the nearest worker it reports to, at any depth, that matches too. |
+| `PastReads` | `/lib/cards.js` | A page's reads of the floors' archives, where it finds the workers the board left out, one per source: the page, a worker's hover card and a view of the same page share what was read. |
+| `pastReadsOf` | `/lib/cards.js` | The past reads of `source` (`PastReads`), started on first use. |
 | `pastSize` | `/lib/cards.js` | How many workers crews hold, every depth counted. |
 | `Pattern` | `/lib/capabilities.js` | A pattern's `id` is its file's name without `.md`; `story` is markdown. |
 | `Pick` | `/lib/palette.js` | What picking an entry does, for the renderer to carry out. |

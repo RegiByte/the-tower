@@ -1038,9 +1038,10 @@ const TRIGGER_MENU = (shots: (name: string) => Step[]): Step[] => {
  * `<tower-worker-card>`: keyboard focus on a mention opens HUGIN-02's card after its delay, saying its role, whose work
  * it reviews and who hired it, and on the author takes it
  * over for ODIN-07's, which holds the form answering its permission, and a worker the board no longer holds takes it
- * over with no form; Tab moves into the card and Escape closes it, focus back on the name; Allow sends one `ask/answer`
+ * over with no form, saying it went home as its floor's archive has it, and one neither holds says its conversation is
+ * gone; Tab moves into the card and Escape closes it, focus back on the name; Allow sends one `ask/answer`
  * for the call waited on, and with the card open again, its form goes once the board says nothing waits; Open fires
- * `act` and closes the card. In Chrome, the pointer resting on a name opens its card too. Safari's Tab skips buttons
+ * `act` and closes the card, for the went-home worker on its latest session. In Chrome, the pointer resting on a name opens its card too. Safari's Tab skips buttons
  * unless the viewer asks it not to, so a key is pressed in the scene's frame, which makes its focus the keyboard's, and
  * the step moves it to the name, as Option+Tab would.
  */
@@ -1059,6 +1060,10 @@ const WORKER_CARD = (shots: (name: string) => Step[]): Step[] => {
     w('opened', 'ODIN-07', 'trigger-focus', true),
     ...shots('worker-card'),
     w('focusName', 'gone'),
+    { wait: 1000 },
+    w('wentHome', 'TYR-12'),
+    ...shots('worker-card-gone'),
+    w('focusName', 'lost'),
     { wait: 1000 },
     w('stray'),
     w('focusName', 'author'),
@@ -1080,7 +1085,11 @@ const WORKER_CARD = (shots: (name: string) => Step[]): Step[] => {
     w('opened', 'ODIN-07', 'trigger-focus', true),
     w('moved'),
     w('press', '[data-wc-act="open"]'),
-    w('acted', 'open', 'key-odin-07'),
+    w('acted', 'open', 'key-odin-07', 's-odin'),
+    w('focusName', 'gone'),
+    { wait: 1000 },
+    w('press', '[data-wc-act="open"]'),
+    w('acted', 'open', 'key-tyr-12', 's-tyr-2'),
     { chrome: [{ hover: CARD_POINTS.mention }, { wait: 1000 }, w('opened', 'HUGIN-02', 'trigger-hover', false)] },
     w('errors'),
   ]

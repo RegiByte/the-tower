@@ -729,7 +729,7 @@
     white-space: nowrap;
   }
 
-  tower-worker-card :is(.wc-where, .wc-pair) {
+  tower-worker-card :is(.wc-where, .wc-pair, .wc-ended) {
     color: var(--muted);
     font-size: var(--fs-s);
     overflow-wrap: anywhere;
@@ -767,6 +767,10 @@
     height: 14px;
     margin-top: 2px;
     color: var(--muted);
+  }
+
+  tower-worker-card .wc-ended {
+    font-variant-numeric: tabular-nums;
   }
 
   tower-worker-card .wc-ctx {
