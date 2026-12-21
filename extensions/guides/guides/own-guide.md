@@ -4,7 +4,7 @@
 { "keywords": ["guide", "write", "learning center", "custom", "own", "edit guide", "team"], "category": "Extending", "order": 81 }
 ```
 
-The learning center reads every guide in the tower-wide **guides** collection, so your own sit beside these. Ask a worker:
+Your guide appears in the Learning center on every floor. Ask a worker:
 
 > "Write a guide on how we release this project, and keep it."
 
@@ -22,4 +22,4 @@ One short paragraph per step.
 
 The header's **keywords** help search find it, **category** groups it in the list, and **order** places it there. Images sit beside the guide and are linked by name.
 
-**Change a bundled guide.** `tower own <tag>` copies it into the collection for you to edit. Your copy replaces it from then on. Remove your copy to get the bundled one back.
+**Change a bundled guide.** Run `tower own <tag>` to make an editable copy that appears in place of the bundled guide. Remove your copy to get the bundled one back.

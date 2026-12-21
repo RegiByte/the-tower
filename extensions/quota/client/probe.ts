@@ -33,10 +33,10 @@ type Probe = ReturnType<typeof commandProbes>[number]
 const readsHtml = (p: Probe) => `data-quota-read="${esc(p.command ?? '')}"`
 
 const rowHtml = (p: Probe, now: number) =>
-  `<div class="probe ${PROBE_ATTENTION[p.state]}" data-tip="${esc(probeTitle(p, now))}"><span class="lamp"></span>${esc(probeLine(p, now))}<button class="read" ${readsHtml(p)} data-tip="read it now: at most once a minute">read now</button></div>`
+  `<div class="probe ${PROBE_ATTENTION[p.state]}" data-tip="${esc(probeTitle(p, now))}"><span class="lamp"></span>${esc(probeLine(p, now))}<button class="read" ${readsHtml(p)} data-tip="Check rate limits now. You can refresh once a minute.">Check now</button></div>`
 
 const chipHtml = (p: Probe, now: number) =>
-  `<button class="probe ${PROBE_ATTENTION[p.state]}" ${readsHtml(p)} data-tip="${esc(`${probeTitle(p, now)}\n\nclick to read it now: at most once a minute`)}"><span class="lamp"></span><small>${esc(PROBE_ATTENTION[p.state] === 'quiet' ? p.name : `${p.name} ${PROBE_STATE_NAME[p.state]}`)}</small></button>`
+  `<button class="probe ${PROBE_ATTENTION[p.state]}" ${readsHtml(p)} data-tip="${esc(`${probeTitle(p, now)}\n\nCheck rate limits now. You can refresh once a minute.`)}"><span class="lamp"></span><small>${esc(PROBE_ATTENTION[p.state] === 'quiet' ? p.name : `${p.name} ${PROBE_STATE_NAME[p.state]}`)}</small></button>`
 
 export const mount: Mount = (host, { tower, board: first, subject, kit, scale }) => {
   let board: Board = first

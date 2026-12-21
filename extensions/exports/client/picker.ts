@@ -450,8 +450,8 @@ const html = (index: Index) => `<style>${style}</style>
     <button type="button" class="back" name="back">${ICON.back} Back to the turns</button>
     <div class="travel" role="group" aria-label="What travels"><h3>What travels</h3></div>
     <section class="docs" aria-label="Documents">
-      <header><button type="button" class="fold" name="fold" aria-expanded="false" aria-controls="xp-docs"></button><button type="button" class="quiet" name="browse">Browse all shown by this worker</button><button type="button" class="quiet" name="adding" aria-expanded="false">Add a kept item…</button></header>
-      <div class="shelf" id="xp-docs" hidden><div class="adding" role="group" aria-label="Add a kept item" hidden></div><div class="cards"></div><span class="note"></span></div>
+      <header><button type="button" class="fold" name="fold" aria-expanded="false" aria-controls="xp-docs"></button><button type="button" class="quiet" name="browse">Browse all shown by this worker</button><button type="button" class="quiet" name="adding" aria-expanded="false">Add from a collection…</button></header>
+      <div class="shelf" id="xp-docs" hidden><div class="adding" role="group" aria-label="Add from a collection" hidden></div><div class="cards"></div><span class="note"></span></div>
     </section>
     <header><h3 class="label">Preview · exactly what is written</h3><button type="button" class="pill" name="source" aria-pressed="false" hidden>Source</button></header>
     <div class="refusal" role="alert" hidden></div>
@@ -754,7 +754,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     floor ??= board.floors.find((f) => f.cards.some((c) => c.id === session))?.id ?? board.floors[0]?.id ?? TOWER_WIDE
     const options = keptOptions(board, floor, titles)
     adding.innerHTML = choiceHtml({ label: 'Floor', value: floor, options: floorsOf(board) }) +
-      comboboxHtml({ place: 'export', name: 'kept', label: 'Kept item', placeholder: 'Find a kept item…', empty: options.length ? 'No kept item matches' : 'Nothing is kept here', options })
+      comboboxHtml({ place: 'export', name: 'kept', label: 'Item from a collection', placeholder: 'Search collections…', empty: options.length ? 'No matching items' : 'These collections are empty', options })
   }
   const readTitles = async (on: string) => {
     const collections = on === TOWER_WIDE ? board.collections : board.floors.find((f) => f.id === on)?.collections ?? []

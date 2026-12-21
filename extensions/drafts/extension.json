@@ -32,7 +32,7 @@
       "on": ["collection.drafts"],
       "scales": ["row"],
       "needs": ["display"],
-      "words": { "label": "Drafts", "hint": "the floor's drafts, the newest unfolded, and a new one" }
+      "words": { "label": "Drafts", "hint": "Open a saved draft or write a new one." }
     }
   },
   "collections": {

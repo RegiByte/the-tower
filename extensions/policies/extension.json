@@ -26,7 +26,7 @@
       ],
       "words": {
         "label": "Policies",
-        "hint": "standing work the tower runs at its slots: rules, standing, Run now and Approve"
+        "hint": "Set up and manage recurring work."
       },
       "optsOut": [
         "floor.section"
@@ -863,7 +863,7 @@
       "description": "Pause a policy: each of its slots passes as `paused` (its check not run, nothing offered, its open offer withdrawn for good) until it is resumed or `until` comes. A run by hand still starts and leaves it paused; runs on duty go on. A pause while paused replaces the one in force. Refused for another runner's policy.",
       "words": {
         "label": "Pause",
-        "hint": "pause the policy: its slots pass without running until you resume it"
+        "hint": "Scheduled runs are skipped while paused."
       }
     },
     "resume": {
