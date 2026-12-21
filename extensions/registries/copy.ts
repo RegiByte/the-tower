@@ -7,8 +7,10 @@
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
+import { partsOf, textOf } from './pages.ts'
 
-export type CopyFile = { path: string; size: number; blob: string }
+/** A file of the copy: its size, blob id, and how many parts a reviewer reads it in. */
+export type CopyFile = { path: string; size: number; blob: string; parts: number }
 
 /** A package the lockfile resolves: its version, and whether npm says it has an install script (the author's word). */
 export type Locked = { version?: string; installScript: boolean }
@@ -38,7 +40,9 @@ const walk = (root: string, rel = ''): CopyFile[] =>
       const at = rel ? `${rel}/${name}` : name
       const stat = lstatSync(path.join(root, at))
       if (stat.isDirectory()) return walk(root, at)
-      return stat.isFile() ? [{ path: at, size: stat.size, blob: blobOf(readFileSync(path.join(root, at))) }] : []
+      if (!stat.isFile()) return []
+      const bytes = readFileSync(path.join(root, at))
+      return [{ path: at, size: stat.size, blob: blobOf(bytes), parts: partsOf(textOf(bytes)).length }]
     })
 
 const json = (file: string): unknown => {
@@ -51,16 +55,22 @@ const json = (file: string): unknown => {
 
 const record = (v: unknown): Record<string, unknown> | undefined => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined)
 
-/** A manifest-named folder inside the copy, or `undefined` when it names none there. */
+/**
+ * A manifest-named folder inside the copy, normalized as the manifest's paths are (`./skills` is `skills`, `.` the
+ * copy itself, as ''), or `undefined` when it names none there.
+ */
 const folderIn = (root: string, rel: unknown): string | undefined => {
-  if (typeof rel !== 'string' || rel.startsWith('/') || rel.split('/').includes('..')) return undefined
-  const at = path.join(root, rel)
-  return existsSync(at) && lstatSync(at).isDirectory() ? rel.replace(/\/+$/, '') : undefined
+  if (typeof rel !== 'string' || rel.startsWith('/')) return undefined
+  const normal = path.posix.normalize(rel).replace(/\/+$/, '')
+  if (normal === '..' || normal.startsWith('../')) return undefined
+  const folder = normal === '.' ? '' : normal
+  const at = path.join(root, folder)
+  return existsSync(at) && lstatSync(at).isDirectory() ? folder : undefined
 }
 
 export const readCopy = (root: string): CopyView => {
   const files = walk(root)
-  const inside = (folder: string) => files.filter((f) => f.path.startsWith(`${folder}/`))
+  const inside = (folder: string) => files.filter((f) => folder === '' || f.path.startsWith(`${folder}/`))
   let manifest: Record<string, unknown> | undefined
   let manifestProblem: string | undefined
   try {
@@ -77,7 +87,7 @@ export const readCopy = (root: string): CopyView => {
   const skillsFolder = folderIn(root, manifest?.skills)
   const items = Object.entries(record(manifest?.items) ?? {}).flatMap(([collection, rel]) => {
     const folder = folderIn(root, rel)
-    return folder ? [{ collection, files: inside(folder).map((f) => f.path) }] : []
+    return folder !== undefined ? [{ collection, files: inside(folder).map((f) => f.path) }] : []
   })
   const policyChecks = items
     .filter((i) => i.collection === 'policies' || i.collection.endsWith('.policies'))
@@ -95,8 +105,8 @@ export const readCopy = (root: string): CopyView => {
     ...(manifest && { manifest }),
     ...(manifestProblem && { manifestProblem }),
     hooks,
-    opencodePlugins: opencodeFolder ? inside(opencodeFolder).map((f) => f.path) : [],
-    skills: skillsFolder ? inside(skillsFolder).filter((f) => path.basename(f.path) === 'SKILL.md').map((f) => path.dirname(f.path)) : [],
+    opencodePlugins: opencodeFolder !== undefined ? inside(opencodeFolder).map((f) => f.path) : [],
+    skills: skillsFolder !== undefined ? inside(skillsFolder).filter((f) => path.basename(f.path) === 'SKILL.md').map((f) => path.dirname(f.path)) : [],
     items,
     policyChecks,
     ...(locked && { locked }),

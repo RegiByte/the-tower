@@ -32,7 +32,8 @@ $ tower x registries materialize --url https://github.com/acme/tower-extensions 
 | `materialize --url --dir --commit` | writes the entry's folder at that commit into a new, read-only review copy in the cache, checked against its content id |
 | `list` | the sources and the notices, as text |
 | `review --url --dir --commit [--base <content>] [--project]` | hires a reviewer on the entry, restricted on its runtime (below); `--base` reviews the update from a content id seen at the same folder |
-| `summary <review>`, `files <review>`, `file <review> <path>`, `diff <review>` | what a reviewer reads: the summary, the copy's files, one file, an update's diff |
+| `summary <review> <part>`, `files <review>`, `part <review> <part> <path>`, `diff <review> <part>` | what a reviewer reads, in parts small enough to be shown whole: the summary, the copy's files, a file, an update's diff |
+| `file <review> <path>` | one file whole, served for a page |
 | `verdict <review> <pass\|concerns\|block>` | the verdict, its report on stdin: by the review's reviewer or the user |
 | `lift <review>` | lifts a review's block, by the user only |
 | `reports` | every verdict given, as text |
@@ -89,18 +90,37 @@ says each.
   stream `reviews` records the hire (`r`, with the reviewer's session), each verdict (`v`, on the content id and the
   `base` an update is judged from) and each block lifted (`l`). Each report is an item of the owned, tower-wide
   collection `registries.reports`, written only by `verdict`.
+- **The reviewer reads every byte before it may pass.** Each text it reads comes in parts of at most 200 lines and
+  12,000 characters (Claude Code shows about 30,000 characters of a command's output, opencode about 50 KB), lines
+  numbered, control bytes and invalid UTF-8 escaped. The extension notes in memory which parts the review's own session
+  read; its `pass` or `concerns` is refused, naming the parts left, until it has read every part of the summary and of
+  every file, or of the diff on an update. `block` is always taken. After the extension restarts, the parts are read
+  again.
 - **The reviewer's profile**, at its spawn and every resume or fork, lets it run its review's own commands and
-  nothing else. On Claude: `--restricted` (no user, project or local settings, so none of their allow rules),
-  `--strict-mcp-config`, `--tools=Bash`, `--permission-mode=dontAsk` and allow rules for those commands, the report a
-  heredoc. On opencode: a permission config named by `OPENCODE_CONFIG` (the project's own config off) that denies
-  every tool but the skill tool, writing its draft report and those commands, then denies redirects, pipes, chains and
-  substitutions after them, since opencode matches a command's whole text and the last rule wins; the report is
-  written to its draft and given on stdin from it. Codex is not offered: its TUI always loads the user's command rules
-  (`~/.codex/rules`), whose `allow` runs a command outside its sandbox.
-- **A verdict** is accepted from the user, or from a worker whose session is the review's recorded one or carried it
-  on, and refused to every other worker, an extension and the tower. A second review of the same content and base is
-  refused while its reviewer is on duty and hasn't answered. A verdict without `base` covers the whole folder; one with
-  it, only the update from that base. A `block` stands until the user lifts it: a newer `pass` doesn't replace it.
-- **What stays open.** A request with no session is the user's, so a same-user process can give a "user" verdict with
-  one `curl`; the guards stop accidents and lazy injections, and the profile is what holds a reviewer. Other
-  extensions' Claude plugins still load in a reviewer's session.
+  nothing else.
+  - On Claude: `--restricted` (no user, project or local settings, so none of their allow rules), `--strict-mcp-config`,
+    `--tools=Bash`, `--permission-mode=dontAsk`, allow rules for those commands, and `--disallowedTools=Read(//**),Bash(git *)`,
+    since `dontAsk` would still allow read-only commands (`cat`, `ls`, `git show`) inside the session's directories.
+    The report is a heredoc. A `review` is refused when the config's Claude command bypasses permissions
+    (`--dangerously-skip-permissions`), which Claude refuses beside `--restricted`.
+  - On opencode: a config named by `OPENCODE_CONFIG` (the project's own config off) that makes the reviewer an agent
+    of its own, `registries-reviewer`, the default agent, so a user's rules keyed on their agents never reach it; it
+    denies every tool but the skill tool, writing its draft report and those commands, then denies redirects, pipes,
+    chains and substitutions after them, since opencode matches a command's whole text and the last rule wins. The
+    report is written to its draft and given on stdin from it.
+  - Codex is not offered: its TUI always loads the user's command rules (`~/.codex/rules`), whose `allow` runs a
+    command outside its sandbox.
+- **A verdict** is accepted from the user, or from the session the review hired, and refused to every other worker, a
+  resume or fork of the reviewer (it may have started without the profile), an extension and the tower. A second
+  review of the same content and base is refused while one is starting or its reviewer is on duty and hasn't
+  answered. A verdict without `base` covers the whole folder; one with it, only the update from that base. A `block`
+  stands until the user lifts it, and a lift covers only the blocks its review gave before it: a newer `pass` doesn't
+  replace a block.
+- **What stays open.**
+  - A request with no session is the user's, so a same-user process can give a "user" verdict with one `curl`; the
+    guards stop accidents and lazy injections, and the profile is what holds a reviewer.
+  - The core starts a resume or fork of a reviewer even when the extension can't give its profile: with registries off
+    on that floor, or failed. Such a session runs under the user's own settings on a conversation that holds the
+    candidate's text. It can't give a verdict, but it can act as any worker can. Failing such a launch closed belongs
+    in the core.
+  - Other extensions' Claude plugins still load in a reviewer's session.

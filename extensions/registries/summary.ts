@@ -37,7 +37,7 @@ export type SummaryInput = {
   /** The version tags pointing at the commit, with whether each moved since first seen. */
   tags: { ref: string; version: string; moved: boolean }[]
   copy: CopyView
-  base?: { content: string; copy: CopyView; verdict?: Given }
+  base?: { content: string; copy: CopyView; verdict?: Given; diffParts: number }
   /** The API version of the tower that runs. */
   api: string
 }
@@ -49,15 +49,20 @@ const widenedKeys = (before: Record<string, unknown> | undefined, after: Record<
   return keys.flatMap((k) => {
     const was = before?.[k]
     const is = after?.[k]
-    if (was === undefined) return [`added: \`${k}\`${KNOWN_KEYS.has(k) ? '' : ' (a key this tower doesn\'t know)'}`]
-    if (is === undefined) return [`removed: \`${k}\``]
-    if (JSON.stringify(was) !== JSON.stringify(is)) return [`changed: \`${k}\`${KNOWN_KEYS.has(k) ? '' : ' (a key this tower doesn\'t know)'}`]
-    return KNOWN_KEYS.has(k) ? [] : [`unchanged but unknown to this tower: \`${k}\``]
+    const key = quoted(k, 80)
+    const unknown = KNOWN_KEYS.has(k) ? '' : " (a key this tower doesn't know)"
+    if (was === undefined) return [`added: ${key}${unknown}`]
+    if (is === undefined) return [`removed: ${key}`]
+    if (JSON.stringify(was) !== JSON.stringify(is)) return [`changed: ${key}${unknown}`]
+    return unknown ? [`unchanged but unknown to this tower: ${key}`] : []
   })
 }
 
-/** Files whose change widens what runs or what workers read. */
-const SENSITIVE = (p: string) => /(^|\/)(hooks\.json|SKILL\.md|package-lock\.json|package\.json|extension\.json)$/.test(p)
+/** Files whose change widens what runs or what workers read: by name, or as an opencode plugin or an item of the copy. */
+const sensitive = (view: CopyView) => {
+  const named = new Set([...view.opencodePlugins, ...view.items.flatMap((i) => i.files)])
+  return (p: string) => named.has(p) || /(^|\/)(hooks\.json|SKILL\.md|package-lock\.json|package\.json|extension\.json)$/.test(p)
+}
 
 const fileChanges = (before: CopyView, after: CopyView) => {
   const was = new Map(before.files.map((f) => [f.path, f]))
@@ -74,7 +79,7 @@ const lockChanges = (before: CopyView, after: CopyView): string[] => {
   return [...new Set([...Object.keys(was), ...Object.keys(is)])].sort().flatMap((name) => {
     const a = was[name]?.version
     const b = is[name]?.version
-    return a === b ? [] : [`${quoted(name, 120)}: ${a ?? '(none)'} → ${b ?? '(none)'}`]
+    return a === b ? [] : [`${quoted(name, 120)}: ${a === undefined ? '(none)' : quoted(a, 60)} → ${b === undefined ? '(none)' : quoted(b, 60)}`]
   })
 }
 
@@ -151,22 +156,29 @@ export const summaryText = (input: SummaryInput): string => {
   if (base) {
     const keys = widenedKeys(base.copy.manifest, m)
     const { added, removed, changed } = fileChanges(base.copy, copy)
-    const sensitive = [...added, ...changed].filter((f) => SENSITIVE(f.path))
+    const touched = [...added, ...changed].filter((f) => sensitive(copy)(f.path))
     const locks = lockChanges(base.copy, copy)
     lines.push('', '## What widened since the base', '', ...(keys.length ? keys.map((k) => `- manifest ${k}`) : ['- No manifest key changed.']))
-    if (sensitive.length) lines.push(`- Files that change what runs or what workers read: ${sensitive.map((f) => quoted(f.path)).join(', ')}`)
+    if (touched.length) lines.push(`- Files that change what runs or what workers read: ${touched.map((f) => quoted(f.path)).join(', ')}`)
     if (locks.length) lines.push('- Locked packages:', ...locks.map((l) => `  - ${l}`))
     lines.push(
       '',
       '## The code',
       '',
-      `${added.length} added, ${removed.length} removed, ${changed.length} changed. \`tower x registries diff ${review}\` prints the full diff.`,
+      `${added.length} added, ${removed.length} removed, ${changed.length} changed. Read the whole diff, every part: \`tower x registries diff ${review} <part>\`, parts 1 to ${base.diffParts}.`,
       ...added.map((f) => `- added ${quoted(f.path)} (${sizeOf(f.size)})`),
       ...removed.map((f) => `- removed ${quoted(f.path)}`),
       ...changed.map((f) => `- changed ${quoted(f.path)} (${sizeOf(f.size)})`),
     )
   } else {
-    lines.push('', '## The code', '', `${copy.files.length} files. \`tower x registries file ${review} <path>\` prints one.`, ...copy.files.map((f) => `- ${quoted(f.path)} (${sizeOf(f.size)})`))
+    const parts = copy.files.reduce((n, f) => n + f.parts, 0)
+    lines.push(
+      '',
+      '## The code',
+      '',
+      `${copy.files.length} files in ${parts} parts. Read every part of every file: \`tower x registries part ${review} <part> <path>\`, the path as listed here without its quotes.`,
+      ...copy.files.map((f) => `- ${quoted(f.path)} (${sizeOf(f.size)}, ${f.parts === 1 ? '1 part' : `parts 1 to ${f.parts}`})`),
+    )
   }
   lines.push('', 'This is where to look, not what the code does. Server code can do anything the user can.')
   return lines.join('\n')

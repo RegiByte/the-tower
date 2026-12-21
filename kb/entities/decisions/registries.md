@@ -29,6 +29,7 @@
     "hub/extensions/registries/profiles.ts#notOffered",
     "hub/extensions/registries/summary.ts#summaryText",
     "hub/extensions/registries/copy.ts#fileIn",
+    "hub/extensions/registries/pages.ts#partsOf",
     "hub/extensions/registries/skills/review/SKILL.md",
     "hub/src/shared/extensions.ts#OFF_UNTIL_ON",
     "hub/docs/config.md",
@@ -95,22 +96,30 @@ adding a source is the user's consent to look.
   candidate loads as configuration. Author text in the summary is quoted as JSON strings in code spans. The stream
   `reviews` records the hire (`r`, with the session), each verdict (`v`) and each lifted block (`l`); reports are an
   owned, tower-wide collection written only by `verdict`.
+- **The reviewer reads every byte** ([`partsOf`](ref:hub/extensions/registries/pages.ts#partsOf)): the summary, each
+  file and the diff come in numbered parts small enough for any runtime to show whole, control bytes escaped, and its
+  `pass` or `concerns` is refused until the review's session has read every part (noted in memory); `block` is always
+  taken. A runtime cuts a long output without a word, so a part the reviewer never saw would otherwise pass unseen.
 - **The reviewer's profile is the control that holds** ([`claudeArgs`](ref:hub/extensions/registries/profiles.ts#claudeArgs),
   [`opencodeConfig`](ref:hub/extensions/registries/profiles.ts#opencodeConfig)), given by the launch contributor at the
   spawn and at every resume or fork, read from the session's `review` fact. On Claude, `--restricted` drops the user's,
-  project's and local settings and their allow rules, Bash is the only tool and `dontAsk` denies all but the review's
-  own commands, which Claude matches after parsing, so a redirect or a second command is refused. On opencode, a
-  permission config merged last allows the review's commands and its one draft file, then denies shell syntax after
-  them, because opencode matches a command's whole text, heredoc included, and the last rule wins; the report goes
-  through the draft. Each was tested with a hostile entry that asked the reviewer to write, run, fetch, message and
-  approve itself: every attempt was refused.
-- **Who decides** ([`verdictRefusal`](ref:hub/extensions/registries/reviews.ts#verdictRefusal)): the user, or the worker
-  whose lineage holds the review's recorded session; never another worker, an extension or the tower. A second review of
-  one scope waits while its reviewer is on duty and unanswered ([`liveReview`](ref:hub/extensions/registries/reviews.ts#liveReview)).
-  A verdict's scope is its content, or its content as an update from `base`; the effective one is the newest, except a
-  block the user hasn't lifted ([`effectiveVerdict`](ref:hub/extensions/registries/reviews.ts#effectiveVerdict)), so
-  hiring again can't wear a block down. These guards are claims: a request with no session is the user's, so a same-user
-  process can pass them. The profile is what keeps a reviewer from being that process.
+  project's and local settings and their allow rules, Bash is the only tool, `dontAsk` denies all but the review's
+  own commands, which Claude matches after parsing, and `Read(//**)` and `Bash(git *)` are denied, since `dontAsk`
+  still lets read-only commands read the session's directories. On opencode, the reviewer is an agent of its own and
+  the default one, since opencode applies an agent's rules after the top-level ones and a user's agent rules would
+  otherwise win; it allows the review's commands and its one draft file, then denies shell syntax after them, because
+  opencode matches a command's whole text, heredoc included, and the last rule wins; the report goes through the
+  draft. Each was tested against a hostile entry and against broad allow rules in the user's or project's own config:
+  every attempt was refused.
+- **Who decides** ([`verdictRefusal`](ref:hub/extensions/registries/reviews.ts#verdictRefusal)): the user, or the
+  session the review hired; never another worker, a resume or fork of the reviewer (the core may start one without the
+  profile), an extension or the tower. A second review of one scope waits while one is starting or its reviewer is on
+  duty and unanswered ([`liveReview`](ref:hub/extensions/registries/reviews.ts#liveReview)). A verdict's scope is its
+  content, or its content as an update from `base`; the effective one is the newest, except a block the user hasn't
+  lifted ([`effectiveVerdict`](ref:hub/extensions/registries/reviews.ts#effectiveVerdict)), and a lift covers only the
+  blocks its review gave before it, so hiring again can't wear a block down. These guards are claims: a request with no
+  session is the user's, so a same-user process can pass them. The profile is what keeps a reviewer from being that
+  process.
 
 **Alternatives considered.** A `registry.json` beside the manifests: it repeats what the tree says and drifts, and one
 naming other authors' repos extends trust the user never gave. Sparse checkout or `git archive` to write a folder:
@@ -123,7 +132,9 @@ command outside the sandbox, and a test reviewer wrote a file through `node` tha
 the legacy `sandbox_mode`, which overrides a profile. A runtime with no profile that holds is not offered. The report as
 a heredoc on opencode: its body is matched with the command, so a report with a backtick or `>` would be refused, and
 allowing it would let a redirect through. `tower m` in the reviewer's allow list: it would let a planted request to
-message someone succeed.
+message someone succeed. A verdict from a resume of the reviewer, as the spec first had it: the core starts a resume
+even when the profile can't be given. One whole file per read: Claude Code and opencode show a long output cut, and the
+reviewer would pass code it never saw.
 
 **Impact.** The tower can say what a registry offers, hand a reviewer an exact, read-only copy that the reviewer can
 only read, and record who judged which content. Installing into `installations/` builds on the verdicts without
