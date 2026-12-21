@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-07",
-  "reviewed": "2026-12-20",
+  "reviewed": "2026-12-21",
   "refs": [
     "hub/extensions/tower3d/renderer/src/meetings.ts#meetingsOf",
     "hub/src/bridge/board.ts#withReports",
