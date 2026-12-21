@@ -1,0 +1,118 @@
+/**
+ * What a review copy holds, read once from disk for its summary: every file with its size and blob id, the manifest,
+ * the hook events its runtime plugins declare, its skills, items and policy `check` lines, the packages its lockfile
+ * resolves, and the agent config files a runtime would load from it as a working directory. A file of a review copy
+ * by its path inside it, refusing any path that leaves it.
+ */
+import { createHash } from 'node:crypto'
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
+import path from 'node:path'
+
+export type CopyFile = { path: string; size: number; blob: string }
+
+/** A package the lockfile resolves: its version, and whether npm says it has an install script (the author's word). */
+export type Locked = { version?: string; installScript: boolean }
+
+export type CopyView = {
+  files: CopyFile[]
+  manifest?: Record<string, unknown>
+  manifestProblem?: string
+  hooks: { file: string; events: string[] }[]
+  opencodePlugins: string[]
+  skills: string[]
+  items: { collection: string; files: string[] }[]
+  policyChecks: { file: string; line: string }[]
+  locked?: Record<string, Locked>
+  agentConfig: string[]
+}
+
+/** Files and folders a runtime loads as configuration from its working directory, or that address agents by name. */
+const AGENT_CONFIG = /^(\.claude|\.codex|\.opencode|\.agents|\.cursor|\.mcp\.json|opencode\.jsonc?|CLAUDE\.md|AGENTS\.md|GEMINI\.md|CLAUDE\.local\.md)$/i
+
+const blobOf = (bytes: Buffer): string => createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')
+
+const walk = (root: string, rel = ''): CopyFile[] =>
+  readdirSync(path.join(root, rel))
+    .sort()
+    .flatMap((name) => {
+      const at = rel ? `${rel}/${name}` : name
+      const stat = lstatSync(path.join(root, at))
+      if (stat.isDirectory()) return walk(root, at)
+      return stat.isFile() ? [{ path: at, size: stat.size, blob: blobOf(readFileSync(path.join(root, at))) }] : []
+    })
+
+const json = (file: string): unknown => {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'))
+  } catch {
+    return undefined
+  }
+}
+
+const record = (v: unknown): Record<string, unknown> | undefined => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined)
+
+/** A manifest-named folder inside the copy, or `undefined` when it names none there. */
+const folderIn = (root: string, rel: unknown): string | undefined => {
+  if (typeof rel !== 'string' || rel.startsWith('/') || rel.split('/').includes('..')) return undefined
+  const at = path.join(root, rel)
+  return existsSync(at) && lstatSync(at).isDirectory() ? rel.replace(/\/+$/, '') : undefined
+}
+
+export const readCopy = (root: string): CopyView => {
+  const files = walk(root)
+  const inside = (folder: string) => files.filter((f) => f.path.startsWith(`${folder}/`))
+  let manifest: Record<string, unknown> | undefined
+  let manifestProblem: string | undefined
+  try {
+    manifest = record(JSON.parse(readFileSync(path.join(root, 'extension.json'), 'utf8')))
+    if (!manifest) manifestProblem = 'extension.json is not an object'
+  } catch (err) {
+    manifestProblem = `extension.json can't be read: ${(err as Error).message}`
+  }
+  const hooks = files
+    .filter((f) => path.basename(f.path) === 'hooks.json')
+    .map((f) => ({ file: f.path, events: Object.keys(record(record(json(path.join(root, f.path)))?.hooks) ?? {}) }))
+  const runtimes = record(manifest?.runtimes) ?? {}
+  const opencodeFolder = folderIn(root, record(runtimes.opencode)?.plugins)
+  const skillsFolder = folderIn(root, manifest?.skills)
+  const items = Object.entries(record(manifest?.items) ?? {}).flatMap(([collection, rel]) => {
+    const folder = folderIn(root, rel)
+    return folder ? [{ collection, files: inside(folder).map((f) => f.path) }] : []
+  })
+  const policyChecks = items
+    .filter((i) => i.collection === 'policies' || i.collection.endsWith('.policies'))
+    .flatMap((i) => i.files.flatMap((file) => readFileSync(path.join(root, file), 'utf8').split('\n').filter((line) => /"check"\s*:/.test(line)).map((line) => ({ file, line }))))
+  const lock = record(json(path.join(root, 'package-lock.json')))
+  const locked = lock
+    ? Object.fromEntries(
+        Object.entries(record(lock.packages) ?? {})
+          .filter(([at]) => at !== '')
+          .map(([at, p]) => [at.replace(/^.*node_modules\//, ''), { ...(typeof record(p)?.version === 'string' && { version: record(p)!.version as string }), installScript: record(p)?.hasInstallScript === true }]),
+      )
+    : undefined
+  return {
+    files,
+    ...(manifest && { manifest }),
+    ...(manifestProblem && { manifestProblem }),
+    hooks,
+    opencodePlugins: opencodeFolder ? inside(opencodeFolder).map((f) => f.path) : [],
+    skills: skillsFolder ? inside(skillsFolder).filter((f) => path.basename(f.path) === 'SKILL.md').map((f) => path.dirname(f.path)) : [],
+    items,
+    policyChecks,
+    ...(locked && { locked }),
+    agentConfig: files.flatMap((f) => f.path.split('/').filter((part) => AGENT_CONFIG.test(part)).slice(0, 1).map((part) => f.path.slice(0, f.path.indexOf(part) + part.length))).filter((p, i, all) => all.indexOf(p) === i),
+  }
+}
+
+/**
+ * The absolute path of `rel` inside the copy at `root`, or `undefined` when it names no file there: a path that
+ * leaves the copy, by `..` or through a link, names none.
+ */
+export const fileIn = (root: string, rel: string): string | undefined => {
+  if (!rel || rel.startsWith('/') || rel.split('/').some((part) => part === '..' || part === '')) return undefined
+  const at = path.join(root, rel)
+  if (!existsSync(at)) return undefined
+  const real = realpathSync(at)
+  const base = realpathSync(root)
+  return real.startsWith(`${base}${path.sep}`) && lstatSync(real).isFile() ? real : undefined
+}

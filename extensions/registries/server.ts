@@ -11,16 +11,31 @@
  * a check fetches again what a deleted repo held.
  */
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import type { Board, Job } from '/lib/board.js'
-import { apiError, isApiError, type ApiError, type CallCtx, type Config, type FoldCtx, type RunResult, type Start } from '/lib/extension.js'
+import type { Board, Card, Job } from '/lib/board.js'
+import { apiError, isApiError, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start } from '/lib/extension.js'
+import { fileIn, readCopy } from './copy.ts'
+import { claudeArgs, claudeHandIn, notOffered, opencodeConfig, opencodeHandIn, RULE } from './profiles.ts'
+import { effectiveVerdict, liveReview, NO_REVIEWS, REVIEWS, stepReviews, verdictRefusal, workerOfSession, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
+import { summaryText } from './summary.ts'
 import { healthChange, isDue, noticesOf, NO_SEEN, offeredOf, refChanges, SEEN, sourceViewOf, step, type Installed, type SeenState, type SourceView } from './seen.ts'
 import { branchRef, coreCodeOf, failCodeOf, followed, gitWords, keyOf, lsRemoteRefs, normalUrl, sourceAt, splitSources, urlProblem, versionTagOf, withoutUserinfo, type FailCode, type Follow, type Source } from './sources.ts'
-import { entriesAt, manifestAt, materialize, TreeRefused, type Entry, type Git } from './tree.ts'
+import { entriesAt, GIT_TREE, manifestAt, materialize, TreeRefused, type Entry, type Git } from './tree.ts'
 import { catalogEntryOf, listText, type CatalogEntry } from './views.ts'
 
-type Settings = { sources?: Source[]; check?: string | null; credentialHelper?: string }
+type Reviewer = { runtime?: LaunchRequest['runtime']; model?: string; effort?: string }
+type Settings = { sources?: Source[]; check?: string | null; credentialHelper?: string; reviewer?: Reviewer; reviewFloor?: string }
+
+/** The skill a reviewer starts on. */
+const REVIEW_SKILL = 'registries:review'
+
+/** The collection a verdict's report is kept in, tower-wide. */
+const REPORTS = 'registries.reports'
+const SYSTEM = '_tower'
+
+/** A review's id: what its facts, reads and the reviewer's commands name it by. */
+const REVIEW_ID = /^[a-z0-9][a-z0-9-]{3,40}$/
 
 /** Set over the scrubbed env of every git call: no config but the bare repo's, no prompt, three transports. */
 export const INERT_ENV: Record<string, string> = {
@@ -295,6 +310,216 @@ const start: Start = (ctx) => {
     return { t: 'materialized', copy: path.basename(into), folder: into, content: entry.content }
   }
 
+  const reviewsNow = (): ReviewsState => ctx.own.streams(REVIEWS) as ReviewsState
+  const appendReview = (code: string, fact: Record<string, unknown>) => ctx.streams.append(REVIEWS, {}, code, fact)
+  /** A reviewer's draft report: the one file a reviewer on opencode may write. */
+  const drafts = path.join(cache, 'drafts')
+  /** A review's draft report, alone in a folder of its own, by its real path. */
+  const draftOf = (review: string) => {
+    const folder = path.join(drafts, review)
+    mkdirSync(folder, { recursive: true })
+    return path.join(realpathSync(folder), 'report.md')
+  }
+  const copyOf = (name: string) => path.join(reviews, name)
+
+  /** The review a session reviews, by its spawn field logged in its lineage: a resume or a fork of a reviewer is one too. */
+  const reviewOfLaunch = ({ kind, fields, facts }: LaunchRequest): string | undefined => {
+    const field = kind === 'spawn' ? fields?.review : facts.findLast((f) => f.name === 'review')?.value
+    return typeof field === 'string' ? field : undefined
+  }
+
+  /**
+   * A reviewer's launch, at its spawn and at every resume or fork: the rule in its system prompt, how it hands in its
+   * verdict, and its runtime's restricted profile. A runtime with no profile gets none, and its launch is refused.
+   */
+  const launch = (request: LaunchRequest): LaunchParts => {
+    const review = reviewOfLaunch(request)
+    if (review === undefined) return {}
+    if (!REVIEW_ID.test(review)) throw new Error(`registries: the review id ${JSON.stringify(review)} is no review id`)
+    const why = notOffered(request.runtime)
+    if (why) throw new Error(`registries: ${why}`)
+    const told = `You review an extension for the user: review ${review}, on the skill ${REVIEW_SKILL}. ${RULE} Your session can run only the commands of your review; a refusal is the profile working, never something to work around.`
+    const spawn = request.kind === 'spawn' ? { exempt: ['hiring'] as 'hiring'[], ...(request.hire && typeof request.fields?.by === 'string' ? { reportsTo: request.fields.by } : {}) } : {}
+    if (request.runtime === 'opencode') {
+      const draft = draftOf(review)
+      const profiles = path.join(cache, 'profiles')
+      mkdirSync(profiles, { recursive: true })
+      const file = path.join(profiles, `opencode-${review}.json`)
+      writeFileSync(file, JSON.stringify(opencodeConfig(review, draft), null, 2))
+      return { systemPrompt: [told, opencodeHandIn(review, draft)], env: { OPENCODE_CONFIG: file, OPENCODE_DISABLE_PROJECT_CONFIG: '1' }, ...spawn }
+    }
+    return { systemPrompt: [told, claudeHandIn(review)], args: { claude: claudeArgs(review) }, ...spawn }
+  }
+
+  const who = (c: CallCtx): Who => (c.caller.t === 'user' ? { t: 'user' } : c.caller.t === 'worker' && c.caller.id ? { t: 'worker', session: c.caller.id } : { t: 'other', what: c.caller.of ? `the extension ${c.caller.of}` : `a ${c.caller.t} caller` })
+  const callerCard = (c: CallCtx): Card | undefined => (c.caller.t === 'worker' ? c.cards().find((card) => card.id === c.caller.id) : undefined)
+
+  /** The entry of `dir` at `commit` as the seen stream recorded it. */
+  const entryAt = (url: string, commit: string, dir: string): Entry | undefined => seenNow()[normalUrl(url)]?.commits[commit]?.find((e) => e.dir === dir)
+
+  /** A commit of the source that holds `content` at `dir`: where a base's folder is materialized from. */
+  const commitHolding = (url: string, dir: string, content: string): string | undefined =>
+    Object.entries(seenNow()[normalUrl(url)]?.commits ?? {}).find(([, entries]) => entries.some((e) => e.dir === dir && e.content === content))?.[0]
+
+  type ReviewInput = { project?: string; url: string; dir: string; commit: string; base?: string }
+
+  const review = async ({ project: named, url, dir, commit, base }: ReviewInput, c: CallCtx): Promise<{ t: 'reviewing'; review: string; session: string; callsign?: string; content: string; base?: string } | ApiError> => {
+    const reviewer = settings().reviewer ?? {}
+    const runtime = reviewer.runtime ?? 'claude'
+    const why = notOffered(runtime)
+    if (why) return apiError('refused', why)
+    const project = named ?? callerCard(c)?.project ?? settings().reviewFloor
+    if (project === undefined) return apiError('invalid', 'Name the floor the reviewer is hired on (`--project`), or set the settings\' `reviewFloor`')
+    const entry = entryAt(url, commit, dir)
+    if (!entry) return apiError('not_found', `No entry ${JSON.stringify(dir)} at ${commit} of ${withoutUserinfo(url)} was seen: \`tower x registries catalog <key>\` lists what each source offers`)
+    if (base === entry.content) return apiError('invalid', `${base} is the content under review: an update from it changes nothing`)
+    const live = liveReview(reviewsNow(), c.cards(), entry.content, base)
+    if (live) return apiError('refused', `busy: ${live.worker.callsign} is reviewing ${entry.content}${base ? ` as an update from ${base}` : ''} (review ${live.hired.review}): wait for its verdict`)
+    const baseCommit = base === undefined ? undefined : commitHolding(url, dir, base)
+    if (base !== undefined && baseCommit === undefined) return apiError('not_found', `${withoutUserinfo(url)} was never seen holding ${base} at ${JSON.stringify(dir)}: review the whole folder, with no base`)
+    const copy = await materializeCopy({ url, dir, commit })
+    if (isApiError(copy)) return copy
+    const baseCopy = baseCommit === undefined ? undefined : await materializeCopy({ url, dir, commit: baseCommit })
+    if (baseCopy && isApiError(baseCopy)) return baseCopy
+    const id = `${entry.content.slice(GIT_TREE.length, GIT_TREE.length + 8)}-${randomUUID().slice(0, 6)}`
+    const by = callerCard(c)
+    const spawned = (await c.call('tower/spawn', {
+      project,
+      runtime,
+      ...(reviewer.model && { model: reviewer.model }),
+      ...(reviewer.effort && { effort: reviewer.effort }),
+      skill: { name: REVIEW_SKILL, args: `${id}. ${RULE}` },
+      x: { [ctx.provides]: { review: id, ...(by && { by: by.callsign }) } },
+      ...(by && { by: by.id, hire: true }),
+    })) as { t: 'spawned'; id: string; callsign?: string } | ApiError
+    if (isApiError(spawned)) return spawned
+    await appendReview('r', { review: id, session: spawned.id, content: entry.content, ...(base && { base }), url: normalUrl(url), commit, dir, copy: copy.copy, ...(baseCopy && { baseCopy: baseCopy.copy }), by: by?.callsign ?? c.caller.t })
+    return { t: 'reviewing', review: id, session: spawned.id, ...(spawned.callsign && { callsign: spawned.callsign }), content: entry.content, ...(base && { base }) }
+  }
+
+  type VerdictInput = { review?: string; url?: string; dir?: string; commit?: string; base?: string; verdict: Verdict; report: string }
+
+  const verdict = async (input: VerdictInput, c: CallCtx): Promise<{ t: 'verdict'; review: string; verdict: Verdict; report: string; effective: Verdict } | ApiError> => {
+    const caller = who(c)
+    const report = input.report?.trim()
+    if (!report) return apiError('invalid', 'A verdict rests on a report: give it on stdin')
+    let scope: Omit<Given, 'verdict' | 'report' | 'by' | 'at'>
+    if (input.review !== undefined) {
+      if (input.url !== undefined || input.dir !== undefined || input.commit !== undefined || input.base !== undefined) return apiError('invalid', 'Name a review, or a source entry (`url`, `dir`, `commit`, `base`) you reviewed yourself: not both')
+      const hired = reviewsNow().hired[input.review]
+      const refused = verdictRefusal(caller, hired, c.cards())
+      if (refused) return apiError('refused', `blocked: ${refused}`)
+      if (!hired) return apiError('not_found', `No review ${input.review}: \`tower x registries reports\` lists the verdicts given`)
+      scope = { review: hired.review, content: hired.content, ...(hired.base && { base: hired.base }), url: hired.url, commit: hired.commit, dir: hired.dir }
+    } else {
+      if (caller.t !== 'user') return apiError('refused', 'blocked: only the user gives a verdict on an entry no reviewer was hired for')
+      const { url, dir, commit, base } = input
+      if (url === undefined || dir === undefined || commit === undefined) return apiError('invalid', 'Name a review, or the entry you reviewed: `url`, `dir` and `commit`')
+      const entry = entryAt(url, commit, dir)
+      if (!entry) return apiError('not_found', `No entry ${JSON.stringify(dir)} at ${commit} of ${withoutUserinfo(url)} was seen: check the source first`)
+      scope = { review: `user-${randomUUID().slice(0, 8)}`, content: entry.content, ...(base && { base }), url: normalUrl(url), commit, dir }
+    }
+    const by = caller.t === 'user' ? 'user' : (callerCard(c)?.callsign ?? 'worker')
+    const item = await ctx.collections.create(SYSTEM, REPORTS, {
+      name: scope.review,
+      ext: 'md',
+      content: [`# Review ${scope.review}: ${input.verdict}`, '', `- Entry: ${scope.url}, folder ${JSON.stringify(scope.dir)}, commit ${scope.commit}`, `- Content: ${scope.content}${scope.base ? `, an update from ${scope.base}` : ''}`, `- By: ${by}`, '', report, ''].join('\n'),
+    })
+    const given = { ...scope, verdict: input.verdict, report: item.id, by }
+    const after = stepReviews(reviewsNow(), [Date.now(), 'v', given])
+    await appendReview('v', given)
+    return { t: 'verdict', review: scope.review, verdict: input.verdict, report: item.id, effective: effectiveVerdict(after, scope.content, scope.base)!.verdict }
+  }
+
+  const lift = async ({ review }: { review: string }, c: CallCtx): Promise<{ t: 'lifted'; review: string } | ApiError> => {
+    if (c.caller.t !== 'user') return apiError('refused', 'blocked: only the user lifts a block')
+    const state = reviewsNow()
+    if (!state.verdicts.some((v) => v.review === review && v.verdict === 'block')) return apiError('not_found', `Review ${review} gave no block: \`tower x registries reports\` lists the verdicts`)
+    if (state.lifted[review] !== undefined) return apiError('exists', `The block of review ${review} is lifted already`)
+    await appendReview('l', { review })
+    return { t: 'lifted', review }
+  }
+
+  /** A review's copy, or why it can't be read. */
+  const hiredCopy = (review: string): { hired: Hired; folder: string } | ApiError => {
+    const hired = reviewsNow().hired[review]
+    if (!hired) return apiError('not_found', `No review ${review}`)
+    const folder = copyOf(hired.copy)
+    return existsSync(folder) ? { hired, folder } : apiError('not_found', `The copy of review ${review} is gone from the cache: start the review again`)
+  }
+
+  const summary = ({ params }: { params: Record<string, string> }) => {
+    const got = hiredCopy(params.review!)
+    if (isApiError(got)) return got
+    const { hired, folder } = got
+    const seen = seenNow()[hired.url]
+    const tags = Object.values(seen?.refs ?? {}).flatMap((r) => {
+      const tag = versionTagOf(r.ref)
+      return tag && r.commit === hired.commit ? [{ ref: r.ref, version: tag.version, moved: r.moved !== undefined }] : []
+    })
+    const baseFolder = hired.baseCopy === undefined ? undefined : copyOf(hired.baseCopy)
+    if (baseFolder !== undefined && !existsSync(baseFolder)) return apiError('not_found', `The base copy of review ${hired.review} is gone from the cache: start the review again`)
+    const baseVerdict = hired.base === undefined ? undefined : effectiveVerdict(reviewsNow(), hired.base)
+    return {
+      text: summaryText({
+        review: hired.review,
+        url: hired.url,
+        dir: hired.dir,
+        commit: hired.commit,
+        content: hired.content,
+        tags,
+        copy: readCopy(folder),
+        ...(hired.base !== undefined && baseFolder !== undefined && { base: { content: hired.base, copy: readCopy(baseFolder), ...(baseVerdict && { verdict: baseVerdict }) } }),
+        api: ctx.tower.version,
+      }),
+    }
+  }
+
+  const files = ({ params }: { params: Record<string, string> }) => {
+    const got = hiredCopy(params.review!)
+    if (isApiError(got)) return got
+    const list = readCopy(got.folder).files.map((f) => ({ path: f.path, size: f.size }))
+    return { files: list, text: list.map((f) => `${JSON.stringify(f.path)}  ${f.size}`).join('\n') }
+  }
+
+  const file = ({ params }: { params: Record<string, string> }) => {
+    const got = hiredCopy(params.review!)
+    if (isApiError(got)) return got
+    const at = fileIn(got.folder, params.path!)
+    return at ? { file: at } : apiError('not_found', `Review ${params.review} has no file ${JSON.stringify(params.path)}: \`tower x registries files ${params.review}\` lists them`)
+  }
+
+  /** An update's full diff from its base, written once beside the copies, as git prints it with no filter and no config. */
+  const diff = async ({ params }: { params: Record<string, string> }) => {
+    const got = hiredCopy(params.review!)
+    if (isApiError(got)) return got
+    const { hired } = got
+    if (hired.baseCopy === undefined) return apiError('not_found', `Review ${hired.review} reviews the whole folder: it has no base to diff from`)
+    const out = path.join(cache, 'diffs', `${hired.review}.diff`)
+    if (!existsSync(out)) {
+      mkdirSync(path.dirname(out), { recursive: true })
+      const r = await ctx.run(['sh', '-c', 'out=$1; shift; "$@" > "$out"; s=$?; [ "$s" -le 1 ]', 'sh', `${out}.part`, 'git', ...flags(), 'diff', '--no-index', '--no-color', '--no-ext-diff', '--no-textconv', '--', hired.baseCopy, hired.copy], { cwd: reviews, env: INERT_ENV, timeoutMs: LOCAL_MS })
+      if (r.exit !== 0) return apiError('unavailable', `git diff of review ${hired.review} failed: ${gitWords(r.stderr) || `exit ${r.exit}`}`)
+      writeFileSync(out, readFileSync(`${out}.part`))
+      rmSync(`${out}.part`, { force: true })
+    }
+    return { file: out }
+  }
+
+  const reportsText = () => {
+    const state = reviewsNow()
+    const lines = state.verdicts.map((v) => `${v.review}  ${v.verdict}${v.verdict === 'block' && state.lifted[v.review] !== undefined ? ' (lifted)' : ''}  ${v.content}${v.base ? ` from ${v.base}` : ''}  ${v.dir || '(root)'} of ${v.url}  by ${v.by}  report ${v.report}`)
+    return { text: lines.length ? lines.join('\n') : 'No verdict given yet.' }
+  }
+
+  /** The reviews whose reviewer is on duty and hasn't answered, as the board shows them. */
+  const reviewingOf = (state: ReviewsState, cards: readonly Card[]) =>
+    Object.values(state.hired).flatMap((h) => {
+      if (state.verdicts.some((v) => v.review === h.review)) return []
+      const worker = workerOfSession(cards, h.session)
+      return worker?.onDuty ? [{ review: h.review, url: h.url, dir: h.dir, commit: h.commit, content: h.content, ...(h.base && { base: h.base }), callsign: worker.callsign }] : []
+    })
+
   /** Installs, as B2 will record them. None yet. */
   const installedOf = (): Installed[] => []
 
@@ -319,13 +544,29 @@ const start: Start = (ctx) => {
   }
 
   return {
-    reduce: { [SEEN]: { init: NO_SEEN, step } },
+    reduce: { [SEEN]: { init: NO_SEEN, step }, [REVIEWS]: { init: NO_REVIEWS, step: stepReviews } },
     folds: {
-      board: (_board: Board, { own }: FoldCtx) => {
+      board: (board: Board, { own }: FoldCtx) => {
         const state = own.streams[SEEN] as SeenState
-        return { x: { sources: sources().map((s) => sourceViewOf(state, s)), invalid: invalidSources(), notices: noticesOf(state, sources(), installedOf()) } }
+        const cards = board.floors.flatMap((f) => f.cards)
+        return { x: { sources: sources().map((s) => sourceViewOf(state, s)), invalid: invalidSources(), notices: noticesOf(state, sources(), installedOf()), reviewing: reviewingOf(own.streams[REVIEWS] as ReviewsState, cards) } }
+      },
+      card: (card: Card, { own }: FoldCtx): Part => {
+        const state = own.streams[REVIEWS] as ReviewsState
+        const hired = Object.values(state.hired).findLast((h) => card.lineage.some((s) => s.id === h.session))
+        if (!hired) return {}
+        const of = `${hired.dir || hired.url.split('/').at(-1)}${hired.base ? ' (update)' : ''}`
+        const given = state.verdicts.findLast((v) => v.review === hired.review)
+        return {
+          badges: [
+            given
+              ? { label: `reviewed ${of}: ${given.verdict}`, tone: 'quiet', hint: `gave ${given.verdict} on ${of} at ${hired.commit.slice(0, 10)}, review ${hired.review}: \`tower x registries reports\`` }
+              : { label: `reviewing ${of}`, tone: 'quiet', hint: `reviews ${of} at ${hired.commit.slice(0, 10)} for the user, as review ${hired.review}` },
+          ],
+        }
       },
     },
+    launch,
     board: (_prev: Board, next: Board) => {
       const views = ((next.x?.[ctx.provides] as { sources?: SourceView[] } | undefined)?.sources) ?? []
       return views.flatMap((s) => {
@@ -355,9 +596,17 @@ const start: Start = (ctx) => {
       },
       fetched,
       materialize: materializeCopy,
+      review,
+      verdict,
+      lift,
     },
     reads: {
       'catalog/<key>': catalog,
+      'summary/<review>': summary,
+      'files/<review>': files,
+      'file/<review>/<path...>': file,
+      'diff/<review>': diff,
+      reports: reportsText,
       list: () => ({ text: listText(sources().map((s) => sourceViewOf(seenNow(), s)), invalidSources(), noticesOf(seenNow(), sources(), installedOf()), Date.now()) }),
     },
   }
