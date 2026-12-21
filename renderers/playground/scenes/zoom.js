@@ -2,13 +2,14 @@ import { fail } from '../checks.js'
 
 /**
  * `<tower-zoom>` around an image smaller than its frame: opened fitted, the image enlarged to fill the frame inside its
- * padding and centred; zoomed by the keys and by a double tap at a point, panned by a drag, never past its edges, and
- * back to fit by a second double tap. The frame sits where `FRAME` says, so a driver's pointer lands on it without
- * reading the page first.
+ * padding and centred; zoomed by the keys, the wheel, the bar and a double tap at a point, panned by a drag, never past
+ * its edges, turned a quarter at a time, and back to fit by a second double tap or the bar's reset. The frame sits where
+ * `FRAME` says, its bar of controls under it, so a driver's pointer lands on it without reading the page first.
  */
 
-/** Where the frame is drawn, and the image's own size. */
+/** Where the frame is drawn, the room its bar takes under it, and the image's own size. */
 const FRAME = { left: 16, top: 16, width: 360, height: 240, padding: 12 }
+const BAR = 44
 const IMAGE = { width: 120, height: 60 }
 
 /** A drawing of `IMAGE`'s size, as an image a worker shows: a grid of cells, one corner marked. */
@@ -21,10 +22,10 @@ export const POINTS = { centre: [FRAME.left + FRAME.width / 2, FRAME.top + FRAME
 export const scene = {
   id: 'zoom',
   title: '<tower-zoom>',
-  about: 'The image opens fitted to the frame. Pinch, Ctrl or ⌘ and the wheel, or + and − zoom; a drag pans; a double tap zooms in at its point and back to fit; 0 is the image\'s own size.',
-  size: [392, 272],
+  about: 'The image opens fitted to the frame. The wheel, a pinch, + and −, or the bar\'s slider zoom at their point; a drag pans; a double tap zooms in at its point and back to fit; 0 is the image\'s own size; r and R, or the bar, turn it right and left.',
+  size: [392, 272 + BAR],
   css: `body { padding: 0; }
-  #zoom { position: absolute; left: ${FRAME.left}px; top: ${FRAME.top}px; width: ${FRAME.width}px; height: ${FRAME.height}px; --zoom-padding: ${FRAME.padding}px; background: var(--sunk); }`,
+  #zoom { position: absolute; left: ${FRAME.left}px; top: ${FRAME.top}px; width: ${FRAME.width}px; height: ${FRAME.height + BAR}px; --zoom-padding: ${FRAME.padding}px; background: var(--sunk); }`,
   html: () => `<tower-zoom id="zoom" data-owned="children" label="A grid, zoomable" upscale="8"><img src="${PICTURE}" alt="A grid" draggable="false"></tower-zoom>`,
   async wire(doc, win) {
     await import('/lib-ui/zoom.js')
@@ -39,12 +40,14 @@ export const scene = {
 
     /** The image's box on screen, rounded, against the frame's. */
     const seen = () => {
-      const f = zoom.getBoundingClientRect()
+      const f = frame().getBoundingClientRect()
       const i = img().getBoundingClientRect()
       return { left: Math.round(i.left - f.left), top: Math.round(i.top - f.top), width: Math.round(i.width), height: Math.round(i.height), frame: [Math.round(f.width), Math.round(f.height)] }
     }
+    /** The frame as drawn: the element's room less its bar's. */
+    const box = (({ width, height }) => ({ width: Math.round(width), height: Math.round(height) }))(frame().getBoundingClientRect())
     /** The scale that fits the image inside the frame's padding. */
-    const fitScale = Math.min((FRAME.width - 2 * FRAME.padding) / IMAGE.width, (FRAME.height - 2 * FRAME.padding) / IMAGE.height)
+    const fitScale = Math.min((box.width - 2 * FRAME.padding) / IMAGE.width, (box.height - 2 * FRAME.padding) / IMAGE.height)
     const near = (/** @type {number} */ a, /** @type {number} */ b) => Math.abs(a - b) <= 1
     /** One pointer pressed and released at `x, y` (frame coordinates), as a tap. */
     const tap = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ id) => {
@@ -53,6 +56,12 @@ export const scene = {
       frame().dispatchEvent(new PointerEvent('pointerup', { ...at, buttons: 0 }))
     }
     const key = (/** @type {string} */ k) => frame().dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }))
+    /** A press of the bar's control named `label`. */
+    const press = (/** @type {string} */ label) => /** @type {HTMLElement} */ (zoom.querySelector(`[data-zoom-bar] button[aria-label="${label}"]`)).click()
+    /** The level the bar shows, as its words. */
+    const level = () => zoom.querySelector('[data-slot="slider-value"]')?.textContent
+    /** @type {ReturnType<typeof seen> | undefined} */
+    let marked
 
     return {
       /** Fitted: the image enlarged to the fit and centred in the frame. */
@@ -60,7 +69,7 @@ export const scene = {
         const s = seen()
         const want = { width: IMAGE.width * fitScale, height: IMAGE.height * fitScale }
         if (!near(s.width, want.width) || !near(s.height, want.height)) fail('the image should open fitted to the frame', { seen: s, want })
-        if (!near(s.left, (FRAME.width - s.width) / 2) || !near(s.top, (FRAME.height - s.height) / 2)) fail('a fitted image should be centred', s)
+        if (!near(s.left, (box.width - s.width) / 2) || !near(s.top, (box.height - s.height) / 2)) fail('a fitted image should be centred', s)
         return s
       },
       /** A double tap at the frame's centre: zoomed in past the fit, the point under it kept. */
@@ -73,8 +82,8 @@ export const scene = {
       /** Zoomed in, the image larger than the frame and covering it. */
       zoomedIn: () => {
         const s = seen()
-        if (s.width <= FRAME.width) fail('the image should be zoomed in past the frame', s)
-        if (s.left > FRAME.padding || s.left + s.width < FRAME.width - FRAME.padding) fail('a zoomed-in image should cover the frame up to its padding', s)
+        if (s.width <= box.width) fail('the image should be zoomed in past the frame', s)
+        if (s.left > FRAME.padding || s.left + s.width < box.width - FRAME.padding) fail('a zoomed-in image should cover the frame up to its padding', s)
         return s
       },
       /** A drag far to the right: the image's left edge stops at the padding. */
@@ -111,6 +120,59 @@ export const scene = {
         const marks = { label: f.getAttribute('aria-label'), tabindex: f.getAttribute('tabindex'), role: f.getAttribute('role') }
         if (marks.label !== 'A grid, zoomable' || marks.tabindex !== '0') fail('the frame should be named and take the focus', marks)
         return marks
+      },
+      /** Notes the image's box, for `changed` to compare with. */
+      mark: () => (marked = seen()),
+      /** The image larger, smaller or the same as when marked, then marked again. */
+      changed: (/** @type {'larger' | 'smaller' | 'same'} */ want) => {
+        const s = seen()
+        const was = marked ?? fail('changed: mark first', marked)
+        const got = near(s.width, was.width) ? 'same' : s.width > was.width ? 'larger' : 'smaller'
+        if (got !== want) fail(`the image should be ${want} than before`, { before: was, after: s })
+        marked = s
+        return { ...s, level: level() }
+      },
+      /** Turned a quarter, and fitted as it stands: taller than wide, centred. */
+      turnedFit: () => {
+        const s = seen()
+        const scale = Math.min((box.width - 2 * FRAME.padding) / IMAGE.height, (box.height - 2 * FRAME.padding) / IMAGE.width)
+        if (!near(s.width, IMAGE.height * scale) || !near(s.height, IMAGE.width * scale)) fail('a turned image should fit as it stands', { seen: s, scale })
+        if (!near(s.left, (box.width - s.width) / 2) || !near(s.top, (box.height - s.height) / 2)) fail('a turned image should be centred', s)
+        return s
+      },
+      /** The focus on the frame, for keys. */
+      focusFrame: () => (frame().focus(), doc.activeElement === frame()),
+      /** The focus on the slider's thumb, for its keys. */
+      focusSlider: () => {
+        const thumb = /** @type {HTMLInputElement} */ (zoom.querySelector('[data-slot="slider-thumb"] input'))
+        thumb.focus()
+        return { focused: doc.activeElement === thumb, valuetext: thumb.getAttribute('aria-valuetext') }
+      },
+      /** What has the focus: the frame, or a control of the bar by its name. */
+      focused: (/** @type {string} */ want) => {
+        const el = doc.activeElement
+        const got = el === frame() ? 'frame' : el?.getAttribute('aria-label') ?? el?.closest('[aria-label]')?.getAttribute('aria-label') ?? el?.tagName
+        if (got !== want) fail(`the focus should be on ${want}`, { got })
+        return got
+      },
+      /** The bar's zoom in, then its 100%, then its reset, pressed from code: unturned and fitted, the level back at the fit. */
+      bar: () => {
+        press('Zoom in')
+        const zoomed = level()
+        press('Actual size')
+        const own = seen()
+        if (!near(own.width, IMAGE.width) && !near(own.width, IMAGE.height)) fail('Actual size should show the image at its own size', own)
+        press('Reset')
+        const s = seen()
+        if (!near(s.width, IMAGE.width * fitScale) || !near(s.height, IMAGE.height * fitScale)) fail('Reset should turn the image back and fit it', s)
+        if (level() !== `${Math.round(fitScale * 100)}%`) fail("the bar should show the fit's level", { level: level(), fit: fitScale })
+        const out = zoom.querySelector('[data-zoom-bar] button[aria-label="Zoom out"]')?.getAttribute('aria-disabled')
+        if (out !== String(fitScale <= 1)) fail('Zoom out should be off at the least zoom alone: the fit, or the image\'s own size where the fit enlarged it', { out, fit: fitScale })
+        for (let i = 0; i < 10; i++) press('Zoom out')
+        const least = zoom.querySelector('[data-zoom-bar] button[aria-label="Zoom out"]')?.getAttribute('aria-disabled')
+        if (least !== 'true' || level() !== `${Math.round(Math.min(fitScale, 1) * 100)}%`) fail('Zoom out should stop at the least zoom and turn off there', { least, level: level() })
+        press('Fit')
+        return { zoomed, own: own.width, level: level() }
       },
       errors: () => errors,
     }
