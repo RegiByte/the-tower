@@ -4,7 +4,7 @@
   "name": "Live system",
   "summary": "watchSystem: every session log folded and tailed, every stream an extension folds kept current, every collection's items and review threads (the policies extension's runs and approvals among the streams), the host's live set, the terms daemon's shells, the jobs log and the jobs daemon's jobs, leftover processes, the peer names of running Claudes and every project dir's git, read as it changes, with an onChange for renderers.",
   "in": "bridge",
-  "reviewed": "2026-12-20",
+  "reviewed": "2026-12-21",
   "refs": ["hub/src/system.ts#watchSystem", "hub/src/collections.ts#scanCollections", "hub/src/tail.ts#tailLog", "hub/src/tail.ts#factEvents", "hub/src/bridge/facts.ts#stepAfter", "hub/src/checkpoints.ts#foldLog", "hub/src/machine.ts#hostLive", "hub/src/machine.ts#scanProcesses", "hub/src/machine.ts#resourcesIn", "hub/src/machine.ts#peersIn", "hub/src/logged.ts#serially", "hub/src/tower/stores.ts#storesOf", "hub/src/system.ts#foldOn", "hub/src/bridge/streams.ts#streamFacts", "hub/src/worktrees.ts#readRepo", "hub/src/logged.ts", "hub/src/repo-reader.ts", "hub/src/repo-watch.ts#watchRepos", "hub/src/subscribe.ts#subscribe", "hub/src/logged.ts#exitUnwatched", "hub/src/bridge/repo-changes.ts#staleOf", "hub/src/bridge/repo-changes.ts#settleHandlers", "hub/src/worktrees.ts#rereadRepo", "hub/src/bridge/worktrees.ts#readsSince", "hub/src/worktrees.ts#rereadRefs", "hub/src/worktrees.ts#rereadCheckouts", "hub/src/git.ts#ahead", "hub/src/bridge/worktrees.ts#projectRefs", "hub/src/bridge/worktrees.ts#projectReading", "hub/src/private-index.ts#privateIndex", "hub/src/private-index.ts#copyIndex", "hub/src/private-index.ts#sweepIndexes"],
   "links": [
     { "to": "system-root", "verb": "reads", "carries": "every sessions/*.jsonl, folded from its checkpoint, then tailed while the session runs; collections/ rescanned on any change" },
@@ -159,7 +159,8 @@ One read runs at a time, a read asked during one running once more after it, wit
 keeps its last read (an unparseable config keeps every repo's) and says why in the tower's log, a repo's read once
 until its reason changes or a read succeeds; a dir never read in full says it on its floor's `reading` too. One checkout's failure is not the repo's: it costs that checkout alone, on the board ([[worktrees]]). A log's tail whose
 watcher fails says so and that session's facts stop there; a failed watch of the sessions directory, the collections,
-the streams or the config's directory, or its root removed, ends the tower
+the streams, the jobs log, the messaging folder or the config's directory, its root removed or the
+[[watcher-process]] ended among the reasons, ends the tower
 ([`exitUnwatched`](ref:hub/src/logged.ts#exitUnwatched)), since
 every board after it would look current and be stale. A repo's watch that fails, or a dir that doesn't exist, says
 why once in the log and leaves that repo to the safety rounds until its watch starts again.
