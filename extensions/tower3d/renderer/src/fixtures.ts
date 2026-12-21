@@ -146,6 +146,8 @@ export function fixtureTower({ fixture, clients }: { fixture: Fixture; clients: 
     onStale: live.onStale,
     ui: live.ui,
     relay: live.relay,
+    visible: live.visible,
+    onVisible: live.onVisible,
     scheme: live.scheme,
     onScheme: live.onScheme,
     onThemes: live.onThemes,

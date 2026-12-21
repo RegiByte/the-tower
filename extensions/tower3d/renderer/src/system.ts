@@ -154,7 +154,7 @@ const panels = defineResource({
 })
 
 const app = defineResource({
-  dependencies: ['walker', 'clock', 'sim', 'tower', 'clients', 'archive', 'stage', 'input', 'port', 'toasts', 'events', 'world', 'views', 'spawn', 'hud', 'navigation', 'panels'],
+  dependencies: ['walker', 'clock', 'sim', 'tower', 'clients', 'archive', 'stage', 'input', 'music', 'port', 'toasts', 'events', 'world', 'views', 'spawn', 'hud', 'navigation', 'panels'],
   start: startAppLoop,
   halt: () => {},
 })
