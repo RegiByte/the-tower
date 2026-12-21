@@ -122,7 +122,7 @@ import { attachJob, attachShell } from '../shared/client.ts'
 import { jobsNow } from '../bridge/jobs.ts'
 import type { JobStream } from '../shared/jobs.ts'
 import { designCss, fonts } from '../shared/design.ts'
-import { MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated, type ReadBytes, READ_BYTES_LIMIT } from '../shared/extensions.ts'
+import { BUNDLED, MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated, type ReadBytes, READ_BYTES_LIMIT } from '../shared/extensions.ts'
 import { bundledClient, clientSource, isBundledDir, previewIn } from '../extensions.ts'
 import { fileVersions } from '../file-versions.ts'
 import { placedOn } from '../bridge/board.ts'
@@ -1308,7 +1308,11 @@ export const httpServer = defineResource({
           return json({ ...read, extensions: read.extensions.map((e) => ({ ...e, exempted: exemptionsBy(cards, e.provides), words: extensions.words(e.id) })) } satisfies Reads['extensions'])
         },
       }),
-      apiRead('extensions/preview', { path: /^\/extensions\/preview$/, answer: ({ query }) => json(previewIn(readConfig(), query) satisfies Reads['extensions/preview']) }),
+      apiRead('extensions/preview', { path: /^\/extensions\/preview$/, answer: ({ query }) =>
+          (BUNDLED as readonly string[]).includes(query.id)
+            ? failed('invalid', `${query.id} is a bundled extension's id, whose folder the config never replaces: preview yours under an id of its own, with provides: "${query.id}" to replace the bundled one`)
+            : json(previewIn(readConfig(), query) satisfies Reads['extensions/preview']),
+      }),
       apiRead('patterns', { path: /^\/patterns$/, answer: () => json(readPatterns() satisfies Reads['patterns']) }),
       apiRead('renderers', { path: /^\/renderers$/, answer: () => renderersRead() }),
       plain('page', { path: /^\/renderers\/(?<name>[\w-]+(?:\.[\w-]+)?)\/themes\.css$/, serve: ({ req, res, params, search }) => themesCss(req, res, params.name!, search) }),

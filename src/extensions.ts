@@ -177,14 +177,13 @@ const configuredIn = (id: string, entry: ExtensionConfig | undefined): Found => 
 export type Candidate = { id: string; path: string; entry: Omit<ExtensionConfig, 'path'> }
 
 /**
- * What the config would make of `candidate` added to it, read from disk and resolved with nothing started: what
- * `GET /extensions/preview` answers. Its folder replaces any the id has now, a bundled one's too.
+ * What the config would make of `candidate` added to it, read from disk and resolved as a reconcile would, with
+ * nothing started: what `GET /extensions/preview` answers. Its entry is laid over the one the id has now, so a new
+ * folder for an extension keeps its `off` and `settings` unless the candidate sets them.
  */
 export const previewIn = (config: Config, { id, path: dir, entry }: Candidate): ExtensionPreview => {
-  const found = discover(config)
-  const added = { ...entry, path: dir }
-  const withIt: Config = { ...config, extensions: { ...config.extensions, [id]: added } }
-  return previewOf(resolve(found, config, API_VERSION), resolve([...found.filter((f) => f.id !== id), configuredIn(id, added)], withIt, API_VERSION), id)
+  const withIt: Config = { ...config, extensions: { ...config.extensions, [id]: { ...config.extensions?.[id], ...entry, path: dir } } }
+  return previewOf(resolve(discover(config), config, API_VERSION), resolve(discover(withIt), withIt, API_VERSION), id)
 }
 
 /** The renderers the extensions the config would accept contribute, as a process with no running tower reads them. */

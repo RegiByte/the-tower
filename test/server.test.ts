@@ -977,8 +977,12 @@ test('server: GET /extensions/preview resolves a candidate with the config as it
       ['tally', 'accepted', 'skipped', ['pulse is not running: its problems first']],
     ],
   )
-  const same = await preview({ id: 'pulse', path: PULSE, entry: JSON.stringify({ settings: { every: 3_600_000 } }) })
-  assert.deepEqual([same.state, same.affected], ['accepted', []])
+  const same = await preview({ id: 'pulse', path: PULSE })
+  assert.deepEqual([same.state, same.problems, same.affected], ['accepted', [], []], 'the entry the id has keeps its settings')
+  const unset = await preview({ id: 'pulse', path: PULSE, entry: JSON.stringify({ settings: {} }) })
+  assert.deepEqual([unset.state, unset.affected], ['accepted', []])
+  const bundled = await get(query({ id: 'reviews', path: CHIME }))
+  assert.deepEqual([errorCode(bundled), JSON.parse(bundled.body).message], ['invalid', 'reviews is a bundled extension\'s id, whose folder the config never replaces: preview yours under an id of its own, with provides: "reviews" to replace the bundled one'])
   const copied = await preview({ id: 'echo', path: CHIME })
   assert.deepEqual([copied.state, copied.problems.map((p) => [p.code, p.path]), copied.affected], ['refused', [['invalid', 'id']], []])
   assert.equal(errorCode(await get(query({ id: 'chime', path: CHIME, entry: '{off' }))), 'invalid')

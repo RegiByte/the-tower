@@ -354,12 +354,15 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
 - **The inert check.** `GET /extensions/preview?id&path&entry`
   ([`previewIn`](ref:hub/src/extensions.ts#previewIn), [`previewOf`](ref:hub/src/bridge/extensions.ts#previewOf))
   answers what the config would make of one more extension, or of a new folder for one it has, with nothing started:
-  every folder is read from disk as `discover` reads it, the config resolved with and without the candidate by the pure
-  `resolve`, and the reply is the candidate's outcome (`accepted`, or the state it would be in) with its load problems,
+  the candidate's entry is laid over the one its id has (a new folder keeps its `off` and `settings`, as `config/set`
+  of its `path` would), every folder is read from disk as a reconcile reads it, the config resolved with and without
+  the candidate by the pure `resolve`, and the reply is the candidate's outcome (`accepted`, or the state it would be in) with its load problems,
   and each other extension whose outcome it would change, with the state it is in without it. `check` starts the folder
   in a throwaway process to find `mismatch`; the preview runs no extension's code, so a caller that may not run a
   folder's code yet, such as an installer before the user agrees, still learns whether it would load and what it would
-  take down.
+  take down. It says only what `resolve` says: a bundled extension's id is refused, since the config never replaces
+  its folder, and a declared client or renderer folder that is missing is no problem of the preview's, so an installer
+  checks the folders it wrote itself.
 - **Launch.** A manifest's `spawn.fields` each take a value's `schema`, `words`, `form` (drawn on every spawn form
   unless `false`) and `options.from`, a path into its own floor part where its floor fold's `x` declares an array
   ([`compileFields`](ref:hub/src/bridge/extensions.ts#compileFields)); `plugins` is keyed by a runtime the tower knows.
