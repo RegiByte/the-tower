@@ -24,6 +24,7 @@ import {
   followable,
   mentionedIn,
   mentionablesOf,
+  type MentionPlace,
   homeOf,
   isDirect,
   latestOf,
@@ -172,6 +173,8 @@ type Read = {
   latest: number
   waiting: { m: MessageView; reasons: string[]; where: string }[]
   open?: Thread & { where: string }
+  mentions?: MentionPlace
+  threadMentions?: MentionPlace
 }
 
 /** The workers a read shows, by key: whose lamps and names the board can change. */
@@ -363,29 +366,58 @@ const named = (names: Record<string, string>, home: string) => names[home] ?? ho
 
 type Tower = ViewCtx['tower']
 
-/** Reads everything the place draws, at once. */
+const q = encodeURIComponent
+
+const earlierMessages = async (latest: MessageView[], readBefore: (before: number) => Promise<MessageView[]>) => {
+  const pages = [latest]
+  let page = latest
+  while (page.length === PAGE) {
+    page = await readBefore(page[0].n)
+    pages.push(page)
+  }
+  return pages.reverse().flat()
+}
+
+const mentionPlace = async (tower: Tower, home: string, latest: MessageView[]): Promise<MentionPlace> => {
+  const channel = home.startsWith('channel:')
+  const [followers, history] = channel ? await Promise.all([
+    tower.get(`messaging/followers?on=${q(home)}` as 'messaging/followers').then((read) => read.followers),
+    earlierMessages(latest, (before) => tower.get(`messaging/history?home=${q(home)}&limit=${PAGE}&before=${before}` as 'messaging/history').then((read) => read.messages)),
+  ]) : [[], []]
+  return {
+    floor: home.startsWith('doc:') ? home.slice(4).split('/')[0] : undefined,
+    followers: new Set(followers.map((party) => party.w)),
+    history,
+  }
+}
+
+/** Reads everything the place draws. */
 const readPlace = async (tower: Tower, place: Place): Promise<Shown> => {
   try {
-    const q = (s: string) => encodeURIComponent(s)
     const [pending, follows] = await Promise.all([tower.get('messaging/pending?worker=@user' as 'messaging/pending'), tower.get('messaging/follows?worker=@user' as 'messaging/follows')])
     const waitingOn = new Map(pending.messages.map((m) => [m.n, m.reasons]))
     const opened = place.open === undefined ? undefined : await tower.get(`messaging/thread/${place.open}?limit=${PAGE}` as 'messaging/thread/<m>')
-    const open = opened && { ...threadsOf(opened.messages)[0], where: named(opened.names, opened.home) }
+    const threadMessages = opened && await earlierMessages(opened.messages, (before) =>
+      tower.get(`messaging/thread/${opened.root}?limit=${PAGE}&before=${before}` as 'messaging/thread/<m>').then((read) => read.messages))
+    const open = opened && threadMessages && { ...threadsOf(threadMessages)[0], where: named(opened.names, opened.home) }
     const base = { follows: new Set(follows.follows.map((f) => f.on)), pending: waitingOn, ...(open && { open }) }
     if (place.home === WAITING) {
       const waiting = pending.messages.map((m) => ({ m, reasons: m.reasons, where: m.home === `inbox:${USER}` ? 'Direct message' : named(pending.names, m.home) }))
-      return { t: 'read', read: { ...base, title: 'Waiting on you', about: 'What reached you and still waits: a reply clears it, and so does Clear.', rows: [], latest: 0, waiting } }
+      const threadMentions = opened && await mentionPlace(tower, opened.home, opened.home.startsWith('channel:') ?
+        (await tower.get(`messaging/history?home=${q(opened.home)}&limit=${PAGE}` as 'messaging/history')).messages : [])
+      return { t: 'read', read: { ...base, threadMentions, title: 'Waiting on you', about: 'What reached you and still waits: a reply clears it, and so does Clear.', rows: [], latest: 0, waiting } }
     }
     const history = await tower.get(`messaging/history?home=${q(place.home)}&limit=${PAGE}` as 'messaging/history').catch((err: Error & { code?: string }) => {
       if (err.code === 'not_found' && (place.home.startsWith('channel:') || place.home.startsWith('#'))) return undefined
       throw err
     })
     if (!history) return { t: 'failed', message: `No channel ${place.home}: pick one in Messages' column or start one.` }
+    const mentions = await mentionPlace(tower, history.home, history.messages)
     const rows = rowsOf(threadsOf(history.messages))
     const latest = latestOf(history.messages)
-    if (isDirect(place.home)) return { t: 'read', read: { ...base, title: history.with?.name ?? place.home.slice(1), with: history.with, rows, latest, waiting: [] } }
+    if (isDirect(place.home)) return { t: 'read', read: { ...base, mentions, title: history.with?.name ?? place.home.slice(1), with: history.with, rows, latest, waiting: [] } }
     const channel = place.home.startsWith('channel:') ? (await tower.get('messaging/channels')).channels.find((c) => c.home === place.home) : undefined
-    return { t: 'read', read: { ...base, title: channel ? `#${channel.name}` : named(history.names, place.home), about: channel?.about ?? '', rows, latest, waiting: [] } }
+    return { t: 'read', read: { ...base, mentions, title: channel ? `#${channel.name}` : named(history.names, place.home), about: channel?.about ?? '', rows, latest, waiting: [] } }
   } catch (err) {
     return { t: 'failed', message: `Messages couldn't be read: ${(err as Error).message}` }
   }
@@ -460,6 +492,7 @@ export const mount: Mount = async (host, ctx) => {
       .then(() => {
         reading = undefined
         draw()
+        offerMentions()
         markSeen()
         if (again) return ((again = false), reread())
       })
@@ -494,8 +527,14 @@ export const mount: Mount = async (host, ctx) => {
 
   /** The workers the composers offer after `@`, as the board has them now. */
   const offerMentions = () => {
-    const items = JSON.stringify(mentionablesOf(board))
-    for (const menu of host.querySelectorAll('tower-trigger-menu')) if (menu.getAttribute('items') !== items) menu.setAttribute('items', items)
+    const read = shown.t === 'read' ? shown.read : undefined
+    const at = read?.mentions ?? { floor: undefined, followers: new Set<string>(), history: [] }
+    for (const menu of host.querySelectorAll('tower-trigger-menu')) {
+      const thread = menu.closest('[data-composer="thread"]') ? read?.open : undefined
+      const context = (thread && read?.threadMentions) || at
+      const items = JSON.stringify(mentionablesOf(board, { ...context, floor: context.floor ?? ctx.subject.project }, thread))
+      if (menu.getAttribute('items') !== items) menu.setAttribute('items', items)
+    }
   }
   offerMentions()
 

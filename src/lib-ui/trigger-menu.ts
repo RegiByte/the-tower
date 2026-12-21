@@ -20,7 +20,7 @@ export const elements = {
   'tower-trigger-menu': {
     attributes: {
       char: 'The text that opens the list where a word starts: `@`, `#`, `[[`.',
-      items: 'What the list offers, as JSON: each `{value, label, hint?, keywords?}`, in order. `label` is what typing narrows by and what choosing inserts; `hint`, words drawn after it in a quieter ink; `keywords`, more words typing matches. They may change while the list is open.',
+      items: 'What the list offers, as JSON: each `{value, label, hint?, keywords?, queryOnly?}`, in order. `label` is what typing narrows by and what choosing inserts; `hint`, words drawn after it in a quieter ink; `keywords`, more words typing matches. `queryOnly` hides an item until the viewer types after the trigger. They may change while the list is open.',
       empty: 'What the list says when no item matches what was typed; absent, the list closes until one does. Set, the list stays open on no match and takes every Enter while it is: leave it out where Enter sends, so text ending in a word no item matches still sends.',
       side: 'The side of the caret the list opens on: `bottom`, the default, or `top`, for a field at the foot of its page. It flips when there is no room.',
     },
@@ -36,7 +36,7 @@ export const elements = {
 } satisfies Record<string, ElementContract>
 
 /** An item of the list, as `items` holds it. */
-export type TriggerItem = { value: string; label: string; hint?: string; keywords?: string[] }
+export type TriggerItem = { value: string; label: string; hint?: string; keywords?: string[]; queryOnly?: boolean }
 
 /** A `<tower-trigger-menu>` as a script uses it. */
 export type TowerTriggerMenuElement = HTMLElement & { readonly open: boolean }
@@ -53,6 +53,8 @@ const itemHtml = (item: TriggerItem) =>
 
 class TowerTriggerMenu extends HTMLElement implements TowerTriggerMenuElement {
   static observedAttributes = Object.keys(elements['tower-trigger-menu'].attributes)
+  #hasQuery = false
+  #items: TriggerItem[] = []
   #inner?: HTMLElementTagNameMap['ui-trigger-menu']
 
   connectedCallback() {
@@ -67,6 +69,20 @@ class TowerTriggerMenu extends HTMLElement implements TowerTriggerMenuElement {
     this.replaceChildren(inner)
     this.#inner = inner
     for (const name of TowerTriggerMenu.observedAttributes) this.#sync(inner, name)
+    inner.addEventListener('querychange', (event) => {
+      const hasQuery = !!event.detail.value.trim()
+      if (this.#hasQuery !== hasQuery) {
+        this.#hasQuery = hasQuery
+        if (!this.#items.some((item) => item.queryOnly)) return
+        this.#drawItems(inner)
+        // The SDK settles the input before the new composed items have registered.
+        queueMicrotask(() => {
+          if (inner.api.getMatch() && !inner.open && inner.querySelector('ui-trigger-menu-item:not([hidden])')) {
+            inner.api.setOpen(true, { reason: 'input-change' })
+          }
+        })
+      }
+    })
     relay(inner, this, Object.keys(elements['tower-trigger-menu'].events))
   }
 
@@ -78,12 +94,20 @@ class TowerTriggerMenu extends HTMLElement implements TowerTriggerMenuElement {
     const value = this.getAttribute(name)
     if (name === 'char') inner.triggers = value ? [{ char: value }] : []
     else if (name === 'side') inner.querySelector('ui-trigger-menu-content')!.setAttribute('side', value ?? 'bottom')
-    else if (name === 'items') inner.querySelector('ui-trigger-menu-list')!.innerHTML = (value === null ? [] : (JSON.parse(value) as TriggerItem[])).map(itemHtml).join('')
-    else if (name === 'empty') {
+    else if (name === 'items') {
+      this.#items = value === null ? [] : JSON.parse(value) as TriggerItem[]
+      this.#drawItems(inner)
+    } else if (name === 'empty') {
       const empty = inner.querySelector('ui-trigger-menu-empty')
       if (value === null) empty?.remove()
       else (empty ?? inner.querySelector('ui-trigger-menu-content')!.insertAdjacentElement('afterbegin', document.createElement('ui-trigger-menu-empty'))!).textContent = value
     }
+  }
+
+  #drawItems(inner: HTMLElementTagNameMap['ui-trigger-menu']) {
+    inner.querySelector('ui-trigger-menu-list')!.innerHTML = this.#items
+      .filter((item) => !item.queryOnly || this.#hasQuery)
+      .map(itemHtml).join('')
   }
 
   get open() {
