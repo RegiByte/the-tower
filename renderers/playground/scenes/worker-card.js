@@ -1,0 +1,153 @@
+import { fail } from '../checks.js'
+
+/**
+ * `<tower-worker-card>` over a message as Messages draws one: its author's name and a mention in its text, each a
+ * `<tower-worker-card-trigger>` naming a worker on a fixture board read from an in-memory tower. ODIN-07 waits on a
+ * permission to run a command, so its card holds the form that answers it; HUGIN-02 works. Focus resting on a name
+ * opens the card after its delay, Escape closes it with focus left on the name; Allow sends `ask/answer` for the call
+ * the board names; an action fires `act` and closes the card. The name buttons sit where `POINTS` says.
+ */
+
+/** Where the names sit, for a driver's pointer. @type {Record<'author' | 'mention', [number, number]>} */
+export const POINTS = { author: [101, 37], mention: [213, 57] }
+
+/** @param {string} id @param {string} callsign @param {any} rest @returns {any} */
+const cardOf = (id, callsign, rest) => ({
+  id,
+  callsign,
+  onDuty: true,
+  project: 'the-tower',
+  cwd: `/work/the-tower/.worktrees/${callsign.toLowerCase()}`,
+  lineage: [{ id: `key-${callsign.toLowerCase()}` }],
+  worktree: { name: callsign.toLowerCase(), branch: `tower/${callsign.toLowerCase()}` },
+  resources: [],
+  shown: [],
+  enteredAt: 0,
+  startedAt: 0,
+  ...rest,
+})
+
+const ODIN = cardOf('s-odin', 'ODIN-07', {
+  status: 'needs_input',
+  attention: 'needs',
+  tool: 'Bash',
+  context: 34,
+  hiredBy: { callsign: 'MARSHAL-89', project: 'the-tower' },
+  conversations: [{ prompt: 'Run the checks before pushing.' }],
+})
+const HUGIN = cardOf('s-hugin', 'HUGIN-02', {
+  status: 'working',
+  attention: 'working',
+  tool: 'Edit src/lib-ui/look.css',
+  context: 61,
+  conversations: [{ prompt: 'Give the card its look.' }],
+})
+
+const WAIT = {
+  id: ODIN.id,
+  key: `${ODIN.id}@1`,
+  reason: 'asks',
+  since: 1,
+  ask: 'permission',
+  call: 'call-1',
+  asked: { t: 'permission', tool: 'Bash', touches: { t: 'command', value: 'npm run check' }, description: 'Run every check CI runs' },
+}
+
+const BOARD = { floors: [{ name: 'the-tower', hub: '/work/the-tower', cards: [ODIN, HUGIN] }], waiting: [WAIT], asks: [], limits: [], keys: {}, adds: {}, themes: {}, offeredThemes: {}, extensions: [] }
+
+/** A tower kept in memory, as far as the card reads it: the board, and the calls it makes, recorded. */
+const memoryTower = () => {
+  /** @type {{ verb: string, body: any }[]} */
+  const sent = []
+  /** @type {Set<(board: any) => void>} */
+  const subscribers = new Set()
+  let board = /** @type {any} */ (BOARD)
+  return {
+    framed: false,
+    sent,
+    subscribe: (/** @type {(board: any) => void} */ fn) => (subscribers.add(fn), fn(board), () => subscribers.delete(fn)),
+    /** A new board, as the tower sends one. */
+    push: (/** @type {any} */ next) => ((board = next), subscribers.forEach((fn) => fn(board))),
+    call: async (/** @type {string} */ verb, /** @type {any} */ body) => (sent.push({ verb, body }), { t: 'ok' }),
+    toolCall: async () => fail('the card read a tool call, though the permission writes nothing', null),
+  }
+}
+
+const name = (/** @type {any} */ card, /** @type {string} */ cls, /** @type {string} */ text) =>
+  `<tower-worker-card-trigger for="who" payload="${card.lineage[0].id}"><button type="button" class="${cls}" data-owned="attributes">${text}</button></tower-worker-card-trigger>`
+
+/** @type {import('../scenes.js').Scene} */
+export const scene = {
+  id: 'worker-card',
+  title: '<tower-worker-card>',
+  about: 'Rest the pointer or the focus on a name: the card says who the worker is and what it is on, answers the permission it waits on, and offers Open and Message.',
+  size: [460, 460],
+  css: `#view { padding: 16px; }
+  #view .msg { display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: var(--sp-m); }
+  #view .av { width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--panel-2); }
+  #view .who { padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--fs-l)/1.3 var(--ui); cursor: pointer; }
+  #view .mention { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+  #view :is(.who, .mention)[data-open] { text-decoration: underline; }
+  #view p { margin: 2px 0 0; }`,
+  html: () => `<div id="view"><div class="msg"><span class="av"></span><div>${name(ODIN, 'who', 'ODIN-07')}<p>Ready to push once ${name(HUGIN, 'mention', '@HUGIN-02')} lands the look.</p></div></div></div>
+<tower-worker-card id="who" acts="open message" data-owned="children"></tower-worker-card>`,
+  async wire(doc, win) {
+    const tower = memoryTower()
+    Object.assign(win, { tower })
+    await import('/lib-ui/worker-card.js')
+    await customElements.whenDefined('tower-worker-card')
+    const card = /** @type {HTMLElement & { worker?: string }} */ (doc.getElementById('who'))
+    /** @type {{ value: boolean, reason: string }[]} */
+    const changes = []
+    /** @type {{ act: string, worker: string }[]} */
+    const acts = []
+    const errors = /** @type {string[]} */ ([])
+    win.addEventListener('error', (e) => errors.push(String(e.message)))
+    card.addEventListener('openchange', (e) => changes.push(/** @type {CustomEvent} */ (e).detail))
+    card.addEventListener('act', (e) => acts.push(/** @type {CustomEvent} */ (e).detail))
+    const content = () => /** @type {HTMLElement} */ (card.querySelector('[data-slot="hover-card-content"]'))
+    const shown = () => content().getClientRects().length > 0
+    const button = (/** @type {'author' | 'mention'} */ which) => /** @type {HTMLButtonElement} */ (doc.querySelector(which === 'author' ? '.who' : '.mention'))
+    return {
+      /** Puts the focus on a name, as Tab would: the card takes it for the keyboard's once a key was pressed. */
+      focusName: (/** @type {'author' | 'mention'} */ which) => (button(which).focus({ focusVisible: true }), doc.activeElement === button(which)),
+      /** The card is open on `callsign`, opened for `reason`, and says it waits on a permission when `asks` says so. */
+      opened: (/** @type {string} */ callsign, /** @type {string} */ reason, /** @type {boolean} */ asks) => {
+        const said = card.querySelector('.wc-call')?.textContent
+        const form = !!card.querySelector('.answer-form [data-answer="allow"]')
+        if (!shown() || said !== callsign || changes.at(-1)?.reason !== reason || form !== asks) fail(`the card should be open on ${callsign}`, { shown: shown(), said, changes, form })
+        return said
+      },
+      /** The card is closed, focus left on the name. */
+      closed: (/** @type {'author' | 'mention'} */ which, /** @type {string} */ reason) => {
+        if (shown() || changes.at(-1)?.reason !== reason) fail(`the card should have closed by ${reason}`, { shown: shown(), changes })
+        if (doc.activeElement !== button(which)) fail('focus should be back on the name', { active: doc.activeElement?.outerHTML })
+        return reason
+      },
+      /** Whether the focus is inside the card. */
+      inside: () => (card.contains(doc.activeElement) ? doc.activeElement?.textContent : fail('Tab should move into the open card', { active: doc.activeElement?.outerHTML })),
+      /** Presses a button in the card. */
+      press: (/** @type {string} */ selector) => /** @type {HTMLElement} */ (card.querySelector(selector)).click(),
+      /** Allow pressed: `ask/answer` sent once, for the call the board names. */
+      answered: () => {
+        const answers = tower.sent.filter((s) => s.verb === 'ask/answer')
+        const [one] = answers
+        if (answers.length !== 1 || one.body.id !== ODIN.id || one.body.call !== WAIT.call || one.body.answer.t !== 'allow') fail('Allow should send one ask/answer for the call waited on', tower.sent)
+        return one.body
+      },
+      /** An action pressed: `act` fired once with the worker shown, and the card closed. */
+      acted: (/** @type {string} */ act, /** @type {string} */ worker) => {
+        if (acts.length !== 1 || acts[0].act !== act || acts[0].worker !== worker) fail(`${act} should fire once for ${worker}`, acts)
+        if (shown()) fail('the card should close as an action fires', changes)
+        return acts[0]
+      },
+      /** ODIN-07's permission answered elsewhere: the board says it works again, and the card holds no form. */
+      moved: () => {
+        tower.push({ ...BOARD, floors: [{ ...BOARD.floors[0], cards: [{ ...ODIN, status: 'working', attention: 'working', tool: 'Bash npm run check' }, HUGIN] }], waiting: [] })
+        if (card.querySelector('.answer-form')) fail('the form should go once nothing waits', card.innerHTML.length)
+        return true
+      },
+      errors: () => (errors.length ? fail('the page reported errors', errors) : 0),
+    }
+  },
+}

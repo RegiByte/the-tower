@@ -11,7 +11,9 @@
  * sized pane; `<tower-dialog>` holding a frame, closed by an Escape pressed inside the frame (`passEscapeOut`);
  * a `<tower-menu>` inside a `<tower-dialog>`, one Escape closing the menu alone though its `openchange` bubbles
  * through the dialog, a second the dialog; and `<tower-popover>` beside a button redrawn the same way, opened by Enter and by a click, closed by Escape, its button
- * again, a press into a frame with no script, of another origin or of its own, and a press outside; `<tower-toolbar>` redrawn the same way, one tab stop
+ * again, a press into a frame with no script, of another origin or of its own, and a press outside; `<tower-worker-card>`
+ * opened on a name by keyboard focus and by the pointer resting on it, Tab into it and Escape out, its Allow answering the
+ * permission waited on and its action fired; `<tower-toolbar>` redrawn the same way, one tab stop
  * whose arrows move and wrap, its buttons' tips standing on the side its `data-tip-side` names, Tab leaving it and Shift+Tab coming back to the button focused last, Enter pressing it;
  * `<tower-collapsible>` redrawn the same way, folded
  * and unfolded by Enter and by a click on its button, folded from code with focus inside and unfolded from code; a plain
@@ -62,6 +64,7 @@ import { designCss, fonts } from '../src/shared/design.ts'
 import { servedModule } from '../src/tower/served.ts'
 import { rowPoint, SUBJECTS } from '../renderers/playground/scenes/menu.js'
 import { POINTS } from '../renderers/playground/scenes/popover.js'
+import { POINTS as CARD_POINTS } from '../renderers/playground/scenes/worker-card.js'
 import { POINTS as FOLD_POINTS } from '../renderers/playground/scenes/collapsible.js'
 import { POINTS as CHOICE_POINTS } from '../renderers/playground/scenes/choice.js'
 import { POINTS as LISTBOX_POINTS } from '../renderers/playground/scenes/listbox.js'
@@ -1031,7 +1034,45 @@ const TRIGGER_MENU = (shots: (name: string) => Step[]): Step[] => {
   ]
 }
 
-const RUNS = { combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF }
+/**
+ * `<tower-worker-card>`: keyboard focus on a mention opens HUGIN-02's card after its delay, and on the author takes it
+ * over for ODIN-07's, which holds the form answering its permission; Tab moves into the card and Escape closes it, focus back
+ * on the name; Allow sends one `ask/answer` for the call waited on, and the form goes once the board says nothing waits;
+ * Open fires `act` and closes the card. In Chrome, the pointer resting on a name opens its card too. Safari's Tab skips
+ * buttons unless the viewer asks it not to, so a key is pressed in the scene's frame, which makes its focus the
+ * keyboard's, and the step moves it to the name, as Option+Tab would.
+ */
+const WORKER_CARD = (shots: (name: string) => Step[]): Step[] => {
+  const w = (step: string, ...args: unknown[]) => act('worker-card', step, ...args)
+  return [
+    READY,
+    w('focusName', 'author'),
+    { key: 'ArrowDown' },
+    w('focusName', 'mention'),
+    { wait: 1000 },
+    w('opened', 'HUGIN-02', 'trigger-focus', false),
+    w('focusName', 'author'),
+    { wait: 1000 },
+    w('opened', 'ODIN-07', 'trigger-focus', true),
+    ...shots('worker-card'),
+    { key: 'Tab' },
+    { wait: 200 },
+    w('inside'),
+    { key: 'Escape' },
+    { wait: 500 },
+    w('closed', 'author', 'escape-key'),
+    w('press', '[data-answer="allow"]'),
+    { wait: 100 },
+    w('answered'),
+    w('moved'),
+    w('press', '[data-wc-act="open"]'),
+    w('acted', 'open', 'key-odin-07'),
+    { chrome: [{ hover: CARD_POINTS.mention }, { wait: 1000 }, w('opened', 'HUGIN-02', 'trigger-hover', false)] },
+    w('errors'),
+  ]
+}
+
+const RUNS = { combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'worker-card': WORKER_CARD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {

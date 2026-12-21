@@ -27,6 +27,7 @@ import { scene as slots } from './scenes/slots.js'
 import { scene as split } from './scenes/split.js'
 import { scene as rail } from './scenes/rail.js'
 import { scene as popover } from './scenes/popover.js'
+import { scene as workerCard } from './scenes/worker-card.js'
 import { scene as toolbar } from './scenes/toolbar.js'
 import { scene as tips } from './scenes/tips.js'
 import { scene as toasts } from './scenes/toasts.js'
@@ -46,4 +47,4 @@ import { scene as writes } from './scenes/writes.js'
  */
 
 /** Every scene, in the playground's order: the elements, then the behaviors. @type {Scene[]} */
-export const SCENES = [menu, combobox, triggerMenu, dialog, drawer, split, rail, popover, toolbar, collapsible, choice, listbox, tabs, zoom, markdownEditor, settings, documentView, shelf, shown, slots, defined, tips, toasts, floorPicker, attach, ask, answer, writes, brief, fit, framePress, escapeOut, menuInDialog]
+export const SCENES = [menu, combobox, triggerMenu, dialog, drawer, split, rail, popover, workerCard, toolbar, collapsible, choice, listbox, tabs, zoom, markdownEditor, settings, documentView, shelf, shown, slots, defined, tips, toasts, floorPicker, attach, ask, answer, writes, brief, fit, framePress, escapeOut, menuInDialog]
