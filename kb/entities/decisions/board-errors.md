@@ -12,6 +12,7 @@
     "hub/src/system.ts#configLack",
     "hub/src/tower/publisher.ts#built",
     "hub/src/tower/answers.ts#errorOf",
+    "hub/src/inside.ts#OutsideError",
     "hub/src/tower/http.ts#problemPage", "hub/src/tower/http.ts#withConfig",
     "hub/src/shared/shelf-page.ts#BoardMsg",
     "hub/src/shared/shelf-page.ts#BoardError",
@@ -42,7 +43,7 @@ belongs to the API, not to one page. The fix is the user's (a typo in the config
 - **Two codes.** [`ConfigError`](ref:hub/src/shared/model.ts#ConfigError) marks what the user must fix in the config:
   a file gone or unreadable, JSON that doesn't parse, and JSON holding no object ([`readConfig`](ref:hub/src/system.ts#readConfig) names the
   file), and a key with a value the tower can't use, thrown where that key is read. Every read goes through it, so a
-  read with no caller to answer, such as the repos' refresh after a worktree verb, keeps the last read. It answers `config`; anything else answers `internal` and goes
+  read with no caller to answer, such as the repos' refresh after a worktree verb, keeps the last read. It answers `config`; a file a link takes outside the folder it was asked of ([`OutsideError`](ref:hub/src/inside.ts#OutsideError)) answers `refused`; anything else answers `internal` and goes
   to the log with its stack ([`errorOf`](ref:hub/src/tower/answers.ts#errorOf)). The same mapping answers any request
   whose handler throws.
 - **Two reads of the config.** The running tower reads through

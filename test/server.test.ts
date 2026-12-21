@@ -643,6 +643,37 @@ test('server: a sandboxed html file read by a script is the file as written; loa
   }
 })
 
+test("server: a file a link takes out of a renderer's root or an extension's folder is refused, naming the link; a link that stays inside serves", async () => {
+  mkdirSync(path.join(RENDERER, 'inner'), { recursive: true })
+  writeFileSync(path.join(RENDERER, 'inner', 'kept.txt'), 'inside')
+  symlinkSync(path.join('inner', 'kept.txt'), path.join(RENDERER, 'near.txt'))
+  symlinkSync(path.join(ROOT, 'secret.txt'), path.join(RENDERER, 'far.txt'))
+  const leaky = path.join(ROOT, 'leaky')
+  mkdirSync(path.join(leaky, 'client'), { recursive: true })
+  writeFileSync(path.join(leaky, 'extension.json'), JSON.stringify({ id: 'leaky', version: '1.0', title: 'Leaky', description: 'A client folder linking out.', requires: { tower: '2.0' }, client: 'client' }))
+  writeFileSync(path.join(leaky, 'client', 'ok.js'), 'export const ok = 1\n')
+  symlinkSync(path.join(ROOT, 'secret.txt'), path.join(leaky, 'client', 'leak.txt'))
+  const before = readFileSync(CONFIG, 'utf8')
+  try {
+    assert.equal((await get('/r/plain/near.txt')).body, 'inside')
+    const far = await get('/r/plain/far.txt')
+    assert.equal(errorCode(far), 'refused')
+    assert.match(JSON.parse(far.body).message, /far\.txt links to .*secret\.txt, outside /)
+    assert.doesNotMatch(far.body, /not for the tower/)
+
+    handEdit((config) => (config.extensions.leaky = { path: leaky }))
+    const read = await settled(async (): Promise<Reads['extensions']> => JSON.parse((await get('/extensions')).body), (r) => r.extensions.some((e) => e.id === 'leaky'))
+    const found = read.extensions.find((e) => e.id === 'leaky')!
+    assert.equal(found.state, 'refused')
+    assert.ok(found.problems.some((p) => p.level === 'error' && p.path === 'client' && /^client\/leak\.txt links to .*secret\.txt, outside the extension's folder/.test(p.message)), JSON.stringify(found.problems))
+    assert.equal(errorCode(await get('/x/leaky/leak.txt')), 'not_found')
+  } finally {
+    writeFileSync(CONFIG, before)
+    for (const file of ['near.txt', 'far.txt', 'inner']) rmSync(path.join(RENDERER, file), { recursive: true })
+    rmSync(leaky, { recursive: true })
+  }
+})
+
 test("server: a renderer's theme is served alone at the tower's origin: its page links it, and no file beside it is served", async () => {
   const folder = path.join(ROOT, 'theme-home')
   mkdirSync(folder, { recursive: true })

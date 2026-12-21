@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
 import { hiddenBelow } from './shelf.ts'
+import { inside } from './inside.ts'
 import { chordProblem } from './shared/keymap.ts'
 import { BUILT_IN_RENDERERS, ConfigError, type Config, type ContributedRenderer, type Renderer, type RendererConfig } from './shared/model.ts'
 import { capabilityOf, IconShape, type Manifest } from './shared/extensions.ts'
@@ -353,11 +354,14 @@ export const defaultRenderer = (config: Config, renderers: Renderer[], held: Rec
 /** The file `/r/<name>/<file>` serves: anything below the renderer's root and not hidden there, `undefined` for any other path. */
 export const rendererFile = (renderer: Renderer, file: string): string | undefined => fileBelow(renderer.root, file)
 
-/** `file` as a path below `root`, none of it hidden; `undefined` when it leaves `root` or passes through a hidden name. */
+/**
+ * `file` as a path below `root`, none of it hidden; `undefined` when it leaves `root` or passes through a hidden name.
+ * One that a link takes outside `root` is an `OutsideError`.
+ */
 export const fileBelow = (root: string, file: string): string | undefined => {
   const full = path.join(root, file)
   const rel = path.relative(root, full)
-  return rel.startsWith('..') || path.isAbsolute(rel) || hiddenBelow(root, full) ? undefined : full
+  return rel.startsWith('..') || path.isAbsolute(rel) || hiddenBelow(root, full) ? undefined : inside(root, full)
 }
 
 /** Each renderer's themes, by name: the absolute paths of the stylesheets its pages load after their own, in order. */
