@@ -4,7 +4,8 @@
  * `start` returns what the manifest declares (`mismatch`) and its folds what the running tower's board takes
  * (`fold-check.ts`); `tower extensions freeze <dir>` writes its `contract.json`.
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import type { Board } from './bridge/board.ts'
 import { contractOf, goneFrom, parseContract, readOne, rendererLayoutProblems, replacementProblem, type LoadProblem } from './bridge/extensions.ts'
@@ -70,7 +71,10 @@ const unsaid = (ran: RunResult, last: string | undefined): LoadProblem => {
 
 /** `start` run in a throwaway process, and its folds there on the board of the tower that runs, when one does: the verdict as problems. */
 const startProblems = async (dir: string, settings: unknown, running: Running | undefined): Promise<LoadProblem[]> => {
-  const ran = await runProcess([process.execPath, '--import', 'tsx', START_SCRIPT, dir, JSON.stringify(settings ?? null)], { cwd: REPO, timeoutMs: START_PROCESS_MS, ...(running && { stdin: JSON.stringify(running) }) })
+  const scratch = mkdtempSync(path.join(os.tmpdir(), 'tower-extension-check-'))
+  const ran = await runProcess([process.execPath, '--import', 'tsx', START_SCRIPT, dir, JSON.stringify(settings ?? null), scratch], { cwd: REPO, timeoutMs: START_PROCESS_MS, ...(running && { stdin: JSON.stringify(running) }) }).finally(() =>
+    rmSync(scratch, { recursive: true, force: true }),
+  )
   const line = ran.stdout.trim().split('\n').at(-1)
   if (ran.exit !== 0 || !line) return [unsaid(ran, line)]
   const verdict: StartVerdict = JSON.parse(line)

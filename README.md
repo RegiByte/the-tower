@@ -110,8 +110,8 @@ flowchart LR
   cost. Nothing derived is stored; it is computed from the logs again whenever needed.
 - **The board** is the result, the one contract every renderer reads.
 
-The tower keeps three kinds of state and nothing else: the config (what you want), the logs (what happened) and the
-collections (files kept for later). This is the principle the rest follows: *observe, don't store*.
+The tower keeps four kinds of state and nothing else: the config (what you want), the logs (what happened), the
+collections (files kept for later) and the installations (versions of extensions a registry put in place). This is the principle the rest follows: *observe, don't store*.
 
 ## Extend it
 

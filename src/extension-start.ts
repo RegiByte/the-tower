@@ -1,12 +1,12 @@
 /**
  * `tower extensions check`'s throwaway process: an extension's server module imported and its `start` called with a ctx
  * that reaches nothing, to say whether what it returns matches its manifest, and what its folds return on the running
- * tower's board. Run as `extension-start.ts <dir> <settings>`, with that tower's `Running` on stdin, or nothing there when
- * none runs. Each line on stdout is JSON: `{folding}` as a fold first runs, `{folded}` once all have, and last the verdict, `{mismatch?, folds}`,
+ * tower's board. Run as `extension-start.ts <dir> <settings> <scratch>`, with that tower's `Running` on stdin, or nothing
+ * there when none runs; `scratch` is the check's own root for its cache and the installations, so that what start writes
+ * there reaches no real system. Each line on stdout is JSON: `{folding}` as a fold first runs, `{folded}` once all have, and last the verdict, `{mismatch?, folds}`,
  * `{unloadable}` or `{threw}`. What the extension logs goes to stderr.
  */
-import { mkdtempSync, readFileSync, rmSync, writeSync } from 'node:fs'
-import os from 'node:os'
+import { readFileSync, writeSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import './lent-modules.ts'
@@ -22,15 +22,12 @@ const START_MS = 10_000
 const NO_TOWER = 'tower extensions check starts it with no tower: its ctx reaches nothing'
 
 console.log = console.error
-const [dir, settingsJson] = process.argv.slice(2)
+const [dir, settingsJson, scratch] = process.argv.slice(2)
 const manifest = Manifest.parse(JSON.parse(readFileSync(path.join(dir, MANIFEST_FILE), 'utf8')))
 const settings: unknown = JSON.parse(settingsJson)
 const input = readFileSync(0, 'utf8')
 const running: Running | undefined = input ? JSON.parse(input) : undefined
 const controller = new AbortController()
-/** A root of its own for the check, so that what start writes to its cache or the installations reaches no real system. */
-const scratch = mkdtempSync(path.join(os.tmpdir(), 'tower-extension-check-'))
-process.on('exit', () => rmSync(scratch, { recursive: true, force: true }))
 const refuse = async (): Promise<never> => {
   throw new Error(NO_TOWER)
 }

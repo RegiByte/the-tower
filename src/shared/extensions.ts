@@ -553,7 +553,9 @@ export type StartCtx = {
   installationsDir: string
   /**
    * `<root>/cache/x/<capability>/`, its own: what it computed or fetched to skip doing it again, which the user may delete
-   * at any time, so nothing in it is the only copy of anything. The tower doesn't make it. @since 2.135
+   * at any time, so nothing in it is the only copy of anything. It outlives every version of the extension and passes to
+   * what replaces its capability, so what is kept there is keyed by the code or format that made it. The tower doesn't
+   * make it. @since 2.135
    */
   cacheDir: string
   /** @since 1.81 */
