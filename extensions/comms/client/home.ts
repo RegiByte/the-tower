@@ -710,19 +710,19 @@ const historyOf = (tower: Tower, home: string) => tower.get(`messaging/history?h
  * its answers name (the home a thread opened over what waits is in, a channel named `#name`).
  */
 const readPlace = async (tower: Tower, place: Place): Promise<Shown> => {
+  /** Nothing, for a channel the place names that doesn't exist: said below as no channel, not as a failed read. */
+  const noChannel = (err: Error & { code?: string }) => {
+    if (err.code === 'not_found' && (isChannel(place.home) || place.home.startsWith('#'))) return undefined
+    throw err
+  }
   try {
     const feed = place.home === WAITING
     const [pending, follows, opened, history, followers, directory] = await Promise.all([
       tower.get('messaging/pending?worker=@user' as 'messaging/pending'),
       tower.get('messaging/follows?worker=@user' as 'messaging/follows'),
       place.open === undefined ? undefined : tower.get(`messaging/thread/${place.open}?limit=${PAGE}` as 'messaging/thread/<m>'),
-      feed
-        ? undefined
-        : historyOf(tower, place.home).catch((err: Error & { code?: string }) => {
-            if (err.code === 'not_found' && (isChannel(place.home) || place.home.startsWith('#'))) return undefined
-            throw err
-          }),
-      feed ? undefined : followersOn(tower, place.home),
+      feed ? undefined : historyOf(tower, place.home).catch(noChannel),
+      feed ? undefined : followersOn(tower, place.home).catch(noChannel),
       tower.get('messaging/channels'),
     ])
     const waitingOn = new Map(pending.messages.map((m) => [m.n, m.reasons]))
@@ -851,12 +851,12 @@ export const mount: Mount = async (host, ctx) => {
     draft.echoes = draft.echoes.filter((e) => e.n === undefined || !messageOf(read, e.n))
     return draft.echoes.map((e) => echoView(e, place.home, root))
   }
-  /** Set as the user sends, so the draw that shows what they sent scrolls to it wherever the list was. */
-  let toEnd = false
+  /** The list the user just sent in, so the draw that shows what they sent scrolls it to the end wherever it was. */
+  let toEnd: HTMLElement | null = null
   const draw = () => {
     const now = kit.now?.() ?? Date.now()
-    const stick = [list, tlist].map((el) => !!el && (toEnd || !placed || atBottom(el)))
-    toEnd = false
+    const stick = [list, tlist].map((el) => !!el && (el === toEnd || !placed || atBottom(el)))
+    toEnd = null
     $('.comms')!.classList.toggle('failed', shown.t === 'failed')
     if (shown.t !== 'read') {
       morph($('[data-head]')!, '')
@@ -1127,7 +1127,7 @@ export const mount: Mount = async (host, ctx) => {
         const text = withAttachments(words, lines)
         echo = { key: ++echoes, text, at: new Date(kit.now?.() ?? Date.now()).toISOString() }
         draft.echoes.push(echo)
-        toEnd = true
+        toEnd = kind === 'thread' ? tlist : list
         echoed()
         return (kind === 'thread' && open
           ? call('messaging/reply', { text, ...replyOf(open, waiting) })
@@ -1142,9 +1142,11 @@ export const mount: Mount = async (host, ctx) => {
             attached.splice(attached.indexOf(a), 1)
           }
           echo!.n = n
-          /** Read now rather than once the fact comes back and settles; the echo goes with the read that holds its message. */
-          if (closed) unecho()
-          else void reread().then(unecho)
+          /**
+           * The place is read again now and the echo goes once that read is drawn. A view closed meanwhile leaves the
+           * echo in the draft, for the view that opens next to drop with the first read that holds its number.
+           */
+          if (!closed) void reread().then(unecho)
         },
         (err: Error) => {
           unecho()
