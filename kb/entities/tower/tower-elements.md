@@ -130,12 +130,13 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   (read again as it changes), and the card hands its registration, and the `update` its changed attributes send, to
   the SDK root inside. It reads the board from `window.tower`, as the rail does, and draws what the worker's head
   says: callsign, status, the badges extensions give the worker (`rankedBadges` of `/lib/layout.js`: its role, whose
-  work it reviews), where it works, who hired it (`pairLineOf`, on a line of its own), what it is on, its context. The
+  work it reviews), where it works, what it runs (its runtime's mark from `runtimeIcon` of `/lib/view.js`, its label, the
+  model and effort), who hired it (`pairLineOf`, on a line of its own), what it is on, its context. The
   badges are drawn by `badgeHtml` and `badgeCss`, the same ones the page's rows and heads use, so the card names no
   extension. Pressing the callsign copies it and briefly shows the result. While the worker waits on a permission it holds
   the shared answer form (`answerIn` of `/lib/answer.js`), so Allow and Deny are `ask/answer` with the form's own
   refusals; the gist, which would say the ask again, is left out then, and any other ask is left to where the worker
-  is. A worker off duty is drawn as gone home: its callsign, where it worked, who hired it and when it left, offering
+  is. A worker off duty is drawn as gone home: its callsign, where it worked, what it ran, who hired it and when it left, offering
   `open` alone. One the board left out is found in its floor's archive, read as the card first opens on it through the
   page's one reader of the archives ([`pastReadsOf`](ref:hub/src/shared/past.ts#pastReadsOf) of `/lib/cards.js`, which
   the page and Messages read through too, so a hover and an Open read each archive once), its latest session by

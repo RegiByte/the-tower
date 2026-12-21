@@ -18,6 +18,7 @@ const cardOf = (id, callsign, rest) => ({
   id,
   callsign,
   onDuty: true,
+  runtime: 'claude',
   project: 'the-tower',
   cwd: `/work/the-tower/.worktrees/${callsign.toLowerCase()}`,
   lineage: [{ id: `key-${callsign.toLowerCase()}` }],
@@ -33,6 +34,8 @@ const ODIN = cardOf('s-odin', 'ODIN-07', {
   status: 'needs_input',
   attention: 'needs',
   tool: 'Bash',
+  model: 'claude-opus-4-7',
+  effort: 'high',
   context: 34,
   hiredBy: { callsign: 'MARSHAL-89', project: 'the-tower' },
   conversations: [{ prompt: 'Run the checks before pushing.' }],
@@ -41,6 +44,9 @@ const HUGIN = cardOf('s-hugin', 'HUGIN-02', {
   status: 'working',
   attention: 'working',
   tool: 'Edit src/lib-ui/look.css',
+  runtime: 'codex',
+  model: 'gpt-5.5',
+  effort: 'medium',
   context: 61,
   hiredBy: { callsign: 'ODIN-07', project: 'the-tower' },
   conversations: [{ prompt: 'Give the card its look.' }],
@@ -80,7 +86,7 @@ const ADDS = {
   },
 }
 
-const BOARD = { floors: [{ id: 'the-tower', name: 'the-tower', hub: '/work/the-tower', cards: [ODIN, HUGIN], archived: 2 }], archiveAt: 1, waiting: [WAIT], asks: [], limits: [], keys: {}, adds: ADDS, themes: {}, offeredThemes: {}, extensions: [] }
+const BOARD = { floors: [{ id: 'the-tower', name: 'the-tower', hub: '/work/the-tower', cards: [ODIN, HUGIN], archived: 2 }], archiveAt: 1, runtimes: { claude: { label: 'Claude Code' }, codex: { label: 'Codex' } }, waiting: [WAIT], asks: [], limits: [], keys: {}, adds: ADDS, themes: {}, offeredThemes: {}, extensions: [] }
 
 /** A tower kept in memory, as far as the card reads it: the board, and the calls it makes, recorded. */
 const memoryTower = () => {
@@ -159,6 +165,13 @@ export const scene = {
         const hired = card.querySelector('.wc-pair')?.textContent
         if (said.join('|') !== badges.join('|') || hired !== pair) fail('the card should say its worker\'s badges and who hired it', { said, hired })
         return { said, hired }
+      },
+      /** The open card says what its worker runs, `runs` (`Codex · gpt-5.5 · medium`), after its runtime's mark. */
+      runs: (/** @type {string} */ runs) => {
+        const line = card.querySelector('.wc-runtime')
+        const said = line?.textContent
+        if (said !== runs || !line?.querySelector('svg.icon')) fail('the card should say what its worker runs', { said, mark: !!line?.querySelector('svg.icon') })
+        return said
       },
       /**
        * The card is open on a worker that went home, read from its floor's archive once: it says so and when, holds no
