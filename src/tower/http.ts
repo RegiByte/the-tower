@@ -123,7 +123,8 @@ import { jobsNow } from '../bridge/jobs.ts'
 import type { JobStream } from '../shared/jobs.ts'
 import { designCss, fonts } from '../shared/design.ts'
 import { BUNDLED, MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated, type ReadBytes, READ_BYTES_LIMIT } from '../shared/extensions.ts'
-import { bundledClient, clientSource, isBundledDir, previewIn } from '../extensions.ts'
+import { BUNDLED_DIR, bundledClient, clientSource, isBundledDir, previewIn } from '../extensions.ts'
+import { inside } from '../inside.ts'
 import { fileVersions } from '../file-versions.ts'
 import { placedOn } from '../bridge/board.ts'
 import { briefConfig, callsignsOf, ConfigError, outsideProject, projectDirs, sessionDirs, shelfItem, towerHosts, worktreeName, type Config, type Project, type Renderer, type SessionLog, type ShelfEntry } from '../shared/model.ts'
@@ -675,7 +676,7 @@ export const httpServer = defineResource({
           const how = isBundledDir(renderer.root) ? `Run <code>npm run build</code> in <code>${esc(REPO)}</code>` : 'Build the renderer into its root'
           return htmlPage(res, ERROR_STATUS.unavailable, problemPage(`${name} isn't built`, `${entry} doesn't exist`, `${how} and reload this page, or open one that is built: ${built}.`))
         }
-        const full = rendererFile(renderer, file || renderer.entry)
+        const full = servedFile(renderer, file || renderer.entry)
         if (!full || !statSync(full, { throwIfNoEntry: false })?.isFile()) return fail(res, 'not_found', `The renderer "${name}" serves no "${file}"`)
         if (mediaTypeOf(full) !== 'text/html') return keptFile(req, res, full, ANY_ORIGIN)
         return preloaded(req, res, renderer, `/r/${name}/${file}`, full, themeUrls(themesNow(config))[themedAs(renderer)] ?? [])
@@ -716,7 +717,9 @@ export const httpServer = defineResource({
         const pick = pickOf(search)
         const files = pick ? themesPicking(config, offeredThemes(extensions.accepted()), name, pick.theme) : themesNow(config)[name]
         if (pick && !files) return notOffered(res, name, String(pick.theme))
-        const full = themeFile({ [name]: files ?? [] }, name, n, file)
+        const theme = themeFile({ [name]: files ?? [] }, name, n, file)
+        const offered = Object.values(offeredThemes(extensions.accepted())).flat().find((t) => t.file === theme)
+        const full = theme && offered ? inside(offered.dir, theme) : theme
         return full ? serveFile(res, full, {}) : fail(res, 'not_found', `The renderer "${name}" has no theme ${n} that serves "${file}"`)
       })
 
@@ -755,7 +758,7 @@ export const httpServer = defineResource({
       const own = `/r/${renderer.name}/`
       const textOf = (module: string) => {
         if (!module.startsWith(own)) return moduleText(module)
-        const found = rendererFile(renderer, decodeURIComponent(module.slice(own.length)))
+        const found = servedFile(renderer, decodeURIComponent(module.slice(own.length)))
         return Promise.resolve(found && path.extname(found) === '.js' && statSync(found, { throwIfNoEntry: false })?.isFile() ? readFileSync(found, 'utf8') : undefined)
       }
       const modules = await moduleGraph(moduleScripts(html, url), textOf)
@@ -771,16 +774,24 @@ export const httpServer = defineResource({
       const source = servedModule(url)
       if (source) return source
       const client = /^\/x\/(?<cap>[a-z][a-z0-9-]*)\/(?<file>.+)$/.exec(url)?.groups
-      const dir = client && (client.cap === 'tower' ? CORE_VIEWS_DIR : clientDirOf(client.cap!))
-      const found = dir ? clientSource(dir, client!.file!) : undefined
+      const found = client && (client.cap === 'tower' ? clientSource(CORE_VIEWS_DIR, client.file!) : clientFileOf(client.cap!, client.file!))
       if (!found) return undefined
       return path.extname(found) === '.ts' ? clientModule(found) : readFileSync(found, 'utf8')
     }
 
-    /** The client folder of the extension providing `cap`: the running one's, else the bundled one's. */
-    function clientDirOf(cap: string): string | undefined {
+    /** The client folder of the extension providing `cap` and the extension's own folder: the running one's, else the bundled one's. */
+    function clientDirOf(cap: string): { client: string; within: string } | undefined {
       const live = extensions.live(cap)
-      return live.t === 'up' ? live.a.manifest.client && path.join(live.a.dir, live.a.manifest.client) : bundledClient(cap)
+      if (live.t === 'up') return live.a.manifest.client === undefined ? undefined : { client: path.join(live.a.dir, live.a.manifest.client), within: live.a.dir }
+      const client = bundledClient(cap)
+      return client === undefined ? undefined : { client, within: path.join(BUNDLED_DIR, cap) }
+    }
+
+    /** The source the client folder of the extension providing `cap` serves at `file`, which stays inside the extension's folder. */
+    function clientFileOf(cap: string, file: string): string | undefined {
+      const dir = clientDirOf(cap)
+      const source = dir && clientSource(dir.client, file)
+      return source && inside(dir.within, source)
     }
 
     /**
@@ -789,14 +800,23 @@ export const httpServer = defineResource({
      */
     async function clientFile(req: http.IncomingMessage, res: http.ServerResponse, cap: string, file: string) {
       if (cap === 'tower') return coreViewFile(req, res, file)
-      const dir = clientDirOf(cap)
-      if (!dir) return fail(res, 'not_found', `No running extension provides ${cap} with a client folder`)
-      const source = clientSource(dir, file)
+      if (!clientDirOf(cap)) return fail(res, 'not_found', `No running extension provides ${cap} with a client folder`)
+      const source = clientFileOf(cap, file)
       if (!source) return fail(res, 'not_found', `${cap}'s client serves no "${file}"`)
       if (path.extname(source) === '.ts') {
         return sendBody(req, res, 200, { 'content-type': 'text/javascript', ...FRESH, ...ANY_ORIGIN }, await clientModule(source))
       }
       serveFile(res, source, ANY_ORIGIN)
+    }
+
+    /** The folder of the accepted extension providing `cap`: what every file it serves stays inside. */
+    const extensionDir = (cap: string): string | undefined => extensions.accepted().find((a) => a.provides === cap)?.dir
+
+    /** The file `renderer` serves at `file`: below its root, and inside the folder of the extension contributing it, if one does. */
+    function servedFile(renderer: Renderer, file: string): string | undefined {
+      const full = rendererFile(renderer, file)
+      const within = renderer.from && extensionDir(renderer.from)
+      return full && within ? inside(within, full) : full
     }
 
     /** A module of the core's views (`CORE_VIEWS`, `views.ts`), served from `src/views/` as a client is. */
@@ -986,7 +1006,10 @@ export const httpServer = defineResource({
     /** An item's file: the store's, or else the one an extension contributes under its id; `undefined` with neither. */
     const itemFile = (project: string, collection: string, id: string): string | undefined => {
       const own = itemPath(paths, project, collection, id)
-      return existsSync(own) ? own : contributedTo(readConfig(), project, collection, extensions.registry().stores).find((i) => i.id === id)?.file
+      if (existsSync(own)) return own
+      const item = contributedTo(readConfig(), project, collection, extensions.registry().stores).find((i) => i.id === id)
+      const within = item?.from && extensionDir(item.from)
+      return item?.file && within ? inside(within, item.file) : item?.file
     }
 
     const isDeclared = (project: string, collection: string) => collectionOn(readConfig(), project, collection, extensions.registry().stores) !== undefined

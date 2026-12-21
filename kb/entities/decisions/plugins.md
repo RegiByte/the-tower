@@ -37,7 +37,8 @@ touching any repo.
 - *Codex's.* None: a Codex plugin loads only once installed into the user's `CODEX_HOME`, which the tower never
   writes, so the config check refuses `runtimes.codex.plugins` ([[codex]]).
 - *An extension's.* A manifest's `runtimes.<runtime>.plugins` names a folder inside the extension; each running extension's joins
-  the list after the config's, on floors where it is on, for every spawn, resume and fork ([[extensions]]). It is for
+  the list after the config's, on floors where it is on, for every spawn, resume and fork ([[extensions]]), unless a
+  link in it leads outside the extension's folder, which leaves it out and is a problem of the extension. It is for
   what only that harness loads, hooks among it: an extension's skills go to every runtime ([[extension-skills]]).
 - *What goes in a plugin.* Commands and skills that describe a workflow only. What a project adds (its knowledge base,
   its repos, its rules) stays in its CLAUDE.md, AGENTS.md or its own skills, which the workflow names by convention

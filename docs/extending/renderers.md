@@ -19,10 +19,12 @@ writes, and the config adds the extension by its folder. `renderer` names the on
 ```
 
 - The manifest's `renderers` is described at `/schema`'s `extension.renderers` (`root`, `entry`, `settings`). Anything
-  below `root` is served, nothing above. A renderer is named by the extension's capability, `mine` or `mine.<name>`,
+  below `root` is served, nothing above, and no file a link takes outside the extension's folder
+  ([Extensions](extensions.md)). A renderer is named by the extension's capability, `mine` or `mine.<name>`,
   so one extension may ship several ([Contributing surfaces](extensions.md#contributing-surfaces)).
 - The config's `renderers` declares one too, with no extension: `{ "renderers": { "mine": { "root": "<absolute
-  folder>" } } }`. Under the name of an extension's renderer it overrides that renderer's fields, so
+  folder>" } } }`. Its files are served by their real path too: a link below `root` that leads outside it, to a
+  shared folder or a linked `node_modules`, answers `refused`; copy what it needs into `root`. Under the name of an extension's renderer it overrides that renderer's fields, so
   `renderers.mine.settings` in the config replaces the extension's.
 - `settings` is your renderer's own configuration, passed through unread; your page reads it with
   `await tower.renderer()`, which answers `{ name, root, entry, available, settings }` and what its `renderer.json`

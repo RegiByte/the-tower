@@ -27,6 +27,12 @@ at a page's next load, the text of its contributed `items` (a role prompt, a gui
 whenever one is read, its shelf pages when opened, and its `skills` and Claude plugins at each session's launch. A
 folder that must not change under a running tower is a new folder per version, its path switched in the config.
 
+Everything the tower serves or reads of an extension stays inside its folder: its manifest and `contract.json`, and
+every path the manifest names (`client`, `skills`, `items`, renderer roots, theme files, a Claude plugin folder). A
+link in them that stays inside works; one that leads outside the folder refuses the extension, naming the link, where
+it leads and the key that names it. One added while the extension runs is said as it is met: its file answers
+`refused`, and its skills or plugin are given to no session.
+
 To start from a working one, copy a folder of [`examples/extensions/`](../../examples/extensions/) and add it to the
 config by its path. `npm test` loads every example as `tower extensions check` does, so each works with the tower it
 ships with. To learn whether a folder would load before adding it, without running any of its code,

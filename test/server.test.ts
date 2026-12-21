@@ -653,6 +653,11 @@ test("server: a file a link takes out of a renderer's root or an extension's fol
   writeFileSync(path.join(leaky, 'extension.json'), JSON.stringify({ id: 'leaky', version: '1.0', title: 'Leaky', description: 'A client folder linking out.', requires: { tower: '2.0' }, client: 'client' }))
   writeFileSync(path.join(leaky, 'client', 'ok.js'), 'export const ok = 1\n')
   symlinkSync(path.join(ROOT, 'secret.txt'), path.join(leaky, 'client', 'leak.txt'))
+  const swapped = path.join(ROOT, 'swapped')
+  mkdirSync(path.join(swapped, 'client'), { recursive: true })
+  writeFileSync(path.join(swapped, 'extension.json'), JSON.stringify({ id: 'swapped', version: '1.0', title: 'Swapped', description: 'A client file swapped for a link out while it runs.', requires: { tower: '2.0' }, client: 'client' }))
+  writeFileSync(path.join(swapped, 'client', 'ok.js'), 'export const ok = 1\n')
+  symlinkSync('loop', path.join(swapped, 'client', 'loop'))
   const before = readFileSync(CONFIG, 'utf8')
   try {
     assert.equal((await get('/r/plain/near.txt')).body, 'inside')
@@ -661,16 +666,28 @@ test("server: a file a link takes out of a renderer's root or an extension's fol
     assert.match(JSON.parse(far.body).message, /far\.txt links to .*secret\.txt, outside /)
     assert.doesNotMatch(far.body, /not for the tower/)
 
-    handEdit((config) => (config.extensions.leaky = { path: leaky }))
-    const read = await settled(async (): Promise<Reads['extensions']> => JSON.parse((await get('/extensions')).body), (r) => r.extensions.some((e) => e.id === 'leaky'))
+    handEdit((config) => Object.assign(config.extensions, { leaky: { path: leaky }, swapped: { path: swapped } }))
+    const read = await settled(
+      async (): Promise<Reads['extensions']> => JSON.parse((await get('/extensions')).body),
+      (r) => ['leaky', 'swapped'].every((id) => r.extensions.some((e) => e.id === id)),
+    )
     const found = read.extensions.find((e) => e.id === 'leaky')!
     assert.equal(found.state, 'refused')
-    assert.ok(found.problems.some((p) => p.level === 'error' && p.path === 'client' && /^client\/leak\.txt links to .*secret\.txt, outside the extension's folder/.test(p.message)), JSON.stringify(found.problems))
+    assert.ok(found.problems.some((p) => p.level === 'error' && p.path === 'client' && /^client\/leak\.txt links to .*secret\.txt, outside /.test(p.message)), JSON.stringify(found.problems))
     assert.equal(errorCode(await get('/x/leaky/leak.txt')), 'not_found')
+    assert.equal(read.extensions.find((e) => e.id === 'swapped')!.state, 'started', 'a link loop leads nowhere and costs nothing')
+    assert.ok(read.extensions.some((e) => e.id === 'pulse'), 'the other extensions are still read')
+
+    assert.equal((await get('/x/swapped/ok.js')).status, 200)
+    rmSync(path.join(swapped, 'client', 'ok.js'))
+    symlinkSync(path.join(ROOT, 'secret.txt'), path.join(swapped, 'client', 'ok.js'))
+    const swap = await get('/x/swapped/ok.js')
+    assert.equal(errorCode(swap), 'refused', 'a file swapped for a link out while the extension runs')
+    assert.doesNotMatch(swap.body, /not for the tower/)
   } finally {
     writeFileSync(CONFIG, before)
     for (const file of ['near.txt', 'far.txt', 'inner']) rmSync(path.join(RENDERER, file), { recursive: true })
-    rmSync(leaky, { recursive: true })
+    for (const dir of [leaky, swapped]) rmSync(dir, { recursive: true })
   }
 })
 
