@@ -112,7 +112,7 @@ function render() {
   document.title = waiting + offered ? `(${waiting + offered}) The Tower` : 'The Tower'
   morphPanel($('tally'), [
     tallyChipHtml(`waits ${loudest(waitsOnYou()) ?? 'quiet'} some`, 'waits', waiting, WAITING_NAME, `${waiting} ${WAITING_NAME}: ${WAITING_MEANS}`),
-    tallyChipHtml('offered some', 'offered', offered, 'Requests', `Requests to review. Press N to visit worker questions first, then other requests.`),
+    tallyChipHtml('offered some', 'offered', offered, 'Requests', withKeys('Requests to review. Visit workers waiting on you first, with questions at the front, then requests.', 'next-waiting')),
     .../** @type {Attention[]} */ (['needs', 'ready', 'working', 'quiet', 'broken'])
       .map((a) => tallyChipHtml(a, a, count(a), ATTENTION_NAME[a], `${count(a)} ${ATTENTION_NAME[a]}: ${ATTENTION_MEANS[a]}\n\n${ON_DUTY_MEANS}`)),
   ].join(''))
