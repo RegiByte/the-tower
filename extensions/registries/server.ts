@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, 
 import path from 'node:path'
 import type { Board, Card, Job } from '/lib/board.js'
 import { apiError, isApiError, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start } from '/lib/extension.js'
-import { dependenciesIn, fileIn, pathsIn, readCopy } from './copy.ts'
+import { dependenciesIn, fileIn, fileParts, pathsIn, readCopy } from './copy.ts'
 import { claudeArgs, claudeHandIn, codexArgs, codexHandIn, opencodeConfig, opencodeHandIn, RULE } from './profiles.ts'
 import { effectiveVerdict, folderVerdicts, isLifted, liveReview, NO_REVIEWS, REVIEWS, reviewerRunning, stepReviews, verdictRefusal, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
 import { summaryText, type SummaryInput } from './summary.ts'
@@ -25,7 +25,7 @@ import { entriesAt, GIT_TREE, manifestAt, materialize, TreeRefused, type Entry, 
 import { catalogEntryOf, listText, oneLine, type CatalogEntry } from './views.ts'
 import { installer } from './install.ts'
 import { actsOf, asksOf, dependenciesOf, installedView, INSTALLS, lockedLine, managedOf, NO_INSTALLS, stepInstalls, type ActView, type Dependencies, type InstallsState, type InstalledView, type Listed } from './installs.ts'
-import { pageText, partsOf, textOf, unseenEscaped } from './pages.ts'
+import { pageText, partAt, partsOf, unseenEscaped } from './pages.ts'
 
 type Reviewer = { runtime?: LaunchRequest['runtime']; model?: string; effort?: string }
 type Settings = { sources?: Source[]; check?: string | null; credentialHelper?: string; reviewer?: Reviewer; reviewFloor?: string }
@@ -508,10 +508,11 @@ const start: Start = (ctx) => {
   }
 
   /**
-   * An update's full diff from its base as text, as git prints it with no filter, no config and every file as text:
+   * The file of an update's full diff from its base, as git prints it with no filter, no config and every file as text:
    * written once beside the copies, to a part of its own renamed in place whole, so no reader takes a partial diff.
+   * Readers read it a chunk at a time.
    */
-  const diffText = async (hired: Hired): Promise<string | ApiError> => {
+  const diffFile = async (hired: Hired): Promise<string | ApiError> => {
     if (hired.baseCopy === undefined) return apiError('not_found', `Review ${hired.review} reviews the whole folder: it has no base to diff from`)
     if (!existsSync(copyOf(hired.baseCopy))) return apiError('not_found', `The base copy of review ${hired.review} is gone from the cache: start the review again`)
     const out = path.join(cache, 'diffs', `${hired.review}.diff`)
@@ -526,8 +527,10 @@ const start: Start = (ctx) => {
         rmSync(part, { force: true })
       }
     }
-    return textOf(readFileSync(out))
+    return out
   }
+
+  const partCount = (parts: Iterable<string[]>): number => partAt(parts, 0).count
 
   const summaryOf = async (hired: Hired, folder: string): Promise<string | ApiError> => {
     const seen = seenNow()[hired.url]
@@ -537,10 +540,10 @@ const start: Start = (ctx) => {
     })
     let base: SummaryInput['base']
     if (hired.base !== undefined && hired.baseCopy !== undefined) {
-      const text = await diffText(hired)
-      if (isApiError(text)) return text
+      const diff = await diffFile(hired)
+      if (isApiError(diff)) return diff
       const verdict = effectiveVerdict(reviewsNow(), hired.base)
-      base = { content: hired.base, copy: readCopy(copyOf(hired.baseCopy)), diffParts: partsOf(text).length, ...(verdict && { verdict }) }
+      base = { content: hired.base, copy: readCopy(copyOf(hired.baseCopy)), diffParts: partCount(fileParts(diff)), ...(verdict && { verdict }) }
     }
     const history = folderVerdicts(reviewsNow(), hired.url, hired.dir).filter((v) => v.review !== hired.review)
     return summaryText({ review: hired.review, url: hired.url, dir: hired.dir, commit: hired.commit, content: hired.content, tags, copy: readCopy(folder), ...(base && { base }), history, api: ctx.tower.version })
@@ -557,13 +560,13 @@ const start: Start = (ctx) => {
     partsRead.set(hired.review, read.add(key))
   }
 
-  /** A part of a text as a read answers it, noted as read by the review's reviewer. */
-  const pageOf = (hired: Hired, c: CallCtx, key: string, what: string, text: string, part: string, next: (n: number) => string) => {
-    const parts = partsOf(text)
+  /** A part of a text as a read answers it, the parts read one at a time, noted as read by the review's reviewer. */
+  const pageOf = (hired: Hired, c: CallCtx, key: string, what: string, parts: Iterable<string[]>, part: string, next: (n: number) => string) => {
     const n = Number(part)
-    if (!Number.isInteger(n) || n < 1 || n > parts.length) return apiError('not_found', `${what} has parts 1 to ${parts.length}`)
+    const { part: lines, count } = partAt(parts, n)
+    if (!Number.isInteger(n) || !lines) return apiError('not_found', `${what} has parts 1 to ${count}`)
     noteRead(hired, c, `${key}:${n}`)
-    return { text: pageText(what, parts, n, next), part: n, parts: parts.length }
+    return { text: pageText(what, lines, n, count, next), part: n, parts: count }
   }
 
   /** Every part a reviewer reads before it may pass or raise concerns: the summary's, and every file's or the diff's. */
@@ -573,9 +576,9 @@ const start: Start = (ctx) => {
     const read = partsRead.get(hired.review) ?? new Set<string>()
     const want: [string, string][] = partsOf(summary).map((_, i) => [`summary:${i + 1}`, `tower x registries summary ${hired.review} ${i + 1}`])
     if (hired.baseCopy !== undefined) {
-      const diff = await diffText(hired)
+      const diff = await diffFile(hired)
       if (isApiError(diff)) return diff
-      want.push(...partsOf(diff).map((_, i): [string, string] => [`diff:${i + 1}`, `tower x registries diff ${hired.review} ${i + 1}`]))
+      for (let i = 1; i <= partCount(fileParts(diff)); i++) want.push([`diff:${i}`, `tower x registries diff ${hired.review} ${i}`])
     } else {
       for (const f of readCopy(folder).files) for (let i = 1; i <= f.parts; i++) want.push([`part:${f.path}:${i}`, `tower x registries part ${hired.review} ${i} ${shownPath(f.path)}`])
     }
@@ -587,7 +590,7 @@ const start: Start = (ctx) => {
     if (isApiError(got)) return got
     const text = await summaryOf(got.hired, got.folder)
     if (isApiError(text)) return text
-    return pageOf(got.hired, c, 'summary', `The summary of review ${got.hired.review}`, text, params.part!, (n) => `tower x registries summary ${got.hired.review} ${n}`)
+    return pageOf(got.hired, c, 'summary', `The summary of review ${got.hired.review}`, partsOf(text), params.part!, (n) => `tower x registries summary ${got.hired.review} ${n}`)
   }
 
   const files = ({ params }: { params: Record<string, string> }) => {
@@ -611,15 +614,15 @@ const start: Start = (ctx) => {
     const rel = pathNamed(pathsIn(got.folder), params.path!)
     const at = rel === undefined ? undefined : fileIn(got.folder, rel)
     if (rel === undefined || !at) return apiError('not_found', `Review ${params.review} has no file ${shownPath(params.path!)}: \`tower x registries files ${params.review}\` lists them`)
-    return pageOf(got.hired, c, `part:${rel}`, shownPath(rel), textOf(readFileSync(at)), params.part!, (n) => `tower x registries part ${got.hired.review} ${n} ${shownPath(rel)}`)
+    return pageOf(got.hired, c, `part:${rel}`, shownPath(rel), fileParts(at), params.part!, (n) => `tower x registries part ${got.hired.review} ${n} ${shownPath(rel)}`)
   }
 
   const diff = async ({ params }: { params: Record<string, string> }, c: CallCtx) => {
     const got = hiredCopy(params.review!)
     if (isApiError(got)) return got
-    const text = await diffText(got.hired)
-    if (isApiError(text)) return text
-    return pageOf(got.hired, c, 'diff', `The diff of review ${got.hired.review}`, text, params.part!, (n) => `tower x registries diff ${got.hired.review} ${n}`)
+    const diff = await diffFile(got.hired)
+    if (isApiError(diff)) return diff
+    return pageOf(got.hired, c, 'diff', `The diff of review ${got.hired.review}`, fileParts(diff), params.part!, (n) => `tower x registries diff ${got.hired.review} ${n}`)
   }
 
   /**
@@ -642,7 +645,7 @@ const start: Start = (ctx) => {
   const history = async ({ params }: { params: Record<string, string> }, c: CallCtx) => {
     const hired = reviewsNow().hired[params.review!]
     if (!hired) return apiError('not_found', `No review ${params.review}`)
-    return pageOf(hired, c, 'history', `The earlier verdicts on the folder of review ${hired.review}`, await historyText(hired), params.part!, (n) => `tower x registries history ${hired.review} ${n}`)
+    return pageOf(hired, c, 'history', `The earlier verdicts on the folder of review ${hired.review}`, partsOf(await historyText(hired)), params.part!, (n) => `tower x registries history ${hired.review} ${n}`)
   }
 
   const reportsText = () => {

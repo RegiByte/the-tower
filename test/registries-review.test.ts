@@ -149,7 +149,7 @@ test('parts: every line numbered, none longer than a part, control bytes escaped
   assert.ok(parts.every((p) => p.length <= PART_LINES && p.join('\n').length <= PART_CHARS))
   assert.equal(parts.flat().filter((l) => /^\s+3[ +]│/.test(l)).length, 3, 'a 5000-character line in three marked pieces')
   assert.equal(parts.flat().length, 2 + 3 + 450)
-  const page = pageText('"a.ts"', parts, 1, (n) => `next ${n}`)
+  const page = pageText('"a.ts"', parts[0]!, 1, parts.length, (n) => `next ${n}`)
   assert.match(page, /^"a.ts", part 1 of 3\n/)
   assert.match(page, /\(continued in part 2: `next 2`\)$/)
 })
