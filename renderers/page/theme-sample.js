@@ -20,7 +20,7 @@ const NO_ADDS = { by: '', lines: '', badges: '', note: '' }
 
 /** @param {Card} c @param {boolean} selected */
 const rowHtml = (c, selected) =>
-  `<div class="crew-group">${workerRowHtml(c, { callsign: /** @type {string} */ (c.callsign), selected, calls: Boolean(c.waiting), adds: NO_ADDS, branch: branchLine(c), satellites: '', act: '' })}</div>`
+  `<div class="crew-group">${workerRowHtml(c, { callsign: /** @type {string} */ (c.callsign), selected, calls: Boolean(c.waiting), adds: NO_ADDS, branch: branchLine(c), satellites: '', resume: '', act: '' })}</div>`
 
 /**
  * The sample's html, inside the sidebar as the page draws it, and the body's class it draws in: `drawer`, the sidebar

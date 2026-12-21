@@ -22,8 +22,8 @@ import { actionsHtml, asksHtml, badgeHtml, badgesHtml, drawCount, iconButtonsHtm
 /**
  * What a worker's row draws beside its card: its callsign, whether it is the one selected and whether it calls the
  * viewer, what extensions add to it (`by` on its callsign, `lines`, `badges`, `note`), its branch line (drawn on a
- * worktree), its subagents and its verbs.
- * @typedef {{ callsign: string, selected: boolean, calls: boolean, adds: { by: string, lines: string, badges: string, note: string }, branch: string, satellites: string, act: string }} RowParts
+ * worktree), its subagents, its resume, drawn in its head beside its menu, and why it can't be resumed.
+ * @typedef {{ callsign: string, selected: boolean, calls: boolean, adds: { by: string, lines: string, badges: string, note: string }, branch: string, satellites: string, resume: string, act: string }} RowParts
  */
 
 /** What the sidebar foot's fold button says: what unfolding it shows. */
@@ -37,7 +37,7 @@ const FOOT_FOLD_LABEL = 'config'
 export const workerRowHtml = (c, p) => {
   const key = `card:${c.id}`
   return `<div class="sess ${lampOf(c)} ${c.waiting ? 'waits' : ''} ${p.calls ? 'calls' : ''} ${p.selected ? 'sel' : ''} ${onDuty(c) ? '' : 'gone'}" data-id="${c.id}" data-hold="${c.id}">${subjectAreaHtml('row', key, `
-    <div class="top"><span class="lamp"></span><a class="call" href="#${c.id}"${p.selected ? ' aria-current="true"' : ''}${p.adds.by}>${p.callsign}</a><span class="state"><span class="st${c.stuck ? ' stuck' : ''}" data-tip="${esc(statusTitle(c))}">${statusWord(c)}${c.stuck || c.stranded ? `<span class="sr-only">: ${esc(statusTitle(c))}</span>` : ''}</span><span class="ago" translate="no" data-since="${c.enteredAt}"></span></span>${subjectButtonHtml('row', key, `${p.callsign}: menu`)}</div>
+    <div class="top"><span class="lamp"></span><a class="call" href="#${c.id}"${p.selected ? ' aria-current="true"' : ''}${p.adds.by}>${p.callsign}</a><span class="state"><span class="st${c.stuck ? ' stuck' : ''}" data-tip="${esc(statusTitle(c))}">${statusWord(c)}${c.stuck || c.stranded ? `<span class="sr-only">: ${esc(statusTitle(c))}</span>` : ''}</span><span class="ago" translate="no" data-since="${c.enteredAt}"></span></span>${p.resume}${subjectButtonHtml('row', key, `${p.callsign}: menu`)}</div>
     ${c.worktree ? `<div class="branch" data-tip="worktree ${esc(c.worktree.name)}: ${esc(c.cwd)}">${withIcons(esc(p.branch))}</div>` : ''}
     ${p.adds.lines}
     <div class="line">${lineOf(c)}</div>
@@ -64,7 +64,6 @@ export const floorPlateHtml = (f, { n, open, style, sign, body }) => `<section c
  *   callsign: (id: string) => string,
  *   heldWhy: (verb: DaemonVerb) => string | undefined,
  *   heldHtml: (verb: DaemonVerb, label: string, inner: string, cls?: string) => string,
- *   letGoHtml: (c: Card, label: string) => string,
  *   unresumableHtml: (why: Unresumable) => string,
  *   board: () => Board,
  *   pageNow: () => number,
@@ -91,7 +90,7 @@ export const floorPlateHtml = (f, { n, open, style, sign, body }) => `<section c
  * @param {SidebarDeps} deps
  */
 export async function sidebar(deps) {
-  const { render, selected, callsign, heldWhy, heldHtml, letGoHtml, unresumableHtml, board, pageNow, floorOf, paint, viewer, keepViewer, findCard, at, trayRowsHtml, limitsFootHtml, heed, withKeys, opensHtml, holdsOf, regionLayout } = deps
+  const { render, selected, callsign, heldWhy, heldHtml, unresumableHtml, board, pageNow, floorOf, paint, viewer, keepViewer, findCard, at, trayRowsHtml, limitsFootHtml, heed, withKeys, opensHtml, holdsOf, regionLayout } = deps
   /** The web page of each project directory's origin remote. @type {Record<string, string>} */
   let origins = {}
 
@@ -190,6 +189,14 @@ export async function sidebar(deps) {
   /** Whether the worker waits on this viewer, who hasn't dismissed it: its row and lamp are marked `calls`, which flash when the viewer asks (`waits` in `tower.prefs`). @param {Card} c */
   const callsYou = (c) => c.waiting && heededWaits(board(), heed()).some((w) => w.id === c.id)
 
+  /** A worker's resume as an icon in its row's head, named with its callsign, its tip the verb's hint. @param {Card} c */
+  const resumeHtml = (c) => {
+    const label = `${verbLabel('card', 'resume').toLowerCase()} ${callsign(c.id)}`
+    return heldWhy('resume')
+      ? heldHtml('resume', label, ICON.resume, 'icon-btn resume')
+      : `<button class="icon-btn resume" data-resume="${esc(JSON.stringify(callOf(c, 'resume')))}" aria-label="${esc(label)}" data-tip="${esc(verbHint('card', 'resume', c))}">${ICON.resume}</button>`
+  }
+
   /** @param {Card} c @param {Card} [over] */
   const sessionHtml = (c, over) =>
     workerRowHtml(c, {
@@ -199,7 +206,8 @@ export async function sidebar(deps) {
       adds: rowAdds(c),
       branch: [branchLine(c), pairLineOf(c.hiredBy && c.hiredBy.callsign === over?.callsign ? { ...c, hiredBy: undefined } : c, undefined)].filter(Boolean).join(' · '),
       satellites: satellitesHtml(c),
-      act: can(c, 'resume') && onScreen('card.row-verbs') ? `<div class="act resumes">${heldWhy('resume') ? heldHtml('resume', verbLabel('card', 'resume').toLowerCase(), `${ICON.resume} ${verbLabel('card', 'resume').toLowerCase()}`) : `<button data-resume="${esc(JSON.stringify(callOf(c, 'resume')))}" data-tip="${esc(verbHint('card', 'resume', c))}">${ICON.resume} ${verbLabel('card', 'resume').toLowerCase()}</button>`}${letGoHtml(c, verbLabel('card', 'let-go').toLowerCase())}</div>` : c.unresumable ? `<div class="act">${unresumableHtml(c.unresumable)}</div>` : '',
+      resume: can(c, 'resume') && onScreen('card.row-verbs') ? resumeHtml(c) : '',
+      act: c.unresumable ? `<div class="act">${unresumableHtml(c.unresumable)}</div>` : '',
     })
 
   /**

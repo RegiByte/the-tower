@@ -16,7 +16,7 @@
     { "id": "floor.dirs", "subject": "floor", "holds": [], "description": "the page's own buttons beside each of a floor's directories: a new shell, the editor, the repository on the web; the floor's menu has them under Repos", "label": "A floor's directory buttons" },
     { "id": "floor.shelf", "subject": "floor", "holds": [], "description": "the floor's shelf entries in the sidebar; the floor's menu has them under Shelf", "label": "A floor's shelf" },
     { "id": "card.row", "subject": "card", "holds": ["badges", "lines"], "description": "the worker's row in the sidebar", "overflows": ["count", "wrap"], "label": "Extensions on a worker's row" },
-    { "id": "card.row-verbs", "subject": "card", "holds": [], "description": "resume and let go on a stopped worker's row; the worker's menu has them", "label": "Resume and let go on a worker's row" },
+    { "id": "card.row-verbs", "subject": "card", "holds": [], "description": "resume on a stopped worker's row, in its head beside its menu; the worker's menu has it and let go", "label": "Resume on a worker's row" },
     { "id": "card.head", "subject": "card", "holds": ["badges", "lines", "verbs", "commands"], "description": "the worker's header, and the palette", "overflows": ["menu", "wrap"], "label": "Extensions on a worker's head" },
     { "id": "card.head-verbs", "subject": "card", "holds": [], "description": "the worker head's own buttons: Resume, Let go, Send home and its details; the worker's menu has them", "label": "A worker's own buttons on its head" },
     { "id": "card.panes", "subject": "card", "holds": ["views"], "scale": "pane", "arity": "tabs", "description": "the worker's tabs (terminal, brief, changes, reviews, shown files)", "overflows": ["scroll", "menu", "wrap"] },
