@@ -1127,7 +1127,7 @@
     },
     "review": {
       "scope": "system",
-      "description": "Review an entry before it is installed: a read-only review copy of its folder at a commit, then a reviewer hired on the skill `registries:review` with a restricted profile on its runtime (the settings' `reviewer`). With `base`, a content id seen at the same folder, it reviews the update from it. Refused (`refused`, busy:) while a reviewer of the same content and base is on duty, and for a runtime with no profile.",
+      "description": "Review an entry before it is installed: a read-only review copy of its folder at a commit, then a reviewer hired on the skill `registries:review` with a restricted profile on its runtime (the settings' `reviewer`). With `base`, a content id seen at the same folder, it reviews the update from it. Refused (`refused`, busy:) while a reviewer of the same content and base is on duty, and for a runtime with no profile. Refused (`refused`) on a floor where registries is off, naming the floors where it is on: a reviewer there would start without its profile.",
       "input": {
         "type": "object",
         "additionalProperties": false,
