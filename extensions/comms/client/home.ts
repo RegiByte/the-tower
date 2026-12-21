@@ -946,12 +946,17 @@ export const mount: Mount = async (host, ctx) => {
     if (card) kit.display(cardSubject(card))
   }
 
-  /** What a worker's card asks for: the worker itself, or the direct messages with it. */
+  /**
+   * What a worker's card asks for: the worker itself, or the direct messages with it, reached as a link to them would
+   * be, since this view reads its place once and a renderer's `go` may follow it in place.
+   */
   host.addEventListener('act', (e) => {
     const { act, worker } = (e as CustomEvent<{ act: WorkerAct; worker: string }>).detail
     if (act === 'open') return openWorker(worker)
     const direct = { home: `@${worker}` }
     if (direct.home === place.home) return void host.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')?.focus()
+    const href = kit.href?.(locationOf(direct))
+    if (href) return location.assign(href)
     kit.go(locationOf(direct))
   })
 
