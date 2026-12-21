@@ -4,7 +4,7 @@
   "name": "Transcripts not saved",
   "summary": "A Claude started with a parent Claude session's variables believes it is a child session and saves no transcript, so its conversations cannot be resumed; the scrub in env.ts is what prevents it.",
   "in": "host",
-  "reviewed": "2026-12-20",
+  "reviewed": "2026-12-21",
   "refs": ["hub/src/shared/env.ts#withoutParentSession", "hub/src/host/session.ts#sessionEnv", "hub/src/machine.ts#startDetached", "hub/src/terms/main.ts#spawnShell", "hub/src/run.ts#runProcess", "hub/extensions/policies/check.ts#runCheck", "hub/src/git.ts", "hub/src/bridge/conversation.ts#conversationsAfter", "hub/src/shared/model.ts#ClaudeHookInput"]
 }
 ---
@@ -17,7 +17,7 @@ whether or not Claude wrote its transcript. The session may also reach the paren
   ([`ClaudeHookInput`](ref:hub/src/shared/model.ts#ClaudeHookInput)); read it from the session's `SessionStart` `h`
   event and check the file exists after a prompt (Claude creates it with the first message).
 - The environment of the session's Claude, the host's direct child: `ps -E -ww -o command= -p <pid>`
-  (`ps e` under WSL, [[platforms]]). Look for
+  (`ps e` on Linux and WSL, [[platforms]]). Look for
   `CLAUDECODE`, `CLAUDE_PID`, `CLAUDE_CODE_SESSION*`, `CLAUDE_CODE_CHILD*`, `CLAUDE_CODE_MESSAGING*`.
 
 **Likely causes.**

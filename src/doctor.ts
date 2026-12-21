@@ -23,7 +23,7 @@ import { withoutParentSession } from './shared/env.ts'
 import type { SystemPaths } from './shared/model.ts'
 import type { Reads } from './shared/shelf-page.ts'
 import { readConfig } from './system.ts'
-import { detected } from './platform.ts'
+import { detected, LINUX } from './platform.ts'
 
 export type Verdict = { level: 'ok' | 'warn' | 'fail'; what: string; fix?: string }
 
@@ -55,8 +55,8 @@ const installs = (tool: string): string => detected()?.installs(tool) ?? `instal
 const supported = (): Verdict => {
   const here = detected()
   return here
-    ? { level: 'ok', what: here.name }
-    : { level: 'fail', what: `${process.platform}: the tower runs on macOS and WSL 2 only`, fix: 'run it on a Mac or in WSL 2 (decision platforms)' }
+    ? { level: 'ok', what: here === LINUX ? 'Linux (best effort, not a guarantee; report issues so they can be fixed)' : here.name }
+    : { level: 'fail', what: `${process.platform}: the tower runs on macOS, WSL 2, and Linux`, fix: 'run it on macOS, WSL 2, or Linux (decision platforms)' }
 }
 
 const node = (): Verdict =>

@@ -6,7 +6,7 @@
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-07",
-  "reviewed": "2026-12-20",
+  "reviewed": "2026-12-21",
   "refs": [
     "hub/src/shared/api.ts#VERBS",
     "hub/src/tower/dispatch.ts#onPath",
@@ -40,7 +40,7 @@ for the user.
 
 **How.**
 - *Two verbs* in [`VERBS`](ref:hub/src/shared/api.ts#VERBS): `reveal {path}` shows the path selected in a Finder
-  window (`open -R`), or Windows' Explorer under WSL ([[platforms]]); `edit {path, line?}` opens it in the user's editor. With VS Code's `code`, or Cursor, which shares its
+  window (`open -R`), Windows' Explorer under WSL, or the containing folder via `xdg-open` on plain Linux ([[platforms]]); `edit {path, line?}` opens it in the user's editor. With VS Code's `code`, or Cursor, which shares its
   flags, the editor picks the window: a file opens in the window whose folder holds it, else the last active one; a
   folder in the window that has it open, else a new one. `open {dir}` keeps its new window.
 - *The editor is data.* The config's `editor` holds an argv per thing the tower does: `window` (`{dir}`), `open`
