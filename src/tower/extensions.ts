@@ -98,7 +98,7 @@ export type Launcher = { id: string; cap: string; fields: Map<string, CompiledFi
 export type Live = { t: 'none' } | { t: 'down'; why: string } | { t: 'moving'; why: 'starting' | 'restarting' } | { t: 'up'; a: Accepted; instance: Instance }
 
 /** What the registry is computed over, and what runs: the latest resolve, how each start went (`at`, when), the resources and their instances. */
-/** `read`: each extension's folder and its stamp (`folderStamp`) when the tower last read it, by id. */
+/** `read`: the folder of each extension that has run and its stamp (`folderStamp`) when the tower last read it, by id. */
 type Held = { resolved: Resolved; outcomes: Map<string, Outcome>; at: number; resources: SystemConfig; system: Record<string, unknown>; read: Map<string, { dir: string; stamp: string }> }
 
 const NO_RESOLVED: Resolved = { order: [], accepted: new Map(), refused: new Map() }
@@ -596,7 +596,8 @@ const entryOf = (config: Config, id: string) => JSON.stringify(config.extensions
 
 /**
  * An extension as the tower read its folder: the folder as found, its stamp (`folderStamp`) then, its config entry
- * then, and whether it has run since: until it has, nothing of it is loaded and it is read again at each reconcile.
+ * then, and whether it has run since, which an accepted one has, its start handed its server module whether it
+ * started or failed: until it has, nothing of it is loaded and it is read again at each reconcile.
  */
 type Loaded = { found: Found; stamp: string; entry: string; ran: boolean }
 
@@ -692,9 +693,10 @@ export const runExtensions = async (core: TowerResources, started: TowerSystem) 
     memo = next.memo
     outcomes = nextOutcomes
     idOf = nextIdOf
-    const runs = new Set(accepted.filter((a) => (system as Record<string, unknown>)[resourceOf(a.provides)] !== undefined).map((a) => a.id))
-    loaded = new Map([...reads].map(([id, l]) => [id, runs.has(id) && !l.ran ? { ...l, ran: true } : l]))
-    holder.set({ resolved, outcomes, at, resources, system: system as Record<string, unknown>, read: new Map([...loaded].map(([id, l]) => [id, { dir: l.found.dir!, stamp: l.stamp }])) }, result.started.flatMap((rid) => (nextIdOf.has(rid) ? [nextIdOf.get(rid)!] : [])))
+    const handed = new Set(accepted.map((a) => a.id))
+    loaded = new Map([...reads].map(([id, l]) => [id, handed.has(id) && !l.ran ? { ...l, ran: true } : l]))
+    const lastRead = new Map([...loaded].filter(([, l]) => l.ran).map(([id, l]) => [id, { dir: l.found.dir!, stamp: l.stamp }]))
+    holder.set({ resolved, outcomes, at, resources, system: system as Record<string, unknown>, read: lastRead }, result.started.flatMap((rid) => (nextIdOf.has(rid) ? [nextIdOf.get(rid)!] : [])))
   }
 
   let queue = Promise.resolve()

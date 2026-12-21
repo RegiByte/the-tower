@@ -12,8 +12,9 @@ depends on it, importing its server module and every module it imports inside th
 aside); meanwhile its calls answer `unavailable` and its state is `restarting`. An edit to another extension, to any
 other config key or a reload of another extension leaves it running what it was read as, and so does a while refused,
 such as a dependency turned off and on: it comes back as it was read. A dependent restarted with what it depends on
-keeps the code it had. Only an extension that hasn't run since the tower read it, one refused from the start, is read
-again at each config edit, since nothing of it is loaded. So files that change in the folder, by your editor or a `git
+keeps the code it had, and one whose start failed keeps what it failed with. Only an extension that hasn't been
+started since the tower read it, one refused or off from the start, is read again at each config edit, since nothing
+of it is loaded, and it carries no `changedOnDisk`. So files that change in the folder, by your editor or a `git
 pull`, run only once someone reloads it: while they wait, `changedOnDisk` on its entry says so, as information, with
 the command that loads them. `tower extensions` checks the folder when asked, and the board, so the Extensions panel,
 within a few seconds. A file added, removed, renamed or rewritten counts as a change. Bundled extensions move with the

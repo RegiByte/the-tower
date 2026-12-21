@@ -2315,3 +2315,27 @@ test('server: a dangling link in one extension folder leaves GET /extensions ans
   rmSync(path.join(PULSE, 'dangling'))
   assert.equal(reply.status, 200, `GET /extensions: ${reply.status} ${reply.body.slice(0, 300)} | restart chime: ${cli.status} ${cli.body.slice(0, 200)}`)
 })
+
+test('server: an extension whose start failed loads nothing new on an unrelated config edit', async () => {
+  const pulse = async () => (JSON.parse((await get('/extensions')).body) as Reads['extensions']).extensions.find((e) => e.id === 'pulse')!
+  const words = path.join(PULSE, 'words.ts')
+  writeFileSync(words, "throw new Error('broken on purpose')\nexport const word = 'broken'\n")
+  await command('extension/restart', { id: 'pulse' })
+  assert.equal((await pulse()).state, 'failed')
+  writeFileSync(words, "export const word = 'unreviewed'\n")
+  const name = ['projects', 'bare', 'name']
+  await command('config/set', { key: name, value: 'Bare', was: 'bare' })
+  await new Promise((done) => setTimeout(done, 2_000))
+  const after = await pulse()
+  await command('config/set', { key: name, value: 'bare', was: 'Bare' })
+  await command('extension/restart', { id: 'pulse' })
+  assert.deepEqual({ state: after.state, changedOnDisk: after.changedOnDisk }, { state: 'failed', changedOnDisk: true })
+})
+
+test('server: a link to itself in one extension folder leaves the tower up', async () => {
+  symlinkSync('loop', path.join(PULSE, 'loop'))
+  await new Promise((done) => setTimeout(done, 3_500))
+  const reply = await get('/extensions').catch((err: Error) => ({ status: 0, body: err.message }))
+  rmSync(path.join(PULSE, 'loop'))
+  assert.equal(reply.status, 200, `${reply.status} ${reply.body.slice(0, 300)}; tower exit code ${tower.exitCode}`)
+})
