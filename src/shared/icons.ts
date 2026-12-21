@@ -1,4 +1,5 @@
 import type { Gist } from './status-words.ts'
+import { type Runtime, isRuntime } from './model.ts'
 
 /** An icon on a 16 unit grid, `class="icon"` (sized by design.css's `--icon-s`, `--icon-m`) and hidden from assistive tech. */
 const icon = (paint: string, body: string) => `<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" ${paint}>${body}</svg>`
@@ -73,6 +74,16 @@ export type IconName = keyof typeof ICON
 
 /** An extension's own glyph, by its path below its client folder: an SVG file, named relative, without "..". */
 export const SVG_PATH = /^(?!\/)(?!.*\.\.)[A-Za-z0-9._/-]+\.svg$/
+
+/** Each runtime's mark, by `RUNTIMES`' key. */
+const RUNTIME_ICON: Record<Runtime, string> = {
+  claude: stroke('<path d="M8.16 6.71 8.8 1.45M8.78 6.96l2.17-2.87M9.2 7.49l4.88-2.07M9.29 8.16l3.57.44M9.04 8.78l4.23 3.19M8.51 9.2l1.4 3.31M7.84 9.29l-.64 5.26M7.22 9.04l-2.17 2.87M6.8 8.51l-4.88 2.07M6.71 7.84 3.14 7.4M6.96 7.22 2.73 4.03M7.49 6.8 6.09 3.49"/>', 1.5),
+  codex: stroke('<rect x="5.6" y="1.8" width="4.8" height="12.4" rx="2.4"/><rect x="5.6" y="1.8" width="4.8" height="12.4" rx="2.4" transform="rotate(60 8 8)"/><rect x="5.6" y="1.8" width="4.8" height="12.4" rx="2.4" transform="rotate(120 8 8)"/>', 1.2),
+  opencode: stroke('<rect x="3" y="1.8" width="10" height="12.4" rx="1"/><rect x="5.6" y="7.4" width="4.8" height="4.4" fill="currentColor" stroke="none" opacity=".55"/>', 1.6),
+}
+
+/** A worker's face by the runtime it runs (`Card.runtime`): its runtime's mark, or a shell for a runtime the tower doesn't name. @since 2.141 */
+export const runtimeIcon = (runtime: string) => (isRuntime(runtime) ? RUNTIME_ICON[runtime] : ICON.shell)
 
 /** A remote's icon: GitHub's mark for github.com, an outward arrow for any other host. */
 export const originIcon = (url: string) => (new URL(url).hostname === 'github.com' ? ICON.github : ICON.remote)

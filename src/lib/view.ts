@@ -18,6 +18,7 @@ export {
   GIST_ICON,
   ICON,
   originIcon,
+  runtimeIcon,
   SHELF_ICON,
   withIcons,
 } from '../shared/icons.ts'
