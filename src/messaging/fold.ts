@@ -27,7 +27,7 @@ export type State = {
   homes: Map<string, number[]>
   /** Each worker's messages, in order. */
   authored: Map<string, number[]>
-  /** What each worker still has: by worker, each message's reasons. */
+  /** What each worker still has: by worker, each message's reasons. A reply's `ack`, an `ack` and a `react` clear the writer's own. */
   pending: Map<string, Map<number, string[]>>
   /** Each worker's follows: by target, the session that followed it last. */
   follows: Map<string, Map<string, string>>
@@ -131,6 +131,7 @@ export const step = (state: State, { fact, month, offset }: Line): State => {
       break
     case 'react':
       reactionsChanged(state, fact.m, fact.emoji, (ws) => ws.add(fact.w))
+      cleared(state, fact.w, [fact.m])
       break
     case 'unreact':
       reactionsChanged(state, fact.m, fact.emoji, (ws) => ws.delete(fact.w))

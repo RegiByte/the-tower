@@ -275,8 +275,8 @@ const MESSAGING_VERBS = {
     input: z.strictObject({ ids: z.array(messageNumber).min(1) }).describe("Clear messages from the caller's own pending. @since 2.105"),
     reply: messageWritten,
   },
-  'messaging/react': { input: z.strictObject({ m: messageNumber, emoji: z.string().min(1) }).describe('React to a message: a public symbol, apart from acks. @since 2.105'), reply: messageWritten },
-  'messaging/unreact': { input: z.strictObject({ m: messageNumber, emoji: z.string().min(1) }).describe("Take the caller's reaction back. @since 2.105"), reply: messageWritten },
+  'messaging/react': { input: z.strictObject({ m: messageNumber, emoji: z.string().min(1) }).describe("React to a message: a public symbol, which also clears it from the caller's own pending as an ack does, and from no one else's; taking it back clears nothing again. Since 2.122 a reaction clears, past ones included. @since 2.105"), reply: messageWritten },
+  'messaging/unreact': { input: z.strictObject({ m: messageNumber, emoji: z.string().min(1) }).describe("Take the caller's reaction back. A message the reaction cleared from the caller's pending stays cleared. @since 2.105"), reply: messageWritten },
   'messaging/follow': {
     input: z.strictObject({ on: followTarget }).describe("Follow a home or a thread: every message there reaches the caller's worker until it unfollows or its assignment ends. Following again records the newer session. @since 2.106"),
     reply: followWritten,
