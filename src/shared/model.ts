@@ -564,6 +564,11 @@ export type SystemPaths = {
   /** What is computed from the stored state and kept to skip computing it again: safe to delete at any time. */
   cache: string
   /**
+   * `<content>-<n>/`: the versions of extensions a registry put in place, each a folder written once and never edited,
+   * removed when nothing names it. Stored state, not a cache: it is what runs, and can't always be fetched again.
+   */
+  installations: string
+  /**
    * Logs of facts the tower observes that belong to no session, one writer each: `system/<stream>/YYYY-MM.jsonl`, the
    * system's (`probe.quota`), and `projects/<project>/<stream>/…`, a project's (`runs`, `approvals`).
    */

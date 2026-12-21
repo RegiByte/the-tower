@@ -545,6 +545,17 @@ export type StartCtx = {
   version: string
   /** The extension's folder. @since 1.81 */
   dir: string
+  /**
+   * `<root>/installations/`, shared by every extension: where installations live, the versions of extensions a registry
+   * put in place, each a folder written once, never edited, and removed when nothing names it. Stored state, not a
+   * cache. The tower doesn't make it. @since 2.135
+   */
+  installationsDir: string
+  /**
+   * `<root>/cache/x/<capability>/`, its own: what it computed or fetched to skip doing it again, which the user may delete
+   * at any time, so nothing in it is the only copy of anything. The tower doesn't make it. @since 2.135
+   */
+  cacheDir: string
   /** @since 1.81 */
   tower: { version: string }
   /** The system's settings, parsed by the manifest's `settings` schema; `undefined` without one. @since 1.81 */
@@ -757,6 +768,8 @@ export const CTX_SINCE: {
     provides: SINCE,
     version: SINCE,
     dir: SINCE,
+    installationsDir: '2.135',
+    cacheDir: '2.135',
     tower: { version: SINCE },
     settings: SINCE,
     settingsOf: SINCE,

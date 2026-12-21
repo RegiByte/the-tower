@@ -6,7 +6,7 @@
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-07",
-  "reviewed": "2026-12-20",
+  "reviewed": "2026-12-21",
   "refs": ["hub/src/checkpoints.ts#foldLog", "hub/src/checkpoints.ts#FOLD", "hub/src/checkpoints.ts#sourceHash", "hub/src/checkpoints.ts#writeCheckpoint", "hub/src/tail.ts#readHeader", "hub/src/tail.ts#readEvents", "hub/src/tail.ts#factEvents", "hub/src/system.ts#watchSystem", "hub/src/cli.ts", "hub/src/archive.ts#archiveLog", "hub/src/shared/paths.ts#systemPaths", "hub/test/checkpoints.test.ts"],
   "links": [
     { "to": "system-root", "verb": "writes", "carries": "cache/facts/<id>.v8: a checkpoint per log, moved to its last full line by each fold that read past it" }
@@ -17,8 +17,8 @@
 Folding every log from byte 0 grows with history, yet nearly all of those logs have exited and never change.
 
 **Why.** The facts of a closed file are a pure function of it and of the code that folds it; keep the result under
-both and the next read is a lookup. A checkpoint is a cache, never authoritative and safe to delete, so it is not a
-fourth kind of stored state ([[logs-are-facts]]).
+both and the next read is a lookup. A checkpoint is a cache, never authoritative and safe to delete, so it is not another
+kind of stored state ([[logs-are-facts]]).
 
 **How.** [`foldLog`](ref:hub/src/checkpoints.ts#foldLog) reads a log's header, takes the checkpoint at
 `cache/facts/<id>.v8` if it holds, folds the complete lines after its offset onto its facts, and moves the checkpoint

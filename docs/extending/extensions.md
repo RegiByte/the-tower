@@ -217,6 +217,15 @@ them, read-only. A `reduce`'s `step` gets the state frozen and returns a new one
 before that fact, and an item whose `parse` throws is held with `parsed` undefined until it changes, each said in the
 tower's log.
 
+**Folders.** Two folders of the system root are named on the ctx (since 2.135), and the tower makes
+neither: create one before writing to it. `ctx.cacheDir`, `<root>/cache/x/<cap>/`, is the extension's own cache: what
+it fetched or computed to skip doing it again. The user may delete it at any time, so nothing in it may be the only copy
+of anything. `ctx.installationsDir`, `<root>/installations/`, is shared by every extension: the installations, the
+fourth kind of stored state beside the config, the logs and the collections. Each is a version of an extension a
+registry put in place, a folder written once, never edited, and removed when nothing names it. It is not a cache: it
+is what runs, and its source may be gone. `tower extensions check` gives its throwaway start both folders inside a
+scratch root of its own.
+
 **Writable facts** put a value on a card with no server code. A fact that declares `writable` has a door,
 `POST /<cap>/facts/<name> { session?, value }`, which logs the value as the fact on the session through the host.
 `value` holds to the fact's schema, or is `null`; `writable` names who may write it: `user`, a caller with no

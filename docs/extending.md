@@ -137,7 +137,9 @@ A stream keeps its old folder for good: the quota stream's facts stay in `probe.
   the tower knows are the ids of `board.runtimes`, and a renderer draws one from its entry there, never by its id.
 - **Writing to the log files.** A log holds facts the host observed. A line written into one by anyone else is a fact
   that never happened, and every view computed from it inherits the lie. To say something on a session's log, declare
-  a [fact](extending/extensions.md#extensions): the host writes it. Keep other data of your own in a stream or a collection.
+  a [fact](extending/extensions.md#extensions): the host writes it. Keep other data of your own in a stream or a collection,
+  what you fetched or computed to skip doing it again in `ctx.cacheDir`, and versions of extensions you put in place
+  in `ctx.installationsDir` ([extensions](extending/extensions.md#extensions)).
 - **Editing the checkout's renderers in place.** `tower update` moves the checkout to the next release, so your edits
   conflict with it, and the renderers there move with the tower, unpinned. Copy one out instead.
 
