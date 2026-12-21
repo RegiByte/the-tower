@@ -29,7 +29,7 @@ behavior ([[renderer-is-disposable]]):
   `tidy.ts`, `duty.ts`, `limits.ts`, `health.ts`, `shelf-words.ts`, `worktree-words.ts`, `checkouts.ts`, …), gathered as one:
   words about cards (status words and glyphs, the status counts' and the host lamp's words, what a live
   region says as waits begin), the plain-text gist and its HTML form (`gistLineHtml`, API 2.118), which draws a muted
-  `Asked:` prefix for a prompt shown outside a working turn, the spawn form and its request (an empty model or effort said as what the board's
+  `Prompt:` prefix for a prompt shown outside a working turn, the spawn form and its request (an empty model or effort said as what the board's
   `runtimes.claude.defaults` observed, `opus 5.5 (default)`, or as the runtime's default, by its label, until one is
   seen), round-robin through waits, dismissals and the ring
   setting kept in `tower.store`, the sounds as scores, who a review's notes can be sent to, the hiring limits

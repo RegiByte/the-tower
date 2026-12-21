@@ -119,8 +119,8 @@ function holderOf(shares, cards, pick) {
 function didLine(worker) {
   const said = latestSaid(worker.latest)
   if (said) return caption(plain(said.answer))
-  const asked = [...worker.latest.conversations].sort((a, b) => b.startedAt - a.startedAt).find((c) => c.prompt)
-  return asked ? `Asked: ${caption(plain(/** @type {string} */ (asked.prompt)))}` : ''
+  const latestPrompt = [...worker.latest.conversations].sort((a, b) => b.startedAt - a.startedAt).find((c) => c.prompt)
+  return latestPrompt ? `Prompt: ${caption(plain(/** @type {string} */ (latestPrompt.prompt)))}` : ''
 }
 
 /** The hourly series as local days, each with its 24 hours' turns (`null` outside the week) and its totals. @param {Stats} stats */
