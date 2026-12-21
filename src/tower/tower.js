@@ -849,8 +849,9 @@
   /**
    * A shelf page framed by this page, given the board and the API over `postMessage` (src/shared/shelf-page.ts). The
    * frame loads `url` with a token new to this relay, and the page sends it with every message: a document the frame
-   * navigates to never has it. Nothing is sent until the page says hello; a frame that loads without saying hello
-   * holds another document, and the relay pauses until one does. `self` is the entry the page is; `ui` moves this
+   * navigates to never has it. Nothing is sent until the page says hello; a frame that loads without a word from the page
+   * since the last load holds another document, and the relay pauses until one says hello. WebKit fires `load` on a
+   * frame's same-document hash change too, which the page's own `at` precedes. `self` is the entry the page is; `ui` moves this
    * page's own view (`select`, `home`, `shelf`); `stored` hears each key the page sets in `tower.store`.
    * @type {Tower['relay']}
    */
@@ -858,7 +859,7 @@
     const token = randomHex(16)
     let open = true
     let paired = false
-    let helloSinceLoad = false
+    let heardSinceLoad = false
     /** @type {Map<number, () => void>} */
     const watches = new Map()
     const closeWatches = () => {
@@ -893,8 +894,8 @@
       prefs: ({ prefs }) => api.setPrefs(prefs),
     }
     const onLoad = () => {
-      if (!helloSinceLoad) (paired = false, closeWatches())
-      helloSinceLoad = false
+      if (!heardSinceLoad) (paired = false, closeWatches())
+      heardSinceLoad = false
     }
     /** @param {MessageEvent} e */
     const onMessage = async (e) => {
@@ -902,7 +903,8 @@
       /** @type {PageMsg | undefined} */
       const msg = e.data
       if (msg?.token !== token) return
-      if (msg.t === 'hello') return ((paired = true), (helloSinceLoad = true), closeWatches(), sendPrefs(), sendBoard())
+      heardSinceLoad = true
+      if (msg.t === 'hello') return ((paired = true), closeWatches(), sendPrefs(), sendBoard())
       if (!paired || msg.t === 'key' || msg.t === 'pick') return
       if (msg.t === 'tower') return towerVerbs[msg.verb]?.(msg)
       if (msg.t === 'remember') {
