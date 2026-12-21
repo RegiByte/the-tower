@@ -22,7 +22,8 @@ names a skill has to be true wherever it is read, so the name is the tower's to 
   reader, for the tower's own skills too: the frontmatter parsed as YAML, its `name` the folder's, a description
   required. What gives no skill is a warning on the extension and is left out; a launch never fails on it. The folder
   is read at load for those warnings and again at each launch, so an edited skill reaches the next session, and one
-  broken meanwhile is a `launch` warning. A cut's skills are read and linked before the cut, so a failure there leaves
+  broken meanwhile is a `launch` warning. A link in the folder that leads outside the extension's folder refuses the
+  extension at load and, met at a launch, gives none of its skills, a `launch` error ([[extensions]]). A cut's skills are read and linked before the cut, so a failure there leaves
   no worktree.
 - *The name.* [`skillId`](ref:hub/src/shared/skills.ts#skillId), `<capability>:<skill>`: nobody writes a namespace.
 - *The handover* is each runtime's composer's ([`skillLinks`](ref:hub/src/shared/launches.ts#skillLinks)). Claude takes

@@ -19,15 +19,15 @@ import { FACT_KINDS } from '../shared/rate-limits.ts'
 import type { Config, ExtensionConfig } from '../shared/model.ts'
 import type { Reads } from '../shared/shelf-page.ts'
 import { offOn, type ContributedItems, type ExtensionStores } from './stores.ts'
-import type { Escape } from '../inside.ts'
 
 /**
  * An extension folder the tower found: a bundled one, or one the config names. `text`: its `extension.json`, when there
  * is one; `contract`: its `contract.json`, when there is one; `claudePluginLack`: what the Claude plugin its manifest
  * names lacks, when it lacks anything; `skillLacks`: why its skills folder, or a folder in it, gives no skill;
- * `escapes`: each link by which a path its manifest names (`key`) leads outside the folder.
+ * `escapes`: each link by which its manifest, its contract or a path its manifest names (`key`) leads outside the
+ * folder, in words; a folder with any is read no further.
  */
-export type Found = { id: string; bundled: boolean; offUntilOn?: true; dir?: string; text?: string; contract?: string; client?: ClientRead; claudePluginLack?: 'folder' | 'plugin.json'; skillLacks?: string[]; items?: ContributedItems; escapes?: (Escape & { key: string })[] }
+export type Found = { id: string; bundled: boolean; offUntilOn?: true; dir?: string; text?: string; contract?: string; client?: ClientRead; claudePluginLack?: 'folder' | 'plugin.json'; skillLacks?: string[]; items?: ContributedItems; escapes?: { key: string; message: string }[] }
 
 /**
  * A client folder's modules as discovery read them: each by the path it is served at below `/x/<cap>/` (a `.ts` as
@@ -454,15 +454,15 @@ const heldBy = ({ id, state, offUntilOn, problems }: Refusal): HeldRenderer => {
   return { why: `${whose}: ${errors.map(problemLine).join('; ')}`, fix: PROBLEM_FIX[errors[0].code] }
 }
 
-/** A theme an accepted extension offers a renderer: `id` is `<provides>/<name>`, `file` its stylesheet inside the extension. */
-export type OfferedTheme = { id: string; title: string; file: string; extension: string }
+/** A theme an accepted extension offers a renderer: `id` is `<provides>/<name>`, `file` its stylesheet inside the extension, `dir` the extension's folder. */
+export type OfferedTheme = { id: string; title: string; file: string; extension: string; dir: string }
 
 /** The themes the accepted extensions offer, by renderer, in the extensions' order. None loads until the config names it. */
 export const offeredThemes = (accepted: Iterable<Pick<Accepted, 'id' | 'dir' | 'manifest' | 'provides'>>): Record<string, OfferedTheme[]> => {
   const offered: Record<string, OfferedTheme[]> = {}
   for (const { id, dir, manifest, provides } of accepted)
     for (const [renderer, themes] of Object.entries(manifest.themes ?? {}))
-      offered[renderer] = [...(offered[renderer] ?? []), ...Object.entries(themes).map(([name, { title, file }]) => ({ id: `${provides}/${name}`, title, file: path.join(dir, file), extension: id }))]
+      offered[renderer] = [...(offered[renderer] ?? []), ...Object.entries(themes).map(([name, { title, file }]) => ({ id: `${provides}/${name}`, title, file: path.join(dir, file), extension: id, dir }))]
   return offered
 }
 
@@ -472,11 +472,8 @@ const itemFolderProblems = (manifest: Manifest, found: Found): LoadProblem[] =>
     .filter(([collection]) => !found.items?.[collection])
     .map(([collection, folder]) => error('invalid', `items.${collection} names "${folder}", which is no folder inside the extension`, `items.${collection}`))
 
-/** Each link by which a path the manifest names leads outside the extension's folder: what the tower would serve or read from there. */
-const escapeProblems = (found: Found): LoadProblem[] =>
-  (found.escapes ?? []).map(({ key, link, target }) =>
-    error('invalid', `${path.relative(found.dir!, link)} links to ${target}, outside the extension's folder: the tower serves and reads no file from outside it. Copy the file into the folder, or point the link at one inside it`, key),
-  )
+/** Each link by which the manifest, the contract or a path the manifest names leads outside the extension's folder: what the tower would serve or read from there. */
+const escapeProblems = (found: Found): LoadProblem[] => (found.escapes ?? []).map(({ key, message }) => error('invalid', message, key))
 
 /**
  * Why an accepted extension's items can't join `collection`: it is no collection of its own, of the config's, or of a
@@ -932,6 +929,7 @@ export const readOne = (found: Found, entry: ExtensionConfig | undefined, tower:
   const at = `extensions.${found.id}`
   if (!found.bundled && typeof entry?.path !== 'string') return { found, problems: [error('invalid', `${at} names no bundled extension, so it takes path: the absolute folder holding its extension.json`)] }
   if (!found.bundled && !path.isAbsolute(entry!.path!)) return { found, problems: [error('invalid', `${at}.path takes an absolute folder, not ${JSON.stringify(entry!.path)}`)] }
+  if (found.escapes?.length) return { found, problems: escapeProblems(found) }
   if (found.text === undefined) return { found, problems: [error('invalid', `no extension.json in ${found.dir}`)] }
   let raw: unknown
   try {
@@ -976,7 +974,7 @@ export const readOne = (found: Found, entry: ExtensionConfig | undefined, tower:
   const stores = storeSchemas(manifest)
   const folds = compileFolds(manifest, capabilityOf(manifest))
   const fields = compileFields(manifest, capabilityOf(manifest))
-  const broken = [...escapeProblems(found), ...itemFolderProblems(manifest, found), ...rendererNameProblems(manifest, capabilityOf(manifest)), ...storeRuleProblems(manifest, capabilityOf(manifest)), ...stores.problems, ...folds.problems, ...checkProblems(manifest), ...cliProblems(manifest), ...fields.problems, ...viewProblems(manifest), ...idSpaceProblems(manifest), ...iconProblems(manifest, found.client)]
+  const broken = [...itemFolderProblems(manifest, found), ...rendererNameProblems(manifest, capabilityOf(manifest)), ...storeRuleProblems(manifest, capabilityOf(manifest)), ...stores.problems, ...folds.problems, ...checkProblems(manifest), ...cliProblems(manifest), ...fields.problems, ...viewProblems(manifest), ...idSpaceProblems(manifest), ...iconProblems(manifest, found.client)]
   if (broken.length) return { found, claims, manifest, problems: broken }
   const warnings = [
     ...ownContractProblems(found, manifest),

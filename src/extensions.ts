@@ -12,7 +12,7 @@ import { fileBelow, type Contributed } from './renderers.ts'
 import { API_VERSION } from './shared/api.ts'
 import { BUNDLED, OFF_UNTIL_ON, type ExtensionPreview } from './shared/extensions.ts'
 import type { Config, ExtensionConfig } from './shared/model.ts'
-import { escapesIn } from './inside.ts'
+import { escapeOf, escapesIn, escapeWords } from './inside.ts'
 import { skillsIn } from './skills.ts'
 
 /** Where the bundled extensions live: one folder each, named by its id. */
@@ -139,25 +139,38 @@ const declaredPaths = (text: string | undefined): [string, unknown][] => {
   ]
 }
 
-/** Each link by which a path the manifest names leaves `dir`, with the key naming that path. */
+/** Each link by which a path the manifest names leaves `dir`, in words, with the key naming that path. */
 const escapesOf = (dir: string, text: string | undefined): NonNullable<Found['escapes']> =>
   declaredPaths(text).flatMap(([key, rel]) => {
     if (typeof rel !== 'string') return []
     const full = path.resolve(dir, rel)
-    if (!full.startsWith(path.resolve(dir) + path.sep)) return []
-    return escapesIn(dir, full).map((escape) => ({ key, ...escape }))
+    if (full !== path.resolve(dir) && !full.startsWith(path.resolve(dir) + path.sep)) return []
+    return escapesIn(dir, full).map((escape) => ({ key, message: escapeWords(escape, dir) }))
   })
 
-/** A folder as found: its manifest, its contract, its client modules' exports, its skills and its Claude plugin, as they are now. */
+/** The manifest and contract files of `dir` that a link takes outside it, in words: neither is read then. */
+const ownEscapes = (dir: string): NonNullable<Found['escapes']> =>
+  [MANIFEST_FILE, CONTRACT_FILE].flatMap((name) => {
+    const escape = escapeOf(dir, path.join(dir, name))
+    return escape ? [{ key: name, message: escapeWords(escape, dir) }] : []
+  })
+
+/**
+ * A folder as found: its manifest, its contract, its client modules' exports, its skills and its Claude plugin, as they
+ * are now. A folder a link leads out of is found with only its escapes: nothing outside it is read.
+ */
 export const foundIn = (id: string, bundled: boolean, dir: string): Found => {
-  const contract = fileIn(dir, CONTRACT_FILE)
+  const own = ownEscapes(dir)
+  if (own.length) return { id, bundled, dir, escapes: own }
   const text = fileIn(dir, MANIFEST_FILE)
+  const escapes = escapesOf(dir, text)
+  if (escapes.length) return { id, bundled, dir, text, escapes }
+  const contract = fileIn(dir, CONTRACT_FILE)
   const client = clientDir(dir, text)
   const lack = claudePluginLack(dir, text)
   const lacks = skillLacks(dir, text)
   const items = itemsRead(dir, text)
-  const escapes = escapesOf(dir, text)
-  return { id, bundled, dir, text, ...(contract !== undefined && { contract }), ...(client && { client: clientRead(client) }), ...(lack && { claudePluginLack: lack }), ...(lacks.length && { skillLacks: lacks }), ...(items && { items }), ...(escapes.length && { escapes }) }
+  return { id, bundled, dir, text, ...(contract !== undefined && { contract }), ...(client && { client: clientRead(client) }), ...(lack && { claudePluginLack: lack }), ...(lacks.length && { skillLacks: lacks }), ...(items && { items }) }
 }
 
 /** The client folder of the bundled extension that provides `cap`, when one does and has a client folder. */

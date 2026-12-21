@@ -15,6 +15,7 @@ import { contributedRenderers, mismatchOf, NO_EXTENSIONS, PROBLEMS_SHOWN, regist
 import type { Folder, FoldProblem, OwnAt, SubjectDecl } from '../bridge/folds.ts'
 import { discover, folderStamp } from '../extensions.ts'
 import { skillsIn } from '../skills.ts'
+import { escapesIn, escapeWords } from '../inside.ts'
 import type { Skill } from '../shared/skills.ts'
 import { importFresh } from '../fresh-imports.ts'
 import { rendererRegions } from '../renderers.ts'
@@ -178,6 +179,12 @@ export const extensions = defineResource({
       calls = new Map(calls).set(id, withProblem(calls.get(id) ?? [], problem))
       changed()
     }
+    /** Whether `target` of `a`'s folder stays inside it by every link; each link that leads out is a problem of `a` at `key`. */
+    const contained = (a: Accepted, target: string, key: string): boolean => {
+      const escapes = escapesIn(a.dir, target)
+      for (const escape of escapes) record(a.id, { lane: 'launch', level: 'error', code: 'invalid', message: escapeWords(escape, a.dir), at: Date.now(), path: key })
+      return !escapes.length
+    }
     return {
       registry: () => shown,
       /** What `GET /extensions` reads beside the board: every extension as it stands, and the tower's resources as braided orders them. */
@@ -226,20 +233,25 @@ export const extensions = defineResource({
         running().flatMap(({ a, instance }) =>
           instance.launch && !a.off.includes(project) ? [{ id: a.id, cap: a.provides, fields: a.fields, launch: instance.launch }] : [],
         ),
-      /** The plugin folders the running extensions on a floor have a session of `runtime` load, in resolved order. */
+      /**
+       * The plugin folders the running extensions on a floor have a session of `runtime` load, in resolved order. One a
+       * link leads out of since its extension was read is a problem of the extension, and loads nothing.
+       */
       plugins: (project: string, runtime: Runtime): string[] =>
         running().flatMap(({ a }) => {
           const dir = a.manifest.runtimes?.[runtime]?.plugins
-          return dir !== undefined && !a.off.includes(project) ? [path.join(a.dir, dir)] : []
+          if (dir === undefined || a.off.includes(project)) return []
+          return contained(a, path.join(a.dir, dir), `runtimes.${runtime}.plugins`) ? [path.join(a.dir, dir)] : []
         }),
       /**
        * The skills the running extensions on a floor give its sessions, in resolved order, read from their folders as they
-       * are now. One broken since its extension was read is a problem of the extension.
+       * are now. One broken since its extension was read is a problem of the extension, and a folder a link leads out
+       * of gives none.
        */
       skills: (project: string): Skill[] =>
         running().flatMap(({ a }) => {
           const dir = a.manifest.skills
-          if (dir === undefined || a.off.includes(project)) return []
+          if (dir === undefined || a.off.includes(project) || !contained(a, path.join(a.dir, dir), 'skills')) return []
           const { skills, lacks } = skillsIn(path.join(a.dir, dir))
           for (const message of lacks) if (!a.problems.some((p) => p.message === message)) record(a.id, { lane: 'launch', level: 'warn', code: 'invalid', message, at: Date.now(), path: 'skills' })
           return skills.map((s) => ({ cap: a.provides, ...s }))
