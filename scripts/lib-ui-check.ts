@@ -38,7 +38,10 @@
  * it, `/` offering blocks narrowed by typing, written by Enter and indented as its line, closed by Escape, and not
  * offered with text after the caret, its table asking columns then rows, Escape stepping back; a table off the caret
  * drawn as a grid, a click on a cell putting the caret in its source; Enter continuing a list, and ending it on an
- * empty item; a block dragged to land under a paragraph set apart by a blank line; each checked as it happens by the scene's own steps
+ * empty item; a block dragged to land under a paragraph set apart by a blank line; `<tower-zoom>` opened fitted,
+ * zoomed in and out at the pointer by a plain wheel, turned by `r` and back by Shift+R, zoomed in by its slider's large step
+ * and its arrow, out by `-`, its bar's buttons pressed, and in Chrome its bar walked by Tab and the
+ * toolbar's arrows; each checked as it happens by the scene's own steps
  * (`playground.act`); a check failing fails the run.
  * Run it on every bump of the UI SDK, in both engines:
  *
@@ -51,7 +54,7 @@
  * which the page says. Every theme the page is offered is drawn on a tower, the sandbox's at `/r/playground/`.
  *
  * `--shots` saves a PNG of the open combobox, the trigger menu's narrowed list, the menu with its submenu, the menu a button opened, the split, the
- * dialog holding a frame, the menu open inside a dialog, the open popover, the toolbar with a tip above it and below it, the unfolded collapsible, the toasts, the choice, the listbox, the tabs, the markdown editor with its toolbar and its slash list, and a document outside the page, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
+ * dialog holding a frame, the menu open inside a dialog, the open popover, the toolbar with a tip above it and below it, the unfolded collapsible, the toasts, the choice, the listbox, the tabs, the markdown editor with its toolbar and its slash list, a document outside the page, and the zoom zoomed by its slider, as `<dir>/<engine>-<name>.png`. The menu scene places its rows exactly
  * (`rowPoint`), and `?bare` puts its frame at the window's top left, so a right-click lands on a row in either engine
  * without reading the page first.
  */
@@ -68,6 +71,7 @@ import { POINTS as CARD_POINTS } from '../renderers/playground/scenes/worker-car
 import { POINTS as FOLD_POINTS } from '../renderers/playground/scenes/collapsible.js'
 import { POINTS as CHOICE_POINTS } from '../renderers/playground/scenes/choice.js'
 import { POINTS as LISTBOX_POINTS } from '../renderers/playground/scenes/listbox.js'
+import { POINTS as ZOOM_POINTS } from '../renderers/playground/scenes/zoom.js'
 import { freePort, sleep, withPage } from './drive.ts'
 
 const ENGINES = ['chrome', 'webkit'] as const
@@ -1104,7 +1108,46 @@ const WORKER_CARD = (shots: (name: string) => Step[]): Step[] => {
   ]
 }
 
-const RUNS = { combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'worker-card': WORKER_CARD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF }
+const ZOOM = (shots: (name: string) => Step[]): Step[] => {
+  const z = (step: string, ...args: unknown[]) => act('zoom', step, ...args)
+  const [x, y] = ZOOM_POINTS.centre
+  return [
+    READY,
+    z('fitted'),
+    z('mark'),
+    { wheel: [x, y, -1] },
+    { wait: 300 },
+    z('changed', 'larger'),
+    { wheel: [x, y, 1] },
+    { wait: 300 },
+    z('changed', 'smaller'),
+    z('focusFrame'),
+    { key: 'r' },
+    { wait: 200 },
+    z('turnedFit'),
+    { key: 'Shift+R' },
+    { wait: 200 },
+    z('fitted'),
+    z('focusSlider'),
+    z('mark'),
+    { key: 'Shift+ArrowRight' },
+    { wait: 200 },
+    z('changed', 'larger'),
+    { key: 'ArrowRight' },
+    { wait: 200 },
+    z('changed', 'larger'),
+    ...shots('zoom'),
+    z('focusFrame'),
+    { key: '-' },
+    { wait: 200 },
+    z('changed', 'smaller'),
+    z('bar'),
+    { chrome: [z('focusFrame'), { key: 'Tab' }, z('focused', 'Zoom out'), { key: 'Tab' }, z('focused', 'Zoom'), { key: 'Tab' }, z('focused', 'Zoom in'), { key: 'Tab' }, z('focused', 'Fit'), { key: 'ArrowRight' }, z('focused', 'Actual size'), z('mark'), { key: 'Enter' }, { wait: 200 }, z('ownSize')] },
+    z('errors'),
+  ]
+}
+
+const RUNS = { combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'worker-card': WORKER_CARD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, zoom: ZOOM }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {

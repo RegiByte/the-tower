@@ -1129,10 +1129,11 @@
 }
 
 @layer tower.elements {
-  tower-zoom { display: flex; }
+  tower-zoom { display: flex; flex-direction: column; }
   tower-zoom-frame {
     flex: 1;
     min-width: 0;
+    min-height: 0;
     padding: var(--zoom-padding, 0);
     position: relative;
     overflow: clip;
@@ -1145,6 +1146,66 @@
   tower-zoom-frame:active { cursor: grabbing; }
   tower-zoom-frame [data-zoom-world] { position: absolute; left: 0; top: 0; width: max-content; transform-origin: 0 0; }
   tower-zoom-frame [data-zoom-world] > img { display: block; max-width: none; max-height: none; -webkit-user-drag: none; }
+
+  /* The controls under the frame, centred in one row that wraps where the frame is narrower than they are. */
+  tower-zoom [data-zoom-bar] {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-2xs) var(--sp-xs);
+    padding: var(--sp-xs);
+  }
+  tower-zoom [data-zoom-bar] ui-slider {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-s);
+    flex: 0 1 9rem;
+    min-width: 5rem;
+  }
+  tower-zoom [data-slot="slider-control"] {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    height: var(--control);
+    cursor: pointer;
+    touch-action: none;
+  }
+  tower-zoom [data-slot="slider-track"] {
+    position: relative;
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  tower-zoom [data-slot="slider-indicator"] {
+    position: absolute;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+  tower-zoom [data-slot="slider-thumb"] {
+    position: absolute;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    translate: -50% -50%;
+
+    &:has(:focus-visible) {
+      outline: 2px solid var(--ui-ring);
+      outline-offset: 2px;
+    }
+  }
+  tower-zoom [data-slot="slider-value"] {
+    min-width: 4.5ch;
+    color: var(--muted);
+    font-size: var(--fs-s);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
 }
 
 @layer tower.elements {

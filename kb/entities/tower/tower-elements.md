@@ -226,15 +226,22 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
 - **A frame that zooms its content.** `<tower-zoom>` moves its children into a frame of its own primitive, defined
   with the SDK's `definePrimitive` and rendered by `createParts` as an inner `<tower-zoom-frame>`, the root the SDK
   writes its marks on, so nothing is written on the outer tag. The pan and zoom are the SDK's `createViewport`: a drag
-  pans, a pinch, a trackpad's pinch and the wheel with Ctrl or ⌘ zoom at the point they hold, the wheel pans, and `+`,
-  `-` and `0` zoom from the keyboard. The element adds the fit: the content opens whole and centred inside the frame's
+  pans, a pinch and a trackpad's pinch zoom at the point they hold, and `+`, `-` and `0` zoom from the keyboard. The
+  element's own wheel zooms at the pointer for a plain scroll too, a mouse's or a trackpad's, so two fingers on a
+  trackpad zoom rather than pan; `r` and `R` turn the content a quarter right and left, a view state only (the
+  turned size is what the fit and the clamp measure). The element adds the fit: the content opens whole and centred inside the frame's
   `--zoom-padding`, enlarged at most `upscale` times (8); the zoom is bounded from the fit (no further out than it or
   the content's own size, no further in than eight times it, four at least), the content is clamped so it never
   leaves the frame (centred on an axis it fits, covering the frame on one it overflows, through the viewport's `set`),
   and while fitted it fits again as the frame or the content changes size. A double tap or double click, read from
   pointer events so a finger and a mouse are one gesture, zooms in at its point and back to fit. The frame takes
   `touch-action: none`, so the page never zooms under it ([playground scene](ref:hub/renderers/playground/scenes/zoom.js)).
-  `tower/image` draws its image in one.
+  Under the frame, a bar shows the zoom and offers each gesture as a control: zoom out and in as plain buttons around
+  the SDK's slider of the zoom, on a power-of-two scale with its level in percent beside it (its arrows step as the
+  buttons do, so its value is never snapped off the real zoom), then a `<tower-toolbar>` of fit, 100%, turn left, turn
+  right and reset. The bar calls the frame's primitive through the methods `createParts` exposes on
+  `<tower-zoom-frame>` and redraws on each change of its store. `tower/image` draws its image in one, and so does
+  Messages' attachment dialog.
 - **Suggestions at the caret.** `<tower-trigger-menu>` goes around a page's own `<textarea>` or `<input>` and moves it
   into the SDK's trigger menu as it is put in the page. Its `char` typed where a word starts opens a list at the caret,
   its `items` (each a label, a quieter hint and keywords) narrowed as the viewer types. A field with several triggers

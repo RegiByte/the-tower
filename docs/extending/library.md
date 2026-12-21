@@ -177,7 +177,7 @@ What to draw for what (the helpers are `/lib/elements.js`'s):
 - **Markdown written in place:** `<tower-markdown-editor data-owned="children">`, drawn once with its first text: read
   `detail.value` on `input` to save, and set `value` only to replace the text with another. Its toolbar's tips show
   through `watchTips`.
-- **Pan and zoom:** `<tower-zoom>` around one element sized by itself.
+- **Pan and zoom:** `<tower-zoom>` around one element sized by itself; it draws its own bar of controls (zoom, fit, 100%, rotate, reset) under it.
 
 ```js
 import '/lib-ui/split.js'
