@@ -2280,7 +2280,7 @@ tower.subscribe(async (next) => {
 })
 
 /** Opens a location (`/lib/layout.js`), as a link to its hash would: a worker of an archive read first. @param {import('/lib/view.js').Location} location */
-const goTo = (location) => opening(mainViewOf(location, has))
+const goTo = (location) => openFresh(mainViewOf(location, has))
 
 /**
  * Opens what a hash (without its `#`) names, a worker of an archive read first; the skyline when it names nothing. A
@@ -2298,7 +2298,7 @@ function route(wanted) {
 function openFresh(named) {
   const at = view()
   if (named.t === 'view' && at.t === 'view' && sameRoom(at, named) && String(named.location.args) !== String(at.location.args)) return reopen(named)
-  void opening(named)
+  return opening(named)
 }
 
 /**
