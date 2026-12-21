@@ -3,7 +3,7 @@ import '/lib-ui/zoom.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
 import '/lib-ui/split.js'
-import { type Board, cardSubject, subjectAt, workerCardOf, workerKeyOf } from '/lib/board.js'
+import { type Board, type Card, cardSubject, subjectAt, workerCardOf, workerKeyOf } from '/lib/board.js'
 import { badgeHtml, rankedBadges } from '/lib/layout.js'
 import { archivedWorker, lampOf, pastReadsOf, statusWord } from '/lib/cards.js'
 import { failureOf } from '/lib/machine.js'
@@ -155,6 +155,8 @@ tower-dialog.image-preview {
   & .meta .badge { align-self: center; }
   & .labels { display: inline-flex; flex-wrap: wrap; gap: var(--sp-2xs) var(--sp-xs); align-self: center; min-width: 0; }
   & .labels .word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  & .msg:has(.msg-acts) .meta:has(.labels) { padding-right: calc(var(--sp-xl) + 7em); }
+  & .detail .msg:has(.msg-acts) .meta:has(.labels) { padding-right: calc(var(--sp-xl) + 3.5em); }
   & button.badge { background: none; font-family: inherit; cursor: pointer; }
   & button.badge:hover { background: color-mix(in oklab, var(--c) 12%, transparent); }
   & .badge:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -204,7 +206,7 @@ tower-dialog.image-preview {
   & .item:hover { background: var(--hover); }
   & .item .cover { position: absolute; inset: 0; }
   & .item .cover:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  & .item :is(.av, .who, .acts, .mention) { position: relative; }
+  & .item :is(.av, .who, .acts, .mention, .labels) { position: relative; }
   & .item[aria-current] { background: var(--panel-2); }
   & .item .text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); }
   & .item .where { margin-top: var(--sp-xs); color: var(--faint); font-size: var(--fs-s); }
@@ -330,18 +332,26 @@ const badgesBesideHtml = (board: Board, w: string) => {
   return card ? rankedBadges(board, cardSubject(card)).filter((b) => !b.usual).map(badgeHtml).join('') : ''
 }
 
+/** A subject as the user knows it: a worker by its callsign, a kept item by its tag, anything else by its key. */
+const subjectName = (board: Board, key: string): string => {
+  const subject = subjectAt(board, key)
+  if (subject?.kind === 'card') return (subject.value as Card).callsign
+  if (subject?.kind.startsWith('item.')) return (subject.value as { tag: string }).tag
+  return key
+}
+
 /** Where a label's tip says it leads. */
-const labelLeads = (ref: NonNullable<Label['ref']>) => (ref.t === 'link' ? ref.href : ref.t === 'message' ? `m${ref.m}` : ref.id)
+const labelLeads = (board: Board, ref: NonNullable<Label['ref']>) => (ref.t === 'link' ? ref.href : ref.t === 'message' ? `m${ref.m}` : subjectName(board, ref.id))
 
 /**
  * A message's labels, drawn as the badges beside its author are: one that points somewhere opens it, a link in a new
  * tab, a message in its thread, a subject where the page opens it; its tip says who set it.
  */
-const labelsHtml = (m: MessageView) =>
+const labelsHtml = (board: Board, m: MessageView) =>
   m.labels?.length
     ? `<span class="labels">${m.labels
         .map((l) => {
-          const tip = `data-tip="${esc(`${l.word}, set by ${l.by.w === USER ? 'you' : l.by.name}${l.ref ? `: opens ${labelLeads(l.ref)}` : ''}`)}"`
+          const tip = `data-tip="${esc(`${l.word}, set by ${l.by.w === USER ? 'you' : l.by.name}${l.ref ? `: opens ${labelLeads(board, l.ref)}` : ''}`)}"`
           const face = `<span class="word">${esc(l.word)}</span>`
           if (!l.ref) return `<span class="badge quiet" ${tip}>${face}</span>`
           if (l.ref.t === 'link') return `<a class="badge quiet" href="${esc(l.ref.href)}" target="_blank" rel="noreferrer" ${tip}>${face}</a>`
@@ -484,7 +494,7 @@ const messageHtml = (board: Board, picker: string, who: string, m: MessageView, 
   return `<div class="msg${top ? '' : ' cont'}${cls}" data-row="${m.n}" tabindex="-1">
   ${lead}
   <div>
-    ${top ? `<div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span>${mark}${badgesBesideHtml(board, m.author.w)}${labelsHtml(m)}</div>` : m.labels?.length ? `<div class="meta">${labelsHtml(m)}</div>` : ''}
+    ${top ? `<div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span>${mark}${badgesBesideHtml(board, m.author.w)}${labelsHtml(board, m)}</div>` : m.labels?.length ? `<div class="meta">${labelsHtml(board, m)}</div>` : ''}
     <div class="text md">${textHtml(board, who, m, channelLink)}</div>
     ${reactsHtml(picker, m)}${under}
   </div>${acts}</div>`
@@ -571,7 +581,7 @@ const waitingHtml = (board: Board, who: string, read: Read, link: Link, channelL
           ({ m, reasons, where }) => `<div class="item" id="waiting-m${m.n}"${read.open?.root.n === m.root ? ' aria-current="true"' : ''}>
     <a class="cover" ${link(m.root)} aria-label="${esc(`Open the thread of m${m.n}`)}"></a>
     ${avatarHtml(board, who, m.author)}
-    <div><div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span>${badgesBesideHtml(board, m.author.w)}${labelsHtml(m)}</div>
+    <div><div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span>${badgesBesideHtml(board, m.author.w)}${labelsHtml(board, m)}</div>
     <div class="text md">${textHtml(board, who, m, channelLink)}</div>
     <div class="where">${esc(where)} · ${esc(reasonWords(reasons))}</div>
     <div class="acts"><a class="act" ${link(m.root)}>Reply</a><button class="act" data-clear="${m.n}">${CHECK}Clear</button></div></div></div>`,
@@ -846,6 +856,12 @@ export const mount: Mount = async (host, ctx) => {
   const locationOf = (to: Place) => ({ view: ID, subject: 'board', args: argsOf(to) })
   const to: To = (p) => `href="${esc(kit.href?.(locationOf(p)) ?? '#')}" data-go="${esc(JSON.stringify(argsOf(p)))}"`
   const link: Link = (root) => to({ home: place.home, open: root })
+  /** Goes to a place as a link to it would, since this view reads its place once and a renderer's `go` may follow it in place. */
+  const goTo = (p: Place) => {
+    const href = kit.href?.(locationOf(p))
+    if (href) return location.assign(href)
+    kit.go(locationOf(p))
+  }
   const call = (verb: string, body: unknown) => (tower.call as (v: string, b: unknown) => Promise<unknown>)(verb, body)
   const failed = (err: Error) => kit.toast(err.message)
 
@@ -1082,12 +1098,14 @@ export const mount: Mount = async (host, ctx) => {
     const d = at.dataset
     if (d.labelSubject) {
       const subject = subjectAt(board, d.labelSubject)
-      return subject ? kit.display(subject) : kit.toast(`${d.labelSubject} is not on the board now.`)
+      if (subject) return kit.display(subject)
+      if (d.labelSubject.startsWith('card:')) return void openWorker(d.labelSubject.slice('card:'.length))
+      return kit.toast(`${d.labelSubject} is not on the board now.`)
     }
     if (d.labelM)
       return void tower
         .get(`messaging/thread/${d.labelM}?after=0&limit=1` as 'messaging/thread/<m>')
-        .then(({ messages: [root] }) => kit.go(locationOf({ home: homeOf(root as MessageView), open: root.n })))
+        .then(({ messages: [root] }) => goTo({ home: homeOf(root as MessageView), open: root.n }))
         .catch(failed)
     if (d.copyId) return void copyWithStatus(d.copyId, at.nextElementSibling as HTMLElement)
     if (d.go) {
@@ -1134,18 +1152,13 @@ export const mount: Mount = async (host, ctx) => {
     kit.toast(failed ?? 'This worker’s conversation is no longer kept.')
   }
 
-  /**
-   * What a worker's card asks for: the worker itself, or the direct messages with it, reached as a link to them would
-   * be, since this view reads its place once and a renderer's `go` may follow it in place.
-   */
+  /** What a worker's card asks for: the worker itself, or the direct messages with it. */
   host.addEventListener('act', (e) => {
     const { act, worker, card } = (e as CustomEvent<WorkerActDetail>).detail
     if (act === 'open') return kit.display(cardSubject(card))
     const direct = { home: `@${worker}` }
     if (direct.home === place.home) return void host.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')?.focus()
-    const href = kit.href?.(locationOf(direct))
-    if (href) return location.assign(href)
-    kit.go(locationOf(direct))
+    goTo(direct)
   })
 
   const last = (await tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts')).last
