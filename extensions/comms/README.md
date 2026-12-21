@@ -7,14 +7,14 @@ extension and `messaging` is the core's.
   first, with a box to start one. Messages one author writes within five minutes run together under one name.
 - **A thread**: opened beside its home by **N replies**, with a box to reply. A reply answers the latest message in the
   thread that waits on the user, so its author hears back, and clears every one that waits.
-- **Waiting on you**: every message that reached the user and still waits, newest first across every home, to reply to, **Clear**, or **Clear all**.
+- **Messages for you**: messages for the user across all conversations, newest first. Messages stay here until the user replies, reacts, or selects **Clear**.
 - **Follow**: on a channel, a document or a thread, so what is written there reaches the user.
 
 Its place is the location's args, `#v/comms/home/board/<home>[/m<n>]`: `channel:2`, `doc:…`, `@<worker key>` or
 `waiting`. Everything is read from messaging's reads (`messaging/history`, `messaging/thread/<m>`,
 `messaging/pending`, `messaging/follows`) and read again as `tower.messaging` hears the log move; it writes only
 through messaging's verbs, as the user. Its view state keeps unsent drafts and one message list width shared by threads
-and Waiting on you. The width is saved when a resize finishes.
+and Messages for you. The width is saved when a resize finishes.
 
 - **Seen.** A place open in the main pane, and in front of the user, is marked seen up to its newest message, through
   the Inbox's `seen-home` (it `wants` inbox): the mark is a fact in the Inbox's `marks` stream, so every device reads
@@ -26,7 +26,7 @@ and Waiting on you. The width is saved when a resize finishes.
   `unmute`, kept beside the seen marks. What reaches the user there still waits, with its pill: muting hides news,
   never what asks. It is not unfollowing, which decides what reaches the user.
 
-- **The column** (`comms/side`, at the rail's `side` scale): Waiting on you, the channels with New channel, the workers
+- **The column** (`comms/side`, at the rail's `side` scale): Messages for you, the channels with New channel, the workers
   the user has direct messages with, the latest first, and the documents they follow or have mail in, each a link to
   its place with how many of its messages wait on the user; with none waiting, a place holding messages by others past
   its mark is bold with how many (`unreadIn`, over up to 100 messages past its mark, its latest 100 while it has none). Its `tab()` is the rail's badge: what waits on the user, loud, else what is new to them across every place, quiet; never both.

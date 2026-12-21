@@ -119,7 +119,7 @@ const newWords = (n: number): string => (n === 0 ? '' : n >= RECENT ? `${RECENT 
  * messages never drown out what waits.
  */
 const tabOf = (read: Read, seen: Seen | undefined): TabWords | undefined => {
-  if (read.waiting) return { text: String(read.waiting), tone: 'unseen', tip: `${read.waiting} waiting on you` }
+  if (read.waiting) return { text: String(read.waiting), tone: 'unseen', tip: `Messages for you: ${read.waiting}. Messages stay here until you reply, react, or select Clear.` }
   const fresh = [...read.channels, ...read.direct, ...read.documents].reduce((n, e) => n + newIn(e, seen), 0)
   return fresh ? { text: newWords(fresh), tip: `${newWords(fresh)} new` } : undefined
 }
@@ -166,7 +166,7 @@ export const mount: Mount = (host, ctx) => {
       : `<button class="home" data-naming><span class="pre">${ICON.plus}</span><span class="name sub">New channel</span></button>`
     morph(
       list,
-      `<div class="group">${row(open, { home: WAITING, name: 'Waiting on you', waits: read.waiting }, INBOX)}</div>
+      `<div class="group">${row(open, { home: WAITING, name: 'Messages for you', waits: read.waiting }, INBOX)}</div>
       <div class="group"><h2>Channels</h2>${read.channels.map((e) => row(open, e, '#')).join('')}${newChannel}${said ? `<p class="said">${esc(said)}</p>` : ''}</div>
       ${read.direct.length ? `<div class="group"><h2>Direct messages</h2>${read.direct.map((e) => row(open, direct(e), lamp(e.party!), offDuty(e.party!))).join('')}</div>` : ''}
       ${read.documents.length ? `<div class="group"><h2>Documents</h2>${read.documents.map((e) => row(open, e, '¶')).join('')}</div>` : ''}`,

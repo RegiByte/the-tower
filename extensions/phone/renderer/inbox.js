@@ -105,7 +105,7 @@ const needHtml = (item, board, deps) => {
   }
   if (item.t === 'stranded') {
     const how = c.actions.some((a) => a.verb === 'carry-on') ? 'carry-on' : 'resume'
-    return `${open}${head(c.cutOff ? 'stopped mid-turn' : 'stopped while on duty')}<div class="acts">${btn(`data-revive="${esc(c.id)}" data-verb="${how}"`, how === 'carry-on' ? 'Carry on' : 'Resume', 'wide')}</div></article>`
+    return `${open}${head(c.cutOff ? 'Stopped before finishing its reply' : 'Stopped before going home')}<div class="acts">${btn(`data-revive="${esc(c.id)}" data-verb="${how}"`, how === 'carry-on' ? 'Carry on' : 'Resume', 'wide')}</div></article>`
   }
   const w = board.waiting.find((w) => w.key === item.key)
   return `${open}${head(whyOf(c, w))}${askBody(c, w, deps)}</article>`

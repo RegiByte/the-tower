@@ -19,7 +19,7 @@
       "export": "mount",
       "on": ["board"],
       "scales": ["pane"],
-      "words": { "label": "Messages", "hint": "Channels, documents and direct messages with workers, and what waits on you" }
+      "words": { "label": "Messages", "hint": "Messages for you, channels, documents and direct messages with workers" }
     },
     "side": {
       "module": "side.js",
@@ -27,7 +27,7 @@
       "on": ["board"],
       "scales": ["side"],
       "optsInto": ["board.rail"],
-      "words": { "label": "Messages", "hint": "What waits on you, channels, direct messages with workers and documents", "icon": "thread" }
+      "words": { "label": "Messages", "hint": "Messages for you, channels, direct messages with workers and documents", "icon": "thread" }
     }
   }
 }

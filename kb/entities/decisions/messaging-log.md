@@ -226,7 +226,7 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   `upload`'s temp folder, because a message outlives what the OS clears there. A send the tower refuses keeps what
   it already kept, so sending again writes no second copy. An attachments field on the post was rejected: a second
   shape of message every reader would have to learn, for what a path already says.
-- Messages draws the head of the place being read (a channel, a document, the direct messages, Waiting on you) as one
+- Messages draws the head of the place being read (a channel, a document, the direct messages, Messages for you) as one
   row across the top, over the list and the open thread, so resizing the split between them never moves it; the
   thread keeps its own small head in its pane. In each conversation list, the date sticks at the top of its day
   group until the next group reaches it. The channel head's edit button opens a dialog prefilled with the
