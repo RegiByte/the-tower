@@ -690,7 +690,7 @@ export const mount: Mount = async (host, ctx) => {
     toolbarButtonHtml(`<button type="button" data-owned="attributes" data-emoji-pick="${emoji}" aria-label="${name}" aria-pressed="false" data-tip="${name}">${emoji}</button>`),
   ).join('')
   /** The message the picker is open for. */
-  let picking: MessageView | undefined
+  let picking: { message: MessageView; trigger: HTMLElement } | undefined
   const $ = (sel: string) => host.querySelector<HTMLElement>(sel)
   const list = $('[data-list]')!
   const tlist = $('[data-tlist]')
@@ -725,6 +725,8 @@ export const mount: Mount = async (host, ctx) => {
       return
     }
     const { read } = shown
+    const focused = host.querySelector('.reacts :focus')?.closest<HTMLElement>('.msg')
+    const focusedMessage = focused && messageOf(read, Number(focused.dataset.row))
     morph($('[data-head]')!, feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read))
     morph(list, feed ? waitingHtml(board, who, read, link) : listHtml(board, picker, who, read, now, link))
     const box = host.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')
@@ -737,6 +739,7 @@ export const mount: Mount = async (host, ctx) => {
       if (say && !say.classList.contains('refused')) say.textContent = ack.length ? `Replying clears ${ack.map((n) => `m${n}`).join(', ')} from what waits on you` : ''
     }
     for (const pane of [list, tlist]) pane?.querySelectorAll<HTMLElement>(imagePairs).forEach(sizeImagePair)
+    if (focusedMessage && !focusedMessage.reactions?.length) focused?.focus({ preventScroll: true })
     if (!feed && stick[0]) list.scrollTop = list.scrollHeight
     if (tlist && stick[1]) tlist.scrollTop = tlist.scrollHeight
     if (!placed && place.open !== undefined && !feed) list.querySelector(`[data-row="${place.open}"]`)?.scrollIntoView({ block: 'center' })
@@ -954,6 +957,15 @@ export const mount: Mount = async (host, ctx) => {
   }
 
   host.addEventListener('click', (e) => {
+    const trigger = (e.target as Element).closest<HTMLElement>('[data-pick]')
+    if (!trigger || shown.t !== 'read') return
+    pop.setAttribute('align', trigger.closest('.reacts') ? 'start' : 'end')
+    const message = messageOf(shown.read, Number(trigger.dataset.pick))
+    picking = message && { message, trigger }
+    for (const b of picks.querySelectorAll<HTMLElement>('[data-emoji-pick]')) b.ariaPressed = String(!!message && mineOf(message, b.dataset.emojiPick!))
+  }, true)
+
+  host.addEventListener('click', (e) => {
     const image = (e.target as Element).closest<HTMLButtonElement>('[data-image]')
     if (image) {
       const thumbnail = image.querySelector('img')!
@@ -971,7 +983,7 @@ export const mount: Mount = async (host, ctx) => {
       preview.open = true
       return
     }
-    const at = (e.target as Element).closest<HTMLElement>('[data-go],[data-clear],[data-react],[data-pick],[data-emoji-pick],[data-follow],[data-mute],[data-worker],[data-copy-id]')
+    const at = (e.target as Element).closest<HTMLElement>('[data-go],[data-clear],[data-react],[data-emoji-pick],[data-follow],[data-mute],[data-worker],[data-copy-id]')
     if (!at) return
     const d = at.dataset
     if (d.copyId) return void copyWithStatus(d.copyId, at.nextElementSibling as HTMLElement)
@@ -989,16 +1001,14 @@ export const mount: Mount = async (host, ctx) => {
       const mine = at.classList.contains('mine')
       return void call(mine ? 'messaging/unreact' : 'messaging/react', { m, emoji: d.emoji }).catch(failed)
     }
-    if (d.pick && shown.t === 'read') {
-      picking = messageOf(shown.read, Number(d.pick))
-      for (const b of picks.querySelectorAll<HTMLElement>('[data-emoji-pick]')) b.ariaPressed = String(!!picking && mineOf(picking, b.dataset.emojiPick!))
-      return
-    }
     if (d.emojiPick && picking) {
-      const { n } = picking
-      const mine = mineOf(picking, d.emojiPick)
+      const { message, trigger } = picking
+      const mine = mineOf(message, d.emojiPick)
       pop.open = false
-      return void call(mine ? 'messaging/unreact' : 'messaging/react', { m: n, emoji: d.emojiPick }).catch(failed)
+      const last = mine && message.reactions?.length === 1 && message.reactions[0]?.by.length === 1
+      const focus = last && trigger.closest('.reacts') ? trigger.closest<HTMLElement>('.msg') : trigger
+      focus?.focus({ preventScroll: true })
+      return void call(mine ? 'messaging/unreact' : 'messaging/react', { m: message.n, emoji: d.emojiPick }).catch(failed)
     }
     if (d.mute) return void call(...(d.muted === 'true' ? inbox.unmuteCall(d.mute) : inbox.muteCall(d.mute))).catch(failed)
     if (d.follow) return void call(d.following === 'true' ? 'messaging/unfollow' : 'messaging/follow', { on: d.follow }).catch(failed)
