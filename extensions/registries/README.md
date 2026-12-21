@@ -148,7 +148,7 @@ says each.
   3. the act's shape: `install` needs the id free (`exists`), the others the folder the caller saw (`stale:`);
   4. preflight on a fresh review copy: its client and renderer folders present, its lockfile (`unsupported:` for a
      locked package, dev-flagged or not, that is no tarball of the npm registry with an integrity hash, a dependency
-     spec that is no semver range, dist-tag or `npm:` alias, an `.npmrc`), and
+     spec that is no semver range, dist-tag or `npm:` alias, an `.npmrc` in any case), and
      the core's `extensions/preview` (`preflight:` when the tower would not start it, or it would stop another);
   5. the `install.gate` hook, which nobody answers by default: every answer must be `{ok: true}`, and a failed answer
      refuses;

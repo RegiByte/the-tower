@@ -295,7 +295,8 @@ export const lockProblem = (pkg: Record<string, unknown> | undefined, lock: Reco
         return `unsupported: package.json's ${field} names ${JSON.stringify(name)} as ${JSON.stringify(spec)}: only packages from the npm registry are installed`
     }
   }
-  if (files.includes('.npmrc')) return 'unsupported: the entry holds an .npmrc, which npm would read as its config: dependencies come from the npm registry alone'
+  const npmrc = files.find((f) => f.toLowerCase() === '.npmrc')
+  if (npmrc) return `unsupported: the entry holds ${JSON.stringify(npmrc)}, which npm would read as its .npmrc on a case-insensitive disk: dependencies come from the npm registry alone`
   if (!lock) return 'unsupported: package.json declares dependencies and the entry has no package-lock.json: npm ci installs only what a lockfile pins'
   const packages = lock.packages
   if (typeof packages !== 'object' || packages === null) return 'unsupported: package-lock.json has no "packages" (lockfileVersion 2 or newer): run npm install with npm 7 or newer'
