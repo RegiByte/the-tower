@@ -165,8 +165,9 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
 - **Seen everywhere.** The [`registry`](ref:hub/src/bridge/extensions.ts#registry), derived from what was resolved
   and how each start went, is the one reference the mechanism adds, held by `core:extensions`
   ([`extensions`](ref:hub/src/tower/extensions.ts#extensions)) and recomputed after each reconcile. It is
-  `board.extensions` ([`ExtensionView`](ref:hub/src/shared/extensions.ts#ExtensionView), bundled first, then by id),
-  `GET /extensions` with braided's topology, `tower extensions`, and `tower doctor`'s lines, each with a fix
+  `board.extensions` ([`ExtensionView`](ref:hub/src/shared/extensions.ts#ExtensionView), bundled first, then by id,
+  each with the `path` of the folder it is read from, so a fold can tie an extension to where it was put without
+  reading the config), `GET /extensions` with braided's topology, `tower extensions`, and `tower doctor`'s lines, each with a fix
   ([`extensionVerdicts`](ref:hub/src/doctor.ts#extensionVerdicts)). Renderers draw it with the library's Extensions
   panel ([`extensionsPanelHtml`](ref:hub/src/shared/extensions-panel.ts#extensionsPanelHtml), `/lib/extensions-panel.js`):
   every extension broken first, its state, version, where it is off, its brief, what it declares and each problem
