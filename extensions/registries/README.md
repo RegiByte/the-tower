@@ -152,8 +152,10 @@ says each.
      refuses;
   6. the folder written blob by blob into `installations/<tree>-<n>/`, read-only; with dependencies, `npm ci
      --ignore-scripts --omit=dev` runs as a job with no user or global npm config, and the rest waits for it;
-  7. the path written with `config/add`, or `config/set` while it still names the folder read (`stale:`);
-  8. an `i` fact in the stream `installs`.
+  7. the verdict and the caller checked again, once the gate, the folder and any `npm ci` are done: a block given
+     while the act ran, or a verdict that no longer covers the content, stops it with nothing put in place;
+  8. the path written with `config/add`, or `config/set` while it still names the folder read (`stale:`);
+  9. an `i` fact in the stream `installs`.
 
   Acts on one id run one at a time (`busy:`). A new folder per act means a new path, which the tower reads. The stream
   `installs` holds `p` (an act waiting on its job), `i`, `x` (an act that ended without writing its path), `u` (an

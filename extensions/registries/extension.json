@@ -475,7 +475,7 @@
       "description": "What registries put in place: each act that wrote an extension's path, each waiting on npm ci or ended without writing it, each uninstall, and what verify found of each installed folder.",
       "facts": {
         "p": {
-          "description": "An act whose folder waits on `npm ci`, run as a job. `was`: the path it replaces, null for a new id.",
+          "description": "An act whose folder waits on `npm ci`, run as a job. `was`: the path it replaces, null for a new id; `base`: the content an update is judged from; `by`: the worker session that asked. The verdict and the caller are checked again before the path is written.",
           "schema": {
             "type": "object",
             "additionalProperties": false,
@@ -543,6 +543,15 @@
                   "string",
                   "null"
                 ]
+              },
+              "base": {
+                "type": "string",
+                "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+                "pattern": "^git-tree:[0-9a-f]{40}$"
+              },
+              "by": {
+                "type": "string",
+                "description": "A session, by its id."
               }
             }
           }
