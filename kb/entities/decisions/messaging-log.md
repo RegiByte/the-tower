@@ -219,9 +219,15 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   `upload`'s temp folder, because a message outlives what the OS clears there. A send the tower refuses keeps what
   it already kept, so sending again writes no second copy. An attachments field on the post was rejected: a second
   shape of message every reader would have to learn, for what a path already says.
-- The channel header in Messages opens a dialog prefilled with the current name and about. Saving calls
-  `messaging/describe` with the channel number; a refusal stays in the dialog alongside the typed fields
-  ([`mount`](ref:hub/extensions/comms/client/home.ts#mount)).
+- Messages draws the head of the place being read (a channel, a document, the direct messages, Waiting on you) as one
+  row across the top, over the list and the open thread, so resizing the split between them never moves it; the
+  thread keeps its own small head in its pane. The channel head's edit button opens a dialog prefilled with the
+  current name and about. Saving calls `messaging/describe` with the channel number; a refusal stays in the dialog
+  alongside the typed fields ([`mount`](ref:hub/extensions/comms/client/home.ts#mount)). Follow and Following say
+  what following does in their tip: new posts come to the user; a channel's still count as unread without it while
+  the Inbox keeps marks, and a document stays among Documents while followed. After each worker's name and time come
+  the badges extensions give it, drawn as the page draws them, less those marked `usual` (the default role), so a
+  coordinator or a reviewer stands out among plain workers without opening a card, whose hover card says them all.
 - *`tower m`.* Its words are data ([`MESSAGING_WORDS`](ref:hub/src/messaging/words.ts#MESSAGING_WORDS)) parsed by the
   CLI's word machinery ([[cli-words]]), each one call ([`requestOf`](ref:hub/src/messaging/words.ts#requestOf)), its
   reply printed with times in the machine's zone and how long ago. `reply` acks the message it answers when it is
