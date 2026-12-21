@@ -549,6 +549,7 @@
       "bundled.pins",
       "bundled.policies",
       "bundled.quota",
+      "bundled.registries",
       "bundled.reviews",
       "bundled.themes",
       "bundled.tower3d",

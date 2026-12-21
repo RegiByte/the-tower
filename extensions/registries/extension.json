@@ -1,0 +1,748 @@
+{
+  "id": "registries",
+  "version": "1.0",
+  "title": "Registries",
+  "description": "Git repos you trust as sources of extensions: what each offers, by version tag, and a review copy of an entry checked against its content id.",
+  "requires": {
+    "tower": "2.140"
+  },
+  "server": "server.ts",
+  "settings": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+      "sources": {
+        "title": "Sources",
+        "description": "The registries you trust, each a git repo whose extension.json at its root or one folder deep is an entry. `tower x registries add` adds one.",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "t",
+            "url",
+            "follow"
+          ],
+          "properties": {
+            "t": {
+              "const": "git"
+            },
+            "url": {
+              "type": "string",
+              "description": "The source as a git URL: https://, ssh://, user@host:path or file:///<absolute path>. Never one starting with \"-\", a \"<transport>::\" one or one carrying credentials.",
+              "minLength": 1
+            },
+            "follow": {
+              "description": "`\"tags\"`: the version tags are what is offered; `{branch}`: every commit of that branch, unreleased.",
+              "oneOf": [
+                {
+                  "const": "tags"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "branch"
+                  ],
+                  "properties": {
+                    "branch": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "^[^-\\s][^\\s]*$"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "check": {
+        "title": "Check each source every",
+        "description": "How long after a source was last checked it is checked again, such as \"24h\" (\"m\" or \"h\"), or null for only when asked.",
+        "type": [
+          "string",
+          "null"
+        ],
+        "pattern": "^[1-9]\\d*(m|h)$",
+        "default": "24h"
+      },
+      "credentialHelper": {
+        "title": "Git credential helper",
+        "description": "The git credential helper for private https sources, by name (\"osxkeychain\") or as the absolute path of a script, with no arguments: every other helper is off. The config holds no credential: the helper keeps it.",
+        "type": "string",
+        "pattern": "^([A-Za-z0-9_-]+|/[A-Za-z0-9_./-]+)$"
+      }
+    }
+  },
+  "streams": {
+    "seen": {
+      "scope": "system",
+      "description": "What registries saw of each source, by its URL as matched (host lowercased, a trailing / and .git dropped): where its followed refs pointed, what each commit holds, whether it answers, each check and each fetch.",
+      "facts": {
+        "t": {
+          "description": "A followed ref pointed at another commit than its last `t` said, or is gone (`commit: null`). `moved`: a tag that pointed elsewhere.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "url",
+              "ref",
+              "commit"
+            ],
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "ref": {
+                "type": "string"
+              },
+              "commit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "moved": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "from"
+                ],
+                "properties": {
+                  "from": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "e": {
+          "description": "What a commit holds (`commit` is the object a ref was listed at): an entry per extension.json at its root or one folder deep, each with its folder's content id.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "url",
+              "commit",
+              "entries"
+            ],
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "commit": {
+                "type": "string",
+                "description": "A commit, by its full id.",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "entries": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "dir",
+                    "content"
+                  ],
+                  "properties": {
+                    "dir": {
+                      "type": "string",
+                      "description": "Its folder, one deep, or '' for the root."
+                    },
+                    "content": {
+                      "type": "string",
+                      "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+                      "pattern": "^git-tree:[0-9a-f]{40}$"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "invalid": {
+                      "type": "string",
+                      "description": "Why its manifest is none."
+                    }
+                  }
+                }
+              },
+              "problem": {
+                "type": "string",
+                "description": "Why it has no entries: the tag names no commit, or its tree could not be read."
+              }
+            }
+          }
+        },
+        "h": {
+          "description": "Whether the source answers, at each change: `ok`, or the code and one line of what git said.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "url",
+              "ok"
+            ],
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "code": {
+                "enum": [
+                  "unreachable",
+                  "auth",
+                  "not-found",
+                  "moved",
+                  "timeout"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "c": {
+          "description": "A check of the source ran: when the next is due.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "f": {
+          "description": "A fetch of the source started as a job, and the commit each followed ref was listed at.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "url",
+              "job",
+              "want"
+            ],
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "job": {
+                "type": "string"
+              },
+              "want": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "description": "A commit, by its full id.",
+                  "pattern": "^[0-9a-f]{40}$"
+                }
+              }
+            }
+          }
+        },
+        "g": {
+          "description": "A fetch was read: whether what it fetched was what was listed.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "url",
+              "job",
+              "ok"
+            ],
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "job": {
+                "type": "string"
+              },
+              "ok": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "folds": {
+    "board": {
+      "x": {
+        "type": "object",
+        "required": [
+          "sources",
+          "invalid",
+          "notices"
+        ],
+        "properties": {
+          "sources": {
+            "type": "array",
+            "description": "Each source in the settings: its key, what it follows, its last change (`tip`), whether it answers, when it was checked and a fetch in flight.",
+            "items": {
+              "type": "object",
+              "required": [
+                "t",
+                "url",
+                "key",
+                "name",
+                "follow"
+              ]
+            }
+          },
+          "invalid": {
+            "type": "array",
+            "description": "Each source in the settings git may not be handed, never checked: its URL without userinfo and why.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "url",
+                "problem"
+              ],
+              "properties": {
+                "url": {
+                  "type": "string"
+                },
+                "problem": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "notices": {
+            "type": "array",
+            "description": "What the user may want to know, never an ask: `rewritten` (a tag moved and an entry changed with it), `moved` (a tag moved, nothing changed), `outdated`, `source-removed`. Dismissing one is the viewer's.",
+            "items": {
+              "type": "object",
+              "required": [
+                "t",
+                "key"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "triggers": {
+    "board": {}
+  },
+  "slots": {
+    "tick": {
+      "when": {
+        "every": "1h"
+      }
+    }
+  },
+  "verbs": {
+    "add": {
+      "scope": "system",
+      "description": "Add a source: its URL checked, then listed (`git ls-remote`), then written to the settings' `sources`. It follows the version tags; a repo with none is refused unless `branch` names a branch to follow, each commit unreleased. Nothing is fetched: the next tick or `check` does.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The source as a git URL: https://, ssh://, user@host:path or file:///<absolute path>. Never one starting with \"-\", a \"<transport>::\" one or one carrying credentials.",
+            "minLength": 1
+          },
+          "branch": {
+            "type": "string",
+            "description": "A branch to follow in place of version tags.",
+            "minLength": 1,
+            "pattern": "^[^-\\s][^\\s]*$"
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "url",
+          "key",
+          "follow"
+        ],
+        "properties": {
+          "t": {
+            "const": "added"
+          },
+          "url": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "follow": {
+            "description": "`\"tags\"`: the version tags are what is offered; `{branch}`: every commit of that branch, unreleased.",
+            "oneOf": [
+              {
+                "const": "tags"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "branch"
+                ],
+                "properties": {
+                  "branch": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^-\\s][^\\s]*$"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "words": {
+        "label": "Add a registry",
+        "hint": "a git repo of extensions you trust"
+      },
+      "cli": {
+        "positional": [
+          "url"
+        ]
+      }
+    },
+    "remove": {
+      "scope": "system",
+      "description": "Remove a source from the settings. What it saw stays in the stream; extensions installed from it keep running.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The source as a git URL: https://, ssh://, user@host:path or file:///<absolute path>. Never one starting with \"-\", a \"<transport>::\" one or one carrying credentials.",
+            "minLength": 1
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "url"
+        ],
+        "properties": {
+          "t": {
+            "const": "removed"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "words": {
+        "label": "Remove a registry",
+        "hint": "extensions installed from it stay",
+        "destructive": true
+      },
+      "cli": {
+        "positional": [
+          "url"
+        ]
+      }
+    },
+    "check": {
+      "scope": "system",
+      "description": "Check one source: list its followed refs, record each change, and fetch the commits not read yet as a job; the extension reads the fetch when it ends. Refused (`refused`, busy) while a check or fetch of it runs. A failure answers `offline` (auth:, unreachable:, timeout:) or `not_found` (not-found:).",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The source as a git URL: https://, ssh://, user@host:path or file:///<absolute path>. Never one starting with \"-\", a \"<transport>::\" one or one carrying credentials.",
+            "minLength": 1
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "url",
+          "changes"
+        ],
+        "properties": {
+          "t": {
+            "const": "checked"
+          },
+          "url": {
+            "type": "string"
+          },
+          "changes": {
+            "type": "integer",
+            "description": "The refs that changed."
+          },
+          "fetching": {
+            "type": "string",
+            "description": "The fetch job, when one started."
+          }
+        }
+      },
+      "words": {
+        "label": "Check",
+        "hint": "list what the registry offers now"
+      },
+      "cli": {
+        "positional": [
+          "url"
+        ]
+      }
+    },
+    "fetched": {
+      "scope": "system",
+      "description": "Read a source's fetch that ended: refused (`changed`, moved:) when a ref fetched isn't at the commit listed, and checked again once; otherwise what each new commit holds is recorded. The board trigger calls it.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "job"
+        ],
+        "properties": {
+          "job": {
+            "type": "string"
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "url",
+          "commits"
+        ],
+        "properties": {
+          "t": {
+            "const": "fetched"
+          },
+          "url": {
+            "type": "string"
+          },
+          "commits": {
+            "type": "integer"
+          }
+        }
+      },
+      "words": {
+        "label": "Read the fetch",
+        "hint": "record what an ended fetch brought"
+      }
+    },
+    "materialize": {
+      "scope": "system",
+      "description": "Write an entry's folder at a commit into a new review copy in the cache, blob by blob from git's objects, and check it against the entry's content id. Refused (`invalid`, unsupported:) for a symlink, a submodule, a committed node_modules or names differing only by case; (`mismatch`) when the folder written isn't the content id.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "dir",
+          "commit"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The source as a git URL: https://, ssh://, user@host:path or file:///<absolute path>. Never one starting with \"-\", a \"<transport>::\" one or one carrying credentials.",
+            "minLength": 1
+          },
+          "dir": {
+            "type": "string",
+            "description": "The entry's folder, or '' for the root.",
+            "pattern": "^[^/]*$"
+          },
+          "commit": {
+            "type": "string",
+            "description": "A commit, by its full id.",
+            "pattern": "^[0-9a-f]{40}$"
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "copy",
+          "folder",
+          "content"
+        ],
+        "properties": {
+          "t": {
+            "const": "materialized"
+          },
+          "copy": {
+            "type": "string",
+            "description": "The review copy's name: the content's tree id and a number."
+          },
+          "folder": {
+            "type": "string",
+            "description": "Its absolute folder."
+          },
+          "content": {
+            "type": "string",
+            "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+            "pattern": "^git-tree:[0-9a-f]{40}$"
+          }
+        }
+      },
+      "words": {
+        "label": "Review copy",
+        "hint": "write an entry's folder at a version, read-only, for review"
+      }
+    }
+  },
+  "reads": {
+    "catalog/<key>": {
+      "scope": "system",
+      "description": "What a source offers: each entry with its versions newest first (tags, or the branch's commit as unreleased), title, description, where its code runs (`touches`), its `requires.tower` and whether this tower meets it. `not_found` before its first check, or once the cache lost what it fetched: check it again.",
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "url",
+          "follow",
+          "releases",
+          "entries"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "follow": {
+            "description": "`\"tags\"`: the version tags are what is offered; `{branch}`: every commit of that branch, unreleased.",
+            "oneOf": [
+              {
+                "const": "tags"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "branch"
+                ],
+                "properties": {
+                  "branch": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^-\\s][^\\s]*$"
+                  }
+                }
+              }
+            ]
+          },
+          "releases": {
+            "type": "boolean",
+            "description": "Whether the source has a version tag (always true for a branch)."
+          },
+          "checkedAt": {
+            "type": "integer"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "dir",
+                "compatible",
+                "touches",
+                "versions"
+              ]
+            }
+          },
+          "unread": {
+            "type": "array",
+            "description": "Each followed ref whose object offers nothing, and why: a tag naming no commit, a tree no entry may hold.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "ref",
+                "commit",
+                "problem"
+              ],
+              "properties": {
+                "ref": {
+                  "type": "string"
+                },
+                "commit": {
+                  "type": "string"
+                },
+                "problem": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "cli": {
+        "word": "catalog",
+        "positional": [
+          "key"
+        ]
+      }
+    },
+    "list": {
+      "scope": "system",
+      "description": "The sources and notices as text: each source's key, what it follows, whether it answers and its last change.",
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "cli": {
+        "word": "list",
+        "print": "text"
+      }
+    }
+  },
+  "guidance": {
+    "brief": "Registries: git repos of extensions the user trusts. `tower x registries list` lists them, `catalog <key>` what one offers; `add`, `remove`, `check` change them.",
+    "full": "Use when the user asks about extension registries or what one offers. `tower x registries list` prints each source with its key; `tower x registries catalog <key>` what it offers (entries, versions by tag, where each one's code runs). `tower x registries add <url>` adds a source that has version tags (`--branch main` follows a branch, each commit unreleased); `remove <url>` removes one; `check <url>` lists it again and fetches what is new as a job. `materialize --url <url> --dir <folder> --commit <id>` writes a read-only review copy of one entry, checked against its content id. Nothing here installs anything."
+  }
+}
