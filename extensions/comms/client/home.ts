@@ -8,6 +8,7 @@ import { badgeHtml, rankedBadges } from '/lib/layout.js'
 import { archivedWorker, lampOf, pastReadsOf, statusWord } from '/lib/cards.js'
 import { failureOf } from '/lib/machine.js'
 import { clientOf } from '/lib/client.js'
+import { reducedMotion } from '/lib/viewer.js'
 import { popoverButtonHtml, popoverHtml, toolbarButtonHtml, toolbarHtml } from '/lib/elements.js'
 import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
 import '/lib-ui/trigger-menu.js'
@@ -129,6 +130,7 @@ tower-dialog.image-preview {
   & .msg.cont { padding-top: 0; }
   & .msg:hover { background: color-mix(in oklab, var(--hover) 70%, transparent); }
   & .msg.open { background: var(--hover); }
+  & .msg { --arrived: color-mix(in oklab, var(--accent) 24%, transparent); }
   & .msg.sending { opacity: 0.6; }
   & .msg.sending .num { visibility: hidden; }
   & .unread-mark { display: inline-block; align-self: center; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: .45; flex: none; }
@@ -771,7 +773,7 @@ export const mount: Mount = async (host, ctx) => {
   const who = `comms-who-${mounts}`
   const splitKey = 'comms.split'
   const homeDraftKey = `draft:home:${place.home}`
-  const threadDraftKey = `draft:thread:${argsOf(place).join('/')}`
+  const threadDraftKey = `draft:thread:${argsOf({ home: place.home, open: place.open }).join('/')}`
   const split = place.open !== undefined
   const saved = split ? await tower.store.get(splitKey) : undefined
   const size = typeof saved === 'number' ? ` size="${saved}px"` : ''
@@ -924,13 +926,11 @@ export const mount: Mount = async (host, ctx) => {
   const reread = (): Promise<void> => {
     if (reading) return ((again = true), reading)
     reading = readPlace(tower, place)
-      .then(async (next) => {
-        if (next.t === 'read') await placeMessages(next.read)
-        shown = next
-      })
+      .then((next) => void (shown = next))
       .then(() => {
         reading = undefined
         draw()
+        if (shown.t === 'read') void placeMessages(shown.read).then((placed) => placed && !closed && draw())
         const focusedMenu = host.querySelector<HTMLElementTagNameMap['tower-trigger-menu']>('tower-trigger-menu:focus-within')
         if (focusedMenu) offer(focusedMenu)
         markSeen()
@@ -956,20 +956,27 @@ export const mount: Mount = async (host, ctx) => {
   const call = (verb: string, body: unknown) => (tower.call as (v: string, b: unknown) => Promise<unknown>)(verb, body)
   const failed = (err: Error) => kit.toast(err.message)
 
-  /** Where each message a shown message's words name lives, by its number, read once: `null` for a number that is no message. */
+  /**
+   * Where each message a shown message's words name lives, by its number, read once: `null` for a number that is no
+   * message, or whose read failed, said once and drawn as text from then on.
+   */
   const placesOfMessages = new Map<number, Place | null>()
-  const placeMessages = (read: Read) => {
+  /** Reads where the messages a read's words name live, those not read yet; whether there were any. */
+  const placeMessages = async (read: Read) => {
     const named = new Set(shownMessages(read).flatMap((m) => [...messageReferences(m.text)].map((r) => Number(r[1]))))
-    return Promise.all(
-      [...named]
-        .filter((n) => !placesOfMessages.has(n))
-        .map((n) =>
-          tower.get(`messaging/thread/${n}?after=0&limit=1` as 'messaging/thread/<m>').then(
-            ({ messages: [root] }) => void placesOfMessages.set(n, { home: homeOf(root as MessageView), open: root!.n, at: n }),
-            (err: Error & { code?: string }) => (err.code === 'not_found' ? void placesOfMessages.set(n, null) : failed(err)),
-          ),
+    const unread = [...named].filter((n) => !placesOfMessages.has(n))
+    await Promise.all(
+      unread.map((n) =>
+        tower.get(`messaging/thread/${n}?after=0&limit=1` as 'messaging/thread/<m>').then(
+          ({ messages: [root] }) => void placesOfMessages.set(n, { home: homeOf(root as MessageView), open: root!.n, at: n }),
+          (err: Error & { code?: string }) => {
+            placesOfMessages.set(n, null)
+            if (err.code !== 'not_found') failed(err)
+          },
         ),
+      ),
     )
+    return unread.length > 0
   }
 
   /** Scrolls to the message numbered `n` in each pane that shows it, and flashes it there so the eye finds it. */
@@ -977,8 +984,8 @@ export const mount: Mount = async (host, ctx) => {
     for (const row of host.querySelectorAll<HTMLElement>(`[data-row="${n}"]`)) {
       row.scrollIntoView({ block: 'center' })
       const style = getComputedStyle(row)
-      const tint = `color-mix(in oklab, ${style.getPropertyValue('--accent').trim()} 24%, transparent)`
-      row.animate([{ backgroundColor: tint }, { backgroundColor: tint, offset: 0.4 }, { backgroundColor: style.backgroundColor }], { duration: 2400, easing: 'ease-out' })
+      const tint = style.getPropertyValue('--arrived')
+      row.animate([{ backgroundColor: tint }, { backgroundColor: tint, offset: 0.4 }, { backgroundColor: style.backgroundColor }], { duration: 2400, easing: reducedMotion() ? 'step-end' : 'ease-out' })
     }
   }
 
