@@ -2068,8 +2068,10 @@ tower.onScheme(() => (recolourTerminals(), render()))
 tower.onThemes(() => (recolourTerminals(), placedRegions.forEach((r) => r.remeasure()), render()))
 tower.prefs.on(() => (applyTermFont(), recolourTerminals(), placedRegions.forEach((r) => r.remeasure()), render()))
 document.fonts.addEventListener('loadingdone', () => placedRegions.forEach((r) => r.remeasure()))
+/** The keys of `tower.store` the page draws from: the viewer's record and their layout. A view's own keys, such as a draft saved as it is typed, never redraw the page. */
+const VIEWER_STORE_KEYS = new Set([...Object.values(VIEWER_KEYS), LAYOUT_KEY])
 // A view or a framed page set a key the viewer's record keeps, such as a dismissal.
-tower.store.on(() => void rereadViewer().then(render))
+tower.store.on((key) => void (VIEWER_STORE_KEYS.has(key) && rereadViewer().then(render)))
 
 /** Whether the keydown `e` is a field's: typed into one, or pressed while a dialog over the page is open. @param {KeyboardEvent} e */
 const isTyping = (e) => typedInto(e) || asking() || $('spawn').open || $('keys').open || $('landing').open || $('palette').open || $('patterns').open || Boolean(document.querySelector('[data-view] dialog[open]'))
