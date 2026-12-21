@@ -35,6 +35,7 @@
     "hub/src/messaging/desk.ts#addresseesOf",
     "hub/src/shared/markdown.ts#markdownMentions",
     "hub/extensions/comms/client/model.ts#mentionedIn",
+    "hub/extensions/comms/client/model.ts#messageReferences",
     "hub/extensions/comms/client/model.ts#ATTACHMENTS",
     "hub/extensions/comms/client/model.ts#attachmentLine",
     "hub/extensions/comms/extension.json",
@@ -225,6 +226,11 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   message time and reads their latest messages when the channel picker opens after activity changes. A channel
   mention in rendered prose links to the existing channel. Code and existing links keep their text, and channel
   mentions add nobody to the message's audience.
+- A message id in rendered prose (`m412`, [`messageReferences`](ref:hub/extensions/comms/client/model.ts#messageReferences))
+  links to that message where it lives: its home, its thread open beside it, scrolled to the message and briefly
+  tinted. Messages resolves each id once per view through `messaging/thread/<m>`, the read a label's message reference
+  already takes, so the place costs no new route; an id that is no message stays text, as do ids in code and existing
+  links. The target is the place's third argument (`<home>/m<root>/m<n>`), so a link, a reload and Back keep it.
 - *Attachments are paths in the text.* A file pasted, dropped or picked into a Messages composer waits there, drawn
   and removable, across navigation for the page’s lifetime. On send, Messages keeps it in the comms extension’s tower-wide collection
   `comms.attachments` ([[collections]]) through `collection/create`, and the message's text names it by its path,
