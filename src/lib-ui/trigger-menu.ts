@@ -21,7 +21,7 @@ export const elements = {
     attributes: {
       char: 'The text that opens the list where a word starts: `@`, `#`, `[[`.',
       items: 'What the list offers, as JSON: each `{value, label, hint?, keywords?}`, in order. `label` is what typing narrows by and what choosing inserts; `hint`, words drawn after it in a quieter ink; `keywords`, more words typing matches. They may change while the list is open.',
-      empty: 'What the list says when no item matches what was typed; absent, the list closes until one does.',
+      empty: 'What the list says when no item matches what was typed; absent, the list closes until one does. Set, the list stays open on no match and takes every Enter while it is: leave it out where Enter sends, so text ending in a word no item matches still sends.',
       side: 'The side of the caret the list opens on: `bottom`, the default, or `top`, for a field at the foot of its page. It flips when there is no room.',
     },
     properties: {
