@@ -36,17 +36,25 @@ export const WAITING = 'waiting'
 
 /**
  * Where the viewer is, as the location's args name it: a home (`channel:2`, `doc:…`, `path:…`, `@<worker key>` for the
- * direct messages with a worker, or `waiting`), and the thread open beside it, by its root's number.
+ * direct messages with a worker, or `waiting`), the thread open beside it, by its root's number, and the message in it
+ * the viewer was sent to, shown on arrival.
  */
-export type Place = { home: string; open?: number }
+export type Place = { home: string; open?: number; at?: number }
 
-export const placeOf = (args: readonly string[] | undefined): Place => {
-  const [home = WAITING, open] = args ?? []
-  const n = open === undefined ? NaN : Number(open.replace(/^m/, ''))
-  return Number.isInteger(n) && n > 0 ? { home, open: n } : { home }
+const numberOf = (arg: string | undefined) => {
+  const n = arg === undefined ? NaN : Number(arg.replace(/^m/, ''))
+  return Number.isInteger(n) && n > 0 ? n : undefined
 }
 
-export const argsOf = (place: Place): string[] => (place.open === undefined ? [place.home] : [place.home, `m${place.open}`])
+export const placeOf = (args: readonly string[] | undefined): Place => {
+  const [home = WAITING, ...rest] = args ?? []
+  const [open, at] = rest.map(numberOf)
+  if (open === undefined) return { home }
+  return at === undefined ? { home, open } : { home, open, at }
+}
+
+export const argsOf = ({ home, open, at }: Place): string[] =>
+  open === undefined ? [home] : at === undefined ? [home, `m${open}`] : [home, `m${open}`, `m${at}`]
 
 /** Whether a home is the direct messages with a worker, named by its key. */
 export const isDirect = (home: string) => home.startsWith('@')
@@ -155,6 +163,9 @@ export const mentionablesOf = (board: Board, place: MentionPlace, thread: Thread
 /** Channel names in rendered text outside links and code, with their offsets. */
 export const channelReferences = (text: string) =>
   text.matchAll(/(?<![\p{L}\p{N}_@#./\\?&=:%-])#([a-z0-9][a-z0-9-]*)(?![\p{L}\p{N}_-])/gu)
+
+/** Message numbers (`m412`) in rendered text outside links and code, with their offsets. */
+export const messageReferences = (text: string) => text.matchAll(/(?<![\p{L}\p{N}_@#./\\?&=:%-])m([1-9]\d*)(?![\p{L}\p{N}_-])/gu)
 
 /** The addressee a mention in a message's text names (`HERMES-43`, `user` or a worker key), as the message's read names it now. */
 export const mentionedIn = (m: MessageView, word: string): Party | undefined => m.addressed?.find((p) => p.w === word || p.name === word)
