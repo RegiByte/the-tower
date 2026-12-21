@@ -151,7 +151,7 @@ export const scene = {
         if (shown()) fail('the card should close as an action fires', changes)
         return acts[0]
       },
-      /** ODIN-07's permission answered elsewhere: the board says it works again, and the card holds no form. */
+      /** ODIN-07's permission answered elsewhere, its card open: the board says it works again, and the card holds no form. */
       moved: () => {
         tower.push({ ...BOARD, floors: [{ ...BOARD.floors[0], cards: [{ ...ODIN, status: 'working', attention: 'working', tool: 'Bash npm run check' }, HUGIN] }], waiting: [] })
         if (card.querySelector('.answer-form')) fail('the form should go once nothing waits', card.innerHTML.length)
