@@ -37,7 +37,7 @@ test('a verdict covers only its scope: the whole folder, or an update from its b
   assert.equal(coveringVerdict(blocked, C, B)?.verdict, 'block', 'a block of the whole folder stands over an update pass')
 })
 
-const worker = (id: string, lineage: string[], onDuty = true): Worker => ({ id, callsign: `W-${id}`, onDuty, lineage: lineage.map((l) => ({ id: l })) })
+const worker = (id: string, live = true): Worker => ({ id, callsign: `W-${id}`, live })
 
 test('a verdict is the user\'s or its reviewer session\'s, never a resume\'s, another worker\'s or an extension\'s', () => {
   const hired = hire(NO_REVIEWS, 'r1', 's1').hired.r1
@@ -48,13 +48,14 @@ test('a verdict is the user\'s or its reviewer session\'s, never a resume\'s, an
   assert.match(verdictRefusal({ t: 'other', what: 'the extension pins' }, hired)!, /never the extension pins's/)
 })
 
-test('a second review of the same scope waits while its reviewer is on duty and hasn\'t answered', () => {
+test('a second review of the same scope waits while its reviewer\'s own session runs and hasn\'t answered', () => {
   let s = hire(NO_REVIEWS, 'r1', 's1')
-  assert.equal(liveReview(s, [worker('s1', ['s1'])], C, undefined)?.hired.review, 'r1')
-  assert.equal(liveReview(s, [worker('s1', ['s1'])], C, B), undefined, 'another scope')
-  assert.equal(liveReview(s, [worker('s1', ['s1'], false)], C, undefined), undefined, 'off duty')
+  assert.equal(liveReview(s, [worker('s1')], C, undefined)?.hired.review, 'r1')
+  assert.equal(liveReview(s, [worker('s1')], C, B), undefined, 'another scope')
+  assert.equal(liveReview(s, [worker('s1', false)], C, undefined), undefined, 'exited or gone home')
+  assert.equal(liveReview(s, [worker('s2')], C, undefined), undefined, 'resumed as another session, which gives no verdict')
   s = give(s, 'r1', 'pass', 5)
-  assert.equal(liveReview(s, [worker('s1', ['s1'])], C, undefined), undefined, 'answered')
+  assert.equal(liveReview(s, [worker('s1')], C, undefined), undefined, 'answered')
 })
 
 test('Claude\'s profile: restricted, Bash alone, dontAsk, and only the review\'s own commands', () => {

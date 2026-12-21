@@ -113,8 +113,11 @@ adding a source is the user's consent to look.
   every attempt was refused.
 - **Who decides** ([`verdictRefusal`](ref:hub/extensions/registries/reviews.ts#verdictRefusal)): the user, or the
   session the review hired; never another worker, a resume or fork of the reviewer (the core may start one without the
-  profile), an extension or the tower. A second review of one scope waits while one is starting or its reviewer is on
-  duty and unanswered ([`liveReview`](ref:hub/extensions/registries/reviews.ts#liveReview)). A verdict's scope is its
+  profile), an extension or the tower. A second review of one scope waits while one is starting, or while one is
+  unanswered and the session it hired still runs ([`liveReview`](ref:hub/extensions/registries/reviews.ts#liveReview)):
+  a reviewer that exits, goes home or is resumed as another session can't give the verdict, so its scope is free again
+  with no timer. The reviewer is told to run each command alone and nothing a worker's own prompts ask of it, since
+  its profile refuses `tower whoami` and a joined line whole. A verdict's scope is its
   content, or its content as an update from `base`; the effective one is the newest, except a block the user hasn't
   lifted ([`effectiveVerdict`](ref:hub/extensions/registries/reviews.ts#effectiveVerdict)), and a lift covers only the
   blocks its review gave before it, so hiring again can't wear a block down. These guards are claims: a request with no

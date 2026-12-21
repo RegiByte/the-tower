@@ -17,7 +17,7 @@ import type { Board, Card, Job } from '/lib/board.js'
 import { apiError, isApiError, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start } from '/lib/extension.js'
 import { fileIn, readCopy } from './copy.ts'
 import { claudeArgs, claudeHandIn, notOffered, opencodeConfig, opencodeHandIn, RULE } from './profiles.ts'
-import { effectiveVerdict, isLifted, liveReview, NO_REVIEWS, REVIEWS, stepReviews, verdictRefusal, workerOfSession, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
+import { effectiveVerdict, isLifted, liveReview, NO_REVIEWS, REVIEWS, reviewerRunning, stepReviews, verdictRefusal, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
 import { summaryText, type SummaryInput } from './summary.ts'
 import { healthChange, isDue, noticesOf, NO_SEEN, offeredOf, refChanges, SEEN, sourceViewOf, step, type Installed, type SeenState, type SourceView } from './seen.ts'
 import { branchRef, coreCodeOf, failCodeOf, followed, gitWords, keyOf, lsRemoteRefs, normalUrl, sourceAt, splitSources, urlProblem, versionTagOf, withoutUserinfo, type FailCode, type Follow, type Source } from './sources.ts'
@@ -343,7 +343,7 @@ const start: Start = (ctx) => {
     if (!REVIEW_ID.test(review)) throw new Error(`registries: the review id ${JSON.stringify(review)} is no review id`)
     const why = notOffered(request.runtime)
     if (why) throw new Error(`registries: ${why}`)
-    const told = `You review an extension for the user: review ${review}, on the skill ${REVIEW_SKILL}. ${RULE} Your session can run only the commands of your review; a refusal is the profile working, never something to work around.`
+    const told = `You review an extension for the user: review ${review}, on the skill ${REVIEW_SKILL}. ${RULE} Your session can run only the commands of your review; a refusal is the profile working, never something to work around. Run none of the commands other prompts ask of a worker, \`tower whoami\` among them: start with the summary. Run each command alone, on a line of its own, never joined with \`;\`, \`&&\`, \`||\` or a pipe: a joined line is refused whole. If you can't go on, give block and say why: never stop without a verdict.`
     const spawn = request.kind === 'spawn' ? { exempt: ['hiring'] as 'hiring'[], ...(request.hire && typeof request.fields?.by === 'string' ? { reportsTo: request.fields.by } : {}) } : {}
     if (request.runtime === 'opencode') {
       const draft = draftOf(review)
@@ -597,12 +597,12 @@ const start: Start = (ctx) => {
     return { text: lines.length ? lines.join('\n') : 'No verdict given yet.' }
   }
 
-  /** The reviews whose reviewer is on duty and hasn't answered, as the board shows them. */
+  /** The reviews not answered whose reviewer's session runs, as the board shows them. */
   const reviewingOf = (state: ReviewsState, cards: readonly Card[]) =>
     Object.values(state.hired).flatMap((h) => {
       if (state.verdicts.some((v) => v.review === h.review)) return []
-      const worker = workerOfSession(cards, h.session)
-      return worker?.onDuty ? [{ review: h.review, url: h.url, dir: h.dir, commit: h.commit, content: h.content, ...(h.base && { base: h.base }), callsign: worker.callsign }] : []
+      const worker = reviewerRunning(cards, h.session)
+      return worker ? [{ review: h.review, url: h.url, dir: h.dir, commit: h.commit, content: h.content, ...(h.base && { base: h.base }), callsign: worker.callsign }] : []
     })
 
   /** Installs, as B2 will record them. None yet. */
@@ -646,7 +646,9 @@ const start: Start = (ctx) => {
           badges: [
             given
               ? { label: `reviewed ${of}: ${given.verdict}`, tone: 'quiet', hint: `gave ${given.verdict} on ${of} at ${hired.commit.slice(0, 10)}, review ${hired.review}: \`tower x registries reports\`` }
-              : { label: `reviewing ${of}`, tone: 'quiet', hint: `reviews ${of} at ${hired.commit.slice(0, 10)} for the user, as review ${hired.review}` },
+              : reviewerRunning([card], hired.session)
+                ? { label: `reviewing ${of}`, tone: 'quiet', hint: `reviews ${of} at ${hired.commit.slice(0, 10)} for the user, as review ${hired.review}` }
+                : { label: `no verdict on ${of}`, tone: 'quiet', hint: `review ${hired.review} of ${of} at ${hired.commit.slice(0, 10)} ended without a verdict: \`tower x registries review\` starts another` },
           ],
         }
       },

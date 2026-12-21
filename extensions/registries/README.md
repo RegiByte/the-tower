@@ -44,8 +44,9 @@ $ tower x registries materialize --url https://github.com/acme/tower-extensions 
 was checked, a fetch in flight) and `notices`: a release whose tag moved (`rewritten` when an entry's content changed
 with it, `moved` when none did), and for installed extensions `outdated` and `source-removed`. Notices are never asks.
 
-It also holds `reviewing`, each review whose reviewer is on duty and hasn't given its verdict, and a reviewer's card
-carries the badge `reviewing <entry>`, then `reviewed <entry>: <verdict>`.
+It also holds `reviewing`, each review not answered whose reviewer's session still runs, and a reviewer's card
+carries the badge `reviewing <entry>`, then `reviewed <entry>: <verdict>`, or `no verdict on <entry>` once its session
+ended without one.
 
 No view draws them yet; the page, Tower 3D and the phone show nothing of it.
 

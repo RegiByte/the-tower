@@ -74,19 +74,21 @@ export const coveringVerdict = (state: ReviewsState, content: string, base?: str
 /** Whether a review's reviewer has given a verdict on it yet. */
 export const answered = (state: ReviewsState, review: string): boolean => state.verdicts.some((v) => v.review === review)
 
-/** The sessions a worker ran as, as a card carries them. */
-export type Worker = { id: string; callsign: string; onDuty: boolean; lineage: { id: string }[] }
+/** A worker as its card carries it: `id` the session it runs as now, `live` whether that session runs. */
+export type Worker = { id: string; callsign: string; live: boolean }
 
-/** The worker a hire's session runs as now: the card whose lineage holds it, the newest first. */
-export const workerOfSession = (cards: readonly Worker[], session: string): Worker | undefined =>
-  cards.filter((c) => c.lineage.some((s) => s.id === session)).at(-1)
+/**
+ * The worker a hire's session runs as, while that session itself runs: only it may give the review's verdict, so a
+ * review whose session exited, went home or was resumed as another can't be answered by its reviewer any more.
+ */
+export const reviewerRunning = (cards: readonly Worker[], session: string): Worker | undefined => cards.find((c) => c.id === session && c.live)
 
-/** A review of the same scope whose reviewer is on duty and hasn't answered: a second review of it waits on that one. */
+/** A review of the same scope that hasn't been answered and whose reviewer's session runs: a second review of it waits on that one. */
 export const liveReview = (state: ReviewsState, cards: readonly Worker[], content: string, base: string | undefined): { hired: Hired; worker: Worker } | undefined => {
   for (const hired of Object.values(state.hired)) {
     if (hired.content !== content || hired.base !== base || answered(state, hired.review)) continue
-    const worker = workerOfSession(cards, hired.session)
-    if (worker?.onDuty) return { hired, worker }
+    const worker = reviewerRunning(cards, hired.session)
+    if (worker) return { hired, worker }
   }
   return undefined
 }
