@@ -237,6 +237,8 @@ export function startMusic() {
   let room: Room = 'inside'
   let ducked = false
   let stepping: ReturnType<typeof setInterval> | undefined
+  /** Whether the music was playing when the page was hidden, to play again once it is shown. */
+  let resting = false
 
   function boot(): Engine {
     const ctx = new AudioContext()
@@ -263,8 +265,16 @@ export function startMusic() {
       engine ??= boot()
       return engine.ctx.resume()
     },
-    pause: () => engine?.ctx.suspend(),
+    pause: () => {
+      resting = false
+      return engine?.ctx.suspend()
+    },
     playing,
+    /** Quiet while the page is hidden, and playing again once it is shown if it was playing as it hid. */
+    rest: (hidden: boolean) => {
+      if (hidden && playing()) return ((resting = true), engine!.ctx.suspend())
+      if (!hidden && resting) return ((resting = false), engine!.ctx.resume())
+    },
     /** Where you are: the roof's music is the party's. */
     setRoom: (next: Room) => {
       if (next === room) return

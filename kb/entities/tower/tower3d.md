@@ -115,7 +115,9 @@ jumbotron behind the roof's DJ, showing one canvas a viewer shares through `getD
 origins, so a framed Tower 3D opens itself in a new tab at `#tv` to share. The share lives in the page only.
 
 **Music** ([`band`](ref:hub/extensions/tower3d/renderer/src/music.ts#band)): lo-fi generated live by WebAudio, kept on or off
-with your spot, ducked while a terminal or a big screen fills the view.
+with your spot, ducked while a terminal or a big screen fills the view. While the page is hidden (`tower.visible()`: a
+hidden tab, or a frame the tower page keeps after its rail entry is left) the music waits and the frames stop, both
+going on as it shows again ([[rail]]).
 
 **The roof** ([`buildParty`](ref:hub/extensions/tower3d/renderer/src/party.ts#buildParty)): the rate limits as glass columns
 and the stats board painted from `board.today` ([[stats]]); a dance floor per project with guests today

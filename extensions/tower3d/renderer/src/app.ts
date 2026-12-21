@@ -391,6 +391,8 @@ export type AppEffect =
   | { type: 'captured' }
   /** The music played, unless something keeps it quiet, or paused. */
   | { type: 'music'; on: boolean }
+  /** The page hidden or shown again: the music rests while it is hidden. */
+  | { type: 'shown'; on: boolean }
   /** The frame meter shown or hidden. */
   | { type: 'meter'; shown: boolean }
 
@@ -731,7 +733,7 @@ export const appHandlers = (reads: AppReads): Handlers<Db, AppEvent, AppEffect> 
   ring: attend,
   remind: attend,
   focus: attend,
-  visible: attend,
+  visible: (db, e) => [...attend(db, e), { type: 'shown', on: e.visible }],
   watch: attend,
   go: (db, { to }) => went(db, to),
   panel: (db, { to }) => {

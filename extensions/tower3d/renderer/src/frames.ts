@@ -101,7 +101,11 @@ export function startFrames(started: FramesDeps) {
 
   let lastFrame = performance.now()
 
+  /** Whether the frames stopped as the page hid (`tower.visible`): none is asked for until it is shown again. */
+  let resting = false
+
   function frame(now: number) {
+    if (!tower.visible()) return void (resting = true)
     requestAnimationFrame(frame)
     // A frame's timestamp is when it began, which can precede a performance.now() read moments earlier.
     const dt = Math.max(0, Math.min(0.05, (now - lastFrame) / 1000))
@@ -447,6 +451,13 @@ export function startFrames(started: FramesDeps) {
   }
 
   addEventListener('resize', resize)
+
+  tower.onVisible((visible) => {
+    if (!visible || !resting) return
+    resting = false
+    lastFrame = performance.now()
+    requestAnimationFrame(frame)
+  })
 
   resize()
 

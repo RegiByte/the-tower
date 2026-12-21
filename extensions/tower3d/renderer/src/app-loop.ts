@@ -26,10 +26,11 @@ import type { Panels } from './panels.ts'
 import type { Clients } from './clients.ts'
 import type { Stage } from './stage.ts'
 import type { Input } from './input.ts'
+import type { Music } from './music.ts'
 import type { Port } from './port.ts'
 
 /** What the app resource is started with. */
-export type AppLoopDeps = { walker: WalkerCell; clock: Clock; sim: Sim; tower: Tower; clients: Clients; archive: Archive; stage: Stage; input: Input; port: Port; toasts: Toasts; events: Events; world: World; views: Views; spawn: Spawn; hud: Hud; navigation: Navigation; panels: Panels }
+export type AppLoopDeps = { walker: WalkerCell; clock: Clock; sim: Sim; tower: Tower; clients: Clients; archive: Archive; stage: Stage; input: Input; music: Music; port: Port; toasts: Toasts; events: Events; world: World; views: Views; spawn: Spawn; hud: Hud; navigation: Navigation; panels: Panels }
 
 export type AppLoop = ReturnType<typeof startAppLoop>
 
@@ -82,7 +83,7 @@ export function startAppLoop(started: AppLoopDeps) {
 
   /** Notifications are the tower page's; the door rings nothing, nor does a framed page: the page framing it rings for the same waits. */
   const app = loop({
-    state: startingDb(attending({ focused: document.hasFocus(), visible: document.visibilityState === 'visible' })),
+    state: startingDb(attending({ focused: document.hasFocus(), visible: tower.visible() })),
     handlers: appHandlers({ planOf, clockMoves, archivesSettled, archivedAt, drawersAt, threadsOf: floorThreadsOf, keepsDrafts: (f) => draftsOf(f) !== undefined, holdsDraft: (board, held) => draftItem(board.floors, held.project, held.id) !== undefined }),
     execute: {
       ...(timers<AppEvent>() as Executors<TimerEffect<AppEvent>, AppEvent>),
@@ -91,6 +92,7 @@ export function startAppLoop(started: AppLoopDeps) {
       unnotify: () => {},
       sound: ({ sound }) => void (port.state().doorMode || tower.framed || ring(sound)),
       music: ({ on }) => turnMusic(on),
+      shown: ({ on }) => void started.music.rest(!on),
       meter: ({ shown }) => showMeter(shown),
       keep: ({ field, value }) => tower.store.set(VIEWER_KEYS[field], value),
       'brief/redraw': () => redrawDeskBrief(),
@@ -164,7 +166,7 @@ export function startAppLoop(started: AppLoopDeps) {
   // The window blurs as focus moves into one of the page's own frames, where the document still has it once focus settles.
   addEventListener('blur', () => setTimeout(() => app.dispatch({ type: 'focus', focused: document.hasFocus() })))
 
-  document.addEventListener('visibilitychange', () => app.dispatch({ type: 'visible', visible: document.visibilityState === 'visible' }))
+  tower.onVisible((visible) => app.dispatch({ type: 'visible', visible }))
 
   started.panels.listen()
 
