@@ -726,10 +726,14 @@
     white-space: nowrap;
   }
 
-  tower-worker-card .wc-where {
+  tower-worker-card :is(.wc-where, .wc-pair) {
     color: var(--muted);
     font-size: var(--fs-s);
     overflow-wrap: anywhere;
+  }
+
+  tower-worker-card .wc-about .badges {
+    margin: 0;
   }
 
   tower-worker-card .wc-where .icon {

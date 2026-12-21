@@ -3,8 +3,8 @@ import { fail } from '../checks.js'
 /**
  * `<tower-worker-card>` over a message as Messages draws one: its author's name and a mention in its text, each a
  * `<tower-worker-card-trigger>` naming a worker on a fixture board read from an in-memory tower. ODIN-07 waits on a
- * permission to run a command, so its card holds the form that answers it; HUGIN-02 works; TYR-12 went home, and
- * the board holds it no more. Focus resting on a name
+ * permission to run a command, so its card holds the form that answers it; HUGIN-02 works, hired by ODIN-07 to review
+ * its work, its role and whose work it reviews badges extensions gave it; TYR-12 went home, and the board holds it no more. Focus resting on a name
  * opens the card after its delay, Escape closes it with focus left on the name; Allow sends `ask/answer` for the call
  * the board names; an action fires `act` and closes the card. The name buttons sit where `POINTS` says.
  */
@@ -41,6 +41,7 @@ const HUGIN = cardOf('s-hugin', 'HUGIN-02', {
   attention: 'working',
   tool: 'Edit src/lib-ui/look.css',
   context: 61,
+  hiredBy: { callsign: 'ODIN-07', project: 'the-tower' },
   conversations: [{ prompt: 'Give the card its look.' }],
 })
 
@@ -54,7 +55,18 @@ const WAIT = {
   asked: { t: 'permission', tool: 'Bash', touches: { t: 'command', value: 'npm run check' }, description: 'Run every check CI runs' },
 }
 
-const BOARD = { floors: [{ name: 'the-tower', hub: '/work/the-tower', cards: [ODIN, HUGIN] }], waiting: [WAIT], asks: [], limits: [], keys: {}, adds: {}, themes: {}, offeredThemes: {}, extensions: [] }
+/** The badges extensions give each worker, as folds add them: a role, and whose work a reviewer reviews. */
+const ADDS = {
+  [`card:${ODIN.id}`]: { badges: [{ label: 'worker', tone: 'quiet', hint: 'Its role', cap: 'roles' }] },
+  [`card:${HUGIN.id}`]: {
+    badges: [
+      { label: 'reviewer', tone: 'quiet', hint: 'Its role', cap: 'roles' },
+      { label: 'reviews ODIN-07', tone: 'quiet', hint: 'reviews the work of ODIN-07, on its review thread', cap: 'reviews' },
+    ],
+  },
+}
+
+const BOARD = { floors: [{ name: 'the-tower', hub: '/work/the-tower', cards: [ODIN, HUGIN] }], waiting: [WAIT], asks: [], limits: [], keys: {}, adds: ADDS, themes: {}, offeredThemes: {}, extensions: [] }
 
 /** A tower kept in memory, as far as the card reads it: the board, and the calls it makes, recorded. */
 const memoryTower = () => {
@@ -121,6 +133,13 @@ export const scene = {
         const form = !!card.querySelector('.answer-form [data-answer="allow"]')
         if (!shown() || said !== callsign || changes.at(-1)?.reason !== reason || form !== asks) fail(`the card should be open on ${callsign}`, { shown: shown(), said, changes, form })
         return said
+      },
+      /** The open card says the badges extensions gave its worker, `badges`, and who hired it, `pair`. */
+      relations: (/** @type {string[]} */ badges, /** @type {string} */ pair) => {
+        const said = [...card.querySelectorAll('.wc-about .badge')].map((b) => b.textContent)
+        const hired = card.querySelector('.wc-pair')?.textContent
+        if (said.join('|') !== badges.join('|') || hired !== pair) fail('the card should say its worker\'s badges and who hired it', { said, hired })
+        return { said, hired }
       },
       /** The card is open on a worker the board doesn't hold: it says so, and holds no form, nor the last worker's. */
       stray: () => {

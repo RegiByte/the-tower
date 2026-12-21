@@ -1035,7 +1035,8 @@ const TRIGGER_MENU = (shots: (name: string) => Step[]): Step[] => {
 }
 
 /**
- * `<tower-worker-card>`: keyboard focus on a mention opens HUGIN-02's card after its delay, and on the author takes it
+ * `<tower-worker-card>`: keyboard focus on a mention opens HUGIN-02's card after its delay, saying its role, whose work
+ * it reviews and who hired it, and on the author takes it
  * over for ODIN-07's, which holds the form answering its permission, and a worker the board no longer holds takes it
  * over with no form; Tab moves into the card and Escape closes it, focus back on the name; Allow sends one `ask/answer`
  * for the call waited on, and with the card open again, its form goes once the board says nothing waits; Open fires
@@ -1052,6 +1053,7 @@ const WORKER_CARD = (shots: (name: string) => Step[]): Step[] => {
     w('focusName', 'mention'),
     { wait: 1000 },
     w('opened', 'HUGIN-02', 'trigger-focus', false),
+    w('relations', ['reviewer', 'reviews ODIN-07'], 'hired by ODIN-07'),
     w('focusName', 'author'),
     { wait: 1000 },
     w('opened', 'ODIN-07', 'trigger-focus', true),
