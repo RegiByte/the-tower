@@ -19,7 +19,14 @@ export type MessageView = {
   author: Party
   addressed?: Party[]
   reactions?: { emoji: string; by: Party[] }[]
+  labels?: Label[]
 }
+
+/** What a label points at (`Ref` in `/schema`): a link, a message, or a subject by its key. */
+export type LabelRef = { t: 'link'; href: string } | { t: 'message'; m: number } | { t: 'subject'; id: string }
+
+/** A label on a message as messaging's reads give it (`LabelView` in `/schema`). */
+export type Label = { word: string; ref?: LabelRef; by: Party; at: string }
 
 /** The user as messaging names them, as an author and as a reader. */
 export const USER = 'user'

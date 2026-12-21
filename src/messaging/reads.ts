@@ -1,5 +1,5 @@
 /** What messaging's reads answer (decision `messaging-log`): messages as their lines, with names read now, never stored. */
-import type { Message } from './facts.ts'
+import type { Message, Ref } from './facts.ts'
 import type { Enriched } from './fold.ts'
 
 /**
@@ -8,8 +8,11 @@ import type { Enriched } from './fold.ts'
  */
 export type Party = { w: string; name: string; onDuty: boolean; live: boolean }
 
-/** A message as a read gives it: its line, its thread, its author and addressees by name, its reactions. */
-export type MessageView = Message & { root: number; home: string; author: Party; addressed?: Party[]; reactions?: { emoji: string; by: Party[] }[] }
+/** A label on a message as a read gives it: its word, what it points at, who set it last and when. @since 2.134 */
+export type LabelView = { word: string; ref?: Ref; by: Party; at: string }
+
+/** A message as a read gives it: its line, its thread, its author and addressees by name, its reactions, its labels (since 2.134) in the order each word was first put on. */
+export type MessageView = Message & { root: number; home: string; author: Party; addressed?: Party[]; reactions?: { emoji: string; by: Party[] }[]; labels?: LabelView[] }
 
 /**
  * The homes and follow targets a read mentions, each by its key, as a person names them: `#releases`, `@HOLMES-42`,

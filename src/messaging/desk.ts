@@ -384,6 +384,9 @@ export const messagingDesk = (deps: DeskDeps) => {
     'messaging/ack': async ({ ids }: RouteInput['messaging/ack'], caller: Caller) => factAnswer(await written(caller, (_, a) => ({ t: 'ack', ...a, ids }))),
     'messaging/react': async ({ m, emoji }: RouteInput['messaging/react'], caller: Caller) => factAnswer(await written(caller, (_, a) => ({ t: 'react', ...a, m, emoji }))),
     'messaging/unreact': async ({ m, emoji }: RouteInput['messaging/unreact'], caller: Caller) => factAnswer(await written(caller, (_, a) => ({ t: 'unreact', ...a, m, emoji }))),
+    'messaging/label': async ({ m, word, ref }: RouteInput['messaging/label'], caller: Caller) =>
+      factAnswer(await written(caller, (_, a) => ({ t: 'label', ...a, m, word, ...(ref && { ref }) }))),
+    'messaging/unlabel': async ({ m, word }: RouteInput['messaging/unlabel'], caller: Caller) => factAnswer(await written(caller, (_, a) => ({ t: 'unlabel', ...a, m, word }))),
     'messaging/follow': async ({ on }: RouteInput['messaging/follow'], caller: Caller) =>
       followAnswer(
         await written(caller, (state, a) => {
@@ -434,7 +437,8 @@ export const messagingDesk = (deps: DeskDeps) => {
       const { root, home, w, month, offset } = state.msgs.get(n)!
       const fact = lineAt(dir, month, offset) as Message
       const reactions = [...(state.reactions.get(n) ?? [])].filter(([, ws]) => ws.size).map(([emoji, ws]) => ({ emoji, by: [...ws].map((x) => partyOf(x, all)) }))
-      return { ...fact, root, home, author: partyOf(w, all), ...(fact.to && { addressed: fact.to.map((x) => partyOf(x, all)) }), ...(reactions.length && { reactions }) }
+      const labels = [...(state.labels.get(n) ?? [])].map(([word, l]) => ({ word, ...(l.ref && { ref: l.ref }), by: partyOf(l.w, all), at: l.at }))
+      return { ...fact, root, home, author: partyOf(w, all), ...(fact.to && { addressed: fact.to.map((x) => partyOf(x, all)) }), ...(reactions.length && { reactions }), ...(labels.length && { labels }) }
     })
   }
 

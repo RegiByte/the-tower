@@ -150,6 +150,8 @@ const VERB_FLOWS: Record<Verb, FlowOf> = {
   'messaging/ack': single('Acknowledge messages', "Messages cleared from the caller's pending, in the messaging log.", 'written'),
   'messaging/react': single('React to a message', 'A public symbol on a message, in the messaging log.', 'written'),
   'messaging/unreact': single('Take a reaction back', "The caller's symbol off a message, in the messaging log.", 'written'),
+  'messaging/label': single('Label a message', 'A short word on a message, pointing at a link, a message or a subject, in the messaging log.', 'written'),
+  'messaging/unlabel': single('Take a label off', 'A word off a message, in the messaging log.', 'written'),
   'messaging/follow': single('Follow a home or a thread', "One reason for the caller's worker to hear of what is posted there, in the messaging log.", 'written'),
   'messaging/unfollow': single('Stop following', "A follow of the caller's worker ended, in the messaging log.", 'written'),
   'messaging/retire': single("End a worker's assignment", 'The follows its sessions made ended by hand, in the messaging log.', 'written'),
