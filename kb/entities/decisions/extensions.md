@@ -48,6 +48,9 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   acts once it ships, changing the system or the user's work unasked, arrives at a major. A view that draws, and sends
   only on the user's press, doesn't act: `chat`, once an example to copy, arrived bundled at a minor. Nor does writing
   only to its own stream: `inbox` writes its marks' baseline on its first start, and arrived at a minor ([[inbox]]).
+  Nor does one that ships off ([`OFF_UNTIL_ON`](ref:hub/src/shared/extensions.ts#OFF_UNTIL_ON)): it stays off until
+  the config's `extensions.<id>.off` is `false`, so it acts only once the user turns it on, and `ExtensionView.offUntilOn`
+  lets the board, the panel and `tower extensions` say "off until turned on" rather than an inverted `off`.
 - **One version for renderers and extensions.** The core is the capability `tower` at `API_VERSION`, and
   `requires.tower` is mandatory. `requires.X: "M.m"` is met at major M, minor m or newer.
 - **Resolve, then start.** [`discover`](ref:hub/src/extensions.ts#discover) reads the checkout's `extensions/<id>/`

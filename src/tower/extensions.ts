@@ -19,7 +19,7 @@ import { rendererRegions } from '../renderers.ts'
 import '../lent-modules.ts'
 import { runProcess } from '../run.ts'
 import { API_VERSION, apiError, COMPOSITES, isApiError, type ApiError } from '../shared/api.ts'
-import { EXTENSION_STATE_NAME } from '../shared/extension-words.ts'
+import { stateName } from '../shared/extension-words.ts'
 import {
   nestedIn,
   qualifiedOf,
@@ -287,7 +287,7 @@ export const extensions = defineResource({
         const a = [...held.resolved.accepted.values()].find((accepted) => accepted.provides === cap)
         if (a && instance) return { t: 'up', a, instance }
         const view = shown.extensions.find((e) => e.provides === cap)
-        return view ? { t: 'down', why: EXTENSION_STATE_NAME[view.state] } : { t: 'none' }
+        return view ? { t: 'down', why: stateName(view) } : { t: 'none' }
       },
       /** Every extension that runs now, and isn't halting. */
       running: (): { a: Accepted; instance: Instance }[] => running(),

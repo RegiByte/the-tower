@@ -9,7 +9,7 @@ import { contributedRenderers, resolve, type ClientRead, type Found } from './br
 import type { ContributedItems } from './bridge/stores.ts'
 import { fileBelow, type Contributed } from './renderers.ts'
 import { API_VERSION } from './shared/api.ts'
-import { BUNDLED } from './shared/extensions.ts'
+import { BUNDLED, OFF_UNTIL_ON } from './shared/extensions.ts'
 import type { Config } from './shared/model.ts'
 import { skillsIn } from './skills.ts'
 
@@ -147,12 +147,15 @@ export const clientSource = (dir: string, file: string): string | undefined =>
     .map((name) => fileBelow(dir, name))
     .find((full) => full !== undefined && statSync(full, { throwIfNoEntry: false })?.isFile())
 
+/** A bundled extension's folder as found, marked when it ships off. */
+const bundledIn = (id: string, dir: string): Found => ({ ...foundIn(id, true, dir), ...((OFF_UNTIL_ON as readonly string[]).includes(id) && { offUntilOn: true as const }) })
+
 /** The bundled extensions, by folder; none while the checkout has no `extensions/`. */
 const bundled = (root: string): Found[] =>
   existsSync(root)
     ? readdirSync(root, { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
-        .map((entry) => foundIn(entry.name, true, path.join(root, entry.name)))
+        .map((entry) => bundledIn(entry.name, path.join(root, entry.name)))
     : []
 
 /** Every extension folder: the bundled ones in `root`, then each the config adds; a config entry with a bundled id overrides that one. */

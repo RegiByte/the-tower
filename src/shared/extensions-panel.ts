@@ -11,7 +11,7 @@
  */
 import type { Attention } from '../bridge/life.ts'
 import type { ExtensionProblem, ExtensionView } from './extensions.ts'
-import { EXTENSION_ATTENTION, EXTENSION_STATE_NAME, PROBLEM_FIX, problemLine } from './extension-words.ts'
+import { EXTENSION_ATTENTION, PROBLEM_FIX, problemLine, stateName } from './extension-words.ts'
 import { domId } from './dom-id.ts'
 import { esc, plural } from './format.ts'
 
@@ -67,7 +67,7 @@ const declaredLine = (e: ExtensionView) =>
     .map(([n, noun]) => plural(n, noun))
     .join(' · ')
 
-const stateHtml = (e: ExtensionView) => `<span class="state">${esc(EXTENSION_STATE_NAME[e.state])}</span>`
+const stateHtml = (e: ExtensionView) => `<span class="state">${esc(stateName(e))}</span>`
 
 /** One extension in full: its head, where it is off, what it tells workers, what it declares, and every problem with its fix. */
 const entryHtml = (e: ExtensionView) => {

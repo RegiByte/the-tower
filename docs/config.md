@@ -159,7 +159,7 @@ CLI, tested on 0.174.0 to 0.179.0), whose entries turn them on: a spawn of a run
 
 An extension is a folder holding `extension.json`, its manifest, and optionally the server module the manifest names,
 which the tower starts beside its own pieces. Bundled ones live in the checkout's `extensions/<id>/` and are on unless
-turned off; the config adds others by id. `tower extensions` lists each with its state and problems, `tower doctor`
+turned off, except one that ships off, which `tower extensions` lists as off until turned on; the config adds others by id. `tower extensions` lists each with its state and problems, `tower doctor`
 says what keeps one from starting, and `GET /schema` serves the manifest's JSON Schema as `extension`. An edit here is
 taken without a restart: an extension the edit leaves unchanged keeps running, and a changed one restarts with what
 depends on it. A code edit is not an edit here: `tower extensions restart <id>` takes it, restarting the extension with what
@@ -168,7 +168,7 @@ depends on it; a page already open keeps its client modules until it reloads.
 | Key | Takes | Unset |
 |---|---|---|
 | `path` | The absolute folder holding a new extension's `extension.json`, whose `id` must be the key. Read only for an id no bundled extension has. | required for a new id |
-| `off` | `true` turns it off everywhere: what requires its capability doesn't start. | `false` |
+| `off` | `true` turns it off everywhere: what requires its capability doesn't start. `false` turns on a bundled extension that ships off. | `false`, or `true` for a bundled extension that ships off |
 | `settings` | Its settings, parsed by its manifest's `settings` schema, defaults filled in; an extension without one takes none. The settings its schema marks with `x-settings` are also set from the settings dialog, which writes the system's value here; a floor's own is changed here alone. | its schema's defaults |
 | `guidance` | What it tells the workers, over its manifest's `guidance`: `brief` (one line, at most 200 characters, listed by `tower whoami`) and `full` (at most 4000, printed by `tower x <capability>`) replace the manifest's; `also` is added after the full text as "The user adds: …". Without a brief of its own or the manifest's, it is refused. | the manifest's |
 
