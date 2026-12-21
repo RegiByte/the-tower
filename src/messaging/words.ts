@@ -194,8 +194,8 @@ const withKey = (names: Names, key: string) => (names[key] === key ? key : `${na
 /** Why a message reached someone, each reason once, a followed target by its name. */
 const whyLine = (reasons: string[], names: Names) => `why: ${[...new Set(reasons)].map((r) => (r.startsWith('follow ') ? `follow ${names[r.slice('follow '.length)]}` : r)).join(', ')}`
 
-const messageLines = (v: MessageView, names: Names, now: number, extra: string[] = []): string[] => {
-  const head = [`${messageLabel(v.n)}`, v.t === 'reply' ? `re ${messageLabel(v.re)}` : `at ${names[v.home]}`, `by ${named(v.author)}`, at(v.at, now)]
+const messageLines = (v: MessageView, names: Names, now: number, extra: string[] = [], place = `at ${names[v.home]}`): string[] => {
+  const head = [`${messageLabel(v.n)}`, v.t === 'reply' ? `re ${messageLabel(v.re)}` : place, `by ${named(v.author)}`, at(v.at, now)]
   const lines = [head.join(' · ')]
   if (v.addressed?.length) lines.push(`  to ${v.addressed.map(named).join(', ')}`)
   for (const line of v.text.split('\n')) lines.push(`  ${line}`)
@@ -286,8 +286,9 @@ export const printed = (w: Word, reply: unknown, now: number, input: Record<stri
     }
     case 'read': {
       const r = reply as MessagingReads['messaging/thread/<m>'] | MessagingReads['messaging/history']
-      const head = 'root' in r ? [`Thread ${messageLabel(r.root)} at ${withKey(r.names, r.home)}; ${messageLabel(r.m)} ${reachLine(r.reach, now)}.`] : r.with ? [`Direct messages with ${named(r.with)}:`] : [`At ${withKey(r.names, r.home)}:`]
-      return [...head, ...(r.messages.length ? r.messages.flatMap((m) => messageLines(m, r.names, now)) : ['Nothing here yet.'])].join('\n')
+      const direct = 'root' in r && r.direct ? `between ${r.direct}` : undefined
+      const head = 'root' in r ? [`Thread ${messageLabel(r.root)} ${direct ?? `at ${withKey(r.names, r.home)}`}; ${messageLabel(r.m)} ${reachLine(r.reach, now)}.`] : r.with ? [`Direct messages with ${named(r.with)}:`] : [`At ${withKey(r.names, r.home)}:`]
+      return [...head, ...(r.messages.length ? r.messages.flatMap((m) => messageLines(m, r.names, now, [], direct)) : ['Nothing here yet.'])].join('\n')
     }
     case 'channels': {
       const r = reply as MessagingReads['messaging/channels']
