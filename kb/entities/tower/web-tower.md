@@ -91,7 +91,9 @@ whose waits ring for nobody is the one on screen while the window has the viewer
 tower as the page's selection ([[active-viewer]]). Views are mounted in
 `#view-host` by [`regions`](ref:hub/renderers/page/regions.js#regions), over the library's view host ([[ui-model]]), with the page's kit, updated on each board
 and closed as the location leaves, but for the workers left most recently, kept drawn and hidden
-([`CARDS_KEPT`](ref:hub/renderers/page/regions.js#CARDS_KEPT));
+([`CARDS_KEPT`](ref:hub/renderers/page/regions.js#CARDS_KEPT)). A view mounted afresh arrives unseen while the one
+left stays drawn, inert, until the new mount settles (`Hosted.settled`: mounted, failed or closed, no timer), so the
+pane never shows a view still empty between two places (a thread opened in Messages);
 [`display`](ref:hub/renderers/page/page.js#display) places a subject through `/lib/layout.js` onto a view or one of the
 page's routes. A worker the page doesn't hold, opened by a link, a hash or a view, is looked up in the floors' archives
 (read through [`pastReadsOf`](ref:hub/src/shared/past.ts#pastReadsOf), the page's one reader of them, which the worker card and

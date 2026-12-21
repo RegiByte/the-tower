@@ -447,6 +447,8 @@ export function viewHost(deps: HostDeps) {
       },
       /** Where it stands: on its way (`importing`, `mounting`), `mounted`, `failed` or `closed`. @since 2.114 */
       stage: (): HostedView['t'] => machine.state().t,
+      /** Resolves once it is no longer on its way: mounted, failed or closed, whichever comes first. @since 2.129 */
+      settled: (): Promise<void> => machine.until((now) => now.t !== 'importing' && now.t !== 'mounting').then(() => {}),
       /** The first terminal its kit opened, as a press of its tab's chord focuses it. */
       terminal: () => [...own][0]?.term(),
       close: () => machine.dispatch({ type: 'close' }),
