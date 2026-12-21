@@ -128,6 +128,8 @@ tower-dialog.image-preview {
   & .msg.cont { padding-top: 0; }
   & .msg:hover { background: color-mix(in oklab, var(--hover) 70%, transparent); }
   & .msg.open { background: var(--hover); }
+  & .msg.sending { opacity: 0.6; }
+  & .msg.sending .num { visibility: hidden; }
   & .unread-mark { display: inline-block; align-self: center; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: .45; flex: none; }
   & .gutter { display: flex; justify-content: flex-end; align-items: center; height: 1.5em; padding-right: var(--sp-xs); }
   & .msg-acts { position: absolute; top: var(--sp-2xs); right: var(--sp-xl); display: flex; align-items: center; gap: var(--sp-2xs);
@@ -564,8 +566,17 @@ const datedHtml = (rows: readonly { day?: string; html: string }[], now: number)
   return parts.length ? parts.join('') + '</div>' : ''
 }
 
-const listHtml = (board: Board, picker: string, who: string, read: Read, now: number, link: Link, channelLink: ChannelLink) =>
-  read.rows.length ? datedHtml(read.rows.map((r) => ({ day: r.day, html: rowHtml(board, picker, who, read, r, link, channelLink) })), now) : '<p class="empty">Nothing written here yet: write the first message below.</p>'
+/** A message the user sent that no read holds yet, drawn as theirs, muted, with nothing to act on. */
+const sentHtml = (board: Board, picker: string, who: string, m: MessageView, channelLink: ChannelLink, top: boolean) =>
+  messageHtml(board, picker, who, m, channelLink, top, '', ' sending')
+
+/** A home's threads, then what the user sent there that the read doesn't hold yet (`sent`), each run and day as one. */
+const listHtml = (board: Board, picker: string, who: string, read: Read, sent: readonly MessageView[], now: number, link: Link, channelLink: ChannelLink) => {
+  const rows = sent.length ? rowsOf([...read.rows, ...sent.map((root) => ({ root, replies: [] }))]) : read.rows
+  return rows.length
+    ? datedHtml(rows.map((r) => ({ day: r.day, html: r.root.n < 0 ? sentHtml(board, picker, who, r.root, channelLink, !r.cont) : rowHtml(board, picker, who, read, r, link, channelLink) })), now)
+    : '<p class="empty">Nothing written here yet: write the first message below.</p>'
+}
 
 const waitingHeadHtml = (read: Read) => {
   const clear = read.waiting.length
@@ -595,7 +606,8 @@ const threadHeadHtml = (board: Board, read: Read, place: Place, to: To) => {
   return `<h2>Thread</h2><span class="about"><a class="act" ${to({ home: homeOf(open.root), open: open.root.n })}>${esc(open.where)}</a></span>${followable(open.root.home) ? followHtml(board, on, read.follows.has(on)) : ''}<a class="act" ${to({ home: place.home })} aria-label="Close the thread" title="Close the thread">${CLOSE}</a>`
 }
 
-const threadHtml = (board: Board, picker: string, who: string, read: Read, now: number, channelLink: ChannelLink) => {
+/** The open thread, then the replies the user sent in it that the read doesn't hold yet (`sent`). */
+const threadHtml = (board: Board, picker: string, who: string, read: Read, sent: readonly MessageView[], now: number, channelLink: ChannelLink) => {
   const { root, replies } = read.open!
   const one = (m: MessageView, top: boolean) => {
     const waiting = read.pending.has(m.n)
@@ -603,11 +615,13 @@ const threadHtml = (board: Board, picker: string, who: string, read: Read, now: 
     return messageHtml(board, picker, who, m, channelLink, top, '', '', acts, waiting)
   }
   const count = replies.length ? `<div class="day"><span>${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}</span></div>` : ''
-  return datedHtml([{ day: dayKey(atOf(root)), html: one(root, true) + count }, ...replies.map((m, i) => {
-    const before = i === 0 ? root : replies[i - 1]
+  const all = [...replies, ...sent]
+  return datedHtml([{ day: dayKey(atOf(root)), html: one(root, true) + count }, ...all.map((m, i) => {
+    const before = i === 0 ? root : all[i - 1]
     const day = dayKey(atOf(m))
     const changedDay = day !== dayKey(atOf(before))
-    return { day: changedDay ? day : undefined, html: one(m, i === 0 || changedDay || before.author.w !== m.author.w) }
+    const top = i === 0 || changedDay || before.author.w !== m.author.w
+    return { day: changedDay ? day : undefined, html: m.n < 0 ? sentHtml(board, picker, who, m, channelLink, top) : one(m, top) }
   })], now)
 }
 
@@ -620,8 +634,34 @@ const composerHtml = (kind: 'home' | 'thread', placeholder: string) => `<form cl
 /** A file waiting in a composer to go with its message: `url` draws it while it waits, `path` is where it was kept once sent. */
 type Attached = { file: File; url?: string; path?: string }
 
-/** Pending files and in-flight sends belong to the draft across view mounts. */
-const attachmentDrafts = new Map<string, { files: Attached[]; sending: boolean; error: string; changes: EventTarget }>()
+/**
+ * A message the user sent from a composer, drawn at once while the place's read doesn't hold it yet: `n` once the tower
+ * has written it, and gone once a read holds that `n`, or once the send fails.
+ */
+type Echo = { key: number; text: string; at: string; n?: number }
+
+/** Pending files, in-flight sends and their echoes belong to the draft across view mounts. */
+const attachmentDrafts = new Map<string, { files: Attached[]; sending: boolean; error: string; echoes: Echo[]; changes: EventTarget }>()
+
+let echoes = 0
+
+/** The draft a composer keeps under `key`, made the first time it is asked for. */
+const draftOf = (key: string) => {
+  const draft = attachmentDrafts.get(key) ?? { files: [], sending: false, error: '', echoes: [], changes: new EventTarget() }
+  attachmentDrafts.set(key, draft)
+  return draft
+}
+
+/** An echo as the list draws a message: the user's, numbered below zero so it is no message a read holds. */
+const echoView = (e: Echo, home: string, root: number | undefined): MessageView => ({
+  n: -e.key,
+  at: e.at,
+  t: root === undefined ? 'post' : 'reply',
+  text: e.text,
+  root: root ?? -e.key,
+  home,
+  author: { w: USER, name: USER, onDuty: true, live: true },
+})
 
 /** The images a page draws: what an attachment of these types is drawn as inline. */
 const DRAWN = /^image\/(png|jpeg|gif|webp|avif|bmp|svg\+xml)$/
@@ -651,40 +691,58 @@ type Tower = ViewCtx['tower']
 
 const q = encodeURIComponent
 
-const mentionPlace = async (tower: Tower, home: string, latest: MessageView[]): Promise<MentionPlace> => {
-  const channel = home.startsWith('channel:')
-  const followers = channel ? (await tower.get(`messaging/followers?on=${q(home)}` as 'messaging/followers')).followers : []
-  return {
-    floor: home.startsWith('doc:') ? home.slice(4).split('/')[0] : undefined,
-    followers: new Set(followers.map((party) => party.w)),
-    history: channel ? latest : [],
-  }
-}
+const isChannel = (home: string) => home.startsWith('channel:')
 
-/** Reads everything the place draws. */
+/** Who follows a channel, by worker key; nobody for any other home, which `@` doesn't rank by its followers. */
+const followersOn = async (tower: Tower, home: string): Promise<ReadonlySet<string>> =>
+  isChannel(home) ? new Set((await tower.get(`messaging/followers?on=${q(home)}` as 'messaging/followers')).followers.map((party) => party.w)) : new Set()
+
+const mentionPlaceOf = (home: string, followers: ReadonlySet<string>, latest: MessageView[]): MentionPlace => ({
+  floor: home.startsWith('doc:') ? home.slice(4).split('/')[0] : undefined,
+  followers,
+  history: isChannel(home) ? latest : [],
+})
+
+const historyOf = (tower: Tower, home: string) => tower.get(`messaging/history?home=${q(home)}&limit=${PAGE}` as 'messaging/history')
+
+/**
+ * Reads everything the place draws, in two rounds at most: whatever the place's args name, together, then what only
+ * its answers name (the home a thread opened over what waits is in, a channel named `#name`).
+ */
 const readPlace = async (tower: Tower, place: Place): Promise<Shown> => {
   try {
-    const [pending, follows, directory] = await Promise.all([tower.get('messaging/pending?worker=@user' as 'messaging/pending'), tower.get('messaging/follows?worker=@user' as 'messaging/follows'), tower.get('messaging/channels')])
+    const feed = place.home === WAITING
+    const [pending, follows, opened, history, followers, directory] = await Promise.all([
+      tower.get('messaging/pending?worker=@user' as 'messaging/pending'),
+      tower.get('messaging/follows?worker=@user' as 'messaging/follows'),
+      place.open === undefined ? undefined : tower.get(`messaging/thread/${place.open}?limit=${PAGE}` as 'messaging/thread/<m>'),
+      feed
+        ? undefined
+        : historyOf(tower, place.home).catch((err: Error & { code?: string }) => {
+            if (err.code === 'not_found' && (isChannel(place.home) || place.home.startsWith('#'))) return undefined
+            throw err
+          }),
+      feed ? undefined : followersOn(tower, place.home),
+      tower.get('messaging/channels'),
+    ])
     const waitingOn = new Map(pending.messages.map((m) => [m.n, m.reasons]))
-    const opened = place.open === undefined ? undefined : await tower.get(`messaging/thread/${place.open}?limit=${PAGE}` as 'messaging/thread/<m>')
     const open = opened && { ...threadsOf(opened.messages)[0], where: named(opened.names, opened.home) }
     const base = { channels: directory.channels, follows: new Set(follows.follows.map((f) => f.on)), pending: waitingOn, ...(open && { open }) }
-    if (place.home === WAITING) {
+    if (feed) {
       const waiting = pending.messages.toReversed().map((m) => ({ m, reasons: m.reasons, where: m.home === `inbox:${USER}` ? 'Direct message' : named(pending.names, m.home) }))
-      const threadMentions = opened && await mentionPlace(tower, opened.home, opened.home.startsWith('channel:') ?
-        (await tower.get(`messaging/history?home=${q(opened.home)}&limit=${PAGE}` as 'messaging/history')).messages : [])
+      const threadMentions =
+        opened &&
+        (await Promise.all([followersOn(tower, opened.home), isChannel(opened.home) ? historyOf(tower, opened.home) : undefined]).then(([by, around]) =>
+          mentionPlaceOf(opened.home, by, around?.messages ?? []),
+        ))
       return { t: 'read', read: { ...base, threadMentions, title: 'Messages for you', about: 'Messages stay here until you reply, react, or select Clear.', rows: [], latest: 0, waiting } }
     }
-    const history = await tower.get(`messaging/history?home=${q(place.home)}&limit=${PAGE}` as 'messaging/history').catch((err: Error & { code?: string }) => {
-      if (err.code === 'not_found' && (place.home.startsWith('channel:') || place.home.startsWith('#'))) return undefined
-      throw err
-    })
     if (!history) return { t: 'failed', message: `No channel ${place.home}: pick one in Messages' column or start one.` }
-    const mentions = await mentionPlace(tower, history.home, history.messages)
+    const mentions = mentionPlaceOf(history.home, history.home === place.home ? followers! : await followersOn(tower, history.home), history.messages)
     const rows = rowsOf(threadsOf(history.messages))
     const latest = latestOf(history.messages)
     if (isDirect(place.home)) return { t: 'read', read: { ...base, mentions, title: history.with?.name ?? place.home.slice(1), with: history.with, rows, latest, waiting: [] } }
-    const channel = place.home.startsWith('channel:') ? directory.channels.find((c) => c.home === place.home) : undefined
+    const channel = isChannel(place.home) ? directory.channels.find((c) => c.home === place.home) : undefined
     return { t: 'read', read: { ...base, mentions, title: channel ? `#${channel.name}` : named(history.names, place.home), channel: channel && Number(channel.home.slice('channel:'.length)), about: channel?.about ?? '', rows, latest, waiting: [] } }
   } catch (err) {
     return { t: 'failed', message: `Messages couldn't be read: ${(err as Error).message}` }
@@ -703,6 +761,8 @@ export const mount: Mount = async (host, ctx) => {
   const picker = `comms-react-${++mounts}`
   const who = `comms-who-${mounts}`
   const splitKey = 'comms.split'
+  const homeDraftKey = `draft:home:${place.home}`
+  const threadDraftKey = `draft:thread:${argsOf(place).join('/')}`
   const split = place.open !== undefined
   const saved = split ? await tower.store.get(splitKey) : undefined
   const size = typeof saved === 'number' ? ` size="${saved}px"` : ''
@@ -782,9 +842,21 @@ export const mount: Mount = async (host, ctx) => {
   }
   if (!feed) keepEnd(list)
   if (tlist) keepEnd(tlist)
+  /**
+   * What the user sent under the draft `key` that the read doesn't hold yet, as the list draws messages: an echo the
+   * read holds by its number is dropped from the draft here.
+   */
+  const sentOf = (key: string, read: Read, root: number | undefined) => {
+    const draft = draftOf(key)
+    draft.echoes = draft.echoes.filter((e) => e.n === undefined || !messageOf(read, e.n))
+    return draft.echoes.map((e) => echoView(e, place.home, root))
+  }
+  /** Set as the user sends, so the draw that shows what they sent scrolls to it wherever the list was. */
+  let toEnd = false
   const draw = () => {
     const now = kit.now?.() ?? Date.now()
-    const stick = [list, tlist].map((el) => !!el && (!placed || atBottom(el)))
+    const stick = [list, tlist].map((el) => !!el && (toEnd || !placed || atBottom(el)))
+    toEnd = false
     $('.comms')!.classList.toggle('failed', shown.t === 'failed')
     if (shown.t !== 'read') {
       morph($('[data-head]')!, '')
@@ -804,12 +876,12 @@ export const mount: Mount = async (host, ctx) => {
     const focused = host.querySelector('.reacts :focus')?.closest<HTMLElement>('.msg')
     const focusedMessage = focused && messageOf(read, Number(focused.dataset.row))
     morph($('[data-head]')!, feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read))
-    morph(list, feed ? waitingHtml(board, who, read, link, channelLink) : listHtml(board, picker, who, read, now, link, channelLink))
+    morph(list, feed ? waitingHtml(board, who, read, link, channelLink) : listHtml(board, picker, who, read, sentOf(homeDraftKey, read, undefined), now, link, channelLink))
     const box = host.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')
     if (box) box.placeholder = box.ariaLabel = `Message ${read.title}`
     if (tlist && read.open) {
       morph($('[data-thead]')!, threadHeadHtml(board, read, place, to))
-      morph(tlist, threadHtml(board, picker, who, read, now, channelLink))
+      morph(tlist, threadHtml(board, picker, who, read, sentOf(threadDraftKey, read, read.open.root.n), now, channelLink))
       const { ack } = replyOf(read.open, new Set(read.pending.keys()))
       const say = host.querySelector<HTMLElement>('[data-composer="thread"] .say')
       if (say && !say.classList.contains('refused')) say.textContent = ack.length ? `Replying clears ${ack.map((n) => `m${n}`).join(', ')} from Messages for you` : ''
@@ -867,6 +939,8 @@ export const mount: Mount = async (host, ctx) => {
 
   /** Hidden while another tab or rail entry is shown over it: nothing it holds is seen then. */
   let hidden = false
+  /** Once the view is closed: a send it started still ends, but reads nothing into it. */
+  let closed = false
   /** The message the place was last marked seen up to from here, so a board still behind doesn't ask twice. */
   let marked = 0
   /** Marks the place seen up to its newest message while it is open and seen, when the Inbox keeps marks. */
@@ -930,6 +1004,8 @@ export const mount: Mount = async (host, ctx) => {
   }
 
   const composerListeners = new AbortController()
+  /** The echoes of either composer drawn again as they come and go, wherever the send that made them started. */
+  for (const key of [homeDraftKey, threadDraftKey]) draftOf(key).changes.addEventListener('echo', () => draw(), { signal: composerListeners.signal })
   for (const form of host.querySelectorAll<HTMLFormElement>('[data-composer]')) {
     const kind = form.dataset.composer!
     const box = form.querySelector('textarea')!
@@ -937,9 +1013,8 @@ export const mount: Mount = async (host, ctx) => {
     const send = form.querySelector<HTMLButtonElement>('.send')!
     const pending = form.querySelector<HTMLElement>('[data-pending]')!
     const picker = form.querySelector<HTMLInputElement>('[data-attach-files]')!
-    const draftKey = kind === 'home' ? `draft:home:${place.home}` : `draft:thread:${argsOf(place).join('/')}`
-    const draft = attachmentDrafts.get(draftKey) ?? { files: [], sending: false, error: '', changes: new EventTarget() }
-    attachmentDrafts.set(draftKey, draft)
+    const draftKey = kind === 'home' ? homeDraftKey : threadDraftKey
+    const draft = draftOf(draftKey)
     const attached = draft.files
     const drawPending = () => {
       morph(pending, pendingHtml(attached))
@@ -1040,22 +1115,39 @@ export const mount: Mount = async (host, ctx) => {
       const open = shown.read.open
       const waiting = new Set(shown.read.pending.keys())
       const going = [...attached]
+      /** Drawn as soon as its text is whole, attachments kept, while the tower writes it. */
+      let echo: Echo | undefined
+      const echoed = () => draft.changes.dispatchEvent(new Event('echo'))
+      const unecho = () => {
+        if (!echo) return
+        draft.echoes = draft.echoes.filter((e) => e !== echo)
+        echoed()
+      }
       const written = keepAll(going).then((lines) => {
         const text = withAttachments(words, lines)
-        return kind === 'thread' && open
+        echo = { key: ++echoes, text, at: new Date(kit.now?.() ?? Date.now()).toISOString() }
+        draft.echoes.push(echo)
+        toEnd = true
+        echoed()
+        return (kind === 'thread' && open
           ? call('messaging/reply', { text, ...replyOf(open, waiting) })
-          : call('messaging/post', { home: place.home, text })
+          : call('messaging/post', { home: place.home, text })) as Promise<{ n: number }>
       })
       await written.then(
-        () => {
+        ({ n }) => {
           ctx.state.set(draftKey, '')
           draft.changes.dispatchEvent(new Event('sent'))
           for (const a of going) {
             if (a.url) URL.revokeObjectURL(a.url)
             attached.splice(attached.indexOf(a), 1)
           }
+          echo!.n = n
+          /** Read now rather than once the fact comes back and settles; the echo goes with the read that holds its message. */
+          if (closed) unecho()
+          else void reread().then(unecho)
         },
         (err: Error) => {
+          unecho()
           draft.error = `Not sent: ${err.message}`
           draft.changes.dispatchEvent(new Event('status'))
         },
@@ -1191,6 +1283,7 @@ export const mount: Mount = async (host, ctx) => {
       markSeen()
     },
     close() {
+      closed = true
       preview.open = false
       composerListeners.abort()
       document.removeEventListener('visibilitychange', markSeen)
