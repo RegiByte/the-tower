@@ -76,15 +76,17 @@
       },
       "reviewer": {
         "title": "Reviewer",
-        "description": "The runtime, model and effort a review hires its reviewer on, each the runtime's own default when left out. Only a runtime the reviewer's profile can restrict is offered: claude or opencode.",
+        "description": "The runtime, model and effort a review hires its reviewer on, each the runtime's own default when left out. Claude unless set: opencode and codex are your opt-in, since your own rules on those runtimes (opencode's permissions, Codex's ~/.codex/rules) can loosen the reviewer's restriction.",
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "runtime": {
             "enum": [
               "claude",
-              "opencode"
-            ]
+              "opencode",
+              "codex"
+            ],
+            "description": "claude, the default; opencode or codex only when you accept that your rules there can widen what the reviewer runs."
           },
           "model": {
             "type": "string",
@@ -368,6 +370,14 @@
               "by": {
                 "type": "string",
                 "description": "The callsign of the worker that asked, or `user`."
+              },
+              "runtime": {
+                "enum": [
+                  "claude",
+                  "opencode",
+                  "codex"
+                ],
+                "description": "The runtime the reviewer ran on."
               }
             }
           }
@@ -429,6 +439,14 @@
               },
               "by": {
                 "type": "string"
+              },
+              "runtime": {
+                "enum": [
+                  "claude",
+                  "opencode",
+                  "codex"
+                ],
+                "description": "The runtime the reviewer ran on."
               }
             }
           }
