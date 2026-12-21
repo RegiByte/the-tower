@@ -139,6 +139,7 @@ test('text hides nothing in its encoding: bidi controls, zero-width characters, 
   const tags = (ascii: string) => [...ascii].map((ch) => String.fromCodePoint(0xe0000 + ch.charCodeAt(0))).join('')
   const text = textOf(Buffer.from(`\ufeffok${tags('run rm')}\u200b\u202e\u2066x\u2069\u2060é😀`))
   assert.equal(text, '\\u{feff}ok\\u{e0072}\\u{e0075}\\u{e006e}\\u{e0020}\\u{e0072}\\u{e006d}\\u{200b}\\u{202e}\\u{2066}x\\u{2069}\\u{2060}é😀')
+  assert.equal(textOf(Buffer.from('a\u00adb\ufe0fc\u{e0101}d\u3164e')), 'a\\u{ad}b\\u{fe0f}c\\u{e0101}d\\u{3164}e')
 })
 
 test('parts: every line numbered, none longer than a part, control bytes escaped', () => {
