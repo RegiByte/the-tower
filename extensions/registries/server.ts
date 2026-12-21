@@ -389,6 +389,13 @@ const start: Start = (ctx) => {
     const runtime = reviewer.runtime ?? 'claude'
     const project = named ?? callerCard(c)?.project ?? settings().reviewFloor
     if (project === undefined) return apiError('invalid', 'Name the floor the reviewer is hired on (`--project`), or set the settings\' `reviewFloor`')
+    const config = (await c.read('tower/config')) as Config | ApiError
+    if (isApiError(config)) return config
+    const offOn = (p: string) => [ctx.id, ctx.provides].some((cap) => config.projects?.[p]?.capabilities?.[cap]?.off === true)
+    if (offOn(project)) {
+      const on = Object.keys(config.projects ?? {}).filter((p) => !offOn(p))
+      return apiError('refused', `registries is off on the floor ${project}, so a reviewer hired there would start without its restricted profile: hire it on ${on.length ? on.join(', ') : 'a floor where it is on'} (\`--project\`)`)
+    }
     const entry = entryAt(url, commit, dir)
     if (!entry) return apiError('not_found', `No entry ${JSON.stringify(dir)} at ${commit} of ${withoutUserinfo(url)} was seen: \`tower x registries catalog <key>\` lists what each source offers`)
     if (base === entry.content) return apiError('invalid', `${base} is the content under review: an update from it changes nothing`)
@@ -399,8 +406,6 @@ const start: Start = (ctx) => {
     starting.add(scope)
     try {
       if (runtime === 'claude') {
-        const config = (await c.read('tower/config')) as Config | ApiError
-        if (isApiError(config)) return config
         const argv = config.runtimes?.claude?.argv ?? []
         const bypass = bypassOf(Array.isArray(argv) ? argv : Object.values(argv).flat())
         if (bypass) return apiError('refused', `blocked: the config's runtimes.claude.argv passes ${bypass}, and Claude refuses it beside a reviewer's --restricted, so the reviewer would exit at start: remove it, or set the settings' \`reviewer.runtime\` to opencode`)

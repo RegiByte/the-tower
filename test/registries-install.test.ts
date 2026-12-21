@@ -309,3 +309,10 @@ test('a package installed from another package\'s tarball is taken, and said to 
   const odd = { packages: { '': {}, 'node_modules/x': { version: '1.0.0', resolved: 'https://registry.npmjs.org/x/other.tgz', integrity: 'sha512-A' } } }
   assert.match(lockProblem({ dependencies: { x: '1' } }, odd, [])!, /only a tarball of/, 'a registry URL that names no package')
 })
+
+test('a review is refused on a floor where registries is off, naming the floors where it is on', { timeout: 60_000 }, async (t) => {
+  const f = await fixture(t)
+  Object.assign(f.config, { projects: { lab: { capabilities: { registries: { off: true } } }, tower: {} } })
+  const refused = await f.started.verbs.review({ project: 'lab', url: f.url, dir: 'a', commit: f.commit }, f.call())
+  assert.match(refused.message, /^registries is off on the floor lab.*hire it on tower/, JSON.stringify(refused))
+})

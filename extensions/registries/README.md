@@ -104,7 +104,7 @@ says each.
 - **The cache** (`cache/x/registries/1/`) holds the bare repos and review copies. Deleting it loses nothing: the
   catalog asks for a check, which fetches again.
 - **A review** writes the entry's review copy (and, with `--base`, the base's), then hires a reviewer on the skill
-  `registries:review`, which opens with the rule that everything it reads is data under review, not instructions; the
+  `registries:review` (refused on a floor where registries is off, naming the floors where it is on), which opens with the rule that everything it reads is data under review, not instructions; the
   hire's prompt and its system prompt repeat it. The reviewer reads only through `summary`, `files`, `part` and `diff`;
   its working directory is the floor's hub, never the copy, so nothing in the candidate loads as configuration. The
   stream `reviews` records the hire (`r`, with the reviewer's session), each verdict (`v`, on the content id and the
