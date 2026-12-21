@@ -812,13 +812,22 @@ export function regions(deps) {
   }
 
   /**
-   * Enters `location`: a worker kept is shown again, its open terminal focused as when it first opened, any other view
-   * mounted afresh; a subject that isn't there takes the page home.
+   * Enters `location`: the view still drawn as it is left, when the location returns to it before the next one settled,
+   * or a worker kept, is shown again, its open terminal focused as when it first opened; any other view is mounted
+   * afresh; a subject that isn't there takes the page home.
    * @param {Location} location
    */
   function enter(location) {
     const key = location.subject ?? 'board'
     main.dataset.subject = key
+    if (leaving && leaving.key === key && leaving.view === location.view && String(leaving.args) === String(location.args)) {
+      open = leaving
+      leaving = undefined
+      open.el.inert = false
+      open.hosted.update(/** @type {Subject} */ (subjectOf(key)))
+      regionsByHost.get(open.el)?.focusTerminal()
+      return
+    }
     const like = KEPT_BUDGET[location.view] ? kept.find((k) => k.key === key && k.view === location.view) : undefined
     const back = like && String(like.args) === String(location.args) ? like : undefined
     if (like && !back) (drop(like), (kept = kept.filter((k) => k !== like)))
@@ -875,7 +884,7 @@ export function regions(deps) {
     open = undefined
     delete main.dataset.subject
     if (!was) return
-    if (was.arriving) return (was.arriving = false), put(was)
+    if (was.arriving) return (was.arriving = false), was.el.classList.remove('arriving'), put(was)
     gave()
     leaving = was
     was.el.inert = true
