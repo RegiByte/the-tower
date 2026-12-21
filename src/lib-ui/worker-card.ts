@@ -5,7 +5,8 @@
  * a page: each trigger says the worker it names by its key, and the card draws whichever opened it.
  *
  * The card says what the worker's head says: its callsign, its status, the badges extensions give it (its role, whose
- * work it reviews), where it works, who hired it, what it is on or waits on, and how full its context is. While the worker waits on a permission, the card holds the form that answers it
+ * work it reviews), where it works, what it runs (its runtime, model and effort), who hired it, what it is on or waits
+ * on, and how full its context is. While the worker waits on a permission, the card holds the form that answers it
  * (`/lib/answer.js`), saying what it asks; any other ask is answered where the worker is. Under that, the actions its
  * `acts` names, each fired as `act` for the page to do, since where a worker opens is the renderer's.
  *
@@ -26,8 +27,8 @@ import { failureOf } from '/lib/machine.js'
 import { badgeHtml, rankedBadges } from '/lib/layout.js'
 import type { Tower } from '/lib/client.js'
 import { morph } from '/lib/morph.js'
-import { badgeCss, clearCopyStatus, componentsLayer, copyWithStatus, GIST_ICON, withIcons } from '/lib/view.js'
-import { esc, when } from '/lib/words.js'
+import { badgeCss, clearCopyStatus, componentsLayer, copyWithStatus, GIST_ICON, runtimeIcon, withIcons } from '/lib/view.js'
+import { esc, modelName, when } from '/lib/words.js'
 import { createParts, hoverCard, wrappedButton } from './sdk.ts'
 import type { ElementContract } from './contract.d.ts'
 
@@ -110,12 +111,20 @@ const badgesHtml = (board: Board, card: Card) => {
 
 const whereHtml = (board: Board, card: Card) => `<p class="wc-where">${withIcons(esc(placeParts(card, floorOf(board, card)).map((part) => part.text).join(' · ')))}</p>`
 
-/** A worker off duty: who it was, where it worked, and when it went home, as it last entered its status. */
+/**
+ * What the worker runs: its runtime's mark and label, then the model and effort its runtime last said (`opus 4.7 · high`).
+ * A worker that went home may have run a runtime the config no longer names, which has no label: it is said by its key.
+ */
+const runtimeHtml = (board: Board, card: Card) =>
+  `<p class="wc-runtime">${runtimeIcon(card.runtime)}<span>${esc([board.runtimes[card.runtime]?.label ?? card.runtime, modelName(card.model), card.effort].filter(Boolean).join(' · '))}</span></p>`
+
+/** A worker off duty: who it was, where it worked, what it ran, and when it went home, as it last entered its status. */
 const wentHomeHtml = (board: Board, card: Card) => {
   const pair = pairLineOf(card, undefined)
   return `${headHtml(card, 'quiet', 'went home')}
 ${badgesHtml(board, card)}
 ${whereHtml(board, card)}
+${runtimeHtml(board, card)}
 ${pair ? `<p class="wc-pair">${esc(pair)}</p>` : ''}
 <p class="wc-ended">Left ${esc(when(card.enteredAt))}</p>`
 }
@@ -136,6 +145,7 @@ const aboutHtml = (board: Board, card: Card, asking: boolean) => {
   return `${headHtml(card, lampOf(card), statusName(card))}
 ${badgesHtml(board, card)}
 ${whereHtml(board, card)}
+${runtimeHtml(board, card)}
 ${pair ? `<p class="wc-pair">${esc(pair)}</p>` : ''}
 ${gist ? `<p class="wc-gist">${GIST_ICON[gist.kind]}<span>${gistLineHtml(card)}</span></p>` : ''}
 ${ctx === undefined ? '' : `<p class="wc-ctx"><span class="wc-meter" aria-hidden="true"><i style="width:${ctx}%"></i></span>${ctx}% of its context</p>`}`
