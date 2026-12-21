@@ -459,7 +459,7 @@ const composerHtml = (kind: 'home' | 'thread', placeholder: string) => `<form cl
 type Attached = { file: File; url?: string; path?: string }
 
 /** Pending files and in-flight sends belong to the draft across view mounts. */
-const attachmentDrafts = new Map<string, { files: Attached[]; sending: boolean; changes: EventTarget }>()
+const attachmentDrafts = new Map<string, { files: Attached[]; sending: boolean; error: string; changes: EventTarget }>()
 
 /** The images a page draws: what an attachment of these types is drawn as inline. */
 const DRAWN = /^image\/(png|jpeg|gif|webp|avif|bmp|svg\+xml)$/
@@ -726,8 +726,8 @@ export const mount: Mount = async (host, ctx) => {
     const send = form.querySelector<HTMLButtonElement>('.send')!
     const pending = form.querySelector<HTMLElement>('[data-pending]')!
     const picker = form.querySelector<HTMLInputElement>('[data-attach-files]')!
-    const draftKey = `draft:${kind}:${argsOf(place).join('/')}`
-    const draft = attachmentDrafts.get(draftKey) ?? { files: [], sending: false, changes: new EventTarget() }
+    const draftKey = kind === 'home' ? `draft:home:${place.home}` : `draft:thread:${argsOf(place).join('/')}`
+    const draft = attachmentDrafts.get(draftKey) ?? { files: [], sending: false, error: '', changes: new EventTarget() }
     attachmentDrafts.set(draftKey, draft)
     const attached = draft.files
     const drawPending = () => {
@@ -737,10 +737,21 @@ export const mount: Mount = async (host, ctx) => {
     const changed = () => draft.changes.dispatchEvent(new Event('change'))
     draft.changes.addEventListener('change', drawPending, { signal: composerListeners.signal })
     drawPending()
+    const drawStatus = () => {
+      say.textContent = draft.error
+      say.classList.toggle('refused', Boolean(draft.error))
+    }
+    let restoreWords = true
+    draft.changes.addEventListener('sent', () => {
+      restoreWords = false
+      box.value = ''
+    }, { signal: composerListeners.signal })
+    draft.changes.addEventListener('status', drawStatus, { signal: composerListeners.signal })
+    drawStatus()
     const attach = (files: File[]) => {
       const refused = files.map(attachRefusal).filter(Boolean)
-      if (refused.length || say.classList.contains('refused')) say.textContent = refused.join(' · ')
-      say.classList.toggle('refused', refused.length > 0)
+      draft.error = refused.join(' · ')
+      draft.changes.dispatchEvent(new Event('status'))
       for (const file of files) if (!attachRefusal(file)) attached.push({ file, ...(DRAWN.test(file.type) && { url: URL.createObjectURL(file) }) })
       changed()
       box.focus()
@@ -799,7 +810,7 @@ export const mount: Mount = async (host, ctx) => {
       picker.value = ''
       if (files.length) attach(files)
     })
-    void ctx.state.get(draftKey).then((kept) => typeof kept === 'string' && !box.value && (box.value = kept))
+    void ctx.state.get(draftKey).then((kept) => restoreWords && typeof kept === 'string' && !box.value && (box.value = kept))
     box.addEventListener('input', () => ctx.state.set(draftKey, box.value))
     form.addEventListener('keydown', (e) => {
       if (e.target === box && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !e.defaultPrevented) {
@@ -813,7 +824,8 @@ export const mount: Mount = async (host, ctx) => {
       if ((!words && !attached.length) || send.disabled || shown.t !== 'read') return
       draft.sending = true
       changed()
-      say.classList.remove('refused')
+      draft.error = ''
+      draft.changes.dispatchEvent(new Event('status'))
       const open = shown.read.open
       const waiting = new Set(shown.read.pending.keys())
       const going = [...attached]
@@ -825,17 +837,16 @@ export const mount: Mount = async (host, ctx) => {
       })
       await written.then(
         () => {
-          box.value = ''
           ctx.state.set(draftKey, '')
-          say.textContent = ''
+          draft.changes.dispatchEvent(new Event('sent'))
           for (const a of going) {
             if (a.url) URL.revokeObjectURL(a.url)
             attached.splice(attached.indexOf(a), 1)
           }
         },
         (err: Error) => {
-          say.classList.add('refused')
-          say.textContent = `Not sent: ${err.message}`
+          draft.error = `Not sent: ${err.message}`
+          draft.changes.dispatchEvent(new Event('status'))
         },
       )
       draft.sending = false
