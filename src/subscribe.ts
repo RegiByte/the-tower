@@ -1,77 +1,124 @@
 /**
  * The tower's edge to the OS's file events: a recursive watch of a tree that reports which paths changed, nothing
- * more, through `@parcel/watcher`. On macOS each subscription is an FSEvents stream of its own: Node's `fs.watch` of a
- * folder, recursive or not, shares one stream across the process and recreates it whenever a watch opens or closes, losing every
- * watch's events in between. On Linux it is inotify, a watch per directory, ignored ones skipped.
+ * more. The watcher process (`watcher/main.ts`) holds every watch: this process forks it on its first watch and hears
+ * from it what each watch reports. A process that starts children can't hold the watches itself: see the watcher.
  */
-import watcher from '@parcel/watcher'
-import { existsSync } from 'node:fs'
+import { fork, type ChildProcess } from 'node:child_process'
 import path from 'node:path'
-import { logged, loggedRead } from './logged.ts'
+import { withoutParentSession } from './shared/env.ts'
+import type { FromWatcher, ToWatcher } from './watcher/main.ts'
 
 export type Subscription = { close: () => Promise<void> }
 
-/** FSEvents dropped events and says so: the watch goes on, and what changed is unknown. */
-const MUST_RESCAN = 'must be re-scanned.'
+const WATCHER = path.join(import.meta.dirname, 'watcher', 'main.ts')
+
+/** A watch as this process holds it: what it reports to, while it starts its outcome, once closing its close. */
+type Watch = {
+  changed: (paths: string[] | null) => void
+  failed: (err: Error) => void
+  starting: { resolve: () => void; reject: (err: Error) => void } | undefined
+  closing: (() => void) | undefined
+}
+
+/** The watcher process while it runs, and the watches it holds, by id: a watch failed or closed is gone from them. */
+let running: { child: ChildProcess; watches: Map<number, Watch> } | undefined
+let lastId = 0
+
+const heard = (watches: Map<number, Watch>, message: FromWatcher) => {
+  const watch = watches.get(message.id)!
+  switch (message.t) {
+    case 'subscribed':
+      watch.starting!.resolve()
+      watch.starting = undefined
+      return
+    case 'refused':
+      watches.delete(message.id)
+      return watch.starting!.reject(new Error(message.message))
+    case 'changed':
+      if (!watch.closing) watch.changed(message.paths)
+      return
+    case 'failed':
+      if (watch.closing) return
+      watches.delete(message.id)
+      return watch.failed(new Error(message.message))
+    case 'unsubscribed':
+      watches.delete(message.id)
+      return watch.closing!()
+  }
+}
+
+/** Every watch ends with the watcher process: one starting is refused, one watching fails, one closing is closed. */
+const ended = (watches: Map<number, Watch>, code: number | null, signal: NodeJS.Signals | null) => {
+  running = undefined
+  const err = new Error(`the watcher process exited (${signal ?? `code ${code}`}); its own error, if it said one, is in this log`)
+  for (const watch of watches.values()) {
+    if (watch.starting) watch.starting.reject(err)
+    else if (watch.closing) watch.closing()
+    else watch.failed(err)
+  }
+  watches.clear()
+}
 
 /**
- * How long a watch whose root was removed waits before it unsubscribes, whether it heard the removal or is closed
- * after it, before its own removal is heard. On macOS parcel stops and releases that FSEvents stream itself, on its own
- * thread, just after handing the removal on, and an unsubscribe that reaches the stream meanwhile releases it a second
- * time and corrupts the heap (parcel-bundler/watcher#271). Long after, the stream is gone and unsubscribing only lets go
- * of the callback.
+ * The watcher process keeps this one running while it holds a watch of this one's, as a watch held here would, until
+ * every watch it held has heard how it ended: its process as much as its channel, whose close comes first.
  */
-const REMOVED_ROOT_GRACE_MS = 1000
+const held = (child: ChildProcess, watches: Map<number, Watch>) => {
+  if (watches.size === 0) {
+    child.unref()
+    child.channel?.unref()
+  } else {
+    child.ref()
+    child.channel?.ref()
+  }
+}
 
-/**
- * Roots removed under a watch, each until every such watch's unsubscribe is done. Parcel hands a subscription of a
- * root and ignores it already watches the same native watcher, and one whose root was removed has no stream left: a
- * root made again and watched meanwhile would hear nothing.
- */
-const removedRoots = new Map<string, Promise<void>>()
+/** The watcher process, forked on the first watch and again after one that exited. */
+const watcherProcess = () => {
+  if (running) return running
+  const child = fork(WATCHER, [], { execArgv: [], env: withoutParentSession(process.env), stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
+  const watches = new Map<number, Watch>()
+  child.on('message', (message: FromWatcher) => {
+    heard(watches, message)
+    held(child, watches)
+  })
+  /** Once its channel closed too, so every message it sent was heard. */
+  child.once('close', (code, signal) => ended(watches, code, signal))
+  running = { child, watches }
+  return running
+}
+
+/** A message the watcher process can't take any more is moot: its exit ends every watch it held. */
+const tell = (child: ChildProcess, message: ToWatcher) =>
+  child.send(message, (err) => {
+    if (err && child.connected) throw err
+  })
 
 /**
  * Watches `root` and every directory below it, but those `ignore` names (their contents ignored with them), all real
  * paths, as the events name them. Resolves once watching, so a change after it resolves is reported; rejects when the
  * watch can't start.
  * `changed` gets the absolute paths that changed, or `null` when what changed is unknown and everything under `root`
- * may have. `failed` gets why the watch stopped, `root` removed among them; nothing is reported after it.
+ * may have. `failed` gets why the watch stopped, `root` removed or the watcher process ended among them; nothing is
+ * reported after it.
  */
 export const subscribe = async (root: string, ignore: string[], changed: (paths: string[] | null) => void, failed: (err: Error) => void): Promise<Subscription> => {
-  await removedRoots.get(root)
-  let stopped = false
-  /** The one unsubscribe of a watch whose root was removed, settled once it is done. */
-  let unsubscribing: Promise<void> | undefined
-  /** Relative to `root`: parcel reads an absolute path holding `[`, `{` or `*` as a glob, and a relative one never. */
-  const options = { ignore: ignore.map((dir) => path.relative(root, dir)) }
-  const unsubscribe = loggedRead(`unwatch of ${root}`, () => watcher.unsubscribe(root, onEvents, options))
-  const unsubscribeRemoved = () => {
-    stopped = true
-    const done = new Promise((resolve) => setTimeout(resolve, REMOVED_ROOT_GRACE_MS)).then(unsubscribe)
-    const pending: Promise<void> = Promise.all([removedRoots.get(root), done]).then(() => void (removedRoots.get(root) === pending && removedRoots.delete(root)))
-    removedRoots.set(root, pending)
-    unsubscribing = done
-    return done
-  }
-  const onEvents = logged(`watch of ${root}`, (err: Error | null, events: watcher.Event[]) => {
-    if (stopped) return
-    if (err && !err.message.endsWith(MUST_RESCAN)) {
-      stopped = true
-      return failed(err)
-    }
-    if (events.some((e) => e.type === 'delete' && e.path === root)) {
-      void unsubscribeRemoved()
-      return failed(new Error(`${root} was removed`))
-    }
-    changed(err ? null : events.map((e) => e.path))
-  })
-  await watcher.subscribe(root, onEvents, options)
+  const { child, watches } = watcherProcess()
+  const id = ++lastId
+  const started = new Promise<void>((resolve, reject) => watches.set(id, { changed, failed, starting: { resolve, reject }, closing: undefined }))
+  held(child, watches)
+  tell(child, { t: 'subscribe', id, root, ignore })
+  await started
+  let closed: Promise<void> | undefined
   return {
     close: () => {
-      if (stopped) return unsubscribing ?? Promise.resolve()
-      if (!existsSync(root)) return unsubscribeRemoved()
-      stopped = true
-      return unsubscribe()
+      const watch = watches.get(id)
+      if (!watch) return Promise.resolve()
+      closed ??= new Promise<void>((resolve) => {
+        watch.closing = resolve
+        tell(child, { t: 'unsubscribe', id })
+      })
+      return closed
     },
   }
 }

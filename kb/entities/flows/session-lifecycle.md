@@ -4,8 +4,8 @@
   "name": "Session lifecycle",
   "summary": "One Claude session end to end: a renderer asks for it, the host runs it in a PTY and logs everything, and every renderer derives what to show from that log.",
   "in": "tower",
-  "reviewed": "2026-12-20",
-  "involves": ["operator", "web-tower", "tower-server", "host-daemon", "claude-code", "system-root", "live-system", "log-reductions"],
+  "reviewed": "2026-12-21",
+  "involves": ["operator", "web-tower", "tower-server", "host-daemon", "claude-code", "system-root", "watcher-process", "live-system", "log-reductions"],
   "refs": ["hub/src/shared/launches.ts#spawnRequest", "hub/src/host/main.ts#spawnSession", "hub/src/host/session.ts#sessionEnv", "hub/src/system.ts#watchSystem", "hub/src/bridge/facts.ts#factsAfter", "hub/src/tower/http.ts#streamScreen", "hub/src/shared/model.ts#sessionDirs", "hub/src/tower/dispatch.ts#spawnCut", "hub/src/tower/dispatch.ts#newLaunch", "hub/src/tower/dispatch.ts#contribute"]
 }
 ---
@@ -17,6 +17,7 @@ sequenceDiagram
   participant H as [[host-daemon]]
   participant C as [[claude-code]]
   participant R as [[system-root]]
+  participant W as [[watcher-process]]
   participant L as [[live-system]]
   participant F as [[log-reductions]]
   O->>P: a new worker
@@ -31,7 +32,8 @@ sequenceDiagram
   H->>C: pty.spawn(the spawn's argv: config argv + --plugin-dir (tower-mod, with the hooks) + args (--settings: the other session dirs, the fullscreen TUI))
   H->>R: sessions/<id>.jsonl header {runtime: claude}, then the spawn's tower.* facts as h events (tower.x.<cap>.<field>, tower.exempt, tower.reports-to, tower.started-from)
   H-->>T: spawned <id>
-  R-->>L: the new log, tracked
+  R-->>W: sessions/<id>.jsonl made
+  W-->>L: changed: the new log, tracked
   T-->>P: spawned <id>, once L tracks it
   loop while it runs
     C->>H: PTY output
