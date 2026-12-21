@@ -1,7 +1,7 @@
 import '/lib-ui/dialog.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
-import { type Board, cardSubject, workerKeyOf } from '/lib/board.js'
+import { type Board, cardSubject, workerCardOf, workerKeyOf } from '/lib/board.js'
 import { lampOf, statusWord } from '/lib/cards.js'
 import { clientOf } from '/lib/client.js'
 import { popoverButtonHtml, popoverHtml, toolbarButtonHtml, toolbarHtml } from '/lib/elements.js'
@@ -27,7 +27,6 @@ import {
   attachmentsDir,
   clockOf,
   dayLabel,
-  cardOf,
   followable,
   mentionedIn,
   mentionablesOf,
@@ -225,7 +224,7 @@ const shownWorkers = (read: Read): string[] => {
 const lampsOf = (board: Board, read: Read): string =>
   shownWorkers(read)
     .map((w) => {
-      const card = cardOf(board, w)
+      const card = workerCardOf(board, w)
       return card ? `${w}:${lampOf(card)}:${statusWord(card)}:${card.callsign}` : w
     })
     .join('|')
@@ -246,7 +245,7 @@ const faceOf = (w: string) => (w === USER ? PERSON : w.startsWith('x:') ? ICON.c
 
 /** The class of the lamp on an avatar of the worker `w`, none while the board has no card of it. */
 const lampClassOf = (board: Board, w: string) => {
-  const card = cardOf(board, w)
+  const card = workerCardOf(board, w)
   return card && `lamp ${lampOf(card)}`
 }
 
@@ -395,7 +394,7 @@ const muteHtml = (board: Board, home: string) => {
 }
 
 const homeHeadHtml = (board: Board, place: Place, read: Read) => {
-  const card = read.with && cardOf(board, read.with.w)
+  const card = read.with && workerCardOf(board, read.with.w)
   const lamp = card ? `<span class="lamp ${lampOf(card)}"></span>` : ''
   const about = card ? `${esc(statusWord(card))} · <button class="act" data-worker="${esc(card ? workerKeyOf(card) : '')}">Open worker</button>` : esc(read.about ?? '')
   const edit = read.channel === undefined ? '' : `<button type="button" class="icon-btn" data-edit-channel aria-label="Edit channel" data-tip="Edit channel" aria-haspopup="dialog">${ICON.draft}</button>`
@@ -867,7 +866,7 @@ export const mount: Mount = async (host, ctx) => {
 
   /** Displays the worker a key names, where the renderer displays a worker; the user is no worker. */
   const openWorker = (worker: string) => {
-    const card = worker === USER ? undefined : cardOf(board, worker)
+    const card = worker === USER ? undefined : workerCardOf(board, worker)
     if (card) kit.display(cardSubject(card))
   }
 

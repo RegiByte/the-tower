@@ -1,10 +1,10 @@
-import type { Board } from '/lib/board.js'
+import { type Board, workerCardOf } from '/lib/board.js'
 import { lampOf } from '/lib/cards.js'
 import { clientOf } from '/lib/client.js'
 import { morph } from '/lib/morph.js'
 import { type Mount, type TabWords, type ViewCtx, ICON, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
-import { type MessageView, type Party, type Seen, WAITING, argsOf, cardOf, partnersOf, placeOf, placesOf, unreadIn } from './model.ts'
+import { type MessageView, type Party, type Seen, WAITING, argsOf, partnersOf, placeOf, placesOf, unreadIn } from './model.ts'
 
 const inbox = await clientOf<{ homesSeenOn(board: Board): Seen | undefined; isMuted(board: Board, home: string): boolean }>('/x/inbox/inbox.js', {
   homesSeenOn: () => undefined,
@@ -156,11 +156,11 @@ export const mount: Mount = (host, ctx) => {
     const { read } = shown
     const open = openHome() ?? (kit.location?.()?.view === HOME ? WAITING : undefined)
     const lamp = (p: Party) => {
-      const card = cardOf(board, p.w)
+      const card = workerCardOf(board, p.w)
       return `<span class="lamp ${card ? lampOf(card) : 'quiet'}"></span>`
     }
-    const offDuty = (p: Party) => ((cardOf(board, p.w)?.onDuty ?? p.onDuty) ? '' : ' <span class="sub">· off duty</span>')
-    const direct = (e: Entry): Entry => ({ ...e, name: cardOf(board, e.party!.w)?.callsign ?? e.name })
+    const offDuty = (p: Party) => ((workerCardOf(board, p.w)?.onDuty ?? p.onDuty) ? '' : ' <span class="sub">· off duty</span>')
+    const direct = (e: Entry): Entry => ({ ...e, name: workerCardOf(board, e.party!.w)?.callsign ?? e.name })
     const newChannel = naming
       ? `<form class="home" data-new><span class="pre">#</span><input name="name" placeholder="new-channel" aria-label="New channel's name" pattern="[a-z0-9][a-z0-9-]*" autocomplete="off"></form>`
       : `<button class="home" data-naming><span class="pre">${ICON.plus}</span><span class="name sub">New channel</span></button>`

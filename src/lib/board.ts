@@ -42,6 +42,7 @@ export {
   /** @provisional */ hiresBy,
   /** @provisional */ orderMoving,
   sentHome,
+  /** @provisional */ workerCardOf,
   /** @provisional */ workerKeyOf,
   workerNamed,
 } from '../shared/crews.ts'
