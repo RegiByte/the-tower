@@ -260,9 +260,12 @@ export type Action = VerbAction | CommandAction
 
 /**
  * A word shown beside a subject: `href` a page it links to. `icon`: a glyph drawn with it in its ink, one of the core's
- * icons by name or an SVG of its extension's client folder, as a command's `words.icon` is (since 2.36).
+ * icons by name or an SVG of its extension's client folder, as a command's `words.icon` is (since 2.36). `usual`: it
+ * says what most subjects of its kind are (a worker's default role), so a place that names many subjects close
+ * together, such as the authors in Messages, may leave it out, and what differs stands out; the subject's own card,
+ * row and head draw it (since 2.124).
  */
-export type Badge = { label: string; tone?: BadgeTone; hint?: string; href?: string; icon?: string }
+export type Badge = { label: string; tone?: BadgeTone; hint?: string; href?: string; icon?: string; usual?: boolean }
 
 /**
  * A mark on lines a worker changed, drawn beside them wherever its Changes are: `repo` named as the Changes name it

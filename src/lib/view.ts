@@ -81,6 +81,7 @@ export {
   writeSince,
 } from '../shared/panel-kit.ts'
 export {
+  /** @provisional */ badgeCss,
   panelsCss,
 } from '../shared/panels-css.ts'
 export {

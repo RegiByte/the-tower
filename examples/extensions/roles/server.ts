@@ -90,9 +90,10 @@ const start: Start = (ctx) => {
   return {
     folds: {
       floor: (_floor: Floor, { settings }: FoldCtx) => ({ x: { options: optionsOf(settings as Settings) }, badges: misnamedDefault(settings as Settings) }),
-      card: (_card: Card, { own }: FoldCtx) => {
+      card: (_card: Card, { own, settings }: FoldCtx) => {
         const role = roleOf(own.facts ?? [])
-        return role ? { x: { role }, badges: [{ label: role, tone: 'quiet', hint: 'Its role' }] } : {}
+        const usual = role === (settings as Settings).hireDefault
+        return role ? { x: { role }, badges: [{ label: role, tone: 'quiet', hint: 'Its role', ...(usual && { usual }) }] } : {}
       },
     },
 

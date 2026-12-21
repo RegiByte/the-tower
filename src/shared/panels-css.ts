@@ -1,6 +1,17 @@
 import { highlightCss } from './highlight.ts'
 
 /**
+ * An extension's `.badge` beside a subject, toned by an attention class (`.ready`, `.needs`, …), and a row of a
+ * subject's `.badges`: in `panelsCss`, and alone for a view or an element that draws badges and no panel. @since 2.124
+ */
+export const badgeCss = `
+.badge { display: inline-flex; align-items: center; gap: var(--sp-2xs); flex: none; max-width: 16em; padding: 0 var(--sp-xs); border: 1px solid var(--c); border-radius: var(--radius); color: var(--c-text, var(--ink)); font-size: var(--fs-xs); font-weight: 700; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
+.badge > .icon { width: 1.1em; height: 1.1em; }
+a.badge:hover { background: color-mix(in oklab, var(--c) 12%, transparent); }
+.badges { display: flex; flex-wrap: wrap; gap: var(--sp-2xs); margin-top: var(--sp-xs); }
+`
+
+/**
  * The panels' look, under `.changes-panel`, `.stats-panel`, `.extensions-panel` and `.extensions-list`: the renderer places and sizes the element
  * they're painted in.
  *
@@ -10,14 +21,10 @@ import { highlightCss } from './highlight.ts'
  * is capped at 16em, the selected one's never under 6em beside its controls. The tower page draws its own shown tab over
  * these: its `role=tab` button first, the name inside it, the open one's name down to 2em.
  *
- * Also an extension's `.badge` beside a subject, toned by an attention class (`.ready`, `.needs`, …), and a row of a
- * subject's `.badges`.
+ * Also `badgeCss`.
  */
 export const panelsCss = `
-.badge { display: inline-flex; align-items: center; gap: var(--sp-2xs); flex: none; max-width: 16em; padding: 0 var(--sp-xs); border: 1px solid var(--c); border-radius: var(--radius); color: var(--c-text, var(--ink)); font-size: var(--fs-xs); font-weight: 700; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
-.badge > .icon { width: 1.1em; height: 1.1em; }
-a.badge:hover { background: color-mix(in oklab, var(--c) 12%, transparent); }
-.badges { display: flex; flex-wrap: wrap; gap: var(--sp-2xs); margin-top: var(--sp-xs); }
+${badgeCss}
 .tab-row { display: flex; align-items: center; }
 .tab-row > *, .tab-row > .tab-set > *, .shown-tabs > * { flex: none; }
 .tab-row > .tab-set { display: contents; }

@@ -11,7 +11,9 @@ consulted. A hire that names no role can take a default one.
 gives. The role's model and effort for the worker's runtime fill in only where the spawn names none: a model you pick
 still wins.
 
-**The role as a badge on the worker's card**, in its row in the sidebar and in its header. Tower 3D draws it on the
+**The role as a badge on the worker's card**, in its row in the sidebar and in its header. The `hireDefault` role's
+badge is marked usual, so Messages, which names many workers side by side, draws only the roles that differ beside
+their names; the card on hover still says every role. Tower 3D draws it on the
 worker's desk.
 
 ### The CLI
@@ -115,7 +117,7 @@ resumed.
   carries no hirer, so it isn't weighed.
 - **The read** `advisor/<project>` lists the floor's on-duty workers whose role is `consultable`. No advisor's name goes
   in any system prompt, so replacing the advisor mid-day leaves nothing stale.
-- **The card fold** puts the role on the card as `x.roles.role` and a badge.
+- **The card fold** puts the role on the card as `x.roles.role` and a badge, marked `usual` for the `hireDefault` role.
 
 Two extensions both giving `defaults.model` refuse every launch, so don't run roles beside another extension that
 sets a default model.

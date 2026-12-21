@@ -1,5 +1,5 @@
 import { DISMISS_ASK_TITLE } from '/lib/cards.js'
-import { actionWords, addedButtonHtml, badgeGlyphOf, badgesOf, glyphHtml, glyphOf } from '/lib/layout.js'
+import { actionWords, addedButtonHtml, badgeHtml, badgeHtmlWith, badgesOf, glyphHtml, glyphOf } from '/lib/layout.js'
 import { ICON } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { esc, plural, span } from '/lib/words.js'
@@ -11,19 +11,10 @@ import { esc, plural, span } from '/lib/words.js'
  * @import { Action, Added, Badge, BoardAsk } from '/lib/extension.js'
  */
 
-/** One badge with `more` among its attributes: a link when it has `href`, its glyph before its label when it names one. @param {Added<Badge>} b @param {string} more */
-const badgeWith = (b, more) => {
-  const glyph = badgeGlyphOf(b)
-  const attrs = `class="badge ${b.tone ?? 'quiet'}"${b.hint ? ` data-tip="${esc(b.hint)}"` : ''}${more}`
-  const face = `${glyph ? glyphHtml(glyph) : ''}${esc(b.label)}`
-  return b.href ? `<a ${attrs} href="${esc(b.href)}" target="_blank" rel="noreferrer">${face}</a>` : `<span ${attrs}>${face}</span>`
-}
-
-/** One badge: a link when it has `href`. @param {Added<Badge>} b */
-export const badgeHtml = (b) => badgeWith(b, '')
+export { badgeHtml }
 
 /** One badge of a region that tucks what doesn't fit: `data-tucked` while it is behind ⋯. @param {Added<Badge>} b @param {boolean} tucked */
-export const tuckableBadgeHtml = (b, tucked) => badgeWith(b, tucked ? ' data-tucked' : '')
+export const tuckableBadgeHtml = (b, tucked) => badgeHtmlWith(b, tucked ? ' data-tucked' : '')
 
 /** A subject's badges: a link when one has `href`. @param {Board} board @param {Subject} subject */
 export const badgesHtml = (board, subject) => badgesOf(board, subject).map(badgeHtml).join('')
