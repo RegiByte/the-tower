@@ -236,12 +236,24 @@ type TowerPopover = HTMLElementTagNameMap['tower-popover']
 type Shown = { t: 'reading' } | { t: 'read'; read: Read } | { t: 'failed'; message: string }
 
 
-const avatarHtml = (board: Board, p: Party, small = false) => {
-  const card = cardOf(board, p.w)
-  const face = p.w === USER ? PERSON : p.w.startsWith('x:') ? ICON.collection : ICON.shell
-  const lamp = small || !card ? '' : `<span class="lamp ${lampOf(card)}"></span>`
-  return small ? `<span class="av sm" title="${esc(p.name)}">${face}</span>` : `<button class="av" data-worker="${esc(p.w)}" tabindex="-1" aria-hidden="true">${face}${lamp}</button>`
+const faceOf = (w: string) => (w === USER ? PERSON : w.startsWith('x:') ? ICON.collection : ICON.shell)
+
+/** The class of the lamp on an avatar of the worker `w`, none while the board has no card of it. */
+const lampClassOf = (board: Board, w: string) => {
+  const card = cardOf(board, w)
+  return card && `lamp ${lampOf(card)}`
 }
+
+/** What an avatar of the worker `w` holds: its face and its lamp. */
+const avatarInnerHtml = (board: Board, w: string) => {
+  const lamp = lampClassOf(board, w)
+  return `${faceOf(w)}${lamp ? `<span class="${lamp}"></span>` : ''}`
+}
+
+const avatarHtml = (board: Board, p: Party, small = false) =>
+  small
+    ? `<span class="av sm" title="${esc(p.name)}">${faceOf(p.w)}</span>`
+    : `<button class="av" data-worker="${esc(p.w)}" tabindex="-1" aria-hidden="true">${avatarInnerHtml(board, p.w)}</button>`
 
 const authorHtml = (p: Party) => `<button class="who" data-worker="${esc(p.w)}">${esc(p.w === USER ? 'You' : p.name)}</button>`
 
@@ -595,6 +607,15 @@ export const mount: Mount = async (host, ctx) => {
     placed = true
   }
 
+  /** What of a drawn read the board changes, drawn again: the head, and each avatar's lamp. */
+  const relamp = (read: Read) => {
+    morph($('[data-head]')!, feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read))
+    for (const av of host.querySelectorAll<HTMLElement>('button.av[data-worker]')) {
+      const w = av.dataset.worker!
+      if (av.querySelector('.lamp')?.className !== lampClassOf(board, w)) morph(av, avatarInnerHtml(board, w))
+    }
+  }
+
   let reading: Promise<void> | undefined
   let again = false
   const reread = (): Promise<void> => {
@@ -814,7 +835,7 @@ export const mount: Mount = async (host, ctx) => {
       const wasMuted = inbox.isMuted(board, place.home)
       board = next
       offerMentions()
-      if (shown.t === 'read' && (lampsOf(board, shown.read) !== before || inbox.isMuted(board, place.home) !== wasMuted)) draw()
+      if (shown.t === 'read' && (lampsOf(board, shown.read) !== before || inbox.isMuted(board, place.home) !== wasMuted)) relamp(shown.read)
       markSeen()
     },
     visible(on) {
