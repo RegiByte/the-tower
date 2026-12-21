@@ -135,7 +135,7 @@ tower-dialog.image-preview {
   & .msg-acts .act { min-height: 22px; padding: 0 var(--sp-s); font-size: var(--fs-s); }
   & .msg:is(:hover, :focus-within, .open) .msg-acts, & .msg-acts:has([aria-expanded="true"]) { opacity: 1; pointer-events: auto; }
   & .msg-acts .icon-btn { min-width: 22px; min-height: 22px; }
-  & .msg-acts .icon-btn[aria-expanded="true"] { background: var(--selected-fill); color: var(--ink); }
+  & :is(.msg-acts, .reacts) .icon-btn[aria-expanded="true"] { background: var(--selected-fill); color: var(--ink); }
   & .picker [data-tower-popover="body"] { padding: var(--sp-2xs); }
   & .picker button { width: 34px; height: 34px; padding: 0; border: 0; border-radius: var(--radius-control); background: none; font-size: 19px; line-height: 1; cursor: pointer; }
   & .picker button:hover { background: var(--hover); }
@@ -185,6 +185,7 @@ tower-dialog.image-preview {
   & .text a.file { display: inline-flex; align-items: center; gap: var(--sp-xs); }
   & .item .text button.shot { width: 96px; height: 64px; }
   & .reacts { display: flex; flex-wrap: wrap; gap: var(--sp-xs); margin-top: var(--sp-xs); }
+  & .reacts .icon-btn { min-width: 24px; min-height: 24px; }
   & .react { display: inline-flex; align-items: center; gap: var(--sp-xs); height: 24px; padding: 0 var(--sp-m); border: 0; border-radius: var(--radius-pill);
     background: var(--panel-2); color: var(--muted); font: var(--fs-s)/1 var(--ui); cursor: pointer; }
   & .react.mine { background: color-mix(in oklab, var(--accent) 14%, var(--panel)); color: var(--ink); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -321,14 +322,18 @@ const badgesBesideHtml = (board: Board, w: string) => {
 
 const authorHtml = (who: string, p: Party) => namedHtml(who, p, `class="who" data-worker="${esc(p.w)}"`, esc(p.w === USER ? 'You' : p.name))
 
-const reactsHtml = (m: MessageView) =>
+/** A message's action that opens the picker `picker` for it. */
+const pickHtml = (picker: string, m: MessageView) =>
+  popoverButtonHtml(picker, `<button type="button" class="icon-btn" data-owned="attributes" data-pick="${m.n}" aria-label="Add reaction to m${m.n}" data-tip="Add reaction">${ICON.react}</button>`)
+
+const reactsHtml = (picker: string, m: MessageView) =>
   m.reactions?.length
     ? `<div class="reacts">${m.reactions
         .map((r) => {
           const mine = r.by.some((p) => p.w === USER)
           return `<button class="react${mine ? ' mine' : ''}" data-react="${m.n}" data-emoji="${esc(r.emoji)}" title="${esc(r.by.map((p) => (p.w === USER ? 'You' : p.name)).join(', '))}">${esc(r.emoji)} ${r.by.length}</button>`
         })
-        .join('')}</div>`
+        .join('')}${pickHtml(picker, m)}</div>`
     : ''
 
 /** A mention that addressed a worker opens it, and its card; one of the user or an extension is only named. */
@@ -403,10 +408,6 @@ const PICKS = [
 /** How many homes were mounted on this page: each one's picker gets an id of its own. */
 let mounts = 0
 
-/** A message's action that opens the picker `picker` for it. */
-const pickHtml = (picker: string, m: MessageView) =>
-  popoverButtonHtml(picker, `<button type="button" class="icon-btn" data-owned="attributes" data-pick="${m.n}" aria-label="Add reaction to m${m.n}" data-tip="Add reaction">${ICON.react}</button>`)
-
 /** The message numbered `n` among those a read shows. */
 const messageOf = (read: Read, n: number): MessageView | undefined =>
   [...read.rows.flatMap((r) => [r.root, ...r.replies]), ...(read.open ? [read.open.root, ...read.open.replies] : [])].find((m) => m.n === n)
@@ -415,7 +416,7 @@ const messageOf = (read: Read, n: number): MessageView | undefined =>
 const mineOf = (m: MessageView, emoji: string) => !!m.reactions?.some((r) => r.emoji === emoji && r.by.some((p) => p.w === USER))
 
 /** A message as a list draws it, `top` when it starts a run, with what goes under it, hover actions and a muted unread mark. */
-const messageHtml = (board: Board, who: string, m: MessageView, top: boolean, under = '', cls = '', actions = '', unread = false) => {
+const messageHtml = (board: Board, picker: string, who: string, m: MessageView, top: boolean, under = '', cls = '', actions = '', unread = false) => {
   const mark = unread ? '<span class="unread-mark" title="Waiting on you" aria-label="Waiting on you"></span>' : ''
   const lead = top ? avatarHtml(board, who, m.author) : unread ? `<span class="gutter">${mark}</span>` : '<span></span>'
   const acts = actions ? `<div class="msg-acts"><span class="msg-copy"><button type="button" class="act num" data-copy-id="m${m.n}" aria-label="Copy m${m.n}" data-tip="Copy m${m.n}">m${m.n}</button><span class="tower-copy-status" role="status" data-owned="children"></span></span>${actions}</div>` : ''
@@ -424,7 +425,7 @@ const messageHtml = (board: Board, who: string, m: MessageView, top: boolean, un
   <div>
     ${top ? `<div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span>${mark}${badgesBesideHtml(board, m.author.w)}</div>` : ''}
     <div class="text md">${textHtml(board, who, m)}</div>
-    ${reactsHtml(m)}${under}
+    ${reactsHtml(picker, m)}${under}
   </div>${acts}</div>`
 }
 
@@ -439,7 +440,7 @@ const rowHtml = (board: Board, picker: string, who: string, read: Read, row: Row
   const clear = ack.length ? `<button class="act" data-clear="${ack.join(',')}">${CHECK}Clear</button>` : ''
   const acts = `${pickHtml(picker, root)}<a class="act" ${link(root.n)}>Reply</a>${clear}`
   const cls = read.open?.root.n === root.n ? ' open' : ''
-  return messageHtml(board, who, root, !row.cont, replies, cls, acts, ack.length > 0)
+  return messageHtml(board, picker, who, root, !row.cont, replies, cls, acts, ack.length > 0)
 }
 
 /**
@@ -528,7 +529,7 @@ const threadHtml = (board: Board, picker: string, who: string, read: Read, now: 
   const one = (m: MessageView, top: boolean) => {
     const waiting = read.pending.has(m.n)
     const acts = `${pickHtml(picker, m)}${waiting ? `<button class="act" data-clear="${m.n}">${CHECK}Clear</button>` : ''}`
-    return messageHtml(board, who, m, top, '', '', acts, waiting)
+    return messageHtml(board, picker, who, m, top, '', '', acts, waiting)
   }
   const count = replies.length ? `<div class="day"><span>${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}</span></div>` : ''
   return datedHtml([{ day: dayKey(atOf(root)), html: one(root, true) + count }, ...replies.map((m, i) => {
