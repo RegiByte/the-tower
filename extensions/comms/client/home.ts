@@ -633,7 +633,7 @@ export const mount: Mount = async (host, ctx) => {
       .then(() => {
         reading = undefined
         draw()
-        offerMentions()
+        offerOpen()
         markSeen()
         if (again) return ((again = false), reread())
       })
@@ -666,22 +666,27 @@ export const mount: Mount = async (host, ctx) => {
   }
   document.addEventListener('visibilitychange', markSeen)
 
-  /**
-   * The workers the composers offer after `@`, as the board has them now, while the viewer is in a composer: a menu
-   * opens only in a field with focus, so focus entering one offers them afresh.
-   */
-  const offerMentions = () => {
-    if (![...host.querySelectorAll('tower-trigger-menu')].some((menu) => menu.contains(document.activeElement))) return
+  /** The workers `menu` offers after `@`, as the board and the read have them now. */
+  const offer = (menu: HTMLElementTagNameMap['tower-trigger-menu']) => {
     const read = shown.t === 'read' ? shown.read : undefined
     const at = read?.mentions ?? { floor: undefined, followers: new Set<string>(), history: [] }
-    for (const menu of host.querySelectorAll('tower-trigger-menu')) {
-      const thread = menu.closest('[data-composer="thread"]') ? read?.open : undefined
-      const context = (thread && read?.threadMentions) || at
-      const items = JSON.stringify(mentionablesOf(board, { ...context, floor: context.floor ?? ctx.subject.project }, thread))
-      if (menu.getAttribute('items') !== items) menu.setAttribute('items', items)
-    }
+    const thread = menu.closest('[data-composer="thread"]') ? read?.open : undefined
+    const context = (thread && read?.threadMentions) || at
+    const items = JSON.stringify(mentionablesOf(board, { ...context, floor: context.floor ?? ctx.subject.project }, thread))
+    if (menu.getAttribute('items') !== items) menu.setAttribute('items', items)
   }
-  host.addEventListener('focusin', offerMentions)
+
+  /**
+   * The open menus offered afresh. A menu opens only in a field with focus, so a closed one is offered as focus enters
+   * its composer and again as its list opens, never while the viewer only types.
+   */
+  const offerOpen = () => {
+    for (const menu of host.querySelectorAll('tower-trigger-menu')) if (menu.open) offer(menu)
+  }
+  for (const menu of host.querySelectorAll('tower-trigger-menu')) {
+    menu.addEventListener('focusin', () => offer(menu))
+    menu.addEventListener('openchange', (e) => e.target === menu && (e as CustomEvent<{ value: boolean }>).detail.value && offer(menu))
+  }
 
   const draftKey = (kind: string) => `draft:${kind}:${argsOf(place).join('/')}`
   for (const form of host.querySelectorAll<HTMLFormElement>('[data-composer]')) {
@@ -858,7 +863,7 @@ export const mount: Mount = async (host, ctx) => {
       const before = shown.t === 'read' ? lampsOf(board, shown.read) : undefined
       const wasMuted = inbox.isMuted(board, place.home)
       board = next
-      offerMentions()
+      offerOpen()
       if (shown.t === 'read' && (lampsOf(board, shown.read) !== before || inbox.isMuted(board, place.home) !== wasMuted)) relamp(shown.read)
       markSeen()
     },
