@@ -7,7 +7,7 @@ import { popoverButtonHtml, popoverHtml, toolbarButtonHtml, toolbarHtml } from '
 import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
 import '/lib-ui/trigger-menu.js'
 import { morph } from '/lib/morph.js'
-import { type Mount, type ViewCtx, ICON, base64Of, componentsLayer, uploadRefusal, viewLayer } from '/lib/view.js'
+import { type Mount, type ViewCtx, ICON, base64Of, componentsLayer, itemPath, uploadRefusal, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import {
   ATTACHMENTS,
@@ -258,8 +258,10 @@ const wordsHtml = (m: MessageView) =>
 
 const reEscaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-/** Where the page reads an attachment from, by its id. */
-const ATTACHMENT_URL = `/collection/${TOWER_WIDE}/${ATTACHMENTS}/`
+const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }
+
+/** Where the page reads an attachment from, by its id as `esc` wrote it in html, as an attribute's value. */
+const attachmentUrl = (escaped: string) => esc(`/${itemPath(TOWER_WIDE, ATTACHMENTS, escaped.replace(/&(amp|lt|gt|quot|#39);/g, (e) => ENTITIES[e]!))}`)
 
 /**
  * A message's html with each image and link naming a file of the attachments collection (`dir`) read from the tower:
@@ -269,8 +271,11 @@ const attachedHtml = (html: string, dir: string | undefined) => {
   if (!dir || !html.includes(esc(dir))) return html
   const at = reEscaped(esc(`${dir}/`))
   return html
-    .replace(new RegExp(`<img src="${at}([^"/.][^"/]*)"([^>]*)>`, 'g'), `<a class="shot" href="${ATTACHMENT_URL}$1" target="_blank" rel="noopener noreferrer"><img src="${ATTACHMENT_URL}$1"$2></a>`)
-    .replace(new RegExp(`<a href="${at}([^"/.][^"/]*)"([^>]*)>`, 'g'), `<a class="file" href="${ATTACHMENT_URL}$1"$2>${ICON.doc}`)
+    .replace(new RegExp(`<img src="${at}([^"/.][^"/]*)"([^>]*)>`, 'g'), (_, id: string, rest: string) => {
+      const url = attachmentUrl(id)
+      return `<a class="shot" href="${url}" target="_blank" rel="noopener noreferrer"><img src="${url}"${rest}></a>`
+    })
+    .replace(new RegExp(`<a href="${at}([^"/.][^"/]*)"([^>]*)>`, 'g'), (_, id: string, rest: string) => `<a class="file" href="${attachmentUrl(id)}"${rest}>${ICON.doc}`)
 }
 
 /** A message's words as drawn, its attachments among them. */
@@ -502,6 +507,14 @@ export const mount: Mount = async (host, ctx) => {
   let placed = false
 
   const atBottom = (el: HTMLElement) => el.scrollHeight - el.scrollTop - el.clientHeight < 40
+  /** Keeps a list at its end as an image in it loads and grows it, while the reader is at its end. */
+  const keepEnd = (el: HTMLElement) => {
+    let pinned = true
+    el.addEventListener('scroll', () => void (pinned = atBottom(el)), { passive: true })
+    el.addEventListener('load', () => void (pinned && (el.scrollTop = el.scrollHeight)), true)
+  }
+  if (!feed) keepEnd(list)
+  if (tlist) keepEnd(tlist)
   const draw = () => {
     const now = kit.now?.() ?? Date.now()
     const stick = [list, tlist].map((el) => !!el && (!placed || atBottom(el)))
@@ -607,6 +620,7 @@ export const mount: Mount = async (host, ctx) => {
       box.focus()
     }
     const unattach = (i: number) => {
+      if (send.disabled) return
       const [gone] = attached.splice(i, 1)
       if (gone?.url) URL.revokeObjectURL(gone.url)
       drawPending()
@@ -622,14 +636,14 @@ export const mount: Mount = async (host, ctx) => {
       }
       return attachmentLine(a.file.name, a.path, DRAWN.test(a.file.type))
     }
-    const keepAll = async () => {
+    const keepAll = async (going: readonly Attached[]) => {
       const lines = []
-      for (const a of attached) lines.push(await keep(a))
+      for (const a of going) lines.push(await keep(a))
       return lines
     }
     box.addEventListener('paste', (e) => {
       const files = [...(e.clipboardData?.files ?? [])]
-      if (!files.length) return
+      if (!files.length || e.clipboardData!.types.includes('text/plain')) return
       e.preventDefault()
       attach(files)
     })
@@ -675,7 +689,8 @@ export const mount: Mount = async (host, ctx) => {
       say.classList.remove('refused')
       const open = shown.read.open
       const waiting = new Set(shown.read.pending.keys())
-      const written = keepAll().then((lines) => {
+      const going = [...attached]
+      const written = keepAll(going).then((lines) => {
         const text = withAttachments(words, lines)
         return kind === 'thread' && open
           ? call('messaging/reply', { text, ...replyOf(open, waiting) })
@@ -686,8 +701,10 @@ export const mount: Mount = async (host, ctx) => {
           box.value = ''
           ctx.state.set(draftKey(kind), '')
           say.textContent = ''
-          for (const a of attached) if (a.url) URL.revokeObjectURL(a.url)
-          attached.length = 0
+          for (const a of going) {
+            if (a.url) URL.revokeObjectURL(a.url)
+            attached.splice(attached.indexOf(a), 1)
+          }
           drawPending()
         },
         (err: Error) => {
