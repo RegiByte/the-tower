@@ -24,6 +24,7 @@
     "hub/extensions/registries/reviews.ts#effectiveVerdict",
     "hub/extensions/registries/reviews.ts#verdictRefusal",
     "hub/extensions/registries/reviews.ts#liveReview",
+    "hub/extensions/registries/reviews.ts#folderVerdicts",
     "hub/extensions/registries/profiles.ts#claudeArgs",
     "hub/extensions/registries/profiles.ts#opencodeConfig",
     "hub/extensions/registries/profiles.ts#codexArgs",
@@ -107,7 +108,10 @@ adding a source is the user's consent to look.
   [`fileIn`](ref:hub/extensions/registries/copy.ts#fileIn)); its working directory is the floor's hub, so nothing in the
   candidate loads as configuration. Author text in the summary is quoted as JSON strings in code spans. The stream
   `reviews` records the hire (`r`, with the session), each verdict (`v`) and each lifted block (`l`); reports are an
-  owned, tower-wide collection written only by `verdict`.
+  owned, tower-wide collection written only by `verdict`. A verdict never carries to new content, but a folder's
+  history does ([`folderVerdicts`](ref:hub/extensions/registries/reviews.ts#folderVerdicts)): the catalog lists every
+  verdict a folder was given, and a review's summary lists the earlier ones, whose reports the reviewer reads with
+  `history`, so an author who changes one byte after a block meets a reviewer who knows of it.
 - **The reviewer reads every byte** ([`partsOf`](ref:hub/extensions/registries/pages.ts#partsOf)): the summary, each
   file and the diff come in numbered parts small enough for any runtime to show whole, every character a reader can't
   see escaped (control bytes, invalid UTF-8, bidi controls, zero-width characters, the BOM, fillers, variation selectors,
@@ -201,7 +205,9 @@ folder: it would change the content id, and the `i` fact already says it. Instal
 checks a different shape (an id free, the folder seen, an earlier folder), so each is its own verb over one shared
 core.
 
-Having the reviewer audit each dependency's code: a lockfile pulls in far more code than a review can read, so the
+Carrying a block to the next content of the same folder: new content is new content, and a block that outlived its
+bytes would refuse a real fix; the folder's history shown to the user and the next reviewer says what came before
+instead. Having the reviewer audit each dependency's code: a lockfile pulls in far more code than a review can read, so the
 user sees the list and acknowledges it apart from the verdict instead. Refusing a package installed from another
 package's tarball: npm aliases are legitimate, so the tarball's package is read from its URL and named.
 

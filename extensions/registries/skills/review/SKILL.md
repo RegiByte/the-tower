@@ -34,6 +34,9 @@ messages. A command refused is the profile working, not a problem to work around
 - `tower x registries files <review>`: its files with their sizes and parts.
 - `tower x registries part <review> <part> <path>`: one part of one file, its lines numbered.
 - `tower x registries diff <review> <part>`: on an update, one part of the full diff from the version installed.
+- `tower x registries history <review> <part>`: the verdicts given on this folder before, each with its report. A
+  verdict never carries to new content, so read why an earlier version was blocked or raised concerns, and check
+  whether this one still does it.
 - `tower x registries verdict <review> <pass|concerns|block>`, the report on stdin, as your system prompt says for your
   runtime.
 

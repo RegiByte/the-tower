@@ -4,6 +4,7 @@
  * reader can't see escaped, and capped. Pure.
  */
 import { lockedLine, type Dependencies, type InstalledView, type State } from './installs.ts'
+import type { PastVerdict } from './reviews.ts'
 import type { Notice, Offered, SourceView } from './seen.ts'
 import type { BadSource } from './sources.ts'
 import { unseenEscaped } from './pages.ts'
@@ -62,12 +63,14 @@ export type CatalogEntry = {
   compatible: boolean
   touches: Place[]
   versions: Offered[]
+  /** Every verdict given on this folder of the source, newest first, whatever content it judged. */
+  verdicts?: PastVerdict[]
   /** The extension a registry act installed from this entry, with its state. */
   installed?: { id: string; folder: string; content: string; state: State }
 }
 
-/** An entry of the catalog, from its newest offered version's manifest. */
-export const catalogEntryOf = (entry: Entry, versions: Offered[], manifest: Record<string, unknown> | undefined, api: string): CatalogEntry => {
+/** An entry of the catalog, from its newest offered version's manifest, with the verdicts its folder was given. */
+export const catalogEntryOf = (entry: Entry, versions: Offered[], manifest: Record<string, unknown> | undefined, api: string, verdicts: PastVerdict[]): CatalogEntry => {
   const newest = versions[0]!
   const requires = oneLine((manifest?.requires as { tower?: unknown } | undefined)?.tower, 20)
   const manifestVersion = oneLine(manifest?.version, 40)
@@ -83,6 +86,7 @@ export const catalogEntryOf = (entry: Entry, versions: Offered[], manifest: Reco
     compatible: entry.invalid === undefined && requires !== undefined && /^\d+\.\d+$/.test(requires) && meets(api, requires),
     touches: manifest ? touchesOf(manifest) : [],
     versions,
+    ...(verdicts.length && { verdicts }),
   }
 }
 
