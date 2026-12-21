@@ -28,7 +28,7 @@ change that has to break one says so in its pull request and changes the rule an
   collections (files kept for later) and the installations (versions of extensions a registry put in place, never
   edited, removed when nothing names them). Anything computable from them is computed. A diff that persists anything
   else is wrong, unless it is a cache: keyed by the code that made it, never authoritative, safe to delete. An
-  installation is not a cache: it is what runs, and its source may be gone. (`logs-are-facts`, `fold-checkpoints`,
+  installation is not a cache: the tower loads it as it is, and its source may be gone. (`logs-are-facts`, `fold-checkpoints`,
   `jobs-own-daemon`, `messaging-log`, `system-root`)
 - **The config holds no credentials.** Workers read it all the time and it reaches every client through the board
   and `GET /config`, extension settings included. An integration that needs a key keeps it in the script or command

@@ -222,8 +222,8 @@ neither: create one before writing to it. `ctx.cacheDir`, `<root>/cache/x/<cap>/
 it fetched or computed to skip doing it again. The user may delete it at any time, so nothing in it may be the only copy
 of anything. `ctx.installationsDir`, `<root>/installations/`, is shared by every extension: the installations, the
 fourth kind of stored state beside the config, the logs and the collections. Each is a version of an extension a
-registry put in place, a folder written once, never edited, and removed when nothing names it. It is not a cache: it
-is what runs, and its source may be gone. `tower extensions check` gives its throwaway start both folders inside a
+registry put in place, a folder written once, never edited, and removed when nothing names it. It is not a cache: the
+tower loads it as it is, and its source may be gone. `tower extensions check` gives its throwaway start both folders inside a
 scratch root of its own.
 
 **Writable facts** put a value on a card with no server code. A fact that declares `writable` has a door,

@@ -565,7 +565,7 @@ export type SystemPaths = {
   cache: string
   /**
    * `<content>-<n>/`: the versions of extensions a registry put in place, each a folder written once and never edited,
-   * removed when nothing names it. Stored state, not a cache: it is what runs, and can't always be fetched again.
+   * removed when nothing names it. Stored state, not a cache: the tower loads it as it is, and its source may be gone.
    */
   installations: string
   /**

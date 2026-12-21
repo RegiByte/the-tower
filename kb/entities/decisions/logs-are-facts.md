@@ -21,7 +21,7 @@ derived from Claude's `session_id` in the hooks, never written down. The rule:
   project keeps for later, which are neither intent nor facts about a session, and the installations
   ([[system-root]]): versions of extensions a registry put in place, never edited, removed when nothing names them.
   An installation is code that runs or data that carries meaning, kept on disk where the tower sees it; it is not a
-  cache, since it is what runs and its source can't always be fetched again.
+  cache, since the tower loads it as it is and its source can't always be fetched again.
 - **One writer per log.** The host writes the session logs (`sessions/`) and stays the single writer of everything
   about a session; the jobs daemon writes the jobs log (`jobs/`), what happened to each command it runs, since a job's
   end must be written by what outlives the tower ([[jobs-own-daemon]]); the tower writes the logs of what it observes

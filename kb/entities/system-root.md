@@ -41,8 +41,8 @@
   loads a session's skills through ([[extension-skills]]); `cache/x/<cap>/`, each extension's own, which its ctx names
   `cacheDir` ([`extensionCachePath`](ref:hub/src/shared/paths.ts#extensionCachePath), [[extensions]]).
 - `installations/`: the fourth kind of stored state ([[logs-are-facts]]), versions of extensions a registry put in
-  place, each a folder written once, never edited, and removed when nothing names it. Not a cache: it is what runs,
-  and its source may be gone (a force-push, a deleted repo, being offline). The core names it, as every extension's
+  place, each a folder written once, never edited, and removed when nothing names it. Not a cache: the tower loads it
+  as it is, and its source may be gone (a force-push, a deleted repo, being offline). The core names it, as every extension's
   ctx `installationsDir`, so a replacement registries extension and the doctor find the same place; the core itself
   writes nothing there.
 - `control.sock`, `hooks.sock` ([[host-daemon]]), `terms.sock` ([[terms-daemon]]) and `jobs.sock` ([[jobs-daemon]]).
