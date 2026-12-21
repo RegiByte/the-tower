@@ -8,23 +8,26 @@ import { fail } from '../checks.js'
  * word opens nothing, and an `@word` no item matches closes the list, so Enter sends it.
  */
 
-const WORKERS = [
+const ITEMS = [
   { value: 'w1', label: 'HERMES-43', hint: 'the-tower' },
   { value: 'w2', label: 'HOLMES-42', hint: 'the-tower' },
   { value: 'w3', label: 'ODIN-07', hint: 'lab' },
   { value: 'w4', label: 'TYR-12', hint: 'lab · off duty', queryOnly: true },
-]
+].map((item) => ({ ...item, trigger: '@' })).concat([
+  { value: 'channel:1', label: 'releases', hint: 'Release announcements', trigger: '#' },
+  { value: 'channel:2', label: 'review', hint: 'Review requests', trigger: '#' },
+])
 
 /** @type {import('../scenes.js').Scene} */
 export const scene = {
   id: 'trigger-menu',
   title: '<tower-trigger-menu>',
-  about: 'Type @ to mention: the list opens at the caret and narrows as you type, Enter or a press chooses, Escape closes it; the form sends on Enter only when the list took none.',
+  about: 'Type @ to mention a worker or # to mention a channel: the list opens at the caret and narrows as you type, Enter or a press chooses, Escape closes it; the form sends on Enter only when the list took none.',
   size: [420, 320],
   css: `#form { margin-top: 150px; padding: var(--sp-m); border: 1px solid var(--line-strong); border-radius: var(--radius-card); }
   #form textarea { display: block; width: 100%; min-height: 48px; resize: none; border: 0; outline: none; background: none; color: var(--ink); font: var(--fs-l)/1.5 var(--ui); }`,
   html: () =>
-    `<form id="form"><tower-trigger-menu id="menu" char="@" side="top" items='${JSON.stringify(WORKERS)}' data-owned="children"><textarea aria-label="Message"></textarea></tower-trigger-menu></form>`,
+    `<form id="form"><tower-trigger-menu id="menu" chars="@ #" side="top" items='${JSON.stringify(ITEMS)}' data-owned="children"><textarea aria-label="Message"></textarea></tower-trigger-menu></form>`,
   async wire(doc, win) {
     await import('/lib-ui/trigger-menu.js')
     await customElements.whenDefined('tower-trigger-menu')

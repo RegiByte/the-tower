@@ -145,6 +145,10 @@ export const mentionablesOf = (board: Board, place: MentionPlace, thread: Thread
     .map(({ item }) => item)
 }
 
+/** Channel names in rendered text outside links and code, with their offsets. */
+export const channelReferences = (text: string) =>
+  text.matchAll(/(?<![\p{L}\p{N}_@#./\\?&=:%-])#([a-z0-9][a-z0-9-]*)(?![\p{L}\p{N}_-])/gu)
+
 /** The addressee a mention in a message's text names (`HERMES-43`, `user` or a worker key), as the message's read names it now. */
 export const mentionedIn = (m: MessageView, word: string): Party | undefined => m.addressed?.find((p) => p.w === word || p.name === word)
 

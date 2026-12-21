@@ -237,7 +237,8 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   `tower/image` draws its image in one.
 - **Suggestions at the caret.** `<tower-trigger-menu>` goes around a page's own `<textarea>` or `<input>` and moves it
   into the SDK's trigger menu as it is put in the page. Its `char` typed where a word starts opens a list at the caret,
-  its `items` (each a label, a quieter hint and keywords) narrowed as the viewer types; choosing one replaces the char
+  its `items` (each a label, a quieter hint and keywords) narrowed as the viewer types. A field with several triggers
+  can declare `chars` and assign each item to a trigger; choosing one replaces the char
   and what was typed with the char, the label and a space. The SDK binds its keys on the field, so an Enter or a Tab the
   list takes has its default prevented there: a page that sends on Enter listens on the field's form and skips one
   whose `defaultPrevented` is set, whichever listener was added first. Messages' composer offers the workers to

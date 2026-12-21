@@ -30,6 +30,7 @@ import {
   attachmentLine,
   attachmentsDir,
   atOf,
+  channelReferences,
   clockOf,
   dayKey,
   dayLabel,
@@ -237,6 +238,7 @@ type Read = {
   title: string
   about?: string
   channel?: number
+  channels: Channel[]
   /** The worker the direct messages are with, for its lamp and its status. */
   with?: Party
   follows: ReadonlySet<string>
@@ -273,6 +275,8 @@ type Link = (root: number) => string
 
 /** A link's attributes to a place. */
 type To = (place: Place) => string
+type Channel = { home: string; name: string; about: string }
+type ChannelLink = (name: string) => string | undefined
 
 /** The picker's `<tower-popover>` (`/lib-ui/popover.js`). */
 type TowerPopover = HTMLElementTagNameMap['tower-popover']
@@ -387,8 +391,38 @@ const sizeImagePair = (pair: HTMLElement) => {
   pair.style.setProperty('--pair-ratio', String(left + right))
 }
 
-/** A message's words as drawn, its attachments among them. */
-const textHtml = (board: Board, who: string, m: MessageView) => attachedHtml(wordsHtml(who, m), attachmentsDir(board))
+/** Linkifies rendered text nodes, leaving markdown links, code, and attachment controls intact. */
+const linkChannels = (html: string, link: ChannelLink) => {
+  const template = document.createElement('template')
+  template.innerHTML = html
+  const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT)
+  const nodes: Text[] = []
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node as Text)
+  for (const node of nodes) {
+    if (node.parentElement?.closest('a, code, pre, button')) continue
+    const fragment = document.createDocumentFragment()
+    let at = 0
+    for (const match of channelReferences(node.data)) {
+      const attrs = link(match[1]!)
+      if (!attrs) continue
+      const anchor = document.createElement('template')
+      anchor.innerHTML = `<a class="mention" ${attrs}>${esc(match[0])}</a>`
+      fragment.append(node.data.slice(at, match.index), anchor.content)
+      at = match.index + match[0].length
+    }
+    if (at) {
+      fragment.append(node.data.slice(at))
+      node.replaceWith(fragment)
+    }
+  }
+  return template.innerHTML
+}
+
+/** A message's words as drawn, with attachments and channel links. */
+const textHtml = (board: Board, who: string, m: MessageView, link: ChannelLink) => {
+  const html = attachedHtml(wordsHtml(who, m), attachmentsDir(board))
+  return m.text.includes('#') ? linkChannels(html, link) : html
+}
 
 const CHECK = ICON.check
 const CLOSE = ICON.close
@@ -416,7 +450,7 @@ const messageOf = (read: Read, n: number): MessageView | undefined =>
 const mineOf = (m: MessageView, emoji: string) => !!m.reactions?.some((r) => r.emoji === emoji && r.by.some((p) => p.w === USER))
 
 /** A message as a list draws it, `top` when it starts a run, with what goes under it, hover actions and a muted unread mark. */
-const messageHtml = (board: Board, picker: string, who: string, m: MessageView, top: boolean, under = '', cls = '', actions = '', unread = false) => {
+const messageHtml = (board: Board, picker: string, who: string, m: MessageView, channelLink: ChannelLink, top: boolean, under = '', cls = '', actions = '', unread = false) => {
   const mark = unread ? '<span class="unread-mark" title="Waiting on you" aria-label="Waiting on you"></span>' : ''
   const lead = top ? avatarHtml(board, who, m.author) : unread ? `<span class="gutter">${mark}</span>` : '<span></span>'
   const acts = actions ? `<div class="msg-acts"><span class="msg-copy"><button type="button" class="act num" data-copy-id="m${m.n}" aria-label="Copy m${m.n}" data-tip="Copy m${m.n}">m${m.n}</button><span class="tower-copy-status" role="status" data-owned="children"></span></span>${actions}</div>` : ''
@@ -424,12 +458,12 @@ const messageHtml = (board: Board, picker: string, who: string, m: MessageView, 
   ${lead}
   <div>
     ${top ? `<div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span>${mark}${badgesBesideHtml(board, m.author.w)}</div>` : ''}
-    <div class="text md">${textHtml(board, who, m)}</div>
+    <div class="text md">${textHtml(board, who, m, channelLink)}</div>
     ${reactsHtml(picker, m)}${under}
   </div>${acts}</div>`
 }
 
-const rowHtml = (board: Board, picker: string, who: string, read: Read, row: Row, link: Link) => {
+const rowHtml = (board: Board, picker: string, who: string, read: Read, row: Row, link: Link, channelLink: ChannelLink) => {
   const { root } = row
   const repliers = repliersOf(row)
   const last = row.replies.at(-1)
@@ -440,7 +474,7 @@ const rowHtml = (board: Board, picker: string, who: string, read: Read, row: Row
   const clear = ack.length ? `<button class="act" data-clear="${ack.join(',')}">${CHECK}Clear</button>` : ''
   const acts = `${pickHtml(picker, root)}<a class="act" ${link(root.n)}>Reply</a>${clear}`
   const cls = read.open?.root.n === root.n ? ' open' : ''
-  return messageHtml(board, picker, who, root, !row.cont, replies, cls, acts, ack.length > 0)
+  return messageHtml(board, picker, who, root, channelLink, !row.cont, replies, cls, acts, ack.length > 0)
 }
 
 /**
@@ -493,8 +527,8 @@ const datedHtml = (rows: readonly { day?: string; html: string }[], now: number)
   return parts.length ? parts.join('') + '</div>' : ''
 }
 
-const listHtml = (board: Board, picker: string, who: string, read: Read, now: number, link: Link) =>
-  read.rows.length ? datedHtml(read.rows.map((r) => ({ day: r.day, html: rowHtml(board, picker, who, read, r, link) })), now) : '<p class="empty">Nothing written here yet: write the first message below.</p>'
+const listHtml = (board: Board, picker: string, who: string, read: Read, now: number, link: Link, channelLink: ChannelLink) =>
+  read.rows.length ? datedHtml(read.rows.map((r) => ({ day: r.day, html: rowHtml(board, picker, who, read, r, link, channelLink) })), now) : '<p class="empty">Nothing written here yet: write the first message below.</p>'
 
 const waitingHeadHtml = (read: Read) => {
   const clear = read.waiting.length
@@ -503,7 +537,7 @@ const waitingHeadHtml = (read: Read) => {
   return `<h2>${esc(read.title)}</h2><span class="about">${esc(read.about ?? '')}</span>${clear}`
 }
 
-const waitingHtml = (board: Board, who: string, read: Read, link: Link) =>
+const waitingHtml = (board: Board, who: string, read: Read, link: Link, channelLink: ChannelLink) =>
   read.waiting.length
     ? read.waiting
         .map(
@@ -511,7 +545,7 @@ const waitingHtml = (board: Board, who: string, read: Read, link: Link) =>
     <a class="cover" ${link(m.root)} aria-label="${esc(`Open the thread of m${m.n}`)}"></a>
     ${avatarHtml(board, who, m.author)}
     <div><div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span>${badgesBesideHtml(board, m.author.w)}</div>
-    <div class="text md">${textHtml(board, who, m)}</div>
+    <div class="text md">${textHtml(board, who, m, channelLink)}</div>
     <div class="where">${esc(where)} · ${esc(reasonWords(reasons))}</div>
     <div class="acts"><a class="act" ${link(m.root)}>Reply</a><button class="act" data-clear="${m.n}">${CHECK}Clear</button></div></div></div>`,
         )
@@ -524,12 +558,12 @@ const threadHeadHtml = (board: Board, read: Read, place: Place, to: To) => {
   return `<h2>Thread</h2><span class="about"><a class="act" ${to({ home: homeOf(open.root), open: open.root.n })}>${esc(open.where)}</a></span>${followable(open.root.home) ? followHtml(board, on, read.follows.has(on)) : ''}<a class="act" ${to({ home: place.home })} aria-label="Close the thread" title="Close the thread">${CLOSE}</a>`
 }
 
-const threadHtml = (board: Board, picker: string, who: string, read: Read, now: number) => {
+const threadHtml = (board: Board, picker: string, who: string, read: Read, now: number, channelLink: ChannelLink) => {
   const { root, replies } = read.open!
   const one = (m: MessageView, top: boolean) => {
     const waiting = read.pending.has(m.n)
     const acts = `${pickHtml(picker, m)}${waiting ? `<button class="act" data-clear="${m.n}">${CHECK}Clear</button>` : ''}`
-    return messageHtml(board, picker, who, m, top, '', '', acts, waiting)
+    return messageHtml(board, picker, who, m, channelLink, top, '', '', acts, waiting)
   }
   const count = replies.length ? `<div class="day"><span>${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}</span></div>` : ''
   return datedHtml([{ day: dayKey(atOf(root)), html: one(root, true) + count }, ...replies.map((m, i) => {
@@ -541,7 +575,7 @@ const threadHtml = (board: Board, picker: string, who: string, read: Read, now: 
 }
 
 const composerHtml = (kind: 'home' | 'thread', placeholder: string) => `<form class="composer" data-composer="${kind}">
-  <tower-trigger-menu char="@" side="top" data-owned="children"><textarea rows="1" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"></textarea></tower-trigger-menu>
+  <tower-trigger-menu chars="@ #" side="top" data-owned="children"><textarea rows="1" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"></textarea></tower-trigger-menu>
   <div class="pending" data-pending></div>
   <div class="foot"><span class="say"></span><button type="button" class="act" data-attach aria-label="Attach files" data-tip="Attach files, or paste or drop them here">${ICON.attach}</button><input type="file" multiple hidden data-attach-files><span class="hint">Enter sends · Shift+Enter for a new line</span><button class="send" type="submit">${kind === 'home' ? 'Send' : 'Reply'}</button></div>
 </form>`
@@ -593,11 +627,11 @@ const mentionPlace = async (tower: Tower, home: string, latest: MessageView[]): 
 /** Reads everything the place draws. */
 const readPlace = async (tower: Tower, place: Place): Promise<Shown> => {
   try {
-    const [pending, follows] = await Promise.all([tower.get('messaging/pending?worker=@user' as 'messaging/pending'), tower.get('messaging/follows?worker=@user' as 'messaging/follows')])
+    const [pending, follows, directory] = await Promise.all([tower.get('messaging/pending?worker=@user' as 'messaging/pending'), tower.get('messaging/follows?worker=@user' as 'messaging/follows'), tower.get('messaging/channels')])
     const waitingOn = new Map(pending.messages.map((m) => [m.n, m.reasons]))
     const opened = place.open === undefined ? undefined : await tower.get(`messaging/thread/${place.open}?limit=${PAGE}` as 'messaging/thread/<m>')
     const open = opened && { ...threadsOf(opened.messages)[0], where: named(opened.names, opened.home) }
-    const base = { follows: new Set(follows.follows.map((f) => f.on)), pending: waitingOn, ...(open && { open }) }
+    const base = { channels: directory.channels, follows: new Set(follows.follows.map((f) => f.on)), pending: waitingOn, ...(open && { open }) }
     if (place.home === WAITING) {
       const waiting = pending.messages.toReversed().map((m) => ({ m, reasons: m.reasons, where: m.home === `inbox:${USER}` ? 'Direct message' : named(pending.names, m.home) }))
       const threadMentions = opened && await mentionPlace(tower, opened.home, opened.home.startsWith('channel:') ?
@@ -613,7 +647,7 @@ const readPlace = async (tower: Tower, place: Place): Promise<Shown> => {
     const rows = rowsOf(threadsOf(history.messages))
     const latest = latestOf(history.messages)
     if (isDirect(place.home)) return { t: 'read', read: { ...base, mentions, title: history.with?.name ?? place.home.slice(1), with: history.with, rows, latest, waiting: [] } }
-    const channel = place.home.startsWith('channel:') ? (await tower.get('messaging/channels')).channels.find((c) => c.home === place.home) : undefined
+    const channel = place.home.startsWith('channel:') ? directory.channels.find((c) => c.home === place.home) : undefined
     return { t: 'read', read: { ...base, mentions, title: channel ? `#${channel.name}` : named(history.names, place.home), channel: channel && Number(channel.home.slice('channel:'.length)), about: channel?.about ?? '', rows, latest, waiting: [] } }
   } catch (err) {
     return { t: 'failed', message: `Messages couldn't be read: ${(err as Error).message}` }
@@ -725,15 +759,20 @@ export const mount: Mount = async (host, ctx) => {
       return
     }
     const { read } = shown
+    const channels = new Map(read.channels.map((channel) => [channel.name, channel.home]))
+    const channelLink = (name: string) => {
+      const home = channels.get(name)
+      return home && to({ home })
+    }
     const focused = host.querySelector('.reacts :focus')?.closest<HTMLElement>('.msg')
     const focusedMessage = focused && messageOf(read, Number(focused.dataset.row))
     morph($('[data-head]')!, feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read))
-    morph(list, feed ? waitingHtml(board, who, read, link) : listHtml(board, picker, who, read, now, link))
+    morph(list, feed ? waitingHtml(board, who, read, link, channelLink) : listHtml(board, picker, who, read, now, link, channelLink))
     const box = host.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')
     if (box) box.placeholder = box.ariaLabel = `Message ${read.title}`
     if (tlist && read.open) {
       morph($('[data-thead]')!, threadHeadHtml(board, read, place, to))
-      morph(tlist, threadHtml(board, picker, who, read, now))
+      morph(tlist, threadHtml(board, picker, who, read, now, channelLink))
       const { ack } = replyOf(read.open, new Set(read.pending.keys()))
       const say = host.querySelector<HTMLElement>('[data-composer="thread"] .say')
       if (say && !say.classList.contains('refused')) say.textContent = ack.length ? `Replying clears ${ack.map((n) => `m${n}`).join(', ')} from what waits on you` : ''
@@ -764,7 +803,8 @@ export const mount: Mount = async (host, ctx) => {
       .then(() => {
         reading = undefined
         draw()
-        offerOpen()
+        const focusedMenu = host.querySelector<HTMLElementTagNameMap['tower-trigger-menu']>('tower-trigger-menu:focus-within')
+        if (focusedMenu) offer(focusedMenu)
         markSeen()
         if (again) return ((again = false), reread())
       })
@@ -797,26 +837,53 @@ export const mount: Mount = async (host, ctx) => {
   }
   document.addEventListener('visibilitychange', markSeen)
 
-  /** The workers `menu` offers after `@`, as the board and the read have them now. */
+  let channelActivity: ReadonlyMap<string, number> = new Map()
+  let ranking: Promise<void> | undefined
+  let ranked = false
+  const rankChannels = (channels: Channel[]) => {
+    if (ranked || ranking) return
+    ranked = true
+    ranking = Promise.all(channels.map(async ({ home }) => {
+      const { messages } = await tower.get(`messaging/history?home=${q(home)}&limit=1` as 'messaging/history')
+      return [home, messages[0] ? atOf(messages[0]) : -Infinity] as const
+    })).then((entries) => {
+      channelActivity = new Map(entries)
+      offerOpen()
+    }).catch((err: Error) => { ranked = false; failed(err) }).finally(() => { ranking = undefined })
+  }
+
+  /** The workers and channels the composer can suggest. */
   const offer = (menu: HTMLElementTagNameMap['tower-trigger-menu']) => {
     const read = shown.t === 'read' ? shown.read : undefined
     const at = read?.mentions ?? { floor: undefined, followers: new Set<string>(), history: [] }
     const thread = menu.closest('[data-composer="thread"]') ? read?.open : undefined
     const context = (thread && read?.threadMentions) || at
-    const items = JSON.stringify(mentionablesOf(board, { ...context, floor: context.floor ?? ctx.subject.project }, thread))
+    const workers = mentionablesOf(board, { ...context, floor: context.floor ?? ctx.subject.project }, thread)
+      .map((item) => ({ ...item, trigger: '@' }))
+    const channels = (read?.channels ?? []).toSorted((a, b) => {
+      const recent = (channel: Channel) => channelActivity.get(channel.home) ?? -Infinity
+      return recent(b) - recent(a) || a.name.localeCompare(b.name)
+    }).map((channel) => ({ value: channel.home, label: channel.name, hint: channel.about, trigger: '#' }))
+    const items = JSON.stringify([...workers, ...channels])
     if (menu.getAttribute('items') !== items) menu.setAttribute('items', items)
   }
 
   /**
-   * The open menus offered afresh. A menu opens only in a field with focus, so a closed one is offered as focus enters
-   * its composer and again as its list opens, never while the viewer only types.
+   * Refresh an open menu when the choices it already displays change.
    */
   const offerOpen = () => {
     for (const menu of host.querySelectorAll('tower-trigger-menu')) if (menu.open) offer(menu)
   }
   for (const menu of host.querySelectorAll('tower-trigger-menu')) {
-    menu.addEventListener('focusin', () => offer(menu))
-    menu.addEventListener('openchange', (e) => e.target === menu && (e as CustomEvent<{ value: boolean }>).detail.value && offer(menu))
+    if (menu.matches(':focus-within')) offer(menu)
+    menu.querySelector('textarea')!.addEventListener('focus', () => offer(menu))
+    menu.addEventListener('openchange', (e) => {
+      if (e.target !== menu) return
+      const { value, trigger } = (e as CustomEvent<{ value: boolean; trigger: string | null }>).detail
+      if (!value) return
+      offer(menu)
+      if (trigger === '#' && shown.t === 'read') rankChannels(shown.read.channels)
+    })
   }
 
   const composerListeners = new AbortController()
@@ -1048,7 +1115,15 @@ export const mount: Mount = async (host, ctx) => {
   const last = (await tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts')).last
   await reread()
   if (place.open !== undefined) host.querySelector<HTMLTextAreaElement>('[data-composer="thread"] textarea')?.focus()
-  const unwatch = tower.messaging(last, (msg) => (msg.t === 'fact' ? soon() : ((shown = { t: 'failed', message: `Messages stopped following the log: ${msg.message}` }), draw())))
+  const unwatch = tower.messaging(last, (msg) => {
+    if (msg.t === 'fact') {
+      if (msg.fact.t === 'channel' || ((msg.fact.t === 'post' || msg.fact.t === 'reply') && msg.fact.home?.startsWith('channel:'))) ranked = false
+      soon()
+    } else {
+      shown = { t: 'failed', message: `Messages stopped following the log: ${msg.message}` }
+      draw()
+    }
+  })
 
   return {
     update(next) {

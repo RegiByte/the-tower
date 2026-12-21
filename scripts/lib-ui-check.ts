@@ -1031,6 +1031,15 @@ const TRIGGER_MENU = (shots: (name: string) => Step[]): Step[] => {
     { key: 'Enter' },
     { wait: 300 },
     t('closed', '', ['Ask @ODIN-07 ', 'hi @ mail a@', 'bump to @node-24']),
+    t('insert', 'See #'),
+    { wait: 300 },
+    t('listing', ['releases', 'review'], 'releases'),
+    t('insert', 'rev'),
+    { wait: 300 },
+    t('listing', ['review'], 'review'),
+    { key: 'Tab' },
+    { wait: 300 },
+    t('closed', 'See #review ', ['Ask @ODIN-07 ', 'hi @ mail a@', 'bump to @node-24']),
   ]
 }
 

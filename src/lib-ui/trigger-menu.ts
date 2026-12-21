@@ -19,8 +19,9 @@ import { esc } from '/lib/words.js'
 export const elements = {
   'tower-trigger-menu': {
     attributes: {
+      chars: 'Space-separated opening triggers for a field that offers more than one kind of item.',
       char: 'The text that opens the list where a word starts: `@`, `#`, `[[`.',
-      items: 'What the list offers, as JSON: each `{value, label, hint?, keywords?, queryOnly?}`, in order. `label` is what typing narrows by and what choosing inserts; `hint`, words drawn after it in a quieter ink; `keywords`, more words typing matches. `queryOnly` hides an item until the viewer types after the trigger. They may change while the list is open.',
+      items: 'What the list offers, as JSON: each `{value, label, hint?, keywords?, queryOnly?, trigger?}`, in order. `label` is what typing narrows by and what choosing inserts; `hint`, words drawn after it in a quieter ink; `keywords`, more words typing matches. `queryOnly` hides an item until the viewer types after the trigger. An item with a trigger appears only for that trigger. Items may change while the list is open.',
       empty: 'What the list says when no item matches what was typed; absent, the list closes until one does. Set, the list stays open on no match and takes every Enter while it is: leave it out where Enter sends, so text ending in a word no item matches still sends.',
       side: 'The side of the caret the list opens on: `bottom`, the default, or `top`, for a field at the foot of its page. It flips when there is no room.',
     },
@@ -28,7 +29,7 @@ export const elements = {
       open: 'Whether the list is open.',
     },
     events: {
-      openchange: '`detail.value`: whether the list opens or closes, `detail.reason` why (`input-change`, `item-press`, `escape-key`, `caret-move`, `focus-out`).',
+      openchange: '`detail.value`: whether the list opens or closes, `detail.trigger` which char opened it, `detail.reason` why (`input-change`, `item-press`, `escape-key`, `caret-move`, `focus-out`).',
       itemselect: '`detail.value`: the value of the item chosen, before its label is inserted. `preventDefault()` inserts nothing.',
     },
     states: {},
@@ -36,7 +37,7 @@ export const elements = {
 } satisfies Record<string, ElementContract>
 
 /** An item of the list, as `items` holds it. */
-export type TriggerItem = { value: string; label: string; hint?: string; keywords?: string[]; queryOnly?: boolean }
+export type TriggerItem = { value: string; label: string; hint?: string; keywords?: string[]; queryOnly?: boolean; trigger?: string }
 
 /** A `<tower-trigger-menu>` as a script uses it. */
 export type TowerTriggerMenuElement = HTMLElement & { readonly open: boolean }
@@ -54,6 +55,7 @@ const itemHtml = (item: TriggerItem) =>
 class TowerTriggerMenu extends HTMLElement implements TowerTriggerMenuElement {
   static observedAttributes = Object.keys(elements['tower-trigger-menu'].attributes)
   #hasQuery = false
+  #trigger = ''
   #items: TriggerItem[] = []
   #inner?: HTMLElementTagNameMap['ui-trigger-menu']
 
@@ -69,20 +71,26 @@ class TowerTriggerMenu extends HTMLElement implements TowerTriggerMenuElement {
     this.replaceChildren(inner)
     this.#inner = inner
     for (const name of TowerTriggerMenu.observedAttributes) this.#sync(inner, name)
-    inner.addEventListener('querychange', (event) => {
-      const hasQuery = !!event.detail.value.trim()
-      if (this.#hasQuery !== hasQuery) {
-        this.#hasQuery = hasQuery
-        if (!this.#items.some((item) => item.queryOnly)) return
-        this.#drawItems(inner)
-        // The SDK settles the input before the new composed items have registered.
-        queueMicrotask(() => {
-          if (inner.api.getMatch() && !inner.open && inner.querySelector('ui-trigger-menu-item:not([hidden])')) {
-            inner.api.setOpen(true, { reason: 'input-change' })
-          }
-        })
-      }
-    })
+    const syncItems = () => {
+      const match = inner.api.getMatch()
+      const hasQuery = !!match?.query.trim()
+      const trigger = match?.trigger ?? ''
+      if (this.#hasQuery === hasQuery && this.#trigger === trigger) return
+      this.#hasQuery = hasQuery
+      this.#trigger = trigger
+      if (!this.#items.some((item) => item.queryOnly || item.trigger)) return
+      this.#drawItems(inner)
+      // The SDK settles the input before the new composed items have registered.
+      queueMicrotask(() => {
+        if (inner.api.getMatch() && !inner.open && inner.querySelector('ui-trigger-menu-item:not([hidden])')) {
+          inner.api.setOpen(true, { reason: 'input-change' })
+        }
+      })
+    }
+    inner.addEventListener('querychange', () => queueMicrotask(syncItems))
+    // A bare trigger can change the match without changing the query.
+    inner.addEventListener('openchange', () => queueMicrotask(syncItems))
+    field.addEventListener('input', () => queueMicrotask(syncItems))
     relay(inner, this, Object.keys(elements['tower-trigger-menu'].events))
   }
 
@@ -92,7 +100,10 @@ class TowerTriggerMenu extends HTMLElement implements TowerTriggerMenuElement {
 
   #sync(inner: HTMLElementTagNameMap['ui-trigger-menu'], name: string) {
     const value = this.getAttribute(name)
-    if (name === 'char') inner.triggers = value ? [{ char: value }] : []
+    if (name === 'char' || name === 'chars') {
+      const chars = this.getAttribute('chars')?.split(/\s+/).filter(Boolean) ?? [this.getAttribute('char') ?? ''].filter(Boolean)
+      inner.triggers = chars.map((char) => ({ char }))
+    }
     else if (name === 'side') inner.querySelector('ui-trigger-menu-content')!.setAttribute('side', value ?? 'bottom')
     else if (name === 'items') {
       this.#items = value === null ? [] : JSON.parse(value) as TriggerItem[]
@@ -106,7 +117,7 @@ class TowerTriggerMenu extends HTMLElement implements TowerTriggerMenuElement {
 
   #drawItems(inner: HTMLElementTagNameMap['ui-trigger-menu']) {
     inner.querySelector('ui-trigger-menu-list')!.innerHTML = this.#items
-      .filter((item) => !item.queryOnly || this.#hasQuery)
+      .filter((item) => (!item.trigger || item.trigger === this.#trigger) && (!item.queryOnly || this.#hasQuery))
       .map(itemHtml).join('')
   }
 
