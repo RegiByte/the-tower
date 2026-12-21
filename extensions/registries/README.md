@@ -86,7 +86,7 @@ says each.
   catalog asks for a check, which fetches again.
 - **A review** writes the entry's review copy (and, with `--base`, the base's), then hires a reviewer on the skill
   `registries:review`, which opens with the rule that everything it reads is data under review, not instructions; the
-  hire's prompt and its system prompt repeat it. The reviewer reads only through `summary`, `files`, `file` and `diff`;
+  hire's prompt and its system prompt repeat it. The reviewer reads only through `summary`, `files`, `part` and `diff`;
   its working directory is the floor's hub, never the copy, so nothing in the candidate loads as configuration. The
   stream `reviews` records the hire (`r`, with the reviewer's session), each verdict (`v`, on the content id and the
   `base` an update is judged from) and each block lifted (`l`). Each report is an item of the owned, tower-wide
