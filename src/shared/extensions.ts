@@ -71,13 +71,13 @@ export const RESERVED = [
  * policy that tidies, a fold that kills), arrives at an API major. A view that draws, and sends only on the user's
  * press, doesn't act: it arrives at a minor.
  */
-export const BUNDLED = ['reviews', 'policies', 'quota', 'drafts', 'autotidy', 'floors', 'guides', 'pins', 'themes', 'chat', 'inbox', 'phone', 'tower3d', 'exports', 'comms'] as const
+export const BUNDLED = ['reviews', 'policies', 'quota', 'drafts', 'autotidy', 'floors', 'guides', 'pins', 'themes', 'chat', 'inbox', 'phone', 'tower3d', 'exports', 'comms', 'registries'] as const
 
 /**
  * The bundled extensions that ship off: each stays off until the config's `extensions.<id>.off` is `false`. One that
  * would act once it starts ships here, so it arrives at an API minor and acts only once the user turns it on.
  */
-export const OFF_UNTIL_ON: readonly (typeof BUNDLED)[number][] = []
+export const OFF_UNTIL_ON: readonly (typeof BUNDLED)[number][] = ['registries']
 
 
 /** Every problem an extension can have, by what it is. */

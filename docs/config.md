@@ -259,6 +259,27 @@ add|clone|start|add-repo|remove-repo`.
 "extensions": { "floors": { "settings": { "root": "/abs/path/to/code" } } }
 ```
 
+### Registries
+
+The bundled extension `registries` ships off: `"extensions": { "registries": { "off": false } }` turns it on. A source
+is a git repo you trust, whose `extension.json` at its root or one folder deep is an entry; its version tags (`v1.2.0`
+or `1.2` for the whole repo, `<id>/v1.2.0` for one entry, pre-releases never) are what it offers, or a branch you name,
+each commit unreleased. `tower x registries add <url>` checks the URL and writes the source; the extension lists each
+source on the hourly tick once `check` has passed since its last check, records where its tags point, notes a release
+whose tag moved, and fetches what is new as a job. Git runs with no user or system config, no hooks or templates, no
+prompt, and only https, ssh and file transports. A source git may not be handed (a hand-written URL with credentials, say) is listed with why and never checked; `remove` takes it as listed. Its bare repos and review copies are in `cache/x/registries/`, safe to
+delete. Nothing is installed yet.
+
+| Setting | Takes | Unset |
+|---|---|---|
+| `sources` | The sources, each `{ "t": "git", "url": "<https, ssh, user@host:path or file:/// URL>", "follow": "tags" }`, or `"follow": { "branch": "main" }`. `add` and `remove` write it. | none |
+| `check` | How long after a source's last check it is checked again: `30m`, `24h`; `null` checks only when asked. | `24h` |
+| `credentialHelper` | The one git credential helper used, for private https sources: a helper's name (`osxkeychain`) or the absolute path of a script, with no arguments and no `!` command, so the helper keeps the credential, never the config. | none |
+
+```json
+"extensions": { "registries": { "off": false, "settings": { "sources": [{ "t": "git", "url": "https://github.com/acme/tower-extensions", "follow": "tags" }] } } }
+```
+
 A floor's own settings win per key (`projects.<id>.extensions.autotidy.settings`), and
 `"capabilities": { "autotidy": { "off": true } }` turns it off on one floor. The workers going home now are the
 floor's `x.autotidy.going` on the board.
