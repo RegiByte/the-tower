@@ -62,7 +62,7 @@ missing was a region that draws every view it offers, not one of them.
   list, taken whole as `order` is ([`layoutOf`](ref:hub/src/shared/views.ts#layoutOf)), and one of the user's keys
   a manifest never gives. The heading writes the viewer's layer
   ([`foldIn`](ref:hub/renderers/page/page.js#foldIn)), so a fold is per screen; the config's `folded` is the default
-  for every screen. The settings dialog's Layout tab sets each section Open, Folded or Off
+  for every screen. The settings dialog's Layout tab sets each section Open, Collapsed or Off
   ([`sections`](ref:hub/src/views/settings.ts#sections), drawn as
   [`sidebarSection`](ref:hub/src/shared/settings.ts#sidebarSection)'s rows); Off is the viewer's `hidden`, and On again names
   a view a lower layer hides in their `order` ([`withShown`](ref:hub/src/shared/layout-choices.ts#withShown); a fold,

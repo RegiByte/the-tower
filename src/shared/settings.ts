@@ -181,7 +181,7 @@ export type SectionState = 'open' | 'folded' | 'off'
 export type SectionChoice = { view: string; label: string; state: SectionState }
 
 const SECTION_LABEL: Record<SectionState, string> = { open: 'Open', folded: 'Collapsed', off: 'Off' }
-const SECTION_MEANS: Record<SectionState, string | undefined> = { open: 'its rows in sight', folded: 'Show only the heading and count', off: undefined }
+const SECTION_MEANS: Record<SectionState, string | undefined> = { open: 'its rows in sight', folded: 'show only the heading and count', off: undefined }
 
 /**
  * Each section of the sidebar open, folded or off on this screen, a choice marked `data-section-state` inside its
