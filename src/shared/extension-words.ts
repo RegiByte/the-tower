@@ -43,7 +43,7 @@ export const extensionLine = (e: ExtensionView): string => {
   return [`${e.title}${e.version ? ` ${e.version}` : ''}`, stateName(e), ...(errors ? [plural(errors, 'problem')] : [])].join(' · ')
 }
 
-/** What `changedOnDisk` tells: the folder changed since the tower read it, and the command that reads it now. @since 2.135 */
+/** What `changedOnDisk` tells: the folder changed since the tower read it, and the command that reads it now. @since 2.138 */
 export const onDiskLine = (id: string): string => `Changed on disk since it loaded: \`tower extensions restart ${id}\` loads it.`
 
 /** A problem in a line: `invalid at settings.every: …`. */
