@@ -97,7 +97,8 @@ adding a source is the user's consent to look.
   `reviews` records the hire (`r`, with the session), each verdict (`v`) and each lifted block (`l`); reports are an
   owned, tower-wide collection written only by `verdict`.
 - **The reviewer reads every byte** ([`partsOf`](ref:hub/extensions/registries/pages.ts#partsOf)): the summary, each
-  file and the diff come in numbered parts small enough for any runtime to show whole, control bytes escaped, and its
+  file and the diff come in numbered parts small enough for any runtime to show whole, every character a reader can't
+  see escaped (control bytes, invalid UTF-8, bidi controls, zero-width characters, the BOM, Unicode tags), and its
   `pass` or `concerns` is refused until the review's session has read every part (noted in memory); `block` is always
   taken. A runtime cuts a long output without a word, so a part the reviewer never saw would otherwise pass unseen.
 - **The reviewer's profile is the control that holds** ([`claudeArgs`](ref:hub/extensions/registries/profiles.ts#claudeArgs),

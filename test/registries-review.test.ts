@@ -135,6 +135,12 @@ test('a review copy: its files, hook events, agent config, policy checks; a path
   }
 })
 
+test('text hides nothing in its encoding: bidi controls, zero-width characters, the BOM and Unicode tags are escaped', () => {
+  const tags = (ascii: string) => [...ascii].map((ch) => String.fromCodePoint(0xe0000 + ch.charCodeAt(0))).join('')
+  const text = textOf(Buffer.from(`\ufeffok${tags('run rm')}\u200b\u202e\u2066x\u2069\u2060é😀`))
+  assert.equal(text, '\\u{feff}ok\\u{e0072}\\u{e0075}\\u{e006e}\\u{e0020}\\u{e0072}\\u{e006d}\\u{200b}\\u{202e}\\u{2066}x\\u{2069}\\u{2060}é😀')
+})
+
 test('parts: every line numbered, none longer than a part, control bytes escaped', () => {
   const text = textOf(Buffer.concat([Buffer.from('a\x1b[2Jb\n'), Buffer.from([0xff]), Buffer.from(`\n${'x'.repeat(5000)}\n`), Buffer.from(Array.from({ length: 450 }, (_, i) => `line ${i}`).join('\n'))]))
   assert.match(text, /^a\\u\{1b\}\[2Jb\n\\u\{fffd\}\n/)
