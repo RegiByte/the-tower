@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-11",
-  "reviewed": "2026-12-20",
+  "reviewed": "2026-12-21",
   "refs": [
     "hub/extensions/tower3d/renderer/index.html",
     "hub/extensions/tower3d/renderer/src/loading.ts",

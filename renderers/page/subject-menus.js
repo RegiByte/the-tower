@@ -111,7 +111,7 @@ export function subjectMenus({ board, opened, origins, pick, beside, pin, screen
     const m = subjectMenu(board(), key, { open: opened(), origins: origins() })
     if (!m) {
       filled = { key, lines: new Map(), aside: [], pinning: undefined }
-      menu.items = [{ value: '', label: 'No longer on the board', disabled: true }]
+      menu.items = [{ value: '', label: 'This menu is no longer available', disabled: true }]
       return
     }
     const { first = [], omit = () => false, pinning } = beside(key, place, m)

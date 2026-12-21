@@ -8,7 +8,7 @@ export const callOf = <A extends { verb: string }, V extends Extract<A, { call: 
   thing.actions.find((a): a is Extract<A, { verb: V; call: unknown }> => a.verb === verb)?.call
 
 /** What a press tells when it lands after the board stopped offering its verb on `name`'s thing. */
-export const noLongerOffered = (name: string, verb: string) => `${name} no longer offers ${verb}`
+export const noLongerOffered = (name: string, verb: string) => `That action is no longer available for ${name}.`
 
 /** The call of a verb `thing`, called `name`, offers right now; throws `noLongerOffered` once it doesn't. */
 export const offeredCall = <A extends { verb: string }, V extends Extract<A, { call: unknown }>['verb']>(thing: { actions: readonly A[] }, verb: V, name: string) => {

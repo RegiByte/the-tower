@@ -52,7 +52,7 @@ export const VERB_WORDS: Record<VerbId, VerbWords> = {
   'conversation/resume': { label: 'Resume', hint: 'Continue this conversation as a new session.', api: 'resume' },
   'conversation/goto': { label: 'Go to its resume', hint: 'Go to the worker that carries this conversation on.' },
   'resource/reap': { label: 'End', hint: 'End this process.', api: 'reap/process' },
-  'worktree/recut': { label: 'Recut', hint: 'Restore its lost folders from its branch, then resume its workers.', api: 'worktree/recut' },
+  'worktree/recut': { label: 'Restore worktree', hint: 'Restore the missing worktree from its branch and resume its workers.', api: 'worktree/recut' },
   'worktree/prune': { label: 'Forget', hint: 'Forget the lost worktree, deleting its branch where it is absorbed into its base.', destructive: true, api: 'worktree/prune' },
   'worktree/remove': { label: 'Remove', hint: 'Remove the worktree in every repo; nothing would be lost.', destructive: true, api: 'worktree/remove' },
   'worktree/discard': { label: 'Discard', hint: 'Throw its work away, each tip noted on its review thread first.', destructive: true, api: 'worktree/discard' },

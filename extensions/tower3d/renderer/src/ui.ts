@@ -90,7 +90,7 @@ export function hudHtml(board: Board, here: Level, { music, sharing, fresh, wait
   const extra = e?.enabled && (e.used > 0 || e.reached) ? [`<small data-tip="${esc(extraUsageLine(e))}">extra ${esc(extraUsageAmounts(e))}</small>`] : []
   return `<span class="chip hud-group">${host}${tune}${gear}</span>${sign(levelKey(here), here.name, tint(here))}
     ${waits.length ? `<button class="chip waits ${loudest(waits.map((w) => findCard(board, w.id)!))} some" data-next data-tip="next waiting (N)"><span class="lamp"></span><b>${waits.length}</b> waiting <kbd>N</kbd></button>` : ''}
-    ${asks ? `<button class="chip offered some" data-next data-tip="what extensions ask of you that you haven't dismissed: next waiting (N) goes to them after the workers waiting on you"><span class="lamp"></span><b>${asks}</b> offered</button>` : ''}
+    ${asks ? `<button class="chip offered some" data-next data-tip="Requests to review. Press N to visit worker questions first, then other requests."><span class="lamp"></span><b>${asks}</b> Requests</button>` : ''}
     ${crew.length ? `<span class="chip hud-group">${crew.join('')}</span>` : ''}
     ${limits.length || foot ? `<span class="chip hud-group hud-limits${stale ? ' stale' : ''}">${[...limits, ...asOf, ...extra, foot].join('')}</span>` : ''}
     ${fresh ? `<button class="chip hud-shown" data-shown data-tip="look at the newest (V)"><b>${fresh}</b> new shown <kbd>V</kbd></button>` : ''}
@@ -580,7 +580,7 @@ const wtVerb = (name: string, { verb, call: c }: Exclude<TreeAction, { verb: 'di
 
 /** Throwing away an at-risk worktree's work, asked first with what it loses (`discardAsk`). */
 const discardButton = (w: Floor['worktrees'][number], discard: Extract<TreeAction, { verb: 'discard' }>['call']) =>
-  askingButton(`class="danger" data-discard="${esc(JSON.stringify(discard))}"`, WORKTREE_VERB_NAME.discard, 'throw its work away: each tip is noted on its review thread first', discardAsk(w), verbLabel('worktree', 'discard'))
+  askingButton(`class="danger" data-discard="${esc(JSON.stringify(discard))}"`, WORKTREE_VERB_NAME.discard, 'Discard this work. The review thread records each branch’s last commit.', discardAsk(w), verbLabel('worktree', 'discard'))
 
 /** Opens what landing changed on a carried branch: `git range-diff` of each edited commit and its copy. */
 const landingButton = (landing: EditedRow['landing']) =>
@@ -673,7 +673,7 @@ export function floorHtml(board: Board, f: Floor, origins: Record<string, string
     <div class="section eyebrow">On duty</div><div class="cards">${workerCards(duty, now) || '<div class="past">lights off</div>'}</div>
     ${resumeAllButton(f, held)}${spawnButton(f, held)}
     ${running && `<div class="section eyebrow">Running</div>${running}`}
-    ${can(f, 'tidy') ? `<div class="section eyebrow">${esc(tidyLine(f.tidy, addedTidyOf(board, f)))}</div>${tidyPanelHtml(board, f, now)}${askingButton('class="wide" data-tidy', 'tidy all', 'do all of it, as listed', tidyAllAsk(f, now, addedTidyOf(board, f)), verbLabel('floor', 'tidy'))}` : ''}
+    ${can(f, 'tidy') ? `<div class="section eyebrow">${esc(tidyLine(f.tidy, addedTidyOf(board, f)))}</div>${tidyPanelHtml(board, f, now)}${askingButton('class="wide" data-tidy', 'tidy all', 'Run all the cleanup actions listed here.', tidyAllAsk(f, now, addedTidyOf(board, f)), verbLabel('floor', 'tidy'))}` : ''}
     ${edited.length ? `<div class="section eyebrow" data-tip="landed as copies, some edited on the way: not in Tidy all, look first and remove each on its own">landed edited</div>${edited.map(editedRowHtml).join('')}` : ''}
     ${trays && `<div class="trays">${trays}</div>`}
     ${tray === 'worktrees' && trees ? `<div class="section eyebrow">Worktrees</div>${worktreesHtml(f, places, held)}` : ''}

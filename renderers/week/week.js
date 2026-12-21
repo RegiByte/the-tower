@@ -327,7 +327,7 @@ async function draw() {
   const days = daysOf(stats)
   book.innerHTML = [
     coverHtml(week, stats),
-    resetsAt ? '' : '<p class="note">No weekly quota read yet: this is the last seven days.</p>',
+    resetsAt ? '' : '<p class="note">Showing the last seven days while your weekly reset time is unavailable.</p>',
     photoHtml(workers, floors),
     rhythmHtml(days),
     superlativesHtml(superlatives(stats, floors, days, workers, cards)),

@@ -395,7 +395,7 @@ export async function sidebar(deps) {
    * @param {(FloorWorktree | FloorBranch)['actions'][number]} action
    */
   const wtVerbHtml = (name, { verb, call }) => verb === 'discard'
-    ? `<button class="danger" data-discard="${esc(JSON.stringify(call))}" data-wt-name="${esc(name)}" data-tip="throw its work away: each tip is noted on its review thread first">${WORKTREE_VERB_NAME[verb]}</button>`
+    ? `<button class="danger" data-discard="${esc(JSON.stringify(call))}" data-wt-name="${esc(name)}" data-tip="Discard this work. The review thread records each branch’s last commit.">${WORKTREE_VERB_NAME[verb]}</button>`
     : `<button data-wt-call="${esc(JSON.stringify(call))}" data-wt-verb="${verb}" data-wt-name="${esc(name)}">${WORKTREE_VERB_NAME[verb]}</button>`
 
   /** A button that opens what landing changed on a carried branch. @param {{ project: string, branch: string }} landing */
@@ -436,7 +436,7 @@ export async function sidebar(deps) {
    * @param {Floor} f
    */
   const tidyHtml = (f) => `<div class="worktrees">
-    ${can(f, 'tidy') ? `<div class="part-head eyebrow">${esc(tidyLine(f.tidy, addedTidyOf(board(), f)))}<button class="tidy-all" data-tidy="${f.id}" data-tip="do all of it, as listed">${verbLabel('floor', 'tidy')}</button></div>
+    ${can(f, 'tidy') ? `<div class="part-head eyebrow">${esc(tidyLine(f.tidy, addedTidyOf(board(), f)))}<button class="tidy-all" data-tidy="${f.id}" data-tip="Run all the cleanup actions listed here.">${verbLabel('floor', 'tidy')}</button></div>
     ${tidyRows(f, Date.now(), addedTidyOf(board(), f)).map(tidyRowHtml).join('')}` : ''}
     ${editedRows(f).length ? `<div class="part-head eyebrow" data-tip="landed as copies, some edited on the way: not in Tidy all, look first and remove each on its own">landed edited</div>${editedRows(f).map(editedRowHtml).join('')}` : ''}</div>`
 
@@ -625,7 +625,7 @@ export async function sidebar(deps) {
   /** The limits folded into one chip: the tightest limit's name and percentage, loud once it is hot. @param {number} now */
   const limitsPill = (now) => {
     const all = board().limits.flatMap((entry) => entry.rateLimits)
-    if (!all.length) return { cls: 'chip quiet', html: '<span class="lamp"></span>–<span class="sr-only"> no limits read</span>', tip: 'no limits read: no rate-limit reading yet, click for more' }
+    if (!all.length) return { cls: 'chip quiet', html: '<span class="lamp"></span>–<span class="sr-only"> No rate-limit information yet</span>', tip: 'No rate-limit information yet. Click for details.' }
     const { limit: r, entry } = tightestLimit()
     const tone = limitTone(r.percentUsed)
     const name = r.kind.replace('five_hour', '5h').replace('seven_day', 'week').replaceAll('_', ' ')
