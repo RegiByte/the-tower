@@ -235,7 +235,10 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   or an SVG of its client folder, a missing one refusing the extension as it loads,
   [`iconProblems`](ref:hub/src/bridge/extensions.ts#iconProblems)), [`badgeGlyphOf`](ref:hub/src/shared/adds.ts#badgeGlyphOf)
   (a badge's `icon`, named the same way and drawn before its label in its ink; a fold's badge is checked by shape
-  alone, so an SVG it names that its extension doesn't serve draws no glyph), and
+  alone, so an SVG it names that its extension doesn't serve draws no glyph), [`badgeHtml`](ref:hub/src/shared/adds.ts#badgeHtml)
+  (a badge as every place draws it, with `badgeCss`; a badge marked `usual`, such as roles' default role, is left out
+  where many subjects are named side by side, the authors in Messages, and drawn on the subject's own card, row and
+  head), and
   [`runCommandWith`](ref:hub/src/shared/run-command.ts#runCommandWith), which imports the module and calls its export with
   `{tower, board, target, args}` and the kit the renderer lends (`target` the subject: its `value`, `key`, `kind`). Asks join the attention order beside the waits ([[attention-list]]); `tower whoami`
   prints a card's lines. Where the tower page draws each contribution is its own

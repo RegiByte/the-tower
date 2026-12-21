@@ -97,7 +97,7 @@ and how its findings reach the author.
   ([`ofCard`](ref:hub/extensions/reviews/server.ts#ofCard),
   read by [`reviewerOf`](ref:hub/extensions/reviews/client/reviews.ts#reviewerOf), the reviews client's); the core's card has no
   field of its own for it. The crew edge gives `card.crew` and `card.reportsTo`, and the fork's git record gives `card.worktree.from`. The card
-  fold adds the badge "reviews MARCO-87", which the tower page and Tower 3D's desk panel draw among the card's badges; Tower 3D draws
+  fold adds the badge "reviews MARCO-87", which the tower page, the worker card, Messages beside the reviewer's name and Tower 3D's desk panel draw among the card's badges; Tower 3D draws
   [`pairLineOf`](ref:hub/src/shared/worker-details.ts#pairLineOf) ("reviews MARCO-87"), given the callsign
   `reviewerOf` reads, on the desk's name tag. `tower agents` and `tower agent` say the crew edge, "in MARCO-87's crew, by
   reviews" ([`withReports`](ref:hub/src/bridge/board.ts#withReports) gives the card's `reportsTo` from it). The words `tower whoami` and the card say include "exempt from hiring limits by
