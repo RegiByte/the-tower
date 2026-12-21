@@ -568,7 +568,7 @@
       if (e.source !== window.parent) return
       /** @type {ToPage} */
       const msg = e.data
-      if (msg.t === 'prove') return send({ t: 'here' })
+      if (msg.t === 'prove') return send({ t: 'here', nonce: msg.nonce })
       if (msg.t === 'board') publish(msg, msg.self)
       if (msg.t === 'event') watchers.get(msg.id)?.(msg.data)
       if (msg.t === 'answer') {
@@ -853,10 +853,11 @@
    * A shelf page framed by this page, given the board and the API over `postMessage` (src/shared/shelf-page.ts). The
    * frame loads `url` with a token new to this relay, and the page sends it with every message: a document the frame
    * navigates to never has it. Nothing is sent until the page says hello. Each load of the frame pauses the relay and
-   * asks the frame, without the token, to prove itself (`prove`): the page answers with its token and the relay goes on,
-   * what it held for the page sent then, since WebKit fires `load` on a same-document hash change too. A document that
-   * gives no tokened word within `PROVE_MS` is another one: its watches close, and the relay stays paused until a page
-   * says hello. `self` is the entry the page is; `ui` moves this
+   * asks the frame, without the token, to prove itself (`prove`, with a nonce new to that load): the page echoes the
+   * nonce with its token (`here`) and the relay goes on, what it held for the page sent then, since WebKit fires `load` on
+   * a same-document hash change too. Only that echo proves the page: a document left can't echo a nonce sent after it
+   * went, however late its last words arrive. A frame that doesn't answer within `PROVE_MS` holds another document: its
+   * watches close and the relay ends until a page says hello. `self` is the entry the page is; `ui` moves this
    * page's own view (`select`, `home`, `shelf`); `stored` hears each key the page sets in `tower.store`.
    * @type {Tower['relay']}
    */
@@ -866,6 +867,8 @@
     let paired = false
     /** Paused since the frame's last load, until the page there proves itself: what it would be sent, held. @type {ToPage[] | undefined} */
     let held
+    /** The nonce the last load's `prove` carried, until the page echoes it. @type {string | undefined} */
+    let nonce
     /** @type {ReturnType<typeof setTimeout> | undefined} */
     let proving
     /** @type {Map<number, () => void>} */
@@ -907,18 +910,20 @@
     }
     const onLoad = () => {
       held = []
+      nonce = randomHex(8)
       clearTimeout(proving)
       proving = setTimeout(() => {
-        if (held) (closeWatches(), (held = []))
+        if (held) (closeWatches(), (held = undefined), (nonce = undefined), (paired = false))
       }, PROVE_MS)
-      frame.contentWindow?.postMessage({ t: 'prove' }, '*')
+      frame.contentWindow?.postMessage({ t: 'prove', nonce }, '*')
     }
-    /** The page at the frame said a tokened word since its load: what was held goes, then the prefs and the board. */
+    /** The page at the frame echoed the last load's nonce: what was held goes, then the prefs and the board. */
     const proven = () => {
       const was = held
       if (!was) return
       clearTimeout(proving)
       held = undefined
+      nonce = undefined
       for (const msg of was) toPage(msg)
       sendPrefs()
       sendBoard()
@@ -929,9 +934,8 @@
       /** @type {PageMsg | undefined} */
       const msg = e.data
       if (msg?.token !== token) return
-      if (msg.t === 'hello') return (clearTimeout(proving), (held = undefined), (paired = true), closeWatches(), sendPrefs(), sendBoard())
-      proven()
-      if (msg.t === 'here') return
+      if (msg.t === 'hello') return (clearTimeout(proving), (held = undefined), (nonce = undefined), (paired = true), closeWatches(), sendPrefs(), sendBoard())
+      if (msg.t === 'here') return void (nonce !== undefined && msg.nonce === nonce && proven())
       if (!paired || msg.t === 'key' || msg.t === 'pick') return
       if (msg.t === 'tower') return towerVerbs[msg.verb]?.(msg)
       if (msg.t === 'remember') {
