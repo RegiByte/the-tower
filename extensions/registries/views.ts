@@ -2,7 +2,7 @@
  * What registries says of what it has seen: a catalog entry from an entry, its offered versions and its manifest, and
  * `tower x registries list`'s text. Author text (titles, descriptions) is data: kept to one line and capped. Pure.
  */
-import type { InstalledView, State } from './installs.ts'
+import { lockedLine, type Dependencies, type InstalledView, type State } from './installs.ts'
 import type { Notice, Offered, SourceView } from './seen.ts'
 import type { BadSource } from './sources.ts'
 import type { Entry } from './tree.ts'
@@ -108,16 +108,20 @@ const noticeLine = (n: Notice): string => {
   }
 }
 
+/** An installed extension as `list` shows it: with what npm installed for it, when it has dependencies. */
+export type ListedInstall = InstalledView & { dependencies?: Dependencies }
+
 /** One installed extension's line and what can be done next. */
-const installedLines = (v: InstalledView): string[] => [
+const installedLines = (v: ListedInstall): string[] => [
   `${said(v.id)}  ${v.state}  ${said(v.ref)} (${v.commit.slice(0, 10)}) from ${said(v.url)}${v.dir ? ` ${JSON.stringify(said(v.dir))}` : ''}`,
   `  folder ${v.folder}; verdict ${v.standing ? `${v.standing.verdict} (review ${v.standing.review}${v.standing.runtime ? `, on ${v.standing.runtime}` : ''})` : 'none standing'}`,
   ...(v.offered ? [`  on offer: ${said(v.offered.version)} (${v.offered.commit.slice(0, 10)})${v.update ? `, reviewed ${v.update.verdict} (review ${v.update.review}${v.update.runtime ? `, on ${v.update.runtime}` : ''})` : ', not reviewed'}`] : []),
   ...(v.reviewing ? [`  reviewing: ${said(v.reviewing.callsign)} (review ${v.reviewing.review})`] : []),
+  ...(v.dependencies ? [`  dependencies, whose code no review read: ${v.dependencies.packages.map(({ at, ...l }) => said(lockedLine(at, l), 200)).join('; ') || 'none locked'}`] : []),
 ]
 
 /** `tower x registries list`: each source, where it stands and its key, each source never checked and why, the installed extensions, then the notices. */
-export const listText = (sources: readonly SourceView[], invalid: readonly BadSource[], notices: readonly Notice[], now: number, installed: readonly InstalledView[]): string => {
+export const listText = (sources: readonly SourceView[], invalid: readonly BadSource[], notices: readonly Notice[], now: number, installed: readonly ListedInstall[]): string => {
   if (!sources.length && !invalid.length && !installed.length) return 'No sources. Add one: tower x registries add --url <git URL> [--branch <name>]\n'
   const lines = sources.flatMap((s) => {
     const follow = s.follow === 'tags' ? 'version tags' : `branch ${s.follow.branch} (unreleased)`

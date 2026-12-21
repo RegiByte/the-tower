@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, 
 import path from 'node:path'
 import type { Board, Card, Job } from '/lib/board.js'
 import { apiError, isApiError, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start } from '/lib/extension.js'
-import { fileIn, readCopy } from './copy.ts'
+import { dependenciesIn, fileIn, readCopy } from './copy.ts'
 import { claudeArgs, claudeHandIn, codexArgs, codexHandIn, opencodeConfig, opencodeHandIn, RULE } from './profiles.ts'
 import { effectiveVerdict, isLifted, liveReview, NO_REVIEWS, REVIEWS, reviewerRunning, stepReviews, verdictRefusal, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
 import { summaryText, type SummaryInput } from './summary.ts'
@@ -24,7 +24,7 @@ import { branchRef, coreCodeOf, failCodeOf, followed, gitWords, keyOf, lsRemoteR
 import { entriesAt, GIT_TREE, manifestAt, materialize, TreeRefused, type Entry, type Git } from './tree.ts'
 import { catalogEntryOf, listText, oneLine, type CatalogEntry } from './views.ts'
 import { installer } from './install.ts'
-import { actsOf, asksOf, installedView, INSTALLS, managedOf, NO_INSTALLS, stepInstalls, type ActView, type InstallsState, type InstalledView, type Listed } from './installs.ts'
+import { actsOf, asksOf, dependenciesOf, installedView, INSTALLS, lockedLine, managedOf, NO_INSTALLS, stepInstalls, type ActView, type Dependencies, type InstallsState, type InstalledView, type Listed } from './installs.ts'
 import { pageText, partsOf, textOf } from './pages.ts'
 
 type Reviewer = { runtime?: LaunchRequest['runtime']; model?: string; effort?: string }
@@ -425,7 +425,7 @@ const start: Start = (ctx) => {
 
   type VerdictInput = { review?: string; url?: string; dir?: string; commit?: string; base?: string; verdict: Verdict; report: string }
 
-  const verdict = async (input: VerdictInput, c: CallCtx): Promise<{ t: 'verdict'; review: string; verdict: Verdict; report: string; effective: Verdict } | ApiError> => {
+  const verdict = async (input: VerdictInput, c: CallCtx): Promise<{ t: 'verdict'; review: string; verdict: Verdict; report: string; effective: Verdict; dependencies?: Dependencies } | ApiError> => {
     const caller = who(c)
     const report = input.report?.trim()
     if (!report) return apiError('invalid', 'A verdict rests on a report: give it on stdin')
@@ -454,16 +454,29 @@ const start: Start = (ctx) => {
       scope = { review: `user-${randomUUID().slice(0, 8)}`, content: entry.content, ...(base && { base }), url: normalUrl(url), commit, dir }
     }
     const by = caller.t === 'user' ? 'user' : (callerCard(c)?.callsign ?? 'worker')
+    const hiredFolder = input.review !== undefined ? copyOf(reviewsNow().hired[input.review]!.copy) : undefined
+    const locked = hiredFolder && existsSync(hiredFolder) ? dependenciesIn(hiredFolder) : undefined
+    const dependencies = locked && dependenciesOf(locked)
     const item = await ctx.collections.create(SYSTEM, REPORTS, {
       name: scope.review,
       ext: 'md',
-      content: [`# Review ${scope.review}: ${input.verdict}`, '', `- Entry: ${scope.url}, folder ${JSON.stringify(scope.dir)}, commit ${scope.commit}`, `- Content: ${scope.content}${scope.base ? `, an update from ${scope.base}` : ''}`, `- By: ${by}`, '', report, ''].join('\n'),
+      content: [
+        `# Review ${scope.review}: ${input.verdict}`,
+        '',
+        `- Entry: ${scope.url}, folder ${JSON.stringify(scope.dir)}, commit ${scope.commit}`,
+        `- Content: ${scope.content}${scope.base ? `, an update from ${scope.base}` : ''}`,
+        `- By: ${by}`,
+        ...(dependencies ? [`- Dependencies, whose code this verdict does not cover (no review reads what npm installs): ${dependencies.packages.map(({ at, ...l }) => `\`${JSON.stringify(oneLine(lockedLine(at, l), 200))}\``).join(', ') || 'none locked'}`] : []),
+        '',
+        report,
+        '',
+      ].join('\n'),
     })
     const runtime = caller.t === 'worker' && input.review !== undefined ? reviewsNow().hired[input.review]?.runtime : undefined
     const given = { ...scope, verdict: input.verdict, report: item.id, by, ...(runtime && { runtime }) }
     const after = stepReviews(reviewsNow(), [Date.now(), 'v', given])
     await appendReview('v', given)
-    return { t: 'verdict', review: scope.review, verdict: input.verdict, report: item.id, effective: effectiveVerdict(after, scope.content, scope.base)!.verdict }
+    return { t: 'verdict', review: scope.review, verdict: input.verdict, report: item.id, effective: effectiveVerdict(after, scope.content, scope.base)!.verdict, ...(dependencies && { dependencies }) }
   }
 
   const lift = async ({ review }: { review: string }, c: CallCtx): Promise<{ t: 'lifted'; review: string } | ApiError> => {
@@ -767,7 +780,11 @@ const start: Start = (ctx) => {
       list: () => {
         const board = ctx.board()
         const installed = installedViews(installsNow(), seenNow(), reviewsNow(), board, board.floors.flatMap((f) => f.cards))
-        return { text: listText(sources().map((s) => sourceViewOf(seenNow(), s)), invalidSources(), noticesOf(seenNow(), sources(), installedOf()), Date.now(), installed) }
+        const withDependencies = installed.map((v) => {
+          const locked = existsSync(v.folder) ? dependenciesIn(v.folder) : undefined
+          return locked ? { ...v, dependencies: dependenciesOf(locked) } : v
+        })
+        return { text: listText(sources().map((s) => sourceViewOf(seenNow(), s)), invalidSources(), noticesOf(seenNow(), sources(), installedOf()), Date.now(), withDependencies) }
       },
     },
   }

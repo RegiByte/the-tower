@@ -7,7 +7,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
-import { lockedOf, type Locked } from './installs.ts'
+import { lockedOf, needsPrepare, type Locked } from './installs.ts'
 import { partsOf, textOf } from './pages.ts'
 
 /** A file of the copy: its size, blob id, and how many parts a reviewer reads it in. */
@@ -23,6 +23,8 @@ export type CopyView = {
   items: { collection: string; files: string[] }[]
   policyChecks: { file: string; line: string }[]
   locked?: Record<string, Locked>
+  /** Whether its package.json declares dependencies npm installs at an act: `locked` lists what it pins. */
+  prepares: boolean
   agentConfig: string[]
 }
 
@@ -102,8 +104,18 @@ export const readCopy = (root: string): CopyView => {
     items,
     policyChecks,
     ...(locked && { locked }),
+    prepares: needsPrepare(record(json(path.join(root, 'package.json')))),
     agentConfig: files.flatMap((f) => f.path.split('/').filter((part) => AGENT_CONFIG.test(part)).slice(0, 1).map((part) => f.path.slice(0, f.path.indexOf(part) + part.length))).filter((p, i, all) => all.indexOf(p) === i),
   }
+}
+
+/**
+ * The packages npm installs for the entry in `folder`, or undefined when its package.json declares none: read from its
+ * package.json and lockfile alone, so an installed folder is read without walking it.
+ */
+export const dependenciesIn = (folder: string): Record<string, Locked> | undefined => {
+  if (!needsPrepare(record(json(path.join(folder, 'package.json'))))) return undefined
+  return lockedOf(record(json(path.join(folder, 'package-lock.json'))) ?? {})
 }
 
 /**
