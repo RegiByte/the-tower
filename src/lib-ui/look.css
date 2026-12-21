@@ -678,9 +678,43 @@
     gap: var(--sp-l);
   }
 
+  tower-worker-card .wc-name {
+    position: relative;
+  }
+
   tower-worker-card .wc-call {
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: inherit;
+    cursor: pointer;
     font: var(--name-weight) var(--fs-xl)/1.2 var(--display);
     letter-spacing: var(--name-tracking);
+  }
+
+  tower-worker-card .wc-call:hover {
+    text-decoration: underline;
+  }
+
+  tower-worker-card .wc-call:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  tower-worker-card .wc-copy-tip:not(:empty) {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 100%;
+    z-index: 1;
+    padding: var(--sp-2xs) var(--sp-s);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--radius-control);
+    background: var(--ui-background);
+    color: var(--ui-foreground);
+    font: var(--fs-s)/1.4 var(--ui);
+    white-space: nowrap;
+    pointer-events: none;
   }
 
   tower-worker-card .wc-state {

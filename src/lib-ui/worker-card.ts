@@ -19,7 +19,7 @@ import { answerCss, answerIn, answerKind, type AnswerForm } from '/lib/answer.js
 import { gistLineHtml, gistOf, lampOf, statusName, whereLineOf } from '/lib/cards.js'
 import type { Tower } from '/lib/client.js'
 import { morph } from '/lib/morph.js'
-import { componentsLayer, GIST_ICON, withIcons } from '/lib/view.js'
+import { componentsLayer, copyText, GIST_ICON, withIcons } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { createParts, hoverCard, wrappedButton } from './sdk.ts'
 import type { ElementContract } from './contract.d.ts'
@@ -96,7 +96,7 @@ const aboutHtml = (board: Board, worker: string, card: Card | undefined, asking:
   if (!card) return `<p class="wc-none">${esc(worker)} is not on the board.</p>`
   const gist = asking ? undefined : gistOf(card)
   const ctx = card.context
-  return `<div class="wc-head"><span class="wc-call">${esc(card.callsign)}</span><span class="wc-state ${lampOf(card)}"><span class="lamp"></span>${esc(statusName(card))}</span></div>
+  return `<div class="wc-head"><span class="wc-name"><button type="button" class="wc-call" aria-label="Copy callsign ${esc(card.callsign)}">${esc(card.callsign)}</button><span class="wc-copy-tip" role="status" data-owned="children"></span></span><span class="wc-state ${lampOf(card)}"><span class="lamp"></span>${esc(statusName(card))}</span></div>
 <p class="wc-where">${withIcons(esc(whereLineOf(card, floorOf(board, card), undefined)))}</p>
 ${gist ? `<p class="wc-gist">${GIST_ICON[gist.kind]}<span>${gistLineHtml(card)}</span></p>` : ''}
 ${ctx === undefined ? '' : `<p class="wc-ctx"><span class="wc-meter" aria-hidden="true"><i style="width:${ctx}%"></i></span>${ctx}% of its context</p>`}`
@@ -119,6 +119,7 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
   #inner?: Inner
   #about?: HTMLElement
   #acts?: HTMLElement
+  #copyTimer?: ReturnType<typeof setTimeout>
   #form?: AnswerForm
   /** Whether it is open, as its last `openchange` that went through said. */
   #open = false
@@ -156,11 +157,26 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
       const { detail, cancelable } = e as CustomEvent<{ value: boolean; reason: string }>
       if (e.target !== inner || e.defaultPrevented) return
       if (!this.dispatchEvent(new CustomEvent('openchange', { detail, cancelable, bubbles: true }))) return e.preventDefault()
+      this.#clearCopyTip()
       this.#open = detail.value
       if (detail.value) {
         this.#worker = inner.api.getPayload()
         this.#draw()
       }
+    })
+    this.#about.addEventListener('click', (e) => {
+      const button = (e.target as Element).closest<HTMLButtonElement>('.wc-call')
+      if (!button) return
+      const callsign = button.textContent!
+      const worker = this.#worker
+      const tip = button.parentElement!.querySelector<HTMLElement>('.wc-copy-tip')!
+      const tell = (text: string) => {
+        if (!this.#open || worker !== this.#worker || !tip.isConnected) return
+        this.#clearCopyTip()
+        tip.textContent = text
+        this.#copyTimer = setTimeout(() => { tip.textContent = '' }, 1400)
+      }
+      void copyText(callsign).then(() => tell('Copied'), () => tell('Could not copy'))
     })
     this.#acts.addEventListener('click', (e) => {
       const act = (e.target as Element).closest<HTMLElement>('[data-wc-act]')?.dataset.wcAct
@@ -186,6 +202,7 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
   }
 
   disconnectedCallback() {
+    this.#clearCopyTip()
     for (const off of this.#offs.splice(0)) off()
     this.#inner = undefined
   }
@@ -240,8 +257,15 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
     return this.#worker
   }
 
+  #clearCopyTip() {
+    clearTimeout(this.#copyTimer)
+    const tip = this.#about?.querySelector('.wc-copy-tip')
+    if (tip) tip.textContent = ''
+  }
+
   #show(worker: string | undefined) {
     if (worker === this.#worker) return
+    this.#clearCopyTip()
     this.#worker = worker
     this.#draw()
   }

@@ -81,7 +81,7 @@ const name = (/** @type {any} */ card, /** @type {string} */ cls, /** @type {str
 export const scene = {
   id: 'worker-card',
   title: '<tower-worker-card>',
-  about: 'Rest the pointer or the focus on a name: the card says who the worker is and what it is on, answers the permission it waits on, and offers Open and Message.',
+  about: 'Rest the pointer or the focus on a name: the card says who the worker is and what it is on, answers the permission it waits on, and offers Open and Message. Press its callsign to copy it.',
   size: [460, 460],
   css: `#view { padding: 16px; }
   #view .msg { display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: var(--sp-m); }
