@@ -217,7 +217,7 @@ them, read-only. A `reduce`'s `step` gets the state frozen and returns a new one
 before that fact, and an item whose `parse` throws is held with `parsed` undefined until it changes, each said in the
 tower's log.
 
-**Folders.** Two folders of the system root are named on the ctx (since 2.135), and the tower makes
+**Folders.** Two folders of the system root are named on the ctx (since 2.139), and the tower makes
 neither: create one before writing to it. `ctx.cacheDir`, `<root>/cache/x/<cap>/`, is the extension's own cache: what
 it fetched or computed to skip doing it again. The user may delete it at any time, so nothing in it may be the only copy
 of anything. It outlives every version of the extension and passes to whatever replaces its capability, so key what
