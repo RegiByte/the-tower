@@ -596,8 +596,9 @@ const entryOf = (config: Config, id: string) => JSON.stringify(config.extensions
 
 /**
  * An extension as the tower read its folder: the folder as found, its stamp (`folderStamp`) then, its config entry
- * then, and whether it has run since, which an accepted one has, its start handed its server module whether it
- * started or failed: until it has, nothing of it is loaded and it is read again at each reconcile.
+ * then, and whether it has been accepted since, which counts as run: its start is handed its server module, whether it
+ * starts or fails. A dependent skipped because what it requires failed counts too, though nothing of it was imported,
+ * so its first start imports its folder as it is then. Until it is accepted it is read again at each reconcile.
  */
 type Loaded = { found: Found; stamp: string; entry: string; ran: boolean }
 
