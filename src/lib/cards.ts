@@ -131,6 +131,7 @@ export {
   branchLine,
   detailsOf,
   pairLineOf,
+  /** @provisional */ placeParts,
   resumesRow,
   shownHref,
   shownKey,

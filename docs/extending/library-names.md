@@ -61,7 +61,10 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `attentionOrder` | `/lib/cards.js` | Everything asking for you that a viewer heeds, in the order to go to them: the workers' waits, then the extensions' asks, the policies' offers among them. |
 | `backFrom` | `/lib/history.js` | What Back does from `entry`: steps back to the entry before it while the renderer added this one (a sheet's entry among them, so the sheet closes), and leaves for the renderer's home on the entry it opened on. |
 | `Badge` | `/lib/extension.js` | A word shown beside a subject: `href` a page it links to. |
+| `badgeCss` | `/lib/view.js` | An extension's `.badge` beside a subject, toned by an attention class (`.ready`, `.needs`, …), and a row of a subject's `.badges`: in `panelsCss`, and alone for a view or an element that draws badges and no panel. |
 | `badgeGlyphOf` | `/lib/layout.js` | The glyph a badge names, drawn with it in its ink; none when it names none. |
+| `badgeHtml` | `/lib/layout.js` | A badge as html (`badgeHtmlWith`, no attributes of its own). |
+| `badgeHtmlWith` | `/lib/layout.js` | A badge as html, with `attrs` among its attributes: a link when it has `href`, its glyph before its label when it names one, toned by its tone's class; `.badge` of `panelsCss` draws it. |
 | `badgesOf` | `/lib/layout.js` | The badges extensions show beside `subject`: on a card, each exemption a launch contributor gave its worker, so no limit is lifted unseen; then what folds add, most severe first (`rankedBadges`). |
 | `bare` | `/lib/modules.js` | Whether a module specifier is bare: no relative or absolute path and no address, so only an import map resolves it. |
 | `base` | `/lib/words.js` | A path's last part. |
@@ -493,6 +496,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `placedEntries` | `/lib/layout.js` | The entries a region that opens its views elsewhere (`Region.opens`) draws in place, and those behind its menu (decision `region-overflow`): the views it offers, the pinned first in their pinned order, then the rest in the region's order. |
 | `placeIn` | `/lib/history.js` | A renderer's place in history, over the window `win`. |
 | `placeOnOpen` | `/lib/chrome.js` | A popover that stands by `anchor()` each time it opens, hidden until it does. |
+| `placeParts` | `/lib/cards.js` | Where a worker works: its floor, then its branch in a worktree (`branch`, which holds `branchLine`) or its folder off the hub (`text`). |
 | `Placing` | `/lib/view.js` | Everything display reads to place a subject: the board, every view, the regions declared, the layout and the kit. |
 | `plain` | `/lib/words.js` | Markdown on one line: emphasis and code marks only get in the way. |
 | `playScore` | `/lib/settings.js` | A sound's score played on `audio`, each note fading out under a second after it starts. |
@@ -792,7 +796,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `when` | `/lib/words.js` | A moment in the viewer's locale: `Oct 6, 21:40`. |
 | `Where` | `/lib/modules.js` | Where a bundle failed, for the caller to name in its own words: the file by its id (null for the page's inline module) and the line, when esbuild says one. |
 | `whereLineOf` | `/lib/cards.js` | Where a worker works, short: its floor, then its branch in a worktree or its folder off the hub, and `pairLineOf`. |
-| `whereParts` | `/lib/cards.js` | Where a worker works, as the parts `whereLineOf` joins: its floor, then its branch in a worktree (`branch`, which holds `branchLine`) or its folder off the hub (`text`), and `pairLineOf`. |
+| `whereParts` | `/lib/cards.js` | Where a worker works, as the parts `whereLineOf` joins: `placeParts`, then `pairLineOf`, when known. |
 | `whyNot` | `/lib/cards.js` | Why a verb can't run now because a daemon it needs is down, as a sentence: a renderer draws the verb disabled with it in place of leaving it out. |
 | `wireAttach` | `/lib/view.js` | Runs the attach button `attachHtml` drew in `root`: the files picked go up through `upload`, its status saying so while they go, and each batch's paths to `take` as it is through. |
 | `wirePrefs` | `/lib/settings.js` | Every setting `prefSections` draws in `el`: a choice on its `valuechange`, a face on its combobox's `valuechange` as Enter or a pick chooses, never as its box is emptied (Enter on the empty box is the shipped face), a field once its text differs from what it held when it took focus or last set its pref, on Enter, on leaving it and on `change` (a size's steppers). |

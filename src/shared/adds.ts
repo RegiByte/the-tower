@@ -160,5 +160,19 @@ export const glyphHtml = (glyph: Glyph): string => (glyph.t === 'core' ? ICON[gl
 /** The glyph a badge names, drawn with it in its ink; none when it names none. @since 2.36 */
 export const badgeGlyphOf = (badge: Added<Badge>): Glyph | undefined => (badge.icon ? glyphFor(badge.cap, badge.icon) : undefined)
 
+/**
+ * A badge as html, with `attrs` among its attributes: a link when it has `href`, its glyph before its label when it
+ * names one, toned by its tone's class; `.badge` of `panelsCss` draws it. @since 2.124
+ */
+export const badgeHtmlWith = (badge: Added<Badge>, attrs: string): string => {
+  const glyph = badgeGlyphOf(badge)
+  const own = `class="badge ${badge.tone ?? 'quiet'}"${badge.hint ? ` data-tip="${esc(badge.hint)}"` : ''}${attrs}`
+  const face = `${glyph ? glyphHtml(glyph) : ''}${esc(badge.label)}`
+  return badge.href ? `<a ${own} href="${esc(badge.href)}" target="_blank" rel="noreferrer">${face}</a>` : `<span ${own}>${face}</span>`
+}
+
+/** A badge as html (`badgeHtmlWith`, no attributes of its own). @since 2.124 */
+export const badgeHtml = (badge: Added<Badge>): string => badgeHtmlWith(badge, '')
+
 /** Calls a verb an extension offers, with its call: no subject needed, the call holds what it acts on. */
 export const runVerb = (action: VerbAction): Promise<unknown> => towerOf().call(action.verb as never, action.call as never)

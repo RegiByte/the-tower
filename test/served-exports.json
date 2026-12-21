@@ -1435,6 +1435,10 @@
         "pastSize": {
           "since": "2.0"
         },
+        "placeParts": {
+          "since": "2.124",
+          "stability": "provisional"
+        },
         "reapAsk": {
           "since": "2.0"
         },
@@ -2253,6 +2257,14 @@
         },
         "badgeGlyphOf": {
           "since": "2.33",
+          "stability": "provisional"
+        },
+        "badgeHtml": {
+          "since": "2.124",
+          "stability": "provisional"
+        },
+        "badgeHtmlWith": {
+          "since": "2.124",
           "stability": "provisional"
         },
         "badgesOf": {
@@ -3195,6 +3207,10 @@
         },
         "attachHtml": {
           "since": "2.79"
+        },
+        "badgeCss": {
+          "since": "2.124",
+          "stability": "provisional"
         },
         "base64Of": {
           "since": "2.120"

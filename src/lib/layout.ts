@@ -4,6 +4,8 @@ export {
   actionWords,
   addedActions,
   /** @provisional */ badgeGlyphOf,
+  /** @provisional */ badgeHtml,
+  /** @provisional */ badgeHtmlWith,
   badgesOf,
   /** @provisional */ exemptionsOf,
   /** @provisional */ glyphOf,
