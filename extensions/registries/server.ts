@@ -639,6 +639,7 @@ const start: Start = (ctx) => {
     entryAt,
     copyOf: materializeCopy,
     liveCopies: () => new Set(reviewingOf(reviewsNow(), ctx.board().floors.flatMap((f) => f.cards)).flatMap((r) => [reviewsNow().hired[r.review]!.copy, ...(reviewsNow().hired[r.review]!.baseCopy ? [reviewsNow().hired[r.review]!.baseCopy!] : [])])),
+    reviewsStarting: () => starting.size > 0,
     reviewsDir: reviews,
   })
 

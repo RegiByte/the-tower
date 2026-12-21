@@ -151,8 +151,8 @@ adding a source is the user's consent to look.
   core's `extensions/preview` on a fresh review copy, plus the client and renderer folders the manifest declares
   ([`missingFolders`](ref:hub/extensions/registries/installs.ts#missingFolders): the preview stays faithful to what the
   core resolves, so the extension refuses those itself); the lockfile rules
-  ([`lockProblem`](ref:hub/extensions/registries/installs.ts#lockProblem): npm registry with an integrity hash only, no
-  folder, link, git or tarball spec, no `.npmrc`); the `install.gate` hook, which nobody answers by default and which
+  ([`lockProblem`](ref:hub/extensions/registries/installs.ts#lockProblem): every locked package, whatever its `dev`
+  flag, from the npm registry with an integrity hash; specs only as semver ranges or dist-tags; no `.npmrc`); the `install.gate` hook, which nobody answers by default and which
   fails closed. Then the folder is materialized into `ctx.installationsDir`; with dependencies, `npm ci --ignore-scripts
   --omit=dev` runs as a job under an inert npm env ([`NPM_ENV`](ref:hub/extensions/registries/install.ts#NPM_ENV)) and
   the board trigger hands its end to `prepared`, read once per run; the path is written by `config/add` or by
@@ -166,8 +166,8 @@ adding a source is the user's consent to look.
   ([`installedView`](ref:hub/extensions/registries/installs.ts#installedView)) is folded with the seen and reviews
   streams: missing, drifted, failed, blocked, reviewing, source-removed, update-blocked, update-reviewed, outdated,
   moved, withdrawn or current; the first four are asks, the rest only data. `verify` runs on the hourly tick. `sweep`
-  removes installed folders no path names, no act waits on and no live worker started before they stopped being named,
-  and the review copies no reviewer on duty reads. Uninstall goes through the core's config check, so a theme, layout or
+  removes installed folders no path names, no act waits on and no live worker started while they were named, and the
+  review copies no reviewer on duty reads; it refuses while an act or a review writes a folder, which nothing names yet. Uninstall goes through the core's config check, so a theme, layout or
   floor setting that still names the extension refuses it with the key, and the extension never strips the user's
   intent for them.
 

@@ -136,11 +136,15 @@ export const caseClash = (paths: readonly string[]): [string, string] | undefine
   return undefined
 }
 
-/** Every file and folder below `dir` made read-only, or writable again by its owner. */
+/**
+ * Every file and folder below `dir` made read-only, or writable again by its owner. A link is left alone: chmod follows
+ * it, and `npm ci` writes links into `node_modules` (`.bin`) that may name a file outside the folder.
+ */
 export const setWritable = (dir: string, writable: boolean): void => {
   for (const name of readdirSync(dir)) {
     const at = path.join(dir, name)
     const stat = lstatSync(at)
+    if (stat.isSymbolicLink()) continue
     if (stat.isDirectory()) setWritable(at, writable)
     else chmodSync(at, writable ? stat.mode | 0o200 : stat.mode & ~0o222)
   }
