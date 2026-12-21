@@ -349,7 +349,7 @@ export const answerCss = `${writesCss}
 .answer-form { --answer-press: 32px; --answer-foot: calc(var(--sp-l) + env(safe-area-inset-bottom)); display: grid; gap: var(--sp-m); min-width: 0; padding-bottom: var(--answer-foot); color: var(--ink); }
 .answer-form tower-tabs { margin-inline: calc(-1 * var(--sp-l)); }
 .answer-form :is([data-start], legend):focus { outline: none; }
-.answer-form .kind { display: flex; align-items: center; gap: var(--sp-s); color: var(--needs-text); font-size: var(--fs-s); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.answer-form .kind { display: flex; align-items: center; gap: var(--sp-s); color: var(--needs-text); font-size: var(--fs-s); font-weight: 700; }
 .answer-form .q, .answer-form legend { margin: 0; padding: 0; font-size: var(--fs-l); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .answer-form tower-tabs [data-slot='tabs-tab'] { min-height: var(--answer-press); }
 .answer-form legend .many { margin-left: var(--sp-s); color: var(--faint); font-size: var(--fs-s); font-weight: 400; }
