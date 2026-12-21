@@ -1144,9 +1144,11 @@ export const mount: Mount = async (host, ctx) => {
           echo!.n = n
           /**
            * The place is read again now and the echo goes once that read is drawn. A view closed meanwhile leaves the
-           * echo in the draft, for the view that opens next to drop with the first read that holds its number.
+           * echo in the draft and says its number, so the view open now draws again and drops it if its read already
+           * holds the message, or with the first read that does.
            */
-          if (!closed) void reread().then(unecho)
+          if (closed) echoed()
+          else void reread().then(unecho)
         },
         (err: Error) => {
           unecho()

@@ -255,9 +255,10 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   and briefly shows the result beside it. The worker card’s callsign button uses the same
   [`copyWithStatus`](ref:hub/src/shared/clipboard.ts#copyWithStatus) helper.
 - A message sent from a Messages composer is drawn at once, muted and unnumbered, from the composer's draft, and the
-  place is read again as soon as the tower answers the post. The echo goes with the first read drawn after that answer,
-  or at once when the tower refuses the post, whose text stays in the box. A view closed before the answer leaves the
-  echo in the draft, and the view opened next drops it with the first read that holds the message's number. The echo
+  place is read again as soon as the tower answers the post. The echo goes once the read started on that answer is
+  drawn, or at once when the tower refuses the post, whose text stays in the box. A view closed before the answer
+  leaves the echo in the draft with its number, and the view open then drops it as soon as one of its reads holds the
+  message. The echo
   is view state, never a fact: what the log holds is what any reader draws
   ([`mount`](ref:hub/extensions/comms/client/home.ts#mount)).
 - *`tower m`.* Its words are data ([`MESSAGING_WORDS`](ref:hub/src/messaging/words.ts#MESSAGING_WORDS)) parsed by the
