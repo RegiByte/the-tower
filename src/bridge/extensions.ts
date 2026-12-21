@@ -10,7 +10,7 @@ import path from 'node:path'
 import { z } from 'zod'
 import { SVG_PATH } from '../shared/icons.ts'
 import { BUNDLED, capabilityOf, GuidanceConfig, type Guided, matchRead, STARTED_KEYS, Manifest, MANIFEST_SCHEMA, meets, paramsOf, qualifiedOf, versionOf, type Add, type ExtensionProblem, type ExtensionView, type Fold } from '../shared/extensions.ts'
-import { EXTENSION_STATE_NAME, PROBLEM_FIX, problemLine } from '../shared/extension-words.ts'
+import { stateName, PROBLEM_FIX, problemLine } from '../shared/extension-words.ts'
 import { HOOKS, VERBS, type Query } from '../shared/api.ts'
 import { wordsOf, type Word, type WordField } from '../shared/cli-words.ts'
 import { BUILT_IN_RENDERERS, RUNTIMES, type ContributedRenderer } from '../shared/model.ts'
@@ -25,7 +25,7 @@ import { offOn, type ContributedItems, type ExtensionStores } from './stores.ts'
  * is one; `contract`: its `contract.json`, when there is one; `claudePluginLack`: what the Claude plugin its manifest
  * names lacks, when it lacks anything; `skillLacks`: why its skills folder, or a folder in it, gives no skill.
  */
-export type Found = { id: string; bundled: boolean; dir?: string; text?: string; contract?: string; client?: ClientRead; claudePluginLack?: 'folder' | 'plugin.json'; skillLacks?: string[]; items?: ContributedItems }
+export type Found = { id: string; bundled: boolean; offUntilOn?: true; dir?: string; text?: string; contract?: string; client?: ClientRead; claudePluginLack?: 'folder' | 'plugin.json'; skillLacks?: string[]; items?: ContributedItems }
 
 /**
  * A client folder's modules as discovery read them: each by the path it is served at below `/x/<cap>/` (a `.ts` as
@@ -138,6 +138,8 @@ export type CompiledField = { spec: NonNullable<NonNullable<Manifest['spawn']>['
 export type Accepted = {
   id: string
   bundled: boolean
+  /** A bundled extension that ships off, turned on by the config. */
+  offUntilOn?: true
   dir: string
   text: string
   manifest: Manifest
@@ -173,7 +175,7 @@ export type Accepted = {
 export type StoreSchemas = { facts: Map<string, z.ZodType>; streams: Map<string, Map<string, z.ZodType>> }
 
 /** An extension that may not start, and why. */
-export type Refusal = { id: string; bundled: boolean; dir?: string; state: 'refused' | 'skipped' | 'off'; manifest?: Manifest; renderers: string[]; problems: LoadProblem[] }
+export type Refusal = { id: string; bundled: boolean; offUntilOn?: true; dir?: string; state: 'refused' | 'skipped' | 'off'; manifest?: Manifest; renderers: string[]; problems: LoadProblem[] }
 
 /** `order`: the accepted, each after what it depends on. */
 export type Resolved = { order: string[]; accepted: Map<string, Accepted>; refused: Map<string, Refusal> }
@@ -441,8 +443,9 @@ export const heldRenderers = (refused: Iterable<Refusal>): Record<string, HeldRe
  */
 export const heldLine = (name: string, { why, fix }: HeldRenderer): string => `renderer "${name}" isn't served: ${why}. What to do: drop this mention of it from the config, or ${fix}`
 
-const heldBy = ({ id, state, problems }: Refusal): HeldRenderer => {
-  const whose = `it is the extension ${id}'s, which is ${EXTENSION_STATE_NAME[state]}`
+const heldBy = ({ id, state, offUntilOn, problems }: Refusal): HeldRenderer => {
+  const whose = `it is the extension ${id}'s, which is ${stateName({ state, offUntilOn })}`
+  if (state === 'off' && offUntilOn) return { why: whose, fix: `turn the extension on, setting extensions.${id}.off to false in the config` }
   if (state === 'off') return { why: whose, fix: `turn the extension on, removing extensions.${id}.off from the config` }
   const errors = problems.filter((p) => p.level === 'error')
   return { why: `${whose}: ${errors.map(problemLine).join('; ')}`, fix: PROBLEM_FIX[errors[0].code] }
@@ -1045,10 +1048,10 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
   const entries = config.extensions ?? {}
   const refused = new Map<string, Refusal>()
   const refuse = (read: Read, state: Refusal['state'], problems: LoadProblem[]) =>
-    refused.set(read.found.id, { id: read.found.id, bundled: read.found.bundled, ...(read.found.dir && { dir: read.found.dir }), state, ...(read.manifest && { manifest: read.manifest }), renderers: renderersNamed(read), problems })
+    refused.set(read.found.id, { id: read.found.id, bundled: read.found.bundled, ...(read.found.offUntilOn && { offUntilOn: true }), ...(read.found.dir && { dir: read.found.dir }), state, ...(read.manifest && { manifest: read.manifest }), renderers: renderersNamed(read), problems })
 
   const reads = found.map((f) => readOne(f, entries[f.id], tower))
-  const off = reads.filter((r) => entries[r.found.id]?.off === true)
+  const off = reads.filter((r) => entries[r.found.id]?.off ?? r.found.offUntilOn === true)
   for (const r of off) refuse(r, 'off', [])
   const parsed = reads.filter((r) => !off.includes(r))
   for (const r of parsed) if (r.problems.some((p) => p.level === 'error')) refuse(r, 'refused', r.problems)
@@ -1104,7 +1107,7 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
       if (!provider) {
         if (claimed.has(cap)) return []
         const offOne = offProvider(cap)
-        return [error('unmet', `requires ${cap}, which no extension provides${offOne ? ` (${offOne.found.id}${offOne.found.bundled ? ', bundled,' : ''} is off)` : ''}`, `requires.${cap}`)]
+        return [error('unmet', `requires ${cap}, which no extension provides${offOne ? ` (${offOne.found.id}${offOne.found.bundled ? ', bundled,' : ''} is off${offOne.found.offUntilOn && entries[offOne.found.id]?.off === undefined ? ' until turned on' : ''})` : ''}`, `requires.${cap}`)]
       }
       return meets(provider.manifest!.version, version) ? [] : [error('unmet', `requires ${cap} ${version}; ${provider.found.id} provides ${provider.manifest!.version}`, `requires.${cap}`)]
     })
@@ -1165,6 +1168,7 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
         {
           id: r.found.id,
           bundled: r.found.bundled,
+          ...(r.found.offUntilOn && { offUntilOn: true }),
           dir: r.found.dir!,
           text: r.found.text!,
           manifest,
@@ -1392,6 +1396,7 @@ export const registry = (
       version: a.manifest.version,
       title: a.manifest.title,
       bundled: a.bundled,
+      ...(a.offUntilOn && { offUntilOn: true }),
       path: a.dir,
       state,
       ...(a.off.length && { off: a.off }),
@@ -1419,6 +1424,7 @@ export const registry = (
       version: r.manifest?.version ?? '',
       title: r.manifest?.title ?? r.id,
       bundled: r.bundled,
+      ...(r.offUntilOn && { offUntilOn: true }),
       ...(r.dir && { path: r.dir }),
       state: r.state,
       problems: [...haltProblems(outcomes.get(r.id)), ...stamp(r.problems, now)].slice(0, PROBLEMS_SHOWN),

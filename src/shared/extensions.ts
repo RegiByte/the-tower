@@ -73,6 +73,12 @@ export const RESERVED = [
  */
 export const BUNDLED = ['reviews', 'policies', 'quota', 'drafts', 'autotidy', 'floors', 'guides', 'pins', 'themes', 'chat', 'inbox', 'phone', 'tower3d', 'exports', 'comms'] as const
 
+/**
+ * The bundled extensions that ship off: each stays off until the config's `extensions.<id>.off` is `false`. One that
+ * would act once it starts ships here, so it arrives at an API minor and acts only once the user turns it on.
+ */
+export const OFF_UNTIL_ON: readonly (typeof BUNDLED)[number][] = []
+
 
 /** Every problem an extension can have, by what it is. */
 export const PROBLEM_CODES = ['invalid', 'mismatch', 'too-new', 'too-old', 'unmet', 'cycle', 'conflict', 'skipped', 'failed', 'under-declared', 'not-yet', 'threw', 'shape', 'deprecated', 'slow', 'hook', 'paused', 'contract', 'cli'] as const
@@ -158,6 +164,8 @@ export type ExtensionView = {
    * `extensions/<id>` for a bundled one. @since 2.135
    */
   path?: string
+  /** A bundled extension that ships off: it is off until the config's `extensions.<id>.off` is `false`. @since 2.136 */
+  offUntilOn?: true
   state: ExtensionState
   off?: string[]
   /** Its settings as they stand on the system, its schema's defaults filled in, when it declares a schema: what every view and renderer reads with `settingsOf`. @since 1.154 */

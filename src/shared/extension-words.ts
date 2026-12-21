@@ -6,6 +6,9 @@ import { plural } from './format.ts'
 
 export const EXTENSION_STATE_NAME: Record<ExtensionView['state'], string> = { started: 'running', refused: 'refused', failed: 'failed to start', skipped: 'not started', off: 'off', restarting: 'restarting' }
 
+/** An extension's state in words: a bundled one that ships off is off until turned on, not merely off. */
+export const stateName = (e: Pick<ExtensionView, 'state' | 'offUntilOn'>): string => (e.state === 'off' && e.offUntilOn ? 'off until turned on' : EXTENSION_STATE_NAME[e.state])
+
 /** An extension's state coloured by how much it asks of you: one that should run and doesn't is broken. */
 export const EXTENSION_ATTENTION: Record<ExtensionView['state'], Attention> = { started: 'quiet', off: 'quiet', refused: 'broken', failed: 'broken', skipped: 'working', restarting: 'working' }
 
@@ -37,7 +40,7 @@ export const PROBLEM_FIX: Record<ProblemCode, string> = {
 /** An extension in a short line: `Pulse 1.0 · running`, its errors counted. */
 export const extensionLine = (e: ExtensionView): string => {
   const errors = e.problems.filter((p) => p.level === 'error').length
-  return [`${e.title}${e.version ? ` ${e.version}` : ''}`, EXTENSION_STATE_NAME[e.state], ...(errors ? [plural(errors, 'problem')] : [])].join(' · ')
+  return [`${e.title}${e.version ? ` ${e.version}` : ''}`, stateName(e), ...(errors ? [plural(errors, 'problem')] : [])].join(' · ')
 }
 
 /** A problem in a line: `invalid at settings.every: …`. */
@@ -46,7 +49,7 @@ export const problemLine = (p: Pick<ExtensionProblem, 'code' | 'path' | 'subject
 /** An extension in full: who it is, what it provides, where it is off, and every problem. */
 export const extensionTitle = (e: ExtensionView): string =>
   [
-    `${e.id}${e.bundled ? ' (bundled)' : ''}, provides ${e.provides}: ${EXTENSION_STATE_NAME[e.state]}`,
+    `${e.id}${e.bundled ? ' (bundled)' : ''}, provides ${e.provides}: ${stateName(e)}`,
     ...(e.off?.length ? [`off on ${e.off.join(', ')}`] : []),
     ...e.problems.map((p) => `${PROBLEM_LEVEL_NAME[p.level]}: ${problemLine(p)}`),
   ].join('\n')

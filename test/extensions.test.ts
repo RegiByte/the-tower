@@ -5,6 +5,7 @@ import { floorSettingsOf, matchRead, MAX_DEPTH, nestedIn, qualifiedOf, settingsO
 import { extensionFactOf, type Session } from '../src/bridge/facts.ts'
 import { collectionItems, contributedTo, floorCollections, ownedRefusal, sessionFacts } from '../src/bridge/stores.ts'
 import type { Config } from '../src/shared/model.ts'
+import { stateName } from '../src/shared/extension-words.ts'
 
 const TOWER = '1.81'
 const NOW = Date.parse('2026-10-24T12:00:00Z')
@@ -84,6 +85,19 @@ test('an extension turned off is off, and a dependent says so', () => {
   const r = resolved([ext('reviews', {}, true), ext('notes', { requires: { reviews: '1.0' } })], { extensions: { reviews: { off: true } } })
   assert.equal(r.refused.get('reviews')!.state, 'off')
   assert.match(r.refused.get('notes')!.problems[0].message, /requires reviews, which no extension provides \(reviews, bundled, is off\)/)
+})
+
+test('a bundled extension that ships off is off until its off is false, and says so', () => {
+  const shipsOff: Found = { ...ext('registries', {}, true), offUntilOn: true }
+  const found = [shipsOff, ext('mirror', { requires: { registries: '1.0' } })]
+  const unset = resolved(found)
+  assert.equal(unset.refused.get('registries')!.state, 'off')
+  assert.match(unset.refused.get('mirror')!.problems[0].message, /\(registries, bundled, is off until turned on\)/)
+  const view = registry(unset, new Map(), NOW).extensions.find((e) => e.id === 'registries')!
+  assert.deepEqual([view.state, view.offUntilOn, stateName(view)], ['off', true, 'off until turned on'])
+  assert.deepEqual(resolved(found, { extensions: { registries: { off: false } } }).order, ['registries', 'mirror'])
+  assert.equal(resolved(found, { extensions: { registries: { off: true } } }).refused.get('registries')!.state, 'off')
+  assert.match(resolved(found, { extensions: { registries: { off: true } } }).refused.get('mirror')!.problems[0].message, /\(registries, bundled, is off\)$/)
 })
 
 test('a cycle among requires and wants refuses each member, and skips their dependents', () => {
