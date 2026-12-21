@@ -894,6 +894,10 @@
         "textOf": {
           "since": "2.0"
         },
+        "workerCardOf": {
+          "since": "2.122",
+          "stability": "provisional"
+        },
         "workerIn": {
           "since": "2.0"
         },

@@ -1,4 +1,4 @@
-import { type Board, type Card, cardsOf, workerKeyOf } from '/lib/board.js'
+import { type Board, type Card, workerKeyOf } from '/lib/board.js'
 
 /**
  * The pure part of Messages: what messaging's reads answer, as far as Messages reads them, where a location's args put
@@ -216,12 +216,6 @@ export const partnersOf = (messages: readonly MessageView[], waiting: readonly M
     latest.set(w, { party, at: atOf(m) })
   }
   return [...latest.values()].sort((a, b) => b.at - a.at).map((p) => p.party)
-}
-
-/** The worker a key names on the board, the one on duty first. */
-export const cardOf = (board: Board, w: string): Card | undefined => {
-  const all = cardsOf(board).filter((c) => workerKeyOf(c) === w)
-  return all.find((c) => c.onDuty) ?? all.at(-1)
 }
 
 /** How far the user read each place, and the places they muted, as the Inbox keeps them (`HomesSeen` of `/x/inbox/inbox.js`). */

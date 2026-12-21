@@ -804,6 +804,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `withWhole` | `/lib/brief.js` | A brief with the conversation `whole` read whole in place of its last turns. |
 | `withWholesRead` | `/lib/brief.js` | A brief as read again, with the conversations read whole joined to it (`joinedWholes`), those it no longer meets read whole again through `conversation` (`tower.conversation`) and drawn in place. |
 | `wordsOf` | `/lib/cards.js` | A filter's words, lower-cased. |
+| `workerCardOf` | `/lib/board.js` | The worker a key (`workerKeyOf`) names on the board: its session on duty, else its latest. |
 | `workerIn` | `/lib/board.js` | The worker a checkout's thread opens on: the one on duty there, else the latest to have worked there. |
 | `workerKeyOf` | `/lib/board.js` | A worker's key across resumes: the first session of its lineage. |
 | `workerNamed` | `/lib/board.js` | A worker's current card by callsign: one on duty wins over past ones, and past ones by the latest start. |

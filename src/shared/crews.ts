@@ -71,6 +71,12 @@ const reportsUpToDuty = (byId: Map<string, Card>, c: Card): boolean => {
 /** A worker's key across resumes: the first session of its lineage. A viewer's order of crews names workers by it. @since 1.143 */
 export const workerKeyOf = (c: Card) => c.lineage[0].id
 
+/** The worker a key (`workerKeyOf`) names on the board: its session on duty, else its latest. @since 2.122 */
+export const workerCardOf = (board: Board, key: string): Card | undefined => {
+  const all = cardsOf(board).filter((c) => workerKeyOf(c) === key)
+  return all.find((c) => c.onDuty) ?? all.at(-1)
+}
+
 /** `heads` as the viewer ordered them: those `order` names first, in its order, then the rest by first start. */
 const inOrder = (heads: Card[], order: readonly string[]) => {
   const at = new Map(order.map((key, i) => [key, i]))
