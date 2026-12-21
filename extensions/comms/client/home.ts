@@ -29,7 +29,9 @@ import {
   argsOf,
   attachmentLine,
   attachmentsDir,
+  atOf,
   clockOf,
+  dayKey,
   dayLabel,
   followable,
   mentionedIn,
@@ -114,6 +116,9 @@ tower-dialog.image-preview {
   & .act .icon { width: 14px; height: 14px; }
   & .msgs { flex: 1; min-height: 0; overflow: auto; padding: var(--sp-s) 0 var(--sp-l); }
   & .day { position: relative; display: flex; justify-content: center; margin: var(--sp-l) 0 var(--sp-xs); }
+  & .msgs:has(> .day-group) { padding-top: 0; }
+  & .day-group { display: flow-root; }
+  & .day-group > .day:first-child { position: sticky; top: 0; z-index: 2; margin: 0; padding-block: var(--sp-xs); background: var(--panel); }
   & .day::before { content: ''; position: absolute; inset: 50% 0 auto; border-top: 1px solid var(--line); }
   & .day span { position: relative; padding: 1px var(--sp-l); border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--panel);
     font-size: var(--fs-s); font-weight: 700; color: var(--muted); }
@@ -395,7 +400,7 @@ const messageHtml = (board: Board, who: string, m: MessageView, top: boolean, un
   </div>${acts}</div>`
 }
 
-const rowHtml = (board: Board, picker: string, who: string, read: Read, row: Row, now: number, link: Link) => {
+const rowHtml = (board: Board, picker: string, who: string, read: Read, row: Row, link: Link) => {
   const { root } = row
   const repliers = repliersOf(row)
   const last = row.replies.at(-1)
@@ -405,9 +410,8 @@ const rowHtml = (board: Board, picker: string, who: string, read: Read, row: Row
   const { ack } = replyOf(row, new Set(read.pending.keys()))
   const clear = ack.length ? `<button class="act" data-clear="${ack.join(',')}">${CHECK}Clear</button>` : ''
   const acts = `${pickHtml(picker, root)}<a class="act" ${link(root.n)}>Reply</a>${clear}`
-  const day = row.day ? `<div class="day"><span>${esc(dayLabel(row.day, now))}</span></div>` : ''
   const cls = read.open?.root.n === root.n ? ' open' : ''
-  return day + messageHtml(board, who, root, !row.cont, replies, cls, acts, ack.length > 0)
+  return messageHtml(board, who, root, !row.cont, replies, cls, acts, ack.length > 0)
 }
 
 /**
@@ -447,8 +451,21 @@ const homeHeadHtml = (board: Board, place: Place, read: Read) => {
   return `<h2>${lamp}${esc(read.title)}</h2><span class="about">${about}</span>${edit}${muteHtml(board, place.home)}${followable(place.home) ? followHtml(board, place.home, read.follows.has(place.home)) : ''}`
 }
 
+/** Keeps each separator inside the messages it labels, so the next group scrolls it away. */
+const datedHtml = (rows: readonly { day?: string; html: string }[], now: number) => {
+  const parts: string[] = []
+  for (const { day, html } of rows) {
+    if (day) {
+      if (parts.length) parts.push('</div>')
+      parts.push(`<div class="day-group"><div class="day"><span>${esc(dayLabel(day, now))}</span></div>`)
+    }
+    parts.push(html)
+  }
+  return parts.length ? parts.join('') + '</div>' : ''
+}
+
 const listHtml = (board: Board, picker: string, who: string, read: Read, now: number, link: Link) =>
-  read.rows.length ? read.rows.map((r) => rowHtml(board, picker, who, read, r, now, link)).join('') : '<p class="empty">Nothing written here yet: write the first message below.</p>'
+  read.rows.length ? datedHtml(read.rows.map((r) => ({ day: r.day, html: rowHtml(board, picker, who, read, r, link) })), now) : '<p class="empty">Nothing written here yet: write the first message below.</p>'
 
 const waitingHeadHtml = (read: Read) => {
   const clear = read.waiting.length
@@ -478,7 +495,7 @@ const threadHeadHtml = (board: Board, read: Read, place: Place, to: To) => {
   return `<h2>Thread</h2><span class="about"><a class="act" ${to({ home: homeOf(open.root), open: open.root.n })}>${esc(open.where)}</a></span>${followable(open.root.home) ? followHtml(board, on, read.follows.has(on)) : ''}<a class="act" ${to({ home: place.home })} aria-label="Close the thread" title="Close the thread">${CLOSE}</a>`
 }
 
-const threadHtml = (board: Board, picker: string, who: string, read: Read) => {
+const threadHtml = (board: Board, picker: string, who: string, read: Read, now: number) => {
   const { root, replies } = read.open!
   const one = (m: MessageView, top: boolean) => {
     const waiting = read.pending.has(m.n)
@@ -486,7 +503,12 @@ const threadHtml = (board: Board, picker: string, who: string, read: Read) => {
     return messageHtml(board, who, m, top, '', '', acts, waiting)
   }
   const count = replies.length ? `<div class="day"><span>${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}</span></div>` : ''
-  return one(root, true) + count + replies.map((m, i) => one(m, i === 0 || replies[i - 1].author.w !== m.author.w)).join('')
+  return datedHtml([{ day: dayKey(atOf(root)), html: one(root, true) + count }, ...replies.map((m, i) => {
+    const before = i === 0 ? root : replies[i - 1]
+    const day = dayKey(atOf(m))
+    const changedDay = day !== dayKey(atOf(before))
+    return { day: changedDay ? day : undefined, html: one(m, i === 0 || changedDay || before.author.w !== m.author.w) }
+  })], now)
 }
 
 const composerHtml = (kind: 'home' | 'thread', placeholder: string) => `<form class="composer" data-composer="${kind}">
@@ -674,7 +696,7 @@ export const mount: Mount = async (host, ctx) => {
     if (box) box.placeholder = box.ariaLabel = `Message ${read.title}`
     if (tlist && read.open) {
       morph($('[data-thead]')!, threadHeadHtml(board, read, place, to))
-      morph(tlist, threadHtml(board, picker, who, read))
+      morph(tlist, threadHtml(board, picker, who, read, now))
       const { ack } = replyOf(read.open, new Set(read.pending.keys()))
       const say = host.querySelector<HTMLElement>('[data-composer="thread"] .say')
       if (say && !say.classList.contains('refused')) say.textContent = ack.length ? `Replying clears ${ack.map((n) => `m${n}`).join(', ')} from what waits on you` : ''
