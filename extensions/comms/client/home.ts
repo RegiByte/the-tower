@@ -390,7 +390,7 @@ const waitingHtml = (board: Board, read: Read, link: Link) =>
   read.waiting.length
     ? read.waiting
         .map(
-          ({ m, reasons, where }) => `<div class="item"${read.open?.root.n === m.root ? ' aria-current="true"' : ''}>
+          ({ m, reasons, where }) => `<div class="item" id="waiting-m${m.n}"${read.open?.root.n === m.root ? ' aria-current="true"' : ''}>
     <a class="cover" ${link(m.root)} aria-label="${esc(`Open the thread of m${m.n}`)}"></a>
     ${avatarHtml(board, m.author)}
     <div><div class="meta">${authorHtml(m.author)}<span class="when">${esc(clockOf(m))}</span></div>
