@@ -8,6 +8,8 @@ body:has(.week-rail:not(:state(empty))) { padding-left: var(--rail-w, 64px); }
 .steps button { min-width: var(--control); height: var(--control); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--panel-2); color: var(--ink); font: 700 var(--fs-l)/1 var(--ui); cursor: pointer; }
 .steps button:disabled { opacity: .4; cursor: default; }
 .range { color: var(--muted); text-align: center; }
+/* Atkinson Hyperlegible draws a slashed zero in its default glyph. */
+.range, .cover .dates, .heat .day, .bars .day, .award .who, .award .more, .quote .by { font-family: system-ui, sans-serif; }
 main { max-width: 60rem; margin: 0 auto; padding: var(--sp-xl) var(--sp-xl) var(--sp-3xl); }
 section { margin-top: var(--sp-2xl); padding: var(--sp-xl); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 h1, h2, h3 { font-family: var(--display); font-weight: 800; margin: 0; }
