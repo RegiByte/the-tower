@@ -19,13 +19,15 @@ import { FACT_KINDS } from '../shared/rate-limits.ts'
 import type { Config, ExtensionConfig } from '../shared/model.ts'
 import type { Reads } from '../shared/shelf-page.ts'
 import { offOn, type ContributedItems, type ExtensionStores } from './stores.ts'
+import type { Escape } from '../inside.ts'
 
 /**
  * An extension folder the tower found: a bundled one, or one the config names. `text`: its `extension.json`, when there
  * is one; `contract`: its `contract.json`, when there is one; `claudePluginLack`: what the Claude plugin its manifest
- * names lacks, when it lacks anything; `skillLacks`: why its skills folder, or a folder in it, gives no skill.
+ * names lacks, when it lacks anything; `skillLacks`: why its skills folder, or a folder in it, gives no skill;
+ * `escapes`: each link by which a path its manifest names (`key`) leads outside the folder.
  */
-export type Found = { id: string; bundled: boolean; offUntilOn?: true; dir?: string; text?: string; contract?: string; client?: ClientRead; claudePluginLack?: 'folder' | 'plugin.json'; skillLacks?: string[]; items?: ContributedItems }
+export type Found = { id: string; bundled: boolean; offUntilOn?: true; dir?: string; text?: string; contract?: string; client?: ClientRead; claudePluginLack?: 'folder' | 'plugin.json'; skillLacks?: string[]; items?: ContributedItems; escapes?: (Escape & { key: string })[] }
 
 /**
  * A client folder's modules as discovery read them: each by the path it is served at below `/x/<cap>/` (a `.ts` as
@@ -469,6 +471,12 @@ const itemFolderProblems = (manifest: Manifest, found: Found): LoadProblem[] =>
   Object.entries(manifest.items ?? {})
     .filter(([collection]) => !found.items?.[collection])
     .map(([collection, folder]) => error('invalid', `items.${collection} names "${folder}", which is no folder inside the extension`, `items.${collection}`))
+
+/** Each link by which a path the manifest names leads outside the extension's folder: what the tower would serve or read from there. */
+const escapeProblems = (found: Found): LoadProblem[] =>
+  (found.escapes ?? []).map(({ key, link, target }) =>
+    error('invalid', `${path.relative(found.dir!, link)} links to ${target}, outside the extension's folder: the tower serves and reads no file from outside it. Copy the file into the folder, or point the link at one inside it`, key),
+  )
 
 /**
  * Why an accepted extension's items can't join `collection`: it is no collection of its own, of the config's, or of a
@@ -968,7 +976,7 @@ export const readOne = (found: Found, entry: ExtensionConfig | undefined, tower:
   const stores = storeSchemas(manifest)
   const folds = compileFolds(manifest, capabilityOf(manifest))
   const fields = compileFields(manifest, capabilityOf(manifest))
-  const broken = [...itemFolderProblems(manifest, found), ...rendererNameProblems(manifest, capabilityOf(manifest)), ...storeRuleProblems(manifest, capabilityOf(manifest)), ...stores.problems, ...folds.problems, ...checkProblems(manifest), ...cliProblems(manifest), ...fields.problems, ...viewProblems(manifest), ...idSpaceProblems(manifest), ...iconProblems(manifest, found.client)]
+  const broken = [...escapeProblems(found), ...itemFolderProblems(manifest, found), ...rendererNameProblems(manifest, capabilityOf(manifest)), ...storeRuleProblems(manifest, capabilityOf(manifest)), ...stores.problems, ...folds.problems, ...checkProblems(manifest), ...cliProblems(manifest), ...fields.problems, ...viewProblems(manifest), ...idSpaceProblems(manifest), ...iconProblems(manifest, found.client)]
   if (broken.length) return { found, claims, manifest, problems: broken }
   const warnings = [
     ...ownContractProblems(found, manifest),

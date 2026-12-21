@@ -12,6 +12,7 @@ import { fileBelow, type Contributed } from './renderers.ts'
 import { API_VERSION } from './shared/api.ts'
 import { BUNDLED, OFF_UNTIL_ON, type ExtensionPreview } from './shared/extensions.ts'
 import type { Config, ExtensionConfig } from './shared/model.ts'
+import { escapesIn } from './inside.ts'
 import { skillsIn } from './skills.ts'
 
 /** Where the bundled extensions live: one folder each, named by its id. */
@@ -71,7 +72,7 @@ const clientRead = (dir: string): ClientRead => {
 }
 
 /** A manifest's keys, only peeked at here: one that isn't JSON has none, and the read of the manifest says why it is refused. */
-const peeked = (text: string | undefined): { client?: unknown; items?: unknown; skills?: unknown; runtimes?: { claude?: { plugins?: unknown } } } => {
+const peeked = (text: string | undefined): { client?: unknown; items?: unknown; skills?: unknown; renderers?: unknown; themes?: unknown; runtimes?: { claude?: { plugins?: unknown } } } => {
   try {
     return text === undefined ? {} : (JSON.parse(text) ?? {})
   } catch {
@@ -124,6 +125,29 @@ const skillLacks = (dir: string, text: string | undefined): string[] => {
   return typeof skills === 'string' ? skillsIn(path.join(dir, skills)).lacks : []
 }
 
+/** Each path a manifest names inside its folder, by the key that names it: what the tower serves, reads or hands a runtime from there. */
+const declaredPaths = (text: string | undefined): [string, unknown][] => {
+  const { client, skills, items, renderers, themes, runtimes } = peeked(text)
+  const entries = (value: unknown): [string, unknown][] => (typeof value === 'object' && value !== null ? Object.entries(value) : [])
+  return [
+    ['client', client],
+    ['skills', skills],
+    ['runtimes.claude.plugins', runtimes?.claude?.plugins],
+    ...entries(items).map(([collection, rel]): [string, unknown] => [`items.${collection}`, rel]),
+    ...entries(renderers).map(([name, r]): [string, unknown] => [`renderers.${name}.root`, (r as { root?: unknown } | null)?.root]),
+    ...entries(themes).flatMap(([renderer, named]) => entries(named).map(([name, t]): [string, unknown] => [`themes.${renderer}.${name}.file`, (t as { file?: unknown } | null)?.file])),
+  ]
+}
+
+/** Each link by which a path the manifest names leaves `dir`, with the key naming that path. */
+const escapesOf = (dir: string, text: string | undefined): NonNullable<Found['escapes']> =>
+  declaredPaths(text).flatMap(([key, rel]) => {
+    if (typeof rel !== 'string') return []
+    const full = path.resolve(dir, rel)
+    if (!full.startsWith(path.resolve(dir) + path.sep)) return []
+    return escapesIn(dir, full).map((escape) => ({ key, ...escape }))
+  })
+
 /** A folder as found: its manifest, its contract, its client modules' exports, its skills and its Claude plugin, as they are now. */
 export const foundIn = (id: string, bundled: boolean, dir: string): Found => {
   const contract = fileIn(dir, CONTRACT_FILE)
@@ -132,7 +156,8 @@ export const foundIn = (id: string, bundled: boolean, dir: string): Found => {
   const lack = claudePluginLack(dir, text)
   const lacks = skillLacks(dir, text)
   const items = itemsRead(dir, text)
-  return { id, bundled, dir, text, ...(contract !== undefined && { contract }), ...(client && { client: clientRead(client) }), ...(lack && { claudePluginLack: lack }), ...(lacks.length && { skillLacks: lacks }), ...(items && { items }) }
+  const escapes = escapesOf(dir, text)
+  return { id, bundled, dir, text, ...(contract !== undefined && { contract }), ...(client && { client: clientRead(client) }), ...(lack && { claudePluginLack: lack }), ...(lacks.length && { skillLacks: lacks }), ...(items && { items }), ...(escapes.length && { escapes }) }
 }
 
 /** The client folder of the bundled extension that provides `cap`, when one does and has a client folder. */
