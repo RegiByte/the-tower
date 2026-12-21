@@ -1036,7 +1036,8 @@ const TRIGGER_MENU = (shots: (name: string) => Step[]): Step[] => {
 
 /**
  * `<tower-worker-card>`: keyboard focus on a mention opens HUGIN-02's card after its delay, and on the author takes it
- * over for ODIN-07's, which holds the form answering its permission; Tab moves into the card and Escape closes it, focus back
+ * over for ODIN-07's, which holds the form answering its permission, and a worker the board no longer holds takes it
+ * over with no form; Tab moves into the card and Escape closes it, focus back
  * on the name; Allow sends one `ask/answer` for the call waited on, and the form goes once the board says nothing waits;
  * Open fires `act` and closes the card. In Chrome, the pointer resting on a name opens its card too. Safari's Tab skips
  * buttons unless the viewer asks it not to, so a key is pressed in the scene's frame, which makes its focus the
@@ -1055,6 +1056,12 @@ const WORKER_CARD = (shots: (name: string) => Step[]): Step[] => {
     { wait: 1000 },
     w('opened', 'ODIN-07', 'trigger-focus', true),
     ...shots('worker-card'),
+    w('focusName', 'gone'),
+    { wait: 1000 },
+    w('stray'),
+    w('focusName', 'author'),
+    { wait: 1000 },
+    w('opened', 'ODIN-07', 'trigger-focus', true),
     { key: 'Tab' },
     { wait: 200 },
     w('inside'),

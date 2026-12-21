@@ -132,7 +132,9 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   says: callsign, status, where it works, what it is on, its context. While the worker waits on a permission it holds
   the shared answer form (`answerIn` of `/lib/answer.js`), so Allow and Deny are `ask/answer` with the form's own
   refusals; the gist, which would say the ask again, is left out then, and any other ask is left to where the worker
-  is. Its actions, named by `acts` (`open`, `message`), fire `act` for the page, which decides where a worker opens.
+  is. A key the board holds no worker for (one sent home and gone) is said so, and the form is told of the card it
+  followed last with no wait, so it never keeps another worker's ask under that name. A key names its worker through
+  `workerCardOf` of `/lib/board.js`, the one Messages uses too. Its actions, named by `acts` (`open`, `message`), fire `act` for the page, which decides where a worker opens.
   Hover and keyboard focus open it after the SDK's delay; the SDK opens on focus only when the keyboard moved it
   (its modality, read from the frame's own keydowns), so Safari, whose Tab skips buttons by default, opens it on
   Option+Tab. A touch screen has no hover: the card takes a tap on a name in the capture phase, opening there in place
