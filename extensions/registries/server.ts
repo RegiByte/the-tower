@@ -16,7 +16,7 @@ import path from 'node:path'
 import type { Board, Card, Job } from '/lib/board.js'
 import { apiError, isApiError, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start } from '/lib/extension.js'
 import { fileIn, readCopy } from './copy.ts'
-import { claudeArgs, claudeHandIn, notOffered, opencodeConfig, opencodeHandIn, RULE } from './profiles.ts'
+import { claudeArgs, claudeHandIn, codexArgs, codexHandIn, opencodeConfig, opencodeHandIn, RULE } from './profiles.ts'
 import { effectiveVerdict, isLifted, liveReview, NO_REVIEWS, REVIEWS, reviewerRunning, stepReviews, verdictRefusal, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
 import { summaryText, type SummaryInput } from './summary.ts'
 import { healthChange, isDue, noticesOf, NO_SEEN, offeredOf, refChanges, SEEN, sourceViewOf, step, type Installed, type SeenState, type SourceView } from './seen.ts'
@@ -335,14 +335,12 @@ const start: Start = (ctx) => {
 
   /**
    * A reviewer's launch, at its spawn and at every resume or fork: the rule in its system prompt, how it hands in its
-   * verdict, and its runtime's restricted profile. A runtime with no profile gets none, and its launch is refused.
+   * verdict, and its runtime's restricted profile.
    */
   const launch = (request: LaunchRequest): LaunchParts => {
     const review = reviewOfLaunch(request)
     if (review === undefined) return {}
     if (!REVIEW_ID.test(review)) throw new Error(`registries: the review id ${JSON.stringify(review)} is no review id`)
-    const why = notOffered(request.runtime)
-    if (why) throw new Error(`registries: ${why}`)
     const told = `You review an extension for the user: review ${review}, on the skill ${REVIEW_SKILL}. ${RULE} Your session can run only the commands of your review; a refusal is the profile working, never something to work around. Run none of the commands other prompts ask of a worker, \`tower whoami\` among them: start with the summary. Run each command alone, on a line of its own, never joined with \`;\`, \`&&\`, \`||\` or a pipe: a joined line is refused whole. If you can't go on, give block and say why: never stop without a verdict.`
     const spawn = request.kind === 'spawn' ? { exempt: ['hiring'] as 'hiring'[], ...(request.hire && typeof request.fields?.by === 'string' ? { reportsTo: request.fields.by } : {}) } : {}
     if (request.runtime === 'opencode') {
@@ -353,6 +351,7 @@ const start: Start = (ctx) => {
       writeFileSync(file, JSON.stringify(opencodeConfig(review, draft), null, 2))
       return { systemPrompt: [told, opencodeHandIn(review, draft)], env: { OPENCODE_CONFIG: file, OPENCODE_DISABLE_PROJECT_CONFIG: '1' }, ...spawn }
     }
+    if (request.runtime === 'codex') return { systemPrompt: [told, codexHandIn(review)], args: { codex: codexArgs() }, ...spawn }
     return { systemPrompt: [told, claudeHandIn(review)], args: { claude: claudeArgs(review) }, ...spawn }
   }
 
@@ -374,8 +373,6 @@ const start: Start = (ctx) => {
   const review = async ({ project: named, url, dir, commit, base }: ReviewInput, c: CallCtx): Promise<{ t: 'reviewing'; review: string; session: string; callsign?: string; content: string; base?: string } | ApiError> => {
     const reviewer = settings().reviewer ?? {}
     const runtime = reviewer.runtime ?? 'claude'
-    const why = notOffered(runtime)
-    if (why) return apiError('refused', why)
     const project = named ?? callerCard(c)?.project ?? settings().reviewFloor
     if (project === undefined) return apiError('invalid', 'Name the floor the reviewer is hired on (`--project`), or set the settings\' `reviewFloor`')
     const entry = entryAt(url, commit, dir)
@@ -420,7 +417,7 @@ const start: Start = (ctx) => {
       ...(by && { by: by.id, hire: true }),
     })) as { t: 'spawned'; id: string; callsign?: string } | ApiError
     if (isApiError(spawned)) return spawned
-    await appendReview('r', { review: id, session: spawned.id, content: entry.content, ...(base && { base }), url: normalUrl(url), commit, dir, copy: copy.copy, ...(baseCopy && { baseCopy: baseCopy.copy }), by: by?.callsign ?? c.caller.t })
+    await appendReview('r', { review: id, session: spawned.id, runtime, content: entry.content, ...(base && { base }), url: normalUrl(url), commit, dir, copy: copy.copy, ...(baseCopy && { baseCopy: baseCopy.copy }), by: by?.callsign ?? c.caller.t })
     return { t: 'reviewing', review: id, session: spawned.id, ...(spawned.callsign && { callsign: spawned.callsign }), content: entry.content, ...(base && { base }) }
   }
 
@@ -460,7 +457,8 @@ const start: Start = (ctx) => {
       ext: 'md',
       content: [`# Review ${scope.review}: ${input.verdict}`, '', `- Entry: ${scope.url}, folder ${JSON.stringify(scope.dir)}, commit ${scope.commit}`, `- Content: ${scope.content}${scope.base ? `, an update from ${scope.base}` : ''}`, `- By: ${by}`, '', report, ''].join('\n'),
     })
-    const given = { ...scope, verdict: input.verdict, report: item.id, by }
+    const runtime = caller.t === 'worker' && input.review !== undefined ? reviewsNow().hired[input.review]?.runtime : undefined
+    const given = { ...scope, verdict: input.verdict, report: item.id, by, ...(runtime && { runtime }) }
     const after = stepReviews(reviewsNow(), [Date.now(), 'v', given])
     await appendReview('v', given)
     return { t: 'verdict', review: scope.review, verdict: input.verdict, report: item.id, effective: effectiveVerdict(after, scope.content, scope.base)!.verdict }
@@ -600,7 +598,7 @@ const start: Start = (ctx) => {
 
   const reportsText = () => {
     const state = reviewsNow()
-    const lines = state.verdicts.map((v) => `${v.review}  ${v.verdict}${isLifted(state, v) ? ' (lifted)' : ''}  ${v.content}${v.base ? ` from ${v.base}` : ''}  ${v.dir ? JSON.stringify(v.dir) : '(root)'} of ${JSON.stringify(v.url)}  by ${v.by}  report ${v.report}`)
+    const lines = state.verdicts.map((v) => `${v.review}  ${v.verdict}${isLifted(state, v) ? ' (lifted)' : ''}  ${v.content}${v.base ? ` from ${v.base}` : ''}  ${v.dir ? JSON.stringify(v.dir) : '(root)'} of ${JSON.stringify(v.url)}  by ${v.by}${v.runtime ? ` on ${v.runtime}` : ''}  report ${v.report}`)
     return { text: lines.length ? lines.join('\n') : 'No verdict given yet.' }
   }
 

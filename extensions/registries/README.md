@@ -36,7 +36,7 @@ $ tower x registries materialize --url https://github.com/acme/tower-extensions 
 | `file <review> <path>` | one file whole, served for a page |
 | `verdict <review> <pass\|concerns\|block>` | the verdict, its report on stdin: by the review's reviewer or the user |
 | `lift <review>` | lifts a review's block, by the user only |
-| `reports` | every verdict given, as text |
+| `reports` | every verdict given, with the runtime its reviewer ran on, as text |
 
 ### The board
 
@@ -100,7 +100,8 @@ says each.
   every file, or of the diff on an update. `block` is always taken. After the extension restarts, the parts are read
   again.
 - **The reviewer's profile**, at its spawn and every resume or fork, lets it run its review's own commands and
-  nothing else.
+  nothing else. **Claude is the default.** opencode and Codex are your opt-in, through the settings'
+  `reviewer.runtime`: your own rules on those runtimes can loosen what their profile restricts, as said below.
   - On Claude: `--restricted` (no user, project or local settings, so none of their allow rules), `--strict-mcp-config`,
     `--tools=Bash`, `--permission-mode=dontAsk`, allow rules for those commands, and `--disallowedTools=Read(//**),Bash(git *)`,
     since `dontAsk` would still allow read-only commands (`cat`, `ls`, `git show`) inside the session's directories.
@@ -110,9 +111,15 @@ says each.
     of its own, `registries-reviewer`, the default agent, so a user's rules keyed on their agents never reach it; it
     denies every tool but the skill tool, writing its draft report and those commands, then denies redirects, pipes,
     chains and substitutions after them, since opencode matches a command's whole text and the last rule wins. The
-    report is written to its draft and given on stdin from it.
-  - Codex is not offered: its TUI always loads the user's command rules (`~/.codex/rules`), whose `allow` runs a
-    command outside its sandbox.
+    report is written to its draft and given on stdin from it. Your own opencode permissions were tested not to reach
+    this agent, but they are opencode's to merge: a rule of yours may still widen it.
+  - On Codex: its read-only sandbox (no write, no network), no approval asked, no web search, each after the config's
+    own command, which they override. The tower answers over the network, so the reviewer reaches its commands only
+    through your command rules in `~/.codex/rules`, which Codex always loads and runs outside its sandbox: a
+    `prefix_rule(pattern=["tower", "x", "registries"], decision="allow")` lets them through, and **any broader allow
+    there (`tower`, `node`, `git`) lets the reviewer run that too, outside the sandbox.** The report is given as
+    `--report`, one command a rule can match.
+- **Each verdict records its runtime**, and `reports` and `list` show it.
 - **A verdict** is accepted from the user, or from the session the review hired, and refused to every other worker, a
   resume or fork of the reviewer (it may have started without the profile), an extension and the tower. A second
   review of the same content and base is refused while one is starting or its reviewer is on duty and hasn't

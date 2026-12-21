@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "Registries: git repos of extensions, offered by tag, trusted by content",
-  "summary": "The bundled registries extension, off until turned on, keeps the git repos the user trusts as sources in its settings, lists each source's version tags (or a branch, unreleased) with git called inertly, fetches what is new as a job, and records where each ref pointed, what each commit holds and whether the source answers as facts of its own stream. An entry's content id is the git tree id of its folder, written blob by blob into a read-only review copy and computed again from the bytes on disk. A review hires a reviewer, restricted on its runtime to reading that copy and giving a verdict on the content id, accepted only from that reviewer or the user. Install builds on these facts.",
+  "summary": "The bundled registries extension, off until turned on, keeps the git repos the user trusts as sources in its settings, lists each source's version tags (or a branch, unreleased) with git called inertly, fetches what is new as a job, and records where each ref pointed, what each commit holds and whether the source answers as facts of its own stream. An entry's content id is the git tree id of its folder, written blob by blob into a read-only review copy and computed again from the bytes on disk. A review hires a reviewer, restricted on its runtime (Claude unless the user opts into opencode or Codex) to reading that copy and giving a verdict on the content id, accepted only from that reviewer or the user. Install builds on these facts.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-21",
@@ -26,7 +26,7 @@
     "hub/extensions/registries/reviews.ts#liveReview",
     "hub/extensions/registries/profiles.ts#claudeArgs",
     "hub/extensions/registries/profiles.ts#opencodeConfig",
-    "hub/extensions/registries/profiles.ts#notOffered",
+    "hub/extensions/registries/profiles.ts#codexArgs",
     "hub/extensions/registries/summary.ts#summaryText",
     "hub/extensions/registries/copy.ts#fileIn",
     "hub/extensions/registries/pages.ts#partsOf",
@@ -112,7 +112,12 @@ adding a source is the user's consent to look.
   otherwise win; it allows the review's commands and its one draft file, then denies shell syntax after them, because
   opencode matches a command's whole text, heredoc included, and the last rule wins; the report goes through the
   draft. Each was tested against a hostile entry and against broad allow rules in the user's or project's own config:
-  every attempt was refused.
+  every attempt was refused. **Claude is the default reviewer;** opencode and Codex are the user's opt-in through the
+  same `reviewer.runtime` setting, because the user's own rules on those runtimes can loosen what the profile
+  restricts. On Codex ([`codexArgs`](ref:hub/extensions/registries/profiles.ts#codexArgs)) the reviewer runs in its
+  read-only sandbox with no approval asked, so a refused command fails; the tower answers over the network, so the
+  review's commands reach it only through the user's `~/.codex/rules`, and any broader allow there (`node`, `tower`)
+  runs outside the sandbox too. Each `r` and `v` records the runtime, and `reports` and `list` show it.
 - **Who decides** ([`verdictRefusal`](ref:hub/extensions/registries/reviews.ts#verdictRefusal)): the user, or the
   session the review hired; never another worker, a resume or fork of the reviewer (the core may start one without the
   profile), an extension or the tower. A second review of one scope waits while one is starting, or while one is
@@ -131,11 +136,10 @@ adding a source is the user's consent to look.
 naming other authors' repos extends trust the user never gave. Sparse checkout or `git archive` to write a folder:
 both run the user's checkout machinery or a repo's attributes (`export-subst`, filters). Trusting git's tree id
 without recomputing: the bytes that run must be the bytes named. Fetching with `ctx.run`: a fetch can outlive its
-timeout and a restart, so it is a job. A Codex reviewer
-([`notOffered`](ref:hub/extensions/registries/profiles.ts#notOffered)): its permission profiles can make the sandbox
-read-only with only the tower's host reachable, but its TUI always loads the user's command rules, whose `allow` runs a
-command outside the sandbox, and a test reviewer wrote a file through `node` that way; the config's command may also set
-the legacy `sandbox_mode`, which overrides a profile. A runtime with no profile that holds is not offered. The report as
+timeout and a restart, so it is a job. Codex refused
+as a reviewer: its TUI always loads the user's command rules, whose `allow` runs a command outside the sandbox, but the
+user chose to keep it as an opt-in, said plainly, over losing it; the reviewer's own `sandbox_mode` comes after the
+config's command and wins. The report as
 a heredoc on opencode: its body is matched with the command, so a report with a backtick or `>` would be refused, and
 allowing it would let a redirect through. `tower m` in the reviewer's allow list: it would let a planted request to
 message someone succeed. A verdict from a resume of the reviewer, as the spec first had it: the core starts a resume
@@ -143,5 +147,5 @@ even when the profile can't be given. One whole file per read: Claude Code and o
 reviewer would pass code it never saw.
 
 **Impact.** The tower can say what a registry offers, hand a reviewer an exact, read-only copy that the reviewer can
-only read, and record who judged which content. Installing into `installations/` builds on the verdicts without
+only read, and record who judged which content, on which runtime. Installing into `installations/` builds on the verdicts without
 changing them.

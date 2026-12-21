@@ -1,13 +1,11 @@
 /**
  * The reviewer's restricted profile on each runtime: what its launch passes so that the only commands it can run are
- * the reads of its own review and its verdict, with no write, no network and no other shell command. A runtime whose
- * restriction can't be expressed by what a launch passes has no profile, and is not offered as a reviewer. Each
- * profile was tested on a real review against a hostile entry: the PR that added it says what each blocked.
+ * the reads of its own review and its verdict, with no write, no network and no other shell command. Claude is the
+ * default; opencode and Codex are the user's opt-in, since the user's own rules on those runtimes can loosen what their
+ * profile restricts. Each profile was tested on a real review against a hostile entry: the PRs that added them say
+ * what each blocked.
  */
 import path from 'node:path'
-import type { LaunchRequest } from '/lib/extension.js'
-
-type Runtime = LaunchRequest['runtime']
 
 /**
  * The opencode agent a reviewer runs as: opencode applies an agent's own permissions after the top-level ones, so a
@@ -72,14 +70,17 @@ export const opencodeConfig = (review: string, draft: string) => {
 }
 
 /**
- * Why a runtime is not offered as a reviewer, or `undefined` for one with a profile. Codex's TUI always loads the
- * user's own command rules (`~/.codex/rules`), whose `allow` runs a command outside its sandbox, and no flag of the
- * TUI turns them off; the config's command may also set the legacy `sandbox_mode`, which overrides a permissions profile.
+ * Codex: its read-only sandbox, which writes nothing and reaches no network, and no approval asked, so a command the
+ * sandbox refuses fails. The tower answers over the network, so the review's commands reach it only where the user's
+ * own command rules (`~/.codex/rules`) allow them outside the sandbox: a rule for `tower x registries` lets them through,
+ * and any broader rule (`tower`, `node`) lets the reviewer run that too. That is why Codex is the user's opt-in, never
+ * the default. The report is given as `--report`, one command a rule can match.
  */
-export const notOffered = (runtime: Runtime): string | undefined =>
-  runtime === 'codex'
-    ? "codex is not offered as a reviewer: its TUI loads the user's own command rules (~/.codex/rules), whose `allow` runs a command outside its sandbox, and nothing a launch passes turns them off. Set the settings' `reviewer.runtime` to claude or opencode"
-    : undefined
+export const codexArgs = (): string[] => ['--config=sandbox_mode="read-only"', '--config=approval_policy="never"', '--config=web_search="disabled"']
+
+/** How a reviewer on Codex hands in its report: as one argument, so the command stays one a rule matches. */
+export const codexHandIn = (review: string): string =>
+  `Hand in your verdict this way, and no other: \`${reviewerCommands(review).verdict}<pass|concerns|block> --report '<your report>'\`, the report as one single-quoted argument (write each ' in it as '\\'').`
 
 /** How a reviewer on opencode hands in its report: written to its draft, then given on stdin from it. */
 export const opencodeHandIn = (review: string, draft: string): string =>

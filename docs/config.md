@@ -275,7 +275,7 @@ giving its verdict; only that reviewer or the user gives the verdict. Nothing is
 |---|---|---|
 | `sources` | The sources, each `{ "t": "git", "url": "<https, ssh, user@host:path or file:/// URL>", "follow": "tags" }`, or `"follow": { "branch": "main" }`. `add` and `remove` write it. | none |
 | `check` | How long after a source's last check it is checked again: `30m`, `24h`; `null` checks only when asked. | `24h` |
-| `reviewer` | The reviewer's `runtime` (`claude` or `opencode`: Codex is not offered, since its TUI always runs the user's own command rules outside its sandbox), `model` (opencode's as `provider/model`) and `effort`. | the runtime's defaults, on `claude` |
+| `reviewer` | The reviewer's `runtime`, `model` (opencode's as `provider/model`) and `effort`. `opencode` and `codex` are an opt-in: your own rules there can loosen the reviewer's restriction (opencode's permissions; on Codex, the reviewer reaches the tower only through a rule in `~/.codex/rules` such as `prefix_rule(pattern=["tower", "x", "registries"], decision="allow")`, and any broader allow, `tower` or `node`, runs outside its sandbox too). Each verdict records the runtime that gave it. | the runtime's defaults, on `claude` |
 | `reviewFloor` | The floor a review is hired on when the caller isn't a worker on one and names none. | none: name `--project` |
 | `credentialHelper` | The one git credential helper used, for private https sources: a helper's name (`osxkeychain`) or the absolute path of a script, with no arguments and no `!` command, so the helper keeps the credential, never the config. | none |
 

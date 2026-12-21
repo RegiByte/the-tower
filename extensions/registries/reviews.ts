@@ -12,11 +12,14 @@ export const REVIEWS = 'reviews'
 export type Verdict = 'pass' | 'concerns' | 'block'
 export const VERDICTS: readonly Verdict[] = ['pass', 'concerns', 'block']
 
-/** A reviewer hired: its session, what it reviews (`copy` the review copy's folder name) and who asked. */
-export type Hired = { review: string; session: string; content: string; base?: string; url: string; commit: string; dir: string; copy: string; baseCopy?: string; by: string; at: number }
+/** A reviewer hired: its session and runtime, what it reviews (`copy` the review copy's folder name) and who asked. */
+export type Hired = { review: string; session: string; runtime?: string; content: string; base?: string; url: string; commit: string; dir: string; copy: string; baseCopy?: string; by: string; at: number }
 
-/** A verdict given: by the review's reviewer, or by the user on a review of their own. `report` the item of `reports` it rests on. */
-export type Given = { review: string; content: string; base?: string; url: string; commit: string; dir: string; verdict: Verdict; report: string; by: string; at: number }
+/**
+ * A verdict given: by the review's reviewer, or by the user on a review of their own. `report` the item of `reports` it
+ * rests on; `runtime` the runtime the reviewer ran on, absent for the user's own.
+ */
+export type Given = { review: string; content: string; base?: string; url: string; commit: string; dir: string; verdict: Verdict; report: string; by: string; runtime?: string; at: number }
 
 export type ReviewsState = {
   hired: Record<string, Hired>
