@@ -73,8 +73,8 @@ files, writable, and each contributing extension's folder, read in place and nev
 extension is on. The board marks a contributed item `from: <cap>` and the collection's `sources` say where
 its folder is. A user's item of the same id shadows it (`shadows: <cap>`); `collection/write` on a contributed item
 makes the user's copy under its id; `collection/delete` and `tower unkeep` refuse one. A worker copies one to edit with
-`tower own <tag>`. The folder is read when the tower resolves its extensions, so an edit there shows after `tower
-extensions restart <id>`. A contributed policy is offered at its slots until the user approves its words on that floor,
+`tower own <tag>`. The folder is read when the extension is loaded, so an edit there shows after `tower extensions
+restart <id>`. A contributed policy is offered at its slots until the user approves its words on that floor,
 as any policy is; its `check` line runs at each slot before any approval, as trusted as the extension's own code.
 A tower-wide collection, one of no floor, is declared by an extension with `"scope": "system"`: its items are at
 `collections/_tower/<collection>/<item>`, the board carries it in `board.collections`, and the verbs and reads name its

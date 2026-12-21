@@ -161,9 +161,10 @@ An extension is a folder holding `extension.json`, its manifest, and optionally 
 which the tower starts beside its own pieces. Bundled ones live in the checkout's `extensions/<id>/` and are on unless
 turned off, except one that ships off, which `tower extensions` lists as off until turned on; the config adds others by id. `tower extensions` lists each with its state and problems, `tower doctor`
 says what keeps one from starting, and `GET /schema` serves the manifest's JSON Schema as `extension`. An edit here is
-taken without a restart: an extension the edit leaves unchanged keeps running, and a changed one restarts with what
-depends on it. A code edit is not an edit here: `tower extensions restart <id>` takes it, restarting the extension with what
-depends on it; a page already open keeps its client modules until it reloads.
+taken without a restart: an extension the edit leaves unchanged keeps running, and one whose entry changed reads its
+folder again and restarts with what depends on it. A code edit is not an edit here, whatever else the config changes:
+`tower extensions restart <id>` takes it, restarting the extension with what depends on it, and until then `tower
+extensions` notes that its folder changed on disk; a page already open keeps its client modules until it reloads.
 
 | Key | Takes | Unset |
 |---|---|---|

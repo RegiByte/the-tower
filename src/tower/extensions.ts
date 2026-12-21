@@ -2,14 +2,16 @@
  * The extensions in the tower's system (decision `extensions`): one braided resource per accepted extension, `x:<cap>`,
  * started after the core and what it requires, and reconciled whenever the config changes. A resource is memoized by a
  * hash of what it starts from, so an extension the edit leaves unchanged keeps running and a changed one restarts with
- * its dependents. `core:extensions` holds what the board and `GET /extensions` show of them (the registry, recomputed
+ * its dependents. An extension's folder is read when the tower starts, when its own config entry changes and when it is
+ * restarted on request, and at no other reconcile: a folder changed on disk is shown, not loaded. `core:extensions` holds what the board and `GET /extensions` show of them (the registry, recomputed
  * after each reconcile and as calls find problems, and the resources it was computed over) and what runs now, which
  * the dispatch reaches each extension's verbs and reads through (`calls.ts`).
  */
 import { buildTopology, defineResource, reconcileSystem, toMermaid, topologicalSort, type Resource, type StartedResource, type StartedSystem, type SystemConfig } from 'braided'
 import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
-import { contributedRenderers, mismatchOf, NO_EXTENSIONS, PROBLEMS_SHOWN, registry, resolve, settingsOn, withProblem, withRendererLayouts, type Accepted, type CompiledField, type Outcome, type Refusal, type Registry, type Resolved } from '../bridge/extensions.ts'
+import { contributedRenderers, mismatchOf, NO_EXTENSIONS, PROBLEMS_SHOWN, registry, resolve, settingsOn, withProblem, withRendererLayouts, type Accepted, type CompiledField, type Found, type Outcome, type Refusal, type Registry, type Resolved } from '../bridge/extensions.ts'
 import type { Folder, FoldProblem, OwnAt, SubjectDecl } from '../bridge/folds.ts'
 import { discover, newestIn } from '../extensions.ts'
 import { skillsIn } from '../skills.ts'
@@ -96,7 +98,8 @@ export type Launcher = { id: string; cap: string; fields: Map<string, CompiledFi
 export type Live = { t: 'none' } | { t: 'down'; why: string } | { t: 'moving'; why: 'starting' | 'restarting' } | { t: 'up'; a: Accepted; instance: Instance }
 
 /** What the registry is computed over, and what runs: the latest resolve, how each start went (`at`, when), the resources and their instances. */
-type Held = { resolved: Resolved; outcomes: Map<string, Outcome>; at: number; resources: SystemConfig; system: Record<string, unknown> }
+/** `loaded`: the newest modification time of each running extension's folder when it was read, by id. */
+type Held = { resolved: Resolved; outcomes: Map<string, Outcome>; at: number; resources: SystemConfig; system: Record<string, unknown>; loaded: Map<string, number> }
 
 const NO_RESOLVED: Resolved = { order: [], accepted: new Map(), refused: new Map() }
 
@@ -115,7 +118,7 @@ const declaredBy = (resolved: Resolved): Manifest[] => [
 export const extensions = defineResource({
   dependencies: ['core:system'],
   start: ({ 'core:system': live }: { 'core:system': SystemResource }) => {
-    let held: Held = { resolved: NO_RESOLVED, outcomes: new Map(), at: 0, resources: {}, system: {} }
+    let held: Held = { resolved: NO_RESOLVED, outcomes: new Map(), at: 0, resources: {}, system: {}, loaded: new Map() }
     /** The core's fold of each stream of rate-limit readings the resolved manifests declare, by folder. */
     const readingFolds = new Map<string, ReturnType<SystemResource['foldStream']>>()
     /** Folds what the manifests now declare, and stops folding what they no longer do. */
@@ -159,8 +162,16 @@ export const extensions = defineResource({
     /** The extensions of the capabilities moving that run now: they are restarting. */
     const restarting = () =>
       new Set([...held.resolved.accepted.values()].filter((a) => moving.has(a.provides) && held.system[resourceOf(a.provides)]).map((a) => a.id))
+    /** The extensions, each marked when its folder changed on disk since it was read: a folder gone counts as changed. */
+    const onDisk = (extensions: ExtensionView[]): ExtensionView[] =>
+      extensions.map(({ changedOnDisk: _, ...e }) => {
+        const stamp = held.loaded.get(e.id)
+        const dir = held.resolved.accepted.get(e.id)?.dir
+        return stamp !== undefined && dir !== undefined && (!existsSync(dir) || newestIn(dir) !== stamp) ? { ...e, changedOnDisk: true } : e
+      })
     const changed = () => {
-      shown = registry(held.resolved, held.outcomes, held.at, calls, restarting())
+      const now = registry(held.resolved, held.outcomes, held.at, calls, restarting())
+      shown = { ...now, extensions: onDisk(now.extensions) }
       for (const listener of listeners) listener()
     }
     const record = (id: string, problem: Omit<ExtensionProblem, 'count'>) => {
@@ -171,7 +182,7 @@ export const extensions = defineResource({
       registry: () => shown,
       /** What `GET /extensions` reads beside the board: every extension as it stands, and the tower's resources as braided orders them. */
       read: (): Omit<Reads['extensions'], 'extensions'> & { extensions: ExtensionView[] } => ({
-        extensions: views(),
+        extensions: onDisk(views()),
         topology: topologyOf(held.resources),
         chains: shown.chains,
         answers: shown.answers,
@@ -261,7 +272,8 @@ export const extensions = defineResource({
       /** The extensions' runner restarts an extension through `restart`. */
       restartWith: (restart: (id: string) => Promise<ExtensionView | undefined>) => void (restarter = restart),
       /**
-       * Reads extension `id`'s folder again and restarts it, its dependents with it: its state once that reconcile ends;
+       * Reads extension `id`'s folder again and restarts it, its dependents with it, the other extensions left as they
+       * were loaded: its state once that reconcile ends;
        * `undefined` when the tower finds no extension `id`.
        */
       restart: (id: string): Promise<ExtensionView | undefined> => {
@@ -549,12 +561,13 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
 }
 
 /**
- * What a resource starts from: its id, manifest, settings, files, dependencies and how many times it was restarted on
- * request. The same hash, the same resource.
+ * What a resource starts from: its id, folder, manifest as it was read, settings, dependencies and how many times it
+ * was restarted on request. The same hash, the same resource; files changed in the folder aren't in it, so they wait
+ * for a read of the folder.
  */
 const hashOf = (a: Accepted, restarts: number): string =>
   createHash('sha256')
-    .update(JSON.stringify([a.id, a.text, a.settings, newestIn(a.dir), [...a.requires].sort(), [...a.wants].sort(), restarts]))
+    .update(JSON.stringify([a.id, a.dir, a.text, a.settings, [...a.requires].sort(), [...a.wants].sort(), restarts]))
     .digest('hex')
     .slice(0, 16)
 
@@ -572,12 +585,39 @@ const resourcesOf = (accepted: Accepted[], memo: Map<string, Resource>, restarts
   return { memo: next, resources: Object.fromEntries(hashed.map(({ a, hash }) => [resourceOf(a.provides), next.get(hash)!])) }
 }
 
+/** Extension `id`'s own entry in the config, as text: a change to it reads the extension's folder again. */
+const entryOf = (config: Config, id: string) => JSON.stringify(config.extensions?.[id] ?? null)
+
+/** A running extension as it was read: its folder as found, that folder's newest modification time then, and its config entry then. */
+type Loaded = { found: Found; stamp: number; entry: string }
+
+/**
+ * The folders a reconcile resolves: an extension read before, its folder and config entry unchanged, as it was read;
+ * any other as it is now.
+ */
+const asLoaded = (fresh: Found[], loaded: Map<string, Loaded>, config: Config): Found[] =>
+  fresh.map((f) => {
+    const was = loaded.get(f.id)
+    return was && was.found.dir === f.dir && was.entry === entryOf(config, f.id) ? was.found : f
+  })
+
+/** What each accepted extension was read as: kept when this reconcile resolved it as it was read, else read now. */
+const loadedOf = (accepted: Accepted[], found: Found[], loaded: Map<string, Loaded>, config: Config): Map<string, Loaded> =>
+  new Map(
+    accepted.map((a) => {
+      const was = loaded.get(a.id)
+      const now = found.find((f) => f.id === a.id)!
+      return [a.id, was?.found === now ? was : { found: now, stamp: newestIn(a.dir), entry: entryOf(config, a.id) }]
+    }),
+  )
+
 /** An error a resource met, as an outcome says it. */
 const errorOf = (err: Error): Outcome['error'] => ({ code: err instanceof MismatchError ? 'mismatch' : 'failed', message: err.message })
 
 /**
  * The extensions run beside the started core: reconciled now, again whenever the config changes, and when one is
- * restarted on request (its folder read again), one reconcile at a time. `stop` waits for the one under way and hands
+ * restarted on request (its folder read again), one reconcile at a time. Each keeps what it was read as until its
+ * config entry changes or it is restarted on request. `stop` waits for the one under way and hands
  * back the system as it stands, to be halted.
  */
 export const runExtensions = async (core: TowerResources, started: TowerSystem) => {
@@ -591,7 +631,9 @@ export const runExtensions = async (core: TowerResources, started: TowerSystem) 
   let seen: string | undefined
   /** How many times each extension was restarted on request, by id. */
   const restarts = new Map<string, number>()
-  holder.set({ resolved: NO_RESOLVED, outcomes, at: Date.now(), resources, system }, [])
+  /** What each running extension was read as, by id. */
+  let loaded = new Map<string, Loaded>()
+  holder.set({ resolved: NO_RESOLVED, outcomes, at: Date.now(), resources, system, loaded: new Map() }, [])
 
   const reconcile = async () => {
     let now: Config
@@ -606,7 +648,8 @@ export const runExtensions = async (core: TowerResources, started: TowerSystem) 
     seen = text
     // Renderers' regions are read when the config changes: a renderer.json rebuilt or installed since leaves the
     // renderer-region warnings and dropped layouts as they were until the next config edit.
-    const read = resolve(discover(now), now, API_VERSION)
+    const found = asLoaded(discover(now), loaded, now)
+    const read = resolve(found, now, API_VERSION)
     const resolved = withRendererLayouts(read, rendererRegions(now, contributedRenderers(read.accepted.values())))
     const accepted = resolved.order.map((id) => resolved.accepted.get(id)!)
     const next = resourcesOf(accepted, memo, restarts)
@@ -631,7 +674,8 @@ export const runExtensions = async (core: TowerResources, started: TowerSystem) 
     memo = next.memo
     outcomes = nextOutcomes
     idOf = nextIdOf
-    holder.set({ resolved, outcomes, at, resources, system: system as Record<string, unknown> }, result.started.flatMap((rid) => (nextIdOf.has(rid) ? [nextIdOf.get(rid)!] : [])))
+    loaded = loadedOf(accepted, found, loaded, now)
+    holder.set({ resolved, outcomes, at, resources, system: system as Record<string, unknown>, loaded: new Map([...loaded].map(([id, l]) => [id, l.stamp])) }, result.started.flatMap((rid) => (nextIdOf.has(rid) ? [nextIdOf.get(rid)!] : [])))
   }
 
   let queue = Promise.resolve()
@@ -649,6 +693,7 @@ export const runExtensions = async (core: TowerResources, started: TowerSystem) 
   holder.restartWith(async (id) => {
     if (!discover(config.read()).some((found) => found.id === id)) return undefined
     restarts.set(id, (restarts.get(id) ?? 0) + 1)
+    loaded.delete(id)
     seen = undefined
     await enqueue()
     return holder.registry().extensions.find((e) => e.id === id)

@@ -3,10 +3,23 @@
 An extension is a folder holding `extension.json`, its manifest, and optionally the server module it names, whose
 default export is `start(ctx)`. The config adds one by its absolute folder ([config.md](../config.md#extensions)); the
 tower reads every manifest before any code runs, refuses what can't load, starts the rest beside its own pieces, and
-restarts one when its config entry changes. Code edits wait for `tower extensions restart <id>` (`extension/restart`):
-it reads the folder again and restarts the extension with what depends on it, importing its server module and every
-module it imports inside the folder afresh (its `node_modules` aside); meanwhile its calls answer `unavailable` and its
-state is `restarting`. `tower extensions` and `GET /extensions` say how each stands.
+restarts one when its config entry changes. `tower extensions` and `GET /extensions` say how each stands.
+
+An extension's folder is read, its manifest and server module with it, at three moments and no others: when the tower
+starts, when the extension's own config entry (`extensions.<id>`: its `path`, `off`, `settings` or `guidance`) changes,
+and when `tower extensions restart <id>` (`extension/restart`) reloads it. A reload restarts the extension with what
+depends on it, importing its server module and every module it imports inside the folder afresh (its `node_modules`
+aside); meanwhile its calls answer `unavailable` and its state is `restarting`. An edit to another extension, to any
+other config key or a reload of another extension leaves it running what it was read as, and a dependent restarted
+with what it depends on keeps the code it had. So files that change in the folder, by your editor or a `git pull`,
+run only once someone reloads it: while they wait, `changedOnDisk` on its entry (`tower extensions`, the Extensions
+panel) says so, as information, with the command that loads them. Bundled extensions move with the tower's checkout,
+and the tower's restart reads them. Developing one, the loop is: edit, then `tower extensions restart <id>`.
+
+What the tower reads at those moments is what runs in its process. The files it serves to pages (`client`, `views`,
+`commands`, `renderers`) are served from the folder as they are, at a page's next load, and `skills` and Claude
+plugins are read at each session's launch: a folder that must not change under a running tower is a new folder per
+version, its path switched in the config.
 
 To start from a working one, copy a folder of [`examples/extensions/`](../../examples/extensions/) and add it to the
 config by its path. `npm test` loads every example as `tower extensions check` does, so each works with the tower it
@@ -369,8 +382,8 @@ described at `/schema`'s `extension.<key>`:
 | `themes` | `renderers.<name>.theme` | Offered to that renderer as `<provides>/<name>` while the extension is accepted ([Write a theme](renderers.md#write-a-theme)). |
 
 Each contributed thing carries `from`, the capability it came from: a renderer in `GET /renderers`, a shelf entry
-and an item on the board. The extension's folder is read when the tower resolves its extensions, so an edit there
-shows after `tower extensions restart <id>`, as code does. Turning the capability off on a floor
+and an item on the board. The extension's folder is read when it is loaded, so an edit there shows after `tower
+extensions restart <id>`, as code does. Turning the capability off on a floor
 (`projects.<p>.capabilities.<cap>.off`) hides its shelf entries and items there; its renderers are the tower's, on no
 floor. `tower config check` checks each contributed shelf entry on each floor, at `extensions.<id>.shelf[<n>]`.
 

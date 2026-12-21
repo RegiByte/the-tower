@@ -11,7 +11,7 @@
  */
 import type { Attention } from '../bridge/life.ts'
 import type { ExtensionProblem, ExtensionView } from './extensions.ts'
-import { EXTENSION_ATTENTION, PROBLEM_FIX, problemLine, stateName } from './extension-words.ts'
+import { EXTENSION_ATTENTION, onDiskLine, PROBLEM_FIX, problemLine, stateName } from './extension-words.ts'
 import { domId } from './dom-id.ts'
 import { esc, plural } from './format.ts'
 
@@ -69,7 +69,7 @@ const declaredLine = (e: ExtensionView) =>
 
 const stateHtml = (e: ExtensionView) => `<span class="state">${esc(stateName(e))}</span>`
 
-/** One extension in full: its head, where it is off, what it tells workers, what it declares, and every problem with its fix. */
+/** One extension in full: its head, where it is off, whether its folder changed on disk, what it tells workers, what it declares, and every problem with its fix. */
 const entryHtml = (e: ExtensionView) => {
   const declared = declaredLine(e)
   const problems = shownProblems(e)
@@ -77,6 +77,7 @@ const entryHtml = (e: ExtensionView) => {
   <div class="head"><span class="lamp"></span><b class="title">${esc(e.title)}</b>${e.version ? `<span class="version">${esc(e.version)}</span>` : ''}${stateHtml(e)}
     <span class="whose" data-tip="${esc(e.bundled ? 'ships with the tower' : "the user's own, from the config's extensions")}">${e.bundled ? 'bundled' : 'your own'}</span></div>
   <div class="ids"><code>${esc(e.id)}</code>${e.provides === e.id ? '' : ` provides <code>${esc(e.provides)}</code>`}${e.off?.length ? ` · off on ${esc(e.off.join(', '))}` : ''}</div>
+  ${e.changedOnDisk ? `<div class="on-disk">${esc(onDiskLine(e.id))}</div>` : ''}
   ${e.guidance ? `<p class="brief">${esc(e.guidance.brief)}</p>` : ''}
   ${declared ? `<div class="declared">${esc(declared)}</div>` : ''}
   ${problems.length ? `<ul class="problems">${problems.map(problemHtml).join('')}</ul>` : ''}
