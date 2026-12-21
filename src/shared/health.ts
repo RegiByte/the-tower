@@ -38,7 +38,7 @@ export const whyNot = (b: Pick<Board, 'hostUp' | 'termsUp'>, verb: DaemonVerb): 
   (NEEDS[verb] === 'host' ? b.hostUp : b.termsUp) ? undefined : DOWN[NEEDS[verb]]
 
 /** What a renderer heads a board error with: the tower lost, or the board it can't build. */
-export const boardErrorTitle = (code: string) => (code === 'disconnected' ? 'Lost the tower' : "The tower can't build the board")
+export const boardErrorTitle = (code: string) => (code === 'disconnected' ? 'Connection to the tower lost' : "The tower couldn't load your floors and workers")
 
 /** Why a session of `runtime` is flagged untested, and what ends it. */
 export const untestedTitle = ({ label, tested }: Pick<BoardRuntime, 'label' | 'tested'>) =>

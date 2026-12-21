@@ -112,7 +112,7 @@ function render() {
   document.title = waiting + offered ? `(${waiting + offered}) The Tower` : 'The Tower'
   morphPanel($('tally'), [
     tallyChipHtml(`waits ${loudest(waitsOnYou()) ?? 'quiet'} some`, 'waits', waiting, WAITING_NAME, `${waiting} ${WAITING_NAME}: ${WAITING_MEANS}`),
-    tallyChipHtml('offered some', 'offered', offered, 'offered', withKeys(`${offered} offered: what extensions ask of you that you haven't dismissed: the next waiting goes to them after the workers waiting on you`, 'next-waiting')),
+    tallyChipHtml('offered some', 'offered', offered, 'Requests', `Requests to review. Press N to visit worker questions first, then other requests.`),
     .../** @type {Attention[]} */ (['needs', 'ready', 'working', 'quiet', 'broken'])
       .map((a) => tallyChipHtml(a, a, count(a), ATTENTION_NAME[a], `${count(a)} ${ATTENTION_NAME[a]}: ${ATTENTION_MEANS[a]}\n\n${ON_DUTY_MEANS}`)),
   ].join(''))
@@ -250,7 +250,7 @@ const pageHandlers = {
   'next-waiting': (s) => {
     const attended = attentionOrder(s.board ?? BLANK, heedOf(s))
     const step = nextAttended(attended, s.visited, { id: cardIdOf(s.view), at: s.view.t === 'view' ? s.view.location : undefined })
-    return [into({ ...s, visited: step.visited }), step.to ? { type: 'attend-to', to: step.to } : { type: 'toast', message: attended.length ? 'Nobody else is waiting on you' : 'Nobody is waiting on you' }]
+    return [into({ ...s, visited: step.visited }), step.to ? { type: 'attend-to', to: step.to } : { type: 'toast', message: attended.length ? 'No more workers or requests in the queue' : 'No workers or requests in the queue' }]
   },
   dismiss: attend,
   ring: attend,

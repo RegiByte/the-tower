@@ -119,9 +119,9 @@ const recordAt = (r: Replies['worktree/discard'], cap: string, recorded: { item?
   return (done && 'item' in done ? done.item?.id : undefined) ?? recorded.item?.id ?? `${cap}'s record`
 }
 
-/** What a discard did, in a line: `discarded tower/x at a4cf18c: tips noted on x@2026-10-07-1530.md`, each record where it is now. */
+/** What was discarded and where its last commits were recorded. */
 export const discardedLine = (r: Replies['worktree/discard']) =>
-  `discarded ${r.tips.map((t) => `${t.branch ?? base(t.dir)} at ${t.tip.slice(0, 7)}`).join(', ')}: tips noted on ${Object.entries(r.x ?? {}).map(([cap, a]) => recordAt(r, cap, a)).join(', ')}${keptLine(r)}`
+  `Discarded ${r.tips.map((t) => `${t.branch ?? base(t.dir)} at ${t.tip.slice(0, 7)}`).join(', ')}. Last commits recorded in ${Object.entries(r.x ?? {}).map(([cap, a]) => recordAt(r, cap, a)).join(', ')}${keptLine(r)}`
 
 /** The branches a worktree or branch verb kept, each with why, to follow its line: `; tower/x in /repo: kept, …`. */
 export const keptLine = (r: { t: string; kept?: string[] }) => (r.kept?.length ? `; ${r.kept.join('; ')}` : '')

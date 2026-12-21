@@ -310,7 +310,7 @@ const bubbleHtml = (what: string, speaker: Speaker, key: string, text: string, w
   const whole = !folds && isLong(text) ? ` data-said-whole="${esc(key)}"` : ''
   const words = d.raw || speaker === 'failed' ? `<div class="raw">${esc(text)}</div>` : `<div class="md">${d.said(text)}</div>`
   return `<div class="bubble ${speaker}${long ? ' long' : ''}"${idAttr(d, 'bubble', key)}${whole}><header><span class="who">${who}</span><span class="acts">${d.acts?.(key) ?? ''}<button type="button" data-copy-said="${esc(key)}" aria-label="copy ${esc(what)} as written">copy</button></span></header>${words}${
-    long ? `<label class="more"><input type="checkbox"${idAttr(d, 'expand', key)} data-expand="${esc(key)}"${d.expanded.has(key) ? ' checked' : ''}><span class="show">show all</span><span class="hide">fold</span></label>` : ''}</div>`
+    long ? `<label class="more"><input type="checkbox"${idAttr(d, 'expand', key)} data-expand="${esc(key)}"${d.expanded.has(key) ? ' checked' : ''}><span class="show">Show all</span><span class="hide">Show less</span></label>` : ''}</div>`
 }
 
 /** A run of at least this many tool calls in a row folds to one line saying how many. */

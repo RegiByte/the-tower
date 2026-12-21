@@ -55,7 +55,7 @@ only by typing, one chime covered a question and an answer alike, and every wait
   ([[design-system]]).
 - A policy's offered slot asks for you before any worker exists, so it is not a wait: the policies extension puts it
   among the asks ([[policies]]), and [`attentionOrder`](ref:hub/src/shared/waits.ts#attentionOrder) is the heeded
-  waits, then extensions' heeded asks (`board.asks`, oldest first, [[extensions]]). N on an ask opens where it leads, the view and subject its `opens` names, else what it is about (its worker, else its floor); a viewer already there is at the ask, and N moves past it, as [`nextAttended`](ref:hub/src/shared/waits.ts#nextAttended) reads it. The policies extension's offers open their floor's policies this way. An ask is about a worker when its subject is that worker's card
+  waits, then extensions' heeded asks (`board.asks`, oldest first, [[extensions]]). N on an ask opens where it leads, the view and subject its `opens` names, else what it is about (its worker, else its floor); a viewer already there is at the ask, and N moves past it, as [`nextAttended`](ref:hub/src/shared/waits.ts#nextAttended) reads it. The tower page and Tower 3D label the request count **Requests**. The policies extension's offers open their floor's policies this way. An ask is about a worker when its subject is that worker's card
   ([`isAbout`](ref:hub/src/shared/waits.ts#isAbout)): the watched worker's asks ring for nobody, as its waits. An ask
   rings as its `sound` says, as a question or as an offer. An auto policy that lost its approval is a change of
   state, not a request: it never rings and isn't in the list.

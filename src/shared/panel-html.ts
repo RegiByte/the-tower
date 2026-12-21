@@ -14,7 +14,7 @@ export const failedHtml = (what: string, message: string, again: string) =>
 export function settledHtml(state: CheckoutState, checkout: string) {
   if (state.is === 'live') return ''
   const said = state.is === 'gone'
-    ? `<b>Worktree removed</b>: the folders of ${esc(checkout)} are gone, and nothing says its work landed.`
+    ? `<b>Worktree removed</b>: the tower couldn't confirm that changes from ${esc(checkout)} landed.`
     : state.empty
       ? `<b>Nothing to land</b>: ${esc(checkout)} made no commits of its own.`
       : `<b>Landed${state.on ? ` on <code>${esc(state.on)}</code>` : ''}${state.edited ? `, ${state.edited} edited` : ''}</b>: the work of ${esc(checkout)} is in its base${state.edited ? `, ${state.edited === 1 ? 'one commit' : `${state.edited} commits`} changed on the way${state.branch ? ` (<button data-landing-of="${esc(state.branch)}">what landing changed</button>)` : ''}` : ''}.`

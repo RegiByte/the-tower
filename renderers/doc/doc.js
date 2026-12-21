@@ -57,7 +57,7 @@ const titleOf = (subject, view) =>
 
 /** The tab's words when the board no longer holds its subject: a link to the file while its read answers. @param {string | undefined} read @param {boolean} answers */
 const goneHtml = (read, answers) =>
-  `<section class="said"><h1>No longer on the board</h1><p>The worker that showed this has left the board, so the tower can't draw it here.</p>${
+  `<section class="said"><h1>This document is no longer available here</h1><p>The tower can no longer find the worker that showed it.</p>${
     read && answers ? `<p><a href="/${esc(read)}">Open the file as it was written</a></p>` : read ? `<p>Its file is gone too.</p>` : ''
   }</section>`
 

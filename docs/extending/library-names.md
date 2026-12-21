@@ -180,7 +180,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `DiffLayout` | `/lib/changes.js` | How the Changes panel draws a file's diff: one column of lines, or the old side and the new side by side. |
 | `DiffLine` | `/lib/diff.js` | A line of a diff: the same in both texts, or in one alone. |
 | `discardAsk` | `/lib/cards.js` | What a discard asks before it runs: what it throws away, and that its tips are noted. |
-| `discardedLine` | `/lib/cards.js` | What a discard did, in a line: `discarded tower/x at a4cf18c: tips noted on x@2026-10-07-1530.md`, each record where it is now. |
+| `discardedLine` | `/lib/cards.js` | What was discarded and where its last commits were recorded. |
 | `DISMISS_ASK_TITLE` | `/lib/cards.js` | The tip of an ask's dismiss. |
 | `DISMISS_OFFER_TITLE` | `/lib/cards.js` | The tip of an offer's dismiss. |
 | `DISMISS_TITLE` | `/lib/cards.js` | The tip of a wait's dismiss. |

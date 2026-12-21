@@ -40,7 +40,7 @@ export const tidyLine = ({ worktrees, branches, prune, logs, streams }: TidyPlan
     ...counted(worktrees.length, 'worktree', 'worktrees'),
     ...counted(branches.length, 'merged branch', 'merged branches'),
     ...counted(logs.length, 'old log', 'old logs'),
-    ...counted(streams.length, 'closed stream month', 'closed stream months'),
+    ...counted(streams.length, 'older history file', 'older history files'),
     ...countedKinds(added),
   ]
   return parts.length ? `Tidy: ${parts.join(', ')}` : 'nothing to tidy'
@@ -80,11 +80,11 @@ export const tidyRows = (f: Floor, now: number, added: AddedTidy[] = []): TidyRo
 
 /** The system's stream months Tidy would archive, in one row: every floor's Tidy lists them. */
 const oldStreamsRow = (streams: TidyPlan['streams']): Omit<TidyRow, 'call'> => {
-  const n = `${streams.length} closed stream ${streams.length === 1 ? 'month' : 'months'}`
+  const n = `${streams.length} older history ${streams.length === 1 ? 'file' : 'files'}`
   return {
     what: `▤ ${n}`,
     does: `archive · ${sizeOf(streams.reduce((sum, m) => sum + m.bytes, 0))}`,
-    title: `${n} of the tower's streams, its extensions' and the jobs log (${streams.map((m) => m.file).join(', ')}), closed more than retention.days ago, gzipped in place: the limits, the budget and the extensions' folds read the same`,
+    title: `Compress ${n} (${streams.map((m) => m.file).join(', ')}). Usage, limits and extension history stay available.`,
   }
 }
 
