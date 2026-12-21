@@ -899,7 +899,7 @@
     },
     "verdict": {
       "scope": "system",
-      "description": "A verdict on a review, its report on stdin: given by the review's own reviewer (its recorded session or one that carried it on) or the user, refused (`refused`, blocked:) to any other worker, an extension and the tower. The user may also give one on an entry no reviewer was hired for, naming `url`, `dir`, `commit` and maybe `base`. A block stays until the user lifts it: a newer pass doesn't replace it.",
+      "description": "A verdict on a review, its report on stdin: given by the review's own reviewer (the session the review hired, never a resume or fork of it) or the user, refused (`refused`, blocked:) to any other worker, an extension and the tower. The user may also give one on an entry no reviewer was hired for, naming `url`, `dir`, `commit` and maybe `base`. The reviewer's `pass` or `concerns` is refused until it has read every part of the summary and of every file, or of the diff on an update; `block` is always taken. A block stays until the user lifts it: a newer pass doesn't replace it.",
       "input": {
         "type": "object",
         "additionalProperties": false,
@@ -1161,32 +1161,42 @@
         "print": "text"
       }
     },
-    "summary/<review>": {
+    "summary/<review>/<part>": {
       "scope": "system",
-      "description": "A review's summary, the reviewer's first input: where the entry's code runs, its identity, what widened since the base, flags and its files, author text quoted as data.",
+      "description": "One part of a review's summary, the reviewer's first input: where the entry's code runs, its identity, what widened since the base, flags and every file with its parts, author text quoted as data. Read by the review's reviewer, the part counts toward what it has read.",
       "reply": {
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "text"
+          "text",
+          "part",
+          "parts"
         ],
         "properties": {
           "text": {
-            "type": "string"
+            "type": "string",
+            "description": "The part: what it is, which part of how many, its numbered lines, and the command for the next."
+          },
+          "part": {
+            "type": "integer"
+          },
+          "parts": {
+            "type": "integer"
           }
         }
       },
       "cli": {
         "word": "summary",
         "positional": [
-          "review"
+          "review",
+          "part"
         ],
         "print": "text"
       }
     },
     "files/<review>": {
       "scope": "system",
-      "description": "A review copy's files with their sizes.",
+      "description": "A review copy's files with their sizes and how many parts each is read in.",
       "reply": {
         "type": "object",
         "additionalProperties": false,
@@ -1202,13 +1212,17 @@
               "additionalProperties": false,
               "required": [
                 "path",
-                "size"
+                "size",
+                "parts"
               ],
               "properties": {
                 "path": {
                   "type": "string"
                 },
                 "size": {
+                  "type": "integer"
+                },
+                "parts": {
                   "type": "integer"
                 }
               }
@@ -1229,7 +1243,7 @@
     },
     "file/<review>/<path...>": {
       "scope": "system",
-      "description": "One file of a review copy, served as a shown file is: only inside that copy.",
+      "description": "One file of a review copy whole, served as a shown file is, only inside that copy: for a page to show. A reviewer reads files in parts.",
       "serves": "file",
       "cli": {
         "word": "file",
@@ -1239,15 +1253,71 @@
         ]
       }
     },
-    "diff/<review>": {
+    "part/<review>/<part>/<path...>": {
       "scope": "system",
-      "description": "An update's full diff from its base, as git prints it with no filter or config.",
-      "serves": "file",
+      "description": "One part of one file of a review copy, its lines numbered and every control byte escaped, small enough for any runtime to show whole. Read by the review's reviewer, the part counts toward what it has read.",
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "part",
+          "parts"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The part: what it is, which part of how many, its numbered lines, and the command for the next."
+          },
+          "part": {
+            "type": "integer"
+          },
+          "parts": {
+            "type": "integer"
+          }
+        }
+      },
+      "cli": {
+        "word": "part",
+        "positional": [
+          "review",
+          "part",
+          "path"
+        ],
+        "print": "text"
+      }
+    },
+    "diff/<review>/<part>": {
+      "scope": "system",
+      "description": "One part of an update's full diff from its base, as git prints it with no filter or config and every file as text. Read by the review's reviewer, the part counts toward what it has read.",
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "part",
+          "parts"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The part: what it is, which part of how many, its numbered lines, and the command for the next."
+          },
+          "part": {
+            "type": "integer"
+          },
+          "parts": {
+            "type": "integer"
+          }
+        }
+      },
       "cli": {
         "word": "diff",
         "positional": [
-          "review"
-        ]
+          "review",
+          "part"
+        ],
+        "print": "text"
       }
     },
     "reports": {

@@ -17,12 +17,13 @@ import type { Board, Card, Job } from '/lib/board.js'
 import { apiError, isApiError, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start } from '/lib/extension.js'
 import { fileIn, readCopy } from './copy.ts'
 import { claudeArgs, claudeHandIn, notOffered, opencodeConfig, opencodeHandIn, RULE } from './profiles.ts'
-import { effectiveVerdict, liveReview, NO_REVIEWS, REVIEWS, stepReviews, verdictRefusal, workerOfSession, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
-import { summaryText } from './summary.ts'
+import { effectiveVerdict, isLifted, liveReview, NO_REVIEWS, REVIEWS, stepReviews, verdictRefusal, workerOfSession, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
+import { summaryText, type SummaryInput } from './summary.ts'
 import { healthChange, isDue, noticesOf, NO_SEEN, offeredOf, refChanges, SEEN, sourceViewOf, step, type Installed, type SeenState, type SourceView } from './seen.ts'
 import { branchRef, coreCodeOf, failCodeOf, followed, gitWords, keyOf, lsRemoteRefs, normalUrl, sourceAt, splitSources, urlProblem, versionTagOf, withoutUserinfo, type FailCode, type Follow, type Source } from './sources.ts'
 import { entriesAt, GIT_TREE, manifestAt, materialize, TreeRefused, type Entry, type Git } from './tree.ts'
-import { catalogEntryOf, listText, type CatalogEntry } from './views.ts'
+import { catalogEntryOf, listText, oneLine, type CatalogEntry } from './views.ts'
+import { pageText, partsOf, textOf } from './pages.ts'
 
 type Reviewer = { runtime?: LaunchRequest['runtime']; model?: string; effort?: string }
 type Settings = { sources?: Source[]; check?: string | null; credentialHelper?: string; reviewer?: Reviewer; reviewFloor?: string }
@@ -33,6 +34,10 @@ const REVIEW_SKILL = 'registries:review'
 /** The collection a verdict's report is kept in, tower-wide. */
 const REPORTS = 'registries.reports'
 const SYSTEM = '_tower'
+
+/** The flag in Claude's configured command that bypasses permissions, which Claude refuses beside `--restricted`. */
+const bypassOf = (argv: readonly string[]): string | undefined =>
+  argv.find((a, i) => a === '--dangerously-skip-permissions' || a === '--permission-mode=bypassPermissions' || (a === '--permission-mode' && argv[i + 1] === 'bypassPermissions'))
 
 /** A review's id: what its facts, reads and the reviewer's commands name it by. */
 const REVIEW_ID = /^[a-z0-9][a-z0-9-]{3,40}$/
@@ -363,6 +368,9 @@ const start: Start = (ctx) => {
 
   type ReviewInput = { project?: string; url: string; dir: string; commit: string; base?: string }
 
+  /** The reviews being started now, by content and base: the hire takes seconds, and a second one meanwhile waits. */
+  const starting = new Set<string>()
+
   const review = async ({ project: named, url, dir, commit, base }: ReviewInput, c: CallCtx): Promise<{ t: 'reviewing'; review: string; session: string; callsign?: string; content: string; base?: string } | ApiError> => {
     const reviewer = settings().reviewer ?? {}
     const runtime = reviewer.runtime ?? 'claude'
@@ -375,6 +383,25 @@ const start: Start = (ctx) => {
     if (base === entry.content) return apiError('invalid', `${base} is the content under review: an update from it changes nothing`)
     const live = liveReview(reviewsNow(), c.cards(), entry.content, base)
     if (live) return apiError('refused', `busy: ${live.worker.callsign} is reviewing ${entry.content}${base ? ` as an update from ${base}` : ''} (review ${live.hired.review}): wait for its verdict`)
+    const scope = `${entry.content}\n${base ?? ''}`
+    if (starting.has(scope)) return apiError('refused', `busy: a review of ${entry.content}${base ? ` as an update from ${base}` : ''} is starting: wait for it`)
+    if (runtime === 'claude') {
+      const config = (await c.read('tower/config')) as Config | ApiError
+      if (isApiError(config)) return config
+      const argv = config.runtimes?.claude?.argv ?? []
+      const bypass = bypassOf(Array.isArray(argv) ? argv : Object.values(argv).flat())
+      if (bypass) return apiError('refused', `blocked: the config's runtimes.claude.argv passes ${bypass}, and Claude refuses it beside a reviewer's --restricted, so the reviewer would exit at start: remove it, or set the settings' \`reviewer.runtime\` to opencode`)
+    }
+    starting.add(scope)
+    try {
+      return await hireReviewer({ project, url, dir, commit, base, entry }, reviewer, runtime, c)
+    } finally {
+      starting.delete(scope)
+    }
+  }
+
+  /** Writes the review copies and hires the reviewer, then records the hire. */
+  const hireReviewer = async ({ project, url, dir, commit, base, entry }: ReviewInput & { project: string; entry: Entry }, reviewer: Reviewer, runtime: LaunchRequest['runtime'], c: CallCtx): Promise<{ t: 'reviewing'; review: string; session: string; callsign?: string; content: string; base?: string } | ApiError> => {
     const baseCommit = base === undefined ? undefined : commitHolding(url, dir, base)
     if (base !== undefined && baseCommit === undefined) return apiError('not_found', `${withoutUserinfo(url)} was never seen holding ${base} at ${JSON.stringify(dir)}: review the whole folder, with no base`)
     const copy = await materializeCopy({ url, dir, commit })
@@ -407,9 +434,17 @@ const start: Start = (ctx) => {
     if (input.review !== undefined) {
       if (input.url !== undefined || input.dir !== undefined || input.commit !== undefined || input.base !== undefined) return apiError('invalid', 'Name a review, or a source entry (`url`, `dir`, `commit`, `base`) you reviewed yourself: not both')
       const hired = reviewsNow().hired[input.review]
-      const refused = verdictRefusal(caller, hired, c.cards())
+      const refused = verdictRefusal(caller, hired)
       if (refused) return apiError('refused', `blocked: ${refused}`)
       if (!hired) return apiError('not_found', `No review ${input.review}: \`tower x registries reports\` lists the verdicts given`)
+      if (caller.t === 'worker' && input.verdict !== 'block') {
+        const got = hiredCopy(hired.review)
+        if (isApiError(got)) return got
+        const unread = await unreadOf(hired, got.folder)
+        if (isApiError(unread)) return unread
+        if (unread.length)
+          return apiError('refused', `blocked: ${input.verdict} needs every part read, and ${unread.length} ${unread.length === 1 ? 'is' : 'are'} not: ${unread.slice(0, 8).join('; ')}${unread.length > 8 ? '; …' : ''}. Read them, or give block`)
+      }
       scope = { review: hired.review, content: hired.content, ...(hired.base && { base: hired.base }), url: hired.url, commit: hired.commit, dir: hired.dir }
     } else {
       if (caller.t !== 'user') return apiError('refused', 'blocked: only the user gives a verdict on an entry no reviewer was hired for')
@@ -434,8 +469,9 @@ const start: Start = (ctx) => {
   const lift = async ({ review }: { review: string }, c: CallCtx): Promise<{ t: 'lifted'; review: string } | ApiError> => {
     if (c.caller.t !== 'user') return apiError('refused', 'blocked: only the user lifts a block')
     const state = reviewsNow()
-    if (!state.verdicts.some((v) => v.review === review && v.verdict === 'block')) return apiError('not_found', `Review ${review} gave no block: \`tower x registries reports\` lists the verdicts`)
-    if (state.lifted[review] !== undefined) return apiError('exists', `The block of review ${review} is lifted already`)
+    const blocks = state.verdicts.filter((v) => v.review === review && v.verdict === 'block')
+    if (!blocks.length) return apiError('not_found', `Review ${review} gave no block: \`tower x registries reports\` lists the verdicts`)
+    if (blocks.every((v) => isLifted(state, v))) return apiError('exists', `Every block of review ${review} is lifted already`)
     await appendReview('l', { review })
     return { t: 'lifted', review }
   }
@@ -448,40 +484,89 @@ const start: Start = (ctx) => {
     return existsSync(folder) ? { hired, folder } : apiError('not_found', `The copy of review ${review} is gone from the cache: start the review again`)
   }
 
-  const summary = ({ params }: { params: Record<string, string> }) => {
-    const got = hiredCopy(params.review!)
-    if (isApiError(got)) return got
-    const { hired, folder } = got
+  /** An update's full diff from its base as text, written once beside the copies, as git prints it with no filter, no config and every file as text. */
+  const diffText = async (hired: Hired): Promise<string | ApiError> => {
+    if (hired.baseCopy === undefined) return apiError('not_found', `Review ${hired.review} reviews the whole folder: it has no base to diff from`)
+    if (!existsSync(copyOf(hired.baseCopy))) return apiError('not_found', `The base copy of review ${hired.review} is gone from the cache: start the review again`)
+    const out = path.join(cache, 'diffs', `${hired.review}.diff`)
+    if (!existsSync(out)) {
+      mkdirSync(path.dirname(out), { recursive: true })
+      const r = await ctx.run(['sh', '-c', 'out=$1; shift; "$@" > "$out"; s=$?; [ "$s" -le 1 ]', 'sh', `${out}.part`, 'git', ...flags(), 'diff', '--no-index', '--no-color', '--no-ext-diff', '--no-textconv', '--text', '--', hired.baseCopy, hired.copy], { cwd: reviews, env: INERT_ENV, timeoutMs: LOCAL_MS })
+      if (r.exit !== 0) return apiError('unavailable', `git diff of review ${hired.review} failed: ${gitWords(r.stderr) || `exit ${r.exit}`}`)
+      writeFileSync(out, readFileSync(`${out}.part`))
+      rmSync(`${out}.part`, { force: true })
+    }
+    return textOf(readFileSync(out))
+  }
+
+  const summaryOf = async (hired: Hired, folder: string): Promise<string | ApiError> => {
     const seen = seenNow()[hired.url]
     const tags = Object.values(seen?.refs ?? {}).flatMap((r) => {
       const tag = versionTagOf(r.ref)
       return tag && r.commit === hired.commit ? [{ ref: r.ref, version: tag.version, moved: r.moved !== undefined }] : []
     })
-    const baseFolder = hired.baseCopy === undefined ? undefined : copyOf(hired.baseCopy)
-    if (baseFolder !== undefined && !existsSync(baseFolder)) return apiError('not_found', `The base copy of review ${hired.review} is gone from the cache: start the review again`)
-    const baseVerdict = hired.base === undefined ? undefined : effectiveVerdict(reviewsNow(), hired.base)
-    return {
-      text: summaryText({
-        review: hired.review,
-        url: hired.url,
-        dir: hired.dir,
-        commit: hired.commit,
-        content: hired.content,
-        tags,
-        copy: readCopy(folder),
-        ...(hired.base !== undefined && baseFolder !== undefined && { base: { content: hired.base, copy: readCopy(baseFolder), ...(baseVerdict && { verdict: baseVerdict }) } }),
-        api: ctx.tower.version,
-      }),
+    let base: SummaryInput['base']
+    if (hired.base !== undefined && hired.baseCopy !== undefined) {
+      const text = await diffText(hired)
+      if (isApiError(text)) return text
+      const verdict = effectiveVerdict(reviewsNow(), hired.base)
+      base = { content: hired.base, copy: readCopy(copyOf(hired.baseCopy)), diffParts: partsOf(text).length, ...(verdict && { verdict }) }
     }
+    return summaryText({ review: hired.review, url: hired.url, dir: hired.dir, commit: hired.commit, content: hired.content, tags, copy: readCopy(folder), ...(base && { base }), api: ctx.tower.version })
+  }
+
+  /**
+   * The parts each reviewer has read, by review, as its own session read them: kept in memory, so after a restart of
+   * the extension a reviewer reads them again before it may pass.
+   */
+  const partsRead = new Map<string, Set<string>>()
+  const noteRead = (hired: Hired, c: CallCtx, key: string) => {
+    if (c.caller.t !== 'worker' || c.caller.id !== hired.session) return
+    const read = partsRead.get(hired.review) ?? new Set<string>()
+    partsRead.set(hired.review, read.add(key))
+  }
+
+  /** A part of a text as a read answers it, noted as read by the review's reviewer. */
+  const pageOf = (hired: Hired, c: CallCtx, key: string, what: string, text: string, part: string, next: (n: number) => string) => {
+    const parts = partsOf(text)
+    const n = Number(part)
+    if (!Number.isInteger(n) || n < 1 || n > parts.length) return apiError('not_found', `${what} has parts 1 to ${parts.length}`)
+    noteRead(hired, c, `${key}:${n}`)
+    return { text: pageText(what, parts, n, next), part: n, parts: parts.length }
+  }
+
+  /** Every part a reviewer reads before it may pass or raise concerns: the summary's, and every file's or the diff's. */
+  const unreadOf = async (hired: Hired, folder: string): Promise<string[] | ApiError> => {
+    const summary = await summaryOf(hired, folder)
+    if (isApiError(summary)) return summary
+    const read = partsRead.get(hired.review) ?? new Set<string>()
+    const want: [string, string][] = partsOf(summary).map((_, i) => [`summary:${i + 1}`, `tower x registries summary ${hired.review} ${i + 1}`])
+    if (hired.baseCopy !== undefined) {
+      const diff = await diffText(hired)
+      if (isApiError(diff)) return diff
+      want.push(...partsOf(diff).map((_, i): [string, string] => [`diff:${i + 1}`, `tower x registries diff ${hired.review} ${i + 1}`]))
+    } else {
+      for (const f of readCopy(folder).files) for (let i = 1; i <= f.parts; i++) want.push([`part:${f.path}:${i}`, `tower x registries part ${hired.review} ${i} ${JSON.stringify(f.path)}`])
+    }
+    return want.filter(([key]) => !read.has(key)).map(([, command]) => command)
+  }
+
+  const summary = async ({ params }: { params: Record<string, string> }, c: CallCtx) => {
+    const got = hiredCopy(params.review!)
+    if (isApiError(got)) return got
+    const text = await summaryOf(got.hired, got.folder)
+    if (isApiError(text)) return text
+    return pageOf(got.hired, c, 'summary', `The summary of review ${got.hired.review}`, text, params.part!, (n) => `tower x registries summary ${got.hired.review} ${n}`)
   }
 
   const files = ({ params }: { params: Record<string, string> }) => {
     const got = hiredCopy(params.review!)
     if (isApiError(got)) return got
-    const list = readCopy(got.folder).files.map((f) => ({ path: f.path, size: f.size }))
-    return { files: list, text: list.map((f) => `${JSON.stringify(f.path)}  ${f.size}`).join('\n') }
+    const list = readCopy(got.folder).files.map((f) => ({ path: f.path, size: f.size, parts: f.parts }))
+    return { files: list, text: list.map((f) => `${JSON.stringify(f.path)}  ${f.size} B  ${f.parts} part${f.parts === 1 ? '' : 's'}`).join('\n') }
   }
 
+  /** One file whole, served as a shown file is, for a page to show: a reviewer reads it in parts. */
   const file = ({ params }: { params: Record<string, string> }) => {
     const got = hiredCopy(params.review!)
     if (isApiError(got)) return got
@@ -489,26 +574,26 @@ const start: Start = (ctx) => {
     return at ? { file: at } : apiError('not_found', `Review ${params.review} has no file ${JSON.stringify(params.path)}: \`tower x registries files ${params.review}\` lists them`)
   }
 
-  /** An update's full diff from its base, written once beside the copies, as git prints it with no filter and no config. */
-  const diff = async ({ params }: { params: Record<string, string> }) => {
+  const part = ({ params }: { params: Record<string, string> }, c: CallCtx) => {
     const got = hiredCopy(params.review!)
     if (isApiError(got)) return got
-    const { hired } = got
-    if (hired.baseCopy === undefined) return apiError('not_found', `Review ${hired.review} reviews the whole folder: it has no base to diff from`)
-    const out = path.join(cache, 'diffs', `${hired.review}.diff`)
-    if (!existsSync(out)) {
-      mkdirSync(path.dirname(out), { recursive: true })
-      const r = await ctx.run(['sh', '-c', 'out=$1; shift; "$@" > "$out"; s=$?; [ "$s" -le 1 ]', 'sh', `${out}.part`, 'git', ...flags(), 'diff', '--no-index', '--no-color', '--no-ext-diff', '--no-textconv', '--', hired.baseCopy, hired.copy], { cwd: reviews, env: INERT_ENV, timeoutMs: LOCAL_MS })
-      if (r.exit !== 0) return apiError('unavailable', `git diff of review ${hired.review} failed: ${gitWords(r.stderr) || `exit ${r.exit}`}`)
-      writeFileSync(out, readFileSync(`${out}.part`))
-      rmSync(`${out}.part`, { force: true })
-    }
-    return { file: out }
+    const rel = params.path!
+    const at = fileIn(got.folder, rel)
+    if (!at) return apiError('not_found', `Review ${params.review} has no file ${JSON.stringify(rel)}: \`tower x registries files ${params.review}\` lists them`)
+    return pageOf(got.hired, c, `part:${rel}`, JSON.stringify(rel), textOf(readFileSync(at)), params.part!, (n) => `tower x registries part ${got.hired.review} ${n} ${JSON.stringify(rel)}`)
+  }
+
+  const diff = async ({ params }: { params: Record<string, string> }, c: CallCtx) => {
+    const got = hiredCopy(params.review!)
+    if (isApiError(got)) return got
+    const text = await diffText(got.hired)
+    if (isApiError(text)) return text
+    return pageOf(got.hired, c, 'diff', `The diff of review ${got.hired.review}`, text, params.part!, (n) => `tower x registries diff ${got.hired.review} ${n}`)
   }
 
   const reportsText = () => {
     const state = reviewsNow()
-    const lines = state.verdicts.map((v) => `${v.review}  ${v.verdict}${v.verdict === 'block' && state.lifted[v.review] !== undefined ? ' (lifted)' : ''}  ${v.content}${v.base ? ` from ${v.base}` : ''}  ${v.dir || '(root)'} of ${v.url}  by ${v.by}  report ${v.report}`)
+    const lines = state.verdicts.map((v) => `${v.review}  ${v.verdict}${isLifted(state, v) ? ' (lifted)' : ''}  ${v.content}${v.base ? ` from ${v.base}` : ''}  ${v.dir ? JSON.stringify(v.dir) : '(root)'} of ${JSON.stringify(v.url)}  by ${v.by}  report ${v.report}`)
     return { text: lines.length ? lines.join('\n') : 'No verdict given yet.' }
   }
 
@@ -555,7 +640,7 @@ const start: Start = (ctx) => {
         const state = own.streams[REVIEWS] as ReviewsState
         const hired = Object.values(state.hired).findLast((h) => card.lineage.some((s) => s.id === h.session))
         if (!hired) return {}
-        const of = `${hired.dir || hired.url.split('/').at(-1)}${hired.base ? ' (update)' : ''}`
+        const of = `${oneLine(hired.dir || hired.url.split('/').at(-1), 40)}${hired.base ? ' (update)' : ''}`
         const given = state.verdicts.findLast((v) => v.review === hired.review)
         return {
           badges: [
@@ -602,10 +687,11 @@ const start: Start = (ctx) => {
     },
     reads: {
       'catalog/<key>': catalog,
-      'summary/<review>': summary,
+      'summary/<review>/<part>': summary,
       'files/<review>': files,
       'file/<review>/<path...>': file,
-      'diff/<review>': diff,
+      'part/<review>/<part>/<path...>': part,
+      'diff/<review>/<part>': diff,
       reports: reportsText,
       list: () => ({ text: listText(sources().map((s) => sourceViewOf(seenNow(), s)), invalidSources(), noticesOf(seenNow(), sources(), installedOf()), Date.now()) }),
     },

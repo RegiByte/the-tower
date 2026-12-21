@@ -22,7 +22,7 @@ export type ReviewsState = {
   hired: Record<string, Hired>
   /** Every verdict, oldest first. */
   verdicts: Given[]
-  /** The reviews whose block the user lifted. */
+  /** When the user last lifted each review's block: it lifts the blocks that review gave before then. */
   lifted: Record<string, number>
 }
 
@@ -47,12 +47,15 @@ export const stepReviews = (state: ReviewsState, [at, code, fact]: StreamFact): 
 
 const inScope = (v: Given, content: string, base: string | undefined) => v.content === content && v.base === base
 
+/** Whether the user lifted this block: a lift covers the blocks its review gave before it, never one given after. */
+export const isLifted = (state: ReviewsState, v: Given): boolean => v.verdict === 'block' && state.lifted[v.review] !== undefined && v.at <= state.lifted[v.review]!
+
 /**
  * The verdict that stands for one scope: a block the user hasn't lifted, else the newest verdict, else none. A lifted
  * block stands for nothing: the newest verdict given after it, or none, decides.
  */
 export const effectiveVerdict = (state: ReviewsState, content: string, base?: string): Given | undefined => {
-  const scoped = state.verdicts.filter((v) => inScope(v, content, base) && !(v.verdict === 'block' && state.lifted[v.review] !== undefined))
+  const scoped = state.verdicts.filter((v) => inScope(v, content, base) && !isLifted(state, v))
   return scoped.findLast((v) => v.verdict === 'block') ?? scoped.at(-1)
 }
 
@@ -92,14 +95,14 @@ export const liveReview = (state: ReviewsState, cards: readonly Worker[], conten
 export type Who = { t: 'user' } | { t: 'worker'; session: string } | { t: 'other'; what: string }
 
 /**
- * Why `who` may not give a verdict on `review`, or `undefined` when it may: the user may on any review; a worker only on
- * one whose reviewer it is, its recorded session or a session that carried it on. Never an extension or the tower.
+ * Why `who` may not give a verdict on `review`, or `undefined` when it may: the user may on any review; a worker only
+ * when its session is the one the review hired. A resume or a fork is a session of its own, which may have started
+ * without the reviewer's profile: it gives none. Never an extension or the tower.
  */
-export const verdictRefusal = (who: Who, hired: Hired | undefined, cards: readonly Worker[]): string | undefined => {
+export const verdictRefusal = (who: Who, hired: Hired | undefined): string | undefined => {
   if (who.t === 'user') return undefined
   if (who.t === 'other') return `a verdict is the user's or its reviewer's, never ${who.what}'s`
   if (!hired) return 'a worker gives a verdict only on the review it was hired for: this review has no reviewer'
-  const worker = cards.find((c) => c.id === who.session)
-  if (!worker?.lineage.some((s) => s.id === hired.session)) return `only the reviewer hired for ${hired.review} (session ${hired.session}) gives its verdict: a worker is never handed another's`
+  if (who.session !== hired.session) return `only the session hired for ${hired.review} (${hired.session}) gives its verdict: never another worker, nor a resume or fork of the reviewer, which may run without its profile`
   return undefined
 }
