@@ -20,7 +20,7 @@ import { gistLineHtml, gistOf, lampOf, pairLineOf, placeParts, statusName } from
 import { badgeHtml, rankedBadges } from '/lib/layout.js'
 import type { Tower } from '/lib/client.js'
 import { morph } from '/lib/morph.js'
-import { badgeCss, componentsLayer, copyText, GIST_ICON, withIcons } from '/lib/view.js'
+import { badgeCss, clearCopyStatus, componentsLayer, copyWithStatus, GIST_ICON, withIcons } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { createParts, hoverCard, wrappedButton } from './sdk.ts'
 import type { ElementContract } from './contract.d.ts'
@@ -125,7 +125,6 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
   #inner?: Inner
   #about?: HTMLElement
   #acts?: HTMLElement
-  #copyTimer?: ReturnType<typeof setTimeout>
   #form?: AnswerForm
   /** Whether it is open, as its last `openchange` that went through said. */
   #open = false
@@ -174,15 +173,8 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
       const button = (e.target as Element).closest<HTMLButtonElement>('.wc-call')
       if (!button) return
       const callsign = button.textContent!
-      const worker = this.#worker
       const tip = button.parentElement!.querySelector<HTMLElement>('.wc-copy-tip')!
-      const tell = (text: string) => {
-        if (!this.#open || worker !== this.#worker || !tip.isConnected) return
-        this.#clearCopyTip()
-        tip.textContent = text
-        this.#copyTimer = setTimeout(() => { tip.textContent = '' }, 1400)
-      }
-      void copyText(callsign).then(() => tell('Copied'), () => tell('Could not copy'))
+      void copyWithStatus(callsign, tip)
     })
     this.#acts.addEventListener('click', (e) => {
       const act = (e.target as Element).closest<HTMLElement>('[data-wc-act]')?.dataset.wcAct
@@ -264,9 +256,8 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
   }
 
   #clearCopyTip() {
-    clearTimeout(this.#copyTimer)
-    const tip = this.#about?.querySelector('.wc-copy-tip')
-    if (tip) tip.textContent = ''
+    const tip = this.#about?.querySelector<HTMLElement>('.wc-copy-tip')
+    if (tip) clearCopyStatus(tip)
   }
 
   #show(worker: string | undefined) {

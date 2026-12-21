@@ -3218,6 +3218,9 @@
         "byMonth": {
           "since": "2.71"
         },
+        "clearCopyStatus": {
+          "since": "2.126"
+        },
         "closeHtml": {
           "since": "2.0"
         },
@@ -3232,6 +3235,9 @@
         },
         "copyText": {
           "since": "2.5"
+        },
+        "copyWithStatus": {
+          "since": "2.126"
         },
         "dateInName": {
           "since": "2.71"
