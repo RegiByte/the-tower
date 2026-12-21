@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "A prompt from outside the terminal is checked against the composer",
-  "summary": "submit/at-prompt types a prompt only while the worker sits at its prompt with nothing in its composer, checked as the call arrives and again before Enter; submit, which queues while Claude works, refuses a worker asking something or held by a screen. What the composer may hold is folded from the log.",
+  "summary": "submit/at-prompt types a prompt only while the worker sits at its prompt with nothing in its composer, checked as the call arrives and again before Enter; submit, which queues while Claude works, refuses a worker asking something or held by a screen. What the composer may hold is folded from the log. Both answer only once the runtime logs the prompt taken, else not_taken.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-01",
@@ -20,6 +20,9 @@
     "hub/src/tower/dispatch.ts#submit",
     "hub/src/tower/dispatch.ts#movedWhileTyped",
     "hub/src/tower/dispatch.ts#typePrompt",
+    "hub/src/tower/dispatch.ts#submitTaken",
+    "hub/src/bridge/composer.ts#TYPED_ORIGINS",
+    "hub/scripts/sandbox.ts#SESSION",
     "hub/src/machine.ts#pressSubmit",
     "hub/src/bridge/verbs.ts#cardVerbs",
     "hub/src/shared/api.ts#VERBS",
@@ -33,7 +36,7 @@
     { "to": "board-verbs", "verb": "refines", "carries": "the card verb prompt, offered while the worker takes one" },
     { "to": "log-reductions", "verb": "uses", "carries": "typed input, prompt.submit and command.run of the composer, an aborted turn.complete" },
     { "to": "worker-prompts", "verb": "uses", "carries": "a worker's prompt named in the target's log before it is typed" },
-    { "to": "renderer-api-contract", "verb": "refines", "carries": "submit/at-prompt and the codes not_plain, not_at_prompt, composer_holds, moved" }
+    { "to": "renderer-api-contract", "verb": "refines", "carries": "submit/at-prompt and the codes not_plain, not_at_prompt, composer_holds, moved, not_taken" }
   ]
 }
 ---
@@ -74,6 +77,17 @@ always submitting.
   Claude 2.1.316).
 - [`submit`](ref:hub/src/tower/dispatch.ts#submit) keeps queueing while Claude works, and refuses `not_at_prompt`
   outside `AT_COMPOSER`. `tower submit` goes through the tower, so the CLI gets the same refusal.
+- Both press Enter through [`submitTaken`](ref:hub/src/tower/dispatch.ts#submitTaken), which answers only once the
+  fold records a new prompt from the composer ([`TYPED_ORIGINS`](ref:hub/src/bridge/composer.ts#TYPED_ORIGINS):
+  `composer`, or `peer` for a worker's), and `not_taken` when none comes within 10 s. Writing the keys proves nothing:
+  Codex 0.179's file viewer, opened by a click on a file link in its transcript, takes the keyboard while the composer
+  stays drawn and empty, and drops every paste and Enter. Each runtime logs a taken prompt at once, mid-turn too
+  (measured on real logs: Claude's `prompt.submit` within 0.15 s, Codex's `UserPromptSubmit` within 1.5 s, steered
+  into a running turn; opencode's `session.inbox.enqueued` within 0.05 s, its delivery waiting for the turn, so
+  enqueued is what counts). A notice an app-server or plugin starts a turn with has another origin, so it never passes
+  for the prompt. The wait runs inside the session's prompt queue, so each prompt is confirmed on its own. The
+  sandbox's fake Claude ([`SESSION`](ref:hub/scripts/sandbox.ts#SESSION)) logs each line typed into it up to Enter as
+  a prompt, so a submit there is confirmed as on a real worker.
 - [Tests](ref:hub/test/composer.test.ts) replay the fixtures, and the claude-check scenarios `composer-typed` and
   `escaped-prompt` call the verb on each Claude release, once to submit and once to be refused (`not_plain` reads the text
   alone, so no scenario watches it; the leading characters were checked by hand on Claude 2.1.316, and a release that
@@ -95,10 +109,16 @@ screen fold (`screen.ts`, as `blocked.ts` matches startup screens) is where a `d
 - *Append, as `submit` does*: it merges two people's words into one prompt.
 - *`typedAt < since`, the waits' rule*: a turn a background task starts moves `since` past text still in the
   composer, and keys answering a dialog would read as text.
+- *Read Codex's file viewer off the screen and refuse before typing*: it covers the one overlay seen, and the next
+  one that holds the keyboard (on any runtime) would lie again. Confirming the prompt in the log covers them all, at
+  the cost of a reply that waits for the runtime (0.05 to 1.5 s).
+- *A new verb that confirms*: the old one would keep answering ok for keys nobody took; `ok` getting stricter leaves
+  every caller reading it right.
 - *Leave `watching` out of at its prompt*: it would block a composer for any worker running a monitor; the check
   before Enter covers a task waking it.
 
 **Impact.** A composer outside the terminal calls `submit/at-prompt` and draws the card's `prompt` verb. Any key that
 can put text in a worker's composer after its answer, an arrow key or a Backspace included, keeps the verb off until a
 prompt is submitted there or Ctrl+C clears it: the cost of not reading the screen. `submit` and `tower submit` refuse a
-worker that asks something or waits on a screen (API 1.134).
+worker that asks something or waits on a screen (API 1.134). Their `ok` means the runtime took the prompt, and a
+prompt nothing took answers `not_taken` (API 2.130).
