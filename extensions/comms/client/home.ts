@@ -1,3 +1,4 @@
+import '/lib-ui/dialog.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
 import { type Board, cardSubject, workerKeyOf } from '/lib/board.js'
@@ -80,6 +81,16 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .head:empty { display: none; }
   & .head h2 { margin: 0; font: var(--display-weight) var(--fs-xl)/1.2 var(--display); white-space: nowrap; display: flex; align-items: center; gap: var(--sp-s); }
   & .head .about { flex: 1; min-width: 0; color: var(--faint); font-size: var(--fs-m); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .channel-editor [data-slot="dialog-content"] { width: min(26rem, calc(100vw - 2 * var(--gutter))); height: fit-content; max-height: calc(100dvh - 2 * var(--gutter)); }
+  & .channel-editor :is(form, label) { display: grid; gap: var(--sp-xs); }
+  & .channel-editor form { gap: var(--sp-m); }
+  & .channel-editor :is(input, textarea) { min-width: 0; padding: var(--sp-s) var(--sp-m); font: inherit; color: var(--ink);
+    background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--radius-control); }
+  & .channel-editor textarea { resize: vertical; }
+  & .channel-editor :is(input, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+  & .channel-editor footer { display: flex; justify-content: flex-end; gap: var(--sp-s); }
+  & .channel-editor footer button { min-height: var(--control); padding-inline: var(--sp-l); }
+  & .channel-editor [role="alert"]:empty { display: none; }
   & .head .about button { color: inherit; }
   & .act { display: inline-flex; align-items: center; gap: var(--sp-xs); min-height: 28px; padding: 0 var(--sp-m); border: 0; border-radius: var(--radius-control);
     background: none; color: var(--muted); font: var(--fs-m)/1 var(--ui); white-space: nowrap; cursor: pointer; }
@@ -184,6 +195,7 @@ const STYLE = `:where([data-view="${ID}"]) {
 type Read = {
   title: string
   about?: string
+  channel?: number
   /** The worker the direct messages are with, for its lamp and its status. */
   with?: Party
   follows: ReadonlySet<string>
@@ -356,7 +368,8 @@ const homeHeadHtml = (board: Board, place: Place, read: Read) => {
   const card = read.with && cardOf(board, read.with.w)
   const lamp = card ? `<span class="lamp ${lampOf(card)}"></span>` : ''
   const about = card ? `${esc(statusWord(card))} · <button class="act" data-worker="${esc(card ? workerKeyOf(card) : '')}">Open worker</button>` : esc(read.about ?? '')
-  return `<h2>${lamp}${esc(read.title)}</h2><span class="about">${about}</span>${muteHtml(board, place.home)}${followable(place.home) ? followHtml(place.home, read.follows.has(place.home)) : ''}`
+  const edit = read.channel === undefined ? '' : `<button type="button" class="icon-btn" data-edit-channel aria-label="Edit channel" data-tip="Edit channel" aria-haspopup="dialog">${ICON.draft}</button>`
+  return `<h2>${lamp}${esc(read.title)}</h2><span class="about">${about}</span>${edit}${muteHtml(board, place.home)}${followable(place.home) ? followHtml(place.home, read.follows.has(place.home)) : ''}`
 }
 
 const listHtml = (board: Board, picker: string, read: Read, now: number, link: Link) =>
@@ -472,7 +485,7 @@ const readPlace = async (tower: Tower, place: Place): Promise<Shown> => {
     const latest = latestOf(history.messages)
     if (isDirect(place.home)) return { t: 'read', read: { ...base, mentions, title: history.with?.name ?? place.home.slice(1), with: history.with, rows, latest, waiting: [] } }
     const channel = place.home.startsWith('channel:') ? (await tower.get('messaging/channels')).channels.find((c) => c.home === place.home) : undefined
-    return { t: 'read', read: { ...base, mentions, title: channel ? `#${channel.name}` : named(history.names, place.home), about: channel?.about ?? '', rows, latest, waiting: [] } }
+    return { t: 'read', read: { ...base, mentions, title: channel ? `#${channel.name}` : named(history.names, place.home), channel: channel && Number(channel.home.slice('channel:'.length)), about: channel?.about ?? '', rows, latest, waiting: [] } }
   } catch (err) {
     return { t: 'failed', message: `Messages couldn't be read: ${(err as Error).message}` }
   }
@@ -493,6 +506,42 @@ export const mount: Mount = async (host, ctx) => {
     <section class="pane"><header class="head" data-head></header><div class="msgs" data-list></div>${feed ? '' : composerHtml('home', 'Message')}</section>
     ${place.open !== undefined ? `<section class="pane"><header class="head" data-thead></header><div class="msgs" data-tlist></div>${composerHtml('thread', 'Reply in the thread')}</section>` : ''}
   </div>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}`
+  if (place.home.startsWith('channel:')) {
+    host.insertAdjacentHTML('beforeend', '<tower-dialog class="channel-editor" label="Edit channel" data-owned="children"></tower-dialog>')
+    const editor = host.querySelector('tower-dialog')!
+    editor.body.innerHTML = `<form>
+      <label>Name <input name="name" type="text" autocomplete="off" spellcheck="false"></label>
+      <label>About <textarea name="about" rows="3"></textarea></label>
+      <div role="alert"></div>
+      <footer><button class="secondary" type="button">Cancel</button><button class="primary" type="submit">Save</button></footer>
+    </form>`
+    const form = editor.body.querySelector('form')!
+    const name = form.querySelector('input')!
+    const about = form.querySelector('textarea')!
+    const error = form.querySelector('[role="alert"]')!
+    const save = form.querySelector<HTMLButtonElement>('[type="submit"]')!
+    form.querySelector('button[type="button"]')!.addEventListener('click', () => { editor.open = false })
+    host.querySelector('[data-head]')!.addEventListener('click', (event) => {
+      const trigger = (event.target as Element).closest<HTMLButtonElement>('[data-edit-channel]')
+      if (!trigger || save.disabled || shown.t !== 'read') return
+      name.value = shown.read.title.slice(1)
+      about.value = shown.read.about ?? ''
+      error.textContent = ''
+      trigger.focus()
+      editor.open = true
+    })
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault()
+      if (save.disabled || shown.t !== 'read' || shown.read.channel === undefined) return
+      save.disabled = true
+      error.textContent = ''
+      await tower.call('messaging/describe', { channel: shown.read.channel, name: name.value, about: about.value }).then(
+        () => { editor.open = false },
+        (err: Error) => { error.textContent = err.message },
+      )
+      save.disabled = false
+    })
+  }
   const pop = host.querySelector<TowerPopover>(`#${picker}`)!
   pop.body.innerHTML = toolbarHtml('React with')
   const picks = pop.body.querySelector('tower-toolbar')!
