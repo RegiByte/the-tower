@@ -239,8 +239,9 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   Under the frame, a bar shows the zoom and offers each gesture as a control: zoom out and in as plain buttons around
   the SDK's slider of the zoom, on a power-of-two scale with its level in percent beside it (its arrows step as the
   buttons do, so its value is never snapped off the real zoom), then a `<tower-toolbar>` of fit, 100%, turn left, turn
-  right and reset. The bar calls the frame's primitive through the methods `createParts` exposes on
-  `<tower-zoom-frame>` and redraws on each change of its store. `tower/image` draws its image in one, and so does
+  right and reset. The frame's `bind` wires the bar to its own instance of the primitive and unwires it in
+  its cleanup, so a viewer taken out of the page and put back drives its new instance; the bar redraws on each change
+  of the view and as the frame resizes, which moves the zoom's bounds. `tower/image` draws its image in one, and so does
   Messages' attachment dialog.
 - **Suggestions at the caret.** `<tower-trigger-menu>` goes around a page's own `<textarea>` or `<input>` and moves it
   into the SDK's trigger menu as it is put in the page. Its `char` typed where a word starts opens a list at the caret,

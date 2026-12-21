@@ -222,13 +222,17 @@ const zoom = definePrimitive({
           if (wasFitted) api.fitAll()
         }
         const offFitted = part.store.subscribe(() => void (wasFitted = api.fitted()))
-        const sized = new ResizeObserver(() => (place(), refit()))
+        const bar = el.parentElement?.querySelector<HTMLElement>(':scope > [data-zoom-bar]')
+        if (!bar) throw new Error('<tower-zoom-frame> is drawn by <tower-zoom>, beside its bar: write <tower-zoom>, not the frame')
+        const controls = wireBar(bar, api)
+        const sized = new ResizeObserver(() => (place(), refit(), controls.show()))
         sized.observe(el)
         sized.observe(world)
         const taps = tapsOn(el, (at) => api.toggle(at))
         return () => {
           offStore()
           offFitted()
+          controls.stop()
           sized.disconnect()
           taps()
           el.append(...world.childNodes)
@@ -305,10 +309,10 @@ type FrameApi = {
 const tipOf = (label: string, key: string) => (key ? `${label} (${key})` : label)
 
 const barHtml = () =>
-  `<button type="button" class="icon-btn" data-zoom-act="out" aria-label="Zoom out" data-tip="${tipOf('Zoom out', '−')}">${ZOOM_OUT}</button>` +
+  `<button type="button" class="icon-btn" data-zoom-act="out" aria-label="Zoom out" aria-keyshortcuts="-" data-tip="${tipOf('Zoom out', '-')}">${ZOOM_OUT}</button>` +
   `<ui-slider data-zoom-level step="0.001" large-step="1"><ui-slider-control><ui-slider-track><ui-slider-indicator></ui-slider-indicator>` +
   `<ui-slider-thumb aria-label="Zoom"></ui-slider-thumb></ui-slider-track></ui-slider-control><ui-slider-value></ui-slider-value></ui-slider>` +
-  `<button type="button" class="icon-btn" data-zoom-act="in" aria-label="Zoom in" data-tip="${tipOf('Zoom in', '+')}">${ZOOM_IN}</button>` +
+  `<button type="button" class="icon-btn" data-zoom-act="in" aria-label="Zoom in" aria-keyshortcuts="+" data-tip="${tipOf('Zoom in', '+')}">${ZOOM_IN}</button>` +
   `<tower-toolbar label="View"></tower-toolbar>`
 
 const buttonsHtml = () =>
@@ -325,23 +329,29 @@ const levelOf = (zoom: number) => Math.log2(zoom)
 const percent = (level: number) => `${Math.round(2 ** level * 100)}%`
 
 /**
- * Wires `bar` to the primitive of `frame`: its buttons and slider act on the view, and they show the view on each
- * change of it. Returns what stops it.
+ * Wires `bar` to one instance of the frame's primitive: its buttons and slider act on the view, and `show` draws the view
+ * and its bounds, on each change of the view and whenever the frame calls it (as it resizes, which moves the bounds).
+ * `stop` unwires it, as that instance goes.
  */
-function wireBar(bar: HTMLElement, frame: HTMLElement & { api: FrameApi }) {
-  const api = frame.api
+function wireBar(bar: HTMLElement, api: FrameApi) {
+  const wired = new AbortController()
+  const { signal } = wired
   const slider = bar.querySelector('ui-slider')!
   const out = bar.querySelector<HTMLButtonElement>('[data-zoom-act="out"]')!
   const into = bar.querySelector<HTMLButtonElement>('[data-zoom-act="in"]')!
   slider.format = percent
-  bar.addEventListener('click', (event) => {
-    const button = (event.target as Element).closest<HTMLButtonElement>('button')
-    if (!button || button.getAttribute('aria-disabled') === 'true') return
-    const act = button.dataset.zoomAct
-    const view = button.dataset.zoomView
-    if (act) api.zoomBy(act === 'in' ? STEP : 1 / STEP)
-    else if (view !== undefined) VIEW_BUTTONS[Number(view)].act(api)
-  })
+  bar.addEventListener(
+    'click',
+    (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>('button')
+      if (!button || button.getAttribute('aria-disabled') === 'true') return
+      const act = button.dataset.zoomAct
+      const view = button.dataset.zoomView
+      if (act) api.zoomBy(act === 'in' ? STEP : 1 / STEP)
+      else if (view !== undefined) VIEW_BUTTONS[Number(view)].act(api)
+    },
+    { signal },
+  )
   slider.addEventListener(
     'keydown',
     (event) => {
@@ -351,12 +361,9 @@ function wireBar(bar: HTMLElement, frame: HTMLElement & { api: FrameApi }) {
       event.stopPropagation()
       api.zoomBy(by > 0 ? STEP : 1 / STEP)
     },
-    true,
+    { capture: true, signal },
   )
-  slider.addEventListener('valuechange', (event) => {
-    const level = (event as CustomEvent<{ value: number }>).detail.value
-    api.zoomTo(2 ** level)
-  })
+  slider.addEventListener('valuechange', (event) => api.zoomTo(2 ** (event as CustomEvent<{ value: number }>).detail.value), { signal })
   const show = () => {
     const { min, max } = api.bounds()
     const zoom = api.view().zoom
@@ -368,7 +375,13 @@ function wireBar(bar: HTMLElement, frame: HTMLElement & { api: FrameApi }) {
   }
   const off = api.subscribe(show)
   show()
-  return off
+  return {
+    show,
+    stop() {
+      off()
+      wired.abort()
+    },
+  }
 }
 
 declare global {
@@ -395,7 +408,6 @@ class TowerZoom extends HTMLElement {
     this.append(inner, bar)
     bar.querySelector('tower-toolbar')!.body.innerHTML = buttonsHtml()
     this.#inner = inner
-    void customElements.whenDefined('tower-zoom-frame').then(() => wireBar(bar, inner as HTMLElement & { api: FrameApi }))
   }
 
   attributeChangedCallback(name: string, _was: string | null, value: string | null) {
@@ -407,5 +419,5 @@ class TowerZoom extends HTMLElement {
 
 customElements.define('tower-zoom', TowerZoom)
 
-/** The SDK's root of the primitive: the frame inside `<tower-zoom>` that takes the gestures and the focus, and offers the bar what it calls. */
-createParts(zoom, { root: { tag: 'tower-zoom-frame', display: 'block', api: ['view', 'zoomBy', 'zoomTo', 'fitAll', 'turn', 'reset', 'bounds', 'subscribe'] } })
+/** The SDK's root of the primitive: the frame inside `<tower-zoom>` that takes the gestures and the focus. */
+createParts(zoom, { root: { tag: 'tower-zoom-frame', display: 'block' } })
