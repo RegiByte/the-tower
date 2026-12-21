@@ -199,6 +199,19 @@ export type ExtensionView = {
   guidance?: Guided
 }
 
+/**
+ * What resolving the config makes of one extension, started nothing: `accepted`, it would start; else the state it
+ * would be in, `refused`, `skipped` or `off`. `problems`: what loading it finds, those of an accepted one warnings and
+ * notes. @since 2.137
+ */
+export type PreviewOutcome = { id: string; state: 'accepted' | 'refused' | 'skipped' | 'off'; problems: Omit<ExtensionProblem, 'at' | 'count'>[] }
+
+/**
+ * `GET /extensions/preview`: a candidate extension resolved with the config as it is now, nothing started: its own
+ * outcome, and each other extension whose outcome it would change, with the state it is in without it (`was`). @since 2.137
+ */
+export type ExtensionPreview = PreviewOutcome & { affected: (PreviewOutcome & { was: PreviewOutcome['state'] })[] }
+
 /** The entry holding the settings of `cap`: a provider turned off and replaced by another holds none, whatever its place on the board. */
 const settingsHolder = (board: { extensions: readonly ExtensionView[] }, cap: string) => board.extensions.find((e) => e.provides === cap && e.settings !== undefined)
 

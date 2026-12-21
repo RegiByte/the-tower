@@ -14,7 +14,7 @@ import type { Brief, ToolCall } from '../bridge/turns.ts'
 import type { RepoChanges } from './repo-changes.ts'
 import type { API_VERSION, BoardSummary, Call, ErrorCode, Replies, Verb, Verbs } from './api.ts'
 import type { Scheme } from './design.ts'
-import type { ExtensionView } from './extensions.ts'
+import type { ExtensionPreview, ExtensionView } from './extensions.ts'
 import type { Word } from './cli-words.ts'
 import type { Headline } from './titles.ts'
 import type { Pattern } from './capabilities.ts'
@@ -55,6 +55,8 @@ export type Reads = MessagingReads & {
   stats: Stats
   /** What landing changed on a carried branch, `landing?project&branch` (`Queries['landing']`): each commit landed edited, its copy and `git range-diff`. */
   landing: LandingRead
+  /** A candidate extension resolved with the config as it is now, nothing started, `extensions/preview?id&path&entry` (`Queries['extensions/preview']`). @since 2.137 */
+  'extensions/preview': ExtensionPreview
   /** Every renderer the tower serves at `/r/<name>/`, built-ins first, and `default`, the name of the one `/` opens, which is none of them while nothing serves it. */
   renderers: { default: string; renderers: Renderer[] }
   /** The web page of each project directory's origin remote, by directory. */

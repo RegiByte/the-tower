@@ -5,12 +5,12 @@
 import { buildSync } from 'esbuild'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
-import { contributedRenderers, resolve, type ClientRead, type Found } from './bridge/extensions.ts'
+import { contributedRenderers, previewOf, resolve, type ClientRead, type Found } from './bridge/extensions.ts'
 import type { ContributedItems } from './bridge/stores.ts'
 import { fileBelow, type Contributed } from './renderers.ts'
 import { API_VERSION } from './shared/api.ts'
-import { BUNDLED, OFF_UNTIL_ON } from './shared/extensions.ts'
-import type { Config } from './shared/model.ts'
+import { BUNDLED, OFF_UNTIL_ON, type ExtensionPreview } from './shared/extensions.ts'
+import type { Config, ExtensionConfig } from './shared/model.ts'
 import { skillsIn } from './skills.ts'
 
 /** Where the bundled extensions live: one folder each, named by its id. */
@@ -163,11 +163,28 @@ export const discover = (config: Config, root = BUNDLED_DIR): Found[] => {
   const found = bundled(root)
   const added = Object.entries(config.extensions ?? {})
     .filter(([id]) => !found.some((f) => f.id === id))
-    .map(([id, entry]): Found => {
-      const dir = entry?.path
-      return typeof dir === 'string' && path.isAbsolute(dir) ? foundIn(id, false, dir) : { id, bundled: false }
-    })
+    .map(([id, entry]) => configuredIn(id, entry))
   return [...found, ...added]
+}
+
+/** The folder a config entry adds by `path`, as found; an entry without an absolute path finds none. */
+const configuredIn = (id: string, entry: ExtensionConfig | undefined): Found => {
+  const dir = entry?.path
+  return typeof dir === 'string' && path.isAbsolute(dir) ? foundIn(id, false, dir) : { id, bundled: false }
+}
+
+/** An extension the config doesn't hold yet, or a new folder for one it does: its id, its folder and the rest of its entry. */
+export type Candidate = { id: string; path: string; entry: Omit<ExtensionConfig, 'path'> }
+
+/**
+ * What the config would make of `candidate` added to it, read from disk and resolved with nothing started: what
+ * `GET /extensions/preview` answers. Its folder replaces any the id has now, a bundled one's too.
+ */
+export const previewIn = (config: Config, { id, path: dir, entry }: Candidate): ExtensionPreview => {
+  const found = discover(config)
+  const added = { ...entry, path: dir }
+  const withIt: Config = { ...config, extensions: { ...config.extensions, [id]: added } }
+  return previewOf(resolve(found, config, API_VERSION), resolve([...found.filter((f) => f.id !== id), configuredIn(id, added)], withIt, API_VERSION), id)
 }
 
 /** The renderers the extensions the config would accept contribute, as a process with no running tower reads them. */

@@ -9,7 +9,7 @@ import { zodOf } from '../shared/json-schema.ts'
 import path from 'node:path'
 import { z } from 'zod'
 import { SVG_PATH } from '../shared/icons.ts'
-import { BUNDLED, capabilityOf, GuidanceConfig, type Guided, matchRead, STARTED_KEYS, Manifest, MANIFEST_SCHEMA, meets, paramsOf, qualifiedOf, versionOf, type Add, type ExtensionProblem, type ExtensionView, type Fold } from '../shared/extensions.ts'
+import { BUNDLED, capabilityOf, type ExtensionPreview, type PreviewOutcome, GuidanceConfig, type Guided, matchRead, STARTED_KEYS, Manifest, MANIFEST_SCHEMA, meets, paramsOf, qualifiedOf, versionOf, type Add, type ExtensionProblem, type ExtensionView, type Fold } from '../shared/extensions.ts'
 import { stateName, PROBLEM_FIX, problemLine } from '../shared/extension-words.ts'
 import { HOOKS, VERBS, type Query } from '../shared/api.ts'
 import { wordsOf, type Word, type WordField } from '../shared/cli-words.ts'
@@ -317,6 +317,7 @@ const CORE_READS: string[] = Object.keys({
   'thumbnail/<id>/<path>': true,
   'titles/shown/<id>': true,
   extensions: true,
+  'extensions/preview': true,
   'messaging/pending': true,
   'messaging/sent': true,
   'messaging/thread/<m>': true,
@@ -1355,6 +1356,25 @@ const spawnOf = (manifest: Manifest | undefined): Pick<ExtensionView, 'spawn'> =
     .filter(([, f]) => f.form !== false)
     .map(([name, f]) => ({ name, words: f.words, ...(f.options && { options: f.options.from }) }))
   return fields.length ? { spawn: { fields } } : {}
+}
+
+/** What `resolved` makes of the extension `id`, when it found one. */
+const outcomeOf = (resolved: Resolved, id: string): PreviewOutcome | undefined => {
+  const accepted = resolved.accepted.get(id)
+  if (accepted) return { id, state: 'accepted', problems: accepted.problems }
+  const refused = resolved.refused.get(id)
+  return refused && { id, state: refused.state, problems: refused.problems }
+}
+
+/** The candidate `id`'s outcome in `after`, and each other extension's that differs from `before`, with its state there. */
+export const previewOf = (before: Resolved, after: Resolved, id: string): ExtensionPreview => {
+  const others = [...after.accepted.keys(), ...after.refused.keys()].filter((other) => other !== id).sort()
+  const affected = others.flatMap((other) => {
+    const was = outcomeOf(before, other)!
+    const now = outcomeOf(after, other)!
+    return JSON.stringify(was) === JSON.stringify(now) ? [] : [{ ...now, was: was.state }]
+  })
+  return { ...outcomeOf(after, id)!, affected }
 }
 
 /** Bundled first, then by id. */

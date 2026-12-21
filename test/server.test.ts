@@ -965,6 +965,28 @@ test('server: an extension the config adds is started as x:<cap>, after the core
   assert.match(read.topology.mermaid, /\["x:pulse"\]/)
 })
 
+test('server: GET /extensions/preview resolves a candidate with the config as it is, and starts or stops nothing', async () => {
+  const query = (q: Record<string, string>) => `/extensions/preview?${new URLSearchParams(q)}`
+  const preview = async (q: Record<string, string>): Promise<Reads['extensions/preview']> => JSON.parse((await get(query(q))).body)
+  const off = await preview({ id: 'chime', path: CHIME, entry: JSON.stringify({ off: true }) })
+  assert.deepEqual([off.id, off.state, off.problems], ['chime', 'off', []])
+  assert.deepEqual(
+    off.affected.map((a) => [a.id, a.was, a.state, a.problems.map((p) => p.message)]),
+    [
+      ['pulse', 'accepted', 'refused', ['requires chime, which no extension provides (chime is off)']],
+      ['tally', 'accepted', 'skipped', ['pulse is not running: its problems first']],
+    ],
+  )
+  const same = await preview({ id: 'pulse', path: PULSE, entry: JSON.stringify({ settings: { every: 3_600_000 } }) })
+  assert.deepEqual([same.state, same.affected], ['accepted', []])
+  const copied = await preview({ id: 'echo', path: CHIME })
+  assert.deepEqual([copied.state, copied.problems.map((p) => [p.code, p.path]), copied.affected], ['refused', [['invalid', 'id']], []])
+  assert.equal(errorCode(await get(query({ id: 'chime', path: CHIME, entry: '{off' }))), 'invalid')
+  assert.equal(errorCode(await get(query({ id: 'chime', path: CHIME, entry: JSON.stringify({ of: true }) }))), 'invalid')
+  const read: Reads['extensions'] = JSON.parse((await get('/extensions')).body)
+  assert.deepEqual(read.extensions.filter((e) => ['chime', 'pulse', 'tally'].includes(e.id)).map((e) => [e.id, e.state, e.path]), [['chime', 'started', CHIME], ['pulse', 'started', PULSE], ['tally', 'started', TALLY]])
+})
+
 test("server: an extension's owned collection joins its floor, and refuses the generic writes, naming its create door", async () => {
   const msg = (await firstEvent('/board')) as BoardMsg
   assert.ok('board' in msg)

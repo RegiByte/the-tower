@@ -14,7 +14,7 @@ import type { Restored } from './launch.ts'
  * changed meaning a renderer would misread; the release's notes say why. A changed meaning that leaves every renderer's
  * reading right moves the minor, such as a verb that now also clears what a read lists, which the read then lists less.
  */
-export const API_VERSION = '2.136'
+export const API_VERSION = '2.137'
 
 const id = z.string().min(1)
 
@@ -798,6 +798,27 @@ export const QUERIES = {
       project: id.optional().describe("Only this project's sessions."),
     })
     .describe("Stats over every session's log and what landed on each project's default branches: summaries, series, hours of the day and the weekly budget, per project and for all."),
+  'extensions/preview': z
+    .object({
+      id: z.string().min(1).describe("The candidate's id, the key its config entry would take: its manifest's `id`."),
+      path: z.string().min(1).describe('The absolute folder holding its `extension.json`, as `extensions.<id>.path` would name it.'),
+      entry: z
+        .string()
+        .default('{}')
+        .transform((text, ctx) => {
+          try {
+            return JSON.parse(text) as unknown
+          } catch {
+            ctx.addIssue({ code: 'custom', message: 'entry takes the rest of the config entry as JSON' })
+            return z.NEVER
+          }
+        })
+        .pipe(z.strictObject({ off: z.boolean().optional(), settings: z.record(z.string(), z.unknown()).optional(), guidance: z.looseObject({ brief: z.string().optional(), full: z.string().optional(), also: z.string().optional() }).optional() }))
+        .describe('The rest of its config entry, as JSON: `off`, `settings`, `guidance`; none when left out.'),
+    })
+    .describe(
+      "What the config would make of one more extension, or of a new folder for one it has, resolved as the tower resolves the config and started nothing: the candidate's outcome (`accepted`, or `refused`, `skipped` or `off`) with the problems loading it would find, and each other extension whose outcome it would change. Reads every extension's folder as it is on disk now, and runs none of their code. @since 2.137",
+    ),
   landing: z
     .object({ project: id, branch: z.string().min(1).describe('A branch of a worktree or a kept branch, `carried` on the board.') })
     .describe(
