@@ -4,7 +4,7 @@
   "name": "Bring-up",
   "summary": "tower up starts the host, the terms daemon, the jobs daemon and the tower detached, each only if this system's own does not already answer where it serves, and records their pids, and says which daemons run from another checkout; tower down stops what it started. Either takes daemons by name.",
   "in": "tower",
-  "reviewed": "2026-12-20",
+  "reviewed": "2026-12-21",
   "involves": ["operator", "tower-cli", "host-daemon", "terms-daemon", "jobs-daemon", "tower-server"],
   "refs": ["hub/src/machine.ts#bringUp", "hub/src/machine.ts#bringAllUp", "hub/src/machine.ts#bringDown", "hub/src/machine.ts#bringAllDown", "hub/src/machine.ts#daemons", "hub/src/machine.ts#daemonsNamed", "hub/src/machine.ts#startedPid", "hub/src/shared/socket.ts#claimSocket", "hub/src/shared/model.ts#towerPort", "hub/src/machine.ts#runningCheckouts", "hub/src/checkouts.ts#notHere"]
 }
@@ -45,7 +45,7 @@ sequenceDiagram
 - Each daemon names where it serves and who holds it ([`daemons`](ref:hub/src/machine.ts#daemons)). A socket lives
   in the system root, so it is held by this system's daemon when it answers. The tower's port (the config's `port`,
   [`towerPort`](ref:hub/src/shared/model.ts#towerPort), [[port-in-config]]) is held by this system's tower when the
-  process listening on it runs the tower's server with this system's config in its environment (`ps -E`, `ps e` under WSL); anything
+  process listening on it runs the tower's server with this system's config in its environment (`ps -E`, `ps e` on Linux and WSL); anything
   else there is something else, and [`bringAllUp`](ref:hub/src/machine.ts#bringAllUp) refuses before starting
   anything. It also refuses a daemon whose place is free while its pid file names this system's daemon still running
   ([`startedPid`](ref:hub/src/machine.ts#startedPid)): a tower started before the config's port changed, which
