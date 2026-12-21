@@ -221,7 +221,8 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   shape of message every reader would have to learn, for what a path already says.
 - Messages draws the head of the place being read (a channel, a document, the direct messages, Waiting on you) as one
   row across the top, over the list and the open thread, so resizing the split between them never moves it; the
-  thread keeps its own small head in its pane. The channel head's edit button opens a dialog prefilled with the
+  thread keeps its own small head in its pane. In each conversation list, the date sticks at the top of its day
+  group until the next group reaches it. The channel head's edit button opens a dialog prefilled with the
   current name and about. Saving calls `messaging/describe` with the channel number; a refusal stays in the dialog
   alongside the typed fields ([`mount`](ref:hub/extensions/comms/client/home.ts#mount)). Follow and Following say
   what following does in their tip: new posts come to the user; a channel's still count as unread without it while
