@@ -62,8 +62,9 @@ A renderer relays a page it frames with [`tower.relay`](ref:hub/src/tower/tower.
 framed page's requests go to the routes they name, its watches through the framing page's own `tower.watch`, and
 the board, board errors and the viewer's appearance follow as they change. The relay is paired per load: the frame's URL carries a fresh `?tower=<token>`, `tower.js` sends it
 with every message, and nothing reaches the page before its `hello`. A document the frame navigates to never has
-the token, and a frame that loads without a `hello` ends the relay, so a page followed by a link neither reads the
-board nor drives the routes. Streams are multiplexed on one SSE connection per client
+the token, and a frame that loads with no word from the page since its last load ends the relay, so a page followed
+by a link neither reads the board nor drives the routes. WebKit fires `load` on a frame's same-document hash change
+too, and the page's `at` for that change comes first, so a framed renderer moving its own hash stays paired. Streams are multiplexed on one SSE connection per client
 ([`openMux`](ref:hub/src/tower/http.ts#openMux)): a browser holds at most six connections to a host, and a
 renderer with a live screen per desk would otherwise starve. The tower page itself streams through
 `tower.js`. A declared renderer runs at the tower's origin at `/r/<name>/` ([[renderers-in-config]]), and
