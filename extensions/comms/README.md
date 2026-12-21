@@ -13,7 +13,8 @@ extension and `messaging` is the core's.
 Its place is the location's args, `#v/comms/home/board/<home>[/m<n>]`: `channel:2`, `doc:…`, `@<worker key>` or
 `waiting`. Everything is read from messaging's reads (`messaging/history`, `messaging/thread/<m>`,
 `messaging/pending`, `messaging/follows`) and read again as `tower.messaging` hears the log move; it writes only
-through messaging's verbs, as the user. It keeps nothing but the text typed and not yet sent, in its view state.
+through messaging's verbs, as the user. Its view state keeps unsent drafts and one message list width shared by threads
+and Waiting on you. The width is saved when a resize finishes.
 
 - **Seen.** A place open in the main pane, and in front of the user, is marked seen up to its newest message, through
   the Inbox's `seen-home` (it `wants` inbox): the mark is a fact in the Inbox's `marks` stream, so every device reads
