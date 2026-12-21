@@ -239,3 +239,25 @@ export const unreadIn = (messages: readonly MessageView[], seen: Seen, home: str
   const mark = seen.seen[home] ?? 0
   return messages.filter((m) => m.n > mark && m.author.w !== USER && atOf(m) >= seen.since).length
 }
+
+/**
+ * The tower-wide collection that keeps the files attached to messages. A message names each by its path, in its text,
+ * so every reader of the log, on any runtime, reads it as a path.
+ */
+export const ATTACHMENTS = 'comms.attachments'
+
+/** The project a tower-wide collection's items are named under by the verbs and reads (`TOWER_WIDE`). */
+export const TOWER_WIDE = '_tower'
+
+/** Where the attachments collection keeps its files, as the board has it. */
+export const attachmentsDir = (board: Board): string | undefined => board.collections.find((c) => c.id === ATTACHMENTS)?.dir
+
+/**
+ * A file attached to a message, as its text carries it: markdown's image for an image, a link for any other file. The
+ * path goes in angle brackets only when a space or bracket in it would end a plain one.
+ */
+export const attachmentLine = (name: string, path: string, image: boolean): string =>
+  `${image ? '!' : ''}[${name.replace(/[[\]\\]/g, '\\$&')}](${/[\s()<>]/.test(path) ? `<${path}>` : path})`
+
+/** A message's text with its attachments after its words, one a line. */
+export const withAttachments = (text: string, lines: readonly string[]): string => [text, lines.join('\n')].filter(Boolean).join('\n\n')

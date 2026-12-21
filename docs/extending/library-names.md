@@ -65,6 +65,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `badgesOf` | `/lib/layout.js` | The badges extensions show beside `subject`: on a card, each exemption a launch contributor gave its worker, so no limit is lifted unseen; then what folds add, most severe first (`rankedBadges`). |
 | `bare` | `/lib/modules.js` | Whether a module specifier is bare: no relative or absolute path and no address, so only an import map resolves it. |
 | `base` | `/lib/words.js` | A path's last part. |
+| `base64Of` | `/lib/view.js` | A file's bytes, base64, as `upload` and `collection/create` take them. |
 | `BLOCKED_TEXT` | `/lib/cards.js` | What a screen that blocks a worker asks of you. |
 | `Board` | `/lib/board.js` | The whole system as one value: the floors with their workers, what waits on the user, and what each can be asked to do. |
 | `BoardAsk` | `/lib/extension.js` | An ask as the board carries it: its `key` qualified by its capability, `<cap>:<key>`, and its actions tagged. |
@@ -755,6 +756,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `untestedFlagHtml` | `/lib/cards.js` | A worker's own flag beside its stats: `undefined` while its runtime's release is tested or unknown. |
 | `untestedHtml` | `/lib/cards.js` | That line with its reason on hover, a span per runtime. |
 | `Upload` | `/lib/view.js` | What uploads a file's bytes, base64, and answers the path it was copied to: a renderer's call to `upload`. |
+| `uploadRefusal` | `/lib/view.js` | Why a file of `size` bytes can't be uploaded, or `undefined` when it can. |
 | `usableConfigLayout` | `/lib/layout.js` | The config's layout for a renderer as it draws by it, the layer `layoutOf` takes as `configured`: `configLayout` less each region a `fail` among `layoutProblems` is about, a problem whose key names one of that region's fields. |
 | `usd` | `/lib/stats.js` | Dollars, cents below $100. |
 | `valueAt` | `/lib/machine.js` | The value a slot holds as read at `key`. |

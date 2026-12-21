@@ -35,6 +35,9 @@
     "hub/src/messaging/desk.ts#addresseesOf",
     "hub/src/shared/markdown.ts#markdownMentions",
     "hub/extensions/comms/client/model.ts#mentionedIn",
+    "hub/extensions/comms/client/model.ts#ATTACHMENTS",
+    "hub/extensions/comms/client/model.ts#attachmentLine",
+    "hub/extensions/comms/extension.json",
     "hub/src/messaging/fold.ts#pairOf",
     "hub/src/messaging/reads.ts#MessagingReads",
     "hub/src/messaging/words.ts#MESSAGING_WORDS",
@@ -200,6 +203,17 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   mention that addressed someone as one, through
   [`markdownMentions`](ref:hub/src/shared/markdown.ts#markdownMentions) and
   [`mentionedIn`](ref:hub/extensions/comms/client/model.ts#mentionedIn), and an `@` that addressed nobody as written.
+- *Attachments are paths in the text.* A file pasted, dropped or picked into a Messages composer waits there, drawn
+  and removable, until the message is sent; then Messages keeps it in the comms extension's tower-wide collection
+  `comms.attachments` ([[collections]]) through `collection/create`, and the message's text names it by its path,
+  markdown's image for an image and a link for any other file
+  ([`attachmentLine`](ref:hub/extensions/comms/client/model.ts#attachmentLine)). The fact keeps one shape and every
+  reader, on any runtime, reads a path; Messages draws an image or link whose path is in that collection from the
+  tower (`/collection/_tower/comms.attachments/<id>`), an image inline and any other file as a named link, and leaves
+  every other path as markdown drew it, since the page reads no file outside a route. The collection, not
+  `upload`'s temp folder, because a message outlives what the OS clears there. A send the tower refuses keeps what
+  it already kept, so sending again writes no second copy. An attachments field on the post was rejected: a second
+  shape of message every reader would have to learn, for what a path already says.
 - *`tower m`.* Its words are data ([`MESSAGING_WORDS`](ref:hub/src/messaging/words.ts#MESSAGING_WORDS)) parsed by the
   CLI's word machinery ([[cli-words]]), each one call ([`requestOf`](ref:hub/src/messaging/words.ts#requestOf)), its
   reply printed with times in the machine's zone and how long ago. `reply` acks the message it answers when it is
