@@ -9,8 +9,11 @@ import { EXTENSION_FACTS, type Session } from './facts.ts'
 /** A file an extension contributes to a collection, as discovery read it: `modifiedAt` epoch ms. */
 export type ItemRead = { id: string; size: number; modifiedAt: number }
 
-/** The items an extension contributes, by collection: the folder each is read from (absolute), and its files. Only folders that exist are read. */
-export type ContributedItems = Record<string, { dir: string; items: ItemRead[] }>
+/**
+ * The items an extension contributes, by collection: the folder each is read from (absolute), the extension's folder
+ * it stays inside (`within`), and its files. Only folders that exist are read.
+ */
+export type ContributedItems = Record<string, { dir: string; within: string; items: ItemRead[] }>
 
 /**
  * What an accepted extension declares of its collections, the capabilities it is off with (`Accepted.chain`), and the
@@ -82,7 +85,7 @@ export const contributedTo = (config: Config, project: string, collection: strin
   const on = project === TOWER_WIDE ? extensions : extensions.filter((x) => !offOn(config, project, x.chain))
   const items = on.flatMap((x) => {
     const folder = x.contributed[collection]
-    return folder ? folder.items.map((i) => ({ project, collection, ...i, from: x.provides, file: `${folder.dir}/${i.id}` })) : []
+    return folder ? folder.items.map((i) => ({ project, collection, ...i, from: x.provides, file: `${folder.dir}/${i.id}`, within: folder.within })) : []
   })
   return [...new Map(items.toReversed().map((i) => [i.id, i])).values()].sort((a, b) => (a.id < b.id ? -1 : 1))
 }

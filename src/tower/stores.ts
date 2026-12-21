@@ -12,7 +12,8 @@ import { collectionItems, contributedTo, extensionFactName, sessionFacts, type E
 import { towerFact } from '../bridge/events.ts'
 import { streamFacts } from '../bridge/streams.ts'
 import { frozen } from '../shared/frozen.ts'
-import { createItem, deleteItem, itemPath, itemsIn, itemText, putItem, renameItem, writeItem } from '../collections.ts'
+import { containedText, createItem, deleteItem, itemPath, itemsIn, itemText, putItem, renameItem, writeItem } from '../collections.ts'
+import type { OutsideError } from '../inside.ts'
 import { hostRequest } from '../machine.ts'
 import { streamFolder, type FoldCtx, type Item, type ParsedItem, type StartCtx, type Started, type StreamAt, type StreamFact } from '../shared/extensions.ts'
 import type { OwnAt } from '../bridge/folds.ts'
@@ -40,9 +41,17 @@ type HeldParse = { modifiedAt: number; parsed: unknown }
 
 /**
  * The store members of an extension's ctx, and `attach`, which folds the streams `start` returned a `reduce` for; `stop`
- * ends those folds.
+ * ends those folds. `itemOutside` hears of each contributed item a link takes outside its extension's folder, which
+ * a fold lists unread.
  */
-export const storesOf = (a: Accepted, config: ConfigResource, live: SystemResource, on: (project: string) => boolean, stores: () => ExtensionStores[]) => {
+export const storesOf = (
+  a: Accepted,
+  config: ConfigResource,
+  live: SystemResource,
+  on: (project: string) => boolean,
+  stores: () => ExtensionStores[],
+  itemOutside: (cap: string, collection: string, err: OutsideError) => void,
+) => {
   const { paths } = config
   const { manifest, provides } = a
   const folds = new Map<string, ReturnType<SystemResource['foldStream']>>()
@@ -126,7 +135,7 @@ export const storesOf = (a: Accepted, config: ConfigResource, live: SystemResour
         const key = `${at}/${from ?? ''}/${id}`
         const held = parsedBy.get(key)
         if (held?.modifiedAt === modifiedAt) return [{ ...item, parsed: held.parsed }]
-        const text = itemText(paths, listedItem)
+        const text = containedText(paths, listedItem, (err) => itemOutside(from!, name, err))
         if (text === undefined) return []
         const parsed = parsedOf(parseOne, text, item, key)
         parsedBy.set(key, { modifiedAt, parsed })

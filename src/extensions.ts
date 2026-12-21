@@ -106,7 +106,7 @@ const itemsRead = (dir: string, text: string | undefined): ContributedItems | un
           const stat = statSync(path.join(folder, id))
           return { id, size: stat.size, modifiedAt: Math.floor(stat.mtimeMs) }
         })
-      return [[collection, { dir: folder, items: files }]]
+      return [[collection, { dir: folder, within: dir, items: files }]]
     }),
   )
 }

@@ -106,7 +106,7 @@ import { isLive } from '../bridge/verbs.ts'
 import { changesIn, goneChangesIn } from '../changes.ts'
 import { platform } from '../platform.ts'
 import { thumbnailOf } from '../thumbnails.ts'
-import { itemPath, itemsIn, itemText, itemVersion, versionOf } from '../collections.ts'
+import { containedText, itemPath, itemsIn, itemVersion, versionOf } from '../collections.ts'
 import { readLanded } from '../landed.ts'
 import { originUrl, REPO } from '../machine.ts'
 import { fontFile, packageDir } from '../packages.ts'
@@ -127,7 +127,7 @@ import { BUNDLED_DIR, bundledClient, clientSource, isBundledDir, previewIn } fro
 import { inside } from '../inside.ts'
 import { fileVersions } from '../file-versions.ts'
 import { placedOn } from '../bridge/board.ts'
-import { briefConfig, callsignsOf, ConfigError, outsideProject, projectDirs, sessionDirs, shelfItem, towerHosts, worktreeName, type Config, type Project, type Renderer, type SessionLog, type ShelfEntry } from '../shared/model.ts'
+import { briefConfig, callsignsOf, ConfigError, outsideProject, projectDirs, sessionDirs, shelfItem, towerHosts, worktreeName, type CollectionItem, type Config, type Project, type Renderer, type SessionLog, type ShelfEntry } from '../shared/model.ts'
 import type { Reads, ScreenMsg, TerminalMsg, VersionMsg } from '../shared/shelf-page.ts'
 import type { MessagingMsg } from '../messaging/reads.ts'
 import type { ShellStream } from '../shared/terms.ts'
@@ -812,10 +812,15 @@ export const httpServer = defineResource({
     /** The folder of the accepted extension providing `cap`: what every file it serves stays inside. */
     const extensionDir = (cap: string): string | undefined => extensions.accepted().find((a) => a.provides === cap)?.dir
 
-    /** The file `renderer` serves at `file`: below its root, and inside the folder of the extension contributing it, if one does. */
+    /**
+     * The file `renderer` serves at `file`: below its root, and inside the folder of the extension contributing it while
+     * its root is still in that folder. A root the config sets elsewhere is the user's, measured against itself alone.
+     */
     function servedFile(renderer: Renderer, file: string): string | undefined {
       const full = rendererFile(renderer, file)
-      const within = renderer.from && extensionDir(renderer.from)
+      const extension = renderer.from && extensionDir(renderer.from)
+      const rel = extension && path.relative(extension, renderer.root)
+      const within = extension && !rel!.startsWith('..') && !path.isAbsolute(rel!) ? extension : undefined
       return full && within ? inside(within, full) : full
     }
 
@@ -859,7 +864,8 @@ export const httpServer = defineResource({
     function collectionTitles(project: string, collection: string): ReadReply {
       if (!isDeclared(project, collection)) return failed('not_found', `"${project}" has no collection "${collection}"`)
       const items = collectionItems(itemsIn(paths, project, collection), contributedTo(readConfig(), project, collection, extensions.registry().stores))
-      return json(items.map((item) => headlineOf(item.id, tagOf(item.id), titled(item.id) ? itemText(paths, item) : undefined, item.modifiedAt)) satisfies Reads['titles/collection/<project>/<collection>'])
+      const textOf = (item: CollectionItem) => containedText(paths, item, (err) => extensions.itemOutside(item.from!, collection, err))
+      return json(items.map((item) => headlineOf(item.id, tagOf(item.id), titled(item.id) ? textOf(item) : undefined, item.modifiedAt)) satisfies Reads['titles/collection/<project>/<collection>'])
     }
 
     /**
