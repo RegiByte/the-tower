@@ -14,7 +14,7 @@ import path from 'node:path'
 import { apiError, isApiError, type ApiError, type CallCtx, type Config, type StartCtx } from '/lib/extension.js'
 import { readCopy } from './copy.ts'
 import {
-  baseOf, dependenciesOf, givenOf, installOf, INSTALLS, lockedLine, lockedOf, lockProblem, managedOf, missingFolders, needsPrepare, preparingOf, REGISTRY, reviewerChain,
+  baseOf, dependenciesOf, reviewerActRefusal, givenOf, installOf, INSTALLS, lockedLine, lockedOf, lockProblem, managedOf, missingFolders, needsPrepare, preparingOf, REGISTRY, reviewerChain,
   type Act, type Dependencies, type InstallFact, type InstallsState, type Listed, type Origin, type Preparing,
 } from './installs.ts'
 import { coveringVerdict, type Given, type ReviewsState } from './reviews.ts'
@@ -114,6 +114,12 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
   const workerOf = (c: CallCtx): string | undefined => (c.caller.t === 'worker' && c.caller.id ? c.caller.id : undefined)
 
   const callerRefusal = (c: CallCtx, verdict: Given): ApiError | undefined => chainRefusal(c.cards(), workerOf(c), verdict)
+
+  /** Why the caller may not run `act` at all: it is in a reviewer's chain. */
+  const reviewerRefusal = (c: CallCtx, act: string): ApiError | undefined => {
+    const refused = reviewerActRefusal(c.cards(), reviewsNow().hired, workerOf(c), act)
+    return refused ? apiError('refused', refused) : undefined
+  }
 
   /**
    * Why an act may no longer write its path, checked once everything before the write has run: no verdict covers its
@@ -266,6 +272,8 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
   }
 
   const install = async ({ url, dir, commit, verdict: named, acceptDependencies }: { url: string; dir: string; commit: string; verdict: string; acceptDependencies?: boolean }, c: CallCtx): Promise<Placed | ApiError> => {
+    const reviewer = reviewerRefusal(c, 'install')
+    if (reviewer) return reviewer
     const source = sourceFor(url)
     if (isApiError(source)) return source
     const offered = offeredEntry(source, dir, commit)
@@ -296,6 +304,8 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
   const manifestOf = (folder: string) => (existsSync(folder) ? readCopy(folder).manifest : undefined)
 
   const update = async ({ id, from, commit, verdict: named, acceptDependencies }: { id: string; from: string; commit: string; verdict: string; acceptDependencies?: boolean }, c: CallCtx): Promise<Placed | ApiError> => {
+    const reviewer = reviewerRefusal(c, 'update')
+    if (reviewer) return reviewer
     const now = await managed(c, id, from)
     if (isApiError(now)) return now
     const source = sourceFor(now.install.url)
@@ -315,6 +325,8 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
   const stillStanding = (install: InstallFact): Given | ApiError => standingVerdict(install.content, baseOf(reviewsNow(), install), undefined)
 
   const repair = async ({ id }: { id: string }, c: CallCtx): Promise<Placed | ApiError> => {
+    const reviewer = reviewerRefusal(c, 'repair')
+    if (reviewer) return reviewer
     const now = await managed(c, id, undefined)
     if (isApiError(now)) return now
     const verdict = stillStanding(now.install)
@@ -327,6 +339,8 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
   }
 
   const rollback = async ({ id, to }: { id: string; to: string }, c: CallCtx): Promise<Placed | ApiError> => {
+    const reviewer = reviewerRefusal(c, 'roll back')
+    if (reviewer) return reviewer
     const now = await managed(c, id, undefined)
     if (isApiError(now)) return now
     if (to === now.path) return apiError('invalid', `${id} runs ${to} already`)
@@ -371,6 +385,8 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
   }
 
   const uninstall = async ({ id, from }: { id: string; from: string }, c: CallCtx) => {
+    const reviewer = reviewerRefusal(c, 'uninstall')
+    if (reviewer) return reviewer
     const held = await configEntry(c, id)
     if (isApiError(held)) return held
     if (held === undefined) return apiError('not_found', `No extension ${id} is in the config`)
@@ -426,6 +442,8 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitO
    * writes a folder, which nothing names until it ends.
    */
   const sweep = async (_input: unknown, c: CallCtx) => {
+    const reviewer = reviewerRefusal(c, 'sweep')
+    if (reviewer) return reviewer
     if (locked.size || reviewsStarting()) return apiError('refused', `busy: ${locked.size ? `an act on ${[...locked].join(', ')} is` : 'a review is'} writing a folder: sweep once it ends`)
     const state = installsNow()
     const paths = new Set(listed().flatMap((e) => (e.path ? [path.resolve(e.path)] : [])))

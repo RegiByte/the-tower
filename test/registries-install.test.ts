@@ -187,6 +187,20 @@ test('the reviewer and the workers it hired never install on its verdict', { tim
   ]
   for (const id of ['s1', 's2']) assert.match((await f.started.verbs.install({ url: f.url, dir: 'a', commit: f.commit, verdict: 'rev-0001' }, f.call({ t: 'worker', id }, cards))).message, /^blocked: a reviewer/)
   assert.equal((await f.started.verbs.install({ url: f.url, dir: 'a', commit: f.commit, verdict: 'rev-0001' }, f.call({ t: 'worker', id: 's3' }, cards))).t, 'install', 'another worker may')
+  const folder = f.config.extensions.a!.path!
+  for (const id of ['s1', 's2']) {
+    const as = f.call({ t: 'worker', id }, cards)
+    for (const refused of [
+      await f.started.verbs.uninstall({ id: 'a', from: folder }, as),
+      await f.started.verbs.repair({ id: 'a' }, as),
+      await f.started.verbs.rollback({ id: 'a', to: folder }, as),
+      await f.started.verbs.update({ id: 'a', from: folder, commit: f.commit, verdict: 'rev-0001' }, as),
+      await f.started.verbs.sweep({}, as),
+      await f.started.verbs.remove({ url: f.url }, as),
+    ])
+      assert.match(refused.message, /^blocked: a reviewer \(review rev-0001\), its resumes and the workers it hired never /, `${id}: ${JSON.stringify(refused)}`)
+  }
+  assert.equal(f.config.extensions.a!.path, folder, 'still installed')
 })
 
 test('dependencies are prepared as a job, and the path is written once it ends, read once', { timeout: 60_000 }, async (t) => {

@@ -165,7 +165,9 @@ says each.
   8. the path written with `config/add`, or `config/set` while it still names the folder read (`stale:`);
   9. an `i` fact in the stream `installs`.
 
-  Acts on one id run one at a time (`busy:`). A new folder per act means a new path, which the tower reads. The stream
+  A reviewer's session, its resumes and forks, and the workers it hired are refused every act (`blocked:`), and
+  `remove` too: a review reads and gives its verdict, whatever its profile lets through. Acts on one id run one at a
+  time (`busy:`). A new folder per act means a new path, which the tower reads. The stream
   `installs` holds `p` (an act waiting on its job), `i`, `x` (an act that ended without writing its path), `u` (an
   uninstall) and `d` (what `verify` found of a folder, at each change). An extension is managed while its path is the
   folder of one of its `i` facts; a path you edit by hand makes it unmanaged.

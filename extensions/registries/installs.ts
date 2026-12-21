@@ -336,6 +336,17 @@ export const reviewerChain = (cards: readonly { lineage: readonly { id: string }
   return chain
 }
 
+/**
+ * Why the worker session `session` may not run `act`: it is in a reviewer's chain (the reviewer, its resumes and forks,
+ * and the workers it hired). A reviewer only reads and gives its verdict; whatever its profile lets through, it
+ * changes no install, source or folder.
+ */
+export const reviewerActRefusal = (cards: Parameters<typeof reviewerChain>[0], hired: ReviewsState['hired'], session: string | undefined, act: string): string | undefined => {
+  if (!session) return undefined
+  const review = Object.values(hired).find((h) => reviewerChain(cards, h.session).has(session))?.review
+  return review && `blocked: a reviewer (review ${review}), its resumes and the workers it hired never ${act}: a review reads and gives its verdict, nothing else`
+}
+
 /** An act as the board carries it while it waits on its job, or once it ended without writing its path. */
 export type ActView = { id: string; act: Act; folder: string; job?: string; state: 'preparing' | 'ended'; code?: string; message?: string; at: number }
 
