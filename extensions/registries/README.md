@@ -35,6 +35,7 @@ $ tower x registries materialize --url https://github.com/acme/tower-extensions 
 | `summary <review> <part>`, `files <review>`, `part <review> <part> <path>`, `diff <review> <part>`, `history <review> <part>` | what a reviewer reads, in parts small enough to be shown whole: the summary, the copy's files, a file, an update's diff, the verdicts given on its folder before with their reports |
 | `file <review> <path>` | one file whole, served for a page |
 | `verdict <review> <pass\|concerns\|block>` | the verdict, its report on stdin: by the review's reviewer or the user |
+| `verdict --verdict <pass\|concerns\|block> --url --dir --commit [--base <content>]` | the user's verdict on an entry no reviewer was hired for, its report on stdin: the verdict as a flag, since a lone positional word is read as the review |
 | `lift <review>` | lifts a review's block, by the user only |
 | `reports` | every verdict given, with the runtime its reviewer ran on, as text |
 | `install --url --dir --commit --verdict <review> [--acceptDependencies]` | puts an entry in place as a new extension on the verdict that stands for its content; with dependencies, only with `--acceptDependencies` |

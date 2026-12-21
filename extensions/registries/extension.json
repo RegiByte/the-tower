@@ -1346,7 +1346,8 @@
           "review",
           "verdict"
         ],
-        "stdin": "report"
+        "stdin": "report",
+        "usage": "verdict <review> <pass|concerns|block> <<'EOF' … EOF; as the user, on an entry no reviewer was hired for: verdict --verdict <pass|concerns|block> --url <url> --dir <folder> --commit <id> [--base <content>] <<'EOF' … EOF"
       }
     },
     "lift": {
