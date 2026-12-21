@@ -515,7 +515,7 @@
   }
 
   /* A pane fills its panel, which the SDK sizes. */
-  tower-split [data-slot="resizable-panel"] {
+  tower-split > [data-slot="resizable"] > [data-slot="resizable-panel"] {
     display: grid;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   }
@@ -524,7 +524,7 @@
    * The grip takes no room: an 8px box over the panes' edge, its margins taking back its size, so a pointer over it is
    * over the grip (its tip shows), and a line drawn in its middle.
    */
-  tower-split [data-slot="resizable-handle"] {
+  tower-split > [data-slot="resizable"] > [data-slot="resizable-handle"] {
     position: relative;
     z-index: 2;
     outline: none;
@@ -565,15 +565,15 @@
   }
 
   /* Off, the sized pane takes its content's size over the SDK's inline one, and the grip is gone. */
-  tower-split[disabled] [data-slot="resizable-handle"] {
+  tower-split[disabled] > [data-slot="resizable"] > [data-slot="resizable-handle"] {
     display: none;
   }
 
-  tower-split[disabled] [data-tower-split="sized"] {
+  tower-split[disabled] > [data-slot="resizable"] > [data-tower-split="sized"] {
     flex: 0 0 auto !important;
   }
 
-  tower-split[disabled] [data-tower-split="rest"] {
+  tower-split[disabled] > [data-slot="resizable"] > [data-tower-split="rest"] {
     flex: 1 1 0 !important;
   }
 

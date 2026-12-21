@@ -1,6 +1,7 @@
 import '/lib-ui/dialog.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
+import '/lib-ui/split.js'
 import { type Board, cardSubject, workerCardOf, workerKeyOf } from '/lib/board.js'
 import { lampOf, statusWord } from '/lib/cards.js'
 import { clientOf } from '/lib/client.js'
@@ -75,10 +76,8 @@ tower-dialog.image-preview img { display: block; align-self: start; flex: none; 
   display: flex; min-height: 0; font: var(--fs-l)/1.5 var(--ui); color: var(--ink);
   & .comms { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); background: var(--panel);
     border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); overflow: hidden; }
-  & .comms.split { grid-template-columns: minmax(0, 1fr) minmax(320px, 40%); }
-  & .comms.feed.split { grid-template-columns: minmax(280px, 36%) minmax(0, 1fr); }
   & .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  & .pane + .pane { border-left: 1px solid var(--line); }
+  & .detail { border-inline-start: 1px solid var(--line); }
   & .head { display: flex; align-items: center; gap: var(--sp-l); min-height: 52px; padding: var(--sp-s) var(--sp-l) var(--sp-s) var(--sp-xl);
     border-bottom: 1px solid var(--line); flex: none; }
   & .head:empty { display: none; }
@@ -531,11 +530,18 @@ export const mount: Mount = async (host, ctx) => {
   const feed = place.home === WAITING
   const picker = `comms-react-${++mounts}`
   const who = `comms-who-${mounts}`
+  const splitKey = 'comms.split'
+  const split = place.open !== undefined
+  const saved = split ? await tower.store.get(splitKey) : undefined
+  const size = typeof saved === 'number' ? ` size="${saved}px"` : ''
+  const listPane = `<section class="pane"><header class="head" data-head></header><div class="msgs" data-list></div>${feed ? '' : composerHtml('home', 'Message')}</section>`
+  const detailPane = `<section class="pane detail"><header class="head" data-thead></header><div class="msgs" data-tlist></div>${composerHtml('thread', 'Reply in the thread')}</section>`
   host.innerHTML = `<style>${viewLayer(STYLE)}${componentsLayer(markdownCss)}</style>
-  <div class="comms${feed ? ' feed' : ''}${place.open !== undefined ? ' split' : ''}">
-    <section class="pane"><header class="head" data-head></header><div class="msgs" data-list></div>${feed ? '' : composerHtml('home', 'Message')}</section>
-    ${place.open !== undefined ? `<section class="pane"><header class="head" data-thead></header><div class="msgs" data-tlist></div>${composerHtml('thread', 'Reply in the thread')}</section>` : ''}
-  </div><tower-dialog class="image-preview" label="Attached image" data-owned="children"></tower-dialog>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}<tower-worker-card id="${who}" acts="open message" data-owned="children"></tower-worker-card>`
+  <div class="comms">${split ? `<tower-split label="Resize message list" default-size="${feed ? '36%' : '60%'}" min="min(280px, 45%)" max="calc(100% - min(320px, 45%))"${size} data-owned="children">${listPane}${detailPane}</tower-split>` : listPane}</div><tower-dialog class="image-preview" label="Attached image" data-owned="children"></tower-dialog>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}<tower-worker-card id="${who}" acts="open message" data-owned="children"></tower-worker-card>`
+  const splitter = host.querySelector('tower-split')
+  splitter?.addEventListener('sizecommit', (event) => {
+    if (event.target === splitter) tower.store.set(splitKey, (event as CustomEvent<{ value: number | null }>).detail.value)
+  })
   const preview = host.querySelector<HTMLElementTagNameMap['tower-dialog']>('.image-preview')!
   preview.addEventListener('openchange', (e) => {
     if (e.target === preview && !(e as CustomEvent<{ value: boolean }>).detail.value) preview.body.replaceChildren()
