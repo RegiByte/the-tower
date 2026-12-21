@@ -3394,6 +3394,9 @@
         "rowsMatching": {
           "since": "2.71"
         },
+        "runtimeIcon": {
+          "since": "2.141"
+        },
         "sayAnswering": {
           "since": "2.90"
         },
