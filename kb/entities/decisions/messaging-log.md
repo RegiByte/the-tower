@@ -208,6 +208,10 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   mention that addressed someone as one, through
   [`markdownMentions`](ref:hub/src/shared/markdown.ts#markdownMentions) and
   [`mentionedIn`](ref:hub/extensions/comms/client/model.ts#mentionedIn), and an `@` that addressed nobody as written.
+- Messages suggests channels when the composer sees `#` at the start of a word. It orders channels by recent
+  message time and reads their latest messages when the channel picker opens after activity changes. A channel
+  mention in rendered prose links to the existing channel. Code and existing links keep their text, and channel
+  mentions add nobody to the message's audience.
 - *Attachments are paths in the text.* A file pasted, dropped or picked into a Messages composer waits there, drawn
   and removable, across navigation for the page’s lifetime. On send, Messages keeps it in the comms extension’s tower-wide collection
   `comms.attachments` ([[collections]]) through `collection/create`, and the message's text names it by its path,
