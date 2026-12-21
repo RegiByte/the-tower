@@ -510,7 +510,7 @@ export const mount: Mount = async (host, ctx) => {
     host.insertAdjacentHTML('beforeend', '<tower-dialog class="channel-editor" label="Edit channel" data-owned="children"></tower-dialog>')
     const editor = host.querySelector('tower-dialog')!
     editor.body.innerHTML = `<form>
-      <label>Name <input name="name" type="text" autocomplete="off" spellcheck="false"></label>
+      <label>Name <input name="name" type="text" required pattern="[a-z0-9][a-z0-9\\-]*" title="Start with a lowercase letter or digit. Use lowercase letters, digits and dashes." autocomplete="off" spellcheck="false"></label>
       <label>About <textarea name="about" rows="3"></textarea></label>
       <div role="alert"></div>
       <footer><button class="secondary" type="button">Cancel</button><button class="primary" type="submit">Save</button></footer>
