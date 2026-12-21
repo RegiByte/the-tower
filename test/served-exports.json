@@ -17,6 +17,7 @@
       "onScheme",
       "onStale",
       "onThemes",
+      "onVisible",
       "prefs.attributes",
       "prefs.get",
       "prefs.on",
@@ -48,6 +49,7 @@
       "version",
       "versions",
       "viewer",
+      "visible",
       "watch"
     ],
     "/design.css": [

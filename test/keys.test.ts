@@ -15,7 +15,7 @@ function heldPage() {
   const listener = { addEventListener: () => {} }
   const ok = { ok: true, headers: { get: () => 'application/json' }, json: async () => ({ t: 'ok' }) }
   const page: Record<string, unknown> = {
-    document: { currentScript: null, documentElement: { dataset: {}, style: { setProperty: () => {}, removeProperty: () => {} } } },
+    document: { currentScript: null, visibilityState: 'visible', ...listener, documentElement: { dataset: {}, style: { setProperty: () => {}, removeProperty: () => {} } } },
     location: { origin: 'http://127.0.0.1', pathname: '/r/test/', search: '' },
     matchMedia: () => ({ matches: false, ...listener }),
     localStorage: { getItem: () => null },
