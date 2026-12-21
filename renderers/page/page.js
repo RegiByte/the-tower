@@ -2279,8 +2279,12 @@ tower.subscribe(async (next) => {
   render()
 })
 
-/** Opens a location (`/lib/layout.js`), as a link to its hash would: a worker of an archive read first. @param {import('/lib/view.js').Location} location */
-const goTo = (location) => openFresh(mainViewOf(location, has))
+/**
+ * Goes to a location (`/lib/layout.js`), a worker of an archive read first. The view open follows it in place when it
+ * is the same place on other args: a view that moved itself (a framed renderer's own hash, a shelf entry's file) says
+ * where it is now. @param {import('/lib/view.js').Location} location
+ */
+const goTo = (location) => opening(mainViewOf(location, has))
 
 /**
  * Opens what a hash (without its `#`) names, a worker of an archive read first; the skyline when it names nothing. A

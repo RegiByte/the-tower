@@ -293,7 +293,7 @@ and a framed document's section are the same thing.
   `said`, Changes a `lines` ([`linesAt`](ref:hub/src/shared/subjects.ts#linesAt)), the files example's explorer a
   `file`. The other way, a view tells the kit what it shows (`kit.showing`): in the tab the location names, the
   location follows in place, so a tree click replaces the history entry, a followed link pushes one, and Back returns
-  to the file left. A hash or `kit.go` naming the view in place with other `args` (a shelf entry's other file) mounts it afresh,
+  to the file left. A hash naming the view in place with other `args` (a shelf entry's other file) mounts it afresh,
   since a view reads its `args` once.
 - *Focus* ([`focusedSubject`](ref:hub/renderers/page/page.js#focusedSubject)): the subject of the innermost region
   holding the document's focus, else the main pane's, a viewer subject read from the bus; chords and `kit.run` resolve
