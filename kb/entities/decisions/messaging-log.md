@@ -214,7 +214,9 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   markdown's image for an image and a link for any other file
   ([`attachmentLine`](ref:hub/extensions/comms/client/model.ts#attachmentLine)). The fact keeps one shape and every
   reader, on any runtime, reads a path; Messages draws an image or link whose path is in that collection from the
-  tower (`/collection/_tower/comms.attachments/<id>`), an image inline as a button that opens a fitted image in a tower dialog with pan and zoom, and any other file as a named link. It leaves
+  tower (`/collection/_tower/comms.attachments/<id>`). Consecutive images form a wrapping row of equal-size, cropped
+  previews. Each is a button that opens the full image in a tower dialog with pan and zoom. Other attachments are
+  named links. Messages leaves
   every other path as markdown drew it, since the page reads no file outside a route. The collection, not
   `upload`'s temp folder, because a message outlives what the OS clears there. A send the tower refuses keeps what
   it already kept, so sending again writes no second copy. An attachments field on the post was rejected: a second
