@@ -472,9 +472,10 @@ export const messagingDesk = (deps: DeskDeps) => {
       const place = placeOf(msg.home)
       const peers = place.t === 'inbox' ? peersOf(state.msgs.get(msg.root)!, place.owner) : []
       const reader = caller.t === 'user' ? USER : caller.t === 'worker' && caller.id ? workerOf(caller.id) : undefined
+      const rank = (w: string) => w === reader ? 0 : w === USER ? 1 : 2
       const direct = place.t === 'inbox' && peers.length === 1
-        ? [place.owner, peers[0]!].sort((a, b) => Number(b === reader) - Number(a === reader))
-          .map((w) => w === reader ? 'you' : partyOf(w).name).join(' and ')
+        ? [partyOf(place.owner), partyOf(peers[0]!)].sort((a, b) => rank(a.w) - rank(b.w) || a.name.localeCompare(b.name))
+          .map(({ w, name }) => w === reader ? 'you' : name).join(' and ')
         : undefined
       return { direct, m: n, root: msg.root, home: msg.home, reach: reachOf(state, n), messages: viewsOf(state, thread(state, msg.root, pageOf(page))), names: namesOf(state, [msg.home]) }
     },
