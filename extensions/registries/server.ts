@@ -23,6 +23,8 @@ import { healthChange, isDue, noticesOf, NO_SEEN, offeredOf, refChanges, SEEN, s
 import { branchRef, coreCodeOf, failCodeOf, followed, gitWords, keyOf, lsRemoteRefs, normalUrl, sourceAt, splitSources, urlProblem, versionTagOf, withoutUserinfo, type FailCode, type Follow, type Source } from './sources.ts'
 import { entriesAt, GIT_TREE, manifestAt, materialize, TreeRefused, type Entry, type Git } from './tree.ts'
 import { catalogEntryOf, listText, oneLine, type CatalogEntry } from './views.ts'
+import { installer } from './install.ts'
+import { actsOf, asksOf, installedView, INSTALLS, managedOf, NO_INSTALLS, stepInstalls, type ActView, type InstallsState, type InstalledView, type Listed } from './installs.ts'
 import { pageText, partsOf, textOf } from './pages.ts'
 
 type Reviewer = { runtime?: LaunchRequest['runtime']; model?: string; effort?: string }
@@ -610,8 +612,35 @@ const start: Start = (ctx) => {
       return worker ? [{ review: h.review, url: h.url, dir: h.dir, commit: h.commit, content: h.content, ...(h.base && { base: h.base }), callsign: worker.callsign }] : []
     })
 
-  /** Installs, as B2 will record them. None yet. */
-  const installedOf = (): Installed[] => []
+  const installsNow = (): InstallsState => ctx.own.streams(INSTALLS) as InstallsState
+  const listedOf = (board: Board): Listed[] => board.extensions.map((e) => ({ id: e.id, ...(e.path !== undefined && { path: e.path }), state: e.state, title: e.title }))
+
+  /** Each extension a registry act put in place whose config path still names that folder. */
+  const installedOf = (state: InstallsState = installsNow(), board: Board = ctx.board()): Installed[] => managedOf(state, listedOf(board))
+
+  /** Each managed extension with its state, as the board and the catalog show it. */
+  const installedViews = (state: InstallsState, seen: SeenState, reviewsState: ReviewsState, board: Board, cards: readonly Card[]): InstalledView[] => {
+    const followOf = new Map(sources().map((s) => [normalUrl(s.url), s.follow]))
+    const listed = listedOf(board)
+    const reviewing = reviewingOf(reviewsState, cards)
+    return managedOf(state, listed).map((install) =>
+      installedView({ install, follow: followOf.get(install.url), seen, reviews: reviewsState, installs: state, extension: listed.find((e) => e.id === install.id)!, reviewing }),
+    )
+  }
+
+  const acts = installer({
+    ctx,
+    sources,
+    seenNow,
+    reviewsNow,
+    installsNow,
+    gitOf: (url) => gitIn(bareOf(url)),
+    holds: (url, commit) => holds(bareOf(url), commit),
+    entryAt,
+    copyOf: materializeCopy,
+    liveCopies: () => new Set(reviewingOf(reviewsNow(), ctx.board().floors.flatMap((f) => f.cards)).flatMap((r) => [reviewsNow().hired[r.review]!.copy, ...(reviewsNow().hired[r.review]!.baseCopy ? [reviewsNow().hired[r.review]!.baseCopy!] : [])])),
+    reviewsDir: reviews,
+  })
 
   const catalog = async ({ params }: { params: Record<string, string> }): Promise<{ key: string; url: string; follow: Follow; releases: boolean; checkedAt?: number; entries: CatalogEntry[]; unread?: { ref: string; commit: string; problem: string }[] } | ApiError> => {
     const key = params.key!
@@ -629,17 +658,37 @@ const start: Start = (ctx) => {
       if (!manifest && !entry.invalid) return apiError('not_found', `The cache no longer holds ${source.url}'s ${versions[0]!.ref}: check the source again`)
       entries.push(catalogEntryOf(entry, versions, manifest, ctx.tower.version))
     }
+    const board = ctx.board()
+    const views = installedViews(installsNow(), seenNow(), reviewsNow(), board, board.floors.flatMap((f) => f.cards)).filter((v) => v.url === url)
+    for (const e of entries) {
+      const v = views.find((i) => i.dir === e.dir)
+      if (v) e.installed = { id: v.id, folder: v.folder, content: v.content, state: v.state }
+    }
     const unread = Object.values(seen.refs).flatMap((r) => (r.commit && seen.problems[r.commit] && (source.follow === 'tags' ? versionTagOf(r.ref) : r.ref === branchRef(source.follow.branch)) ? [{ ref: r.ref, commit: r.commit, problem: seen.problems[r.commit]! }] : []))
     return { key, url: source.url, follow: source.follow, releases, ...(seen.checkedAt !== undefined && { checkedAt: seen.checkedAt }), entries, ...(unread.length && { unread }) }
   }
 
   return {
-    reduce: { [SEEN]: { init: NO_SEEN, step }, [REVIEWS]: { init: NO_REVIEWS, step: stepReviews } },
+    reduce: { [SEEN]: { init: NO_SEEN, step }, [REVIEWS]: { init: NO_REVIEWS, step: stepReviews }, [INSTALLS]: { init: NO_INSTALLS, step: stepInstalls } },
     folds: {
       board: (board: Board, { own }: FoldCtx) => {
         const state = own.streams[SEEN] as SeenState
+        const reviewsState = own.streams[REVIEWS] as ReviewsState
+        const installsState = own.streams[INSTALLS] as InstallsState
         const cards = board.floors.flatMap((f) => f.cards)
-        return { x: { sources: sources().map((s) => sourceViewOf(state, s)), invalid: invalidSources(), notices: noticesOf(state, sources(), installedOf()), reviewing: reviewingOf(own.streams[REVIEWS] as ReviewsState, cards) } }
+        const installed = installedViews(installsState, state, reviewsState, board, cards)
+        const titleOf = (id: string) => board.extensions.find((e) => e.id === id)?.title ?? id
+        return {
+          x: {
+            sources: sources().map((s) => sourceViewOf(state, s)),
+            invalid: invalidSources(),
+            notices: noticesOf(state, sources(), installedOf(installsState, board)),
+            reviewing: reviewingOf(reviewsState, cards),
+            installed,
+            acts: actsOf(installsState),
+          },
+          asks: asksOf(installed, titleOf),
+        }
       },
       card: (card: Card, { own }: FoldCtx): Part => {
         const state = own.streams[REVIEWS] as ReviewsState
@@ -660,11 +709,16 @@ const start: Start = (ctx) => {
     },
     launch,
     board: (_prev: Board, next: Board) => {
-      const views = ((next.x?.[ctx.provides] as { sources?: SourceView[] } | undefined)?.sources) ?? []
-      return views.flatMap((s) => {
+      const part = next.x?.[ctx.provides] as { sources?: SourceView[]; acts?: ActView[] } | undefined
+      const fetched = (part?.sources ?? []).flatMap((s) => {
         const job = s.fetching && next.jobs.find((j) => j.id === s.fetching!.job)
         return job && job.state !== 'running' ? [{ verb: `${ctx.provides}/fetched`, input: { job: job.id } }] : []
       })
+      const prepared = (part?.acts ?? []).flatMap((a) => {
+        const job = a.state === 'preparing' && next.jobs.find((j) => j.id === a.job)
+        return job && job.state !== 'running' ? [{ verb: `${ctx.provides}/prepared`, input: { job: job.id } }] : []
+      })
+      return [...fetched, ...prepared]
     },
     slots: {
       tick: async (_slot, c) => {
@@ -677,6 +731,7 @@ const start: Start = (ctx) => {
           const reply = await check(source, c.board().jobs)
           if (isApiError(reply)) ctx.log(`the check of ${source.url} failed: ${reply.message}`)
         }
+        await acts.verify()
       },
     },
     verbs: {
@@ -691,6 +746,14 @@ const start: Start = (ctx) => {
       review,
       verdict,
       lift,
+      install: acts.install,
+      update: acts.update,
+      repair: acts.repair,
+      rollback: acts.rollback,
+      uninstall: acts.uninstall,
+      verify: acts.verify,
+      sweep: acts.sweep,
+      prepared: acts.prepared,
     },
     reads: {
       'catalog/<key>': catalog,
@@ -700,7 +763,11 @@ const start: Start = (ctx) => {
       'part/<review>/<part>/<path...>': part,
       'diff/<review>/<part>': diff,
       reports: reportsText,
-      list: () => ({ text: listText(sources().map((s) => sourceViewOf(seenNow(), s)), invalidSources(), noticesOf(seenNow(), sources(), installedOf()), Date.now()) }),
+      list: () => {
+        const board = ctx.board()
+        const installed = installedViews(installsNow(), seenNow(), reviewsNow(), board, board.floors.flatMap((f) => f.cards))
+        return { text: listText(sources().map((s) => sourceViewOf(seenNow(), s)), invalidSources(), noticesOf(seenNow(), sources(), installedOf()), Date.now(), installed) }
+      },
     },
   }
 }

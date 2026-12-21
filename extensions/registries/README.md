@@ -1,7 +1,7 @@
 # Registries
 
-Git repos you trust as sources of extensions: what each one offers, by version tag, and a read-only review copy of an
-entry, checked against its content id. It installs nothing yet.
+Git repos you trust as sources of extensions: what each one offers, by version tag, a reviewer's verdict on an entry,
+and installing it on that verdict, then updating, repairing, rolling back and uninstalling it.
 
 ## What it adds
 
@@ -37,6 +37,13 @@ $ tower x registries materialize --url https://github.com/acme/tower-extensions 
 | `verdict <review> <pass\|concerns\|block>` | the verdict, its report on stdin: by the review's reviewer or the user |
 | `lift <review>` | lifts a review's block, by the user only |
 | `reports` | every verdict given, with the runtime its reviewer ran on, as text |
+| `install --url --dir --commit --verdict <review>` | puts an entry in place as a new extension on the verdict that stands for its content |
+| `update --id --from <folder> --commit --verdict <review>` | moves an installed extension to another version of its source and folder; `--from` is the folder you saw |
+| `repair <id>` | writes the content it runs again into a new folder |
+| `rollback --id --to <folder>` | names a folder an earlier act put in place again, or writes its content again when it is gone |
+| `uninstall --id --from <folder>` | removes its config entry, settings and guidance included |
+| `verify` | recomputes each installed folder's content id (also on the hourly tick) |
+| `sweep` | removes installed folders and review copies nothing uses |
 
 ### The board
 
@@ -48,6 +55,12 @@ It also holds `reviewing`, each review not answered whose reviewer's session sti
 carries the badge `reviewing <entry>`, then `reviewed <entry>: <verdict>`, or `no verdict on <entry>` once its session
 ended without one. A reviewer that stopped without a verdict but idles at its prompt still runs, so it holds its
 entry until its hirer or the user sends it home (`tower home <callsign>`); then the entry can be reviewed again.
+
+`installed` lists each extension a registry act put in place whose config path still names that folder: where it came
+from, the verdict it stands on, what is on offer, every folder put in place for it, and its state: `current`,
+`outdated`, `update-reviewed`, `update-blocked`, `blocked`, `moved`, `withdrawn`, `reviewing`, `drifted`, `failed`,
+`missing` or `source-removed`. `blocked`, `drifted`, `missing` and `failed` are also asks on the board, waiting on you.
+`acts` lists each act waiting on its `npm ci`, and each id's last act that ended without writing its path, with why.
 
 No view draws them yet; the page, Tower 3D and the phone show nothing of it.
 
@@ -126,7 +139,31 @@ says each.
   answered. A verdict without `base` covers the whole folder; one with it, only the update from that base. A `block`
   stands until the user lifts it, and a lift covers only the blocks its review gave before it: a newer `pass` doesn't
   replace a block.
+- **Installing** is one verb per act, each run in this order, each refusal with its code:
+  1. the verdict, by its review id, must be the one that stands for the content (`stale:` when a newer one stands;
+     `blocked:` for a block): on an update, the update's from the content it runs, or the whole folder's;
+  2. the caller is not that verdict's reviewer, a resume of it, or a worker it hired at any depth (`blocked:`);
+  3. the act's shape: `install` needs the id free (`exists`), the others the folder the caller saw (`stale:`);
+  4. preflight on a fresh review copy: its client and renderer folders present, its lockfile (`unsupported:` for a
+     package not from the npm registry with an integrity hash, a `file:`, link, git or tarball spec, an `.npmrc`), and
+     the core's `extensions/preview` (`preflight:` when the tower would not start it, or it would stop another);
+  5. the `install.gate` hook, which nobody answers by default: every answer must be `{ok: true}`, and a failed answer
+     refuses;
+  6. the folder written blob by blob into `installations/<tree>-<n>/`, read-only; with dependencies, `npm ci
+     --ignore-scripts --omit=dev` runs as a job with no user or global npm config, and the rest waits for it;
+  7. the path written with `config/add`, or `config/set` while it still names the folder read (`stale:`);
+  8. an `i` fact in the stream `installs`.
+
+  Acts on one id run one at a time (`busy:`). A new folder per act means a new path, which the tower reads. The stream
+  `installs` holds `p` (an act waiting on its job), `i`, `x` (an act that ended without writing its path), `u` (an
+  uninstall) and `d` (what `verify` found of a folder, at each change). An extension is managed while its path is the
+  folder of one of its `i` facts; a path you edit by hand makes it unmanaged.
+- **Uninstall** removes the config entry, settings and guidance included, through the core's config check: while a
+  theme, layout, shelf entry or floor setting still names the extension, it is refused (`config`) with the keys. Its
+  folders stay until swept, its streams and reports stay, and its reply names the live workers started while it was
+  installed, which may still run its skills and plugins.
 - **What stays open.**
+  - `node_modules/` after `npm ci` is outside the content id, and `verify` doesn't hash it.
   - A request with no session is the user's, so a same-user process can give a "user" verdict with one `curl`; the
     guards stop accidents and lazy injections, and the profile is what holds a reviewer.
   - The core starts a resume or fork of a reviewer even when the extension can't give its profile: with registries off

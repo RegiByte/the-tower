@@ -2,6 +2,7 @@
  * What registries says of what it has seen: a catalog entry from an entry, its offered versions and its manifest, and
  * `tower x registries list`'s text. Author text (titles, descriptions) is data: kept to one line and capped. Pure.
  */
+import type { InstalledView, State } from './installs.ts'
 import type { Notice, Offered, SourceView } from './seen.ts'
 import type { BadSource } from './sources.ts'
 import type { Entry } from './tree.ts'
@@ -59,6 +60,8 @@ export type CatalogEntry = {
   compatible: boolean
   touches: Place[]
   versions: Offered[]
+  /** The extension a registry act installed from this entry, with its state. */
+  installed?: { id: string; folder: string; content: string; state: State }
 }
 
 /** An entry of the catalog, from its newest offered version's manifest. */
@@ -105,9 +108,17 @@ const noticeLine = (n: Notice): string => {
   }
 }
 
-/** `tower x registries list`: each source, where it stands and its key, each source never checked and why, then the notices. */
-export const listText = (sources: readonly SourceView[], invalid: readonly BadSource[], notices: readonly Notice[], now: number): string => {
-  if (!sources.length && !invalid.length) return 'No sources. Add one: tower x registries add --url <git URL> [--branch <name>]\n'
+/** One installed extension's line and what can be done next. */
+const installedLines = (v: InstalledView): string[] => [
+  `${said(v.id)}  ${v.state}  ${said(v.ref)} (${v.commit.slice(0, 10)}) from ${said(v.url)}${v.dir ? ` ${JSON.stringify(said(v.dir))}` : ''}`,
+  `  folder ${v.folder}; verdict ${v.standing ? `${v.standing.verdict} (review ${v.standing.review}${v.standing.runtime ? `, on ${v.standing.runtime}` : ''})` : 'none standing'}`,
+  ...(v.offered ? [`  on offer: ${said(v.offered.version)} (${v.offered.commit.slice(0, 10)})${v.update ? `, reviewed ${v.update.verdict} (review ${v.update.review}${v.update.runtime ? `, on ${v.update.runtime}` : ''})` : ', not reviewed'}`] : []),
+  ...(v.reviewing ? [`  reviewing: ${said(v.reviewing.callsign)} (review ${v.reviewing.review})`] : []),
+]
+
+/** `tower x registries list`: each source, where it stands and its key, each source never checked and why, the installed extensions, then the notices. */
+export const listText = (sources: readonly SourceView[], invalid: readonly BadSource[], notices: readonly Notice[], now: number, installed: readonly InstalledView[]): string => {
+  if (!sources.length && !invalid.length && !installed.length) return 'No sources. Add one: tower x registries add --url <git URL> [--branch <name>]\n'
   const lines = sources.flatMap((s) => {
     const follow = s.follow === 'tags' ? 'version tags' : `branch ${s.follow.branch} (unreleased)`
     const health = !s.health ? 'not checked yet' : s.health.ok ? 'answers' : `${s.health.code}: ${said(s.health.message ?? '', 300)}`
@@ -119,5 +130,6 @@ export const listText = (sources: readonly SourceView[], invalid: readonly BadSo
     ]
   })
   const bad = invalid.flatMap((b) => [`invalid  ${said(b.url, 300)}`, `  never checked: ${said(b.problem, 300)}`, `  remove it: tower x registries remove '${said(b.url, 300)}'`])
-  return `${[...lines, ...bad, ...(notices.length ? ['', 'Notices:', ...notices.map((n) => `  ${noticeLine(n)}`)] : [])].join('\n')}\n`
+  const installs = installed.length ? ['', 'Installed:', ...installed.flatMap((v) => installedLines(v).map((l) => `  ${l}`))] : []
+  return `${[...lines, ...bad, ...installs, ...(notices.length ? ['', 'Notices:', ...notices.map((n) => `  ${noticeLine(n)}`)] : [])].join('\n')}\n`
 }

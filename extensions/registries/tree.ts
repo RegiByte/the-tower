@@ -137,7 +137,7 @@ export const caseClash = (paths: readonly string[]): [string, string] | undefine
 }
 
 /** Every file and folder below `dir` made read-only, or writable again by its owner. */
-const setWritable = (dir: string, writable: boolean): void => {
+export const setWritable = (dir: string, writable: boolean): void => {
   for (const name of readdirSync(dir)) {
     const at = path.join(dir, name)
     const stat = lstatSync(at)

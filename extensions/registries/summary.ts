@@ -44,7 +44,7 @@ export type SummaryInput = {
 
 const keyList = (manifest: Record<string, unknown> | undefined, keys: string[]) => keys.filter((k) => manifest?.[k] !== undefined)
 
-const widenedKeys = (before: Record<string, unknown> | undefined, after: Record<string, unknown> | undefined): string[] => {
+export const widenedKeys = (before: Record<string, unknown> | undefined, after: Record<string, unknown> | undefined): string[] => {
   const keys = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])].sort()
   return keys.flatMap((k) => {
     const was = before?.[k]
