@@ -7,7 +7,7 @@
  *
  * Under the frame, a bar shows the zoom and offers every gesture as a control: zoom out, a slider of the zoom with its
  * level, zoom in, and a toolbar (fit, 100%, turn left, turn right, reset). Turning is the view's alone, a quarter turn at
- * a time: the content itself never changes. Fit shows the content whole as it is turned; reset turns it back and fits. The bar, the plain wheel zooming and the turns @since 2.131.
+ * a time: the content itself never changes. Fit shows the content whole as it is turned; reset turns it back and fits. The bar, the plain wheel zooming and the turns @since 2.132.
  *
  * It opens fitted: its content whole and centred inside the frame's padding (`--zoom-padding` on the element, 0 when unset), enlarged at most `upscale` times. It never
  * zooms out past the fit (or the content's own size, for content it enlarged) nor in past eight times the fit (four at
