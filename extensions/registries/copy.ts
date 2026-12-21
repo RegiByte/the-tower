@@ -4,11 +4,12 @@
  * resolves, and the agent config files a runtime would load from it as a working directory. A file of a review copy
  * by its path inside it, refusing any path that leaves it.
  */
-import { createHash } from 'node:crypto'
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
+import { constants } from 'node:buffer'
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { lockedOf, needsPrepare, type Locked } from './installs.ts'
-import { partsOf, textOf } from './pages.ts'
+import { decodedChunks, linesFrom, numberedLines, partsFrom } from './pages.ts'
+import { blobHash, bytesOf, tapped } from './tree.ts'
 
 /** A file of the copy: its size, blob id, and how many parts a reviewer reads it in. */
 export type CopyFile = { path: string; size: number; blob: string; parts: number }
@@ -23,15 +24,29 @@ export type CopyView = {
   items: { collection: string; files: string[] }[]
   policyChecks: { file: string; line: string }[]
   locked?: Record<string, Locked>
+  /** Files the summary reads for what they declare and couldn't: each with why, so the summary says so. */
+  unreadable: { file: string; why: string }[]
   /** Whether its package.json declares dependencies npm installs at an act: `locked` lists what it pins. */
   prepares: boolean
   agentConfig: string[]
 }
 
+/** How much of a policy item's line is kept to find its `check`: the summary shows less of it. */
+const CHECK_KEPT = 8_000
+
 /** Files and folders a runtime loads as configuration from its working directory, or that address agents by name. */
 const AGENT_CONFIG = /^(\.claude|\.codex|\.opencode|\.agents|\.cursor|\.mcp\.json|opencode\.jsonc?|CLAUDE\.md|AGENTS\.md|GEMINI\.md|CLAUDE\.local\.md)$/i
 
-const blobOf = (bytes: Buffer): string => createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')
+/** The parts a reviewer reads a file in, read from disk a chunk at a time. */
+export const fileParts = (file: string): Iterable<string[]> => partsFrom(numberedLines(decodedChunks(bytesOf(file))))
+
+/** A file's blob id and how many parts it is read in, from one pass over its bytes. */
+const fileFacts = (file: string, size: number): { blob: string; parts: number } => {
+  const hash = blobHash(size)
+  let parts = 0
+  for (const _ of partsFrom(numberedLines(decodedChunks(tapped(bytesOf(file), (chunk) => hash.update(chunk)))))) parts++
+  return { blob: hash.digest('hex'), parts }
+}
 
 const walk = (root: string, rel = ''): CopyFile[] =>
   readdirSync(path.join(root, rel))
@@ -41,16 +56,24 @@ const walk = (root: string, rel = ''): CopyFile[] =>
       const stat = lstatSync(path.join(root, at))
       if (stat.isDirectory()) return walk(root, at)
       if (!stat.isFile()) return []
-      const bytes = readFileSync(path.join(root, at))
-      return [{ path: at, size: stat.size, blob: blobOf(bytes), parts: partsOf(textOf(bytes)).length }]
+      return [{ path: at, size: stat.size, ...fileFacts(path.join(root, at), stat.size) }]
     })
 
-const json = (file: string): unknown => {
+/** A JSON file's value, or why it can't be read: one too long to be a string here is never read into memory. */
+const jsonOf = (file: string): { value: unknown } | { why: string } => {
+  const size = statSync(file).size
+  if (size > constants.MAX_STRING_LENGTH) return { why: `it is ${size} bytes, longer than a string can be here, so it isn't parsed` }
   try {
-    return JSON.parse(readFileSync(file, 'utf8'))
-  } catch {
-    return undefined
+    return { value: JSON.parse(readFileSync(file, 'utf8')) }
+  } catch (err) {
+    return { why: (err as Error).message }
   }
+}
+
+const json = (file: string): unknown => {
+  if (!existsSync(file)) return undefined
+  const read = jsonOf(file)
+  return 'value' in read ? read.value : undefined
 }
 
 const record = (v: unknown): Record<string, unknown> | undefined => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined)
@@ -71,17 +94,25 @@ const folderIn = (root: string, rel: unknown): string | undefined => {
 export const readCopy = (root: string): CopyView => {
   const files = walk(root)
   const inside = (folder: string) => files.filter((f) => folder === '' || f.path.startsWith(`${folder}/`))
+  const unreadable: CopyView['unreadable'] = []
+  /** A JSON file the copy holds, or undefined: one it holds but can't read is listed as unreadable. */
+  const declared = (rel: string): unknown => {
+    if (!files.some((f) => f.path === rel)) return undefined
+    const read = jsonOf(path.join(root, rel))
+    if ('value' in read) return read.value
+    unreadable.push({ file: rel, why: read.why })
+    return undefined
+  }
   let manifest: Record<string, unknown> | undefined
   let manifestProblem: string | undefined
-  try {
-    manifest = record(JSON.parse(readFileSync(path.join(root, 'extension.json'), 'utf8')))
+  const manifestRead = existsSync(path.join(root, 'extension.json')) ? jsonOf(path.join(root, 'extension.json')) : { why: 'there is none' }
+  if ('value' in manifestRead) {
+    manifest = record(manifestRead.value)
     if (!manifest) manifestProblem = 'extension.json is not an object'
-  } catch (err) {
-    manifestProblem = `extension.json can't be read: ${(err as Error).message}`
-  }
+  } else manifestProblem = `extension.json can't be read: ${manifestRead.why}`
   const hooks = files
     .filter((f) => path.basename(f.path) === 'hooks.json')
-    .map((f) => ({ file: f.path, events: Object.keys(record(record(json(path.join(root, f.path)))?.hooks) ?? {}) }))
+    .map((f) => ({ file: f.path, events: Object.keys(record(record(declared(f.path))?.hooks) ?? {}) }))
   const runtimes = record(manifest?.runtimes) ?? {}
   const opencodeFolder = folderIn(root, record(runtimes.opencode)?.plugins)
   const skillsFolder = folderIn(root, manifest?.skills)
@@ -91,8 +122,8 @@ export const readCopy = (root: string): CopyView => {
   })
   const policyChecks = items
     .filter((i) => i.collection === 'policies' || i.collection.endsWith('.policies'))
-    .flatMap((i) => i.files.flatMap((file) => readFileSync(path.join(root, file), 'utf8').split('\n').filter((line) => /"check"\s*:/.test(line)).map((line) => ({ file, line }))))
-  const lock = record(json(path.join(root, 'package-lock.json')))
+    .flatMap((i) => i.files.flatMap((file) => [...linesFrom(decodedChunks(bytesOf(path.join(root, file))), CHECK_KEPT)].filter((line) => /"check"\s*:/.test(line)).map((line) => ({ file, line }))))
+  const lock = record(declared('package-lock.json'))
   const locked = lock ? lockedOf(lock) : undefined
   return {
     files,
@@ -104,7 +135,8 @@ export const readCopy = (root: string): CopyView => {
     items,
     policyChecks,
     ...(locked && { locked }),
-    prepares: needsPrepare(record(json(path.join(root, 'package.json')))),
+    unreadable,
+    prepares: needsPrepare(record(declared('package.json'))),
     agentConfig: files.flatMap((f) => f.path.split('/').filter((part) => AGENT_CONFIG.test(part)).slice(0, 1).map((part) => f.path.slice(0, f.path.indexOf(part) + part.length))).filter((p, i, all) => all.indexOf(p) === i),
   }
 }

@@ -6,7 +6,7 @@
  * the tree it came from and makes it read-only. `entriesAt` reads which manifests a commit holds.
  */
 import { createHash } from 'node:crypto'
-import { chmodSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
+import { chmodSync, closeSync, lstatSync, mkdirSync, openSync, readdirSync, readSync, renameSync, rmSync, statSync } from 'node:fs'
 import path from 'node:path'
 import type { RunResult } from '/lib/extension.js'
 
@@ -61,6 +61,38 @@ const lsTree = async (git: Git, treeish: string, paths: string[] = [], options: 
 const objectId = (kind: 'blob' | 'tree', body: Buffer): string =>
   createHash('sha1').update(`${kind} ${body.length}\0`).update(body).digest('hex')
 
+/** How much of a file is read at once: a file costs this much memory, whatever its size. */
+const CHUNK = 1 << 20
+
+/** A file's bytes, a chunk at a time, each chunk valid only until the next is asked for. */
+export function* bytesOf(file: string): Generator<Uint8Array> {
+  const fd = openSync(file, 'r')
+  const buffer = Buffer.allocUnsafe(CHUNK)
+  try {
+    for (let n; (n = readSync(fd, buffer, 0, CHUNK, null)) > 0; ) yield buffer.subarray(0, n)
+  } finally {
+    closeSync(fd)
+  }
+}
+
+/** Each chunk handed to `see` on its way through. */
+export function* tapped<T>(items: Iterable<T>, see: (item: T) => void): Generator<T> {
+  for (const item of items) {
+    see(item)
+    yield item
+  }
+}
+
+/** A hash of a file's git blob id, read so far: its header given, the bytes to come. */
+export const blobHash = (size: number) => createHash('sha1').update(`blob ${size}\0`)
+
+/** A file's git blob id, read a chunk at a time. */
+export const blobIdOf = (file: string, size: number): string => {
+  const hash = blobHash(size)
+  for (const chunk of bytesOf(file)) hash.update(chunk)
+  return hash.digest('hex')
+}
+
 /** Git orders a tree's entries by name, a folder's as if it ended in `/`. */
 const treeOrder = (a: { name: string; mode: string }, b: { name: string; mode: string }): number =>
   Buffer.compare(Buffer.from(a.mode === '40000' ? `${a.name}/` : a.name), Buffer.from(b.mode === '40000' ? `${b.name}/` : b.name))
@@ -80,7 +112,7 @@ export const treeIdOf = (dir: string): string | undefined => {
       return oid === undefined ? [] : [{ mode: '40000', name, oid }]
     }
     if (!stat.isFile()) throw new TreeRefused('unsupported', `unsupported: ${at} is neither a file nor a folder`)
-    return [{ mode: stat.mode & 0o100 ? '100755' : '100644', name, oid: objectId('blob', readFileSync(at)) }]
+    return [{ mode: stat.mode & 0o100 ? '100755' : '100644', name, oid: blobIdOf(at, stat.size) }]
   })
   if (!entries.length) return undefined
   entries.sort(treeOrder)

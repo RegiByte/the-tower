@@ -20,6 +20,8 @@
     "hub/extensions/registries/tree.ts#materialize",
     "hub/extensions/registries/tree.ts#treeIdOf",
     "hub/extensions/registries/tree.ts#entriesAt",
+    "hub/extensions/registries/tree.ts#blobIdOf",
+    "hub/extensions/registries/copy.ts#fileParts",
     "hub/extensions/registries/views.ts#catalogEntryOf",
     "hub/extensions/registries/reviews.ts#effectiveVerdict",
     "hub/extensions/registries/reviews.ts#verdictRefusal",
@@ -97,8 +99,11 @@ adding a source is the user's consent to look.
   [`materialize`](ref:hub/extensions/registries/tree.ts#materialize) writes it blob by blob (`git unpack-file`, no
   filter) into a folder it claims before awaiting anything, refuses symlinks, gitlinks, `.git`, a committed
   `node_modules` in any case and paths that differ only by case, computes the id
-  again from the bytes written ([`treeIdOf`](ref:hub/extensions/registries/tree.ts#treeIdOf), sha1 in Node) and makes
-  the copy read-only. Review copies and bare repos live in `ctx.cacheDir`; a deleted cache is fetched again.
+  again from the bytes written ([`treeIdOf`](ref:hub/extensions/registries/tree.ts#treeIdOf), sha1 in Node, each file
+  read a chunk at a time by [`blobIdOf`](ref:hub/extensions/registries/tree.ts#blobIdOf)) and makes the copy read-only.
+  No file is read whole: parts and the diff are numbered and served from chunks too
+  ([`fileParts`](ref:hub/extensions/registries/copy.ts#fileParts)), so a large file costs disk, not the
+  tower's memory, and there is no size limit. Review copies and bare repos live in `ctx.cacheDir`; a deleted cache is fetched again.
 - **Notices are not asks**, and arise only once the commit a tag moved to has been read: a moved tag (`rewritten` when an entry's content changed with it, `moved` when none did),
   and, for installed extensions, `outdated` and `source-removed`, on `board.x.registries.notices`.
 
@@ -205,7 +210,9 @@ folder: it would change the content id, and the `i` fact already says it. Instal
 checks a different shape (an id free, the folder seen, an earlier folder), so each is its own verb over one shared
 core.
 
-Carrying a block to the next content of the same folder: new content is new content, and a block that outlived its
+A size limit on an entry: size says nothing of what code does, and an extension that eats memory is that extension's
+defect; the extension's own reads were what held a large file in memory, so they read it in chunks instead. Carrying a
+block to the next content of the same folder: new content is new content, and a block that outlived its
 bytes would refuse a real fix; the folder's history shown to the user and the next reviewer says what came before
 instead. Having the reviewer audit each dependency's code: a lockfile pulls in far more code than a review can read, so the
 user sees the list and acknowledges it apart from the verdict instead. Refusing a package installed from another

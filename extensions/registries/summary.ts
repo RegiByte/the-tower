@@ -124,7 +124,8 @@ const flagsOf = (input: SummaryInput): string[] => {
   if (aliases.length) flags.push(`Packages installed from another package's tarball (npm aliases): ${aliases.map(([n, p]) => `${quoted(n, 80)} is installed from ${quoted(p.from, 120)}`).join(', ')}`)
   if (scripts.length) flags.push(`Packages the lockfile says have install scripts (the author's word, never trusted): ${scripts.map((s) => quoted(s, 80)).join(', ')}`)
   const deps = m?.dependencies ?? (copy.files.some((f) => f.path === 'package.json') ? 'package.json' : undefined)
-  if (deps && !copy.locked) flags.push('A package.json with no package-lock.json.')
+  if (deps && !copy.locked && !copy.unreadable.some((u) => u.file === 'package-lock.json')) flags.push('A package.json with no package-lock.json.')
+  for (const u of copy.unreadable) flags.push(`${quoted(u.file)} couldn't be read for what it declares, so this summary can't say: ${quoted(u.why, 200)}. Read it in its parts.`)
   const requires = (m?.requires as Record<string, unknown> | undefined)?.tower
   if (typeof requires === 'string' && /^\d+\.\d+$/.test(requires)) {
     if (!meets(api, requires)) flags.push(`It requires tower ${quoted(requires, 20)}; this tower runs ${api}.`)

@@ -96,6 +96,10 @@ says each.
   blob by blob from git's objects (`git unpack-file`, no filter) into a folder it claims first, refuses a symlink, a
   submodule, `.git`, a committed `node_modules` (in any case) and names that differ only by case, computes the tree id again from the bytes it wrote, and makes the
   copy read-only.
+- **No file is read whole.** Hashing a folder, counting a file's parts and serving a part or the diff read a chunk at
+  a time, so a large file costs disk, not the tower's memory. There is no size limit: an entry's size says nothing of
+  what it does. A JSON file the summary reads for what it declares (the manifest, `hooks.json`, the lockfile) and
+  can't parse is named in the summary with why, rather than failing the read.
 - **The cache** (`cache/x/registries/1/`) holds the bare repos and review copies. Deleting it loses nothing: the
   catalog asks for a check, which fetches again.
 - **A review** writes the entry's review copy (and, with `--base`, the base's), then hires a reviewer on the skill
