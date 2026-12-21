@@ -495,12 +495,13 @@ const start: Start = (ctx) => {
     if (!existsSync(out)) {
       mkdirSync(path.dirname(out), { recursive: true })
       const part = `${out}.${randomUUID().slice(0, 8)}.part`
-      const r = await ctx.run(['sh', '-c', 'out=$1; shift; "$@" > "$out"; s=$?; [ "$s" -le 1 ]', 'sh', part, 'git', ...flags(), 'diff', '--no-index', '--no-color', '--no-ext-diff', '--no-textconv', '--text', '--', hired.baseCopy, hired.copy], { cwd: reviews, env: INERT_ENV, timeoutMs: LOCAL_MS })
-      if (r.exit !== 0) {
+      try {
+        const r = await ctx.run(['sh', '-c', 'out=$1; shift; "$@" > "$out"; s=$?; [ "$s" -le 1 ]', 'sh', part, 'git', ...flags(), 'diff', '--no-index', '--no-color', '--no-ext-diff', '--no-textconv', '--text', '--', hired.baseCopy, hired.copy], { cwd: reviews, env: INERT_ENV, timeoutMs: LOCAL_MS })
+        if (r.exit !== 0) return apiError('unavailable', `git diff of review ${hired.review} failed: ${gitWords(r.stderr) || `exit ${r.exit}`}`)
+        renameSync(part, out)
+      } finally {
         rmSync(part, { force: true })
-        return apiError('unavailable', `git diff of review ${hired.review} failed: ${gitWords(r.stderr) || `exit ${r.exit}`}`)
       }
-      renameSync(part, out)
     }
     return textOf(readFileSync(out))
   }
