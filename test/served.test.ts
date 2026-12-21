@@ -32,7 +32,7 @@ const UPDATE = 'npm run served:update'
 function towerMembers(): string[] {
   const listener = { addEventListener: () => {} }
   const page: Record<string, unknown> = {
-    document: { currentScript: null, documentElement: { dataset: {}, style: { setProperty: () => {}, removeProperty: () => {} } } },
+    document: { currentScript: null, visibilityState: 'visible', ...listener, documentElement: { dataset: {}, style: { setProperty: () => {}, removeProperty: () => {} } } },
     location: { origin: 'http://127.0.0.1', pathname: '/r/test/', search: '' },
     matchMedia: () => ({ matches: false, ...listener }),
     localStorage: { getItem: () => null },

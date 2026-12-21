@@ -323,5 +323,11 @@ const relay = tower.relay(frame, '/shelf/lab/0/index.html', {
   ui: { select: ({ id }) => openWorker(id), home: () => goHome(), shelf: ({ project, n }) => openShelf(project, n) },
   stored: (key) => reread(key),
 })
+relay.visible(false) // while the renderer keeps the frame hidden; relay.visible(true) once it shows again
 relay.close() // when the frame goes
 ```
+
+A frame kept hidden in its page keeps its document visible, so the page in it learns it from the relay: `tower.visible()`
+says whether the page is shown, its document visible and, framed, its frame not kept hidden, and `tower.onVisible(fn)`
+is called whenever that changes. A page that plays sound or animates rests while it is false: Tower 3D's music waits
+and its frames stop, both going on as it shows again.

@@ -9,8 +9,9 @@ import type { RelayedUi } from '../shared/shelf-page.ts'
  * `tower/renderer`, a renderer of the tower framed where the page puts it (the tower page's stage, over its sidebar and
  * main pane): relayed at an opaque origin as a shelf entry's renderer is, so it gets the board and the API through the
  * page and holds no connection of its own. It opens at the hash its location's one arg holds, and the location
- * follows the hash the framed page says it is at, so a reload or Back lands where it was. A renderer that left the
- * tower's list says why.
+ * follows the hash the framed page says it is at, so a reload or Back lands where it was. The framed page is told
+ * whether it is shown (`tower.visible`), so one the page keeps hidden can rest. A renderer that left the tower's list
+ * says why.
  */
 
 const ID = 'tower/renderer'
@@ -64,6 +65,7 @@ export const mount: Mount = (host, { tower, subject, kit, args }) => {
 
   return {
     update: () => {},
+    visible: (on) => relay.visible(on),
     close: () => relay.close(),
   }
 }

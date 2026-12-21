@@ -52,7 +52,9 @@ warm, and links between a thread and a worker that are one `display` away, with 
   framed `tower.js` says its hash with the `at` verb on hello and on each change, and the view follows it in place
   (`kit.go`). The page puts the stage over the sidebar and the main pane, its shell dock hidden: the
   renderer framed takes everything right of the rail (`body.staged`). The renderer left last is
-  kept alive, hidden (`RENDERERS_KEPT`, one).
+  kept alive, hidden (`RENDERERS_KEPT`, one), and told so: the view's `visible` sends the relay's `visible` message,
+  which the framed `tower.js` reads into `tower.visible()` and `onVisible` (a hidden frame's document stays visible).
+  Tower 3D rests while it is hidden: its music waits and its frames stop, both going on as it shows again.
 - *Derived, not stored.* `railEntries(board, renderers, host, layout)`: Floors, then the surfaces the host's region offers,
   then each renderer listed and not made for a phone, ordered and hidden by the layout of `board.rail` (ids: the view's,
   `renderer:<name>`). `railCurrent` reads the entry open from the location: a renderer location names its renderer,
