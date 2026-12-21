@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-31",
   "reviewed": "2026-12-21",
-  "refs": ["hub/src/platform.ts#Platform", "hub/src/platform.ts#detected", "hub/src/platform.ts#platform", "hub/src/platform.ts#startWindows", "hub/src/platform.ts#lsofCwd", "hub/src/platform.ts#MACOS", "hub/src/tower/http.ts#shownThumbnail", "hub/src/doctor.ts#supported", "hub/src/doctor.ts#readiness", "hub/src/machine.ts#scanProcesses", "hub/src/machine.ts#servesConfig", "hub/src/machine.ts#reveal", "hub/src/bridge/resources.ts#underHosts", "hub/src/bridge/resources.ts#resources", "hub/scripts/setup.ts", "hub/src/platform.ts#WSL", "hub/src/platform.ts#LINUX"]
+  "refs": ["hub/src/platform.ts#Platform", "hub/src/platform.ts#detected", "hub/src/platform.ts#platform", "hub/src/platform.ts#startDesktop", "hub/src/platform.ts#lsofCwd", "hub/src/platform.ts#MACOS", "hub/src/tower/http.ts#shownThumbnail", "hub/src/doctor.ts#supported", "hub/src/doctor.ts#readiness", "hub/src/machine.ts#scanProcesses", "hub/src/machine.ts#servesConfig", "hub/src/machine.ts#reveal", "hub/src/bridge/resources.ts#underHosts", "hub/src/bridge/resources.ts#resources", "hub/scripts/setup.ts", "hub/src/platform.ts#WSL", "hub/src/platform.ts#LINUX"]
 }
 ---
 **Problem.** The Ubuntu CI server reached the process scan, which failed because platform detection rejected plain Linux. A few of the machine reads the tower makes differ between macOS and WSL 2, while everything else (PTYs,
@@ -27,7 +27,7 @@ difference fits in a few fields. Plain Linux already has the same process tools 
   for a missing tool (`xcode-select --install`, `sudo apt install <tool>`) and for an old git, and two desktop
   actions: opening a URL and revealing a file, `open` and `open -R` on macOS, Windows' `explorer.exe` under WSL with the
   path through `wslpath -w`. Explorer exits 1 even when it did what it was asked, so under WSL only a failure to start
-  it is an error ([`startWindows`](ref:hub/src/platform.ts#startWindows)). Plain Linux uses `xdg-open` for URLs and opens the file’s containing directory for reveal. If the command is missing, the error names the `xdg-utils` package.
+  it is an error ([`startDesktop`](ref:hub/src/platform.ts#startDesktop)). Plain Linux uses `xdg-open` for URLs and opens the file’s containing directory for reveal. Both desktop openers report launch errors and return once started. If `xdg-open` is missing, the error names `xdg-utils` and the headless setup option.
 - **Orphans from the tree** ([`underHosts`](ref:hub/src/bridge/resources.ts#underHosts)): a leftover is orphaned when
   its parent is not a host or a process under one. That holds whatever adopted it: launchd, systemd, WSL's init relay,
   or a subreaper. The environment can't tell this, because Apple platform binaries such as a session's shell hide it.
