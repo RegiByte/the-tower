@@ -1,10 +1,10 @@
 {
   "id": "registries",
-  "version": "1.0",
+  "version": "1.1",
   "title": "Registries",
-  "description": "Git repos you trust as sources of extensions: what each offers, by version tag, and a review copy of an entry checked against its content id.",
+  "description": "Git repos you trust as sources of extensions: what each offers, by version tag, a review copy of an entry checked against its content id, and a reviewer's verdict on it.",
   "requires": {
-    "tower": "2.140"
+    "tower": "2.141"
   },
   "server": "server.ts",
   "settings": {
@@ -73,6 +73,34 @@
         "description": "The git credential helper for private https sources, by name (\"osxkeychain\") or as the absolute path of a script, with no arguments: every other helper is off. The config holds no credential: the helper keeps it.",
         "type": "string",
         "pattern": "^([A-Za-z0-9_-]+|/[A-Za-z0-9_./-]+)$"
+      },
+      "reviewer": {
+        "title": "Reviewer",
+        "description": "The runtime, model and effort a review hires its reviewer on, each the runtime's own default when left out. Only a runtime the reviewer's profile can restrict is offered: claude or opencode.",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "runtime": {
+            "enum": [
+              "claude",
+              "opencode"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1
+          },
+          "effort": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "reviewFloor": {
+        "title": "Review floor",
+        "description": "The floor a review is hired on when the caller names none and isn't a worker on a floor.",
+        "type": "string",
+        "minLength": 1
       }
     }
   },
@@ -278,6 +306,151 @@
           }
         }
       }
+    },
+    "reviews": {
+      "scope": "system",
+      "description": "Reviews of registry entries: each reviewer hired, each verdict on a content id (with the `base` an update is judged from) and each block the user lifted.",
+      "facts": {
+        "r": {
+          "description": "A reviewer hired on a review copy: its session, what it reviews and who asked.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "review",
+              "session",
+              "content",
+              "url",
+              "commit",
+              "dir",
+              "copy",
+              "by"
+            ],
+            "properties": {
+              "review": {
+                "type": "string",
+                "description": "A review, by its id.",
+                "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+              },
+              "session": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string",
+                "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+                "pattern": "^git-tree:[0-9a-f]{40}$"
+              },
+              "base": {
+                "type": "string",
+                "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+                "pattern": "^git-tree:[0-9a-f]{40}$"
+              },
+              "url": {
+                "type": "string"
+              },
+              "commit": {
+                "type": "string",
+                "description": "A commit, by its full id.",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "dir": {
+                "type": "string",
+                "description": "The entry's folder, or '' for the root.",
+                "pattern": "^[^/]*$"
+              },
+              "copy": {
+                "type": "string",
+                "description": "The review copy's folder name in the cache."
+              },
+              "baseCopy": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string",
+                "description": "The callsign of the worker that asked, or `user`."
+              }
+            }
+          }
+        },
+        "v": {
+          "description": "A verdict on a content id, alone or as an update from `base`: by the review's reviewer, or the user. `report` the item of `registries.reports` it rests on.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "review",
+              "content",
+              "url",
+              "commit",
+              "dir",
+              "verdict",
+              "report",
+              "by"
+            ],
+            "properties": {
+              "review": {
+                "type": "string",
+                "description": "A review, by its id.",
+                "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+              },
+              "content": {
+                "type": "string",
+                "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+                "pattern": "^git-tree:[0-9a-f]{40}$"
+              },
+              "base": {
+                "type": "string",
+                "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+                "pattern": "^git-tree:[0-9a-f]{40}$"
+              },
+              "url": {
+                "type": "string"
+              },
+              "commit": {
+                "type": "string",
+                "description": "A commit, by its full id.",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "dir": {
+                "type": "string",
+                "description": "The entry's folder, or '' for the root.",
+                "pattern": "^[^/]*$"
+              },
+              "verdict": {
+                "enum": [
+                  "pass",
+                  "concerns",
+                  "block"
+                ],
+                "description": "`pass`: nothing surprised the reviewer; `concerns`: installable, with findings the user should read first; `block`: not to be installed."
+              },
+              "report": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "l": {
+          "description": "The user lifted a review's block.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "review"
+            ],
+            "properties": {
+              "review": {
+                "type": "string",
+                "description": "A review, by its id.",
+                "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "folds": {
@@ -287,7 +460,8 @@
         "required": [
           "sources",
           "invalid",
-          "notices"
+          "notices",
+          "reviewing"
         ],
         "properties": {
           "sources": {
@@ -334,9 +508,29 @@
                 "key"
               ]
             }
+          },
+          "reviewing": {
+            "type": "array",
+            "description": "Each review whose reviewer is on duty and hasn't given its verdict.",
+            "items": {
+              "type": "object",
+              "required": [
+                "review",
+                "url",
+                "dir",
+                "commit",
+                "content",
+                "callsign"
+              ]
+            }
           }
         }
       }
+    },
+    "card": {
+      "adds": [
+        "badges"
+      ]
     }
   },
   "triggers": {
@@ -623,6 +817,233 @@
         "label": "Review copy",
         "hint": "write an entry's folder at a version, read-only, for review"
       }
+    },
+    "review": {
+      "scope": "system",
+      "description": "Review an entry before it is installed: a read-only review copy of its folder at a commit, then a reviewer hired on the skill `registries:review` with a restricted profile on its runtime (the settings' `reviewer`). With `base`, a content id seen at the same folder, it reviews the update from it. Refused (`refused`, busy:) while a reviewer of the same content and base is on duty, and for a runtime with no profile.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "dir",
+          "commit"
+        ],
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "The floor the reviewer is hired on: the caller's, else the settings' `reviewFloor`."
+          },
+          "url": {
+            "type": "string",
+            "description": "The source as a git URL: https://, ssh://, user@host:path or file:///<absolute path>. Never one starting with \"-\", a \"<transport>::\" one or one carrying credentials.",
+            "minLength": 1
+          },
+          "dir": {
+            "type": "string",
+            "description": "The entry's folder, or '' for the root.",
+            "pattern": "^[^/]*$"
+          },
+          "commit": {
+            "type": "string",
+            "description": "A commit, by its full id.",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "base": {
+            "type": "string",
+            "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+            "pattern": "^git-tree:[0-9a-f]{40}$"
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "review",
+          "session",
+          "content"
+        ],
+        "properties": {
+          "t": {
+            "const": "reviewing"
+          },
+          "review": {
+            "type": "string",
+            "description": "A review, by its id.",
+            "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+          },
+          "session": {
+            "type": "string"
+          },
+          "callsign": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string",
+            "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+            "pattern": "^git-tree:[0-9a-f]{40}$"
+          },
+          "base": {
+            "type": "string",
+            "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+            "pattern": "^git-tree:[0-9a-f]{40}$"
+          }
+        }
+      },
+      "words": {
+        "label": "Review",
+        "hint": "hire a reviewer on an entry before installing it"
+      }
+    },
+    "verdict": {
+      "scope": "system",
+      "description": "A verdict on a review, its report on stdin: given by the review's own reviewer (its recorded session or one that carried it on) or the user, refused (`refused`, blocked:) to any other worker, an extension and the tower. The user may also give one on an entry no reviewer was hired for, naming `url`, `dir`, `commit` and maybe `base`. A block stays until the user lifts it: a newer pass doesn't replace it.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "verdict",
+          "report"
+        ],
+        "properties": {
+          "review": {
+            "type": "string",
+            "description": "A review, by its id.",
+            "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+          },
+          "url": {
+            "type": "string",
+            "description": "The source as a git URL: https://, ssh://, user@host:path or file:///<absolute path>. Never one starting with \"-\", a \"<transport>::\" one or one carrying credentials.",
+            "minLength": 1
+          },
+          "dir": {
+            "type": "string",
+            "description": "The entry's folder, or '' for the root.",
+            "pattern": "^[^/]*$"
+          },
+          "commit": {
+            "type": "string",
+            "description": "A commit, by its full id.",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "base": {
+            "type": "string",
+            "description": "A content id: `git-tree:<oid>`, the git tree id of the entry's folder.",
+            "pattern": "^git-tree:[0-9a-f]{40}$"
+          },
+          "verdict": {
+            "enum": [
+              "pass",
+              "concerns",
+              "block"
+            ],
+            "description": "`pass`: nothing surprised the reviewer; `concerns`: installable, with findings the user should read first; `block`: not to be installed."
+          },
+          "report": {
+            "type": "string",
+            "description": "The report, in markdown: kept as an item of `registries.reports`."
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "review",
+          "verdict",
+          "report",
+          "effective"
+        ],
+        "properties": {
+          "t": {
+            "const": "verdict"
+          },
+          "review": {
+            "type": "string",
+            "description": "A review, by its id.",
+            "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+          },
+          "verdict": {
+            "enum": [
+              "pass",
+              "concerns",
+              "block"
+            ],
+            "description": "`pass`: nothing surprised the reviewer; `concerns`: installable, with findings the user should read first; `block`: not to be installed."
+          },
+          "report": {
+            "type": "string",
+            "description": "The report's item."
+          },
+          "effective": {
+            "enum": [
+              "pass",
+              "concerns",
+              "block"
+            ],
+            "description": "The verdict that now stands for this content and base."
+          }
+        }
+      },
+      "words": {
+        "label": "Verdict",
+        "hint": "pass, concerns or block, with a report"
+      },
+      "cli": {
+        "positional": [
+          "review",
+          "verdict"
+        ],
+        "stdin": "report"
+      }
+    },
+    "lift": {
+      "scope": "system",
+      "description": "Lift a review's block, by the user only: the newest verdict given after it decides again.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "review"
+        ],
+        "properties": {
+          "review": {
+            "type": "string",
+            "description": "A review, by its id.",
+            "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "review"
+        ],
+        "properties": {
+          "t": {
+            "const": "lifted"
+          },
+          "review": {
+            "type": "string",
+            "description": "A review, by its id.",
+            "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+          }
+        }
+      },
+      "words": {
+        "label": "Lift the block",
+        "hint": "let this content be installed again"
+      },
+      "cli": {
+        "positional": [
+          "review"
+        ]
+      }
     }
   },
   "reads": {
@@ -739,10 +1160,184 @@
         "word": "list",
         "print": "text"
       }
+    },
+    "summary/<review>": {
+      "scope": "system",
+      "description": "A review's summary, the reviewer's first input: where the entry's code runs, its identity, what widened since the base, flags and its files, author text quoted as data.",
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "cli": {
+        "word": "summary",
+        "positional": [
+          "review"
+        ],
+        "print": "text"
+      }
+    },
+    "files/<review>": {
+      "scope": "system",
+      "description": "A review copy's files with their sizes.",
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "files",
+          "text"
+        ],
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "size"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "cli": {
+        "word": "files",
+        "positional": [
+          "review"
+        ],
+        "print": "text"
+      }
+    },
+    "file/<review>/<path...>": {
+      "scope": "system",
+      "description": "One file of a review copy, served as a shown file is: only inside that copy.",
+      "serves": "file",
+      "cli": {
+        "word": "file",
+        "positional": [
+          "review",
+          "path"
+        ]
+      }
+    },
+    "diff/<review>": {
+      "scope": "system",
+      "description": "An update's full diff from its base, as git prints it with no filter or config.",
+      "serves": "file",
+      "cli": {
+        "word": "diff",
+        "positional": [
+          "review"
+        ]
+      }
+    },
+    "reports": {
+      "scope": "system",
+      "description": "Every verdict given, oldest first: its review, verdict, content, entry, who gave it and its report's item.",
+      "reply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "cli": {
+        "word": "reports",
+        "print": "text"
+      }
     }
   },
   "guidance": {
-    "brief": "Registries: git repos of extensions the user trusts. `tower x registries list` lists them, `catalog <key>` what one offers; `add`, `remove`, `check` change them.",
-    "full": "Use when the user asks about extension registries or what one offers. `tower x registries list` prints each source with its key; `tower x registries catalog <key>` what it offers (entries, versions by tag, where each one's code runs). `tower x registries add <url>` adds a source that has version tags (`--branch main` follows a branch, each commit unreleased); `remove <url>` removes one; `check <url>` lists it again and fetches what is new as a job. `materialize --url <url> --dir <folder> --commit <id>` writes a read-only review copy of one entry, checked against its content id. Nothing here installs anything."
-  }
+    "brief": "Registries: git repos of extensions the user trusts. `tower x registries list` lists them, `catalog <key>` what one offers; `review` hires a reviewer on an entry.",
+    "full": "Use when the user asks about extension registries or what one offers. `tower x registries list` prints each source with its key; `tower x registries catalog <key>` what it offers (entries, versions by tag, where each one's code runs). `tower x registries add <url>` adds a source that has version tags (`--branch main` follows a branch, each commit unreleased); `remove <url>` removes one; `check <url>` lists it again and fetches what is new as a job. `materialize --url <url> --dir <folder> --commit <id>` writes a read-only review copy of one entry, checked against its content id. `review --url <url> --dir <folder> --commit <id> [--base <content>]` hires a reviewer on one entry, with a restricted profile on its runtime; only that reviewer or the user gives its verdict (`verdict <review> <pass|concerns|block>`, the report on stdin), and only the user lifts a block (`lift <review>`). `reports` lists the verdicts. Nothing here installs anything."
+  },
+  "collections": {
+    "registries.reports": {
+      "label": "Review reports",
+      "description": "One report per verdict on a registry entry: the record the verdict rests on, written only by `tower x registries verdict`.",
+      "scope": "system",
+      "owned": true,
+      "doors": {
+        "list": "registries/reports",
+        "read": "tower/collection/<project>/<collection>/<item>",
+        "create": "registries/verdict",
+        "edit": {
+          "none": "a report is the record its verdict rests on"
+        },
+        "delete": {
+          "none": "a report is the record its verdict rests on"
+        }
+      }
+    }
+  },
+  "facts": {
+    "review": {
+      "description": "The review this session reviews: its launch is a reviewer's, restricted on its runtime.",
+      "schema": {
+        "type": "string",
+        "description": "A review, by its id.",
+        "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+      }
+    },
+    "by": {
+      "description": "The worker that asked for the review, whose crew the reviewer joins.",
+      "schema": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9]*-\\d+$"
+      }
+    }
+  },
+  "spawn": {
+    "launch": true,
+    "fields": {
+      "review": {
+        "schema": {
+          "type": "string",
+          "description": "A review, by its id.",
+          "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+        },
+        "words": {
+          "label": "Reviews",
+          "hint": "The registry review this worker gives a verdict on"
+        },
+        "form": false
+      },
+      "by": {
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*-\\d+$"
+        },
+        "words": {
+          "label": "Review asked by",
+          "hint": "The worker whose crew the reviewer joins"
+        },
+        "form": false
+      }
+    }
+  },
+  "skills": "skills"
 }

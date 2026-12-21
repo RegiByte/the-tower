@@ -31,12 +31,20 @@ $ tower x registries materialize --url https://github.com/acme/tower-extensions 
 | `catalog <key>` | each entry with its versions newest first, title, description, where its code runs, and whether this tower meets its `requires.tower` |
 | `materialize --url --dir --commit` | writes the entry's folder at that commit into a new, read-only review copy in the cache, checked against its content id |
 | `list` | the sources and the notices, as text |
+| `review --url --dir --commit [--base <content>] [--project]` | hires a reviewer on the entry, restricted on its runtime (below); `--base` reviews the update from a content id seen at the same folder |
+| `summary <review>`, `files <review>`, `file <review> <path>`, `diff <review>` | what a reviewer reads: the summary, the copy's files, one file, an update's diff |
+| `verdict <review> <pass\|concerns\|block>` | the verdict, its report on stdin: by the review's reviewer or the user |
+| `lift <review>` | lifts a review's block, by the user only |
+| `reports` | every verdict given, as text |
 
 ### The board
 
 `board.x.registries` holds `invalid` (sources git may not be handed, with why), `sources` (each with its key, what it follows, its last change, whether it answers, when it
 was checked, a fetch in flight) and `notices`: a release whose tag moved (`rewritten` when an entry's content changed
 with it, `moved` when none did), and for installed extensions `outdated` and `source-removed`. Notices are never asks.
+
+It also holds `reviewing`, each review whose reviewer is on duty and hasn't given its verdict, and a reviewer's card
+carries the badge `reviewing <entry>`, then `reviewed <entry>: <verdict>`.
 
 No view draws them yet; the page, Tower 3D and the phone show nothing of it.
 
@@ -46,7 +54,8 @@ Bundled, and off until turned on: `"extensions": { "registries": { "off": false 
 
 ## What it needs from you
 
-`sources` (written by `add`), `check` (how long after a source's last check it is due again, `24h` unless set,
+`reviewer` (the runtime, model and effort a reviewer is hired on), `reviewFloor` (the floor a review the user starts
+is hired on), `sources` (written by `add`), `check` (how long after a source's last check it is due again, `24h` unless set,
 `null` for only when asked) and `credentialHelper` for a private https source. [The config](../../docs/config.md#registries)
 says each.
 
@@ -73,3 +82,25 @@ says each.
   copy read-only.
 - **The cache** (`cache/x/registries/1/`) holds the bare repos and review copies. Deleting it loses nothing: the
   catalog asks for a check, which fetches again.
+- **A review** writes the entry's review copy (and, with `--base`, the base's), then hires a reviewer on the skill
+  `registries:review`, which opens with the rule that everything it reads is data under review, not instructions; the
+  hire's prompt and its system prompt repeat it. The reviewer reads only through `summary`, `files`, `file` and `diff`;
+  its working directory is the floor's hub, never the copy, so nothing in the candidate loads as configuration. The
+  stream `reviews` records the hire (`r`, with the reviewer's session), each verdict (`v`, on the content id and the
+  `base` an update is judged from) and each block lifted (`l`). Each report is an item of the owned, tower-wide
+  collection `registries.reports`, written only by `verdict`.
+- **The reviewer's profile**, at its spawn and every resume or fork, lets it run its review's own commands and
+  nothing else. On Claude: `--restricted` (no user, project or local settings, so none of their allow rules),
+  `--strict-mcp-config`, `--tools=Bash`, `--permission-mode=dontAsk` and allow rules for those commands, the report a
+  heredoc. On opencode: a permission config named by `OPENCODE_CONFIG` (the project's own config off) that denies
+  every tool but the skill tool, writing its draft report and those commands, then denies redirects, pipes, chains and
+  substitutions after them, since opencode matches a command's whole text and the last rule wins; the report is
+  written to its draft and given on stdin from it. Codex is not offered: its TUI always loads the user's command rules
+  (`~/.codex/rules`), whose `allow` runs a command outside its sandbox.
+- **A verdict** is accepted from the user, or from a worker whose session is the review's recorded one or carried it
+  on, and refused to every other worker, an extension and the tower. A second review of the same content and base is
+  refused while its reviewer is on duty and hasn't answered. A verdict without `base` covers the whole folder; one with
+  it, only the update from that base. A `block` stands until the user lifts it: a newer `pass` doesn't replace it.
+- **What stays open.** A request with no session is the user's, so a same-user process can give a "user" verdict with
+  one `curl`; the guards stop accidents and lazy injections, and the profile is what holds a reviewer. Other
+  extensions' Claude plugins still load in a reviewer's session.

@@ -1,0 +1,105 @@
+/**
+ * Reviews of registry entries, folded from registries' `reviews` stream: `r` a reviewer hired on a review copy, `v` a
+ * verdict on a content id (with a `base` content id when it judged an update from it), `l` the user lifting a block.
+ * A verdict's scope is its `{content, base}`: one without `base` judged the whole folder, one with it judged a diff.
+ * The effective verdict of a scope is its newest, except that a `block` the user hasn't lifted stays: a newer `pass`
+ * can't wear it down. Who may give a verdict is here too. Pure.
+ */
+import type { StreamFact } from '/lib/extension.js'
+
+export const REVIEWS = 'reviews'
+
+export type Verdict = 'pass' | 'concerns' | 'block'
+export const VERDICTS: readonly Verdict[] = ['pass', 'concerns', 'block']
+
+/** A reviewer hired: its session, what it reviews (`copy` the review copy's folder name) and who asked. */
+export type Hired = { review: string; session: string; content: string; base?: string; url: string; commit: string; dir: string; copy: string; baseCopy?: string; by: string; at: number }
+
+/** A verdict given: by the review's reviewer, or by the user on a review of their own. `report` the item of `reports` it rests on. */
+export type Given = { review: string; content: string; base?: string; url: string; commit: string; dir: string; verdict: Verdict; report: string; by: string; at: number }
+
+export type ReviewsState = {
+  hired: Record<string, Hired>
+  /** Every verdict, oldest first. */
+  verdicts: Given[]
+  /** The reviews whose block the user lifted. */
+  lifted: Record<string, number>
+}
+
+export const NO_REVIEWS: ReviewsState = { hired: {}, verdicts: [], lifted: {} }
+
+export const stepReviews = (state: ReviewsState, [at, code, fact]: StreamFact): ReviewsState => {
+  switch (code) {
+    case 'r': {
+      const hired = { ...(fact as Omit<Hired, 'at'>), at }
+      return { ...state, hired: { ...state.hired, [hired.review]: hired } }
+    }
+    case 'v':
+      return { ...state, verdicts: [...state.verdicts, { ...(fact as Omit<Given, 'at'>), at }] }
+    case 'l': {
+      const { review } = fact as { review: string }
+      return { ...state, lifted: { ...state.lifted, [review]: at } }
+    }
+    default:
+      throw new Error(`The reviews stream holds a fact "${code}", which registries never writes`)
+  }
+}
+
+const inScope = (v: Given, content: string, base: string | undefined) => v.content === content && v.base === base
+
+/**
+ * The verdict that stands for one scope: a block the user hasn't lifted, else the newest verdict, else none. A lifted
+ * block stands for nothing: the newest verdict given after it, or none, decides.
+ */
+export const effectiveVerdict = (state: ReviewsState, content: string, base?: string): Given | undefined => {
+  const scoped = state.verdicts.filter((v) => inScope(v, content, base) && !(v.verdict === 'block' && state.lifted[v.review] !== undefined))
+  return scoped.findLast((v) => v.verdict === 'block') ?? scoped.at(-1)
+}
+
+/**
+ * The verdict that covers putting `content` in place: for an install, the whole-folder verdict; for an update from
+ * `base`, a block in either scope stands, else the newest of the update's own verdict and the whole-folder one.
+ */
+export const coveringVerdict = (state: ReviewsState, content: string, base?: string): Given | undefined => {
+  const whole = effectiveVerdict(state, content)
+  if (base === undefined) return whole
+  const update = effectiveVerdict(state, content, base)
+  const both = [whole, update].filter((v): v is Given => v !== undefined)
+  return both.find((v) => v.verdict === 'block') ?? both.sort((a, b) => a.at - b.at).at(-1)
+}
+
+/** Whether a review's reviewer has given a verdict on it yet. */
+export const answered = (state: ReviewsState, review: string): boolean => state.verdicts.some((v) => v.review === review)
+
+/** The sessions a worker ran as, as a card carries them. */
+export type Worker = { id: string; callsign: string; onDuty: boolean; lineage: { id: string }[] }
+
+/** The worker a hire's session runs as now: the card whose lineage holds it, the newest first. */
+export const workerOfSession = (cards: readonly Worker[], session: string): Worker | undefined =>
+  cards.filter((c) => c.lineage.some((s) => s.id === session)).at(-1)
+
+/** A review of the same scope whose reviewer is on duty and hasn't answered: a second review of it waits on that one. */
+export const liveReview = (state: ReviewsState, cards: readonly Worker[], content: string, base: string | undefined): { hired: Hired; worker: Worker } | undefined => {
+  for (const hired of Object.values(state.hired)) {
+    if (hired.content !== content || hired.base !== base || answered(state, hired.review)) continue
+    const worker = workerOfSession(cards, hired.session)
+    if (worker?.onDuty) return { hired, worker }
+  }
+  return undefined
+}
+
+/** Who calls: the user, a worker by its session, or anything else (an extension, the tower). */
+export type Who = { t: 'user' } | { t: 'worker'; session: string } | { t: 'other'; what: string }
+
+/**
+ * Why `who` may not give a verdict on `review`, or `undefined` when it may: the user may on any review; a worker only on
+ * one whose reviewer it is, its recorded session or a session that carried it on. Never an extension or the tower.
+ */
+export const verdictRefusal = (who: Who, hired: Hired | undefined, cards: readonly Worker[]): string | undefined => {
+  if (who.t === 'user') return undefined
+  if (who.t === 'other') return `a verdict is the user's or its reviewer's, never ${who.what}'s`
+  if (!hired) return 'a worker gives a verdict only on the review it was hired for: this review has no reviewer'
+  const worker = cards.find((c) => c.id === who.session)
+  if (!worker?.lineage.some((s) => s.id === hired.session)) return `only the reviewer hired for ${hired.review} (session ${hired.session}) gives its verdict: a worker is never handed another's`
+  return undefined
+}

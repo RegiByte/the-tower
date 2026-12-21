@@ -268,12 +268,15 @@ each commit unreleased. `tower x registries add <url>` checks the URL and writes
 source on the hourly tick once `check` has passed since its last check, records where its tags point, notes a release
 whose tag moved, and fetches what is new as a job. Git runs with no user or system config, no hooks or templates, no
 prompt, and only https, ssh and file transports. A source git may not be handed (a hand-written URL with credentials, say) is listed with why and never checked; `remove` takes it as listed. Its bare repos and review copies are in `cache/x/registries/`, safe to
-delete. Nothing is installed yet.
+delete. `tower x registries review` hires a reviewer on an entry, restricted on its runtime to reading that entry and
+giving its verdict; only that reviewer or the user gives the verdict. Nothing is installed yet.
 
 | Setting | Takes | Unset |
 |---|---|---|
 | `sources` | The sources, each `{ "t": "git", "url": "<https, ssh, user@host:path or file:/// URL>", "follow": "tags" }`, or `"follow": { "branch": "main" }`. `add` and `remove` write it. | none |
 | `check` | How long after a source's last check it is checked again: `30m`, `24h`; `null` checks only when asked. | `24h` |
+| `reviewer` | The reviewer's `runtime` (`claude` or `opencode`: Codex is not offered, since its TUI always runs the user's own command rules outside its sandbox), `model` (opencode's as `provider/model`) and `effort`. | the runtime's defaults, on `claude` |
+| `reviewFloor` | The floor a review is hired on when the caller isn't a worker on one and names none. | none: name `--project` |
 | `credentialHelper` | The one git credential helper used, for private https sources: a helper's name (`osxkeychain`) or the absolute path of a script, with no arguments and no `!` command, so the helper keeps the credential, never the config. | none |
 
 ```json

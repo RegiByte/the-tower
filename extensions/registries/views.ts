@@ -35,6 +35,9 @@ export const oneLine = (text: unknown, max: number): string | undefined => {
   return line.length > max ? `${line.slice(0, max - 1)}…` : line || undefined
 }
 
+/** A version as compared with another: `v1.2.0`, `1.2.0` and `1.2` are one. */
+export const bareVersion = (v: string): string => v.replace(/^v/, '').replace(/(\.0)+$/, '')
+
 /** Whether a tower at API `running` meets `required`: the same major, at its minor or newer. */
 export const meets = (running: string, required: string): boolean => {
   const [rm, rn] = running.split('.').map(Number)
@@ -63,7 +66,6 @@ export const catalogEntryOf = (entry: Entry, versions: Offered[], manifest: Reco
   const newest = versions[0]!
   const requires = oneLine((manifest?.requires as { tower?: unknown } | undefined)?.tower, 20)
   const manifestVersion = oneLine(manifest?.version, 40)
-  const bare = (v: string) => v.replace(/^v/, '').replace(/(\.0)+$/, '')
   return {
     dir: entry.dir,
     ...(entry.id !== undefined && { id: entry.id }),
@@ -71,7 +73,7 @@ export const catalogEntryOf = (entry: Entry, versions: Offered[], manifest: Reco
     ...(oneLine(manifest?.title, 80) && { title: oneLine(manifest?.title, 80) }),
     ...(oneLine(manifest?.description, 300) && { description: oneLine(manifest?.description, 300) }),
     ...(manifestVersion && { manifestVersion }),
-    ...(manifestVersion && !newest.unreleased && bare(manifestVersion) !== bare(newest.version) && { versionMismatch: true as const }),
+    ...(manifestVersion && !newest.unreleased && bareVersion(manifestVersion) !== bareVersion(newest.version) && { versionMismatch: true as const }),
     ...(requires && { requires }),
     compatible: entry.invalid === undefined && requires !== undefined && /^\d+\.\d+$/.test(requires) && meets(api, requires),
     touches: manifest ? touchesOf(manifest) : [],
