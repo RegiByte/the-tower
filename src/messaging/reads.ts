@@ -33,7 +33,7 @@ export type MessagingReads = {
   /** A worker's own messages, each with who it reached and who still has it. @since 2.105 */
   'messaging/sent': { worker: Party; messages: (MessageView & { reach: Reach })[]; names: Names }
   /** A message's thread, its root first, and the message's reach. @since 2.105 */
-  'messaging/thread/<m>': { m: number; root: number; home: string; reach: Reach; messages: MessageView[]; names: Names }
+  'messaging/thread/<m>': { m: number; root: number; home: string; direct?: string; reach: Reach; messages: MessageView[]; names: Names }
   /** A home's messages, or the direct messages between the caller and a worker (`with`). @since 2.105 */
   'messaging/history': { home: string; with?: Party; messages: MessageView[]; names: Names }
   /** The log's facts after the cursor; `through`, the last one read; `last`, the log's last. @since 2.105 */

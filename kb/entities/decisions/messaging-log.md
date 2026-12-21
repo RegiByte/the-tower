@@ -170,7 +170,7 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   its session runs (`live`), read now, never stored; `post` and `reply` answer who they reached, so mail to an
   off-duty worker, or to one whose session isn't running, says it waits. Each read that mentions homes or follow targets carries
   `names`, each key as a person types it (`#releases`, `@HOLMES-42`, `./kb/x.md`, `thread m412`), so `tower m` prints
-  those with the key beside them.
+  those with the key beside them. A thread read also supplies the direct pair for a one-to-one inbox conversation (API 2.124), so the CLI names its participants from the caller’s perspective.
 - *Extensions* reach the verbs and reads by messaging's own names (`ctx.call('messaging/post')`) with nothing
   declared. Start code, a slot and a board trigger write as the extension, `x:<cap>`: a slot's and a board trigger's
   caller is the tower's carrying `of`, its extension, and a tower caller without `of` is refused. A handler writes as

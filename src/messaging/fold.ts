@@ -192,6 +192,10 @@ export const thread = (state: State, root: number, page: Page): number[] => page
 export const history = (state: State, home: string, page: Page): number[] =>
   paged((state.homes.get(home) ?? []).flatMap((root) => state.threads.get(root)!).sort((a, b) => a - b), page)
 
+/** The peers paired with an inbox owner by the root of a direct conversation. */
+export const peersOf = (msg: Indexed, owner: string): string[] =>
+  msg.w === owner ? msg.reached : [msg.w]
+
 /**
  * The direct messages between two workers, or a worker and the user: the threads in either's inbox the other opened, or
  * its owner opened and the other was reached by (the user writes to a worker from their own inbox).
@@ -200,7 +204,7 @@ export const pairOf = (state: State, a: string, b: string, page: Page): number[]
   const opened = (owner: string, other: string) =>
     (state.homes.get(inboxHome(owner)) ?? []).filter((root) => {
       const msg = state.msgs.get(root)!
-      return msg.w === other || (msg.w === owner && msg.reached.includes(other))
+      return peersOf(msg, owner).includes(other)
     })
   const roots = [...opened(a, b), ...opened(b, a)]
   return paged(roots.flatMap((root) => state.threads.get(root)!).sort((x, y) => x - y), page)

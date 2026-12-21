@@ -17,7 +17,7 @@ import { realPath } from '../shared/real-path.ts'
 import { projectDirs, repoName } from '../shared/repos.ts'
 import type { World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
-import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, isWorkerInbox, pairOf, placeIn, pending, reach, sent, thread, type Page, type State } from './fold.ts'
+import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, isWorkerInbox, pairOf, peersOf, placeIn, pending, reach, sent, thread, type Page, type State } from './fold.ts'
 import { absolutePath, documentHome, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
 import { factsAfter, lineAt, LogBroken } from './log.ts'
@@ -462,14 +462,21 @@ export const messagingDesk = (deps: DeskDeps) => {
       const views = viewsOf(r.state, sent(r.state, r.w, pageOf(page)))
       return { worker: partyOf(r.w), messages: views.map((v) => ({ ...v, reach: reachOf(r.state, v.n) })), names: namesOf(r.state, views.map((v) => v.home)) }
     },
-    'messaging/thread/<m>': async (m: string, page: { before?: number; after?: number; limit: number }) => {
+    'messaging/thread/<m>': async (m: string, page: { before?: number; after?: number; limit: number }, caller: Caller) => {
       const w = writer()
       if (isError(w)) return w
       const state = w.state()
       const n = Number(m.replace(/^m/, ''))
       const msg = state.msgs.get(n)
       if (!msg) return apiError('not_found', `${messageLabel(n)} is no message: \`tower m pending\` or \`tower m read #<channel>\` show message numbers`)
-      return { m: n, root: msg.root, home: msg.home, reach: reachOf(state, n), messages: viewsOf(state, thread(state, msg.root, pageOf(page))), names: namesOf(state, [msg.home]) }
+      const place = placeOf(msg.home)
+      const peers = place.t === 'inbox' ? peersOf(state.msgs.get(msg.root)!, place.owner) : []
+      const reader = caller.t === 'user' ? USER : caller.t === 'worker' && caller.id ? workerOf(caller.id) : undefined
+      const direct = place.t === 'inbox' && peers.length === 1
+        ? [place.owner, peers[0]!].sort((a, b) => Number(b === reader) - Number(a === reader))
+          .map((w) => w === reader ? 'you' : partyOf(w).name).join(' and ')
+        : undefined
+      return { direct, m: n, root: msg.root, home: msg.home, reach: reachOf(state, n), messages: viewsOf(state, thread(state, msg.root, pageOf(page))), names: namesOf(state, [msg.home]) }
     },
     'messaging/history': async ({ home, ...page }: { home: string; before?: number; after?: number; limit: number }, caller: Caller) => {
       if (home.startsWith('@')) {
