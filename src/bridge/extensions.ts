@@ -1143,7 +1143,7 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
     for (const r of remaining()) {
       const down = requiredOf(r.manifest!).filter((cap) => !running(cap))
       if (!down.length) continue
-      refused.set(r.found.id, { id: r.found.id, bundled: r.found.bundled, ...(r.found.dir && { dir: r.found.dir }), state: 'skipped', manifest: r.manifest, renderers: renderersNamed(r), problems: [...r.problems, ...down.map((cap) => error('skipped', `${cap} is not running: its problems first`, `requires.${cap}`))] })
+      refused.set(r.found.id, { id: r.found.id, bundled: r.found.bundled, ...(r.found.offUntilOn && { offUntilOn: true }), ...(r.found.dir && { dir: r.found.dir }), state: 'skipped', manifest: r.manifest, renderers: renderersNamed(r), problems: [...r.problems, ...down.map((cap) => error('skipped', `${cap} is not running: its problems first`, `requires.${cap}`))] })
       changed = true
     }
   }

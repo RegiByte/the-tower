@@ -27,7 +27,8 @@ import { renderersOf } from './renderers.ts'
 import { contributedIn } from './extensions.ts'
 import { layoutOf } from './shared/views.ts'
 import type { BoardMsg, Reads } from './shared/shelf-page.ts'
-import { ago, CLI_REGIONS, exemptionWords, landing, landingLine, linesOf, sizeOf, hiresBy, extensionLine, EXTENSION_STATE_NAME, problemLine, base, callOf, can, crewOf, crewTree, GIST_MARK, gistLine, hirerName, itemKey, hiresOf, holdersOf, workerAt, modelName, hireBlocked, modelNote, runtimeRefusal, spawnCall, spawnForm, shelfSource, statusName, UNRESUMABLE_TITLE, type SpawnForm } from './shared/cards.ts'
+import { ago, CLI_REGIONS, exemptionWords, landing, landingLine, linesOf, sizeOf, hiresBy, extensionLine, problemLine, base, callOf, can, crewOf, crewTree, GIST_MARK, gistLine, hirerName, itemKey, hiresOf, holdersOf, workerAt, modelName, hireBlocked, modelNote, runtimeRefusal, spawnCall, spawnForm, shelfSource, statusName, UNRESUMABLE_TITLE, type SpawnForm } from './shared/cards.ts'
+import { stateName } from './shared/extension-words.ts'
 import { RUNTIMES, TOWER_WIDE, towerUrl, type Renderer, type ShelfEntry } from './shared/model.ts'
 import { tagOf } from './shared/tags.ts'
 import { titled, titleIn } from './shared/titles.ts'
@@ -952,7 +953,9 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
       return
     }
     const { state } = await command<Replies['extension/restart']>('extension/restart', { id: arg })
-    console.log(state === 'started' ? `${arg} restarted.` : `${arg} is ${EXTENSION_STATE_NAME[state]}: \`tower extensions\` says why.`)
+    if (state === 'started') return void console.log(`${arg} restarted.`)
+    const read: Reads['extensions'] = await (await towerGet('/extensions')).json()
+    console.log(`${arg} is ${stateName(read.extensions.find((e) => e.id === arg) ?? { state })}: \`tower extensions\` says why.`)
   },
   x: async ([cap, name, ...args]) => {
     const read: Reads['extensions'] = await (await towerGet('/extensions')).json()
