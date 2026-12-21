@@ -159,7 +159,7 @@ adding a source is the user's consent to look.
   report, `list` and the act's reply name each package, and say so); the lockfile rules
   ([`lockProblem`](ref:hub/extensions/registries/installs.ts#lockProblem): every locked package, whatever its `dev`
   flag, a tarball of the npm registry with an integrity hash; specs only as semver ranges, dist-tags or `npm:` aliases;
-  no `.npmrc`; a package installed from another package's tarball, read from the tarball's URL by
+  no `.npmrc` in any case; a package installed from another package's tarball, read from the tarball's URL by
   [`lockedOf`](ref:hub/extensions/registries/installs.ts#lockedOf), is taken and named as such in the summary); the `install.gate` hook, which nobody answers by default and which
   fails closed. Then the folder is materialized into `ctx.installationsDir`; with dependencies, `npm ci --ignore-scripts
   --omit=dev` runs as a job under an inert npm env ([`NPM_ENV`](ref:hub/extensions/registries/install.ts#NPM_ENV)) and

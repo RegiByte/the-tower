@@ -212,6 +212,7 @@ test('the lockfile rules: the npm registry with integrity, no links, no folder o
   assert.match(lockProblem(pkg, undefined, [])!, /no package-lock\.json/)
   assert.equal(lockProblem(pkg, LOCK, []), undefined)
   assert.match(lockProblem(pkg, LOCK, ['.npmrc'])!, /\.npmrc/)
+  assert.match(lockProblem(pkg, LOCK, ['.NPMRC'])!, /"\.NPMRC"/, 'macOS opens .NPMRC as .npmrc')
   assert.match(lockProblem({ dependencies: { x: 'github:o/r' } }, LOCK, [])!, /github:o\/r/)
   assert.match(lockProblem({ dependencies: { x: 'o/r' } }, LOCK, [])!, /"o\/r"/)
   const tarball = { packages: { ...LOCK.packages, 'node_modules/ms': { ...LOCK.packages['node_modules/ms'], resolved: 'https://evil.example/ms.tgz' } } }
