@@ -90,7 +90,7 @@ tower-dialog.image-preview {
   & .comms { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); background: var(--panel);
     border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); overflow: hidden; }
   & .comms > :not(.head) { grid-row: 2; }
-  & .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; container-type: size; }
+  & .pane { --shot-limit: 50cqh; display: flex; flex-direction: column; min-width: 0; min-height: 0; container-type: size; }
   & .detail { border-inline-start: 1px solid var(--line); }
   & .head { display: flex; align-items: center; gap: var(--sp-l); min-height: 52px; padding: var(--sp-s) var(--sp-l) var(--sp-s) var(--sp-xl);
     border-bottom: 1px solid var(--line); flex: none; }
@@ -169,9 +169,16 @@ tower-dialog.image-preview {
   & .text button.shot { flex: none; display: block; width: 112px; max-width: 100%; height: 112px; padding: 0; border: 0; background: none; cursor: zoom-in; }
   & .text button.shot img { display: block; box-sizing: border-box; width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--line); border-radius: var(--radius-card); }
   & .msg .shots:is([data-image-count="1"], [data-image-count="2"]) { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; justify-items: start; }
-  & .msg .shots[data-image-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   & .msg .shots:is([data-image-count="1"], [data-image-count="2"]) .shot { width: fit-content; height: auto; }
-  & .msg .shots:is([data-image-count="1"], [data-image-count="2"]) img { width: auto; height: auto; max-width: 100%; max-height: 50cqh; }
+  & .msg .shots:is([data-image-count="1"], [data-image-count="2"]) img { width: auto; height: auto; max-width: 100%; max-height: var(--shot-limit); }
+  & .msg .shots[data-image-count="2"]:has(> :nth-child(2)) {
+    max-width: calc(var(--shot-limit) * var(--pair-ratio) + var(--sp-xs));
+    grid-template-columns: var(--pair-columns, repeat(2, minmax(0, 1fr)));
+    & .shot, & .shot img { width: 100%; }
+    & .shot img { border: 0; outline: 1px solid var(--line); outline-offset: -1px; }
+    & .shot:hover img { outline-color: var(--accent); }
+    & .shot:focus-visible img { outline: 2px solid var(--accent); outline-offset: -2px; }
+  }
   & .text button.shot:hover img { border-color: var(--accent); }
   & .text button.shot:focus-visible img { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: -2px; }
   & .text .shots + br { display: none; }
@@ -362,6 +369,17 @@ const attachedHtml = (html: string, dir: string | undefined) => {
       return `<span class="shots" data-image-count="${count}">${cards.replace(/<\/button>(?:<br>|\s)+(?=<button)/g, '</button>')}</span>`
     })
     .replace(new RegExp(`<a href="${at}([^"/.][^"/]*)"([^>]*)>`, 'g'), (_, id: string, rest: string) => `<a class="file" href="${attachmentUrl(id)}"${rest}>${ICON.doc}`)
+}
+
+const imagePairs = '.msg .shots[data-image-count="2"]:has(> :nth-child(2))'
+
+/** The images' natural proportions give the columns that reach the same height. */
+const sizeImagePair = (pair: HTMLElement) => {
+  const ratios = [...pair.querySelectorAll('img')].map((img) => img.naturalWidth / img.naturalHeight)
+  const [left, right] = ratios
+  if (!left || !right) return
+  pair.style.setProperty('--pair-columns', `minmax(0, ${left}fr) minmax(0, ${right}fr)`)
+  pair.style.setProperty('--pair-ratio', String(left + right))
 }
 
 /** A message's words as drawn, its attachments among them. */
@@ -682,7 +700,13 @@ export const mount: Mount = async (host, ctx) => {
   const keepEnd = (el: HTMLElement) => {
     let pinned = true
     el.addEventListener('scroll', () => void (pinned = atBottom(el)), { passive: true })
-    el.addEventListener('load', () => void (pinned && (el.scrollTop = el.scrollHeight)), true)
+    el.addEventListener('load', ({ target }) => {
+      if (target instanceof HTMLImageElement) {
+        const pair = target.closest<HTMLElement>(imagePairs)
+        if (pair) sizeImagePair(pair)
+      }
+      if (pinned) el.scrollTop = el.scrollHeight
+    }, true)
   }
   if (!feed) keepEnd(list)
   if (tlist) keepEnd(tlist)
@@ -711,6 +735,7 @@ export const mount: Mount = async (host, ctx) => {
       const say = host.querySelector<HTMLElement>('[data-composer="thread"] .say')
       if (say && !say.classList.contains('refused')) say.textContent = ack.length ? `Replying clears ${ack.map((n) => `m${n}`).join(', ')} from what waits on you` : ''
     }
+    for (const pane of [list, tlist]) pane?.querySelectorAll<HTMLElement>(imagePairs).forEach(sizeImagePair)
     if (!feed && stick[0]) list.scrollTop = list.scrollHeight
     if (tlist && stick[1]) tlist.scrollTop = tlist.scrollHeight
     if (!placed && place.open !== undefined && !feed) list.querySelector(`[data-row="${place.open}"]`)?.scrollIntoView({ block: 'center' })
