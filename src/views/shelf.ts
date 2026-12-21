@@ -2,7 +2,7 @@ import type { Board, Floor, ShelfEntry } from '/lib/board.js'
 import { onDisk, rendererUrl, shelfKind, shelfPage, shelfPaths, shelfSource } from '/lib/cards.js'
 import { closeHtml, componentsLayer, dateInName, failedHtml, fileButtonsHtml, fileCall, ICON, itemListCss, type ListRow, type Mount, mountItemList, viewCss } from '/lib/view.js'
 import { base, esc, tagOf } from '/lib/words.js'
-import type { RelayedUi } from '../shared/shelf-page.ts'
+import type { RelayedUi, Tower } from '../shared/shelf-page.ts'
 import { decoded, type LinkTo, NO_HREF } from '../shared/view-frame.ts'
 import type { Drawn } from '../shared/view-item.ts'
 import type { Headline } from '../shared/titles.ts'
@@ -92,11 +92,15 @@ export const mount: Mount = (host, { tower, board, subject, kit, args }) => {
     display: ({ subject, view }) => kit.display(subject, view === undefined ? {} : { view }),
   }
 
+  /** The relay of the page framed, while one is: told whether the view is shown. */
+  let relay: ReturnType<Tower['relay']> | undefined
+
   /** A page framed with the relay, at an opaque origin: an `html` entry's, or a declared renderer's. */
   const showPage = (url: string) => {
     body.innerHTML = `<iframe class="page" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-pointer-lock" allow="clipboard-write"></iframe>`
-    const relay = tower.relay(body.querySelector('iframe')!, url, { self: { project, n }, ui, stored: () => {} })
-    offs.push(() => relay.close())
+    const framed = tower.relay(body.querySelector('iframe')!, url, { self: { project, n }, ui, stored: () => {} })
+    relay = framed
+    offs.push(() => framed.close())
   }
 
   /** A `url` page gets the viewer's scheme alone, the only message it gets, which carries nothing private. */
@@ -250,7 +254,7 @@ export const mount: Mount = (host, { tower, board, subject, kit, args }) => {
       drawn?.update?.()
     },
     show: (s) => !!drawn?.show?.(s),
-    visible: (on) => drawn?.visible?.(on),
+    visible: (on) => (drawn?.visible?.(on), relay?.visible(on)),
     close() {
       closed = true
       unwatch?.()
