@@ -1,6 +1,9 @@
+import '/lib-ui/popover.js'
+import '/lib-ui/toolbar.js'
 import { type Board, cardSubject, workerKeyOf } from '/lib/board.js'
 import { lampOf, statusWord } from '/lib/cards.js'
 import { clientOf } from '/lib/client.js'
+import { popoverButtonHtml, popoverHtml, toolbarButtonHtml, toolbarHtml } from '/lib/elements.js'
 import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
 import '/lib-ui/trigger-menu.js'
 import { morph } from '/lib/morph.js'
@@ -94,7 +97,14 @@ const STYLE = `:where([data-view="${ID}"]) {
     opacity: 0; pointer-events: none; z-index: 1; }
   & .msg.cont .msg-acts { top: calc(-1 * var(--sp-l)); }
   & .msg-acts .act { min-height: 22px; padding: 0 var(--sp-s); font-size: var(--fs-s); }
-  & .msg:is(:hover, :focus-within, .open) .msg-acts { opacity: 1; pointer-events: auto; }
+  & .msg:is(:hover, :focus-within, .open) .msg-acts, & .msg-acts:has([aria-expanded="true"]) { opacity: 1; pointer-events: auto; }
+  & .msg-acts .icon-btn { min-width: 22px; min-height: 22px; }
+  & .msg-acts .icon-btn[aria-expanded="true"] { background: var(--selected-fill); color: var(--ink); }
+  & .picker [data-tower-popover="body"] { padding: var(--sp-2xs); }
+  & .picker button { width: 34px; height: 34px; padding: 0; border: 0; border-radius: var(--radius-control); background: none; font-size: 19px; line-height: 1; cursor: pointer; }
+  & .picker button:hover { background: var(--hover); }
+  & .picker button[aria-pressed="true"] { background: var(--selected-fill); }
+  & .picker button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   & .av { position: relative; width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--panel-2); color: var(--muted);
     display: grid; place-items: center; border: 0; padding: 0; cursor: pointer; }
   & .av .icon { width: 18px; height: 18px; }
@@ -185,6 +195,9 @@ type Link = (root: number) => string
 /** A link's attributes to a place. */
 type To = (place: Place) => string
 
+/** The picker's `<tower-popover>` (`/lib-ui/popover.js`). */
+type TowerPopover = HTMLElementTagNameMap['tower-popover']
+
 type Shown = { t: 'reading' } | { t: 'read'; read: Read } | { t: 'failed'; message: string }
 
 
@@ -223,6 +236,32 @@ const textHtml = (m: MessageView) =>
 const CHECK = ICON.check
 const CLOSE = ICON.close
 
+/** What the picker offers to react with, each with the name a screen reader and a tip say. */
+const PICKS = [
+  ['👍', 'Thumbs up'],
+  ['✅', 'Done'],
+  ['👀', 'Looking'],
+  ['🎉', 'Party'],
+  ['❤️', 'Heart'],
+  ['😄', 'Smile'],
+  ['🙏', 'Thanks'],
+  ['🚀', 'Rocket'],
+] as const
+
+/** How many homes were mounted on this page: each one's picker gets an id of its own. */
+let mounts = 0
+
+/** A message's action that opens the picker `picker` for it. */
+const pickHtml = (picker: string, m: MessageView) =>
+  popoverButtonHtml(picker, `<button type="button" class="icon-btn" data-owned="attributes" data-pick="${m.n}" aria-label="Add reaction to m${m.n}" data-tip="Add reaction">${ICON.react}</button>`)
+
+/** The message numbered `n` among those a read shows. */
+const messageOf = (read: Read, n: number): MessageView | undefined =>
+  [...read.rows.flatMap((r) => [r.root, ...r.replies]), ...(read.open ? [read.open.root, ...read.open.replies] : [])].find((m) => m.n === n)
+
+/** Whether the user has reacted to `m` with `emoji`. */
+const mineOf = (m: MessageView, emoji: string) => !!m.reactions?.some((r) => r.emoji === emoji && r.by.some((p) => p.w === USER))
+
 /** A message as a list draws it, `top` when it starts a run, with what goes under it, hover actions and a muted unread mark. */
 const messageHtml = (board: Board, m: MessageView, top: boolean, under = '', cls = '', actions = '', unread = false) => {
   const mark = unread ? '<span class="unread-mark" title="Waiting on you" aria-label="Waiting on you"></span>' : ''
@@ -237,7 +276,7 @@ const messageHtml = (board: Board, m: MessageView, top: boolean, under = '', cls
   </div>${acts}</div>`
 }
 
-const rowHtml = (board: Board, read: Read, row: Row, now: number, link: Link) => {
+const rowHtml = (board: Board, picker: string, read: Read, row: Row, now: number, link: Link) => {
   const { root } = row
   const repliers = repliersOf(row)
   const last = row.replies.at(-1)
@@ -246,7 +285,7 @@ const rowHtml = (board: Board, read: Read, row: Row, now: number, link: Link) =>
     : ''
   const { ack } = replyOf(row, new Set(read.pending.keys()))
   const clear = ack.length ? `<button class="act" data-clear="${ack.join(',')}">${CHECK}Clear</button>` : ''
-  const acts = `<a class="act" ${link(root.n)}>Reply</a>${clear}`
+  const acts = `${pickHtml(picker, root)}<a class="act" ${link(root.n)}>Reply</a>${clear}`
   const day = row.day ? `<div class="day"><span>${esc(dayLabel(row.day, now))}</span></div>` : ''
   const cls = read.open?.root.n === root.n ? ' open' : ''
   return day + messageHtml(board, root, !row.cont, replies, cls, acts, ack.length > 0)
@@ -272,8 +311,8 @@ const homeHeadHtml = (board: Board, place: Place, read: Read) => {
   return `<h2>${lamp}${esc(read.title)}</h2><span class="about">${about}</span>${muteHtml(board, place.home)}${followable(place.home) ? followHtml(place.home, read.follows.has(place.home)) : ''}`
 }
 
-const listHtml = (board: Board, read: Read, now: number, link: Link) =>
-  read.rows.length ? read.rows.map((r) => rowHtml(board, read, r, now, link)).join('') : '<p class="empty">Nothing written here yet: write the first message below.</p>'
+const listHtml = (board: Board, picker: string, read: Read, now: number, link: Link) =>
+  read.rows.length ? read.rows.map((r) => rowHtml(board, picker, read, r, now, link)).join('') : '<p class="empty">Nothing written here yet: write the first message below.</p>'
 
 const waitingHeadHtml = (read: Read) => {
   const clear = read.waiting.length
@@ -303,11 +342,11 @@ const threadHeadHtml = (read: Read, place: Place, to: To) => {
   return `<h2>Thread</h2><span class="about"><a class="act" ${to({ home: homeOf(open.root), open: open.root.n })}>${esc(open.where)}</a></span>${followable(open.root.home) ? followHtml(on, read.follows.has(on)) : ''}<a class="act" ${to({ home: place.home })} aria-label="Close the thread" title="Close the thread">${CLOSE}</a>`
 }
 
-const threadHtml = (board: Board, read: Read) => {
+const threadHtml = (board: Board, picker: string, read: Read) => {
   const { root, replies } = read.open!
   const one = (m: MessageView, top: boolean) => {
     const waiting = read.pending.has(m.n)
-    const acts = waiting ? `<button class="act" data-clear="${m.n}">${CHECK}Clear</button>` : ''
+    const acts = `${pickHtml(picker, m)}${waiting ? `<button class="act" data-clear="${m.n}">${CHECK}Clear</button>` : ''}`
     return messageHtml(board, m, top, '', '', acts, waiting)
   }
   const count = replies.length ? `<div class="day"><span>${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}</span></div>` : ''
@@ -361,11 +400,20 @@ export const mount: Mount = async (host, ctx) => {
   let board = ctx.board
   let shown: Shown = { t: 'reading' }
   const feed = place.home === WAITING
+  const picker = `comms-react-${++mounts}`
   host.innerHTML = `<style>${viewLayer(STYLE)}${componentsLayer(markdownCss)}</style>
   <div class="comms${feed ? ' feed' : ''}${place.open !== undefined ? ' split' : ''}">
     <section class="pane"><header class="head" data-head></header><div class="msgs" data-list></div>${feed ? '' : composerHtml('home', 'Message')}</section>
     ${place.open !== undefined ? `<section class="pane"><header class="head" data-thead></header><div class="msgs" data-tlist></div>${composerHtml('thread', 'Reply in the thread')}</section>` : ''}
-  </div>`
+  </div>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}`
+  const pop = host.querySelector<TowerPopover>(`#${picker}`)!
+  pop.body.innerHTML = toolbarHtml('React with')
+  const picks = pop.body.querySelector('tower-toolbar')!
+  picks.body.innerHTML = PICKS.map(([emoji, name]) =>
+    toolbarButtonHtml(`<button type="button" data-owned="attributes" data-emoji-pick="${emoji}" aria-label="${name}" aria-pressed="false" data-tip="${name}">${emoji}</button>`),
+  ).join('')
+  /** The message the picker is open for. */
+  let picking: MessageView | undefined
   const $ = (sel: string) => host.querySelector<HTMLElement>(sel)
   const list = $('[data-list]')!
   const tlist = $('[data-tlist]')
@@ -387,12 +435,12 @@ export const mount: Mount = async (host, ctx) => {
     }
     const { read } = shown
     morph($('[data-head]')!, feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read))
-    morph(list, feed ? waitingHtml(board, read, link) : listHtml(board, read, now, link))
+    morph(list, feed ? waitingHtml(board, read, link) : listHtml(board, picker, read, now, link))
     const box = host.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')
     if (box) box.placeholder = box.ariaLabel = `Message ${read.title}`
     if (tlist && read.open) {
       morph($('[data-thead]')!, threadHeadHtml(read, place, to))
-      morph(tlist, threadHtml(board, read))
+      morph(tlist, threadHtml(board, picker, read))
       const { ack } = replyOf(read.open, new Set(read.pending.keys()))
       const say = host.querySelector<HTMLElement>('[data-composer="thread"] .say')
       if (say && !say.classList.contains('refused')) say.textContent = ack.length ? `Replying clears ${ack.map((n) => `m${n}`).join(', ')} from what waits on you` : ''
@@ -493,7 +541,7 @@ export const mount: Mount = async (host, ctx) => {
   }
 
   host.addEventListener('click', (e) => {
-    const at = (e.target as Element).closest<HTMLElement>('[data-go],[data-clear],[data-react],[data-follow],[data-mute],[data-worker]')
+    const at = (e.target as Element).closest<HTMLElement>('[data-go],[data-clear],[data-react],[data-pick],[data-emoji-pick],[data-follow],[data-mute],[data-worker]')
     if (!at) return
     const d = at.dataset
     if (d.go) {
@@ -509,6 +557,17 @@ export const mount: Mount = async (host, ctx) => {
       const m = Number(d.react)
       const mine = at.classList.contains('mine')
       return void call(mine ? 'messaging/unreact' : 'messaging/react', { m, emoji: d.emoji }).catch(failed)
+    }
+    if (d.pick && shown.t === 'read') {
+      picking = messageOf(shown.read, Number(d.pick))
+      for (const b of picks.querySelectorAll<HTMLElement>('[data-emoji-pick]')) b.ariaPressed = String(!!picking && mineOf(picking, b.dataset.emojiPick!))
+      return
+    }
+    if (d.emojiPick && picking) {
+      const { n } = picking
+      const mine = mineOf(picking, d.emojiPick)
+      pop.open = false
+      return void call(mine ? 'messaging/unreact' : 'messaging/react', { m: n, emoji: d.emojiPick }).catch(failed)
     }
     if (d.mute) return void call(...(d.muted === 'true' ? inbox.unmuteCall(d.mute) : inbox.muteCall(d.mute))).catch(failed)
     if (d.follow) return void call(d.following === 'true' ? 'messaging/unfollow' : 'messaging/follow', { on: d.follow }).catch(failed)

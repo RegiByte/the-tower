@@ -27,6 +27,7 @@ export const ICON = {
   draft: stroke('<path d="M10.8 2.2 13.8 5.2 5.5 13.5l-3.6.6.6-3.6z"/><path d="m9.3 3.7 3 3"/>'),
   branch: stroke('<circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="4.5" r="1.5"/><path d="M4.5 5v6M11.5 6c0 3.2-7 2.3-7 5"/>'),
   thread: stroke('<path d="M2.5 3.5h11v7.5H7.2L4.2 13.5V11H2.5z"/>'),
+  react: stroke('<path d="M13.7 8.3A5.7 5.7 0 1 1 7.7 2.3"/><path d="M5.6 9.6s.9 1.3 2.4 1.3 2.4-1.3 2.4-1.3M6 6.4h.01M10 6.4h.01M11 3.5h4M13 1.5v4"/>', 1.4),
   archive: stroke('<rect x="1.5" y="2.5" width="13" height="3.2" rx=".8"/><path d="M2.5 5.7v6.8a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V5.7M6.5 8.5h3"/>'),
   collection: stroke('<rect x="2.5" y="2.5" width="11" height="11" rx="1"/><path d="M2.5 8h11M8 2.5v11"/>'),
   tidy: stroke('<path d="M9.4 2.4a1 1 0 0 1 1.4 0l2.8 2.8a1 1 0 0 1 0 1.4L7.2 13H4.6l-2.2-2.2a1 1 0 0 1 0-1.4z"/><path d="m5.6 6.2 4.2 4.2M7.2 13H14"/>'),
