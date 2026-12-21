@@ -86,6 +86,7 @@ tower-dialog.image-preview {
   display: flex; min-height: 0; font: var(--fs-l)/1.5 var(--ui); color: var(--ink);
   & .comms { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); background: var(--panel);
     border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); overflow: hidden; }
+  & .comms > :not(.head) { grid-row: 2; }
   & .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   & .detail { border-inline-start: 1px solid var(--line); }
   & .head { display: flex; align-items: center; gap: var(--sp-l); min-height: 52px; padding: var(--sp-s) var(--sp-l) var(--sp-s) var(--sp-xl);
