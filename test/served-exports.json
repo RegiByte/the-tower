@@ -1277,8 +1277,16 @@
         "archivedCard": {
           "since": "2.0"
         },
+        "archivedWorker": {
+          "since": "2.126",
+          "stability": "provisional"
+        },
         "archivesMoved": {
           "since": "2.0",
+          "stability": "provisional"
+        },
+        "archivesSettled": {
+          "since": "2.126",
           "stability": "provisional"
         },
         "askTransitions": {
@@ -1432,6 +1440,10 @@
         "pastMatching": {
           "since": "2.0"
         },
+        "pastReadsOf": {
+          "since": "2.126",
+          "stability": "provisional"
+        },
         "pastSize": {
           "since": "2.0"
         },
@@ -1580,6 +1592,10 @@
         "ArchiveReads": {
           "since": "2.0"
         },
+        "ArchiveSource": {
+          "since": "2.126",
+          "stability": "provisional"
+        },
         "Attended": {
           "since": "2.0",
           "stability": "provisional"
@@ -1601,6 +1617,10 @@
         },
         "PastCrew": {
           "since": "2.0"
+        },
+        "PastReads": {
+          "since": "2.126",
+          "stability": "provisional"
         },
         "Ring": {
           "since": "2.0"
@@ -4155,6 +4175,9 @@
           }
         },
         "properties": {
+          "shown": {
+            "since": "2.126"
+          },
           "worker": {
             "since": "2.122"
           }

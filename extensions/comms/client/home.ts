@@ -5,7 +5,7 @@ import '/lib-ui/toolbar.js'
 import '/lib-ui/split.js'
 import { type Board, cardSubject, workerCardOf, workerKeyOf } from '/lib/board.js'
 import { badgeHtml, rankedBadges } from '/lib/layout.js'
-import { lampOf, statusWord } from '/lib/cards.js'
+import { archivedWorker, lampOf, pastReadsOf, statusWord } from '/lib/cards.js'
 import { clientOf } from '/lib/client.js'
 import { popoverButtonHtml, popoverHtml, toolbarButtonHtml, toolbarHtml } from '/lib/elements.js'
 import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
@@ -13,7 +13,7 @@ import '/lib-ui/trigger-menu.js'
 import '/lib-ui/worker-card.js'
 import { morph } from '/lib/morph.js'
 import { type Mount, type ViewCtx, ICON, badgeCss, base64Of, componentsLayer, copyWithStatus, itemPath, uploadRefusal, viewLayer } from '/lib/view.js'
-import type { WorkerAct } from '/lib-ui/worker-card.js'
+import type { WorkerActDetail } from '/lib-ui/worker-card.js'
 import { esc } from '/lib/words.js'
 import {
   ATTACHMENTS,
@@ -943,13 +943,21 @@ export const mount: Mount = async (host, ctx) => {
     }
     if (d.mute) return void call(...(d.muted === 'true' ? inbox.unmuteCall(d.mute) : inbox.muteCall(d.mute))).catch(failed)
     if (d.follow) return void call(d.following === 'true' ? 'messaging/unfollow' : 'messaging/follow', { on: d.follow }).catch(failed)
-    if (d.worker) return openWorker(d.worker)
+    if (d.worker) return void openWorker(d.worker)
   })
 
-  /** Displays the worker a key names, where the renderer displays a worker; the user is no worker. */
-  const openWorker = (worker: string) => {
-    const card = worker === USER ? undefined : workerCardOf(board, worker)
+  /**
+   * Displays the worker a key names, where the renderer displays a worker: on the board, else its latest session in its
+   * floor's archive, read on a miss, handed whole. The user is no worker.
+   */
+  const openWorker = async (worker: string) => {
+    if (worker === USER) return
+    const past = pastReadsOf(tower)
+    const found = () => workerCardOf(board, worker) ?? archivedWorker(past.state(), worker)
+    if (!found()) await past.readAll(board)
+    const card = found()
     if (card) kit.display(cardSubject(card))
+    else kit.toast('This worker’s conversation is no longer kept.')
   }
 
   /**
@@ -957,8 +965,8 @@ export const mount: Mount = async (host, ctx) => {
    * be, since this view reads its place once and a renderer's `go` may follow it in place.
    */
   host.addEventListener('act', (e) => {
-    const { act, worker } = (e as CustomEvent<{ act: WorkerAct; worker: string }>).detail
-    if (act === 'open') return openWorker(worker)
+    const { act, worker, card } = (e as CustomEvent<WorkerActDetail>).detail
+    if (act === 'open') return kit.display(cardSubject(card))
     const direct = { home: `@${worker}` }
     if (direct.home === place.home) return void host.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')?.focus()
     const href = kit.href?.(locationOf(direct))

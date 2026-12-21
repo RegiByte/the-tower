@@ -4,9 +4,10 @@ import { fail } from '../checks.js'
  * `<tower-worker-card>` over a message as Messages draws one: its author's name and a mention in its text, each a
  * `<tower-worker-card-trigger>` naming a worker on a fixture board read from an in-memory tower. ODIN-07 waits on a
  * permission to run a command, so its card holds the form that answers it; HUGIN-02 works, hired by ODIN-07 to review
- * its work, its role and whose work it reviews badges extensions gave it; TYR-12 went home, and the board holds it no more. Focus resting on a name
- * opens the card after its delay, Escape closes it with focus left on the name; Allow sends `ask/answer` for the call
- * the board names; an action fires `act` and closes the card. The name buttons sit where `POINTS` says.
+ * its work, its role and whose work it reviews badges extensions gave it; TYR-12 went home, and the board holds it no
+ * more, but its floor's archive does, which the card reads; LOKI-03 is in neither, its logs deleted. Focus resting on a
+ * name opens the card after its delay, Escape closes it with focus left on the name; Allow sends `ask/answer` for the
+ * call the board names; an action fires `act` and closes the card. The name buttons sit where `POINTS` says.
  */
 
 /** Where the names sit, for a driver's pointer. @type {Record<'author' | 'mention', [number, number]>} */
@@ -45,6 +46,19 @@ const HUGIN = cardOf('s-hugin', 'HUGIN-02', {
   conversations: [{ prompt: 'Give the card its look.' }],
 })
 
+/** A worker that went home: off duty, its floor's archive holding it, resumed once, so its key is its first session. */
+const TYR = cardOf('s-tyr-2', 'TYR-12', {
+  onDuty: false,
+  status: 'done',
+  attention: 'quiet',
+  lineage: [{ id: 'key-tyr-12' }, { id: 's-tyr-2' }],
+  hiredBy: { callsign: 'ODIN-07', project: 'the-tower' },
+  enteredAt: Date.UTC(2026, 11, 20, 17, 42),
+  conversations: [{ prompt: 'Draw the went-home card.' }],
+})
+/** Its first life, which the resume carried on. */
+const TYR_FIRST = { ...TYR, id: 'key-tyr-12', lineage: [{ id: 'key-tyr-12' }], continuedBy: { id: TYR.id }, startedAt: -1 }
+
 const WAIT = {
   id: ODIN.id,
   key: `${ODIN.id}@1`,
@@ -66,7 +80,7 @@ const ADDS = {
   },
 }
 
-const BOARD = { floors: [{ name: 'the-tower', hub: '/work/the-tower', cards: [ODIN, HUGIN] }], waiting: [WAIT], asks: [], limits: [], keys: {}, adds: ADDS, themes: {}, offeredThemes: {}, extensions: [] }
+const BOARD = { floors: [{ id: 'the-tower', name: 'the-tower', hub: '/work/the-tower', cards: [ODIN, HUGIN], archived: 2 }], archiveAt: 1, waiting: [WAIT], asks: [], limits: [], keys: {}, adds: ADDS, themes: {}, offeredThemes: {}, extensions: [] }
 
 /** A tower kept in memory, as far as the card reads it: the board, and the calls it makes, recorded. */
 const memoryTower = () => {
@@ -82,6 +96,8 @@ const memoryTower = () => {
     /** A new board, as the tower sends one. */
     push: (/** @type {any} */ next) => ((board = next), subscribers.forEach((fn) => fn(board))),
     call: async (/** @type {string} */ verb, /** @type {any} */ body) => (sent.push({ verb, body }), { t: 'ok' }),
+    /** The floor's archive, as `GET /archive/<project>` answers: its past workers, the newest first. */
+    archive: async (/** @type {string} */ project) => (sent.push({ verb: 'archive', body: project }), project === 'the-tower' ? [TYR, TYR_FIRST] : fail(`the card read the archive of ${project}`, null)),
     toolCall: async () => fail('the card read a tool call, though the permission writes nothing', null),
   }
 }
@@ -100,12 +116,13 @@ export const scene = {
   #view .av { width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--panel-2); }
   #view .who { padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--fs-l)/1.3 var(--ui); cursor: pointer; }
   #view .mention { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
-  #view .gone { padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--fs-l)/1.3 var(--ui); cursor: pointer; }
+  #view :is(.gone, .lost) { padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--fs-l)/1.3 var(--ui); cursor: pointer; }
   #view .msg + .msg { margin-top: var(--sp-l); }
-  #view :is(.who, .mention, .gone)[data-open] { text-decoration: underline; }
+  #view :is(.who, .mention, .gone, .lost)[data-open] { text-decoration: underline; }
   #view p { margin: 2px 0 0; }`,
   html: () => `<div id="view"><div class="msg"><span class="av"></span><div>${name(ODIN, 'who', 'ODIN-07')}<p>Ready to push once ${name(HUGIN, 'mention', '@HUGIN-02')} lands the look.</p></div></div>
-<div class="msg"><span class="av"></span><div>${name({ lineage: [{ id: 'key-tyr-12' }] }, 'gone', 'TYR-12')}<p>Done here.</p></div></div></div>
+<div class="msg"><span class="av"></span><div>${name(TYR_FIRST, 'gone', 'TYR-12')}<p>Done here.</p></div></div>
+<div class="msg"><span class="av"></span><div>${name({ lineage: [{ id: 'key-loki-03' }] }, 'lost', 'LOKI-03')}<p>Long ago.</p></div></div></div>
 <tower-worker-card id="who" acts="open message" data-owned="children"></tower-worker-card>`,
   async wire(doc, win) {
     const tower = memoryTower()
@@ -115,18 +132,20 @@ export const scene = {
     const card = /** @type {HTMLElement & { worker?: string }} */ (doc.getElementById('who'))
     /** @type {{ value: boolean, reason: string }[]} */
     const changes = []
-    /** @type {{ act: string, worker: string }[]} */
+    /** @type {{ act: string, worker: string, card: any }[]} */
     const acts = []
+    /** How many acts the last check saw. */
+    let acted = 0
     const errors = /** @type {string[]} */ ([])
     win.addEventListener('error', (e) => errors.push(String(e.message)))
     card.addEventListener('openchange', (e) => changes.push(/** @type {CustomEvent} */ (e).detail))
     card.addEventListener('act', (e) => acts.push(/** @type {CustomEvent} */ (e).detail))
     const content = () => /** @type {HTMLElement} */ (card.querySelector('[data-slot="hover-card-content"]'))
     const shown = () => content().getClientRects().length > 0
-    const button = (/** @type {'author' | 'mention' | 'gone'} */ which) => /** @type {HTMLButtonElement} */ (doc.querySelector(which === 'author' ? '.who' : `.${which}`))
+    const button = (/** @type {'author' | 'mention' | 'gone' | 'lost'} */ which) => /** @type {HTMLButtonElement} */ (doc.querySelector(which === 'author' ? '.who' : `.${which}`))
     return {
       /** Puts the focus on a name, as Tab would: the card takes it for the keyboard's once a key was pressed. */
-      focusName: (/** @type {'author' | 'mention' | 'gone'} */ which) => (button(which).focus({ focusVisible: true }), doc.activeElement === button(which)),
+      focusName: (/** @type {'author' | 'mention' | 'gone' | 'lost'} */ which) => (button(which).focus({ focusVisible: true }), doc.activeElement === button(which)),
       /** The card is open on `callsign`, opened for `reason`, and says it waits on a permission when `asks` says so. */
       opened: (/** @type {string} */ callsign, /** @type {string} */ reason, /** @type {boolean} */ asks) => {
         const said = card.querySelector('.wc-call')?.textContent
@@ -141,10 +160,25 @@ export const scene = {
         if (said.join('|') !== badges.join('|') || hired !== pair) fail('the card should say its worker\'s badges and who hired it', { said, hired })
         return { said, hired }
       },
-      /** The card is open on a worker the board doesn't hold: it says so, and holds no form, nor the last worker's. */
+      /**
+       * The card is open on a worker that went home, read from its floor's archive once: it says so and when, holds no
+       * form, nor the last worker's, and offers Open alone.
+       */
+      wentHome: (/** @type {string} */ callsign) => {
+        const said = card.querySelector('.wc-call')?.textContent
+        const state = card.querySelector('.wc-state')?.textContent
+        const ended = card.querySelector('.wc-ended')?.textContent
+        const offered = [...card.querySelectorAll('[data-wc-act]')].map((b) => b.textContent)
+        const reads = tower.sent.filter((s) => s.verb === 'archive').length
+        if (!shown() || said !== callsign || state !== 'went home' || !ended?.startsWith('Left ') || offered.join('|') !== 'Open' || reads !== 1 || card.querySelector('.answer-form, [data-answer]')) {
+          fail(`the card should say ${callsign} went home and offer Open alone`, { shown: shown(), said, state, ended, offered, reads })
+        }
+        return { said, state, ended, offered }
+      },
+      /** The card is open on a worker neither the board nor its archive holds: it says its conversation is gone, and offers nothing. */
       stray: () => {
         const none = card.querySelector('.wc-none')?.textContent
-        if (!shown() || !none || card.querySelector('.answer-form, [data-answer]')) fail("the card on a worker not on the board should say so and hold no form", { shown: shown(), none, html: card.querySelector('.wc-ask')?.innerHTML })
+        if (!shown() || none !== 'This worker’s conversation is no longer kept.' || card.querySelector('.answer-form, [data-answer], [data-wc-act]')) fail('the card on a worker kept nowhere should say so and offer nothing', { shown: shown(), none, html: card.querySelector('.wc-about')?.innerHTML })
         return none
       },
       /** The card is closed, focus left on the name. */
@@ -164,11 +198,13 @@ export const scene = {
         if (answers.length !== 1 || one.body.id !== ODIN.id || one.body.call !== WAIT.call || one.body.answer.t !== 'allow') fail('Allow should send one ask/answer for the call waited on', tower.sent)
         return one.body
       },
-      /** An action pressed: `act` fired once with the worker shown, and the card closed. */
-      acted: (/** @type {string} */ act, /** @type {string} */ worker) => {
-        if (acts.length !== 1 || acts[0].act !== act || acts[0].worker !== worker) fail(`${act} should fire once for ${worker}`, acts)
+      /** An action pressed: `act` fired once more, with the worker shown and its card as drawn (`session`), and the card closed. */
+      acted: (/** @type {string} */ act, /** @type {string} */ worker, /** @type {string} */ session) => {
+        const last = acts.at(-1)
+        if (!last || acts.length !== acted + 1 || last.act !== act || last.worker !== worker || last.card?.id !== session) return fail(`${act} should fire once for ${worker}, on ${session}`, acts)
         if (shown()) fail('the card should close as an action fires', changes)
-        return acts[0]
+        acted = acts.length
+        return { act: last.act, worker: last.worker, session: last.card.id }
       },
       /** ODIN-07's permission answered elsewhere, its card open: the board says it works again, and the card holds no form. */
       moved: () => {
