@@ -478,7 +478,7 @@ const referencesIn = (data: string, links: RefLinks) =>
 
 type DocumentLink = NonNullable<MessageView['documents']>[number]
 
-const copyLabel = ({ location }: DocumentLink) =>
+const copyLabel = ({ location }: Pick<DocumentLink, 'location'>) =>
   location.t === 'worktree' ? `in ${location.owner}’s worktree` : location.t === 'gone' ? 'gone' : ''
 
 const documentLinkHtml = (doc: DocumentLink) => {
@@ -897,9 +897,19 @@ export const discussion = (ctx: ViewCtx) => {
       const { doc } = preview
       const subject = documentSubject(doc.home)!
       const { text, type } = subject.value as { text: string; type: string }
-      const where = esc(`${doc.home.slice(4)} · ${copyLabel(doc) || 'in the hub'}`)
+      const where = esc(doc.home.slice(4))
       const gone = doc.location.t === 'gone'
       article.innerHTML = `<div class="where-copy"><span title="${where}">${where}</span>${gone ? '' : '<button>Open in a tab</button>'}</div><div class="md"></div>`
+      const label = article.querySelector('.where-copy span') as HTMLElement
+      const describe = (copy: Pick<DocumentLink, 'home' | 'location'>) => {
+        label.textContent = label.title = `${copy.home.slice(4)} · ${copyLabel(copy) || 'in the hub'}`
+      }
+      // A path names one checkout. The document read selects the oldest holder of the shared home.
+      if (doc.location.t === 'worktree') {
+        void ctx.tower.get(`messaging/documents?names=${q(doc.home)}` as 'messaging/documents').then(({ documents }) => {
+          describe(documents[doc.home])
+        }).catch((err: Error) => ctx.kit.toast(err.message))
+      } else describe(doc)
       article.querySelector('button')?.addEventListener('click', () => {
         dialog.open = false
         clear()
