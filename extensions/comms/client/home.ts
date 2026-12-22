@@ -103,7 +103,7 @@ tower-dialog.image-preview {
   & :hover > .section-talk, & .section-talk:focus-visible { opacity: 1; }
   @media (hover: none) { & .section-talk { opacity: 1; } }
   & .reading .detail { grid-row: 1 / -1; }
-  & .reading article img { max-width: 100%; }
+  & .reading article .md img { max-width: 100%; }
   & .reading .comms.failed > .detail { display: none; }
   & .reading .comms:not(.failed):has(.detail) > :is(.head, .pane:not(.detail)) { display: none; }
 }
@@ -113,7 +113,7 @@ tower-dialog.image-preview {
   & .docref .icon { width: 13px; height: 13px; flex: none; }
   & .docref .filename { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   & .docref:hover .filename { text-decoration: underline; }
-  & .docref small { color: var(--muted); display: inline-flex; gap: var(--sp-2xs); align-items: center; margin-inline-start: var(--sp-xs); font: var(--fs-s)/1.5 var(--ui); font-variant-numeric: tabular-nums; }
+  & .docref small { flex: none; white-space: nowrap; color: var(--muted); display: inline-flex; gap: var(--sp-2xs); align-items: center; margin-inline-start: var(--sp-xs); font: var(--fs-s)/1.5 var(--ui); font-variant-numeric: tabular-nums; }
   & .docref.gone .filename { color: var(--muted); text-decoration: line-through; }
   & .comms { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); background: var(--panel);
     border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); overflow: hidden; }
@@ -492,15 +492,12 @@ const documentLinkHtml = (doc: DocumentLink) => {
 /** Match a whole inline code span or a complete path token in prose. */
 const documentLinks = (data: string, code: boolean, docs: Map<string, DocumentLink>) => {
   if (!docs.size) return []
-  const words = code ? [data] : data.match(/(?<![^\s"'[(])(?:~|\.\.?)?\/[^\s`"'<>()[\]]+/gu) ?? []
-  let start = 0
-  return words.flatMap((token) => {
-    const index = data.indexOf(token, start)
-    start = index + token.length
+  const matches = code ? [{ index: 0, 0: data }] : data.matchAll(/(?<![^\s"'[(])(?:~|\.\.?)?\/[^\s`"'<>()[\]]+/gu)
+  return Array.from(matches, ({ index, 0: token }) => {
     const words = code ? token : token.replace(/[.,:;!?]+$/, '')
     const doc = docs.get(words)
     return doc ? [{ index, words, html: documentLinkHtml(doc) }] : []
-  })
+  }).flat()
 }
 
 const linkReferences = (html: string, links: RefLinks, documents: MessageView['documents']) => {
@@ -811,7 +808,7 @@ const historyOf = (tower: Tower, home: string) => tower.get(`messaging/history?h
  * Reads everything the place draws, in two rounds at most: whatever the place's args name, together, then what only
  * its answers name (the home a thread opened over what waits is in, a channel named `#name`).
  */
-const readPlace = async (tower: Tower, place: Place): Promise<Shown> => {
+const readPlace = async (tower: Tower, place: Place, preview: Preview | undefined): Promise<Shown> => {
   /** Nothing, for a channel the place names that doesn't exist: said below as no channel, not as a failed read. */
   const noChannel = (err: Error & { code?: string }) => {
     if (err.code === 'not_found' && (isChannel(place.home) || place.home.startsWith('#'))) return undefined
@@ -819,17 +816,22 @@ const readPlace = async (tower: Tower, place: Place): Promise<Shown> => {
   }
   try {
     const feed = place.home === WAITING
+    const image = preview?.t === 'image'
     const [pending, follows, opened, history, followers, directory] = await Promise.all([
       tower.get('messaging/pending?worker=@user' as 'messaging/pending'),
       tower.get('messaging/follows?worker=@user' as 'messaging/follows'),
       place.open === undefined ? undefined : tower.get(`messaging/thread/${place.open}?limit=${PAGE}` as 'messaging/thread/<m>'),
-      feed ? undefined : historyOf(tower, place.home).catch(noChannel),
+      feed || image ? undefined : historyOf(tower, place.home).catch(noChannel),
       feed ? undefined : followersOn(tower, place.home).catch(noChannel),
       tower.get('messaging/channels'),
     ])
     const waitingOn = new Map(pending.messages.map((m) => [m.n, m.reasons]))
     const open = opened && { ...threadsOf(opened.messages)[0], where: named(opened.names, opened.home) }
     const base = { channels: directory.channels, follows: new Set(follows.follows.map((f) => f.on)), pending: waitingOn, ...(open && { open }) }
+    if (image && opened) {
+      const threadMentions = mentionPlaceOf(opened.home, followers!, opened.messages)
+      return { t: 'read', read: { ...base, threadMentions, title: preview.name, rows: [], latest: 0, waiting: [] } }
+    }
     if (feed) {
       const waiting = pending.messages.toReversed().map((m) => ({ m, reasons: m.reasons, where: m.home === `inbox:${USER}` ? 'Direct message' : named(pending.names, m.home) }))
       const threadMentions =
@@ -978,7 +980,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   const owner = inside ? undefined : discussion(ctx)
   const show = inside?.show ?? owner!.show
   const size = typeof saved === 'number' ? ` size="${saved}px"` : ''
-  const listPane = `<section class="pane"><div class="msgs" data-list></div>${feed ? '' : composerHtml('home', 'Message')}</section>`
+  const listPane = `<section class="pane"><div class="msgs" data-list></div>${feed || inside?.preview.t === 'image' ? '' : composerHtml('home', 'Message')}</section>`
   const detailPane = `<section class="pane detail"><header class="head" data-thead></header><div class="msgs" data-tlist></div>${composerHtml('thread', 'Reply in the thread')}</section>`
   host.innerHTML = `<style>${viewLayer(STYLE)}${componentsLayer(markdownCss + badgeCss)}</style>
   <div class="comms"><header class="head" data-head></header>${inside && split ? listPane + detailPane : split ? `<tower-split label="Resize message list" default-size="${feed ? '36%' : '60%'}" min="min(280px, 45%)" max="calc(100% - min(320px, 45%))"${size} data-owned="children">${listPane}${detailPane}</tower-split>` : listPane}</div>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}<tower-worker-card id="${who}" acts="open message" data-owned="children"></tower-worker-card>`
@@ -1152,7 +1154,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   let again = false
   const reread = (): Promise<void> => {
     if (reading) return ((again = true), reading)
-    reading = readPlace(tower, place)
+    reading = readPlace(tower, place, inside?.preview)
       .then((next) => {
         reading = undefined
         if (closed || !host.isConnected) return
@@ -1469,7 +1471,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       const doc = m.documents?.find((d) => d.word === opener.dataset.document)
       if (doc) return show({ t: 'document', doc }, { home: doc.home })
       const img = opener.querySelector('img')!
-      return show({ t: 'image', message: n, src: img.src, name: img.alt || 'Attached image' }, { home: WAITING, open: m.root })
+      return show({ t: 'image', message: n, src: img.src, name: img.alt || 'Attached image' }, { home: homeOf(m), open: m.root })
     }
     const at = (e.target as Element).closest<HTMLElement>('[data-go],[data-clear],[data-react],[data-emoji-pick],[data-follow],[data-mute],[data-worker],[data-copy-id],[data-label-m],[data-label-subject]')
     if (!at) return
