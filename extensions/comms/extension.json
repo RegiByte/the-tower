@@ -21,6 +21,14 @@
       "scales": ["pane"],
       "words": { "label": "Messages", "hint": "Messages for you, channels, documents and direct messages with workers" }
     },
+    "discussion": {
+      "module": "home.js",
+      "export": "toolbar",
+      "on": ["document"],
+      "scales": ["row"],
+      "optsInto": ["document.head"],
+      "words": { "label": "Discussion", "hint": "Messages about this document" }
+    },
     "side": {
       "module": "side.js",
       "export": "mount",

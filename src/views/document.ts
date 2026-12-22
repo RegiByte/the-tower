@@ -37,6 +37,7 @@ async function draw(el: HTMLElement, at: Body): Promise<Drawn | undefined> {
     tower,
     kit,
     of: subject,
+    source: subject.kind === 'doc' ? subject.key : subject.kind === 'shown' ? at.file : undefined,
     text,
     url,
     title,
