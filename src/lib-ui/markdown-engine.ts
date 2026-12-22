@@ -924,6 +924,7 @@ export type Editor = {
   value(): string
   /** Replaces the whole text, its undo history starting afresh and the caret at the start, as a textarea's value set does. */
   replace(value: string): void
+  appendText(text: string): void
   placeholder(text: string): void
   readonly(on: boolean): void
   focus(): void
@@ -996,6 +997,10 @@ export function createEditor({ parent, value, placeholder: hint, readonly, chang
       view.setState(stateOf(next))
       if (focused) view.focus()
       report(view)
+    },
+    appendText: (insert) => {
+      if (now.readonly) return
+      view.dispatch({ changes: { from: view.state.doc.length, insert }, annotations: isolateHistory.of('full'), userEvent: 'input' })
     },
     placeholder: (text) => {
       now = { ...now, hint: text }

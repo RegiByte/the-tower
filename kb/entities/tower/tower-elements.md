@@ -190,7 +190,8 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   bundled once as `/lib-ui/markdown-engine.js`, the second of `LIB_UI_BUNDLES` (CodeMirror's state package must be
   one instance on a page), and loaded only by a page importing the element. The document is the markdown text, so an
   untouched text comes back byte for byte and an edit changes only what was typed; the language is `@lezer/markdown`
-  with GitHub's extensions, no languages embedded in code blocks. It is styled in place, Obsidian's live preview: the
+  with GitHub's extensions, no languages embedded in code blocks. `appendText` (API 2.166) adds text as a separate
+  undo step without moving the caret, so a completed upload leaves intervening edits intact. It is styled in place, Obsidian's live preview: the
   markers (`#`, `**`, backticks, a link's url) hidden off the lines the selection touches, held as they are while a
   mouse button is down so a drag doesn't move the text under it. Where the selection doesn't touch them, a bullet
   list's mark draws as a bullet and a task's as a box whose click changes the one character inside its brackets (one

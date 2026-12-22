@@ -17,6 +17,10 @@ unfolds to the newest six by their first line, each with the worker that kept it
 a change made on disk while you edit asks you to take theirs or keep yours. **Start session** (⌘⏎) opens the
 new-worker form on the draft, which is deleted once a worker takes it as its prompt. **Delete** has Undo on its toast.
 
+With Messages enabled, pick files with the paperclip, paste them or drop them into the text. Each goes into
+the tower's attachments collection immediately. Its Markdown image or link is added at the end of the draft.
+Removing the link or deleting the draft leaves the file available to the worker.
+
 | Light | Dark |
 | --- | --- |
 | ![A draft open in the editor](shots/editor-light.png) | ![A draft open in the editor](shots/editor-dark.png) |

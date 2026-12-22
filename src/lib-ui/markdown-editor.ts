@@ -37,6 +37,7 @@ export const elements = {
     },
     properties: {
       value: 'The markdown as it is now. Set, it replaces the whole text and fires no `input`; its undo history starts afresh, as a text field does.',
+      appendText: '`appendText(text)`: adds text at the end as one undoable edit, firing `input` and leaving the selection in place. Does nothing when readonly.',
       focus: '`focus()`: moves the focus into the text, where its caret was.',
     },
     events: {
@@ -207,6 +208,7 @@ const adoptLook = (doc: Document) => {
 /** A `<tower-markdown-editor>` as a script uses it; its `focus()` goes into the text, where its caret was. */
 export type TowerMarkdownEditorElement = HTMLElement & {
   value: string
+  appendText(text: string): void
 }
 
 declare global {
@@ -279,6 +281,11 @@ class TowerMarkdownEditor extends HTMLElement implements TowerMarkdownEditorElem
     if (next === this.#editor.value()) return
     this.#editor.replace(next)
     if (this.#entered !== undefined) this.#entered = next
+  }
+
+  appendText(text: string) {
+    if (!this.#editor) throw new Error('<tower-markdown-editor> takes edits only once it is in the page')
+    this.#editor.appendText(text)
   }
 
   focus() {

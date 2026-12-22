@@ -3872,6 +3872,9 @@
           }
         },
         "properties": {
+          "appendText": {
+            "since": "2.166"
+          },
           "focus": {
             "since": "2.57"
           },

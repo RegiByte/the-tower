@@ -729,6 +729,11 @@ const MARKDOWN_EDITOR = (shots: (name: string) => Step[]): Step[] => {
   return [
     READY,
     m('untouched'),
+    m('focus'),
+    m('appended'),
+    { key: 'Meta+z' },
+    { wait: 300 },
+    m('undone'),
     m('start'),
     m('focus'),
     { key: 'h' },
