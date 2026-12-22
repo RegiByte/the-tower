@@ -258,7 +258,7 @@ renderer can draw the brief alike, inline.
 - *The text to copy in a data attribute.* Every prompt and answer twice in the html; the renderer holds the reply.
 - *Steps on the board, or every call's input in the brief.* A call's input runs to a hundred KB (a `Write`'s content);
   a line each is small, the input is read when opened.
-- *A chat of bubbles, the user's prompts on the right, Export, copy and the runtime on each.* Drawn until 2.166: a
+- *A chat of bubbles, the user's prompts on the right, Export, copy and the runtime on each.* Drawn until 2.168: a
   busy worker read as a terminal again, the chrome repeated on every bubble said nothing new, and a fold of tool calls
   could hide a failure. Messages' rows read the same whoever wrote them and carry what is the same for every row once.
 - *Fold long words by characters.* A row's height depends on the width it is drawn at; lines are counted as drawn.
