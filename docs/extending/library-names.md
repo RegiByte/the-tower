@@ -253,7 +253,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `floorSheet` | `/lib/view.js` | The sheet floors are picked in: a `<tower-drawer>` appended to `host` (the renderer has defined it, importing `/lib-ui/drawer.js`), holding a search box over the floors' rows (`mountItemList`). |
 | `floorSubject` | `/lib/board.js` | A floor as a subject. |
 | `FloorWorktree` | `/lib/board.js` | A worktree of a floor: its repos as git read them, who works in it, and what can be done to it. |
-| `FOLD_LINES` | `/lib/brief.js` | Words past this many rendered lines fold to their start until the viewer shows them all (`measureFolds`). |
+| `FOLD_LINES` | `/lib/brief.js` | Words past this many rendered lines fold to their start until the viewer shows them all (`measureFolds`), drawn this many lines high. |
 | `FoldCtx` | `/lib/extension.js` | What a fold gets beside its subject: `board`, the core's, frozen; `settings`, the floor's (the system's for the board's and a subject on no floor); `own`, its stores on the subject's floor, as `StartCtx.own` reads them: each stream's reduce state (a project stream's on that floor; system streams alone for the board), each collection's parsed items (none for the board), and on a card its facts over the worker's lineage. |
 | `foldedBriefHtml` | `/lib/brief.js` | The brief with each earlier session folded closed drawn as its separator alone, its conversations only once opened: a long lineage would otherwise hold every earlier turn in the document, paid for on each draw and restyle. |
 | `foldTrayHtml` | `/lib/view.js` | A tray's button that unfolds its part under the row. |

@@ -459,8 +459,8 @@ export function shellHeadHtml(sh: Shell, floor: Floor | undefined) {
     <span class="acts">${askingButton(`data-act="shell-kill" data-of="${esc(sh.id)}" class="danger"`, 'Kill', 'kill this shell', killShellAsk(floor, sh), 'Kill')}${closeButton}</span>`
 }
 
-/** What a viewer opened in a drawn logbook (`openFolds`, `expandedSaid`, `openTools`), the tool calls read, and how they read its words. */
-export type BriefLook = Pick<BriefView, 'open' | 'expanded' | 'markdown' | 'openTools' | 'tools'>
+/** What a viewer opened in a drawn logbook (`openFolds`, `expandedSaid`, `openTools`), the tool calls read, how they read its words, and the words whose actions a touch opened. */
+export type BriefLook = Pick<BriefView, 'open' | 'expanded' | 'markdown' | 'openTools' | 'tools' | 'more'>
 
 /**
  * The worker's conversations by session (`lineageBriefHtml`), their markdown safe in the panel, its ids under `scope`:
