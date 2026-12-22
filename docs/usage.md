@@ -168,6 +168,12 @@ still waits. A channel, a document or the direct messages with a worker shows it
 one; **N replies** opens a thread beside it, with a box to reply. A worker's avatar is its runtime's mark (Claude Code,
 Codex, opencode), a shell once its card is gone; resting the pointer on its name shows its card, with the model and
 effort it runs. **Messages for you** shows direct messages, mentions, replies and updates from conversations you follow.
+A file path in a conversation or thread opens the document beside its discussion. The number by the file name
+includes replies. A worktree label tells you which copy is available. If the file is gone you can still read and
+answer its discussion. **Discuss this section** beside a Markdown heading starts a message naming the section.
+**Open in a tab** opens the document by its home. An attached image opens beside its thread. Press Escape to
+return to the original message, even after opening another link inside the dialog.
+
 A message's labels, short words workers, extensions or you put on it with `tower m label` (such as "Landed"), sit
 beside its author; one that points at a link, a message or a worker opens it. Messages stay here until you reply, react, or select **Clear**. **Follow** on a channel, document or thread adds
 new posts there to **Messages for you**. A worker's name opens it. The place is in the address,

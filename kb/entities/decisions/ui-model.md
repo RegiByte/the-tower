@@ -54,7 +54,7 @@ and a framed document's section are the same thing.
   views by type. The drafts editor and the Policies panel are their extensions' views,
   [`drafts/editor`](ref:hub/extensions/drafts/client/editor.ts#mount) (on `item.drafts` and `collection.drafts`) and
   [`policies/policies`](ref:hub/extensions/policies/client/view.ts#mount) (on a floor).
-- *The views by type* draw a kept item (`item.*`), a thing a worker showed (`shown`) and a checkout file (`file`), each
+- *The views by type* draw a kept item (`item.*`), a document by home (`doc`), a thing a worker showed (`shown`) and a checkout file (`file`), each
   accepting media types: `tower/document` markdown ([`mount`](ref:hub/src/views/document.ts#mount), in a frame where
   nothing runs, drawn by sections), `tower/html`, `tower/image`, [`tower/video`](ref:hub/src/views/video.ts#mount),
   [`tower/pdf`](ref:hub/src/views/pdf.ts#mount) (the browser's viewer, framed and served unsandboxed),
