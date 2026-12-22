@@ -2155,7 +2155,7 @@ document.addEventListener('keydown', (e) => {
  * @param {KeyPress & { repeat: boolean }} press @param {boolean} editable @param {(id: string) => boolean} reaches
  */
 function frameKey(press, editable, reaches) {
-  if (document.querySelector(':modal')) return false
+  if (document.querySelector(':modal, ui-dialog-content:not([hidden])')) return false
   const focus = editable ? 'field' : 'page'
   const id = frameCommandOf(board().keys, press, focus)
   if (id) return run(id, press)

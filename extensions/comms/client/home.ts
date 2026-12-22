@@ -873,7 +873,16 @@ export const discussion = (ctx: ViewCtx) => {
   document.body.append(dialog)
   let board = ctx.board
   let current: Awaited<ReturnType<Mount>> | undefined
+  const frameEscape = (event: MessageEvent) => {
+    const msg = event.data
+    if (msg?.t !== 'key' || msg.key !== 'Escape' || msg.mods?.length !== 0) return
+    const frame = dialog.body.querySelector('article > iframe')
+    if (!(frame instanceof HTMLIFrameElement) || event.source !== frame.contentWindow || document.activeElement !== frame) return
+    dialog.open = false
+    clear()
+  }
   const clear = () => {
+    window.removeEventListener('message', frameEscape)
     current?.close()
     current = undefined
     dialog.body.replaceChildren()
@@ -944,6 +953,7 @@ export const discussion = (ctx: ViewCtx) => {
         frame.allow = 'clipboard-write'
         frame.src = `/${text}`
         body.replaceWith(frame)
+        window.addEventListener('message', frameEscape)
       } else if (type.startsWith('image/')) body.innerHTML = `<img src="/${esc(text)}" alt="${esc(name)}">`
       else if (type.startsWith('text/')) void ctx.tower.text(text).then((source) => {
         if (!body.isConnected) return
