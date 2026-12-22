@@ -241,7 +241,7 @@ tower-dialog.image-preview {
   & .send { min-height: 28px; padding: 0 var(--sp-l); border: 0; border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary);
     font: 700 var(--fs-m)/1 var(--ui); cursor: pointer; }
   & .send:disabled { opacity: .5; cursor: default; }
-  & .icon { width: 16px; height: 16px; flex: none; }
+  & :where(.comms) .icon { width: 16px; height: 16px; flex: none; }
 }`
 
 /** What a read of the place gives, drawn as it is. */
