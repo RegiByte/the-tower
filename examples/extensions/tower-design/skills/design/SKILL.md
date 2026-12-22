@@ -6,8 +6,9 @@ description: The tower's design rules for drawing or restyling UI, each with the
 # Designing for the tower
 
 Rules for anyone, person or agent, drawing UI on the tower's design system. Each says what to do and the
-anti-pattern it stops; the last, how to keep this list, is a habit and has none. Fix a broken rule in the tokens (`src/shared/design.ts`) or a shared rule, never on one
-screen: the same tell is in every place that copied it.
+anti-pattern it stops; 30, how to keep this list, is a habit and has none. Numbers are stable, since reviews and
+designs name a rule by its number: a new rule is added at the end, whatever its section. Fix a broken rule in the
+tokens (`src/shared/design.ts`) or a shared rule, never on one screen: the same tell is in every place that copied it.
 
 ## Structure
 
@@ -106,3 +107,9 @@ screen: the same tell is in every place that copied it.
     *Anti-pattern:* a rail with a flat fill beside Aqua's gradient sidebar, passed by reviews that each looked at one
     region.
 30. **Every correction becomes a rule here,** with its reason and anti-pattern, so the next worker doesn't repeat it.
+31. **Author text never runs under a control.** Text the tower doesn't write (names, descriptions, READMEs, a
+    tool call's arguments) wraps (`overflow-wrap: anywhere`, for a name with no spaces), or ends in "…" with its
+    whole value in the tip and the accessible name. Reserve the control's room first (`flex: none` on the control,
+    `min-width: 0` on the text), then let the text take what is left.
+    *Anti-pattern:* a long name with no spaces that pushes an icon off the edge or slides under a button, as it did on
+    a crew card, in the Brief's tool calls and on the tab row.

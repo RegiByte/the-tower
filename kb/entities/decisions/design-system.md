@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-03",
-  "reviewed": "2026-12-21",
+  "reviewed": "2026-12-22",
   "refs": ["hub/src/shared/design.ts", "hub/src/shared/design.ts#size", "hub/src/shared/design.ts#space", "hub/src/shared/design.ts#controls", "hub/src/shared/design.ts#iconSize", "hub/src/shared/design.ts#roles", "hub/src/shared/design.ts#character", "hub/src/shared/icons.ts#ICON", "hub/src/shared/icons.ts#withIcons", "hub/src/shared/design.ts#fonts", "hub/src/shared/design.ts#terminalTheme", "hub/src/shared/design.ts#terminalThemeOn", "hub/src/shared/design.ts#ansi", "hub/src/shared/term-view.ts", "hub/src/shared/design.ts#designCss", "hub/src/shared/design.ts#skyAt", "hub/src/shared/design.ts#documentCss", "hub/src/bridge/board.ts", "hub/src/tower/http.ts#design", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/src/tower/tower.js", "hub/extensions/tower3d/renderer/src/outside.ts", "hub/extensions/tower3d/renderer/src/cards.ts#WORLD", "hub/extensions/tower3d/renderer/src/ui.ts", "hub/extensions/tower3d/renderer/src/toon.ts#loadFaces", "hub/src/shared/design.ts#projectTones", "hub/extensions/tower3d/renderer/src/sign.ts#paintSign", "hub/extensions/tower3d/renderer/src/palette.ts#floorPalette", "hub/scripts/contrast.ts", "hub/scripts/tells.ts", "hub/examples/extensions/tower-design/skills/design/SKILL.md"]
 }
 ---
@@ -67,8 +67,9 @@ terminal that is a block of the ink colour.
   for what is never read. Every pair is data in [`contrast.ts`](ref:hub/scripts/contrast.ts): `npm run tool:contrast`
   fails on one under AA, so a token change, or a new use of a token as text, is re-measured before it lands.
   The design's rules, each with the anti-pattern it stops, are a skill a worker can be given, the example extension
-  [`tower-design`](ref:hub/examples/extensions/tower-design/skills/design/SKILL.md), off unless the config names it;
-  the first of them, no bar down one side of a box, is checked in CI by [`tool:tells`](ref:hub/scripts/tells.ts),
+  [`tower-design`](ref:hub/examples/extensions/tower-design/skills/design/SKILL.md), off unless the config names it.
+  They are numbered for good, a new rule added at the end whatever its section, since reviews and designs name a rule
+  by its number; the first of them, no bar down one side of a box, is checked in CI by [`tool:tells`](ref:hub/scripts/tells.ts),
   which fails on a side border wider than a quote's 2px rule in `--line` or an inset shadow offset sideways. Shifts are made in oklab, which keeps
   each hue.
 - **Type, space and corners**: a type scale in rem ([`size`](ref:hub/src/shared/design.ts#size), `--fs-*`), so every
