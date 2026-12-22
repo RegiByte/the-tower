@@ -1051,7 +1051,7 @@
       "runtime": "browser",
       "values": {
         "FOLD_LINES": {
-          "since": "2.166",
+          "since": "2.169",
           "stability": "provisional"
         },
         "FOLLOWING": {
@@ -1062,7 +1062,7 @@
           "stability": "provisional"
         },
         "boardFaces": {
-          "since": "2.166",
+          "since": "2.169",
           "stability": "provisional"
         },
         "briefCss": {
@@ -1075,7 +1075,7 @@
           "since": "2.0"
         },
         "briefMarkdownHtml": {
-          "since": "2.166",
+          "since": "2.169",
           "stability": "provisional"
         },
         "briefNewCss": {
@@ -1097,7 +1097,7 @@
           "since": "2.56"
         },
         "measureFolds": {
-          "since": "2.166",
+          "since": "2.169",
           "stability": "provisional"
         },
         "openFolds": {
@@ -1131,7 +1131,7 @@
           "since": "2.0"
         },
         "tickSince": {
-          "since": "2.166",
+          "since": "2.169",
           "stability": "provisional"
         },
         "toolCallHtml": {
@@ -1152,7 +1152,7 @@
       },
       "types": {
         "Author": {
-          "since": "2.166",
+          "since": "2.169",
           "stability": "provisional"
         },
         "Brief": {
