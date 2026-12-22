@@ -2,6 +2,7 @@
   "workers": 0,
   "scenes": [
     {
+      "of": "renderers.tower3d",
       "name": "outside",
       "open": "r/tower3d/?board=busy&seed=1&stepped",
       "size": "1120x630",
@@ -15,6 +16,7 @@
       ]
     },
     {
+      "of": "renderers.tower3d",
       "name": "desk",
       "open": "r/tower3d/?board=busy&seed=1&stepped",
       "size": "1120x630",
@@ -28,6 +30,7 @@
       ]
     },
     {
+      "of": "renderers.tower3d",
       "name": "wall",
       "open": "r/tower3d/?board=busy&seed=1&stepped",
       "size": "1120x630",

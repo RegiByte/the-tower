@@ -120,6 +120,9 @@ adding a source is the user's consent to look.
 - **Notices are not asks**, and arise only once the commit a tag moved to has been read: a moved tag (`rewritten` when an entry's content changed with it, `moved` when none did),
   and, for installed extensions, `outdated` and `source-removed`, on `board.x.registries.notices`.
 
+- The catalog projects the newest manifest through `previewContributions` without materializing it. Scene names
+  in `shots.json` with an `of` contribution select PNGs under `shots/` through the README file read. Bundled scenes
+  have the same shape through `pictures`. Theme previews carry literal custom property values only.
 - **A README is read before any review** ([`readmeOf`](ref:hub/extensions/registries/readme.ts#readmeOf)): `readme`
   reads it from the bare repo at a commit the catalog offers, nothing written, and answers html drawn by the shared
   `readmeHtml` (raw HTML only from a short list, every image and link resolved by the caller), its text and the images
