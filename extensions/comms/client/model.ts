@@ -200,12 +200,14 @@ export const reasonWords = (reasons: readonly string[]): string => {
  * that the worker opened. A thread another worker opened in a worker's inbox, reaching the user too, is no direct
  * message of the user's: it is reached from what waits on them.
  */
-export const homeOf = (root: MessageView): string => {
-  if (!root.home.startsWith('inbox:')) return root.home
-  const owner = root.home.slice('inbox:'.length)
-  const other = owner === USER ? otherOf(root)?.w : root.author.w === owner ? owner : undefined
+export const threadHome = (home: string, author: string, peer: string | undefined): string => {
+  if (!home.startsWith('inbox:')) return home
+  const owner = home.slice('inbox:'.length)
+  const other = owner === USER ? peer : author === owner ? owner : undefined
   return other ? `@${other}` : WAITING
 }
+
+export const homeOf = (root: MessageView): string => threadHome(root.home, root.author.w, otherOf(root)?.w)
 
 /**
  * The place of each message's thread, by its root where `messages` hold it: a reply in a direct message's thread

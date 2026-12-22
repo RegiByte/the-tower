@@ -49,6 +49,7 @@ import {
   repliersOf,
   replyOf,
   rowsOf,
+  threadHome,
   threadsOf,
   type Seen,
   withAttachments,
@@ -951,11 +952,12 @@ export const mount: Mount = async (host, ctx) => {
   const reread = (): Promise<void> => {
     if (reading) return ((again = true), reading)
     reading = readPlace(tower, place)
-      .then((next) => void (shown = next))
-      .then(() => {
+      .then((next) => {
         reading = undefined
+        if (closed || !host.isConnected) return
+        shown = next
         draw()
-        if (shown.t === 'read') void placeMessages(shown.read).then((placed) => placed && !closed && draw())
+        if (shown.t === 'read') void placeMessages(shown.read)
         const focusedMenu = host.querySelector<HTMLElementTagNameMap['tower-trigger-menu']>('tower-trigger-menu:focus-within')
         if (focusedMenu) offer(focusedMenu)
         markSeen()
@@ -981,27 +983,28 @@ export const mount: Mount = async (host, ctx) => {
   const call = (verb: string, body: unknown) => (tower.call as (v: string, b: unknown) => Promise<unknown>)(verb, body)
   const failed = (err: Error) => kit.toast(err.message)
 
-  /**
-   * Where each message a shown message's words name lives, by its number, read once: `null` for a number that is no
-   * message, or whose read failed, said once and drawn as text from then on.
-   */
+  /** A null place keeps a pending or missing reference as plain text. */
   const placesOfMessages = new Map<number, Place | null>()
-  /** Reads where the messages a read's words name live, those not read yet; whether there were any. */
   const placeMessages = async (read: Read) => {
     const named = new Set(shownMessages(read).flatMap((m) => [...messageReferences(m.text)].map((r) => Number(r[1]))))
-    const unread = [...named].filter((n) => !placesOfMessages.has(n))
-    await Promise.all(
-      unread.map((n) =>
-        tower.get(`messaging/thread/${n}?after=0&limit=1` as 'messaging/thread/<m>').then(
-          ({ messages: [root] }) => void placesOfMessages.set(n, { home: homeOf(root as MessageView), open: root!.n, at: n }),
-          (err: Error & { code?: string }) => {
-            placesOfMessages.set(n, null)
-            if (err.code !== 'not_found') failed(err)
-          },
-        ),
-      ),
-    )
-    return unread.length > 0
+    const unread = [...named].filter((n) => Number.isSafeInteger(n) && !placesOfMessages.has(n))
+    if (!unread.length) return
+    for (const n of unread) placesOfMessages.set(n, null)
+    // Even sixteen-digit ids and their commas fit the query's 12,000-character limit.
+    while (unread.length) {
+      try {
+        const ids = unread.splice(0, 700).join(',')
+        const { locations } = await tower.get(`messaging/locations?ids=${ids}` as 'messaging/locations')
+        if (closed || !host.isConnected) return
+        for (const { n, root, home, author, peers } of locations) {
+          placesOfMessages.set(n, { home: threadHome(home, author, peers[0]), open: root, at: n })
+        }
+      } catch (err) {
+        if (!closed && host.isConnected) failed(err as Error)
+        break
+      }
+    }
+    if (!closed && host.isConnected) draw()
   }
 
   /** Scrolls to the message numbered `n` in each pane that shows it, and flashes it there so the eye finds it. */

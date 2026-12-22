@@ -319,6 +319,7 @@ const CORE_READS: string[] = Object.keys({
   'extensions/preview': true,
   'messaging/pending': true,
   'messaging/sent': true,
+  'messaging/locations': true,
   'messaging/thread/<m>': true,
   'messaging/history': true,
   'messaging/facts': true,
