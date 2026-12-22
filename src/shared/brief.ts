@@ -102,8 +102,13 @@ export const BRIEF_MARKDOWN_MEANS: Record<BriefMarkdown, string> = {
   raw: 'prompts and answers as written, marks and all',
 }
 
-/** Words past this many rendered lines fold to their start until the viewer shows them all (`measureFolds`). */
+/**
+ * Words past this many rendered lines fold to their start until the viewer shows them all (`measureFolds`), drawn
+ * this many lines high. Words up to `FOLD_SLACK` lines longer stay whole: folding them would hide less than the fold
+ * line itself takes.
+ */
 export const FOLD_LINES = 10
+const FOLD_SLACK = 2
 
 /**
  * A brief: `said` sets markdown as html, safe in any element (`markdownHtml`); `promptBy` names the hirer whose prompt
@@ -483,12 +488,12 @@ const addsHtml = (b: Brief, d: Drawing) => {
 const conversationHtml = (c: StreamConversation, d: Drawing) => {
   const { session, conversation } = c.opens
   const label = session
-    ? `Session ${session.n} · ${session.n > 1 ? 'resumed' : 'started'} ${sessionWhen(c.at)}`
+    ? `Session ${session.n} · ${session.n > 1 ? 'resumed' : 'started'} ${sessionWhen(session.startedAt)}`
     : conversation
       ? `${dayLabel(c.at, d.now)} · conversation ${conversation}`
       : dayLabel(c.at, d.now)
   const earlier = c.brief.earlier ? `<button type="button" class="earlier" data-brief-earlier="${esc(conversationKey(c.brief))}">Earlier turns</button>` : ''
-  return `<section class="brief-conv"${idAttr(d, 'conv', conversationKey(c.brief))}><div class="sep" role="separator"><span>${esc(label)}</span>${addsHtml(c.brief, d)}</div>${earlier}${
+  return `<section class="brief-conv" role="none"${idAttr(d, 'conv', conversationKey(c.brief))}><div class="sep" role="separator"><span>${esc(label)}</span>${addsHtml(c.brief, d)}</div>${earlier}${
     c.entries.map((e) => entryHtml(c.brief, e, d)).join('')}</section>`
 }
 
@@ -538,7 +543,7 @@ export function measureFolds(root: ParentNode) {
     const words = said.querySelector<HTMLElement>(':scope > .words')!
     const line = parseFloat(getComputedStyle(words).lineHeight)
     const lines = Math.round(words.scrollHeight / line)
-    const long = lines > FOLD_LINES + 2
+    const long = lines > FOLD_LINES + FOLD_SLACK
     said.toggleAttribute('data-long', long)
     if (long) said.querySelector<HTMLElement>('[data-lines]')!.textContent = String(lines)
   }

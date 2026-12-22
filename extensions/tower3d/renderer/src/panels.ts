@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Deleted, Draft } from '../../../drafts/client/drafts.ts'
 import type { Call, VerbAction } from '/lib/extension.js'
 import { byKind, keepsThreads, reviewAction, type Act, type ActOf, type ByKind, type Verb } from './acts.ts'
-import { briefKey, briefNewHtml, expandedSaid, measureFolds, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead, type BriefMarkdown, type Follow, type FollowEvent } from '/lib/brief.js'
+import { briefKey, briefNewHtml, expandedSaid, measureFolds, tickSince, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead, type BriefMarkdown, type Follow, type FollowEvent } from '/lib/brief.js'
 import { type StatsRange, STATS_ALL, statsHtml } from '/lib/stats.js'
 import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
@@ -1051,7 +1051,11 @@ export function startPanels(started: PanelsDeps) {
   const toolRead = (key: string) => toolsRead.get(key)
 
   /** What the viewer opened in a drawn logbook, and how they read its words. */
-  const briefLook = (el: HTMLElement) => ({ open: openFolds(el), expanded: expandedSaid(el), openTools: openTools(el), tools: toolRead, markdown: port.state().viewer.briefMarkdown })
+  /** A logbook's lines are counted as drawn: a width change counts them again. */
+  const briefWidths = new ResizeObserver((seen) => seen.forEach((s) => measureFolds(s.target)))
+  /** The words whose actions a touch opened in a logbook (`data-said-more`). */
+  let saidMore: string | undefined
+  const briefLook = (el: HTMLElement) => ({ open: openFolds(el), expanded: expandedSaid(el), openTools: openTools(el), tools: toolRead, markdown: port.state().viewer.briefMarkdown, more: saidMore })
   /** A set of folds as one string, to tell whether it changed. */
   const foldsKey = (open: ReadonlySet<string>) => [...open].sort().join(' ')
   /** The earlier sessions' folds each logbook root was last drawn with open: a fold's toggle draws again only when they changed. */
@@ -1059,7 +1063,7 @@ export function startPanels(started: PanelsDeps) {
 
   function drawDeskBrief(same: boolean) {
     const c = findCard(boardNow()!, deskBrief!.id)!
-    const look = same ? briefLook($('desk-brief')) : { open: new Set<string>(), expanded: new Set<string>(), tools: toolRead, markdown: port.state().viewer.briefMarkdown }
+    const look = same ? briefLook($('desk-brief')) : { open: new Set<string>(), expanded: new Set<string>(), tools: toolRead, markdown: port.state().viewer.briefMarkdown, more: saidMore }
     foldsDrawn.set($('desk-brief'), foldsKey(look.open))
     $('desk-brief').innerHTML = logbookHtml(boardNow()!, c, deskBrief!.threads, look, replayNow()?.id === c.id ? replayNow()!.session : undefined, 'desk')
     measureFolds($('desk-brief'))
@@ -1265,6 +1269,7 @@ export function startPanels(started: PanelsDeps) {
     readerFollow?.unwatch()
     const follow = loop({ state: FOLLOWING, handlers: followHandlers, execute: followExecutors($('logbook-text'), () => $('doc-body').querySelector('[data-brief-new]')) })
     readerFollow = { follow, unwatch: watchFollow($('logbook-text'), follow.dispatch) }
+    briefWidths.observe($('logbook-text'))
     readReader(panel.card)
   }
 
@@ -1656,6 +1661,8 @@ export function startPanels(started: PanelsDeps) {
       if (code) return copiedAs(fenceText(code), 'the code')
       const pill = el.closest('[data-brief-new]')
       if (pill) return (pill.closest('#desk-body') ? deskFollow : readerFollow?.follow)?.dispatch({ type: 'jump' })
+      const more = el.closest<HTMLElement>('[data-said-more]')?.dataset.saidMore
+      if (more !== undefined) return void ((saidMore = saidMore === more ? undefined : more), el.closest('#desk-brief') ? drawDeskBrief(true) : renderPanel())
       const said = el.closest<HTMLElement>('[data-copy-said]')?.dataset.copySaid
       const atDesk = el.closest('#desk-brief')
       const threads = atDesk ? deskBrief?.threads : panelAs('logbook')?.threads
@@ -1675,7 +1682,10 @@ export function startPanels(started: PanelsDeps) {
       if (sh && isMarkdown(sh)) openShown(sh)
     })
 
+    briefWidths.observe($('desk-brief'))
+
     setInterval(() => {
+      for (const el of document.querySelectorAll('#desk-brief, #logbook-text')) tickSince(el, Date.now())
       if (panelNow()?.kind === 'desk' && deskTabNow() === 'changes') writeSince($('desk-view'), wallNow())
       if (panelNow()?.kind === 'stats') writeSince($('doc-body'), wallNow())
     }, 1000)

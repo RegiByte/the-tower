@@ -55,11 +55,12 @@ export type StreamEntry =
   | ({ t: 'live' } & Live)
 
 /**
- * A conversation in the stream: its separator, what opens it (`opens`: the session it starts when it is the first of
+ * A conversation in the stream: its separator, what opens it (`opens`: the session it starts, with when that session
+ * started, which a resumed conversation's first turn predates, when it is the first of
  * the session read for and the worker ran as more than one, whose earlier sessions are folded under separators of
  * their own; `conversation` its place when its session holds more than one), and its entries.
  */
-export type StreamConversation = { brief: Brief; at: number; opens: { session?: { n: number; of: number }; conversation?: number }; entries: StreamEntry[] }
+export type StreamConversation = { brief: Brief; at: number; opens: { session?: { n: number; of: number; startedAt: number }; conversation?: number }; entries: StreamEntry[] }
 
 /** One session's part of the stream: its place in the lineage (`n` of `of`, from 1) and its conversations. */
 export type StreamPart = { session: BriefSession; n: number; of: number; current: boolean; conversations: StreamConversation[] }
@@ -132,11 +133,14 @@ const turnStream = (b: Brief, turn: Turn, hirer: string | undefined, latest: boo
   return { items, after: live ? [{ t: 'live', ...liveOf(steps, turn.startedAt) }] : stopped }
 }
 
+/** When an item ended, as far as the log says: a run of calls at its last call's end, anything else when it was said. */
+const itemEnd = (item: RunItem) => (item.t === 'tools' ? Math.max(...item.calls.map(endOf)) : item.at)
+
 /** Items gathered into runs, a day separator where the day changes from the entry before. */
 const runsOf = (items: Authored[], entries: StreamEntry[]): StreamEntry[] =>
   items.reduce<StreamEntry[]>((out, { by, item }) => {
     const before = out.at(-1)
-    const lastAt = before && 'at' in before ? (before.t === 'run' ? before.items.at(-1)!.at : before.at) : undefined
+    const lastAt = before && 'at' in before ? (before.t === 'run' ? itemEnd(before.items.at(-1)!) : before.at) : undefined
     const day: StreamEntry[] = lastAt !== undefined && dayKey(lastAt) !== dayKey(item.at) ? [{ t: 'day', at: item.at }] : []
     const joins = !day.length && before?.t === 'run' && sameAuthor(before.by, by) && item.at - lastAt! < RUN_MS && item.t !== 'sent' && before.items.at(-1)!.t !== 'sent'
     if (joins) return [...out.slice(0, -1), { ...before, items: [...before.items, item] }]
@@ -177,7 +181,7 @@ export const streamOf = (briefs: Brief[], hirer: (conversation: string) => strin
       conversations: threads.map((b, i) => ({
         brief: b,
         at: b.turns[0]?.startedAt ?? b.session.startedAt + b.at * 1000,
-        opens: { ...(i === 0 && current && of > 1 && { session: { n, of } }), ...(threads.length > 1 && { conversation: i + 1 }) },
+        opens: { ...(i === 0 && current && of > 1 && { session: { n, of, startedAt: threads[0].session.startedAt } }), ...(threads.length > 1 && { conversation: i + 1 }) },
         entries: drawn(id) || current ? conversationEntries(b, current ? hirer(b.id) : undefined, latest, working) : [],
       })),
     }
