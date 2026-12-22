@@ -1,11 +1,11 @@
 ---
 {
   "type": "container",
-  "name": "Session exports",
-  "summary": "A bundled extension that writes a chosen slice of a worker's Brief, with the files it showed and any kept items chosen, as Markdown, one self-contained HTML file or a ZIP, previewed before it is saved and sealed so the saved file is the one previewed.",
+  "name": "Session and message exports",
+  "summary": "A bundled extension that writes a thread, a direct conversation or a chosen slice of a worker's Brief, with the files it showed and any kept items chosen, as Markdown, one self-contained HTML file or a ZIP, previewed before it is saved and sealed so the saved file is the one previewed.",
   "in": "tower-core",
   "reviewed": "2026-12-22",
-  "refs": ["hub/extensions/exports/extension.json", "hub/extensions/exports/server.ts#start", "hub/extensions/exports/server.ts#projection", "hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/picker.ts#mount", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#headOf", "hub/extensions/exports/assets.ts#realInside", "hub/extensions/exports/server.ts#keptNamed", "hub/extensions/exports/server.ts#readOf", "hub/extensions/exports/files.ts#keptDocumentOf", "hub/docs/usage.md#L168-L366"],
+  "refs": ["hub/extensions/exports/messages.ts#timeline", "hub/extensions/exports/extension.json", "hub/extensions/exports/server.ts#start", "hub/extensions/exports/server.ts#projection", "hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/picker.ts#mount", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#headOf", "hub/extensions/exports/assets.ts#realInside", "hub/extensions/exports/server.ts#keptNamed", "hub/extensions/exports/server.ts#readOf", "hub/extensions/exports/files.ts#keptDocumentOf", "hub/docs/usage.md#L168-L366"],
   "links": [
     { "to": "tower-server", "verb": "calls", "carries": "through its server's call context: the worker's conversations, the titles, sizes and times of the files it showed, those files' text or bytes through its showings, the board's kept items, their titles and their text or bytes through the collection read, and the config's user name" }
   ]
@@ -18,11 +18,20 @@ files it showed and the config through the core's reads, so it reaches what a wo
 from disk itself only the [real path](ref:hub/extensions/exports/assets.ts#realInside) of each file a report or a
 page names, which must stay inside that document's own real folder, and, when a report's images aren't included,
 each image's size and first 16 bytes ([headOf](ref:hub/extensions/exports/server.ts#headOf)), after its real path is
-checked. Every byte an export carries is read through the core's shown read, or a kept item's collection read
+checked. Every byte an export carries is read through the core's shown read, a kept item's collection read or the document read
 ([readOf](ref:hub/extensions/exports/server.ts#readOf)). Every format is drawn from one
 [projection](ref:hub/extensions/exports/server.ts#projection): the turns a selection names, held to the digest of
 the turn index it was chosen from, the categories that travel, the chosen files as read now, the sender's clock and the
 attribution line.
+
+## Messages
+
+The [message timeline](ref:hub/extensions/exports/messages.ts#timeline) interleaves sent and received
+messages with steps and answers. A turn owns the gap to the next prompt, the first also earlier mail.
+`messages` includes complete folded thread context, `dms` adds inbox threads. A message number or a
+direct pair can be the entire export. All use the same paged `messaging/activity` read ([[messaging-log]]).
+The seal covers the messages and thread context. `attachments` chooses exact links to kept Messages
+files. ZIP `artifacts` adds repo documents through the core's document read and seals their bytes.
 
 ## The three formats
 
