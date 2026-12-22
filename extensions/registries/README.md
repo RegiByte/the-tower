@@ -39,6 +39,7 @@ $ tower x registries materialize --url https://github.com/acme/tower-extensions 
 | `lift <review>` | lifts a review's block, by the user only |
 | `reports` | every verdict given, with the runtime its reviewer ran on, as text |
 | `install --url --dir --commit --verdict <review> [--acceptDependencies]` | puts an entry in place as a new extension on the verdict that stands for its content; with dependencies, only with `--acceptDependencies` |
+| `adopt --url --dir --commit --from <folder> --verdict <review> [--acceptDependencies]` | puts an entry in place over an extension the config already names by a folder no act put there (a copy of an example, a checkout): only its path changes, its settings and every other key stay, and from then on it is managed; `--from` is the folder you saw |
 | `update --id --from <folder> --commit --verdict <review> [--acceptDependencies]` | moves an installed extension to another version of its source and folder; `--from` is the folder you saw |
 | `repair <id>` | writes the content it runs again into a new folder |
 | `rollback --id --to <folder>` | names a folder an earlier act put in place again, or writes its content again when it is gone |
@@ -158,7 +159,9 @@ says each.
   1. the verdict, by its review id, must be the one that stands for the content (`stale:` when a newer one stands;
      `blocked:` for a block): on an update, the update's from the content it runs, or the whole folder's;
   2. the caller is not that verdict's reviewer, a resume of it, or a worker it hired at any depth (`blocked:`);
-  3. the act's shape: `install` needs the id free (`exists`), the others the folder the caller saw (`stale:`);
+  3. the act's shape: `install` needs the id free (`exists`); `adopt` an id the config names by a folder no act put
+     in place (`not_found` when it names none, `invalid` for a managed one); the others, and `adopt`, the folder the
+     caller saw (`stale:`);
   4. preflight on a fresh review copy: its client and renderer folders present, its lockfile (`unsupported:` for a
      locked package, dev-flagged or not, that is no tarball of the npm registry with an integrity hash, a dependency
      spec that is no semver range, dist-tag or `npm:` alias, an `.npmrc` in any case), and
@@ -169,7 +172,8 @@ says each.
      --ignore-scripts --omit=dev` runs as a job with no user or global npm config, and the rest waits for it;
   7. the verdict and the caller checked again, once the gate, the folder and any `npm ci` are done: a block given
      while the act ran, or a verdict that no longer covers the content, stops it with nothing put in place;
-  8. the path written with `config/add`, or `config/set` while it still names the folder read (`stale:`);
+  8. the path written with `config/add`, or `config/set` while it still names the folder read (`stale:`): an `adopt`
+     or `update` changes only `extensions.<id>.path`, so settings, guidance and `off` stay;
   9. an `i` fact in the stream `installs`.
 
   A reviewer's session, its resumes and forks, and the workers it hired are refused every act (`blocked:`), and
@@ -181,8 +185,8 @@ says each.
 - **Dependency code is not reviewed.** A review reads the entry's folder, never the packages npm installs from its
   lockfile. So the summary lists them under Dependencies (each package, its version, the package it is installed from
   when that is another, and the install script the lockfile claims, as the author's word) and says their code is not
-  reviewed; a verdict's report and reply name them; `list` shows them for an installed extension; and an `install` or
-  `update` of content with dependencies is refused (`blocked:`) without `--acceptDependencies`, its reply listing
+  reviewed; a verdict's report and reply name them; `list` shows them for an installed extension; and an `install`,
+  `adopt` or `update` of content with dependencies is refused (`blocked:`) without `--acceptDependencies`, its reply listing
   them. The flag is the caller's acknowledgement beyond the verdict: the user's, or an agent's acting on the user's
   word, which agents may give, and the install fact records who gave it (`acknowledgedBy`). A `repair` or `rollback` puts in place content an earlier
   act brought, and asks no acknowledgement again.

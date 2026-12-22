@@ -1,5 +1,6 @@
 /**
- * Putting an entry in place, each act one verb: `install` a new id, `update` it to another reviewed version of the same
+ * Putting an entry in place, each act one verb: `install` a new id, `adopt` an id the config names by a path no act put
+ * in place, `update` it to another reviewed version of the same
  * source and folder, `repair` it (the same content into a new folder), `rollback` to a folder an earlier act wrote,
  * `uninstall` it; `verify` the installed folders, `sweep` what nothing names. An act runs in order, each refusal with
  * its code: the verdict that stands for the content must be the one named and no block; the caller is never the
@@ -297,8 +298,32 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appe
     const held = await configEntry(c, id)
     if (isApiError(held)) return held
     if (held !== undefined || ctx.board().extensions.some((e) => e.id === id))
-      return apiError('exists', `The id ${id} is held already${held?.path ? ` by ${held.path}` : ''}: \`update\` a managed one, or uninstall it first`)
+      return apiError('exists', `The id ${id} is held already${held?.path ? ` by ${held.path}` : ''}: \`update\` a managed one, \`adopt\` one it names by a folder of its own, or uninstall it first`)
     return putInPlace(c, 'install', id, { url: normalUrl(source.url), ref: offered.ref, commit, dir, content: offered.entry.content }, verdict, undefined, null, acknowledgement(c, acceptDependencies))
+  }
+
+  /**
+   * An entry put in place for an id the config already names by a folder no registry act put there (a copy of an
+   * example, a checkout): only its path is rewritten, so its settings, guidance and every other key stay.
+   */
+  const adopt = async ({ url, dir, commit, from, verdict: named, acceptDependencies }: { url: string; dir: string; commit: string; from: string; verdict: string; acceptDependencies?: boolean }, c: CallCtx): Promise<Placed | ApiError> => {
+    const reviewer = reviewerRefusal(c, 'adopt')
+    if (reviewer) return reviewer
+    const source = sourceFor(url)
+    if (isApiError(source)) return source
+    const offered = offeredEntry(source, dir, commit)
+    if (isApiError(offered)) return offered
+    const id = offered.entry.id!
+    const verdict = standingVerdict(offered.entry.content, undefined, named)
+    if (isApiError(verdict)) return verdict
+    const caller = callerRefusal(c, verdict)
+    if (caller) return caller
+    const held = await configEntry(c, id)
+    if (isApiError(held)) return held
+    if (held?.path === undefined) return apiError('not_found', `The config names no folder for ${id}: \`install\` a new one`)
+    if (held.path !== from) return apiError('changed', `stale: ${id} runs ${held.path} now, not ${from}: read it again`)
+    if (installOf(installsNow(), id, held.path)) return apiError('invalid', `${id} runs ${held.path}, which a registry act put in place: \`update\` it`)
+    return putInPlace(c, 'adopt', id, { url: normalUrl(source.url), ref: offered.ref, commit, dir, content: offered.entry.content }, verdict, undefined, held.path, acknowledgement(c, acceptDependencies), manifestOf(held.path))
   }
 
   /** The managed install `id` runs, read with the folder the config names now, which must be `from` when given. */
@@ -308,7 +333,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appe
     if (held?.path === undefined) return apiError('not_found', `No extension ${id} is installed from a folder: \`tower extensions\` lists them`)
     if (from !== undefined && held.path !== from) return apiError('changed', `stale: ${id} runs ${held.path} now, not ${from}: read it again`)
     const install = installOf(installsNow(), id, held.path)
-    if (!install) return apiError('refused', `${id} runs ${held.path}, which no registry act put in place: uninstall it by hand, then install it from a source`)
+    if (!install) return apiError('refused', `${id} runs ${held.path}, which no registry act put in place: \`adopt\` a reviewed version of it first`)
     return { install, path: held.path }
   }
 
@@ -528,7 +553,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appe
     }
   }
 
-  return { install, update, repair, rollback, uninstall, verify, sweep, prepared, listed }
+  return { install, adopt, update, repair, rollback, uninstall, verify, sweep, prepared, listed }
 }
 
 const json = (folder: string, file: string): Record<string, unknown> | undefined => {
