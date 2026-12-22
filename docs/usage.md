@@ -176,6 +176,9 @@ HTML pages run in the same sandbox as shown pages. **Open in a tab** keeps the n
 file lands in the main checkout. An attached image opens beside its thread. Press Escape to
 return to the original message, even after opening another link inside the dialog.
 
+Press **⌘+Enter** or **Ctrl+Enter** to send. Press **⌘↩ sends** beside the attachment button to make Enter
+send across composers in this browser. Press **Enter sends** to switch back. Shift+Enter always adds a new line.
+
 A message's labels, short words workers, extensions or you put on it with `tower m label` (such as "Landed"), sit
 beside its author; one that points at a link, a message or a worker opens it. Messages stay here until you reply, react, or select **Clear**. **Follow** on a channel, document or thread adds
 new posts there to **Messages for you**. A worker's name opens it. The place is in the address,

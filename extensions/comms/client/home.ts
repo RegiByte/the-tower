@@ -12,7 +12,8 @@ import { reducedMotion } from '/lib/viewer.js'
 import { popoverButtonHtml, popoverHtml } from '/lib/elements.js'
 import { copyLabel, type DocumentLink, linkReferences, messageReferences, referenceCss, type RefLinks, threadHome } from '/lib/view.js'
 import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
-import '/lib-ui/trigger-menu.js'
+import '/lib-ui/composer.js'
+import type { ComposerSend } from '/lib-ui/composer.js'
 import '/lib-ui/worker-card.js'
 import { morph } from '/lib/morph.js'
 import { type Mount, type ViewCtx, ICON, badgeCss, componentsLayer, copyWithStatus, itemPath, runtimeIcon, viewLayer } from '/lib/view.js'
@@ -231,30 +232,14 @@ tower-dialog.image-preview {
   & .empty { margin: var(--sp-3xl) var(--sp-xl); color: var(--faint); text-align: center; }
   & .failed { margin: var(--sp-l) var(--sp-xl); color: var(--ink); }
   & .comms.failed .composer { display: none; }
-  & .composer { flex: none; display: grid; gap: var(--sp-xs); margin: 0 var(--sp-xl) var(--sp-l); padding: var(--sp-m) var(--sp-l) var(--sp-s);
-    border: 1px solid var(--line-strong); border-radius: var(--radius-card); }
-  & .composer:focus-within { border-color: var(--accent); }
-  & .composer textarea { display: block; width: 100%; min-height: 24px; max-height: 40vh; resize: none; padding: 0; border: 0; outline: none; background: none;
-    color: var(--ink); font: var(--fs-l)/1.5 var(--ui); field-sizing: content; }
-  & .composer textarea::placeholder { color: var(--faint); }
-  & .composer.dropping { border-color: var(--accent); border-style: dashed; }
-  & .composer .pending { display: flex; flex-wrap: wrap; gap: var(--sp-s); }
-  & .composer .pending:empty { display: none; }
+  & .composer { flex: none; margin: 0 var(--sp-xl) var(--sp-l); }
   & .att { display: inline-flex; align-items: center; gap: var(--sp-xs); height: 48px; max-width: 260px; padding-right: var(--sp-2xs);
     border: 1px solid var(--line); border-radius: var(--radius-control); color: var(--muted); font-size: var(--fs-s); overflow: hidden; }
   & .att img, & .att .thumb { width: 48px; height: 100%; flex: none; object-fit: cover; }
   & .att .thumb { display: grid; place-items: center; background: var(--panel-2); }
   & .att .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .att .act { min-height: 24px; padding: 0 var(--sp-xs); }
-  & .composer .foot .act { min-height: 28px; padding: 0 var(--sp-s); }
-  & .composer .foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs) var(--sp-m); min-height: 28px; color: var(--faint); font-size: var(--fs-s); }
-  & .composer .say { flex: 1 0 100%; min-width: 0; }
-  & .composer .say:empty { display: none; }
-  & .composer .hint { flex: 1; }
   & .composer .say.refused { color: var(--ink); }
-  & .send { min-height: 28px; padding: 0 var(--sp-l); border: 0; border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary);
-    font: 700 var(--fs-m)/1 var(--ui); cursor: pointer; }
-  & .send:disabled { opacity: .5; cursor: default; }
   & :where(.comms) .icon { width: 16px; height: 16px; flex: none; }
 }`
 
@@ -619,11 +604,9 @@ const threadHtml = (board: Board, picker: string, who: string, read: Read, sent:
   })], now)
 }
 
-const composerHtml = (kind: 'home' | 'thread', placeholder: string) => `<form class="composer" data-composer="${kind}">
-  <tower-trigger-menu chars="@ #" side="top" data-owned="children"><textarea rows="1" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"></textarea></tower-trigger-menu>
-  <div class="pending" data-pending></div>
-  <div class="foot"><span class="say"></span><button type="button" class="act" data-attach aria-label="Attach files" data-tip="Attach files, or paste or drop them here">${ICON.attach}</button><input type="file" multiple hidden data-attach-files><span class="hint">Enter sends · Shift+Enter for a new line</span><button class="send" type="submit">${kind === 'home' ? 'Send' : 'Reply'}</button></div>
-</form>`
+const composerHtml = (kind: 'home' | 'thread', placeholder: string) => `<tower-composer class="composer" data-composer="${kind}" data-owned="children" chars="@ #" placeholder="${esc(placeholder)}" label="${kind === 'home' ? 'Send' : 'Reply'}">
+  <span slot="head" class="say"></span><div slot="items" data-pending></div>
+</tower-composer>`
 
 /** A file waiting in a composer to go with its message: `url` draws it while it waits, `path` is where it was kept once sent. */
 type Attached = { file: File; url?: string; path?: string }
@@ -1048,8 +1031,8 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     const focusedMessage = focused && messageOf(read, Number(focused.dataset.row))
     morph($('[data-head]')!, head(read))
     morph(list, feed ? waitingHtml(board, who, read, link, refLinks) : listHtml(board, picker, who, read, sentOf(homeDraftKey, read, undefined), now, link, refLinks))
-    const box = host.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')
-    if (box) box.placeholder = box.ariaLabel = inside?.preview.t === 'document' ? `Message about ${place.home.split('/').pop()}` : `Message ${read.title}`
+    const composer = host.querySelector<HTMLElement>('[data-composer="home"]')
+    composer?.setAttribute('placeholder', inside?.preview.t === 'document' ? `Message about ${place.home.split('/').pop()}` : `Message ${read.title}`)
     if (tlist && read.open) {
       morph($('[data-thead]')!, threadHeadHtml(board, read, place, to))
       morph(tlist, threadHtml(board, picker, who, read, sentOf(threadDraftKey, read, read.open.root.n), now, refLinks))
@@ -1233,19 +1216,18 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   const composerListeners = new AbortController()
   /** The echoes of either composer drawn again as they come and go, wherever the send that made them started. */
   for (const key of [homeDraftKey, threadDraftKey]) draftOf(key).changes.addEventListener('echo', () => draw(), { signal: composerListeners.signal })
-  for (const form of host.querySelectorAll<HTMLFormElement>('[data-composer]')) {
-    const kind = form.dataset.composer!
-    const box = form.querySelector('textarea')!
-    const say = form.querySelector<HTMLElement>('.say')!
-    const send = form.querySelector<HTMLButtonElement>('.send')!
-    const pending = form.querySelector<HTMLElement>('[data-pending]')!
-    const picker = form.querySelector<HTMLInputElement>('[data-attach-files]')!
+  for (const composer of host.querySelectorAll('tower-composer')) {
+    const kind = composer.dataset.composer!
+    const box = composer.box
+    const say = composer.querySelector<HTMLElement>('.say')!
+    const pending = composer.querySelector<HTMLElement>('[data-pending]')!
     const draftKey = kind === 'home' ? homeDraftKey : threadDraftKey
     const draft = draftOf(draftKey)
     const attached = draft.files
+    composer.items = attached
     const drawPending = () => {
       morph(pending, pendingHtml(attached))
-      send.disabled = draft.sending
+      composer.toggleAttribute('disabled', draft.sending)
     }
     const changed = () => draft.changes.dispatchEvent(new Event('change'))
     draft.changes.addEventListener('change', drawPending, { signal: composerListeners.signal })
@@ -1270,7 +1252,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       box.focus()
     }
     const unattach = (i: number) => {
-      if (send.disabled) return
+      if (draft.sending) return
       const [gone] = attached.splice(i, 1)
       if (gone?.url) URL.revokeObjectURL(gone.url)
       changed()
@@ -1280,37 +1262,10 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       for (const a of going) lines.push(await keepAttachment(tower, board, a))
       return lines
     }
-    box.addEventListener('paste', (e) => {
-      const files = [...(e.clipboardData?.files ?? [])]
-      if (!files.length || e.clipboardData!.types.includes('text/plain')) return
-      e.preventDefault()
-      attach(files)
-    })
-    const carriesFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files')
-    form.addEventListener('dragover', (e) => {
-      if (!carriesFiles(e)) return
-      e.preventDefault()
-      form.classList.add('dropping')
-    })
-    form.addEventListener('dragleave', (e) => {
-      if (!form.contains(e.relatedTarget as Node | null)) form.classList.remove('dropping')
-    })
-    form.addEventListener('drop', (e) => {
-      if (!carriesFiles(e)) return
-      e.preventDefault()
-      form.classList.remove('dropping')
-      attach([...e.dataTransfer!.files])
-    })
-    form.addEventListener('click', (e) => {
-      const at = (e.target as Element).closest<HTMLElement>('[data-attach],[data-unattach]')
-      if (!at) return
-      if (at.dataset.unattach !== undefined) unattach(Number(at.dataset.unattach))
-      else picker.click()
-    })
-    picker.addEventListener('change', () => {
-      const files = [...(picker.files ?? [])]
-      picker.value = ''
-      if (files.length) attach(files)
+    composer.addEventListener('attach', (e) => attach((e as CustomEvent<File[]>).detail))
+    pending.addEventListener('click', (e) => {
+      const at = (e.target as Element).closest<HTMLElement>('[data-unattach]')
+      if (at) unattach(Number(at.dataset.unattach))
     })
     void ctx.state.get(draftKey).then((kept) => restoreWords && typeof kept === 'string' && !box.value && (box.value = kept))
     draft.changes.addEventListener('words', (event) => {
@@ -1321,23 +1276,16 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       ctx.state.set(draftKey, box.value)
       draft.changes.dispatchEvent(new CustomEvent('words', { detail: box.value }))
     })
-    form.addEventListener('keydown', (e) => {
-      if (e.target === box && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !e.defaultPrevented) {
-        e.preventDefault()
-        form.requestSubmit()
-      }
-    })
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault()
-      const words = box.value.trim()
-      if ((!words && !attached.length) || send.disabled || shown.t !== 'read') return
+    composer.addEventListener('send', async (e) => {
+      if (shown.t !== 'read') return
+      const { text, items: going } = (e as CustomEvent<ComposerSend<Attached>>).detail
+      const words = text.trim()
       draft.sending = true
       changed()
       draft.error = ''
       draft.changes.dispatchEvent(new Event('status'))
       const open = shown.read.open
       const waiting = new Set(shown.read.pending.keys())
-      const going = [...attached]
       /** Drawn as soon as its text is whole, attachments kept, while the tower writes it. */
       let echo: Echo | undefined
       const echoed = () => draft.changes.dispatchEvent(new Event('echo'))

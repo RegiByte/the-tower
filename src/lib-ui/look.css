@@ -1307,3 +1307,46 @@
   tower-rail .rail-tally { position: absolute; top: -5px; right: -7px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--panel-2); color: var(--ink); box-shadow: 0 0 0 2px var(--rail-surface), 0 0 0 2px var(--wall); font: 700 var(--fs-xs)/16px var(--ui); text-align: center; font-variant-numeric: tabular-nums; }
   tower-rail .rail-tally.loud { background: var(--needs); color: var(--on-needs); }
 }
+
+@layer tower.elements {
+  tower-composer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-xs);
+    padding: var(--sp-m);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-card);
+    color: var(--muted);
+    font: var(--fs-s)/1.4 var(--ui);
+  }
+  tower-composer:focus-within { border-color: var(--accent); }
+  tower-composer.dropping { border-color: var(--accent); border-style: dashed; }
+  tower-composer > [slot="head"] { order: -1; overflow-wrap: anywhere; }
+  tower-composer > [slot="items"] { display: flex; flex-wrap: wrap; gap: var(--sp-s); max-height: 25vh; overflow: auto; }
+  tower-composer > [slot]:empty { display: none; }
+  tower-composer .composer-text {
+    display: block;
+    width: 100%;
+    min-height: 3lh;
+    max-height: 40vh;
+    resize: none;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: var(--ink);
+    font: var(--fs-l)/1.5 var(--ui);
+    field-sizing: content;
+  }
+  tower-composer .composer-text::placeholder { color: var(--faint); }
+  tower-composer .composer-foot { display: flex; align-items: center; gap: var(--sp-m); }
+  tower-composer .composer-foot > button { min-height: 28px; }
+  tower-composer .composer-foot > [slot="hint"] { margin-right: auto; min-width: 0; overflow-wrap: anywhere; }
+  tower-composer .composer-foot > button[slot="hint"] { font: inherit; color: inherit; padding: 0; border: 0; background: none; cursor: pointer; }
+  tower-composer .composer-foot > button[slot="hint"]:hover { color: var(--ink); text-decoration: underline; }
+  tower-composer .composer-foot > .primary { padding: 0 var(--sp-l); font: 700 var(--fs-m)/1 var(--ui); cursor: pointer; }
+  tower-composer .composer-foot > .primary:disabled { opacity: .5; cursor: default; }
+  @media (pointer: coarse), (max-width: 600px) {
+    tower-composer .composer-foot > button, tower-composer > [slot="items"] button { min-height: 44px; min-width: 44px; }
+  }
+}

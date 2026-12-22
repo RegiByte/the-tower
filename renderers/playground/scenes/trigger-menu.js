@@ -1,7 +1,7 @@
 import { fail } from '../checks.js'
 
 /**
- * `<tower-trigger-menu>` around a form's textarea that sends on Enter, as Messages' composer does, listening on its
+ * `<tower-trigger-menu>` around a form's textarea that sends on Enter, listening on its
  * form. `@` at a word's start opens the list of callsigns at the caret, each with its floor; typing narrows it, the
  * arrows move the highlight, Enter chooses (`@HERMES-43 ` in place of `@` and what was typed) and the form hears no
  * Enter the list took; with the list closed Enter sends. Escape closes the list and keeps the text. An `@` inside a
