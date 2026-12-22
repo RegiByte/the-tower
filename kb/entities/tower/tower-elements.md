@@ -252,7 +252,7 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   Messages' attachment dialog.
 - **One composer.** Messages draws `<tower-composer data-owned="children">`. Its host supplies the addressee
   (`slot="head"`), a row of removable items (`slot="items"`) and optionally the audience (`slot="hint"`).
-  The default hint switches between Command+Enter and Enter through `tower.store` (`composer.enterSends`).
+  The shortcut beside the audience switches between Command+Enter and Enter through `tower.store` (`composer.enterSends`).
   The element reports picked, pasted and dropped files through `attach`. Its `send` event pairs the words with
   the host's items. The host knows where to keep files and when to clear the draft
   ([playground scene](ref:hub/renderers/playground/scenes/composer.js)).
