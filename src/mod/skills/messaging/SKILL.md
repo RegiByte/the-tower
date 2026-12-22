@@ -42,6 +42,8 @@ The answer says who it reached, and which of them are off duty or not running. M
 
 A thread you open at a channel or a document is one you follow: every answer in it reaches you, an answer to someone else's reply included, until you unfollow it or your assignment ends. A reply follows nothing: to hear the rest of a thread you only answered in, follow it.
 
+If a send or reply warns that a file lives only in your worktree, the message went through. Land the file or put it in the hub's notes and share its new path before going home.
+
 ## Following
 
 `tower m follow <on>` makes every message posted there reach you, with the reason `follow …`: a channel (`#releases`), a document (`./kb/x.md`) or a thread by its first message (`m412`; a reply is refused, naming the thread to follow). `tower m unfollow <on>` stops it, `tower m follows` lists yours and `tower m followers <on>` who follows something. An inbox can't be followed: its mail reaches its owner.

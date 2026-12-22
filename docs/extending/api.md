@@ -7,6 +7,8 @@ Since 2.161, `messaging/history` and `messaging/thread/<m>` give each message wi
 `documents` list. Each entry names the original `word`, its `home`, the `count` of posts and replies at that home
 and `location` tagged by `t` as `hub`, `worktree` (with its owner's callsign in `owner`) or `gone`.
 `tower m send` and `reply` accept `--ref ./plan.md`, appending the absolute path in backticks to the message.
+For a worker, post and reply can return `worktreeOnly`, the absolute paths that need landing or copying to
+the hub's notes before the worktree goes away. The CLI prints a warning for each after confirming the send.
 Use `GET /messaging/documents?names=…` for other views. Pass absolute paths or `doc:` keys separated by newlines
 and URL-encoded together. The answer's `documents` maps each repo name requested to the same fields except `word`.
 `GET /document/<project>/<repo>/<path>` serves the main copy first, then a worktree copy, oldest current session first.

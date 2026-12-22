@@ -18,7 +18,7 @@ import { projectDirs, repoName } from '../shared/repos.ts'
 import type { World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
 import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, isWorkerInbox, pairOf, peersOf, placeIn, pending, reach, sent, thread, type Page, type State } from './fold.ts'
-import { documentCopy, documentReader, documentHolders, homeOfFile, pathsIn } from './document-reads.ts'
+import { documentCopy, documentReader, documentHolders, homeOfFile, pathInMessage, pathsIn, worktreeOnly } from './document-reads.ts'
 import { absolutePath, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
 import { factsAfter, lineAt, LogBroken } from './log.ts'
@@ -348,10 +348,20 @@ export const messagingDesk = (deps: DeskDeps) => {
     return addresseesOf(author, ws)
   }
 
+  const temporaryFiles = (fact: Fact) => {
+    if (fact.t !== 'post' && fact.t !== 'reply') return []
+    const words = new Set(pathsIn(fact.text))
+    if (fact.t === 'post' && fact.file) words.add(fact.file)
+    if (!words.size) return []
+    const author = workers().byWorker.get(fact.w)
+    return author?.worktree ? worktreeOnly(words, author, checkouts()) : []
+  }
+
   const messageAnswer = (got: Answer<{ fact: Fact; state: State; then?: Fact }>) => {
     if (isError(got)) return got
+    const files = temporaryFiles(got.fact)
     const followed = got.then?.t === 'follow' ? { followed: got.then.on } : {}
-    return { t: 'written' as const, n: got.fact.n, reached: got.state.msgs.get(got.fact.n)!.reached.map(partyOf), ...followed }
+    return { t: 'written' as const, n: got.fact.n, reached: got.state.msgs.get(got.fact.n)!.reached.map(partyOf), ...followed, ...(files.length && { worktreeOnly: files }) }
   }
   const factAnswer = (got: Answer<{ fact: Fact; state: State }>) => (isError(got) ? got : { t: 'written' as const, n: got.fact.n })
   const followAnswer = (got: Answer<{ fact: Fact; state: State }>) => {
@@ -463,9 +473,8 @@ export const messagingDesk = (deps: DeskDeps) => {
     const views = viewsOf(state, ns)
     for (const view of views) {
       for (const word of new Set(pathsIn(view.text))) {
-        const file = word.split('#', 1)[0].replace(/:\d+(?::\d+)?$/, '')
-        const cwd = file.startsWith('.') && deps.session(view.by)?.header.cwd
-        const info = read(cwd ? path.resolve(cwd, file) : file)
+        const cwd = word.startsWith('.') ? deps.session(view.by)?.header.cwd : undefined
+        const info = read(pathInMessage(word, cwd))
         if (info) (view.documents ??= []).push({ word, ...info })
       }
     }

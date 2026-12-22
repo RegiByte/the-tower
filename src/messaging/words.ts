@@ -285,10 +285,11 @@ export const printed = (w: Word, reply: unknown, now: number, input: Record<stri
   switch (w.name) {
     case 'post':
     case 'reply': {
-      const r = reply as { n: number; reached: Party[]; followed?: string }
+      const r = reply as { n: number; reached: Party[]; followed?: string; worktreeOnly?: string[] }
       return [
         `Sent ${messageLabel(r.n)}: ${r.reached.length ? `reached ${r.reached.map(named).join(', ')}` : 'reached nobody yet (no follower, no addressee)'}.`,
         ...waitingLines(r.reached),
+        ...(r.worktreeOnly ?? []).map((file) => `Warning: ${file} lives only in your worktree. Land it or put it in the hub's notes before going home.`),
         ...(r.followed ? [`You follow its thread: every answer in it reaches you (\`tower m unfollow m${r.followed.replace('thread:', '')}\` to stop).`] : []),
       ].join('\n')
     }
