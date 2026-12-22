@@ -230,10 +230,10 @@ const readmeMarked = (refs: ReadmeRefs, open: string[]) =>
   })
 
 /**
- * A README by an author the user hasn't vetted, as html safe in any element of class `md`, and safe to put beside other
- * html, since every tag it keeps open is closed at its end: drawn as `markdownHtml`
- * draws words, but for a short list of raw HTML a README on a forge opens with (`p` and headings by `align`, `img`,
- * `a`, `picture`, `br`, `b`, `kbd`, `details` and `summary`, `sub` and `sup`), kept with only the attributes each
+ * An unvetted README as HTML safe in any element of class `md`, with soft breaks flowing as spaces and explicit
+ * hard breaks preserved. Every tag left open is closed at the end, so the HTML is safe beside other HTML.
+ * A short list of raw HTML a README on a forge opens with (`p` and headings by `align`, `img`,
+ * `a`, `picture`, `br`, `b`, `kbd`, `details` and `summary`, `sub` and `sup`) is kept with only the attributes each
  * allows; every other tag shows as text, so no script, style, frame or event attribute runs. Each image and link goes
  * where `refs` resolves it. @since 2.148
  */

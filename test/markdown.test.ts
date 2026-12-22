@@ -123,6 +123,8 @@ test('readmeHtml: every tag it keeps open is closed at its end, and a closing ta
 
 test("readmeHtml: a README's layout stays, its files and web images go where the caller says", () => {
   const refs = { image: (href: string) => (href === 'gone.png' ? undefined : href.startsWith('http') ? { href } : { src: `/f/${href}` }), link: () => undefined }
+  assert.match(readmeHtml('one\ntwo', refs), /one\s+two/)
+  assert.match(readmeHtml('one  \ntwo\\\nthree', refs), /one<br>two<br>three/)
   const html = readmeHtml('<p align="center"><img src="logo.png" alt="Logo"></p>\n\nPress <kbd>K</kbd>. ![web](https://example.com/a.png) ![gone](gone.png)', refs)
   assert.match(html, /<p align="center"><img src="\/f\/logo.png" alt="Logo"><\/p>/)
   assert.match(html, /<kbd>K<\/kbd>/)
