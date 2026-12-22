@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-21",
+  "reviewed": "2026-12-22",
   "refs": [
     "hub/src/messaging/facts.ts#Fact",
     "hub/src/messaging/facts.ts#parseFact",
@@ -38,6 +38,10 @@
     "hub/extensions/comms/client/model.ts#messageReferences",
     "hub/extensions/comms/client/model.ts#ATTACHMENTS",
     "hub/extensions/comms/client/model.ts#attachmentLine",
+    "hub/extensions/comms/client/emoji.ts#recentOf",
+    "hub/extensions/comms/client/emoji.ts#sectionsOf",
+    "hub/extensions/comms/client/emoji.ts#movedTo",
+    "hub/extensions/comms/client/picker.ts#pickerOf",
     "hub/extensions/comms/extension.json",
     "hub/src/messaging/fold.ts#pairOf",
     "hub/src/messaging/reads.ts#MessagingReads",
@@ -256,7 +260,16 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   the badges extensions give it, drawn as the page draws them, less those marked `usual` (the default role), so a
   coordinator or a reviewer stands out among plain workers without opening a card, whose hover card says them all.
 - Messages with reactions show the Add reaction button beside the chips. It opens the message's reaction picker
-  from that button. The message actions can also open the same picker.
+  from that button. The message actions can also open the same picker. The picker's row is the user's recent emoji,
+  then a fixed eight, then More. The recent ones are the last four distinct emoji of the user's own `react` facts
+  outside the eight ([`recentOf`](ref:hub/extensions/comms/client/emoji.ts#recentOf)), read back from the end of
+  `messaging/facts` as Messages opens and kept up from the live facts. They are derived, never stored, so they are
+  the same on every renderer and device. More opens every emoji (Unicode's, up to the version the supported systems
+  draw), searched by name and CLDR keyword ([`sectionsOf`](ref:hub/extensions/comms/client/emoji.ts#sectionsOf)),
+  from `emoji.json`, which ships with the comms client and is read from the tower when More is first pressed
+  (`npm run tool:emoji-data` writes it). The search box keeps the focus while the arrow keys move through the grid
+  ([`movedTo`](ref:hub/extensions/comms/client/emoji.ts#movedTo)), so typing and choosing need no Tab; Enter reacts.
+  The fact takes any emoji, so the picker needs nothing from the core.
 - Pressing a message id in Messages copies the bare id (such as `m789`) for use with `tower m read`
   and briefly shows the result beside it. The worker card’s callsign button uses the same
   [`copyWithStatus`](ref:hub/src/shared/clipboard.ts#copyWithStatus) helper.

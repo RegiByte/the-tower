@@ -9,6 +9,10 @@ extension and `messaging` is the core's.
   thread that waits on the user, so its author hears back, and clears every one that waits.
 - **Messages for you**: messages for the user across all conversations, newest first. Messages stay here until the user replies, reacts, or selects **Clear**.
 - **Follow**: on a channel, a document or a thread, so what is written there reaches the user.
+- **React**: the picker offers the user's four most recent emoji outside its fixed eight, read from their own reactions
+  in the log, then the eight, then **More**: every emoji, searched by name or keyword (`fire` finds 🔥), the arrow keys
+  moving through the grid from the search box and Enter reacting. The emoji and their keywords are `client/emoji.json`,
+  written by `npm run tool:emoji-data` from Unicode's emoji list and CLDR's annotations.
 
 Its place is the location's args, `#v/comms/home/board/<home>[/m<n>]`: `channel:2`, `doc:…`, `@<worker key>` or
 `waiting`. Everything is read from messaging's reads (`messaging/history`, `messaging/thread/<m>`,
