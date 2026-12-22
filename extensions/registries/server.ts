@@ -475,9 +475,9 @@ const start: Start = (ctx) => {
     return { t: 'reviewing', review: id, session: spawned.id, ...(spawned.callsign && { callsign: spawned.callsign }), content: entry.content, ...(base && { base }) }
   }
 
-  type VerdictInput = { review?: string; url?: string; dir?: string; commit?: string; base?: string; verdict: Verdict; report: string }
+  type VerdictInput = { review?: string; url?: string; dir?: string; commit?: string; base?: string; verdict: Verdict; headline?: string; report: string }
 
-  const verdict = async (input: VerdictInput, c: CallCtx): Promise<{ t: 'verdict'; review: string; verdict: Verdict; report: string; effective: Verdict; dependencies?: Dependencies } | ApiError> => {
+  const verdict = async (input: VerdictInput, c: CallCtx): Promise<{ t: 'verdict'; review: string; verdict: Verdict; report: string; headline?: string; effective: Verdict; dependencies?: Dependencies } | ApiError> => {
     const caller = who(c)
     const report = input.report?.trim()
     if (!report) return apiError('invalid', 'A verdict rests on a report: give it on stdin')
@@ -525,10 +525,11 @@ const start: Start = (ctx) => {
       ].join('\n'),
     })
     const runtime = caller.t === 'worker' && input.review !== undefined ? reviewsNow().hired[input.review]?.runtime : undefined
-    const given = { ...scope, verdict: input.verdict, report: item.id, by, ...(runtime && { runtime }) }
+    const headline = input.headline?.trim()
+    const given = { ...scope, verdict: input.verdict, report: item.id, ...(headline && { headline }), by, ...(runtime && { runtime }) }
     const after = stepReviews(reviewsNow(), [Date.now(), 'v', given])
     await appendReview('v', given)
-    return { t: 'verdict', review: scope.review, verdict: input.verdict, report: item.id, effective: effectiveVerdict(after, scope.content, scope.base)!.verdict, ...(dependencies && { dependencies }) }
+    return { t: 'verdict', review: scope.review, verdict: input.verdict, report: item.id, ...(headline && { headline }), effective: effectiveVerdict(after, scope.content, scope.base)!.verdict, ...(dependencies && { dependencies }) }
   }
 
   const lift = async ({ review }: { review: string }, c: CallCtx): Promise<{ t: 'lifted'; review: string } | ApiError> => {
@@ -714,7 +715,7 @@ const start: Start = (ctx) => {
 
   const reportsText = () => {
     const state = reviewsNow()
-    const lines = state.verdicts.map((v) => `${v.review}  ${v.verdict}${isLifted(state, v) ? ' (lifted)' : ''}  ${v.content}${v.base ? ` from ${v.base}` : ''}  ${v.dir ? shownPath(v.dir) : '(root)'} of ${shownPath(v.url)}  by ${v.by}${v.runtime ? ` on ${v.runtime}` : ''}  report ${v.report}`)
+    const lines = state.verdicts.map((v) => `${v.review}  ${v.verdict}${isLifted(state, v) ? ' (lifted)' : ''}  ${v.content}${v.base ? ` from ${v.base}` : ''}  ${v.dir ? shownPath(v.dir) : '(root)'} of ${shownPath(v.url)}  by ${v.by}${v.runtime ? ` on ${v.runtime}` : ''}  report ${v.report}${v.headline ? `\n  ${JSON.stringify(unseenEscaped(v.headline))}` : ''}`)
     return { text: lines.length ? lines.join('\n') : 'No verdict given yet.' }
   }
 

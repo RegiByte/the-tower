@@ -188,7 +188,7 @@ export const summaryText = (input: SummaryInput): string => {
       '',
       'A verdict judges one content and never carries to another, so these stand for none of this. Read why each was given: `tower x registries history ' + review + ' 1`.',
       '',
-      ...input.history.map((v) => `- \`${v.verdict}\`${v.lifted ? ' (lifted by the user)' : ''} on \`${v.content}\`${v.content === input.content ? ' (this content)' : ''}${v.base ? ` as an update from \`${v.base}\`` : ''}, commit \`${v.commit.slice(0, 10)}\`, review ${v.review}, by ${quoted(v.by, 40)}${v.runtime ? ` on ${v.runtime}` : ''}`),
+      ...input.history.map((v) => `- \`${v.verdict}\`${v.lifted ? ' (lifted by the user)' : ''} on \`${v.content}\`${v.content === input.content ? ' (this content)' : ''}${v.base ? ` as an update from \`${v.base}\`` : ''}, commit \`${v.commit.slice(0, 10)}\`, review ${v.review}, by ${quoted(v.by, 40)}${v.runtime ? ` on ${v.runtime}` : ''}${v.headline ? `: ${quoted(v.headline, 300)}` : ''}`),
     )
   lines.push('', '## Identity', '', `- id ${quoted(id, 80)}, title ${quoted(m?.title, 120)}`, `- description ${quoted(m?.description, 300)}`)
   if (provides !== undefined && provides !== id) lines.push(`- **It provides ${quoted(provides, 80)}, not its id**: it takes over that capability's names, stores and answers. The widest change there is.`)

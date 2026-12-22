@@ -80,12 +80,12 @@ export const codexArgs = (): string[] => ['--config=sandbox_mode="read-only"', '
 
 /** How a reviewer on Codex hands in its report: as one argument, so the command stays one a rule matches. */
 export const codexHandIn = (review: string): string =>
-  `Hand in your verdict this way, and no other: \`${reviewerCommands(review).verdict}<pass|concerns|block> --report '<your report>'\`, the report as one single-quoted argument (write each ' in it as '\\'').`
+  `Hand in your verdict this way, and no other: \`${reviewerCommands(review).verdict}<pass|concerns|block> --headline '<your finding in one line>' --report '<your report>'\`, each as one single-quoted argument (write each ' in them as '\\'').`
 
 /** How a reviewer on opencode hands in its report: written to its draft, then given on stdin from it. */
 export const opencodeHandIn = (review: string, draft: string): string =>
-  `Hand in your verdict this way, and no other: write your report with your file tool to ${draft} (the only file you may write), then run \`${reviewerCommands(review).verdict}<pass|concerns|block> < ${draft}\`.`
+  `Hand in your verdict this way, and no other: write your report with your file tool to ${draft} (the only file you may write), then run \`${reviewerCommands(review).verdict}<pass|concerns|block> --headline '<your finding in one line>' < ${draft}\`.`
 
 /** How a reviewer on Claude hands in its report: on stdin, as a heredoc. */
 export const claudeHandIn = (review: string): string =>
-  `Hand in your verdict this way, and no other: \`${reviewerCommands(review).verdict}<pass|concerns|block> <<'REPORT'\`, your report, then a line \`REPORT\`.`
+  `Hand in your verdict this way, and no other: \`${reviewerCommands(review).verdict}<pass|concerns|block> --headline '<your finding in one line>' <<'REPORT'\`, your report, then a line \`REPORT\`.`
