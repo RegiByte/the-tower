@@ -37,6 +37,7 @@ const fixture = async (t: { after(f: () => void): void }, source?: (url: string)
   const sources: Source[] = [source ? source(url) : { t: 'git', url, follow: 'tags' }]
   let state: SeenState = NO_SEEN
   const others: Record<string, unknown> = { reviews: NO_REVIEWS, installs: NO_INSTALLS }
+  const counts: Record<string, number> = {}
   const facts: [string, Record<string, unknown>][] = []
   const jobs: { id: string; state: 'ended'; exit: number | null }[] = []
   const ctx = {
@@ -48,9 +49,10 @@ const fixture = async (t: { after(f: () => void): void }, source?: (url: string)
     board: () => ({ extensions: [], floors: [], jobs }),
     log: () => {},
     run: (argv: string[], o: { cwd: string; env: Record<string, string>; timeoutMs: number }) => runProcess(argv, o),
-    own: { streams: (name: string) => (name === 'seen' ? state : others[name]) },
+    own: { streams: (name: string) => ({ facts: counts[name] ?? 0, state: name === 'seen' ? state : others[name] }) },
     streams: {
       append: async (name: string, _at: unknown, code: string, fact: Record<string, unknown>) => {
+        counts[name] = (counts[name] ?? 0) + 1
         facts.push([code, fact])
         if (name === 'seen') state = step(state, [Date.now(), code, fact] as never)
         else others[name] = (name === 'reviews' ? stepReviews : stepInstalls)(others[name] as never, [Date.now(), code, fact] as never)

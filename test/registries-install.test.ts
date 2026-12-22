@@ -12,6 +12,8 @@ import { NO_REVIEWS, stepReviews } from '../extensions/registries/reviews.ts'
 import { NO_SEEN, step } from '../extensions/registries/seen.ts'
 import start, { INERT_ENV } from '../extensions/registries/server.ts'
 import { setWritable } from '../extensions/registries/tree.ts'
+import { counted, type Counted } from '../extensions/registries/own.ts'
+import type { StreamFact } from '../src/bridge/streams.ts'
 import { runProcess } from '../src/run.ts'
 
 const LOCK = {
@@ -51,8 +53,11 @@ const fixture = async (t: { after(f: () => void): void }) => {
   await git(['tag', 'v1.0.0'])
 
   const url = `file://${src}`
-  const states: Record<string, unknown> = { seen: NO_SEEN, reviews: NO_REVIEWS, installs: NO_INSTALLS }
-  const steps: Record<string, (s: never, f: never) => unknown> = { seen: step as never, reviews: stepReviews as never, installs: stepInstalls as never }
+  const reducers: Record<string, ReturnType<typeof counted<unknown>>> = { seen: counted(NO_SEEN, step) as never, reviews: counted(NO_REVIEWS, stepReviews) as never, installs: counted(NO_INSTALLS, stepInstalls) as never }
+  const states: Record<string, Counted<unknown>> = Object.fromEntries(Object.entries(reducers).map(([name, r]) => [name, r.init]))
+  /** Facts appended while the tower's fold lags, folded once it catches up. */
+  let lagging: [string, StreamFact][] | undefined
+  const fold = (name: string, fact: StreamFact) => (states[name] = reducers[name]!.step(states[name]!, fact))
   const facts: [string, string, Record<string, unknown>][] = []
   let at = 1_000
   const jobs: { id: string; state: 'ended'; exit: number | null }[] = []
@@ -75,7 +80,8 @@ const fixture = async (t: { after(f: () => void): void }) => {
     streams: {
       append: async (name: string, _at: unknown, code: string, fact: Record<string, unknown>) => {
         facts.push([name, code, fact])
-        states[name] = steps[name]!(states[name] as never, [at++, code, fact] as never)
+        if (lagging) lagging.push([name, [at++, code, fact]])
+        else fold(name, [at++, code, fact])
       },
     },
     collections: { create: async (_p: string, _c: string, item: { name: string }) => ({ id: `${item.name}.md` }) },
@@ -117,7 +123,13 @@ const fixture = async (t: { after(f: () => void): void }) => {
   const commit = await git(['rev-parse', 'HEAD'])
   const verdict = async (dir: string, v: 'pass' | 'concerns' | 'block', c = commit): Promise<string> =>
     (await started.verbs.verdict({ url, dir, commit: c, verdict: v, report: 'read by hand' }, call())).review
-  return { root, src, url, git, put, started, call, facts, config, commit, verdict, gates, jobs, setGate: (a: typeof gateAnswer) => (gateAnswer = a), whileGated: (f: typeof whileGated) => (whileGated = f), states }
+  return { root, src, url, git, put, started, call, facts, config, commit, verdict, gates, jobs, setGate: (a: typeof gateAnswer) => (gateAnswer = a), whileGated: (f: typeof whileGated) => (whileGated = f), states, fold,
+    lag: () => (lagging = []),
+    catchUp: () => {
+      for (const [name, fact] of lagging ?? []) fold(name, fact)
+      lagging = undefined
+    },
+  }
 }
 
 test('install on the verdict that stands, then update, roll back, repair and uninstall', { timeout: 60_000 }, async (t) => {
@@ -137,7 +149,7 @@ test('install on the verdict that stands, then update, roll back, repair and uni
   await f.started.verbs.check({ url: f.url }, { board: () => ({ jobs: f.jobs }), cards: () => [], caller: { t: 'user' } })
   await f.started.verbs.fetched({ job: f.jobs.at(-1)!.id }, f.call())
   const two = await f.git(['rev-parse', 'HEAD'])
-  const content = (f.states.installs as typeof NO_INSTALLS).installs[0]!.content
+  const content = (f.states.installs!.state as typeof NO_INSTALLS).installs[0]!.content
   assert.equal((await f.started.verbs.update({ id: 'a', from: installed.folder, commit: two, verdict: v1 }, f.call())).code, 'not_found', 'no verdict covers the update')
   const u1 = (await f.started.verbs.verdict({ url: f.url, dir: 'a', commit: two, base: content, verdict: 'pass', report: 'diff read' }, f.call())).review
   assert.equal((await f.started.verbs.update({ id: 'a', from: '/elsewhere', commit: two, verdict: u1 }, f.call())).code, 'changed', 'the config changed since it was read')
@@ -180,7 +192,8 @@ test('the reviewer and the workers it hired never install on its verdict', { tim
   const f = await fixture(t)
   const entry = (await f.started.reads['catalog/<key>']({ params: { key: (f.started.reads.list().text as string).split(/\s/)[0] } })).entries.find((e: { dir: string }) => e.dir === 'a')
   const content = entry.versions[0].content
-  f.states.reviews = stepReviews(stepReviews(f.states.reviews as never, [1, 'r', { review: 'rev-0001', session: 's1', content, url: f.url.replace(/\/$/, ''), commit: f.commit, dir: 'a', copy: 'x', by: 'user' }]), [2, 'v', { review: 'rev-0001', content, url: f.url, commit: f.commit, dir: 'a', verdict: 'pass', report: 'r', by: 'REV-1' }])
+  f.fold('reviews', [1, 'r', { review: 'rev-0001', session: 's1', content, url: f.url.replace(/\/$/, ''), commit: f.commit, dir: 'a', copy: 'x', by: 'user' }])
+  f.fold('reviews', [2, 'v', { review: 'rev-0001', content, url: f.url, commit: f.commit, dir: 'a', verdict: 'pass', report: 'r', by: 'REV-1' }])
   const cards = [
     { id: 's1', callsign: 'REV-1', onDuty: true, live: true, lineage: [{ id: 's1', startedAt: 1 }] },
     { id: 's2', callsign: 'SUB-2', onDuty: true, live: true, lineage: [{ id: 's2', startedAt: 2 }], hiredBy: { session: 's1', callsign: 'REV-1', project: 'lab' } },
@@ -265,7 +278,7 @@ test('a worker that started before a folder was installed does not keep it from 
   await f.started.verbs.check({ url: f.url }, { board: () => ({ jobs: f.jobs }), cards: () => [], caller: { t: 'user' } })
   await f.started.verbs.fetched({ job: f.jobs.at(-1)!.id }, f.call())
   const two = await f.git(['rev-parse', 'HEAD'])
-  const content = (f.states.installs as typeof NO_INSTALLS).installs[0]!.content
+  const content = (f.states.installs!.state as typeof NO_INSTALLS).installs[0]!.content
   const u1 = (await f.started.verbs.verdict({ url: f.url, dir: 'a', commit: two, base: content, verdict: 'pass', report: 'diff read' }, f.call())).review
   await f.started.verbs.update({ id: 'a', from: installed.folder, commit: two, verdict: u1 }, f.call())
   const before = [{ id: 's0', callsign: 'OLD-1', onDuty: true, live: true, lineage: [{ id: 's0', startedAt: 1 }] }]
@@ -320,4 +333,15 @@ test('a review is refused on a floor where registries is off, naming the floors 
   Object.assign(f.config, { projects: { lab: { capabilities: { registries: { off: true } } }, tower: {} } })
   const refused = await f.started.verbs.review({ project: 'lab', url: f.url, dir: 'a', commit: f.commit }, f.call())
   assert.match(refused.message, /^registries is off on the floor lab.*hire it on tower/, JSON.stringify(refused))
+})
+
+test('an act right after a verdict reads it, while the tower has not yet folded it', { timeout: 60_000 }, async (t) => {
+  const f = await fixture(t)
+  f.lag()
+  const v = await f.verdict('a', 'pass')
+  const installed = await f.started.verbs.install({ url: f.url, dir: 'a', commit: f.commit, verdict: v }, f.call())
+  assert.equal(installed.t, 'install', JSON.stringify(installed))
+  assert.equal((await f.started.verbs.install({ url: f.url, dir: 'a', commit: f.commit, verdict: v }, f.call())).code, 'exists', 'its own install, read before the fold')
+  f.catchUp()
+  assert.equal((await f.started.verbs.uninstall({ id: 'a', from: installed.folder }, f.call())).t, 'uninstalled', 'the fold caught up reads the same')
 })

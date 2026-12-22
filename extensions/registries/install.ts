@@ -14,7 +14,7 @@ import path from 'node:path'
 import { apiError, isApiError, type ApiError, type CallCtx, type Config, type StartCtx } from '/lib/extension.js'
 import { readCopy } from './copy.ts'
 import {
-  baseOf, dependenciesOf, reviewerActRefusal, givenOf, installOf, INSTALLS, lockedLine, lockedOf, lockProblem, managedOf, missingFolders, needsPrepare, preparingOf, REGISTRY, reviewerChain,
+  baseOf, dependenciesOf, reviewerActRefusal, givenOf, installOf, lockedLine, lockedOf, lockProblem, managedOf, missingFolders, needsPrepare, preparingOf, REGISTRY, reviewerChain,
   type Act, type Dependencies, type InstallFact, type InstallsState, type Listed, type Origin, type Preparing,
 } from './installs.ts'
 import { coveringVerdict, type Given, type ReviewsState } from './reviews.ts'
@@ -47,6 +47,8 @@ export type InstallDeps = {
   seenNow: () => SeenState
   reviewsNow: () => ReviewsState
   installsNow: () => InstallsState
+  /** Appends to the `installs` stream, read back at once by `installsNow`. */
+  appendInstall: (code: string, fact: Record<string, unknown>) => Promise<void>
   gitOf: (url: string) => Git
   holds: (url: string, commit: string) => Promise<boolean>
   entryAt: (url: string, commit: string, dir: string) => Entry | undefined
@@ -72,8 +74,7 @@ type Acknowledged = { by: string } | 'earlier' | undefined
 
 const refusedConfig = (reply: ApiError): ApiError => (reply.code === 'changed' ? apiError('changed', `stale: the config changed since it was read: ${reply.message}`) : reply)
 
-export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, gitOf, holds, entryAt, copyOf, liveCopies, reviewsStarting, reviewsDir }: InstallDeps) => {
-  const appendInstall = (code: string, fact: Record<string, unknown>) => ctx.streams.append(INSTALLS, {}, code, fact)
+export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appendInstall, gitOf, holds, entryAt, copyOf, liveCopies, reviewsStarting, reviewsDir }: InstallDeps) => {
   /** The ids an act runs on now: the rest of an act, once its job started, is held by its `p` fact. */
   const locked = new Set<string>()
   /** Jobs being read now, and those read since the extension started: the board trigger may hand one on again before its fact is folded. */

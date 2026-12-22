@@ -25,6 +25,7 @@ const fixture = async (t: { after(f: () => void): void }) => {
   await git(['tag', 'v1.0.0'])
   const url = `file://${src}`
   let state: SeenState = NO_SEEN
+  let count = 0
   const jobs: { id: string; state: 'ended'; exit: number | null }[] = []
   const ctx = {
     id: 'registries',
@@ -34,9 +35,10 @@ const fixture = async (t: { after(f: () => void): void }) => {
     tower: { version: '2.140' },
     log: () => {},
     run: (argv: string[], o: { cwd: string; env: Record<string, string>; timeoutMs: number }) => runProcess(argv, o),
-    own: { streams: () => state },
+    own: { streams: () => ({ facts: count, state }) },
     streams: {
       append: async (_n: string, _at: unknown, code: string, fact: Record<string, unknown>) => {
+        count++
         state = step(state, [Date.now(), code, fact] as never)
       },
     },

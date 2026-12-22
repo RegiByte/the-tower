@@ -31,6 +31,7 @@
     "hub/extensions/registries/profiles.ts#opencodeConfig",
     "hub/extensions/registries/profiles.ts#codexArgs",
     "hub/extensions/registries/installs.ts#stepInstalls",
+    "hub/extensions/registries/own.ts#ownStream",
     "hub/extensions/registries/installs.ts#managedOf",
     "hub/extensions/registries/installs.ts#installedView",
     "hub/extensions/registries/installs.ts#lockProblem",
@@ -181,6 +182,9 @@ adding a source is the user's consent to look.
   while its job runs, by its `p` fact. A reviewer's chain (the session a review hired, its resumes and forks, and the
   workers it hired) is refused every act, and `remove`, `add`, `check`, `materialize` and `review`
   ([`reviewerActRefusal`](ref:hub/extensions/registries/installs.ts#reviewerActRefusal)), behind its profile.
+- **Its own facts are read at once** ([`ownStream`](ref:hub/extensions/registries/own.ts#ownStream)): the tower folds a
+  stream a moment after the append returns, so each fold counts the facts it stepped and the extension keeps the state
+  its own appends reached, using whichever stepped more; with one writer the fold is a prefix of what was appended.
 - **The stream `installs`** ([`stepInstalls`](ref:hub/extensions/registries/installs.ts#stepInstalls)): `p` an act
   waiting on its job, `i` an act that wrote the path, `x` one that ended without, `u` an uninstall, `d` what `verify`
   found of a folder, at each change. An extension is managed while its config path is the folder of one of its `i`
