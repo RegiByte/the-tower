@@ -10,4 +10,4 @@ The box sends only while the worker waits at its prompt. At other times you can 
 
 For a slash command (`/…`) or a shell command (`!…`), and for answering the harness's own screens, use the terminal.
 
-The same box is on the phone, under each worker's Brief.
+The same box is on the phone, under each worker's Brief. On touch screens, Return always adds a new line. Tap **Send** to send.

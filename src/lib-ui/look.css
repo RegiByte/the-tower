@@ -1342,9 +1342,9 @@
   tower-composer .composer-foot { display: flex; align-items: center; gap: var(--sp-m); }
   tower-composer .composer-foot > button { flex: none; min-height: 28px; }
   tower-composer .composer-foot > [slot="hint"] { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  tower-composer .composer-foot > .composer-key { margin-right: auto; font: inherit; color: inherit; padding: 0; border: 0; background: none; cursor: pointer; }
+  tower-composer .composer-foot > .composer-key { font: inherit; color: inherit; padding: 0; border: 0; background: none; cursor: pointer; }
   tower-composer .composer-foot > .composer-key:hover { color: var(--ink); text-decoration: underline; }
-  tower-composer .composer-foot > .primary { padding: 0 var(--sp-l); font: 700 var(--fs-m)/1 var(--ui); cursor: pointer; }
+  tower-composer .composer-foot > .primary { margin-left: auto; padding: 0 var(--sp-l); font: 700 var(--fs-m)/1 var(--ui); cursor: pointer; }
   tower-composer .composer-foot > .primary:disabled { opacity: .5; cursor: default; }
   @media (pointer: coarse), (max-width: 600px) {
     tower-composer .composer-foot > button, tower-composer > [slot="items"] button { min-height: 44px; min-width: 44px; }

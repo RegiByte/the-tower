@@ -253,6 +253,8 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
 - **One composer.** Messages and the Brief draw `<tower-composer data-owned="children">`. The host can supply the addressee
   (`slot="head"`), a row of removable items (`slot="items"`) and optionally the audience (`slot="hint"`).
   The shortcut beside the audience switches between Command+Enter and Enter through `tower.store` (`composer.enterSends`).
+  On a coarse pointer without hover the shortcut is hidden and Return always adds a line, so the on-screen
+  keyboard cannot send a partial draft even when Enter sends on desktop.
   The element reports picked, pasted and dropped files through `attach`. Its `send` event pairs the words with
   the host's items. The host knows where to keep files and when to clear the draft
   ([playground scene](ref:hub/renderers/playground/scenes/composer.js)). The Brief uses temporary uploads, keeping
