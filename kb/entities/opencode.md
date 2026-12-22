@@ -4,7 +4,7 @@
   "name": "opencode",
   "summary": "The opencode v2 TUI, the tower's second runtime: one standalone server per session in a real PTY, configured through its env and read through the tower's plugin on its event bus.",
   "in": "tower",
-  "reviewed": "2026-12-20",
+  "reviewed": "2026-12-22",
   "refs": ["hub/src/shared/opencode.ts#OPENCODE_TESTED", "hub/src/shared/launch-opencode.ts", "hub/src/mod/opencode/tui.ts", "hub/src/opencode-state.ts#sweepOpencodeStates", "hub/src/bridge/runtimes/opencode.ts#normalizeOpencode", "hub/test/opencode.test.ts", "hub/src/doctor.ts#readiness", "hub/src/shared/spawn-form.ts#modelNote", "hub/src/bridge/runtimes/opencode-asks.ts#opencodeAsks", "hub/src/bridge/runtimes/opencode-asks.ts#readOpencodeDialog", "hub/scripts/runtime-check.opencode.scenarios.ts"],
   "links": [
     { "to": "tower-mod", "verb": "triggers", "carries": "bus events to the tower's opencode plugin (session.*, permission.*, form.*, mcp.status.changed) and its tool, shell and session context hooks" }
@@ -50,9 +50,11 @@ count comes from what each step and compaction charged ([[log-reductions]]). ope
 the title stays in the normalized stream (`conversation.titled`) with no card field.
 
 **What it can't offer.** The board says so per runtime (`board.runtimes.opencode`,
-[`DECLARED`](ref:hub/src/bridge/board.ts#DECLARED)): no `blocked` or `watching` status, no rate limits, no messages
-between workers, and no slash commands other than `/compact`, which run in the TUI process the plugin can't see. Its workers are told in their brief that
-they can't message another worker. The models it offers are those its latest session reported, which leaves out
+[`DECLARED`](ref:hub/src/bridge/board.ts#DECLARED)): no `blocked` or `watching` status, no rate limits and no Claude
+`SendMessage` peers. The plugin sees compaction events for `/compact`, while other slash commands run in the TUI.
+The [worker's brief](ref:hub/src/shared/launch.ts#MAIL_REACHING_LINE) explains how to reach workers on any runtime
+with `tower m` ([[messaging-log]]). Pending mail can wake an opencode worker ([[messaging-wakes]]).
+The models it offers are those its latest session reported, which leaves out
 providers defined in an `opencode.json`, and a model it doesn't know runs on its default without a word: so its list
 is not complete (`absent: modelList`), and the new-worker form and `tower hire` take any model id, saying when it isn't
 in the list ([[web-tower]], [[tower-cli]]). Its default model is the one its spawns that asked for none ran on: the
