@@ -148,6 +148,9 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   worktree named by the path. A bare home has no checkout hint and searches worktrees oldest current session
   first. Floor configuration identifies each main checkout even without a worker. A worktree needs a current
   holder. Copies must be regular files of at most 50 MiB inside the checkout, excluding Git metadata. Line and heading suffixes stay in the words and share the file’s home.
+  The send and reply receipts [flag](ref:hub/src/messaging/document-reads.ts#worktreeOnly) paths in the
+  author's own worktree with no main copy, including a post's document destination. The CLI warns after
+  confirmation so the author can preserve the file. The warning never enters the log.
   A missing copy leaves the discussion intact. Other views can batch these lookups through
   `messaging/documents`. No file locations or back references are indexed or put on the board.
 - *Checks* name the fix: a reply, react or ref names a message; a follow names a root ("m415 is a reply: follow its

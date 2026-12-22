@@ -1,4 +1,4 @@
-import { statSync, realpathSync } from 'node:fs'
+import { existsSync, statSync, realpathSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { Card } from '../bridge/board.ts'
@@ -21,6 +21,11 @@ export function* pathsIn(text: string) {
     const word = match[1] ?? match[2].replace(/[.,:;!?]+$/, '')
     if (!word.endsWith('/') && !word.startsWith('//') && !word.includes('\0')) yield word
   }
+}
+
+export const pathInMessage = (word: string, cwd: string | undefined) => {
+  const file = word.split('#', 1)[0].replace(/:\d+(?::\d+)?$/, '')
+  return cwd && file.startsWith('.') ? path.resolve(cwd, file) : file
 }
 
 type Copy = { file: string; location: DocumentInfo['location'] }
@@ -64,6 +69,25 @@ export const documentCopy = ({ home, checkout }: Reference, roots: Checkout[], h
     const copy = copyAt(root, path.join(root, ...parts), { t: 'worktree', owner: card.callsign })
     if (copy) return copy
   }
+}
+
+/** A successful send must stay confirmed even if a file disappears or becomes unreadable during the check. */
+export const worktreeOnly = (words: Set<string>, author: Card, roots: Checkout[]) => {
+  const holders = documentHolders([author])
+  const files = new Map<string, string>()
+  for (const word of words) {
+    const file = absolutePath(pathInMessage(word, author.cwd), os.homedir())
+    if (!existsSync(file)) continue
+    try {
+      const ref = fileAt(file, roots)
+      if (!('checkout' in ref) || ref.checkout !== author.checkout || !ref.home.startsWith(`doc:${author.project}/`)) continue
+      if (!files.has(ref.home) && documentCopy(ref, roots, holders)?.location.t === 'worktree') files.set(ref.home, file)
+    } catch (err) {
+      if (!(err instanceof Error && 'syscall' in err)) throw err
+      console.warn(`Cannot check ${file} after sending: ${err.message}`)
+    }
+  }
+  return [...files.values()]
 }
 
 /** Copies depend on the named checkout, discussion counts only on the shared home. */

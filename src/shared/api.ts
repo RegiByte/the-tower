@@ -14,7 +14,7 @@ import type { Restored } from './launch.ts'
  * changed meaning a renderer would misread; the release's notes say why. A changed meaning that leaves every renderer's
  * reading right moves the minor, such as a verb that now also clears what a read lists, which the read then lists less.
  */
-export const API_VERSION = '2.162'
+export const API_VERSION = '2.163'
 
 const id = z.string().min(1)
 
@@ -235,6 +235,7 @@ const reachedParty = z.object({ w: z.string(), name: z.string(), onDuty: z.boole
 
 const followTarget = id.describe('A thread by any message number of its root (`m412`, `412`, `thread:412`), `#<channel>`, an absolute path (its document), or a home key. Never an inbox: its mail reaches its owner already.')
 
+const worktreeOnly = z.array(z.string()).optional().describe("Absolute paths in the sender's worktree with no main copy. Present only when there are files to preserve. @since 2.163")
 const messageWritten = z.object({ t: z.literal('written'), n: messageNumber.describe("The fact's number in the messaging log: a message's id, `m<n>`.") })
 
 const followWritten = messageWritten.extend({
@@ -263,6 +264,7 @@ const MESSAGING_VERBS = {
       .describe("Open a thread with a message. It reaches the home's followers, an inbox's owner and each `to`, never its author. A worker or the user opening it at a channel, a document or a path follows its thread (since 2.110). @since 2.105"),
     reply: messageWritten.extend({
       reached: z.array(reachedParty),
+      worktreeOnly,
       followed: z.string().optional().describe('The thread its author now follows (`thread:<n>`), when it opened at a channel or a document. @since 2.110'),
     }),
   },
@@ -272,6 +274,7 @@ const MESSAGING_VERBS = {
       .describe("Answer a message in its thread. Acks the reply names are published with it, or not at all. The user replying in a thread at a channel, a document or a path follows it (since 2.110). @since 2.105"),
     reply: messageWritten.extend({
       reached: z.array(reachedParty),
+      worktreeOnly,
       followed: z.string().optional().describe('The thread the user now follows (`thread:<root>`), when they replied in one at a channel, a document or a path they didn\'t follow. @since 2.110'),
     }),
   },
