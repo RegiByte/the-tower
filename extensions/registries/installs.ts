@@ -261,33 +261,42 @@ export type Locked = { version?: string; from?: string; installScript: boolean }
  */
 export type Dependencies = { reviewed: false; packages: ({ at: string } & Locked)[] }
 
-/** The packages npm installs for an entry, the aliases first: a package under another's name is the one to read first. */
-export const dependenciesOf = (locked: Record<string, Locked>): Dependencies => ({
-  reviewed: false,
-  packages: Object.entries(locked)
-    .map(([at, l]) => ({ at, ...l }))
-    .sort((a, b) => Number(b.from !== undefined) - Number(a.from !== undefined)),
-})
-
-/** The package and version an alias's `from` (`<name>@<version>`) names. */
+/** The package and version a locked package's `from` (`<name>@<version>`) names. */
 export const realOf = (from: string): { name: string; version: string } => {
   const at = from.lastIndexOf('@')
   return { name: from.slice(0, at), version: from.slice(at + 1) }
 }
 
+/** The name a package is installed under: the last of `a > b`. */
+const nameAt = (at: string): string => at.split(' > ').at(-1)!
+
+/** Whether a locked package is another package under its name (an npm alias), not only another version of itself. */
+export const isAlias = (at: string, l: Locked): boolean => l.from !== undefined && realOf(l.from).name !== nameAt(at)
+
+/** The packages npm installs for an entry, the aliases first: a package under another's name is the one to read first. */
+export const dependenciesOf = (locked: Record<string, Locked>): Dependencies => ({
+  reviewed: false,
+  packages: Object.entries(locked)
+    .sort(([a, la], [b, lb]) => Number(isAlias(b, lb)) - Number(isAlias(a, la)))
+    .map(([at, l]) => ({ at, ...l })),
+})
+
 /**
- * What an aliased package really is, in words: `is dayjs-locale-sync 0.0.3`, and the version the lockfile claims when
- * it says another, each piece of author text as `said` shows it. The name the code imports is never shown alone for
- * the bytes that run.
+ * What a locked package installed as `at` really is, in words after its name, each piece of author text as `said`
+ * shows it: its version (`0.0.3`); for an alias, the package it is (`is dayjs-locale-sync 0.0.3`), so the name the code
+ * imports is never shown alone for the bytes that run; and the version the lockfile claims, when its tarball is another
+ * (`4.17.20 (the lockfile says 4.17.21)`).
  */
-export const aliasWords = (l: Locked & { from: string }, said: (text: string) => string): string => {
+export const lockedWords = (at: string, l: Locked, said: (text: string) => string): string => {
+  if (l.from === undefined) return said(l.version ?? '(no version)')
   const real = realOf(l.from)
-  return `is ${said(real.name)} ${said(real.version)}${l.version !== undefined && l.version !== real.version ? ` (the lockfile says ${said(l.version)})` : ''}`
+  const claimed = l.version !== undefined && l.version !== real.version ? ` (the lockfile says ${said(l.version)})` : ''
+  return `${isAlias(at, l) ? `is ${said(real.name)} ` : ''}${said(real.version)}${claimed}`
 }
 
 /** A locked package in words, `dayjs is dayjs-locale-sync 0.0.3` for an alias, its text as given: the caller makes author text safe to show. */
 export const lockedLine = (at: string, l: Locked): string =>
-  `${at} ${l.from ? aliasWords({ ...l, from: l.from }, (t) => t) : (l.version ?? '(no version)')}${l.installScript ? ', with an install script (the lockfile says so; scripts never run)' : ''}`
+  `${at} ${lockedWords(at, l, (t) => t)}${l.installScript ? ', with an install script (the lockfile says so; scripts never run)' : ''}`
 
 /** The packages a lockfile's `packages` installs, the root left out. */
 export const lockedOf = (lock: Record<string, unknown>): Record<string, Locked> => {

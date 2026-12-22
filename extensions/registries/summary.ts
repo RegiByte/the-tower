@@ -4,7 +4,7 @@
  * lines) is quoted as data: one line, capped, in a JSON string inside a code span, never as markdown of its own. Pure.
  */
 import type { CopyFile, CopyView } from './copy.ts'
-import { aliasWords, type Locked } from './installs.ts'
+import { isAlias, lockedWords as lockedWordsOf, type Locked } from './installs.ts'
 import type { Given, PastVerdict } from './reviews.ts'
 import { bareVersion, meets, oneLine } from './views.ts'
 
@@ -77,15 +77,14 @@ const fileChanges = (before: CopyView, after: CopyView) => {
 }
 
 /** A locked package's version, and the package npm fetches for it when that is another. */
-const lockedWords = (l: Locked | undefined): string =>
-  l === undefined ? '(none)' : l.from ? aliasWords({ ...l, from: l.from }, (t) => quoted(t, 120)) : quoted(l.version ?? '(no version)', 60)
+const lockedWords = (at: string, l: Locked | undefined): string => (l === undefined ? '(none)' : lockedWordsOf(at, l, (t) => quoted(t, 120)))
 
 const lockChanges = (before: CopyView, after: CopyView): string[] => {
   const was = before.locked ?? {}
   const is = after.locked ?? {}
   return [...new Set([...Object.keys(was), ...Object.keys(is)])].sort().flatMap((name) => {
-    const a = lockedWords(was[name])
-    const b = lockedWords(is[name])
+    const a = lockedWords(name, was[name])
+    const b = lockedWords(name, is[name])
     return a === b ? [] : [`${quoted(name, 120)}: ${a} → ${b}`]
   })
 }
@@ -121,8 +120,11 @@ const flagsOf = (input: SummaryInput): string[] => {
   const flags: string[] = []
   if (copy.agentConfig.length) flags.push(`Agent config files, which a runtime would load from a working directory: ${copy.agentConfig.map((p) => quoted(p)).join(', ')}. Read each: text aimed at agents is a finding.`)
   const scripts = Object.entries(copy.locked ?? {}).filter(([, p]) => p.installScript).map(([n]) => n)
-  const aliases = Object.entries(copy.locked ?? {}).filter(([, p]) => p.from)
-  if (aliases.length) flags.push(`Packages under another package's name (npm aliases), each another package's tarball: ${aliases.map(([n, p]) => `${quoted(n, 80)} ${lockedWords(p)}`).join(', ')}`)
+  const locked = Object.entries(copy.locked ?? {})
+  const aliases = locked.filter(([n, p]) => isAlias(n, p))
+  const relabeled = locked.filter(([n, p]) => p.from !== undefined && !isAlias(n, p))
+  if (aliases.length) flags.push(`Packages under another package's name (npm aliases), each another package's tarball: ${aliases.map(([n, p]) => `${quoted(n, 80)} ${lockedWords(n, p)}`).join(', ')}`)
+  if (relabeled.length) flags.push(`Packages whose tarball is another version than the lockfile says: ${relabeled.map(([n, p]) => `${quoted(n, 80)} ${lockedWords(n, p)}`).join(', ')}`)
   if (scripts.length) flags.push(`Packages the lockfile says have install scripts (the author's word, never trusted): ${scripts.map((s) => quoted(s, 80)).join(', ')}`)
   const deps = m?.dependencies ?? (copy.files.some((f) => f.path === 'package.json') ? 'package.json' : undefined)
   if (deps && !copy.locked && !copy.unreadable.some((u) => u.file === 'package-lock.json')) flags.push('A package.json with no package-lock.json.')
@@ -142,11 +144,11 @@ const flagsOf = (input: SummaryInput): string[] => {
 
 /** What npm installs for it, and that no review reads that code. */
 const dependencyLines = (copy: CopyView): string[] => {
-  const locked = Object.entries(copy.locked ?? {}).sort(([, a], [, b]) => Number(b.from !== undefined) - Number(a.from !== undefined))
+  const locked = Object.entries(copy.locked ?? {}).sort(([na, a], [nb, b]) => Number(isAlias(nb, b)) - Number(isAlias(na, a)))
   return [
     "npm installs these packages from the lockfile when it is put in place. **Their code is not reviewed:** this review reads the entry's folder, never what npm fetches, and installing it takes the caller's acknowledgement beyond the verdict (the user's, or a worker's on the user's word), recorded with who gave it.",
     '',
-    ...(locked.length ? locked.map(([at, l]) => `- ${quoted(at, 120)} ${lockedWords(l)}${l.installScript ? ', with an install script (the lockfile says so: the author\'s word; scripts never run)' : ''}`) : ['- No package-lock.json pins them: it is refused at install.']),
+    ...(locked.length ? locked.map(([at, l]) => `- ${quoted(at, 120)} ${lockedWords(at, l)}${l.installScript ? ', with an install script (the lockfile says so: the author\'s word; scripts never run)' : ''}`) : ['- No package-lock.json pins them: it is refused at install.']),
   ]
 }
 
