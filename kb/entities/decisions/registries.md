@@ -166,7 +166,8 @@ adding a source is the user's consent to look.
   Each runs in order: the verdict that stands for the content, by its review id, which must be the one named
   (`stale:` when a newer one stands) and no block; the caller not the verdict's reviewer, its resumes or a worker it
   hired at any depth ([`reviewerChain`](ref:hub/extensions/registries/installs.ts#reviewerChain)); the act's shape; the
-  core's `extensions/preview` on a fresh review copy, plus the client and renderer folders the manifest declares
+  core's `extensions/preview` on a fresh review copy, switched on (an extension the config keeps off is checked as
+  it would run once on, and the act keeps it off), plus the client and renderer folders the manifest declares
   ([`missingFolders`](ref:hub/extensions/registries/installs.ts#missingFolders): the preview stays faithful to what the
   core resolves, so the extension refuses those itself); for `install`, `adopt` and `update`, content with dependencies only with
   `acceptDependencies`, the caller's acknowledgement that no review reads what npm installs (the user's, or an agent's

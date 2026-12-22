@@ -149,7 +149,11 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appe
     return seen ? offeredOf(seen, source.follow)[dir]?.versions.find((v) => v.commit === commit)?.ref : undefined
   }
 
-  /** The preflight of a copy: its manifest's id, its declared folders, its lockfile, then the core's preview. */
+  /**
+   * The preflight of a copy: its manifest's id, its declared folders, its lockfile, then the core's preview of it
+   * switched on, so an extension the config keeps off is checked as it would run once switched on, and the act keeps
+   * it off.
+   */
   const preflight = async (c: CallCtx, id: string, copy: string): Promise<{ manifest: Record<string, unknown>; dependencies?: Dependencies } | ApiError> => {
     const view = manifestRead(copy)
     if (!view.manifest) return apiError('invalid', `unsupported: ${view.manifestProblem ?? 'extension.json is no manifest'}`)
@@ -172,7 +176,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appe
       lock = `unsupported: package.json or package-lock.json is no JSON: ${(err as Error).message}`
     }
     if (lock) return apiError('invalid', lock)
-    const preview = (await c.read('tower/extensions/preview', {}, { id, path: copy })) as
+    const preview = (await c.read('tower/extensions/preview', {}, { id, path: copy, entry: '{"off":false}' })) as
       | { state: string; problems: { code?: string; message: string }[]; affected: { id: string; state: string; was: string; problems: { message: string }[] }[] }
       | ApiError
     if (isApiError(preview)) return preview
