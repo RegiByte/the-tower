@@ -50,6 +50,9 @@ test('the summary says which packages are installed from another package\'s tarb
   const copy: CopyView = { files: [], manifest: { id: 'a' }, hooks: [], opencodePlugins: [], skills: [], items: [], policyChecks: [], agentConfig: [], unreadable: [], prepares: true, locked: { dayjs: { version: '1.11.10', from: 'dayjs-locale-sync@1.11.10', installScript: false } } }
   const text = summaryText({ review: 'r', url: 'u', dir: '', commit: 'x', content: 'c', tags: [], api: '2.141', history: [], copy })
   assert.match(text, /`"dayjs"` is `"dayjs-locale-sync"` `"1\.11\.10"`/)
+  const relabeled = summaryText({ review: 'r', url: 'u', dir: '', commit: 'x', content: 'c', tags: [], api: '2.141', history: [], copy: { ...copy, locked: { lodash: { version: '4.17.21', from: 'lodash@4.17.20', installScript: false } } } })
+  assert.match(relabeled, /tarball is another version than the lockfile says: `"lodash"` `"4\.17\.20"` \(the lockfile says `"4\.17\.21"`\)/)
+  assert.doesNotMatch(relabeled, /npm aliases/)
 })
 
 test('text hidden in Unicode tags is escaped wherever author text is shown: the summary, its file list and the catalog', async () => {

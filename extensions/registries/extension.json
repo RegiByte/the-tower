@@ -4,7 +4,7 @@
   "title": "Registries",
   "description": "Git repos you trust as sources of extensions: what each offers, by version tag, a reviewer's verdict on an entry, and installing it, updating, repairing, rolling back and uninstalling it on a verdict.",
   "requires": {
-    "tower": "2.145"
+    "tower": "2.146"
   },
   "server": "server.ts",
   "settings": {
@@ -1350,7 +1350,7 @@
                     },
                     "from": {
                       "type": "string",
-                      "description": "The package and version npm fetches for it when that is another (an npm alias), read from its tarball's URL."
+                      "description": "The package and version npm fetches for it when that is another package (an npm alias) or another version than the lockfile names, read from its tarball's URL."
                     },
                     "installScript": {
                       "type": "boolean",
@@ -1358,7 +1358,7 @@
                     }
                   }
                 },
-                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases, `from`) first."
+                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases) first."
               }
             }
           }
@@ -1540,7 +1540,7 @@
                     },
                     "from": {
                       "type": "string",
-                      "description": "The package and version npm fetches for it when that is another (an npm alias), read from its tarball's URL."
+                      "description": "The package and version npm fetches for it when that is another package (an npm alias) or another version than the lockfile names, read from its tarball's URL."
                     },
                     "installScript": {
                       "type": "boolean",
@@ -1548,7 +1548,7 @@
                     }
                   }
                 },
-                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases, `from`) first."
+                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases) first."
               }
             }
           }
@@ -1683,7 +1683,7 @@
                     },
                     "from": {
                       "type": "string",
-                      "description": "The package and version npm fetches for it when that is another (an npm alias), read from its tarball's URL."
+                      "description": "The package and version npm fetches for it when that is another package (an npm alias) or another version than the lockfile names, read from its tarball's URL."
                     },
                     "installScript": {
                       "type": "boolean",
@@ -1691,7 +1691,7 @@
                     }
                   }
                 },
-                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases, `from`) first."
+                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases) first."
               }
             }
           }
@@ -1820,7 +1820,7 @@
                     },
                     "from": {
                       "type": "string",
-                      "description": "The package and version npm fetches for it when that is another (an npm alias), read from its tarball's URL."
+                      "description": "The package and version npm fetches for it when that is another package (an npm alias) or another version than the lockfile names, read from its tarball's URL."
                     },
                     "installScript": {
                       "type": "boolean",
@@ -1828,7 +1828,7 @@
                     }
                   }
                 },
-                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases, `from`) first."
+                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases) first."
               }
             }
           }
@@ -1935,7 +1935,7 @@
                     },
                     "from": {
                       "type": "string",
-                      "description": "The package and version npm fetches for it when that is another (an npm alias), read from its tarball's URL."
+                      "description": "The package and version npm fetches for it when that is another package (an npm alias) or another version than the lockfile names, read from its tarball's URL."
                     },
                     "installScript": {
                       "type": "boolean",
@@ -1943,7 +1943,7 @@
                     }
                   }
                 },
-                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases, `from`) first."
+                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases) first."
               }
             }
           }
@@ -2061,7 +2061,7 @@
                     },
                     "from": {
                       "type": "string",
-                      "description": "The package and version npm fetches for it when that is another (an npm alias), read from its tarball's URL."
+                      "description": "The package and version npm fetches for it when that is another package (an npm alias) or another version than the lockfile names, read from its tarball's URL."
                     },
                     "installScript": {
                       "type": "boolean",
@@ -2069,7 +2069,7 @@
                     }
                   }
                 },
-                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases, `from`) first."
+                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases) first."
               }
             }
           }

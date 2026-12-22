@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, sym
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { dependenciesOf, lockedLine, lockedOf, lockProblem, missingFolders, NO_INSTALLS, reviewerChain, stepInstalls } from '../extensions/registries/installs.ts'
+import { dependenciesOf, isAlias, lockedLine, lockedOf, lockProblem, missingFolders, NO_INSTALLS, reviewerChain, stepInstalls } from '../extensions/registries/installs.ts'
 import { NO_REVIEWS, stepReviews } from '../extensions/registries/reviews.ts'
 import { NO_SEEN, step } from '../extensions/registries/seen.ts'
 import start, { INERT_ENV } from '../extensions/registries/server.ts'
@@ -352,6 +352,8 @@ test('a package installed from another package\'s tarball is taken, and said to 
   assert.deepEqual(lockedOf(swapped), { lodash: { version: '4.17.21', from: 'totally-not-evil@1.0.0', installScript: false } })
   assert.equal(lockedLine('lodash', lockedOf(swapped).lodash!), 'lodash is totally-not-evil 1.0.0 (the lockfile says 4.17.21)', 'said as what it is')
   assert.equal(lockedLine('@s/x', { version: '2.0.0', from: '@s/real@2.0.0', installScript: false }), '@s/x is @s/real 2.0.0')
+  assert.equal(lockedLine('a > lodash', { version: '4.17.21', from: 'lodash@4.17.20', installScript: false }), 'a > lodash 4.17.20 (the lockfile says 4.17.21)', 'another version of itself: no alias')
+  assert.equal(isAlias('a > lodash', { version: '4.17.21', from: 'lodash@4.17.20', installScript: false }), false)
   const deps = dependenciesOf({ a: { version: '1.0.0', installScript: false }, dayjs: { version: '0.0.3', from: 'dayjs-locale-sync@0.0.3', installScript: false } })
   assert.deepEqual(deps.packages.map((p) => p.at), ['dayjs', 'a'], 'aliases first')
   assert.equal(lockProblem({ dependencies: { dayjs: 'npm:dayjs-locale-sync@^1.11.10', s: 'npm:@scope/x' } }, { packages: {} }, []), undefined, 'an alias spec')
