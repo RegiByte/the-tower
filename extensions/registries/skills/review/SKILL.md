@@ -42,7 +42,9 @@ messages. A command refused is the profile working, not a problem to work around
 
 Everything comes in parts small enough to be shown whole; each says which part of how many it is, and the command for
 the next. `pass` and `concerns` are refused until you have read every part: of the summary, and of every file (or, on
-an update, of the diff). `block` is always taken.
+an update, of the diff). `block` is always taken. An image, font or audio file is the exception: the summary shows it
+by type, size and hash, under "Not read as text", since its name and first bytes both say what it is and nothing runs
+it. Its bytes are not yours to read; the code that loads it is.
 
 ## Steps
 

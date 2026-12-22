@@ -3,19 +3,27 @@
  * the hook events its runtime plugins declare, its skills, items and policy `check` lines, the packages its lockfile
  * resolves, and the agent config files a runtime would load from it as a working directory. Its index renders each
  * file's parts once into a folder of the cache, with where each part starts, so a part is read by its offset and no
- * read walks a whole file again; every file is read a chunk at a time, awaited, so the tower answers meanwhile. A file
- * of a review copy by its path inside it, refusing any path that leaves it.
+ * read walks a whole file again; every file is read a chunk at a time, awaited, so the tower answers meanwhile. An
+ * image, font or audio file is indexed by its type, size and hashes instead of as text. A file of a review copy by its
+ * path inside it, refusing any path that leaves it.
  */
 import { constants } from 'node:buffer'
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { open } from 'node:fs/promises'
 import path from 'node:path'
 import { lockedOf, needsPrepare, type Locked } from './installs.ts'
 import { bytesPager, decoder, lineCutter } from './pages.ts'
 import { blobHash, bytesOf } from './tree.ts'
 
-/** A file of the copy: its size, blob id, and how many parts a reviewer reads it in. */
-export type CopyFile = { path: string; size: number; blob: string; parts: number }
+/**
+ * A file of the copy: its size, blob id, whether it is executable, and how many parts a reviewer reads it in; a media
+ * file its type and sha256, and one part that says them, which no verdict waits on.
+ */
+export type CopyFile = { path: string; size: number; blob: string; parts: number; executable?: true; media?: Media }
+
+/** A file shown by its type and hash, never as text. */
+export type Media = { type: string; sha256: string }
 
 export type CopyView = {
   files: CopyFile[]
@@ -39,6 +47,66 @@ const CHECK_KEPT = 8_000
 
 /** Files and folders a runtime loads as configuration from its working directory, or that address agents by name. */
 const AGENT_CONFIG = /^(\.claude|\.codex|\.opencode|\.agents|\.cursor|\.mcp\.json|opencode\.jsonc?|CLAUDE\.md|AGENTS\.md|GEMINI\.md|CLAUDE\.local\.md)$/i
+
+/**
+ * The formats a review copy shows by type, size and hash, never as text: images, fonts and audio, which a page or a
+ * voice loads and nothing runs. A file is one only when its name and its first bytes both say so, and never when it is
+ * executable, so a script can't pass as one by its name or by its first bytes alone. What loads one is code among the
+ * files read as text. SVG is text and stays so.
+ */
+const MEDIA: { type: string; name: RegExp; starts: (head: Buffer) => boolean }[] = [
+  { type: 'image/png', name: /\.png$/i, starts: (h) => h.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
+  { type: 'image/jpeg', name: /\.jpe?g$/i, starts: (h) => h[0] === 0xff && h[1] === 0xd8 && h[2] === 0xff },
+  { type: 'image/gif', name: /\.gif$/i, starts: (h) => /^GIF8[79]a$/.test(h.toString('latin1', 0, 6)) },
+  { type: 'image/webp', name: /\.webp$/i, starts: (h) => h.toString('latin1', 0, 4) === 'RIFF' && h.toString('latin1', 8, 12) === 'WEBP' },
+  { type: 'image/x-icon', name: /\.ico$/i, starts: (h) => h.subarray(0, 4).equals(Buffer.from([0, 0, 1, 0])) },
+  { type: 'font/woff', name: /\.woff$/i, starts: (h) => h.toString('latin1', 0, 4) === 'wOFF' },
+  { type: 'font/woff2', name: /\.woff2$/i, starts: (h) => h.toString('latin1', 0, 4) === 'wOF2' },
+  { type: 'audio/mpeg', name: /\.mp3$/i, starts: (h) => h.toString('latin1', 0, 3) === 'ID3' || (h[0] === 0xff && (h[1]! & 0xe0) === 0xe0) },
+  { type: 'audio/wav', name: /\.wav$/i, starts: (h) => h.toString('latin1', 0, 4) === 'RIFF' && h.toString('latin1', 8, 12) === 'WAVE' },
+  { type: 'audio/mp4', name: /\.m4a$/i, starts: (h) => h.toString('latin1', 4, 8) === 'ftyp' },
+  { type: 'audio/ogg', name: /\.og[ga]$/i, starts: (h) => h.toString('latin1', 0, 4) === 'OggS' },
+]
+
+/** How many of a file's first bytes `mediaOf` reads. */
+const HEAD = 12
+
+/** The media type of a file by its name and first bytes, or undefined for a file read as text. Pure. */
+export const mediaOf = (name: string, head: Buffer, executable: boolean): string | undefined =>
+  executable ? undefined : MEDIA.find((m) => m.name.test(name) && m.starts(head))?.type
+
+const headOf = async (file: string): Promise<Buffer> => {
+  const handle = await open(file, 'r')
+  try {
+    const head = Buffer.alloc(HEAD)
+    const { bytesRead } = await handle.read(head, 0, HEAD, 0)
+    return head.subarray(0, bytesRead)
+  } finally {
+    await handle.close()
+  }
+}
+
+/** What a media file's one part says. */
+export const mediaWords = (file: CopyFile & { media: Media }): string[] => [
+  `${file.media.type}, ${file.size} bytes, git blob ${file.blob}, sha256 ${file.media.sha256}`,
+  `Shown by type, size and hash, not as text: its name and its first bytes both say ${file.media.type}, and it isn't executable. Nothing runs it: what loads it is code among the files read as text.`,
+]
+
+/** A media file hashed a chunk at a time, and its one part written into `out`. */
+const renderMedia = async (root: string, f: { path: string; size: number }, type: string, out: string): Promise<{ file: CopyFile & { media: Media }; parts: PartsFile }> => {
+  const blob = blobHash(f.size)
+  const sha = createHash('sha256')
+  for await (const chunk of bytesOf(path.join(root, f.path))) {
+    blob.update(chunk)
+    sha.update(chunk)
+  }
+  const file = { ...f, blob: blob.digest('hex'), parts: 1, media: { type, sha256: sha.digest('hex') } }
+  const text = `${mediaWords(file).join('\n')}\n`
+  const partial = `${out}.${process.pid}.${Date.now()}.part`
+  writeFileSync(partial, text)
+  renameSync(partial, out)
+  return { file, parts: { file: out, offsets: [0, Buffer.byteLength(text)] } }
+}
 
 /** A file's parts as rendered into the cache: the file holding them, and the byte offset of each part and of its end. */
 export type PartsFile = { file: string; offsets: number[] }
@@ -102,15 +170,15 @@ const checkLines = async (file: string): Promise<string[]> => {
   return found
 }
 
-/** Every file below `root` with its size, by name alone, in a stable order. */
-const filesIn = (root: string, rel = ''): { path: string; size: number }[] =>
+/** Every file below `root` with its size and whether it is executable, by name alone, in a stable order. */
+const filesIn = (root: string, rel = ''): { path: string; size: number; executable: boolean }[] =>
   readdirSync(path.join(root, rel))
     .sort()
     .flatMap((name) => {
       const at = rel ? `${rel}/${name}` : name
       const stat = lstatSync(path.join(root, at))
       if (stat.isDirectory()) return filesIn(root, at)
-      return stat.isFile() ? [{ path: at, size: stat.size }] : []
+      return stat.isFile() ? [{ path: at, size: stat.size, executable: (stat.mode & 0o111) !== 0 }] : []
     })
 
 /** A JSON file's value, or why it can't be read: one too long to be a string here is never read into memory. */
@@ -165,10 +233,18 @@ export const indexCopy = async (root: string, partsDir: string): Promise<CopyInd
   mkdirSync(partsDir, { recursive: true })
   const parts = new Map<string, PartsFile>()
   const files: CopyFile[] = []
-  for (const [i, f] of filesIn(root).entries()) {
-    const rendered = await renderParts(path.join(root, f.path), f.size, path.join(partsDir, `${i}.txt`))
+  for (const [i, { executable, ...f }] of filesIn(root).entries()) {
+    const out = path.join(partsDir, `${i}.txt`)
+    const type = mediaOf(f.path, await headOf(path.join(root, f.path)), executable)
+    if (type) {
+      const media = await renderMedia(root, f, type, out)
+      parts.set(f.path, media.parts)
+      files.push(media.file)
+      continue
+    }
+    const rendered = await renderParts(path.join(root, f.path), f.size, out)
     parts.set(f.path, rendered.parts)
-    files.push({ ...f, blob: rendered.blob, parts: partCount(rendered.parts) })
+    files.push({ ...f, blob: rendered.blob, parts: partCount(rendered.parts), ...(executable && { executable: true as const }) })
   }
   return { view: await viewOf(root, files), parts }
 }
@@ -223,6 +299,21 @@ const viewOf = async (root: string, files: CopyFile[]): Promise<CopyView> => {
 export const dependenciesIn = (folder: string): Record<string, Locked> | undefined => {
   if (!needsPrepare(record(json(path.join(folder, 'package.json'))))) return undefined
   return lockedOf(record(json(path.join(folder, 'package-lock.json'))) ?? {})
+}
+
+/**
+ * The files an update changes, its base's and its own side by side, by path: added, removed, or changed in its bytes
+ * or in whether it is executable. A path that is a media file or none on both sides is left out: no text changed. Pure.
+ */
+export const diffPairs = (was: CopyFile[], is: CopyFile[]): [CopyFile | undefined, CopyFile | undefined][] => {
+  const before = new Map(was.map((f) => [f.path, f]))
+  const after = new Map(is.map((f) => [f.path, f]))
+  return [...new Set([...before.keys(), ...after.keys()])].sort().flatMap((p): [CopyFile | undefined, CopyFile | undefined][] => {
+    const [a, b] = [before.get(p), after.get(p)]
+    if (a && b && a.blob === b.blob && a.executable === b.executable) return []
+    if ((!a || a.media) && (!b || b.media)) return []
+    return [[a, b]]
+  })
 }
 
 /** Every file's path inside `root`, read by name alone. */

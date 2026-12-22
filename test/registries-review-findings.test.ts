@@ -1,10 +1,10 @@
 // Findings of a review, each written as the behavior expected: every test here fails at the reviewed commit.
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { indexCopy, readPart, type CopyView } from '../extensions/registries/copy.ts'
+import { diffPairs, indexCopy, readPart, type CopyFile, type CopyView } from '../extensions/registries/copy.ts'
 import { partsOf, textOf, textPager } from '../extensions/registries/pages.ts'
 
 /** A copy's index, its parts rendered into a folder of their own, removed with the copy's. */
@@ -99,4 +99,41 @@ test('a file read a chunk at a time comes to the parts it comes to whole, read b
     rmSync(root, { recursive: true, force: true })
     rmSync(`${root}-parts`, { recursive: true, force: true })
   }
+})
+
+test('an image is shown by type, size and hash, not read as text; one only by its name, or its header, or executable, is text', async () => {
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(40_000, 0x41)])
+  const root = mkdtempSync(path.join(tmpdir(), 'registries-media-'))
+  try {
+    writeFileSync(path.join(root, 'extension.json'), JSON.stringify({ id: 'pics' }))
+    mkdirSync(path.join(root, 'shots'))
+    writeFileSync(path.join(root, 'shots', 'a.png'), png)
+    writeFileSync(path.join(root, 'server.ts'), png)
+    writeFileSync(path.join(root, 'fake.png'), 'console.log(1)\n')
+    writeFileSync(path.join(root, 'run.png'), png)
+    chmodSync(path.join(root, 'run.png'), 0o755)
+    const { view, parts } = await indexed(root)
+    assert.deepEqual(view.files.map((f) => [f.path, f.media?.type]), [['extension.json', undefined], ['fake.png', undefined], ['run.png', undefined], ['server.ts', undefined], ['shots/a.png', 'image/png']])
+    assert.ok(view.files.find((f) => f.path === 'server.ts')!.parts > 1, 'PNG bytes under a script name are paged as text')
+    const [part] = [await readPart(parts.get('shots/a.png')!, 1)]
+    assert.match(part!.join('\n'), /^image\/png, 40008 bytes, git blob [0-9a-f]{40}, sha256 [0-9a-f]{64}/)
+    const text = summaryText({ review: 'r', url: 'u', dir: '', commit: 'x', content: 'c', tags: [], api: '2.141', history: [], copy: view })
+    assert.match(text, /## Not read as text\n\n1 image, font or audio file, each shown by type, size and hash/)
+    assert.match(text, /- `"shots\/a.png"` \(image\/png, 39\.1 KiB, sha256 `[0-9a-f]{64}`\)/)
+    assert.match(text, /^4 files in \d+ parts\./m)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+    rmSync(`${root}-parts`, { recursive: true, force: true })
+  }
+})
+
+test("an update's diff pairs the files whose text or executable bit changed, never a media file's bytes", () => {
+  const f = (p: string, blob: string, more: Partial<CopyFile> = {}): CopyFile => ({ path: p, size: 1, blob, parts: 1, ...more })
+  const media = { type: 'image/png', sha256: 's' }
+  const was = [f('a.png', '1', { media }), f('s.sh', '2'), f('gone.ts', '3'), f('b.png', '4', { media })]
+  const is = [f('a.png', '5', { media }), f('s.sh', '2', { executable: true }), f('new.ts', '6'), f('b.png', '7')]
+  assert.deepEqual(diffPairs(was, is).map(([a, b]) => [a?.path ?? null, b?.path ?? null]), [['b.png', 'b.png'], ['gone.ts', null], [null, 'new.ts'], ['s.sh', 's.sh']])
+  const view = (files: CopyFile[]): CopyView => ({ files, manifest: { id: 'a' }, hooks: [], opencodePlugins: [], skills: [], items: [], policyChecks: [], unreadable: [], prepares: false, agentConfig: [] })
+  const text = summaryText({ review: 'r', url: 'u', dir: '', commit: 'x', content: 'c', tags: [], api: '2.141', history: [], copy: view(is), base: { content: 'b', copy: view(was), diffParts: 1 } })
+  assert.match(text, /- changed `"s\.sh"` \(1 B, now executable\)/, 'a mode change alone is a change')
 })
