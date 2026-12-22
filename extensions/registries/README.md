@@ -127,11 +127,11 @@ says each.
   every file, or of the diff on an update. `block` is always taken. After the extension restarts, the parts are read
   again.
 - **Images, fonts and audio are shown, not read.** A file whose name and first bytes both say PNG, JPEG, GIF, WebP,
-  ICO, WOFF, WOFF2, MP3, WAV, M4A or Ogg, and that isn't executable, is shown by its type, size, git blob id and
+  ICO, WOFF, WOFF2, WAV or Ogg, and that isn't executable, is shown by its type, size, git blob id and
   sha256, under "Not read as text" in the summary, and left out of an update's diff (one that turns into such a file, or
   out of one, shows as its text removed or added). No verdict waits on it: its bytes as text say nothing a reviewer can
   judge when a page or a voice loads it. Its parts still hold its bytes, after one that says what it is, so a reviewer
-  who finds code handing it to a shell, an interpreter or a decoder can read them; the reviewer is told such code is a
+  who finds code handing it to a shell, an interpreter, `require` or `import`, or a decoder can read them; the reviewer is told such code is a
   `block` unless it does, since a file can be a valid image and a script at once. SVG is text.
 - **The reviewer's profile**, at its spawn and every resume or fork, lets it run its review's own commands and
   nothing else. **Claude is the default.** opencode and Codex are your opt-in, through the settings'
