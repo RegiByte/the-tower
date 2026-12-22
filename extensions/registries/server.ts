@@ -203,11 +203,17 @@ const start: Start = (ctx) => {
     }
   }
 
-  /** The source in the settings that `url` names, or why there is none. */
-  const sourceOf = (url: string): Source | ApiError => {
-    const bad = invalidSources().find((b) => b.url === withoutUserinfo(url))
-    if (bad && urlProblem(url)) return apiError('invalid', `${bad.problem}: fix it in the settings, or \`tower x registries remove\` it`)
-    return sourceAt(sources(), url)?.source ?? apiError('not_found', `${withoutUserinfo(url)} is not a source: \`tower x registries list\` lists them, \`add\` adds one`)
+  /**
+   * The source that `url` names in the config, or why there is none: the config, not the settings this start was given,
+   * which reach the extension only once the config reloads, so a `check` right after `add` finds what `add` wrote.
+   */
+  const sourceOf = async (url: string, c: CallCtx): Promise<Source | ApiError> => {
+    const listed = await configSources(c)
+    if (isApiError(listed)) return listed
+    const { good, bad } = splitSources(listed ?? [])
+    const named = bad.find((b) => b.url === withoutUserinfo(url))
+    if (named && urlProblem(url)) return apiError('invalid', `${named.problem}: fix it in the settings, or \`tower x registries remove\` it`)
+    return sourceAt(good, url)?.source ?? apiError('not_found', `${withoutUserinfo(url)} is not a source: \`tower x registries list\` lists them, \`add\` adds one`)
   }
 
   const fetched = async ({ job }: { job: string }, c: CallCtx): Promise<{ t: 'fetched'; url: string; commits: number } | ApiError> => {
@@ -999,7 +1005,7 @@ const start: Start = (ctx) => {
       check: async ({ url }: { url: string }, c: CallCtx) => {
         const reviewer = reviewerRefusal(c, 'check a source')
         if (reviewer) return reviewer
-        const source = sourceOf(url)
+        const source = await sourceOf(url, c)
         return isApiError(source) ? source : check(source, c.board().jobs)
       },
       fetched,

@@ -68,7 +68,7 @@ const fixture = async (t: { after(f: () => void): void }, source?: (url: string)
     },
   }
   const started = (start as (c: unknown) => any)(ctx)
-  const call = { board: () => ({ jobs }), cards: () => [], caller: { t: 'user' } }
+  const call = { board: () => ({ jobs }), cards: () => [], caller: { t: 'user' }, read: async () => ({ extensions: { registries: { settings: ctx.settings } } }) }
   return { root, src, url, git, started, call, facts, jobs, state: () => state }
 }
 
