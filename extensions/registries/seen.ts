@@ -107,6 +107,21 @@ const tagsOf = (seen: SourceSeen): (VersionTag & { commit: string; at: number; m
     return tag && r.commit ? [{ ...tag, commit: r.commit, at: r.at, moved: r.moved !== undefined }] : []
   })
 
+/** Whether a tag offers an entry: a tag of the entry's own id, or a repo-wide one when the entry has no tags of its own. */
+const tagOffers = (tag: { id?: string } | undefined, entry: { id?: string }, own: Set<string>): boolean =>
+  tag?.id === undefined ? !(entry.id !== undefined && own.has(entry.id)) : entry.id === tag.id
+
+/**
+ * The version tags at a commit that offer the entry in `dir` there, as the catalog offers them: another entry's tags at
+ * the same commit are none of its versions.
+ */
+export const entryTagsAt = (seen: SourceSeen, commit: string, dir: string): (VersionTag & { commit: string; moved: boolean })[] => {
+  const entry = seen.commits[commit]?.find((e) => e.dir === dir)
+  if (!entry) return []
+  const own = ownTagged(seen)
+  return tagsOf(seen).filter((t) => t.commit === commit && tagOffers(t, entry, own))
+}
+
 /** Each entry's offered versions, newest first, by its dir: per-entry tags when it has any, else repo-wide ones. */
 export const offeredOf = (seen: SourceSeen, follow: Follow): Record<string, { entry: Entry; versions: Offered[] }> => {
   const out: Record<string, { entry: Entry; versions: Offered[] }> = {}
@@ -124,8 +139,7 @@ export const offeredOf = (seen: SourceSeen, follow: Follow): Record<string, { en
   const ownTags = ownTagged(seen)
   for (const tag of tags) {
     for (const entry of seen.commits[tag.commit] ?? []) {
-      const mine = tag.id === undefined ? !(entry.id !== undefined && ownTags.has(entry.id)) : entry.id === tag.id
-      if (mine) add(entry, { ref: tag.ref, version: tag.version, commit: tag.commit, content: entry.content, at: tag.at, ...(tag.moved && { moved: true as const }) })
+      if (tagOffers(tag, entry, ownTags)) add(entry, { ref: tag.ref, version: tag.version, commit: tag.commit, content: entry.content, at: tag.at, ...(tag.moved && { moved: true as const }) })
     }
   }
   return out
@@ -163,7 +177,7 @@ const ownTagged = (seen: SourceSeen): Set<string> => new Set(tagsOf(seen).flatMa
 const contentsAt = (seen: SourceSeen, commit: string | null, tag: VersionTag | undefined, own: Set<string>): Map<string, string> =>
   new Map(
     (commit === null ? [] : (seen.commits[commit] ?? []))
-      .filter((e) => (tag?.id === undefined ? !(e.id !== undefined && own.has(e.id)) : e.id === tag.id))
+      .filter((e) => tagOffers(tag, e, own))
       .map((e) => [e.dir, e.content]),
   )
 

@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { INERT_ENV } from '../extensions/registries/server.ts'
-import { isDue, NO_SEEN, noticesOf, offeredOf, refChanges, step, type SeenState } from '../extensions/registries/seen.ts'
+import { entryTagsAt, isDue, NO_SEEN, noticesOf, offeredOf, refChanges, step, type SeenState } from '../extensions/registries/seen.ts'
 import { touchesOf } from '../extensions/registries/views.ts'
 import { gitWords, keyOf, lsRemoteRefs, normalUrl, urlProblem, versionTagOf, type Source } from '../extensions/registries/sources.ts'
 import { caseClash, contentIdOf, entriesAt, materialize, removeFolder, TreeRefused, type Git } from '../extensions/registries/tree.ts'
@@ -58,6 +58,10 @@ test('the seen fold: offered versions, a rewritten release, outdated and removed
   const offered = offeredOf(state[url]!, 'tags')
   assert.deepEqual(offered.a!.versions.map((v) => [v.ref, v.content]), [['refs/tags/v1.0.0', T(3)]])
   assert.deepEqual(offered.b!.versions.map((v) => [v.ref, v.content]), [['refs/tags/b/v2.0.0', T(6)]], 'its own tag, not the repo-wide one')
+  const tagsAt = (commit: string, dir: string) => entryTagsAt(state[url]!, commit, dir).map((t) => t.ref)
+  assert.deepEqual(tagsAt(C(1), 'a'), ['refs/tags/v1.0.0'])
+  assert.deepEqual(tagsAt(C(2), 'a'), [], "b's tag at the same commit is none of a's versions")
+  assert.deepEqual(tagsAt(C(2), 'b'), ['refs/tags/b/v2.0.0'])
   assert.deepEqual(noticesOf(state, sources, []), [])
 
   const moved = refChanges(state[url], 'tags', { 'refs/tags/v1.0.0': C(2), 'refs/tags/b/v2.0.0': C(2) })
