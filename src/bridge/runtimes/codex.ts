@@ -203,6 +203,7 @@ export const codexTools = ({ cwd }: SessionHeader): ToolFormat => {
       const arg = askedLine(tool, input) ?? argOf(tool, input)
       return arg === undefined ? tool : clipped(`${tool} ${arg}`, LABEL_CHARS)
     },
+    arg: () => undefined,
   }
 }
 

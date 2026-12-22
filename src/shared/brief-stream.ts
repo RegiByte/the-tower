@@ -184,8 +184,17 @@ export const streamOf = (briefs: Brief[], hirer: (conversation: string) => strin
   })
 }
 
-/** Tool names in the order a run first calls them: "Read, Bash". */
-export const toolNames = (calls: ToolStep[]) => [...new Set(calls.map((c) => c.tool))].join(', ')
+/** A tool name is cut past this many characters, its whole name kept for its tip. */
+const TOOL_CHARS = 24
+
+/** A tool's name as a line says it: an MCP tool by its own name, without its server's prefix, cut past `TOOL_CHARS`. */
+export const toolName = (tool: string) => {
+  const own = tool.startsWith('mcp__') ? tool.split('__').at(-1)! : tool
+  return own.length > TOOL_CHARS ? `${own.slice(0, TOOL_CHARS - 1)}…` : own
+}
+
+/** The tools a run calls, in the order it first calls them, each in full. */
+export const toolsCalled = (calls: ToolStep[]) => [...new Set(calls.map((c) => c.tool))]
 
 /** How many of a run's calls failed, were denied or were stopped, in that order, leaving out none. */
 export const amiss = (calls: ToolStep[]) =>
