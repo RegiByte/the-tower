@@ -209,10 +209,9 @@ const readmeTagRefs = (html: string): { images: string[]; links: string[] } => {
   return { images, links }
 }
 
-/** Marked as a README is drawn: the words of `markdownHtml`, its raw HTML through `readmeTagsHtml`, its addresses through `refs`. */
+/** Marked as a README is drawn: soft breaks as whitespace, its raw HTML through `readmeTagsHtml`, its addresses through `refs`. */
 const readmeMarked = (refs: ReadmeRefs, open: string[]) =>
   new Marked({
-    ...wordsOptions,
     renderer: {
       ...wordsOptions.renderer,
       html: ({ text }) => readmeTagsHtml(text, refs, open),
@@ -251,7 +250,7 @@ export const readmeHtml = (text: string, refs: ReadmeRefs): string => {
 export function readmeRefs(text: string): { images: string[]; links: string[] } {
   const images: string[] = []
   const links: string[] = []
-  const lexer = new Marked(wordsOptions)
+  const lexer = new Marked()
   lexer.walkTokens(lexer.lexer(text), (t) => {
     if (t.type === 'image') images.push((t as Tokens.Image).href)
     else if (t.type === 'link') links.push((t as Tokens.Link).href)
