@@ -88,7 +88,7 @@ export const coveringVerdict = (state: ReviewsState, content: string, base?: str
 }
 
 /** A verdict as the catalog and a summary show it among a folder's history: `lifted` when the user lifted that block. */
-export type PastVerdict = Pick<Given, 'review' | 'verdict' | 'content' | 'commit' | 'by' | 'report' | 'at'> & { base?: string; headline?: string; runtime?: string; lifted?: true }
+export type PastVerdict = Pick<Given, 'review' | 'verdict' | 'content' | 'commit' | 'by' | 'report' | 'at'> & { base?: string; headline?: string; runtime?: string; lifted?: true; unreviewed?: true }
 
 /**
  * Every verdict given on a folder of a source, whatever its content, newest first: a block is keyed to the content it
@@ -102,6 +102,7 @@ export const folderVerdicts = (state: ReviewsState, url: string, dir: string): P
       ...(base && { base }),
       ...(headline && { headline }),
       ...(runtime && { runtime }),
+      ...(!Object.hasOwn(state.hired, review) && { unreviewed: true }),
       ...(isLifted(state, all[i]!) && { lifted: true as const }),
     }))
     .reverse()

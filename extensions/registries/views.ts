@@ -161,8 +161,8 @@ export type ListedInstall = InstalledView & { dependencies?: Dependencies }
 /** One installed extension's line and what can be done next. */
 const installedLines = (v: ListedInstall): string[] => [
   `${said(v.id)}  ${v.state}  ${said(v.ref)} (${v.commit.slice(0, 10)}) from ${said(v.url)}${v.dir ? ` ${JSON.stringify(said(v.dir))}` : ''}`,
-  `  folder ${v.folder}; verdict ${v.standing ? `${v.standing.verdict} (review ${v.standing.review}${v.standing.runtime ? `, on ${v.standing.runtime}` : ''})` : 'none standing'}`,
-  ...(v.offered ? [`  on offer: ${said(v.offered.version)} (${v.offered.commit.slice(0, 10)})${v.update ? `, reviewed ${v.update.verdict} (review ${v.update.review}${v.update.runtime ? `, on ${v.update.runtime}` : ''})` : ', not reviewed'}`] : []),
+  `  folder ${v.folder}; verdict ${v.standing ? `${v.standing.verdict} (${v.standing.unreviewed ? 'not reviewed, ' : ''}review ${v.standing.review}${v.standing.runtime ? `, on ${v.standing.runtime}` : ''})` : 'none standing'}`,
+  ...(v.offered ? [`  on offer: ${said(v.offered.version)} (${v.offered.commit.slice(0, 10)})${v.update ? `, ${v.update.unreviewed ? 'not reviewed, verdict' : 'reviewed'} ${v.update.verdict} (review ${v.update.review}${v.update.runtime ? `, on ${v.update.runtime}` : ''})` : ', not reviewed'}`] : []),
   ...(v.reviewing ? [`  reviewing: ${said(v.reviewing.callsign)} (review ${v.reviewing.review})`] : []),
   ...(v.dependencies ? [`  dependencies, whose code no review read: ${v.dependencies.packages.map(({ at, ...l }) => said(lockedLine(at, l), 200)).join('; ') || 'none locked'}`] : []),
 ]

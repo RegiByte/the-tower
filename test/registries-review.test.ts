@@ -5,7 +5,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileIn, indexCopy } from '../extensions/registries/copy.ts'
 import { claudeArgs, codexArgs, opencodeConfig, RULE } from '../extensions/registries/profiles.ts'
-import { coveringVerdict, effectiveVerdict, HIRE_ANSWER_MS, liveReview, NO_REVIEWS, stepReviews, stoppedOf, verdictRefusal, type Given, type Hired, type ReviewsState, type Worker } from '../extensions/registries/reviews.ts'
+import { coveringVerdict, effectiveVerdict, folderVerdicts, HIRE_ANSWER_MS, liveReview, NO_REVIEWS, stepReviews, stoppedOf, verdictRefusal, type Given, type Hired, type ReviewsState, type Worker } from '../extensions/registries/reviews.ts'
 import { quoted, summaryText } from '../extensions/registries/summary.ts'
 import { pageText, PART_CHARS, PART_LINES, partsOf, textOf } from '../extensions/registries/pages.ts'
 
@@ -17,6 +17,16 @@ const hire = (state: ReviewsState, review: string, session: string, content = C,
   stepReviews(state, [1, 'r', { review, session, content, ...(base && { base }), ...at, copy: `${review}-1`, by: 'user' } satisfies Omit<Hired, 'at'>])
 const give = (state: ReviewsState, review: string, verdict: Given['verdict'], t: number, content = C, base?: string): ReviewsState =>
   stepReviews(state, [t, 'v', { review, content, ...(base && { base }), ...at, verdict, report: `${review}.md`, by: 'X-1' } satisfies Omit<Given, 'at'>])
+
+test('a user verdict is unreviewed only when there was no hire for that review', () => {
+  const userPass = (state: ReviewsState, review: string) =>
+    stepReviews(state, [2, 'v', { ...at, review, content: C, verdict: 'pass', report: 'report.md', by: 'user' }])
+  const state = userPass(userPass(hire(NO_REVIEWS, 'first', 's1'), 'first'), 'second')
+  assert.deepEqual(folderVerdicts(state, at.url, at.dir).map((v) => [v.review, v.unreviewed]), [
+    ['second', true],
+    ['first', undefined],
+  ])
+})
 
 test('a block stands until the user lifts it: a newer pass does not replace it', () => {
   let s = give(give(NO_REVIEWS, 'r1', 'block', 10), 'r2', 'pass', 20)

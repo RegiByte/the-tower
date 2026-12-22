@@ -123,11 +123,11 @@ export type InstalledView = InstallFact & {
   /** The key of the source it came from, as `sources` and the catalog name it, while the settings still hold that source. */
   key?: string
   /** The verdict its content stands on now, with its headline, its unseen characters escaped. */
-  standing?: { review: string; verdict: Given['verdict']; headline?: string; runtime?: string }
+  standing?: { review: string; verdict: Given['verdict']; headline?: string; runtime?: string; unreviewed?: true }
   /** The newest offered version, when it holds other content. */
   offered?: Offered
   /** A covering verdict on that version, when one stands. */
-  update?: { review: string; verdict: Given['verdict']; headline?: string; runtime?: string }
+  update?: { review: string; verdict: Given['verdict']; headline?: string; runtime?: string; unreviewed?: true }
   reviewing?: { review: string; callsign: string }
   /** What verify last found of its folder, when that is not ok. */
   drift?: Drift
@@ -149,7 +149,7 @@ export type StateInput = {
 }
 
 /** A verdict as the board carries it. */
-const verdictView = ({ review, verdict, headline, runtime }: Given) => ({ review, verdict, ...(headline && { headline: unseenEscaped(headline) }), ...(runtime && { runtime }) })
+const verdictView = (reviews: ReviewsState, { review, verdict, headline, runtime }: Given) => ({ review, verdict, ...(!Object.hasOwn(reviews.hired, review) && { unreviewed: true as const }), ...(headline && { headline: unseenEscaped(headline) }), ...(runtime && { runtime }) })
 
 /**
  * A managed extension's state, the most pressing first: its folder gone or changed, the extension failed, its own
@@ -196,9 +196,9 @@ export const installedView = ({ install, follow, seen, reviews, installs, extens
     ...install,
     state,
     ...(follow !== undefined && { key: keyOf(install.url) }),
-    ...(standing && { standing: verdictView(standing) }),
+    ...(standing && { standing: verdictView(reviews, standing) }),
     ...(offered && { offered }),
-    ...(update && { update: verdictView(update) }),
+    ...(update && { update: verdictView(reviews, update) }),
     ...(live && { reviewing: { review: live.review, callsign: live.callsign } }),
     ...(drift && !drift.ok && { drift }),
     history,
