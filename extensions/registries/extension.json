@@ -2701,7 +2701,7 @@
     "readme-file/<key>/<commit>/<path...>": {
       "scope": "system",
       "serves": "bytes",
-      "description": "A file an entry's README names, as bytes with its media type, from the source's bare repo at that commit, under the headers a shown file gets: only a file inside the entry that its README names, up to 20 MB. What a README's html loads its images from.",
+      "description": "A file an entry's README names, as bytes with its media type, from the source's bare repo at that commit, under the headers a shown file gets, up to 20 MB: an image the README draws (an SVG among them, which an <img> never runs), or a raster image or text it links to. A link to any other file, an SVG or an html page among them, is its words in the html and never served, since opened as a page it would run at the tower's address. What a README's html loads its images from.",
       "query": {
         "type": "object",
         "additionalProperties": false,

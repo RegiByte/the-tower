@@ -24,7 +24,7 @@ import { branchRef, coreCodeOf, failCodeOf, followed, gitWords, keyOf, lsRemoteR
 import { entriesAt, GIT_TREE, manifestAt, materialize, TreeRefused, type Entry, type Git } from './tree.ts'
 import { catalogEntryOf, listText, oneLine, type CatalogEntry } from './views.ts'
 import { installer } from './install.ts'
-import { namedFiles, readmeNameIn, readmeOf, type Readme } from './readme.ts'
+import { namedFiles, readmeNameIn, readmeOf, type Named, type Readme } from './readme.ts'
 import { mediaTypeOf } from '/lib/files.js'
 import { actsOf, asksOf, dependenciesOf, reviewerActRefusal, installedView, INSTALLS, lockedLine, managedOf, NO_INSTALLS, stepInstalls, type ActView, type Dependencies, type InstallsState, type InstalledView, type Listed } from './installs.ts'
 import { counted, ownStream, type Counted } from './own.ts'
@@ -801,36 +801,69 @@ const start: Start = (ctx) => {
     return { source, bare, folder: dir === '' ? `${commit}^{tree}` : `${commit}:${dir}`, at: (rel) => `${commit}:${dir === '' ? '' : `${dir}/`}${rel}` }
   }
 
-  /** A blob's bytes, at most `limit` of them, written by git to a file of the cache and read back: \`ctx.run\` keeps text, not bytes. */
-  const blobBytes = async (bare: string, spec: string, limit: number): Promise<Uint8Array | ApiError> => {
-    const size = await gitIn(bare)(['cat-file', '-s', spec])
-    if (size.exit !== 0) return apiError('not_found', `${spec} is no file: ${gitWords(size.stderr)}`)
-    if (Number(size.stdout.trim()) > limit) return apiError('invalid', `${spec} is ${size.stdout.trim()} bytes, more than the ${limit} a page is served`)
-    const out = path.join(repos, `.blob-${randomUUID()}`)
+  /** What a git call in a bare repo writes, whole, through a file of the cache read back: \`ctx.run\` keeps 64 KiB of text, not bytes. */
+  const gitOut = async (bare: string, argv: string[]): Promise<Buffer | ApiError> => {
+    const out = path.join(repos, `.out-${randomUUID()}`)
     try {
-      const r = await ctx.run(['sh', '-c', 'out=$1; shift; exec "$@" > "$out"', 'sh', out, 'git', ...flags(), `--git-dir=${bare}`, 'cat-file', 'blob', spec], { cwd: bare, env: INERT_ENV, timeoutMs: LOCAL_MS })
-      if (r.exit !== 0 || r.timedOut) return apiError('unavailable', `git cat-file of ${spec} failed: ${gitWords(r.stderr) || (r.timedOut ? 'it timed out' : `exit ${r.exit}`)}`)
-      return new Uint8Array(readFileSync(out))
+      const r = await ctx.run(['sh', '-c', 'out=$1; shift; exec "$@" > "$out"', 'sh', out, 'git', ...flags(), `--git-dir=${bare}`, ...argv], { cwd: bare, env: INERT_ENV, timeoutMs: LOCAL_MS })
+      if (r.exit !== 0 || r.timedOut) return apiError('unavailable', `git ${argv[0]} failed: ${gitWords(r.stderr) || (r.timedOut ? 'it timed out' : `exit ${r.exit}`)}`)
+      return readFileSync(out)
     } finally {
       rmSync(out, { force: true })
     }
   }
 
+  /** A blob's bytes, at most `limit` of them. */
+  const blobBytes = async (bare: string, spec: string, limit: number): Promise<Uint8Array | ApiError> => {
+    const size = await gitIn(bare)(['cat-file', '-s', spec])
+    if (size.exit !== 0) return apiError('not_found', `${spec} is no file: ${gitWords(size.stderr)}`)
+    if (Number(size.stdout.trim()) > limit) return apiError('invalid', `${spec} is ${size.stdout.trim()} bytes, more than the ${limit} a page is served`)
+    const bytes = await gitOut(bare, ['cat-file', 'blob', spec])
+    return isApiError(bytes) ? bytes : new Uint8Array(bytes)
+  }
+
   /** The most of a README read: a page draws it whole. */
   const README_LIMIT = 1024 * 1024
 
-  /** An entry's README at a commit, its text and the files it names that the entry holds, or none. */
-  const readmeAt = async ({ bare, folder, at }: { bare: string; folder: string; at: (rel: string) => string }): Promise<{ name: string; text: string; files: Set<string> } | { t: 'none' } | ApiError> => {
-    const listed = await gitIn(bare)(['ls-tree', '-z', '--name-only', folder])
-    if (listed.exit !== 0) return apiError('unavailable', `git ls-tree of ${folder} failed: ${gitWords(listed.stderr)}`)
-    const name = readmeNameIn(listed.stdout.split('\0').filter(Boolean))
+  type ReadmeFound = { name: string; text: string; named: Named } | { t: 'none' }
+
+  /**
+   * An entry's README at a commit, its text and the files it names that the entry holds and may serve, or none: its
+   * folder listed once, every file with its mode, a link or a submodule never served.
+   */
+  const readmeFound = async ({ bare, folder, at }: { bare: string; folder: string; at: (rel: string) => string }): Promise<ReadmeFound | ApiError> => {
+    const listed = await gitOut(bare, ['ls-tree', '-r', '-z', folder])
+    if (isApiError(listed)) return listed
+    const files = new Set(
+      listed
+        .toString('utf8')
+        .split('\0')
+        .flatMap((line) => (/^100(644|755) blob /.test(line) ? [line.slice(line.indexOf('\t') + 1)] : [])),
+    )
+    const name = readmeNameIn([...files].filter((f) => !f.includes('/')))
     if (name === undefined) return { t: 'none' }
     const bytes = await blobBytes(bare, at(name), README_LIMIT)
     if (isApiError(bytes)) return bytes
     const text = unseenEscaped(new TextDecoder().decode(bytes))
-    const files = new Set<string>()
-    for (const rel of namedFiles(text)) if ((await gitIn(bare)(['cat-file', '-t', at(rel)])).stdout.trim() === 'blob') files.add(rel)
-    return { name, text, files }
+    return { name, text, named: namedFiles(text, files) }
+  }
+
+  /** How many READMEs are kept read: a page asks for one, then for each of its images. */
+  const READMES_KEPT = 32
+  const readmes = new Map<string, Promise<ReadmeFound | ApiError>>()
+
+  /**
+   * An entry's README at a commit, read once while the tower runs: a commit's README never changes. A failure isn't
+   * kept, so the next ask reads it again.
+   */
+  const readmeAt = (found: { bare: string; folder: string; at: (rel: string) => string }): Promise<ReadmeFound | ApiError> => {
+    const key = `${found.bare}\0${found.folder}`
+    const kept = readmes.get(key) ?? readmeFound(found)
+    readmes.delete(key)
+    readmes.set(key, kept)
+    if (readmes.size > READMES_KEPT) readmes.delete(readmes.keys().next().value!)
+    void kept.then((got) => isApiError(got) && readmes.get(key) === kept && readmes.delete(key))
+    return kept
   }
 
   /** Where a page loads a file the README names: the `readme-file` read, by its URL. */
@@ -843,7 +876,7 @@ const start: Start = (ctx) => {
     if (isApiError(at)) return at
     const got = await readmeAt(at)
     if (isApiError(got) || 't' in got) return got
-    return readmeOf(got.name, got.text, got.files, readmeFileUrl(params.key!, params.commit!, dir), settings().remoteImages !== false)
+    return readmeOf(got.name, got.text, got.named, readmeFileUrl(params.key!, params.commit!, dir), settings().remoteImages !== false)
   }
 
   const readmeFile = async ({ params, query }: { params: Record<string, string>; query: { dir?: string } }) => {
@@ -852,7 +885,8 @@ const start: Start = (ctx) => {
     if (isApiError(at)) return at
     const got = await readmeAt(at)
     if (isApiError(got)) return got
-    if ('t' in got || !got.files.has(params.path!)) return apiError('not_found', `The README of ${shownPath(dir)} names no file ${shownPath(params.path!)} that it holds`)
+    if ('t' in got || !(got.named.images.has(params.path!) || got.named.links.has(params.path!)))
+      return apiError('not_found', `The README of ${shownPath(dir)} names no file ${shownPath(params.path!)} that it holds and may show: an image it draws, or a raster image or text it links to`)
     const bytes = await blobBytes(at.bare, at.at(params.path!), READ_BYTES_LIMIT)
     return isApiError(bytes) ? bytes : { t: 'bytes' as const, type: mediaTypeOf(params.path!), bytes }
   }

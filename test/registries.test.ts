@@ -215,12 +215,15 @@ test('a README names files only inside its entry, and its html draws them throug
   for (const outside of ['../secret', 'docs/../../x', '%2e%2e/x', '/etc/passwd', 'https://example.com/a.png', '#usage', 'docs/', '//example.com/x'])
     assert.equal(pathIn(outside), undefined, outside)
   assert.equal(readmeNameIn(['extension.json', 'Readme.MD', 'README']), 'Readme.MD')
-  const text = '<p align="center"><img src="logo.png"></p>\n\n# Clock\n\n![web](https://example.com/a.png) ![gone](gone.png) [docs](docs/usage.md)'
-  assert.deepEqual([...namedFiles(text)], ['logo.png', 'gone.png', 'docs/usage.md'])
-  const shown = readmeOf('README.md', text, new Set(['logo.png', 'docs/usage.md']), (rel) => `/f/${rel}`, false)
+  const text = '<p align="center"><img src="logo.png"></p>\n\n# Clock\n\n![web](https://example.com/a.png) ![gone](gone.png) [docs](docs/usage.md) [page](docs/x.svg) [site](docs/index.html) ![chart](docs/x.svg)'
+  const named = namedFiles(text, new Set(['logo.png', 'docs/usage.md', 'docs/x.svg', 'docs/index.html']))
+  assert.deepEqual([...named.images], ['logo.png', 'docs/x.svg'], 'images it draws, an SVG among them')
+  assert.deepEqual([...named.links], ['docs/usage.md'], 'a link to an SVG or an html page is never served: it would run at the tower\'s address')
+  const shown = readmeOf('README.md', text, named, (rel) => `/f/${rel}`, false)
   assert.equal(shown.title, 'Clock', 'the first heading, past the logo')
   assert.deepEqual(shown.missing, ['gone.png'])
   assert.match(shown.html, /<img src="\/f\/logo.png">/)
+  assert.match(shown.html, / page site <img src="\/f\/docs\/x.svg" alt="chart">/, 'links to them are their words')
   assert.match(shown.html, /<a href="https:\/\/example.com\/a.png"[^>]*>web<\/a>/, 'a web image is a link while remoteImages is false')
   assert.match(shown.html, /<a href="\/f\/docs\/usage.md"/)
 })

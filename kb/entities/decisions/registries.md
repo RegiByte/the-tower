@@ -121,7 +121,10 @@ adding a source is the user's consent to look.
   `readmeHtml` (raw HTML only from a short list, every image and link resolved by the caller), its text and the images
   it names that the entry lacks; `none` apart from a failure, which is an error. Its own images and files come from
   `readme-file`, only the ones it names ([`namedFiles`](ref:hub/extensions/registries/readme.ts#namedFiles)), as bytes
-  under a shown file's headers, so an SVG never runs at the tower's origin. Web images load unless the setting
+  under a shown file's headers: an image it draws (an SVG drawn by `<img>` runs nothing), or a raster image or text it
+  links to. A link to an SVG or an html page is its words, since opened as a page it would run its script at the
+  tower's address. A commit's README never changes, so the extension keeps the last READMEs it read, each folder
+  listed once, and a page loading its images reads none again. Web images load unless the setting
   `remoteImages` is false: for a README on a forge the forge already sees the visit, and a host in an image is no worse
   than a link the user would follow.
 - **A review** ([`summaryText`](ref:hub/extensions/registries/summary.ts#summaryText)) hires a reviewer on the skill

@@ -29,7 +29,7 @@ $ tower x registries materialize --url https://github.com/acme/tower-extensions 
 | `remove <url>` | removes the source; what was seen of it stays in the stream |
 | `check <url>` | lists the followed refs, records each change, and fetches the commits not read yet as a job |
 | `readme <key> <commit> [--dir <folder>]` | an entry's README at a commit the catalog offers, read from the bare repo before any review and written nowhere: its html, sanitized (a short list of raw HTML kept, its own images through `readme-file`, web images loaded unless `remoteImages` is false), its text, and the images it names that it lacks; `none` when it has none |
-| `readme-file <key> <commit> <path> [--dir <folder>]` | a file inside the entry its README names, as bytes, served as a shown file is |
+| `readme-file <key> <commit> <path> [--dir <folder>]` | a file inside the entry its README names, as bytes, served as a shown file is: an image it draws, or a raster image or text it links to; never an SVG or html page it links to, which would run at the tower's address |
 | `catalog <key>` | each entry with its versions newest first, title, description, where its code runs, and whether this tower meets its `requires.tower` |
 | `materialize --url --dir --commit` | writes the entry's folder at that commit into a new, read-only review copy in the cache, checked against its content id |
 | `list` | the sources and the notices, as text |
