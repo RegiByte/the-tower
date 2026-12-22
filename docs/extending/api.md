@@ -3,7 +3,7 @@
 Everything a renderer can do is an HTTP route on `http://127.0.0.1:<port>`. `tower api` lists every verb, read and
 stream, one line each, `tower api <name>` prints one's schema, and `GET /schema` serves them all.
 
-Since 2.160, `messaging/history` and `messaging/thread/<m>` give each message with repo paths in its text a
+Since 2.161, `messaging/history` and `messaging/thread/<m>` give each message with repo paths in its text a
 `documents` list. Each entry names the original `word`, its `home`, the `count` of posts and replies at that home
 and `location` tagged by `t` as `hub`, `worktree` (with its owner's callsign in `owner`) or `gone`.
 `tower m send` and `reply` accept `--ref ./plan.md`, appending the absolute path in backticks to the message.
