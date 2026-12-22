@@ -85,7 +85,7 @@ const RegionSchema: z.ZodType<Region> = z.strictObject({
   arity: z.enum(['one', 'tabs', 'all', 'toolbar']).optional(),
   short: z.string().min(1).optional(),
   anySubject: z.boolean().optional(),
-  presents: z.array(z.enum(['spawn', 'palette', 'themes', 'renderers'])).optional(),
+  presents: z.array(z.enum(['spawn', 'palette', 'themes', 'renderers', 'screen'])).optional(),
   description: z.string().min(1).optional(),
   overflows: z
     .array(z.enum(OVERFLOWS))

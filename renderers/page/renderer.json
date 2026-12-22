@@ -1,5 +1,6 @@
 {
   "regions": [
+    { "id": "board.screen", "short": "A notice on matching screens", "subject": "board", "holds": [], "presents": ["screen"], "description": "an offer to open a renderer made for the current screen" },
     { "id": "board.palette", "short": "The command palette", "subject": "board", "holds": [], "presents": ["palette"], "description": "commands available without a selection" },
     { "id": "board.hire", "short": "The hire form", "subject": "board", "holds": [], "presents": ["spawn"], "description": "fields shown when hiring a worker" },
     { "id": "board.main", "short": "The main pane", "anySubject": true, "subject": "board", "holds": ["views"], "scale": "pane", "arity": "one", "description": "the main pane (a worker, the skyline, a floor's archive, a collection, a shelf entry)" },

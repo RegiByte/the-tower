@@ -54,8 +54,8 @@ Its keys are those a `Renderer` of `/lib/board.js` carries, each region a `Regio
   [Views](views.md#views)); its `overflows` are
   [When a region is full](regions.md#when-a-region-is-full).
   Give each place a `short` heading beside its `description`. Mark a region that opens views on any subject
-  with `anySubject: true`. Its `presents` can list `palette`, `spawn`, `themes` and `renderers` for commands without
-  a subject, hire fields, theme choices and renderer entries. The library's `placements` uses these declarations
+  with `anySubject: true`. Its `presents` can list `palette`, `spawn`, `themes`, `renderers` and `screen` for commands without
+  a subject, hire fields, theme choices, rail entries and screen-specific notices. Pass the renderer list from `GET /renderers` with the drawer to distinguish those notices. The library's `placements` uses these declarations
   to group an extension's contributions when a reader opens its details.
 - `kit`: what it lends the views it hosts: a view is offered only where the kit holds every member it `needs`
   ([Views](views.md#views)).

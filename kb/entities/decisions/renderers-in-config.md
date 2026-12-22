@@ -76,7 +76,7 @@ update of the core never touches it.
   holds its `regions` ([`Region`](ref:hub/src/shared/regions.ts#Region): an id `<kind>.<place>`, the subject kind,
   what it holds, for views their scale and arity (`one`, `tabs`, `all`: [[sidebar-regions]], or `toolbar`: [[passage-picks]]) and, on one of arity `all`,
   the region its views open in as entries (`opens`: [[sidebar-nav]]), whether it offers only the views that ask for it
-  (`optIn`), and words for where it is, including a short heading). The library’s `placements` groups contributions on demand, including display on any subject (`anySubject`) and the forms and pickers each region `presents`. The file also declares, its `kit`, the chords it `keeps`, its
+  (`optIn`), and words for where it is, including a short heading). The library’s `placements` groups contributions on demand, including display on any subject (`anySubject`) and the forms and pickers each region `presents`. The file also declares its `kit`, the chords it `keeps`, its
   default `layout`, its `themeSample`, the module whose `sample()` draws its own parts for the Theme dialog
   ([[themes]]), `themesOf`, the renderer whose themes it draws in, `listed`, and
   (since 2.86) `madeFor`, the kind of screen it is sized for, with the `title` the tower page offers it by on one, all served in `GET /renderers` beside its fields; a renderer with no file declares nothing. The
