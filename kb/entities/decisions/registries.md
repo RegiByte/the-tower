@@ -139,7 +139,8 @@ adding a source is the user's consent to look.
   `reviews` records each review before its reviewer is hired (`r`), then the session hired for it (`h`) or the hire's
   refusal (`f`), so no failure leaves a worker hired for a review that isn't recorded
   ([`hireReviewer`](ref:hub/extensions/registries/server.ts#hireReviewer)); an `r` from before `h` carries its session. Then each verdict (`v`, with the `headline` its giver stated as an input of the verdict, the finding in one line a view draws beside the verdict: recorded as said, like the verdict word, never parsed out of the report) and each lifted block (`l`); reports are an
-  owned, tower-wide collection written only by `verdict`. A verdict never carries to new content, but a folder's
+  owned, tower-wide collection written only by `verdict`. The catalog and installed verdicts say `unreviewed` when
+  the review has no hire record. The giver alone cannot tell this, since the user can also decide a hired review. A verdict never carries to new content, but a folder's
   history does ([`folderVerdicts`](ref:hub/extensions/registries/reviews.ts#folderVerdicts)): the catalog lists every
   verdict a folder was given, and a review's summary lists the earlier ones, whose reports the reviewer reads with
   `history`, so an author who changes one byte after a block meets a reviewer who knows of it. A review whose reviewer

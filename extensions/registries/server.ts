@@ -519,7 +519,7 @@ const start: Start = (ctx) => {
       }
       scope = { review: hired.review, content: hired.content, ...(hired.base && { base: hired.base }), url: hired.url, commit: hired.commit, dir: hired.dir }
     } else {
-      if (caller.t !== 'user') return apiError('refused', 'blocked: only the user gives a verdict on an entry no reviewer was hired for')
+      if (caller.t !== 'user') return apiError('refused', 'blocked: only the user gives a verdict on an entry no reviewer was hired for. Ask the user to install it from the Extensions view: Install…, then Install without a review')
       const { url, dir, commit, base } = input
       if (url === undefined || dir === undefined || commit === undefined) return apiError('invalid', 'Name a review, or the entry you reviewed: `url`, `dir` and `commit`')
       const entry = entryAt(url, commit, dir)
@@ -736,7 +736,7 @@ const start: Start = (ctx) => {
 
   const reportsText = () => {
     const state = reviewsNow()
-    const lines = state.verdicts.map((v) => `${v.review}  ${v.verdict}${isLifted(state, v) ? ' (lifted)' : ''}  ${v.content}${v.base ? ` from ${v.base}` : ''}  ${v.dir ? shownPath(v.dir) : '(root)'} of ${shownPath(v.url)}  by ${v.by}${v.runtime ? ` on ${v.runtime}` : ''}  report ${v.report}${v.headline ? `\n  ${JSON.stringify(unseenEscaped(v.headline))}` : ''}`)
+    const lines = state.verdicts.map((v) => `${v.review}  ${v.verdict}${state.hired[v.review] ? '' : ' (not reviewed)'}${isLifted(state, v) ? ' (lifted)' : ''}  ${v.content}${v.base ? ` from ${v.base}` : ''}  ${v.dir ? shownPath(v.dir) : '(root)'} of ${shownPath(v.url)}  by ${v.by}${v.runtime ? ` on ${v.runtime}` : ''}  report ${v.report}${v.headline ? `\n  ${JSON.stringify(unseenEscaped(v.headline))}` : ''}`)
     return { text: lines.length ? lines.join('\n') : 'No verdict given yet.' }
   }
 
