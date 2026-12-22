@@ -496,7 +496,7 @@ const documentLinkHtml = (doc: DocumentLink) => {
 /** Match a whole inline code span or a complete path token in prose. */
 const documentLinks = (data: string, code: boolean, docs: Map<string, DocumentLink>) => {
   if (!docs.size) return []
-  const matches = code ? [{ index: 0, 0: data }] : data.matchAll(/(?<![^\s"'[(])(?:~|\.\.?|\.[\w.-]+)?\/[^\s`"'<>()[\]]+/gu)
+  const matches = code ? [{ index: 0, 0: data }] : data.matchAll(/(?<![^\s"'[(])(?:~|\.\.?|\.[\w-][\w.-]*)?\/[^\s`"'<>()[\]]+/gu)
   return Array.from(matches, ({ index, 0: token }) => {
     const words = code ? token : token.replace(/[.,:;!?]+$/, '')
     const doc = docs.get(words)
