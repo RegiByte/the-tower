@@ -320,7 +320,12 @@ The viewer subjects, each made by its function in `/lib/board.js`:
   its view drawn at once there. A view in it that dispatches a bubbling `done` lets the pick go, as do Escape and a
   click outside. The bundled `quote` extension's `composer` asks the worker about the passage.
 
-**Documents.** `tower/document` draws each section in a frame where nothing runs, with a ⋯ per section that opens its
+**Documents.** Since 2.162 the page offers `document.head` before Copy in the Markdown toolbar. Row views on the
+viewer subject `document` receive `{ of, source }` in its value. `of` is the parent subject. `source` is the absolute
+path of a shown or shelf file, or the document tab's `doc:` home. The key is `document:<source>`. Messages uses this
+region to open the discussion without navigating away.
+
+`tower/document` draws each section in a frame where nothing runs, with a ⋯ per section that opens its
 `section.acts` (and per sub-section, `subsection.acts`): a command `on: ["section"]` is under every section's ⋯, a view
 on it opens in the menu, and `show(section)` scrolls to it; a command offered on both lists both kinds. A section
 offered nothing has no ⋯. `tower/shelf` draws an `md` entry's file the same way. The viewer's choices are in
