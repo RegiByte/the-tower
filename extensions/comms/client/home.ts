@@ -10,6 +10,7 @@ import { failureOf } from '/lib/machine.js'
 import { clientOf } from '/lib/client.js'
 import { reducedMotion } from '/lib/viewer.js'
 import { popoverButtonHtml, popoverHtml } from '/lib/elements.js'
+import { copyLabel, type DocumentLink, linkReferences, messageReferences, referenceCss, type RefLinks, threadHome } from '/lib/view.js'
 import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
 import '/lib-ui/trigger-menu.js'
 import '/lib-ui/worker-card.js'
@@ -31,14 +32,12 @@ import {
   argsOf,
   attachmentsDir,
   atOf,
-  channelReferences,
   clockOf,
   dayKey,
   dayLabel,
   followable,
   mentionedIn,
   mentionablesOf,
-  messageReferences,
   type MentionPlace,
   homeOf,
   isDirect,
@@ -48,7 +47,6 @@ import {
   repliersOf,
   replyOf,
   rowsOf,
-  threadHome,
   threadsOf,
   type Seen,
   withAttachments,
@@ -111,12 +109,7 @@ tower-dialog.image-preview {
 }
 :where([data-view="${ID}"]) {
   display: flex; min-height: 0; font: var(--fs-l)/1.5 var(--ui); color: var(--ink);
-  & .docref { display: inline-flex; vertical-align: bottom; align-items: center; max-width: 100%; gap: var(--sp-2xs); color: var(--accent); font: inherit; border: none; background: none; padding: 0; cursor: pointer; }
-  & .docref .icon { width: 13px; height: 13px; flex: none; }
-  & .docref .filename { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  & .docref:hover .filename { text-decoration: underline; }
-  & .docref small { flex: none; white-space: nowrap; color: var(--muted); display: inline-flex; gap: var(--sp-2xs); align-items: center; margin-inline-start: var(--sp-xs); font: var(--fs-s)/1.5 var(--ui); font-variant-numeric: tabular-nums; }
-  & .docref.gone .filename { color: var(--muted); text-decoration: line-through; }
+  ${referenceCss}
   & .comms { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); background: var(--panel);
     border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); overflow: hidden; }
   & .comms > :not(.head) { grid-row: 2; }
@@ -189,9 +182,6 @@ tower-dialog.image-preview {
   & .badge:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   & .who { padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--fs-l)/1.3 var(--ui); cursor: pointer; }
   & .who:hover { text-decoration: underline; }
-  & .mention { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; }
-  & button.mention { cursor: pointer; }
-  & button.mention:hover { text-decoration: underline; }
   & .when { color: var(--faint); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
   & .msg-acts .num { padding: 0 var(--sp-xs); font: var(--fs-xs)/1 var(--mono); }
   & .num:hover { text-decoration: underline; }
@@ -318,9 +308,6 @@ type Link = (root: number) => string
 /** A link's attributes to a place. */
 type To = (place: Place) => string
 type Channel = { home: string; name: string; about: string }
-/** A link's attributes to what a reference in a message's words names: a channel by its name, a message by its number; none for one that names nothing the user can open. */
-type RefLinks = { channel: (name: string) => string | undefined; message: (n: number) => string | undefined }
-
 /** The picker's `<tower-popover>` (`/lib-ui/popover.js`). */
 type TowerPopover = HTMLElementTagNameMap['tower-popover']
 
@@ -470,68 +457,6 @@ const sizeImagePair = (pair: HTMLElement) => {
   if (!left || !right) return
   pair.style.setProperty('--pair-columns', `minmax(0, ${left}fr) minmax(0, ${right}fr)`)
   pair.style.setProperty('--pair-ratio', String(left + right))
-}
-
-/** The references in a text node's words that `links` can open, in order: each one's offset, words and link attributes. */
-const referencesIn = (data: string, links: RefLinks) =>
-  [
-    ...[...channelReferences(data)].map((m) => ({ index: m.index, words: m[0], attrs: links.channel(m[1]!) })),
-    ...[...messageReferences(data)].map((m) => ({ index: m.index, words: m[0], attrs: links.message(Number(m[1])) })),
-  ]
-    .filter((r) => r.attrs !== undefined)
-    .sort((a, b) => a.index - b.index)
-
-type DocumentLink = NonNullable<MessageView['documents']>[number]
-
-const copyLabel = ({ location }: Pick<DocumentLink, 'location'>) =>
-  location.t === 'worktree' ? `in ${location.owner}’s worktree` : location.t === 'gone' ? 'gone' : ''
-
-const documentLinkHtml = (doc: DocumentLink) => {
-  const { home, count, location } = doc
-  const name = home.split('/').pop()!
-  const where = copyLabel(doc)
-  const label = `${name}, ${count} message${count === 1 ? '' : 's'} about it${where && ', ' + where}`
-  return `<button class="docref ${location.t}" data-document="${esc(doc.word)}" aria-haspopup="dialog" aria-label="${esc(label)}" data-tip="${esc(home.slice(4))} · ${esc(where || 'in the hub')}">${ICON.doc}<span class="filename">${esc(name)}</span><small>${ICON.thread}${count}</small>${where ? `<small>${esc(where)}</small>` : ''}</button>`
-}
-
-/** Match a whole inline code span or a complete path token in prose. */
-const documentLinks = (data: string, code: boolean, docs: Map<string, DocumentLink>) => {
-  if (!docs.size) return []
-  const matches = code ? [{ index: 0, 0: data }] : data.matchAll(/(?<![^\s"'[(])(?:~|\.\.?|\.[\w-][\w.-]*)?\/[^\s`"'<>()[\]]+/gu)
-  return Array.from(matches, ({ index, 0: token }) => {
-    const words = code ? token : token.replace(/[.,:;!?]+$/, '')
-    const doc = docs.get(words)
-    return doc ? [{ index, words, html: documentLinkHtml(doc) }] : []
-  }).flat()
-}
-
-const linkReferences = (html: string, links: RefLinks, documents: MessageView['documents']) => {
-  const docs = new Map(documents?.map((doc) => [doc.word, doc]))
-  const template = document.createElement('template')
-  template.innerHTML = html
-  const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT)
-  const nodes: Text[] = []
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node as Text)
-  for (const node of nodes) {
-    if (node.parentElement?.closest('a, pre, button')) continue
-    const code = !!node.parentElement?.closest('code')
-    const fragment = document.createDocumentFragment()
-    let at = 0
-    const other = code ? [] : referencesIn(node.data, links).map(({ index, words, attrs }) => ({ index, words, html: `<a class="mention" ${attrs}>${esc(words)}</a>` }))
-    for (const { index, words, html } of [...documentLinks(node.data, code, docs), ...other].sort((a, b) => a.index - b.index)) {
-      if (index < at) continue
-      const anchor = document.createElement('template')
-      anchor.innerHTML = html
-      fragment.append(node.data.slice(at, index), anchor.content)
-      at = index + words.length
-    }
-    if (at) {
-      fragment.append(node.data.slice(at))
-      if (code) node.parentElement!.replaceWith(fragment)
-      else node.replaceWith(fragment)
-    }
-  }
-  return template.innerHTML
 }
 
 /** A message's words as drawn, with attachments, and links to the channels and messages they name. */
@@ -1475,9 +1400,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       link.focus({ preventScroll: true })
       const home = link.dataset.discussionHome!
       if (inside?.preview.t === 'document' && inside.preview.doc.home === home) return show(inside.preview, { home })
-      return void tower.get(`messaging/documents?names=${q(home)}` as 'messaging/documents').then(({ documents }) => {
-        if (link.isConnected) show({ t: 'document', doc: { ...documents[home], word: home } }, { home })
-      }).catch(failed)
+      return void previewDocument(home, home).catch(failed)
     }
     const opener = (e.target as Element).closest<HTMLElement>('[data-document],[data-image]')
     if (opener && shown.t === 'read') {
@@ -1555,6 +1478,13 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     goTo(direct)
   })
 
+  const previewDocument = async (home: string, key: string) => {
+    const { documents } = await tower.get(`messaging/documents?names=${q(key)}` as 'messaging/documents')
+    const doc = documents[key]
+    if (!closed && host.isConnected && doc?.home === home)
+      show({ t: 'document', doc: { ...doc, word: key } }, { home: doc.home })
+  }
+
   const start = async () => {
     const last = (await tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts')).last
     if (!host.isConnected) return
@@ -1580,6 +1510,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     })
   }
   const unwatch = await start()
+  if (owner && ctx.args?.[1] === 'preview' && ctx.args[2]) void previewDocument(place.home, ctx.args[2]).catch(failed)
 
   return {
     update(next) {

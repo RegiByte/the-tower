@@ -3279,6 +3279,10 @@
         "componentsLayer": {
           "since": "2.26"
         },
+        "copyLabel": {
+          "since": "2.166",
+          "stability": "provisional"
+        },
         "copyTelling": {
           "since": "2.5"
         },
@@ -3374,6 +3378,14 @@
         "keyedTip": {
           "since": "2.0"
         },
+        "linkReferences": {
+          "since": "2.166",
+          "stability": "provisional"
+        },
+        "messageReferences": {
+          "since": "2.166",
+          "stability": "provisional"
+        },
         "morphPanel": {
           "since": "2.19",
           "stability": "provisional"
@@ -3412,6 +3424,10 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "referenceCss": {
+          "since": "2.166",
+          "stability": "provisional"
+        },
         "rendererLayer": {
           "since": "2.26"
         },
@@ -3426,6 +3442,10 @@
         },
         "settledHtml": {
           "since": "2.0"
+        },
+        "threadHome": {
+          "since": "2.166",
+          "stability": "provisional"
         },
         "traysInOrder": {
           "since": "2.85"
@@ -3465,6 +3485,9 @@
         },
         "DisplayOpts": {
           "since": "2.47"
+        },
+        "DocumentLink": {
+          "since": "2.166"
         },
         "HostDeps": {
           "since": "2.0"
@@ -3508,6 +3531,9 @@
         },
         "Press": {
           "since": "2.17"
+        },
+        "RefLinks": {
+          "since": "2.166"
         },
         "RegionHandle": {
           "since": "2.0"

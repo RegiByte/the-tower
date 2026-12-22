@@ -132,3 +132,11 @@ export type {
   View,
   /** @provisional */ ViewCtx,
 } from '../shared/views.ts'
+export {
+  /** @provisional */ copyLabel,
+  /** @provisional */ linkReferences,
+  /** @provisional */ messageReferences,
+  /** @provisional */ referenceCss,
+  /** @provisional */ threadHome,
+} from '../shared/references.ts'
+export type { DocumentLink, RefLinks } from '../shared/references.ts'

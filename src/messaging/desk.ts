@@ -1,3 +1,4 @@
+import { pathsIn } from '../shared/document-paths.ts'
 /**
  * Messaging as the tower serves it: the one writer, opened once the tower holds its port, and the verbs and reads over
  * it, each caller resolved to the worker it is when it acts (decision `messaging-log`).
@@ -18,7 +19,7 @@ import { projectDirs, repoName } from '../shared/repos.ts'
 import type { World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
 import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, isWorkerInbox, paged, pairOf, peersOf, placeIn, pending, reach, sent, thread, type Page, type State } from './fold.ts'
-import { documentCopy, documentReader, documentHolders, homeOfFile, pathInMessage, pathsIn, worktreeOnly } from './document-reads.ts'
+import { documentCopy, documentReader, documentHolders, homeOfFile, pathInMessage, worktreeOnly } from './document-reads.ts'
 import { absolutePath, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
 import { factsAfter, lineAt, LogBroken } from './log.ts'

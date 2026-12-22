@@ -1,3 +1,4 @@
+import { threadHome, type DocumentLink } from '/lib/view.js'
 import { type Board, type Card, workerKeyOf } from '/lib/board.js'
 
 /**
@@ -17,7 +18,7 @@ export type MessageView = {
   root: number
   home: string
   author: Party
-  documents?: { word: string; home: string; count: number; location: { t: 'hub' } | { t: 'worktree'; owner: string; checkout?: string } | { t: 'gone' } }[]
+  documents?: DocumentLink[]
   addressed?: Party[]
   reactions?: { emoji: string; by: Party[] }[]
   labels?: Label[]
@@ -161,13 +162,6 @@ export const mentionablesOf = (board: Board, place: MentionPlace, thread: Thread
     .map(({ item }) => item)
 }
 
-/** Channel names in rendered text outside links and code, with their offsets. */
-export const channelReferences = (text: string) =>
-  text.matchAll(/(?<![\p{L}\p{N}_@#./\\?&=:%-])#([a-z0-9][a-z0-9-]*)(?![\p{L}\p{N}_-])/gu)
-
-/** Message numbers (`m412`) in rendered text outside links and code, with their offsets. */
-export const messageReferences = (text: string) => text.matchAll(/(?<![\p{L}\p{N}_@#./\\?&=:%-])m([1-9]\d*)(?![\p{L}\p{N}_-])/gu)
-
 /** The addressee a mention in a message's text names (`HERMES-43`, `user` or a worker key), as the message's read names it now. */
 export const mentionedIn = (m: MessageView, word: string): Party | undefined => m.addressed?.find((p) => p.w === word || p.name === word)
 
@@ -192,20 +186,6 @@ export const reasonWords = (reasons: readonly string[]): string => {
     r === 'to' ? 'addressed to you' : r === 'inbox' ? 'sent to you' : r === 'direct' ? 'a direct message' : r === 'reply' ? 'a reply to you' : r.startsWith('follow ') ? 'in what you follow' : r,
   )
   return [...new Set(words)].join(', ')
-}
-
-/**
- * The place a thread belongs to, by its root, as Messages names places: its home, except a direct message's, which
- * lives in an inbox and belongs to the direct messages with the worker on the other side, `@<worker key>`, as
- * messaging pairs them: a thread in the user's inbox with the worker its root is from or to, one in a worker's inbox
- * that the worker opened. A thread another worker opened in a worker's inbox, reaching the user too, is no direct
- * message of the user's: it is reached from what waits on them.
- */
-export const threadHome = (home: string, author: string, peer: string | undefined): string => {
-  if (!home.startsWith('inbox:')) return home
-  const owner = home.slice('inbox:'.length)
-  const other = owner === USER ? peer : author === owner ? owner : undefined
-  return other ? `@${other}` : WAITING
 }
 
 export const homeOf = (root: MessageView): string => threadHome(root.home, root.author.w, otherOf(root)?.w)
