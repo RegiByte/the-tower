@@ -16,6 +16,7 @@ export const elements = {
   'tower-dialog': {
     attributes: {
       label: 'Its title, drawn at its top, which names it to a screen reader.',
+      size: '`fit` for a short question (a confirm): narrower, and as tall as its content up to the window. Unset, it is sized for reading beside an index.',
     },
     properties: {
       open: 'Whether it is open. Set it to open or close it: opened, it takes focus itself, Tab going on to its body; closed, focus goes back to where it was.',

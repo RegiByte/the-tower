@@ -75,7 +75,8 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   (onto the dialog itself, so reading starts at the top) and kept inside, Escape, a press outside and the page made
   inert are the SDK's, and focus goes back where it was when it closes. Its `label` is its title and its accessible
   name; a close button after its body closes it. The page puts what it shows in its `body` property, which scrolls
-  inside a box sized for reading beside an index and never past the window; `open` opens and closes it, and its
+  inside a box sized for reading beside an index and never past the window, or, with `size="fit"`, a narrower one as
+  tall as what it holds, for a short question such as a confirm; `open` opens and closes it, and its
   `openchange` is fired again on it. The page's `board.dialog` region draws in it ([[ui-model]]).
 - **A drawer the page fills.** `<tower-drawer>` holds the SDK's drawer: a modal sheet from the edge its `side` names
   (bottom by default, top, left or right), dragged and flung back to that edge by the SDK's spring, its backdrop, focus

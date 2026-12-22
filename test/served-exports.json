@@ -3731,6 +3731,9 @@
         "attributes": {
           "label": {
             "since": "2.31"
+          },
+          "size": {
+            "since": "2.142"
           }
         },
         "properties": {
