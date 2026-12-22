@@ -329,7 +329,7 @@ export const CORE_VIEWS: readonly View[] = [
  * The view a renderer opens where it offers core view `id` as a place to go: the one view of a started extension that
  * replaces it (`replaces`), else `id` itself. When the tower found claimants in conflict, each carries a `conflict`
  * problem at that view's `replaces`, and `id` opens whatever state each claimant is in now, so the page never opens
- * what the board says nothing opens. @since 2.143
+ * what the board says nothing opens. @since 2.144
  */
 export const replacingView = (extensions: readonly Pick<ExtensionView, 'state' | 'views' | 'problems'>[], id: string): string => {
   const claims = extensions.flatMap((e) => e.views.filter((v) => v.replaces === id).map((v) => ({ e, v })))
