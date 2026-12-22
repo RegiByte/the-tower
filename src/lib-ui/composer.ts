@@ -47,10 +47,14 @@ class TowerComposer extends HTMLElement {
   #key = document.createElement('button')
   #off?: () => void
   #enter = false
+  #touch = matchMedia('(hover: none) and (pointer: coarse)')
 
   connectedCallback() {
     if (!this.contains(this.box)) this.#build()
     const store = (globalThis as unknown as { tower?: Tower }).tower?.store
+    const showShortcut = () => { this.#key.hidden = this.#touch.matches }
+    showShortcut()
+    this.#touch.addEventListener('change', showShortcut)
     let revision = 0
     const read = async () => {
       const current = ++revision
@@ -60,6 +64,7 @@ class TowerComposer extends HTMLElement {
     const unsubscribe = store?.on((key) => key === preference && void read())
     this.#off = () => {
       revision++
+      this.#touch.removeEventListener('change', showShortcut)
       unsubscribe?.()
     }
     this.#key.onclick = () => {
@@ -124,7 +129,7 @@ class TowerComposer extends HTMLElement {
     this.append(foot)
     this.addEventListener('keydown', (e) => {
       if (e.target !== this.box || e.key !== 'Enter' || e.isComposing || e.defaultPrevented || e.shiftKey || e.altKey) return
-      if (!(this.#enter || e.metaKey || e.ctrlKey)) return
+      if (this.#touch.matches || !(this.#enter || e.metaKey || e.ctrlKey)) return
       e.preventDefault()
       if (!e.repeat) this.#submit()
     })
