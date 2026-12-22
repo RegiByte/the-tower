@@ -320,7 +320,7 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   message. The echo
   is view state, never a fact: what the log holds is what any reader draws
   ([`mount`](ref:hub/extensions/comms/client/home.ts#mount)).
-- *Activity.* Since 2.164 `messaging/activity` pages by number over a worker's sent and reached messages
+- *Activity.* Since 2.165 `messaging/activity` pages by number over a worker's sent and reached messages
   (clearing changes nothing), a direct pair or a thread. The in-memory index carries the message time for
   half-open time windows. Each message includes its reached parties, full thread size and the same document data as history.
 - *`tower m`.* Its words are data ([`MESSAGING_WORDS`](ref:hub/src/messaging/words.ts#MESSAGING_WORDS)) parsed by the

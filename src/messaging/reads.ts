@@ -43,7 +43,7 @@ export type Held = { t: 'off-duty' } | { t: 'not-running' } | { t: 'stopped' } |
 export type Reach = { reached: Party[]; pending: (Party & { held?: Held })[] }
 
 export type MessagingReads = {
-  /** Activity in message order with all recipients, including followers who cleared it. @since 2.164 */
+  /** Activity in message order with all recipients, including followers who cleared it. @since 2.165 */
   'messaging/activity': { messages: (MessageView & { reached: Party[]; threadSize: number })[]; names: Names }
   /** Repo document homes and paths by the name requested, omitting paths outside repos. @since 2.161 */
   'messaging/documents': { documents: Record<string, DocumentInfo> }
