@@ -18,7 +18,6 @@ type Row = Rows[number]
 type Index = { worker: string; session: string; callsign: string; digest: string; rows: Rows }
 type Target = { kind: 'card'; value: { id: string } }
   | { kind: 'conversation'; value: { card: string; id: string } }
-  | { kind: 'said'; value: { card: string; conversation: string; startedAt: number } }
 
 /** A file shown by the worker, or a kept item, as `exports/documents` lists it. */
 type Document = {
@@ -472,11 +471,10 @@ const html = (index: Index) => `<style>${style}</style>
   </div>
   <div role="status" class="problem"></div>`
 
-/** The turns chosen as the picker opens: none from a worker, since a slice is picked from it, else the conversation or the turn pressed. */
+/** The turns chosen as the picker opens: none from a worker, since a slice is picked from it, else the conversation pressed. */
 const initial = (target: Target, rows: Rows) => {
   if (target.kind === 'card') return [] as Rows
-  if (target.kind === 'conversation') return rows.filter((r) => r.conversation === target.value.id)
-  return rows.filter((r) => r.conversation === target.value.conversation && r.startedAt === target.value.startedAt)
+  return rows.filter((r) => r.conversation === target.value.id)
 }
 
 /** A worker's turns, as `exports/turns` lists them. */
@@ -486,16 +484,13 @@ const readTurns = (tower: Tower, session: string) => tower.call('exports/turns' 
 type Options = { picked?: number[] }
 
 /**
- * `exports/export`, on a worker, a conversation or a turn: the picker (`exports/picker`) over the page on the worker, its
- * turns read first so a turn it can't find is said where Export was pressed. The turns chosen first: none on a worker,
- * since a slice is picked from it, else the conversation's or the turn's.
+ * `exports/export`, on a worker or a conversation: the picker (`exports/picker`) over the page on the worker, its turns
+ * read first. The turns chosen first: none on a worker, since a slice is picked from it, else the conversation's.
  */
 export async function openPicker({ tower, target, kit }: { tower: Tower; target: Target; kit: CommandKit }) {
   const id = target.kind === 'card' ? target.value.id : target.value.card
   const { rows } = await readTurns(tower, id)
   const chosen = initial(target, rows)
-  if (target.kind === 'said' && !chosen.length) throw new Error('This turn is outside this worker’s history. For a turn inherited by a fork, open Export on the original worker.')
-  if (target.kind === 'said' && chosen.length > 1) throw new Error('Several turns share this timestamp. Choose Export from the worker to select one manually.')
   kit.display(`card:${id}`, { view: 'exports/picker', options: { picked: chosen.map((r) => r.n) } satisfies Options })
 }
 
