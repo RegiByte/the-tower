@@ -110,8 +110,8 @@ export type Placed = { row: Row; key: string; group: GroupKey; mark?: MarkKey }
 /** The key a source's pane is focused by. */
 export const sourceKey = (key: string) => `src:${key}`
 
-/** The focus key of an entry a source offers: its source's key and its folder. */
-export const entryKey = (source: string, dir: string) => `${source}/${dir}`
+/** The focus key of an entry a source offers: its source's key and its folder, one location arg (a `/` would split it in two). */
+export const entryKey = (source: string, dir: string) => `${source}:${dir}`
 
 /** A source's URL as registries matches it: the host lowercased, a trailing `/` and `.git` dropped. */
 export const normalUrl = (url: string): string => {

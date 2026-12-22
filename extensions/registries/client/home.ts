@@ -28,6 +28,7 @@ import {
   agoWords,
   earlierOf,
   defaultFocus,
+  entryKey,
   healthOf,
   newestOf,
   normalUrl,
@@ -42,7 +43,7 @@ import {
 
 /**
  * `registries/home`: the Extensions view's main pane, at `args` `[focus, tab]`. An extension's focus is its id, or
- * `<source key>/<folder>` for one a source offers; `src:<key>` a source's pane; `add` the form adding a source. An
+ * `<source key>:<folder>` for one a source offers; `src:<key>` a source's pane; `add` the form adding a source. An
  * extension's pane is its head (title, version, its source as a link with a copy button, the state's one primary
  * press, ⋯ for the rest, and the lines saying where it stands) over its tabs: README first, Review, Contributions and
  * Versions, the tab row pinned while the pane scrolls. Every press is a registries verb or a config write.
@@ -95,6 +96,7 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .xh-panel p { margin: 0 0 var(--sp-s); }
   & .xh-panel ul { margin: 0 0 var(--sp-s); padding-left: var(--sp-xl); }
   & .xh-meta { color: var(--muted); }
+  & .xh-report :is(h1, h2, h3) { margin: var(--sp-l) 0 var(--sp-xs); font: 700 var(--fs-m)/1.3 var(--ui); }
   & .xh-readme { font-size: var(--fs-l); }
   & .xh-readme img { max-width: 100%; }
   & .xh-versions { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); gap: var(--sp-xs) var(--sp-2xl); align-items: baseline; }
@@ -282,7 +284,9 @@ export const mount: Mount = (host, ctx) => {
   const verdictWords = (v: Verdict) =>
     v.verdict === 'pass' ? `<b>Reviewed:</b> ${v.headline ? esc(v.headline) : 'no problems found'}` : v.verdict === 'concerns' ? `<b>Concerns:</b> ${esc(v.headline ?? 'something to weigh before installing')}` : `<b>Failed review${v.headline ? ':' : ''}</b> ${esc(v.headline ?? '')}`
 
-  const byWords = (v: { by: string; at: number; runtime?: string }) => ` <span class="xh-meta">\u00b7 by ${esc(v.by === 'user' ? 'you' : v.by)}${v.runtime ? ` on ${esc(v.runtime)}` : ''}, ${esc(agoWords(Date.now() - v.at))}</span>`
+  const byText = (v: { by: string; at: number; runtime?: string }) => `by ${esc(v.by === 'user' ? 'you' : v.by)}${v.runtime ? ` on ${esc(v.runtime)}` : ''}, ${esc(agoWords(Date.now() - v.at))}`
+
+  const byWords = (v: { by: string; at: number; runtime?: string }) => ` <span class="xh-meta">\u00b7 ${byText(v)}</span>`
 
   const verdictLine = (key: string, v: Verdict) => line(MARKS[v.verdict === 'pass' ? 'pass' : v.verdict === 'concerns' ? 'concerns' : 'block'], `${verdictWords(v)}${byWords(v)} ${reviewLink(key)}`)
 
@@ -379,7 +383,7 @@ export const mount: Mount = (host, ctx) => {
         const newest = newestOf(offer.entry)
         const verdict = verdictOn(offer.entry, newest.content)
         out.push(line({ icon: 'info' }, `${esc(offer.source.name)} offers ${esc(newest.version)}.`))
-        if (verdict) out.push(verdictLine(entryKey(offer), verdict))
+        if (verdict) out.push(verdictLine(entryKey(offer.source.key, offer.entry.dir), verdict))
       }
       if (row.ext.state === 'failed' || row.ext.state === 'refused') {
         const problem = row.ext.problems.find((x) => x.level === 'error')
@@ -389,8 +393,6 @@ export const mount: Mount = (host, ctx) => {
     if (row.t === 'builtIn') out.push(line({ icon: 'info' }, `Ships with the tower${row.ext.state === 'off' ? '. Off: turn it on to use it.' : '.'}`))
     return out.join('')
   }
-
-  const entryKey = (offer: { source: { key: string }; entry: { dir: string } }) => `${offer.source.key}/${offer.entry.dir}`
 
   const versionOf = (row: Row): string | undefined => {
     if (row.t === 'installed') return versionWords(row.view.ref, row.offer?.entry.versions)
@@ -464,8 +466,8 @@ export const mount: Mount = (host, ctx) => {
     if (!verdicts.length) return `${head}${live || p.mark === 'stopped' ? '' : `<p class="xh-meta">${p.row.t === 'builtIn' ? 'It ships with the tower, so no registry review reads it.' : 'Not reviewed yet. A review hires a worker that reads every file, and says what it found before you install it.'}</p>`}`
     const [newest, ...past] = verdicts
     const r = reportOf(newest!.report)
-    const body = r.t === 'read' ? `<div class="md">${markdownHtml(r.text)}</div>` : r.t === 'failed' ? `<p class="xh-meta">Couldn\u2019t read the report: ${esc(r.message)}</p>` : '<p class="xh-meta">Reading the report\u2026</p>'
-    return `${head}<h3>${verdictWords(newest!)}</h3><p class="xh-meta">${byWords(newest!).replace(' \u00b7 ', '')}${newest!.content !== content ? ' \u00b7 on another version than this one' : ''}</p>${body}${
+    const body = r.t === 'read' ? `<div class="md xh-report">${markdownHtml(r.text)}</div>` : r.t === 'failed' ? `<p class="xh-meta">Couldn\u2019t read the report: ${esc(r.message)}</p>` : '<p class="xh-meta">Reading the report\u2026</p>'
+    return `${head}<h3>${verdictWords(newest!)}</h3><p class="xh-meta">${byText(newest!)}${newest!.content !== content ? ' \u00b7 on another version than this one' : ''}</p>${body}${
       past.length ? `<h3>Earlier reviews</h3><ul>${past.map((v) => `<li>${verdictWords(v)}${byWords(v)}</li>`).join('')}</ul>` : ''
     }`
   }
