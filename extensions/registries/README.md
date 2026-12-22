@@ -176,8 +176,9 @@ says each.
   lockfile. So the summary lists them under Dependencies (each package, its version, the package it is installed from
   when that is another, and the install script the lockfile claims, as the author's word) and says their code is not
   reviewed; a verdict's report and reply name them; `list` shows them for an installed extension; and an `install` or
-  `update` of content with dependencies is refused (`blocked:`) without `--acceptDependencies`, the user's
-  acknowledgement beyond the verdict, its reply listing them. A `repair` or `rollback` puts in place content an earlier
+  `update` of content with dependencies is refused (`blocked:`) without `--acceptDependencies`, its reply listing
+  them. The flag is the caller's acknowledgement beyond the verdict: the user's, or an agent's acting on the user's
+  word, which agents may give, and the install fact records who gave it (`acknowledgedBy`). A `repair` or `rollback` puts in place content an earlier
   act brought, and asks no acknowledgement again.
 - **npm aliases are taken and said.** A lockfile entry may install another package's tarball (`"dayjs":
   "npm:dayjs-locale-sync@1.11.10"`): the package and version are read from the tarball's URL, and the summary says
@@ -188,7 +189,7 @@ says each.
   folders stay until swept, its streams and reports stay, and its reply names the live workers started while it was
   installed, which may still run its skills and plugins.
 - **What stays open.**
-  - Dependency code is never reviewed: the review covers the entry's folder, and the user acknowledges its
+  - Dependency code is never reviewed: the review covers the entry's folder, and the caller (the user, or an agent for them) acknowledges its
     dependencies apart from the verdict.
   - `node_modules/` after `npm ci` is outside the content id, and `verify` doesn't hash it.
   - A request with no session is the user's, so a same-user process can give a "user" verdict with one `curl`; the

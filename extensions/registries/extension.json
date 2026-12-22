@@ -552,6 +552,10 @@
               "by": {
                 "type": "string",
                 "description": "A session, by its id."
+              },
+              "acknowledgedBy": {
+                "type": "string",
+                "description": "Who acknowledged that the code of its dependencies is not reviewed: `user`, or the callsign of the worker that gave it on the user's behalf. Present when it has dependencies and the act brought new content."
               }
             }
           }
@@ -617,6 +621,10 @@
               },
               "job": {
                 "type": "string"
+              },
+              "acknowledgedBy": {
+                "type": "string",
+                "description": "Who acknowledged that the code of its dependencies is not reviewed: `user`, or the callsign of the worker that gave it on the user's behalf. Present when it has dependencies and the act brought new content."
               }
             }
           }
@@ -1430,7 +1438,7 @@
           },
           "acceptDependencies": {
             "type": "boolean",
-            "description": "The user's acknowledgement that the code of the packages npm installs for this content is not reviewed: required when it has dependencies, refused (`refused`, blocked:) without it. Pass it only once the user has read the list and agreed."
+            "description": "The caller's acknowledgement that the code of the packages npm installs for this content is not reviewed: the user's, or a worker's on the user's behalf, recorded with who gave it (`acknowledgedBy` on the install fact). Required when it has dependencies, refused (`refused`, blocked:) without it."
           }
         }
       },
@@ -1566,7 +1574,7 @@
           },
           "acceptDependencies": {
             "type": "boolean",
-            "description": "The user's acknowledgement that the code of the packages npm installs for this content is not reviewed: required when it has dependencies, refused (`refused`, blocked:) without it. Pass it only once the user has read the list and agreed."
+            "description": "The caller's acknowledgement that the code of the packages npm installs for this content is not reviewed: the user's, or a worker's on the user's behalf, recorded with who gave it (`acknowledgedBy` on the install fact). Required when it has dependencies, refused (`refused`, blocked:) without it."
           }
         }
       },
