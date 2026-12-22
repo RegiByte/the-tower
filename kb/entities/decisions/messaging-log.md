@@ -143,7 +143,7 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   thread, m3"); `to` and an inbox's owner are worker keys, not later sessions; an ack names only what reached its
   author, an ack of one already cleared doing nothing; channel names are unique; an unfollow or unreact names
   something active; the user doesn't post or reply in a worker's inbox.
-- *Cooldown.* A worker sets its own interval with `messaging/set-cooldown` (API 2.156). The `cooldown` fact records
+- *Cooldown.* A worker sets its own interval with `messaging/set-cooldown` (API 2.159). The `cooldown` fact records
   seconds or null to reset. The fold keeps the latest override with its session so a retire sets `endsCooldown`
   only for an override made through the ending session. A later resume's choice survives. `messaging/cooldown`
   reads the effective interval and source. Only the choice belongs here, since [[messaging-wakes]] derives the

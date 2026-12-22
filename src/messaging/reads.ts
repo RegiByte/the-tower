@@ -54,7 +54,7 @@ export type MessagingReads = {
   'messaging/facts': { facts: Enriched[]; through: number; last: number }
   /** Every channel with its home key. @since 2.105 */
   'messaging/channels': { channels: { n: number; name: string; about: string; home: string }[] }
-  /** The worker's effective mail notice interval. @since 2.156 */
+  /** The worker's effective mail notice interval. @since 2.159 */
   'messaging/cooldown': { seconds: number; source: 'assignment' | 'messaging.cooldownSeconds' | 'default' }
   /** A worker's follows, each with the session that made it last. @since 2.106 */
   'messaging/follows': { worker: Party; follows: { on: string; session: string }[]; names: Names }

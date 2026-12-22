@@ -14,7 +14,7 @@ import type { Restored } from './launch.ts'
  * changed meaning a renderer would misread; the release's notes say why. A changed meaning that leaves every renderer's
  * reading right moves the minor, such as a verb that now also clears what a read lists, which the read then lists less.
  */
-export const API_VERSION = '2.158'
+export const API_VERSION = '2.159'
 
 const id = z.string().min(1)
 
@@ -311,7 +311,7 @@ const MESSAGING_VERBS = {
     reply: messageWritten,
   },
   'messaging/set-cooldown': {
-    input: z.strictObject({ seconds: z.int().nonnegative().nullable() }).describe("Set the calling worker's mail notice interval until assignment end. Null restores the tower default. @since 2.156"),
+    input: z.strictObject({ seconds: z.int().nonnegative().nullable() }).describe("Set the calling worker's mail notice interval until assignment end. Null restores the tower default. @since 2.159"),
     reply: messageWritten,
   },
   'messaging/follow': {
@@ -771,7 +771,7 @@ const MESSAGING_QUERIES = {
     })
     .describe("The log's facts in order, a message's, a reaction's and a label's (since 2.134) with their thread's `root` and `home`. @since 2.105"),
   'messaging/channels': z.object({}).describe('Every channel, with its current name and description. @since 2.105'),
-  'messaging/cooldown': z.object({}).describe('The mail cooldown in seconds and its source for the calling worker. @since 2.156'),
+  'messaging/cooldown': z.object({}).describe('The mail cooldown in seconds and its source for the calling worker. @since 2.159'),
   'messaging/follows': z.object({ worker }).describe('What a worker follows, each with the session that followed it last. @since 2.106'),
   'messaging/followers': z.object({ on: followTarget }).describe('The workers following a home or a thread. @since 2.106'),
   'messaging/notice': z
