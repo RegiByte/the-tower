@@ -524,7 +524,10 @@ The rest come in this order, each only when it says something true and useful fo
 Pictures come from `npm run tool:extension-shots -- <folder>`, never from the real system: it runs the scenes in the
 folder's `shots.json` (documented in the script's header) against a throwaway sandbox seeded with made-up content, and
 writes `<folder>/shots/<scene>-<light|dark>.png`, cropped to the region that matters, and `<folder>/shots/<name>.txt`
-for text blocks. Take light and dark when the look differs, and show them side by side:
+for text blocks. A scene showing a single contribution can name it with `"of": "views.explorer"` or
+`"of": "renderers.atrium"`, the key and name in the manifest. Contributions shows the author’s PNG under that
+place, using the available scheme when only one exists. Leave `of` out of scenes covering several contributions.
+Take light and dark when the look differs, and show them side by side:
 
 ```md
 | Light | Dark |

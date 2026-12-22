@@ -45,7 +45,7 @@ const ran = async (git: Git, argv: string[], cwd?: string): Promise<string> => {
 /** One tree's entries, as `git ls-tree -z` lists them. */
 type TreeEntry = { mode: string; type: string; oid: string; name: string }
 
-const lsTree = async (git: Git, treeish: string, paths: string[] = [], options: string[] = []): Promise<TreeEntry[]> => {
+export const lsTree = async (git: Git, treeish: string, paths: string[] = [], options: string[] = []): Promise<TreeEntry[]> => {
   const out = await ran(git, ['ls-tree', '-z', ...options, treeish, '--', ...paths])
   if (out.length >= KEPT) throw new TreeRefused('unsupported', `unsupported: ${treeish} lists more entries than one folder may hold here`)
   return out

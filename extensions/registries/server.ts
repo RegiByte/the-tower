@@ -11,18 +11,18 @@
  * a check fetches again what a deleted repo held.
  */
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Board, Card, Job } from '/lib/board.js'
-import { apiError, isApiError, READ_BYTES_LIMIT, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start, type StreamFact } from '/lib/extension.js'
+import { previewContributions, apiError, isApiError, READ_BYTES_LIMIT, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start, type StreamFact } from '/lib/extension.js'
 import { dependenciesIn, diffPairs, fileIn, indexCopy, partCount, readPart, renderParts, type CopyFile, type CopyIndex, type PartsFile } from './copy.ts'
 import { claudeArgs, claudeHandIn, codexArgs, codexHandIn, opencodeConfig, opencodeHandIn, RULE } from './profiles.ts'
 import { effectiveVerdict, folderVerdicts, isLifted, liveReview, NO_REVIEWS, REVIEWS, reviewerRunning, stepReviews, stoppedOf, verdictRefusal, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
 import { summaryText, type SummaryInput } from './summary.ts'
 import { entryTagsAt, healthChange, isDue, noticesOf, NO_SEEN, offeredOf, refChanges, SEEN, sourceViewOf, step, type Installed, type SeenState, type SourceView } from './seen.ts'
 import { branchRef, coreCodeOf, failCodeOf, followed, gitWords, keyOf, lsRemoteRefs, normalUrl, sourceAt, splitSources, urlProblem, versionTagOf, withoutUserinfo, type FailCode, type Follow, type Source } from './sources.ts'
-import { entriesAt, GIT_TREE, manifestAt, materialize, skillNamesAt, TreeRefused, type Entry, type Git } from './tree.ts'
-import { catalogEntryOf, listText, oneLine, type CatalogEntry, type Unlisted } from './views.ts'
+import { lsTree, blobText, entriesAt, GIT_TREE, manifestAt, materialize, skillNamesAt, TreeRefused, type Entry, type Git } from './tree.ts'
+import { picturesOf, themeValues, catalogEntryOf, listText, oneLine, type CatalogEntry, type Unlisted } from './views.ts'
 import { installer } from './install.ts'
 import { namedFiles, readmeNameIn, readmeOf, type Named, type Readme } from './readme.ts'
 import { mediaTypeOf } from '/lib/files.js'
@@ -797,6 +797,24 @@ const start: Start = (ctx) => {
       if (!manifest && !entry.invalid) return apiError('not_found', `The cache no longer holds ${source.url}'s ${versions[0]!.ref}: check the source again`)
       const skills = manifest ? await skillNamesAt(git, versions[0]!.commit, entry.dir, manifest.skills) : []
       const listed = catalogEntryOf(entry, versions, manifest, skills, ctx.tower.version, folderVerdicts(reviewsNow(), url, entry.dir))
+      if (manifest && !entry.invalid) {
+        const commit = versions[0]!.commit
+        const tree = entry.dir ? `${commit}:${entry.dir}` : `${commit}^{tree}`
+        const preview = previewContributions(manifest, skills)
+        if (preview) listed.preview = preview
+        const themes = Object.entries(preview?.themes?.page ?? {})
+        const paths = ['shots.json', 'shots', ...themes.map(([, theme]) => `:(literal)${theme.file}`)]
+        const files = new Map((await lsTree(git, tree, paths, ['-r']))
+          .filter((file) => /^100(644|755)$/.test(file.mode))
+          .map((file) => [file.name, file.oid]))
+        const recipe = files.get('shots.json')
+        if (recipe) listed.pictures = picturesOf(await blobText(git, recipe) ?? '', new Set(files.keys()), readmeFileUrl(key, commit, entry.dir))
+        for (const [name, theme] of themes) {
+          const oid = files.get(path.posix.normalize(theme.file))
+          const css = oid && await blobText(git, oid)
+          if (css) (listed.samples ??= {})[name] = themeValues(css)
+        }
+      }
       entries.push(entry.invalid ? listed : { ...listed, ...(await dependenciesAt(bareOf(source.url), versions[0]!.commit, entry.dir)) })
     }
     const board = ctx.board()
@@ -887,6 +905,22 @@ const start: Start = (ctx) => {
     return kept
   }
 
+  const bundledPictures = (id: string) => {
+    const root = ctx.board().extensions.find((e) => e.id === id && e.bundled)?.path
+    if (!root || !existsSync(path.join(root, 'shots.json')) || !existsSync(path.join(root, 'shots'))) return []
+    const files = new Set(readdirSync(path.join(root, 'shots'), { withFileTypes: true }).filter((f) => f.isFile()).map((f) => `shots/${f.name}`))
+    return picturesOf(readFileSync(path.join(root, 'shots.json'), 'utf8'), files, (rel) => `/${ctx.provides}/picture/${id}/${path.basename(rel)}`)
+  }
+
+  const picture = ({ params }: { params: Record<string, string> }) => {
+    const { id, file } = params
+    const root = ctx.board().extensions.find((e) => e.id === id && e.bundled)?.path
+    const url = `/${ctx.provides}/picture/${id}/${file}`
+    if (!root || !bundledPictures(id!).some((p) => p.light === url || p.dark === url))
+      return apiError('not_found', `No bundled picture named ${file} for ${id}`)
+    return { t: 'bytes' as const, type: 'image/png', bytes: readFileSync(path.join(root, 'shots', file!)) }
+  }
+
   /** Where a page loads a file the README names: the `readme-file` read, by its URL. */
   const readmeFileUrl = (key: string, commit: string, dir: string) => (rel: string) =>
     `/${ctx.provides}/readme-file/${key}/${commit}/${rel.split('/').map(encodeURIComponent).join('/')}?dir=${encodeURIComponent(dir)}`
@@ -904,6 +938,14 @@ const start: Start = (ctx) => {
     const dir = query.dir ?? ''
     const at = await offeredAt(params.key!, params.commit!, dir)
     if (isApiError(at)) return at
+    if (/^shots\/[\w-]+-(light|dark)\.png$/.test(params.path!)) {
+      const files = await lsTree(gitIn(at.bare), at.folder, [params.path!])
+      const file = files.find((f) => f.name === params.path && /^100(644|755)$/.test(f.mode))
+      if (file) {
+        const bytes = await blobBytes(at.bare, file.oid, READ_BYTES_LIMIT)
+        return isApiError(bytes) ? bytes : { t: 'bytes' as const, type: 'image/png', bytes }
+      }
+    }
     const got = await readmeAt(at)
     if (isApiError(got)) return got
     if ('t' in got || !(got.named.images.has(params.path!) || got.named.links.has(params.path!)))
@@ -1043,6 +1085,8 @@ const start: Start = (ctx) => {
     },
     reads: {
       'catalog/<key>': catalog,
+      'pictures/<id>': ({ params }) => ({ pictures: bundledPictures(params.id!) }),
+      'picture/<id>/<file>': picture,
       'readme/<key>/<commit>': readme,
       'readme-file/<key>/<commit>/<path...>': readmeFile,
       'summary/<review>/<part>': summary,

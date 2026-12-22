@@ -21,7 +21,7 @@ export type Step =
   | { type: string }
   | { eval: string }
   | { wait: number }
-export type Scene = { name: string; open?: string; steps?: Step[]; crop?: string | string[]; pad?: number; size?: string; scale?: number; schemes?: string[] }
+export type Scene = { name: string; of?: string; open?: string; steps?: Step[]; crop?: string | string[]; pad?: number; size?: string; scale?: number; schemes?: string[] }
 
 export async function until<T>(what: string, probe: () => Promise<T | undefined>, ms = 15000): Promise<T> {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) {

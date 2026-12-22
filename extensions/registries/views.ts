@@ -84,6 +84,9 @@ export const meets = (running: string, required: string): boolean => {
 export type Unlisted = { file: string; bytes: number; limit: number }
 
 export type CatalogEntry = {
+  preview?: Omit<import('/lib/board.js').Board['extensions'][number], 'state' | 'problems' | 'bundled'>
+  pictures?: Picture[]
+  samples?: Record<string, ReturnType<typeof themeValues>>
   dir: string
   id?: string
   invalid?: string
@@ -183,4 +186,38 @@ export const listText = (sources: readonly SourceView[], invalid: readonly BadSo
   const bad = invalid.flatMap((b) => [`invalid  ${said(b.url, 300)}`, `  never checked: ${said(b.problem, 300)}`, `  remove it: tower x registries remove '${said(b.url, 300)}'`])
   const installs = installed.length ? ['', 'Installed:', ...installed.flatMap((v) => installedLines(v).map((l) => `  ${l}`))] : []
   return `${[...lines, ...bad, ...installs, ...(notices.length ? ['', 'Notices:', ...notices.map((n) => `  ${noticeLine(n)}`)] : [])].join('\n')}\n`
+}
+
+/** Author pictures are inert metadata. Only the scene name and its contribution are read from the recipe. */
+export type Picture = { of: string; light?: string; dark?: string }
+
+export const picturesOf = (text: string, files: Set<string>, url: (rel: string) => string): Picture[] => {
+  let recipe
+  try {
+    recipe = JSON.parse(text)
+  } catch {
+    return []
+  }
+  if (!Array.isArray(recipe?.scenes)) return []
+  return recipe.scenes.flatMap((scene: { name?: unknown; of?: unknown }) => {
+    if (typeof scene?.of !== 'string' || typeof scene.name !== 'string' || !/^[\w-]+$/.test(scene.name)) return []
+    const light = `shots/${scene.name}-light.png`
+    const dark = `shots/${scene.name}-dark.png`
+    return files.has(light) || files.has(dark)
+      ? [{ of: scene.of, ...(files.has(light) && { light: url(light) }), ...(files.has(dark) && { dark: url(dark) }) }] : []
+  })
+}
+
+/** Only literal custom property values can cross from an uninstalled stylesheet into a sample. */
+export const themeValues = (css: string) => {
+  const light: Record<string, string> = {}
+  const dark: Record<string, string> = {}
+  for (const [, selector, block] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(:root(?:\[data-scheme=['"]?(?:light|dark)['"]?\])?)\s*\{([^{}]*)\}/g)) {
+    const values = selector!.includes('dark') ? dark : light
+    for (const declaration of block!.split(';')) {
+      const match = /^\s*(--[\w-]+)\s*:\s*(#[\da-f]{3,8}|[a-z-]+|[\d.]+(?:px|em|rem|%)?|var\(--[\w-]+\))\s*$/i.exec(declaration)
+      if (match) values[match[1]!] = match[2]!
+    }
+  }
+  return { light, dark: { ...light, ...dark } }
 }

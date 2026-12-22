@@ -21,6 +21,7 @@
  *                                                acts as $WORKER_1 (TOWER_SESSION_ID), $EXT is the extension's folder,
  *                                                and files they read are kept in `shots/seed/`
  *     "scenes": [{
+ *       "of": "views.memos",                    optional: the single contribution shown, by manifest path
  *       "name": "strip",                         the file's name: shots/strip-light.png, shots/strip-dark.png
  *       "open": "#$WORKER_1",                    the tower page's hash to open (default the skyline), $VARs expanded,
  *                                                or another renderer's page: `r/phone/#w/$WORKER_1`

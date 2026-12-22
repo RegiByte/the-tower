@@ -2654,7 +2654,7 @@
   "reads": {
     "catalog/<key>": {
       "scope": "system",
-      "description": "What a source offers: each entry with its versions newest first (tags, or the branch's commit as unreleased), title, description, where its code runs (`touches`), what its manifest adds (`contributes`: each key but its identity, with the names under it, such as `{\"verbs\": [\"add\"], \"skills\": [\"review\"]}`, its skills the folders of its skills folder that hold a SKILL.md), its `requires.tower`, whether this tower meets it, what npm would install for the newest version (`dependencies`, from its lockfile, the aliases first, as `list` and a verdict give them; no review reads their code; `dependenciesUnlisted`, `{file, bytes, limit}`, in its place when its package.json or lockfile is past the 8 MiB the catalog reads before review, whose packages the review and the install still list), and every verdict its folder was given (`verdicts`, newest first, each with its `headline` when one was given, whatever content each judged: a block never carries to new content, so this is where an earlier one shows). `not_found` before its first check, or once the cache lost what it fetched: check it again.",
+      "description": "The newest commit supplies preview (manifest contributions), pictures (scenes by contribution) and samples (literal theme properties). What a source offers: each entry with its versions newest first (tags, or the branch's commit as unreleased), title, description, where its code runs (`touches`), what its manifest adds (`contributes`: each key but its identity, with the names under it, such as `{\"verbs\": [\"add\"], \"skills\": [\"review\"]}`, its skills the folders of its skills folder that hold a SKILL.md), its `requires.tower`, whether this tower meets it, what npm would install for the newest version (`dependencies`, from its lockfile, the aliases first, as `list` and a verdict give them; no review reads their code; `dependenciesUnlisted`, `{file, bytes, limit}`, in its place when its package.json or lockfile is past the 8 MiB the catalog reads before review, whose packages the review and the install still list), and every verdict its folder was given (`verdicts`, newest first, each with its `headline` when one was given, whatever content each judged: a block never carries to new content, so this is where an earlier one shows). `not_found` before its first check, or once the cache lost what it fetched: check it again.",
       "reply": {
         "type": "object",
         "additionalProperties": false,
@@ -2746,6 +2746,16 @@
         ]
       }
     },
+    "pictures/<id>": {
+      "scope": "system",
+      "description": "A bundled extension’s scenes with a declared contribution, each with its light or dark picture URLs.",
+      "reply": { "type": "object", "required": ["pictures"], "properties": { "pictures": { "type": "array", "items": { "type": "object" } } } }
+    },
+    "picture/<id>/<file>": {
+      "scope": "system",
+      "serves": "bytes",
+      "description": "A PNG listed by pictures for a bundled extension."
+    },
     "readme/<key>/<commit>": {
       "scope": "system",
       "description": "An entry's README at a commit the catalog offers, read from the source's bare repo before any review, with nothing written: `{t: \"readme\"}` with its file's `path`, the words of its first markdown heading (`title`), `html` safe in any element of class `md` (raw HTML kept only from a short list, every image and link resolved: a file the entry holds through `readme-file`, a web image loaded unless the setting `remoteImages` is false, when it is a link to it), its `text` as markdown, and `missing`, the paths of images it names that the entry lacks; or `{t: \"none\"}` when the entry has no README. A README that can't be read is an error: `not_found` for a commit the catalog doesn't offer or the cache lost (check the source again), `invalid` past 1 MiB, `unavailable` when git fails. Unseen characters are escaped in both.",
@@ -2823,7 +2833,7 @@
     "readme-file/<key>/<commit>/<path...>": {
       "scope": "system",
       "serves": "bytes",
-      "description": "A file an entry's README names, as bytes with its media type, from the source's bare repo at that commit, under the headers a shown file gets, up to 20 MB: an image the README draws (an SVG among them, which an <img> never runs), or a raster image or text it links to. A link to any other file, an SVG or an html page among them, is its words in the html and never served, since opened as a page it would run at the tower's address. What a README's html loads its images from.",
+      "description": "A scene PNG in shots or a file an entry's README names, as bytes with its media type, from the source's bare repo at that commit, under the headers a shown file gets, up to 20 MB: an image the README draws (an SVG among them, which an <img> never runs), or a raster image or text it links to. A link to any other file, an SVG or an html page among them, is its words in the html and never served, since opened as a page it would run at the tower's address. What a README's html loads its images from.",
       "query": {
         "type": "object",
         "additionalProperties": false,
