@@ -760,7 +760,7 @@ const MESSAGING_QUERIES = {
   'messaging/pending': z.object({ worker }).describe('What a worker still has, oldest first, each message with why it reached them. @since 2.105'),
   'messaging/sent': z.object({ worker, ...page }).describe('A worker\'s own messages, each with who it reached and who still has it. @since 2.105'),
   'messaging/documents': z
-    .object({ names: z.string().min(1).max(12000).describe('Newline-separated doc: homes or absolute paths.') })
+    .object({ names: z.string().min(1).max(12000).describe('Newline-separated doc: homes, doc-copy: keys or absolute paths.') })
     .describe('Current copies and message counts for repo documents, keyed by the requested names. @since 2.161'),
   'messaging/locations': z
     .object({ ids: z.string().regex(/^[1-9]\d*(,[1-9]\d*)*$/).max(12000).describe('Comma-separated message numbers.') })

@@ -263,6 +263,10 @@ export const SUBJECT_KEY = /^(board|(card|conversation|shown|floor|collection|sh
 export const projectOfKey = (board: Board, key: string): string | undefined => {
   const { kind, rest } = split(key)
   if (kind === 'floor') return rest
+  if (kind === 'doc-copy') {
+    const ref = documentReference(key)
+    return ref && projectOfKey(board, ref.home)
+  }
   if (kind === 'card' || kind === 'shown') {
     const id = kind === 'card' ? rest : rest.slice(0, rest.indexOf('/'))
     return board.floors.find((f) => f.cards.some((c) => c.id === id))?.id
@@ -288,7 +292,7 @@ const ownAt = (board: Board, kind: string, rest: string): Subject | undefined =>
 
 /**
  * The subject `key` names on the board now, as its constructor names it: a card, a conversation, a showing, an item, a
- * collection, a shelf entry, a document by home (@since 2.161), a floor, a command's limits (@since 2.84), the board, or an entry of a running extension's own kind.
+ * collection, a shelf entry, a document by home (@since 2.161) or checkout-qualified key (@since 2.164), a floor, a command's limits (@since 2.84), the board, or an entry of a running extension's own kind.
  */
 export const subjectAt = (board: Board, key: string): Subject | undefined => {
   if (key === 'board') return boardSubject(board)
