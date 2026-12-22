@@ -1050,11 +1050,19 @@
     "/lib/brief.js": {
       "runtime": "browser",
       "values": {
+        "FOLD_LINES": {
+          "since": "2.166",
+          "stability": "provisional"
+        },
         "FOLLOWING": {
           "since": "2.56"
         },
         "RESUMED_IDLE": {
           "since": "2.0",
+          "stability": "provisional"
+        },
+        "boardFaces": {
+          "since": "2.166",
           "stability": "provisional"
         },
         "briefCss": {
@@ -1065,6 +1073,10 @@
         },
         "briefKey": {
           "since": "2.0"
+        },
+        "briefMarkdownHtml": {
+          "since": "2.166",
+          "stability": "provisional"
         },
         "briefNewCss": {
           "since": "2.56"
@@ -1083,6 +1095,10 @@
         },
         "followHandlers": {
           "since": "2.56"
+        },
+        "measureFolds": {
+          "since": "2.166",
+          "stability": "provisional"
         },
         "openFolds": {
           "since": "2.0"
@@ -1114,6 +1130,10 @@
         "shownFrom": {
           "since": "2.0"
         },
+        "tickSince": {
+          "since": "2.166",
+          "stability": "provisional"
+        },
         "toolCallHtml": {
           "since": "2.0"
         },
@@ -1131,6 +1151,10 @@
         }
       },
       "types": {
+        "Author": {
+          "since": "2.166",
+          "stability": "provisional"
+        },
         "Brief": {
           "since": "2.0"
         },

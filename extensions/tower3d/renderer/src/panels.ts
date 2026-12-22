@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Deleted, Draft } from '../../../drafts/client/drafts.ts'
 import type { Call, VerbAction } from '/lib/extension.js'
 import { byKind, keepsThreads, reviewAction, type Act, type ActOf, type ByKind, type Verb } from './acts.ts'
-import { briefKey, briefNewHtml, expandedSaid, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead, type BriefMarkdown, type Follow, type FollowEvent } from '/lib/brief.js'
+import { briefKey, briefNewHtml, expandedSaid, measureFolds, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead, type BriefMarkdown, type Follow, type FollowEvent } from '/lib/brief.js'
 import { type StatsRange, STATS_ALL, statsHtml } from '/lib/stats.js'
 import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
@@ -1062,6 +1062,7 @@ export function startPanels(started: PanelsDeps) {
     const look = same ? briefLook($('desk-brief')) : { open: new Set<string>(), expanded: new Set<string>(), tools: toolRead, markdown: port.state().viewer.briefMarkdown }
     foldsDrawn.set($('desk-brief'), foldsKey(look.open))
     $('desk-brief').innerHTML = logbookHtml(boardNow()!, c, deskBrief!.threads, look, replayNow()?.id === c.id ? replayNow()!.session : undefined, 'desk')
+    measureFolds($('desk-brief'))
     deskFollow.dispatch({ type: 'drawn', said: saidKeys(deskBrief!.threads) })
   }
 
@@ -1074,6 +1075,7 @@ export function startPanels(started: PanelsDeps) {
     const look = briefLook(el)
     foldsDrawn.set(el, foldsKey(look.open))
     morphPanel(el, logbookBriefHtml(board, c, threads, look, 'logbook'))
+    measureFolds(el)
     readerFollow?.follow.dispatch({ type: 'drawn', said: saidKeys(threads ?? []) })
     for (const details of el.querySelectorAll<HTMLDetailsElement>('details[data-tool][open]')) readTool(details.dataset.tool!)
   }

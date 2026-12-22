@@ -1,10 +1,11 @@
 import { answerCss, answerIn, answerKind } from '/lib/answer.js'
 import { can, type Card, conversationSubject, saidSubject, shownSubject, type Subject } from '/lib/board.js'
-import { type Brief, briefCss, type Follow, briefKey, type BriefMarkdown, briefNewCss, briefNewHtml, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead } from '/lib/brief.js'
+import { type Brief, briefCss, type Follow, briefKey, type BriefMarkdown, briefMarkdownHtml, briefNewCss, briefNewHtml, boardFaces, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, measureFolds, openFolds, openTools, saidKeys, saidText, saidWhat, tickSince, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead } from '/lib/brief.js'
 import { loop } from '/lib/machine.js'
 import { addedActions } from '/lib/layout.js'
 import { fenceText, markdownCss } from '/lib/markdown.js'
-import { referenceCss, copyTelling, morphPanel, type Mount, type RegionHandle, sayAnswering, type Tab, componentsLayer, viewLayer } from '/lib/view.js'
+import { referenceCss, copyTelling, ICON, morphPanel, type Mount, type RegionHandle, sayAnswering, type Tab, componentsLayer, viewLayer } from '/lib/view.js'
+import { popoverButtonHtml, popoverHtml } from '/lib/elements.js'
 import { domId } from '/lib/morph.js'
 import { esc } from '/lib/words.js'
 import { VIEWER_KEYS } from '/lib/viewer.js'
@@ -42,6 +43,9 @@ const CSS = `:where([data-view="${ID}"]) {
   position: absolute; inset: 0;
   & > .brief-frame { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--panel); }
   & .brief-pane { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  & .brief-bar { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-m); padding: var(--sp-2xs) var(--sp-xl); border-bottom: 1px solid var(--line); }
+  & .brief-more-pop [data-tower-popover="body"] { display: grid; gap: var(--sp-s); padding: var(--sp-m); }
+  & .brief-more-pop .what { color: var(--muted); font-size: var(--fs-s); }
   & .brief { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 var(--sp-xl) 40px; background: var(--panel); color: var(--ink);
     scrollbar-width: thin; scrollbar-color: var(--line) transparent; scrollbar-gutter: stable; }
   & .brief-view { max-width: 980px; margin: 0 auto; ${referenceCss} }
@@ -53,7 +57,6 @@ const CSS = `:where([data-view="${ID}"]) {
   & .brief-ask > div { box-sizing: border-box; width: 100%; max-width: 980px; margin: 0 auto; }
   & .brief-ask > div:has(.plan) { display: flex; min-height: 24rem; }
   & .answer-form:has(.plan) { flex: 1; display: flex; flex-direction: column; min-height: 0; & > * { flex: none; } & > .plan { flex: 0 1 auto; min-height: 8rem; max-height: none; } }
-  & .waits .turn:last-child > .bubble.none { display: none; }
   & .only-there { padding-bottom: var(--sp-l); display: grid; justify-items: start; gap: var(--sp-m); }
   & .only-there p { margin: 0; }
   & .waits :is(.brief-foot, .brief-ask > :empty), & .brief-frame:not(.waits) .brief-ask { display: none; }
@@ -85,7 +88,8 @@ export const mount: Mount = (host, ctx) => {
   let subject = at
   let card = at.value as Card
   const references = briefReferences(ctx, card.cwd, () => draw(true))
-  host.innerHTML = `<style>${viewLayer(CSS)}${componentsLayer(briefCss + briefNewCss + markdownCss + answerCss)}</style><div class="brief-frame"><div class="brief-pane"><div class="brief"></div>${briefNewHtml(0)}</div><div class="brief-ask"><div></div><div></div></div><div class="brief-foot" hidden></div></div>`
+  const more = `${scope}-brief-more`
+  host.innerHTML = `<style>${viewLayer(CSS)}${componentsLayer(briefCss + briefNewCss + markdownCss + answerCss)}</style><div class="brief-frame"><div class="brief-bar">${popoverButtonHtml(more, `<button type="button" class="icon-btn" data-owned="attributes" aria-label="Brief options" data-tip="Brief options">${ICON.more}</button>`)}${popoverHtml(more, 'Brief options', { align: 'end' }, 'brief-more-pop')}</div><div class="brief-pane"><div class="brief"></div>${briefNewHtml(0)}</div><div class="brief-ask"><div></div><div></div></div><div class="brief-foot" hidden></div></div>`
   const el = host.querySelector<HTMLElement>('.brief')!
   const foot = host.querySelector<HTMLElement>('.brief-foot')!
   const body = el
@@ -144,6 +148,27 @@ export const mount: Mount = (host, ctx) => {
   /** The conversations read whole: drawn in place of their last turns, joined to each read's last turns of them. */
   let wholes: Brief[] = []
 
+  /** The words whose actions a touch opened (`data-said-more`). */
+  let moreOpen: string | undefined
+  /** The live timers' tick, running while the worker works. */
+  let tick: ReturnType<typeof setInterval> | undefined
+  function ticking() {
+    const on = seen && card.status === 'working'
+    if (on && tick === undefined) tick = setInterval(() => tickSince(body, Date.now()), 1000)
+    if (!on && tick !== undefined) (clearInterval(tick), (tick = undefined))
+  }
+  /** Lines are counted as drawn: a width change counts them again. */
+  const widths = new ResizeObserver(() => measureFolds(body))
+  widths.observe(body)
+
+  /** The ⋯ menu's body: how words are drawn. */
+  const morePop = host.querySelector<HTMLElementTagNameMap['tower-popover']>('tower-popover')!
+  const fillMore = () => morphPanel(morePop.body, `<span class="what">Words</span>${briefMarkdownHtml(markdown)}`)
+  const drawMore = () => void (morePop.open && fillMore())
+  morePop.addEventListener('openchange', (e) => {
+    if (e.target === morePop && (e as CustomEvent<{ value: boolean }>).detail.value) fillMore()
+  })
+
   /** The earlier sessions' folds the last draw drew open, as `foldsKey` says them: a fold's toggle draws again only when they changed. */
   let foldsDrawn = ''
   /** The call the worker asked about as of the last draw, left out of it. */
@@ -170,8 +195,12 @@ export const mount: Mount = (host, ctx) => {
       return added?.badges?.length || added?.actions?.length ? `<span id="${esc(domId(`${scope}/conv-head`, `${session}:conversation:${id}`))}" data-conversation-head="${esc(id)}" data-owned></span>` : ''
     }
     const refs = references.drawing(board)
-    morphPanel(body, foldedBriefHtml({ briefs: withoutCall(threads, waitNow()?.call), agent: board.runtimes[card.runtime].label, callsign: card.callsign, said: refs.said, promptBy, open, expanded, markdown, working: card.status === 'working', adds, acts, openTools: opened, tools: (key) => tools.get(key), opens, scope }))
+    const empty = `Nothing here yet. Prompt ${esc(card.callsign)} below to start${hasTerminal() ? ', or <button type="button" class="link" data-open-terminal>open its terminal</button>' : ''}.`
+    morphPanel(body, foldedBriefHtml({ briefs: withoutCall(threads, waitNow()?.call), agent: board.runtimes[card.runtime].label, callsign: card.callsign, said: refs.said, promptBy, open, expanded, markdown, working: card.status === 'working', adds, acts, openTools: opened, tools: (key) => tools.get(key), opens, scope,
+      face: boardFaces(board, card), more: moreOpen, continues: can(card, 'submit'), empty }))
+    measureFolds(body)
     void refs.resolve().catch((err: Error) => kit.toast(err.message))
+    ticking()
     placeRegions()
     follow.dispatch({ type: 'drawn', said: saidKeys(threads) })
     if (back?.follow.t === 'reading') el.scrollTop = back.scroll
@@ -223,6 +252,7 @@ export const mount: Mount = (host, ctx) => {
     const chosen = ((await tower.store.get(VIEWER_KEYS.briefMarkdown)) as BriefMarkdown | undefined) ?? 'rendered'
     if (chosen === markdown) return
     markdown = chosen
+    drawMore()
     draw(true)
   }
 
@@ -239,6 +269,9 @@ export const mount: Mount = (host, ctx) => {
     if (target.closest('[data-brief-new]')) return follow.dispatch({ type: 'jump' })
     const said = target.closest<HTMLElement>('[data-copy-said]')?.dataset.copySaid
     if (said && threads) return copy(saidText(threads, said)!, saidWhat(threads, said, board.runtimes[card.runtime].label)!)
+    const touched = target.closest<HTMLElement>('[data-said-more]')?.dataset.saidMore
+    if (touched !== undefined) return void ((moreOpen = moreOpen === touched ? undefined : touched), draw(true))
+    if (target.closest('[data-brief-continue]')) return void tower.call('submit/at-prompt', { id: card.id, text: 'Continue.' }).catch((err: Error) => kit.toast(err.message))
     const shown = target.closest<HTMLElement>('[data-brief-shown]')?.dataset.briefShown
     if (target.closest('[data-open-terminal]')) return kit.display(subject, { view: 'tower/terminal' })
     if (shown) return kit.display(shownSubject(card, shownOf(shown)!))
@@ -250,7 +283,7 @@ export const mount: Mount = (host, ctx) => {
 
   host.addEventListener('valuechange', (e) => {
     const choice = (e as CustomEvent<{ value: string | null }>).detail.value as BriefMarkdown | null
-    if (choice && (e.target as Element).matches('tower-choice[data-brief-markdown]')) void (tower.store.set(VIEWER_KEYS.briefMarkdown, choice), (markdown = choice), draw(true))
+    if (choice && (e.target as Element).matches('tower-choice[data-brief-markdown]')) void (tower.store.set(VIEWER_KEYS.briefMarkdown, choice), (markdown = choice), drawMore(), draw(true))
   })
 
   /** A conversation's turns read whole, drawn in place of its last ones. */
@@ -300,18 +333,20 @@ export const mount: Mount = (host, ctx) => {
       const asked = waitNow()?.call
       if (linksChanged || actsOn(next) !== saidActs || asked !== askedDrawn) draw(true)
       drawAsk()
+      ticking()
       read()
       composer.update(subject)
     },
     show(s) {
       if (s.kind === 'conversation') return true
-      const bubble = s.kind === 'said' && [...body.querySelectorAll<HTMLElement>('[data-copy-said]')].find((b) => `said:${b.dataset.copySaid}` === s.key)?.closest('.bubble')
+      const bubble = s.kind === 'said' && [...body.querySelectorAll<HTMLElement>('[data-copy-said]')].find((b) => `said:${b.dataset.copySaid}` === s.key)?.closest('.said')
       if (!bubble) return false
       bubble.scrollIntoView({ block: 'center' })
       return true
     },
     visible(on) {
       seen = on
+      ticking()
       sayAnswering(host, on)
       read()
       composer.visible?.(on)
@@ -321,6 +356,8 @@ export const mount: Mount = (host, ctx) => {
       sayAnswering(host, false)
       offStore()
       unwatch()
+      widths.disconnect()
+      if (tick !== undefined) clearInterval(tick)
       composer.close()
       references.close()
       for (const { region } of regions.values()) region.close()

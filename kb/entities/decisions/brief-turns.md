@@ -1,8 +1,8 @@
 ---
 {
   "type": "decision",
-  "name": "The brief: a worker's last turns across its lineage, each with Claude's steps, read from the logs when asked, drawn as a chat",
-  "summary": "A worker's brief lists the saved conversations of every session it ran as, each with its session and its turns, every one unless the deprecated brief.pairs cuts them to the last that many (a user prompt or another worker's message, what Claude did on the way: its words between tool calls, each tool call in one line, the messages it sent, what it showed the user, and its latest answer, with when each was given); they are derived from the session logs when /conversations/<id> is read, never kept in facts or on the board, and a conversation reads whole, or one tool call in full, on demand. One shared view draws it inline in every renderer as a chat in time order: the earlier sessions folded at the top, prompts and answers as bubbles, steps between them, long ones folded, markdown rendered or raw by the viewer's choice.",
+  "name": "The brief: a worker's last turns across its lineage, each with Claude's steps, read from the logs when asked, drawn as a stream",
+  "summary": "A worker's brief lists the saved conversations of every session it ran as, each with its session and its turns, every one unless the deprecated brief.pairs cuts them to the last that many (a user prompt or another worker's message, what Claude did on the way: its words between tool calls, each tool call in one line, the messages it sent, what it showed the user, and its latest answer, with when each was given); they are derived from the session logs when /conversations/<id> is read, never kept in facts or on the board, and a conversation reads whole, or one tool call in full, on demand. One shared view draws it inline in every renderer as a stream in time order, in Messages' rows: runs of one author under its avatar, tool calls folded to a line that says what failed, words past ten rendered lines folded, the earlier sessions as separators folded until opened, what the worker does now at its end, markdown rendered or raw by the viewer's choice.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-06",
@@ -62,6 +62,13 @@
     "hub/src/shared/brief-follow.ts#watchFollow",
     "hub/src/shared/brief-follow.ts#briefNewHtml",
     "hub/src/shared/brief.ts#saidKeys",
+    "hub/src/shared/brief-stream.ts#streamOf",
+    "hub/src/shared/brief-stream.ts#conversationEntries",
+    "hub/src/shared/brief-stream.ts#stoppedWords",
+    "hub/src/shared/brief.ts#measureFolds",
+    "hub/src/shared/brief.ts#tickSince",
+    "hub/src/shared/brief.ts#boardFaces",
+    "hub/src/shared/brief.ts#briefMarkdownHtml",
     "hub/test/brief-follow.test.ts",
     "hub/test/turns.test.ts"
   ],
@@ -92,7 +99,7 @@ renderer can draw the brief alike, inline.
   every turn of a log whatever the count, and a 300-turn brief is drawn again on a new turn in about 40 ms. A turn ([`Turn`](ref:hub/src/bridge/turns.ts#Turn)) is a
   user prompt or a message another worker sent, with Claude's latest main-loop answer before the next prompt; a turn
   with no answer is still being worked on, or ended without one. A turn that failed holds what it failed with (`error`,
-  since 2.83), for a runtime whose log says: drawn as a bubble of its own, always as written, folded when long.
+  since 2.83), for a runtime whose log says: drawn as a "Turn stopped" line with what it failed with in words (the message an API error's JSON carries, else its first line, [`stoppedWords`](ref:hub/src/shared/brief-stream.ts#stoppedWords)), and on the latest turn a way to ask it to carry on.
   [`turnsByConversation`](ref:hub/src/bridge/turns.ts#turnsByConversation)
   reads them from the log, and [`turnsOf`](ref:hub/src/bridge/turns.ts#turnsOf) continues a resumed conversation into
   its source session's log only while the count falls short. Every read of a brief, a conversation or a tool call
@@ -143,26 +150,44 @@ renderer can draw the brief alike, inline.
   conversation (the one the next resumed), so "session 2 of 3" is counted from the brief alone. `card.lineage`
   ([`LineageSession`](ref:hub/src/bridge/board.ts#LineageSession)) lists the sessions a worker ran as, and
   [`shownFrom`](ref:hub/src/shared/brief.ts#shownFrom) marks a showing with the session it came from.
-- *One view, in shared code* ([`brief.ts`](ref:hub/src/shared/brief.ts), `brief.ts`):
-  [`briefParts`](ref:hub/src/shared/brief.ts#briefParts) groups a brief by session and
-  [`briefHtml`](ref:hub/src/shared/brief.ts#briefHtml) draws it in time order as a chat: earlier sessions folded at the
-  top, then the session read for. The renderers draw it with
-  [`foldedBriefHtml`](ref:hub/src/shared/brief.ts#foldedBriefHtml), which draws a fold closed as its summary alone and
-  its conversations only once opened (the renderer draws again on its `toggle`; `briefHtml`, which draws them all, is
-  deprecated until 3.0): a long lineage would otherwise hold every earlier turn in the document, and every hidden node
-  is paid for on each draw and restyle (a lineage of four sessions and 400 turns drew some 35,000 nodes). A resume never given a prompt says so
-  ([`resumedIdle`](ref:hub/src/shared/brief.ts#resumedIdle)). The user's prompts, workers' messages and Claude's
-  answers are bubbles of their own kind; a hired worker's launch prompt is headed by its hirer. Every message Claude
-  writes is an agent bubble, its words mid-turn as much as its answer, each as wide as its text, headed by the worker's
-  callsign with its runtime beside it, so several agents' messages in one brief stay told apart. A turn's steps sit
-  between its prompt and its answer: Claude's words as agent bubbles, a message it sent as a bubble to its recipient,
-  each showing as a chip with its icon and name, which a tap opens where the renderer opens a showing (`opens`, from
-  `kit.displays` in the shared view; the card's latest showing of that target, `shownSubject`), and its name alone
-  where it opens none; each run of tool calls between them as an indented trail, a tool call a `<details>` line that, opened, the renderer reads once and draws with
-  [`toolCallHtml`](ref:hub/src/shared/brief.ts#toolCallHtml), kept once it ended
+- *One view, in shared code* ([`brief.ts`](ref:hub/src/shared/brief.ts), over the pure
+  [`brief-stream.ts`](ref:hub/src/shared/brief-stream.ts)): [`streamOf`](ref:hub/src/shared/brief-stream.ts#streamOf)
+  turns the brief into plain entries in time order, and the view draws them as one stream in the rows Messages draws,
+  so a worker is followed as a channel is read. Each conversation opens on a separator (its day; its place when its
+  session holds several; "Session 2 · resumed …" when the worker ran as more than one), which holds what extensions add
+  to the conversation. In it ([`conversationEntries`](ref:hub/src/shared/brief-stream.ts#conversationEntries)), what
+  one author said or did in a row is one run under one avatar, as Messages groups a home: the user's prompts, another
+  worker's message, a hirer's launch prompt (marked "hire brief"), and the worker's words, calls, showings and answer;
+  a run ends where the author or the day changes or five minutes pass, and a message the worker sent is a run of its
+  own, headed with whom it went to. Every author is on the left, its avatar its runtime's mark and its lamp
+  ([`boardFaces`](ref:hub/src/shared/brief.ts#boardFaces)), so the runtime is said once by the face and needs no chip.
+  The worker's tool calls in a row fold to one line, "4 tool calls · Read, Bash", always followed by what went wrong
+  in them ("· 1 failed · 1 denied", a lamp and a word each), so a fold never hides a failure the worker's next words
+  contradict; opened, each call is a line with its lamp, tool and line, a `<details>` the renderer reads once and draws
+  with [`toolCallHtml`](ref:hub/src/shared/brief.ts#toolCallHtml), kept once it ended
   ([`toolCallSettled`](ref:hub/src/shared/brief.ts#toolCallSettled): one still running is read again after each draw
-  while it is open); a run of five or more calls folds to its count, naming
-  those that failed, were denied or stopped. "earlier turns", shown on a conversation the config cuts, reads it whole, drawn in place
+  while it is open). What it showed in a row is one box, a line each, which a tap opens where the renderer opens a
+  showing (`opens`, from `kit.displays` in the shared view; the card's latest showing of that target, `shownSubject`),
+  its name alone where it opens none. While the worker works on its latest prompt, the stream ends on what it does
+  now, under its latest words: the running call in bold in the runtime's own line (a Bash call's description, else
+  its command), with its tool and a timer, the two calls before it, the run's older calls folded under "N earlier
+  calls · this turn", and between calls "Writing its next step" with the time since its last; a subagent's call says
+  its steps so far. Nothing new is logged for it: it is the same turns, read again as events arrive, and the head's
+  status word stays the one place that announces. The earlier sessions are separators folded closed, drawn by
+  [`foldedBriefHtml`](ref:hub/src/shared/brief.ts#foldedBriefHtml) as the separator alone and their conversations only
+  once opened (the renderer draws again on its `toggle`; `briefHtml`, which draws them all, is deprecated until 3.0): a
+  long lineage would otherwise hold every earlier turn in the document, and every hidden node is paid for on each draw
+  and restyle (a lineage of four sessions and 400 turns drew some 35,000 nodes). A resume never given a prompt says so
+  ([`resumedIdle`](ref:hub/src/shared/brief.ts#resumedIdle)). The stream is a `role="feed"` of `article` runs named by
+  author and time; avatars are hidden from assistive tech, the name follows them. A row's actions (Copy, and what
+  extensions offer on it) show on hover and focus, and behind one ⋯ per row on a touch screen: what is the same for
+  every row (the runtime, Export) is said once, in the head. Words past ten rendered lines fold to their start with
+  "Show all · N lines", counted as drawn ([`measureFolds`](ref:hub/src/shared/brief.ts#measureFolds), which a renderer
+  runs after each draw and when the width changes) rather than by characters, since a line's length depends on the
+  width; the brief's latest answer never folds, and stays shown in full once a later turn comes
+  ([`expandedSaid`](ref:hub/src/shared/brief.ts#expandedSaid)), so what arrives folds nothing the viewer reads. Live
+  timers tick in place ([`tickSince`](ref:hub/src/shared/brief.ts#tickSince)) without a draw. "Earlier turns", shown
+  on a conversation the config cuts, reads it whole, drawn in place
   ([`withWhole`](ref:hub/src/shared/brief.ts#withWhole)) and joined to each later read's last turns of it
   ([`joinedWholes`](ref:hub/src/shared/brief.ts#joinedWholes)): a turn once past never changes, so its turns before
   those, then those, are the conversation whole as of that read, with no read of its own. Only when a read's last turns
@@ -174,12 +199,10 @@ renderer can draw the brief alike, inline.
   brief shown is read again whenever its card's status, when its runtime was last heard from (`heardAt`: every tool call
   starting or ending, every step and message is heard), its conversations or their additions move
   ([`briefKey`](ref:hub/src/shared/brief.ts#briefKey)), in the page's Brief and Tower 3D's logbook alike. A message to a subagent is its `SendMessage` call, its
-  address no worker's. Each bubble copies
-  its text as written, read from the reply the renderer holds ([`saidText`](ref:hub/src/shared/brief.ts#saidText),
-  [`saidWhat`](ref:hub/src/shared/brief.ts#saidWhat) naming it),
-  never from the html. A long prompt or answer folds to its start in CSS alone; the brief's latest answer never folds, and stays shown in
-  full once a later turn comes ([`expandedSaid`](ref:hub/src/shared/brief.ts#expandedSaid)), so what arrives folds
-  nothing the viewer reads.
+  address no worker's. Copy takes
+  the text as written, read from the reply the renderer holds ([`saidText`](ref:hub/src/shared/brief.ts#saidText),
+  [`saidWhat`](ref:hub/src/shared/brief.ts#saidWhat) naming it), never from the html. The stream's entries are plain
+  data so that messages joined from the messaging log slot in as more items of a run, by their author and time.
 - *Following the end* is one machine both renderers run on the shared loop
   ([`followHandlers`](ref:hub/src/shared/brief-follow.ts#followHandlers), [[machines]]): following, the end is kept in
   view through every draw and anything that grows outside one (a tool call opened, an image, the composer's foot), each
@@ -197,7 +220,7 @@ renderer can draw the brief alike, inline.
   its copy, each by the key [`saidOf`](ref:hub/src/shared/brief.ts#saidOf) gives it: the view is pure and draws
   nothing when they are not given. Each part a viewer holds carries an id by the morph's rule
   ([[drawn-or-owned]]), its place under the view model's `scope` (since 2.21: a view's mount, or the container a
-  renderer draws it in): a conversation, a turn, a bubble and its expand box, an earlier session's fold, a tool call
+  renderer draws it in): a conversation, a run, words and their expand box, an earlier session's fold, a tool call
   or a run of them. A tool call's id is keyed by the session it is drawn in as well as its own key, since a resumed
   conversation's turns are drawn again in the session that resumed it.
 - *References.* The [Brief view](ref:hub/src/views/brief-references.ts#briefReferences) resolves rendered words
@@ -205,8 +228,8 @@ renderer can draw the brief alike, inline.
   to the worker’s directory, and reads channel names once when needed. A document opens with its discussion in
   Messages. Worker mentions use the board because a turn has no recorded addressees. They refresh as workers
   arrive or resume, independently of Messages, wherever the renderer can display a card. Raw words and copies stay literal.
-- *Rendered or raw* is a viewer's choice in `tower.store`, made in a `<tower-choice>` at the brief's head or in the
-  settings
+- *Rendered or raw* is a viewer's choice in `tower.store`, made in a `<tower-choice>` in the brief's ⋯ menu
+  ([`briefMarkdownHtml`](ref:hub/src/shared/brief.ts#briefMarkdownHtml)) or in the settings
   ([`BRIEF_MARKDOWN_KEY`](ref:hub/src/shared/brief.ts#BRIEF_MARKDOWN_KEY),
   [`markdownSection`](ref:hub/src/shared/settings.ts#markdownSection)): view state, not config
   ([[renderer-is-disposable]]). Rendered, it is `markdownHtml` with highlighted fences
@@ -233,6 +256,10 @@ renderer can draw the brief alike, inline.
 - *The text to copy in a data attribute.* Every prompt and answer twice in the html; the renderer holds the reply.
 - *Steps on the board, or every call's input in the brief.* A call's input runs to a hundred KB (a `Write`'s content);
   a line each is small, the input is read when opened.
+- *A chat of bubbles, the user's prompts on the right, Export, copy and the runtime on each.* Drawn until 2.166: a
+  busy worker read as a terminal again, the chrome repeated on every bubble said nothing new, and a fold of tool calls
+  could hide a failure. Messages' rows read the same whoever wrote them and carry what is the same for every row once.
+- *Fold long words by characters.* A row's height depends on the width it is drawn at; lines are counted as drawn.
 - *A tool's output, from Claude's transcript.* Couples the tower to Claude's private file format; the input and how it
   ended say what a call did, and nobody asked for more.
 
