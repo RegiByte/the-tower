@@ -1498,7 +1498,7 @@ export const httpServer = defineResource({
         return entry.serve({ req, res, params, search })
       }
       const [, cap, ...rest] = pathname.split('/')
-      const found = rest.length ? dispatch.readAt(cap, rest.join('/')) : undefined
+      const found = rest.length ? await dispatch.readAt(cap, rest.join('/'), callerOf(req)) : undefined
       if (!found) return fail(res, 'not_found', `Nothing at "${pathname}"`)
       if ('t' in found) return send(res, found)
       deprecate(res, dispatch.deprecationOf(cap, found.name))
