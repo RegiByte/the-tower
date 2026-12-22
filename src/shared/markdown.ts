@@ -99,7 +99,7 @@ export const markdownHtml = (text: string) => words.parse(text, { async: false }
 /**
  * Where a README's images and links go, as its caller resolves each `href` as written: an image drawn from `src`, or
  * shown as a link to `href` (a remote image the user keeps unloaded), or as its words alone (`undefined`, such as a
- * file it names that isn't there); a link followed at the address returned, or its words alone. @since 2.147
+ * file it names that isn't there); a link followed at the address returned, or its words alone. @since 2.148
  */
 export type ReadmeRefs = {
   image: (href: string) => { src: string } | { href: string } | undefined
@@ -236,7 +236,7 @@ const readmeMarked = (refs: ReadmeRefs, open: string[]) =>
  * draws words, but for a short list of raw HTML a README on a forge opens with (`p` and headings by `align`, `img`,
  * `a`, `picture`, `br`, `b`, `kbd`, `details` and `summary`, `sub` and `sup`), kept with only the attributes each
  * allows; every other tag shows as text, so no script, style, frame or event attribute runs. Each image and link goes
- * where `refs` resolves it. @since 2.147
+ * where `refs` resolves it. @since 2.148
  */
 export const readmeHtml = (text: string, refs: ReadmeRefs): string => {
   const open: string[] = []
@@ -246,7 +246,7 @@ export const readmeHtml = (text: string, refs: ReadmeRefs): string => {
 
 /**
  * Every address a README names, as written, in the order it names them: its images (markdown and raw HTML) and its
- * links, as `readmeHtml` hands them to its `refs`. @since 2.147
+ * links, as `readmeHtml` hands them to its `refs`. @since 2.148
  */
 export function readmeRefs(text: string): { images: string[]; links: string[] } {
   const images: string[] = []
