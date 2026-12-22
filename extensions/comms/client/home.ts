@@ -731,6 +731,26 @@ const readReactions = async (tower: Tower, last: number) => {
   return given
 }
 
+/** The page shares the scan in flight. Live reactions can arrive before its older picks. */
+type Reactions = { through: number; recent: string[] }
+let reactions: Reactions | undefined
+
+const reactionsAt = (tower: Tower, last: number, failed: (err: Error) => void) => {
+  if (reactions) return reactions
+  const page: Reactions = { through: last, recent: [] }
+  reactions = page
+  void readReactions(tower, last).then(
+    (given) => {
+      page.recent = recentOf([...given, ...page.recent.toReversed()], FIXED)
+    },
+    (err) => {
+      reactions = undefined
+      failed(err)
+    },
+  )
+  return page
+}
+
 const historyOf = (tower: Tower, home: string) => tower.get(`messaging/history?home=${q(home)}&limit=${PAGE}` as 'messaging/history')
 
 /**
@@ -843,10 +863,9 @@ export const mount: Mount = async (host, ctx) => {
     })
   }
   const pop = host.querySelector<TowerPopover>(`#${picker}`)!
+  let page: Reactions
   /** The message the picker is open for. */
   let picking: { message: MessageView; trigger: HTMLElement } | undefined
-  /** The emoji of the user's reactions read from the log, oldest first: what the picker's recent emoji are drawn from. */
-  const reactedWith: string[] = []
   /** Reacts to the message the picker is open for with `emoji`, or takes the user's reaction back, and closes the picker. */
   const react = (emoji: string) => {
     if (!picking) return
@@ -1248,7 +1267,7 @@ export const mount: Mount = async (host, ctx) => {
     pop.setAttribute('align', trigger.closest('.reacts') ? 'start' : 'end')
     const message = messageOf(shown.read, Number(trigger.dataset.pick))
     picking = message && { message, trigger }
-    picks.offer(recentOf(reactedWith, FIXED), (emoji) => !!message && mineOf(message, emoji))
+    picks.offer(page.recent, (emoji) => !!message && mineOf(message, emoji))
   }, true)
 
   host.addEventListener('click', (e) => {
@@ -1333,14 +1352,20 @@ export const mount: Mount = async (host, ctx) => {
   const start = async () => {
     const last = (await tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts')).last
     if (!host.isConnected) return
-    void readReactions(tower, last).then((given) => void reactedWith.unshift(...given), failed)
+    page = reactionsAt(tower, last, failed)
     await reread()
     if (!host.isConnected) return
     if (place.open !== undefined) host.querySelector<HTMLTextAreaElement>('[data-composer="thread"] textarea')?.focus()
-    return tower.messaging(last, (msg) => {
+    // Catch up across mounts as well as reconnects. The place itself only needs changes after its own cursor.
+    return tower.messaging(Math.min(last, page.through), (msg) => {
       if (msg.t === 'fact') {
-        if (msg.fact.t === 'react' && msg.fact.w === USER) reactedWith.push(msg.fact.emoji)
-        if (msg.fact.t === 'channel' || ((msg.fact.t === 'post' || msg.fact.t === 'reply') && msg.fact.home?.startsWith('channel:'))) ranked = false
+        const { fact } = msg
+        if (fact.n > page.through) {
+          page.through = fact.n
+          if (fact.t === 'react' && fact.w === USER) page.recent = recentOf([...page.recent.toReversed(), fact.emoji], FIXED)
+        }
+        if (fact.n <= last) return
+        if (fact.t === 'channel' || ((fact.t === 'post' || fact.t === 'reply') && fact.home?.startsWith('channel:'))) ranked = false
         soon()
       } else {
         shown = { t: 'failed', message: `Messages stopped following the log: ${msg.message}` }
