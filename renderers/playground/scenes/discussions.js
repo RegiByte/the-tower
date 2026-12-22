@@ -36,7 +36,7 @@ export const scene = {
     await mount(host, ctx)
     const tools = doc.getElementById('tools')
     if (!tools) throw new Error('Missing toolbar')
-    await toolbar(tools, { ...ctx, subject: { kind: 'document', key: 'document:/lab/plan.md', value: { source: documents[0].word } } })
+    await toolbar(tools, { ...ctx, subject: { kind: 'document', key: 'document:' + documents[0].home, value: { source: documents[0].home } } })
     const row = host.querySelector('[data-row="2"] .text')
     if (!row) throw new Error('Missing image message')
     row.insertAdjacentHTML('beforeend', '<button data-image><img width="120" alt="Harbor" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22400%22%3E%3Cpath fill=%22%239cd9ea%22 d=%22M0 0h600v400H0z%22/%3E%3Ccircle cx=%22420%22 cy=%22190%22 r=%2270%22 fill=%22%23ffd879%22/%3E%3Cpath fill=%22%23206882%22 d=%22M0 240h600v160H0z%22/%3E%3C/svg%3E"></button>')

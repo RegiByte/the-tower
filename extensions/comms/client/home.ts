@@ -1605,9 +1605,10 @@ export const toolbar: Mount = async (host, ctx) => {
     set: (key: string, value: unknown) => tower.store.set(`view.${ID}.${key}`, value),
   }
   const preview = discussion({ ...ctx, state })
-  host.innerHTML = `<style>${viewLayer(STYLE)}
-    [data-view="comms/discussion"] button { display: flex; align-items: center; gap: var(--sp-xs); font-variant-numeric: tabular-nums; }
-  </style><button type="button" class="icon-btn" aria-haspopup="dialog">${ICON.thread}<span></span></button>`
+  const control = `[data-view="comms/discussion"] > button.icon-btn[aria-haspopup] {
+    display: flex; align-items: center; gap: var(--sp-xs); padding-inline: var(--sp-s); font-variant-numeric: tabular-nums;
+  }`
+  host.innerHTML = `<style>${viewLayer(STYLE + control)}</style><button type="button" class="icon-btn" aria-haspopup="dialog">${ICON.thread}<span></span></button>`
   const button = host.querySelector('button')!
   const draw = (count: number) => {
     button.querySelector('span')!.textContent = count ? String(count) : 'Discuss'
