@@ -6,6 +6,7 @@ import { extensionFactOf, type Session } from '../src/bridge/facts.ts'
 import { collectionItems, contributedTo, floorCollections, ownedRefusal, sessionFacts } from '../src/bridge/stores.ts'
 import type { Config } from '../src/shared/model.ts'
 import { stateName } from '../src/shared/extension-words.ts'
+import { replacingView } from '../src/shared/views.ts'
 
 const TOWER = '1.81'
 const NOW = Date.parse('2026-10-24T12:00:00Z')
@@ -134,6 +135,19 @@ test('views are read in their shape: a view\'s regions its own, one region id on
   assert.match(r.refused.get('loose')!.problems[0].message, /declares region card\.cell, which regions doesn't hold/)
   const clash = at([ext('one', { requires: { tower: '1.104' }, views: { grid }, regions: { 'card.cell': cell } }), ext('two', { requires: { tower: '1.104' }, views: { grid }, regions: { 'card.cell': { ...cell, scale: 'row' } } })])
   assert.deepEqual([codes(clash, 'one'), codes(clash, 'two')], [['conflict'], ['conflict']])
+})
+
+test('a view replaces a core view by id; two replacing one are both a problem, and neither replaces it', () => {
+  const home = { module: 'home.js', export: 'mount', on: ['board'], scales: ['pane'], words: { label: 'Home' }, replaces: 'tower/extensions' }
+  const at = (found: Found[]) => resolve(found, config({ extensions: added(found) }), '2.142')
+  const views = (r: Resolved) => [...r.accepted.values()].map((a) => ({ state: 'started' as const, views: Object.entries(a.manifest.views ?? {}).map(([name, v]) => ({ id: `${a.provides}/${name}`, ...v })) }))
+  const one = at([ext('mine', { requires: { tower: '2.142' }, views: { home } })])
+  assert.deepEqual(one.accepted.get('mine')!.problems, [])
+  assert.equal(replacingView(views(one), 'tower/extensions'), 'mine/home')
+  assert.match(at([ext('typo', { requires: { tower: '2.142' }, views: { home: { ...home, replaces: 'tower/nowhere' } } })]).refused.get('typo')!.problems[0].message, /replaces tower\/nowhere, which is no core view/)
+  const two = at([ext('one', { requires: { tower: '2.142' }, views: { home } }), ext('two', { requires: { tower: '2.142' }, views: { home } })])
+  assert.deepEqual(['one', 'two'].map((id) => two.accepted.get(id)!.problems.map((p) => [p.level, p.code, p.path])), [[['warn', 'conflict', 'views.home.replaces']], [['warn', 'conflict', 'views.home.replaces']]])
+  assert.equal(replacingView(views(two), 'tower/extensions'), 'tower/extensions')
 })
 
 test('a capability off on a floor turns off every extension that requires it there, derived, never restarted', () => {

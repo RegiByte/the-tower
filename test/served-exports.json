@@ -463,6 +463,7 @@
       "views.*.optsInto",
       "views.*.optsOut",
       "views.*.regions",
+      "views.*.replaces",
       "views.*.scales",
       "views.*.shows",
       "views.*.tab",
@@ -2450,6 +2451,9 @@
         "rendererLocation": {
           "since": "2.112",
           "stability": "provisional"
+        },
+        "replacingView": {
+          "since": "2.142"
         },
         "runActionOn": {
           "since": "2.89"
