@@ -14,13 +14,16 @@ its dependents. [Dispatch](../../src/tower/dispatch.ts) decides who waits for th
 - **A page or worker** can issue an extension verb or read immediately after the write succeeds. Since v2.91.0
   the tower waits up to 15 s for reconciliation. If the extension is still restarting, the call answers
   `unavailable`. A successful call reaches the new instance. Its predecessor's in-memory state is gone.
-- **An extension** calling through `ctx.call` or `ctx.read` skips that wait and can get `unavailable` immediately.
-  The restart may itself be waiting for the caller to finish. For work that must survive, see
+- **An extension** calling through `ctx.call` or `ctx.read` skips that wait because the restart may be waiting for
+  the caller to finish. Before reconciliation begins, a call can still reach the old instance with its old
+  `ctx.settings`. During restart it can get `unavailable` immediately. For work that must survive, see
   [how registries derives the first check](../extending.md#who-follows-up-after-a-settings-change).
 
-As the halt begins, `ctx.signal` aborts. The tower gives calls already under way up to 10 s to finish. A handler
-that calls back through a child process (such as `tower x …` via `ctx.run` or a job) counts as an external caller.
-If it waits on its own restart, the tower can halt it after those 10 s. Use `ctx.call` or `ctx.read` inside a handler.
+A handler that calls back through a child process (such as `tower x …` via `ctx.run` or a job) makes an external
+call that can wait on the handler's own restart. Use `ctx.call` or `ctx.read` inside a handler.
+
+As the halt begins, `ctx.signal` aborts, [stopping processes run by `ctx.run`](../../src/run.ts). The tower gives
+calls already under way up to 10 s to finish, then halts the instance even if a handler is still running.
 
 ## When the folder is read
 
