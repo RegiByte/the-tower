@@ -275,6 +275,23 @@ export const manifestAt = async (git: Git, commit: string, dir: string): Promise
   }
 }
 
+/**
+ * The skills of an entry at a commit, by name: each folder of the one its manifest's `skills` names that holds a
+ * `SKILL.md`, dot folders aside, read from the trees alone. None when it names no folder inside the entry.
+ */
+export const skillNamesAt = async (git: Git, commit: string, dir: string, skills: unknown): Promise<string[]> => {
+  if (typeof skills !== 'string' || skills.startsWith('/')) return []
+  const folder = path.posix.normalize(path.posix.join(dir || '.', skills)).replace(/\/+$/, '')
+  if (folder === '..' || folder.startsWith('../')) return []
+  const tree = `${commit}:${folder === '.' ? '' : folder}`
+  const kind = await git(['cat-file', '-t', tree])
+  if (kind.exit !== 0 || kind.stdout.trim() !== 'tree') return []
+  const names = (await lsTree(git, tree)).filter((e) => e.type === 'tree' && !e.name.startsWith('.')).map((e) => e.name)
+  if (!names.length) return []
+  const held = await lsTree(git, tree, names.map((name) => `${name}/SKILL.md`))
+  return names.filter((name) => held.some((e) => e.type === 'blob' && e.name === `${name}/SKILL.md`)).sort()
+}
+
 /** `<parent>/<content oid>-<n>`, made empty, `n` the first number no folder there takes: each act writes a folder of its own. */
 export const claimFolder = (parent: string, content: string): string => {
   mkdirSync(parent, { recursive: true })
