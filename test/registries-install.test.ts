@@ -122,12 +122,14 @@ const fixture = async (t: { after(f: () => void): void }) => {
       return { t: verb === 'tower/config/set' ? 'set' : 'removed' }
     },
   })
-  await started.verbs.check({ url }, { board, cards: () => [], caller: { t: 'user' } })
+  await started.verbs.check({ url }, { board, cards: () => [], caller: { t: 'user' }, read: async () => ({ extensions: { registries: { settings: ctx.settings } } }) })
   await started.verbs.fetched({ job: jobs.at(-1)!.id }, call())
   const commit = await git(['rev-parse', 'HEAD'])
   const verdict = async (dir: string, v: 'pass' | 'concerns' | 'block', c = commit): Promise<string> =>
     (await started.verbs.verdict({ url, dir, commit: c, verdict: v, report: 'read by hand' }, call())).review
-  return { root, src, url, git, put, started, call, facts, config, commit, verdict, gates, jobs, setGate: (a: typeof gateAnswer) => (gateAnswer = a), whileGated: (f: typeof whileGated) => (whileGated = f), states, fold,
+  /** The config as `check` reads it: the settings this start was given. */
+  const configRead = async () => ({ extensions: { registries: { settings: ctx.settings } } })
+  return { root, src, url, git, put, started, call, configRead, facts, config, commit, verdict, gates, jobs, setGate: (a: typeof gateAnswer) => (gateAnswer = a), whileGated: (f: typeof whileGated) => (whileGated = f), states, fold,
     lag: () => (lagging = []),
     catchUp: () => {
       for (const [name, fact] of lagging ?? []) fold(name, fact)
@@ -150,7 +152,7 @@ test('install on the verdict that stands, then update, roll back, repair and uni
   f.put('a/extension.json', '{"id":"a","version":"1.1"}')
   await f.git(['commit', '-qam', 'two'])
   await f.git(['tag', 'v1.1.0'])
-  await f.started.verbs.check({ url: f.url }, { board: () => ({ jobs: f.jobs }), cards: () => [], caller: { t: 'user' } })
+  await f.started.verbs.check({ url: f.url }, { board: () => ({ jobs: f.jobs }), cards: () => [], caller: { t: 'user' }, read: f.configRead })
   await f.started.verbs.fetched({ job: f.jobs.at(-1)!.id }, f.call())
   const two = await f.git(['rev-parse', 'HEAD'])
   const content = (f.states.installs!.state as typeof NO_INSTALLS).installs[0]!.content
@@ -305,7 +307,7 @@ test('a worker that started before a folder was installed does not keep it from 
   f.put('a/extension.json', '{"id":"a","version":"1.1"}')
   await f.git(['commit', '-qam', 'two'])
   await f.git(['tag', 'v1.1.0'])
-  await f.started.verbs.check({ url: f.url }, { board: () => ({ jobs: f.jobs }), cards: () => [], caller: { t: 'user' } })
+  await f.started.verbs.check({ url: f.url }, { board: () => ({ jobs: f.jobs }), cards: () => [], caller: { t: 'user' }, read: f.configRead })
   await f.started.verbs.fetched({ job: f.jobs.at(-1)!.id }, f.call())
   const two = await f.git(['rev-parse', 'HEAD'])
   const content = (f.states.installs!.state as typeof NO_INSTALLS).installs[0]!.content
