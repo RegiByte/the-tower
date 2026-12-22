@@ -209,7 +209,7 @@ export const installedView = ({ install, follow, seen, reviews, installs, extens
 export const asksOf = (views: readonly InstalledView[], titleOf: (id: string) => string) =>
   views.flatMap((v) => {
     const title = titleOf(v.id)
-    const repair = { verb: 'registries/repair', call: { id: v.id }, words: { label: 'Repair', hint: 'write the reviewed content again into a new folder' } }
+    const repair = { verb: 'registries/repair', call: { id: v.id }, words: { label: 'Repair', hint: 'write the original content again into a new folder' } }
     const verify = { verb: 'registries/verify', call: {}, words: { label: 'Verify again', hint: 'recompute each installed folder\'s content id' } }
     const ask = (title: string, hint: string, actions: { verb: string; call: unknown; words: { label: string; hint: string } }[]) => [
       { key: `${v.id}:${v.state}:${v.folder}`, subject: 'board', title, hint, since: v.drift?.at ?? v.at, sound: 'wait' as const, actions },
@@ -218,9 +218,9 @@ export const asksOf = (views: readonly InstalledView[], titleOf: (id: string) =>
       case 'blocked':
         return ask(`${title} is now blocked by a review`, `Review ${v.standing!.review} blocked the content it runs: turn it off, uninstall it, or lift the block if you disagree.`, [])
       case 'drifted':
-        return ask(`${title} changed on disk`, `Its folder no longer holds ${v.content}: repair writes the reviewed content again.`, [repair, verify])
+        return ask(`${title} changed on disk`, `Its folder no longer holds ${v.content}: repair writes the original content again.`, [repair, verify])
       case 'missing':
-        return ask(`${title}'s folder is gone`, `${v.folder} is gone: repair writes the reviewed content again.`, [repair, verify])
+        return ask(`${title}'s folder is gone`, `${v.folder} is gone: repair writes the original content again.`, [repair, verify])
       case 'failed':
         return ask(`${title} failed after an update`, 'The tower refused or failed to start it: roll back, repair, or read its problems.', [repair])
       default:

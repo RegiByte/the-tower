@@ -1684,7 +1684,7 @@
       },
       "words": {
         "label": "Install",
-        "hint": "put a reviewed entry in place"
+        "hint": "put an entry in place on its standing verdict"
       }
     },
     "adopt": {
@@ -1827,7 +1827,7 @@
       },
       "words": {
         "label": "Adopt",
-        "hint": "install a reviewed entry over an extension run from a folder of its own, keeping its settings"
+        "hint": "install an entry over an extension run from a folder of its own, keeping its settings"
       }
     },
     "update": {
@@ -1964,7 +1964,7 @@
       },
       "words": {
         "label": "Update",
-        "hint": "to the reviewed version"
+        "hint": "to the chosen version"
       }
     },
     "repair": {
@@ -2079,7 +2079,7 @@
       },
       "words": {
         "label": "Repair",
-        "hint": "write the reviewed content again"
+        "hint": "write the original content again"
       },
       "cli": {
         "positional": [
