@@ -13,7 +13,6 @@ import { iconOf, MARK_CSS } from './marks.ts'
 import {
   type Ask,
   type Entry,
-  type ExtensionView,
   type Mark,
   type Part,
   type Placed,
@@ -140,39 +139,6 @@ type Readme = { t: 'reading' } | { t: 'read'; html: string; title?: string; miss
 type Report = { t: 'reading' } | { t: 'read'; text: string } | { t: 'failed'; message: string }
 
 const PROJECT_WIDE = '_tower'
-
-type Section = 'page' | 'workers' | 'background'
-
-/** Where each manifest key's contributions show, the word for one, and the words for the key when it names none. A key not here is listed by its name, in the background. */
-const KINDS: Record<string, [Section, string, string]> = {
-  client: ['page', 'code', 'Code that runs in the page'],
-  views: ['page', 'a view', 'Views'],
-  commands: ['page', 'a command', 'Commands'],
-  themes: ['page', 'a theme', 'Themes'],
-  shelf: ['page', 'a shelf page', 'Shelf pages'],
-  renderers: ['page', 'a renderer', 'Renderers'],
-  regions: ['page', 'a region', 'Regions'],
-  settings: ['page', 'a setting', 'Settings'],
-  guidance: ['workers', 'guidance', 'Guides every worker'],
-  verbs: ['workers', 'a verb', 'Verbs'],
-  reads: ['workers', 'a read', 'Reads'],
-  skills: ['workers', 'a skill', 'Skills'],
-  spawn: ['workers', 'a field at hire', 'Fields at hire'],
-  runtimes: ['workers', 'a runtime', 'Runtimes'],
-  answers: ['workers', 'an answer', 'Answers'],
-  around: ['workers', 'runs around a verb', 'Runs around verbs'],
-  server: ['background', 'code', 'Code that runs in the tower'],
-  hooks: ['background', 'a hook', 'Hooks'],
-  slots: ['background', 'runs on a schedule', 'Scheduled work'],
-  triggers: ['background', 'a trigger', 'Triggers'],
-  checks: ['background', 'a check', 'Checks'],
-  folds: ['background', 'a fold', 'Folds'],
-  streams: ['background', 'a stream', 'Streams'],
-  facts: ['background', 'a fact', 'Facts'],
-  collections: ['background', 'a collection', 'Collections'],
-  items: ['background', 'an item', 'Items'],
-  subjects: ['background', 'a subject', 'Subjects'],
-}
 
 export const mount: Mount = (host, ctx) => {
   const { tower, kit } = ctx
@@ -642,36 +608,6 @@ export const mount: Mount = (host, ctx) => {
     return `${head}<h3>${verdictWords(newest!)}</h3><p class="xh-meta">${byText(newest!)}${newest!.content !== content ? ' \u00b7 on another version than this one' : ''}</p>${body}${earlier}`
   }
 
-  const contributionsPanel = (p: Placed) => {
-    const ext: ExtensionView | undefined = p.row.t === 'offered' ? undefined : p.row.ext
-    if (ext) {
-      const page = [
-        ...ext.views.map((v) => `<li><b>${esc(v.words.label)}</b>${v.words.hint ? ` <span class="xh-meta">${esc(v.words.hint)}</span>` : ''}</li>`),
-        ...ext.commands.map((c) => `<li><b>${esc(c.words.label)}</b>${c.words.hint ? ` <span class="xh-meta">${esc(c.words.hint)}</span>` : ''}${c.keys?.length ? ` <kbd>${esc(c.keys.join(', '))}</kbd>` : ''}</li>`),
-        ...(ext.offeredSettings ?? []).map((s) => `<li><b>${esc(s.title ?? s.key)}</b> <span class="xh-meta">a setting</span></li>`),
-      ]
-      const workers = [...ext.verbs.map((v) => `<li><code>${esc(v.name)}</code>${v.description ? ` <span class="xh-meta">${esc(v.description)}</span>` : ''}</li>`), ...ext.reads.map((r) => `<li><code>${esc(r.path)}</code></li>`)]
-      const background = ext.slots.map((s) => `<li><b>${esc(s.name)}</b> <span class="xh-meta">runs on a schedule</span></li>`)
-      const problems = ext.problems.filter((x) => x.level !== 'info')
-      const section = (title: string, items: string[]) => (items.length ? `<h3>${title}</h3><ul class="xh-contrib">${items.join('')}</ul>` : '')
-      const offPage = page.length ? '' : '<p class="xh-meta">Nothing on the page: it works through your workers.</p>'
-      return `${offPage}${section('On the page', page)}${section('For your workers', workers)}${section('In the background', background)}${
-        problems.length ? `<h3>Problems</h3><ul>${problems.map((x) => `<li>${esc(x.message)}</li>`).join('')}</ul>` : ''
-      }`
-    }
-    const entry = (p.row as Extract<Row, { t: 'offered' }>).offer.entry
-    if (!entry.contributes) return `<p class="xh-meta">Its manifest can\u2019t be read, so what it adds isn\u2019t known.</p>`
-    const items = (where: Section) =>
-      Object.entries(entry.contributes!).flatMap(([key, names]) => {
-        const kind = KINDS[key] ?? (['background', key, key] as const)
-        if (kind[0] !== where) return []
-        return names.length ? names.map((n) => `<li><b>${esc(n)}</b> <span class="xh-meta">${esc(kind[1])}</span></li>`) : [`<li><b>${esc(kind[2])}</b></li>`]
-      })
-    const page = items('page')
-    const section = (title: string, list: string[]) => (list.length ? `<h3>${title}</h3><ul class="xh-contrib">${list.join('')}</ul>` : '')
-    return `${page.length ? '' : '<p class="xh-meta">Nothing on the page: it works through your workers.</p>'}${section('On the page', page)}${section('For your workers', items('workers'))}${section('In the background', items('background'))}<p class="xh-meta">Where its code runs: ${esc(entry.touches.join(', ') || 'nowhere')}.</p>`
-  }
-
   const versionsPanel = (p: Placed) => {
     const entry = p.row.t === 'builtIn' ? undefined : p.row.offer?.entry
     if (!entry) return `<p class="xh-meta">No source offers other versions of ${esc(p.row.title)}.</p>`
@@ -692,7 +628,7 @@ export const mount: Mount = (host, ctx) => {
       case 'review':
         return reviewPanel(part, p)
       case 'contributions':
-        return contributionsPanel(p)
+        return '<p class="xh-meta">Reading contributions…</p>'
       case 'versions':
         return versionsPanel(p)
     }
@@ -769,6 +705,24 @@ export const mount: Mount = (host, ctx) => {
 
   const tabOf = (value: string | undefined): Tab => (TABS as readonly string[]).includes(value ?? '') ? (value as Tab) : 'readme'
 
+  let open: { key: string; entry?: Entry; panel: HTMLElement } | undefined
+  const showPlaces = (p: Placed, panel: HTMLElement) => {
+    const entry = p.row.t === 'builtIn' ? undefined : p.row.offer?.entry
+    const ext = p.row.t === 'offered' ? undefined : p.row.ext
+    const key = JSON.stringify([p.key, ext?.state, ext?.version, ext?.settings, ext?.guidance, tower.scheme(), tower.theme.get().tower])
+    if (open?.key === key && open.entry === entry && open.panel === panel) return
+    const reading = { key, entry, panel }
+    open = reading
+    morph(panel, '<div class="xh-panel">Reading contributions…</div>')
+    const show = (html: string) => {
+      if (open === reading) morph(panel, `<div class="xh-panel">${html}</div>`)
+    }
+    import('./places.ts').then(async ({ contributionsHtml, rules }) => {
+      const html = await contributionsHtml(tower, p)
+      show(`<style>${viewLayer(`:where([data-view="${ID}"]) { ${rules} }`)}</style>${html}`)
+    }).catch((err: Error) => show(`<p class="xh-meta">Couldn’t read contributions: ${esc(err.message)}</p>`))
+  }
+
   const draw = () => {
     const part = partNow()
     if (!part) return morph(frame, '<div class="xh-empty"><h2>Registries isn\u2019t running</h2><p>Turn registries on to see what your sources offer.</p></div>')
@@ -781,7 +735,11 @@ export const mount: Mount = (host, ctx) => {
     const tab = tabOf(tabArg)
     morph(frame, extensionPane(part, p, tab))
     const tabs = frame.querySelector<HTMLElementTagNameMap['tower-tabs']>('tower-tabs')
-    if (tabs) morph(tabs.panel(tab), `<div class="xh-panel">${panelOf(part, p, tab)}</div>`)
+    if (tabs && tab === 'contributions') showPlaces(p, tabs.panel(tab))
+    else if (tabs) {
+      open = undefined
+      morph(tabs.panel(tab), `<div class="xh-panel">${panelOf(part, p, tab)}</div>`)
+    }
     repairFocus()
   }
 
@@ -824,6 +782,8 @@ export const mount: Mount = (host, ctx) => {
   })
   host.addEventListener('click', (e) => {
     const target = e.target as Element
+    const pick = target.closest<HTMLElement>('[data-theme-pick]')?.dataset.themePick
+    if (pick) return void tower.theme.pick(pick).then(draw, (err: Error) => kit.toast(err.message))
     const code = target.closest<HTMLElement>('[data-copy-code]')
     if (code) return void copyTelling(fenceText(code), 'the code', (s) => kit.toast(s))
     const copy = target.closest<HTMLElement>('[data-copy]')
@@ -870,6 +830,7 @@ export const mount: Mount = (host, ctx) => {
     if (part) syncCatalogs(tower, part)
   }
   const unheard = onCatalogs(draw)
+  const unscheme = tower.onScheme(draw)
   sync()
   draw()
   return {
@@ -879,6 +840,8 @@ export const mount: Mount = (host, ctx) => {
       draw()
     },
     close: () => {
+      open = undefined
+      unscheme()
       unheard()
       for (const type of ['pointerdown', 'keydown'] as const) document.removeEventListener(type, acted, true)
     },
