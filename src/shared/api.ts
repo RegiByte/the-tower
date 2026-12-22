@@ -758,6 +758,10 @@ const worker = id.optional().describe("Whose: `@CALLSIGN`, `@user` or a worker k
 /** Messaging's reads (decision `messaging-log`). @since 2.105 */
 const MESSAGING_QUERIES = {
   'messaging/pending': z.object({ worker }).describe('What a worker still has, oldest first, each message with why it reached them. @since 2.105'),
+  'messaging/activity': z.object({
+    worker, with: id.optional(), thread: z.string().regex(/^m?[1-9]\d*$/).optional(),
+    since: z.coerce.number().int().optional(), until: z.coerce.number().int().optional(), ...page,
+  }).describe('Sent and received by worker (including cleared), or their direct conversation with another worker (with), or a thread by message number alone. Filter by epoch ms [since, until), page by message number. Each message includes reached parties. @since 2.164'),
   'messaging/sent': z.object({ worker, ...page }).describe('A worker\'s own messages, each with who it reached and who still has it. @since 2.105'),
   'messaging/documents': z
     .object({ names: z.string().min(1).max(12000).describe('Newline-separated doc: homes, doc-copy: keys or absolute paths.') })

@@ -17,7 +17,7 @@ import { realPath } from '../shared/real-path.ts'
 import { projectDirs, repoName } from '../shared/repos.ts'
 import type { World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
-import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, isWorkerInbox, pairOf, peersOf, placeIn, pending, reach, sent, thread, type Page, type State } from './fold.ts'
+import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, isWorkerInbox, paged, pairOf, peersOf, placeIn, pending, reach, sent, thread, type Page, type State } from './fold.ts'
 import { documentCopy, documentReader, documentHolders, homeOfFile, pathInMessage, pathsIn, worktreeOnly } from './document-reads.ts'
 import { absolutePath, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
@@ -500,6 +500,36 @@ export const messagingDesk = (deps: DeskDeps) => {
       const items = pending(r.state, r.w)
       const views = viewsOf(r.state, items.map((i) => i.m))
       return { worker: partyOf(r.w), messages: views.map((v, i) => ({ ...v, reasons: items[i].reasons })), names: namesOf(r.state, [...views.map((v) => v.home), ...items.flatMap((i) => followedIn(i.reasons))]) }
+    },
+    'messaging/activity': async (q: { worker?: string; with?: string; thread?: string; since?: number; until?: number; before?: number; after?: number; limit: number }, caller: Caller) => {
+      const writerNow = writer()
+      if (isError(writerNow)) return writerNow
+      const state = writerNow.state()
+      let ids: number[]
+      if (q.thread !== undefined) {
+        if (q.worker || q.with) return apiError('invalid', 'Choose a thread alone or a worker.')
+        const msg = state.msgs.get(Number(q.thread.replace(/^m/, '')))
+        if (!msg) return apiError('not_found', 'Choose an existing message number.')
+        ids = state.threads.get(msg.root)!
+      } else {
+        const r = await readingFor(caller, q.worker)
+        if (isError(r)) return r
+        if (q.with) {
+          const peer = workerNamed(q.with)
+          if (isError(peer)) return peer
+          if (peer === r.w) return apiError('invalid', 'Choose two different participants.')
+          ids = pairOf(state, r.w, peer, { after: 0, limit: Infinity })
+        } else {
+          ids = []
+          for (const [n, msg] of state.msgs) if (msg.w === r.w || msg.reached.includes(r.w)) ids.push(n)
+        }
+      }
+      const within = ids.filter((n) => {
+        const { at } = state.msgs.get(n)!
+        return (q.since === undefined || at >= q.since) && (q.until === undefined || at < q.until)
+      })
+      const messages = pageViews(state, paged(within, pageOf(q))).map((m) => ({ ...m, reached: state.msgs.get(m.n)!.reached.map(partyOf) }))
+      return { messages, names: namesOf(state, messages.map((m) => m.home)) }
     },
     'messaging/sent': async ({ worker, ...page }: { worker?: string; before?: number; after?: number; limit: number }, caller: Caller) => {
       const r = await readingFor(caller, worker)
