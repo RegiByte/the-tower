@@ -189,7 +189,7 @@ export const mount: Mount = (host, ctx) => {
         )
       case 'concerns':
         return (
-          (await ask(`Install ${a.title}?`, `<p>The reviewer raised concerns${a.verdict.headline ? `: ${esc(a.verdict.headline)}` : '.'}</p><p>Read the review before you install it.</p>`, [
+          (await ask(`Install ${a.title}?`, `<p>The reviewer raised concerns${a.said.headline ? `: ${esc(a.said.headline)}` : '.'}</p><p>Read the review before you install it.</p>`, [
             { value: 'cancel', label: 'Cancel' },
             { value: 'ok', label: 'Install', primary: true },
           ])) === 'ok'
@@ -198,7 +198,7 @@ export const mount: Mount = (host, ctx) => {
         return (
           (await ask(
             a.running ? `Keep ${a.title} anyway?` : `Install ${a.title} anyway?`,
-            `<p>It failed its review${a.verdict.headline ? `: ${esc(a.verdict.headline)}` : '.'}</p><p>${a.running ? 'It keeps running, and the tower stops asking you about it.' : 'The tower installs it despite the failed review.'}</p>`,
+            `<p>It failed its review${a.said.headline ? `: ${esc(a.said.headline)}` : '.'}</p><p>${a.running ? 'It keeps running, and the tower stops asking you about it.' : 'The tower installs it despite the failed review.'}</p>`,
             [
               { value: 'cancel', label: 'Cancel' },
               { value: 'ok', label: a.running ? 'Keep it' : 'Install anyway', primary: true },
@@ -226,7 +226,7 @@ export const mount: Mount = (host, ctx) => {
       [{ value: 'cancel', label: 'Cancel' }, ...floors.map((f, i) => ({ ...f, primary: i === 0 }))],
     )
     if (!picked) return undefined
-    const write = settingWrite(board.config, 'registries', 'reviewFloor', picked)
+    const write = settingWrite(await tower.get('config'), 'registries', 'reviewFloor', picked)
     await tower.call(write.verb as never, write.body as never)
     return picked
   }
@@ -236,10 +236,9 @@ export const mount: Mount = (host, ctx) => {
       case 'call':
         return tower.call(step.verb as never, step.input as never)
       case 'off': {
-        const was = board.config.extensions?.[step.id]?.off
-        return step.off
-          ? tower.call((was === undefined ? 'config/add' : 'config/set') as never, { key: ['extensions', step.id, 'off'], value: true, ...(was !== undefined && { was }) } as never)
-          : tower.call((was === undefined ? 'config/add' : 'config/set') as never, { key: ['extensions', step.id, 'off'], value: false, ...(was !== undefined && { was }) } as never)
+        const was = (await tower.get('config')).extensions?.[step.id]?.off
+        const key = ['extensions', step.id, 'off']
+        return was === undefined ? tower.call('config/add', { key, value: step.off }) : tower.call('config/set', { key, value: step.off, was })
       }
       case 'review': {
         const project = await reviewFloor()

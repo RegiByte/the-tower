@@ -257,6 +257,15 @@ export const healthOf = (source: SourceView, catalog: CatalogState | undefined):
   return catalog?.t === 'failed' && catalog.code === 'not_found' ? 'cleared' : undefined
 }
 
+/** How long ago, in words: `just now`, `10 min ago`, `3 h ago`, `6 days ago`. */
+export const agoWords = (ms: number): string => {
+  const minutes = Math.round(ms / 60_000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.round(minutes / 60)
+  return hours < 48 ? `${hours} h ago` : `${Math.round(hours / 24)} days ago`
+}
+
 /** A version's words: the tag's version, else the ref's last part. */
 export const versionWords = (ref: string, offers: readonly Offered[] = []): string => offers.find((o) => o.ref === ref)?.version ?? ref.split('/').at(-1) ?? ref
 
@@ -269,21 +278,27 @@ export type Step =
   | { t: 'off'; id: string; off: boolean }
   | { t: 'review'; input: { url: string; dir: string; commit: string; base?: string } }
 
+/** A verdict as an ask says it: its kind and the reviewer's one line, from the board or the catalog alike. */
+export type Said = { verdict: Verdict['verdict']; headline?: string }
+
 /** What a press asks before it runs: the packages npm installs, the concerns raised, a failed review overridden, or an uninstall. */
 export type Ask =
   | { t: 'packages'; title: string; dependencies: Dependencies }
-  | { t: 'concerns'; title: string; verdict: Verdict }
-  | { t: 'anyway'; title: string; verdict: Verdict; running: boolean }
+  | { t: 'concerns'; title: string; said: Said }
+  | { t: 'anyway'; title: string; said: Said; running: boolean }
   | { t: 'uninstall'; title: string }
 
 /** A press the pane offers: its words, its steps, and what it asks first. `id`: a stable name, for the menu and the tests. */
 export type Press = { id: string; label: string; tip?: string; steps: Step[]; asks?: Ask[] }
 
+/** A pane's presses: the state's one emphasized press, when it has one, and the rest for ⋯. */
+export type Presses = { primary?: Press; more: Press[] }
+
 const call = (verb: string, input: Record<string, unknown>): Step => ({ t: 'call', verb: `registries/${verb}`, input })
 
 /** The asks before installing content: its concerns, then its packages, each its own confirm. */
-const installAsks = (title: string, verdict: Verdict | undefined, dependencies: Dependencies | undefined): Ask[] => [
-  ...(verdict?.verdict === 'concerns' ? [{ t: 'concerns' as const, title, verdict }] : []),
+const installAsks = (title: string, said: Said | undefined, dependencies: Dependencies | undefined): Ask[] => [
+  ...(said?.verdict === 'concerns' ? [{ t: 'concerns' as const, title, said }] : []),
   ...(dependencies?.packages.length ? [{ t: 'packages' as const, title, dependencies }] : []),
 ]
 
@@ -294,10 +309,14 @@ const reviewPress = (id: string, label: string, offer: Offer, base?: string): Pr
   return { id, label, steps: [{ t: 'review', input: { url: offer.source.url, dir: offer.entry.dir, commit: newest.commit, ...(base && { base }) } }] }
 }
 
-/** The presses an entry on offer and not installed gives: its one primary, then the rest for ⋯. */
-const offeredPresses = (part: Part, row: Extract<Row, { t: 'offered' }>): Press[] => {
+const presses = (primary: Press | undefined, more: (Press | undefined)[]): Presses => {
+  const rest = more.filter((p, i, all): p is Press => p !== undefined && p.id !== primary?.id && all.findIndex((q) => q?.id === p.id) === i)
+  return primary ? { primary, more: rest } : { more: rest }
+}
+
+/** The presses of an entry on offer and not installed. */
+const offeredPresses = (part: Part, row: Extract<Row, { t: 'offered' }>): Presses => {
   const { entry, source } = row.offer
-  const mark = offeredMark(part, row.offer)
   const newest = newestOf(entry)
   const verdict = verdictOn(entry, newest.content)
   const install = (label: string, v: Verdict): Press => ({
@@ -306,29 +325,29 @@ const offeredPresses = (part: Part, row: Extract<Row, { t: 'offered' }>): Press[
     steps: [call('install', withPackages({ url: source.url, dir: entry.dir, commit: newest.commit, verdict: v.review }, entry.dependencies))],
     asks: installAsks(row.title, v, entry.dependencies),
   })
-  switch (mark) {
+  const again = reviewPress('review', 'Review again', row.offer)
+  switch (offeredMark(part, row.offer)) {
     case undefined:
-      return [reviewPress('review', 'Review', row.offer)]
+      return presses(reviewPress('review', 'Review', row.offer), [])
     case 'stopped':
-      return [reviewPress('review', 'Review again', row.offer)]
+      return presses(again, [])
     case 'pass':
-      return [install('Install', verdict!), reviewPress('review', 'Review again', row.offer)]
+      return presses(install('Install', verdict!), [again])
     case 'concerns':
-      return [install('Install\u2026', verdict!), reviewPress('review', 'Review again', row.offer)]
+      return presses(install('Install\u2026', verdict!), [again])
     case 'block':
-      return verdict!.lifted
-        ? [install('Install', verdict!)]
-        : [
-            {
-              id: 'anyway',
-              label: 'Install anyway\u2026',
-              steps: [call('lift', { review: verdict!.review }), ...install('', verdict!).steps],
-              asks: [{ t: 'anyway', title: row.title, verdict: verdict!, running: false }, ...installAsks(row.title, undefined, entry.dependencies)],
-            },
-            reviewPress('review', 'Review again', row.offer),
-          ]
+      if (verdict!.lifted) return presses(install('Install', verdict!), [again])
+      return presses(undefined, [
+        {
+          id: 'anyway',
+          label: 'Install anyway\u2026',
+          steps: [call('lift', { review: verdict!.review }), ...install('', verdict!).steps],
+          asks: [{ t: 'anyway', title: row.title, said: verdict!, running: false }, ...installAsks(row.title, undefined, entry.dependencies)],
+        },
+        again,
+      ])
     default:
-      return []
+      return presses(undefined, [])
   }
 }
 
@@ -339,56 +358,60 @@ const uninstall = (row: { id: string; title: string }, folder: string): Press =>
 /** The folder it ran before this one, to go back to: the newest earlier act's that holds other content. */
 export const earlierOf = (view: InstalledView) => view.history.filter((h) => h.folder !== view.folder && h.content !== view.content).at(-1)
 
-const installedPresses = (part: Part, row: Extract<Row, { t: 'installed' }>): Press[] => {
+/** A verdict on the board, with the one line its reviewer headed it with. */
+type Standing = NonNullable<InstalledView['standing']> & { headline?: string }
+
+/** The presses of an extension a registry act put in place. Every ask is built from the board, so an unread catalog never skips one. */
+const installedPresses = (part: Part, row: Extract<Row, { t: 'installed' }>): Presses => {
   const { view } = row
   const off = row.ext?.state === 'off'
-  const busy = preparingOf(part, view.id) !== undefined
   const versions = row.offer?.entry.versions ?? []
   const back = earlierOf(view)
   const backPress: Press | undefined = back && { id: 'rollback', label: `Go back to ${versionWords(back.ref, versions)}`, steps: [call('rollback', { id: view.id, to: back.folder })] }
   const repair: Press = { id: 'repair', label: 'Repair', tip: 'Puts back the reviewed files', steps: [call('repair', { id: view.id })] }
-  const update = (): Press | undefined => {
-    if (!view.offered || !view.update || view.update.verdict === 'block') return undefined
-    const label = `Update to ${view.offered.version}${view.update.verdict === 'concerns' || row.offer?.entry.dependencies?.packages.length ? '\u2026' : ''}`
-    const verdict = row.offer?.entry.verdicts?.find((v) => v.review === view.update!.review)
-    return {
-      id: 'update',
-      label,
-      steps: [call('update', withPackages({ id: view.id, from: view.folder, commit: view.offered.commit, verdict: view.update.review }, row.offer?.entry.dependencies))],
-      asks: installAsks(row.title, verdict, row.offer?.entry.dependencies),
-    }
-  }
-  const reviewUpdate = view.offered && row.offer ? reviewPress('review', 'Review the update', row.offer, view.content) : undefined
-  const primary: (Press | undefined)[] = busy
-    ? []
-    : view.state === 'missing' || view.state === 'drifted'
-      ? [repair]
-      : view.state === 'failed'
-        ? [backPress ?? turn(view.id, true)]
-        : view.state === 'blocked'
-          ? [off ? undefined : turn(view.id, true)]
-          : view.state === 'update-reviewed'
-            ? [update()]
-            : view.state === 'outdated'
-              ? [reviewUpdate]
-              : view.state === 'current' && off
-                ? [turn(view.id, false)]
-                : []
-  const keep: Press | undefined =
-    view.state === 'blocked' && view.standing
-      ? { id: 'keep', label: 'Keep it anyway\u2026', steps: [call('lift', { review: view.standing.review })], asks: [{ t: 'anyway', title: row.title, verdict: row.offer?.entry.verdicts?.find((v) => v.review === view.standing!.review) ?? ({ review: view.standing.review, verdict: 'block' } as Verdict), running: true }] }
+  const update = view.update as Standing | undefined
+  const standing = view.standing as Standing | undefined
+  const dependencies = row.offer?.entry.dependencies
+  const updatePress: Press | undefined =
+    view.offered && update && update.verdict !== 'block'
+      ? {
+          id: 'update',
+          label: `Update to ${view.offered.version}${update.verdict === 'concerns' || dependencies?.packages.length ? '\u2026' : ''}`,
+          steps: [call('update', withPackages({ id: view.id, from: view.folder, commit: view.offered.commit, verdict: update.review }, dependencies))],
+          asks: installAsks(row.title, update, dependencies),
+        }
       : undefined
-  const more: (Press | undefined)[] = [
-    view.state === 'update-blocked' || view.state === 'update-reviewed' ? reviewUpdate && { ...reviewUpdate, label: 'Review the update again' } : undefined,
-    keep,
-    view.state !== 'failed' ? backPress : undefined,
-    off ? turn(view.id, false) : turn(view.id, true),
-    uninstall(row, view.folder),
-  ]
-  return unique([...primary, ...more])
+  const reviewUpdate = view.offered && row.offer ? reviewPress('review', 'Review the update', row.offer, view.content) : undefined
+  const keep: Press | undefined =
+    view.state === 'blocked' && standing
+      ? { id: 'keep', label: 'Keep it anyway\u2026', steps: [call('lift', { review: standing.review })], asks: [{ t: 'anyway', title: row.title, said: standing, running: true }] }
+      : undefined
+  const toggle = turn(view.id, !off)
+  const remove = uninstall(row, view.folder)
+  if (preparingOf(part, view.id)) return presses(undefined, [toggle, remove])
+  switch (view.state) {
+    case 'missing':
+    case 'drifted':
+      return presses(repair, [backPress, toggle, remove])
+    case 'failed':
+      return presses(backPress ?? turn(view.id, true), [backPress && turn(view.id, true), remove])
+    case 'blocked':
+      return presses(off ? undefined : turn(view.id, true), [keep, backPress, off ? turn(view.id, false) : undefined, remove])
+    case 'update-reviewed':
+      return presses(updatePress, [reviewUpdate && { ...reviewUpdate, label: 'Review the update again' }, backPress, toggle, remove])
+    case 'outdated':
+      return presses(reviewUpdate, [backPress, toggle, remove])
+    case 'update-blocked':
+      return presses(undefined, [reviewUpdate && { ...reviewUpdate, label: 'Review the update again' }, backPress, toggle, remove])
+    case 'current':
+      return presses(off ? turn(view.id, false) : undefined, [backPress, toggle, remove])
+    default:
+      return presses(undefined, [backPress, toggle, remove])
+  }
 }
 
-const localPresses = (part: Part, row: Extract<Row, { t: 'local' }>): Press[] => {
+/** The presses of an extension the config names by a folder of its own. */
+const localPresses = (part: Part, row: Extract<Row, { t: 'local' }>): Presses => {
   const off = row.ext.state === 'off'
   const broken = row.ext.state === 'failed' || row.ext.state === 'refused'
   const offer = row.offer
@@ -396,7 +419,7 @@ const localPresses = (part: Part, row: Extract<Row, { t: 'local' }>): Press[] =>
   const verdict = offer && verdictOn(offer.entry, newest!.content)
   const live = offer && reviewingOn(part, newest!.content)
   const use: Press | undefined =
-    offer && (verdict?.verdict === 'pass' || verdict?.verdict === 'concerns' || (verdict?.verdict === 'block' && verdict.lifted))
+    offer && verdict && (verdict.verdict !== 'block' || verdict.lifted)
       ? {
           id: 'adopt',
           label: 'Use the reviewed version',
@@ -406,26 +429,24 @@ const localPresses = (part: Part, row: Extract<Row, { t: 'local' }>): Press[] =>
         }
       : undefined
   const review = offer && !verdict && !live ? reviewPress('review', 'Review', offer) : undefined
-  const primary = broken ? [turn(row.id, true)] : off ? [turn(row.id, false)] : [use ?? review]
-  return unique([...primary, off ? undefined : turn(row.id, true)])
+  if (broken) return presses(turn(row.id, true), [])
+  if (off) return presses(turn(row.id, false), [])
+  return presses(use ?? review, [turn(row.id, true)])
 }
 
-/** The presses a row's pane gives, its primary first (when it has one), each once. */
-export const pressesOf = (part: Part, row: Row): { primary?: Press; more: Press[] } => {
-  const all = row.t === 'offered' ? offeredPresses(part, row) : row.t === 'installed' ? installedPresses(part, row) : row.t === 'local' ? localPresses(part, row) : [turn(row.id, row.ext.state !== 'off')]
-  const place = placeOf(part, row)
-  const hasPrimary = row.t !== 'builtIn' && all.length > 0 && primaryIsShown(place, all[0]!)
-  return hasPrimary ? { primary: all[0]!, more: all.slice(1) } : { more: all }
+/** The presses a row's pane gives: its one emphasized press, when its state has one, and the rest for ⋯. */
+export const pressesOf = (part: Part, row: Row): Presses => {
+  switch (row.t) {
+    case 'offered':
+      return offeredPresses(part, row)
+    case 'installed':
+      return installedPresses(part, row)
+    case 'local':
+      return localPresses(part, row)
+    case 'builtIn':
+      return presses(undefined, [turn(row.id, row.ext.state !== 'off')])
+  }
 }
-
-/** Whether a state's first press is its primary: the round's table gives some states none, their presses all in ⋯. */
-const primaryIsShown = (place: Placed, first: Press): boolean => {
-  if (place.row.t === 'installed' && ['current', 'moved', 'withdrawn', 'source-removed', 'update-blocked', 'reviewing'].includes(place.row.view.state)) return first.id === 'on'
-  if (place.row.t === 'local') return first.id !== 'off' || place.row.ext.state === 'failed' || place.row.ext.state === 'refused'
-  return true
-}
-
-const unique = (presses: (Press | undefined)[]): Press[] => presses.filter((p, i, all): p is Press => p !== undefined && all.findIndex((q) => q?.id === p.id) === i)
 
 /** The column's groups as titled, in order: what needs the user, updates, what is installed, each source, then what ships with the tower. */
 export const groupTitle = (group: GroupKey, sources: readonly SourceView[]): string => {
