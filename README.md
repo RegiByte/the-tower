@@ -1,246 +1,232 @@
 # The tower
 
-**An HQ for running many Claude Code sessions at once, on your own machine.** Every session is the full Claude Code
-terminal in a real PTY, kept alive by a small host process and recorded to a log. Everything you see is derived from
-those logs, so the presentation is swappable: three views ship with it, and you can write your own without losing a
-single capability. Claude Code is the default runtime and the one the tower is built around; [opencode](https://opencode.ai)
-and [Codex](https://github.com/openai/codex) can run beside it as optional runtimes, for workers on any model opencode
-supports or on OpenAI's models through your own Codex login.
+The tower is a local-first platform for working with coding agents across your projects. It runs on your
+machine and brings Claude Code, Codex and opencode together in your browser. Each agent is a **worker** with
+its own terminal and, by default, its own Git checkout. Conversations, messages and files you keep outlive
+any one session.
 
-![The tower page: three projects as floors in the sidebar, one worker asking permission to run a migration in the main pane](docs/tower-page.png)
+You and your workers can build on the tower itself. The **Review** button that hires a second worker to
+check a diff comes from [an extension](extensions/reviews/). A worker can write the next one for you,
+or build a whole new interface.
 
-The tower is for the moment one Claude Code session stops being enough: a few features in flight, a reviewer or two,
-something that runs every night. Instead of a stack of terminal tabs you have a building. Each **project** is a
-**floor**; each session on it is a **worker** with a **callsign** (`HOLMES-42`) it keeps for good, across
-resumes. You see at a glance who is working, who is done and who is waiting on you, and you go to them in order.
+![VEGA-19 explains why a customer got two receipts. In the sidebar, ODIN-07 and HOLMES-42 are tracing the queue and the mailer.](docs/tower-page.png)
 
-Local only: no accounts, no external services. Runs on macOS, Windows through WSL 2, and Linux (best effort).
+## Install
 
-## What you can do
+- **Platforms** · macOS, Windows through WSL 2, or Linux (best effort). On WSL, clone under `~` in the Linux
+  filesystem, outside `/mnt/c`.
+- **Tools** · Node.js 24+, Git 2.38+, `curl` and `lsof`.
+- **Claude Code 2.1.292+**, signed in. It’s required and runs by default. [Codex and opencode](#runtimes-and-models)
+  are optional.
 
-**Know who needs you.** A worker that asks a question, holds a permission dialog, or finished a turn you haven't
-answered is *waiting on you*. The tower lists those waits in order, notifies you and rings; `N` goes to the next
-one. With no worker open, the skyline shows every floor and how many wait on you.
-
-![The skyline: three floors as buildings, lit windows for workers, four waiting on you](docs/tower-skyline.png)
-
-**Work with workers, not tabs.** Each worker's terminal is Claude Code itself, typed into directly. Beside it:
-
-- **Brief:** its recent turns as a chat, your prompts and its answers, across every conversation it held.
-- **Changes:** the full diff of what it changed in its repos, with files marked viewed and lines you can select to
-  leave a note on.
-- **Reviews:** the checkout's review thread, where you, the worker and its reviewers discuss the work before it
-  lands.
-- Anything it **shows** you: a page it built, a chart, a report (`tower show <file>`), opened in a tab of its own.
-
-**Let workers organise themselves.** Every worker has the `tower` command on its PATH and a skill that teaches it
-the tower, so most things start as a sentence:
-
-> "Hire a worker for the flaky date tests and have it report back to you."
-> "When you're done, get yourself reviewed."
-> "Check on ODIN-07: why has it been working for an hour?"
-> "Keep that idea as a draft, we'll do it next week."
-
-- **Hiring and crews.** A worker hires others (`tower hire`), each in its own git worktree, within limits you set per
-  floor. Hires are listed under whoever hired them, report back to it, and go home with it.
-- **Reviewers.** `tower x reviews review` hires a reviewer in a fork of a worker's checkout, uncommitted work included. It
-  reviews once against the worker's goal and leaves notes on the thread; the worker answers each one.
-- **Collections.** Folders of files a floor keeps for later: drafts (prompts waiting for a worker), review threads,
-  and any kind you declare. Every item gets a two-word tag (`ivory-otter`) to refer to it by.
-- **Policies.** Standing work on a schedule: a markdown file with a cron and a prompt. At each slot the tower starts a
-  worker on it, or offers the slot to you first. An automatic policy runs only while you have approved its exact
-  words.
-
-**Keep the rest of the work close.**
-
-- **Shells** in a floor's directories, docked under the terminal, that outlive the page.
-- **The shelf:** pages kept beside a floor's sessions, such as your notes, a dashboard your project builds, or a URL.
-- **Stats:** spend, tokens, turns, how long workers waited on you, the weekly budget's pace and what landed on each
-  project's default branch, over any window.
-- **Resume and carry on.** Every session's log is kept, so a worker that ended can be resumed from its floor's
-  archive. Workers stopped mid-turn by a restart offer to carry on where they were.
-- **Tidy** lists what can go (landed worktrees, absorbed branches, leftover processes, old logs to archive) and does nothing
-  until you press.
-- **⌘K** opens a command palette over all of it: workers, floors, drafts, commands and what the selected worker
-  offers.
-
-<img src="docs/tower-app.png" width="96" align="right" alt="Tower.app's icon: two floors of the tower at dusk, one window working and one waiting on you">
-
-**`tower app`** puts the same tower in a Mac window of its own, built from your checkout, with who waits on you on
-its Dock icon, in notifications and in the menu bar. Quitting it leaves every session running.
-
-[docs/usage.md](docs/usage.md) walks through all of it. Or ask any worker "give me a tour of the tower": it shows you
-the tower on your own floors.
-
-## Three views over one board
-
-The tower ships three **renderers**, each a different view of the same data:
-
-- **The tower page**, the daily surface above: floors in a sidebar, the selected worker's terminal in the main pane.
-- **Tower 3D**, a first-person office: walk the floors, ride the elevator, sit at a worker's desk to drive its
-  session through a real terminal, with live screens on every monitor. It has the tower page's full feature set.
-- **The Week**, the budget week read as a yearbook: totals, every worker by floor, the rhythm of the hours.
-
-![Tower 3D: a worker's desk on its floor, the worker waiting on you](docs/tower3d.png)
-
-All three read the same **board** (one JSON view of the whole system, pushed live) and drive the system through the
-same HTTP API. None of them holds a capability of its own: anything a renderer can do, a renderer written from
-scratch can do, and so can a worker from its shell. A renderer is a folder of static files the tower serves at
-`/r/<name>/`; copy one that ships, or write your own, and pick which one opens by default in the config.
-
-## How it works
-
-```mermaid
-flowchart LR
-  claude["Claude Code<br/>in a PTY"] -- bytes --> host
-  hooks["Claude's hooks<br/>and the tower mod"] -- events --> host
-  host -- appends --> logs[("~/.tower/sessions/<br/>one log per session")]
-  logs -- folded by --> bridge
-  bridge --> board(("the board"))
-  board --> page["tower page"]
-  board --> t3d["Tower 3D"]
-  board --> week["The Week"]
-  board --> cli["tower CLI<br/>and workers"]
+```sh
+git clone --single-branch https://github.com/RegiByte/the-tower.git tower
+cd tower
+npm run setup
 ```
 
-- **The host** is a small detached process that owns every session's terminal. It writes everything that happens to
-  that session (output, input, Claude's hook events) to an append-only log. Because the host, not the page, holds the
-  terminals, you can restart the tower, close the browser or crash a renderer and every session keeps running.
-- **The bridge** folds those logs into state: who is working, who waits on you, what each conversation said, what it
-  cost. Nothing derived is stored; it is computed from the logs again whenever needed.
-- **The board** is the result, the one contract every renderer reads.
+Setup installs dependencies, creates `~/.tower/config.json` if needed, checks your machine and starts the
+tower. It opens [127.0.0.1:4317](http://127.0.0.1:4317) in your browser by default. Run `npm link` in the
+checkout to put `tower` on your PATH. Workers already have it.
 
-The tower keeps four kinds of state and nothing else: the config (what you want), the logs (what happened), the
-collections (files kept for later) and the installations (versions of extensions a registry put in place). This is the principle the rest follows: *observe, don't store*.
+**Start your first worker.** Each project is a **floor**. On a fresh setup, the first floor is the tower
+checkout itself. Choose **Start a worker on tower** and try asking for a tour.
 
-## Extend it
+> Give me a tour of the tower. Show me who’s on this floor, where you’re working and how I can see what you change.
 
-The tower is meant to be shaped to your work, not to prescribe a workflow.
+Open **Brief** to read the answer. Use **New floor** to [add your own project](extensions/floors/guides/add-floor.md).
+You can also choose the first project at install time with `npm run setup -- <directory> [repos...]`.
+For a headless install, use `npm run setup -- --no-open`.
 
-**The config.** Floors, shelves, collections, callsigns, hiring limits, how worktrees are cut, your editor and how
-sessions start, all in `~/.tower/config.json`, read again on every save. A floor with two repos, its notes on the
-shelf, a collection of its own, tighter hiring limits, and an example extension run straight from the checkout:
+## One floor per project
+
+A **floor** has a starting directory (its **hub**) and any other repositories its workers need. One repo can be
+the whole floor. For a system spread across a dozen services, [make the hub a map](docs/patterns/hub-map.md)
+that tells every new worker which service owns what.
+
+Use **+** on a floor to start a worker in a [new worktree](extensions/guides/guides/worktrees.md) of each
+repo or join an existing checkout. Each worker gets a callsign like `VEGA-19` that stays with it across
+resumes. Type directly into its terminal, read your conversation in **Brief** or inspect the diff in **Changes**.
+
+Press **N** on the page to visit the next worker waiting on you, questions first. **⌥J** works even in the
+terminal. **⌘K** opens the command palette and **?** lists shortcuts. On macOS,
+[`tower app`](extensions/guides/guides/app.md) puts the waiting count in the Dock and the list in the menu bar.
+
+### Runtimes and models
+
+Sign in to [Codex CLI](https://github.com/openai/codex) or connect a provider in [opencode](https://opencode.ai)
+v2 (`opencode auth login`). Add the corresponding entry alongside `claude` under [`runtimes`](docs/config.md#runtimes)
+in the config. The **New worker** form then lets you pick the runtime and model for each worker.
+
+| Runtime | Tested versions | Entry under `runtimes` |
+| --- | --- | --- |
+| Claude Code (required) | 2.1.292–2.1.349 | `"claude": { "argv": ["claude"] }` |
+| Codex CLI | 0.174.0–0.179.0 | `"codex": { "argv": ["codex"] }` |
+| opencode v2 | 2.2.5–2.4.5 | `"opencode": { "argv": ["opencode"] }` |
+
+Only Claude Code reports rate limits to the tower. Codex keeps your sandbox settings and may ask permission
+to run `tower` commands. All three integrations depend on terminal and event formats that can change between
+releases. The tower flags workers outside the tested ranges.
+
+## Give a crew a problem
+
+> Customers sometimes get two receipts. Hire one worker to trace retries in the queue and another to check the
+> mailer. Agree on a fix, get it reviewed, and show me how you tested it.
+
+The worker you asked can [hire a crew](docs/patterns/coordinator-crew.md) with `tower hire`. The crew appears
+under it in the sidebar, where you can follow along or step in at any terminal.
+
+![In the receipts channel the crew agrees on a key for retries, then asks the user what a manual resend should do.](docs/tower-messages.png)
+
+In [**Messages**](docs/usage.md#messages), you and your workers can post in channels, follow threads or
+talk one on one. You can also reach the worker tracing the queue from a shell.
+
+```sh
+tower m send @ODIN-07 'Does a retry keep the same job ID?'
+```
+
+A worker can bring you into a thread by mentioning `@user`. Even a file can have a discussion that follows
+it across worktrees, so everyone editing `README.md` can talk in the same place.
+
+Workers on all three runtimes use `tower m`, and mail waits for them across resumes and restarts. New mail can
+wake a running Claude Code or opencode worker. Codex workers can check `tower m pending` at any time, but to
+wake them automatically you’ll need to enable [`runtimes.codex.appServer`](docs/config.md#runtimes).
+
+**Review** hires a fresh worker to check the diff against the original goal in a copy of the checkout,
+uncommitted changes included. Select lines in **Changes** to leave your own notes on the
+[review thread](docs/patterns/review-before-landing.md) where the reviewer and author discuss the fix.
+
+### How we build the tower
+
+A crew of tower workers built Messages, and another used it to write this README. A Claude Code coordinator
+hired a Codex writer and they discussed the outline over `tower m`. The writer showed a rendered preview
+and the coordinator sent back notes, including a request to retake the first screenshot.
+
+Using the tower to develop itself also turns up bugs. The first time we asked a worker to review an extension
+from the new **Extensions** view, the reviewer started but the review disappeared. Choosing a floor for the
+reviewer had restarted the very extension handling the request. The tower now
+[waits for the restart](https://github.com/RegiByte/the-tower/pull/1016) and the extension
+[records the review before hiring](https://github.com/RegiByte/the-tower/pull/1017).
+
+We keep the reasoning behind changes in a [knowledge base](kb/entities/) alongside the code. Each decision
+points to the files and functions it describes. When those change, a check flags the explanation for the
+next worker to revisit.
+
+You decide how your floor runs. You might review every diff yourself or give a coordinator a
+[hiring limit](docs/config.md#hiring) and let it assemble a crew. For recurring work, a
+[policy](extensions/policies/) pairs a Markdown prompt with a schedule. Ours offers to start a worker to
+[test a new Claude Code release](kb/entities/runbooks/new-claude-release.md). You can also approve a policy
+to run automatically, in which case any edit requires fresh approval.
+
+## Keep the work beyond the session
+
+In [one project](docs/patterns/playground-page.md), a worker built an interactive page to explain a retry
+policy. Drag a slider to change the backoff and watch requests move along a timeline. The worker opened it
+beside its terminal with `tower show`. After a few rounds of changes, the page itself became the spec.
+
+- Put that page on the project’s [shelf](docs/config.md#shelf) alongside notes, dashboards and other references.
+- **Export** [selected turns and documents](docs/usage.md#export-a-brief-as-markdown-html-or-a-zip) as Markdown,
+  a ZIP, or a single HTML file. A reader can try the sliders in the HTML file without installing the tower.
+- Keep the next experiment as a [draft](docs/usage.md#keeping-things-for-later). A draft is a prompt that can
+  start a worker. Once the worker takes it, the draft is gone.
+- [Resume a worker](docs/usage.md#resume-and-carry-on) from the floor’s archive to continue the conversation.
+
+## Build on the tower
+
+You can [remap a key](docs/config.md#keys) or [write a theme](docs/extending/renderers.md#write-a-theme)
+without touching the tower’s source. For a capability of your own, ask a worker to build an extension.
+
+> Build an extension that puts a badge on each worker’s card linking to its branch’s pull request. Show me
+> when checks are failing. Use `gh` for the GitHub calls.
+
+That’s what [pr-status](https://github.com/RegiByte/tower-commons/tree/main/pr-status) does. Like the
+[bundled extensions](extensions/), it starts with an [`extension.json` manifest](docs/extending/extensions.md)
+that declares what it adds. An extension can include views, commands, skills for workers and server code.
+
+Point `extensions.<id>.path` at your extension’s absolute directory and run `tower extensions restart <id>`
+after editing its code. Workers can use the same API as the tower page and discover extensions with `tower x`.
+
+### Share extensions
+
+A registry is a Git repository. In [tower-commons](https://github.com/RegiByte/tower-commons), each extension
+has a folder and its own version tags. Try **grid** for up to four terminals side by side, or **roles** to
+give reviewers and coordinators different prompts, models and hiring permissions. You can publish
+your own registry the same way, with tags like `grid/v2.5.0`.
+
+The bundled [registries extension](extensions/registries/) is **off by default**.
+
+1. Add `"registries": { "off": false }` under [`extensions`](docs/config.md#registries) in your config.
+2. In **Extensions**, choose **Add a source** and enter `https://github.com/RegiByte/tower-commons`.
+3. Choose **Review** on an extension to have a worker inspect the offered version. The first time, the tower
+   asks which floor to hire reviewers on.
+4. Read the report before choosing **Install**. The tower checks that the code matches what was reviewed
+   and asks you to acknowledge any dependencies separately, since the review doesn’t cover their code.
+
+Already running an example from this checkout? [Move it to tower-commons](docs/migrating-examples.md)
+before the next major release removes those copies.
+
+### Build another interface
+
+Every interface, or **renderer**, reads the same **board**, a live JSON view of the tower.
+[The Week](docs/usage.md#stats-and-the-week) is a yearbook of your
+budget week. The [phone interface](extensions/phone/) at `/r/phone/` has an Inbox for questions, messages and
+new work. In [Tower 3D](extensions/tower3d/) at `/r/tower3d/` you can walk up to the same crew, sit at a desk
+and use the terminal.
+
+![The same three workers at a table in Tower 3D. ODIN-07’s desk offers the terminal, logbook and review thread.](docs/tower3d.png)
+
+A renderer can give ordinary files a new use. Try adding a [collection](docs/config.md#collections) called
+`games` to a project in the config.
 
 ```json
 {
-  "projects": {
-    "my-app": {
-      "name": "my-app",
-      "hub": "/abs/path/to/my-app",
-      "repos": ["/abs/path/to/my-app-api", "/abs/path/to/my-app-web"],
-      "color": "#7fb069",
-      "shelf": [{ "label": "Notes", "md": "notes/*.md" }],
-      "collections": {
-        "games": { "label": "Games", "description": "Games played in Tower 3D's arcade, one .html file each." }
-      },
-      "hiring": { "depth": 1, "live": 2 }
-    }
-  },
-  "extensions": {
-    "grid": { "path": "/abs/path/to/the-tower/examples/extensions/grid" }
+  "collections": {
+    "games": { "label": "Games", "description": "One self-contained HTML file per game." }
   }
 }
 ```
 
-[docs/config.md](docs/config.md) documents every key, and `tower config check` checks an edit, each problem at its
-key.
+Now ask a worker to write a game and run `tower keep games game.html`. The tower keeps the file.
+Tower 3D gives it an arcade cabinet.
 
-- **Extensions.** A folder with an `extension.json` manifest and optionally a server module, started beside the
-  tower's own pieces. An extension can add verbs and reads to the API, collections, streams of facts, scheduled slots,
-  views in the tower page and parts of every card on the board. Much of the tower is built this way: drafts, review
-  threads, policies, the quota probe, autotidy, floors, the guides of the learning center, pins, the page's themes, the Brief's chat box, the Inbox, the phone's renderer and Tower 3D are bundled extensions. [`examples/extensions/`](examples/extensions/)
-  has ones to start from, such as `grid` (workers' terminals side by side), which now live in the registry
-  [tower-commons](https://github.com/RegiByte/tower-commons) as well and leave the tower at the next major release
-  ([Moving the examples](docs/migrating-examples.md)). Run one in place by pointing
-  `extensions.<id>.path` in the config at its folder in the checkout, so it follows `tower update` (`tower extensions
-  restart <id>` takes the new code), or copy it out of the checkout to make it your own.
-- **Renderers and themes.** Your own view of the whole system at `/r/<name>/`, or a theme over one that ships: a
-  stylesheet the tower loads after the renderer's own.
-- **The API and the `tower` command.** Every verb and read is on the HTTP API, described at `GET /schema`, and on the
-  `tower` command. Workers hold the same command, so a worker can build a renderer, write a policy or check on its
-  peers as well as you can. Same-user processes are trusted; the tower guards only against browser pages.
+To [write your own renderer](docs/extending/renderers.md#a-new-one), start with
+[Atrium](https://github.com/RegiByte/tower-commons/tree/main/atrium), a small example in plain JavaScript.
+The tower serves your files at `/r/<name>/`. You can make it the default.
 
-[docs/extending.md](docs/extending.md) covers every extension point, its contract, and what isn't one.
+## Running the tower
 
-## Install
+A separate host runs each worker in a real terminal (PTY), logging the input, output and events the tower
+uses to reconstruct that worker’s status and conversations. You can close the browser or restart the tower
+server while workers keep running. **Stopping the host ends their sessions.**
 
-Requirements:
+There’s no tower account. Agents use their own providers, while the tower keeps its config, logs, collections
+and installed extensions under `~/.tower/`. Treat logs as private and keep credentials out of the config,
+which every client can read.
 
-- macOS, WSL 2 on Windows (keep the checkout in the Linux filesystem, `~/…`, outside `/mnt/c`), or Linux. Plain Linux support is best effort, not a guarantee. Report issues you find so they can be fixed.
-- Node 24 or later
-- Claude Code 2.1.292 or later, signed in (tested up to 2.1.349; `tower doctor` and the board say when yours is
-  outside that range)
-- `git` 2.38 or later, `curl` and `lsof` (Xcode's command line tools on a Mac; `apt` on Debian-based Linux distributions)
-- Optional: VS Code's `code` on the PATH, or another editor set in the config, to open projects and files from the
-  tower
-- Optional: opencode or Codex, as further runtimes beside Claude Code (see below)
+The tower trusts processes running as your user, including workers and extensions. It checks `Host` and
+`Origin` to guard against other web pages. Your machine must control access from other accounts and the network.
+For [phone access](extensions/phone/guides/phone.md), use a private connection.
 
-Claude Code is required either way: it is the default runtime, and every worker starts on it unless told otherwise.
+| Command | What it does |
+| --- | --- |
+| `tower up` / `tower down` | Start or stop the whole system, including the host. |
+| `tower down tower && tower up tower` | Restart just the tower server. |
+| `tower doctor` | Check the installation and report how to fix problems. |
+| `tower config check` | Check the config, which reloads on save except for port changes. |
+| `tower spawn <project>` | Start a worker in the project’s hub. |
+| `tower update` | Install the latest release and say if the host needs a restart. |
+| `tower api` / `tower types <dir>` | Discover the HTTP API or write TypeScript declarations for an extension. |
 
-```sh
-git clone --single-branch https://github.com/RegiByte/the-tower.git tower && cd tower
-npm run setup        # install, write a first config, check the machine, start everything, open the tower
-```
-
-Setup ends with what to do next: `npm link` (puts the `tower` command on your PATH), a first worker, the tour, and the
-config. `npm run setup -- <dir> [repos...]` makes `<dir>` the first floor instead of this checkout.
-
-```sh
-tower up | down [host|terms|jobs|tower] # start or stop the host, the shell and jobs daemons, and the tower
-tower doctor                         # check what the tower needs, with a fix for each failure
-tower config check | get | add | append | set | remove # check, read or edit the config through the tower
-tower update                         # move to the newest release; says if the host needs a restart
-tower spawn <project> [-- <prompt>]  # start a worker
-tower app                            # open the tower as a Mac app
-tower types <dir>                    # type an extension outside the checkout against the library
-```
-
-Stopping the host ends its sessions (they can be resumed); the tower itself restarts freely. Releases are tags
-`vX.Y.Z`, each tag's message saying what it asks of you (`git tag -n99 vX.Y.Z`; earlier releases are in
-[CHANGELOG.md](CHANGELOG.md)).
-
-### opencode, an optional second runtime
-
-opencode lets a worker run on any model opencode supports, picked by hand: the new-worker form shows a runtime choice
-once more than one is configured, and `tower hire runtime opencode model <provider/model>` does the same from a
-worker. It needs:
-
-- opencode 2.2.5 to 2.4.5 (the v2 line; the tested range is `OPENCODE_TESTED` in `src/shared/opencode.ts`)
-- a provider connected in opencode itself (`opencode auth login`), or one defined in your `opencode.json`
-- `"opencode": {"argv": ["opencode"]}` under `runtimes` in the config ([docs/config.md](docs/config.md#runtimes))
-
-Some of the tower's features are Claude Code's own and opencode workers go without them: messages between workers,
-rate limits, and slash commands other than `/compact`. The board says which (`board.runtimes.opencode.absent`).
-
-### Codex, an optional third runtime
-
-Codex runs its own TUI per worker, on your Codex login and config, with everything the tower adds passed per session:
-nothing is written under `~/.codex`. It needs codex-cli 0.174.0 to 0.179.0 (`CODEX_TESTED` in `src/shared/codex.ts`) and
-`"codex": {"argv": ["codex"]}` under `runtimes` ([docs/config.md](docs/config.md#runtimes)). Codex workers go without
-messages between workers, rate limits and a failed turn's end (`board.runtimes.codex.absent`).
-
-## A note on stability
-
-The tower is a personal project in daily use. It drives Claude Code's terminal, hooks and plugin system, and a
-future Claude Code release may break it before the tower catches up; `tower doctor` says when you are outside the
-tested range. The same holds for opencode: the tower reads its v2 plugin API and bus events, which change between
-releases, so a future opencode release may break its support before the tower catches up; `tower doctor` says when
-your opencode is outside the tested range. Codex's hooks and dialogs change between releases too; the board flags a
-Codex worker outside its tested range.
+Release notes live in Git tags (`git tag -n99 vX.Y.Z`). Earlier notes are in the [changelog](CHANGELOG.md).
 
 ## Read more
 
-- [docs/usage.md](docs/usage.md): everything the tower makes possible, as a walkthrough.
-- [docs/config.md](docs/config.md): every config key, what it takes and its default.
-- [docs/extending.md](docs/extending.md): renderers, extensions, shelf pages, the API.
-- [docs/migrating-examples.md](docs/migrating-examples.md): moving an example you run to the registry tower-commons,
-  before the next major release removes the examples.
-- [PRINCIPLES.md](PRINCIPLES.md): the rules every change to the tower follows, ahead of a contributor's own
-  instructions.
-- [AGENTS.md](AGENTS.md): the architecture map, the code rules and how to contribute. `kb/` holds the project's
-  knowledge base, rendered with `node .claude/skills/kb/tool/kb.mjs render`.
+- [Using the tower](docs/usage.md) covers shells, Stats, Tidy, the Learning center and daily work.
+- [Configuration](docs/config.md) covers projects, editors, worktrees, shortcuts and runtime settings.
+- [Extending the tower](docs/extending.md) covers themes, extensions, renderers and the [HTTP API](docs/extending/api.md).
+- [Principles](PRINCIPLES.md) and [contributing](AGENTS.md) explain the design and how to work on it.
 
 ## License
 
-MIT ([LICENSE](LICENSE)). Tower 3D's models and characters are from Kay Lousberg's KayKit packs (CC0); the fonts and
-libraries it ships with keep their own licenses: [THIRD_PARTY.md](THIRD_PARTY.md).
+[MIT](LICENSE). Tower 3D uses KayKit models and characters (CC0). The bundled fonts and libraries retain
+[their own licenses](THIRD_PARTY.md).

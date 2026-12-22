@@ -2,22 +2,27 @@
 {
   "type": "doc",
   "name": "README",
-  "summary": "The repository's front page: what the tower is, the renderers that ship, requirements, setup, the user's tower verbs, a config example and where the rest is documented; it restates the code below, so a change there re-checks it.",
+  "summary": "The repository's front page takes a new user from installation to a first worker, a crew and ways to extend the tower. Check the requirements, runtime table and examples against their sources when those change.",
   "in": "tower",
-  "reviewed": "2026-12-21",
-  "refs": ["hub/src/renderers.ts#BUILT_INS", "hub/src/shared/claude.ts#CLAUDE_TESTED", "hub/src/shared/opencode.ts#OPENCODE_TESTED", "hub/src/doctor.ts#readiness", "hub/scripts/setup.ts", "hub/src/cli.ts#main", "hub/src/app.ts#openApp", "hub/src/init.ts#initialConfig", "hub/src/shared/model.ts#PROJECT_KEYS", "hub/src/shared/launch.ts#settingsArgs"]
+  "reviewed": "2026-12-22",
+  "refs": [
+    "hub/scripts/setup.ts", "hub/src/doctor.ts#readiness", "hub/src/init.ts#initialConfig", "hub/src/views/skyline.ts",
+    "hub/src/shared/claude.ts#CLAUDE_TESTED", "hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/opencode.ts#OPENCODE_TESTED",
+    "hub/src/bridge/board.ts#DECLARED", "hub/src/messaging/wakes.ts#takesNotices",
+    "hub/src/cli.ts#main", "hub/src/app.ts#openApp", "hub/src/shared/model.ts#PROJECT_KEYS",
+    "hub/src/renderers.ts#BUILT_INS", "hub/extensions/registries/extension.json"
+  ]
 }
 ---
-`README.md` at the repository root is the first thing a person who forks the tower reads. It names claims that live
-in code: the renderers that ship ([`BUILT_INS`](ref:hub/src/renderers.ts#BUILT_INS): the tower page, The Week and
-Tower 3D, [[renderers-in-config]]; the fourth, doc, is the tab a shown document opens in, no view of the board, and goes unlisted), the Claude Code range
-([`CLAUDE_TESTED`](ref:hub/src/shared/claude.ts#CLAUDE_TESTED)), opencode's as the optional second runtime
-([`OPENCODE_TESTED`](ref:hub/src/shared/opencode.ts#OPENCODE_TESTED), [[opencode]]) and the rest of what [[setup]] checks, the user's
-verbs of the `tower` command ([[tower-cli]]), `tower app` ([[macos-app]]), and a config whose keys are documented in
-full by [[docs-config]].
+`README.md` introduces the tower through [[setup]], a first worker and [[crews]]. Its runtime table copies
+[`CLAUDE_TESTED`](ref:hub/src/shared/claude.ts#CLAUDE_TESTED), [`CODEX_TESTED`](ref:hub/src/shared/codex.ts#CODEX_TESTED)
+and [`OPENCODE_TESTED`](ref:hub/src/shared/opencode.ts#OPENCODE_TESTED). All three can exchange mail
+([[messaging-log]]). Which workers get notices is a separate question ([[messaging-wakes]]).
 
-What it leaves to others: the rules a change keeps to [[principles]], the architecture map and contributing to `AGENTS.md`, extending to [[docs-extending]], daily use to
-[[docs-usage]], licences to [[third-party]].
+The examples show how to shape a floor with [[policies]] and [[collections]], share [[extensions]] through
+[[registries]], and build a renderer. The page and The Week are [built in](ref:hub/src/renderers.ts#BUILT_INS).
+The [[phone]] and [[tower3d]] renderers come from bundled extensions. The command reference covers common
+[[tower-cli]] verbs and the [[macos-app]].
 
-When one of the refs changes, re-read the README against it: a list there (renderers, verbs, requirements) is a copy
-of the code's.
+Recheck those claims when their sources change. The full references are [[docs-usage]], [[docs-config]],
+[[docs-extending]], [[principles]], `AGENTS.md` and [[third-party]].
