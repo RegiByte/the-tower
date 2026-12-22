@@ -76,7 +76,8 @@ would reach for a markdown library's `parse` and draw it inline.
   words of `markdownHtml`, but a short list of the raw HTML a README on a forge opens with is kept (`p` and headings by
   `align`, `img`, `a`, `picture` and `source`, `br`, `b`, `kbd`, `details` and `summary`, `sub` and `sup`), each with
   only the attributes it allows, entities decoded before a value is checked and escaped as checked; every other tag
-  shows as its text and a comment is dropped. Every image and link goes where the caller's `ReadmeRefs` resolves it
+  shows as its text and a comment is dropped. Each kept tag left open is closed at the end and a closing tag that closes
+  nothing is dropped, so the html is safe beside other html; the tag scan is linear, an attribute name holding no `<`. Every image and link goes where the caller's `ReadmeRefs` resolves it
   (drawn, a link to it, or its words), and `readmeRefs` lists the addresses it names, so the caller serves only those.
 - `safeHref` resolves a href against a placeholder origin and allows `http:`, `https:` and `mailto:`; a relative path
   resolves to `http:`. The href written is the string checked, escaped, so an entity (`&#106;avascript:`) reaches the

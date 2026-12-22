@@ -105,6 +105,22 @@ test('readmeHtml: every payload comes out as its allowed tags alone, each addres
   }
 })
 
+test('readmeHtml: a run of unclosed tags is read in linear time', () => {
+  const refs = { image: () => undefined, link: () => undefined }
+  for (const shape of ['<a b', '<a b="', "<a b='"]) {
+    const started = performance.now()
+    readmeHtml(`<div>\n${shape.repeat(16_000)}`, refs)
+    assert.ok(performance.now() - started < 500, `${JSON.stringify(shape)} × 16,000 took ${Math.round(performance.now() - started)} ms`)
+  }
+})
+
+test('readmeHtml: every tag it keeps open is closed at its end, and a closing tag that closes nothing is dropped', () => {
+  const refs = { image: () => undefined, link: (href: string) => href }
+  assert.match(readmeHtml('text <a href="https://ok.example">unclosed', refs), /<\/a>$/)
+  assert.match(readmeHtml('<details><summary>x</summary>\n\nbody', refs), /<\/details>$/)
+  assert.equal(readmeHtml('a </b> <b><i>x</b> y', refs), '<p>a  <b><i>x</i></b> y</p>\n')
+})
+
 test("readmeHtml: a README's layout stays, its files and web images go where the caller says", () => {
   const refs = { image: (href: string) => (href === 'gone.png' ? undefined : href.startsWith('http') ? { href } : { src: `/f/${href}` }), link: () => undefined }
   const html = readmeHtml('<p align="center"><img src="logo.png" alt="Logo"></p>\n\nPress <kbd>K</kbd>. ![web](https://example.com/a.png) ![gone](gone.png)', refs)
