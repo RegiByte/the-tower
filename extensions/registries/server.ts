@@ -19,7 +19,7 @@ import { dependenciesIn, fileIn, indexCopy, partCount, readPart, renderParts, ty
 import { claudeArgs, claudeHandIn, codexArgs, codexHandIn, opencodeConfig, opencodeHandIn, RULE } from './profiles.ts'
 import { effectiveVerdict, folderVerdicts, isLifted, liveReview, NO_REVIEWS, REVIEWS, reviewerRunning, stepReviews, verdictRefusal, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
 import { summaryText, type SummaryInput } from './summary.ts'
-import { healthChange, isDue, noticesOf, NO_SEEN, offeredOf, refChanges, SEEN, sourceViewOf, step, type Installed, type SeenState, type SourceView } from './seen.ts'
+import { entryTagsAt, healthChange, isDue, noticesOf, NO_SEEN, offeredOf, refChanges, SEEN, sourceViewOf, step, type Installed, type SeenState, type SourceView } from './seen.ts'
 import { branchRef, coreCodeOf, failCodeOf, followed, gitWords, keyOf, lsRemoteRefs, normalUrl, sourceAt, splitSources, urlProblem, versionTagOf, withoutUserinfo, type FailCode, type Follow, type Source } from './sources.ts'
 import { entriesAt, GIT_TREE, manifestAt, materialize, TreeRefused, type Entry, type Git } from './tree.ts'
 import { catalogEntryOf, listText, oneLine, type CatalogEntry } from './views.ts'
@@ -593,10 +593,7 @@ const start: Start = (ctx) => {
 
   const summaryOf = async (hired: Hired, folder: string): Promise<string | ApiError> => {
     const seen = seenNow()[hired.url]
-    const tags = Object.values(seen?.refs ?? {}).flatMap((r) => {
-      const tag = versionTagOf(r.ref)
-      return tag && r.commit === hired.commit ? [{ ref: r.ref, version: tag.version, moved: r.moved !== undefined }] : []
-    })
+    const tags = (seen ? entryTagsAt(seen, hired.commit, hired.dir) : []).map((t) => ({ ref: t.ref, version: t.version, moved: t.moved }))
     let base: SummaryInput['base']
     if (hired.base !== undefined && hired.baseCopy !== undefined) {
       const diff = await diffParts(hired)
