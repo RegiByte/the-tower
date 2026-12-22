@@ -12,7 +12,7 @@ type View = {
 }
 type Page = { messages: View[]; names: Record<string, string> }
 type History = ReturnType<typeof history>
-export type Letter = { n: number; root: number; threadSize: number; direct: boolean; at: number; heading: string; text: string; notes: string[]; documents: { home: string; word?: string }[] }
+export type Letter = { notice?: string; author: string; n: number; root: number; threadSize: number; direct: boolean; at: number; heading: string; text: string; notes: string[]; documents: { home: string; word?: string }[] }
 export type Mail = { title?: string; lines: Letter[]; threads: Map<number, Letter[]> }
 
 const reference = (r: Ref) => r.t === 'link' ? r.href :
@@ -20,7 +20,7 @@ const reference = (r: Ref) => r.t === 'link' ? r.href :
 const names = (people: Party[]) => people.map((p) => p.name).join(', ')
 
 const letter = (m: View, home: string): Letter => ({
-  n: m.n, threadSize: m.threadSize, direct: m.home.startsWith('inbox:'), root: m.root, at: Date.parse(m.at), text: m.text,
+  author: m.author.name, n: m.n, threadSize: m.threadSize, direct: m.home.startsWith('inbox:'), root: m.root, at: Date.parse(m.at), text: m.text,
   heading: [m.author.name, m.home.startsWith('inbox:') && m.home !== 'inbox:' + m.author.w ? 'To ' + home : 'In ' + home, 'm' + m.n, m.re && 'reply to m' + m.re + ' in m' + m.root, m.at].filter(Boolean).join(' · '),
   notes: [
     ...(m.addressed ? ['To ' + names(m.addressed)] : []),
@@ -50,9 +50,10 @@ export const conversation = async (ctx: CallCtx, target: string) => {
   if (!thread && (!/^@[^,\s]+$/.test(worker) || !peer || !/^@[^,\s]+$/.test(peer) || extra !== undefined))
     return apiError('invalid', 'Choose a thread by message number or two participants, e.g. @user,@REEF-24.')
   const lines = await activity(ctx, thread ? { thread: target } : { worker, with: peer })
-  if (isApiError(lines)) return lines
-  if (!lines.length) return apiError('invalid', 'These participants have no direct messages together.')
+  if (isApiError(lines)) return thread && lines.code === 'not_found' ? apiError('not_found', 'No message ' + target) : lines
+  if (!lines.length) return thread ? apiError('not_found', 'No message ' + target) : apiError('invalid', 'These participants have no direct messages together.')
   const root = lines[0]
+  if (thread && target !== 'm' + root.root) return apiError('invalid', target + ' is a reply in m' + root.root)
   const topic = root.text.split(/[\n/`\[!]/, 1)[0].trim().split(/\s+/).slice(0, 5).join(' ').slice(0, 48)
   const title = thread ? ['Thread m' + root.root, topic].filter(Boolean).join(' · ') : worker + ' · ' + peer
   const callsign = (thread ? 'Thread ' + topic : title).match(/[\p{L}\p{N}_-]+/gu)!.join('-')

@@ -221,7 +221,7 @@ as it was. Search finds a turn by its words: Up and Down step through the matche
 after another read as one band, and each run is a chip above the list that goes to it or removes it. On a narrow
 screen the list fills the dialog and the bar at its foot opens the preview.
 
-In **Export**, choose **Thread** and enter any message number, or **Direct conversation** and enter
+In **Export**, choose **Thread** and enter the root message number, or **Direct conversation** and enter
 the other participant (for example `@user`). For a session, **Messages** adds what the worker sent
 and received, including cleared mail, with full threads folded at the end. A turn includes the gap
 until the next prompt. The first turn includes earlier mail. Thread context can span unselected turns.
@@ -234,6 +234,25 @@ tower x exports markdown "$session" --include prompts,tools,answers,messages,dms
 tower x exports html m42 > thread.html
 tower x exports zip @user,@HOLMES-42 --include messages,attachments,artifacts > conversation.zip
 ```
+
+Pass several sources in reading order for one file with a title and contents. The first section that includes
+a message writes it. Other sections refer to it. Select a thread by its root number. A pin holds it through
+the named message, and a list of message numbers leaves the others out, even in a worker's thread context.
+
+```sh
+tower x exports markdown HOLMES-42 m42 m61 --title "Design review"
+tower x exports html 'HOLMES-42?turns=1-3&include=answers,messages' 'm42?pin=51&messages=42,51' > review.html
+tower x exports zip HOLMES-42 --sources 'm42 m61' > review.zip
+```
+
+Flags for turns, digest, categories and documents apply to the first source. Each source also accepts its own
+options after `?` as URL query parameters. Quote them in the shell. The API takes the first source as `session`
+and the rest as an array of strings in `sources` (space-separated for the ZIP read). Preview replies include
+a `ledger` with the file size, attribution, per-source counts and paths, and documents with their source
+indexes (starting at zero), sizes, inclusion and sites. Send the same options with `at` and `seal` to save.
+The default writes recognizable absolute local paths in conversation text as file names. Use `--paths full`
+to keep them. Review the text and files before sharing. Path detection is approximate and carried files retain
+their contents.
 
 **What travels** counts what the chosen turns hold. Prompts, intermediate words and answers (including recorded
 errors) start on; outgoing peer messages, tool summaries, timing and showing events can join them, and **All turn parts**

@@ -27,7 +27,7 @@ sequenceDiagram
     X->>T: messaging/activity, attachments and linked documents as requested
   end
   X->>T: shown reads of the chosen files
-  X-->>P: text, assets, loads, seal, at
+  X-->>P: text, assets, loads, ledger, seal, at
   U->>P: Save
   P->>X: exports/<format>, or the zip read, with seal and at
   X->>T: the same reads again
@@ -40,7 +40,7 @@ sequenceDiagram
   end
 ```
 
-- A thread or direct pair supplies its own selection. In all formats the seal covers each included message and
+- Each worker, thread or direct pair supplies its own selection in reading order. In all formats the seal covers each included message and
   its context, including reactions and labels, so a change between preview and save asks for a fresh preview.
 - The turn index is held to the digest it was listed with
   ([selection](ref:hub/extensions/exports/server.ts#selection)). New turns arriving while the picker is open don't move
