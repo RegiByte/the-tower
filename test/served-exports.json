@@ -3280,7 +3280,7 @@
           "since": "2.26"
         },
         "copyLabel": {
-          "since": "2.166",
+          "since": "2.167",
           "stability": "provisional"
         },
         "copyTelling": {
@@ -3379,11 +3379,11 @@
           "since": "2.0"
         },
         "linkReferences": {
-          "since": "2.166",
+          "since": "2.167",
           "stability": "provisional"
         },
         "messageReferences": {
-          "since": "2.166",
+          "since": "2.167",
           "stability": "provisional"
         },
         "morphPanel": {
@@ -3425,7 +3425,7 @@
           "stability": "provisional"
         },
         "referenceCss": {
-          "since": "2.166",
+          "since": "2.167",
           "stability": "provisional"
         },
         "rendererLayer": {
@@ -3444,7 +3444,7 @@
           "since": "2.0"
         },
         "threadHome": {
-          "since": "2.166",
+          "since": "2.167",
           "stability": "provisional"
         },
         "traysInOrder": {
@@ -3487,7 +3487,7 @@
           "since": "2.47"
         },
         "DocumentLink": {
-          "since": "2.166"
+          "since": "2.167"
         },
         "HostDeps": {
           "since": "2.0"
@@ -3533,7 +3533,7 @@
           "since": "2.17"
         },
         "RefLinks": {
-          "since": "2.166"
+          "since": "2.167"
         },
         "RegionHandle": {
           "since": "2.0"
