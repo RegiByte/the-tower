@@ -4,7 +4,7 @@ import type { history } from './history.ts'
 type Party = { name: string; w: string }
 type Ref = { t: 'link'; href: string } | { t: 'message'; m: number; quote?: string } | { t: 'subject'; id: string; where?: string; quote?: string }
 type View = {
-  n: number; root: number; re?: number; home: string; at: string; author: Party; text: string
+  n: number; root: number; threadSize: number; re?: number; home: string; at: string; author: Party; text: string
   addressed?: Party[]; reached: Party[]; refs?: Ref[]
   reactions?: { emoji: string; by: Party[] }[]
   labels?: { word: string; by: Party; at: string; ref?: Ref }[]
@@ -12,7 +12,7 @@ type View = {
 }
 type Page = { messages: View[]; names: Record<string, string> }
 type History = ReturnType<typeof history>
-export type Letter = { n: number; root: number; direct: boolean; at: number; heading: string; text: string; notes: string[]; documents: string[] }
+export type Letter = { n: number; root: number; threadSize: number; direct: boolean; at: number; heading: string; text: string; notes: string[]; documents: string[] }
 export type Mail = { lines: Letter[]; threads: Map<number, Letter[]> }
 
 const reference = (r: Ref) => r.t === 'link' ? r.href :
@@ -20,7 +20,7 @@ const reference = (r: Ref) => r.t === 'link' ? r.href :
 const names = (people: Party[]) => people.map((p) => p.name).join(', ')
 
 const letter = (m: View, home: string): Letter => ({
-  n: m.n, direct: m.home.startsWith('inbox:'), root: m.root, at: Date.parse(m.at), text: m.text,
+  n: m.n, threadSize: m.threadSize, direct: m.home.startsWith('inbox:'), root: m.root, at: Date.parse(m.at), text: m.text,
   heading: [m.author.name, home, 'm' + m.n, m.re && 'reply to m' + m.re + ' in m' + m.root, m.at].filter(Boolean).join(' · '),
   notes: [
     ...(m.addressed ? ['To ' + names(m.addressed)] : []),
@@ -67,14 +67,23 @@ export const sessionMail = async (ctx: CallCtx, worker: string, selected: Histor
   })
   if (isApiError(activityOf)) return activityOf
   const chosen = new Set(selected.map((e) => e.n))
+  const roots = new Set<number>()
   for (const m of activityOf.sort((a, b) => a.at - b.at)) {
     const turn = all.findLast((e) => e.turn.startedAt <= m.at) ?? all[0]
     if (!chosen.has(turn.n) || (!include.has('dms') && m.direct)) continue
     mail.lines.push(m)
-    if (mail.threads.has(m.root)) continue
-    const context = await activity(ctx, { thread: 'm' + m.root })
-    if (isApiError(context)) return context
-    mail.threads.set(m.root, context)
+    if (m.threadSize > 1) roots.add(m.root)
+  }
+  // Keep the first appearance order in both the document and its seal.
+  const ordered = [...roots]
+  const concurrency = 8
+  for (let i = 0; i < ordered.length; i += concurrency) {
+    const batch = ordered.slice(i, i + concurrency)
+    const contexts = await Promise.all(batch.map((root) => activity(ctx, { thread: 'm' + root })))
+    for (const [j, context] of contexts.entries()) {
+      if (isApiError(context)) return context
+      mail.threads.set(batch[j], context)
+    }
   }
   return mail
 }

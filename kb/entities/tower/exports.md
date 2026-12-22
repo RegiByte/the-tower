@@ -30,6 +30,7 @@ The [message timeline](ref:hub/extensions/exports/messages.ts#timeline) interlea
 messages with steps and answers. A turn owns the gap to the next prompt, the first also earlier mail.
 `messages` includes complete folded thread context, `dms` adds inbox threads. A message number or a
 direct pair can be the entire export. All use the same paged `messaging/activity` read ([[messaging-log]]).
+Only threads with replies need a context read, in batches of at most eight.
 The seal covers the messages and thread context. `attachments` chooses exact links to kept Messages
 files. ZIP `artifacts` adds repo documents through the core's document read and seals their bytes.
 
