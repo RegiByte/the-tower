@@ -230,6 +230,11 @@ const bodyOf = (subject: Subject): Omit<Body, 'tower' | 'kit' | 'subject' | 'sta
       const s = subject.value as CardShown
       return { url: shownHref(s), ...(s.kind !== 'file' && { body: s.target }), title: shownTitle(s), name: s.target, file: s.target, docCss: SHOWN_DOC_CSS }
     }
+    case 'doc': {
+      const { path, text } = subject.value as { path: string; text: string }
+      const name = path.split('/').pop()!
+      return { url: `/${text}`, title: name, name, docCss: SHOWN_DOC_CSS }
+    }
     case 'file': {
       const f = subject.value as CheckoutFile
       const name = f.path.split('/').pop()!

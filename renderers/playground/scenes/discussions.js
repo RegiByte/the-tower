@@ -1,0 +1,41 @@
+/** @type {import('../scenes.js').Scene} */
+export const scene = {
+  id: 'discussions',
+  title: 'Document and image discussions',
+  about: 'Open a hub document, a worktree copy, a missing file or an attached image. Escape returns to the link.',
+  size: [1080, 580],
+  css: '#messages { height: 530px; }',
+  html: () => '<div id="messages" data-view="comms/home"></div>',
+  async wire(doc, win) {
+    const { mount } = await import('/x/comms/home.js')
+    const documents = ['plan.md', 'notes.md', 'archive.md'].map((name, i) => ({
+      word: '/lab/' + name, home: 'doc:lab/lab/' + name, count: 1, location: [{ t: 'hub' }, { t: 'worktree', owner: 'ORION-12' }, { t: 'gone' }][i],
+    }))
+    const author = { w: 'user', name: 'You', live: true, onDuty: true }
+    const post = { n: 1, root: 1, at: new Date().toISOString(), home: 'channel:1', t: 'post', author, text: 'Read /lab/plan.md, `/lab/notes.md` and /lab/archive.md.', documents }
+    const image = { ...post, n: 2, root: 2, text: 'The view from the pier.' }
+    const channel = { name: 'harbor', home: post.home }
+    const state = { get: async () => undefined, set() {} }
+    const tower = {
+      store: state, messaging() {}, text: async () => '# Harbor plan\n\n## Lighthouse\n\nInspect the lamp weekly.',
+      async get(/** @type {string} */ path) {
+        const home = new URL(path, 'https://fixture.invalid/').searchParams.get('home')
+        const messages = home === channel.home ? [post, image] : home ? [{ ...post, home, text: 'When does the work start?' }] : []
+        if (path.startsWith('messaging/thread')) return { home: post.home, messages: [image], names: {} }
+        return { home, messages, names: {}, channels: [channel], last: 0, follows: [], followers: [] }
+      },
+    }
+    const board = { extensions: [], floors: [], collections: [], adds: {} }
+    Object.assign(win, { tower: { archive: async () => [], subscribe: (/** @type {Function} */ fn) => { fn(board); return () => {} } } })
+    const ctx = /** @type {import('/lib/view.js').ViewCtx} */ (/** @type {unknown} */ ({
+      tower, board, state, kit: { toast: console.error }, subject: { key: 'board' }, args: [post.home],
+    }))
+    const host = doc.getElementById('messages')
+    if (!host) throw new Error('Missing Messages host')
+    await mount(host, ctx)
+    const row = host.querySelector('[data-row="2"] .text')
+    if (!row) throw new Error('Missing image message')
+    row.insertAdjacentHTML('beforeend', '<button data-image><img width="120" alt="Harbor" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22400%22%3E%3Cpath fill=%22%239cd9ea%22 d=%22M0 0h600v400H0z%22/%3E%3Ccircle cx=%22420%22 cy=%22190%22 r=%2270%22 fill=%22%23ffd879%22/%3E%3Cpath fill=%22%23206882%22 d=%22M0 240h600v160H0z%22/%3E%3C/svg%3E"></button>')
+    return {}
+  },
+}

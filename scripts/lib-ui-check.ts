@@ -65,7 +65,7 @@ import { createServer } from 'node:http'
 import path from 'node:path'
 import { fontFile } from '../src/packages.ts'
 import { designCss, fonts } from '../src/shared/design.ts'
-import { servedModule } from '../src/tower/served.ts'
+import { clientModule, servedModule } from '../src/tower/served.ts'
 import { rowPoint, SUBJECTS } from '../renderers/playground/scenes/menu.js'
 import { POINTS } from '../renderers/playground/scenes/popover.js'
 import { POINTS as CARD_POINTS } from '../renderers/playground/scenes/worker-card.js'
@@ -1165,6 +1165,10 @@ async function serve() {
       if (url === '/design.css') return res.writeHead(200, { 'content-type': 'text/css' }).end(designCss())
       const font = fonts.find((f) => url === `/fonts/${f.file}`)
       if (font) return res.writeHead(200, { 'content-type': 'font/woff2' }).end(readFileSync(fontFile(font)))
+      if (url === '/x/comms/home.js' || url === '/x/inbox/inbox.js') {
+        const [, , extension, file] = url.split('/')
+        return res.writeHead(200, { 'content-type': 'text/javascript' }).end(await clientModule(path.resolve('extensions', extension!, 'client', file!.replace('.js', '.ts'))))
+      }
       const module = servedModule(url)
       if (!module) return res.writeHead(404).end()
       res.writeHead(200, { 'content-type': 'text/javascript' }).end(await module)
