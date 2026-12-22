@@ -9,7 +9,7 @@
  */
 import { constants } from 'node:buffer'
 import { createHash } from 'node:crypto'
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync } from 'node:fs'
 import { open } from 'node:fs/promises'
 import path from 'node:path'
 import { lockedOf, needsPrepare, type Locked } from './installs.ts'
@@ -86,37 +86,34 @@ const headOf = async (file: string): Promise<Buffer> => {
   }
 }
 
-/** What a media file's one part says. */
-export const mediaWords = (file: CopyFile & { media: Media }): string[] => [
+/**
+ * What a media file's first part says: its type, size and hashes, and that its bytes follow as text in the parts after
+ * it, for a reviewer who finds code handing it to anything but a page or a voice. No verdict waits on those parts.
+ */
+export const mediaWords = (file: Omit<CopyFile, 'parts'> & { media: Media }): string[] => [
   `${file.media.type}, ${file.size} bytes, git blob ${file.blob}, sha256 ${file.media.sha256}`,
-  `Shown by type, size and hash, not as text: its name and its first bytes both say ${file.media.type}, and it isn't executable. Nothing runs it: what loads it is code among the files read as text.`,
+  `Shown by type, size and hash: its name and its first bytes both say ${file.media.type}, and it isn't executable. Its bytes follow as text in the parts after this one, which no verdict waits on: read them when code hands this file to a shell, an interpreter, eval or a decoder, since such code runs bytes nobody else reads.`,
 ]
 
-/** A media file hashed a chunk at a time, and its one part written into `out`. */
+/** A media file hashed a chunk at a time, then written into `out` as its first part and its bytes paged after it. */
 const renderMedia = async (root: string, f: { path: string; size: number }, type: string, out: string): Promise<{ file: CopyFile & { media: Media }; parts: PartsFile }> => {
+  const at = path.join(root, f.path)
   const blob = blobHash(f.size)
   const sha = createHash('sha256')
-  for await (const chunk of bytesOf(path.join(root, f.path))) {
+  for await (const chunk of bytesOf(at)) {
     blob.update(chunk)
     sha.update(chunk)
   }
-  const file = { ...f, blob: blob.digest('hex'), parts: 1, media: { type, sha256: sha.digest('hex') } }
-  const text = `${mediaWords(file).join('\n')}\n`
-  const partial = `${out}.${process.pid}.${Date.now()}.part`
-  writeFileSync(partial, text)
-  renameSync(partial, out)
-  return { file, parts: { file: out, offsets: [0, Buffer.byteLength(text)] } }
+  const hashed = { ...f, blob: blob.digest('hex'), media: { type, sha256: sha.digest('hex') } }
+  const parts = await pagedInto(at, out, [mediaWords(hashed)], () => {})
+  return { file: { ...hashed, parts: partCount(parts) }, parts }
 }
 
-/** A file's parts as rendered into the cache: the file holding them, and the byte offset of each part and of its end. */
-export type PartsFile = { file: string; offsets: number[] }
-
 /**
- * Renders a file's parts into `out` as they come, a chunk of its bytes at a time, and hashes it as a git blob on the
- * way: its blob id and where each part starts. `out` is written to a file of its own and renamed in place whole.
+ * Writes `first` and then a file's bytes as parts into `out` as they come, a chunk at a time, each chunk handed to
+ * `each` on the way: where each part starts. `out` is written to a file of its own and renamed in place whole.
  */
-export const renderParts = async (file: string, size: number, out: string): Promise<{ blob: string; parts: PartsFile }> => {
-  const hash = blobHash(size)
+const pagedInto = async (file: string, out: string, first: string[][], each: (chunk: Uint8Array) => void): Promise<PartsFile> => {
   const pager = bytesPager()
   const partial = `${out}.${process.pid}.${Date.now()}.part`
   const offsets = [0]
@@ -129,8 +126,9 @@ export const renderParts = async (file: string, size: number, out: string): Prom
     }
   }
   try {
+    await write(first)
     for await (const chunk of bytesOf(file)) {
-      hash.update(chunk)
+      each(chunk)
       await write(pager.push(chunk))
     }
     await write(pager.end())
@@ -138,7 +136,20 @@ export const renderParts = async (file: string, size: number, out: string): Prom
     await handle.close()
   }
   renameSync(partial, out)
-  return { blob: hash.digest('hex'), parts: { file: out, offsets } }
+  return { file: out, offsets }
+}
+
+/** A file's parts as rendered into the cache: the file holding them, and the byte offset of each part and of its end. */
+export type PartsFile = { file: string; offsets: number[] }
+
+/**
+ * Renders a file's parts into `out` as they come, a chunk of its bytes at a time, and hashes it as a git blob on the
+ * way: its blob id and where each part starts. `out` is written to a file of its own and renamed in place whole.
+ */
+export const renderParts = async (file: string, size: number, out: string): Promise<{ blob: string; parts: PartsFile }> => {
+  const hash = blobHash(size)
+  const parts = await pagedInto(file, out, [], (chunk) => hash.update(chunk))
+  return { blob: hash.digest('hex'), parts }
 }
 
 /** How many parts a rendered file holds. */

@@ -558,7 +558,8 @@ const start: Start = (ctx) => {
   const diffFile = async (hired: Hired): Promise<string | ApiError> => {
     if (hired.baseCopy === undefined) return apiError('not_found', `Review ${hired.review} reviews the whole folder: it has no base to diff from`)
     if (!existsSync(copyOf(hired.baseCopy))) return apiError('not_found', `The base copy of review ${hired.review} is gone from the cache: start the review again`)
-    const out = path.join(cache, 'diffs', `${hired.review}.diff`)
+    // The folder names the diff's layout: a diff written by an earlier one is never read as this one.
+    const out = path.join(cache, 'diffs-2', `${hired.review}.diff`)
     if (!existsSync(out)) {
       mkdirSync(path.dirname(out), { recursive: true })
       const part = `${out}.${randomUUID().slice(0, 8)}.part`
@@ -659,7 +660,7 @@ const start: Start = (ctx) => {
     const got = hiredCopy(params.review!)
     if (isApiError(got)) return got
     const list = (await indexOf(got.folder)).view.files.map((f) => ({ path: f.path, size: f.size, parts: f.parts, ...(f.media && { media: f.media.type }) }))
-    return { files: list, text: list.map((f) => `${shownPath(f.path)}  ${f.size} B  ${f.media ? `${f.media}, not read as text` : `${f.parts} part${f.parts === 1 ? '' : 's'}`}`).join('\n') }
+    return { files: list, text: list.map((f) => `${shownPath(f.path)}  ${f.size} B  ${f.media ? `${f.media}, not read as text (its bytes in parts 2 to ${f.parts}, if you need them)` : `${f.parts} part${f.parts === 1 ? '' : 's'}`}`).join('\n') }
   }
 
   /** One file whole, served as a shown file is, for a page to show: a reviewer reads it in parts. */

@@ -135,7 +135,9 @@ adding a source is the user's consent to look.
   judge and every reviewer blocked on. A file counts only when its name and its first bytes both say the format and it
   isn't executable, so a script can't pass as one by its name or its header alone; no verdict waits on it, and an
   update's diff ([`diffPairs`](ref:hub/extensions/registries/copy.ts#diffPairs)), built one changed file at a time,
-  leaves it out. What gives such a file effect is the code that loads it, and that code is read as text.
+  leaves it out. What gives such a file effect is the code that loads it, and that code is read as text: a file can be a
+  valid image and a shell script at once, so its bytes stay readable as parts after the one that says what it is, and
+  the reviewer is told that code handing one to a shell, an interpreter or a decoder is a block unless it reads them.
 - **The reviewer's profile is the control that holds** ([`claudeArgs`](ref:hub/extensions/registries/profiles.ts#claudeArgs),
   [`opencodeConfig`](ref:hub/extensions/registries/profiles.ts#opencodeConfig)), given by the launch contributor at the
   spawn and at every resume or fork, read from the session's `review` fact. On Claude, `--restricted` drops the user's,
