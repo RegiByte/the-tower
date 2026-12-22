@@ -64,9 +64,19 @@ in the config. The **New worker** form then lets you pick the runtime and model 
 | Codex CLI | 0.174.0–0.179.0 | `"codex": { "argv": ["codex"] }` |
 | opencode v2 | 2.2.5–2.4.5 | `"opencode": { "argv": ["opencode"] }` |
 
-Only Claude Code reports rate limits to the tower. Codex keeps your sandbox settings and may ask permission
-to run `tower` commands. All three integrations depend on terminal and event formats that can change between
-releases. The tower flags workers outside the tested ranges.
+A Claude Code worker can hire an opencode worker on a particular model by piping the assignment to
+`tower hire runtime opencode model <provider/model>`.
+
+Only Claude Code reports rate limits to the tower. With opencode the tower sees `/compact` through compaction
+events, but other slash commands stay in the terminal. The [board](docs/extending/api.md) lists the gaps for
+each runtime in `board.runtimes.<id>.absent`.
+
+The tower passes its settings to Codex per session without writing to `~/.codex`. Codex still saves your
+conversations and uses your sandbox settings, so it may ask permission to run `tower` commands.
+
+**Stability.** The tower is a personal project in daily use. It relies on terminal behavior, hooks and plugin
+APIs that a new release of any runtime can break before the tower catches up. Run `tower doctor` to check
+your installed versions against the tested ranges.
 
 ## Give a crew a problem
 
@@ -224,9 +234,11 @@ Release notes live in Git tags (`git tag -n99 vX.Y.Z`). Earlier notes are in the
 - [Using the tower](docs/usage.md) covers shells, Stats, Tidy, the Learning center and daily work.
 - [Configuration](docs/config.md) covers projects, editors, worktrees, shortcuts and runtime settings.
 - [Extending the tower](docs/extending.md) covers themes, extensions, renderers and the [HTTP API](docs/extending/api.md).
-- [Principles](PRINCIPLES.md) and [contributing](AGENTS.md) explain the design and how to work on it.
+- [Moving the examples](docs/migrating-examples.md) explains how to adopt the registry versions while keeping your settings.
+- [Principles](PRINCIPLES.md), [contributing](AGENTS.md) and the [knowledge base](kb/entities/) explain the design
+  and how to work on it.
 
 ## License
 
-[MIT](LICENSE). Tower 3D uses KayKit models and characters (CC0). The bundled fonts and libraries retain
-[their own licenses](THIRD_PARTY.md).
+[MIT](LICENSE). Tower 3D uses models and characters from Kay Lousberg’s KayKit packs (CC0). The bundled
+fonts and libraries retain [their own licenses](THIRD_PARTY.md).
