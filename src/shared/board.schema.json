@@ -3160,6 +3160,68 @@
           "type": "boolean",
           "const": true,
           "description": "Its folder changed on disk since the tower read it: what runs is still what was read, and `extension/restart` (`tower extensions restart <id>`) reads the folder as it is now. Information, not a problem."
+        },
+        "themes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "file": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "file"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "description": "Manifest contributions for discovery, including projected additions."
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "adds": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Add"
+            }
+          }
+        },
+        "triggers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "collections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "renderers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "settingKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -3801,6 +3863,27 @@
             "toolbar"
           ]
         },
+        "short": {
+          "type": "string",
+          "description": "A heading for this place."
+        },
+        "anySubject": {
+          "type": "boolean",
+          "description": "The region opens views on any subject by display."
+        },
+        "presents": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "spawn",
+              "palette",
+              "themes",
+              "renderers"
+            ]
+          },
+          "description": "Other surfaces the renderer draws here."
+        },
         "description": {
           "type": "string"
         },
@@ -3931,6 +4014,18 @@
       ],
       "additionalProperties": false,
       "description": "An extension's guidance for agents as the tower serves it: the manifest's, with the config's over it."
+    },
+    "Add": {
+      "type": "string",
+      "enum": [
+        "actions",
+        "badges",
+        "tidy",
+        "lines",
+        "asks",
+        "slots",
+        "marks"
+      ]
     },
     "Viewers": {
       "type": "object",

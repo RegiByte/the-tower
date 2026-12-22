@@ -502,6 +502,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Placed` | `/lib/view.js` | Where a view is mounted: its region's scale, its options, `showing` (`kit.showing`), its location's `args`, and `kept`, what it kept of itself when the viewer last left it there (`Mounted.kept`), handed as `ctx.kept`. |
 | `placedEntries` | `/lib/layout.js` | The entries a region that opens its views elsewhere (`Region.opens`) draws in place, and those behind its menu (decision `region-overflow`): the views it offers, the pinned first in their pinned order, then the rest in the region's order. |
 | `placeIn` | `/lib/history.js` | A renderer's place in history, over the window `win`. |
+| `placements` | `/lib/layout.js` | The contributions a renderer can show, grouped by region before a subject is selected. |
 | `placeOnOpen` | `/lib/chrome.js` | A popover that stands by `anchor()` each time it opens, hidden until it does. |
 | `placeParts` | `/lib/cards.js` | Where a worker works: its floor, then its branch in a worktree (`branch`, which holds `branchLine`) or its folder off the hub (`text`). |
 | `Placing` | `/lib/view.js` | Everything display reads to place a subject: the board, every view, the regions declared, the layout and the kit. |

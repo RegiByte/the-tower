@@ -2411,6 +2411,10 @@
           "since": "2.35",
           "stability": "provisional"
         },
+        "placements": {
+          "since": "2.154",
+          "stability": "provisional"
+        },
         "railCurrent": {
           "since": "2.112",
           "stability": "provisional"

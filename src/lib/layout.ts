@@ -36,6 +36,7 @@ export {
   shownTabHref,
 } from '../shared/shown-tab.ts'
 export {
+  /** @provisional */ placements,
   /** @provisional */ overflowOf,
   /** @provisional */ isOnScreen,
   /** @provisional */ drawnEntry,

@@ -120,9 +120,9 @@ const claudePluginLack = (dir: string, text: string | undefined): Found['claudeP
 }
 
 /** Why the skills folder a manifest names, or a folder in it, gives no skill; nothing when it names none. */
-const skillLacks = (dir: string, text: string | undefined): string[] => {
+const skillInfo = (dir: string, text: string | undefined) => {
   const { skills } = peeked(text)
-  return typeof skills === 'string' ? skillsIn(path.join(dir, skills)).lacks : []
+  return typeof skills === 'string' ? skillsIn(path.join(dir, skills)) : { skills: [], lacks: [] }
 }
 
 /** Each path a manifest names inside its folder, by the key that names it: what the tower serves, reads or hands a runtime from there. */
@@ -168,9 +168,9 @@ export const foundIn = (id: string, bundled: boolean, dir: string): Found => {
   const contract = fileIn(dir, CONTRACT_FILE)
   const client = clientDir(dir, text)
   const lack = claudePluginLack(dir, text)
-  const lacks = skillLacks(dir, text)
+  const { lacks, skills } = skillInfo(dir, text)
   const items = itemsRead(dir, text)
-  return { id, bundled, dir, text, ...(contract !== undefined && { contract }), ...(client && { client: clientRead(client) }), ...(lack && { claudePluginLack: lack }), ...(lacks.length && { skillLacks: lacks }), ...(items && { items }) }
+  return { id, bundled, dir, text, ...(contract !== undefined && { contract }), ...(client && { client: clientRead(client) }), ...(lack && { claudePluginLack: lack }), ...(skills.length && { skills: skills.map((s) => s.name) }), ...(lacks.length && { skillLacks: lacks }), ...(items && { items }) }
 }
 
 /** The client folder of the bundled extension that provides `cap`, when one does and has a client folder. */

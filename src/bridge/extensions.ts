@@ -14,7 +14,7 @@ import { stateName, PROBLEM_FIX, problemLine } from '../shared/extension-words.t
 import { HOOKS, VERBS, type Query } from '../shared/api.ts'
 import { wordsOf, type Word, type WordField } from '../shared/cli-words.ts'
 import { BUILT_IN_RENDERERS, RUNTIMES, type ContributedRenderer } from '../shared/model.ts'
-import { USER_LAYOUT_KEYS, type RendererRegions } from '../shared/regions.ts'
+import { foldAdds, USER_LAYOUT_KEYS, type RendererRegions } from '../shared/regions.ts'
 import { CORE_VIEWS } from '../shared/views.ts'
 import { FACT_KINDS } from '../shared/rate-limits.ts'
 import type { Config, ExtensionConfig } from '../shared/model.ts'
@@ -28,7 +28,7 @@ import { offOn, type ContributedItems, type ExtensionStores } from './stores.ts'
  * `escapes`: each link by which its manifest, its contract or a path its manifest names (`key`) leads outside the
  * folder, in words; a folder with any is read no further.
  */
-export type Found = { id: string; bundled: boolean; offUntilOn?: true; dir?: string; text?: string; contract?: string; client?: ClientRead; claudePluginLack?: 'folder' | 'plugin.json'; skillLacks?: string[]; items?: ContributedItems; escapes?: { key: string; message: string }[] }
+export type Found = { id: string; bundled: boolean; offUntilOn?: true; dir?: string; text?: string; contract?: string; client?: ClientRead; claudePluginLack?: 'folder' | 'plugin.json'; skills?: string[]; skillLacks?: string[]; items?: ContributedItems; escapes?: { key: string; message: string }[] }
 
 /**
  * A client folder's modules as discovery read them: each by the path it is served at below `/x/<cap>/` (a `.ts` as
@@ -139,6 +139,7 @@ export type CompiledField = { spec: NonNullable<NonNullable<Manifest['spawn']>['
 
 /** An extension that may start. `requires` and `wants`: the capabilities it starts after, the core aside. `off`: its floors off. */
 export type Accepted = {
+  skills?: string[]
   id: string
   bundled: boolean
   /** A bundled extension that ships off, turned on by the config. */
@@ -1188,6 +1189,7 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
           id: r.found.id,
           bundled: r.found.bundled,
           ...(r.found.offUntilOn && { offUntilOn: true }),
+          skills: r.found.skills,
           dir: r.found.dir!,
           text: r.found.text!,
           manifest,
@@ -1230,6 +1232,19 @@ export const PROBLEMS_SHOWN = 20
 /** A halt that threw: the tower cleared what ctx opened all the same. */
 const haltProblems = (outcome: Outcome | undefined): ExtensionProblem[] =>
   outcome?.halt !== undefined ? [{ lane: 'halt', level: 'error', code: 'failed', message: outcome.halt, at: outcome.at, count: 1 }] : []
+
+const discovery = (manifest: Manifest): Partial<ExtensionView> => {
+  const adds = Object.fromEntries(Object.entries(manifest.folds ?? {}).map(([kind, fold]) => [kind, foldAdds(fold)] as const).filter(([, parts]) => parts.length))
+  const properties = (manifest.settings as { properties?: Record<string, unknown> } | undefined)?.properties
+  return {
+    ...(Object.keys(adds).length && { adds }),
+    ...(manifest.themes && { themes: manifest.themes }),
+    ...(manifest.triggers && { triggers: Object.keys(manifest.triggers) }),
+    ...(manifest.collections && { collections: Object.keys(manifest.collections) }),
+    ...(manifest.renderers && { renderers: Object.keys(manifest.renderers) }),
+    ...(properties && { settingKeys: Object.keys(properties) }),
+  }
+}
 
 /** A manifest's slots as the board shows them. */
 const slotsOf = (manifest: Manifest | undefined): ExtensionView['slots'] =>
@@ -1376,6 +1391,23 @@ const spawnOf = (manifest: Manifest | undefined): Pick<ExtensionView, 'spawn'> =
   return fields.length ? { spawn: { fields } } : {}
 }
 
+/** The same declarations for a candidate and a running extension, without starting any code. */
+export const contributionsOf = (manifest: Manifest, skills?: string[]) => ({
+  ...discovery(manifest),
+  ...(skills && { skills }),
+  ...offeredOf(manifest),
+  verbs: verbsOf(manifest),
+  reads: readsOf(manifest),
+  facts: factsOf(manifest),
+  commands: commandsOf(manifest),
+  slots: slotsOf(manifest),
+  subjects: subjectsOf(manifest),
+  views: viewsOf(manifest),
+  regions: regionsOf(manifest),
+  ...layoutsOf(manifest),
+  ...spawnOf(manifest),
+})
+
 /** What `resolved` makes of the extension `id`, when it found one. */
 const outcomeOf = (resolved: Resolved, id: string): PreviewOutcome | undefined => {
   const accepted = resolved.accepted.get(id)
@@ -1440,18 +1472,8 @@ export const registry = (
       ...(a.off.length && { off: a.off }),
       ...(a.schema && { settings: a.settings }),
       ...(Object.keys(a.floorSettings).length && { floorSettings: a.floorSettings }),
-      ...offeredOf(a.manifest),
+      ...contributionsOf(a.manifest, a.skills),
       problems: [...(calls.get(id) ?? []), ...startProblems, ...stamp(a.problems, now)].slice(0, PROBLEMS_SHOWN),
-      verbs: verbsOf(a.manifest),
-      reads: readsOf(a.manifest),
-      facts: factsOf(a.manifest),
-      commands: commandsOf(a.manifest),
-      slots: slotsOf(a.manifest),
-      subjects: subjectsOf(a.manifest),
-      views: viewsOf(a.manifest),
-      regions: regionsOf(a.manifest),
-      ...layoutsOf(a.manifest),
-      ...spawnOf(a.manifest),
       ...(a.guidance && { guidance: a.guidance }),
     }
   })
@@ -1475,6 +1497,7 @@ export const registry = (
       views: viewsOf(r.manifest),
       regions: regionsOf(r.manifest),
       ...layoutsOf(r.manifest),
+      ...(r.manifest && discovery(r.manifest)),
     }),
   )
   const stores = resolved.order.map((id) => {
