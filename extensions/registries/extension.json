@@ -820,7 +820,7 @@
           },
           "stopped": {
             "type": "array",
-            "description": "Each review that stopped without a verdict: of each content and base, the newest hire, when its reviewer no longer runs (it exited, went home or was let go) and no verdict on that scope came after it. `review` hires another.",
+            "description": "Each review that stopped without a verdict: of each content and base, the newest hire, when its reviewer no longer runs (it exited, went home or was let go) and no verdict on that scope came after it. `review` hires another. It is what happened to that review alone: a verdict given before it on the same content may still stand (the catalog's `verdicts`, the installed `standing`), and its content may no longer be offered or its source removed. Weighing it against those is the view's.",
             "items": {
               "type": "object",
               "additionalProperties": false,
