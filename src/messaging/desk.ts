@@ -18,7 +18,7 @@ import { projectDirs, repoName } from '../shared/repos.ts'
 import type { World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
 import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, isWorkerInbox, pairOf, peersOf, placeIn, pending, reach, sent, thread, type Page, type State } from './fold.ts'
-import { documentCopy, documentReader, homeOfFile, pathsIn } from './document-reads.ts'
+import { documentCopy, documentReader, documentHolders, homeOfFile, pathsIn } from './document-reads.ts'
 import { absolutePath, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
 import { factsAfter, lineAt, LogBroken } from './log.ts'
@@ -456,14 +456,7 @@ export const messagingDesk = (deps: DeskDeps) => {
     })
   }
 
-  const holders = () => workers().cards
-    .filter((card) => card.worktree && !card.worktree.gone && !card.continuedBy)
-    .sort((a, b) => a.startedAt - b.startedAt || a.id.localeCompare(b.id))
-
-  const documents = (state: State) => {
-    let copies: Card[] | undefined
-    return documentReader(state, checkouts, () => copies ??= holders())
-  }
+  const documents = (state: State) => documentReader(state, checkouts, () => workers().cards)
 
   const pageViews = (state: State, ns: number[]) => {
     const read = documents(state)
@@ -627,7 +620,7 @@ export const messagingDesk = (deps: DeskDeps) => {
     return () => void listeners.delete(listener)
   }
 
-  const documentFile = (home: string) => documentCopy(home, checkouts(), holders())?.file
+  const documentFile = (home: string) => documentCopy({ home }, checkouts(), documentHolders(workers().cards))?.file
   return { open, close, verbs, reads, live, state, onChange, documentFile }
 }
 
