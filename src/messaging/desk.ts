@@ -419,8 +419,9 @@ export const messagingDesk = (deps: DeskDeps) => {
       if (isError(open)) return open
       const w = workerNamed(worker)
       if (isError(w)) return w
-      const head = workers().cards.find((c) => c.lineage.some((s) => s.id === w))
-      const card = head && workers().byWorker.get(workerKeyOf(head))
+      const { cards, byWorker } = workers()
+      const head = cards.find((c) => c.lineage.some((s) => s.id === w))
+      const card = head && byWorker.get(workerKeyOf(head))
       if (!card) return apiError('not_found', `${worker} names no session the tower holds: \`tower agents --all\` lists the workers`)
       if (card.live)
         return apiError(
@@ -542,10 +543,11 @@ export const messagingDesk = (deps: DeskDeps) => {
       if (caller.t !== 'worker' || !caller.id) return apiError('refused', 'A notice is for a worker\'s session: call as one, with its `tower-session` header')
       const s = deps.session(caller.id)
       if (!s) return apiError('not_found', `No session "${caller.id}"`)
+      const held = state()
+      if (!held) return {}
       const card = workers().cards.find((c) => c.id === caller.id)
       const x = card && wakeableOf(card, deps.session)
-      const held = state()
-      const notice = x && held && noticeOf(x, s.facts.outstanding, lastPending(held, x.w))
+      const notice = x && noticeOf(x, s.facts.outstanding, lastPending(held, x.w))
       return notice ? { notice } : {}
     },
   }
