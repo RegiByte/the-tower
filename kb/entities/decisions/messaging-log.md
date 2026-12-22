@@ -236,7 +236,7 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   mentions add nobody to the message's audience.
 - A message id in rendered prose (`m412`, [`messageReferences`](ref:hub/extensions/comms/client/model.ts#messageReferences))
   links to that message where it lives: its home, its thread open beside it, scrolled to the message and briefly
-  tinted. Messages batches unseen ids through `messaging/locations` (API 2.154), which reads thread roots and inbox
+  tinted. Messages batches unseen ids through `messaging/locations` (API 2.155), which reads thread roots and inbox
   peers from the index without opening each thread or building worker cards. The view ignores results after navigation.
   An id that is no message stays text, as do ids in code and existing links. The target is the place's third argument (`<home>/m<root>/m<n>`), so a link, a reload and Back keep it.
 - *Attachments are paths in the text.* A file pasted, dropped or picked into a Messages composer waits there, drawn

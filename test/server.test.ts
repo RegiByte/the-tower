@@ -2300,6 +2300,13 @@ test("server: messaging posts at a channel and an inbox, a worker's reply clears
 
   const thread = JSON.parse((await get(`/messaging/thread/m${hold.n}`)).body)
   assert.deepEqual([thread.root, thread.messages.map((m: { n: number }) => m.n), thread.reach.pending], [hold.n, [hold.n, answer.n], []])
+  const { locations } = JSON.parse((await get(`/messaging/locations?ids=${hold.n},${answer.n},${ask.n},9999`)).body)
+  assert.deepEqual(locations, [
+    { n: hold.n, root: hold.n, home: `channel:${channel.n}`, author: 'user', peers: [] },
+    { n: answer.n, root: hold.n, home: `channel:${channel.n}`, author: 'user', peers: [] },
+    { n: ask.n, root: ask.n, home: 'inbox:user', author: SESSION, peers: [SESSION] },
+  ])
+  assert.equal(errorCode(await get('/messaging/locations?ids=0')), 'invalid')
   const history = JSON.parse((await get(`/messaging/history?home=${encodeURIComponent('#releases')}`)).body)
   assert.deepEqual([history.home, history.messages.map((m: { text: string }) => m.text)], [`channel:${channel.n}`, ['Hold the release.', 'Holding.']])
   const facts = JSON.parse((await get(`/messaging/facts?after=0&home=${encodeURIComponent('inbox:')}`)).body)
