@@ -1,5 +1,11 @@
 # Example extensions
 
+**These examples are moving.** Every one but `tower-design` now lives in the registry
+[tower-commons](https://github.com/RegiByte/tower-commons), one folder and one version tag per extension, and the
+copies here are removed at the next major release. If your config names one of these folders by its path, move it
+now, keeping its settings: [Moving the examples](../../docs/migrating-examples.md). `tower-design` stays: it is the
+tower's own design rules, which its CI reads.
+
 Folders to copy and make your own: none runs until the config names it (`extensions.<id>.path`). They import the
 tower's helpers from [the library](../../docs/extending/library.md#the-library) (`/lib/*.js`) and nothing else of it, so a copy
 anywhere loads, and [`tower types`](../../docs/extending/library.md#types-outside-the-checkout) types a copy. `npm test` loads

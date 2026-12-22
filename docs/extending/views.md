@@ -2,7 +2,9 @@
 
 A view is a module that draws one subject into an element a renderer gives it, the core's and an extension's alike: the
 tower page mounts one in its main pane at a location, so a reload, a link and Back keep it.
-[`examples/extensions/grid`](../../examples/extensions/grid/) is one to copy. The manifest declares each by name, served
+[`examples/extensions/grid`](../../examples/extensions/grid/) is one to copy (in the registry
+[tower-commons](https://github.com/RegiByte/tower-commons) as well, and leaving the tower at the next major release:
+[Moving the examples](../migrating-examples.md)). The manifest declares each by name, served
 as `<cap>/<name>`; `/schema`'s `extension.views` and `extension.regions` describe every key:
 
 ```json
