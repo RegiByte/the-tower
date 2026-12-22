@@ -204,7 +204,7 @@ says each.
   named it is said as what it is, "dayjs is dayjs-locale-sync 0.0.3" (with the version the lockfile claims when it
   says another), so the name the code imports is never taken for the bytes that run. A tarball of the same package at
   another version than the lockfile names is no alias: it is said as that version ("lodash 4.17.20 (the lockfile says
-  4.17.21)") and the summary flags it apart. Aliases come first in every list
+  4.17.21)"), the summary flags it apart, and it comes right after the aliases in every list, named in the refusal too. Aliases come first in every list
   of packages, and the refusal without `--acceptDependencies` counts them and names each, however long the list.
 - **Uninstall** removes the config entry, settings and guidance included, through the core's config check: while a
   theme, layout, shelf entry or floor setting still names the extension, it is refused (`config`) with the keys. Its

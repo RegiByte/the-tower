@@ -273,11 +273,17 @@ const nameAt = (at: string): string => at.split(' > ').at(-1)!
 /** Whether a locked package is another package under its name (an npm alias), not only another version of itself. */
 export const isAlias = (at: string, l: Locked): boolean => l.from !== undefined && realOf(l.from).name !== nameAt(at)
 
-/** The packages npm installs for an entry, the aliases first: a package under another's name is the one to read first. */
+/** Whether a locked package's tarball is another package (2), another version of itself (1), or what the lockfile says (0). */
+export const misstated = (at: string, l: Locked): number => (l.from === undefined ? 0 : isAlias(at, l) ? 2 : 1)
+
+/**
+ * The packages npm installs for an entry, the aliases first, then those whose tarball is another version than the
+ * lockfile says: what the lockfile misstates is what to read first.
+ */
 export const dependenciesOf = (locked: Record<string, Locked>): Dependencies => ({
   reviewed: false,
   packages: Object.entries(locked)
-    .sort(([a, la], [b, lb]) => Number(isAlias(b, lb)) - Number(isAlias(a, la)))
+    .sort(([a, la], [b, lb]) => misstated(b, lb) - misstated(a, la))
     .map(([at, l]) => ({ at, ...l })),
 })
 

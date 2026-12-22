@@ -15,7 +15,7 @@ import path from 'node:path'
 import { apiError, isApiError, type ApiError, type CallCtx, type Config, type StartCtx } from '/lib/extension.js'
 import { manifestRead, pathsIn } from './copy.ts'
 import {
-  baseOf, dependenciesOf, isAlias, reviewerActRefusal, givenOf, installOf, lockedLine, lockedOf, lockProblem, managedOf, missingFolders, needsPrepare, preparingOf, REGISTRY, reviewerChain,
+  baseOf, dependenciesOf, isAlias, misstated, reviewerActRefusal, givenOf, installOf, lockedLine, lockedOf, lockProblem, managedOf, missingFolders, needsPrepare, preparingOf, REGISTRY, reviewerChain,
   type Act, type Dependencies, type InstallFact, type InstallsState, type Listed, type Origin, type Preparing,
 } from './installs.ts'
 import { coveringVerdict, type Given, type ReviewsState } from './reviews.ts'
@@ -193,7 +193,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appe
   const unacknowledged = (id: string, dependencies: Dependencies): ApiError => {
     const { packages } = dependencies
     const aliases = packages.filter(({ at, ...l }) => isAlias(at, l)).length
-    const shown = packages.slice(0, Math.max(8, aliases))
+    const shown = packages.slice(0, Math.max(8, packages.filter(({ at, ...l }) => misstated(at, l) > 0).length))
     const named = shown.map(({ at, ...l }) => oneLine(lockedLine(at, l), 160)).join('; ')
     return apiError(
       'refused',
