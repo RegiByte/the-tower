@@ -7,7 +7,8 @@
  *   npm run tool:emoji-data -- <test.txt> <annotations.json>   reads them from disk instead
  *
  * Only fully-qualified emoji up to `NEWEST` are kept, so every one draws on the systems the tower runs on, and no skin
- * tone variants: a reaction is a symbol, and the base one stands for all. The file is a list of groups, each its name
+ * tone variants: a reaction is a symbol, and the base one stands for all. A country's flag is named by its country, with
+ * `flag` among its keywords, since CLDR annotates no flags. The file is a list of groups, each its name
  * and its emoji as `[emoji, name, keywords]`, the keywords those the name doesn't already hold, joined by spaces.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -49,10 +50,11 @@ for (const line of test.split('\n')) {
   if (!entry || !group || LEFT_OUT.has(group)) continue
   const [, emoji, version, name] = entry as unknown as [string, string, string, string]
   if (Number(version) > NEWEST || SKIN_TONE.test(emoji)) continue
-  const words = new Set(name.toLowerCase().split(/[\s:,]+/))
-  const more = (keywords[emoji] ?? keywords[emoji.replace(/\uFE0F/g, '')])?.default ?? []
+  const shown = name.replace(/^flag: /, '')
+  const words = new Set(shown.toLowerCase().split(/[\s:,]+/))
+  const more = [...(shown === name ? [] : ['flag']), ...((keywords[emoji] ?? keywords[emoji.replace(/\uFE0F/g, '')])?.default ?? [])]
   const extra = [...new Set(more.flatMap((k) => k.toLowerCase().split(/\s+/)))].filter((k) => k && k !== '|' && !words.has(k))
-  groups.at(-1)![1].push([emoji, name.replace(/^flag: /, ''), extra.join(' ')])
+  groups.at(-1)![1].push([emoji, shown, extra.join(' ')])
 }
 
 writeFileSync(OUT, `${JSON.stringify(groups)}\n`)

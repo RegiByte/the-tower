@@ -180,6 +180,14 @@ export const pickerOf = (pop: HTMLElementTagNameMap['tower-popover'], id: string
     if (e.target === pop && !(e as CustomEvent<{ value: boolean }>).detail.value) toRow()
   })
 
+  /** Names each recent emoji drawn before every emoji's name was read, in place, so an open row keeps its focus. */
+  const nameRecent = () => {
+    for (const b of toolbar.querySelectorAll<HTMLElement>('[data-emoji-pick]:not([aria-label])')) {
+      const name = names.get(b.dataset.emojiPick!)
+      if (name) b.ariaLabel = b.dataset.tip = name
+    }
+  }
+
   return {
     offer(recent, isMine) {
       mine = isMine
@@ -198,6 +206,7 @@ export const pickerOf = (pop: HTMLElementTagNameMap['tower-popover'], id: string
         ].join('')
       }
       for (const b of toolbar.querySelectorAll<HTMLElement>('[data-emoji-pick]')) b.ariaPressed = String(mine(b.dataset.emojiPick!))
+      if (recent.some((emoji) => !names.has(emoji))) void emojiGroups().then(nameRecent, failed)
     },
   }
 }

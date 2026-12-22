@@ -54,7 +54,7 @@ import {
   withAttachments,
 } from './model.ts'
 import { RECENT, recentOf } from './emoji.ts'
-import { FIXED, PICKER_CSS, emojiGroups, pickerOf } from './picker.ts'
+import { FIXED, PICKER_CSS, pickerOf } from './picker.ts'
 
 const inbox = await clientOf<{
   homesSeenOn(board: Board): Seen | undefined
@@ -1317,10 +1317,7 @@ export const mount: Mount = async (host, ctx) => {
   })
 
   const last = (await tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts')).last
-  void readReactions(tower, last).then((given) => {
-    reactedWith.unshift(...given)
-    if (recentOf(reactedWith, FIXED).length) void emojiGroups().catch(failed)
-  }, failed)
+  void readReactions(tower, last).then((given) => void reactedWith.unshift(...given), failed)
   await reread()
   if (place.open !== undefined) host.querySelector<HTMLTextAreaElement>('[data-composer="thread"] textarea')?.focus()
   const unwatch = tower.messaging(last, (msg) => {

@@ -266,8 +266,9 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   `messaging/facts` as Messages opens and kept up from the live facts. They are derived, never stored, so they are
   the same on every renderer and device. More opens every emoji (Unicode's, up to the version the supported systems
   draw), searched by name and CLDR keyword ([`sectionsOf`](ref:hub/extensions/comms/client/emoji.ts#sectionsOf)),
-  from `emoji.json`, which ships with the comms client and is read from the tower when More is first pressed
-  (`npm run tool:emoji-data` writes it). The search box keeps the focus while the arrow keys move through the grid
+  from `emoji.json`, which ships with the comms client and is read from the tower when More is first pressed, or
+  when a recent emoji needs its name (`npm run tool:emoji-data` writes it; a country's flag has `flag` among its
+  keywords). The search box keeps the focus while the arrow keys move through the grid
   ([`movedTo`](ref:hub/extensions/comms/client/emoji.ts#movedTo)), so typing and choosing need no Tab; Enter reacts.
   The fact takes any emoji, so the picker needs nothing from the core.
 - Pressing a message id in Messages copies the bare id (such as `m789`) for use with `tower m read`
