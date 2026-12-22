@@ -105,8 +105,6 @@ tower-dialog.image-preview {
   @media (hover: none) { & .section-talk { opacity: 1; } }
   & .reading .detail { grid-row: 1 / -1; }
   & .reading article iframe { flex: 1; width: 100%; border: 0; background: #fff; }
-  & .head .about [data-discussion-home] { max-width: 100%; color: var(--accent); }
-  & .head .about [data-discussion-home] span { overflow: hidden; text-overflow: ellipsis; }
   & .reading article .md img { max-width: 100%; }
   & .reading .comms.failed > .detail { display: none; }
   & .reading .comms:not(.failed):has(.detail) > :is(.head, .pane:not(.detail)) { display: none; }
@@ -140,6 +138,9 @@ tower-dialog.image-preview {
   & .channel-editor footer button { min-height: var(--control); padding-inline: var(--sp-l); }
   & .channel-editor [role="alert"]:empty { display: none; }
   & .head .about button { color: inherit; }
+  & .head .about [data-discussion-home] { max-width: 100%; color: var(--accent); }
+  & .head .about [data-discussion-home] span { overflow: hidden; text-overflow: ellipsis; }
+  & .head .about [data-discussion-home] .icon { flex: none; }
   & .act { display: inline-flex; align-items: center; gap: var(--sp-xs); min-height: 28px; padding: 0 var(--sp-m); border: 0; border-radius: var(--radius-control);
     background: none; color: var(--muted); font: var(--fs-m)/1 var(--ui); white-space: nowrap; cursor: pointer; }
   & .act:hover { background: var(--hover); color: var(--ink); }
