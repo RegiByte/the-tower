@@ -121,19 +121,23 @@ export const reviewerRunning = (cards: readonly Worker[], session: string | unde
 /** A review that stopped: its reviewer no longer runs and no verdict came of it. */
 export type Stopped = { review: string; url: string; dir: string; commit: string; content: string; base?: string; at: number }
 
+/** How long a review's hire may go unanswered (no `h`, no `f`) before the review counts as stopped. */
+export const HIRE_ANSWER_MS = 60_000
+
 /**
- * The reviews that stopped without a verdict: of each content and base, the newest review, when its hire failed or its
- * reviewer no longer runs, and no verdict on that scope came after it. A newer review, or a verdict the user gave,
- * settles an older one. One whose hire hasn't answered hasn't stopped.
+ * The reviews that stopped without a verdict, as of `now`: of each content and base, the newest review, when its hire
+ * failed, its reviewer no longer runs, or its hire went unanswered for `HIRE_ANSWER_MS` (the tower stopped or the
+ * record of the hire failed), and no verdict on that scope came after it. A newer review, or a verdict the user gave,
+ * settles an older one. One whose hire is still under way hasn't stopped; one whose `h` comes late is stopped no more.
  */
-export const stoppedOf = (state: ReviewsState, cards: readonly Worker[]): Stopped[] => {
+export const stoppedOf = (state: ReviewsState, cards: readonly Worker[], now: number): Stopped[] => {
   const newest = new Map<string, Hired>()
   for (const h of Object.values(state.hired)) {
     const scope = `${h.content} ${h.base ?? ''}`
     if ((newest.get(scope)?.at ?? -Infinity) <= h.at) newest.set(scope, h)
   }
   return [...newest.values()]
-    .filter((h) => !state.verdicts.some((v) => v.content === h.content && v.base === h.base && v.at >= h.at) && (h.failed !== undefined || (h.session !== undefined && !reviewerRunning(cards, h.session))))
+    .filter((h) => !state.verdicts.some((v) => v.content === h.content && v.base === h.base && v.at >= h.at) && (h.failed !== undefined || (h.session === undefined ? now - h.at >= HIRE_ANSWER_MS : !reviewerRunning(cards, h.session))))
     .map(({ review, url, dir, commit, content, base, at }) => ({ review, url, dir, commit, content, ...(base && { base }), at }))
 }
 

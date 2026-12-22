@@ -145,8 +145,9 @@ adding a source is the user's consent to look.
   `history`, so an author who changes one byte after a block meets a reviewer who knows of it. A review whose reviewer
   stopped without a verdict is derived, never recorded
   ([`stoppedOf`](ref:hub/extensions/registries/reviews.ts#stoppedOf)): of each content and base, the newest review, once
-  its hire was refused or its reviewer no longer runs, and no verdict came after it, on `board.x.registries.stopped`. A
-  review whose hire hasn't answered has stopped nothing yet.
+  its hire was refused, its reviewer no longer runs or its hire went unanswered for `HIRE_ANSWER_MS` (the tower stopped,
+  or the record of the hire failed), and no verdict came after it, on `board.x.registries.stopped`. A review whose
+  hire is still under way has stopped nothing yet.
 - **The reviewer reads every byte** ([`partsOf`](ref:hub/extensions/registries/pages.ts#partsOf)): the summary, each
   file and the diff come in numbered parts small enough for any runtime to show whole, every character a reader can't
   see escaped (control bytes, invalid UTF-8, bidi controls, zero-width characters, the BOM, fillers, variation selectors,
