@@ -1,8 +1,9 @@
-import { cardSubject, workerCardOf, workerNamed, type Board } from '/lib/board.js'
+import { cardsOf, cardSubject, workerCardOf, workerKeyOf, workerNamed, type Board } from '/lib/board.js'
 import { markdownKept, markdownMentions } from '/lib/markdown.js'
-import { viewsOf } from '../shared/views.ts'
 import type { ViewCtx } from '/lib/view.js'
 import { esc } from '/lib/words.js'
+import { NO_KIT } from '../shared/run-command.ts'
+import { viewsOf } from '../shared/views.ts'
 import { pathsIn } from '../shared/document-paths.ts'
 import { channelReferences, type DocumentLink, linkReferences, messageReferences, threadHome } from '../shared/references.ts'
 
@@ -31,10 +32,31 @@ export const briefReferences = ({ tower, kit }: ViewCtx, cwd: string, redraw: ()
   const ids = new Set<number>()
   const paths = new Set<string>()
   const cache = new Map<string, string>()
+  const mentions = new Map<string, string | undefined>()
   let directory = false
   let closed = false
 
-  const attrs = (args: string[]) => `href="${esc(kit.href?.(messages(args)) ?? '#')}" data-messages="${esc(JSON.stringify(args))}"`
+  const canLink = (board: Board) => !!kit.href && viewsOf(board).some((v) => v.id === 'comms/home')
+  const workerLink = (board: Board, word: string) => {
+    if (kit.display === NO_KIT.display) return
+    const worker = workerCardOf(board, word) ?? workerNamed(cardsOf(board), word)
+    if (!worker) return
+    const subject = cardSubject(worker)
+    if (kit.displays && !kit.displays(subject)) return
+    return `<button class="mention" data-card="${esc(subject.key)}">@${esc(worker.callsign)}</button>`
+  }
+  // Check the board once per update, even when a long Brief names many workers.
+  const candidates = (board: Board) => mentions.size ? JSON.stringify(cardsOf(board)
+    .filter((c) => mentions.has(c.callsign) || mentions.has(workerKeyOf(c)))
+    .map((c) => [c.id, c.callsign, c.onDuty, workerKeyOf(c)])) : ''
+  const changed = (before: Board, after: Board) => {
+    if (canLink(before) === canLink(after) && candidates(before) === candidates(after)) return false
+    mentions.clear()
+    cache.clear()
+    return true
+  }
+
+  const attrs = (args: string[]) => `href="${esc(kit.href!(messages(args)))}"`
   const links = {
     message: (n: number) => places.has(n) ? attrs(places.get(n)!) : undefined,
     channel: (name: string) => channels.has(name) ? attrs([channels.get(name)!]) : undefined,
@@ -44,16 +66,21 @@ export const briefReferences = ({ tower, kit }: ViewCtx, cwd: string, redraw: ()
     const numbers: string[] = []
     const names = new Map<string, string>()
     let readChannels = false
-    const enabled = viewsOf(board).some((v) => v.id === 'comms/home')
+    const enabled = canLink(board)
     const mention = (word: string, raw: string) => {
       if (word === 'user') return '<span class="mention">@user</span>'
-      const worker = workerCardOf(board, word) ?? workerNamed(board.floors.flatMap((f) => f.cards), word)
-      return worker ? `<button class="mention" data-card="${esc(cardSubject(worker).key)}">@${esc(worker.callsign)}</button>` : esc(raw)
+      if (!mentions.has(word)) mentions.set(word, workerLink(board, word))
+      return mentions.get(word) ?? esc(raw)
     }
     const said = (text: string) => {
-      if (!enabled || !/[@#/]|m[1-9]/.test(text)) return markdownKept(text)
+      if (!/[@#/]|m[1-9]/.test(text)) return markdownKept(text)
       const kept = cache.get(text)
       if (kept !== undefined) return kept
+      const html = text.includes('@') ? markdownMentions(text, mention) : markdownKept(text)
+      if (!enabled) {
+        cache.set(text, html)
+        return html
+      }
       for (const [, id] of messageReferences(text)) {
         const n = Number(id)
         if (!Number.isSafeInteger(n) || ids.has(n)) continue
@@ -70,7 +97,6 @@ export const briefReferences = ({ tower, kit }: ViewCtx, cwd: string, redraw: ()
         const path = word.split('#', 1)[0].replace(/:\d+(?::\d+)?$/, '')
         names.set(word, path.startsWith('.') ? `${cwd}/${path}` : path)
       }
-      const html = text.includes('@') ? markdownMentions(text, mention) : markdownKept(text)
       const linked = documents.length || /#|m[1-9]/.test(text) ? linkReferences(html, links, documents) : html
       cache.set(text, linked)
       return linked
@@ -100,11 +126,10 @@ export const briefReferences = ({ tower, kit }: ViewCtx, cwd: string, redraw: ()
   }
   const open = (ref: DOMStringMap) => {
     if (ref.card) return kit.display(ref.card)
-    if (ref.messages) return kit.go(messages(JSON.parse(ref.messages)))
     const doc = docs.get(ref.document!)!
     const key = doc.location.t === 'worktree' && doc.location.checkout
       ? `doc-copy:${doc.location.checkout}/${doc.home.slice(4)}` : doc.home
-    kit.go(messages([doc.home, 'preview', key]))
+    location.assign(kit.href!(messages([doc.home, 'preview', key])))
   }
-  return { drawing, open, close() { closed = true } }
+  return { drawing, changed, open, close() { closed = true } }
 }

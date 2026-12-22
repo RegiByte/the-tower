@@ -231,7 +231,7 @@ export const mount: Mount = (host, ctx) => {
   host.addEventListener('click', (e) => {
     const target = e.target as Element
     if (target.closest('[data-region]') && host.contains(target.closest('[data-region]'))) return
-    const ref = target.closest<HTMLElement>('.brief-view :is([data-messages], .docref, .mention[data-card])')
+    const ref = target.closest<HTMLElement>('.brief-view :is(.docref, .mention[data-card])')
     if (ref && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
       e.preventDefault()
       return references.open(ref.dataset)
@@ -293,11 +293,12 @@ export const mount: Mount = (host, ctx) => {
 
   return {
     update(next, now) {
+      const linksChanged = references.changed(board, next)
       board = next
       subject = now
       card = now.value as Card
       const asked = waitNow()?.call
-      if (actsOn(next) !== saidActs || asked !== askedDrawn) draw(true)
+      if (linksChanged || actsOn(next) !== saidActs || asked !== askedDrawn) draw(true)
       drawAsk()
       read()
       composer.update(subject)

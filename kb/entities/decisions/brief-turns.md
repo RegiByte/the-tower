@@ -201,9 +201,10 @@ renderer can draw the brief alike, inline.
   or a run of them. A tool call's id is keyed by the session it is drawn in as well as its own key, since a resumed
   conversation's turns are drawn again in the session that resumed it.
 - *References.* The [Brief view](ref:hub/src/views/brief-references.ts#briefReferences) resolves rendered words
-  while Messages is available. It batches message numbers and document paths across the visible turns, relative
+  where the renderer offers links to Messages. It batches message numbers and document paths across the visible turns, relative
   to the worker’s directory, and reads channel names once when needed. A document opens with its discussion in
-  Messages. Worker mentions use the board because a turn has no recorded addressees. Raw words and copies stay literal.
+  Messages. Worker mentions use the board because a turn has no recorded addressees. They refresh as workers
+  arrive or resume, independently of Messages, wherever the renderer can display a card. Raw words and copies stay literal.
 - *Rendered or raw* is a viewer's choice in `tower.store`, made in a `<tower-choice>` at the brief's head or in the
   settings
   ([`BRIEF_MARKDOWN_KEY`](ref:hub/src/shared/brief.ts#BRIEF_MARKDOWN_KEY),
