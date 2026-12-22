@@ -22,7 +22,7 @@ import type { Flow, OpenStage, Stage } from './shared/flows.ts'
 import { nextSlot, ruleWords, slotWords } from './shared/slots.ts'
 import { capabilityOf, FACT_DOOR, type Deprecated, type ExtensionView } from './shared/extensions.ts'
 import { MESSAGING_WORDS, printed, requestOf, wordHelp, wordsHelp } from './messaging/words.ts'
-import { helpLines, jsonArgument, jsonRefusal, missingLine, parseWord, printedOf, readUrl, unknownWordLines, usageOf, wordNamed, type Word } from './shared/cli-words.ts'
+import { helpLines, jsonArgument, jsonRefusal, missingLine, parseWord, printedOf, readUrl, stdinConflict, unknownWordLines, usageOf, wordNamed, type Word } from './shared/cli-words.ts'
 import { renderersOf } from './renderers.ts'
 import { contributedIn } from './extensions.ts'
 import { layoutOf } from './shared/views.ts'
@@ -451,11 +451,16 @@ const ask = async <T>(verb: string, body: unknown): Promise<T | Failure> => {
   return (await res.json()) as T | Failure
 }
 
-/** Stdin as a word's `cli.stdin` field, verbatim, unless a flag gave it or stdin carries no text. */
-const withStdin = async (word: Word, input: Record<string, unknown>): Promise<Record<string, unknown>> => {
-  if (!word.stdin || input[word.stdin] !== undefined || !textOnStdin()) return input
+/** Stdin as a word's `cli.stdin` field, verbatim, refusing when both an argument and stdin carry text. */
+const withStdin = async (at: string, word: Word, input: Record<string, unknown>): Promise<Record<string, unknown>> => {
+  if (!word.stdin || !textOnStdin()) return input
   const text = await readStdin()
-  return text ? { ...input, [word.stdin]: text } : input
+  if (!text) return input
+  if (input[word.stdin] !== undefined) {
+    const { message, fix } = stdinConflict(at, word, input)
+    throw new CliError(message, fix)
+  }
+  return { ...input, [word.stdin]: text }
 }
 
 /** `input` with the floor of the worker running the command as its `project`, where a project-scoped word takes one and nothing named it. */
@@ -992,7 +997,7 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
       console.log(helpLines(`tower x ${cap}`, word).join('\n'))
       return
     }
-    const input = (await withCallerFloor(word, await withStdin(word, parsed.input))) as Record<string, unknown>
+    const input = (await withCallerFloor(word, await withStdin(`tower x ${cap}`, word, parsed.input))) as Record<string, unknown>
     const missing = missingLine(`tower x ${cap}`, word, input)
     if (missing) throw new CliError(missing)
     await runWord(cap, word, input)
@@ -1013,7 +1018,7 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
       console.log(wordHelp(helpLines('tower m', word)))
       return
     }
-    const input = await withStdin(word, parsed.input)
+    const input = await withStdin('tower m', word, parsed.input)
     const missing = missingLine('tower m', word, input)
     if (missing) throw new CliError(missing)
     const request = requestOf(word, input, process.cwd())
