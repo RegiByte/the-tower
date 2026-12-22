@@ -167,7 +167,7 @@ says each.
   9. an `i` fact in the stream `installs`.
 
   A reviewer's session, its resumes and forks, and the workers it hired are refused every act (`blocked:`), and
-  `remove` too: a review reads and gives its verdict, whatever its profile lets through. Acts on one id run one at a
+  `remove`, `add`, `check`, `materialize` and `review` too: a review reads and gives its verdict, whatever its profile lets through. Acts on one id run one at a
   time (`busy:`). A new folder per act means a new path, which the tower reads. The stream
   `installs` holds `p` (an act waiting on its job), `i`, `x` (an act that ended without writing its path), `u` (an
   uninstall) and `d` (what `verify` found of a folder, at each change). An extension is managed while its path is the

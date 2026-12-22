@@ -50,7 +50,7 @@ const fixture = async (t: { after(f: () => void): void }) => {
     },
   }
   const started = (start as (c: unknown) => any)(ctx)
-  const call = { board: () => ({ jobs }) }
+  const call = { board: () => ({ jobs }), cards: () => [], caller: { t: 'user' } }
   const seen = () => Object.values(state)[0]!
   const read = () => started.verbs.fetched({ job: seen().fetching!.job }, call)
   return { url, git, ctx, started, call, seen, read }

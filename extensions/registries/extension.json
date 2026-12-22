@@ -861,7 +861,7 @@
   "verbs": {
     "add": {
       "scope": "system",
-      "description": "Add a source: its URL checked, then listed (`git ls-remote`), then written to the settings' `sources`. It follows the version tags; a repo with none is refused unless `branch` names a branch to follow, each commit unreleased. Nothing is fetched: the next tick or `check` does.",
+      "description": "Add a source: its URL checked, then listed (`git ls-remote`), then written to the settings' `sources`. It follows the version tags; a repo with none is refused unless `branch` names a branch to follow, each commit unreleased. Nothing is fetched: the next tick or `check` does. Refused (`refused`, blocked:) to a reviewer's session, its resumes and forks and the workers it hired, whatever review it was for.",
       "input": {
         "type": "object",
         "additionalProperties": false,
@@ -981,7 +981,7 @@
     },
     "check": {
       "scope": "system",
-      "description": "Check one source: list its followed refs, record each change, and fetch the commits not read yet as a job; the extension reads the fetch when it ends. Refused (`refused`, busy) while a check or fetch of it runs. A failure answers `offline` (auth:, unreachable:, timeout:) or `not_found` (not-found:).",
+      "description": "Check one source: list its followed refs, record each change, and fetch the commits not read yet as a job; the extension reads the fetch when it ends. Refused (`refused`, busy) while a check or fetch of it runs. A failure answers `offline` (auth:, unreachable:, timeout:) or `not_found` (not-found:). Refused (`refused`, blocked:) to a reviewer's session, its resumes and forks and the workers it hired, whatever review it was for.",
       "input": {
         "type": "object",
         "additionalProperties": false,
@@ -1073,7 +1073,7 @@
     },
     "materialize": {
       "scope": "system",
-      "description": "Write an entry's folder at a commit into a new review copy in the cache, blob by blob from git's objects, and check it against the entry's content id. Refused (`invalid`, unsupported:) for a symlink, a submodule, a committed node_modules or names differing only by case; (`mismatch`) when the folder written isn't the content id.",
+      "description": "Write an entry's folder at a commit into a new review copy in the cache, blob by blob from git's objects, and check it against the entry's content id. Refused (`invalid`, unsupported:) for a symlink, a submodule, a committed node_modules or names differing only by case; (`mismatch`) when the folder written isn't the content id. Refused (`refused`, blocked:) to a reviewer's session, its resumes and forks and the workers it hired, whatever review it was for.",
       "input": {
         "type": "object",
         "additionalProperties": false,
@@ -1135,7 +1135,7 @@
     },
     "review": {
       "scope": "system",
-      "description": "Review an entry before it is installed: a read-only review copy of its folder at a commit, then a reviewer hired on the skill `registries:review` with a restricted profile on its runtime (the settings' `reviewer`). With `base`, a content id seen at the same folder, it reviews the update from it. Refused (`refused`, busy:) while a reviewer of the same content and base is on duty, and for a runtime with no profile. Refused (`refused`) on a floor where registries is off, naming the floors where it is on: a reviewer there would start without its profile.",
+      "description": "Review an entry before it is installed: a read-only review copy of its folder at a commit, then a reviewer hired on the skill `registries:review` with a restricted profile on its runtime (the settings' `reviewer`). With `base`, a content id seen at the same folder, it reviews the update from it. Refused (`refused`, busy:) while a reviewer of the same content and base is on duty, and for a runtime with no profile. Refused (`refused`) on a floor where registries is off, naming the floors where it is on: a reviewer there would start without its profile. Refused (`refused`, blocked:) to a reviewer's session, its resumes and forks and the workers it hired, whatever review it was for.",
       "input": {
         "type": "object",
         "additionalProperties": false,
