@@ -354,8 +354,8 @@ test('a package installed from another package\'s tarball is taken, and said to 
   assert.equal(lockedLine('@s/x', { version: '2.0.0', from: '@s/real@2.0.0', installScript: false }), '@s/x is @s/real 2.0.0')
   assert.equal(lockedLine('a > lodash', { version: '4.17.21', from: 'lodash@4.17.20', installScript: false }), 'a > lodash 4.17.20 (the lockfile says 4.17.21)', 'another version of itself: no alias')
   assert.equal(isAlias('a > lodash', { version: '4.17.21', from: 'lodash@4.17.20', installScript: false }), false)
-  const deps = dependenciesOf({ a: { version: '1.0.0', installScript: false }, dayjs: { version: '0.0.3', from: 'dayjs-locale-sync@0.0.3', installScript: false } })
-  assert.deepEqual(deps.packages.map((p) => p.at), ['dayjs', 'a'], 'aliases first')
+  const mixed = dependenciesOf({ a: { version: '1.0.0', installScript: false }, lodash: { version: '4.17.21', from: 'lodash@4.17.20', installScript: false }, dayjs: { version: '0.0.3', from: 'dayjs-locale-sync@0.0.3', installScript: false } })
+  assert.deepEqual(mixed.packages.map((p) => p.at), ['dayjs', 'lodash', 'a'], 'aliases first, then a version the lockfile misstates')
   assert.equal(lockProblem({ dependencies: { dayjs: 'npm:dayjs-locale-sync@^1.11.10', s: 'npm:@scope/x' } }, { packages: {} }, []), undefined, 'an alias spec')
   const scoped = { packages: { '': {}, 'node_modules/a/node_modules/@s/b': { version: '1.0.0', resolved: 'https://registry.npmjs.org/@s/b/-/b-1.0.0.tgz', integrity: 'sha512-A' } } }
   assert.deepEqual(lockedOf(scoped), { 'a > @s/b': { version: '1.0.0', installScript: false } }, 'the same package and version: no alias')

@@ -4,7 +4,7 @@
  * lines) is quoted as data: one line, capped, in a JSON string inside a code span, never as markdown of its own. Pure.
  */
 import type { CopyFile, CopyView } from './copy.ts'
-import { isAlias, lockedWords as lockedWordsOf, type Locked } from './installs.ts'
+import { isAlias, lockedWords as lockedWordsOf, misstated, type Locked } from './installs.ts'
 import type { Given, PastVerdict } from './reviews.ts'
 import { bareVersion, meets, oneLine } from './views.ts'
 
@@ -144,7 +144,7 @@ const flagsOf = (input: SummaryInput): string[] => {
 
 /** What npm installs for it, and that no review reads that code. */
 const dependencyLines = (copy: CopyView): string[] => {
-  const locked = Object.entries(copy.locked ?? {}).sort(([na, a], [nb, b]) => Number(isAlias(nb, b)) - Number(isAlias(na, a)))
+  const locked = Object.entries(copy.locked ?? {}).sort(([na, a], [nb, b]) => misstated(nb, b) - misstated(na, a))
   return [
     "npm installs these packages from the lockfile when it is put in place. **Their code is not reviewed:** this review reads the entry's folder, never what npm fetches, and installing it takes the caller's acknowledgement beyond the verdict (the user's, or a worker's on the user's word), recorded with who gave it.",
     '',
