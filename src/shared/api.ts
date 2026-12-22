@@ -14,7 +14,7 @@ import type { Restored } from './launch.ts'
  * changed meaning a renderer would misread; the release's notes say why. A changed meaning that leaves every renderer's
  * reading right moves the minor, such as a verb that now also clears what a read lists, which the read then lists less.
  */
-export const API_VERSION = '2.160'
+export const API_VERSION = '2.161'
 
 const id = z.string().min(1)
 
@@ -758,14 +758,14 @@ const MESSAGING_QUERIES = {
   'messaging/sent': z.object({ worker, ...page }).describe('A worker\'s own messages, each with who it reached and who still has it. @since 2.105'),
   'messaging/documents': z
     .object({ names: z.string().min(1).max(12000).describe('Newline-separated doc: homes or absolute paths.') })
-    .describe('Current copies and message counts for repo documents, keyed by the requested names. @since 2.160'),
+    .describe('Current copies and message counts for repo documents, keyed by the requested names. @since 2.161'),
   'messaging/locations': z
     .object({ ids: z.string().regex(/^[1-9]\d*(,[1-9]\d*)*$/).max(12000).describe('Comma-separated message numbers.') })
     .describe('The home and thread root of each message, omitting unknown numbers. @since 2.158'),
-  'messaging/thread/<m>': z.object(page).describe('The thread of a message, its root first, including document paths and counts (since 2.160), and who the message reached and who still has it. @since 2.105'),
+  'messaging/thread/<m>': z.object(page).describe('The thread of a message, its root first, including document paths and counts (since 2.161), and who the message reached and who still has it. @since 2.105'),
   'messaging/history': z
     .object({ home: id.describe('`#<channel>`, `@CALLSIGN` or `@user` (the direct messages between the caller and them; the caller naming themself, their whole inbox), an absolute path, or a home key.'), ...page })
-    .describe('Every message at a home, or between the caller and a worker, in order, including document paths and counts (since 2.160). @since 2.105'),
+    .describe('Every message at a home, or between the caller and a worker, in order, including document paths and counts (since 2.161). @since 2.105'),
   'messaging/facts': z
     .object({
       after: z.coerce.number().int().nonnegative().default(0).describe('The cursor: facts after this number.'),

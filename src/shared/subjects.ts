@@ -71,7 +71,7 @@ export const linesAt = (key: string): Pick<Lines, 'card' | 'repo' | 'path' | 'fr
  */
 export type CheckoutFile = { card: string; project: string; repo: string; path: string; file?: string; text: string; type: string; fragment?: string }
 
-/** A document across checkouts, by its discussion home. Its read follows the current copy. @since 2.160 */
+/** A document across checkouts, by its discussion home. Its read follows the current copy. @since 2.161 */
 export const documentSubject = (home: string): Subject | undefined => {
   const [project, repo, ...parts] = home.slice(4).split('/')
   if (!home.startsWith('doc:') || !project || !repo || !parts.length || parts.some((p) => !p || p === '.' || p === '..')) return undefined
@@ -287,7 +287,7 @@ const ownAt = (board: Board, kind: string, rest: string): Subject | undefined =>
 
 /**
  * The subject `key` names on the board now, as its constructor names it: a card, a conversation, a showing, an item, a
- * collection, a shelf entry, a document by home (@since 2.160), a floor, a command's limits (@since 2.84), the board, or an entry of a running extension's own kind.
+ * collection, a shelf entry, a document by home (@since 2.161), a floor, a command's limits (@since 2.84), the board, or an entry of a running extension's own kind.
  */
 export const subjectAt = (board: Board, key: string): Subject | undefined => {
   if (key === 'board') return boardSubject(board)
