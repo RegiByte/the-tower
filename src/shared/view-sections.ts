@@ -60,7 +60,7 @@ const ACTS = { section: 'section.acts', subsection: 'subsection.acts' } as const
 /** The look of a document drawn by sections, inside the view that draws it. */
 export const SECTIONS_RULES = `& .doc-view { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   & .doc-bar { flex: none; display: flex; align-items: center; gap: var(--sp-s); padding: var(--sp-2xs) var(--sp-m); border-bottom: 1px solid var(--line); background: var(--panel); }
-  & .doc-tools { flex: 1; min-width: 0; }
+  & .doc-tools { flex: 1 0 max-content; }
   & .doc-bar .icon-btn { min-width: var(--control); min-height: var(--control); padding: 0; border: 1px solid transparent; border-radius: var(--radius-control); background: none; color: var(--muted); }
   & .doc-bar .icon-btn:hover { color: var(--ink); border-color: var(--line); }
   & .doc-bar .icon-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--line); background: var(--panel-2); }
