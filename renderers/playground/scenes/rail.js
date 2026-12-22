@@ -2,15 +2,17 @@ import { fail } from '../checks.js'
 
 /**
  * `<tower-rail>` on a fixture board and an in-memory tower: the host (`page`, declaring `board.rail`) with Floors, one
- * surface an extension offers at `side` scale and two renderers, one of them made for a phone and left out; Floors,
- * the first entry, carries a loud tally, whose ring crosses the top of the scrolling entries. Its steps
- * read the entries and the one open as the hash moves, press the open entry again for `reselect`, and keep a place.
+ * surface an extension offers at `side` scale, the longest label the rail draws ("Extensions") and
+ * two renderers, one of them made for a phone and left out; Floors, the first entry, carries a loud tally, whose ring
+ * crosses the top of the scrolling entries. Its steps read the entries and the one open as the hash moves, press the
+ * open entry again for `reselect`, keep a place, and name each label cut short.
  */
 
 const SURFACE = { module: 'desk.js', export: 'side', on: ['board'], scales: ['side'], optsInto: ['board.rail'], words: { label: 'Messages', hint: 'rooms and what waits on you', icon: 'thread' } }
+const SHELF = { module: 'shelf.js', export: 'side', on: ['board'], scales: ['side'], optsInto: ['board.rail'], words: { label: 'Extensions', hint: 'what to install, update or review', icon: 'extensions' } }
 const HOME = { module: 'desk.js', export: 'home', on: ['board'], scales: ['pane'], words: { label: 'Room', hint: 'one room' } }
 
-const BOARD = { floors: [], waiting: [], asks: [], limits: [], keys: {}, adds: {}, themes: {}, offeredThemes: {}, extensions: [{ id: 'desk', provides: 'desk', state: 'started', commands: [], views: [{ id: 'desk/side', ...SURFACE }, { id: 'desk/home', ...HOME }] }] }
+const BOARD = { floors: [], waiting: [], asks: [], limits: [], keys: {}, adds: {}, themes: {}, offeredThemes: {}, extensions: [{ id: 'desk', provides: 'desk', state: 'started', commands: [], views: [{ id: 'desk/side', ...SURFACE }, { id: 'desk/home', ...HOME }] }, { id: 'shelf', provides: 'shelf', state: 'started', commands: [], views: [{ id: 'shelf/side', ...SHELF }] }] }
 
 const PAGE = {
   name: 'page',
@@ -55,9 +57,9 @@ const memoryTower = () => {
 export const scene = {
   id: 'rail',
   title: '<tower-rail>',
-  about: 'The rail: Floors, a surface and the renderers listed, each its mark and label, Floors with a tally, the one the location names filled; pressed again, it fires reselect.',
-  size: [120, 420],
-  css: `#view { height: 380px; display: flex; } #view tower-rail { border-right: 1px solid var(--line); }`,
+  about: 'The rail: Floors, two surfaces and the renderers listed, each its mark and label whole, Floors with a tally, the one the location names filled; pressed again, it fires reselect.',
+  size: [120, 480],
+  css: `#view { height: 440px; display: flex; } #view tower-rail { border-right: 1px solid var(--line); }`,
   html: () => '<div id="view"></div>',
   async wire(doc, win) {
     const tower = memoryTower()
@@ -81,6 +83,7 @@ export const scene = {
       go: async (/** @type {string} */ hash) => ((win.location.hash = hash), await settled(), open()),
       press: (/** @type {string} */ id) => (links().find((a) => a.dataset.railEntry === id)?.click(), reselected.slice()),
       places: () => tower.stored.get('rail.places.page'),
+      cut: () => [...rail.querySelectorAll('.rail-label')].filter((l) => l.scrollWidth > l.clientWidth).map((l) => l.textContent),
     }
   },
 }
