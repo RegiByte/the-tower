@@ -566,7 +566,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `renderersHtml` | `/lib/cards.js` | The way to the listed renderers: this one named, a built one a link, one not built named with why. |
 | `rendererSubject` | `/lib/board.js` | A renderer the tower serves, as `GET /renderers` lists it: a viewer subject, a child of the board, `renderer:<name>`, which the core's `tower/renderer` draws framed. |
 | `rendererUrl` | `/lib/cards.js` | Where a declared renderer is served. |
-| `replacingView` | `/lib/layout.js` | The view a renderer opens where it offers core view `id` as a place to go: the view replacing it (`replaces`) when exactly one extension the tower accepted names it and that extension is started, else `id` itself. |
+| `replacingView` | `/lib/layout.js` | The view a renderer opens where it offers core view `id` as a place to go: the one view of a started extension that replaces it (`replaces`), else `id` itself. |
 | `Replies` | `/lib/extension.js` | Each command's reply. |
 | `RepoChanges` | `/lib/changes.js` | One repo's changes. |
 | `repoName` | `/lib/files.js` | A repo as the Changes pane and anchors name it: the folder of its main checkout, also for its worktrees. |

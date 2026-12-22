@@ -325,19 +325,17 @@ export const CORE_VIEWS: readonly View[] = [
   served(core(RENDERER_VIEW, ['renderer'], ['pane'], { label: 'Renderer', hint: 'another renderer of the tower, framed where the page shows it' }), ['display', 'go', 'showing']),
 ]
 
-/** The states of an extension the tower accepted: it resolved, whatever became of its start. */
-const ACCEPTED: readonly ExtensionView['state'][] = ['started', 'restarting', 'failed']
-
 /**
- * The view a renderer opens where it offers core view `id` as a place to go: the view replacing it (`replaces`) when
- * exactly one extension the tower accepted names it and that extension is started, else `id` itself. Claimants are
- * counted as the tower counts them for its `conflict` problem, every accepted one whether started, restarting or
- * failed, so a claimant restarting or failed never hands the place to another. @since 2.143
+ * The view a renderer opens where it offers core view `id` as a place to go: the one view of a started extension that
+ * replaces it (`replaces`), else `id` itself. When the tower found claimants in conflict, each carries a `conflict`
+ * problem at that view's `replaces`, and `id` opens whatever state each claimant is in now, so the page never opens
+ * what the board says nothing opens. @since 2.143
  */
-export const replacingView = (extensions: readonly Pick<ExtensionView, 'state' | 'views'>[], id: string): string => {
-  const claimants = extensions.filter((e) => ACCEPTED.includes(e.state) && e.views.some((v) => v.replaces === id))
-  const only = claimants.length === 1 ? claimants[0]! : undefined
-  return only?.state === 'started' ? only.views.find((v) => v.replaces === id)!.id : id
+export const replacingView = (extensions: readonly Pick<ExtensionView, 'state' | 'views' | 'problems'>[], id: string): string => {
+  const claims = extensions.flatMap((e) => e.views.filter((v) => v.replaces === id).map((v) => ({ e, v })))
+  const conflict = claims.some(({ e, v }) => e.problems.some((p) => p.code === 'conflict' && p.path === `views.${v.id.slice(v.id.indexOf('/') + 1)}.replaces`))
+  const started = claims.filter(({ e }) => e.state === 'started')
+  return !conflict && started.length === 1 ? started[0]!.v.id : id
 }
 
 /** The core's view by type for a subject of `kind` of type `type`: the most specific `accepts`, else the fallback. */
