@@ -6,8 +6,9 @@ import type { Embedding, LeftBehind } from './embed.ts'
 import { handleOf, keptAs, pathless, type Document } from './files.ts'
 import type { history } from './history.ts'
 import { speaker } from './markdown.ts'
+import { label, type Section } from './sections.ts'
 
-import { timeline, type Mail, type Letter } from './messages.ts'
+import { timeline, type Letter } from './messages.ts'
 type History = ReturnType<typeof history>
 type Step = History[number]['turn']['steps'][number]
 type Chosen = { document: Document; text?: string }[]
@@ -15,10 +16,9 @@ export type Scheme = 'light' | 'dark'
 
 /** What an HTML export is drawn from: the same projection as the Markdown export, that export's own text, and a look. */
 export type HtmlExport = {
-  callsign: string
-  mail: Mail
-  selected: History
-  include: ReadonlySet<string>
+  full: boolean
+  sections: Section[]
+  title: string
   chosen: Chosen
   /** Each chosen image's bytes, as a data: URI, by handle. */
   images: ReadonlyMap<string, string>
@@ -201,10 +201,10 @@ const stepHtml = (step: Step, include: ReadonlySet<string>, clock: Clock): strin
 /** Who spoke, and when if the export carries times. */
 const who = (name: string, when: string, mark = '') => `<p class="who"><strong>${esc(name)}</strong>${mark}${when}</p>`
 
-const postWith = (images: ReadonlyMap<string, string>) => (m: Letter) => `<section class="said">${who(m.heading, '')}${reportHtml(m.text, images, [])}${m.notes.length ? `<p class="meta">${m.notes.map(esc).join(' · ')}</p>` : ''}</section>`
+const postWith = (images: ReadonlyMap<string, string>) => (m: Letter) => m.notice ? `<p class="meta">${esc(m.heading)} · ${esc(m.notice)}</p>` : `<section class="said">${who(m.heading, '')}${reportHtml(m.text, images, [])}${m.notes.length ? `<p class="meta">${m.notes.map(esc).join(' · ')}</p>` : ''}</section>`
 
 /** Steps stay visible in a message timeline so the reader can follow the order of events. */
-const turnHtml = (i: number, x: HtmlExport, clock: Clock, chosen: ReadonlyMap<string, Document>, post: ReturnType<typeof postWith>) => {
+const turnHtml = (i: number, x: Section & { user: string; prefix: string }, clock: Clock, chosen: ReadonlyMap<string, Document>, post: ReturnType<typeof postWith>) => {
   const { n, turn, from } = x.selected[i]
   const line = timeline(x.mail, x.selected, i)
   const { include } = x
@@ -226,7 +226,7 @@ const turnHtml = (i: number, x: HtmlExport, clock: Clock, chosen: ReadonlyMap<st
   }
   parts.push(...line.after.map(post))
   if (!parts.length) parts.push('<p class="meta">No activity in the selected categories.</p>')
-  return `<article class="turn" id="turn-${n}" aria-label="Turn ${n}"><a class="n" href="#turn-${n}">#${n}</a>${parts.join('')}</article>`
+  return `<article class="turn" id="turn-${x.prefix}${n}" aria-label="Turn ${n}"><a class="n" href="#turn-${x.prefix}${n}">#${n}</a>${parts.join('')}</article>`
 }
 
 /**
@@ -261,11 +261,13 @@ export const reportHtml = (text: string, uris: ReadonlyMap<string, string>, asse
 const titleOf = (d: Document) => esc(d.titles.find(pathless) ?? d.where)
 
 const docHtml = ({ document: d, text }: Chosen[number], x: HtmlExport) => {
+  const prefix = x.sections.length === 1 ? '' : (x.sections.findIndex((s) => s.selected.some(({ turn }) =>
+    turn.steps.some((step) => step.t === 'shown' && step.target === d.target))) + 1) + '-'
   const turns = [...new Set(d.showings.map((s) => s.n))]
   const titles = d.titles.filter(pathless)
   const times = d.showings.length > turns.length ? ' ' + plural(d.showings.length, 'time') : ''
   const facts = [...(titles.length ? [esc(d.where)] : []), esc(d.kind), ...(d.size === undefined ? [] : [d.size + ' bytes']),
-    d.kept ? esc(keptAs(d.kept)) : `shown${times} in ${turns.map((n) => `<a href="#turn-${n}">#${n}</a>`).join(', ')}`,
+    d.kept ? esc(keptAs(d.kept)) : `shown${times} in ${turns.map((n) => `<a href="#turn-${prefix}${n}">#${n}</a>`).join(', ')}`,
     ...(titles.length > 1 ? [`also shown as ${titles.slice(1).map((t) => `“${esc(t)}”`).join(', ')}`] : []),
     ...(d.kind === 'html' && x.pages.get(d.handle)!.lost.length ? [lostLine(x.pages.get(d.handle)!)] : []),
     ...(d.state === 'changed' ? ['modified after it was shown: this is the file as it is now'] : [])]
@@ -336,33 +338,38 @@ const base64 = (text: string) => Buffer.from(text, 'utf8').toString('base64')
 
 /** A self-contained page of the selection: nothing it holds loads anything, and its one script only enhances. */
 export const html = (x: HtmlExport): string => {
-  const worker = x.mail.title ?? speaker(x.callsign)
+  const many = x.sections.length > 1
+  const first = x.sections[0]
   const clock = clockOf(x.locale, x.zone)
   const chosen = new Map(x.chosen.map((c) => [c.document.handle, c.document]))
   const attachments = new Map<string, string>()
   for (const { document: d } of x.chosen) {
     const uri = x.images.get(d.handle)
-    if (uri && d.kept?.collection === 'comms.attachments') attachments.set(d.target, uri)
+    if (uri && d.kept?.collection === 'comms.attachments') attachments.set(x.full ? d.target : d.name, uri)
   }
   const post = postWith(attachments)
   const turns: string[] = []
-  for (const [i, entry] of x.selected.entries()) {
-    const prev = x.selected[i - 1]
-    if (prev && prev.n + 1 !== entry.n) turns.push(`<p class="gap">${prev.n + 1 === entry.n - 1 ? `Turn ${prev.n + 1}` : `Turns ${prev.n + 1}–${entry.n - 1}`} omitted.</p>`)
-    turns.push(turnHtml(i, x, clock, chosen, post))
+  if (many) turns.push('<h2>Contents</h2><ol>' + x.sections.map((s) => '<li>' + esc(label(s)) + '</li>').join('') + '</ol>')
+  for (const [index, section] of x.sections.entries()) {
+    if (many) turns.push(`<h2>${index + 1}. ${esc(label(section))}</h2>`)
+    for (const [i, entry] of section.selected.entries()) {
+      const prev = section.selected[i - 1]
+      if (prev && prev.n + 1 !== entry.n) turns.push(`<p class="gap">${prev.n + 1 === entry.n - 1 ? `Turn ${prev.n + 1}` : `Turns ${prev.n + 1}–${entry.n - 1}`} omitted.</p>`)
+      turns.push(turnHtml(i, { ...section, user: x.user, prefix: many ? (index + 1) + "-" : "" }, clock, chosen, post))
+    }
+    if (!section.selected.length) turns.push(...section.mail.lines.map(post))
+    for (const [root, thread] of section.mail.threads) {
+      if (thread.length) turns.push(`<details><summary>Thread m${root} · ${plural(thread.length, 'message')}</summary>${thread.map(post).join('')}</details>`)
+    }
   }
-  if (!x.selected.length) turns.push(...x.mail.lines.map(post))
-  for (const [root, thread] of x.mail.threads) {
-    if (thread.length > 1) turns.push(`<details><summary>Thread m${root} · ${plural(thread.length, 'message')}</summary>${thread.map(post).join('')}</details>`)
-  }
-  const entries = [`<a href="#brief">${x.selected.length ? 'Brief' : 'Messages'}</a>`, ...x.chosen.map(({ document: d }) => `<a href="#doc-${d.handle}">${entryOf(d)}</a>`), `<a href="#markdown">Markdown</a>`]
+  const entries = [`<a href="#brief">${many ? 'Contents' : first.selected.length ? 'Brief' : 'Messages'}</a>`, ...x.chosen.map(({ document: d }) => `<a href="#doc-${d.handle}">${entryOf(d)}</a>`), `<a href="#markdown">Markdown</a>`]
   const panes = ['brief', ...x.chosen.map((c) => 'doc-' + c.document.handle), 'markdown']
   const current = `body:not(:has(.pane:target)) nav.toc a[href="#brief"], ${panes.map((id) => `body:has(#${id}:target) nav.toc a[href="#${id}"]`).join(', ')} { background: var(--panel); border-color: var(--line); font-weight: 700; }`
   const vars = { ...Object.fromEntries(Object.entries({ ...palettes[x.scheme], ...faces }).map(([k, v]) => [kebab(k), v])), ...x.tokens }
   const root = `:root { color-scheme: ${x.scheme}; ${Object.entries(vars).map(([k, v]) => `--${k}: ${v};`).join(' ')} }`
   const csp = policyOf(x.pages)
-  const range = x.selected.length ? `${plural(x.selected.length, 'turn')}: ${runsOf(x.selected.map((e) => e.n))}` : plural(x.mail.lines.length, 'message')
-  const span = x.include.has('timing') && x.selected.length ? ` · ${clock.span(x.selected[0].turn.startedAt, x.selected.at(-1)!.turn.startedAt)}` : ''
+  const range = many ? plural(x.sections.length, 'source') : first.selected.length ? `${plural(first.selected.length, 'turn')}: ${runsOf(first.selected.map((e) => e.n))}` : plural(first.mail.lines.length, 'message')
+  const span = !many && first.include.has('timing') && first.selected.length ? ` · ${clock.span(first.selected[0].turn.startedAt, first.selected.at(-1)!.turn.startedAt)}` : ''
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -370,12 +377,12 @@ export const html = (x: HtmlExport): string => {
 <meta http-equiv="Content-Security-Policy" content="${esc(csp)}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>${esc(worker)} · ${x.selected.length ? 'Tower session' : 'Messages'}</title>
+<title>${esc(x.title)}</title>
 <style>${root}${CSS}${current}${markdownCss}</style>
 </head>
 <body>
 <header>
-<h1>${esc(worker)} · ${x.selected.length ? 'Tower session' : 'Messages'}</h1>
+<h1>${esc(x.title)}</h1>
 ${x.lead.map((line) => line + '\n').join('')}<p class="meta">${esc(range)}${span}</p>
 </header>
 <nav class="toc" aria-label="Sections"><ol>${entries.map((e) => `<li>${e}</li>`).join('')}</ol></nav>

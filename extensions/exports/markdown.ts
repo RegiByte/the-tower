@@ -2,9 +2,10 @@ import { createHash } from 'node:crypto'
 import { Marked, type Token, type Tokens } from 'marked'
 import { langOf } from '/lib/files.js'
 import { handleOf, keptAs, pathless, type Document } from './files.ts'
+import { label, type Section } from './sections.ts'
 import type { history } from './history.ts'
 
-import { timeline, type Mail, type Letter } from './messages.ts'
+import { timeline, type Letter } from './messages.ts'
 type History = ReturnType<typeof history>
 type Step = History[number]['turn']['steps'][number]
 type Chosen = { document: Document; text?: string }[]
@@ -206,33 +207,38 @@ const verbatim1 = (text: string) => {
 }
 
 /** The export written with `body` for each chosen document: its title, `lead`'s blocks under it, then the turns and the documents. */
-export const writtenWith = (body: Body, letterBody: (m: Letter) => string) => (callsign: string, user: string, selected: History, include: ReadonlySet<string>, chosen: Chosen, lead: string[], mail: Mail): string => {
+export const writtenWith = (body: Body, letterBody: (m: Letter) => string) => (sections: Section[], title: string, user: string, chosen: Chosen, lead: string[]): string => {
   const handles = new Set(chosen.map((c) => c.document.handle))
-  const worker = speaker(callsign)
-  const blocks = ['# ' + (mail.title ? plain(mail.title) : worker) + (selected.length ? ' · Tower session' : ' · Messages'), ...lead]
-  const post = (m: Letter) => ['### ' + plain(m.heading), letterBody(m), ...m.notes.map(plain)]
-  if (!selected.length) blocks.push(...mail.lines.flatMap(post))
-  const timing = include.has('timing')
-  for (const [i, { n, turn, from }] of selected.entries()) {
-    if (i && selected[i - 1].n + 1 !== n) blocks.push('*Intervening turns omitted.*')
-    const line = timeline(mail, selected, i)
-    blocks.push(...line.before.flatMap(post))
-    blocks.push('## Turn ' + n + (timing ? ' · ' + stamp(turn.startedAt) : ''))
-    const heading = blocks.length
-    if (include.has('prompts')) blocks.push('### ' + (from ? speaker(from) : plain(user)), message(turn.prompt))
-    for (const step of line.steps) blocks.push(...('t' in step ? activity(step, include, handles) : post(step)))
-    if (include.has('answers')) {
-      const when = timing && turn.answeredAt !== undefined ? ' · ' + stamp(turn.answeredAt) : ''
-      blocks.push('### ' + worker + when)
-      if (turn.answer !== undefined) blocks.push(message(turn.answer))
-      if (turn.error !== undefined) blocks.push('**Turn failed**', verbatim(turn.error))
-      else if (turn.answer === undefined) blocks.push('*No answer recorded.*')
+  const blocks = ['# ' + plain(title), ...lead]
+  if (sections.length > 1) blocks.push('## Contents', sections.map((section, i) => (i + 1) + '. ' + plain(label(section))).join('\n'))
+  for (const [index, section] of sections.entries()) {
+    const { callsign, mail, selected, include } = section
+    const worker = speaker(callsign)
+    if (sections.length > 1) blocks.push('## ' + (index + 1) + '. ' + plain(label(section)))
+    const post = (m: Letter) => m.notice ? [m.heading + ' · ' + m.notice] : ['### ' + plain(m.heading), letterBody(m), ...m.notes.map(plain)]
+    if (!selected.length) blocks.push(...mail.lines.flatMap(post))
+    const timing = include.has('timing')
+    for (const [i, { n, turn, from }] of selected.entries()) {
+      if (i && selected[i - 1].n + 1 !== n) blocks.push('*Intervening turns omitted.*')
+      const line = timeline(mail, selected, i)
+      blocks.push(...line.before.flatMap(post))
+      blocks.push('## Turn ' + n + (timing ? ' · ' + stamp(turn.startedAt) : ''))
+      const heading = blocks.length
+      if (include.has('prompts')) blocks.push('### ' + (from ? speaker(from) : plain(user)), message(turn.prompt))
+      for (const step of line.steps) blocks.push(...('t' in step ? activity(step, include, handles) : post(step)))
+      if (include.has('answers')) {
+        const when = timing && turn.answeredAt !== undefined ? ' · ' + stamp(turn.answeredAt) : ''
+        blocks.push('### ' + worker + when)
+        if (turn.answer !== undefined) blocks.push(message(turn.answer))
+        if (turn.error !== undefined) blocks.push('**Turn failed**', verbatim(turn.error))
+        else if (turn.answer === undefined) blocks.push('*No answer recorded.*')
+      }
+      blocks.push(...line.after.flatMap(post))
+      if (blocks.length === heading) blocks.push('*No activity in the selected categories.*')
     }
-    blocks.push(...line.after.flatMap(post))
-    if (blocks.length === heading) blocks.push('*No activity in the selected categories.*')
-  }
-  for (const [root, thread] of mail.threads) {
-    if (thread.length > 1) blocks.push('<details><summary>Thread m' + root + '</summary>', ...thread.flatMap(post), '</details>')
+    for (const [root, thread] of mail.threads) {
+      if (thread.length) blocks.push('<details><summary>Thread m' + root + '</summary>', ...thread.flatMap(post), '</details>')
+    }
   }
   if (chosen.length) blocks.push('## Documents', ...chosen.flatMap((entry) => [...sectionHead(entry.document), ...body(entry)]))
   return blocks.join('\n\n') + '\n'

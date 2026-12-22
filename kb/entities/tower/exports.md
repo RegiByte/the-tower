@@ -2,10 +2,10 @@
 {
   "type": "container",
   "name": "Session and message exports",
-  "summary": "A bundled extension that writes a thread, a direct conversation or a chosen slice of a worker's Brief, with the files it showed and any kept items chosen, as Markdown, one self-contained HTML file or a ZIP, previewed before it is saved and sealed so the saved file is the one previewed.",
+  "summary": "A bundled extension that combines threads, direct conversations and selected worker turns, with the files it showed and any kept items chosen, as Markdown, one self-contained HTML file or a ZIP, previewed before it is saved and sealed so the saved file is the one previewed.",
   "in": "tower-core",
   "reviewed": "2026-12-22",
-  "refs": ["hub/extensions/exports/messages.ts#timeline", "hub/extensions/exports/extension.json", "hub/extensions/exports/server.ts#start", "hub/extensions/exports/server.ts#projection", "hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/picker.ts#mount", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#headOf", "hub/extensions/exports/assets.ts#realInside", "hub/extensions/exports/server.ts#keptNamed", "hub/extensions/exports/server.ts#readOf", "hub/extensions/exports/files.ts#keptDocumentOf", "hub/docs/usage.md#L168-L366"],
+  "refs": ["hub/extensions/exports/sections.ts#arrange", "hub/extensions/exports/server.ts#ledger", "hub/extensions/exports/messages.ts#timeline", "hub/extensions/exports/extension.json", "hub/extensions/exports/server.ts#start", "hub/extensions/exports/server.ts#projection", "hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/picker.ts#mount", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#headOf", "hub/extensions/exports/assets.ts#realInside", "hub/extensions/exports/server.ts#keptNamed", "hub/extensions/exports/server.ts#readOf", "hub/extensions/exports/files.ts#keptDocumentOf", "hub/docs/usage.md#L168-L366"],
   "links": [
     { "to": "tower-server", "verb": "calls", "carries": "through its server's call context: the worker's conversations, the titles, sizes and times of the files it showed, those files' text or bytes through its showings, the board's kept items, their titles and their text or bytes through the collection read, and the config's user name" }
   ]
@@ -28,8 +28,13 @@ attribution line.
 
 The [message timeline](ref:hub/extensions/exports/messages.ts#timeline) interleaves sent and received
 messages with steps and answers. A turn owns the gap to the next prompt, the first also earlier mail.
-`messages` includes complete folded thread context, `dms` adds inbox threads. A message number or a
-direct pair can be the entire export. All use the same paged `messaging/activity` read ([[messaging-log]]).
+`messages` includes complete folded thread context, `dms` adds inbox threads. A root message number or a direct pair can be the entire export.
+The verbs take ordered sources, each with its own options. An explicit thread's pin and checked messages
+bound its appearances in every source. The [arrangement](ref:hub/extensions/exports/sections.ts#arrange)
+puts a message in its first section, preserving timeline order and marking later occurrences and omissions.
+The writers share these sections and one appendix. Local paths in conversation text use file names by
+default. The [ledger](ref:hub/extensions/exports/server.ts#ledger) reports the written size, attribution,
+paths and message counts by source, and each document's inclusion and online sites. All use the same paged `messaging/activity` read ([[messaging-log]]).
 Only threads with replies need a context read, in batches of at most eight.
 The seal covers the messages and thread context. `attachments` chooses exact links to kept Messages
 files. HTML draws included attachment images in the message. ZIP `artifacts` adds repo documents through
@@ -93,7 +98,7 @@ on for a page whose files the export takes by default, off for a report until pr
 
 A preview's reply carries a `seal`: each written document by handle, version and state
 ([sealOf](ref:hub/extensions/exports/files.ts#sealOf)), each carried image or page file by its bytes
-([assetSeal](ref:hub/extensions/exports/assets.ts#assetSeal)), and for a ZIP the text of `session.md`
+([assetSeal](ref:hub/extensions/exports/assets.ts#assetSeal)), and the rendered text of each format (for ZIP, `session.md`)
 ([TEXT_SEAL](ref:hub/extensions/exports/server.ts#TEXT_SEAL)). A save sends it back with `at`, the moment the
 attribution line names, and is refused as `moved`, naming what changed, when the seal it computes differs
 ([sealed](ref:hub/extensions/exports/server.ts#sealed)). So the saved file is the one the user read. An image of a
