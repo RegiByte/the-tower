@@ -809,6 +809,11 @@ test('server: an error in a word says what to do next and exits non-zero, and a 
   assert.equal(failed('gone', ['note'], 'Body.'), 'tower: The tower has no session "gone"\n  → --project <id> names the floor\n')
 
   assert.equal(failed(SESSION, ['note', '{"body": "b"}']), "tower: tower x takes flags, not a JSON argument\n  → type tower x typed note <<'EOF' … EOF\n")
+  assert.equal(
+    failed(SESSION, ['note', '--re', '3', '--body', 'arg'], 'from stdin\n'),
+    "tower: note was given body both as an argument and on stdin\n  → give the body as an argument or on stdin, not both: tower x typed note --re 3 <<'EOF' … EOF\n",
+  )
+  assert.equal(typed(SESSION, ['note', '--body', 'arg']).status, 0)
 })
 
 test("server: a door word reaches its door for the caller's session, a blank as an empty string", async () => {
@@ -2290,6 +2295,14 @@ test("server: messaging posts at a channel and an inbox, a worker's reply clears
   const pendingOf = async (headers: http.OutgoingHttpHeaders = {}) => JSON.parse((await request('/messaging/pending', { headers })).body).messages.map((m: { n: number; reasons: string[] }) => [m.n, m.reasons])
   assert.deepEqual(await pendingOf(asWorker), [[hold.n, ['to']]])
   assert.deepEqual(await pendingOf(), [[ask.n, ['inbox']]])
+
+  const conflict = onStdin('dropped body\n', (fd) => towerWith(fd, SESSION, ['m', 'reply', `m${hold.n}`, '-']))
+  assert.equal(conflict.status, 1)
+  assert.equal(
+    conflict.stderr,
+    `tower: reply was given text both as an argument and on stdin\n  → give the text as an argument or on stdin, not both (\`-\` is not stdin here): tower m reply m${hold.n} <<'EOF' … EOF\n`,
+  )
+  assert.deepEqual(await pendingOf(asWorker), [[hold.n, ['to']]], 'a rejected reply leaves pending untouched')
 
   const answer = JSON.parse((await post('messaging/reply', { re: hold.n, text: 'Holding.', ack: [hold.n] }, asWorker)).body)
   assert.equal(answer.t, 'written')

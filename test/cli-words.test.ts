@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { movedLine, type WordOwner } from '../src/cli-verbs.ts'
-import { helpLines, jsonArgument, jsonRefusal, missingLine, nearest, parseWord, printedOf, readUrl, typedLine, unknownWordLines, usageOf, wordNamed, wordsOf, type Word } from '../src/shared/cli-words.ts'
+import { MESSAGING_WORDS } from '../src/messaging/words.ts'
+import { helpLines, jsonArgument, jsonRefusal, missingLine, nearest, parseWord, printedOf, readUrl, stdinConflict, typedLine, unknownWordLines, usageOf, wordNamed, wordsOf, type Word } from '../src/shared/cli-words.ts'
 import { Manifest } from '../src/shared/extensions.ts'
 
 const manifest = Manifest.parse(JSON.parse(readFileSync(path.join(import.meta.dirname, 'fixtures', 'extensions', 'typed', 'extension.json'), 'utf8')))
@@ -159,4 +160,31 @@ test('a capability or its word typed at the top names its form under tower x, a 
   assert.deepEqual(movedLine('quota', [owner('quota', [], 'off')]), { message: '"quota" is under tower x: tower x quota (quota: off)', fix: '`tower extensions` lists each extension and its state' })
   assert.deepEqual(movedLine('say', owners), { message: '"say" is under tower x: tower x narrate say (narrate: failed to start)', fix: '`tower extensions` lists each extension and its state' })
   assert.equal(movedLine('x-typo', owners), undefined)
+})
+
+test('a stdin field given both as an argument and on stdin is refused with a copyable example', () => {
+  const send = wordNamed(MESSAGING_WORDS, 'send')!
+  const reply = wordNamed(MESSAGING_WORDS, 'reply')!
+  assert.deepEqual(stdinConflict('tower m', reply, { m: 'm12', text: '-' }), {
+    message: 'reply was given text both as an argument and on stdin',
+    fix: "give the text as an argument or on stdin, not both (`-` is not stdin here): tower m reply m12 <<'EOF' … EOF",
+  })
+  assert.deepEqual(stdinConflict('tower m', send, { home: '#releases', text: '-' }), {
+    message: 'send was given text both as an argument and on stdin',
+    fix: "give the text as an argument or on stdin, not both (`-` is not stdin here): tower m send '#releases' <<'EOF' … EOF",
+  })
+  assert.deepEqual(stdinConflict('tower m', reply, { m: 'm12', text: 'hi' }), {
+    message: 'reply was given text both as an argument and on stdin',
+    fix: "give the text as an argument or on stdin, not both: tower m reply m12 <<'EOF' … EOF",
+  })
+  assert.deepEqual(stdinConflict('tower x typed', word('note'), { re: 3, body: 'hi' }), {
+    message: 'note was given body both as an argument and on stdin',
+    fix: "give the body as an argument or on stdin, not both: tower x typed note --re 3 <<'EOF' … EOF",
+  })
+  assert.deepEqual(stdinConflict('tower x typed', word('resolve'), { notes: [3, 4], body: 'hi' }), {
+    message: 'resolve was given body both as an argument and on stdin',
+    fix: "give the body as an argument or on stdin, not both: tower x typed resolve 3 4 <<'EOF' … EOF",
+  })
+  assert.equal(missingLine('tower m', reply, { m: 'm12' }), "reply needs its text on stdin: tower m reply m12 <<'EOF' … EOF")
+  assert.equal(usageOf(reply), "reply <m> [<text>] [--to <to> …] [--ref <ref> …] [--quote <quote> …] [--ack <ack> …] [--keep] [<<'EOF' … EOF]")
 })
