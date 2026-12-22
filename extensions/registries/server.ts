@@ -22,7 +22,7 @@ import { summaryText, type SummaryInput } from './summary.ts'
 import { entryTagsAt, healthChange, isDue, noticesOf, NO_SEEN, offeredOf, refChanges, SEEN, sourceViewOf, step, type Installed, type SeenState, type SourceView } from './seen.ts'
 import { branchRef, coreCodeOf, failCodeOf, followed, gitWords, keyOf, lsRemoteRefs, normalUrl, sourceAt, splitSources, urlProblem, versionTagOf, withoutUserinfo, type FailCode, type Follow, type Source } from './sources.ts'
 import { lsTree, blobText, entriesAt, GIT_TREE, manifestAt, materialize, skillNamesAt, TreeRefused, type Entry, type Git } from './tree.ts'
-import { picturesOf, themeValues, catalogEntryOf, listText, oneLine, type CatalogEntry, type Unlisted } from './views.ts'
+import { picturesOf, themeValues, visibleText, catalogEntryOf, listText, oneLine, type CatalogEntry, type Unlisted } from './views.ts'
 import { installer } from './install.ts'
 import { namedFiles, readmeNameIn, readmeOf, type Named, type Readme } from './readme.ts'
 import { mediaTypeOf } from '/lib/files.js'
@@ -801,18 +801,26 @@ const start: Start = (ctx) => {
         const commit = versions[0]!.commit
         const tree = entry.dir ? `${commit}:${entry.dir}` : `${commit}^{tree}`
         const preview = previewContributions(manifest, skills)
-        if (preview) listed.preview = preview
-        const themes = Object.entries(preview?.themes?.page ?? {})
-        const paths = ['shots.json', 'shots', ...themes.map(([, theme]) => `:(literal)${theme.file}`)]
-        const files = new Map((await lsTree(git, tree, paths, ['-r']))
-          .filter((file) => /^100(644|755)$/.test(file.mode))
-          .map((file) => [file.name, file.oid]))
-        const recipe = files.get('shots.json')
-        if (recipe) listed.pictures = picturesOf(await blobText(git, recipe) ?? '', new Set(files.keys()), readmeFileUrl(key, commit, entry.dir))
-        for (const [name, theme] of themes) {
-          const oid = files.get(path.posix.normalize(theme.file))
-          const css = oid && await blobText(git, oid)
-          if (css) (listed.samples ??= {})[name] = themeValues(css)
+        if (preview) listed.preview = visibleText(preview) as CatalogEntry['preview']
+        const themes = Object.entries(preview?.themes ?? {}).flatMap(([renderer, names]) =>
+          Object.entries(names).map(([name, theme]) => ({ renderer, name, file: path.posix.normalize(theme.file) })))
+        const paths = ['shots.json', 'shots', ...themes.map(({ file }) => `:(literal)${file}`)]
+        try {
+          const files = new Map((await lsTree(git, tree, paths, ['-r']))
+            .filter((file) => /^100(644|755)$/.test(file.mode))
+            .map((file) => [file.name, file.oid]))
+          const recipe = files.get('shots.json')
+          if (recipe) listed.pictures = picturesOf(await blobText(git, recipe) ?? '', new Set(files.keys()), readmeFileUrl(key, commit, entry.dir))
+          const samples: NonNullable<CatalogEntry['samples']> = Object.create(null)
+          for (const { renderer, name, file } of themes) {
+            const oid = files.get(file)
+            const css = oid && await blobText(git, oid)
+            if (css) (samples[renderer] ??= Object.create(null))[name] = themeValues(css)
+          }
+          if (Object.keys(samples).length) listed.samples = samples
+        } catch (error) {
+          if (!(error instanceof TreeRefused || (error instanceof Error && error.message.startsWith('git ')))) throw error
+          listed.previewProblem = oneLine(error.message, 300)
         }
       }
       entries.push(entry.invalid ? listed : { ...listed, ...(await dependenciesAt(bareOf(source.url), versions[0]!.commit, entry.dir)) })

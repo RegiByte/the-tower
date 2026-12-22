@@ -12,7 +12,7 @@ const indexed = (root: string) => indexCopy(root, `${root}-parts`)
 const readCopy = async (root: string) => (await indexed(root)).view
 import { effectiveVerdict, NO_REVIEWS, stepReviews } from '../extensions/registries/reviews.ts'
 import { summaryText } from '../extensions/registries/summary.ts'
-import { catalogEntryOf, contributesOf } from '../extensions/registries/views.ts'
+import { catalogEntryOf, contributesOf, picturesOf, themeValues, visibleText } from '../extensions/registries/views.ts'
 
 test('a block given after a lift stands', () => {
   const given = { review: 'r1', content: 'c', url: 'u', commit: 'x', dir: '', verdict: 'block', report: 'p', by: 'b' }
@@ -156,4 +156,20 @@ test('a catalog entry says what its manifest adds, by key, with the names under 
     ['note'],
   )
   assert.deepEqual(added, { server: [], skills: ['note'], verbs: ['add', 'remove'], views: ['home'], shelf: ['Home'], guidance: [], settings: ['voice', 'speed'], themes: ['dusk', 'dawn'], spawn: ['role'] })
+})
+
+test('an author preview escapes invisible text throughout and only names scenes for manifest paths', () => {
+  const tag = '\u{e0041}'
+  assert.deepEqual(visibleText({ hints: [{ hint: tag }] }), { hints: [{ hint: '\\u{e0041}' }] })
+  const scenes = [{ name: 'file', of: 'views.code' }, { name: 'file', of: 'views.' + tag }, { name: '../other', of: 'views.code' }]
+  assert.deepEqual(picturesOf(JSON.stringify({ scenes }), new Set(['shots/file-light.png', 'shots/../other-dark.png']), (rel) => '/' + rel),
+    [{ of: 'views.code', light: '/shots/file-light.png' }])
+})
+
+test('a theme sample keeps scheme-specific literal values and ignores conditional and resource rules', () => {
+  const css = `:root { --line: #abc; --resource: url(/a); }
+    @media (prefers-color-scheme: dark) { :root { --line: #000 } }
+    :root[data-scheme='dark'] { --line: #def }
+    @media (prefers-contrast: more) { :root { --line: var(--strong) } }`
+  assert.deepEqual(themeValues(css), { light: { '--line': '#abc' }, dark: { '--line': '#def' } })
 })

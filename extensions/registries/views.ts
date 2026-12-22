@@ -86,7 +86,8 @@ export type Unlisted = { file: string; bytes: number; limit: number }
 export type CatalogEntry = {
   preview?: Omit<import('/lib/board.js').Board['extensions'][number], 'state' | 'problems' | 'bundled'>
   pictures?: Picture[]
-  samples?: Record<string, ReturnType<typeof themeValues>>
+  samples?: Record<string, Record<string, ReturnType<typeof themeValues>>>
+  previewProblem?: string
   dir: string
   id?: string
   invalid?: string
@@ -200,7 +201,7 @@ export const picturesOf = (text: string, files: Set<string>, url: (rel: string) 
   }
   if (!Array.isArray(recipe?.scenes)) return []
   return recipe.scenes.flatMap((scene: { name?: unknown; of?: unknown }) => {
-    if (typeof scene?.of !== 'string' || typeof scene.name !== 'string' || !/^[\w-]+$/.test(scene.name)) return []
+    if (typeof scene?.of !== 'string' || !/^[a-z]+\.[a-z0-9_.-]+$/i.test(scene.of) || typeof scene.name !== 'string' || !/^[\w-]+$/.test(scene.name)) return []
     const light = `shots/${scene.name}-light.png`
     const dark = `shots/${scene.name}-dark.png`
     return files.has(light) || files.has(dark)
@@ -208,16 +209,36 @@ export const picturesOf = (text: string, files: Set<string>, url: (rel: string) 
   })
 }
 
-/** Only literal custom property values can cross from an uninstalled stylesheet into a sample. */
+export const visibleText = (value: unknown): unknown => {
+  if (typeof value === 'string') return unseenEscaped(value)
+  if (Array.isArray(value)) return value.map(visibleText)
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [unseenEscaped(k), visibleText(v)]))
+  return value
+}
+
+/** A sample forces one scheme. Media queries, nested rules and other selectors do not apply to it. */
 export const themeValues = (css: string) => {
   const light: Record<string, string> = {}
   const dark: Record<string, string> = {}
-  for (const [, selector, block] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(:root(?:\[data-scheme=['"]?(?:light|dark)['"]?\])?)\s*\{([^{}]*)\}/g)) {
-    const values = selector!.includes('dark') ? dark : light
-    for (const declaration of block!.split(';')) {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  let start = 0
+  let open = 0
+  let depth = 0
+  for (const token of text.matchAll(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[{};]/g)) {
+    const i = token.index
+    if (token[0] === ';' && !depth) start = i + 1
+    if (token[0] === '{' && depth++ === 0) open = i
+    if (token[0] !== '}' || !depth || --depth) continue
+    const selector = text.slice(start, open).trim()
+    start = i + 1
+    const scheme = /^:root(?:\[data-scheme=['"]?(light|dark)['"]?\])?$/.exec(selector)
+    if (!scheme) continue
+    for (const declaration of text.slice(open + 1, i).split(';')) {
       const match = /^\s*(--[\w-]+)\s*:\s*(#[\da-f]{3,8}|[a-z-]+|[\d.]+(?:px|em|rem|%)?|var\(--[\w-]+\))\s*$/i.exec(declaration)
-      if (match) values[match[1]!] = match[2]!
+      if (!match) continue
+      if (scheme[1] !== 'dark') light[match[1]!] = match[2]!
+      if (scheme[1] !== 'light') dark[match[1]!] = match[2]!
     }
   }
-  return { light, dark: { ...light, ...dark } }
+  return { light, dark }
 }
