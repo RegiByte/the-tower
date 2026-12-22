@@ -486,7 +486,7 @@ const documentLinkHtml = (doc: DocumentLink) => {
   const name = home.split('/').pop()!
   const where = copyLabel(doc)
   const label = `${name}, ${count} message${count === 1 ? '' : 's'} about it${where && ', ' + where}`
-  return `<button class="docref ${location.t}" data-document="${esc(home)}" aria-haspopup="dialog" aria-label="${esc(label)}" data-tip="${esc(home.slice(4))} · ${esc(where || 'in the hub')}">${ICON.doc}<span class="filename">${esc(name)}</span><small>${ICON.thread}${count}</small>${where ? `<small>${esc(where)}</small>` : ''}</button>`
+  return `<button class="docref ${location.t}" data-document="${esc(doc.word)}" aria-haspopup="dialog" aria-label="${esc(label)}" data-tip="${esc(home.slice(4))} · ${esc(where || 'in the hub')}">${ICON.doc}<span class="filename">${esc(name)}</span><small>${ICON.thread}${count}</small>${where ? `<small>${esc(where)}</small>` : ''}</button>`
 }
 
 /** Match a whole inline code span or a complete path token in prose. */
@@ -1368,7 +1368,14 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       if (files.length) attach(files)
     })
     void ctx.state.get(draftKey).then((kept) => restoreWords && typeof kept === 'string' && !box.value && (box.value = kept))
-    box.addEventListener('input', () => ctx.state.set(draftKey, box.value))
+    draft.changes.addEventListener('words', (event) => {
+      const words = (event as CustomEvent<string>).detail
+      if (box.value !== words) box.value = words
+    }, { signal: composerListeners.signal })
+    box.addEventListener('input', () => {
+      ctx.state.set(draftKey, box.value)
+      draft.changes.dispatchEvent(new CustomEvent('words', { detail: box.value }))
+    })
     form.addEventListener('keydown', (e) => {
       if (e.target === box && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !e.defaultPrevented) {
         e.preventDefault()
@@ -1449,7 +1456,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       const m = messageOf(shown.read, n) ?? shown.read.waiting.find((row) => row.m.n === n)?.m
       if (!m) return
       opener.focus({ preventScroll: true })
-      const doc = m.documents?.find((d) => d.home === opener.dataset.document)
+      const doc = m.documents?.find((d) => d.word === opener.dataset.document)
       if (doc) return show({ t: 'document', doc }, { home: doc.home })
       const img = opener.querySelector('img')!
       return show({ t: 'image', message: n, src: img.src, name: img.alt || 'Attached image' }, { home: WAITING, open: m.root })
