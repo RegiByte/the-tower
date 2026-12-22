@@ -59,7 +59,7 @@ ended without one. A reviewer that stopped without a verdict but idles at its pr
 entry until its hirer or the user sends it home (`tower home <callsign>`); then the entry can be reviewed again.
 
 `installed` lists each extension a registry act put in place whose config path still names that folder: where it came
-from, the verdict it stands on, what is on offer, every folder put in place for it, and its state: `current`,
+from (with its source's `key` while the settings hold that source), the verdict it stands on, what is on offer, every folder put in place for it, and its state: `current`,
 `outdated`, `update-reviewed`, `update-blocked`, `blocked`, `moved`, `withdrawn`, `reviewing`, `drifted`, `failed`,
 `missing` or `source-removed`. `blocked`, `drifted`, `missing` and `failed` are also asks on the board, waiting on you.
 `acts` lists each act waiting on its `npm ci`, and each id's last act that ended without writing its path, with why.
