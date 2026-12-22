@@ -948,7 +948,7 @@ const start: Start = (ctx) => {
   return {
     reduce: { [SEEN]: counted(NO_SEEN, step), [REVIEWS]: counted(NO_REVIEWS, stepReviews), [INSTALLS]: counted(NO_INSTALLS, stepInstalls) },
     folds: {
-      board: (board: Board, { own }: FoldCtx) => {
+      board: (board: Board, { own, now }: FoldCtx) => {
         const state = (own.streams[SEEN] as Counted<SeenState>).state
         const reviewsState = (own.streams[REVIEWS] as Counted<ReviewsState>).state
         const installsState = (own.streams[INSTALLS] as Counted<InstallsState>).state
@@ -961,7 +961,7 @@ const start: Start = (ctx) => {
             invalid: invalidSources(),
             notices: noticesOf(state, sources(), installedOf(installsState, board)),
             reviewing: reviewingOf(reviewsState, cards),
-            stopped: stoppedOf(reviewsState, cards),
+            stopped: stoppedOf(reviewsState, cards, now),
             installed,
             acts: actsOf(installsState),
           },

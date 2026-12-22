@@ -128,7 +128,7 @@ says each.
   hire's prompt and its system prompt repeat it. The reviewer reads only through `summary`, `files`, `part` and `diff`;
   its working directory is the floor's hub, never the copy, so nothing in the candidate loads as configuration. The
   stream `reviews` records each review before its reviewer is hired (`r`), then the reviewer's session (`h`) or why the
-  hire was refused (`f`, after which the review shows as stopped), each verdict (`v`, on the content id and the
+  hire was refused (`f`, after which the review shows as stopped, as it does once a hire goes a minute unanswered), each verdict (`v`, on the content id and the
   `base` an update is judged from, and the `headline` its giver stated) and each block lifted (`l`). Each report is an item of the owned, tower-wide
   collection `registries.reports`, written only by `verdict`.
 - **The reviewer reads every byte before it may pass.** Each text it reads comes in parts of at most 200 lines and
