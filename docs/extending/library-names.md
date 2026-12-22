@@ -193,6 +193,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `documentCss` | `/lib/design.js` | A rendered markdown document in a frame of its own (a shelf's file, a brief): the page links `/design.css` too. |
 | `documentHtml` | `/lib/markdown.js` | A markdown file served at `url` as html for a frame without scripts: raw HTML kept as written, markdown links `safeHref`, relative images read beside it. |
 | `documentsBody` | `/lib/settings.js` | The sides a document drawn by sections keeps its contents and its gutter on, each a choice marked `data-doc-contents-side` or `data-doc-gutter-side`. |
+| `documentSubject` | `/lib/board.js` | A document across checkouts, by its discussion home. |
 | `domId` | `/lib/morph.js` | An element's id, by which the morph finds it again: `<place>:<key>`. |
 | `drawerHtml` | `/lib/elements.js` | A `<tower-drawer>` titled `label`, coming from `side`; fill its `body` once it is in the page. |
 | `DrawerSide` | `/lib/elements.js` | The edge a `<tower-drawer>` comes from. |
@@ -708,7 +709,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Subject` | `/lib/board.js` | A subject of the board, anything extensions fold and contribute to and commands run on (decision `extensions`): its `kind`, its `key` on `board.adds`, the floor it is on, and `value`, what a fold is handed. |
 | `SUBJECT_MENU` | `/lib/elements.js` | The id of the one subject menu a page holds: every subject's area and button open it. |
 | `subjectAreaHtml` | `/lib/elements.js` | A subject's own markup, `html`, made the place its menu opens: a right-click, the context-menu key on what is focused in it, or a long press opens the subject menu for `key` (a subject key, `card:<id>`) at the pointer. |
-| `subjectAt` | `/lib/board.js` | The subject `key` names on the board now, as its constructor names it: a card, a conversation, a showing, an item, a collection, a shelf entry, a floor, a command's limits (@since 2.84), the board, or an entry of a running extension's own kind. |
+| `subjectAt` | `/lib/board.js` | The subject `key` names on the board now, as its constructor names it: a card, a conversation, a showing, an item, a collection, a shelf entry, a document by home (@since 2.160), a floor, a command's limits (@since 2.84), the board, or an entry of a running extension's own kind. |
 | `subjectButtonHtml` | `/lib/elements.js` | The ⋯ button that opens the subject menu for `key` from a press or the keyboard, named `label`; its id is `domId(<place>/menu, key)`. |
 | `subjectHtml` | `/lib/elements.js` | A subject's markup, `row`, as an area at `place` with its ⋯ button, named `label`, drawn at its end. |
 | `subjectMenu` | `/lib/palette.js` | The menu of the subject `key` names (`floor:<project>`, `card:<id>`, `shown:<card>/<at>`) as the board holds it now: its verbs, each run with the call the board offers; then what it holds: a floor its archive, collections, shelf, repos (a shell, the editor and the web page of each) and what extensions offer on it; a worker its showings, earlier conversations and extensions' actions, its processes one verb; a showing a browser tab, its worker's tab and extensions' actions. |

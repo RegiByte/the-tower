@@ -319,6 +319,8 @@ const CORE_READS: string[] = Object.keys({
   'extensions/preview': true,
   'messaging/pending': true,
   'messaging/sent': true,
+  'document/<project>/<repo>/<path>': true,
+  'messaging/documents': true,
   'messaging/locations': true,
   'messaging/thread/<m>': true,
   'messaging/history': true,

@@ -11,8 +11,20 @@ export type Party = { w: string; name: string; onDuty: boolean; live: boolean }
 /** A label on a message as a read gives it: its word, what it points at, who set it last and when. @since 2.134 */
 export type LabelView = { word: string; ref?: Ref; by: Party; at: string }
 
+/** A repo document as it can be reached now, with every post and reply counted. @since 2.160 */
+export type DocumentInfo = { home: string; count: number; location: { t: 'hub' } | { t: 'worktree'; owner: string } | { t: 'gone' } }
+
 /** A message as a read gives it: its line, its thread, its author and addressees by name, its reactions, its labels (since 2.134) in the order each word was first put on. */
-export type MessageView = Message & { root: number; home: string; author: Party; addressed?: Party[]; reactions?: { emoji: string; by: Party[] }[]; labels?: LabelView[] }
+export type MessageView = Message & {
+  root: number
+  home: string
+  author: Party
+  addressed?: Party[]
+  reactions?: { emoji: string; by: Party[] }[]
+  labels?: LabelView[]
+  /** Paths in the words, with their current discussions, on history and thread reads. @since 2.160 */
+  documents?: (DocumentInfo & { word: string })[]
+}
 
 /**
  * The homes and follow targets a read mentions, each by its key, as a person names them: `#releases`, `@HOLMES-42`,
@@ -31,6 +43,8 @@ export type Held = { t: 'off-duty' } | { t: 'not-running' } | { t: 'stopped' } |
 export type Reach = { reached: Party[]; pending: (Party & { held?: Held })[] }
 
 export type MessagingReads = {
+  /** Repo document homes and paths by the name requested, omitting paths outside repos. @since 2.160 */
+  'messaging/documents': { documents: Record<string, DocumentInfo> }
   /** What a worker still has, oldest first, each with why it reached them. @since 2.105 */
   'messaging/pending': { worker: Party; messages: (MessageView & { reasons: string[] })[]; names: Names }
   /** A worker's own messages, each with who it reached and who still has it. @since 2.105 */

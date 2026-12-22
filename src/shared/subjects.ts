@@ -71,6 +71,15 @@ export const linesAt = (key: string): Pick<Lines, 'card' | 'repo' | 'path' | 'fr
  */
 export type CheckoutFile = { card: string; project: string; repo: string; path: string; file?: string; text: string; type: string; fragment?: string }
 
+/** A document across checkouts, by its discussion home. Its read follows the current copy. @since 2.160 */
+export const documentSubject = (home: string): Subject | undefined => {
+  const [project, repo, ...parts] = home.slice(4).split('/')
+  if (!home.startsWith('doc:') || !project || !repo || !parts.length || parts.some((p) => !p || p === '.' || p === '..')) return undefined
+  const path = parts.join('/')
+  const text = `document/${[project, repo, ...parts].map(encodeURIComponent).join('/')}`
+  return { kind: 'doc', key: home, project, value: { project, repo, path, text, type: mediaTypeOf(path) } }
+}
+
 /** A file of a worker's checkout, handed with its card and floor: a viewer subject, never on the board. @since 1.114 */
 export const fileSubject = (file: CheckoutFile): Subject => ({
   kind: 'file',
@@ -235,7 +244,7 @@ export const parentOf = (subject: Subject): string | undefined => {
   const value = subject.value as { card?: string; collection?: string; conversation?: string; of?: string }
   if (kind === 'board') return undefined
   if (kind === 'floor' || kind === 'settings' || kind === 'limits' || kind === 'renderer') return 'board'
-  if (kind === 'card' || kind === 'collection' || kind === 'shelf') return `floor:${project}`
+  if (kind === 'card' || kind === 'collection' || kind === 'shelf' || kind === 'doc') return `floor:${project}`
   if (kind === 'conversation' || kind === 'shown' || kind === 'lines' || kind === 'file') return `card:${value.card}`
   if (kind === 'said') return `conversation:${value.conversation}`
   if (kind === 'section' || kind === 'subsection' || kind === 'passage') return value.of
@@ -258,7 +267,7 @@ export const projectOfKey = (board: Board, key: string): string | undefined => {
     return board.floors.find((f) => f.cards.some((c) => c.id === id))?.id
   }
   if (kind === 'conversation') return board.floors.find((f) => f.cards.some((c) => c.conversations.some((v) => v.id === rest)))?.id
-  if (kind === 'collection' || kind === 'shelf' || kind.startsWith('item.')) return rest.slice(0, rest.indexOf('/'))
+  if (kind === 'collection' || kind === 'shelf' || kind === 'doc' || kind.startsWith('item.')) return rest.slice(0, rest.indexOf('/'))
   if (isOwnKind(kind)) return projectOfKey(board, ownParts(rest).instance)
   return undefined
 }
@@ -278,10 +287,11 @@ const ownAt = (board: Board, kind: string, rest: string): Subject | undefined =>
 
 /**
  * The subject `key` names on the board now, as its constructor names it: a card, a conversation, a showing, an item, a
- * collection, a shelf entry, a floor, a command's limits (@since 2.84), the board, or an entry of a running extension's own kind.
+ * collection, a shelf entry, a document by home (@since 2.160), a floor, a command's limits (@since 2.84), the board, or an entry of a running extension's own kind.
  */
 export const subjectAt = (board: Board, key: string): Subject | undefined => {
   if (key === 'board') return boardSubject(board)
+  if (key.startsWith('doc:')) return documentSubject(key)
   const { kind, rest } = split(key)
   const cards = board.floors.flatMap((f) => f.cards)
   if (kind === 'card') {

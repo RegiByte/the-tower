@@ -3,6 +3,16 @@
 Everything a renderer can do is an HTTP route on `http://127.0.0.1:<port>`. `tower api` lists every verb, read and
 stream, one line each, `tower api <name>` prints one's schema, and `GET /schema` serves them all.
 
+Since 2.160, `messaging/history` and `messaging/thread/<m>` give each message with repo paths in its text a
+`documents` list. Each entry names the original `word`, its `home`, the `count` of posts and replies at that home
+and `location` tagged by `t` as `hub`, `worktree` (with its owner's callsign in `owner`) or `gone`.
+`tower m send` and `reply` accept `--ref ./plan.md`, appending the absolute path in backticks to the message.
+Use `GET /messaging/documents?names=…` for other views. Pass absolute paths or `doc:` keys separated by newlines
+and URL-encoded together. The answer's `documents` maps each repo name requested to the same fields except `word`.
+`GET /document/<project>/<repo>/<path>` serves the main copy first, then a worktree copy, confined to regular
+files within the repo, excluding Git metadata. Paths outside configured repos can have discussions but this read
+doesn't serve them.
+
 - **Verbs**: `POST /<verb>` with a JSON body: `spawn`, `resume`, `submit`, `keys`, `kill`, `collection/create`,
   `tidy`, the config verbs (`config/add`, `config/append`, `config/set`, `config/remove`, with `GET /config`: one
   checked edit each, `docs/config.md`) and the rest, and the extensions' verbs by their names (`reviews/append`).

@@ -12,6 +12,8 @@
     "hub/src/messaging/facts.ts#parseFact",
     "hub/src/messaging/keys.ts#placeOf",
     "hub/src/messaging/documents.ts#documentHome",
+    "hub/src/messaging/document-reads.ts#documentReader",
+    "hub/src/messaging/document-reads.ts#documentCopy",
     "hub/src/messaging/fold.ts#State",
     "hub/src/messaging/fold.ts#reachOf",
     "hub/src/messaging/fold.ts#step",
@@ -139,6 +141,12 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   its `doc:` home), else `path:<absolute path>` with symlinks left unresolved
   ([`documentHome`](ref:hub/src/messaging/documents.ts#documentHome)); a follow names a home or `thread:<root>`,
   never an inbox ([`placeOf`](ref:hub/src/messaging/keys.ts#placeOf)).
+- *Documents in messages.* A path passed as `--ref` goes in the text as an absolute path. History and thread
+  pages resolve words against the same checkout roots as homes, once per distinct name. The
+  [reader](ref:hub/src/messaging/document-reads.ts#documentReader) sums thread lengths per home and finds the
+  [current copy](ref:hub/src/messaging/document-reads.ts#documentCopy) in the main checkout first, then in a
+  worktree. A missing copy leaves the discussion intact. Other views can batch these lookups through
+  `messaging/documents`. No file locations or back references are indexed or put on the board.
 - *Checks* name the fix: a reply, react or ref names a message; a follow names a root ("m415 is a reply: follow its
   thread, m3"); `to` and an inbox's owner are worker keys, not later sessions; an ack names only what reached its
   author, an ack of one already cleared doing nothing; channel names are unique; an unfollow or unreact names

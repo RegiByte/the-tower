@@ -136,7 +136,7 @@ and a framed document's section are the same thing.
   failed or closed. What the renderer asks before the mount settles (`show`, `visible`, new options) is handed to the
   view once it has; a mount that settles after its view failed or closed is closed at once; a failed view takes nothing
   more until closed.
-- *Viewer subjects* are what a renderer page holds and the board never carries: their kinds are `file`, `lines`,
+- *Viewer subjects* are what a renderer page holds and the board never carries: their kinds are `doc` (a document by its [[messaging-log]] home, a child of its floor), `file`, `lines`,
   `said`, `section`, `passage`, `settings`, a tab of the settings dialog, and `renderer`, a renderer the tower serves,
   which the core's `tower/renderer` frames ([[rail]]) ([`ViewerKind`](ref:hub/src/shared/extensions.ts#ViewerKind)); views, commands and
   regions may be on one, and no fold may. A command's limits (`limits:<command>`, or `limits` alone in a single-command
