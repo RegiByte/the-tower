@@ -202,19 +202,19 @@ export type ExtensionView = {
    * (`tower extensions restart <id>`) reads the folder as it is now. Information, not a problem. @since 2.138
    */
   changedOnDisk?: true
-  /** Themes by renderer and name. @since 2.154 */
+  /** Themes by renderer and name. @since 2.156 */
   themes?: Record<string, Record<string, { title: string; file: string }>>
-  /** Names of the skills found in its skills directory. @since 2.154 */
+  /** Names of the skills found in its skills directory. @since 2.156 */
   skills?: string[]
-  /** Additions by subject, including projected contributions. @since 2.154 */
+  /** Additions by subject, including projected contributions. @since 2.156 */
   adds?: Record<string, Add[]>
-  /** The events it listens for. @since 2.154 */
+  /** The events it listens for. @since 2.156 */
   triggers?: string[]
-  /** Collections it keeps. @since 2.154 */
+  /** Collections it keeps. @since 2.156 */
   collections?: string[]
-  /** Renderer names listed by the manifest. @since 2.154 */
+  /** Renderer names listed by the manifest. @since 2.156 */
   renderers?: string[]
-  /** Top-level keys in its settings schema. @since 2.154 */
+  /** Top-level keys in its settings schema. @since 2.156 */
   settingKeys?: string[]
 }
 
