@@ -13,6 +13,7 @@
     "hub/src/messaging/keys.ts#placeOf",
     "hub/src/messaging/documents.ts#documentHome",
     "hub/src/messaging/document-reads.ts#documentReader",
+    "hub/src/messaging/document-reads.ts#documentParticipants",
     "hub/src/messaging/document-reads.ts#documentCopy",
     "hub/src/messaging/fold.ts#State",
     "hub/src/messaging/fold.ts#reachOf",
@@ -157,7 +158,8 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   author's own worktree with no main copy, including a post's document destination. The CLI warns after
   confirmation so the author can preserve the file. The warning never enters the log.
   A missing copy leaves the discussion intact. Other views can batch these lookups through
-  `messaging/documents`. No file locations or back references are indexed or put on the board.
+  `messaging/documents`. That batch includes `path:` discussions without opening files outside repos.
+  No file locations or back references are indexed or put on the board.
 - *Checks* name the fix: a reply, react or ref names a message; a follow names a root ("m415 is a reply: follow its
   thread, m3"); `to` and an inbox's owner are worker keys, not later sessions; an ack names only what reached its
   author, an ack of one already cleared doing nothing; channel names are unique; an unfollow or unreact names
@@ -178,6 +180,11 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   one is, so a live end and one read at the next start give the same fact. A host stop strands a worker with its
   follows; `messaging/retire` (`tower m retire <worker>`) ends them by hand with `end: user`, refused while the
   worker's latest session is live, since that session's own end will.
+- *Document participants.* `messaging/participants` [combines](ref:hub/src/messaging/document-reads.ts#documentParticipants)
+  a named worktree's holder (the current copy's for a bare home), the first and other workers who showed
+  the document across checkouts and resumes ([[agent-show]]), then authors in its threads. The archive
+  counts too. Each worker key keeps every reason and, off duty, the time it left. These signals let a
+  reader find a contributor even when a coordinator showed the file again. None establishes authorship.
 - *An author follows its thread.* At a channel, a document or a path, a worker that opens a thread follows it, and the
   user follows every thread they write in, opened or replied to
   ([`authorFollow`](ref:hub/src/messaging/desk.ts#authorFollow)): the desk writes the `follow` of `thread:<root>`

@@ -19,7 +19,7 @@ import { projectDirs, repoName } from '../shared/repos.ts'
 import type { World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
 import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, isWorkerInbox, paged, pairOf, peersOf, placeIn, pending, reach, recentThreads, sent, thread, type Page, type State } from './fold.ts'
-import { documentCopy, documentReader, documentHolders, homeOfFile, pathInMessage, worktreeOnly } from './document-reads.ts'
+import { documentCopy, documentParticipants, documentReader, documentHolders, homeOfFile, pathInMessage, worktreeOnly } from './document-reads.ts'
 import { absolutePath, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
 import { factsAfter, LogBroken, messageReader } from './log.ts'
@@ -477,7 +477,7 @@ export const messagingDesk = (deps: DeskDeps) => {
       for (const word of new Set(pathsIn(view.text))) {
         const cwd = word.startsWith('.') ? deps.session(view.by)?.header.cwd : undefined
         const info = read(pathInMessage(word, cwd))
-        if (!info) continue
+        if (!info || info.home.startsWith('path:')) continue
         // An implicit hidden folder can also be prose such as .js/.ts.
         if (/^\.[\w-]/.test(word) && info.location.t === 'gone' && !info.count) continue
         ;(view.documents ??= []).push({ word, ...info })
@@ -540,6 +540,12 @@ export const messagingDesk = (deps: DeskDeps) => {
       if (isError(r)) return r
       const views = viewsOf(r.state, sent(r.state, r.w, pageOf(page)))
       return { worker: partyOf(r.w), messages: views.map((v) => ({ ...v, reach: reachOf(r.state, v.n) })), names: namesOf(r.state, views.map((v) => v.home)) }
+    },
+    'messaging/participants': ({ name }: { name: string }) => {
+      const w = writer()
+      if (isError(w)) return w
+      return documentParticipants(name, w.state(), checkouts(), workers().byWorker, deps.session, partyOf)
+        ?? apiError('invalid', 'Name a document by absolute path, doc: or path: home, or doc-copy: key.')
     },
     'messaging/documents': ({ names }: { names: string }) => {
       const w = writer()

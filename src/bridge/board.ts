@@ -557,7 +557,7 @@ export const waitingOrder = (cards: Card[], askOf: (id: string) => FirstAsk | un
 /** Showing a target again, in any session of the worker, moves it last. */
 const shownBy = (worker: Session[]): CardShown[] =>
   worker
-    .flatMap(({ header, facts }) => facts.shown.map((s) => ({ ...s, at: header.startedAt + s.at * 1000, session: header.id })))
+    .flatMap(({ header, facts }) => facts.shown.map(({ firstAt, ...s }) => ({ ...s, at: header.startedAt + s.at * 1000, session: header.id })))
     .filter((s, i, all) => !all.slice(i + 1).some((later) => later.target === s.target))
 
 /**
