@@ -205,7 +205,7 @@ view `on: ["card"]` at `row` scale: what writes to the worker. With none offered
 keeps no room for it. Whether the worker takes a prompt is the card's `prompt` verb (`callOf(card, 'prompt')`), and the
 call is `submit/at-prompt`, which says why it refused ([The API](api.md#the-api)). A draft kept across reloads goes in
 `tower.store`, by card. The bundled [`chat`](../../extensions/chat/) is the one to read: a text box that sends with the
-keymap's `submit` chord and says each refusal under it, keeping the text.
+shared `tower-composer` shortcut and says each refusal under it, keeping the text.
 
 **The dialog region.** `board.dialog` holds one view on the board at `dialog` scale: a modal over the page, which goes
 on behind it. Declare `"scales": ["dialog", "pane"]`: a renderer that draws no dialog offers the view at `pane` in its

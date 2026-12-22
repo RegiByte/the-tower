@@ -250,12 +250,14 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   its cleanup, so a viewer taken out of the page and put back drives its new instance; the bar redraws on each change
   of the view and as the frame resizes, which moves the zoom's bounds. `tower/image` draws its image in one, and so does
   Messages' attachment dialog.
-- **One composer.** Messages draws `<tower-composer data-owned="children">`. Its host supplies the addressee
+- **One composer.** Messages and the Brief draw `<tower-composer data-owned="children">`. The host can supply the addressee
   (`slot="head"`), a row of removable items (`slot="items"`) and optionally the audience (`slot="hint"`).
   The shortcut beside the audience switches between Command+Enter and Enter through `tower.store` (`composer.enterSends`).
   The element reports picked, pasted and dropped files through `attach`. Its `send` event pairs the words with
   the host's items. The host knows where to keep files and when to clear the draft
-  ([playground scene](ref:hub/renderers/playground/scenes/composer.js)).
+  ([playground scene](ref:hub/renderers/playground/scenes/composer.js)). The Brief uses temporary uploads, keeping
+  numbered markers in the draft at the caret and resolving them to paths before the plain text check and submission
+  ([[prompt-images]]). Messages keeps its files in Attachments.
 - **Suggestions at the caret.** `<tower-trigger-menu>` goes around a page's own `<textarea>` or `<input>` and moves it
   into the SDK's trigger menu as it is put in the page. Its `char` typed where a word starts opens a list at the caret,
   its `items` (each a label, a quieter hint and keywords) narrowed as the viewer types. A field with several triggers
