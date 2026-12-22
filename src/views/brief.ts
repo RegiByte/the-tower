@@ -3,11 +3,12 @@ import { can, type Card, conversationSubject, saidSubject, shownSubject, type Su
 import { type Brief, briefCss, type Follow, briefKey, type BriefMarkdown, briefNewCss, briefNewHtml, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead } from '/lib/brief.js'
 import { loop } from '/lib/machine.js'
 import { addedActions } from '/lib/layout.js'
-import { fenceText, markdownCss, markdownKept } from '/lib/markdown.js'
-import { copyTelling, morphPanel, type Mount, type RegionHandle, sayAnswering, type Tab, componentsLayer, viewLayer } from '/lib/view.js'
+import { fenceText, markdownCss } from '/lib/markdown.js'
+import { referenceCss, copyTelling, morphPanel, type Mount, type RegionHandle, sayAnswering, type Tab, componentsLayer, viewLayer } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { esc } from '/lib/words.js'
 import { VIEWER_KEYS } from '/lib/viewer.js'
+import { briefReferences } from './brief-references.ts'
 import { saidOf } from '../shared/brief.ts'
 
 /**
@@ -43,7 +44,7 @@ const CSS = `:where([data-view="${ID}"]) {
   & .brief-pane { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
   & .brief { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 var(--sp-xl) 40px; background: var(--panel); color: var(--ink);
     scrollbar-width: thin; scrollbar-color: var(--line) transparent; scrollbar-gutter: stable; }
-  & .brief-view { max-width: 980px; margin: 0 auto; }
+  & .brief-view { max-width: 980px; margin: 0 auto; ${referenceCss} }
   & :is([data-said-acts], [data-conversation-head]) { display: contents; }
   & .brief-foot { flex: 0 0 auto; max-height: min(40%, 320px); overflow: auto; border-top: 1px solid var(--line); padding: var(--sp-m) var(--sp-xl);
     scrollbar-width: thin; scrollbar-color: var(--line) transparent; scrollbar-gutter: stable; }
@@ -78,10 +79,12 @@ const focusOnce = (el: HTMLElement) => {
 /** A worker has a Brief tab wherever the board offers its brief: every worker, whatever its state. */
 export const tab: Tab = (_board, subject) => (can(subject.value as Card, 'brief') ? {} : undefined)
 
-export const mount: Mount = (host, { tower, board: first, subject: at, kit, scope, kept }) => {
+export const mount: Mount = (host, ctx) => {
+  const { tower, board: first, subject: at, kit, scope, kept } = ctx
   let board = first
   let subject = at
   let card = at.value as Card
+  const references = briefReferences(ctx, card.cwd, () => draw(true))
   host.innerHTML = `<style>${viewLayer(CSS)}${componentsLayer(briefCss + briefNewCss + markdownCss + answerCss)}</style><div class="brief-frame"><div class="brief-pane"><div class="brief"></div>${briefNewHtml(0)}</div><div class="brief-ask"><div></div><div></div></div><div class="brief-foot" hidden></div></div>`
   const el = host.querySelector<HTMLElement>('.brief')!
   const foot = host.querySelector<HTMLElement>('.brief-foot')!
@@ -166,7 +169,9 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
       const added = board.adds[`conversation:${id}`]
       return added?.badges?.length || added?.actions?.length ? `<span id="${esc(domId(`${scope}/conv-head`, `${session}:conversation:${id}`))}" data-conversation-head="${esc(id)}" data-owned></span>` : ''
     }
-    morphPanel(body, foldedBriefHtml({ briefs: withoutCall(threads, waitNow()?.call), agent: board.runtimes[card.runtime].label, callsign: card.callsign, said: markdownKept, promptBy, open, expanded, markdown, working: card.status === 'working', adds, acts, openTools: opened, tools: (key) => tools.get(key), opens, scope }))
+    const refs = references.drawing(board)
+    morphPanel(body, foldedBriefHtml({ briefs: withoutCall(threads, waitNow()?.call), agent: board.runtimes[card.runtime].label, callsign: card.callsign, said: refs.said, promptBy, open, expanded, markdown, working: card.status === 'working', adds, acts, openTools: opened, tools: (key) => tools.get(key), opens, scope }))
+    void refs.resolve().catch((err: Error) => kit.toast(err.message))
     placeRegions()
     follow.dispatch({ type: 'drawn', said: saidKeys(threads) })
     if (back?.follow.t === 'reading') el.scrollTop = back.scroll
@@ -226,6 +231,11 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
   host.addEventListener('click', (e) => {
     const target = e.target as Element
     if (target.closest('[data-region]') && host.contains(target.closest('[data-region]'))) return
+    const ref = target.closest<HTMLElement>('.brief-view :is([data-messages], .docref, .mention[data-card])')
+    if (ref && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+      e.preventDefault()
+      return references.open(ref.dataset)
+    }
     if (target.closest('[data-brief-new]')) return follow.dispatch({ type: 'jump' })
     const said = target.closest<HTMLElement>('[data-copy-said]')?.dataset.copySaid
     if (said && threads) return copy(saidText(threads, said)!, saidWhat(threads, said, board.runtimes[card.runtime].label)!)
@@ -311,6 +321,7 @@ export const mount: Mount = (host, { tower, board: first, subject: at, kit, scop
       offStore()
       unwatch()
       composer.close()
+      references.close()
       for (const { region } of regions.values()) region.close()
       for (const s of said.values()) kit.bus.clear(s.key)
     },

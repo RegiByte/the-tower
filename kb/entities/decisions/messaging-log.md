@@ -37,7 +37,7 @@
     "hub/src/messaging/desk.ts#addresseesOf",
     "hub/src/shared/markdown.ts#markdownMentions",
     "hub/extensions/comms/client/model.ts#mentionedIn",
-    "hub/extensions/comms/client/model.ts#messageReferences",
+    "hub/src/shared/references.ts#messageReferences",
     "hub/extensions/comms/client/model.ts#ATTACHMENTS",
     "hub/extensions/comms/client/model.ts#attachmentLine",
     "hub/extensions/comms/client/emoji.ts#recentOf",
@@ -260,7 +260,7 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   message time and reads their latest messages when the channel picker opens after activity changes. A channel
   mention in rendered prose links to the existing channel. Code and existing links keep their text, and channel
   mentions add nobody to the message's audience.
-- A message id in rendered prose (`m412`, [`messageReferences`](ref:hub/extensions/comms/client/model.ts#messageReferences))
+- A message id in rendered prose (`m412`, [`messageReferences`](ref:hub/src/shared/references.ts#messageReferences))
   links to that message where it lives: its home, its thread open beside it, scrolled to the message and briefly
   tinted. Messages batches unseen ids through `messaging/locations` (API 2.158), which reads thread roots and inbox
   peers from the index without opening each thread or building worker cards. The view ignores results after navigation.

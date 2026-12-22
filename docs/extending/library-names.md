@@ -156,6 +156,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `componentsLayer` | `/lib/view.js` | The CSS of shared components a view or a renderer draws (`panelsCss`, `itemsCss`, `markdownCss`), in the design's cascade layer with the rest of them: under the renderer's own sheet, which may restyle them, and under the view's own rules. |
 | `Config` | `/lib/extension.js` | The whole system's configuration. |
 | `conversationSubject` | `/lib/board.js` | One of a card's conversations, handed with the card it is on and its floor. |
+| `copyLabel` | `/lib/view.js` | The qualifier for a document outside the hub. |
 | `copyTelling` | `/lib/view.js` | Puts `text` on the clipboard and toasts the outcome: `Copied <what>`, or why it wasn't. |
 | `copyText` | `/lib/view.js` | Puts `text` on the clipboard, settling when it is there and rejecting with what to do when the browser refuses. |
 | `copyWithStatus` | `/lib/view.js` | Copies text and briefly reports the result in an inline live region. |
@@ -192,6 +193,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `DocSide` | `/lib/viewer.js` | The side of a document drawn by sections that its contents or its gutter sits on. |
 | `documentCss` | `/lib/design.js` | A rendered markdown document in a frame of its own (a shelf's file, a brief): the page links `/design.css` too. |
 | `documentHtml` | `/lib/markdown.js` | A markdown file served at `url` as html for a frame without scripts: raw HTML kept as written, markdown links `safeHref`, relative images read beside it. |
+| `DocumentLink` | `/lib/view.js` | A document named in prose, its copy and the size of its discussion. |
 | `documentsBody` | `/lib/settings.js` | The sides a document drawn by sections keeps its contents and its gutter on, each a choice marked `data-doc-contents-side` or `data-doc-gutter-side`. |
 | `documentSubject` | `/lib/board.js` | A document across checkouts, by its discussion home. |
 | `domId` | `/lib/morph.js` | An element's id, by which the morph finds it again: `<place>:<key>`. |
@@ -379,6 +381,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `linesOf` | `/lib/diff.js` | A text's lines; a final newline ends the last line rather than starting an empty one. |
 | `linesSubject` | `/lib/board.js` | Lines of a worker's changes, handed with its card and floor: a viewer subject, never on the board. |
 | `linkedFile` | `/lib/board.js` | The file of the same checkout that `href`, a link relative to `from` (`relativeHref` of `/lib/markdown.js`), names: its path resolved against `from`'s folder, read beside it, its type by its name, and its `#fragment`. |
+| `linkReferences` | `/lib/view.js` | Link resolved references in rendered Markdown. |
 | `Listbox` | `/lib/elements.js` | What a `<tower-listbox>` draws: its entries, the values chosen, its accessible name, whether several can be chosen, and `attrs`, more attributes of the page's own written as given, already escaped. |
 | `ListboxEntry` | `/lib/elements.js` | An entry of a `<tower-listbox>`: an option, its words (what typing finds, and what it shows without `html`) and the markup it shows instead, written as given; or a heading naming the options after it, up to the next. |
 | `listboxHtml` | `/lib/elements.js` | A `<tower-listbox>`: options that stay in view, the values kept by its `valuechange` written back as `value`. |
@@ -414,6 +417,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `MenuPin` | `/lib/palette.js` | A line a region can draw beside the menu's subject, by the id the layout pins it by. |
 | `menuPins` | `/lib/palette.js` | The lines of `m` a region holding `holds` can draw, each once, by the id its layout pins it by: an extension's action by its own id (`actionId`) where the region holds its kind, any other line by the line's id. |
 | `MenuSub` | `/lib/palette.js` | Lines under one name, drawn as a submenu. |
+| `messageReferences` | `/lib/view.js` | Message numbers (`m412`) in rendered text outside links and code, with their offsets. |
 | `mixOklab` | `/lib/design.js` | `color-mix(in oklab, a percent%, b)` of two `#rrggbb` colours, for surfaces that can't take CSS (canvas, WebGL). |
 | `modelName` | `/lib/words.js` | `claude-haiku-4-5-20251001` → `haiku 4.5` |
 | `modeText` | `/lib/terminal.js` | How a view holds the PTY, in words. |
@@ -557,6 +561,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `reapAsk` | `/lib/cards.js` | What a renderer asks before ending everything a worker left running. |
 | `Reduce` | `/lib/extension.js` | A stream's fold: `step` takes each fact in order, from `init`. |
 | `reducedMotion` | `/lib/viewer.js` | Whether the page moves less: as the viewer set it on the root (`data-motion`), or else as the system does. |
+| `referenceCss` | `/lib/view.js` | Nested rules for reference links and document buttons. |
+| `RefLinks` | `/lib/view.js` | A link's attributes to what a reference in a message's words names: a channel by its name, a message by its number; none for one that names nothing the user can open. |
 | `refreshRead` | `/lib/machine.js` | Reads `slot` at `key` now, holding what it holds until the read lands. |
 | `refusalSaid` | `/lib/answer.js` | A refusal of `ask/answer` or `ask/trust` in words, by its code: what can be done where the viewer is. |
 | `Region` | `/lib/layout.js` | A place a renderer draws for subjects of one kind. |
@@ -735,6 +741,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `textOf` | `/lib/board.js` | A subject's text: its `body`, or what its read path `text` reads. |
 | `ThemeApi` | `/lib/client.js` | `tower.theme`: which base theme this renderer draws, the viewer's choice on this screen over the config's. |
 | `ThemePick` | `/lib/client.js` | A theme as a choice names it: the id of one an extension offers the renderer (`board.offeredThemes`), or `null` for the renderer's own look. |
+| `threadHome` | `/lib/view.js` | The place a thread belongs to, by its root, as Messages names places: its home, except a direct message's, which lives in an inbox and belongs to the direct messages with the worker on the other side, `@<worker key>`, as messaging pairs them: a thread in the user's inbox with the worker its root is from or to, one in a worker's inbox that the worker opened. |
 | `THUMBNAIL_TYPES` | `/lib/files.js` | The image types the tower draws a thumbnail of (`thumbnail/<id>/<path>`): what `sips` reads among `MEDIA_TYPES`. |
 | `tidiedLine` | `/lib/cards.js` | What Tidy did, in a line. |
 | `tidyAllAsk` | `/lib/cards.js` | What is asked before a floor is tidied whole: every row, and what is done to it. |
