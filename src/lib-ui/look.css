@@ -831,7 +831,7 @@
     inset: 0;
     padding: 2px;
     border-radius: inherit;
-    --end: calc(var(--ctx) * 3.3deg);
+    --end: calc(clamp(0, var(--ctx), 100) * 3.3deg);
     background: conic-gradient(from 150deg, var(--ink) 0 var(--end), var(--line) 0 330deg, transparent 0);
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   }

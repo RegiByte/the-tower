@@ -968,6 +968,8 @@ export const mount: Mount = async (host, ctx) => {
     }))
     for (const av of host.querySelectorAll<HTMLElement>('button.av[data-worker]')) {
       const w = av.dataset.worker!
+      // A local echo can precede the user's first appearance in the read.
+      if (w === USER) continue
       const { lamp, ring } = faces.get(w)!
       if (av.getAttribute('style') !== ring.style) {
         av.setAttribute('style', ring.style)
