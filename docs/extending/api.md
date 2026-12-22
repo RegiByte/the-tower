@@ -12,8 +12,10 @@ and URL-encoded together. The answer's `documents` maps each repo name requested
 `GET /document/<project>/<repo>/<path>` serves the main copy first, then a worktree copy, oldest current session first.
 A bare `doc:` key uses that same search. A path in a message or batch checks only the main checkout and the
 worktree named by that path. Two paths can therefore share a count while reporting different locations.
-Like `GET /files/raw/<project>/<id>/<repo>/<file...>`, a copy requires a worker card for its checkout (an archived
-card counts) and a regular file of at most 50 MiB inside that checkout after resolving links, excluding Git metadata.
+A configured main checkout is readable even when no worker has used it. A worktree needs a current holder.
+As with `GET /files/raw/<project>/<id>/<repo>/<file...>`, a copy must be a regular file of at most 50 MiB
+inside that checkout after resolving links, excluding Git metadata. A hub link cannot reach into a worktree.
+`gone` means the lookup found no readable copy.
 A line and column suffix or heading fragment in prose stays in the word but is omitted from the discussion key.
 Like the checkout browser, this read trusts local callers with repo files, including hidden and untracked files,
 so workers can share drafts and ignored notes before committing them. A message is not required to read a file.

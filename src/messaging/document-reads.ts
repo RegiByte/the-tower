@@ -31,13 +31,12 @@ const copyAt = (root: string, file: string, location: Copy['location']): Copy | 
   if (!stat?.isFile() || stat.size > 50 * 1024 * 1024) return
   const real = realpathSync(file)
   const parts = path.relative(root, real).split(path.sep)
-  if (parts[0] === '..' || parts.includes('.git')) return
+  if (parts[0] === '..' || parts[0] === WORKTREES_DIR || parts.includes('.git')) return
   return { file: real, location }
 }
 
-/** The Files raw read requires a card for the checkout. Only a bare home needs to search other holders. */
+/** A worktree needs a current holder. Only a bare home searches across worktrees. */
 export const documentHolders = (cards: Card[]) => {
-  const hubs = new Set(cards.filter((c) => c.checkout === MAIN_CHECKOUT).map((c) => c.project))
   const current = cards.filter((c) => c.worktree && !c.worktree.gone && !c.continuedBy)
     .sort((a, b) => a.startedAt - b.startedAt || a.id.localeCompare(b.id))
   const trees = new Map<string, Map<string, Card>>()
@@ -46,7 +45,7 @@ export const documentHolders = (cards: Card[]) => {
     if (!floor.has(card.checkout)) floor.set(card.checkout, card)
     trees.set(card.project, floor)
   }
-  return { hubs, trees }
+  return trees
 }
 
 type Reference = { home: string; checkout?: string }
@@ -55,11 +54,9 @@ export const documentCopy = ({ home, checkout }: Reference, roots: Checkout[], h
   const [floor, repo, ...parts] = home.slice(4).split('/')
   const at = roots.find((c) => c.floor === floor && c.repo === repo)
   if (!at || !parts.length || parts[0] === WORKTREES_DIR || parts.some((p) => !p || p === '.' || p === '..' || p === '.git' || p.includes('\0'))) return
-  if (holders.hubs.has(floor)) {
-    const main = copyAt(at.root, path.join(at.root, ...parts), { t: 'hub' })
-    if (main) return main
-  }
-  const trees = holders.trees.get(floor)
+  const main = copyAt(at.root, path.join(at.root, ...parts), { t: 'hub' })
+  if (main) return main
+  const trees = holders.get(floor)
   if (!trees || checkout === MAIN_CHECKOUT) return
   for (const card of checkout === undefined ? trees.values() : [trees.get(checkout)]) {
     if (!card) return
