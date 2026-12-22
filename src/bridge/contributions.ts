@@ -115,7 +115,7 @@ export const contributionsOf = (manifest: Manifest | undefined, skills?: string[
 
 /**
  * What a manifest would contribute before installation, with its defaults and the skill names read beside it.
- * An unreadable manifest has no preview. No extension module is loaded. @since 2.155
+ * An unreadable manifest has no preview. No extension module is loaded. @since 2.157
  */
 export const previewContributions = (raw: unknown, skills: string[]) => {
   const parsed = Manifest.safeParse(raw)
