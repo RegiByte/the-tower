@@ -262,6 +262,13 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   mention that addressed someone as one, through
   [`markdownMentions`](ref:hub/src/shared/markdown.ts#markdownMentions) and
   [`mentionedIn`](ref:hub/extensions/comms/client/model.ts#mentionedIn), and an `@` that addressed nobody as written.
+- *Preview.* `messaging/reach` (API 2.170, `tower m send --dry-run`) resolves a home's draft text and comma-separated
+  `to` through the same addressing rules as a send. A message number or thread key previews a reply. Quoting an example
+  in prose can address someone outside the explicit list. The read returns resolved mentions and every unresolved
+  one with a fix and a close callsign when available. Until those are fixed the audience is provisional. It checks a
+  candidate message against the current state and uses [the fold's recipient calculation](ref:hub/src/messaging/fold.ts#reachOf)
+  to give each recipient once with all reasons, including home and thread follows. Nothing is appended, followed or
+  cleared. A later send resolves again because holders and follows can change.
 - Messages gives large worker faces a context ring while on duty with a reading. Small reply faces stay plain.
   The ring starts beside the lamp so it stays legible as it fills. Only the part past the floor's effective
   `context.budget` turns red. The lamp update in [`mount`](ref:hub/extensions/comms/client/home.ts#mount) changes

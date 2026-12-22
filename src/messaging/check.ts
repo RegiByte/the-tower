@@ -21,7 +21,7 @@ const refusal = (code: RefusalCode, message: string): Refusal => ({ code, messag
 const noMessage = (state: State, m: number): Refusal | undefined =>
   state.msgs.has(m) ? undefined : refusal('unknown', `${messageLabel(m)} is no message: read the thread for its number`)
 
-const notWorker = (world: World, key: string): Refusal | undefined => {
+export const notWorker = (world: World, key: string): Refusal | undefined => {
   if (key === USER) return undefined
   const w = world.workerOf(key)
   if (w === undefined) return refusal('not-worker', `${key} is no worker: address one by its worker key`)

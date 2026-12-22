@@ -9,6 +9,7 @@ import { chainsOf, continuations } from '../bridge/chains.ts'
 import type { Card } from '../bridge/board.ts'
 import type { Session } from '../bridge/facts.ts'
 import { apiError, type ApiError, type RouteInput } from '../shared/api.ts'
+import { nearest } from '../shared/cli-words.ts'
 import { holdersOf, workerKeyOf } from '../shared/crews.ts'
 import type { Caller } from '../shared/extensions.ts'
 import { launchOf } from '../shared/launch.ts'
@@ -16,9 +17,9 @@ import { mentionsIn } from '../shared/mentions.ts'
 import { userName, type Config, type SystemPaths } from '../shared/model.ts'
 import { realPath } from '../shared/real-path.ts'
 import { projectDirs, repoName } from '../shared/repos.ts'
-import type { World } from './check.ts'
+import { check, notWorker, type World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
-import { channelNamed, channelsOf, clearedAt, enriched, atHome, followers, followsOf, history, isWorkerInbox, paged, pairOf, peersOf, placeIn, pending, reach, recentThreads, sent, thread, type Page, type State } from './fold.ts'
+import { channelNamed, channelsOf, clearedAt, enriched, atHome, followers, followsOf, history, isWorkerInbox, paged, pairOf, peersOf, placeIn, pending, reach, reachOf as recipientsOf, recentThreads, sent, thread, type Page, type State } from './fold.ts'
 import { documentCopy, documentParticipants, documentReader, documentHolders, homeOfFile, pathInMessage, worktreeOnly } from './document-reads.ts'
 import { absolutePath, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
@@ -330,23 +331,43 @@ export const messagingDesk = (deps: DeskDeps) => {
       : apiError(why.code, `@${word} is a mention, and ${why.message}, ${asText}`)
   }
 
-  /**
-   * The workers a message by `author` addresses (`addresseesOf`): those `to` names and those its text mentions
-   * (`mentionsIn`). A mention resolves as `to` does; one that names no worker, or several, refuses the send.
-   */
-  const addressed = (author: string, to: string[] | undefined, text: string): Answer<string[] | undefined> => {
+  const mentionNamed = (word: string) => {
+    if (SESSION_ID.test(word)) {
+      const refusal = notWorker(world, word)
+      if (refusal) return refusalOf(refusal)
+    }
+    return workerNamed(word)
+  }
+
+  const resolveAddresses = (author: string, to: string[] | undefined, text: string) => {
     const ws: string[] = []
     for (const word of to ?? []) {
       const w = workerNamed(word)
       if (isError(w)) return w
       ws.push(w)
     }
+    const mentions: { word: string; w: string }[] = []
+    const unknown: { word: string; error: ApiError }[] = []
     for (const word of mentionsIn(text)) {
-      const w = workerNamed(word)
-      if (isError(w)) return mentionRefused(word, w)
-      ws.push(w)
+      const w = mentionNamed(word)
+      if (isError(w)) unknown.push({ word, error: mentionRefused(word, w) })
+      else {
+        mentions.push({ word, w })
+        ws.push(w)
+      }
     }
-    return addresseesOf(author, ws)
+    return { to: addresseesOf(author, ws), mentions, unknown }
+  }
+
+  const sendAddresses = (author: string, to: string[] | undefined, text: string): Answer<string[] | undefined> => {
+    const result = resolveAddresses(author, to, text)
+    return isError(result) ? result : result.unknown[0]?.error ?? result.to
+  }
+
+  const postAt = (home: string, at: string, draft: Omit<Draft<PostFact>, 'home' | 't'>): Draft<PostFact> => {
+    const file = at.startsWith('doc:') && (home.startsWith('/') || home.startsWith('~')) ? home : undefined
+    const post: Draft<PostFact> = { t: 'post', ...draft, home: at, ...(file && { file }) }
+    return draft.w === USER && isWorkerInbox(at) && !home.startsWith('inbox:') ? userDirect(post) : post
   }
 
   const temporaryFiles = (fact: Fact) => {
@@ -383,11 +404,9 @@ export const messagingDesk = (deps: DeskDeps) => {
           (state, a) => {
             const at = homeNamed(state, home)
             if (isError(at)) return at
-            const ws = addressed(a.w, to, carried.text)
+            const ws = sendAddresses(a.w, to, carried.text)
             if (isError(ws)) return ws
-            const file = at.startsWith('doc:') && (home.startsWith('/') || home.startsWith('~')) ? home : undefined
-            const post: Draft<PostFact> = { t: 'post', ...a, home: at, ...carried, ...(ws && { to: ws }), ...(file && { file }), ...viaOf(caller) }
-            return a.w === USER && isWorkerInbox(at) && !home.startsWith('inbox:') ? userDirect(post) : post
+            return postAt(home, at, { ...a, ...carried, ...(ws && { to: ws }), ...viaOf(caller) })
           },
           (fact, state) => (fact.t === 'post' ? authorFollow(state, fact) : undefined),
         ),
@@ -397,7 +416,7 @@ export const messagingDesk = (deps: DeskDeps) => {
         await written(
           caller,
           (_, a) => {
-            const ws = addressed(a.w, to, carried.text)
+            const ws = sendAddresses(a.w, to, carried.text)
             return isError(ws) ? ws : { t: 'reply', ...a, re, ...carried, ...(ws && { to: ws }), ...viaOf(caller) }
           },
           (fact, state) => (fact.t === 'reply' ? authorFollow(state, fact) : undefined),
@@ -496,6 +515,32 @@ export const messagingDesk = (deps: DeskDeps) => {
   }
 
   const reads = {
+    'messaging/reach': async ({ home, to, text }: { home: string; to?: string; text: string }, caller: Caller) => {
+      const actor = await actorOf(caller)
+      if (isError(actor)) return actor
+      const open = writer()
+      if (isError(open)) return open
+      const state = open.state()
+      const at = targetNamed(state, home)
+      if (isError(at)) return at
+      const resolved = resolveAddresses(actor.w, to?.split(','), text)
+      if (isError(resolved)) return resolved
+      const draft = { ...actor, text, ...(resolved.to && { to: resolved.to }) }
+      const place = placeOf(at)
+      const message: Message = {
+        ...(place.t === 'thread' ? { t: 'reply' as const, re: place.root, ...draft } : postAt(home, at, draft)),
+        n: state.last + 1, at: new Date().toISOString(),
+      }
+      const refusal = check(state, message, world)
+      if (refusal) return refusalOf(refusal)
+      const reached = [...recipientsOf(state, message)].map(([w, reasons]) => ({ ...partyOf(w), reasons }))
+      const mentions = resolved.mentions.map(({ word, w }) => ({ word, worker: partyOf(w) }))
+      const unknown = resolved.unknown.map(({ word, error }) => {
+        const closest = error.code === 'not_found' ? nearest(word, [...workers().byWorker.values()].map((c) => c.callsign)) : undefined
+        return { word, message: error.message, ...(closest && { closest }) }
+      })
+      return { reached, mentions, unknown, names: namesOf(state, reached.flatMap((p) => followedIn(p.reasons))) }
+    },
     'messaging/pending': async ({ worker }: { worker?: string }, caller: Caller) => {
       const r = await readingFor(caller, worker)
       if (isError(r)) return r

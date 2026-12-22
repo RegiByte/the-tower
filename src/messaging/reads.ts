@@ -48,6 +48,13 @@ export type Held = { t: 'off-duty' } | { t: 'not-running' } | { t: 'stopped' } |
 export type Reach = { reached: Party[]; pending: (Party & { held?: Held })[] }
 
 export type MessagingReads = {
+  /** Recipients once each, with the same reasons as pending. Mention words omit the leading @. @since 2.170 */
+  'messaging/reach': {
+    reached: (Party & { reasons: string[] })[]
+    mentions: { word: string; worker: Party }[]
+    unknown: { word: string; message: string; closest?: string }[]
+    names: Names
+  }
   /**
    * Activity in message order with all recipients, including followers who cleared it. @since 2.165 Each recipient
    * that cleared it says when (`clearedAt`, epoch ms): by a reply, an ack, a reaction or a label. @since 2.172

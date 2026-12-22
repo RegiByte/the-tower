@@ -46,7 +46,7 @@ const word = ({ description, ...w }: Omit<Word, 'scope' | 'positional'> & { posi
 /** Every word of `tower m`, in the order `tower m` lists them. `name` is the verb or read it calls. */
 export const MESSAGING_WORDS: Word[] = [
   word({ kind: 'read', name: 'pending', word: 'pending', fields: [field('worker', 'string', "Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.")], description: 'What still waits for you, oldest first, each with why it reached you. Clear what you have dealt with, or every later look lists it again: reply to one that asks something of you, `tower m ack` or react to one that asks nothing.' }),
-  word({ kind: 'verb', name: 'post', word: 'send', positional: ['home', 'text'], stdin: 'text', fields: [field('home', 'string', 'Where the thread opens: `#channel`, `@CALLSIGN` or `@user` (their inbox; the user writing to `@CALLSIGN` writes from their own inbox to that worker), `./path` or an absolute path (that document), or a home key.', { required: true }), ...CARRIED], description: `Open a thread. It reaches the home's followers, an inbox's owner and each --to, never you; the answer names who it reached and whether each is off duty or not running. Opening one at a channel or a document follows its thread, so every answer in it reaches you. ${RECOVER_SEND}` }),
+  word({ kind: 'verb', name: 'post', word: 'send', positional: ['home', 'text'], stdin: 'text', fields: [field('home', 'string', 'Where the thread opens: `#channel`, `@CALLSIGN` or `@user` (their inbox; the user writing to `@CALLSIGN` writes from their own inbox to that worker), `./path` or an absolute path (that document), or a home key.', { required: true }), ...CARRIED, field('dry-run', 'boolean', 'Preview recipients and mentions without sending. Use a message number as the home to preview a reply.')], description: `Open a thread. It reaches the home's followers, an inbox's owner and each --to, never you; the answer names who it reached and whether each is off duty or not running. Opening one at a channel or a document follows its thread, so every answer in it reaches you. ${RECOVER_SEND}` }),
   word({ kind: 'verb', name: 'reply', word: 'reply', positional: ['m', 'text'], stdin: 'text', fields: [MESSAGE, ...CARRIED, field('keep', 'boolean', 'Leave the message you answer in your pending; by default the reply clears it when it is there.')], description: `Answer a message in its thread; its author gets it. ${RECOVER_SEND}` }),
   word({ kind: 'read', name: 'read', word: 'read', positional: ['what'], fields: [field('what', 'string', '`m412` (its thread, who it reached and who hasn\'t cleared it, and why), `#channel`, `@CALLSIGN` or `@user` (your direct messages with them; the user naming themself reads their inbox), a path, or a home key.', { required: true }), ...PAGE], description: 'Read a thread, a home or a conversation, in order, times in this machine\'s time with how long ago.' }),
   word({ kind: 'read', name: 'threads', word: 'threads', positional: ['q'], fields: [
@@ -153,7 +153,10 @@ export const requestOf = (w: Word, input: Record<string, unknown>, cwd: string):
   switch (w.name) {
     case 'post': {
       const carried = carriedOf(input, cwd)
-      return isBad(carried) ? carried : { t: 'verb', verb: 'messaging/post', body: { home: absolute(input.home as string, cwd), ...carried } }
+      if (isBad(carried)) return carried
+      const home = absolute(input.home as string, cwd)
+      if (input['dry-run']) return { t: 'read', path: '/messaging/reach' + query({ home, ...carried }, ['home', 'text', 'to']) }
+      return { t: 'verb', verb: 'messaging/post', body: { home, ...carried } }
     }
     case 'reply': {
       const re = numberOf(input.m as string)
@@ -292,6 +295,18 @@ const labelOf = (typed: string) => messageLabel(messageNumber(typed)!)
 
 /** What a word's reply prints, `input` what the word was given, `now` the moment it is read. */
 export const printed = (w: Word, reply: unknown, now: number, input: Record<string, unknown>): string => {
+  if (w.name === 'post' && input['dry-run']) {
+    const r = reply as MessagingReads['messaging/reach']
+    return [
+      r.unknown.length ? 'Send blocked. Fix these mentions or put them in backticks.' : 'Dry run. Nothing sent.',
+      ...r.unknown.map(({ message, closest }) => closest ? `${message}. Did you mean @${closest}?` : message),
+      r.reached.length ? 'Would reach' : 'Would reach nobody.',
+      ...r.reached.map((p) => {
+        const words = r.mentions.filter((m) => m.worker.w === p.w).map((m) => '@' + m.word)
+        return `  ${named(p)} · ${whyLine(p.reasons, r.names)}${words.length ? ' · mentioned as ' + words.join(', ') : ''}`
+      }),
+    ].join('\n')
+  }
   switch (w.name) {
     case 'post':
     case 'reply': {
