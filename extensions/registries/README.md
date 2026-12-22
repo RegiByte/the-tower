@@ -34,7 +34,7 @@ $ tower x registries materialize --url https://github.com/acme/tower-extensions 
 | `review --url --dir --commit [--base <content>] [--project]` | hires a reviewer on the entry, restricted on its runtime (below); `--base` reviews the update from a content id seen at the same folder |
 | `summary <review> <part>`, `files <review>`, `part <review> <part> <path>`, `diff <review> <part>`, `history <review> <part>` | what a reviewer reads, in parts small enough to be shown whole: the summary, the copy's files, a file, an update's diff, the verdicts given on its folder before with their reports |
 | `file <review> <path>` | one file whole, served for a page |
-| `verdict <review> <pass\|concerns\|block>` | the verdict, its report on stdin: by the review's reviewer or the user |
+| `verdict <review> <pass\|concerns\|block>` | the verdict, its report on stdin, and with `--headline` its finding in one line: by the review's reviewer or the user |
 | `verdict --verdict <pass\|concerns\|block> --url --dir --commit [--base <content>]` | the user's verdict on an entry no reviewer was hired for, its report on stdin: the verdict as a flag, since a lone positional word is read as the review |
 | `lift <review>` | lifts a review's block, by the user only |
 | `reports` | every verdict given, with the runtime its reviewer ran on, as text |
@@ -115,7 +115,7 @@ says each.
   hire's prompt and its system prompt repeat it. The reviewer reads only through `summary`, `files`, `part` and `diff`;
   its working directory is the floor's hub, never the copy, so nothing in the candidate loads as configuration. The
   stream `reviews` records the hire (`r`, with the reviewer's session), each verdict (`v`, on the content id and the
-  `base` an update is judged from) and each block lifted (`l`). Each report is an item of the owned, tower-wide
+  `base` an update is judged from, and the `headline` its giver stated) and each block lifted (`l`). Each report is an item of the owned, tower-wide
   collection `registries.reports`, written only by `verdict`.
 - **The reviewer reads every byte before it may pass.** Each text it reads comes in parts of at most 200 lines and
   12,000 characters (Claude Code shows about 30,000 characters of a command's output, opencode about 50 KB), lines

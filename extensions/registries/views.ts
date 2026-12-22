@@ -86,7 +86,7 @@ export const catalogEntryOf = (entry: Entry, versions: Offered[], manifest: Reco
     compatible: entry.invalid === undefined && requires !== undefined && /^\d+\.\d+$/.test(requires) && meets(api, requires),
     touches: manifest ? touchesOf(manifest) : [],
     versions,
-    ...(verdicts.length && { verdicts }),
+    ...(verdicts.length && { verdicts: verdicts.map((v) => (v.headline ? { ...v, headline: unseenEscaped(v.headline) } : v)) }),
   }
 }
 

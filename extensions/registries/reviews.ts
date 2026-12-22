@@ -17,9 +17,10 @@ export type Hired = { review: string; session: string; runtime?: string; content
 
 /**
  * A verdict given: by the review's reviewer, or by the user on a review of their own. `report` the item of `reports` it
- * rests on; `runtime` the runtime the reviewer ran on, absent for the user's own.
+ * rests on; `headline` its finding in one line, as the one who gave it stated it; `runtime` the runtime the reviewer
+ * ran on, absent for the user's own.
  */
-export type Given = { review: string; content: string; base?: string; url: string; commit: string; dir: string; verdict: Verdict; report: string; by: string; runtime?: string; at: number }
+export type Given = { review: string; content: string; base?: string; url: string; commit: string; dir: string; verdict: Verdict; report: string; headline?: string; by: string; runtime?: string; at: number }
 
 export type ReviewsState = {
   hired: Record<string, Hired>
@@ -75,7 +76,7 @@ export const coveringVerdict = (state: ReviewsState, content: string, base?: str
 }
 
 /** A verdict as the catalog and a summary show it among a folder's history: `lifted` when the user lifted that block. */
-export type PastVerdict = Pick<Given, 'review' | 'verdict' | 'content' | 'commit' | 'by' | 'report' | 'at'> & { base?: string; runtime?: string; lifted?: true }
+export type PastVerdict = Pick<Given, 'review' | 'verdict' | 'content' | 'commit' | 'by' | 'report' | 'at'> & { base?: string; headline?: string; runtime?: string; lifted?: true }
 
 /**
  * Every verdict given on a folder of a source, whatever its content, newest first: a block is keyed to the content it
@@ -84,9 +85,10 @@ export type PastVerdict = Pick<Given, 'review' | 'verdict' | 'content' | 'commit
 export const folderVerdicts = (state: ReviewsState, url: string, dir: string): PastVerdict[] =>
   state.verdicts
     .filter((v) => v.url === url && v.dir === dir)
-    .map(({ review, verdict, content, commit, by, report, at, base, runtime }, i, all): PastVerdict => ({
+    .map(({ review, verdict, content, commit, by, report, at, base, headline, runtime }, i, all): PastVerdict => ({
       review, verdict, content, commit, by, report, at,
       ...(base && { base }),
+      ...(headline && { headline }),
       ...(runtime && { runtime }),
       ...(isLifted(state, all[i]!) && { lifted: true as const }),
     }))

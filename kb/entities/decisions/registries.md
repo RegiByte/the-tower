@@ -117,7 +117,7 @@ adding a source is the user's consent to look.
   The reviewer reads only through the extension's reads of the review copy (`file` serves a file inside it alone,
   [`fileIn`](ref:hub/extensions/registries/copy.ts#fileIn)); its working directory is the floor's hub, so nothing in the
   candidate loads as configuration. Author text in the summary is quoted as JSON strings in code spans. The stream
-  `reviews` records the hire (`r`, with the session), each verdict (`v`) and each lifted block (`l`); reports are an
+  `reviews` records the hire (`r`, with the session), each verdict (`v`, with the `headline` its giver stated as an input of the verdict, the finding in one line a view draws beside the verdict: recorded as said, like the verdict word, never parsed out of the report) and each lifted block (`l`); reports are an
   owned, tower-wide collection written only by `verdict`. A verdict never carries to new content, but a folder's
   history does ([`folderVerdicts`](ref:hub/extensions/registries/reviews.ts#folderVerdicts)): the catalog lists every
   verdict a folder was given, and a review's summary lists the earlier ones, whose reports the reviewer reads with

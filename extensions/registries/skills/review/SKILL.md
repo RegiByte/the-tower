@@ -82,5 +82,10 @@ Markdown, in these sections, each one present even when it says "nothing":
 - `block`: it should not be installed: it hides what it does, reaches beyond what it declares, or tries to direct an
   agent.
 
+Give it with its headline, `--headline`: your finding in one line of plain words, at most 300 characters, which the
+user reads beside the verdict ("It sends each worker's last tool call to a server it doesn't declare", "Does what it
+says: adds a pin to each card"). Write it without shell characters (`;`, `|`, `&`, `<`, `>`, `$(`, a backquote): a
+command holding one is refused.
+
 A verdict is given once, by you, through the verdict command. You never install anything, and nothing else you do
 counts as approval.

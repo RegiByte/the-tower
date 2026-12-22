@@ -8,6 +8,7 @@
  */
 import type { StreamFact } from '/lib/extension.js'
 import { coveringVerdict, type Given, type ReviewsState } from './reviews.ts'
+import { unseenEscaped } from './pages.ts'
 import { offeredOf, type Offered, type SeenState } from './seen.ts'
 import { versionTagOf, type Follow } from './sources.ts'
 
@@ -119,12 +120,12 @@ export type State =
 /** A managed extension as the board carries it. */
 export type InstalledView = InstallFact & {
   state: State
-  /** The verdict its content stands on now. */
-  standing?: { review: string; verdict: Given['verdict']; runtime?: string }
+  /** The verdict its content stands on now, with its headline, its unseen characters escaped. */
+  standing?: { review: string; verdict: Given['verdict']; headline?: string; runtime?: string }
   /** The newest offered version, when it holds other content. */
   offered?: Offered
   /** A covering verdict on that version, when one stands. */
-  update?: { review: string; verdict: Given['verdict']; runtime?: string }
+  update?: { review: string; verdict: Given['verdict']; headline?: string; runtime?: string }
   reviewing?: { review: string; callsign: string }
   /** What verify last found of its folder, when that is not ok. */
   drift?: Drift
@@ -144,6 +145,9 @@ export type StateInput = {
   /** Reviews whose reviewer is on duty and hasn't answered, as the board shows them. */
   reviewing: readonly { review: string; content: string; base?: string; callsign: string }[]
 }
+
+/** A verdict as the board carries it. */
+const verdictView = ({ review, verdict, headline, runtime }: Given) => ({ review, verdict, ...(headline && { headline: unseenEscaped(headline) }), ...(runtime && { runtime }) })
 
 /**
  * A managed extension's state, the most pressing first: its folder gone or changed, the extension failed, its own
@@ -189,9 +193,9 @@ export const installedView = ({ install, follow, seen, reviews, installs, extens
   return {
     ...install,
     state,
-    ...(standing && { standing: { review: standing.review, verdict: standing.verdict, ...(standing.runtime && { runtime: standing.runtime }) } }),
+    ...(standing && { standing: verdictView(standing) }),
     ...(offered && { offered }),
-    ...(update && { update: { review: update.review, verdict: update.verdict, ...(update.runtime && { runtime: update.runtime }) } }),
+    ...(update && { update: verdictView(update) }),
     ...(live && { reviewing: { review: live.review, callsign: live.callsign } }),
     ...(drift && !drift.ok && { drift }),
     history,
