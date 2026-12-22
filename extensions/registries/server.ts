@@ -26,7 +26,7 @@ import { catalogEntryOf, listText, oneLine, type CatalogEntry } from './views.ts
 import { installer } from './install.ts'
 import { namedFiles, readmeNameIn, readmeOf, type Named, type Readme } from './readme.ts'
 import { mediaTypeOf } from '/lib/files.js'
-import { actsOf, asksOf, dependenciesOf, reviewerActRefusal, installedView, INSTALLS, lockedLine, managedOf, NO_INSTALLS, stepInstalls, type ActView, type Dependencies, type InstallsState, type InstalledView, type Listed } from './installs.ts'
+import { actsOf, asksOf, dependenciesOf, reviewerActRefusal, installedView, INSTALLS, lockedLine, lockedOf, managedOf, needsPrepare, NO_INSTALLS, stepInstalls, type ActView, type Dependencies, type InstallsState, type InstalledView, type Listed } from './installs.ts'
 import { counted, ownStream, type Counted } from './own.ts'
 import { pageText, partsOf, unseenEscaped } from './pages.ts'
 
@@ -776,7 +776,9 @@ const start: Start = (ctx) => {
     for (const { entry, versions } of Object.values(offered)) {
       const manifest = existsSync(path.join(bareOf(source.url), 'HEAD')) ? await manifestAt(git, versions[0]!.commit, entry.dir) : undefined
       if (!manifest && !entry.invalid) return apiError('not_found', `The cache no longer holds ${source.url}'s ${versions[0]!.ref}: check the source again`)
-      entries.push(catalogEntryOf(entry, versions, manifest, ctx.tower.version, folderVerdicts(reviewsNow(), url, entry.dir)))
+      const listed = catalogEntryOf(entry, versions, manifest, ctx.tower.version, folderVerdicts(reviewsNow(), url, entry.dir))
+      const dependencies = entry.invalid ? undefined : await dependenciesAt(bareOf(source.url), versions[0]!.commit, entry.dir)
+      entries.push(dependencies ? { ...listed, dependencies } : listed)
     }
     const board = ctx.board()
     const views = installedViews(installsNow(), seenNow(), reviewsNow(), board, board.floors.flatMap((f) => f.cards)).filter((v) => v.url === url)
@@ -889,6 +891,29 @@ const start: Start = (ctx) => {
       return apiError('not_found', `The README of ${shownPath(dir)} names no file ${shownPath(params.path!)} that it holds and may show: an image it draws, or a raster image or text it links to`)
     const bytes = await blobBytes(at.bare, at.at(params.path!), READ_BYTES_LIMIT)
     return isApiError(bytes) ? bytes : { t: 'bytes' as const, type: mediaTypeOf(params.path!), bytes }
+  }
+
+  /**
+   * What npm would install for an entry at a commit, read from its package.json and lockfile in the bare repo: none
+   * when it declares no dependencies, or its lockfile is missing or no JSON, which an install refuses with why.
+   */
+  const dependenciesAt = async (bare: string, commit: string, dir: string): Promise<Dependencies | undefined> => {
+    const json = async (file: string): Promise<Record<string, unknown> | undefined> => {
+      const spec = `${commit}:${dir === '' ? '' : `${dir}/`}${file}`
+      if ((await gitIn(bare)(['cat-file', '-e', spec])).exit !== 0) return undefined
+      const bytes = await gitOut(bare, ['cat-file', 'blob', spec])
+      if (isApiError(bytes)) return undefined
+      try {
+        const parsed = JSON.parse(bytes.toString('utf8'))
+        return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed : undefined
+      } catch {
+        return undefined
+      }
+    }
+    if (!needsPrepare(await json('package.json'))) return undefined
+    const lock = await json('package-lock.json')
+    const packages = lock && dependenciesOf(lockedOf(lock))
+    return packages?.packages.length ? packages : undefined
   }
 
   return {

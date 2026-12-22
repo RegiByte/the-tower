@@ -205,7 +205,8 @@ adding a source is the user's consent to look.
   core resolves, so the extension refuses those itself); for `install`, `adopt` and `update`, content with dependencies only with
   `acceptDependencies`, the caller's acknowledgement that no review reads what npm installs (the user's, or an agent's
   on the user's word: agents may give it, and the install fact records who did, `acknowledgedBy`) (the summary, the verdict's
-  report, `list` and the act's reply name each package, and say so); the lockfile rules
+  report, `list`, the act's reply and, before any review, the catalog for an entry's newest version name each package,
+  and say so); the lockfile rules
   ([`lockProblem`](ref:hub/extensions/registries/installs.ts#lockProblem): every locked package, whatever its `dev`
   flag, a tarball of the npm registry with an integrity hash; specs only as semver ranges, dist-tags or `npm:` aliases;
   no `.npmrc` in any case; a package installed from another package's tarball, read from the tarball's URL by

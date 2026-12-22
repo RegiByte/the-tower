@@ -65,6 +65,8 @@ export type CatalogEntry = {
   versions: Offered[]
   /** Every verdict given on this folder of the source, newest first, whatever content it judged. */
   verdicts?: PastVerdict[]
+  /** What npm would install for its newest version, from its lockfile, the aliases first: no review reads their code. */
+  dependencies?: Dependencies
   /** The extension a registry act installed from this entry, with its state. */
   installed?: { id: string; folder: string; content: string; state: State }
 }
