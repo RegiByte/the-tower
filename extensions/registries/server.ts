@@ -465,7 +465,10 @@ const start: Start = (ctx) => {
     }
   }
 
-  /** Writes the review copies and hires the reviewer, then records the hire. */
+  /**
+   * Writes the review copies, records the review, then hires its reviewer and records the session hired, or that the
+   * hire failed: no failure leaves a worker hired for a review that isn't recorded.
+   */
   const hireReviewer = async ({ project, url, dir, commit, base, entry }: ReviewInput & { project: string; entry: Entry }, reviewer: Reviewer, runtime: LaunchRequest['runtime'], c: CallCtx): Promise<{ t: 'reviewing'; review: string; session: string; callsign?: string; content: string; base?: string } | ApiError> => {
     const baseCommit = base === undefined ? undefined : commitHolding(url, dir, base)
     if (base !== undefined && baseCommit === undefined) return apiError('not_found', `${withoutUserinfo(url)} was never seen holding ${base} at ${JSON.stringify(dir)}: review the whole folder, with no base`)
@@ -475,6 +478,7 @@ const start: Start = (ctx) => {
     if (baseCopy && isApiError(baseCopy)) return baseCopy
     const id = `${entry.content.slice(GIT_TREE.length, GIT_TREE.length + 8)}-${randomUUID().slice(0, 6)}`
     const by = callerCard(c)
+    await appendReview('r', { review: id, runtime, content: entry.content, ...(base && { base }), url: normalUrl(url), commit, dir, copy: copy.copy, ...(baseCopy && { baseCopy: baseCopy.copy }), by: by?.callsign ?? c.caller.t })
     const spawned = (await c.call('tower/spawn', {
       project,
       runtime,
@@ -484,8 +488,11 @@ const start: Start = (ctx) => {
       x: { [ctx.provides]: { review: id, ...(by && { by: by.callsign }) } },
       ...(by && { by: by.id, hire: true }),
     })) as { t: 'spawned'; id: string; callsign?: string } | ApiError
-    if (isApiError(spawned)) return spawned
-    await appendReview('r', { review: id, session: spawned.id, runtime, content: entry.content, ...(base && { base }), url: normalUrl(url), commit, dir, copy: copy.copy, ...(baseCopy && { baseCopy: baseCopy.copy }), by: by?.callsign ?? c.caller.t })
+    if (isApiError(spawned)) {
+      await appendReview('f', { review: id, message: spawned.message })
+      return spawned
+    }
+    await appendReview('h', { review: id, session: spawned.id })
     return { t: 'reviewing', review: id, session: spawned.id, ...(spawned.callsign && { callsign: spawned.callsign }), content: entry.content, ...(base && { base }) }
   }
 

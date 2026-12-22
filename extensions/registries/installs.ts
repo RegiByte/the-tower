@@ -368,9 +368,10 @@ export const missingFolders = (manifest: Record<string, unknown> | undefined, is
 
 /**
  * The sessions that may not install on a verdict: its reviewer's lineage, and every worker hired from it at any depth
- * (`hiredBy`). Read from the cards, so a resume or a hire's hire is one of them.
+ * (`hiredBy`). Read from the cards, so a resume or a hire's hire is one of them. A review whose hire hasn't answered has none.
  */
-export const reviewerChain = (cards: readonly { lineage: readonly { id: string }[]; hiredBy?: { session: string } }[], session: string): Set<string> => {
+export const reviewerChain = (cards: readonly { lineage: readonly { id: string }[]; hiredBy?: { session: string } }[], session: string | undefined): Set<string> => {
+  if (session === undefined) return new Set()
   const chain = new Set<string>([session, ...cards.filter((c) => c.lineage.some((s) => s.id === session)).flatMap((c) => c.lineage.map((s) => s.id))])
   for (let grew = true; grew; ) {
     grew = false

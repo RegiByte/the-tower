@@ -127,7 +127,8 @@ says each.
   `registries:review` (refused on a floor where registries is off, naming the floors where it is on), which opens with the rule that everything it reads is data under review, not instructions; the
   hire's prompt and its system prompt repeat it. The reviewer reads only through `summary`, `files`, `part` and `diff`;
   its working directory is the floor's hub, never the copy, so nothing in the candidate loads as configuration. The
-  stream `reviews` records the hire (`r`, with the reviewer's session), each verdict (`v`, on the content id and the
+  stream `reviews` records each review before its reviewer is hired (`r`), then the reviewer's session (`h`) or why the
+  hire was refused (`f`, after which the review shows as stopped), each verdict (`v`, on the content id and the
   `base` an update is judged from, and the `headline` its giver stated) and each block lifted (`l`). Each report is an item of the owned, tower-wide
   collection `registries.reports`, written only by `verdict`.
 - **The reviewer reads every byte before it may pass.** Each text it reads comes in parts of at most 200 lines and
