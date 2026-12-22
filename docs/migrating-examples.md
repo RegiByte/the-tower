@@ -60,6 +60,7 @@ git -C /abs/path/to/the-tower status --short examples/extensions/<id>
     the value and `--was` as JSON, so each path is quoted twice, and absolute:
 
     ```
+    mkdir -p "$HOME/my-extensions"
     cp -R /abs/path/to/the-tower/examples/extensions/<id> "$HOME/my-extensions/<id>"
     tower config set extensions.<id>.path "\"$HOME/my-extensions/<id>\"" \
       --was '"/abs/path/to/the-tower/examples/extensions/<id>"'
