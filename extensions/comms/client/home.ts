@@ -3,7 +3,7 @@ import '/lib-ui/zoom.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
 import '/lib-ui/split.js'
-import { type Board, type Card, cardSubject, subjectAt, workerCardOf, workerKeyOf } from '/lib/board.js'
+import { type Board, type Card, cardSubject, documentSubject, subjectAt, workerCardOf, workerKeyOf } from '/lib/board.js'
 import { badgeHtml, rankedBadges } from '/lib/layout.js'
 import { archivedWorker, lampOf, pastReadsOf, statusWord } from '/lib/cards.js'
 import { failureOf } from '/lib/machine.js'
@@ -90,10 +90,31 @@ tower-dialog.image-preview {
   & [data-slot="dialog-title"] { text-transform: none; letter-spacing: normal; }
   & [data-tower-dialog="body"] { padding: 0; overflow: hidden; }
   & tower-zoom { flex: 1; min-height: 0; --zoom-padding: var(--sp-l); }
-  & img { display: block; max-width: none; }
+  & tower-zoom img { display: block; max-width: none; }
+  & .reading { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(min(45%, 340px), 1fr); height: 100%; background: var(--line); gap: 1px; }
+  & .reading > * { min-height: 0; min-width: 0; background: var(--panel); }
+  & .reading > article { display: flex; flex-direction: column; overflow: auto; padding: var(--sp-l) var(--sp-xl); }
+  & .reading .comms { border: none; border-radius: 0; }
+  & .reading .where-copy { display: flex; align-items: center; gap: var(--sp-s); color: var(--muted); font-size: var(--fs-s); }
+  & .where-copy span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 1; }
+  & .where-copy button, & .section-talk { background: none; border: none; color: var(--accent); cursor: pointer; }
+  & .section-talk { opacity: 0; vertical-align: middle; margin-inline-start: var(--sp-s); }
+  & .section-talk .icon { width: 16px; height: 16px; }
+  & :hover > .section-talk, & .section-talk:focus-visible { opacity: 1; }
+  @media (hover: none) { & .section-talk { opacity: 1; } }
+  & .reading .detail { grid-row: 1 / -1; }
+  & .reading article img { max-width: 100%; }
+  & .reading .comms.failed > .detail { display: none; }
+  & .reading .comms:not(.failed):has(.detail) > :is(.head, .pane:not(.detail)) { display: none; }
 }
 :where([data-view="${ID}"]) {
   display: flex; min-height: 0; font: var(--fs-l)/1.5 var(--ui); color: var(--ink);
+  & .docref { display: inline-flex; vertical-align: bottom; align-items: center; max-width: 100%; gap: var(--sp-2xs); color: var(--accent); font: inherit; border: none; background: none; padding: 0; cursor: pointer; }
+  & .docref .icon { width: 13px; height: 13px; flex: none; }
+  & .docref .filename { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  & .docref:hover .filename { text-decoration: underline; }
+  & .docref small { color: var(--muted); display: inline-flex; gap: var(--sp-2xs); align-items: center; margin-inline-start: var(--sp-xs); font: var(--fs-s)/1.5 var(--ui); font-variant-numeric: tabular-nums; }
+  & .docref.gone .filename { color: var(--muted); text-decoration: line-through; }
   & .comms { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); background: var(--panel);
     border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); overflow: hidden; }
   & .comms > :not(.head) { grid-row: 2; }
@@ -455,26 +476,57 @@ const referencesIn = (data: string, links: RefLinks) =>
     .filter((r) => r.attrs !== undefined)
     .sort((a, b) => a.index - b.index)
 
-/** Links the references in rendered text nodes, leaving markdown links, code, and attachment controls intact. */
-const linkReferences = (html: string, links: RefLinks) => {
+type DocumentLink = NonNullable<MessageView['documents']>[number]
+
+const copyLabel = ({ location }: DocumentLink) =>
+  location.t === 'worktree' ? `in ${location.owner}’s worktree` : location.t === 'gone' ? 'gone' : ''
+
+const documentLinkHtml = (doc: DocumentLink) => {
+  const { home, count, location } = doc
+  const name = home.split('/').pop()!
+  const where = copyLabel(doc)
+  const label = `${name}, ${count} message${count === 1 ? '' : 's'} about it${where && ', ' + where}`
+  return `<button class="docref ${location.t}" data-document="${esc(home)}" aria-haspopup="dialog" aria-label="${esc(label)}" data-tip="${esc(home.slice(4))} · ${esc(where || 'in the hub')}">${ICON.doc}<span class="filename">${esc(name)}</span><small>${ICON.thread}${count}</small>${where ? `<small>${esc(where)}</small>` : ''}</button>`
+}
+
+/** Match a whole inline code span or a complete path token in prose. */
+const documentLinks = (data: string, code: boolean, docs: Map<string, DocumentLink>) => {
+  if (!docs.size) return []
+  const words = code ? [data] : data.match(/(?<![^\s"'[(])(?:~|\.\.?)?\/[^\s`"'<>()[\]]+/gu) ?? []
+  let start = 0
+  return words.flatMap((token) => {
+    const index = data.indexOf(token, start)
+    start = index + token.length
+    const words = code ? token : token.replace(/[.,:;!?]+$/, '')
+    const doc = docs.get(words)
+    return doc ? [{ index, words, html: documentLinkHtml(doc) }] : []
+  })
+}
+
+const linkReferences = (html: string, links: RefLinks, documents: MessageView['documents']) => {
+  const docs = new Map(documents?.map((doc) => [doc.word, doc]))
   const template = document.createElement('template')
   template.innerHTML = html
   const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT)
   const nodes: Text[] = []
   for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node as Text)
   for (const node of nodes) {
-    if (node.parentElement?.closest('a, code, pre, button')) continue
+    if (node.parentElement?.closest('a, pre, button')) continue
+    const code = !!node.parentElement?.closest('code')
     const fragment = document.createDocumentFragment()
     let at = 0
-    for (const { index, words, attrs } of referencesIn(node.data, links)) {
+    const other = code ? [] : referencesIn(node.data, links).map(({ index, words, attrs }) => ({ index, words, html: `<a class="mention" ${attrs}>${esc(words)}</a>` }))
+    for (const { index, words, html } of [...documentLinks(node.data, code, docs), ...other].sort((a, b) => a.index - b.index)) {
+      if (index < at) continue
       const anchor = document.createElement('template')
-      anchor.innerHTML = `<a class="mention" ${attrs}>${esc(words)}</a>`
+      anchor.innerHTML = html
       fragment.append(node.data.slice(at, index), anchor.content)
       at = index + words.length
     }
     if (at) {
       fragment.append(node.data.slice(at))
-      node.replaceWith(fragment)
+      if (code) node.parentElement!.replaceWith(fragment)
+      else node.replaceWith(fragment)
     }
   }
   return template.innerHTML
@@ -483,7 +535,7 @@ const linkReferences = (html: string, links: RefLinks) => {
 /** A message's words as drawn, with attachments, and links to the channels and messages they name. */
 const textHtml = (board: Board, who: string, m: MessageView, links: RefLinks) => {
   const html = attachedHtml(wordsHtml(who, m), attachmentsDir(board))
-  return /#|m[1-9]/.test(m.text) ? linkReferences(html, links) : html
+  return m.documents || /#|m[1-9]/.test(m.text) ? linkReferences(html, links, m.documents) : html
 }
 
 const CHECK = ICON.check
@@ -600,7 +652,7 @@ const waitingHtml = (board: Board, who: string, read: Read, link: Link, refLinks
   read.waiting.length
     ? read.waiting
         .map(
-          ({ m, reasons, where }) => `<div class="item" id="waiting-m${m.n}"${read.open?.root.n === m.root ? ' aria-current="true"' : ''}>
+          ({ m, reasons, where }) => `<div class="item" data-row="${m.n}" id="waiting-m${m.n}"${read.open?.root.n === m.root ? ' aria-current="true"' : ''}>
     <a class="cover" ${link(m.root)} aria-label="${esc(`Open the thread of m${m.n}`)}"></a>
     ${avatarHtml(board, who, m.author)}
     <div><div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span>${badgesBesideHtml(board, m.author.w)}${labelsHtml(board, m)}</div>
@@ -802,7 +854,105 @@ const readPlace = async (tower: Tower, place: Place): Promise<Shown> => {
 /** How long a burst of facts rests before the place is read again. */
 const SETTLE_MS = 120
 
-export const mount: Mount = async (host, ctx) => {
+type Preview = { t: 'document'; doc: DocumentLink } | { t: 'image'; src: string; name: string; message: number }
+type Inside = { preview: Preview; show(target: Preview, place: Place): void }
+
+export const discussion = (ctx: ViewCtx) => {
+  const dialog = document.createElement('tower-dialog')
+  dialog.className = 'image-preview'
+  document.body.append(dialog)
+  let board = ctx.board
+  let current: Awaited<ReturnType<Mount>> | undefined
+  const clear = () => {
+    current?.close()
+    current = undefined
+    dialog.body.replaceChildren()
+  }
+  dialog.addEventListener('openchange', (event) => {
+    if (event.target === dialog && !(event as CustomEvent).detail.value) clear()
+  })
+
+  const show = (preview: Preview, place: Place) => {
+    clear()
+    dialog.body.innerHTML = '<div class="reading"><article></article><div data-discussion></div></div>'
+    const article = dialog.body.querySelector('article')!
+    const pane = dialog.body.querySelector<HTMLElement>('[data-discussion]')!
+    pane.dataset.view = ID
+    const startSection = (box: HTMLTextAreaElement, title: string) => {
+      box.setRangeText(`About “${title}” — `, 0, 0, 'end')
+      box.dispatchEvent(new Event('input', { bubbles: true }))
+      box.focus()
+    }
+    const name = preview.t === 'image' ? preview.name : preview.doc.home.split('/').pop()!
+    dialog.setAttribute('label', name)
+    if (preview.t === 'image') {
+      const zoom = document.createElement('tower-zoom')
+      zoom.setAttribute('label', name)
+      const full = new Image()
+      full.src = preview.src
+      full.alt = name
+      zoom.append(full)
+      article.append(zoom)
+    } else {
+      const { doc } = preview
+      const subject = documentSubject(doc.home)!
+      const { text, type } = subject.value as { text: string; type: string }
+      const where = esc(`${doc.home.slice(4)} · ${copyLabel(doc) || 'in the hub'}`)
+      const gone = doc.location.t === 'gone'
+      article.innerHTML = `<div class="where-copy"><span title="${where}">${where}</span>${gone ? '' : '<button>Open in a tab</button>'}</div><div class="md"></div>`
+      article.querySelector('button')?.addEventListener('click', () => {
+        dialog.open = false
+        clear()
+        ctx.kit.display(subject)
+      })
+      const body = article.querySelector<HTMLElement>('.md')!
+      if (gone) body.textContent = 'This file is gone. Its discussion is still here.'
+      else if (type.startsWith('image/')) body.innerHTML = `<img src="/${esc(text)}" alt="${esc(name)}">`
+      else if (type.startsWith('text/')) void ctx.tower.text(text).then((source) => {
+        if (!body.isConnected) return
+        body.innerHTML = type === 'text/markdown' ? markdownKept(source) : `<pre>${esc(source)}</pre>`
+        for (const heading of body.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
+          const title = heading.textContent
+          const button = document.createElement('button')
+          button.className = 'section-talk'
+          button.ariaLabel = button.title = 'Discuss this section'
+          button.innerHTML = ICON.thread
+          button.onclick = () => {
+            if (place.open !== undefined) show(preview, { home: doc.home })
+            const box = dialog.body.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')!
+            startSection(box, title)
+          }
+          heading.append(button)
+        }
+      }, (err: Error) => { body.textContent = err.message })
+      else body.textContent = 'Open this file in a tab to view it.'
+    }
+    void messages(pane, { ...ctx, board, args: argsOf(place) }, { preview, show }).then((mounted) => {
+      if (!pane.isConnected) return mounted.close()
+      current = mounted
+      mounted.update(board, ctx.subject)
+    }).catch((err: Error) => ctx.kit.toast(err.message))
+    if (dialog.open) dialog.querySelector<HTMLElement>('ui-dialog-content')!.focus()
+    else dialog.open = true
+  }
+  return {
+    show,
+    update(next: Board) {
+      board = next
+      current?.update(next, ctx.subject)
+    },
+    close() {
+      dialog.open = false
+      clear()
+      dialog.remove()
+    },
+  }
+}
+
+export const mount: Mount = (host, ctx) => messages(host, ctx, undefined)
+
+const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefined): Promise<Awaited<ReturnType<Mount>>> => {
+
   const { tower, kit } = ctx
   const place = placeOf(ctx.args)
   let board = ctx.board
@@ -814,19 +964,17 @@ export const mount: Mount = async (host, ctx) => {
   const homeDraftKey = `draft:home:${place.home}`
   const threadDraftKey = `draft:thread:${argsOf({ home: place.home, open: place.open }).join('/')}`
   const split = place.open !== undefined
-  const saved = split ? await tower.store.get(splitKey) : undefined
+  const saved = split && !inside ? await tower.store.get(splitKey) : undefined
+  const owner = inside ? undefined : discussion(ctx)
+  const show = inside?.show ?? owner!.show
   const size = typeof saved === 'number' ? ` size="${saved}px"` : ''
   const listPane = `<section class="pane"><div class="msgs" data-list></div>${feed ? '' : composerHtml('home', 'Message')}</section>`
   const detailPane = `<section class="pane detail"><header class="head" data-thead></header><div class="msgs" data-tlist></div>${composerHtml('thread', 'Reply in the thread')}</section>`
   host.innerHTML = `<style>${viewLayer(STYLE)}${componentsLayer(markdownCss + badgeCss)}</style>
-  <div class="comms"><header class="head" data-head></header>${split ? `<tower-split label="Resize message list" default-size="${feed ? '36%' : '60%'}" min="min(280px, 45%)" max="calc(100% - min(320px, 45%))"${size} data-owned="children">${listPane}${detailPane}</tower-split>` : listPane}</div><tower-dialog class="image-preview" label="Attached image" data-owned="children"></tower-dialog>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}<tower-worker-card id="${who}" acts="open message" data-owned="children"></tower-worker-card>`
+  <div class="comms"><header class="head" data-head></header>${inside && split ? listPane + detailPane : split ? `<tower-split label="Resize message list" default-size="${feed ? '36%' : '60%'}" min="min(280px, 45%)" max="calc(100% - min(320px, 45%))"${size} data-owned="children">${listPane}${detailPane}</tower-split>` : listPane}</div>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}<tower-worker-card id="${who}" acts="open message" data-owned="children"></tower-worker-card>`
   const splitter = host.querySelector('tower-split')
   splitter?.addEventListener('sizecommit', (event) => {
     if (event.target === splitter) tower.store.set(splitKey, (event as CustomEvent<{ value: number | null }>).detail.value)
-  })
-  const preview = host.querySelector<HTMLElementTagNameMap['tower-dialog']>('.image-preview')!
-  preview.addEventListener('openchange', (e) => {
-    if (e.target === preview && !(e as CustomEvent<{ value: boolean }>).detail.value) preview.body.replaceChildren()
   })
   if (place.home.startsWith('channel:')) {
     host.insertAdjacentHTML('beforeend', '<tower-dialog class="channel-editor" label="Edit channel" data-owned="children"></tower-dialog>')
@@ -911,6 +1059,9 @@ export const mount: Mount = async (host, ctx) => {
   }
   /** The list the user just sent in, so the draw that shows what they sent scrolls it to the end wherever it was. */
   let toEnd: HTMLElement | null = null
+  const head = (read: Read) => inside?.preview.t === 'document'
+    ? homeHeadHtml(board, place, { ...read, title: 'Discussion' })
+    : feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read)
   const draw = () => {
     const now = kit.now?.() ?? Date.now()
     const stick = [list, tlist].map((el) => !!el && (el === toEnd || !placed || atBottom(el)))
@@ -939,13 +1090,20 @@ export const mount: Mount = async (host, ctx) => {
     }
     const focused = host.querySelector('.reacts :focus')?.closest<HTMLElement>('.msg')
     const focusedMessage = focused && messageOf(read, Number(focused.dataset.row))
-    morph($('[data-head]')!, feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read))
+    morph($('[data-head]')!, head(read))
     morph(list, feed ? waitingHtml(board, who, read, link, refLinks) : listHtml(board, picker, who, read, sentOf(homeDraftKey, read, undefined), now, link, refLinks))
     const box = host.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')
-    if (box) box.placeholder = box.ariaLabel = `Message ${read.title}`
+    if (box) box.placeholder = box.ariaLabel = inside?.preview.t === 'document' ? `Message about ${place.home.split('/').pop()}` : `Message ${read.title}`
     if (tlist && read.open) {
       morph($('[data-thead]')!, threadHeadHtml(board, read, place, to))
       morph(tlist, threadHtml(board, picker, who, read, sentOf(threadDraftKey, read, read.open.root.n), now, refLinks))
+      if (inside?.preview.t === 'image') {
+        const { message, src } = inside.preview
+        for (const img of tlist.querySelectorAll<HTMLImageElement>(`[data-row="${message}"] [data-image] img`)) {
+          if (img.src === src) img.parentElement!.remove()
+        }
+        $('[data-thead]')!.querySelector('[aria-label="Close the thread"]')?.remove()
+      }
       const { ack } = replyOf(read.open, new Set(read.pending.keys()))
       const say = host.querySelector<HTMLElement>('[data-composer="thread"] .say')
       if (say && !say.classList.contains('refused')) say.textContent = ack.length ? `Replying clears ${ack.map((n) => `m${n}`).join(', ')} from Messages for you` : ''
@@ -961,7 +1119,7 @@ export const mount: Mount = async (host, ctx) => {
 
   /** What of a drawn read the board changes, drawn again: the head, and each avatar's lamp and context ring. */
   const relamp = (read: Read) => {
-    morph($('[data-head]')!, feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read))
+    morph($('[data-head]')!, head(read))
     const faces = new Map(shownWorkers(read).map((w) => {
       const card = workerCardOf(board, w)
       return [w, { lamp: lampClassOf(card), ring: ringOf(board, card) }]
@@ -1243,7 +1401,7 @@ export const mount: Mount = async (host, ctx) => {
         toEnd = kind === 'thread' ? tlist : list
         echoed()
         return (kind === 'thread' && open
-          ? call('messaging/reply', { text, ...replyOf(open, waiting) })
+          ? call('messaging/reply', { text, ...replyOf(open, waiting), ...(inside?.preview.t === 'image' && { re: inside.preview.message }) })
           : call('messaging/post', { home: place.home, text })) as Promise<{ n: number }>
       })
       await written.then(
@@ -1285,22 +1443,16 @@ export const mount: Mount = async (host, ctx) => {
   }, true)
 
   host.addEventListener('click', (e) => {
-    const image = (e.target as Element).closest<HTMLButtonElement>('[data-image]')
-    if (image) {
-      const thumbnail = image.querySelector('img')!
-      const full = new Image()
-      full.src = thumbnail.src
-      full.alt = thumbnail.alt
-      const label = thumbnail.alt || 'Attached image'
-      const zoom = document.createElement('tower-zoom')
-      zoom.setAttribute('data-owned', 'children')
-      zoom.setAttribute('label', label)
-      zoom.append(full)
-      preview.setAttribute('label', label)
-      preview.body.replaceChildren(zoom)
-      image.focus({ preventScroll: true })
-      preview.open = true
-      return
+    const opener = (e.target as Element).closest<HTMLElement>('[data-document],[data-image]')
+    if (opener && shown.t === 'read') {
+      const n = Number(opener.closest<HTMLElement>('[data-row]')!.dataset.row)
+      const m = messageOf(shown.read, n) ?? shown.read.waiting.find((row) => row.m.n === n)?.m
+      if (!m) return
+      opener.focus({ preventScroll: true })
+      const doc = m.documents?.find((d) => d.home === opener.dataset.document)
+      if (doc) return show({ t: 'document', doc }, { home: doc.home })
+      const img = opener.querySelector('img')!
+      return show({ t: 'image', message: n, src: img.src, name: img.alt || 'Attached image' }, { home: WAITING, open: m.root })
     }
     const at = (e.target as Element).closest<HTMLElement>('[data-go],[data-clear],[data-react],[data-emoji-pick],[data-follow],[data-mute],[data-worker],[data-copy-id],[data-label-m],[data-label-subject]')
     if (!at) return
@@ -1319,6 +1471,10 @@ export const mount: Mount = async (host, ctx) => {
     if (d.copyId) return void copyWithStatus(d.copyId, at.nextElementSibling as HTMLElement)
     if (d.go) {
       const goes = placeOf(JSON.parse(d.go) as string[])
+      if (inside?.preview.t === 'document' && goes.home === place.home && goes.open !== place.open) {
+        e.preventDefault()
+        return inside.show(inside.preview, goes)
+      }
       const here = goes.home === place.home && goes.open === place.open
       if (here || !kit.href) e.preventDefault()
       if (here && goes.at !== undefined) return arrive(goes.at)
@@ -1391,6 +1547,7 @@ export const mount: Mount = async (host, ctx) => {
 
   return {
     update(next) {
+      owner?.update(next)
       const read = shown.t === 'read' ? shown.read : undefined
       const before = read && { lamps: lampsOf(board, read), authors: authorsKeyOf(board, read), muted: inbox.isMuted(board, place.home), marks: !!inbox.homesSeenOn(board) }
       board = next
@@ -1407,7 +1564,7 @@ export const mount: Mount = async (host, ctx) => {
     },
     close() {
       closed = true
-      preview.open = false
+      owner?.close()
       composerListeners.abort()
       document.removeEventListener('visibilitychange', markSeen)
       clearTimeout(settle)

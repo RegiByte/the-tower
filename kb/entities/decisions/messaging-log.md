@@ -259,6 +259,10 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   tinted. Messages batches unseen ids through `messaging/locations` (API 2.158), which reads thread roots and inbox
   peers from the index without opening each thread or building worker cards. The view ignores results after navigation.
   An id that is no message stays text, as do ids in code and existing links. The target is the place's third argument (`<home>/m<root>/m<n>`), so a link, a reload and Back keep it.
+- A document path in a history or thread opens a [discussion](ref:hub/extensions/comms/client/home.ts#discussion)
+  over the current place. The same Messages mount draws its home or thread, with its own cursor and composer.
+  A nested link replaces the dialog contents, keeping the original opener. A heading puts its title into the home
+  composer. An attached image uses the same dialog with its thread and replies directly to the attaching message.
 - *Attachments are paths in the text.* A file pasted, dropped or picked into a Messages composer waits there, drawn
   and removable, across navigation for the page’s lifetime. On send, Messages keeps it in the comms extension’s tower-wide collection
   `comms.attachments` ([[collections]]) through `collection/create`, and the message's text names it by its path,
