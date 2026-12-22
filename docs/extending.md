@@ -37,6 +37,25 @@ on every change, `port` aside.
 Check every edit with `tower config check`: it reads the config as the tower does and prints each problem at its
 key path.
 
+## Who follows up after a settings change?
+
+Changing an extension's settings restarts its server. A view or worker can call it again as soon as the write
+succeeds. The tower waits for the new instance, so pass it what it needs from the first reply. Anything held only
+in the old instance is lost. If the work must happen even when the view closes, let the new instance derive it
+from the settings and recorded facts.
+
+For example, adding a registry should trigger its first check even if the user closes the page.
+
+1. `registries/add` validates the source, writes it to `settings.sources` and returns its key. The view can use
+   that key to select the source. The reply promises no catalog yet.
+2. On startup, [registries](../extensions/registries/server.ts) builds the board's source list from the settings
+   and the `seen` stream. Its board trigger requests `registries/check` for each source with no `checkedAt` and
+   no fetch in progress.
+3. Until the board catches up, `checkedAtStart` keeps the trigger from asking twice for the same key. That set
+   lasts one start. The next instance can make the same decision from the board.
+
+See [the restart lifecycle](extending/extensions.md#the-restart-lifecycle) for which calls wait and how long.
+
 ## The references
 
 Each extension point has its reference in `docs/extending/`, one file per topic:
