@@ -108,8 +108,6 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .xh-versions { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); gap: var(--sp-xs) var(--sp-2xl); align-items: baseline; }
   & .xh-versions > div { display: contents; }
   & .xh-versions .v { font-variant-numeric: tabular-nums; font-weight: 600; }
-  & .xh-contrib li { margin: 0 0 var(--sp-xs); }
-  & .xh-contrib b { font-weight: 600; }
   & .xh-form { display: flex; gap: var(--sp-s); align-items: center; max-width: 72ch; margin: var(--sp-m) 0; }
   & .xh-form input { flex: 1; min-width: 0; min-height: 30px; padding: 0 var(--sp-m); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); font: inherit; }
   & .xh-form input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -621,14 +619,12 @@ export const mount: Mount = (host, ctx) => {
       .join('')}</div>`
   }
 
-  const panelOf = (part: Part, p: Placed, tab: Tab) => {
+  const panelOf = (part: Part, p: Placed, tab: Exclude<Tab, 'contributions'>) => {
     switch (tab) {
       case 'readme':
         return readmePanel(p)
       case 'review':
         return reviewPanel(part, p)
-      case 'contributions':
-        return '<p class="xh-meta">Reading contributions…</p>'
       case 'versions':
         return versionsPanel(p)
     }
@@ -709,7 +705,8 @@ export const mount: Mount = (host, ctx) => {
   const showPlaces = (p: Placed, panel: HTMLElement) => {
     const entry = p.row.t === 'builtIn' ? undefined : p.row.offer?.entry
     const ext = p.row.t === 'offered' ? undefined : p.row.ext
-    const key = JSON.stringify([p.key, ext?.state, ext?.version, ext?.settings, ext?.guidance, tower.scheme(), tower.theme.get().tower])
+    const values = ext?.offeredSettings?.map((s) => (ext.settings as Record<string, unknown> | undefined)?.[s.key])
+    const key = JSON.stringify([p.key, ext?.state, ext?.version, values, ext?.guidance, tower.scheme(), tower.theme.get().tower])
     if (open?.key === key && open.entry === entry && open.panel === panel) return
     const reading = { key, entry, panel }
     open = reading
@@ -736,7 +733,7 @@ export const mount: Mount = (host, ctx) => {
     morph(frame, extensionPane(part, p, tab))
     const tabs = frame.querySelector<HTMLElementTagNameMap['tower-tabs']>('tower-tabs')
     if (tabs && tab === 'contributions') showPlaces(p, tabs.panel(tab))
-    else if (tabs) {
+    else if (tabs && tab !== 'contributions') {
       open = undefined
       morph(tabs.panel(tab), `<div class="xh-panel">${panelOf(part, p, tab)}</div>`)
     }
@@ -831,6 +828,7 @@ export const mount: Mount = (host, ctx) => {
   }
   const unheard = onCatalogs(draw)
   const unscheme = tower.onScheme(draw)
+  const untheme = tower.onThemes(draw)
   sync()
   draw()
   return {
@@ -842,6 +840,7 @@ export const mount: Mount = (host, ctx) => {
     close: () => {
       open = undefined
       unscheme()
+      untheme()
       unheard()
       for (const type of ['pointerdown', 'keydown'] as const) document.removeEventListener(type, acted, true)
     },

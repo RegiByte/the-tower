@@ -262,8 +262,11 @@ adding a source is the user's consent to look.
   replacing the core's `tower/extensions` while registries is on. Both are pure derivations of the board's
   `x.registries`, `board.extensions` and each source's catalog, read once per source and again only when what it
   depends on changes ([`syncCatalogs`](ref:hub/extensions/registries/client/catalogs.ts#syncCatalogs)); the view
-  stores nothing but its folds. Every press uses the verbs above or the config's `off`. The same caller rules apply everywhere,
-  so only the user can give a verdict without a hire. An uninstall the config
+  stores nothing but its folds. Opening Contributions groups declarations by renderer region and keeps the result
+  across unrelated board updates. Author pictures sit below their places. Samples use the renderer's own preview,
+  and guidance shows configured words when changed. Every press uses the verbs above or writes the config
+  (`off` or a theme). The same caller rules apply everywhere, so only the user can give a verdict without a hire.
+  An uninstall the config
   check refuses is said with the keys and offers turning the extension off instead.
 
 **Alternatives considered.** A `registry.json` beside the manifests: it repeats what the tree says and drifts, and one
