@@ -161,7 +161,8 @@ renderer can draw the brief alike, inline.
   a run ends where the author or the day changes or five minutes pass, and a message the worker sent is a run of its
   own, headed with whom it went to. Every author is on the left, its avatar its runtime's mark and its lamp
   ([`boardFaces`](ref:hub/src/shared/brief.ts#boardFaces)), so the runtime is said once by the face and needs no chip.
-  The worker's tool calls in a row fold to one line, "4 tool calls · Read, Bash", always followed by what went wrong
+  The worker's tool calls in a row fold to one line, "4 tool calls · Read, Bash" (an MCP tool by its own name, cut
+  past 24 characters, the whole names in the tip), always followed by what went wrong
   in them ("· 1 failed · 1 denied", a lamp and a word each), so a fold never hides a failure the worker's next words
   contradict; opened, each call is a line with its lamp, tool and line, a `<details>` the renderer reads once and draws
   with [`toolCallHtml`](ref:hub/src/shared/brief.ts#toolCallHtml), kept once it ended
@@ -169,8 +170,9 @@ renderer can draw the brief alike, inline.
   while it is open). What it showed in a row is one box, a line each, which a tap opens where the renderer opens a
   showing (`opens`, from `kit.displays` in the shared view; the card's latest showing of that target, `shownSubject`),
   its name alone where it opens none. While the worker works on its latest prompt, the stream ends on what it does
-  now, under its latest words: the running call in bold in the runtime's own line (a Bash call's description, else
-  its command), with its tool and a timer, the two calls before it, the run's older calls folded under "N earlier
+  now, under its latest words: the running call in bold in the runtime's own description of it,
+  then its tool and its command in mono (a step's `arg`), or, with no description, its tool leading and its argument
+  after it, as every call line reads, and a timer; the two calls before it, the run's older calls folded under "N earlier
   calls · this turn", and between calls "Writing its next step" with the time since its last; a subagent's call says
   its steps so far. Nothing new is logged for it: it is the same turns, read again as events arrive, and the head's
   status word stays the one place that announces. The earlier sessions are separators folded closed, drawn by

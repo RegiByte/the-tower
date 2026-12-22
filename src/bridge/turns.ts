@@ -15,14 +15,15 @@ export type ToolOutcome = 'running' | 'ok' | 'error' | 'denied' | 'abandoned'
 
 /**
  * What Claude did between a turn's prompt and its answer, in reading order, each at when it was logged (epoch ms):
- * its words between tool calls (`text`), a tool call folded to one line (`line`, `ms` how long it ran, `agentSteps` the
- * steps of the subagent it started), a message it sent another worker (`sent`), and a file or address it showed the
+ * its words between tool calls (`text`), a tool call folded to one line (`line`, the runtime's description of it when
+ * it gave one, then `arg` its own argument (@since 2.166); `ms` how long it ran, `agentSteps` the steps of the subagent
+ * it started), a message it sent another worker (`sent`), and a file or address it showed the
  * user (`shown`, `tower show`, after the calls of the message that ran it). The turn's answer is not one of them. @since 1.133 @since
  * 2.68 `shown`
  */
 export type Step =
   | { t: 'text'; at: number; text: string }
-  | { t: 'tool'; at: number; id: string; tool: string; line: string; outcome: ToolOutcome; ms?: number; agentSteps?: number }
+  | { t: 'tool'; at: number; id: string; tool: string; line: string; arg?: string; outcome: ToolOutcome; ms?: number; agentSteps?: number }
   | { t: 'sent'; at: number; to: PeerFrom; text: string }
   | ({ t: 'shown'; at: number } & Omit<Shown, 'at'>)
 
@@ -107,8 +108,8 @@ const failedWith = (work: Opened['work']): string | undefined => {
 /** What a turn's steps read of the rest of its log: the steps each `Agent` call's subagent took, and whether an address is a subagent's. */
 type Agents = { stepsOf: (call: string) => number | undefined; isAgent: (to: string) => boolean }
 
-/** A tool call in one line, as its session's runtime words it. */
-type LineOf = ToolFormat['line']
+/** A tool call in words, as its session's runtime words it. */
+type Words = Pick<ToolFormat, 'line' | 'arg'>
 
 /**
  * A turn's steps from its work: a step's words come before the calls it made, which Claude logs first since they run
@@ -116,14 +117,15 @@ type LineOf = ToolFormat['line']
  * abandoned the calls it left running, for a runtime that names none as it interrupts (Codex). A message to another worker is a `sent` step and
  * its `SendMessage` call is not drawn again; one to a subagent is the call, its address no worker's.
  */
-const stepsOf = ({ work, answer }: Opened, agents: Agents, lineOf: LineOf): Step[] => {
+const stepsOf = ({ work, answer }: Opened, agents: Agents, words: Words): Step[] => {
   const calls = new Map<string, ToolStep>()
   const read = work.reduce<{ done: Step[]; pending: Step[] }>(({ done, pending }, [at, happening]) => {
     switch (happening.t) {
       case 'tool.call': {
         if (happening.tool === 'SendMessage' && !agents.isAgent(String(happening.input.to))) return { done, pending }
         const { id, tool, input } = happening
-        calls.set(id, { t: 'tool', at, id, tool, line: lineOf(tool, input), outcome: 'running' })
+        const arg = words.arg(tool, input)
+        calls.set(id, { t: 'tool', at, id, tool, line: words.line(tool, input), ...(arg !== undefined && { arg }), outcome: 'running' })
         return { done, pending: [...pending, calls.get(id)!] }
       }
       case 'claude.sent':
@@ -152,7 +154,7 @@ const stepsOf = ({ work, answer }: Opened, agents: Agents, lineOf: LineOf): Step
         const call = calls.get(happening.id)
         if (!call) return { done, pending }
         const ms = 'ms' in happening ? happening.ms : undefined
-        const answered = happening.t === 'tool.done' && happening.input && call.tool === 'AskUserQuestion' ? { line: lineOf(call.tool, happening.input) } : {}
+        const answered = happening.t === 'tool.done' && happening.input && call.tool === 'AskUserQuestion' ? { line: words.line(call.tool, happening.input) } : {}
         calls.set(call.id, { ...call, ...answered, outcome: outcomeAfter(call.outcome, happening), ...(typeof ms === 'number' && { ms }) })
         return { done, pending }
       }
@@ -213,7 +215,7 @@ export const turnsByConversation = (log: SessionLog): Record<string, Turn[]> => 
     return WORK.has(data.t) && ofMainLoop(data) ? withLatest(tally, (turn) => ({ ...turn, work: [...turn.work, [at, data]] })) : tally
   }, { byConversation: {}, spawned: new Map(), agentSteps: new Map(), queued: new Map() })
   const spawnedAgents = new Set(tally.spawned.values())
-  const lineOf = toolFormatOf(header).line
+  const words = toolFormatOf(header)
   const agents: Agents = {
     stepsOf: (call) => {
       const agent = tally.spawned.get(call)
@@ -222,7 +224,7 @@ export const turnsByConversation = (log: SessionLog): Record<string, Turn[]> => 
     isAgent: (to) => spawnedAgents.has(to),
   }
   return Object.fromEntries(Object.entries(tally.byConversation).map(([id, turns]) =>
-    [id, turns.map(({ work: _, ...turn }, i) => ({ ...turn, steps: stepsOf(turns[i], agents, lineOf) }))]))
+    [id, turns.map(({ work: _, ...turn }, i) => ({ ...turn, steps: stepsOf(turns[i], agents, words) }))]))
 }
 
 /**

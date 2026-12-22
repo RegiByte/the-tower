@@ -29,6 +29,9 @@ const LINE_FIELDS: Record<string, string[]> = {
   SendMessage: ['summary', 'to'],
 }
 
+/** The fields that say a described call's own argument, beside the description its line gives. */
+const ARG_FIELDS: Record<string, string[]> = { Bash: ['command'], Agent: ['subagent_type'], Task: ['subagent_type'] }
+
 /** What a `tool.call` carries besides the tool's input. */
 const CALL_FIELDS = new Set(['tool', 'tool_use_id', 'hook_event_name', 'agentId'])
 
@@ -209,7 +212,14 @@ export const normalizeClaude = (_header: SessionHeader): Normalizer => (event: L
   event[1] === 'h' ? happeningsOf(event[2]).map((happening) => [event[0], 'e', happening]) : [event]
 
 /** Claude's tool calls in words: a path in a line relative to the session's folder. */
-export const claudeTools = ({ cwd }: SessionHeader): ToolFormat => ({ line: (tool, input) => lineOf(tool, input, cwd), label: labelOf })
+/** A described call's own argument in one line (`ToolFormat.arg`). */
+const argOf = (tool: string, input: Record<string, unknown>, cwd: string): string | undefined => {
+  if (typeof input.description !== 'string' || !input.description || !ARG_FIELDS[tool]) return undefined
+  const field = ARG_FIELDS[tool].find((f) => typeof input[f] === 'string' && input[f])
+  return field === undefined ? undefined : lineOf(tool, { [field]: input[field] }, cwd)
+}
+
+export const claudeTools = ({ cwd }: SessionHeader): ToolFormat => ({ line: (tool, input) => lineOf(tool, input, cwd), label: labelOf, arg: (tool, input) => argOf(tool, input, cwd) })
 
 /** A question of `AskUserQuestion`'s input. */
 type ClaudeQuestion = { question: string; header?: string; multiSelect?: boolean; options: { label: string; description?: string }[] }

@@ -63,7 +63,8 @@ running total).
 events. How a tool call reads in words is presentation, not what happened, so the normalizer leaves it out: a
 `tool.call` carries its tool and input, and the runtime's [`ToolFormat`](ref:hub/src/bridge/events.ts#ToolFormat)
 ([`claudeTools`](ref:hub/src/bridge/runtimes/claude.ts#claudeTools)) words it where it is drawn, the brief's line in
-`stepsOf` and the card's label in the facts fold. A shape the line can't word costs only the brief. How a call reads
+`stepsOf` (with `arg`, the call's own argument beside the description a runtime gave: a shell call's command, a
+subagent's type) and the card's label in the facts fold. A shape the line can't word costs only the brief. How a call reads
 as the ask about it is the runtime's too: its reader's `askCall` ([`claudeAskCall`](ref:hub/src/bridge/runtimes/claude.ts#claudeAskCall))
 fills one [`AskCall`](ref:hub/src/bridge/asks.ts#AskCall) from its own input fields (`multiSelect`, `file_path`), so
 the tool-call read's `ask` names none of them ([[ask-by-keys]]).

@@ -182,6 +182,10 @@ export const opencodeTools = ({ cwd }: SessionHeader): ToolFormat => {
       const arg = argOf(tool, input)
       return arg === undefined ? tool : clipped(`${tool} ${arg}`, LABEL_CHARS)
     },
+    arg: (tool, input) =>
+      tool === 'shell' && typeof input.description === 'string' && input.description && typeof input.command === 'string' && input.command
+        ? clipped(relative(input.command.split('\n')[0]), LINE_CHARS)
+        : undefined,
   }
 }
 

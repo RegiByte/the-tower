@@ -43,7 +43,7 @@
  */
 import type { Board, Card, CardShown, LineageSession } from '../bridge/board.ts'
 import type { Brief, BriefSession, ToolCall, ToolOutcome, Turn } from '../bridge/turns.ts'
-import { amiss, type Author, type Live, type RunItem, saidKey, type Side, type StreamConversation, type StreamEntry, type StreamPart, streamOf, stoppedWords, toolKey, toolNames, type ToolStep, type ShownStep } from './brief-stream.ts'
+import { amiss, type Author, type Live, type RunItem, saidKey, type Side, type StreamConversation, type StreamEntry, type StreamPart, streamOf, stoppedWords, toolKey, toolName, toolsCalled, type ToolStep, type ShownStep } from './brief-stream.ts'
 import { ago, esc, plural, shownTitle } from './cards.ts'
 import { cardsOf, workerNamed } from './crews.ts'
 import { domId } from './dom-id.ts'
@@ -378,7 +378,17 @@ const endedWords = (call: ToolStep) => [OUTCOME_WORDS[call.outcome] === 'running
  * the session that resumed it.
  */
 const toolHtml = (b: Brief, key: string, call: ToolStep, d: Drawing) =>
-  `<details class="tool ${call.outcome}"${idAttr(d, 'tool', `${b.session.id}:${key}`)} data-tool="${esc(key)}"${d.openTools.has(key) ? ' open' : ''}><summary>${callLamp(call)}<span class="name" data-tip="${esc(call.tool)}">${esc(call.tool)}</span><span class="line" data-tip="${esc(call.line)}">${esc(call.line)}</span><span class="ended">${esc(endedWords(call))}</span></summary><div class="tool-body" data-tool-body>${d.tools?.(key) ?? '<p class="none">reading the call…</p>'}</div></details>`
+  `<details class="tool ${call.outcome}"${idAttr(d, 'tool', `${b.session.id}:${key}`)} data-tool="${esc(key)}"${d.openTools.has(key) ? ' open' : ''}><summary>${callLamp(call)}${callWordsHtml(call, call.tool)}<span class="ended">${esc(endedWords(call))}</span></summary><div class="tool-body" data-tool-body>${d.tools?.(key) ?? '<p class="none">reading the call…</p>'}</div></details>`
+
+/**
+ * A call in words: the runtime's description of it when it gave one, then its tool in bold and its own argument in
+ * mono; without a description, the tool leads and the line follows as its argument. `tool` is what the tool is called
+ * there, its whole name in the tip.
+ */
+const callWordsHtml = (call: ToolStep, tool: string) => {
+  const arg = call.arg ?? call.line
+  return `${call.arg === undefined ? '' : `<span class="desc" data-tip="${esc(call.line)}">${esc(call.line)}</span>`}<span class="what"><b class="tool" data-tip="${esc(call.tool)}">${esc(tool === call.tool ? toolName(tool) : tool)}</b>${arg ? ` <code class="arg" data-tip="${esc(arg)}">${esc(arg)}</code>` : ''}</span>`
+}
 
 /** The calls of a run, each keyed `<session>:<call>`; the session that holds them is the key's first part. */
 const callsHtml = (b: Brief, key: string, calls: ToolStep[], d: Drawing) => {
@@ -392,7 +402,7 @@ const amissHtml = (calls: ToolStep[]) =>
 
 /** A run of tool calls folded to one line: how many, which tools, and what went wrong in them; open, each call. */
 const toolsHtml = (b: Brief, item: Extract<RunItem, { t: 'tools' }>, d: Drawing) =>
-  `<details class="tool-run"${idAttr(d, 'tool-run', `${b.session.id}:${item.key}`)} data-tool-run="${esc(item.key)}"${d.openTools.has(item.key) ? ' open' : ''}><summary>${ICON.caret}<span>${plural(item.calls.length, 'tool call')} · <span class="tools">${esc(toolNames(item.calls))}</span>${amissHtml(item.calls)}</span></summary><div class="calls">${callsHtml(b, item.key, item.calls, d)}</div></details>`
+  `<details class="tool-run"${idAttr(d, 'tool-run', `${b.session.id}:${item.key}`)} data-tool-run="${esc(item.key)}"${d.openTools.has(item.key) ? ' open' : ''}><summary>${ICON.caret}<span>${plural(item.calls.length, 'tool call')} · <span class="tools" data-tip="${esc(toolsCalled(item.calls).join(', '))}">${esc(toolsCalled(item.calls).map(toolName).join(', '))}</span>${amissHtml(item.calls)}</span></summary><div class="calls">${callsHtml(b, item.key, item.calls, d)}</div></details>`
 
 /** What the worker showed, as an icon: a page, any other file, an address, a link. */
 const shownIcon = (s: ShownStep) =>
@@ -435,8 +445,8 @@ const runHtml = (b: Brief, run: Extract<StreamEntry, { t: 'run' }>, d: Drawing) 
 const liveCallHtml = (c: ToolStep, d: Drawing) => {
   const on = c.outcome === 'running'
   const time = on ? sinceHtml(c.at, d.now) : `<span class="since">${esc(c.ms === undefined ? '' : duration(c.ms))}</span>`
-  const tool = c.agentSteps === undefined ? c.tool : `${c.tool} · ${plural(c.agentSteps, 'step')} so far`
-  return `<li class="${on ? 'running' : c.outcome}">${callLamp(c)}<span class="line" data-tip="${esc(c.line)}">${esc(c.line)}</span><span class="tool">${esc(tool)}${c.outcome === 'ok' || on ? '' : ` · ${esc(OUTCOME_WORDS[c.outcome])}`}</span>${time}</li>`
+  const tool = [toolName(c.tool), c.agentSteps !== undefined && `${plural(c.agentSteps, 'step')} so far`, c.outcome !== 'ok' && !on && OUTCOME_WORDS[c.outcome]].filter(Boolean).join(' · ')
+  return `<li class="${on ? 'running' : c.outcome}">${callLamp(c)}${callWordsHtml(c, tool)}${time}</li>`
 }
 
 /**
@@ -447,7 +457,7 @@ const liveHtml = (b: Brief, live: Live, d: Drawing) => {
   const earlier = live.earlier.length
     ? `<details class="tool-run"${idAttr(d, 'tool-run', `${b.session.id}:${live.key}:earlier`)} data-tool-run="${esc(`${live.key}:earlier`)}"${d.openTools.has(`${live.key}:earlier`) ? ' open' : ''}><summary>${ICON.caret}<span>${plural(live.earlier.length, 'earlier call')} · this turn${amissHtml(live.earlier)}</span></summary><div class="calls">${callsHtml(b, live.key, live.earlier, d)}</div></details>`
     : ''
-  const writing = live.writingSince === undefined ? '' : `<li class="running writing"><span class="lamp working"></span><span class="line">Writing its next step</span><span class="tool"></span>${sinceHtml(live.writingSince, d.now)}</li>`
+  const writing = live.writingSince === undefined ? '' : `<li class="running writing"><span class="lamp working"></span><span class="desc">Writing its next step</span>${sinceHtml(live.writingSince, d.now)}</li>`
   return `<div class="live"${idAttr(d, 'live', `${b.session.id}:${live.key}`)}>${earlier}<ul class="live-calls">${live.calls.map((c) => liveCallHtml(c, d)).join('')}${writing}</ul></div>`
 }
 
@@ -596,8 +606,11 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
 .brief-view details.tool > summary::-webkit-details-marker { display: none; }
 .brief-view details.tool > summary:hover .line { color: var(--ink); }
 .brief-view :is(details.tool > summary, .live-calls li) .lamp { width: 7px; height: 7px; align-self: center; }
-.brief-view details.tool .name { flex: 0 1 auto; min-width: 3ch; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: 700; }
-.brief-view details.tool .line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--fs-s)/1.5 var(--mono); }
+.brief-view :is(details.tool > summary, .live-calls li) .desc { flex: 0 1 auto; min-width: 6ch; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brief-view details.tool .desc { color: var(--ink); }
+.brief-view :is(details.tool > summary, .live-calls li) .what { flex: 1; display: flex; align-items: baseline; gap: var(--sp-s); min-width: 0; white-space: nowrap; }
+.brief-view :is(details.tool, .live-calls) .what .tool { flex: none; color: var(--ink); font-weight: 700; }
+.brief-view :is(details.tool, .live-calls) .what .arg { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0; background: none; color: var(--muted); font: var(--fs-s)/1.5 var(--mono); }
 .brief-view details.tool .ended { flex: none; color: var(--faint); font: var(--fs-xs)/1.5 var(--mono); font-variant-numeric: tabular-nums; }
 .brief-view details.tool:is(.error, .denied) .ended { color: var(--broken-text); font-weight: 700; }
 .brief-view .tool-body { margin: var(--sp-2xs) 0 var(--sp-m); padding: var(--sp-m) var(--sp-l); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel-2); font-size: var(--fs-s); }
@@ -617,11 +630,10 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
 .brief-view button.shown-step:hover { background: var(--hover); }
 .brief-view .live { margin: 0 0 var(--sp-s) calc(var(--gut) + var(--sp-m)); }
 .brief-view .live-calls { margin: 0; padding: 0; list-style: none; }
-.brief-view .live-calls li { display: grid; grid-template-columns: 9px minmax(0, auto) minmax(0, 1fr) auto; align-items: baseline; gap: var(--sp-s); padding: 1px 0; color: var(--muted); font-size: var(--fs-s); }
-.brief-view .live-calls .line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.brief-view .live-calls .running .line { color: var(--ink); font-weight: 700; }
-.brief-view .live-calls .tool { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); }
-.brief-view .live-calls :is(.error, .denied) .tool { color: var(--broken-text); }
+.brief-view .live-calls li { display: flex; align-items: baseline; gap: var(--sp-s); padding: 1px 0; color: var(--muted); font-size: var(--fs-s); }
+.brief-view .live-calls .running .desc { color: var(--ink); font-weight: 700; }
+.brief-view .live-calls li > .since { margin-left: auto; }
+.brief-view .live-calls :is(.error, .denied) .what .tool { color: var(--broken-text); }
 .brief-view .since { color: var(--faint); font: var(--fs-xs)/1.5 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .brief-view .stopped { display: grid; grid-template-columns: var(--gut) minmax(0, 1fr); column-gap: var(--sp-m); padding: var(--sp-xs) 0; color: var(--muted); font-size: var(--fs-s); }
 .brief-view .stopped .gut { display: grid; place-items: center; height: 1.5em; }
@@ -633,8 +645,9 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
 @container brief (max-width: 559px) {
   .brief-view .run { column-gap: var(--sp-s); }
   .brief-view .live { margin-left: calc(var(--gut) + var(--sp-s)); }
-  .brief-view .live-calls li { grid-template-columns: 9px minmax(0, 1fr) auto; row-gap: 0; }
-  .brief-view .live-calls .tool { grid-column: 2; grid-row: 2; }
+  .brief-view .live-calls li { flex-wrap: wrap; row-gap: 0; }
+  .brief-view .live-calls li > .desc { flex: 1; max-width: none; }
+  .brief-view .live-calls li:has(> .desc) > .what { order: 1; flex-basis: 100%; padding-left: calc(7px + var(--sp-s)); }
   .brief-view details.tool.ok .ended { display: none; }
   .brief-view .tool-input { grid-template-columns: minmax(0, 1fr); }
   .brief-view .tool-input dd + dt { margin-top: var(--sp-xs); }
@@ -643,13 +656,13 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
   .brief-view .acts { top: -6px; padding: 0; border-color: transparent; background: none; opacity: 1; pointer-events: auto; }
   .brief-view .acts .more-acts { display: inline-grid; min-width: 44px; min-height: 44px; }
   .brief-view .acts .act-list { display: none; }
-  .brief-view .acts.open { border-color: var(--line); background: var(--panel); }
-  .brief-view .acts.open .act-list { display: flex; }
+  .brief-view .acts.open .act-list { position: absolute; top: 100%; right: 0; display: flex; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel); }
   .brief-view .acts .act-list .icon-btn { min-width: 44px; min-height: 44px; }
   .brief-view .said > .words { padding-right: 44px; }
 }
 @media (pointer: coarse) {
   .brief-view :is(details.tool, details.tool-run, .brief-session) > summary { min-height: 44px; align-items: center; padding-block: 0; }
+  .brief-view details.tool-run > summary .icon { align-self: center; margin-top: 0; }
   .brief-view :is(.earlier, .more, .shown-step, .link) { min-height: 44px; }
   .brief-view .more { display: none; align-items: center; } .brief-view .said[data-long] > .more { display: inline-flex; }
 }`

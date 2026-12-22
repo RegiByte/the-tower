@@ -23,8 +23,8 @@ let calls = 0
 const LONG = ['Fixed: the adapter rounds once, on the total.', '', ...Array.from({ length: 14 }, (_, i) => `- Line item ${i + 1} is now summed before it is rounded, so the ledger and the invoice agree.`)].join('\n')
 
 /** A tool call step. @returns {any} */
-const tool = (/** @type {string} */ name, /** @type {string} */ line, /** @type {number} */ at, outcome = 'ok') =>
-  ({ t: 'tool', at, id: `call-${++calls}`, tool: name, line, outcome, ms: 40 })
+const tool = (/** @type {string} */ name, /** @type {string} */ line, /** @type {number} */ at, outcome = 'ok', /** @type {string | undefined} */ arg = undefined) =>
+  ({ t: 'tool', at, id: `call-${++calls}`, tool: name, line, ...(arg && { arg }), outcome, ms: 40 })
 
 /** What a turn showed: a note or a page by turn, and an address on the second. @returns {any[]} */
 const shown = (/** @type {number} */ n, /** @type {number} */ at) => [
@@ -42,7 +42,7 @@ const turn = (/** @type {number} */ n, session = SESSION) => {
     steps: [
       { t: 'text', at: at + 1000, text: 'Reading the ledger adapter first.' },
       tool('Read', DEEP, at + 2000),
-      tool('Bash', 'npx vitest run src/services/billing/reconciliation/adapters/legacy-ledger --reporter=verbose 2>&1 | head -40', at + 3000, n === 0 ? 'error' : 'ok'),
+      tool('Bash', 'Run the legacy ledger tests', at + 3000, n === 0 ? 'error' : 'ok', 'npx vitest run src/services/billing/reconciliation/adapters/legacy-ledger --reporter=verbose 2>&1 | head -40'),
       tool('mcp__plugin_example_tracker__search_issues_by_label_and_milestone', 'billing-rounding', at + 4000),
       { t: 'text', at: at + 5000, text: 'Found it: each line is rounded before summing.' },
       tool('Grep', 'Math.round', at + 6000),

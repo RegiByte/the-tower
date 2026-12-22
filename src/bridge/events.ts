@@ -144,6 +144,11 @@ export type Normalizer = (event: LogEvent) => NormalEvent[]
 export type ToolFormat = {
   line: (tool: string, input: Record<string, unknown>) => string
   label: (tool: string, input: Record<string, unknown>) => string
+  /**
+   * The call's own argument in one line when `line` gives the runtime's description of it instead (a shell call's
+   * command, a subagent's type), so a reader can show both; `undefined` when the call has no description.
+   */
+  arg: (tool: string, input: Record<string, unknown>) => string | undefined
 }
 
 /**
