@@ -145,7 +145,8 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   pages resolve words against the same checkout roots as homes, once per distinct name. The
   [reader](ref:hub/src/messaging/document-reads.ts#documentReader) sums thread lengths per home and finds the
   [current copy](ref:hub/src/messaging/document-reads.ts#documentCopy) in the main checkout first, then in a
-  worktree. A missing copy leaves the discussion intact. Other views can batch these lookups through
+  worktree, oldest current session first. Line and heading suffixes stay in the words and share the file’s home.
+  A missing copy leaves the discussion intact. Other views can batch these lookups through
   `messaging/documents`. No file locations or back references are indexed or put on the board.
 - *Checks* name the fix: a reply, react or ref names a message; a follow names a root ("m415 is a reply: follow its
   thread, m3"); `to` and an inbox's owner are worker keys, not later sessions; an ack names only what reached its

@@ -39,7 +39,7 @@ export const documentCopy = (home: string, roots: Checkout[], cards: Card[]): Co
   const main = copyAt(at.root, path.join(at.root, ...parts), { t: 'hub' })
   if (main) return main
   for (const card of cards) {
-    if (card.project !== floor || !card.worktree || card.worktree.gone || card.continuedBy) continue
+    if (card.project !== floor || !card.worktree) continue
     const file = path.join(at.root, WORKTREES_DIR, card.worktree.name, ...parts)
     const copy = copyAt(at.root, file, { t: 'worktree', owner: card.callsign })
     if (copy) return copy

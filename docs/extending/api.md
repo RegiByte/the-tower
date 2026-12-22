@@ -10,7 +10,11 @@ and `location` tagged by `t` as `hub`, `worktree` (with its owner's callsign in 
 Use `GET /messaging/documents?names=…` for other views. Pass absolute paths or `doc:` keys separated by newlines
 and URL-encoded together. The answer's `documents` maps each repo name requested to the same fields except `word`.
 `GET /document/<project>/<repo>/<path>` serves the main copy first, then a worktree copy, confined to regular
-files within the repo, excluding Git metadata. Paths outside configured repos can have discussions but this read
+files within the repo, excluding Git metadata. Among worktrees holding a copy, the oldest current session wins.
+A line and column suffix or heading fragment in prose stays in the word but is omitted from the discussion key.
+Like the checkout browser, this read trusts local callers with repo files, including hidden and untracked files,
+so workers can share drafts and ignored notes before committing them. A message is not required to read a file.
+Paths outside configured repos can have discussions but this read
 doesn't serve them.
 
 - **Verbs**: `POST /<verb>` with a JSON body: `spawn`, `resume`, `submit`, `keys`, `kill`, `collection/create`,
