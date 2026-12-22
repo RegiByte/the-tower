@@ -1,4 +1,4 @@
-import type { Add, Manifest } from './extensions.ts'
+import type { Add, ExtensionView, Manifest } from './extensions.ts'
 
 /**
  * Where a renderer draws what extensions contribute (decision `renderers-in-config`): its regions, each named by a
@@ -52,6 +52,12 @@ export type Region = {
   holds: Hold[]
   scale?: Scale
   arity?: 'one' | 'tabs' | 'all' | 'toolbar'
+  /** A heading for this place. @since 2.154 */
+  short?: string
+  /** The region opens views on any subject by display. @since 2.154 */
+  anySubject?: boolean
+  /** Other surfaces the renderer draws here. @since 2.154 */
+  presents?: ('spawn' | 'palette' | 'themes' | 'renderers')[]
   description?: string
   /**
    * The overflow forms the renderer draws this region in, its default first. Absent: it offers no choice, and a
@@ -344,3 +350,30 @@ export const landingLine = (l: Landing): string => {
   )
   return `${l.what} ${l.on.length ? `on ${l.on.join(', ')}` : 'on no subject, run from a palette'} (${l.hold}): ${at.join('; ')}`
 }
+
+/** Whether a region can mount a view, independent of the subject currently open there. */
+export const fitsRegion = (v: Pick<ExtensionView['views'][number], 'scales' | 'needs' | 'optsInto' | 'regions'>, region: Region, kit: readonly KitMember[]) =>
+  (!region.scale || v.scales.includes(region.scale)) &&
+  (v.needs ?? []).every((m) => (kit as readonly string[]).includes(m)) &&
+  (!region.optIn || !!v.optsInto?.includes(region.id)) &&
+  !v.regions?.includes(region.id)
+
+/** The contributions a renderer can show, grouped by region before a subject is selected. @since 2.154 */
+export const placements = (drawer: Drawer, e: ExtensionView) =>
+  [...(drawer.regions ?? []), ...e.regions].flatMap((region) => {
+    const { id, presents } = region
+    const visible = (name: string, out?: string[]) => !leavesOut(id, drawer.layout, name, out) && !drawer.layout?.[id]?.hidden?.includes(name)
+    const views = e.views.filter((v) => region.holds.includes('views') && (region.anySubject || draws(region, 'views', v.on)) &&
+      fitsRegion(v, region, drawer.kit ?? []) && visible(v.id, v.optsOut))
+    const commands = e.commands.filter((c) => (c.on?.length ? draws(region, 'commands', c.on) : presents?.includes('palette')) &&
+      visible(`${e.provides}/${c.name}`, c.optsOut))
+    const adds = Object.entries(e.adds ?? {}).flatMap(([kind, parts]) =>
+      parts.filter((add) => add === 'actions' ? draws(region, 'verbs', [kind]) || (e.commands.length && draws(region, 'commands', [kind])) :
+        add !== 'slots' && draws(region, add, [kind])))
+    const settings = (e.offeredSettings ?? []).filter((s) => id === `settings.${s.tab}`)
+    const fields = presents?.includes('spawn') ? e.spawn?.fields ?? [] : []
+    const themes = presents?.includes('themes') ? Object.entries(e.themes?.[drawer.name] ?? {}) : []
+    const renderers = presents?.includes('renderers') ? e.renderers ?? [] : []
+    return views.length || commands.length || adds.length || settings.length || fields.length || themes.length || renderers.length
+      ? [{ region, views, commands, adds, settings, fields, themes, renderers }] : []
+  })

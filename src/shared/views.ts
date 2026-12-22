@@ -6,7 +6,7 @@ import type { TermViewHandle } from './term-view.ts'
 import type { Notice } from './toasts.ts'
 import { PANES } from './keymap.ts'
 import { accepted } from './media.ts'
-import { overflowOf, type KitMember, type Layout, type LayoutEntry, type Overflow, type Region, type Scale } from './regions.ts'
+import { fitsRegion, overflowOf, type KitMember, type Layout, type LayoutEntry, type Overflow, type Region, type Scale } from './regions.ts'
 import { ADDRESS_TYPE, SETTINGS_TABS, onKind, parentOf, shownSubject, subjectAt, type SettingsTab, type Subject, type Text } from './subjects.ts'
 
 export * from './fill.ts'
@@ -471,11 +471,8 @@ export const offeredIn = (views: View[], region: Region, layout: Layout, kit: re
   views.filter(
     (v) =>
       viewOn(v.on, subject) &&
-      (!region.scale || v.scales.includes(region.scale)) &&
-      (v.needs ?? []).every((m) => (kit as readonly string[]).includes(m)) &&
-      (!region.optIn || !!v.optsInto?.includes(region.id)) &&
+      fitsRegion(v, region, kit) &&
       !layout[region.id]?.hidden?.includes(v.id) &&
-      !v.regions?.includes(region.id) &&
       !(subject.project !== undefined && v.off?.includes(subject.project)),
   )
 

@@ -53,6 +53,10 @@ Its keys are those a `Renderer` of `/lib/board.js` carries, each region a `Regio
   offer only the views that ask for it (`optIn`), and a view or a command may leave one (`optsOut`:
   [Views](views.md#views)); its `overflows` are
   [When a region is full](regions.md#when-a-region-is-full).
+  Give each place a `short` heading beside its `description`. Mark a region that opens views on any subject
+  with `anySubject: true`. Its `presents` can list `palette`, `spawn`, `themes` and `renderers` for commands without
+  a subject, hire fields, theme choices and renderer entries. The library's `placements` uses these declarations
+  to group an extension's contributions when a reader opens its details.
 - `kit`: what it lends the views it hosts: a view is offered only where the kit holds every member it `needs`
   ([Views](views.md#views)).
 - `keeps`: the chords it takes for itself, as the config's `keys` writes them: no extension's default chord takes one.

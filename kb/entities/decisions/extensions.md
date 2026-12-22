@@ -211,7 +211,7 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   `board.extensions` ([`ExtensionView`](ref:hub/src/shared/extensions.ts#ExtensionView), bundled first, then by id,
   each with the `path` of the folder it is read from, so a fold can tie an extension to where it was put without
   reading the config), `GET /extensions` with braided's topology, `tower extensions`, and `tower doctor`'s lines, each with a fix
-  ([`extensionVerdicts`](ref:hub/src/doctor.ts#extensionVerdicts)). Renderers draw it with the library's Extensions
+  ([`extensionVerdicts`](ref:hub/src/doctor.ts#extensionVerdicts)). The board also carries skill names, themes, renderers, additions by fold subject, triggers, collections and setting keys for discovery without loading code. Renderers draw it with the library's Extensions
   panel ([`extensionsPanelHtml`](ref:hub/src/shared/extensions-panel.ts#extensionsPanelHtml), `/lib/extensions-panel.js`):
   every extension broken first, its state, version, where it is off, its brief, what it declares and each problem
   with its fix; the core's view `tower/extensions` holds it in a renderer's main pane.

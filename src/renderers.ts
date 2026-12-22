@@ -83,6 +83,9 @@ const RegionSchema: z.ZodType<Region> = z.strictObject({
   holds: z.array(z.enum(HOLDS)),
   scale: z.enum(SCALES).optional(),
   arity: z.enum(['one', 'tabs', 'all', 'toolbar']).optional(),
+  short: z.string().min(1).optional(),
+  anySubject: z.boolean().optional(),
+  presents: z.array(z.enum(['spawn', 'palette', 'themes', 'renderers'])).optional(),
   description: z.string().min(1).optional(),
   overflows: z
     .array(z.enum(OVERFLOWS))
@@ -93,7 +96,7 @@ const RegionSchema: z.ZodType<Region> = z.strictObject({
   opens: z.string().regex(REGION_ID).optional(),
   optIn: z.boolean().optional(),
 })
-  .refine((r) => r.holds.length > 0 || r.label !== undefined, { message: 'a region holds something, or is labelled: one that holds nothing draws the renderer\'s own buttons, and offers only the choice of showing them' })
+  .refine((r) => r.holds.length > 0 || r.presents?.length || r.label !== undefined, { message: 'a region holds something, or is labelled: one that holds nothing draws the renderer\'s own buttons, and offers only the choice of showing them' })
   .refine((r) => r.opens === undefined || (r.holds.includes('views') && r.arity === 'all'), { message: 'opens: only a region of arity all that holds views draws its views as entries that open elsewhere' })
   .refine((r) => r.arity !== 'toolbar' || r.holds.includes('views'), { message: 'arity toolbar: only a region that holds views draws them as buttons that open them' })
 
