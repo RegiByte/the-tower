@@ -2,9 +2,9 @@
 {
   "type": "flow",
   "name": "Previewing and saving an export",
-  "summary": "The user chooses turns and documents in the export picker, which asks the format's verb for a preview; Save asks the same verb again with the preview's seal and moment, and the file is downloaded, or handed to the share sheet on a touch screen, only when nothing it carries changed in between.",
+  "summary": "The user chooses turns, messages and documents in the export picker, which asks the format's verb for a preview; Save asks the same verb again with the preview's seal and moment, and the file is downloaded, or handed to the share sheet on a touch screen, only when nothing it carries changed in between.",
   "in": "tower-core",
-  "reviewed": "2026-12-21",
+  "reviewed": "2026-12-22",
   "involves": ["operator", "web-tower", "exports", "tower-server"],
   "refs": ["hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/picker.ts#mount", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#selection", "hub/extensions/exports/server.ts#sealed", "hub/extensions/exports/server.ts#exportZip"]
 }
@@ -19,10 +19,13 @@ sequenceDiagram
   P->>X: exports/turns
   X->>T: conversations, config
   X-->>P: rows and the index's digest
-  U->>P: choose turns, parts, documents, format
+  U->>P: choose turns, a thread or a direct pair, parts, documents, format
   P->>X: exports/documents (session, digest)
   X->>T: titles/shown (time and size, no read)
   P->>X: exports/<format> (selection, documents, assets)
+  opt messages chosen
+    X->>T: messaging/activity, attachments and linked documents as requested
+  end
   X->>T: shown reads of the chosen files
   X-->>P: text, assets, loads, seal, at
   U->>P: Save
@@ -37,6 +40,8 @@ sequenceDiagram
   end
 ```
 
+- A thread or direct pair supplies its own selection. In all formats the seal covers each included message and
+  its context, including reactions and labels, so a change between preview and save asks for a fresh preview.
 - The turn index is held to the digest it was listed with
   ([selection](ref:hub/extensions/exports/server.ts#selection)). New turns arriving while the picker is open don't move
   a selection. A changed index is refused as `moved`.

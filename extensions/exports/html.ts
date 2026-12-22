@@ -7,6 +7,7 @@ import { handleOf, keptAs, pathless, type Document } from './files.ts'
 import type { history } from './history.ts'
 import { speaker } from './markdown.ts'
 
+import { timeline, type Mail, type Letter } from './messages.ts'
 type History = ReturnType<typeof history>
 type Step = History[number]['turn']['steps'][number]
 type Chosen = { document: Document; text?: string }[]
@@ -15,6 +16,7 @@ export type Scheme = 'light' | 'dark'
 /** What an HTML export is drawn from: the same projection as the Markdown export, that export's own text, and a look. */
 export type HtmlExport = {
   callsign: string
+  mail: Mail
   selected: History
   include: ReadonlySet<string>
   chosen: Chosen
@@ -126,7 +128,7 @@ body:has(.pane:target) .pane:not(:target), body:not(:has(.pane:target)) .pane:no
 .who { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; margin: 0 40px 6px 0; color: var(--muted); font-size: .8125rem; }
 .who strong { color: var(--ink); font-size: .875rem; }
 .who .peer { color: var(--accent); font-size: .75rem; }
-.said + .said, .said + .shown, .shown + details, .said + details, details + .said { margin-top: 14px; }
+.step + .said, .said + .step, .said + .said, .said + .shown, .shown + details, .said + details, details + .said { margin-top: 14px; }
 .said.prompt > .md { background: color-mix(in srgb, var(--accent) 8%, var(--panel-2)); border-radius: 8px; padding: 10px 14px; }
 .said .md h1 { font-size: 1.1em; } .said .md h2 { font-size: 1.04em; } .said .md :is(h3, h4, h5, h6) { font-size: 1em; }
 details { margin: 8px 0; }
@@ -199,20 +201,22 @@ const stepHtml = (step: Step, include: ReadonlySet<string>, clock: Clock): strin
 /** Who spoke, and when if the export carries times. */
 const who = (name: string, when: string, mark = '') => `<p class="who"><strong>${esc(name)}</strong>${mark}${when}</p>`
 
-/**
- * A turn as a conversation reads it: who asked, in a bubble of its own, what was shown, the steps folded, then the
- * answer. Its number is only an anchor to link to.
- */
-const turnHtml = ({ n, turn, from }: History[number], x: HtmlExport, clock: Clock, chosen: ReadonlyMap<string, Document>) => {
+const post = (m: Letter) => `<section class="said">${who(m.heading, '')}${words(m.text)}${m.notes.length ? `<p class="meta">${m.notes.map(esc).join(' · ')}</p>` : ''}</section>`
+
+/** Steps stay visible in a message timeline so the reader can follow the order of events. */
+const turnHtml = (i: number, x: HtmlExport, clock: Clock, chosen: ReadonlyMap<string, Document>) => {
+  const { n, turn, from } = x.selected[i]
+  const line = timeline(x.mail, x.selected, i)
   const { include } = x
   const timing = include.has('timing')
   const prompted = include.has('prompts')
-  const parts: string[] = []
+  const parts = line.before.map(post)
   if (prompted) parts.push(`<section class="said prompt">${who(from ? speaker(from) : x.user, timing ? clock.day(turn.startedAt) : '', from ? '<span class="peer">peer</span>' : '')}${words(turn.prompt)}</section>`)
   const docs = [...new Set(turn.steps.flatMap((s) => s.t === 'shown' && s.kind === 'file' && chosen.has(handleOf(s.target)) ? [handleOf(s.target)] : []))]
   if (docs.length) parts.push(`<p class="shown">Shown ${docs.map((h) => `<a href="#doc-${h}">${titleOf(chosen.get(h)!)}</a>`).join('')}</p>`)
-  const steps = turn.steps.map((s) => stepHtml(s, include, clock)).filter(Boolean)
-  if (steps.length) parts.push(`<details><summary>${plural(steps.length, 'step')}</summary>${steps.join('')}</details>`)
+  const steps = line.steps.map((s) => 't' in s ? stepHtml(s, include, clock) : post(s)).filter(Boolean)
+  if (x.mail.lines.length) parts.push(...steps)
+  else if (steps.length) parts.push(`<details><summary>${plural(steps.length, 'step')}</summary>${steps.join('')}</details>`)
   if (include.has('answers')) {
     const at = turn.answeredAt
     const when = !timing || at === undefined ? '' : prompted ? clock.after(turn.startedAt, at) : clock.day(at)
@@ -220,6 +224,7 @@ const turnHtml = ({ n, turn, from }: History[number], x: HtmlExport, clock: Cloc
       : turn.answer !== undefined ? words(turn.answer) : '<p class="meta">No answer recorded.</p>'
     parts.push(`<section class="said answer">${who(speaker(x.callsign), when)}${body}</section>`)
   }
+  parts.push(...line.after.map(post))
   if (!parts.length) parts.push('<p class="meta">No activity in the selected categories.</p>')
   return `<article class="turn" id="turn-${n}" aria-label="Turn ${n}"><a class="n" href="#turn-${n}">#${n}</a>${parts.join('')}</article>`
 }
@@ -338,15 +343,19 @@ export const html = (x: HtmlExport): string => {
   for (const [i, entry] of x.selected.entries()) {
     const prev = x.selected[i - 1]
     if (prev && prev.n + 1 !== entry.n) turns.push(`<p class="gap">${prev.n + 1 === entry.n - 1 ? `Turn ${prev.n + 1}` : `Turns ${prev.n + 1}–${entry.n - 1}`} omitted.</p>`)
-    turns.push(turnHtml(entry, x, clock, chosen))
+    turns.push(turnHtml(i, x, clock, chosen))
   }
-  const entries = [`<a href="#brief">Brief</a>`, ...x.chosen.map(({ document: d }) => `<a href="#doc-${d.handle}">${entryOf(d)}</a>`), `<a href="#markdown">Markdown</a>`]
+  if (!x.selected.length) turns.push(...x.mail.lines.map(post))
+  for (const [root, thread] of x.mail.threads) {
+    if (thread.length > 1) turns.push(`<details><summary>Thread m${root} · ${plural(thread.length, 'message')}</summary>${thread.map(post).join('')}</details>`)
+  }
+  const entries = [`<a href="#brief">${x.selected.length ? 'Brief' : 'Messages'}</a>`, ...x.chosen.map(({ document: d }) => `<a href="#doc-${d.handle}">${entryOf(d)}</a>`), `<a href="#markdown">Markdown</a>`]
   const panes = ['brief', ...x.chosen.map((c) => 'doc-' + c.document.handle), 'markdown']
   const current = `body:not(:has(.pane:target)) nav.toc a[href="#brief"], ${panes.map((id) => `body:has(#${id}:target) nav.toc a[href="#${id}"]`).join(', ')} { background: var(--panel); border-color: var(--line); font-weight: 700; }`
   const vars = { ...Object.fromEntries(Object.entries({ ...palettes[x.scheme], ...faces }).map(([k, v]) => [kebab(k), v])), ...x.tokens }
   const root = `:root { color-scheme: ${x.scheme}; ${Object.entries(vars).map(([k, v]) => `--${k}: ${v};`).join(' ')} }`
   const csp = policyOf(x.pages)
-  const range = x.selected.length ? `${plural(x.selected.length, 'turn')}: ${runsOf(x.selected.map((e) => e.n))}` : 'no turns'
+  const range = x.selected.length ? `${plural(x.selected.length, 'turn')}: ${runsOf(x.selected.map((e) => e.n))}` : plural(x.mail.lines.length, 'message')
   const span = x.include.has('timing') && x.selected.length ? ` · ${clock.span(x.selected[0].turn.startedAt, x.selected.at(-1)!.turn.startedAt)}` : ''
   return `<!doctype html>
 <html lang="en">
@@ -355,12 +364,12 @@ export const html = (x: HtmlExport): string => {
 <meta http-equiv="Content-Security-Policy" content="${esc(csp)}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>${esc(worker)} · Tower session</title>
+<title>${esc(worker)} · ${x.selected.length ? 'Tower session' : 'Messages'}</title>
 <style>${root}${CSS}${current}${markdownCss}</style>
 </head>
 <body>
 <header>
-<h1>${esc(worker)} · Tower session</h1>
+<h1>${esc(worker)} · ${x.selected.length ? 'Tower session' : 'Messages'}</h1>
 ${x.lead.map((line) => line + '\n').join('')}<p class="meta">${esc(range)}${span}</p>
 </header>
 <nav class="toc" aria-label="Sections"><ol>${entries.map((e) => `<li>${e}</li>`).join('')}</ol></nav>

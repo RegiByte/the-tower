@@ -147,6 +147,8 @@ export type Held = { key: string; format: Format; filename: string; body: string
  */
 export type Picker<D extends Shown> = {
   selection: Selection
+  target?: string
+  mail?: Set<string>
   include: Set<Part>
   picks: Set<string>
   /** The chosen reports and pages whose files the user took along, whatever the tower would choose. */
@@ -173,7 +175,7 @@ export type Picker<D extends Shown> = {
 }
 
 /** What `exports/markdown` is asked for: the selection, the clock its attribution line is written in, and that line left out. */
-export type MarkdownRequest = { session: string; digest: string; turns: string; include: string; documents: string; zone: string; locale: string; attribution?: false }
+export type MarkdownRequest = { session: string; digest?: string; turns?: string; include: string; documents?: string; zone: string; locale: string; attribution?: false }
 /** What `exports/html` is asked for: the same, the reports and pages whose files go along or the pages whose don't, and the look to write it with. */
 export type HtmlRequest = MarkdownRequest & { assets?: string; alone?: string; scheme: Look['scheme']; tokens: Record<string, string> }
 /** What `exports/bundle` and the `exports/zip` read are asked for: the Markdown's request and the reports and pages whose files go along or don't. */
@@ -184,6 +186,8 @@ export type Request = { format: 'markdown'; input: MarkdownRequest } | { format:
 export type PickerEvent<D extends Shown> =
   | Gesture
   | { type: 'part'; part: Part }
+  | { type: 'target'; value: string }
+  | { type: 'mail'; key: string }
   | { type: 'everything' }
   | { type: 'document'; handle: string }
   | { type: 'images'; handle: string }
@@ -266,16 +270,25 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
   /** The request the state asks for, or none while no turn or no part is chosen, or before the page's look is read. */
   const requestOf = (s: S): Request | undefined => {
     const turns = runsOf(s.selection.picked).map(({ first, last }) => (first === last ? `${first}` : `${first}-${last}`)).join(',')
-    const include = parts(s).join(',')
-    if (!turns || !include || !s.look) return undefined
+    if (s.target === 'm' || s.target?.endsWith(',@')) return undefined
+    const messages = !!s.target || s.mail?.has('messages')
+    const include = [
+      ...(s.target ? [] : parts(s)),
+      ...(messages ? ['messages'] : []),
+      ...(messages && !s.target && s.mail?.has('dms') ? ['dms'] : []),
+      ...(messages && s.mail?.has('attachments') ? ['attachments'] : []),
+      ...(messages && s.format === 'zip' && s.mail?.has('artifacts') ? ['artifacts'] : []),
+    ].join(',')
+    if ((!turns && !s.target) || !include || !s.look) return undefined
     const input: MarkdownRequest = {
-      session: context.session, digest: context.digest, turns, include, documents: travelling(s).map((d) => d.handle).join(','),
+      ...(s.target ? { session: s.target } : { session: context.session, digest: context.digest, turns, documents: travelling(s).map((d) => d.handle).join(',') }),
+      include,
       zone: s.look.zone, locale: s.look.locale, ...(!s.attributed && { attribution: false as const }),
     }
     if (s.format === 'markdown') return { format: 'markdown', input }
     const assets = takenAlong(s).map((d) => d.handle).join(',')
     const alone = leftAlone(s).map((d) => d.handle).join(',')
-    const files = { ...(assets && { assets }), ...(alone && { alone }) }
+    const files = s.target ? {} : { ...(assets && { assets }), ...(alone && { alone }) }
     if (s.format === 'zip') return { format: 'zip', input: { ...input, ...files } }
     return { format: 'html', input: { ...input, ...files, scheme: s.look.scheme, tokens: s.look.tokens } }
   }
@@ -332,6 +345,8 @@ export function picker<D extends Shown>(context: { session: string; digest: stri
     /** It closes: nothing is asked any more, and an answer still on its way lands on an idle preview. */
     closed: (s) => [{ type: 'state', state: { ...s, preview: { t: 'closed' }, saving: undefined } }, { type: 'timer/cancel', id: 'preview' }],
     part: (s, { part }) => settle({ ...s, include: toggle(s.include, part) }),
+    target: (s, { value }) => settle({ ...s, target: value, preview: { t: 'idle' } }),
+    mail: (s, { key }) => settle({ ...s, mail: toggle(s.mail ?? new Set(), key) }),
     everything: (s) => settle({ ...s, include: new Set(PARTS) }),
     /** A document is chosen or let go; one outside the chosen turns can't be, until a turn that showed it is added. */
     document: (s, { handle }) => {

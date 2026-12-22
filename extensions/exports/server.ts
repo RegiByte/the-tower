@@ -9,9 +9,10 @@ import type { Brief } from '/lib/brief.js'
 import { apiError, isApiError, READ_BYTES_LIMIT, type ApiError, type CallCtx, type Config, type ReadBytes, type Start, type StartCtx } from '/lib/extension.js'
 import { documentOf, keptAs, keptDocumentOf, keptHandleOf, kindOf, lastShown, nameOf, placesOf, readsText, sealOf, shownIn, unsealed, type Document, type Found as Stated, type Kept, type KeptPlace, type Kind, type Shown, type Wanted } from './files.ts'
 import { assetSeal, drawnRefs, realInside, EMBED_TOTAL_LIMIT, overTotal, placeOf, sniffed, versionOf, type Asset } from './assets.ts'
+import { conversation, sessionMail, type Mail } from './messages.ts'
 import { history, rowsOf } from './history.ts'
 import { clockOf, html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
-import { markdown } from './markdown.ts'
+import { markdown, plain } from './markdown.ts'
 import { belowReport, bundleMarkdown, carriedPath } from './bundle.ts'
 import { datable, zip } from './zip.ts'
 import { bare, mapped, placeIn, scannable, scanOf, type Directive, type Load } from './pages.ts'
@@ -40,7 +41,7 @@ const snapshot = async (key: string, ctx: CallCtx) => {
     if (isApiError(b)) return b
     complete.push(b)
   }
-  return { session, callsign, project, entries: history(complete, card) }
+  return { session, callsign, project, worker: card.lineage[0].id, entries: history(complete, card) }
 }
 
 const digestOf = (session: string, entries: ReturnType<typeof history>) => {
@@ -69,10 +70,10 @@ const turns = async ({ session: key }: Selection, ctx: CallCtx) => {
     const files = row.showings.flatMap((s) => s.handle ? [`${s.handle} ${s.target.slice(s.target.lastIndexOf('/') + 1)}`] : [])
     if (files.length) lines.push(`   documents: ${[...new Set(files)].join(' · ')}`)
   }
-  return { session, callsign, digest, rows, text: lines.join('\n') }
+  return { session, callsign, worker: result.worker, digest, rows, text: lines.join('\n') }
 }
 
-const categories = new Set(['prompts', 'words', 'answers', 'tools', 'peers', 'timing', 'shown'])
+const categories = new Set(['prompts', 'words', 'answers', 'tools', 'peers', 'timing', 'shown', 'messages', 'dms', 'attachments', 'artifacts'])
 
 const selectedTurns = (entries: ReturnType<typeof history>, { turns, from, through }: Selection) => {
   if (!entries.length) return apiError('invalid', 'This worker has no saved turns. Choose a worker with a Brief.')
@@ -97,7 +98,7 @@ const selection = async (input: Selection, ctx: CallCtx) => {
   if (input.digest !== undefined && input.digest !== digestOf(result.session, entries)) return apiError('moved', 'The turn index changed. Reopen Export or run tower x exports turns again.')
   const selected = selectedTurns(entries, input)
   if (isApiError(selected)) return selected
-  return { ...result, entries, selected }
+  return { ...result, entries, selected, all: result.entries }
 }
 
 /**
@@ -341,6 +342,32 @@ const userOf = async (ctx: CallCtx) => {
   return isApiError(user) ? user : user.name ?? 'User'
 }
 
+const source = async (input: Chosen, include: Set<string>, ctx: CallCtx) => {
+  if (/^m[0-9]+$|^@/.test(input.session)) {
+    if (input.turns || input.from || input.through || input.digest) return apiError('invalid', 'Choose turns only on a worker.')
+    const mail = await conversation(ctx, input.session)
+    if (isApiError(mail)) return mail
+    const callsign = input.session.startsWith('@') ? 'Direct' : 'Thread'
+    return { callsign, session: 'm' + mail.lines[0].n, selected: [], entries: [], project: TOWER_WIDE, mail }
+  }
+  const result = await selection(input, ctx)
+  if (isApiError(result)) return result
+  const mail = await sessionMail(ctx, result.worker, result.selected, result.all, include)
+  return isApiError(mail) ? mail : { ...result, mail }
+}
+
+const lettersOf = (mail: Mail) => [...mail.lines, ...[...mail.threads.values()].flat()]
+
+/** Attachments are links to kept files in Messages. Only exact paths on the board can travel. */
+const attachmentsOf = (mail: Mail, board: Board) => {
+  const text = lettersOf(mail).map((m) => m.text).join('\n')
+  return itemsOn(board).filter(({ collection, item }) => {
+    if (collection.id !== 'comms.attachments') return false
+    const file = fileOf(collection, item)
+    return text.includes('](' + file + ')') || text.includes('](<' + file + '>)')
+  })
+}
+
 /**
  * The selection and the documents chosen in it as read now, the moments written in the sender's clock, and where the
  * export came from unless the sender leaves that out: what every writer of an export draws from. `at`, the moment it
@@ -351,10 +378,18 @@ const projection = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
   if (isApiError(clock)) return clock
   const include = new Set((input.include ?? 'prompts,words,answers').split(','))
   for (const part of include) if (!categories.has(part)) return apiError('invalid', `Choose --include from ${[...categories].join(',')}.`)
-  const result = await selection(input, ctx)
+  const result = await source(input, include, ctx)
   if (isApiError(result)) return result
   const wanted = await asked(input.documents, shownOf(result, result.selected), shownOf(result, result.entries), rangeOf(input), result.project, ctx)
   if (isApiError(wanted)) return wanted
+  if ((include.has('attachments') || include.has('artifacts') || include.has('dms')) && result.selected.length && !include.has('messages'))
+    return apiError('invalid', 'Add messages to --include to choose message options.')
+  if (include.has('attachments')) {
+    for (const x of attachmentsOf(result.mail, ctx.board())) {
+      const item = keptOf(x, result.project, undefined)
+      if (!wanted.some((w) => w.handle === item.handle)) wanted.push(item)
+    }
+  }
   const now = wanted.length ? await read(wanted, ctx) : []
   if (isApiError(now)) return now
   const chosen = input.seal === undefined ? exportable(now) : unmoved(now)
@@ -377,6 +412,10 @@ const TEXT_SEAL = 'text'
  * names it, an image by its ref and its report.
  */
 const sealed = (p: Projection, entries: Sealed[], given: string | undefined) => {
+  if (p.mail.lines.length) {
+    const data = JSON.stringify([p.mail.lines, ...p.mail.threads])
+    entries = [...entries, { handle: 'messages', version: versionOf(new TextEncoder().encode(data)), state: 'written' }]
+  }
   const seal = sealOf(entries)
   if (given === undefined || given === seal) return seal
   const byHandle = new Map(p.wanted.map((s) => [s.handle, s]))
@@ -568,7 +607,7 @@ const listedAssets = (found: ReadonlyMap<string, Embedded[]>) =>
 /** What the Markdown holds under its title: the attribution line, unless the sender leaves it out. */
 const leadOf = (p: Projection) => (p.credit ? [creditMarkdown(p.credit, p.clock.locale, p.clock.zone)] : [])
 
-const markdownOf = (p: Projection) => markdown(p.callsign, p.user, p.selected, p.include, p.chosen, leadOf(p))
+const markdownOf = (p: Projection) => markdown(p.callsign, p.user, p.selected, p.include, p.chosen, leadOf(p), p.mail)
 
 const exportMarkdown = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
   const p = await projection(input, ctx, origin)
@@ -784,7 +823,7 @@ const exportHtml = async (input: Chosen & { assets?: string; alone?: string; sch
   if (isApiError(seal)) return seal
   const assets = listedAssets(withPages(found, pages))
   const text = html({
-    callsign: p.callsign, selected: p.selected, include: p.include, chosen: p.chosen, images, assets, inlined, pages: embedded, left,
+    mail: p.mail, callsign: p.callsign, selected: p.selected, include: p.include, chosen: p.chosen, images, assets, inlined, pages: embedded, left,
     markdown: markdownOf(p), markdownName: p.markdownName, user: p.user, ...p.clock, scheme: input.scheme ?? 'light', tokens,
     lead: p.credit ? [creditHtml(p.credit, p.clock.locale, p.clock.zone)] : [],
   })
@@ -854,7 +893,39 @@ const bundled = async (input: Chosen & { assets?: string; alone?: string }, ctx:
   }
   const assets = listedAssets(found)
   const loads = listedLoads(pages)
-  const text = bundleMarkdown({ images, files: chosenFiles, assets, loads })(p.callsign, p.user, p.selected, p.include, p.chosen, leadOf(p))
+  const lead = leadOf(p)
+  for (const { document: d, text } of p.chosen) {
+    if (d.kept?.collection !== 'comms.attachments' || text === undefined || chosenFiles.has(d.handle)) continue
+    const at = carriedPath(d.handle, d.name)
+    files.set(at, new TextEncoder().encode(text))
+    lead.push('[Attachment · ' + plain(d.name) + '](<' + at + '>)')
+  }
+  const sizeProblem = () => overTotal([...files].map(([name, b]) => ({ name, size: b.length })))
+  const total = sizeProblem()
+  if (total) return apiError('invalid', total)
+  if (p.include.has('artifacts')) {
+    const homes = new Set(lettersOf(p.mail).flatMap((m) => m.documents))
+    for (const home of homes) {
+      const [project, repo, ...parts] = home.slice(4).split('/')
+      const file = await ctx.read('tower/document/<project>/<repo>/<path>', { project, repo, path: parts.join('/') }) as string | ReadBytes | ApiError
+      if (isApiError(file)) {
+        if (file.code !== 'not_found') return file
+        lead.push('Unavailable document: ' + plain(home))
+        continue
+      }
+      const bytes = typeof file === 'string' ? new TextEncoder().encode(file) : file.bytes
+      if (bytes.length > MAX_BYTES) return apiError('invalid', home + ' exceeds the 20 MB file limit. Leave out artifacts.')
+      if (home.includes('\\') || parts.some((part) => part === '..')) return apiError('invalid', 'Unsafe archive path for ' + home)
+      if (typeof file === 'string' && file.includes('\uFFFD')) return apiError('invalid', home + ' is ' + NOT_UTF8)
+      const at = carriedPath('documents', home.slice(4))
+      files.set(at, bytes)
+      const tooMuch = sizeProblem()
+      if (tooMuch) return apiError('invalid', tooMuch)
+      lead.push('[Document · ' + plain(home.slice(4)) + '](<' + at.split('/').map(encodeURIComponent).join('/') + '>)')
+      sealedAssets.push({ handle: 'document-' + versionOf(new TextEncoder().encode(home)), version: versionOf(bytes), state: 'written' })
+    }
+  }
+  const text = bundleMarkdown({ images, files: chosenFiles, assets, loads })(p.callsign, p.user, p.selected, p.include, p.chosen, lead, p.mail)
   const written = new TextEncoder().encode(text)
   const documents = p.chosen.map(({ document: d }) => ({ ...d, version: read.versions.get(d.handle) ?? d.version }))
   const seal = sealed(p, [...documents, ...sealedAssets, { handle: TEXT_SEAL, version: versionOf(written), state: 'written' }], input.seal)

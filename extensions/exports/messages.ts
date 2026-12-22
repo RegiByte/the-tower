@@ -1,0 +1,93 @@
+import { apiError, isApiError, type ApiError, type CallCtx } from '/lib/extension.js'
+import type { history } from './history.ts'
+
+type Party = { name: string; w: string }
+type Ref = { t: 'link'; href: string } | { t: 'message'; m: number; quote?: string } | { t: 'subject'; id: string; where?: string; quote?: string }
+type View = {
+  n: number; root: number; re?: number; home: string; at: string; author: Party; text: string
+  addressed?: Party[]; reached: Party[]; refs?: Ref[]
+  reactions?: { emoji: string; by: Party[] }[]
+  labels?: { word: string; by: Party; at: string; ref?: Ref }[]
+  documents?: { home: string; word: string }[]
+}
+type Page = { messages: View[]; names: Record<string, string> }
+type History = ReturnType<typeof history>
+export type Letter = { n: number; root: number; direct: boolean; at: number; heading: string; text: string; notes: string[]; documents: string[] }
+export type Mail = { lines: Letter[]; threads: Map<number, Letter[]> }
+
+const reference = (r: Ref) => r.t === 'link' ? r.href :
+  (r.t === 'message' ? 'm' + r.m : [r.id, r.where].filter(Boolean).join(' ')) + (r.quote ? ' “' + r.quote + '”' : '')
+const names = (people: Party[]) => people.map((p) => p.name).join(', ')
+
+const letter = (m: View, home: string): Letter => ({
+  n: m.n, direct: m.home.startsWith('inbox:'), root: m.root, at: Date.parse(m.at), text: m.text,
+  heading: [m.author.name, home, 'm' + m.n, m.re && 'reply to m' + m.re + ' in m' + m.root, m.at].filter(Boolean).join(' · '),
+  notes: [
+    ...(m.addressed ? ['To ' + names(m.addressed)] : []),
+    ...(m.reached.length ? ['Reached ' + names(m.reached)] : []),
+    ...(m.refs ?? []).map((r) => 'Reference ' + reference(r)),
+    ...(m.reactions ?? []).map((r) => r.emoji + ' ' + names(r.by)),
+    ...(m.labels ?? []).map((l) => [l.word, l.by.name, l.at, l.ref && reference(l.ref)].filter(Boolean).join(' · ')),
+  ],
+  documents: [...(m.home.startsWith('doc:') ? [m.home] : []), ...(m.documents ?? []).map((d) => d.home)],
+})
+
+const activity = async (ctx: CallCtx, query: Record<string, string>) => {
+  const lines: Letter[] = []
+  let after = 0
+  for (;;) {
+    const page = await ctx.read('messaging/activity', {}, { ...query, after: String(after), limit: '500' }) as Page | ApiError
+    if (isApiError(page)) return page
+    for (const m of page.messages) lines.push(letter(m, page.names[m.home]))
+    if (page.messages.length < 500) return lines
+    after = page.messages.at(-1)!.n
+  }
+}
+
+export const conversation = async (ctx: CallCtx, target: string) => {
+  const [worker, peer, extra] = target.split(',')
+  const thread = /^m[1-9]\d*$/.test(target)
+  if (!thread && (!/^@[^,\s]+$/.test(worker) || !peer || !/^@[^,\s]+$/.test(peer) || extra !== undefined))
+    return apiError('invalid', 'Choose a thread by message number or two participants, e.g. @user,@REEF-24.')
+  const lines = await activity(ctx, thread ? { thread: target } : { worker, with: peer })
+  if (isApiError(lines)) return lines
+  if (!lines.length) return apiError('invalid', 'These participants have no direct messages together.')
+  return { lines, threads: new Map<number, Letter[]>() }
+}
+
+export const sessionMail = async (ctx: CallCtx, worker: string, selected: History, all: History, include: Set<string>) => {
+  const mail: Mail = { lines: [], threads: new Map() }
+  if (!include.has('messages')) return mail
+  const first = selected[0].n
+  const next = all[selected.at(-1)!.n]
+  const activityOf = await activity(ctx, {
+    worker,
+    ...(first > 1 && { since: String(selected[0].turn.startedAt) }),
+    ...(next && { until: String(next.turn.startedAt) }),
+  })
+  if (isApiError(activityOf)) return activityOf
+  const chosen = new Set(selected.map((e) => e.n))
+  for (const m of activityOf.sort((a, b) => a.at - b.at)) {
+    const turn = all.findLast((e) => e.turn.startedAt <= m.at) ?? all[0]
+    if (!chosen.has(turn.n) || (!include.has('dms') && m.direct)) continue
+    mail.lines.push(m)
+    if (mail.threads.has(m.root)) continue
+    const context = await activity(ctx, { thread: 'm' + m.root })
+    if (isApiError(context)) return context
+    mail.threads.set(m.root, context)
+  }
+  return mail
+}
+
+export const timeline = (mail: Mail, selected: History, i: number) => {
+  const { turn } = selected[i]
+  const start = i === 0 ? -Infinity : turn.startedAt
+  const end = selected[i + 1]?.turn.startedAt ?? Infinity
+  const lines = mail.lines.filter((m) => m.at >= start && m.at < end)
+  const answer = turn.answeredAt ?? Infinity
+  return {
+    before: lines.filter((m) => m.at < turn.startedAt),
+    steps: !lines.length ? turn.steps : [...turn.steps, ...lines.filter((m) => m.at >= turn.startedAt && m.at <= answer)].sort((a, b) => a.at - b.at),
+    after: lines.filter((m) => m.at > answer),
+  }
+}

@@ -15,7 +15,7 @@ import { keptName, picker, runsOf, tally, PARTS, type Asset, type Assets, type B
 
 type Rows = ReturnType<typeof rowsOf>
 type Row = Rows[number]
-type Index = { session: string; callsign: string; digest: string; rows: Rows }
+type Index = { worker: string; session: string; callsign: string; digest: string; rows: Rows }
 type Target = { kind: 'card'; value: { id: string } }
   | { kind: 'conversation'; value: { card: string; id: string } }
   | { kind: 'said'; value: { card: string; conversation: string; startedAt: number } }
@@ -37,7 +37,7 @@ type Document = {
 }
 
 /** The pills' words, in the order of `PARTS`, and the parts that travel at first. */
-const LABELS: Record<Part, string> = { prompts: 'Prompts', words: 'Words', answers: 'Answers', peers: 'Messages', tools: 'Tools', timing: 'Timing', shown: 'Shown' }
+const LABELS: Record<Part, string> = { prompts: 'Prompts', words: 'Words', answers: 'Answers', peers: 'Runtime sends', tools: 'Tools', timing: 'Timing', shown: 'Shown' }
 const FIRST: Part[] = ['prompts', 'words', 'answers']
 /** Each format's name on its buttons, and the type its file is saved with. */
 const FORMAT: Record<Format, { name: string; type: string }> = {
@@ -94,8 +94,9 @@ const style = `
   & button { font: inherit; }
   & .pick, & .preview { min-height: 0; display: flex; flex-direction: column; gap: var(--sp-s); }
   & .tools { display: flex; flex-wrap: wrap; gap: var(--sp-xs); align-items: center; }
+  & .tools button[aria-pressed=true] { background: var(--selected-fill); }
   & .tools button { padding: var(--sp-2xs) var(--sp-s); }
-  & input[type=search] { flex: 1 1 7rem; min-width: 0; background: var(--panel); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius-control); padding: var(--sp-xs) var(--sp-s); }
+  & input[type=search], & input[name=target] { flex: 1 1 7rem; min-width: 0; background: var(--panel); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius-control); padding: var(--sp-xs) var(--sp-s); }
   & .found { color: var(--muted); font-size: var(--fs-xs); }
   & .banner { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-s); padding: 0 var(--sp-s); border-radius: var(--radius-control); background: color-mix(in oklab, var(--accent) 12%, var(--panel)); }
   & .runs { display: flex; gap: var(--sp-xs); overflow: hidden; }
@@ -435,6 +436,14 @@ const html = (index: Index) => `<style>${style}</style>
   <div class="panes">
   <section class="pick" aria-label="Choose turns">
     <div class="tools">
+      <button type="button" name="turns" aria-pressed="true">Turns</button>
+      <button type="button" name="thread" aria-pressed="false">Thread</button>
+      <button type="button" name="direct" aria-pressed="false">Direct conversation</button>
+    </div>
+    <div class="tools" hidden id="xp-target">
+      <input name="target" aria-label="Message number or participant">
+    </div>
+    <div class="tools" id="xp-turns">
       <input type="search" placeholder="Find a turn…" aria-label="Find a turn: Up and Down step through the matches, Enter goes there"><span class="found" aria-live="polite"></span>
       <button type="button" name="all" class="preset">Whole worker</button><button type="button" name="conversation" class="preset">This conversation</button>
       <button type="button" name="through">Select range</button><button type="button" name="clear" class="preset">Clear</button>
@@ -487,7 +496,6 @@ export async function openPicker({ tower, target, kit }: { tower: Tower; target:
   const chosen = initial(target, rows)
   if (target.kind === 'said' && !chosen.length) throw new Error('This turn is outside this worker’s history. For a turn inherited by a fork, open Export on the original worker.')
   if (target.kind === 'said' && chosen.length > 1) throw new Error('Several turns share this timestamp. Choose Export from the worker to select one manually.')
-  if (!rows.length) throw new Error('This worker has no saved turns to export.')
   kit.display(`card:${id}`, { view: 'exports/picker', options: { picked: chosen.map((r) => r.n) } satisfies Options })
 }
 
@@ -500,10 +508,6 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
   const { rows, session, digest } = index
   const root = host.appendChild(document.createElement('div'))
   root.className = 'export-picker'
-  if (!rows.length) {
-    root.innerHTML = `<style>${style}</style><p class="none">This worker has no saved turns to export.</p>`
-    return { update() {}, close: () => root.remove() }
-  }
   /** The turns `options` names that the worker has. */
   const pickedIn = (o: Record<string, unknown>) => rows.filter((r) => (o as Options).picked?.includes(r.n))
   const chosen = pickedIn(options)
@@ -587,11 +591,20 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     if (!root.isConnected) return
     const state = machine.state()
     const { selection, preview } = state
+    const standalone = !!state.target
+    $('#xp-target').hidden = !standalone
+    $('#xp-turns').hidden = standalone
+    list.hidden = standalone
+    $('.docs').hidden = standalone
+    button('back').textContent = standalone ? 'Back to messages' : 'Back to the turns'
+    button('turns').setAttribute('aria-pressed', String(!standalone))
+    button('thread').setAttribute('aria-pressed', String(standalone && state.target!.startsWith('m')))
+    button('direct').setAttribute('aria-pressed', String(standalone && state.target!.startsWith('@')))
     const counts = tally(steps.chosenTurns(state))
     const sent = steps.parts(state)
     list.setAttribute('value', JSON.stringify([...selection.picked].sort((a, b) => a - b).map(String)))
-    $('.banner').hidden = !selection.through
-    $('.runs').hidden = selection.through
+    $('.banner').hidden = standalone || !selection.through
+    $('.runs').hidden = standalone || selection.through
     button('through').disabled = selection.anchor === undefined
     button('through').setAttribute('aria-pressed', String(selection.through))
     button('conversation').disabled = selection.anchor === undefined
@@ -600,10 +613,15 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
       ? runsOf(selection.picked).map((run) => runHtml(run, rows)).join('') + '<button type="button" class="more" name="more"></button>'
       : `<span class="hint">${TOUCH ? 'Tap a turn to choose it · Select range for a run' : 'Press a turn to choose it · Shift or Select range for a run'}</span>`
     fitRuns()
-    morphPanel($('.travel'), '<h3>What travels</h3>' + PARTS.map((key) => {
+    const mail = (key: string, label: string) => `<button type="button" class="pill" data-mail="${key}" aria-pressed="${state.mail?.has(key) ?? false}">${label}</button>`
+    const messages = standalone || state.mail?.has('messages')
+    morphPanel($('.travel'), '<h3>What travels</h3>' + (standalone ? '' : PARTS.map((key) => {
       const count = counts[key]
       return `<button type="button" class="pill" data-part="${key}" aria-pressed="${sent.includes(key)}"${count ? '' : ' disabled'}>${LABELS[key]}${key === 'timing' ? '' : ` <small>${count}</small>`}</button>`
-    }).join('') + '<button type="button" class="quiet" name="everything">Everything</button>' +
+    }).join('') + '<button type="button" class="quiet" name="everything">All turn parts</button>' + mail('messages', 'Messages')) +
+      (messages && !standalone ? mail('dms', 'Include DMs') : '') +
+      (messages ? mail('attachments', 'Attachments') : '') +
+      (messages && state.format === 'zip' ? mail('artifacts', 'Linked documents') : '') +
       `<button type="button" class="pill credit" name="attribution" aria-pressed="${state.attributed}" title="A line under the title: exported from the tower, its version, by you, when, and where to get it">Attribution</button>`)
     const docs = steps.offered(state)
     const imaged = new Set(steps.imaged(state).map((d) => d.handle))
@@ -630,7 +648,8 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     button('browse').hidden = !state.shelf
     button('adding').hidden = !state.shelf
     button('sheet').innerHTML = `<span>${plural(selection.picked.size, 'turn')} · ${plural(going.size, 'document')}</span><span>Preview</span>`
-    button('sheet').disabled = !selection.picked.size
+    if (standalone) button('sheet').textContent = 'Preview messages'
+    button('sheet').disabled = !standalone && !selection.picked.size
     const name = FORMAT[state.format].name
     format.setAttribute('value', state.format)
     button('copy').disabled = preview.t !== 'ready'
@@ -647,7 +666,8 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     frame.hidden = !framed
     text.hidden = framed
     for (const el of [text, frame]) el.toggleAttribute('aria-busy', preview.t === 'stale' || preview.t === 'fetching')
-    if (preview.t === 'idle') text.innerHTML = `<span class="empty">${selection.picked.size ? 'Choose at least one part to travel.' : 'Choose turns on the left to see what will be written.'}</span>`
+    if (preview.t === 'idle' && standalone) text.textContent = target.placeholder
+    else if (preview.t === 'idle') text.innerHTML = `<span class="empty">${selection.picked.size ? 'Choose at least one part to travel.' : 'Choose turns on the left to see what will be written.'}</span>`
     else if (shown === undefined) text.innerHTML = `<span class="empty">${preview.t === 'refused' ? 'Nothing is written while the export is refused.' : 'Writing the preview…'}</span>`
     else if (framed) {
       if (framedText !== shown) {
@@ -685,6 +705,25 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     const { value } = (e as CustomEvent<{ value: string[] }>).detail
     queueMicrotask(() => machine.dispatch({ type: 'change', picked: new Set(value.map(Number)) }))
   })
+  const target = $<HTMLInputElement>('input[name=target]')
+  const setTarget = (value: string) => machine.dispatch({ type: 'target', value })
+  button('turns').onclick = () => setTarget('')
+  button('thread').onclick = () => {
+    target.value = ''
+    target.placeholder = 'Message number, e.g. m42'
+    setTarget('m')
+    target.focus()
+  }
+  button('direct').onclick = () => {
+    target.value = ''
+    target.placeholder = `Conversation with ${index.callsign} · enter @user or @callsign`
+    setTarget('@' + index.worker + ',@')
+    target.focus()
+  }
+  target.oninput = () => {
+    const word = target.value.trim()
+    setTarget(machine.state().target?.startsWith('m') ? 'm' + word.replace(/^m/, '') : '@' + index.worker + ',@' + word.replace(/^@/, ''))
+  }
   button('all').onclick = () => machine.dispatch({ type: 'replace', picked: new Set(rows.map((r) => r.n)) })
   button('clear').onclick = () => machine.dispatch({ type: 'replace', picked: new Set() })
   button('conversation').onclick = () => {
@@ -710,6 +749,8 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     }
   }
   $('.travel').onclick = (e) => {
+    const option = (e.target as Element).closest<HTMLElement>('[data-mail]')?.dataset.mail
+    if (option) return machine.dispatch({ type: 'mail', key: option })
     const pill = (e.target as Element).closest<HTMLElement>('[data-part]')
     const named = (e.target as Element).closest<HTMLElement>('[name="everything"], [name="attribution"]')?.getAttribute('name')
     if (pill) machine.dispatch({ type: 'part', part: pill.dataset.part as Part })
@@ -906,8 +947,13 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
   })
   relook()
   machine.dispatch({ type: 'opened' })
-  const start = chosen[0] ?? rows.at(-1)!
-  requestAnimationFrame(() => list.reveal(String(start.n)))
+  const start = chosen[0] ?? rows.at(-1)
+  if (start) requestAnimationFrame(() => list.reveal(String(start.n)))
+  else {
+    button('turns').disabled = true
+    target.placeholder = 'Message number, e.g. m42'
+    setTarget('m')
+  }
   return {
     update(next: Board, _: Subject) {
       board = next
@@ -916,6 +962,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     options(next: Record<string, unknown>) {
       const picked = pickedIn(next)
       if (!picked.length) return
+      setTarget('')
       machine.dispatch({ type: 'replace', picked: new Set(picked.map((r) => r.n)) })
       list.reveal(String(picked[0].n))
     },

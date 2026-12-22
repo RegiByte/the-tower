@@ -215,8 +215,22 @@ as it was. Search finds a turn by its words: Up and Down step through the matche
 after another read as one band, and each run is a chip above the list that goes to it or removes it. On a narrow
 screen the list fills the dialog and the bar at its foot opens the preview.
 
+In **Export**, choose **Thread** and enter any message number, or **Direct conversation** and enter
+the other participant (for example `@user`). For a session, **Messages** adds what the worker sent
+and received, including cleared mail, with full threads folded at the end. A turn includes the gap
+until the next prompt. The first turn includes earlier mail. Thread context can span unselected turns.
+Choose **Include DMs** separately. **Runtime sends** covers only peer messages recorded in the Brief.
+**Attachments** adds files from Messages to the documents. In a ZIP, **Linked documents** takes the
+current copies of repo files named in the messages. Check the preview for private text and paths.
+
+```sh
+tower x exports markdown "$session" --include prompts,tools,answers,messages,dms
+tower x exports html m42 > thread.html
+tower x exports zip @user,@HOLMES-42 --include messages,attachments,artifacts > conversation.zip
+```
+
 **What travels** counts what the chosen turns hold. Prompts, intermediate words and answers (including recorded
-errors) start on; outgoing peer messages, tool summaries, timing and showing events can join them, and **Everything**
+errors) start on; outgoing peer messages, tool summaries, timing and showing events can join them, and **All turn parts**
 turns them all on. **Documents**, folded under them, lists the files shown in the chosen turns with their state;
 none travels until you choose it. **Browse all** lists every file the worker showed; one shown only in turns not
 chosen can't be chosen, and its **Add turn** adds a turn that showed it. The items the worker kept (a game, a report,
