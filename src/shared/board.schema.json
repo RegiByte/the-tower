@@ -3182,13 +3182,14 @@
               "additionalProperties": false
             }
           },
-          "description": "Manifest contributions for discovery, including projected additions."
+          "description": "Themes by renderer and name."
         },
         "skills": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Names of the skills found in its skills directory."
         },
         "adds": {
           "type": "object",
@@ -3197,31 +3198,36 @@
             "items": {
               "$ref": "#/definitions/Add"
             }
-          }
+          },
+          "description": "Additions by subject, including projected contributions."
         },
         "triggers": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The events it listens for."
         },
         "collections": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Collections it keeps."
         },
         "renderers": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Renderer names listed by the manifest."
         },
         "settingKeys": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Top-level keys in its settings schema."
         }
       },
       "required": [
@@ -3879,7 +3885,8 @@
               "spawn",
               "palette",
               "themes",
-              "renderers"
+              "renderers",
+              "screen"
             ]
           },
           "description": "Other surfaces the renderer draws here."

@@ -179,7 +179,7 @@ export type Accepted = {
 export type StoreSchemas = { facts: Map<string, z.ZodType>; streams: Map<string, Map<string, z.ZodType>> }
 
 /** An extension that may not start, and why. */
-export type Refusal = { id: string; bundled: boolean; offUntilOn?: true; dir?: string; state: 'refused' | 'skipped' | 'off'; manifest?: Manifest; renderers: string[]; problems: LoadProblem[] }
+export type Refusal = { skills?: string[]; id: string; bundled: boolean; offUntilOn?: true; dir?: string; state: 'refused' | 'skipped' | 'off'; manifest?: Manifest; renderers: string[]; problems: LoadProblem[] }
 
 /** `order`: the accepted, each after what it depends on. */
 export type Resolved = { order: string[]; accepted: Map<string, Accepted>; refused: Map<string, Refusal> }
@@ -1062,7 +1062,7 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
   const entries = config.extensions ?? {}
   const refused = new Map<string, Refusal>()
   const refuse = (read: Read, state: Refusal['state'], problems: LoadProblem[]) =>
-    refused.set(read.found.id, { id: read.found.id, bundled: read.found.bundled, ...(read.found.offUntilOn && { offUntilOn: true }), ...(read.found.dir && { dir: read.found.dir }), state, ...(read.manifest && { manifest: read.manifest }), renderers: renderersNamed(read), problems })
+    refused.set(read.found.id, { skills: read.found.skills, id: read.found.id, bundled: read.found.bundled, ...(read.found.offUntilOn && { offUntilOn: true }), ...(read.found.dir && { dir: read.found.dir }), state, ...(read.manifest && { manifest: read.manifest }), renderers: renderersNamed(read), problems })
 
   const reads = found.map((f) => readOne(f, entries[f.id], tower))
   const off = reads.filter((r) => entries[r.found.id]?.off ?? r.found.offUntilOn === true)
@@ -1156,7 +1156,7 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
     for (const r of remaining()) {
       const down = requiredOf(r.manifest!).filter((cap) => !running(cap))
       if (!down.length) continue
-      refused.set(r.found.id, { id: r.found.id, bundled: r.found.bundled, ...(r.found.offUntilOn && { offUntilOn: true }), ...(r.found.dir && { dir: r.found.dir }), state: 'skipped', manifest: r.manifest, renderers: renderersNamed(r), problems: [...r.problems, ...down.map((cap) => error('skipped', `${cap} is not running: its problems first`, `requires.${cap}`))] })
+      refused.set(r.found.id, { skills: r.found.skills, id: r.found.id, bundled: r.found.bundled, ...(r.found.offUntilOn && { offUntilOn: true }), ...(r.found.dir && { dir: r.found.dir }), state: 'skipped', manifest: r.manifest, renderers: renderersNamed(r), problems: [...r.problems, ...down.map((cap) => error('skipped', `${cap} is not running: its problems first`, `requires.${cap}`))] })
       changed = true
     }
   }
@@ -1241,7 +1241,7 @@ const discovery = (manifest: Manifest): Partial<ExtensionView> => {
     ...(manifest.themes && { themes: manifest.themes }),
     ...(manifest.triggers && { triggers: Object.keys(manifest.triggers) }),
     ...(manifest.collections && { collections: Object.keys(manifest.collections) }),
-    ...(manifest.renderers && { renderers: Object.keys(manifest.renderers) }),
+    ...(manifest.renderers && { renderers: Object.entries(manifest.renderers).filter(([, r]) => r.listed !== false).map(([name]) => name) }),
     ...(properties && { settingKeys: Object.keys(properties) }),
   }
 }
@@ -1392,10 +1392,10 @@ const spawnOf = (manifest: Manifest | undefined): Pick<ExtensionView, 'spawn'> =
 }
 
 /** The same declarations for a candidate and a running extension, without starting any code. */
-export const contributionsOf = (manifest: Manifest, skills?: string[]) => ({
-  ...discovery(manifest),
+export const contributionsOf = (manifest: Manifest | undefined, skills?: string[]) => ({
+  ...(manifest && discovery(manifest)),
   ...(skills && { skills }),
-  ...offeredOf(manifest),
+  ...(manifest && offeredOf(manifest)),
   verbs: verbsOf(manifest),
   reads: readsOf(manifest),
   facts: factsOf(manifest),
@@ -1488,16 +1488,8 @@ export const registry = (
       ...(r.dir && { path: r.dir }),
       state: r.state,
       problems: [...haltProblems(outcomes.get(r.id)), ...stamp(r.problems, now)].slice(0, PROBLEMS_SHOWN),
-      verbs: verbsOf(r.manifest),
-      reads: readsOf(r.manifest),
-      facts: factsOf(r.manifest),
-      commands: commandsOf(r.manifest),
-      slots: slotsOf(r.manifest),
-      subjects: subjectsOf(r.manifest),
-      views: viewsOf(r.manifest),
-      regions: regionsOf(r.manifest),
-      ...layoutsOf(r.manifest),
-      ...(r.manifest && discovery(r.manifest)),
+      ...contributionsOf(r.manifest, r.skills),
+      ...(r.manifest?.guidance && { guidance: r.manifest.guidance }),
     }),
   )
   const stores = resolved.order.map((id) => {
