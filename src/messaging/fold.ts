@@ -13,7 +13,7 @@ export type Line = { fact: Fact; month: string; offset: number }
 export type Label = { w: string; at: string; ref?: Ref }
 
 /** An indexed message: where its thread is, who wrote it, where its line is, and every worker it reached. */
-export type Indexed = { root: number; home: string; w: string; month: string; offset: number; reached: string[] }
+export type Indexed = { at: number; root: number; home: string; w: string; month: string; offset: number; reached: string[] }
 
 export type State = {
   /** The last `n` folded: the writer's next fact is one past it. */
@@ -133,7 +133,7 @@ export const step = (state: State, { fact, month, offset }: Line): State => {
     case 'reply': {
       const { root, home } = placeIn(state, fact)
       const reach = reachOf(state, fact)
-      state.msgs.set(fact.n, { root, home, w: fact.w, month, offset, reached: [...reach.keys()] })
+      state.msgs.set(fact.n, { at: Date.parse(fact.at), root, home, w: fact.w, month, offset, reached: [...reach.keys()] })
       pushed(state.threads, root, fact.n)
       if (root === fact.n) pushed(state.homes, home, fact.n)
       pushed(state.authored, fact.w, fact.n)
@@ -204,7 +204,7 @@ export const fold = (lines: Iterable<Line>): State => {
 /** A page of a list in `n` order: up to `limit` before or after a cursor, oldest first. */
 export type Page = ({ before: number } | { after: number }) & { limit: number }
 
-const paged = (ns: number[], page: Page): number[] =>
+export const paged = (ns: number[], page: Page): number[] =>
   'before' in page ? ns.filter((n) => n < page.before).slice(-page.limit) : ns.filter((n) => n > page.after).slice(0, page.limit)
 
 /** What a worker still has, in `n` order, each with its reasons. */
