@@ -289,7 +289,11 @@ const [command, ...rest] = process.argv.slice(2)
 if (command === 'run') {
   const [program, ...args] = rest[0] === '--' ? rest.slice(1) : rest
   if (!program) throw new Error('usage: npm run -s sandbox -- run <command>')
-  const run = spawnSync(program, args, { stdio: 'inherit', env: sandboxEnv() })
+  const env = sandboxEnv()
+  // A shell reading its script on fd 0 lets commands that read stdin consume the rest of the script.
+  const run = program === 'sh' && !args.length && !process.stdin.isTTY
+    ? spawnSync(program, ['-c', readFileSync(0, 'utf8')], { stdio: ['ignore', 'inherit', 'inherit'], env })
+    : spawnSync(program, args, { stdio: 'inherit', env })
   if (run.error) throw run.error
   process.exitCode = run.status ?? 1
 } else if (command === 'env') {
