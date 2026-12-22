@@ -84,7 +84,9 @@ A file that doesn't parse declares nothing, and the renderer serves all the same
 Copy [`examples/extensions/atrium/`](../../examples/extensions/atrium/), a renderer in a few small files of plain
 JavaScript with no build: the floors and their workers, live; a worker with its tabs, extensions' included, and its
 terminal; extensions' buttons in its header; the new-worker form; light, dark and themes; times, and a stale board
-said so. Its README says what each file does and what it leaves out.
+said so. Its README says what each file does and what it leaves out. `atrium` lives in the registry
+[tower-commons](https://github.com/RegiByte/tower-commons) as well and leaves the tower at the next major release
+([Moving the examples](../migrating-examples.md)).
 
 A renderer that hosts no view needs less. The least is a page that includes `/tower.js`:
 
@@ -230,7 +232,9 @@ extension.
 
 The bundled [`themes`](../../extensions/themes/README.md) extension offers two, `themes/aqua` and `themes/flamingo`.
 [`examples/extensions/harbor/`](../../examples/extensions/harbor/) is one to start from: a palette in both schemes and
-in more contrast, rounder corners, and headings in sentence case.
+in more contrast, rounder corners, and headings in sentence case. It lives in the registry
+[tower-commons](https://github.com/RegiByte/tower-commons) as well and leaves the tower at the next major release
+([Moving the examples](../migrating-examples.md)).
 
 - **Set tokens.** The palette (`--panel`, `--ink`, `--accent`…), the scales, and the character tokens
   ([Character](library.md#beside-the-library)) are what a theme is for: every renderer, view and element reads them,

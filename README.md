@@ -149,7 +149,9 @@ key.
   tower's own pieces. An extension can add verbs and reads to the API, collections, streams of facts, scheduled slots,
   views in the tower page and parts of every card on the board. Much of the tower is built this way: drafts, review
   threads, policies, the quota probe, autotidy, floors, the guides of the learning center, pins, the page's themes, the Brief's chat box, the Inbox, the phone's renderer and Tower 3D are bundled extensions. [`examples/extensions/`](examples/extensions/)
-  has ones to start from, such as `grid` (workers' terminals side by side). Run one in place by pointing
+  has ones to start from, such as `grid` (workers' terminals side by side), which now live in the registry
+  [tower-commons](https://github.com/RegiByte/tower-commons) as well and leave the tower at the next major release
+  ([Moving the examples](docs/migrating-examples.md)). Run one in place by pointing
   `extensions.<id>.path` in the config at its folder in the checkout, so it follows `tower update` (`tower extensions
   restart <id>` takes the new code), or copy it out of the checkout to make it your own.
 - **Renderers and themes.** Your own view of the whole system at `/r/<name>/`, or a theme over one that ships: a
@@ -231,6 +233,8 @@ Codex worker outside its tested range.
 - [docs/usage.md](docs/usage.md): everything the tower makes possible, as a walkthrough.
 - [docs/config.md](docs/config.md): every config key, what it takes and its default.
 - [docs/extending.md](docs/extending.md): renderers, extensions, shelf pages, the API.
+- [docs/migrating-examples.md](docs/migrating-examples.md): moving an example you run to the registry tower-commons,
+  before the next major release removes the examples.
 - [PRINCIPLES.md](PRINCIPLES.md): the rules every change to the tower follows, ahead of a contributor's own
   instructions.
 - [AGENTS.md](AGENTS.md): the architecture map, the code rules and how to contribute. `kb/` holds the project's
