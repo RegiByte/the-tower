@@ -778,16 +778,22 @@
 
   tower-worker-card .wc-runtime {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--sp-s);
     color: var(--muted);
     font-size: var(--fs-s);
+  }
+
+  tower-worker-card .wc-runtime > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   tower-worker-card .wc-runtime .icon {
     flex: none;
     width: 12px;
     height: 12px;
+    margin-top: 2px;
   }
 
   tower-worker-card .wc-ended {
