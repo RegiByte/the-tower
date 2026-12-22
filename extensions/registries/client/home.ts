@@ -27,7 +27,7 @@ import {
   TABS,
   agoWords,
   earlierOf,
-  groupsOf,
+  defaultFocus,
   healthOf,
   newestOf,
   normalUrl,
@@ -57,7 +57,8 @@ const TAB_LABEL: Record<Tab, string> = { readme: 'README', review: 'Review', con
 
 const STYLE = `:where([data-view="${ID}"]) {
   display: flex; min-height: 0; height: 100%; font: var(--fs-l)/1.5 var(--ui); color: var(--ink);
-  & .xh-frame { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: auto; }
+  & .xh-frame { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: auto; background: var(--panel);
+    border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); }
   & .xh-head { display: flex; align-items: flex-start; gap: var(--sp-l); padding: var(--sp-l) var(--sp-l) var(--sp-s) var(--sp-xl); }
   & .xh-who { flex: 1; min-width: 0; }
   & .xh-who h2 { margin: 0; display: flex; align-items: baseline; gap: var(--sp-m); min-width: 0; font: var(--display-weight) var(--fs-xl)/1.25 var(--display); }
@@ -563,8 +564,8 @@ export const mount: Mount = (host, ctx) => {
 
   const placedOf = (part: Part, key: string | undefined): Placed | undefined => {
     const placed = placedNow(part)
-    if (key !== undefined) return placed.find((p) => p.key === key)
-    return groupsOf(part, placed, '').find((g) => g.group !== 'builtIn' && g.rows.length)?.rows[0]
+    const focus = key ?? defaultFocus(part, placed)
+    return placed.find((p) => p.key === focus)
   }
 
   const tabOf = (value: string | undefined): Tab => (TABS as readonly string[]).includes(value ?? '') ? (value as Tab) : 'readme'

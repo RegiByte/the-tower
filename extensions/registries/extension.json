@@ -1,12 +1,49 @@
 {
   "id": "registries",
-  "version": "1.3",
+  "version": "1.4",
   "title": "Registries",
   "description": "Git repos you trust as sources of extensions: what each offers, by version tag, a reviewer's verdict on an entry, and installing it, updating, repairing, rolling back and uninstalling it on a verdict.",
   "requires": {
-    "tower": "2.141"
+    "tower": "2.143"
   },
   "server": "server.ts",
+  "client": "client",
+  "views": {
+    "home": {
+      "module": "home.js",
+      "export": "mount",
+      "on": [
+        "board"
+      ],
+      "scales": [
+        "pane"
+      ],
+      "replaces": "tower/extensions",
+      "words": {
+        "label": "Extensions",
+        "hint": "An extension: its README, its review, what it adds and its versions"
+      }
+    },
+    "side": {
+      "module": "side.js",
+      "export": "mount",
+      "tab": "tab",
+      "on": [
+        "board"
+      ],
+      "scales": [
+        "side"
+      ],
+      "optsInto": [
+        "board.rail"
+      ],
+      "words": {
+        "label": "Extensions",
+        "hint": "What needs you, updates, what you run, and what each source offers",
+        "icon": "extensions"
+      }
+    }
+  },
   "settings": {
     "type": "object",
     "additionalProperties": false,

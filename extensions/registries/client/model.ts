@@ -471,3 +471,7 @@ export const groupsOf = (part: Part, placed: readonly Placed[], query: string): 
   const order: GroupKey[] = ['needs', 'updates', 'installed', ...part.sources.map((s): GroupKey => `source:${s.key}`), 'builtIn']
   return order.map((group) => ({ group, rows: shown.filter((p) => p.group === group).sort((a, b) => a.row.title.localeCompare(b.row.title)) }))
 }
+
+/** What the pane shows when its location names nothing: the first row the column lists, what is built in aside. */
+export const defaultFocus = (part: Part, placed: readonly Placed[]): string | undefined =>
+  groupsOf(part, placed, '').find((g) => g.group !== 'builtIn' && g.rows.length)?.rows[0]?.key

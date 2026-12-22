@@ -4,7 +4,7 @@ import { type Mount, type TabWords, ICON, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { catalogsNow, onCatalogs, syncCatalogs } from './catalogs.ts'
 import { MARK_CSS, markIconHtml } from './marks.ts'
-import { HEALTH, MARKS, type GroupKey, type Part, type Placed, groupTitle, groupsOf, healthOf, needsCount, partOf, placeOf, rowsOf, sourceKey } from './model.ts'
+import { HEALTH, MARKS, type GroupKey, type Part, type Placed, defaultFocus, groupTitle, groupsOf, healthOf, needsCount, partOf, placeOf, rowsOf, sourceKey } from './model.ts'
 
 /**
  * `registries/side`: the Extensions column beside the main pane, the rail's surface. Every extension grouped by what
@@ -134,7 +134,7 @@ export const mount: Mount = (host, ctx) => {
     const part = partOf(board)
     if (!part) return morph(list, '<div class="xs-none">Registries isn\u2019t running.</div>')
     const placed = rowsOf(part, board.extensions, catalogsNow()).map((r) => placeOf(part, r))
-    const focus = focusOf()
+    const focus = focusOf() ?? (kit.location?.()?.view === HOME ? defaultFocus(part, placed) : undefined)
     const groups = groupsOf(part, placed, query)
     const foldSources = part.sources.length > SOURCES_FOLD_PAST
     const groupHtml = ({ group, rows }: { group: GroupKey; rows: Placed[] }) => {
