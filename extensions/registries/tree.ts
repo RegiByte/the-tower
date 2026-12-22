@@ -6,7 +6,8 @@
  * the tree it came from and makes it read-only. `entriesAt` reads which manifests a commit holds.
  */
 import { createHash } from 'node:crypto'
-import { chmodSync, closeSync, lstatSync, mkdirSync, openSync, readdirSync, readSync, renameSync, rmSync, statSync } from 'node:fs'
+import { chmodSync, lstatSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
+import { open } from 'node:fs/promises'
 import path from 'node:path'
 import type { RunResult } from '/lib/extension.js'
 
@@ -64,22 +65,17 @@ const objectId = (kind: 'blob' | 'tree', body: Buffer): string =>
 /** How much of a file is read at once: a file costs this much memory, whatever its size. */
 const CHUNK = 1 << 20
 
-/** A file's bytes, a chunk at a time, each chunk valid only until the next is asked for. */
-export function* bytesOf(file: string): Generator<Uint8Array> {
-  const fd = openSync(file, 'r')
+/**
+ * A file's bytes, a chunk at a time, each read awaited so the tower answers between chunks: a large file costs time
+ * spread over many turns of the event loop, never one long one. Each chunk is valid only until the next is asked for.
+ */
+export async function* bytesOf(file: string): AsyncGenerator<Uint8Array> {
+  const handle = await open(file, 'r')
   const buffer = Buffer.allocUnsafe(CHUNK)
   try {
-    for (let n; (n = readSync(fd, buffer, 0, CHUNK, null)) > 0; ) yield buffer.subarray(0, n)
+    for (let n; (n = (await handle.read(buffer, 0, CHUNK, null)).bytesRead) > 0; ) yield buffer.subarray(0, n)
   } finally {
-    closeSync(fd)
-  }
-}
-
-/** Each chunk handed to `see` on its way through. */
-export function* tapped<T>(items: Iterable<T>, see: (item: T) => void): Generator<T> {
-  for (const item of items) {
-    see(item)
-    yield item
+    await handle.close()
   }
 }
 
@@ -87,9 +83,9 @@ export function* tapped<T>(items: Iterable<T>, see: (item: T) => void): Generato
 export const blobHash = (size: number) => createHash('sha1').update(`blob ${size}\0`)
 
 /** A file's git blob id, read a chunk at a time. */
-export const blobIdOf = (file: string, size: number): string => {
+export const blobIdOf = async (file: string, size: number): Promise<string> => {
   const hash = blobHash(size)
-  for (const chunk of bytesOf(file)) hash.update(chunk)
+  for await (const chunk of bytesOf(file)) hash.update(chunk)
   return hash.digest('hex')
 }
 
@@ -101,19 +97,21 @@ const treeOrder = (a: { name: string; mode: string }, b: { name: string; mode: s
  * The git tree id of a folder as it is on disk, `node_modules` left out at any depth: what `prepare` adds is derived
  * from the lockfile, which is inside it. A link is refused; a folder holding no file is none, as in git.
  */
-export const treeIdOf = (dir: string): string | undefined => {
-  const entries = readdirSync(dir).flatMap((name) => {
-    if (name === SKIPPED) return []
+export const treeIdOf = async (dir: string): Promise<string | undefined> => {
+  const entries: { mode: string; name: string; oid: string }[] = []
+  for (const name of readdirSync(dir)) {
+    if (name === SKIPPED) continue
     const at = path.join(dir, name)
     const stat = lstatSync(at)
     if (stat.isSymbolicLink()) throw new TreeRefused('unsupported', `unsupported: ${at} is a link`)
     if (stat.isDirectory()) {
-      const oid = treeIdOf(at)
-      return oid === undefined ? [] : [{ mode: '40000', name, oid }]
+      const oid = await treeIdOf(at)
+      if (oid !== undefined) entries.push({ mode: '40000', name, oid })
+      continue
     }
     if (!stat.isFile()) throw new TreeRefused('unsupported', `unsupported: ${at} is neither a file nor a folder`)
-    return [{ mode: stat.mode & 0o100 ? '100755' : '100644', name, oid: blobIdOf(at, stat.size) }]
-  })
+    entries.push({ mode: stat.mode & 0o100 ? '100755' : '100644', name, oid: await blobIdOf(at, stat.size) })
+  }
   if (!entries.length) return undefined
   entries.sort(treeOrder)
   return objectId('tree', Buffer.concat(entries.map((e) => Buffer.concat([Buffer.from(`${e.mode} ${e.name}\0`), Buffer.from(e.oid, 'hex')]))))
@@ -123,7 +121,7 @@ export const treeIdOf = (dir: string): string | undefined => {
 const EMPTY_TREE = objectId('tree', Buffer.alloc(0))
 
 /** A folder's content id, from its bytes on disk. */
-export const contentIdOf = (dir: string): string => `${GIT_TREE}${treeIdOf(dir) ?? EMPTY_TREE}`
+export const contentIdOf = async (dir: string): Promise<string> => `${GIT_TREE}${(await treeIdOf(dir)) ?? EMPTY_TREE}`
 
 /** The tree-ish naming a folder of a commit: its root's tree, or the folder's. */
 const treeAt = (commit: string, dir: string): string => (dir === '' ? `${commit}^{tree}` : `${commit}:${dir}`)
@@ -212,7 +210,7 @@ export const materialize = async (git: Git, commit: string, dir: string, content
       renameSync(path.join(into, temp), target)
       chmodSync(target, p.exec ? 0o755 : 0o644)
     }
-    const written = contentIdOf(into)
+    const written = await contentIdOf(into)
     if (written !== content) throw new TreeRefused('mismatch', `mismatch: the folder written holds ${written}, not ${content}`)
     setWritable(into, false)
     return into

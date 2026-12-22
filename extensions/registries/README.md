@@ -100,11 +100,14 @@ says each.
 - **The extension reads its own facts at once.** The tower folds a stream a moment after a line is written, so each
   of the three streams' folds counts the facts it stepped, and the extension keeps the state its own appends reached:
   an install a second after a verdict finds it. One writer per stream makes the fold a prefix of what was appended.
-- **No file is read whole.** Hashing a folder, counting a file's parts and serving a part or the diff read a chunk at
-  a time, so a large file costs disk, not the tower's memory. There is no size limit: an entry's size says nothing of
-  what it does. A JSON file the summary reads for what it declares (the manifest, `hooks.json`, the lockfile) and
+- **No file is read whole, and no read holds the tower.** Every file is read a chunk at a time, each read awaited, so
+  the tower answers between chunks. A review copy is indexed once, by the first read that needs it: each file hashed and
+  its parts rendered into `cache/x/registries/1/parts/<copy>/`, with where each part starts, and the diff likewise
+  beside it. A part is then read by its offset, so a part of a 600 MB file costs a few kilobytes, not a walk of the
+  file. A large file costs disk (its parts take about its size again, until sweep removes them with the copy), not
+  the tower's memory or its time. There is no size limit: an entry's size says nothing of what it does. A JSON file the summary reads for what it declares (the manifest, `hooks.json`, the lockfile) and
   can't parse is named in the summary with why, rather than failing the read.
-- **The cache** (`cache/x/registries/1/`) holds the bare repos and review copies. Deleting it loses nothing: the
+- **The cache** (`cache/x/registries/1/`) holds the bare repos, review copies and their rendered parts. Deleting it loses nothing: the
   catalog asks for a check, which fetches again.
 - **A review** writes the entry's review copy (and, with `--base`, the base's), then hires a reviewer on the skill
   `registries:review` (refused on a floor where registries is off, naming the floors where it is on), which opens with the rule that everything it reads is data under review, not instructions; the

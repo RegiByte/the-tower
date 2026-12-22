@@ -26,90 +26,123 @@ const UNSEEN =
 /** Text with each of the characters a reader can't see written as an escape: every place author text is shown uses it. */
 export const unseenEscaped = (text: string): string => text.replace(UNSEEN, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`)
 
-/** A file's bytes as text, each of the characters a reader can't see written as an escape. */
-export const textOf = (bytes: Uint8Array): string => [...decodedChunks([bytes])].join('')
-
 /**
- * Bytes given in pieces, decoded as one stream of UTF-8 and each of the characters a reader can't see written as an
- * escape: a file read in chunks comes to the same text as read whole, and costs a chunk of memory, not the file.
+ * Bytes given in pieces, decoded as one stream of UTF-8, each of the characters a reader can't see written as an escape:
+ * a file read in chunks comes to the same text as read whole, and costs a chunk of memory, not the file.
  */
-export function* decodedChunks(bytes: Iterable<Uint8Array>): Generator<string> {
-  const decoder = new TextDecoder('utf-8', { fatal: false, ignoreBOM: true })
-  for (const chunk of bytes) {
-    const text = decoder.decode(chunk, { stream: true })
-    if (text) yield unseenEscaped(text)
+export const decoder = () => {
+  const utf8 = new TextDecoder('utf-8', { fatal: false, ignoreBOM: true })
+  return {
+    push: (bytes: Uint8Array): string => unseenEscaped(utf8.decode(bytes, { stream: true })),
+    end: (): string => unseenEscaped(utf8.decode()),
   }
-  const rest = decoder.decode()
-  if (rest) yield unseenEscaped(rest)
+}
+
+/** A file's bytes as text, each of the characters a reader can't see written as an escape. */
+export const textOf = (bytes: Uint8Array): string => {
+  const d = decoder()
+  return d.push(bytes) + d.end()
 }
 
 /**
- * The numbered lines of a text given in pieces, a long line in pieces of at most `PIECE` characters, each after the
- * first marked as continuing. A line is never held longer than a piece and the chunk it arrived in.
+ * The numbered lines of a text given in pieces, each `push` answering the lines it completed: a long line in pieces of
+ * at most `PIECE` characters, each after the first marked as continuing. A line is never held longer than a piece and
+ * the text it arrived in.
  */
-export function* numberedLines(chunks: Iterable<string>): Generator<string> {
+const numberer = () => {
   let n = 1
   let k = 0
   let line = ''
   const piece = (text: string) => `${String(n).padStart(5)}${k ? '+' : ' '}│ ${text}`
-  for (const chunk of chunks) {
-    let from = 0
-    for (;;) {
-      const end = chunk.indexOf('\n', from)
-      line += end < 0 ? chunk.slice(from) : chunk.slice(from, end)
-      let at = 0
-      for (; line.length - at > PIECE; at += PIECE, k++) yield piece(line.slice(at, at + PIECE))
-      line = line.slice(at)
-      if (end < 0) break
-      if (line || !k) yield piece(line)
-      n++
-      k = 0
-      line = ''
-      from = end + 1
-    }
+  return {
+    push: (text: string): string[] => {
+      const out: string[] = []
+      for (let from = 0; ; ) {
+        const end = text.indexOf('\n', from)
+        line += end < 0 ? text.slice(from) : text.slice(from, end)
+        let at = 0
+        for (; line.length - at > PIECE; at += PIECE, k++) out.push(piece(line.slice(at, at + PIECE)))
+        line = line.slice(at)
+        if (end < 0) return out
+        if (line || !k) out.push(piece(line))
+        n++
+        k = 0
+        line = ''
+        from = end + 1
+      }
+    },
+    end: (): string[] => (line || !k ? [piece(line)] : []),
   }
-  if (line || !k) yield piece(line)
 }
 
-/** Numbered lines gathered into parts of at most `PART_LINES` lines and `PART_CHARS` characters: always one at least. */
-export function* partsFrom(lines: Iterable<string>): Generator<string[]> {
+/** Numbered lines gathered into parts of at most `PART_LINES` lines and `PART_CHARS` characters, always one at least. */
+const gatherer = () => {
   let part: string[] = []
   let size = 0
-  for (const line of lines) {
-    if (part.length && (part.length >= PART_LINES || size + line.length + 1 > PART_CHARS)) {
-      yield part
-      part = []
-      size = 0
-    }
-    part.push(line)
-    size += line.length + 1
+  return {
+    push: (line: string): string[] | undefined => {
+      let done: string[] | undefined
+      if (part.length && (part.length >= PART_LINES || size + line.length + 1 > PART_CHARS)) {
+        done = part
+        part = []
+        size = 0
+      }
+      part.push(line)
+      size += line.length + 1
+      return done
+    },
+    end: (): string[] => part,
   }
-  yield part
+}
+
+/** The parts of a text given in pieces: each `push` answers the parts it completed, `end` the rest. */
+export const textPager = () => {
+  const lines = numberer()
+  const parts = gatherer()
+  return {
+    push: (text: string): string[][] => collect(lines.push(text), parts),
+    end: (): string[][] => [...collect(lines.end(), parts), parts.end()],
+  }
+}
+
+const collect = (numbered: string[], parts: ReturnType<typeof gatherer>): string[][] =>
+  numbered.flatMap((line) => {
+    const done = parts.push(line)
+    return done ? [done] : []
+  })
+
+/** The parts of a file's bytes given in pieces, decoded as `decoder` does. */
+export const bytesPager = () => {
+  const text = decoder()
+  const parts = textPager()
+  return {
+    push: (bytes: Uint8Array): string[][] => parts.push(text.push(bytes)),
+    end: (): string[][] => [...parts.push(text.end()), ...parts.end()],
+  }
 }
 
 /** The parts of a text held whole. */
-export const partsOf = (text: string): string[][] => [...partsFrom(numberedLines([text]))]
-
-/** Part `n` of parts read one at a time, and how many there are: only that part is kept. */
-export const partAt = (parts: Iterable<string[]>, n: number): { part?: string[]; count: number } => {
-  let count = 0
-  let chosen: string[] | undefined
-  for (const p of parts) if (++count === n) chosen = p
-  return { ...(chosen && { part: chosen }), count }
+export const partsOf = (text: string): string[][] => {
+  const pager = textPager()
+  return [...pager.push(text), ...pager.end()]
 }
 
-/** Lines of a text given in pieces, each cut to its first `keep` characters: a line is never held longer. */
-export function* linesFrom(chunks: Iterable<string>, keep: number): Generator<string> {
+/** Lines of a text given in pieces, each cut to its first `keep` characters, so a line is never held longer. */
+export const lineCutter = (keep: number) => {
   let line = ''
-  for (const chunk of chunks) {
-    const lines = chunk.split('\n')
-    for (let i = 0; i < lines.length - 1; i++) {
-      yield (line + lines[i]!).slice(0, keep)
-      line = ''
-    }
-    if (line.length < keep) line += lines.at(-1)!.slice(0, keep - line.length)
+  return {
+    push: (text: string): string[] => {
+      const lines = text.split('\n')
+      const out: string[] = []
+      for (let i = 0; i < lines.length - 1; i++) {
+        out.push((line + lines[i]!.slice(0, keep)).slice(0, keep))
+        line = ''
+      }
+      if (line.length < keep) line += lines.at(-1)!.slice(0, keep - line.length)
+      return out
+    },
+    end: (): string[] => [line],
   }
-  yield line
 }
 
 /** One part as the reviewer reads it: what it is, which part of how many, its lines, and the command for the next. */

@@ -21,7 +21,7 @@
     "hub/extensions/registries/tree.ts#treeIdOf",
     "hub/extensions/registries/tree.ts#entriesAt",
     "hub/extensions/registries/tree.ts#blobIdOf",
-    "hub/extensions/registries/copy.ts#fileParts",
+    "hub/extensions/registries/copy.ts#indexCopy",
     "hub/extensions/registries/views.ts#catalogEntryOf",
     "hub/extensions/registries/reviews.ts#effectiveVerdict",
     "hub/extensions/registries/reviews.ts#verdictRefusal",
@@ -103,9 +103,10 @@ adding a source is the user's consent to look.
   `node_modules` in any case and paths that differ only by case, computes the id
   again from the bytes written ([`treeIdOf`](ref:hub/extensions/registries/tree.ts#treeIdOf), sha1 in Node, each file
   read a chunk at a time by [`blobIdOf`](ref:hub/extensions/registries/tree.ts#blobIdOf)) and makes the copy read-only.
-  No file is read whole: parts and the diff are numbered and served from chunks too
-  ([`fileParts`](ref:hub/extensions/registries/copy.ts#fileParts)), so a large file costs disk, not the
-  tower's memory, and there is no size limit. Review copies and bare repos live in `ctx.cacheDir`; a deleted cache is fetched again.
+  No file is read whole and no read holds the event loop: each chunk read is awaited, and a review copy is indexed once
+  ([`indexCopy`](ref:hub/extensions/registries/copy.ts#indexCopy)), each file's parts rendered into the cache with the
+  offset of each part, the diff likewise, so a part is read by its offset. A large file costs disk, not the tower's
+  memory or time, and there is no size limit. Review copies and bare repos live in `ctx.cacheDir`; a deleted cache is fetched again.
 - **Notices are not asks**, and arise only once the commit a tag moved to has been read: a moved tag (`rewritten` when an entry's content changed with it, `moved` when none did),
   and, for installed extensions, `outdated` and `source-removed`, on `board.x.registries.notices`.
 
@@ -219,7 +220,9 @@ checks a different shape (an id free, the folder seen, an earlier folder), so ea
 core.
 
 A size limit on an entry: size says nothing of what code does, and an extension that eats memory is that extension's
-defect; the extension's own reads were what held a large file in memory, so they read it in chunks instead. Carrying a
+defect; the extension's own reads were what held a large file in memory, then the event loop, so they read it in
+awaited chunks, and a copy's parts are rendered once and read by offset. Counting parts on each read: a reviewer of a
+large file reads tens of thousands of parts, and each read walked the whole file. Carrying a
 block to the next content of the same folder: new content is new content, and a block that outlived its
 bytes would refuse a real fix; the folder's history shown to the user and the next reviewer says what came before
 instead. Having the reviewer audit each dependency's code: a lockfile pulls in far more code than a review can read, so the

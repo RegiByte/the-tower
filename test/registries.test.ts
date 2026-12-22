@@ -130,7 +130,7 @@ test('a commit\'s entries, and an entry materialized blob by blob to its content
 
   const into = await materialize(git, commit, 'open-in', entries[1]!.content, path.join(root, 'review'))
   assert.equal(path.basename(into), `${tree}-1`)
-  assert.equal(contentIdOf(into), entries[1]!.content)
+  assert.equal(await contentIdOf(into), entries[1]!.content)
   assert.equal(readFileSync(path.join(into, 'client', 'open.ts'), 'utf8'), 'export const x = 1\n', 'raw: eol=crlf would have made it CRLF')
   assert.equal(statSync(path.join(into, 'bin', 'run.sh')).mode & 0o777, 0o555, 'executable and read-only')
   assert.equal(statSync(path.join(into, 'extension.json')).mode & 0o777, 0o444)
@@ -179,7 +179,7 @@ test('a hostile tree is refused: a symlink, a gitlink, a case clash, a committed
   const linked = path.join(root, 'linked')
   mkdirSync(linked)
   symlinkSync('/etc', path.join(linked, 'out'))
-  assert.throws(() => contentIdOf(linked), /is a link/)
+  await assert.rejects(contentIdOf(linked), /is a link/)
 })
 
 test('where an entry reaches: a policy item runs a command, a shelf entry opens in the browser', () => {
