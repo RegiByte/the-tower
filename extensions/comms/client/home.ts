@@ -278,8 +278,8 @@ const lampsOf = (board: Board, read: Read): string =>
     })
     .join('|')
 
-/** The badges extensions give the workers a read shows, by key: a draw needs redoing only when they change. */
-const badgesKeyOf = (board: Board, read: Read): string => shownWorkers(read).map((w) => `${w}:${badgesBesideHtml(board, w)}`).join('|')
+/** A runtime change redraws the small reply faces too, which have no lamp to update. */
+const authorsKeyOf = (board: Board, read: Read): string => shownWorkers(read).map((w) => `${w}:${faceRuntimeOf(board, w) ?? ''}:${badgesBesideHtml(board, w)}`).join('|')
 
 /** A link's attributes to a thread of the place, by its root's number: its href, and the place it goes to. */
 type Link = (root: number) => string
@@ -336,7 +336,7 @@ const namedHtml = (who: string, p: Party, attrs: string, inner: string) =>
 const avatarHtml = (board: Board, who: string, p: Party, small = false) =>
   small
     ? `<span class="av sm" title="${esc(p.name)}">${faceOf(board, p.w)}</span>`
-    : namedHtml(who, p, `class="av" data-worker="${esc(p.w)}" data-face="${esc(faceRuntimeOf(board, p.w) ?? '')}" tabindex="-1" aria-hidden="true"`, avatarInnerHtml(board, p.w))
+    : namedHtml(who, p, `class="av" data-worker="${esc(p.w)}" tabindex="-1" aria-hidden="true"`, avatarInnerHtml(board, p.w))
 
 /**
  * The badges extensions give the worker `w` that set it apart (a role other than the default, whose work it reviews),
@@ -937,15 +937,12 @@ export const mount: Mount = async (host, ctx) => {
     placed = true
   }
 
-  /** What of a drawn read the board changes, drawn again: the head, and each avatar's face and lamp. */
+  /** What of a drawn read the board changes, drawn again: the head, and each avatar's lamp. */
   const relamp = (read: Read) => {
     morph($('[data-head]')!, feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read))
     for (const av of host.querySelectorAll<HTMLElement>('button.av[data-worker]')) {
       const w = av.dataset.worker!
-      const face = faceRuntimeOf(board, w) ?? ''
-      if (av.querySelector('.lamp')?.className === lampClassOf(board, w) && av.dataset.face === face) continue
-      av.dataset.face = face
-      morph(av, avatarInnerHtml(board, w))
+      if (av.querySelector('.lamp')?.className !== lampClassOf(board, w)) morph(av, avatarInnerHtml(board, w))
     }
   }
 
@@ -1348,11 +1345,11 @@ export const mount: Mount = async (host, ctx) => {
   return {
     update(next) {
       const read = shown.t === 'read' ? shown.read : undefined
-      const before = read && { lamps: lampsOf(board, read), badges: badgesKeyOf(board, read), muted: inbox.isMuted(board, place.home), marks: !!inbox.homesSeenOn(board) }
+      const before = read && { lamps: lampsOf(board, read), authors: authorsKeyOf(board, read), muted: inbox.isMuted(board, place.home), marks: !!inbox.homesSeenOn(board) }
       board = next
       offerOpen()
       if (read && before) {
-        if (badgesKeyOf(board, read) !== before.badges || !!inbox.homesSeenOn(board) !== before.marks) draw()
+        if (authorsKeyOf(board, read) !== before.authors || !!inbox.homesSeenOn(board) !== before.marks) draw()
         else if (lampsOf(board, read) !== before.lamps || inbox.isMuted(board, place.home) !== before.muted) relamp(read)
       }
       markSeen()
