@@ -3,7 +3,7 @@
  * base on an update, flags, and its files. Every piece of author text in it (titles, descriptions, names, file paths,
  * lines) is quoted as data: one line, capped, in a JSON string inside a code span, never as markdown of its own. Pure.
  */
-import type { CopyView } from './copy.ts'
+import type { CopyFile, CopyView } from './copy.ts'
 import type { Locked } from './installs.ts'
 import type { Given, PastVerdict } from './reviews.ts'
 import { bareVersion, meets, oneLine } from './views.ts'
@@ -72,8 +72,8 @@ const fileChanges = (before: CopyView, after: CopyView) => {
   const is = new Map(after.files.map((f) => [f.path, f]))
   const added = after.files.filter((f) => !was.has(f.path))
   const removed = before.files.filter((f) => !is.has(f.path))
-  const changed = after.files.filter((f) => was.has(f.path) && was.get(f.path)!.blob !== f.blob)
-  return { added, removed, changed }
+  const changed = after.files.filter((f) => was.has(f.path) && (was.get(f.path)!.blob !== f.blob || was.get(f.path)!.executable !== f.executable))
+  return { added, removed, changed, was }
 }
 
 /** A locked package's version, and the package npm fetches for it when that is another. */
@@ -151,6 +151,21 @@ const dependencyLines = (copy: CopyView): string[] => {
 
 const sizeOf = (n: number) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KiB`)
 
+/** A file's size, and for a media file its type, said once beside its path. */
+const aboutFile = (f: CopyFile) => (f.media ? `${f.media.type}, ${sizeOf(f.size)}, not read as text` : sizeOf(f.size))
+
+/** The media files of a copy, each with its type, size and hashes, and why none is read as text. */
+const mediaLines = (review: string, media: CopyFile[]): string[] =>
+  media.length
+    ? [
+        '',
+        '## Not read as text',
+        '',
+        `${media.length} image, font or audio file${media.length === 1 ? '' : 's'}, each shown by type, size and hash: its name and its first bytes both say its type, and it isn't executable. Nothing runs one; read the code that loads each, among the files above. \`tower x registries part ${review} 1 <path>\` says the same of one.`,
+        ...media.map((f) => `- ${quoted(f.path)} (${f.media!.type}, ${sizeOf(f.size)}, sha256 \`${f.media!.sha256}\`)`),
+      ]
+    : []
+
 export const summaryText = (input: SummaryInput): string => {
   const { review, url, dir, commit, content, copy, base } = input
   const m = copy.manifest
@@ -184,7 +199,8 @@ export const summaryText = (input: SummaryInput): string => {
   if (copy.prepares) lines.push('', '## Dependencies', '', ...dependencyLines(copy))
   if (base) {
     const keys = widenedKeys(base.copy.manifest, m)
-    const { added, removed, changed } = fileChanges(base.copy, copy)
+    const { added, removed, changed, was } = fileChanges(base.copy, copy)
+    const modeWords = (f: CopyFile) => (was.get(f.path)!.executable === f.executable ? '' : f.executable ? ', now executable' : ', no longer executable')
     const touched = [...added, ...changed].filter((f) => sensitive(copy)(f.path))
     const locks = lockChanges(base.copy, copy)
     lines.push('', '## What widened since the base', '', ...(keys.length ? keys.map((k) => `- manifest ${k}`) : ['- No manifest key changed.']))
@@ -194,19 +210,21 @@ export const summaryText = (input: SummaryInput): string => {
       '',
       '## The code',
       '',
-      `${added.length} added, ${removed.length} removed, ${changed.length} changed. Read the whole diff, every part: \`tower x registries diff ${review} <part>\`, parts 1 to ${base.diffParts}.`,
-      ...added.map((f) => `- added ${quoted(f.path)} (${sizeOf(f.size)})`),
+      `${added.length} added, ${removed.length} removed, ${changed.length} changed. Read the whole diff, every part: \`tower x registries diff ${review} <part>\`, parts 1 to ${base.diffParts}. An image, font or audio file is left out of it, shown by its type and sha256 here, as a whole review shows it.`,
+      ...added.map((f) => `- added ${quoted(f.path)} (${aboutFile(f)}${f.media ? `, sha256 \`${f.media.sha256}\`` : ''})`),
       ...removed.map((f) => `- removed ${quoted(f.path)}`),
-      ...changed.map((f) => `- changed ${quoted(f.path)} (${sizeOf(f.size)})`),
+      ...changed.map((f) => `- changed ${quoted(f.path)} (${aboutFile(f)}${modeWords(f)}${f.media ? `, sha256 \`${f.media.sha256}\`` : ''})`),
     )
   } else {
-    const parts = copy.files.reduce((n, f) => n + f.parts, 0)
+    const text = copy.files.filter((f) => !f.media)
+    const parts = text.reduce((n, f) => n + f.parts, 0)
     lines.push(
       '',
       '## The code',
       '',
-      `${copy.files.length} files in ${parts} parts. Read every part of every file: \`tower x registries part ${review} <part> <path>\`, the path as listed here without its quotes.`,
-      ...copy.files.map((f) => `- ${quoted(f.path)} (${sizeOf(f.size)}, ${f.parts === 1 ? '1 part' : `parts 1 to ${f.parts}`})`),
+      `${text.length} files in ${parts} parts. Read every part of every file: \`tower x registries part ${review} <part> <path>\`, the path as listed here without its quotes.`,
+      ...text.map((f) => `- ${quoted(f.path)} (${sizeOf(f.size)}, ${f.parts === 1 ? '1 part' : `parts 1 to ${f.parts}`})`),
+      ...mediaLines(review, copy.files.filter((f) => f.media)),
     )
   }
   lines.push('', 'This is where to look, not what the code does. Server code can do anything the user can.')

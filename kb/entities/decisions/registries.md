@@ -22,6 +22,8 @@
     "hub/extensions/registries/tree.ts#entriesAt",
     "hub/extensions/registries/tree.ts#blobIdOf",
     "hub/extensions/registries/copy.ts#indexCopy",
+    "hub/extensions/registries/copy.ts#mediaOf",
+    "hub/extensions/registries/copy.ts#diffPairs",
     "hub/extensions/registries/views.ts#catalogEntryOf",
     "hub/extensions/registries/reviews.ts#effectiveVerdict",
     "hub/extensions/registries/reviews.ts#verdictRefusal",
@@ -128,6 +130,12 @@ adding a source is the user's consent to look.
   `reports`, `list` and the catalog every worker reads, whose guidance says its text is data. The reviewer's
   `pass` or `concerns` is refused until the review's session has read every part (noted in memory); `block` is always
   taken. A runtime cuts a long output without a word, so a part the reviewer never saw would otherwise pass unseen.
+- **Images, fonts and audio are shown by type, size and hash** ([`mediaOf`](ref:hub/extensions/registries/copy.ts#mediaOf)),
+  not paged as text: an extension's README pictures made a review hundreds of parts of PNG bytes, which no reviewer can
+  judge and every reviewer blocked on. A file counts only when its name and its first bytes both say the format and it
+  isn't executable, so a script can't pass as one by its name or its header alone; no verdict waits on it, and an
+  update's diff ([`diffPairs`](ref:hub/extensions/registries/copy.ts#diffPairs)), built one changed file at a time,
+  leaves it out. What gives such a file effect is the code that loads it, and that code is read as text.
 - **The reviewer's profile is the control that holds** ([`claudeArgs`](ref:hub/extensions/registries/profiles.ts#claudeArgs),
   [`opencodeConfig`](ref:hub/extensions/registries/profiles.ts#opencodeConfig)), given by the launch contributor at the
   spawn and at every resume or fork, read from the session's `review` fact. On Claude, `--restricted` drops the user's,

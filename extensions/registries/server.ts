@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, 
 import path from 'node:path'
 import type { Board, Card, Job } from '/lib/board.js'
 import { apiError, isApiError, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start, type StreamFact } from '/lib/extension.js'
-import { dependenciesIn, fileIn, indexCopy, partCount, readPart, renderParts, type CopyIndex, type PartsFile } from './copy.ts'
+import { dependenciesIn, diffPairs, fileIn, indexCopy, partCount, readPart, renderParts, type CopyFile, type CopyIndex, type PartsFile } from './copy.ts'
 import { claudeArgs, claudeHandIn, codexArgs, codexHandIn, opencodeConfig, opencodeHandIn, RULE } from './profiles.ts'
 import { effectiveVerdict, folderVerdicts, isLifted, liveReview, NO_REVIEWS, REVIEWS, reviewerRunning, stepReviews, verdictRefusal, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
 import { summaryText, type SummaryInput } from './summary.ts'
@@ -550,9 +550,10 @@ const start: Start = (ctx) => {
   }
 
   /**
-   * The file of an update's full diff from its base, as git prints it with no filter, no config and every file as text:
-   * written once beside the copies, to a part of its own renamed in place whole, so no reader takes a partial diff.
-   * Readers read it a chunk at a time.
+   * The file of an update's full diff from its base, as git prints it with no filter, no config and every file as text,
+   * one changed file at a time: a media file is left out (the summary shows its type and hash), so a file that turns
+   * into one, or out of one, shows as its text removed or added. Written once beside the copies, to a part of its own
+   * renamed in place whole, so no reader takes a partial diff. Readers read it a chunk at a time.
    */
   const diffFile = async (hired: Hired): Promise<string | ApiError> => {
     if (hired.baseCopy === undefined) return apiError('not_found', `Review ${hired.review} reviews the whole folder: it has no base to diff from`)
@@ -561,9 +562,14 @@ const start: Start = (ctx) => {
     if (!existsSync(out)) {
       mkdirSync(path.dirname(out), { recursive: true })
       const part = `${out}.${randomUUID().slice(0, 8)}.part`
+      const [was, is] = [(await indexOf(copyOf(hired.baseCopy))).view.files, (await indexOf(copyOf(hired.copy))).view.files]
       try {
-        const r = await ctx.run(['sh', '-c', 'out=$1; shift; "$@" > "$out"; s=$?; [ "$s" -le 1 ]', 'sh', part, 'git', ...flags(), 'diff', '--no-index', '--no-color', '--no-ext-diff', '--no-textconv', '--text', '--', hired.baseCopy, hired.copy], { cwd: reviews, env: INERT_ENV, timeoutMs: LOCAL_MS })
-        if (r.exit !== 0) return apiError('unavailable', `git diff of review ${hired.review} failed: ${gitWords(r.stderr) || `exit ${r.exit}`}`)
+        writeFileSync(part, '')
+        for (const [a, b] of diffPairs(was, is)) {
+          const side = (copy: string, f: CopyFile | undefined) => (f && !f.media ? `${copy}/${f.path}` : '/dev/null')
+          const r = await ctx.run(['sh', '-c', 'out=$1; shift; "$@" >> "$out"; s=$?; [ "$s" -le 1 ]', 'sh', part, 'git', ...flags(), 'diff', '--no-index', '--no-color', '--no-ext-diff', '--no-textconv', '--text', '--', side(hired.baseCopy, a), side(hired.copy, b)], { cwd: reviews, env: INERT_ENV, timeoutMs: LOCAL_MS })
+          if (r.exit !== 0) return apiError('unavailable', `git diff of review ${hired.review} failed: ${gitWords(r.stderr) || `exit ${r.exit}`}`)
+        }
         renameSync(part, out)
       } finally {
         rmSync(part, { force: true })
@@ -636,7 +642,7 @@ const start: Start = (ctx) => {
       if (isApiError(diff)) return diff
       for (let i = 1; i <= partCount(diff); i++) want.push([`diff:${i}`, `tower x registries diff ${hired.review} ${i}`])
     } else {
-      for (const f of (await indexOf(folder)).view.files) for (let i = 1; i <= f.parts; i++) want.push([`part:${f.path}:${i}`, `tower x registries part ${hired.review} ${i} ${shownPath(f.path)}`])
+      for (const f of (await indexOf(folder)).view.files.filter((f) => !f.media)) for (let i = 1; i <= f.parts; i++) want.push([`part:${f.path}:${i}`, `tower x registries part ${hired.review} ${i} ${shownPath(f.path)}`])
     }
     return want.filter(([key]) => !read.has(key)).map(([, command]) => command)
   }
@@ -652,8 +658,8 @@ const start: Start = (ctx) => {
   const files = async ({ params }: { params: Record<string, string> }) => {
     const got = hiredCopy(params.review!)
     if (isApiError(got)) return got
-    const list = (await indexOf(got.folder)).view.files.map((f) => ({ path: f.path, size: f.size, parts: f.parts }))
-    return { files: list, text: list.map((f) => `${shownPath(f.path)}  ${f.size} B  ${f.parts} part${f.parts === 1 ? '' : 's'}`).join('\n') }
+    const list = (await indexOf(got.folder)).view.files.map((f) => ({ path: f.path, size: f.size, parts: f.parts, ...(f.media && { media: f.media.type }) }))
+    return { files: list, text: list.map((f) => `${shownPath(f.path)}  ${f.size} B  ${f.media ? `${f.media}, not read as text` : `${f.parts} part${f.parts === 1 ? '' : 's'}`}`).join('\n') }
   }
 
   /** One file whole, served as a shown file is, for a page to show: a reviewer reads it in parts. */
