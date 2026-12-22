@@ -12,7 +12,7 @@
 }
 ---
 Exports is an extension, not core: its manifest declares the verbs `turns`, `documents`, `markdown`, `html` and
-`bundle`, the read `zip`, and the **Export** command on a card, a conversation and a said turn ([the
+`bundle`, the read `zip`, and the **Export** command on a card and a conversation ([the
 manifest](ref:hub/extensions/exports/extension.json)), per [[extensions]]. It reads the worker's conversations, the
 files it showed and the config through the core's reads, so it reaches what a worker or renderer could there. It reads
 from disk itself only the [real path](ref:hub/extensions/exports/assets.ts#realInside) of each file a report or a
@@ -76,9 +76,9 @@ chooses one from a floor's collections, the worker's floor first, from the board
 
 ## The picker
 
-The Export command ([openPicker](ref:hub/extensions/exports/client/picker.ts#openPicker)) reads the worker's turns,
-says where it was pressed when a turn can't be found, and displays [the picker](ref:hub/extensions/exports/client/picker.ts#mount),
-the view `exports/picker`, on the worker over the page, with the conversation's or the turn's turns chosen first
+The Export command ([openPicker](ref:hub/extensions/exports/client/picker.ts#openPicker)) reads the worker's turns
+and displays [the picker](ref:hub/extensions/exports/client/picker.ts#mount),
+the view `exports/picker`, on the worker over the page, with the conversation's turns chosen first
 ([[ui-model]]'s dialog region: the page's dialog, the phone's tall sheet). Pressed again while it is open, it chooses
 those turns there. Wide, the picker draws turns on the left, a live preview of exactly what will be written on the
 right, the format and **What travels** above it, the documents folded under it; narrower than 44rem it is two steps,

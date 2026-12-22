@@ -1,6 +1,6 @@
 {
   "id": "exports",
-  "version": "1.13",
+  "version": "1.14",
   "title": "Session and message exports",
   "description": "Choose a thread, direct conversation or turns from a worker's Brief and export them as Markdown, as one self-contained HTML file, or as a ZIP of the Markdown and the images and files it carries.",
   "requires": { "tower": "2.165" },
@@ -10,7 +10,7 @@
     "export": {
       "module": "picker.js",
       "export": "openPicker",
-      "on": ["card", "conversation", "said"],
+      "on": ["card", "conversation"],
       "words": { "label": "Export", "hint": "Select turns to copy or save as Markdown, HTML or a ZIP" }
     }
   },
