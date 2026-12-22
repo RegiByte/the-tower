@@ -46,6 +46,9 @@
     "hub/extensions/registries/installs.ts#missingFolders",
     "hub/extensions/registries/installs.ts#reviewerChain",
     "hub/extensions/registries/installs.ts#reviewerActRefusal",
+    "hub/extensions/registries/client/model.ts#placeOf",
+    "hub/extensions/registries/client/model.ts#pressesOf",
+    "hub/extensions/registries/client/catalogs.ts#syncCatalogs",
     "hub/extensions/registries/install.ts#installer",
     "hub/extensions/registries/install.ts#NPM_ENV",
     "hub/extensions/registries/summary.ts#summaryText",
@@ -237,6 +240,15 @@ adding a source is the user's consent to look.
   review copies no reviewer on duty reads; it refuses while an act or a review writes a folder, which nothing names yet. Uninstall goes through the core's config check, so a theme, layout or
   floor setting that still names the extension refuses it with the key, and the extension never strips the user's
   intent for them.
+- **The Extensions view is the extension's own** ([`placeOf`](ref:hub/extensions/registries/client/model.ts#placeOf),
+  [`pressesOf`](ref:hub/extensions/registries/client/model.ts#pressesOf)): a rail view, `registries/side`, groups every
+  extension by what the user must do with it, and `registries/home` draws one with the one press its state calls for,
+  replacing the core's `tower/extensions` while registries is on. Both are pure derivations of the board's
+  `x.registries`, `board.extensions` and each source's catalog, read once per source and again only when what it
+  depends on changes ([`syncCatalogs`](ref:hub/extensions/registries/client/catalogs.ts#syncCatalogs)); the view
+  stores nothing but its folds. Every press is a verb above or the config's `off`, so a worker can do whatever the
+  view does, and a press that would need more is an addition to the extension, not view code. An uninstall the config
+  check refuses is said with the keys and offers turning the extension off instead.
 
 **Alternatives considered.** A `registry.json` beside the manifests: it repeats what the tree says and drifts, and one
 naming other authors' repos extends trust the user never gave. Sparse checkout or `git archive` to write a folder:
