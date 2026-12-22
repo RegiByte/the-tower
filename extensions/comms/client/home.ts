@@ -1330,20 +1330,25 @@ export const mount: Mount = async (host, ctx) => {
     goTo(direct)
   })
 
-  const last = (await tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts')).last
-  void readReactions(tower, last).then((given) => void reactedWith.unshift(...given), failed)
-  await reread()
-  if (place.open !== undefined) host.querySelector<HTMLTextAreaElement>('[data-composer="thread"] textarea')?.focus()
-  const unwatch = tower.messaging(last, (msg) => {
-    if (msg.t === 'fact') {
-      if (msg.fact.t === 'react' && msg.fact.w === USER) reactedWith.push(msg.fact.emoji)
-      if (msg.fact.t === 'channel' || ((msg.fact.t === 'post' || msg.fact.t === 'reply') && msg.fact.home?.startsWith('channel:'))) ranked = false
-      soon()
-    } else {
-      shown = { t: 'failed', message: `Messages stopped following the log: ${msg.message}` }
-      draw()
-    }
-  })
+  const start = async () => {
+    const last = (await tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts')).last
+    if (!host.isConnected) return
+    void readReactions(tower, last).then((given) => void reactedWith.unshift(...given), failed)
+    await reread()
+    if (!host.isConnected) return
+    if (place.open !== undefined) host.querySelector<HTMLTextAreaElement>('[data-composer="thread"] textarea')?.focus()
+    return tower.messaging(last, (msg) => {
+      if (msg.t === 'fact') {
+        if (msg.fact.t === 'react' && msg.fact.w === USER) reactedWith.push(msg.fact.emoji)
+        if (msg.fact.t === 'channel' || ((msg.fact.t === 'post' || msg.fact.t === 'reply') && msg.fact.home?.startsWith('channel:'))) ranked = false
+        soon()
+      } else {
+        shown = { t: 'failed', message: `Messages stopped following the log: ${msg.message}` }
+        draw()
+      }
+    })
+  }
+  const unwatch = await start()
 
   return {
     update(next) {
@@ -1367,7 +1372,7 @@ export const mount: Mount = async (host, ctx) => {
       composerListeners.abort()
       document.removeEventListener('visibilitychange', markSeen)
       clearTimeout(settle)
-      unwatch()
+      unwatch?.()
     },
   }
 }
