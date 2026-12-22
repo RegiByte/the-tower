@@ -284,6 +284,7 @@ nothing uses.
 | `check` | How long after a source's last check it is checked again: `30m`, `24h`; `null` checks only when asked. | `24h` |
 | `reviewer` | The reviewer's `runtime`, `model` (opencode's as `provider/model`) and `effort`. `opencode` and `codex` are an opt-in: your own rules there can loosen the reviewer's restriction (opencode's permissions; on Codex, the reviewer reaches the tower only through a rule in `~/.codex/rules` such as `prefix_rule(pattern=["tower", "x", "registries"], decision="allow")`, and any broader allow, `tower` or `node`, runs outside its sandbox too). Each verdict records the runtime that gave it. | the runtime's defaults, on `claude` |
 | `reviewFloor` | The floor a review is hired on when the caller isn't a worker on one and names none. | none: name `--project` |
+| `remoteImages` | Whether an entry's README, shown before any review, loads its images from the web, which tells their host it was looked at; `false` shows each as a link to it. Its own images always load, from the source's git objects. | `true` |
 | `credentialHelper` | The one git credential helper used, for private https sources: a helper's name (`osxkeychain`) or the absolute path of a script, with no arguments and no `!` command, so the helper keeps the credential, never the config. | none |
 
 ```json

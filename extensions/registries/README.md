@@ -28,6 +28,8 @@ $ tower x registries materialize --url https://github.com/acme/tower-extensions 
 | `add <url> [--branch <name>]` | checks the URL and lists the repo, then adds the source to the settings: its version tags, or a branch, each commit unreleased |
 | `remove <url>` | removes the source; what was seen of it stays in the stream |
 | `check <url>` | lists the followed refs, records each change, and fetches the commits not read yet as a job |
+| `readme <key> <commit> [--dir <folder>]` | an entry's README at a commit the catalog offers, read from the bare repo before any review and written nowhere: its html, sanitized (a short list of raw HTML kept, its own images through `readme-file`, web images loaded unless `remoteImages` is false), its text, and the images it names that it lacks; `none` when it has none |
+| `readme-file <key> <commit> <path> [--dir <folder>]` | a file inside the entry its README names, as bytes, served as a shown file is |
 | `catalog <key>` | each entry with its versions newest first, title, description, where its code runs, and whether this tower meets its `requires.tower` |
 | `materialize --url --dir --commit` | writes the entry's folder at that commit into a new, read-only review copy in the cache, checked against its content id |
 | `list` | the sources and the notices, as text |
@@ -72,7 +74,7 @@ Bundled, and off until turned on: `"extensions": { "registries": { "off": false 
 
 ## What it needs from you
 
-`reviewer` (the runtime, model and effort a reviewer is hired on), `reviewFloor` (the floor a review the user starts
+`reviewer` (the runtime, model and effort a reviewer is hired on), `remoteImages` (whether a README's web images load, on unless false), `reviewFloor` (the floor a review the user starts
 is hired on), `sources` (written by `add`), `check` (how long after a source's last check it is due again, `24h` unless set,
 `null` for only when asked) and `credentialHelper` for a private https source. [The config](../../docs/config.md#registries)
 says each.

@@ -2665,6 +2665,12 @@
         "markdownMentions": {
           "since": "2.117"
         },
+        "readmeHtml": {
+          "since": "2.147"
+        },
+        "readmeRefs": {
+          "since": "2.147"
+        },
         "relativeHref": {
           "since": "2.0",
           "stability": "provisional"
@@ -2686,7 +2692,11 @@
           "stability": "provisional"
         }
       },
-      "types": {}
+      "types": {
+        "ReadmeRefs": {
+          "since": "2.147"
+        }
+      }
     },
     "/lib/modules.js": {
       "runtime": "server",

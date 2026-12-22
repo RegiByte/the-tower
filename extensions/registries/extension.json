@@ -103,6 +103,12 @@
         "description": "The floor a review is hired on when the caller names none and isn't a worker on a floor.",
         "type": "string",
         "minLength": 1
+      },
+      "remoteImages": {
+        "title": "Load a README's web images",
+        "description": "Whether a README's images from the web load as it is shown, which tells their host it was looked at. False shows each as a link to it.",
+        "type": "boolean",
+        "default": true
       }
     }
   },
@@ -2615,6 +2621,104 @@
         "word": "catalog",
         "positional": [
           "key"
+        ]
+      }
+    },
+    "readme/<key>/<commit>": {
+      "scope": "system",
+      "description": "An entry's README at a commit the catalog offers, read from the source's bare repo before any review, with nothing written: `{t: \"readme\"}` with its file's `path`, the words of its first markdown heading (`title`), `html` safe in any element of class `md` (raw HTML kept only from a short list, every image and link resolved: a file the entry holds through `readme-file`, a web image loaded unless the setting `remoteImages` is false, when it is a link to it), its `text` as markdown, and `missing`, the paths of images it names that the entry lacks; or `{t: \"none\"}` when the entry has no README. A README that can't be read is an error: `not_found` for a commit the catalog doesn't offer or the cache lost (check the source again), `invalid` past 1 MiB, `unavailable` when git fails. Unseen characters are escaped in both.",
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dir": {
+            "type": "string",
+            "description": "The entry's folder, or '' (the default) for the root.",
+            "pattern": "^[^/]*$"
+          }
+        }
+      },
+      "reply": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "t",
+              "path",
+              "html",
+              "text"
+            ],
+            "properties": {
+              "t": {
+                "const": "readme"
+              },
+              "path": {
+                "type": "string",
+                "description": "The README's file name at the entry's root."
+              },
+              "title": {
+                "type": "string",
+                "description": "The words of the README's first markdown heading, as written: a view drops that heading from `html` when it repeats the entry's title."
+              },
+              "html": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "missing": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Paths of images the README names that the entry doesn't hold."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "t"
+            ],
+            "properties": {
+              "t": {
+                "const": "none"
+              }
+            }
+          }
+        ]
+      },
+      "cli": {
+        "word": "readme",
+        "positional": [
+          "key",
+          "commit"
+        ]
+      }
+    },
+    "readme-file/<key>/<commit>/<path...>": {
+      "scope": "system",
+      "serves": "bytes",
+      "description": "A file an entry's README names, as bytes with its media type, from the source's bare repo at that commit, under the headers a shown file gets: only a file inside the entry that its README names, up to 20 MB. What a README's html loads its images from.",
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dir": {
+            "type": "string",
+            "description": "The entry's folder, or '' (the default) for the root.",
+            "pattern": "^[^/]*$"
+          }
+        }
+      },
+      "cli": {
+        "word": "readme-file",
+        "positional": [
+          "key",
+          "commit",
+          "path"
         ]
       }
     },

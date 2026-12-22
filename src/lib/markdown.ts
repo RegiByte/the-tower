@@ -7,9 +7,14 @@ export {
   markdownHtml,
   markdownKept,
   markdownMentions,
+  readmeHtml,
+  readmeRefs,
   /** @provisional */ relativeHref,
   /** @provisional */ sectionLabels,
   /** @provisional */ sectionsHtml,
   /** @provisional */ sectionsOf,
   /** @provisional */ subsectionsOf,
+} from '../shared/markdown.ts'
+export type {
+  ReadmeRefs,
 } from '../shared/markdown.ts'

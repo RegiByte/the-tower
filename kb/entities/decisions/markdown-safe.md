@@ -13,6 +13,8 @@
     "hub/src/shared/markdown.ts#markdownKept",
     "hub/src/shared/markdown.ts#markdownMentions",
     "hub/src/shared/markdown.ts#documentHtml",
+    "hub/src/shared/markdown.ts#readmeHtml",
+    "hub/src/shared/markdown.ts#readmeRefs",
     "hub/src/shared/markdown.ts#safeHref",
     "hub/src/shared/markdown.ts#imagePath",
     "hub/src/shared/markdown.ts#relativeHref",
@@ -70,6 +72,12 @@ would reach for a markdown library's `parse` and draw it inline.
   ([`imagePath`](ref:hub/src/shared/markdown.ts#imagePath)), and markdown links obey
   `safeHref`. Raw HTML is kept as written, a `javascript:` anchor or a `<script>` included: containing it is the
   frame's job, without `allow-scripts`, and the test pins that `documentHtml` does not.
+- [`readmeHtml`](ref:hub/src/shared/markdown.ts#readmeHtml), for an extension's README shown before any review: the
+  words of `markdownHtml`, but a short list of the raw HTML a README on a forge opens with is kept (`p` and headings by
+  `align`, `img`, `a`, `picture` and `source`, `br`, `b`, `kbd`, `details` and `summary`, `sub` and `sup`), each with
+  only the attributes it allows, entities decoded before a value is checked and escaped as checked; every other tag
+  shows as its text and a comment is dropped. Every image and link goes where the caller's `ReadmeRefs` resolves it
+  (drawn, a link to it, or its words), and `readmeRefs` lists the addresses it names, so the caller serves only those.
 - `safeHref` resolves a href against a placeholder origin and allows `http:`, `https:` and `mailto:`; a relative path
   resolves to `http:`. The href written is the string checked, escaped, so an entity (`&#106;avascript:`) reaches the
   browser as the text it was checked as.
