@@ -2,6 +2,9 @@
  * `tower m`: messaging's words as data, parsed by the CLI's word machinery (`parseWord`), each turned into one call of
  * the API and its reply into lines. Pure: the CLI does the calling.
  */
+import os from 'node:os'
+import path from 'node:path'
+import { absolutePath } from './documents.ts'
 import type { Word, WordField } from '../shared/cli-words.ts'
 import { ago, when } from '../shared/format.ts'
 import type { Ref } from './facts.ts'
@@ -117,14 +120,14 @@ const carriedOf = (input: Record<string, unknown>, cwd: string): Record<string, 
   const paths: string[] = []
   const messages: string[] = []
   for (const word of words) {
-    if (/^(?:~|\.\.?)?\//.test(word)) paths.push(absolute(word, cwd))
+    if (/^(?:~|\.\.?)?\//.test(word)) paths.push(word.startsWith('~/') ? absolutePath(word, os.homedir()) : path.resolve(cwd, word))
     else messages.push(word)
   }
   const refs = refsOf(messages, input.quote as string[] | undefined)
   if (isBad(refs)) return refs
   const ack = numbersOf((input.ack as string[] | undefined) ?? [])
   if (isBad(ack)) return ack
-  const text = [input.text, ...paths.map((file) => "`" + file + "`")].join('\n')
+  const text = [...(input.text ? [input.text] : []), ...paths.map((file) => "`" + file + "`")].join('\n')
   return { text, ...(input.to ? { to: input.to } : {}), ...(refs.length ? { refs } : {}), ...(ack.length ? { ack } : {}) }
 }
 

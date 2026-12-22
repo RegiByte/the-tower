@@ -456,15 +456,23 @@ export const messagingDesk = (deps: DeskDeps) => {
     })
   }
 
-  const documents = (state: State) => documentReader(state, checkouts, () => workers().cards)
+  const holders = () => workers().cards
+    .filter((card) => card.worktree && !card.worktree.gone && !card.continuedBy)
+    .sort((a, b) => a.startedAt - b.startedAt || a.id.localeCompare(b.id))
+
+  const documents = (state: State) => {
+    let copies: Card[] | undefined
+    return documentReader(state, checkouts, () => copies ??= holders())
+  }
 
   const pageViews = (state: State, ns: number[]) => {
     const read = documents(state)
     const views = viewsOf(state, ns)
     for (const view of views) {
       for (const word of new Set(pathsIn(view.text))) {
-        const cwd = word.startsWith('.') && deps.session(view.by)?.header.cwd
-        const info = read(cwd ? path.resolve(cwd, word) : word)
+        const file = word.split('#', 1)[0].replace(/:\d+(?::\d+)?$/, '')
+        const cwd = file.startsWith('.') && deps.session(view.by)?.header.cwd
+        const info = read(cwd ? path.resolve(cwd, file) : file)
         if (info) (view.documents ??= []).push({ word, ...info })
       }
     }
@@ -619,7 +627,7 @@ export const messagingDesk = (deps: DeskDeps) => {
     return () => void listeners.delete(listener)
   }
 
-  const documentFile = (home: string) => documentCopy(home, checkouts(), workers().cards)?.file
+  const documentFile = (home: string) => documentCopy(home, checkouts(), holders())?.file
   return { open, close, verbs, reads, live, state, onChange, documentFile }
 }
 
