@@ -38,6 +38,8 @@ export type UnreactFact = Stamped & { t: 'unreact'; m: number; emoji: string }
 export type LabelFact = Stamped & { t: 'label'; m: number; word: string; ref?: Ref }
 /** Takes `word` off message `m`, whoever set it. */
 export type UnlabelFact = Stamped & { t: 'unlabel'; m: number; word: string }
+/** A worker's notice interval for this assignment. Null restores the configured interval. */
+export type CooldownFact = Stamped & { t: 'cooldown'; seconds: number | null }
 /** One reason for attention: `on` is a home or `thread:<root>`. */
 export type FollowFact = Stamped & { t: 'follow'; on: string; file?: string }
 export type UnfollowFact = Stamped & { t: 'unfollow'; on: string }
@@ -46,9 +48,9 @@ export type UnfollowFact = Stamped & { t: 'unfollow'; on: string }
 export type End = 'exit' | 'let-go' | 'user'
 
 /** A session's assignment ended: `ends` are the follows it took away, computed when written. Written by the tower. */
-export type RetireFact = Omit<Stamped, 'by'> & { t: 'retire'; by: 'tower'; session: string; end: End; ends?: string[] }
+export type RetireFact = Omit<Stamped, 'by'> & { t: 'retire'; by: 'tower'; session: string; end: End; ends?: string[]; endsCooldown?: true }
 
-export type Fact = ChannelFact | DescribeFact | PostFact | ReplyFact | AckFact | ReactFact | UnreactFact | LabelFact | UnlabelFact | FollowFact | UnfollowFact | RetireFact
+export type Fact = ChannelFact | DescribeFact | PostFact | ReplyFact | AckFact | ReactFact | UnreactFact | LabelFact | UnlabelFact | CooldownFact | FollowFact | UnfollowFact | RetireFact
 
 export type Message = PostFact | ReplyFact
 
@@ -66,6 +68,7 @@ const REQUIRED: Record<Fact['t'], string[]> = {
   unreact: ['m', 'emoji'],
   label: ['m', 'word'],
   unlabel: ['m', 'word'],
+  cooldown: ['seconds'],
   follow: ['on'],
   unfollow: ['on'],
   retire: ['session', 'end'],

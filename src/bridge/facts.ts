@@ -158,6 +158,8 @@ export type Facts = {
   wakes?: number
   /** When the tower logged the session's latest wake (epoch ms). */
   wokeAt?: number
+  /** Wall time in milliseconds of the last notice the runtime accepted. */
+  noticedAt?: number
   /** The session's latest wake while its runtime has neither taken nor refused its notice (`tower.noticed`). */
   outstanding?: { wake: number; through: number }
   /** The largest `through` the session's runtime took or refused the tower's notice for (`tower.noticed`). */
@@ -519,11 +521,11 @@ const wokeAfter = (facts: Facts, through: number, at: number): Facts => {
  * A notice taken or refused, for the outstanding wake it names: by its number, or, from a mod that posts none, by a
  * `through` at least the wake's.
  */
-const noticedAfter = (facts: Facts, { through, wake, drop }: TowerFact): Facts => {
+const noticedAfter = (facts: Facts, { through, wake, drop }: TowerFact, at: number): Facts => {
   const n = Number(through)
   const its = facts.outstanding !== undefined && (wake !== undefined ? Number(wake) === facts.outstanding.wake : n >= facts.outstanding.through)
   const noticed = { ...facts, noticedThrough: Math.max(facts.noticedThrough ?? 0, n), ...(its && { outstanding: undefined }) }
-  return drop !== undefined ? { ...noticed, refusedThrough: Math.max(facts.refusedThrough ?? 0, n) } : { ...noticed, takenThrough: Math.max(facts.takenThrough ?? 0, n) }
+  return drop !== undefined ? { ...noticed, refusedThrough: Math.max(facts.refusedThrough ?? 0, n) } : { ...noticed, noticedAt: at, takenThrough: Math.max(facts.takenThrough ?? 0, n) }
 }
 
 /**
@@ -581,7 +583,7 @@ const stepAfter = (reading: Reading, facts: Facts, event: NormalEvent): Facts =>
   if (event[1] !== 'e') return next
   if (event[2].t === LET_GO) return { ...next, letGoAt: event[0] }
   if (event[2].t === WAKE) return wokeAfter(next, Number(event[2].through), startedAt + event[0] * 1000)
-  if (event[2].t === NOTICED) return noticedAfter(next, event[2])
+  if (event[2].t === NOTICED) return noticedAfter(next, event[2], startedAt + event[0] * 1000)
   if (event[2].t === NOTICE_FAILED) return next
   const stoppedBy = stoppedByAfter(facts, event)
   const stopped = stoppedBy !== facts.stoppedBy && { stoppedBy, ...(stoppedBy === 'user' && { userStopHolds: true as const }) }

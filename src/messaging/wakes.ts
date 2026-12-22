@@ -8,9 +8,10 @@ import type { Facts, Session } from '../bridge/facts.ts'
 import type { Status } from '../bridge/status.ts'
 import { workerKeyOf } from '../shared/crews.ts'
 import { runsAppServer } from '../shared/codex.ts'
-import { runtimeOf, type SessionHeader } from '../shared/model.ts'
+import { runtimeOf, type Config, type SessionHeader } from '../shared/model.ts'
 import type { State } from './fold.ts'
-import type { Held } from './reads.ts'
+import { USER } from './keys.ts'
+import type { Held, MessagingReads } from './reads.ts'
 
 /** The runtimes whose tower mod or plugin takes the notice in every session. */
 export const WAKES_ON: ReadonlySet<string> = new Set(['claude', 'opencode'])
@@ -57,6 +58,7 @@ export type Wakeable = {
    * didn't stop, or taken or refused since and not yet undone (`coveredBy`).
    */
   covered: number
+  noticedAt?: number
 }
 
 /** The mail a session's notices cover: settled, taken into the running turn, or refused since its last prompt. */
@@ -75,8 +77,25 @@ export const wakeableOf = (card: Card, sessionOf: (session: string) => Session |
     status: card.status,
     userStopHolds: own.userStopHolds === true,
     outstanding: own.outstanding !== undefined,
+    noticedAt: Math.max(0, ...card.lineage.map((s) => sessionOf(s.id)?.facts.noticedAt ?? 0)),
     covered: Math.max(0, ...card.lineage.map((s) => coveredBy(sessionOf(s.id)?.facts ?? {}))),
   }
+}
+
+export const cooldownOf = (state: State, w: string, config: Config['messaging']): MessagingReads['messaging/cooldown'] => {
+  const own = state.cooldowns.get(w)
+  if (own) return { seconds: own.seconds, source: 'assignment' }
+  if (config?.cooldownSeconds !== undefined) return { seconds: config.cooldownSeconds, source: 'messaging.cooldownSeconds' }
+  return { seconds: 60, source: 'default' }
+}
+
+/** Only uncovered user mail cuts in. Older mail may stay pending across many notices. */
+export const wakeAt = (state: State, x: Wakeable, config: Config['messaging']): number => {
+  if (!x.noticedAt) return 0
+  for (const n of state.pending.get(x.w)?.keys() ?? []) {
+    if (n > x.covered && state.msgs.get(n)!.w === USER) return 0
+  }
+  return x.noticedAt + cooldownOf(state, x.w, config).seconds * 1000
 }
 
 /** The last message a worker has pending: `0` with none. */

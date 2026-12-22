@@ -438,6 +438,7 @@ export const configProblems = (config: Config): ConfigProblem[] => {
     ...worktrees('worktrees', config.worktrees),
     ...counts('hiring', config.hiring, HIRING_KEYS),
     ...counts('brief', config.brief, BRIEF_KEYS),
+    ...counts('messaging', config.messaging, ['cooldownSeconds']),
     ...counts('retention', config.retention, RETENTION_KEYS),
     ...(config.keys === undefined ? [] : keysProblems(config.keys, addedIds(extensions.resolved)).map(({ level, at, problem }) => ({ level, key: `keys${at}`, problem }))),
     ...extensionEntries(config, extensions),

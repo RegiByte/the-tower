@@ -32,6 +32,7 @@ export type State = {
   authored: Map<string, number[]>
   /** What each worker still has: by worker, each message's reasons. A reply's `ack`, an `ack`, a `react` and a `label` clear the writer's own. */
   pending: Map<string, Map<number, string[]>>
+  cooldowns: Map<string, { session: string; seconds: number }>
   /** Each worker's follows: by target, the session that followed it last. */
   follows: Map<string, Map<string, string>>
   /** Each message's reactions: by emoji, the workers who gave it. */
@@ -51,6 +52,7 @@ export const emptyState = (): State => ({
   homes: new Map(),
   authored: new Map(),
   pending: new Map(),
+  cooldowns: new Map(),
   follows: new Map(),
   reactions: new Map(),
   labels: new Map(),
@@ -156,6 +158,10 @@ export const step = (state: State, { fact, month, offset }: Line): State => {
     case 'unlabel':
       labelsChanged(state, fact.m, (words) => words.delete(fact.word))
       break
+    case 'cooldown':
+      if (fact.seconds === null) state.cooldowns.delete(fact.w)
+      else state.cooldowns.set(fact.w, { session: fact.by, seconds: fact.seconds })
+      break
     case 'follow':
       followsChanged(state, fact.w, (ons) => ons.set(fact.on, fact.by))
       break
@@ -163,6 +169,7 @@ export const step = (state: State, { fact, month, offset }: Line): State => {
       followsChanged(state, fact.w, (ons) => ons.delete(fact.on))
       break
     case 'retire':
+      if (fact.endsCooldown) state.cooldowns.delete(fact.w)
       followsChanged(state, fact.w, (ons) => (fact.ends ?? []).forEach((on) => ons.delete(on)))
       state.retired.add(fact.session)
       break
@@ -180,6 +187,7 @@ export const copyState = (state: State): State => ({
   homes: new Map(state.homes),
   authored: new Map(state.authored),
   pending: new Map(state.pending),
+  cooldowns: new Map(state.cooldowns),
   follows: new Map(state.follows),
   reactions: new Map(state.reactions),
   labels: new Map(state.labels),

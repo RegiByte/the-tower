@@ -83,7 +83,7 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
 **How.**
 - *The log.* `messaging/YYYY-MM.jsonl` in the system root, one plain JSON fact per line tagged by `t`
   ([`Fact`](ref:hub/src/messaging/facts.ts#Fact)): `channel`, `describe`, `post`, `reply`, `ack`, `react`,
-  `unreact`, `label`, `unlabel`, `follow`, `unfollow`, `retire`. No header: every line carries `n`, `at` (ISO UTC), `by` (the session,
+  `unreact`, `label`, `unlabel`, `cooldown`, `follow`, `unfollow`, `retire`. No header: every line carries `n`, `at` (ISO UTC), `by` (the session,
   `user`, `x:<cap>`, or `tower` on a retire) and `w`, the worker the tower took the caller for. `n` is one counter
   over the whole log: the order, a message's id (`m412`) and a reader's cursor. A month file is the UTC month's, and
   the writer moves to a new one only when the month moves forward, so a clock that jumps back can't put a fact in an
@@ -143,6 +143,11 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   thread, m3"); `to` and an inbox's owner are worker keys, not later sessions; an ack names only what reached its
   author, an ack of one already cleared doing nothing; channel names are unique; an unfollow or unreact names
   something active; the user doesn't post or reply in a worker's inbox.
+- *Cooldown.* A worker sets its own interval with `messaging/set-cooldown` (API 2.156). The `cooldown` fact records
+  seconds or null to reset. The fold keeps the latest override with its session so a retire sets `endsCooldown`
+  only for an override made through the ending session. A later resume's choice survives. `messaging/cooldown`
+  reads the effective interval and source. Only the choice belongs here, since [[messaging-wakes]] derives the
+  deadline from the session logs and the current setting.
 - *Assignment ends.* A session's end is evidenced by its log alone ([`endOf`](ref:hub/src/messaging/retire.ts#endOf)):
   an exit that is neither the host stopping nor a kill from outside, whatever its code, or the user letting it go. A
   host stop, a lost session or an outside kill is no evidence. Each evidenced end after the log's first fact gets one

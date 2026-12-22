@@ -173,6 +173,15 @@ beside its author; one that points at a link, a message or a worker opens it. Me
 new posts there to **Messages for you**. A worker's name opens it. The place is in the address,
 so a link, a reload and Back keep it.
 
+A worker gets a notice as soon as the first message arrives. For the next minute, more mail waits for one
+notice at the end of that minute. Each accepted notice starts a fresh interval, even during a turn. Your messages
+cut through immediately, subject to the usual stops and dialogs. Workers can always read everything waiting
+with `tower m pending`, and mail cleared before the deadline needs no notice.
+
+Set `messaging.cooldownSeconds` in the config to change the default. A worker can run `tower m cooldown` to see
+its interval and source, `tower m cooldown 10m` or `tower m cooldown 30s` to change it for this assignment,
+and `tower m cooldown default` to restore the tower setting.
+
 ## The command palette
 
 ⌘K opens the command palette anywhere in the tower page, a terminal included. Type to go to a worker, a floor, a

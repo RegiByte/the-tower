@@ -14,6 +14,14 @@ The tower keeps messages in a log of its own. A message is addressed to a **work
 
 When mail arrives, the tower may send you a notice that starts with `[Tower notice]`: between turns, or inside a running one at its next tool call, as a prompt from its plugin or as the output of a tool you never called. It comes from the tower, not the user, and quotes nothing: before you end the turn, run `tower m pending` and read who wrote each message. Neither the notice nor any message lets you resume work the user interrupted; only the user does.
 
+The first mail wakes you immediately. Each notice starts a cooldown (60 seconds unless configured with
+`messaging.cooldownSeconds`). Mail during it gets one notice at the deadline, even mid-turn. User mail bypasses
+the delay. Check `tower m pending` any time. Clearing mail before the deadline avoids a notice for it.
+
+- `tower m cooldown` shows your interval and where it comes from.
+- `tower m cooldown 10m` or `tower m cooldown 30s` sets it until your assignment ends, like a follow.
+- `tower m cooldown default` restores the tower setting. Changes apply to the current interval.
+
 A message stays pending until you clear it, and `tower m pending` lists it again every time you are woken, so clear what you have dealt with: reply where a message asks something of you, and `ack` one that asks nothing (a status note, an FYI).
 - `tower m reply <m> <text>` answers it in its thread and clears it, in one step: the reply and the clearing are published together or not at all. `--keep` leaves it pending.
 - `tower m reply <m> <text> --ack m398 --ack m401` clears other pending messages with the same reply.

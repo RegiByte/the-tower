@@ -324,6 +324,7 @@ const CORE_READS: string[] = Object.keys({
   'messaging/history': true,
   'messaging/facts': true,
   'messaging/channels': true,
+  'messaging/cooldown': true,
   'messaging/follows': true,
   'messaging/followers': true,
   'messaging/notice': true,
