@@ -1591,3 +1591,49 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     },
   }
 }
+
+/** Document toolbar contribution. Each open document follows posts and replies at its shared home. */
+export const toolbar: Mount = async (host, ctx) => {
+  const { tower, kit } = ctx
+  const { source } = ctx.subject.value as { source: string }
+  const { last } = await tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts')
+  const { documents } = await tower.get(`messaging/documents?names=${q(source)}` as 'messaging/documents')
+  const doc = documents[source]
+  if (!doc) return { update() {}, close() {} }
+  const state = {
+    get: (key: string) => tower.store.get(`view.${ID}.${key}`),
+    set: (key: string, value: unknown) => tower.store.set(`view.${ID}.${key}`, value),
+  }
+  const preview = discussion({ ...ctx, state })
+  host.innerHTML = `<style>${viewLayer(STYLE)}
+    [data-view="comms/discussion"] button { display: flex; align-items: center; gap: var(--sp-xs); font-variant-numeric: tabular-nums; }
+  </style><button type="button" class="icon-btn" aria-haspopup="dialog">${ICON.thread}<span></span></button>`
+  const button = host.querySelector('button')!
+  const draw = (count: number) => {
+    button.querySelector('span')!.textContent = count ? String(count) : 'Discuss'
+    button.ariaLabel = button.dataset.tip = count ? `Discussion: ${count} message${count === 1 ? '' : 's'}` : 'Discuss'
+  }
+  draw(doc.count)
+  button.onclick = () => {
+    button.focus({ preventScroll: true })
+    preview.show({ t: 'document', doc: { ...doc, word: source } }, { home: doc.home })
+  }
+  let latest = last
+  const unwatch = tower.messaging(last, (msg) => {
+    if (msg.t !== 'fact') return kit.toast(msg.message)
+    const { fact } = msg
+    if ((fact.t === 'post' || fact.t === 'reply') && fact.home === doc.home) {
+      latest = fact.n
+      void tower.get(`messaging/documents?names=${q(source)}` as 'messaging/documents')
+        .then(({ documents }) => { if (latest === fact.n) draw(documents[source].count) })
+        .catch((err: Error) => kit.toast(err.message))
+    }
+  })
+  return {
+    update: preview.update,
+    close() {
+      unwatch()
+      preview.close()
+    },
+  }
+}

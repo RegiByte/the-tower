@@ -158,7 +158,7 @@ export const mount: Mount = (host, { tower, board, subject, kit, args }) => {
     drawn?.close()
     const of = { ...subject, key: `${subject.key}/${file}`, value: { ...(subject.value as object), text: path(file), type: 'text/markdown' } }
     drawn = drawSections(el, {
-      tower, kit, of, text: md, url: `/${path(file)}`, title: fileName(entry, file), docCss: '', links: () => placed(file),
+      tower, kit, of, source: onDisk(f.hub, file), text: md, url: `/${path(file)}`, title: fileName(entry, file), docCss: '', links: () => placed(file),
       ...(scroll !== undefined && { opened: (doc: Document) => doc.defaultView!.scrollTo(0, scroll) }),
     })
     drawnFile = file
