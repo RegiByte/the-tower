@@ -475,11 +475,11 @@ export const markdownCss = `.md { overflow-wrap: anywhere; }
 .md .table-scroll { max-width: 100%; overflow-x: auto; } .md table { border-collapse: collapse; }
 .md th, .md td { border: 1px solid var(--line); padding: var(--sp-xs) var(--sp-m); text-align: left; } .md th { background: var(--sunk); }
 .md code { font: .88em var(--mono); background: var(--sunk); padding: .1em .35em; border-radius: var(--radius); overflow-wrap: anywhere; }
-.md figure.code { position: relative; margin-inline: 0; }
-.md figure.code pre { margin: 0; padding: var(--sp-m) var(--sp-l); padding-right: 52px; overflow-x: auto; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius);
+.md figure.code { display: flex; align-items: flex-start; margin-inline: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.md figure.code pre { order: -1; flex: 1; min-width: 0; margin: 0; padding: var(--sp-m) var(--sp-l); overflow-x: auto; color: var(--ink);
   font: var(--fs-m)/1.5 var(--mono); font-variant-ligatures: none; }
 .md figure.code pre code { background: none; padding: 0; font: inherit; overflow-wrap: normal; }
-.md figure.code > button { position: absolute; top: 5px; right: 5px; padding: 1px var(--sp-m); font: 700 var(--fs-xs)/1.5 var(--ui); color: var(--muted); background: var(--panel-2);
+.md figure.code > button { flex: none; margin: var(--sp-xs); padding: 1px var(--sp-m); font: 700 var(--fs-xs)/1.5 var(--ui); color: var(--muted); background: var(--panel-2);
   border: 1px solid var(--line); border-radius: var(--radius-control); cursor: pointer; opacity: .6; }
 .md figure.code:hover > button, .md figure.code > button:focus-visible { opacity: 1; }
 ${highlightCss('.md')}`
