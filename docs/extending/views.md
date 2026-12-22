@@ -248,7 +248,8 @@ in its place with the same subject and args, so a row that opened the core view 
 `args: ["<id>"]`, while that extension is started. The core view stays reachable by its own id. A renderer of your own
 finds it with `replacingView(board.extensions, id)` of `/lib/layout.js`. Two extensions the tower accepted replacing
 one view are a `conflict` problem on each, and neither replaces it, whatever became of their start: the core view
-opens until all but one are turned off.
+opens until all but one are turned off. Registries' Extensions view (`registries/home`) replaces `tower/extensions`
+this way while registries is on.
 
 **Leaving a region.** `optsOut` (since 2.84) on a view or a command names the regions it is not offered in though they
 would draw it, where its extension already has a way in: the policies view is on a floor, which its tray opens, so it

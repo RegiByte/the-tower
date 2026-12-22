@@ -68,7 +68,16 @@ from (with its source's `key` while the settings hold that source), the verdict 
 `missing` or `source-removed`. `blocked`, `drifted`, `missing` and `failed` are also asks on the board, waiting on you.
 `acts` lists each act waiting on its `npm ci`, and each id's last act that ended without writing its path, with why.
 
-No view draws them yet; the page, Tower 3D and the phone show nothing of it.
+### The Extensions view
+
+The rail's Extensions entry opens `registries/side`, a column of every extension grouped by what to do with it (Needs
+you, Updates, Installed, then what each source offers, then Add a source, and Built in folded last), beside
+`registries/home`, the pane of the one in focus: its README, its review, what it contributes and its versions, with
+the one press its state calls for and the rest under ⋯. The rail's badge counts what needs you. While registries is
+on, the sidebar foot's Extensions opens it in place of the core panel. Every press is one of the verbs above or the
+config's `extensions.<id>.off`, so a worker reaches all of it; a review started from the view with no `reviewFloor`
+asks for one once and writes it. Each source's catalog is read once per source and again only when the board says
+what it depends on changed. The phone draws none of it yet.
 
 ## Add it
 
