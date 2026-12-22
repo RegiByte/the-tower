@@ -86,7 +86,7 @@ const ADDS = {
   },
 }
 
-const BOARD = { floors: [{ id: 'the-tower', name: 'the-tower', hub: '/work/the-tower', cards: [ODIN, HUGIN], archived: 2 }], archiveAt: 1, runtimes: { claude: { label: 'Claude Code' }, codex: { label: 'Codex' } }, waiting: [WAIT], asks: [], limits: [], keys: {}, adds: ADDS, themes: {}, offeredThemes: {}, extensions: [] }
+const BOARD = { floors: [{ id: 'the-tower', name: 'the-tower', hub: '/work/the-tower', context: { budget: 40 }, cards: [ODIN, HUGIN], archived: 2 }], archiveAt: 1, runtimes: { claude: { label: 'Claude Code' }, codex: { label: 'Codex' } }, waiting: [WAIT], asks: [], limits: [], keys: {}, adds: ADDS, themes: {}, offeredThemes: {}, extensions: [] }
 
 /** A tower kept in memory, as far as the card reads it: the board, and the calls it makes, recorded. */
 const memoryTower = () => {
@@ -119,16 +119,24 @@ export const scene = {
   size: [460, 460],
   css: `#view { padding: 16px; }
   #view .msg { display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: var(--sp-m); }
-  #view .av { width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--panel-2); }
+  #view .rings { display: flex; justify-content: space-between; margin-top: var(--sp-xl); }
+  #view .rings div { display: grid; justify-items: center; gap: var(--sp-s); }
   #view .who { padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--fs-l)/1.3 var(--ui); cursor: pointer; }
   #view .mention { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
   #view :is(.gone, .lost) { padding: 0; border: 0; background: none; color: var(--ink); font: 700 var(--fs-l)/1.3 var(--ui); cursor: pointer; }
   #view .msg + .msg { margin-top: var(--sp-l); }
   #view :is(.who, .mention, .gone, .lost)[data-open] { text-decoration: underline; }
   #view p { margin: 2px 0 0; }`,
-  html: () => `<div id="view"><div class="msg"><span class="av"></span><div>${name(ODIN, 'who', 'ODIN-07')}<p>Ready to push once ${name(HUGIN, 'mention', '@HUGIN-02')} lands the look.</p></div></div>
-<div class="msg"><span class="av"></span><div>${name(TYR_FIRST, 'gone', 'TYR-12')}<p>Done here.</p></div></div>
-<div class="msg"><span class="av"></span><div>${name({ lineage: [{ id: 'key-loki-03' }] }, 'lost', 'LOKI-03')}<p>Long ago.</p></div></div></div>
+  html: () => `<div id="view"><div class="msg"><span class="worker-face ring" style="--ctx:34"></span><div>${name(ODIN, 'who', 'ODIN-07')}<p>Ready to push once ${name(HUGIN, 'mention', '@HUGIN-02')} lands the look.</p></div></div>
+<div class="msg"><span class="worker-face"></span><div>${name(TYR_FIRST, 'gone', 'TYR-12')}<p>Done here.</p></div></div>
+<div class="msg"><span class="worker-face"></span><div>${name({ lineage: [{ id: 'key-loki-03' }] }, 'lost', 'LOKI-03')}<p>Long ago.</p></div></div>
+<div class="rings">
+  <div><span class="worker-face"></span>Off duty</div>
+  <div><span class="worker-face ring" style="--ctx:24"></span>Under</div>
+  <div><span class="worker-face ring" style="--ctx:40"></span>At 40%</div>
+  <div><span class="worker-face ring over" style="--ctx:61;--budget:40"></span>Over</div>
+  <div><span class="worker-face ring" style="--ctx:61"></span>No budget</div>
+</div></div>
 <tower-worker-card id="who" acts="open message" data-owned="children"></tower-worker-card>`,
   async wire(doc, win) {
     const tower = memoryTower()

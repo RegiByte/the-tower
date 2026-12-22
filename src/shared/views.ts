@@ -275,6 +275,7 @@ const SETTINGS_SECTIONS: View[] = [
     optsInto: ['settings.appearance'],
   },
   setting('access', 'access', { label: 'Motion, contrast and waits', hint: "over this computer's settings" }),
+  setting('context', 'alerts', { label: 'Context budget', hint: 'the share of its context window a worker is meant to use' }),
   setting('notifications', 'alerts', { label: 'Notifications', hint: 'what this browser shows while the tower is out of sight' }),
   setting('sound', 'alerts', { label: 'Sound', hint: 'when a worker waits on you, or a policy offers a slot' }),
   setting('tips', 'alerts', { label: 'Tips', hint: 'what the tower can do, one at a time' }),

@@ -136,6 +136,38 @@ export const type = prefsView('Type', ['ui', 'display', 'mono', 'termSize'])
 export const size = prefsView('Text size', ['scale'])
 export const access = prefsView('Motion, contrast and waits', ['motion', 'contrast', 'waits'])
 
+export const context: Mount = (host, { board, tower, kit }) => {
+  host.innerHTML = section('Context budget', TOWER, `<label class="pref"><span class="size"><input type="number" min="0" max="100" aria-label="Context budget in percent"> %</span>
+    <span>The share of its context window a worker is meant to use. Past it, the ring around its avatar turns red.</span></label>`)
+  const input = host.querySelector('input')!
+  let budget = board.context?.budget
+  const paint = () => { input.value = budget === undefined ? '' : String(budget) }
+  paint()
+  input.addEventListener('change', async () => {
+    if (!input.reportValidity()) return
+    const key = ['context', 'budget']
+    const value = input.valueAsNumber
+    const was = budget
+    try {
+      if (!input.value) {
+        if (was !== undefined) await tower.call('config/remove', { key, was })
+      } else if (was === undefined) await tower.call('config/add', { key, value })
+      else if (value !== was) await tower.call('config/set', { key, was, value })
+    } catch (err) {
+      kit.toast(`Context budget kept its value: ${(err as Error).message}`)
+      paint()
+    }
+  })
+  return {
+    update(next) {
+      if (budget === next.context?.budget) return
+      budget = next.context?.budget
+      paint()
+    },
+    close() {},
+  }
+}
+
 export const notifications = sectionView(
   () => section('Notifications', BROWSER, alertsBody(Notification.permission)),
   (host, _, redraw) =>

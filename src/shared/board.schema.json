@@ -85,6 +85,16 @@
           "additionalProperties": false,
           "description": "The person running the tower: `name` signs the notes renderers write for them (`user.name` in the config)."
         },
+        "context": {
+          "type": "object",
+          "properties": {
+            "budget": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Tower-wide context preference. Each floor carries its effective budget after overrides."
+        },
         "config": {
           "type": "string",
           "description": "The config file's path: the system root, where the logs and collections are, is its directory."
@@ -430,6 +440,15 @@
         "color": {
           "type": "string",
           "description": "A CSS color renderers mark the project's things with."
+        },
+        "context": {
+          "type": "object",
+          "properties": {
+            "budget": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [

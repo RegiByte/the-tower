@@ -141,6 +141,9 @@ const goneHtml = (failure: string | undefined) => `<p class="wc-none">${failure 
 const aboutHtml = (board: Board, card: Card, asking: boolean) => {
   const gist = asking ? undefined : gistOf(card)
   const ctx = card.context
+  const budget = floorOf(board, card)?.context?.budget
+  const over = ctx !== undefined && budget !== undefined && ctx > budget
+  const limit = over ? `;--limit:${100 * budget / ctx}%` : ''
   const pair = pairLineOf(card, undefined)
   return `${headHtml(card, lampOf(card), statusName(card))}
 ${badgesHtml(board, card)}
@@ -148,7 +151,7 @@ ${whereHtml(board, card)}
 ${runtimeHtml(board, card)}
 ${pair ? `<p class="wc-pair">${esc(pair)}</p>` : ''}
 ${gist ? `<p class="wc-gist">${GIST_ICON[gist.kind]}<span>${gistLineHtml(card)}</span></p>` : ''}
-${ctx === undefined ? '' : `<p class="wc-ctx"><span class="wc-meter" aria-hidden="true"><i style="width:${ctx}%"></i></span>${ctx}% of its context</p>`}`
+${ctx === undefined ? '' : `<p class="wc-ctx"><span class="wc-meter" aria-hidden="true"><i style="width:${ctx}%${limit}"></i></span>${ctx}% of its context${over ? `, over its ${budget}% budget` : ''}</p>`}`
 }
 
 /** Where an ask the card can't answer is answered. */

@@ -235,6 +235,10 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   mention that addressed someone as one, through
   [`markdownMentions`](ref:hub/src/shared/markdown.ts#markdownMentions) and
   [`mentionedIn`](ref:hub/extensions/comms/client/model.ts#mentionedIn), and an `@` that addressed nobody as written.
+- Messages gives large worker faces a context ring while on duty with a reading. Small reply faces stay plain.
+  The ring starts beside the lamp so it stays legible as it fills. Only the part past the floor's effective
+  `context.budget` turns red. The lamp update in [`mount`](ref:hub/extensions/comms/client/home.ts#mount) changes
+  the ring's style in place so context readings leave the message list and its controls alone.
 - Messages suggests channels when the composer sees `#` at the start of a word. It orders channels by recent
   message time and reads their latest messages when the channel picker opens after activity changes. A channel
   mention in rendered prose links to the existing channel. Code and existing links keep their text, and channel

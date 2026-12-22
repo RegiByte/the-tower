@@ -22,6 +22,7 @@ export type Project = {
   extensions?: Record<string, FloorExtensionConfig>
   /** Capabilities turned off on this floor, whichever extension provides them; `tower`, the core, never is. */
   capabilities?: Record<string, CapabilityConfig>
+  context?: { budget?: number }
   /** What this project's sessions of each runtime start with, beside what every session of it does (`Config.runtimes`). */
   runtimes?: Partial<Record<Runtime, ProjectRuntimeConfig>>
 }
@@ -372,6 +373,7 @@ export type Config = {
   worktrees?: WorktreesConfig
   hiring?: HiringConfig
   brief?: BriefConfig
+  context?: Project['context']
   /** Seconds between worker mail notices, 60 by default. */
   messaging?: { cooldownSeconds?: number }
   retention?: RetentionConfig
@@ -426,10 +428,10 @@ const keysOf =
     keys as readonly string[]
 
 /** The keys the tower reads at the config's top level. */
-export const CONFIG_KEYS = keysOf<Config>()(['runtimes', 'env', 'projects', 'collections', 'worktrees', 'hiring', 'brief', 'messaging', 'retention', 'user', 'editor', 'callsigns', 'renderers', 'renderer', 'port', 'hosts', 'keys', 'extensions'])
+export const CONFIG_KEYS = keysOf<Config>()(['runtimes', 'env', 'projects', 'collections', 'worktrees', 'hiring', 'brief', 'context', 'messaging', 'retention', 'user', 'editor', 'callsigns', 'renderers', 'renderer', 'port', 'hosts', 'keys', 'extensions'])
 
 /** The keys the tower reads in a project. */
-export const PROJECT_KEYS = keysOf<Project>()(['name', 'hub', 'repos', 'color', 'shelf', 'collections', 'worktrees', 'hiring', 'brief', 'runtimes', 'extensions', 'capabilities'])
+export const PROJECT_KEYS = keysOf<Project>()(['name', 'hub', 'repos', 'color', 'shelf', 'collections', 'worktrees', 'hiring', 'brief', 'context', 'runtimes', 'extensions', 'capabilities'])
 
 /** The keys the tower reads in each object below the top level and a project's, by the type it is. */
 export const COLLECTION_KEYS = keysOf<CollectionType>()(['label', 'description', 'palette', 'order'])

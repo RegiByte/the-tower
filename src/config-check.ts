@@ -101,6 +101,13 @@ const counts = (at: string, value: unknown, keys: readonly string[]): ConfigProb
           ...keys.filter((key) => value[key] !== undefined && !(Number.isInteger(value[key]) && (value[key] as number) >= 0)).map((key) => fail(`${at}.${key}`, `${JSON.stringify(value[key])} is no whole number of 0 or more`)),
         ]
 
+const contextProblems = (at: string, value: unknown): ConfigProblem[] => {
+  const problems = counts(at, value, ['budget'])
+  if (isObject(value) && typeof value.budget === 'number' && Number.isInteger(value.budget) && value.budget > 100)
+    problems.push(fail(`${at}.budget`, 'takes a percentage from 0 to 100'))
+  return problems
+}
+
 /** A set of collections by id, each with the `label` it is shown by and an optional `description`, `palette` and `order`. */
 const collections = (at: string, value: unknown): ConfigProblem[] => {
   if (value === undefined) return []
@@ -336,6 +343,7 @@ const projectProblems = (config: Config, id: string, project: Project, renderers
     ...worktrees(`${at}.worktrees`, project.worktrees),
     ...counts(`${at}.hiring`, project.hiring, HIRING_KEYS),
     ...counts(`${at}.brief`, project.brief, BRIEF_KEYS),
+    ...contextProblems(`${at}.context`, project.context),
     ...runtimesIn(`${at}.runtimes`, project.runtimes, PROJECT_RUNTIME_KEYS, (key, r, id) => [
       ...directories(`${key}.plugins`, r.plugins, 'absolute plugin directories'),
       ...codexPlugins(key, id, r.plugins),
@@ -438,6 +446,7 @@ export const configProblems = (config: Config): ConfigProblem[] => {
     ...worktrees('worktrees', config.worktrees),
     ...counts('hiring', config.hiring, HIRING_KEYS),
     ...counts('brief', config.brief, BRIEF_KEYS),
+    ...contextProblems('context', config.context),
     ...counts('messaging', config.messaging, ['cooldownSeconds']),
     ...counts('retention', config.retention, RETENTION_KEYS),
     ...(config.keys === undefined ? [] : keysProblems(config.keys, addedIds(extensions.resolved)).map(({ level, at, problem }) => ({ level, key: `keys${at}`, problem }))),

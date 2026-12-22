@@ -800,6 +800,46 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .worker-face {
+    display: grid;
+    place-items: center;
+    position: relative;
+    box-sizing: border-box;
+    width: 36px;
+    height: 36px;
+    padding: 4px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--panel-2) content-box;
+    color: var(--muted);
+  }
+
+  .worker-face .icon { width: 16px; height: 16px; }
+
+  .worker-face .lamp {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 10px;
+    height: 10px;
+    box-shadow: 0 0 0 2px var(--panel);
+  }
+
+  .worker-face.ring::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 2px;
+    border-radius: inherit;
+    --end: calc(var(--ctx) * 3.3deg);
+    background: conic-gradient(from 150deg, var(--ink) 0 var(--end), var(--line) 0 330deg, transparent 0);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+
+  .worker-face.ring.over::before {
+    background: conic-gradient(from 150deg, var(--ink) 0 calc(var(--budget) * 3.3deg), var(--broken-text) 0 var(--end), var(--line) 0 330deg, transparent 0);
+  }
+
   tower-worker-card .wc-ctx {
     display: flex;
     align-items: center;
@@ -810,6 +850,7 @@
   }
 
   tower-worker-card .wc-meter {
+    flex: none;
     width: 48px;
     height: 4px;
     border-radius: 2px;
@@ -820,7 +861,7 @@
   tower-worker-card .wc-meter i {
     display: block;
     height: 100%;
-    background: var(--muted);
+    background: linear-gradient(to right, var(--muted) var(--limit, 100%), var(--broken-text) 0);
   }
 
   tower-worker-card :is(.wc-note, .wc-none) {
