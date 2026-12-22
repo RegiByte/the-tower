@@ -49,7 +49,7 @@ test('manifest folders written with a leading ./ still list their skills, items 
 test('the summary says which packages are installed from another package\'s tarball', () => {
   const copy: CopyView = { files: [], manifest: { id: 'a' }, hooks: [], opencodePlugins: [], skills: [], items: [], policyChecks: [], agentConfig: [], unreadable: [], prepares: true, locked: { dayjs: { version: '1.11.10', from: 'dayjs-locale-sync@1.11.10', installScript: false } } }
   const text = summaryText({ review: 'r', url: 'u', dir: '', commit: 'x', content: 'c', tags: [], api: '2.141', history: [], copy })
-  assert.match(text, /`"dayjs"` is installed from `"dayjs-locale-sync@1\.11\.10"`/)
+  assert.match(text, /`"dayjs"` is `"dayjs-locale-sync"` `"1\.11\.10"`/)
 })
 
 test('text hidden in Unicode tags is escaped wherever author text is shown: the summary, its file list and the catalog', async () => {

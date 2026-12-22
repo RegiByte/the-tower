@@ -200,9 +200,10 @@ says each.
   word, which agents may give, and the install fact records who gave it (`acknowledgedBy`). A `repair` or `rollback` puts in place content an earlier
   act brought, and asks no acknowledgement again.
 - **npm aliases are taken and said.** A lockfile entry may install another package's tarball (`"dayjs":
-  "npm:dayjs-locale-sync@1.11.10"`): the package and version are read from the tarball's URL, and the summary says
-  "`dayjs` is installed from `dayjs-locale-sync@1.11.10`", so the name the code imports is never taken for the bytes
-  that run.
+  "npm:dayjs-locale-sync@0.0.3"`): the package and version are read from the tarball's URL, and wherever a package is
+  named it is said as what it is, "dayjs is dayjs-locale-sync 0.0.3" (with the version the lockfile claims when it
+  says another), so the name the code imports is never taken for the bytes that run. Aliases come first in every list
+  of packages, and the refusal without `--acceptDependencies` counts them and names each, however long the list.
 - **Uninstall** removes the config entry, settings and guidance included, through the core's config check: while a
   theme, layout, shelf entry or floor setting still names the extension, it is refused (`config`) with the keys. Its
   folders stay until swept, its streams and reports stay, and its reply names the live workers started while it was

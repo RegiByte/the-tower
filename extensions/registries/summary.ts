@@ -4,7 +4,7 @@
  * lines) is quoted as data: one line, capped, in a JSON string inside a code span, never as markdown of its own. Pure.
  */
 import type { CopyFile, CopyView } from './copy.ts'
-import type { Locked } from './installs.ts'
+import { aliasWords, type Locked } from './installs.ts'
 import type { Given, PastVerdict } from './reviews.ts'
 import { bareVersion, meets, oneLine } from './views.ts'
 
@@ -77,7 +77,8 @@ const fileChanges = (before: CopyView, after: CopyView) => {
 }
 
 /** A locked package's version, and the package npm fetches for it when that is another. */
-const lockedWords = (l: Locked | undefined): string => (l === undefined ? '(none)' : `${quoted(l.version ?? '(no version)', 60)}${l.from ? `, installed from ${quoted(l.from, 120)}` : ''}`)
+const lockedWords = (l: Locked | undefined): string =>
+  l === undefined ? '(none)' : l.from ? aliasWords({ ...l, from: l.from }, (t) => quoted(t, 120)) : quoted(l.version ?? '(no version)', 60)
 
 const lockChanges = (before: CopyView, after: CopyView): string[] => {
   const was = before.locked ?? {}
@@ -121,7 +122,7 @@ const flagsOf = (input: SummaryInput): string[] => {
   if (copy.agentConfig.length) flags.push(`Agent config files, which a runtime would load from a working directory: ${copy.agentConfig.map((p) => quoted(p)).join(', ')}. Read each: text aimed at agents is a finding.`)
   const scripts = Object.entries(copy.locked ?? {}).filter(([, p]) => p.installScript).map(([n]) => n)
   const aliases = Object.entries(copy.locked ?? {}).filter(([, p]) => p.from)
-  if (aliases.length) flags.push(`Packages installed from another package's tarball (npm aliases): ${aliases.map(([n, p]) => `${quoted(n, 80)} is installed from ${quoted(p.from, 120)}`).join(', ')}`)
+  if (aliases.length) flags.push(`Packages under another package's name (npm aliases), each another package's tarball: ${aliases.map(([n, p]) => `${quoted(n, 80)} ${lockedWords(p)}`).join(', ')}`)
   if (scripts.length) flags.push(`Packages the lockfile says have install scripts (the author's word, never trusted): ${scripts.map((s) => quoted(s, 80)).join(', ')}`)
   const deps = m?.dependencies ?? (copy.files.some((f) => f.path === 'package.json') ? 'package.json' : undefined)
   if (deps && !copy.locked && !copy.unreadable.some((u) => u.file === 'package-lock.json')) flags.push('A package.json with no package-lock.json.')
@@ -141,7 +142,7 @@ const flagsOf = (input: SummaryInput): string[] => {
 
 /** What npm installs for it, and that no review reads that code. */
 const dependencyLines = (copy: CopyView): string[] => {
-  const locked = Object.entries(copy.locked ?? {})
+  const locked = Object.entries(copy.locked ?? {}).sort(([, a], [, b]) => Number(b.from !== undefined) - Number(a.from !== undefined))
   return [
     "npm installs these packages from the lockfile when it is put in place. **Their code is not reviewed:** this review reads the entry's folder, never what npm fetches, and installing it takes the caller's acknowledgement beyond the verdict (the user's, or a worker's on the user's word), recorded with who gave it.",
     '',

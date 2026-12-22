@@ -261,11 +261,33 @@ export type Locked = { version?: string; from?: string; installScript: boolean }
  */
 export type Dependencies = { reviewed: false; packages: ({ at: string } & Locked)[] }
 
-export const dependenciesOf = (locked: Record<string, Locked>): Dependencies => ({ reviewed: false, packages: Object.entries(locked).map(([at, l]) => ({ at, ...l })) })
+/** The packages npm installs for an entry, the aliases first: a package under another's name is the one to read first. */
+export const dependenciesOf = (locked: Record<string, Locked>): Dependencies => ({
+  reviewed: false,
+  packages: Object.entries(locked)
+    .map(([at, l]) => ({ at, ...l }))
+    .sort((a, b) => Number(b.from !== undefined) - Number(a.from !== undefined)),
+})
 
-/** A locked package in words, its text as given: the caller makes author text safe to show. */
+/** The package and version an alias's `from` (`<name>@<version>`) names. */
+export const realOf = (from: string): { name: string; version: string } => {
+  const at = from.lastIndexOf('@')
+  return { name: from.slice(0, at), version: from.slice(at + 1) }
+}
+
+/**
+ * What an aliased package really is, in words: `is dayjs-locale-sync 0.0.3`, and the version the lockfile claims when
+ * it says another, each piece of author text as `said` shows it. The name the code imports is never shown alone for
+ * the bytes that run.
+ */
+export const aliasWords = (l: Locked & { from: string }, said: (text: string) => string): string => {
+  const real = realOf(l.from)
+  return `is ${said(real.name)} ${said(real.version)}${l.version !== undefined && l.version !== real.version ? ` (the lockfile says ${said(l.version)})` : ''}`
+}
+
+/** A locked package in words, `dayjs is dayjs-locale-sync 0.0.3` for an alias, its text as given: the caller makes author text safe to show. */
 export const lockedLine = (at: string, l: Locked): string =>
-  `${at} ${l.version ?? '(no version)'}${l.from ? `, installed from ${l.from}` : ''}${l.installScript ? ', with an install script (the lockfile says so; scripts never run)' : ''}`
+  `${at} ${l.from ? aliasWords({ ...l, from: l.from }, (t) => t) : (l.version ?? '(no version)')}${l.installScript ? ', with an install script (the lockfile says so; scripts never run)' : ''}`
 
 /** The packages a lockfile's `packages` installs, the root left out. */
 export const lockedOf = (lock: Record<string, unknown>): Record<string, Locked> => {

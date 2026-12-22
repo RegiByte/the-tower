@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, sym
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { lockedOf, lockProblem, missingFolders, NO_INSTALLS, reviewerChain, stepInstalls } from '../extensions/registries/installs.ts'
+import { dependenciesOf, lockedLine, lockedOf, lockProblem, missingFolders, NO_INSTALLS, reviewerChain, stepInstalls } from '../extensions/registries/installs.ts'
 import { NO_REVIEWS, stepReviews } from '../extensions/registries/reviews.ts'
 import { NO_SEEN, step } from '../extensions/registries/seen.ts'
 import start, { INERT_ENV } from '../extensions/registries/server.ts'
@@ -350,6 +350,10 @@ test('a package installed from another package\'s tarball is taken, and said to 
   const swapped = { packages: { '': {}, 'node_modules/lodash': { version: '4.17.21', resolved: 'https://registry.npmjs.org/totally-not-evil/-/totally-not-evil-1.0.0.tgz', integrity: 'sha512-AAAA' } } }
   assert.equal(lockProblem({ dependencies: { lodash: '^4.17.21' } }, swapped, []), undefined)
   assert.deepEqual(lockedOf(swapped), { lodash: { version: '4.17.21', from: 'totally-not-evil@1.0.0', installScript: false } })
+  assert.equal(lockedLine('lodash', lockedOf(swapped).lodash!), 'lodash is totally-not-evil 1.0.0 (the lockfile says 4.17.21)', 'said as what it is')
+  assert.equal(lockedLine('@s/x', { version: '2.0.0', from: '@s/real@2.0.0', installScript: false }), '@s/x is @s/real 2.0.0')
+  const deps = dependenciesOf({ a: { version: '1.0.0', installScript: false }, dayjs: { version: '0.0.3', from: 'dayjs-locale-sync@0.0.3', installScript: false } })
+  assert.deepEqual(deps.packages.map((p) => p.at), ['dayjs', 'a'], 'aliases first')
   assert.equal(lockProblem({ dependencies: { dayjs: 'npm:dayjs-locale-sync@^1.11.10', s: 'npm:@scope/x' } }, { packages: {} }, []), undefined, 'an alias spec')
   const scoped = { packages: { '': {}, 'node_modules/a/node_modules/@s/b': { version: '1.0.0', resolved: 'https://registry.npmjs.org/@s/b/-/b-1.0.0.tgz', integrity: 'sha512-A' } } }
   assert.deepEqual(lockedOf(scoped), { 'a > @s/b': { version: '1.0.0', installScript: false } }, 'the same package and version: no alias')

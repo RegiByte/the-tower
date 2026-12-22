@@ -1357,7 +1357,8 @@
                       "description": "Whether the lockfile says it has an install script: the author's word. Scripts never run."
                     }
                   }
-                }
+                },
+                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases, `from`) first."
               }
             }
           }
@@ -1546,7 +1547,8 @@
                       "description": "Whether the lockfile says it has an install script: the author's word. Scripts never run."
                     }
                   }
-                }
+                },
+                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases, `from`) first."
               }
             }
           }
@@ -1688,7 +1690,8 @@
                       "description": "Whether the lockfile says it has an install script: the author's word. Scripts never run."
                     }
                   }
-                }
+                },
+                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases, `from`) first."
               }
             }
           }
@@ -1824,7 +1827,8 @@
                       "description": "Whether the lockfile says it has an install script: the author's word. Scripts never run."
                     }
                   }
-                }
+                },
+                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases, `from`) first."
               }
             }
           }
@@ -1938,7 +1942,8 @@
                       "description": "Whether the lockfile says it has an install script: the author's word. Scripts never run."
                     }
                   }
-                }
+                },
+                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases, `from`) first."
               }
             }
           }
@@ -2063,7 +2068,8 @@
                       "description": "Whether the lockfile says it has an install script: the author's word. Scripts never run."
                     }
                   }
-                }
+                },
+                "description": "Every package the lockfile pins, the ones under another package's name (npm aliases, `from`) first."
               }
             }
           }
