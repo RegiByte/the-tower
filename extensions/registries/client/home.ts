@@ -76,7 +76,9 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .xh-from a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .xh-from a:hover { text-decoration: underline; }
   & .xh-from .icon { width: 13px; height: 13px; flex: none; }
-  & .xh-acts { display: flex; align-items: center; gap: var(--sp-s); flex: none; }
+  & .xh-acts { display: flex; align-items: center; gap: var(--sp-s); flex: none; max-width: 70%; flex-wrap: wrap; justify-content: flex-end; }
+  & .xh-acts button.xh-beside { min-height: 30px; padding: 0 var(--sp-m); border-radius: var(--radius-control); font: 600 var(--fs-m)/1.2 var(--ui); color: var(--ink); overflow-wrap: anywhere; }
+  & .xh-acts button.xh-beside:hover { background: var(--hover); }
   & .xh-acts button.primary { min-height: 30px; padding: 0 var(--sp-l); font: 600 var(--fs-m)/1 var(--ui); white-space: nowrap; }
   & .xh-body { padding: 0 var(--sp-xl) var(--sp-xl); }
   & .xh-desc { margin: 0 0 var(--sp-m); max-width: 72ch; overflow-wrap: anywhere; }
@@ -119,7 +121,10 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .xh-suggest button, & .xh-form button { min-height: 30px; padding: 0 var(--sp-l); font: 600 var(--fs-m)/1 var(--ui); white-space: nowrap; }
   & .xh-fine { margin: var(--sp-l) 0 0; color: var(--muted); font-size: var(--fs-m); }
   & .xh-empty h2 { margin: 0 0 var(--sp-s); font: var(--display-weight) var(--fs-xl)/1.25 var(--display); }
-  & .xh-dlg { display: grid; gap: var(--sp-m); font-size: var(--fs-m); max-width: 56ch; }
+  & ui-dialog-title { overflow-wrap: anywhere; }
+  & .xh-dlg summary { color: var(--accent); cursor: pointer; }
+  & .xh-dlg summary:hover { text-decoration: underline; }
+  & .xh-dlg { overflow-wrap: anywhere; display: grid; gap: var(--sp-m); font-size: var(--fs-m); max-width: 56ch; }
   & .xh-dlg p { margin: 0; }
   & .xh-dlg ul { margin: 0; padding-left: var(--sp-xl); max-height: 40vh; overflow: auto; }
   & .xh-dlg .xh-buttons { display: flex; justify-content: flex-end; gap: var(--sp-s); flex-wrap: wrap; }
@@ -255,13 +260,30 @@ export const mount: Mount = (host, ctx) => {
   /** The confirm an ask draws: true once the viewer accepts it, or the press it offers instead when the viewer picks that. */
   const confirmed = async (a: Ask): Promise<boolean | Press> => {
     switch (a.t) {
+      case 'unreviewed': {
+        const { npm, review, lines } = a
+        const count = npm?.t === 'listed' ? npm.dependencies.packages.length : undefined
+        const packages = npm ? `<p>It also brings ${count === undefined ? 'packages' : `${count} package${count === 1 ? '' : 's'}`} from npm, which no review reads either.</p>${npm.t === 'listed' ? `<details><summary>See them</summary>${packagesHtml(npm.dependencies)}</details>` : '<p>There are too many packages to list before a review.</p>'}` : ''
+        const answer = await ask(
+          `Install ${a.title} without a review?`,
+          `<p><b>No one has read ${esc(a.title)}’s code.</b> Once installed, it runs with no one having checked what it does${lines.length ? ':' : '.'}</p>${
+            lines.length ? `<ul>${lines.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''
+          }${packages}<p>${review ? 'A review is one press away: a worker reads every file and tells you what it found, before anything runs.' : 'A worker is reading it now. You can wait for the verdict before you install it.'}</p>`,
+          [
+            { value: 'cancel', label: 'Cancel' },
+            ...(review ? [{ value: 'review', label: 'Review it first' }] : []),
+            { value: 'ok', label: 'Install without a review', primary: true },
+          ],
+        )
+        return answer === 'review' && review ? review : answer === 'ok'
+      }
       case 'packages':
         return (
           (await ask(
             `Install ${a.title}\u2019s packages?`,
             a.npm.t === 'listed'
-              ? `<p>${esc(a.title)} comes with ${a.npm.dependencies.packages.length} package${a.npm.dependencies.packages.length === 1 ? '' : 's'} from npm. The review read ${esc(a.title)}\u2019s own files, not these.</p>${packagesHtml(a.npm.dependencies)}`
-              : `<p>${esc(a.title)} comes with too many packages from npm to list before a review: its <code>${esc(a.npm.file)}</code> is past ${esc(sizeWords(a.npm.limit))}. The review\u2019s summary names each one. The review read ${esc(a.title)}\u2019s own files, not these.</p>`,
+              ? `<p>${esc(a.title)} comes with ${a.npm.dependencies.packages.length} package${a.npm.dependencies.packages.length === 1 ? '' : 's'} from npm. A review reads ${esc(a.title)}\u2019s own files, not these.</p>${packagesHtml(a.npm.dependencies)}`
+              : `<p>${esc(a.title)} comes with too many packages from npm to list before a review: its <code>${esc(a.npm.file)}</code> is past ${esc(sizeWords(a.npm.limit))}. The review\u2019s summary names each one. A review reads ${esc(a.title)}\u2019s own files, not these.</p>`,
             [
               { value: 'cancel', label: 'Cancel' },
               { value: 'ok', label: a.npm.t === 'listed' ? 'Install with these packages' : 'Install with its packages', primary: true },
@@ -335,6 +357,11 @@ export const mount: Mount = (host, ctx) => {
 
   const runStep = async (step: Step) => {
     switch (step.t) {
+      case 'own': {
+        const report = `Given by the user without a review, from the Extensions view. No reviewer read this code: the user chose to install it after the tower warned that it was not reviewed and what running it can do${step.lines.length ? ': ' + step.lines.join(' ') : '.'} Dependencies, if any, are acknowledged at install.`
+        const given = (await tower.call('registries/verdict' as never, { ...step.scope, verdict: 'pass', report } as never)) as { review: string }
+        return tower.call(`registries/${step.verb}` as never, { ...step.input, verdict: given.review } as never)
+      }
       case 'call':
         return tower.call(step.verb as never, step.input as never)
       case 'off': {
@@ -393,19 +420,23 @@ export const mount: Mount = (host, ctx) => {
   const reviewLink = (key: string) => `<a class="xh-link" href="${esc(href(key, 'review'))}">Read the review</a>`
 
   const verdictWords = (v: Verdict) =>
-    v.verdict === 'pass' ? `<b>Reviewed:</b> ${v.headline ? esc(v.headline) : 'no problems found'}` : v.verdict === 'concerns' ? `<b>Concerns:</b> ${esc(v.headline ?? 'something to weigh before installing')}` : `<b>Failed review${v.headline ? ':' : ''}</b> ${esc(v.headline ?? '')}`
+    v.unreviewed ? `<b>Not reviewed</b> · ${v.verdict}` : v.verdict === 'pass' ? `<b>Reviewed:</b> ${v.headline ? esc(v.headline) : 'no problems found'}` : v.verdict === 'concerns' ? `<b>Concerns:</b> ${esc(v.headline ?? 'something to weigh before installing')}` : `<b>Failed review${v.headline ? ':' : ''}</b> ${esc(v.headline ?? '')}`
 
   const byText = (v: { by: string; at: number; runtime?: string }) => `by ${esc(v.by === 'user' ? 'you' : v.by)}${v.runtime ? ` on ${esc(v.runtime)}` : ''}, ${esc(agoWords(Date.now() - v.at))}`
 
   const byWords = (v: { by: string; at: number; runtime?: string }) => ` <span class="xh-meta">\u00b7 ${byText(v)}</span>`
 
-  const verdictLine = (key: string, v: Verdict) => line(MARKS[v.verdict === 'pass' ? 'pass' : v.verdict === 'concerns' ? 'concerns' : 'block'], `${verdictWords(v)}${byWords(v)} ${reviewLink(key)}`)
+  const reviewNow = '<button type="button" class="xh-link" data-press="review">Review it now</button>'
+
+  const verdictLine = (key: string, v: Verdict) => v.unreviewed
+    ? line({ icon: 'shield' }, `${verdictWords(v)}${byWords(v)}`)
+    : line(MARKS[v.verdict === 'pass' ? 'pass' : v.verdict === 'concerns' ? 'concerns' : 'block'], `${verdictWords(v)}${byWords(v)} ${reviewLink(key)}`)
 
   const packagesLine = (entry: Entry) => {
     const npm = npmOf(entry)
     if (!npm) return ''
     return npm.t === 'listed'
-      ? line({ icon: 'warn', tone: 'warn' }, `Comes with ${npm.dependencies.packages.length} package${npm.dependencies.packages.length === 1 ? '' : 's'} from npm that the review didn\u2019t read. <button type="button" class="xh-link" data-packages>See them</button>`)
+      ? line({ icon: 'warn', tone: 'warn' }, `Comes with ${npm.dependencies.packages.length} package${npm.dependencies.packages.length === 1 ? '' : 's'} from npm that no review reads. <button type="button" class="xh-link" data-packages>See them</button>`)
       : line({ icon: 'warn', tone: 'warn' }, 'Comes with too many packages from npm to list before a review. The review and the install list them; the review doesn\u2019t read them.')
   }
 
@@ -421,7 +452,7 @@ export const mount: Mount = (host, ctx) => {
     const entry = offer?.entry
     const out: string[] = []
     const act = failedAct(part, row.id)
-    if (act) out.push(line({ icon: 'warn', tone: 'bad' }, `${esc(act.act === 'install' ? 'Installing' : act.act === 'update' ? 'Updating' : act.act === 'adopt' ? 'Putting the reviewed version in place' : act.act === 'repair' ? 'Repairing' : 'Going back')} failed: ${esc(act.message ?? act.code ?? '')}`))
+    if (act) out.push(line({ icon: 'warn', tone: 'bad' }, `${esc(act.act === 'install' ? 'Installing' : act.act === 'update' ? 'Updating' : act.act === 'adopt' ? 'Putting the registry version in place' : act.act === 'repair' ? 'Repairing' : 'Going back')} failed: ${esc(act.message ?? act.code ?? '')}`))
     if (said?.key === key) out.push(line({ icon: 'warn', tone: 'bad' }, esc(said.text)))
     if (row.t === 'installed') {
       const v = row.view
@@ -434,10 +465,10 @@ export const mount: Mount = (host, ctx) => {
           break
         }
         case 'drifted':
-          out.push(`<div class="xh-line bad xh-ask">${ICON.warn}<p><b>${title}\u2019s files changed on disk after its review.</b> They no longer match ${esc(current)}, and it is still running the changed code. Repair puts back the reviewed files.</p></div>`)
+          out.push(`<div class="xh-line bad xh-ask">${ICON.warn}<p><b>${title}\u2019s files changed on disk after installation.</b> They no longer match ${esc(current)}, and it is still running the changed code. Repair puts back the original files.</p></div>`)
           break
         case 'missing':
-          out.push(`<div class="xh-line bad xh-ask">${ICON.warn}<p><b>${title}\u2019s installed folder is gone.</b> Repair writes the reviewed files again.</p></div>`)
+          out.push(`<div class="xh-line bad xh-ask">${ICON.warn}<p><b>${title}\u2019s installed folder is gone.</b> Repair writes the original files again.</p></div>`)
           break
         case 'failed': {
           const problem = row.ext?.problems.find((x) => x.level === 'error')
@@ -448,8 +479,8 @@ export const mount: Mount = (host, ctx) => {
         case 'outdated':
           out.push(
             updateStopped(part, v)
-              ? line(MARKS.stopped, `<b>The review of ${esc(v.offered!.version)} stopped:</b> the reviewer ended without a verdict. Review the update again to install it.`)
-              : line({ icon: 'info' }, `${esc(v.offered!.version)} is out. Review the update before you install it.`),
+              ? line(MARKS.stopped, `<b>The review of ${esc(v.offered!.version)} stopped:</b> the reviewer ended without a verdict. You can review the update again.`)
+              : line({ icon: 'info' }, `${esc(v.offered!.version)} is out. You can review the update before you install it.`),
           )
           break
         case 'update-reviewed': {
@@ -477,7 +508,10 @@ export const mount: Mount = (host, ctx) => {
           break
         case 'current': {
           const verdict = entry?.verdicts?.find((x) => x.review === v.standing?.review)
-          if (verdict) out.push(verdictLine(key, verdict))
+          if (v.standing?.unreviewed) {
+            const when = ` <span class="xh-meta">· ${esc(agoWords(Date.now() - v.at))}</span>`
+            out.push(line({ icon: 'shield' }, `<b>Not reviewed:</b> you installed it without a review${when} ${row.offer ? reviewNow : ''}`))
+          } else if (verdict) out.push(verdictLine(key, verdict))
           if (row.ext?.state === 'off') out.push(line(MARKS.off, 'Off: installed and turned off.'))
           break
         }
@@ -490,14 +524,14 @@ export const mount: Mount = (host, ctx) => {
       if (p.mark === 'unreadable') out.push(line(MARKS.unreadable, `Its <code>extension.json</code> can\u2019t be read: ${esc(entry.invalid ?? '')}`))
       else if (p.mark === 'newer') out.push(line(MARKS.newer, `It needs a newer tower${entry.requires ? ` (API ${esc(entry.requires)} or later)` : ''}. Update the tower to use it.`))
       else if (p.mark === 'reviewing') out.push(line(MARKS.reviewing, `Being reviewed by ${esc(part.reviewing.find((r) => r.content === newest.content)?.callsign ?? 'a worker')}.`))
-      else if (p.mark === 'stopped') out.push(line(MARKS.stopped, `<b>Review stopped:</b> the reviewer ended without a verdict. Review it again to install it.`))
+      else if (p.mark === 'stopped') out.push(line(MARKS.stopped, `<b>Review stopped:</b> the reviewer ended without a verdict. You can review it again.`))
       else if (p.mark === 'installing') out.push(line(MARKS.installing, 'Installing: npm is installing its packages.'))
       else if (verdict) {
         out.push(verdictLine(key, verdict))
         const later = stopOf(part, newest.content)
         if (later && later.at > verdict.at) out.push(`<p class="xh-meta">A later review stopped without a verdict; this one stands.</p>`)
         if (verdict.verdict === 'block' && verdict.lifted) out.push(line({ icon: 'info' }, 'You chose to install it despite the failed review.'))
-      } else out.push(line({ icon: 'info' }, 'Not reviewed yet. A review reads it before you install it.'))
+      } else out.push(line({ icon: 'info' }, 'Not reviewed yet. A review reads it first, or you can install it without one.'))
       out.push(packagesLine(entry))
     }
     if (row.t === 'local') {
@@ -526,14 +560,14 @@ export const mount: Mount = (host, ctx) => {
   const headHtml = (part: Part, p: Placed) => {
     const { row } = p
     const offer = row.t === 'builtIn' ? undefined : row.offer
-    const { primary, more } = pressesOf(part, row)
+    const { primary, beside, more } = pressesOf(part, row)
     const version = versionOf(row)
     const where = row.t === 'installed' ? `installed ${agoWords(Date.now() - row.view.at)}` : row.t === 'offered' ? 'not installed' : row.t === 'local' ? 'your own folder' : 'built in'
     const from = offer ? sourceLink(offer.source.url, offer.source.name) : ''
     const menuId = `${ctx.scope}/more`
     return `<div class="xh-head"><div class="xh-who"><h2><span class="xh-title" data-tip="${esc(row.title)}">${esc(row.title)}</span>${version ? `<span class="xh-ver">${esc(version)}</span>` : ''}</h2>
       <p class="xh-from">${from}<span>${from ? '\u00b7 ' : ''}${esc(where)}</span></p></div>
-      <div class="xh-acts">${primary ? `<button type="button" class="primary" data-press="${esc(primary.id)}"${busy ? ' disabled' : ''}${primary.tip ? ` data-tip="${esc(primary.tip)}"` : ''}>${esc(primary.label)}</button>` : ''}${
+      <div class="xh-acts">${beside ? `<button type="button" class="xh-beside" data-press="${esc(beside.id)}"${busy ? ' disabled' : ''}>${esc(beside.label)}</button>` : ''}${primary ? `<button type="button" class="primary" data-press="${esc(primary.id)}"${busy ? ' disabled' : ''}${primary.tip ? ` data-tip="${esc(primary.tip)}"` : ''}>${esc(primary.label)}</button>` : ''}${
         more.length ? `<tower-menu-button for="${esc(menuId)}" payload="${esc(p.key)}" label="More for ${esc(row.title)}" data-owned="children"></tower-menu-button>${menuHtml(menuId)}` : ''
       }</div></div>`
   }
@@ -596,11 +630,14 @@ export const mount: Mount = (host, ctx) => {
     const head = live ? line(MARKS.reviewing, `${esc(live.callsign)} is reading it now. Its verdict shows here once given.`) : p.mark === 'stopped' ? '<p class="xh-meta">No verdict was given. Review it again: a new reviewer reads it from the start.</p>' : ''
     if (!verdicts.length) return `${head}${live || p.mark === 'stopped' ? '' : `<p class="xh-meta">${p.row.t === 'builtIn' ? 'It ships with the tower, so no registry review reads it.' : 'Not reviewed yet. A review hires a worker that reads every file, and says what it found before you install it.'}</p>`}`
     const [newest, ...past] = verdicts
+    const earlier = past.length ? `<h3>Earlier reviews</h3><ul>${past.map((v) => `<li>${verdictWords(v)}${byWords(v)}</li>`).join('')}</ul>` : ''
+    if (newest?.unreviewed && p.row.t === 'installed' && newest.review === p.row.view.standing?.review) {
+      const action = p.row.view.state === 'current' ? reviewNow : ''
+      return `${head}<h3>${ICON.shield} Not reviewed</h3><p>No reviewer has read ${esc(p.row.title)}. You installed it without a review, ${esc(agoWords(Date.now() - p.row.view.at))}, after the tower warned you that its code was not checked.</p><p>A review hires a worker that reads every file and says what it found. If it finds a problem, ${esc(p.row.title)} moves to Needs you. ${action}</p>${earlier}`
+    }
     const r = reportOf(newest!.report)
     const body = r.t === 'read' ? `<div class="md xh-report">${markdownHtml(r.text)}</div>` : r.t === 'failed' ? `<p class="xh-meta">Couldn\u2019t read the report: ${esc(r.message)}</p>` : '<p class="xh-meta">Reading the report\u2026</p>'
-    return `${head}<h3>${verdictWords(newest!)}</h3><p class="xh-meta">${byText(newest!)}${newest!.content !== content ? ' \u00b7 on another version than this one' : ''}</p>${body}${
-      past.length ? `<h3>Earlier reviews</h3><ul>${past.map((v) => `<li>${verdictWords(v)}${byWords(v)}</li>`).join('')}</ul>` : ''
-    }`
+    return `${head}<h3>${verdictWords(newest!)}</h3><p class="xh-meta">${byText(newest!)}${newest!.content !== content ? ' \u00b7 on another version than this one' : ''}</p>${body}${earlier}`
   }
 
   const contributionsPanel = (p: Placed) => {
@@ -639,8 +676,8 @@ export const mount: Mount = (host, ctx) => {
     const installed = p.row.t === 'installed' ? p.row.view.content : undefined
     return `<div class="xh-versions">${entry.versions
       .map((v) => {
-        const verdict = verdictOn(entry, v.content)
-        const what = [v.content === installed ? 'installed' : '', verdict ? (verdict.verdict === 'pass' ? 'reviewed' : verdict.verdict === 'concerns' ? 'reviewed, with concerns' : 'failed review') : 'not reviewed'].filter(Boolean).join(' \u00b7 ')
+        const verdict = p.row.t === 'installed' && v.content === installed ? p.row.view.standing : verdictOn(entry, v.content)
+        const what = [v.content === installed ? 'installed' : '', verdict && !verdict.unreviewed ? (verdict.verdict === 'pass' ? 'reviewed' : verdict.verdict === 'concerns' ? 'reviewed, with concerns' : 'failed review') : 'not reviewed'].filter(Boolean).join(' \u00b7 ')
         return `<div><span class="v">${esc(v.version)}</span><span class="xh-meta">${esc(what)}</span><span class="xh-meta">${v.moved ? 'release rewritten' : ''}</span></div>`
       })
       .join('')}</div>`
@@ -715,7 +752,7 @@ export const mount: Mount = (host, ctx) => {
     const installed = board.extensions.filter((e) => !e.bundled).length
     const builtIn = board.extensions.length - installed
     return `<div class="xh-empty"><h2>${part.sources.length ? 'Add a source' : 'Add a source to find extensions'}</h2>
-      <p>A source is a git repo of extensions you trust. A worker reviews each version before you install it.</p>
+      <p>A source is a git repo of extensions you trust. A worker can review each version before you install it.</p>
       <form class="xh-form" data-add><input name="url" type="text" required placeholder="https://github.com/owner/repo" aria-label="The source\u2019s git URL" autocomplete="off" spellcheck="false"><button type="submit" class="primary" data-add-source${busy ? ' disabled' : ''}>Add source</button></form>
       ${said?.key === 'add' ? line({ icon: 'warn', tone: 'bad' }, esc(said.text)) : ''}
       ${commons ? '' : `<div class="xh-suggest"><p>tower-commons <span>\u00b7 the tower\u2019s own extensions: themes, a grid of workers, narration, roles and more</span></p><button type="button" class="secondary" data-add-commons${busy ? ' disabled' : ''}>Add tower-commons</button></div>`}
@@ -793,13 +830,14 @@ export const mount: Mount = (host, ctx) => {
     if (!at) return
     const pressed = target.closest<HTMLElement>('[data-press]')
     if (pressed && at.placed) {
-      const p = pressesOf(at.part, at.placed.row).primary
+      const { primary, beside, more } = pressesOf(at.part, at.placed.row)
+      const p = [primary, beside, ...more].find((action) => action?.id === pressed.dataset.press)
       if (p) void press(pressed, at.placed.key, p)
       return
     }
     if (target.closest('[data-packages]') && at.placed && at.placed.row.t !== 'builtIn') {
       const entry = at.placed.row.offer?.entry
-      if (entry?.dependencies) void ask(`${at.placed.row.title}\u2019s packages`, `<p>npm installs these with it. The review read ${esc(at.placed.row.title)}\u2019s own files, not these.</p>${packagesHtml(entry.dependencies)}`, [{ value: 'cancel', label: 'Close', primary: true }])
+      if (entry?.dependencies) void ask(`${at.placed.row.title}\u2019s packages`, `<p>npm installs these with it. A review reads ${esc(at.placed.row.title)}\u2019s own files, not these.</p>${packagesHtml(entry.dependencies)}`, [{ value: 'cancel', label: 'Close', primary: true }])
       return
     }
     const removeBad = target.closest<HTMLElement>('[data-remove-bad]')

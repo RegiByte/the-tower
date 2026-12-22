@@ -58,7 +58,7 @@ export const partOf = (board: { x?: Record<string, unknown> }): Part | undefined
 /** The marks a row or a heading carries, each an icon with its label as the tip and the accessible name. */
 export const MARKS = {
   blocked: { icon: 'shieldX', tone: 'bad', label: 'Failed review', tip: 'Something you run failed a review after you installed it', tab: 'review' },
-  drifted: { icon: 'warn', tone: 'bad', label: 'Changed on disk', tip: 'Its files no longer match what was reviewed' },
+  drifted: { icon: 'warn', tone: 'bad', label: 'Changed on disk', tip: 'Its files no longer match the installed version' },
   missing: { icon: 'warn', tone: 'bad', label: 'Folder gone', tip: 'Its installed folder was deleted' },
   failed: { icon: 'warn', tone: 'bad', label: 'Failed to start', tip: 'It stopped with an error' },
   updateBlocked: { icon: 'shieldX', tone: 'bad', label: 'Update failed review', tip: 'You keep the version you run', tab: 'review' },
@@ -253,7 +253,8 @@ export const placeOf = (part: Part, row: Row): Placed => {
     }
     case 'offered': {
       const mark = offeredMark(part, row.offer)
-      return { row, key: entryKey(row.offer.source.key, row.offer.entry.dir), group: `source:${row.offer.source.key}`, ...(mark && { mark }) }
+      const own = mark === 'pass' && verdictOn(row.offer.entry, newestOf(row.offer.entry).content)?.unreviewed
+      return { row, key: entryKey(row.offer.source.key, row.offer.entry.dir), group: `source:${row.offer.source.key}`, ...(mark && !own && { mark }) }
     }
     case 'builtIn':
       return { row, key: row.id, group: 'builtIn', ...(row.ext.state === 'off' && { mark: 'off' as const }) }
@@ -297,20 +298,24 @@ export const agoWords = (ms: number): string => {
 /** A version's words: the tag's version, else the ref's last part. */
 export const versionWords = (ref: string, offers: readonly Offered[] = []): string => offers.find((o) => o.ref === ref)?.version ?? ref.split('/').at(-1) ?? ref
 
+type Scope = { url: string; dir: string; commit: string; base?: string }
+
 /**
  * What a press does, in order: a registries verb with its input, a config write turning an extension off or on, or a
  * review, whose floor the view asks for once when the settings name none.
  */
 export type Step =
+  | { t: 'own'; scope: Scope; lines: string[]; verb: 'install' | 'adopt' | 'update'; input: Record<string, unknown> }
   | { t: 'call'; verb: `registries/${string}`; input: Record<string, unknown> }
   | { t: 'off'; id: string; off: boolean }
-  | { t: 'review'; input: { url: string; dir: string; commit: string; base?: string } }
+  | { t: 'review'; input: Scope }
 
 /** A verdict as an ask says it: its kind and the reviewer's one line, from the board or the catalog alike. */
 export type Said = { verdict: Verdict['verdict']; headline?: string }
 
 /** What a press asks before it runs: the packages npm installs, the concerns raised, a failed review overridden, or an uninstall. */
 export type Ask =
+  | { t: 'unreviewed'; title: string; lines: string[]; npm: Npm | undefined; review: Press | undefined }
   | { t: 'packages'; title: string; npm: Npm }
   | { t: 'concerns'; title: string; said: Said }
   | { t: 'anyway'; title: string; said: Said; running: boolean }
@@ -320,8 +325,8 @@ export type Ask =
 /** A press the pane offers: its words, its steps, and what it asks first. `id`: a stable name, for the menu and the tests. */
 export type Press = { id: string; label: string; tip?: string; steps: Step[]; asks?: Ask[] }
 
-/** A pane's presses: the state's one emphasized press, when it has one, and the rest for ⋯. */
-export type Presses = { primary?: Press; more: Press[] }
+/** A pane's presses: the emphasized press, its quiet neighbor, and the rest for ⋯. */
+export type Presses = { primary?: Press; beside?: Press; more: Press[] }
 
 const call = (verb: string, input: Record<string, unknown>): Step => ({ t: 'call', verb: `registries/${verb}`, input })
 
@@ -334,9 +339,37 @@ const installAsks = (title: string, said: Said | undefined, npm: Npm | undefined
 /** An act's input acknowledging the packages npm installs, given once its ask was accepted. */
 const withPackages = (input: Record<string, unknown>, npm: Npm | undefined) => (npm ? { ...input, acceptDependencies: true } : input)
 
+const scopeOf = ({ source, entry }: Offer) => ({ url: source.url, dir: entry.dir, commit: newestOf(entry).commit })
+
 const reviewPress = (id: string, label: string, offer: Offer, base?: string): Press => {
-  const newest = newestOf(offer.entry)
-  return { id, label, steps: [{ t: 'review', input: { url: offer.source.url, dir: offer.entry.dir, commit: newest.commit, ...(base && { base }) } }] }
+  return { id, label, steps: [{ t: 'review', input: { ...scopeOf(offer), ...(base && { base }) } }] }
+}
+
+const reach: Record<Entry['touches'][number], string> = {
+  tower: 'In the tower itself, it runs as you on this Mac: it can read and change your files, run programs and reach the network.',
+  browser: 'In the tower page, it sees your workers and what they write, and can do anything you can do there.',
+  context: 'It adds words to what your workers are told, which they may follow.',
+  runtimes: 'It starts workers on a runtime of its own.',
+  processes: 'It runs commands on a schedule.',
+}
+
+type UnreviewedAct = { verb: 'install' } | { verb: 'adopt'; from: string } | { verb: 'update'; view: InstalledView }
+
+const withoutReview = (title: string, offer: Offer, act: UnreviewedAct, review: Press | undefined): Press => {
+  const { source, entry } = offer
+  const newest = newestOf(entry)
+  const entryAt = scopeOf(offer)
+  const scope = act.verb === 'update' ? { ...entryAt, base: act.view.content } : entryAt
+  const input = act.verb === 'update' ? { id: act.view.id, from: act.view.folder, commit: newest.commit } : act.verb === 'adopt' ? { ...entryAt, from: act.from } : entryAt
+  const label = act.verb === 'update' ? `Update to ${newest.version}` : act.verb === 'adopt' ? `Use ${source.name}’s version` : 'Install'
+  const lines = entry.touches.map((place) => reach[place])
+  const npm = npmOf(entry)
+  return {
+    id: 'unreviewed',
+    label: `${label}…`,
+    asks: [{ t: 'unreviewed', title, lines, npm, review }],
+    steps: [{ t: 'own', scope, lines, verb: act.verb, input: withPackages(input, npm) }],
+  }
 }
 
 const presses = (primary: Press | undefined, more: (Press | undefined)[]): Presses => {
@@ -359,11 +392,15 @@ const offeredPresses = (part: Part, row: Extract<Row, { t: 'offered' }>): Presse
     }
   }
   const again = reviewPress('review', 'Review again', row.offer)
-  switch (offeredMark(part, row.offer)) {
+  const mark = offeredMark(part, row.offer)
+  switch (mark) {
     case undefined:
-      return presses(reviewPress('review', 'Review', row.offer), [])
     case 'stopped':
-      return presses(again, [])
+    case 'reviewing': {
+      if (verdict) return presses(verdict.verdict === 'pass' ? install('Install', verdict) : undefined, [])
+      const review = mark === 'reviewing' ? undefined : mark === 'stopped' ? again : reviewPress('review', 'Review', row.offer)
+      return { ...presses(review, []), beside: withoutReview(row.title, row.offer, { verb: 'install' }, review) }
+    }
     case 'pass':
       return presses(install('Install', verdict!), [again])
     case 'concerns':
@@ -404,7 +441,7 @@ const installedPresses = (part: Part, row: Extract<Row, { t: 'installed' }>): Pr
   const versions = row.offer?.entry.versions ?? []
   const back = earlierOf(view)
   const backPress: Press | undefined = back && { id: 'rollback', label: `Go back to ${versionWords(back.ref, versions)}`, steps: [call('rollback', { id: view.id, to: back.folder })] }
-  const repair: Press = { id: 'repair', label: 'Repair', tip: 'Puts back the reviewed files', steps: [call('repair', { id: view.id })] }
+  const repair: Press = { id: 'repair', label: 'Repair', tip: 'Puts back the original files', steps: [call('repair', { id: view.id })] }
   const update = view.update
   const standing = view.standing
   const npm = row.offer && npmOf(row.offer.entry)
@@ -436,11 +473,15 @@ const installedPresses = (part: Part, row: Extract<Row, { t: 'installed' }>): Pr
     case 'update-reviewed':
       return presses(updatePress, [reviewUpdate && { ...reviewUpdate, label: 'Review the update again' }, backPress, toggle, remove])
     case 'outdated':
-      return presses(reviewUpdate && updateStopped(part, view) ? { ...reviewUpdate, label: 'Review the update again' } : reviewUpdate, [backPress, toggle, remove])
+    case 'reviewing': {
+      const review = view.state === 'reviewing' ? undefined : reviewUpdate && updateStopped(part, view) ? { ...reviewUpdate, label: 'Review the update again' } : reviewUpdate
+      const actions = presses(review, [backPress, toggle, remove])
+      return view.offered && row.offer?.entry.compatible && newestOf(row.offer.entry).commit === view.offered.commit && !update ? { ...actions, beside: withoutReview(row.title, row.offer, { verb: 'update', view }, review) } : actions
+    }
     case 'update-blocked':
       return presses(undefined, [reviewUpdate && { ...reviewUpdate, label: 'Review the update again' }, backPress, toggle, remove])
     case 'current':
-      return presses(off ? turn(view.id, false) : undefined, [backPress, toggle, remove])
+      return presses(off ? turn(view.id, false) : undefined, [standing?.unreviewed && row.offer ? reviewPress('review', 'Review', row.offer) : undefined, backPress, toggle, remove])
     default:
       return presses(undefined, [backPress, toggle, remove])
   }
@@ -458,8 +499,8 @@ const localPresses = (part: Part, row: Extract<Row, { t: 'local' }>): Presses =>
     offer && verdict && (verdict.verdict !== 'block' || verdict.lifted)
       ? {
           id: 'adopt',
-          label: `Use the reviewed version${installAsks(row.title, verdict, npmOf(offer.entry)).length ? '\u2026' : ''}`,
-          tip: `Puts ${offer.source.name}\u2019s reviewed ${newest!.version} in place of your folder, keeping its settings`,
+          label: `${verdict.unreviewed ? `Use ${offer.source.name}’s version` : 'Use the reviewed version'}${installAsks(row.title, verdict, npmOf(offer.entry)).length ? '\u2026' : ''}`,
+          tip: `Puts ${offer.source.name}\u2019s ${newest!.version} in place of your folder, keeping its settings`,
           steps: [call('adopt', withPackages({ url: offer.source.url, dir: offer.entry.dir, commit: newest!.commit, from: row.ext.path, verdict: verdict.review }, npmOf(offer.entry)))],
           asks: installAsks(row.title, verdict, npmOf(offer.entry)),
         }
@@ -467,7 +508,10 @@ const localPresses = (part: Part, row: Extract<Row, { t: 'local' }>): Presses =>
   const review = offer && !verdict && !live ? reviewPress('review', 'Review', offer) : undefined
   if (broken) return presses(turn(row.id, true), [])
   if (off) return presses(turn(row.id, false), [])
-  return presses(use ?? review, [turn(row.id, true)])
+  const actions = presses(use ?? review, [turn(row.id, true)])
+  return offer && !verdict && !preparingOf(part, row.id) && offer.entry.compatible
+    ? { ...actions, beside: withoutReview(row.title, offer, { verb: 'adopt', from: row.ext.path! }, review) }
+    : actions
 }
 
 /** The presses a row's pane gives: its one emphasized press, when its state has one, and the rest for ⋯. */
