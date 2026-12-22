@@ -141,26 +141,39 @@ export const context: Mount = (host, { board, tower, kit }) => {
     <span>The share of its context window a worker is meant to use. Past it, the ring around its avatar turns red.</span></label>`)
   const input = host.querySelector('input')!
   let budget = board.context?.budget
+  let requested = budget
+  let writing = false
   const paint = () => { input.value = budget === undefined ? '' : String(budget) }
   paint()
   input.addEventListener('change', async () => {
     if (!input.reportValidity()) return
+    requested = input.value === '' ? undefined : input.valueAsNumber
+    if (writing) return
+    writing = true
     const key = ['context', 'budget']
-    const value = input.valueAsNumber
-    const was = budget
     try {
-      if (!input.value) {
-        if (was !== undefined) await tower.call('config/remove', { key, was })
-      } else if (was === undefined) await tower.call('config/add', { key, value })
-      else if (value !== was) await tower.call('config/set', { key, was, value })
+      // Stepping can outrun both the write and its board update.
+      while (budget !== requested) {
+        const was = budget
+        const value = requested
+        if (value === undefined) await tower.call('config/remove', { key, was })
+        else if (was === undefined) await tower.call('config/add', { key, value })
+        else await tower.call('config/set', { key, was, value })
+        budget = value
+      }
     } catch (err) {
       kit.toast(`Context budget kept its value: ${(err as Error).message}`)
+      budget = (await tower.get('config')).context?.budget
       paint()
+    } finally {
+      writing = false
     }
   })
   return {
     update(next) {
-      if (budget === next.context?.budget) return
+      if (board.context?.budget === next.context?.budget) return
+      board = next
+      if (writing || budget === next.context?.budget) return
       budget = next.context?.budget
       paint()
     },
