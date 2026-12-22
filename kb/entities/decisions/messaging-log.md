@@ -272,7 +272,8 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   from that button. The message actions can also open the same picker. The picker's row is the user's recent emoji,
   then a fixed eight, then More. The recent ones are the last four distinct emoji of the user's own `react` facts
   outside the eight ([`recentOf`](ref:hub/extensions/comms/client/emoji.ts#recentOf)), read back from the end of
-  `messaging/facts` as Messages opens and kept up from the live facts. They are derived, never stored, so they are
+  `messaging/facts` once per page. The live subscription catches up from the page cursor across
+  mounts and reconnects, while each view keeps its own cursor for changes to the conversation. They are derived, never stored, so they are
   the same on every renderer and device. More opens every emoji (Unicode's, up to the version the supported systems
   draw), searched by name and CLDR keyword ([`sectionsOf`](ref:hub/extensions/comms/client/emoji.ts#sectionsOf)),
   from `emoji.json`, which ships with the comms client and is read from the tower when More is first pressed, or
