@@ -106,6 +106,24 @@ export type Worker = { id: string; callsign: string; live: boolean }
  */
 export const reviewerRunning = (cards: readonly Worker[], session: string): Worker | undefined => cards.find((c) => c.id === session && c.live)
 
+/** A review that stopped: its reviewer no longer runs and no verdict came of it. */
+export type Stopped = { review: string; url: string; dir: string; commit: string; content: string; base?: string; at: number }
+
+/**
+ * The reviews that stopped without a verdict: of each content and base, the newest hire, when its reviewer no longer
+ * runs and no verdict on that scope came after it. A newer review, or a verdict the user gave, settles an older one.
+ */
+export const stoppedOf = (state: ReviewsState, cards: readonly Worker[]): Stopped[] => {
+  const newest = new Map<string, Hired>()
+  for (const h of Object.values(state.hired)) {
+    const scope = `${h.content} ${h.base ?? ''}`
+    if ((newest.get(scope)?.at ?? -Infinity) <= h.at) newest.set(scope, h)
+  }
+  return [...newest.values()]
+    .filter((h) => !state.verdicts.some((v) => v.content === h.content && v.base === h.base && v.at >= h.at) && !reviewerRunning(cards, h.session))
+    .map(({ review, url, dir, commit, content, base, at }) => ({ review, url, dir, commit, content, ...(base && { base }), at }))
+}
+
 /** A review of the same scope that hasn't been answered and whose reviewer's session runs: a second review of it waits on that one. */
 export const liveReview = (state: ReviewsState, cards: readonly Worker[], content: string, base: string | undefined): { hired: Hired; worker: Worker } | undefined => {
   for (const hired of Object.values(state.hired)) {

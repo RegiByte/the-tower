@@ -5,7 +5,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileIn, indexCopy } from '../extensions/registries/copy.ts'
 import { claudeArgs, codexArgs, opencodeConfig, RULE } from '../extensions/registries/profiles.ts'
-import { coveringVerdict, effectiveVerdict, liveReview, NO_REVIEWS, stepReviews, verdictRefusal, type Given, type Hired, type ReviewsState, type Worker } from '../extensions/registries/reviews.ts'
+import { coveringVerdict, effectiveVerdict, liveReview, NO_REVIEWS, stepReviews, stoppedOf, verdictRefusal, type Given, type Hired, type ReviewsState, type Worker } from '../extensions/registries/reviews.ts'
 import { quoted, summaryText } from '../extensions/registries/summary.ts'
 import { pageText, PART_CHARS, PART_LINES, partsOf, textOf } from '../extensions/registries/pages.ts'
 
@@ -152,4 +152,15 @@ test('parts: every line numbered, none longer than a part, control bytes escaped
   const page = pageText('"a.ts"', parts[0]!, 1, parts.length, (n) => `next ${n}`)
   assert.match(page, /^"a.ts", part 1 of 3\n/)
   assert.match(page, /\(continued in part 2: `next 2`\)$/)
+})
+
+test('a review stopped when its reviewer no longer runs and no verdict came of it, until a newer one settles it', () => {
+  let s = hire(NO_REVIEWS, 'r1', 's1')
+  assert.deepEqual(stoppedOf(s, [worker('s1')]), [], 'its reviewer still runs')
+  assert.deepEqual(stoppedOf(s, [{ ...worker('s1'), live: false }]).map((r) => r.review), ['r1'], 'it exited without a verdict')
+  assert.deepEqual(stoppedOf(s, []).map((r) => r.review), ['r1'], 'it went home')
+  assert.deepEqual(stoppedOf(hire(s, 'r2', 's2'), [worker('s2')].map((w) => ({ ...w, live: true }))), [], 'a newer review of the same content runs')
+  assert.deepEqual(stoppedOf(give(s, 'user-1', 'pass', 5), []), [], 'a verdict on its content came after it')
+  s = hire(s, 'r3', 's3', B)
+  assert.deepEqual(stoppedOf(give(s, 'r1', 'pass', 5), []).map((r) => r.review), ['r3'], 'each content and base apart')
 })

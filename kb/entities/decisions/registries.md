@@ -30,6 +30,7 @@
     "hub/extensions/registries/reviews.ts#effectiveVerdict",
     "hub/extensions/registries/reviews.ts#verdictRefusal",
     "hub/extensions/registries/reviews.ts#liveReview",
+    "hub/extensions/registries/reviews.ts#stoppedOf",
     "hub/extensions/registries/reviews.ts#folderVerdicts",
     "hub/extensions/registries/profiles.ts#claudeArgs",
     "hub/extensions/registries/profiles.ts#opencodeConfig",
@@ -136,7 +137,10 @@ adding a source is the user's consent to look.
   owned, tower-wide collection written only by `verdict`. A verdict never carries to new content, but a folder's
   history does ([`folderVerdicts`](ref:hub/extensions/registries/reviews.ts#folderVerdicts)): the catalog lists every
   verdict a folder was given, and a review's summary lists the earlier ones, whose reports the reviewer reads with
-  `history`, so an author who changes one byte after a block meets a reviewer who knows of it.
+  `history`, so an author who changes one byte after a block meets a reviewer who knows of it. A review whose reviewer
+  stopped without a verdict is derived, never recorded
+  ([`stoppedOf`](ref:hub/extensions/registries/reviews.ts#stoppedOf)): of each content and base, the newest hire, once
+  its reviewer no longer runs and no verdict came after it, on `board.x.registries.stopped`.
 - **The reviewer reads every byte** ([`partsOf`](ref:hub/extensions/registries/pages.ts#partsOf)): the summary, each
   file and the diff come in numbered parts small enough for any runtime to show whole, every character a reader can't
   see escaped (control bytes, invalid UTF-8, bidi controls, zero-width characters, the BOM, fillers, variation selectors,
