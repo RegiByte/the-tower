@@ -241,6 +241,14 @@ drawing but keep reading what the tally counts, since the rail shows the badge m
 `#r/<name>/<its hash>`; one served at `/r/<name>/` that loads `tower.js` gets its hash kept there. Any renderer draws the
 same rail with `<tower-rail>` (`/lib-ui/rail.js`).
 
+**Standing in for a core view.** `replaces` (since 2.142), a key of a view's own entry (`views.<name>.replaces`, beside
+`optsInto`) and of no other contribution, names a core view by id (`tower/extensions`) that it stands in for: where a renderer offers that view as a place to go (the tower page's Extensions entry in the sidebar's
+foot), it opens this one in its place with the same subject and args, so a row that opened the core view on extension
+`<id>` opens yours with `args: ["<id>"]`. The core view stays reachable by its own id. A renderer of your own finds it
+with `replacingView(board.extensions, id)` of `/lib/layout.js`. Two started extensions replacing one view are a
+`conflict` problem on each, and neither replaces it: the core view opens until one is turned off. Registries' view
+replaces `tower/extensions` while registries is on.
+
 **Leaving a region.** `optsOut` (since 2.84) on a view or a command names the regions it is not offered in though they
 would draw it, where its extension already has a way in: the policies view is on a floor, which its tray opens, so it
 names `floor.section` and the floor draws no second button for it. It hides that view or command alone, in every

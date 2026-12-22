@@ -3734,6 +3734,10 @@
             "type": "string"
           },
           "description": "The regions it asks to be left out of, hidden there under every layout (`declaredLayout`): `floor.section`."
+        },
+        "replaces": {
+          "type": "string",
+          "description": "The core view it stands in for: a renderer offering that view as a place to go opens this one in its place (`replacingView`)."
         }
       },
       "required": [

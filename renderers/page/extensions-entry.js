@@ -1,6 +1,7 @@
 import { extensionsAttention, extensionsListHtml, extensionsSummary, brokenExtensions } from '/lib/extensions-panel.js'
 import { placeOnOpen } from '/lib/chrome.js'
 import { morphPanel } from '/lib/view.js'
+import { replacingView } from '/lib/layout.js'
 import { $ } from './kit.js'
 
 /**
@@ -26,7 +27,8 @@ const CLOSE_AFTER_MS = 250
 /**
  * The Extensions entry in the sidebar's foot: a lamp as loud as the loudest extension and their count. A mouse resting
  * on it, or a keyboard reaching it, opens the list of every extension with its problems inline; a click, or a tap,
- * opens the full view in the main pane, a row of the list opening it on that extension.
+ * opens the full view in the main pane, a row of the list opening it on that extension: the core's, or the view of an
+ * extension that replaces it.
  * @param {ExtensionsEntryDeps} deps
  */
 export function extensionsEntry({ board, open, isOpen }) {
@@ -66,12 +68,12 @@ export function extensionsEntry({ board, open, isOpen }) {
     })
   }
   button.addEventListener('focus', () => button.matches(':focus-visible') && show())
-  button.addEventListener('click', () => (hide(), open({ view: EXTENSIONS_VIEW })))
+  button.addEventListener('click', () => (hide(), open({ view: replacingView(board().extensions, EXTENSIONS_VIEW) })))
   pop.addEventListener('click', (e) => {
     const id = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-extension]'))?.dataset.extension
     if (id === undefined) return
     hide()
-    open({ view: EXTENSIONS_VIEW, subject: 'board', args: [id] })
+    open({ view: replacingView(board().extensions, EXTENSIONS_VIEW), subject: 'board', args: [id] })
   })
 
   /** The entry as the board stands, and the list while it is open or the next time it opens. */

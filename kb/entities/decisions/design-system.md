@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-03",
-  "reviewed": "2026-12-21",
+  "reviewed": "2026-12-22",
   "refs": ["hub/src/shared/design.ts", "hub/src/shared/design.ts#size", "hub/src/shared/design.ts#space", "hub/src/shared/design.ts#controls", "hub/src/shared/design.ts#iconSize", "hub/src/shared/design.ts#roles", "hub/src/shared/design.ts#character", "hub/src/shared/icons.ts#ICON", "hub/src/shared/icons.ts#withIcons", "hub/src/shared/design.ts#fonts", "hub/src/shared/design.ts#terminalTheme", "hub/src/shared/design.ts#terminalThemeOn", "hub/src/shared/design.ts#ansi", "hub/src/shared/term-view.ts", "hub/src/shared/design.ts#designCss", "hub/src/shared/design.ts#skyAt", "hub/src/shared/design.ts#documentCss", "hub/src/bridge/board.ts", "hub/src/tower/http.ts#design", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/src/tower/tower.js", "hub/extensions/tower3d/renderer/src/outside.ts", "hub/extensions/tower3d/renderer/src/cards.ts#WORLD", "hub/extensions/tower3d/renderer/src/ui.ts", "hub/extensions/tower3d/renderer/src/toon.ts#loadFaces", "hub/src/shared/design.ts#projectTones", "hub/extensions/tower3d/renderer/src/sign.ts#paintSign", "hub/extensions/tower3d/renderer/src/palette.ts#floorPalette", "hub/scripts/contrast.ts", "hub/scripts/tells.ts", "hub/examples/extensions/tower-design/skills/design/SKILL.md"]
 }
 ---

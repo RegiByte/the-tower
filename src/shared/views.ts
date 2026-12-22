@@ -1,5 +1,5 @@
 import type { Board, Card } from '../bridge/board.ts'
-import type { ExtensionViewEntry, Words } from './extensions.ts'
+import type { ExtensionView, ExtensionViewEntry, Words } from './extensions.ts'
 import type { Renderer } from './model.ts'
 import type { Tower } from './shelf-page.ts'
 import type { TermViewHandle } from './term-view.ts'
@@ -324,6 +324,16 @@ export const CORE_VIEWS: readonly View[] = [
   served({ ...core('tower/link', ['shown'], ['pane'], { label: 'Link', hint: 'the address the worker showed, framed, or a page to open it from' }), accepts: [ADDRESS_TYPE] }, []),
   served(core(RENDERER_VIEW, ['renderer'], ['pane'], { label: 'Renderer', hint: 'another renderer of the tower, framed where the page shows it' }), ['display', 'go', 'showing']),
 ]
+
+/**
+ * The view a renderer opens where it offers core view `id` as a place to go: the one view of a started extension that
+ * replaces it (`replaces`), else `id` itself, when none does or more than one does (each then says so as a problem).
+ * @since 2.142
+ */
+export const replacingView = (extensions: readonly Pick<ExtensionView, 'state' | 'views'>[], id: string): string => {
+  const replacing = extensions.filter((e) => e.state === 'started').flatMap((e) => e.views.filter((v) => v.replaces === id))
+  return replacing.length === 1 ? replacing[0]!.id : id
+}
 
 /** The core's view by type for a subject of `kind` of type `type`: the most specific `accepts`, else the fallback. */
 const coreViewOn = (kind: string, type: string): View => {
