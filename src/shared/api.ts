@@ -761,7 +761,7 @@ const MESSAGING_QUERIES = {
   'messaging/activity': z.object({
     worker, with: id.optional(), thread: z.string().regex(/^m?[1-9]\d*$/).optional(),
     since: z.coerce.number().int().optional(), until: z.coerce.number().int().optional(), ...page,
-  }).describe('Sent and received by worker (including cleared), or their direct conversation with another worker (with), or a thread by message number alone. Filter by epoch ms [since, until), page by message number. Each message includes reached parties. @since 2.164'),
+  }).describe('Sent and received by worker (including cleared), or their direct conversation with another worker (with), or a thread by message number alone. Filter by epoch ms [since, until), page by message number. Each message includes reached parties and threadSize (root and all replies). @since 2.164'),
   'messaging/sent': z.object({ worker, ...page }).describe('A worker\'s own messages, each with who it reached and who still has it. @since 2.105'),
   'messaging/documents': z
     .object({ names: z.string().min(1).max(12000).describe('Newline-separated doc: homes, doc-copy: keys or absolute paths.') })

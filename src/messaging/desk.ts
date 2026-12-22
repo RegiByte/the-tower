@@ -528,7 +528,9 @@ export const messagingDesk = (deps: DeskDeps) => {
         const { at } = state.msgs.get(n)!
         return (q.since === undefined || at >= q.since) && (q.until === undefined || at < q.until)
       })
-      const messages = pageViews(state, paged(within, pageOf(q))).map((m) => ({ ...m, reached: state.msgs.get(m.n)!.reached.map(partyOf) }))
+      const messages = pageViews(state, paged(within, pageOf(q))).map((m) => ({
+        ...m, reached: state.msgs.get(m.n)!.reached.map(partyOf), threadSize: state.threads.get(m.root)!.length,
+      }))
       return { messages, names: namesOf(state, messages.map((m) => m.home)) }
     },
     'messaging/sent': async ({ worker, ...page }: { worker?: string; before?: number; after?: number; limit: number }, caller: Caller) => {

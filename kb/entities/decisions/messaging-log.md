@@ -322,7 +322,7 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   ([`mount`](ref:hub/extensions/comms/client/home.ts#mount)).
 - *Activity.* Since 2.164 `messaging/activity` pages by number over a worker's sent and reached messages
   (clearing changes nothing), a direct pair or a thread. The in-memory index carries the message time for
-  half-open time windows. Each message includes its reached parties and the same document data as history.
+  half-open time windows. Each message includes its reached parties, full thread size and the same document data as history.
 - *`tower m`.* Its words are data ([`MESSAGING_WORDS`](ref:hub/src/messaging/words.ts#MESSAGING_WORDS)) parsed by the
   CLI's word machinery ([[cli-words]]), each one call ([`requestOf`](ref:hub/src/messaging/words.ts#requestOf)), its
   reply printed with times in the machine's zone and how long ago. `reply` acks the message it answers when it is
