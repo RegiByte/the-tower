@@ -140,7 +140,7 @@ test('views are read in their shape: a view\'s regions its own, one region id on
 test('a view replaces a core view by id; two replacing one are both a problem, and neither replaces it', () => {
   const home = { module: 'home.js', export: 'mount', on: ['board'], scales: ['pane'], words: { label: 'Home' }, replaces: 'tower/extensions' }
   const at = (found: Found[]) => resolve(found, config({ extensions: added(found) }), '2.143')
-  const views = (r: Resolved) => [...r.accepted.values()].map((a) => ({ state: 'started' as ExtensionView['state'], views: Object.entries(a.manifest.views ?? {}).map(([name, v]) => ({ id: `${a.provides}/${name}`, ...v })) }))
+  const views = (r: Resolved) => [...r.accepted.values()].map((a) => ({ state: 'started' as ExtensionView['state'], problems: a.problems.map((p) => ({ ...p, at: NOW, count: 1 })), views: Object.entries(a.manifest.views ?? {}).map(([name, v]) => ({ id: `${a.provides}/${name}`, ...v })) }))
   const one = at([ext('mine', { requires: { tower: '2.143' }, views: { home } })])
   assert.deepEqual(one.accepted.get('mine')!.problems, [])
   assert.equal(replacingView(views(one), 'tower/extensions'), 'mine/home')
@@ -149,9 +149,10 @@ test('a view replaces a core view by id; two replacing one are both a problem, a
   assert.deepEqual(['one', 'two'].map((id) => two.accepted.get(id)!.problems.map((p) => [p.level, p.code, p.path])), [[['warn', 'conflict', 'views.home.replaces']], [['warn', 'conflict', 'views.home.replaces']]])
   assert.equal(replacingView(views(two), 'tower/extensions'), 'tower/extensions')
   const [first, second] = views(two)
-  assert.equal(replacingView([{ ...first!, state: 'failed' }, second!], 'tower/extensions'), 'tower/extensions')
-  assert.equal(replacingView([{ ...first!, state: 'off' }, second!], 'tower/extensions'), 'two/home')
-  assert.equal(replacingView([{ ...first!, state: 'restarting' }], 'tower/extensions'), 'tower/extensions')
+  for (const state of ['failed', 'skipped', 'restarting'] as const) assert.equal(replacingView([{ ...first!, state }, second!], 'tower/extensions'), 'tower/extensions')
+  const [only] = views(one)
+  assert.equal(replacingView([{ ...first!, state: 'off', problems: [] }, only!], 'tower/extensions'), 'mine/home')
+  assert.equal(replacingView([{ ...only!, state: 'restarting' }], 'tower/extensions'), 'tower/extensions')
 })
 
 test('a capability off on a floor turns off every extension that requires it there, derived, never restarted', () => {

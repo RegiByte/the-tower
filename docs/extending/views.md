@@ -247,8 +247,8 @@ renderer offers that view as a place to go (the tower page's Extensions entry in
 in its place with the same subject and args, so a row that opened the core view on extension `<id>` opens yours with
 `args: ["<id>"]`, while that extension is started. The core view stays reachable by its own id. A renderer of your own
 finds it with `replacingView(board.extensions, id)` of `/lib/layout.js`. Two extensions the tower accepted replacing
-one view, started, restarting or failed, are a `conflict` problem on each, and neither replaces it: the core view opens until all
-but one are turned off.
+one view are a `conflict` problem on each, and neither replaces it, whatever became of their start: the core view
+opens until all but one are turned off.
 
 **Leaving a region.** `optsOut` (since 2.84) on a view or a command names the regions it is not offered in though they
 would draw it, where its extension already has a way in: the policies view is on a floor, which its tray opens, so it
