@@ -603,6 +603,7 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
       slot: async (name, slot, caller) => void (await tracked(() => started.slots![name](slot, { ...ctx, caller, cards, ...callsOf(caller) }))),
       halt: async () => {
         instance.halting = true
+        controller.abort()
         await drained()
         try {
           await started.halt?.()

@@ -12,7 +12,10 @@ depends on it, importing its server module and every module it imports inside th
 aside); meanwhile its state is `restarting`. A call from a user or a worker waits for it, up to 15 s, then reaches the
 new instance, so a call made right after a settings write runs with the new settings; one still waiting after that
 answers `unavailable` ("try again in a moment"), as a call an extension makes does at once. A call the old instance is
-answering when the restart begins ends first, up to 10 s, before it halts. An edit to another extension, to any
+answering when the restart begins ends first, up to 10 s, before it halts; `ctx.signal` aborts as the halt begins, so a
+handler that waits on it stops at once. A handler that calls the tower back through a process of its own (`tower x …`
+run by `ctx.run` or a job) waits on its own restart that way, and is halted under it after those 10 s: call through
+`ctx.call` and `ctx.read` instead, which never wait. An edit to another extension, to any
 other config key or a reload of another extension leaves it running what it was read as, and so does a while refused,
 such as a dependency turned off and on: it comes back as it was read. A dependent restarted with what it depends on
 keeps the code it had, and one whose start failed keeps what it failed with. Only an extension that hasn't been

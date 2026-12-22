@@ -572,7 +572,7 @@ export type StartCtx = {
   every(ms: number, fn: () => void | Promise<void>): void
   /** A line in the tower's log, tagged with the id. @since 1.81 */
   log(message: string): void
-  /** Aborted at halt. @since 1.81 */
+  /** Aborted as its halt begins, before the calls under way are let end. @since 1.81 */
   signal: AbortSignal
   /** The board as it is now. @since 1.81 */
   board(): Board

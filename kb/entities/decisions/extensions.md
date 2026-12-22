@@ -109,7 +109,7 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   reconcile is reconciled at once, behind any under way, so a call made right after a settings write reaches the new
   instance with the new settings, never the old one about to halt. A call an extension makes doesn't wait, since the
   restart may be waiting on that extension's own calls; and a halt lets the calls an instance is answering end first,
-  up to `DRAIN_MS`, so none runs on with its folds and timers cleared under it. A throw or a reply off its schema answers `internal` naming the extension, and lists a `threw`
+  up to `DRAIN_MS`, so none runs on with its folds and timers cleared under it; `ctx.signal` aborts as the halt begins, so a handler that waits on it (a retrying slot) stops at once rather than holding the halt. A handler that calls the tower back through a child process is a call from outside, and waits on its own restart until the drain gives up. A throw or a reply off its schema answers `internal` naming the extension, and lists a `threw`
   or `shape` problem on it; a handler answers an `ApiError` to refuse. `/schema` lists each running extension's verbs
   and reads beside the core's, and `ExtensionView.verbs` each verb in words.
 - **A read may serve a file.** A read declaring `serves: "file"` has no `reply`: its handler answers `{file}`, an
