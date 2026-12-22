@@ -214,6 +214,21 @@ export const pending = (state: State, w: string): { m: number; reasons: string[]
 /** A worker's messages. */
 export const sent = (state: State, w: string, page: Page): number[] => paged(state.authored.get(w) ?? [], page)
 
+/** Candidate threads by latest activity, before matching their words or participants. */
+export const recentThreads = (state: State, home: string | undefined, number: number | undefined) => {
+  const root = number === undefined ? undefined : state.msgs.get(number)?.root
+  const roots = number !== undefined ? (root ? [root] : []) : home ? state.homes.get(home) ?? [] : state.threads.keys()
+  const threads = []
+  for (const id of roots) {
+    const post = state.msgs.get(id)!
+    if (home && post.home !== home) continue
+    const ns = state.threads.get(id)!
+    const last = ns.at(-1)!
+    threads.push({ root: id, home: post.home, ns, last, at: state.msgs.get(last)!.at })
+  }
+  return threads.sort((a, b) => b.at - a.at || b.last - a.last)
+}
+
 /** A thread's messages, its root first. */
 export const thread = (state: State, root: number, page: Page): number[] => paged(state.threads.get(root) ?? [], page)
 

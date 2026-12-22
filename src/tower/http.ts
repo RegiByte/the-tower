@@ -1326,6 +1326,7 @@ export const httpServer = defineResource({
       } }),
       apiRead('messaging/documents', { path: /^\/messaging\/documents$/, answer: ({ query }) => json(messaging.reads['messaging/documents'](query)) }),
       apiRead('messaging/locations', { path: /^\/messaging\/locations$/, answer: ({ query }) => json(messaging.reads['messaging/locations'](query)) }),
+      apiRead('messaging/threads', { path: /^\/messaging\/threads$/, answer: ({ query }) => json(messaging.reads['messaging/threads'](query)) }),
       apiRead('messaging/thread/<m>', { path: /^\/messaging\/thread\/(?<m>m?\d+)$/, answer: async ({ params, query, caller }) => json(await messaging.reads['messaging/thread/<m>'](params.m!, query, caller)) }),
       apiRead('messaging/history', { path: /^\/messaging\/history$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/history'](query, caller)) }),
       apiRead('messaging/facts', { path: /^\/messaging\/facts$/, answer: ({ query }) => json(messaging.reads['messaging/facts'](query)) }),

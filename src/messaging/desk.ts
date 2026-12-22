@@ -18,11 +18,11 @@ import { realPath } from '../shared/real-path.ts'
 import { projectDirs, repoName } from '../shared/repos.ts'
 import type { World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
-import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, isWorkerInbox, paged, pairOf, peersOf, placeIn, pending, reach, sent, thread, type Page, type State } from './fold.ts'
+import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, isWorkerInbox, paged, pairOf, peersOf, placeIn, pending, reach, recentThreads, sent, thread, type Page, type State } from './fold.ts'
 import { documentCopy, documentReader, documentHolders, homeOfFile, pathInMessage, worktreeOnly } from './document-reads.ts'
 import { absolutePath, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
-import { factsAfter, lineAt, LogBroken } from './log.ts'
+import { factsAfter, LogBroken, messageReader } from './log.ts'
 import type { MessageView, MessagingMsg, Names, Party } from './reads.ts'
 import { endingsOf, endsDue, retireOf } from './retire.ts'
 import { cooldownOf, heldOf, lastPending, noticeOf, wakeableOf } from './wakes.ts'
@@ -458,9 +458,10 @@ export const messagingDesk = (deps: DeskDeps) => {
   }
 
   const viewsOf = (state: State, ns: number[]): MessageView[] => {
+    const read = messageReader(dir, state)
     return ns.map((n) => {
-      const { root, home, w, month, offset } = state.msgs.get(n)!
-      const fact = lineAt(dir, month, offset) as Message
+      const { root, home, w } = state.msgs.get(n)!
+      const fact = read(n)
       const reactions = [...(state.reactions.get(n) ?? [])].filter(([, ws]) => ws.size).map(([emoji, ws]) => ({ emoji, by: [...ws].map(partyOf) }))
       const labels = [...(state.labels.get(n) ?? [])].map(([word, l]) => ({ word, ...(l.ref && { ref: l.ref }), by: partyOf(l.w), at: l.at }))
       return { ...fact, root, home, author: partyOf(w), ...(fact.to && { addressed: fact.to.map(partyOf) }), ...(reactions.length && { reactions }), ...(labels.length && { labels }) }
@@ -562,6 +563,45 @@ export const messagingDesk = (deps: DeskDeps) => {
         return [{ n, root: msg.root, home: root.home, author: root.w, peers }]
       })
       return { locations }
+    },
+    'messaging/threads': (query: { q?: string; with?: string; home?: string; limit: number }) => {
+      const w = writer()
+      if (isError(w)) return w
+      const state = w.state()
+      const home = query.home && homeNamed(state, query.home)
+      if (isError(home)) return home
+      const participant = query.with && workerNamed(query.with)
+      if (isError(participant)) return participant
+      const q = query.q?.trim().toLowerCase() ?? ''
+      const number = messageNumber(q)
+      const candidates = recentThreads(state, home, number)
+      const text = number === undefined ? q : ''
+      const read = messageReader(dir, state)
+      const threads = []
+      let total = 0
+      for (const candidate of candidates) {
+        const { root, home, ns, at } = candidate
+        const messages = ns.map(read)
+        if (text && !messages.some((m) => m.text.toLowerCase().includes(text))) continue
+        const participants = new Set<string>()
+        for (const m of messages) {
+          participants.add(m.w)
+          for (const to of m.to ?? []) participants.add(to)
+        }
+        const place = placeOf(home)
+        if (place.t === 'inbox') participants.add(place.owner)
+        if (participant && !participants.has(participant)) continue
+        total++
+        if (threads.length < query.limit) {
+          const firstLine = messages[0].text.split(/\r?\n/, 1)[0]
+          threads.push({ root, home, firstLine, participants: [...participants].map(partyOf), size: ns.length, lastAt: new Date(at).toISOString() })
+        }
+        if (!text && !participant && threads.length === query.limit) {
+          total = candidates.length
+          break
+        }
+      }
+      return { threads, total, names: namesOf(state, threads.map((t) => t.home)) }
     },
     'messaging/thread/<m>': async (m: string, page: { before?: number; after?: number; limit: number }, caller: Caller) => {
       const w = writer()
