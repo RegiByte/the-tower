@@ -66,7 +66,7 @@ test('text hidden in Unicode tags is escaped wherever author text is shown: the 
     assert.doesNotMatch(text, /[\u{e0000}-\u{e007f}]/u)
     assert.match(text, /Formats dates\.\\\\u\{e004e\}/)
     assert.match(text, /notes\\\\u\{e0020\}/)
-    const entry = catalogEntryOf({ dir: '', content: 'c', id: 'gamma' }, [{ ref: 'refs/tags/v1.0.0', version: '1.0.0', commit: 'x', content: 'c' }] as never, { id: 'gamma', title: `Gamma${hide('x')}`, description }, '2.141', [])
+    const entry = catalogEntryOf({ dir: '', content: 'c', id: 'gamma' }, [{ ref: 'refs/tags/v1.0.0', version: '1.0.0', commit: 'x', content: 'c' }] as never, { id: 'gamma', title: `Gamma${hide('x')}`, description }, [], '2.141', [])
     assert.doesNotMatch(`${entry.title}${entry.description}`, /[\u{e0000}-\u{e007f}]/u)
     assert.match(entry.description!, /^Formats dates\.\\u\{e004e\}/)
   } finally {
@@ -147,11 +147,13 @@ test("an update's diff pairs the files whose text or executable bit changed, nev
   assert.match(text, /- changed `"s\.sh"` \(1 B, now executable\)/, 'a mode change alone is a change')
 })
 
-test('a catalog entry says what its manifest adds, by key, with the names under each', () => {
+test('a catalog entry says what its manifest adds, by key, with the names under each, its skills as its folder holds them', () => {
   const added = contributesOf({
     ...{ id: 'a', version: '1.0', title: 'A', requires: { tower: '2.1' }, meta: { by: 'x' }, server: 'server.ts', skills: 'skills' },
     ...{ verbs: { add: {}, remove: {} }, views: { home: {} }, shelf: [{ label: 'Home', renderer: 'a' }], guidance: { brief: 'x' } },
     ...{ settings: { type: 'object', properties: { voice: {}, speed: {} } }, themes: { page: { dusk: {} }, week: { dawn: {} } }, spawn: { launch: true, fields: { role: {} } } },
-  })
-  assert.deepEqual(added, { server: [], skills: [], verbs: ['add', 'remove'], views: ['home'], shelf: ['Home'], guidance: [], settings: ['voice', 'speed'], themes: ['dusk', 'dawn'], spawn: ['role'] })
+    },
+    ['note'],
+  )
+  assert.deepEqual(added, { server: [], skills: ['note'], verbs: ['add', 'remove'], views: ['home'], shelf: ['Home'], guidance: [], settings: ['voice', 'speed'], themes: ['dusk', 'dawn'], spawn: ['role'] })
 })

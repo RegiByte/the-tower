@@ -53,13 +53,14 @@ const NAMED_BELOW: Record<string, (value: unknown) => unknown[]> = {
 
 /**
  * What a manifest adds, by key: each key that isn't its identity, with the names under it (`namesOf`, or the level
- * below for the keys of `NAMED_BELOW`), none for a key that names nothing. Names are author text, each kept to one line.
+ * below for the keys of `NAMED_BELOW`), none for a key that names nothing; `skills` names the skills its folder holds,
+ * which the manifest doesn't (`skillNamesAt`). Names are author text, each kept to one line.
  */
-export const contributesOf = (manifest: Record<string, unknown>): Record<string, string[]> =>
+export const contributesOf = (manifest: Record<string, unknown>, skills: string[]): Record<string, string[]> =>
   Object.fromEntries(
     Object.entries(manifest)
       .filter(([key]) => !IDENTITY.has(key))
-      .map(([key, value]) => [key, (NAMED_BELOW[key] ?? namesOf)(value).flatMap((n) => oneLine(n, 120) ?? [])]),
+      .map(([key, value]) => [key, (key === 'skills' ? skills : (NAMED_BELOW[key] ?? namesOf)(value)).flatMap((n) => oneLine(n, 120) ?? [])]),
   )
 
 /** Author text as one line of at most `max` characters, control characters made spaces, the other characters a reader can't see escaped. */
@@ -109,7 +110,7 @@ export type CatalogEntry = {
 }
 
 /** An entry of the catalog, from its newest offered version's manifest, with the verdicts its folder was given. */
-export const catalogEntryOf = (entry: Entry, versions: Offered[], manifest: Record<string, unknown> | undefined, api: string, verdicts: PastVerdict[]): CatalogEntry => {
+export const catalogEntryOf = (entry: Entry, versions: Offered[], manifest: Record<string, unknown> | undefined, skills: string[], api: string, verdicts: PastVerdict[]): CatalogEntry => {
   const newest = versions[0]!
   const requires = oneLine((manifest?.requires as { tower?: unknown } | undefined)?.tower, 20)
   const manifestVersion = oneLine(manifest?.version, 40)
@@ -124,7 +125,7 @@ export const catalogEntryOf = (entry: Entry, versions: Offered[], manifest: Reco
     ...(requires && { requires }),
     compatible: entry.invalid === undefined && requires !== undefined && /^\d+\.\d+$/.test(requires) && meets(api, requires),
     touches: manifest ? touchesOf(manifest) : [],
-    ...(manifest && { contributes: contributesOf(manifest) }),
+    ...(manifest && { contributes: contributesOf(manifest, skills) }),
     versions,
     ...(verdicts.length && { verdicts: verdicts.map((v) => (v.headline ? { ...v, headline: unseenEscaped(v.headline) } : v)) }),
   }

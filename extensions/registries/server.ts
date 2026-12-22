@@ -21,7 +21,7 @@ import { effectiveVerdict, folderVerdicts, isLifted, liveReview, NO_REVIEWS, REV
 import { summaryText, type SummaryInput } from './summary.ts'
 import { entryTagsAt, healthChange, isDue, noticesOf, NO_SEEN, offeredOf, refChanges, SEEN, sourceViewOf, step, type Installed, type SeenState, type SourceView } from './seen.ts'
 import { branchRef, coreCodeOf, failCodeOf, followed, gitWords, keyOf, lsRemoteRefs, normalUrl, sourceAt, splitSources, urlProblem, versionTagOf, withoutUserinfo, type FailCode, type Follow, type Source } from './sources.ts'
-import { entriesAt, GIT_TREE, manifestAt, materialize, TreeRefused, type Entry, type Git } from './tree.ts'
+import { entriesAt, GIT_TREE, manifestAt, materialize, skillNamesAt, TreeRefused, type Entry, type Git } from './tree.ts'
 import { catalogEntryOf, listText, oneLine, type CatalogEntry, type Unlisted } from './views.ts'
 import { installer } from './install.ts'
 import { namedFiles, readmeNameIn, readmeOf, type Named, type Readme } from './readme.ts'
@@ -776,7 +776,8 @@ const start: Start = (ctx) => {
     for (const { entry, versions } of Object.values(offered)) {
       const manifest = existsSync(path.join(bareOf(source.url), 'HEAD')) ? await manifestAt(git, versions[0]!.commit, entry.dir) : undefined
       if (!manifest && !entry.invalid) return apiError('not_found', `The cache no longer holds ${source.url}'s ${versions[0]!.ref}: check the source again`)
-      const listed = catalogEntryOf(entry, versions, manifest, ctx.tower.version, folderVerdicts(reviewsNow(), url, entry.dir))
+      const skills = manifest ? await skillNamesAt(git, versions[0]!.commit, entry.dir, manifest.skills) : []
+      const listed = catalogEntryOf(entry, versions, manifest, skills, ctx.tower.version, folderVerdicts(reviewsNow(), url, entry.dir))
       entries.push(entry.invalid ? listed : { ...listed, ...(await dependenciesAt(bareOf(source.url), versions[0]!.commit, entry.dir)) })
     }
     const board = ctx.board()
