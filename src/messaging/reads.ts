@@ -35,7 +35,7 @@ export type MessagingReads = {
   'messaging/pending': { worker: Party; messages: (MessageView & { reasons: string[] })[]; names: Names }
   /** A worker's own messages, each with who it reached and who still has it. @since 2.105 */
   'messaging/sent': { worker: Party; messages: (MessageView & { reach: Reach })[]; names: Names }
-  /** Where each message lives, with the root author and the inbox owner's peers for direct navigation. @since 2.154 */
+  /** Where each message lives, with the root author and the inbox owner's peers for direct navigation. @since 2.155 */
   'messaging/locations': { locations: { n: number; root: number; home: string; author: string; peers: string[] }[] }
   /** A message's thread, its root first, and the message's reach. @since 2.105 */
   'messaging/thread/<m>': {
