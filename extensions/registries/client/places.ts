@@ -48,7 +48,7 @@ export const rules = `
   & .cx-it { margin-bottom: var(--sp-s); }
   & .cx-it p { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-s); }
   & .cx-tabs, & .cx-row, & .cx-field, & .cx-shots, & .cx-samples { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-s); }
-  & .cx-tabs span { padding: 3px 8px; color: var(--muted); font-size: var(--fs-m); }
+  & .cx-tabs > span { padding: 3px 8px; color: var(--muted); font-size: var(--fs-m); }
   & .cx-tabs .new { background: var(--selected-fill); color: var(--ink); border-radius: var(--radius-control); }
   & .cx-badge, & .cx-value { border: var(--fit-hair) dashed var(--muted); padding: 2px 7px; border-radius: var(--radius-control); }
   & .cx-command { display: flex; gap: var(--sp-s); align-items: center; min-height: 28px; }
@@ -57,7 +57,7 @@ export const rules = `
   & .cx-command > span:not(.cx-keys) { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: var(--muted); font-size: var(--fs-m); }
   & .cx-keys { margin-left: auto; flex: none; }
   & .cx-shots { align-items: flex-start; }
-  & .cx-shots img { max-width: 100%; max-height: 330px; object-fit: contain; object-position: left top; }
+  & .cx-shots img { max-width: min(100%, 380px); max-height: 260px; object-fit: contain; object-position: left top; }
   & .cx-samples { margin: var(--sp-s) 0; }
   & .cx-samples iframe { border: 0; min-width: 0; flex: 1 1 260px; height: 186px; pointer-events: none; }
   & .cx blockquote { white-space: pre-wrap; margin: var(--sp-s) var(--sp-l); }
@@ -68,7 +68,7 @@ export const rules = `
 const diagrams: Record<string, Sketch> = {
   'board.main': 'file', 'board.dialog': 'palette', 'board.rail': 'rail', 'board.nav': 'sections',
   'board.strip': 'strip', 'board.sections': 'sections', 'board.sign': 'menu', 'board.palette': 'palette',
-  'board.hire': 'settings', 'board.notes': 'strip', 'board.skyline': 'file',
+  'board.screen': 'strip', 'board.hire': 'settings', 'board.notes': 'strip', 'board.skyline': 'file',
   'floor.section': 'floor', 'floor.sign': 'floor', 'floor.trays': 'floor',
   'card.row': 'badge', 'card.head': 'tabs', 'card.panes': 'tabs', 'card.changes': 'file', 'card.composer': 'file',
   'section.acts': 'menu', 'subsection.acts': 'menu', 'passage.acts': 'menu', 'said.acts': 'menu',
@@ -129,36 +129,35 @@ export const contributionsHtml = async (tower: Tower, p: Placed) => {
   const current = row.t === 'offered' ? undefined : row.ext
   const e = current ?? entry?.preview
   if (!e) return '<p class="xh-meta">Its manifest can’t be read. Check the source for another version.</p>'
-  const [renderer, config, pictures] = await Promise.all([
+  const [renderer, config, pictures, available] = await Promise.all([
     tower.renderer(),
     current && e.guidance ? tower.get('config') : undefined,
     current?.bundled ? (tower.get(`registries/pictures/${encodeURIComponent(e.id)}` as never) as Promise<{ pictures: Picture[] }>).then((r) => r.pictures) : entry?.pictures,
+    e.renderers?.length ? tower.get('renderers') : undefined,
   ])
   if (!renderer) return '<p class="xh-meta">Open this extension in a tower renderer to see its places.</p>'
-  const places = placements(renderer, e)
-  const specific = new Set(places.flatMap(({ region, views }) => region.anySubject ? [] : views))
+  const places = placements({ ...renderer, renderers: available?.renderers }, e)
   const sample = renderer.themeSample && places.some((r) => r.themes.length)
     ? ((await import(`/r/${encodeURIComponent(renderer.name)}/${renderer.themeSample}`)) as { sample(): Sample }).sample() : undefined
   const scheme = tower.scheme()
   const used = new Set<string>()
   const page = places.map(({ region, views, commands, adds, settings, fields, themes, renderers }) => {
     const heading = region.short ?? region.description ?? region.id
-    const sketch = diagrams[region.id]
+    const sketch = renderer.name === 'page' && Object.hasOwn(diagrams, region.id) ? diagrams[region.id] : undefined
     const parts: string[] = []
     const of = new Set<string>()
     for (const v of views) {
-      if (region.anySubject && specific.has(v)) continue
       of.add(`views.${v.id.split('/')[1]}`)
       const label = `${esc(v.words.label)}${kbd(v.keys)}`
       const tab = `<div class="cx-tabs"><span>Brief</span><span>Changes</span><span class="new">${label}</span></div>`
-      parts.push(`<div class="cx-it">${region.arity === 'tabs' ? tab : `<strong>${label}</strong>`}<p>${esc(v.words.hint ?? '')}</p></div>`)
+      parts.push(`<div class="cx-it">${region.id === 'card.panes' ? tab : `<strong>${label}</strong>`}<p>${esc(v.words.hint ?? '')}</p></div>`)
     }
     for (const c of commands) {
       of.add(`commands.${c.name}`)
       const hint = esc(c.words.hint ?? '')
       parts.push(`<div class="cx-command" data-tip="${hint}">${icon(c.words.icon ?? '')}<strong>${esc(c.words.label)}</strong><span>${hint}</span>${kbd(c.keys)}</div>`)
     }
-    for (const add of new Set(adds)) {
+    for (const add of adds) {
       of.add(`folds.${region.subject}.${add}`)
       parts.push(add === 'badges' ? '<div class="cx-row">ORION-07 <span class="cx-badge">Badge</span></div><p class="xh-meta">The words depend on what’s happening.</p>' :
         esc(({ lines: 'A line of text', actions: 'Actions', asks: 'A request for your attention', marks: 'Marks beside changed lines', tidy: 'Items to tidy' } as Record<string, string>)[add] ?? add))
@@ -171,13 +170,13 @@ export const contributionsHtml = async (tower: Tower, p: Placed) => {
     for (const f of fields) parts.push(`<div class="cx-field">${esc(f.words.label)} <span class="cx-value">${esc(f.words.hint ?? '')}</span></div>`)
     for (const name of renderers) {
       of.add(`renderers.${name}`)
-      parts.push(`<strong>${esc(e.title)}</strong> opens from the rail.`)
+      parts.push(`<strong>${esc(e.title)}</strong> ${region.presents?.includes('screen') ? 'is offered on matching screens.' : 'opens from the rail.'}`)
     }
     for (const [name, theme] of themes) {
       of.add(`themes.${renderer.name}.${name}`)
       const pick = `${e.provides}/${name}`
       const enabled = current?.state === 'started'
-      const samples = entry?.samples?.[name]
+      const samples = entry?.samples?.[renderer.name]?.[name]
       const frames = sample && (enabled || samples) ? (['light', 'dark'] as const).map((mode) => {
         const sheet = enabled ? `<link rel="stylesheet" href="${esc(tower.theme.sheet(pick))}">` :
           `<style>:root{${Object.entries(samples![mode]).map(([key, value]) => `${key}:${value}`).join(';')}}</style>`
@@ -197,7 +196,7 @@ export const contributionsHtml = async (tower: Tower, p: Placed) => {
       ${shots.length ? `<p class="xh-meta">Its author’s picture</p><div class="cx-shots">${shots.join('')}</div>` : ''}</div></div>`
   }).join('')
   const acts = (entry?.touches ?? activity(e)).map((key) => reach[key]).filter(Boolean)
-  const top = acts.length ? `<p class="xh-meta">Where it acts: ${esc(acts.join(', '))}.</p>` : ''
+  const top = acts.length ? `<p class="xh-meta">Where it acts: ${esc(acts.join(', '))}.</p>` : '<p class="xh-meta">No code runs on the page.</p>'
   const workers = workersHtml(e, !!config?.extensions?.[e.id]?.guidance)
   return `<div class="cx">${top}${section('On the page', page || '<p class="xh-meta">Nothing on the page: it works through your workers.</p>')}${section('For your workers', workers)}${section('In the background', backgroundHtml(e))}</div>`
 }
