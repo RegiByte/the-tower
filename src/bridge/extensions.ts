@@ -319,6 +319,7 @@ const CORE_READS: string[] = Object.keys({
   'extensions/preview': true,
   'messaging/pending': true,
   'messaging/activity': true,
+  'messaging/reach': true,
   'messaging/sent': true,
   'document/<project>/<repo>/<path>': true,
   'messaging/participants': true,

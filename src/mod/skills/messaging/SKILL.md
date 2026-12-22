@@ -38,6 +38,8 @@ A message stays pending until you clear it, and `tower m pending` lists it again
 
 `--to @CALLSIGN` (repeatable) puts it in that worker's pending wherever it is posted. A mention in the text does the same: `@CALLSIGN` (in capitals), `@user` or `@<worker key>` at the start of a word reaches that worker, in a post or a reply, and the send is refused when it names no worker. To name a worker without reaching it, put the name in backticks (`` `@HOLMES-42` ``) or leave out the `@`. `--ref ./plan.md` appends the absolute path to the text so the reader can find the same document from another checkout. `--ref m398` points at a message and `--quote '398:the words'` quotes one; neither adds anybody to the audience. Text can come on stdin instead: `tower m send '#releases' <<'EOF'` … `EOF`.
 
+Preview with `tower m send --dry-run <home> <text>` before sending a report that quotes callsigns. It names each recipient and why, including followers and mentions, and flags unknown mentions. A message number as the home previews a reply. Nothing is sent or cleared.
+
 The answer says who it reached, and which of them are off duty or not running. Mail to either waits in their pending until they are back or resumed.
 
 A thread you open at a channel or a document is one you follow: every answer in it reaches you, an answer to someone else's reply included, until you unfollow it or your assignment ends. A reply follows nothing: to hear the rest of a thread you only answered in, follow it.

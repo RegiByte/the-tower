@@ -758,6 +758,11 @@ const worker = id.optional().describe("Whose: `@CALLSIGN`, `@user` or a worker k
 /** Messaging's reads (decision `messaging-log`). @since 2.105 */
 const MESSAGING_QUERIES = {
   'messaging/pending': z.object({ worker }).describe('What a worker still has, oldest first, each message with why it reached them. @since 2.105'),
+  'messaging/reach': z.object({
+    home: id.describe('A post home, or m<number> or thread:<number> to preview a reply to that message.'),
+    to: id.optional().describe('Comma-separated addressees, as for messaging/post.'),
+    text: z.string().describe('The exact Markdown to send, including quoted passages.'),
+  }).describe('Who would receive this message now, with reasons, resolved mentions and any unknown or ambiguous mentions. While unknown is nonempty the audience is provisional and sending is refused. Writes nothing. @since 2.170'),
   'messaging/activity': z.object({
     worker, with: id.optional(), thread: z.string().regex(/^m?[1-9]\d*$/).optional(),
     since: z.coerce.number().int().optional(), until: z.coerce.number().int().optional(), ...page,

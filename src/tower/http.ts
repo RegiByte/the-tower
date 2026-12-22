@@ -1317,6 +1317,7 @@ export const httpServer = defineResource({
       }, { path: /^\/board\/changes$/, serve: ({ req, res, search }) => boardStream(req, res, search, streamChanges) }),
       apiRead('board/summary', { path: /^\/board\/summary$/, answer: ({ query }) => summaryRead(query) }),
       apiRead('messaging/pending', { path: /^\/messaging\/pending$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/pending'](query, caller)) }),
+      apiRead('messaging/reach', { path: /^\/messaging\/reach$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/reach'](query, caller)) }),
       apiRead('messaging/activity', { path: /^\/messaging\/activity$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/activity'](query, caller)) }),
       apiRead('messaging/sent', { path: /^\/messaging\/sent$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/sent'](query, caller)) }),
       apiRead('document/<project>/<repo>/<path>', { path: /^\/document\/(?<project>[^/]+)\/(?<repo>[^/]+)\/(?<path>.+)$/, answer: ({ params, query }) => {
