@@ -71,7 +71,7 @@ const compositesByVerb: Record<string, string[]> = Object.fromEntries(
 /** A started extension, as its resource holds it: its manifest, and its handlers, each run with a ctx for its caller. */
 export type Instance = {
   manifest: Manifest
-  /** Set once its halt begins: a call then answers that it is restarting. */
+  /** Set once its halt begins: a new call then waits for, or answers that it is restarting; the calls under way end first. */
   halting: boolean
   verb(name: string, input: unknown, caller: Caller): unknown
   read(name: string, req: { params: Record<string, string>; query: unknown }, caller: Caller): unknown
@@ -159,6 +159,8 @@ export const extensions = defineResource({
     /** Every extension as the registry shows it, the latest board's fold problems first. */
     const views = (): ExtensionView[] =>
       shown.extensions.map((e) => (folded.has(e.id) ? { ...e, problems: [...folded.get(e.id)!, ...e.problems].slice(0, PROBLEMS_SHOWN) } : e))
+    /** What runs a reconcile now, behind any under way: the extensions' runner, once it runs. */
+    let settler: (() => Promise<void>) | undefined
     /** What restarts an extension: the extensions' runner, once it runs. */
     let restarter: ((id: string) => Promise<ExtensionView | undefined>) | undefined
     /** The extensions of the capabilities moving that run now: they are restarting. */
@@ -288,6 +290,13 @@ export const extensions = defineResource({
         shown = { ...shown, extensions }
         for (const listener of listeners) listener()
       },
+      /** The extensions' runner reconciles through `settle`. */
+      settleWith: (settle: () => Promise<void>) => void (settler = settle),
+      /**
+       * Resolves once the extensions run what the config says now: a config written since the last reconcile is
+       * reconciled at once, and any reconcile under way, its restarts included, ends first.
+       */
+      settled: (): Promise<void> => settler?.() ?? Promise.resolve(),
       /** The extensions' runner restarts an extension through `restart`. */
       restartWith: (restart: (id: string) => Promise<ExtensionView | undefined>) => void (restarter = restart),
       /**
@@ -349,6 +358,9 @@ const RUN_MS = 60_000
 
 /** How long `start` may take before the extension counts as failed, and a launch contributor before it counts as thrown. */
 export const SETTLE_MS = 10_000
+
+/** How long a halt waits for the calls an instance is answering to end before it halts the instance under them. */
+const DRAIN_MS = 10_000
 
 /** `start` returned something other than what the manifest declares. */
 export class MismatchError extends Error {}
@@ -523,6 +535,23 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
   /** The ctx a handler of `qualified` gets: its caller, and calls made one step deeper. */
   const cards = () => publisher.everyCard(Date.now())
   const handlerCtx = (caller: Caller, qualified: string): CallCtx => ({ ...ctx, caller, cards, ...callsOf(nestedIn(caller, qualified)), jobs: jobsOf(nestedIn(caller, qualified).within) })
+  /** The calls its handlers are answering: a halt lets them end before it halts what they use. */
+  const answering = new Set<Promise<unknown>>()
+  const tracked = (handle: () => unknown): Promise<unknown> => {
+    const call = Promise.resolve().then(handle)
+    answering.add(call)
+    void call.then(
+      () => answering.delete(call),
+      () => answering.delete(call),
+    )
+    return call
+  }
+  /** Resolves once every call under way ended, or `DRAIN_MS` passed, said in the tower's log. */
+  const drained = async () => {
+    if (!answering.size) return
+    const left = await within('drain', DRAIN_MS, Promise.allSettled([...answering]).then(() => 0), () => {}).catch(() => answering.size)
+    if (left) console.error(`${a.id}: halted with ${left} call(s) still running after ${DRAIN_MS / 1000} s`)
+  }
   /** What a start returned, halted: it started something, and won't run. */
   const haltLate = (started: Started) =>
     void Promise.resolve()
@@ -558,22 +587,23 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
       threw: stores.threw,
       ...(started.launch && {
         launch: (request: LaunchRequest) =>
-          within(
+          tracked(() => within(
             'launch',
             SETTLE_MS,
             Promise.resolve().then(() =>
               started.launch!(request, { settings: ctx.settingsOf(request.project), read: ctx.read, collections: { list: ctx.collections.list, read: ctx.collections.read } }),
             ),
             () => {},
-          ),
+          )),
       }),
-      verb: (name, input, caller) => started.verbs![name](input, handlerCtx(caller, `${a.provides}/${name}`)),
-      read: (name, req, caller) => started.reads![name](req, handlerCtx(caller, `${a.provides}/${name}`)),
-      link: (target, input, next, caller) => started.around![target](input, next, handlerCtx(caller, target)),
-      answer: (hook, payload, caller) => started.answers![hook](payload, handlerCtx(caller, hook)),
-      slot: async (name, slot, caller) => started.slots![name](slot, { ...ctx, caller, cards, ...callsOf(caller) }),
+      verb: (name, input, caller) => tracked(() => started.verbs![name](input, handlerCtx(caller, `${a.provides}/${name}`))),
+      read: (name, req, caller) => tracked(() => started.reads![name](req, handlerCtx(caller, `${a.provides}/${name}`))),
+      link: (target, input, next, caller) => tracked(() => started.around![target](input, next, handlerCtx(caller, target))),
+      answer: (hook, payload, caller) => tracked(() => started.answers![hook](payload, handlerCtx(caller, hook))),
+      slot: async (name, slot, caller) => void (await tracked(() => started.slots![name](slot, { ...ctx, caller, cards, ...callsOf(caller) }))),
       halt: async () => {
         instance.halting = true
+        await drained()
         try {
           await started.halt?.()
         } catch (err) {
@@ -737,6 +767,7 @@ export const runExtensions = async (core: TowerResources, started: TowerSystem) 
   await enqueue()
   const rechecks = setInterval(holder.recheck, ON_DISK_CHECK_MS)
 
+  holder.settleWith(enqueue)
   holder.restartWith(async (id) => {
     if (!discover(config.read()).some((found) => found.id === id)) return undefined
     rereads.add(id)

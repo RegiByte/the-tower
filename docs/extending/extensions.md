@@ -9,7 +9,10 @@ An extension's folder is read, its manifest and server module with it, at three 
 starts, when the extension's own config entry (`extensions.<id>`: its `path`, `off`, `settings` or `guidance`) changes,
 and when `tower extensions restart <id>` (`extension/restart`) reloads it. A reload restarts the extension with what
 depends on it, importing its server module and every module it imports inside the folder afresh (its `node_modules`
-aside); meanwhile its calls answer `unavailable` and its state is `restarting`. An edit to another extension, to any
+aside); meanwhile its state is `restarting`. A call from a user or a worker waits for it, up to 15 s, then reaches the
+new instance, so a call made right after a settings write runs with the new settings; one still waiting after that
+answers `unavailable` ("try again in a moment"), as a call an extension makes does at once. A call the old instance is
+answering when the restart begins ends first, up to 10 s, before it halts. An edit to another extension, to any
 other config key or a reload of another extension leaves it running what it was read as, and so does a while refused,
 such as a dependency turned off and on: it comes back as it was read. A dependent restarted with what it depends on
 keeps the code it had, and one whose start failed keeps what it failed with. Only an extension that hasn't been

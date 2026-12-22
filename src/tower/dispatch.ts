@@ -103,6 +103,9 @@ const MOD_SKILLS = modSkills()
 /** How long a spawn waits for the host to write its session's header; the host opens the log as it answers. */
 const TRACK_TIMEOUT_MS = 5000
 
+/** How long a call from a user or a worker waits for the extensions' restarts under way before it is answered as things stand. */
+const SETTLED_WAIT_MS = 15_000
+
 /** The verbs a dispatch handles: all but the mux's, which hold HTTP connections. */
 export type Verb = Exclude<Route, 'mux/watch' | 'mux/unwatch'>
 
@@ -1451,6 +1454,19 @@ export const dispatch = defineResource({
     }
 
     /**
+     * Resolves once a call from a user or a worker finds the extensions running the config as it is now, `SETTLED_WAIT_MS`
+     * at most: a settings write just made restarts its extension first, so the next call reaches the new instance and
+     * never one halting under it. A call an extension makes doesn't wait, since the restart may be waiting for that
+     * extension's own calls to end.
+     */
+    const settledFor = async (caller: Caller) => {
+      if (caller.within.length || (caller.t !== 'user' && caller.t !== 'worker')) return
+      let timer: NodeJS.Timeout | undefined
+      await Promise.race([holder.settled(), new Promise((done) => (timer = setTimeout(done, SETTLED_WAIT_MS)))])
+      clearTimeout(timer)
+    }
+
+    /**
      * The one dispatch: a verb by its qualified name, the core's as `tower/<verb>`, called for `caller` through the chain
      * around it, refused when it would be nested more than `MAX_DEPTH` deep. Every failure answers as an `ApiError`, a
      * throw as `internal`.
@@ -1460,6 +1476,7 @@ export const dispatch = defineResource({
       if (!q) return apiError('not_found', `No verb "${name}": a verb is named <capability>/<verb>, the core's tower/<verb>`)
       const deep = tooDeep(caller, name)
       if (deep) return apiError('refused', deep)
+      if (q.cap !== 'tower') await settledFor(caller)
       try {
         return await wrapped(name, q, input, caller)
       } catch (err) {
@@ -1471,7 +1488,15 @@ export const dispatch = defineResource({
     /** An extension's read by its qualified name, for `caller`, refused as a call is when nested too deep. */
     const read = async (cap: string, name: string, params: Record<string, string>, query: Record<string, string>, caller: Caller): Promise<unknown> => {
       const deep = tooDeep(caller, `${cap}/${name}`)
-      return deep ? apiError('refused', deep) : extension.read(cap, name, params, query, caller)
+      if (deep) return apiError('refused', deep)
+      await settledFor(caller)
+      return extension.read(cap, name, params, query, caller)
+    }
+
+    /** The read a request's path below capability `cap` names, found once the extensions run the config as it is now. */
+    const readAt = async (cap: string, path: string, caller: Caller) => {
+      await settledFor(caller)
+      return extension.readAt(cap, path)
     }
 
     let leaveTimer: NodeJS.Timeout | undefined
@@ -1494,7 +1519,7 @@ export const dispatch = defineResource({
       clearTimeout(leaveTimer)
     }
 
-    return { call, read, raise: chains.raise, readAt: extension.readAt, deprecationOf: extension.deprecationOf, stop }
+    return { call, read, raise: chains.raise, readAt, deprecationOf: extension.deprecationOf, stop }
   },
   halt: ({ stop }) => stop(),
 })
