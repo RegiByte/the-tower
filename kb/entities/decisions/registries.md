@@ -136,14 +136,17 @@ adding a source is the user's consent to look.
   The reviewer reads only through the extension's reads of the review copy (`file` serves a file inside it alone,
   [`fileIn`](ref:hub/extensions/registries/copy.ts#fileIn)); its working directory is the floor's hub, so nothing in the
   candidate loads as configuration. Author text in the summary is quoted as JSON strings in code spans. The stream
-  `reviews` records the hire (`r`, with the session), each verdict (`v`, with the `headline` its giver stated as an input of the verdict, the finding in one line a view draws beside the verdict: recorded as said, like the verdict word, never parsed out of the report) and each lifted block (`l`); reports are an
+  `reviews` records each review before its reviewer is hired (`r`), then the session hired for it (`h`) or the hire's
+  refusal (`f`), so no failure leaves a worker hired for a review that isn't recorded
+  ([`hireReviewer`](ref:hub/extensions/registries/server.ts#hireReviewer)); an `r` from before `h` carries its session. Then each verdict (`v`, with the `headline` its giver stated as an input of the verdict, the finding in one line a view draws beside the verdict: recorded as said, like the verdict word, never parsed out of the report) and each lifted block (`l`); reports are an
   owned, tower-wide collection written only by `verdict`. A verdict never carries to new content, but a folder's
   history does ([`folderVerdicts`](ref:hub/extensions/registries/reviews.ts#folderVerdicts)): the catalog lists every
   verdict a folder was given, and a review's summary lists the earlier ones, whose reports the reviewer reads with
   `history`, so an author who changes one byte after a block meets a reviewer who knows of it. A review whose reviewer
   stopped without a verdict is derived, never recorded
-  ([`stoppedOf`](ref:hub/extensions/registries/reviews.ts#stoppedOf)): of each content and base, the newest hire, once
-  its reviewer no longer runs and no verdict came after it, on `board.x.registries.stopped`.
+  ([`stoppedOf`](ref:hub/extensions/registries/reviews.ts#stoppedOf)): of each content and base, the newest review, once
+  its hire was refused or its reviewer no longer runs, and no verdict came after it, on `board.x.registries.stopped`. A
+  review whose hire hasn't answered has stopped nothing yet.
 - **The reviewer reads every byte** ([`partsOf`](ref:hub/extensions/registries/pages.ts#partsOf)): the summary, each
   file and the diff come in numbered parts small enough for any runtime to show whole, every character a reader can't
   see escaped (control bytes, invalid UTF-8, bidi controls, zero-width characters, the BOM, fillers, variation selectors,

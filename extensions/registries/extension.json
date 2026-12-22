@@ -1,6 +1,6 @@
 {
   "id": "registries",
-  "version": "1.4",
+  "version": "1.5",
   "title": "Registries",
   "description": "Git repos you trust as sources of extensions: what each offers, by version tag, a reviewer's verdict on an entry, and installing it, updating, repairing, rolling back and uninstalling it on a verdict.",
   "requires": {
@@ -354,16 +354,15 @@
     },
     "reviews": {
       "scope": "system",
-      "description": "Reviews of registry entries: each reviewer hired, each verdict on a content id (with the `base` an update is judged from) and each block the user lifted.",
+      "description": "Reviews of registry entries: each review started and the reviewer hired for it, or its hire refused, each verdict on a content id (with the `base` an update is judged from) and each block the user lifted.",
       "facts": {
         "r": {
-          "description": "A reviewer hired on a review copy: its session, what it reviews and who asked.",
+          "description": "A review started on a review copy, written before its reviewer is hired: what it reviews, its runtime and who asked. `session` only in a fact from before `h`, which says it now.",
           "schema": {
             "type": "object",
             "additionalProperties": false,
             "required": [
               "review",
-              "session",
               "content",
               "url",
               "commit",
@@ -421,6 +420,48 @@
                   "codex"
                 ],
                 "description": "The runtime the reviewer ran on."
+              }
+            }
+          }
+        },
+        "h": {
+          "description": "The reviewer hired for a review `r` started: its session.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "review",
+              "session"
+            ],
+            "properties": {
+              "review": {
+                "type": "string",
+                "description": "A review, by its id.",
+                "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+              },
+              "session": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "f": {
+          "description": "The hire of a review's reviewer refused: what the tower answered. The review stopped without a reviewer.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "review",
+              "message"
+            ],
+            "properties": {
+              "review": {
+                "type": "string",
+                "description": "A review, by its id.",
+                "pattern": "^[a-z0-9][a-z0-9-]{3,40}$"
+              },
+              "message": {
+                "type": "string"
               }
             }
           }
