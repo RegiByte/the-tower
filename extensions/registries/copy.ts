@@ -1,15 +1,18 @@
 /**
  * What a review copy holds, read once from disk for its summary: every file with its size and blob id, the manifest,
  * the hook events its runtime plugins declare, its skills, items and policy `check` lines, the packages its lockfile
- * resolves, and the agent config files a runtime would load from it as a working directory. A file of a review copy
- * by its path inside it, refusing any path that leaves it.
+ * resolves, and the agent config files a runtime would load from it as a working directory. Its index renders each
+ * file's parts once into a folder of the cache, with where each part starts, so a part is read by its offset and no
+ * read walks a whole file again; every file is read a chunk at a time, awaited, so the tower answers meanwhile. A file
+ * of a review copy by its path inside it, refusing any path that leaves it.
  */
 import { constants } from 'node:buffer'
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync } from 'node:fs'
+import { open } from 'node:fs/promises'
 import path from 'node:path'
 import { lockedOf, needsPrepare, type Locked } from './installs.ts'
-import { decodedChunks, linesFrom, numberedLines, partsFrom } from './pages.ts'
-import { blobHash, bytesOf, tapped } from './tree.ts'
+import { bytesPager, decoder, lineCutter } from './pages.ts'
+import { blobHash, bytesOf } from './tree.ts'
 
 /** A file of the copy: its size, blob id, and how many parts a reviewer reads it in. */
 export type CopyFile = { path: string; size: number; blob: string; parts: number }
@@ -37,26 +40,77 @@ const CHECK_KEPT = 8_000
 /** Files and folders a runtime loads as configuration from its working directory, or that address agents by name. */
 const AGENT_CONFIG = /^(\.claude|\.codex|\.opencode|\.agents|\.cursor|\.mcp\.json|opencode\.jsonc?|CLAUDE\.md|AGENTS\.md|GEMINI\.md|CLAUDE\.local\.md)$/i
 
-/** The parts a reviewer reads a file in, read from disk a chunk at a time. */
-export const fileParts = (file: string): Iterable<string[]> => partsFrom(numberedLines(decodedChunks(bytesOf(file))))
+/** A file's parts as rendered into the cache: the file holding them, and the byte offset of each part and of its end. */
+export type PartsFile = { file: string; offsets: number[] }
 
-/** A file's blob id and how many parts it is read in, from one pass over its bytes. */
-const fileFacts = (file: string, size: number): { blob: string; parts: number } => {
+/**
+ * Renders a file's parts into `out` as they come, a chunk of its bytes at a time, and hashes it as a git blob on the
+ * way: its blob id and where each part starts. `out` is written to a file of its own and renamed in place whole.
+ */
+export const renderParts = async (file: string, size: number, out: string): Promise<{ blob: string; parts: PartsFile }> => {
   const hash = blobHash(size)
-  let parts = 0
-  for (const _ of partsFrom(numberedLines(decodedChunks(tapped(bytesOf(file), (chunk) => hash.update(chunk)))))) parts++
-  return { blob: hash.digest('hex'), parts }
+  const pager = bytesPager()
+  const partial = `${out}.${process.pid}.${Date.now()}.part`
+  const offsets = [0]
+  const handle = await open(partial, 'w')
+  const write = async (parts: string[][]) => {
+    for (const part of parts) {
+      const bytes = Buffer.from(`${part.join('\n')}\n`)
+      await handle.write(bytes)
+      offsets.push(offsets.at(-1)! + bytes.length)
+    }
+  }
+  try {
+    for await (const chunk of bytesOf(file)) {
+      hash.update(chunk)
+      await write(pager.push(chunk))
+    }
+    await write(pager.end())
+  } finally {
+    await handle.close()
+  }
+  renameSync(partial, out)
+  return { blob: hash.digest('hex'), parts: { file: out, offsets } }
 }
 
-const walk = (root: string, rel = ''): CopyFile[] =>
+/** How many parts a rendered file holds. */
+export const partCount = (parts: PartsFile): number => parts.offsets.length - 1
+
+/** Part `n` of a rendered file, its lines, read by its offset: undefined past the last. */
+export const readPart = async (parts: PartsFile, n: number): Promise<string[] | undefined> => {
+  if (!Number.isInteger(n) || n < 1 || n > partCount(parts)) return undefined
+  const [from, to] = [parts.offsets[n - 1]!, parts.offsets[n]!]
+  const handle = await open(parts.file, 'r')
+  try {
+    const bytes = Buffer.alloc(to - from)
+    await handle.read(bytes, 0, bytes.length, from)
+    return bytes.toString('utf8').slice(0, -1).split('\n')
+  } finally {
+    await handle.close()
+  }
+}
+
+/** The lines of a file that set a policy's `check`, read a chunk at a time, each line cut to what is kept of it. */
+const checkLines = async (file: string): Promise<string[]> => {
+  const text = decoder()
+  const lines = lineCutter(CHECK_KEPT)
+  const found: string[] = []
+  const keep = (cut: string[]) => found.push(...cut.filter((line) => /"check"\s*:/.test(line)))
+  for await (const chunk of bytesOf(file)) keep(lines.push(text.push(chunk)))
+  keep(lines.push(text.end()))
+  keep(lines.end())
+  return found
+}
+
+/** Every file below `root` with its size, by name alone, in a stable order. */
+const filesIn = (root: string, rel = ''): { path: string; size: number }[] =>
   readdirSync(path.join(root, rel))
     .sort()
     .flatMap((name) => {
       const at = rel ? `${rel}/${name}` : name
       const stat = lstatSync(path.join(root, at))
-      if (stat.isDirectory()) return walk(root, at)
-      if (!stat.isFile()) return []
-      return [{ path: at, size: stat.size, ...fileFacts(path.join(root, at), stat.size) }]
+      if (stat.isDirectory()) return filesIn(root, at)
+      return stat.isFile() ? [{ path: at, size: stat.size }] : []
     })
 
 /** A JSON file's value, or why it can't be read: one too long to be a string here is never read into memory. */
@@ -91,8 +145,35 @@ const folderIn = (root: string, rel: unknown): string | undefined => {
   return existsSync(at) && lstatSync(at).isDirectory() ? folder : undefined
 }
 
-export const readCopy = (root: string): CopyView => {
-  const files = walk(root)
+/** A copy's view, and each file's parts as rendered. */
+export type CopyIndex = { view: CopyView; parts: Map<string, PartsFile> }
+
+/** The manifest of the entry in `folder`, or why it can't be read. */
+export const manifestRead = (folder: string): { manifest?: Record<string, unknown>; manifestProblem?: string } => {
+  const read = existsSync(path.join(folder, 'extension.json')) ? jsonOf(path.join(folder, 'extension.json')) : { why: 'there is none' }
+  if (!('value' in read)) return { manifestProblem: `extension.json can't be read: ${read.why}` }
+  const manifest = record(read.value)
+  return manifest ? { manifest } : { manifestProblem: 'extension.json is not an object' }
+}
+
+/**
+ * A copy's index: its view for the summary, and each file's parts rendered into `partsDir`, made anew. The copy is
+ * read-only, so an index made once stands for as long as its folder and `partsDir` do.
+ */
+export const indexCopy = async (root: string, partsDir: string): Promise<CopyIndex> => {
+  rmSync(partsDir, { recursive: true, force: true })
+  mkdirSync(partsDir, { recursive: true })
+  const parts = new Map<string, PartsFile>()
+  const files: CopyFile[] = []
+  for (const [i, f] of filesIn(root).entries()) {
+    const rendered = await renderParts(path.join(root, f.path), f.size, path.join(partsDir, `${i}.txt`))
+    parts.set(f.path, rendered.parts)
+    files.push({ ...f, blob: rendered.blob, parts: partCount(rendered.parts) })
+  }
+  return { view: await viewOf(root, files), parts }
+}
+
+const viewOf = async (root: string, files: CopyFile[]): Promise<CopyView> => {
   const inside = (folder: string) => files.filter((f) => folder === '' || f.path.startsWith(`${folder}/`))
   const unreadable: CopyView['unreadable'] = []
   /** A JSON file the copy holds, or undefined: one it holds but can't read is listed as unreadable. */
@@ -103,13 +184,7 @@ export const readCopy = (root: string): CopyView => {
     unreadable.push({ file: rel, why: read.why })
     return undefined
   }
-  let manifest: Record<string, unknown> | undefined
-  let manifestProblem: string | undefined
-  const manifestRead = existsSync(path.join(root, 'extension.json')) ? jsonOf(path.join(root, 'extension.json')) : { why: 'there is none' }
-  if ('value' in manifestRead) {
-    manifest = record(manifestRead.value)
-    if (!manifest) manifestProblem = 'extension.json is not an object'
-  } else manifestProblem = `extension.json can't be read: ${manifestRead.why}`
+  const { manifest, manifestProblem } = manifestRead(root)
   const hooks = files
     .filter((f) => path.basename(f.path) === 'hooks.json')
     .map((f) => ({ file: f.path, events: Object.keys(record(record(declared(f.path))?.hooks) ?? {}) }))
@@ -120,9 +195,9 @@ export const readCopy = (root: string): CopyView => {
     const folder = folderIn(root, rel)
     return folder !== undefined ? [{ collection, files: inside(folder).map((f) => f.path) }] : []
   })
-  const policyChecks = items
-    .filter((i) => i.collection === 'policies' || i.collection.endsWith('.policies'))
-    .flatMap((i) => i.files.flatMap((file) => [...linesFrom(decodedChunks(bytesOf(path.join(root, file))), CHECK_KEPT)].filter((line) => /"check"\s*:/.test(line)).map((line) => ({ file, line }))))
+  const policyChecks: CopyView['policyChecks'] = []
+  for (const i of items.filter((i) => i.collection === 'policies' || i.collection.endsWith('.policies')))
+    for (const file of i.files) for (const line of await checkLines(path.join(root, file))) policyChecks.push({ file, line })
   const lock = record(declared('package-lock.json'))
   const locked = lock ? lockedOf(lock) : undefined
   return {

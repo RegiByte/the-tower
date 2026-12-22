@@ -9,10 +9,10 @@
  * caller checked again, so a block given meanwhile stops the act, its path written while the config still holds what
  * the caller read, and an `i` recorded. Acts on one id run one at a time.
  */
-import { existsSync, readdirSync, readFileSync, statSync, chmodSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, chmodSync } from 'node:fs'
 import path from 'node:path'
 import { apiError, isApiError, type ApiError, type CallCtx, type Config, type StartCtx } from '/lib/extension.js'
-import { readCopy } from './copy.ts'
+import { manifestRead, pathsIn } from './copy.ts'
 import {
   baseOf, dependenciesOf, reviewerActRefusal, givenOf, installOf, lockedLine, lockedOf, lockProblem, managedOf, missingFolders, needsPrepare, preparingOf, REGISTRY, reviewerChain,
   type Act, type Dependencies, type InstallFact, type InstallsState, type Listed, type Origin, type Preparing,
@@ -59,6 +59,8 @@ export type InstallDeps = {
   /** Whether a review is writing its copies and hiring its reviewer now: its `r`, which names the copies, comes after. */
   reviewsStarting: () => boolean
   reviewsDir: string
+  /** Where each review copy's parts are rendered, by the copy's folder name. */
+  partsDir: string
 }
 
 type Cards = Parameters<typeof reviewerChain>[0]
@@ -74,7 +76,7 @@ type Acknowledged = { by: string } | 'earlier' | undefined
 
 const refusedConfig = (reply: ApiError): ApiError => (reply.code === 'changed' ? apiError('changed', `stale: the config changed since it was read: ${reply.message}`) : reply)
 
-export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appendInstall, gitOf, holds, entryAt, copyOf, liveCopies, reviewsStarting, reviewsDir }: InstallDeps) => {
+export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appendInstall, gitOf, holds, entryAt, copyOf, liveCopies, reviewsStarting, reviewsDir, partsDir }: InstallDeps) => {
   /** The ids an act runs on now: the rest of an act, once its job started, is held by its `p` fact. */
   const locked = new Set<string>()
   /** Jobs being read now, and those read since the extension started: the board trigger may hand one on again before its fact is folded. */
@@ -148,7 +150,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appe
 
   /** The preflight of a copy: its manifest's id, its declared folders, its lockfile, then the core's preview. */
   const preflight = async (c: CallCtx, id: string, copy: string): Promise<{ manifest: Record<string, unknown>; dependencies?: Dependencies } | ApiError> => {
-    const view = readCopy(copy)
+    const view = manifestRead(copy)
     if (!view.manifest) return apiError('invalid', `unsupported: ${view.manifestProblem ?? 'extension.json is no manifest'}`)
     if (view.manifest.id !== id) return apiError('invalid', `The entry's manifest names the id ${JSON.stringify(view.manifest.id)}, not ${id}`)
     const isFolder = (rel: string) => {
@@ -163,7 +165,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appe
     try {
       const pkg = json('package.json')
       const lockfile = json('package-lock.json')
-      lock = lockProblem(pkg, lockfile, view.files.map((f) => f.path))
+      lock = lockProblem(pkg, lockfile, pathsIn(copy))
       if (!lock && needsPrepare(pkg)) dependencies = dependenciesOf(lockedOf(lockfile!))
     } catch (err) {
       lock = `unsupported: package.json or package-lock.json is no JSON: ${(err as Error).message}`
@@ -310,7 +312,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appe
     return { install, path: held.path }
   }
 
-  const manifestOf = (folder: string) => (existsSync(folder) ? readCopy(folder).manifest : undefined)
+  const manifestOf = (folder: string) => (existsSync(folder) ? manifestRead(folder).manifest : undefined)
 
   const update = async ({ id, from, commit, verdict: named, acceptDependencies }: { id: string; from: string; commit: string; verdict: string; acceptDependencies?: boolean }, c: CallCtx): Promise<Placed | ApiError> => {
     const reviewer = reviewerRefusal(c, 'update')
@@ -362,7 +364,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appe
     const { url, ref, commit, dir, content } = earlier
     let intact = false
     try {
-      intact = existsSync(to) && contentIdOf(to) === content
+      intact = existsSync(to) && (await contentIdOf(to)) === content
     } catch (err) {
       if (!(err instanceof TreeRefused)) throw err
     }
@@ -408,11 +410,11 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appe
   }
 
   /** What a folder holds now against its `i`: `ok`, `missing`, or the content it holds instead. */
-  const driftOf = (install: InstallFact): { ok: boolean; content?: string; missing?: true } => {
+  const driftOf = async (install: InstallFact): Promise<{ ok: boolean; content?: string; missing?: true }> => {
     if (!existsSync(install.folder)) return { ok: false, missing: true }
     let content: string
     try {
-      content = contentIdOf(install.folder)
+      content = await contentIdOf(install.folder)
     } catch (err) {
       if (!(err instanceof TreeRefused)) throw err
       content = 'unsupported'
@@ -425,7 +427,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appe
     const drifted: string[] = []
     const managedNow = managedOf(state, listed())
     for (const install of managedNow) {
-      const found = driftOf(install)
+      const found = await driftOf(install)
       const was = state.drift[install.folder]
       if (!found.ok) drifted.push(install.id)
       const same = was ? was.ok === found.ok && was.content === found.content && was.missing === found.missing : found.ok
@@ -482,6 +484,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appe
       removeFolder(path.join(reviewsDir, name))
       copies++
     }
+    for (const name of existsSync(partsDir) ? readdirSync(partsDir) : []) if (!live.has(name)) rmSync(path.join(partsDir, name), { recursive: true, force: true })
     return { t: 'swept' as const, removed, kept, copies }
   }
 
@@ -510,7 +513,7 @@ export const installer = ({ ctx, sources, seenNow, reviewsNow, installsNow, appe
       let content: string
       try {
         setWritable(p.folder, false)
-        content = contentIdOf(p.folder)
+        content = await contentIdOf(p.folder)
       } catch (err) {
         return end('invalid', `unsupported: after npm ci, ${p.folder} can't be read as an entry: ${(err as Error).message}`)
       }

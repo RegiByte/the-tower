@@ -11,11 +11,11 @@
  * a check fetches again what a deleted repo held.
  */
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Board, Card, Job } from '/lib/board.js'
 import { apiError, isApiError, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start, type StreamFact } from '/lib/extension.js'
-import { dependenciesIn, fileIn, fileParts, pathsIn, readCopy } from './copy.ts'
+import { dependenciesIn, fileIn, indexCopy, partCount, readPart, renderParts, type CopyIndex, type PartsFile } from './copy.ts'
 import { claudeArgs, claudeHandIn, codexArgs, codexHandIn, opencodeConfig, opencodeHandIn, RULE } from './profiles.ts'
 import { effectiveVerdict, folderVerdicts, isLifted, liveReview, NO_REVIEWS, REVIEWS, reviewerRunning, stepReviews, verdictRefusal, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
 import { summaryText, type SummaryInput } from './summary.ts'
@@ -26,7 +26,7 @@ import { catalogEntryOf, listText, oneLine, type CatalogEntry } from './views.ts
 import { installer } from './install.ts'
 import { actsOf, asksOf, dependenciesOf, reviewerActRefusal, installedView, INSTALLS, lockedLine, managedOf, NO_INSTALLS, stepInstalls, type ActView, type Dependencies, type InstallsState, type InstalledView, type Listed } from './installs.ts'
 import { counted, ownStream, type Counted } from './own.ts'
-import { pageText, partAt, partsOf, unseenEscaped } from './pages.ts'
+import { pageText, partsOf, unseenEscaped } from './pages.ts'
 
 type Reviewer = { runtime?: LaunchRequest['runtime']; model?: string; effort?: string }
 type Settings = { sources?: Source[]; check?: string | null; credentialHelper?: string; reviewer?: Reviewer; reviewFloor?: string }
@@ -356,6 +356,23 @@ const start: Start = (ctx) => {
     return path.join(realpathSync(folder), 'report.md')
   }
   const copyOf = (name: string) => path.join(reviews, name)
+  /** Where each review copy's parts are rendered, by the copy's folder name: removed with it by sweep. */
+  const partsRoot = path.join(cache, 'parts')
+
+  /**
+   * Each review copy's index, made once by the first read that needs it, and again when its parts are gone from the
+   * cache. A copy is read-only, so its index holds for as long as it does.
+   */
+  const indexes = new Map<string, Promise<CopyIndex>>()
+  const indexOf = (folder: string): Promise<CopyIndex> => {
+    const dir = path.join(partsRoot, path.basename(folder))
+    const had = indexes.get(folder)
+    if (had && existsSync(dir)) return had
+    const made = indexCopy(folder, dir)
+    indexes.set(folder, made)
+    made.catch(() => indexes.get(folder) === made && indexes.delete(folder))
+    return made
+  }
 
   /** The review a session reviews, by its spawn field logged in its lineage: a resume or a fork of a reviewer is one too. */
   const reviewOfLaunch = ({ kind, fields, facts }: LaunchRequest): string | undefined => {
@@ -555,7 +572,24 @@ const start: Start = (ctx) => {
     return out
   }
 
-  const partCount = (parts: Iterable<string[]>): number => partAt(parts, 0).count
+  /** Each review's diff rendered into parts once, beside the diff. */
+  const diffIndexes = new Map<string, Promise<PartsFile>>()
+  const diffParts = async (hired: Hired): Promise<PartsFile | ApiError> => {
+    const diff = await diffFile(hired)
+    if (isApiError(diff)) return diff
+    const had = diffIndexes.get(hired.review)
+    if (had && existsSync(`${diff}.parts`)) return had
+    const made = renderParts(diff, statSync(diff).size, `${diff}.parts`).then((r) => r.parts)
+    diffIndexes.set(hired.review, made)
+    made.catch(() => diffIndexes.get(hired.review) === made && diffIndexes.delete(hired.review))
+    return made
+  }
+
+  /** Parts held whole, read as a rendered file's are. */
+  const heldParts = (parts: string[][]) => ({ count: parts.length, read: async (n: number) => parts[n - 1] })
+
+  /** A rendered file's parts as a read reads them. */
+  const renderedParts = (parts: PartsFile) => ({ count: partCount(parts), read: (n: number) => readPart(parts, n) })
 
   const summaryOf = async (hired: Hired, folder: string): Promise<string | ApiError> => {
     const seen = seenNow()[hired.url]
@@ -565,13 +599,13 @@ const start: Start = (ctx) => {
     })
     let base: SummaryInput['base']
     if (hired.base !== undefined && hired.baseCopy !== undefined) {
-      const diff = await diffFile(hired)
+      const diff = await diffParts(hired)
       if (isApiError(diff)) return diff
       const verdict = effectiveVerdict(reviewsNow(), hired.base)
-      base = { content: hired.base, copy: readCopy(copyOf(hired.baseCopy)), diffParts: partCount(fileParts(diff)), ...(verdict && { verdict }) }
+      base = { content: hired.base, copy: (await indexOf(copyOf(hired.baseCopy))).view, diffParts: partCount(diff), ...(verdict && { verdict }) }
     }
     const history = folderVerdicts(reviewsNow(), hired.url, hired.dir).filter((v) => v.review !== hired.review)
-    return summaryText({ review: hired.review, url: hired.url, dir: hired.dir, commit: hired.commit, content: hired.content, tags, copy: readCopy(folder), ...(base && { base }), history, api: ctx.tower.version })
+    return summaryText({ review: hired.review, url: hired.url, dir: hired.dir, commit: hired.commit, content: hired.content, tags, copy: (await indexOf(folder)).view, ...(base && { base }), history, api: ctx.tower.version })
   }
 
   /**
@@ -586,12 +620,12 @@ const start: Start = (ctx) => {
   }
 
   /** A part of a text as a read answers it, the parts read one at a time, noted as read by the review's reviewer. */
-  const pageOf = (hired: Hired, c: CallCtx, key: string, what: string, parts: Iterable<string[]>, part: string, next: (n: number) => string) => {
+  const pageOf = async (hired: Hired, c: CallCtx, key: string, what: string, parts: { count: number; read: (n: number) => Promise<string[] | undefined> }, part: string, next: (n: number) => string) => {
     const n = Number(part)
-    const { part: lines, count } = partAt(parts, n)
-    if (!Number.isInteger(n) || !lines) return apiError('not_found', `${what} has parts 1 to ${count}`)
+    const lines = Number.isInteger(n) ? await parts.read(n) : undefined
+    if (!lines) return apiError('not_found', `${what} has parts 1 to ${parts.count}`)
     noteRead(hired, c, `${key}:${n}`)
-    return { text: pageText(what, lines, n, count, next), part: n, parts: count }
+    return { text: pageText(what, lines, n, parts.count, next), part: n, parts: parts.count }
   }
 
   /** Every part a reviewer reads before it may pass or raise concerns: the summary's, and every file's or the diff's. */
@@ -601,11 +635,11 @@ const start: Start = (ctx) => {
     const read = partsRead.get(hired.review) ?? new Set<string>()
     const want: [string, string][] = partsOf(summary).map((_, i) => [`summary:${i + 1}`, `tower x registries summary ${hired.review} ${i + 1}`])
     if (hired.baseCopy !== undefined) {
-      const diff = await diffFile(hired)
+      const diff = await diffParts(hired)
       if (isApiError(diff)) return diff
-      for (let i = 1; i <= partCount(fileParts(diff)); i++) want.push([`diff:${i}`, `tower x registries diff ${hired.review} ${i}`])
+      for (let i = 1; i <= partCount(diff); i++) want.push([`diff:${i}`, `tower x registries diff ${hired.review} ${i}`])
     } else {
-      for (const f of readCopy(folder).files) for (let i = 1; i <= f.parts; i++) want.push([`part:${f.path}:${i}`, `tower x registries part ${hired.review} ${i} ${shownPath(f.path)}`])
+      for (const f of (await indexOf(folder)).view.files) for (let i = 1; i <= f.parts; i++) want.push([`part:${f.path}:${i}`, `tower x registries part ${hired.review} ${i} ${shownPath(f.path)}`])
     }
     return want.filter(([key]) => !read.has(key)).map(([, command]) => command)
   }
@@ -615,13 +649,13 @@ const start: Start = (ctx) => {
     if (isApiError(got)) return got
     const text = await summaryOf(got.hired, got.folder)
     if (isApiError(text)) return text
-    return pageOf(got.hired, c, 'summary', `The summary of review ${got.hired.review}`, partsOf(text), params.part!, (n) => `tower x registries summary ${got.hired.review} ${n}`)
+    return pageOf(got.hired, c, 'summary', `The summary of review ${got.hired.review}`, heldParts(partsOf(text)), params.part!, (n) => `tower x registries summary ${got.hired.review} ${n}`)
   }
 
-  const files = ({ params }: { params: Record<string, string> }) => {
+  const files = async ({ params }: { params: Record<string, string> }) => {
     const got = hiredCopy(params.review!)
     if (isApiError(got)) return got
-    const list = readCopy(got.folder).files.map((f) => ({ path: f.path, size: f.size, parts: f.parts }))
+    const list = (await indexOf(got.folder)).view.files.map((f) => ({ path: f.path, size: f.size, parts: f.parts }))
     return { files: list, text: list.map((f) => `${shownPath(f.path)}  ${f.size} B  ${f.parts} part${f.parts === 1 ? '' : 's'}`).join('\n') }
   }
 
@@ -633,21 +667,22 @@ const start: Start = (ctx) => {
     return at ? { file: at } : apiError('not_found', `Review ${params.review} has no file ${JSON.stringify(params.path)}: \`tower x registries files ${params.review}\` lists them`)
   }
 
-  const part = ({ params }: { params: Record<string, string> }, c: CallCtx) => {
+  const part = async ({ params }: { params: Record<string, string> }, c: CallCtx) => {
     const got = hiredCopy(params.review!)
     if (isApiError(got)) return got
-    const rel = pathNamed(pathsIn(got.folder), params.path!)
-    const at = rel === undefined ? undefined : fileIn(got.folder, rel)
-    if (rel === undefined || !at) return apiError('not_found', `Review ${params.review} has no file ${shownPath(params.path!)}: \`tower x registries files ${params.review}\` lists them`)
-    return pageOf(got.hired, c, `part:${rel}`, shownPath(rel), fileParts(at), params.part!, (n) => `tower x registries part ${got.hired.review} ${n} ${shownPath(rel)}`)
+    const index = await indexOf(got.folder)
+    const rel = pathNamed([...index.parts.keys()], params.path!)
+    const parts = rel === undefined ? undefined : index.parts.get(rel)
+    if (rel === undefined || !parts) return apiError('not_found', `Review ${params.review} has no file ${shownPath(params.path!)}: \`tower x registries files ${params.review}\` lists them`)
+    return pageOf(got.hired, c, `part:${rel}`, shownPath(rel), renderedParts(parts), params.part!, (n) => `tower x registries part ${got.hired.review} ${n} ${shownPath(rel)}`)
   }
 
   const diff = async ({ params }: { params: Record<string, string> }, c: CallCtx) => {
     const got = hiredCopy(params.review!)
     if (isApiError(got)) return got
-    const diff = await diffFile(got.hired)
+    const diff = await diffParts(got.hired)
     if (isApiError(diff)) return diff
-    return pageOf(got.hired, c, 'diff', `The diff of review ${got.hired.review}`, fileParts(diff), params.part!, (n) => `tower x registries diff ${got.hired.review} ${n}`)
+    return pageOf(got.hired, c, 'diff', `The diff of review ${got.hired.review}`, renderedParts(diff), params.part!, (n) => `tower x registries diff ${got.hired.review} ${n}`)
   }
 
   /**
@@ -670,7 +705,7 @@ const start: Start = (ctx) => {
   const history = async ({ params }: { params: Record<string, string> }, c: CallCtx) => {
     const hired = reviewsNow().hired[params.review!]
     if (!hired) return apiError('not_found', `No review ${params.review}`)
-    return pageOf(hired, c, 'history', `The earlier verdicts on the folder of review ${hired.review}`, partsOf(await historyText(hired)), params.part!, (n) => `tower x registries history ${hired.review} ${n}`)
+    return pageOf(hired, c, 'history', `The earlier verdicts on the folder of review ${hired.review}`, heldParts(partsOf(await historyText(hired))), params.part!, (n) => `tower x registries history ${hired.review} ${n}`)
   }
 
   const reportsText = () => {
@@ -717,6 +752,7 @@ const start: Start = (ctx) => {
     liveCopies: () => new Set(reviewingOf(reviewsNow(), ctx.board().floors.flatMap((f) => f.cards)).flatMap((r) => [reviewsNow().hired[r.review]!.copy, ...(reviewsNow().hired[r.review]!.baseCopy ? [reviewsNow().hired[r.review]!.baseCopy!] : [])])),
     reviewsStarting: () => starting.size > 0,
     reviewsDir: reviews,
+    partsDir: partsRoot,
   })
 
   const catalog = async ({ params }: { params: Record<string, string> }): Promise<{ key: string; url: string; follow: Follow; releases: boolean; checkedAt?: number; entries: CatalogEntry[]; unread?: { ref: string; commit: string; problem: string }[] } | ApiError> => {

