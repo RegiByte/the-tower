@@ -62,6 +62,7 @@ export {
   /** @provisional */ placedEntries,
   /** @provisional */ RENDERER_VIEW,
   /** @provisional */ rendererLocation,
+  replacingView,
   /** @provisional */ sectionViews,
   /** @provisional */ shownOf,
   usableConfigLayout,

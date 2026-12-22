@@ -270,6 +270,8 @@ export type ExtensionViewEntry = {
   optsInto?: string[]
   /** The regions it asks to be left out of, hidden there under every layout (`declaredLayout`): `floor.section`. @since 2.84 */
   optsOut?: string[]
+  /** The core view it stands in for: a renderer offering that view as a place to go opens this one in its place (`replacingView`). @since 2.142 */
+  replaces?: string
 }
 
 /** What a fold may contribute beside its own part: the `adds` a manifest's fold declares. */
@@ -1108,6 +1110,13 @@ const View = z.strictObject({
       .describe("The opt-in regions it asks to be offered in, by id: a region a renderer declares opt-in offers only the views that name it here, as the tower page's board.nav, the sidebar's entries, does."),
   ),
   optsOut: OptsOut,
+  replaces: sinceAt('2.142')(
+    z
+      .string()
+      .regex(/^tower\/[a-z][a-z0-9-]*$/)
+      .optional()
+      .describe("A core view this view stands in for, by id (`tower/extensions`), on a view's entry alone: where a renderer offers that view as a place to go, it opens this one in its place, handed the same subject and args, and the core view stays reachable by its own id. Two started extensions replacing one view are both a problem on the board, and neither replaces it."),
+  ),
 })
 const RegionDecl = z.strictObject({
   subject: since(z.union([SubjectKind, ViewerKind])),

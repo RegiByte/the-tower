@@ -15,6 +15,7 @@ import { HOOKS, VERBS, type Query } from '../shared/api.ts'
 import { wordsOf, type Word, type WordField } from '../shared/cli-words.ts'
 import { BUILT_IN_RENDERERS, RUNTIMES, type ContributedRenderer } from '../shared/model.ts'
 import { USER_LAYOUT_KEYS, type RendererRegions } from '../shared/regions.ts'
+import { CORE_VIEWS } from '../shared/views.ts'
 import { FACT_KINDS } from '../shared/rate-limits.ts'
 import type { Config, ExtensionConfig } from '../shared/model.ts'
 import type { Reads } from '../shared/shelf-page.ts'
@@ -855,10 +856,15 @@ const oldShapeProblems = (raw: unknown): LoadProblem[] => [
     : []),
 ]
 
-/** A view's regions are among the manifest's own, and a region holding views says the room it gives. */
+/** A view's regions are among the manifest's own, a view replaces a core view, and a region holding views says the room it gives. */
 const viewProblems = (manifest: Manifest): LoadProblem[] => [
   ...Object.entries(manifest.views ?? {}).flatMap(([name, view]) =>
     (view.regions ?? []).filter((id) => !manifest.regions?.[id]).map((id) => error('invalid', `views.${name} declares region ${id}, which regions doesn't hold`, `views.${name}.regions`)),
+  ),
+  ...Object.entries(manifest.views ?? {}).flatMap(([name, view]) =>
+    view.replaces !== undefined && !CORE_VIEWS.some((core) => core.id === view.replaces)
+      ? [error('invalid', `views.${name} replaces ${view.replaces}, which is no core view: name one of ${CORE_VIEWS.map((core) => core.id).join(', ')}`, `views.${name}.replaces`)]
+      : [],
   ),
   ...Object.entries(manifest.regions ?? {}).flatMap(([id, region]) =>
     region.holds.includes('views') && !region.scale ? [error('invalid', `regions.${id} holds views: give the scale each gets, chip, row, cell or pane`, `regions.${id}.scale`)] : [],
@@ -1155,6 +1161,12 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
   }
 
   const kept = remaining()
+  const replacing = kept.flatMap((r) => Object.entries(r.manifest!.views ?? {}).flatMap(([name, view]) => (view.replaces ? [{ core: view.replaces, name, r }] : [])))
+  for (const [core, claims] of Map.groupBy(replacing, (c) => c.core)) {
+    if (claims.length < 2) continue
+    const message = `${claims.map((c) => `${c.r.found.id}'s ${c.name}`).join(' and ')} all replace ${core}, so none does and ${core} opens as it is: turn all but one off with extensions.<id>.off`
+    for (const c of claims) c.r.problems = [...c.r.problems, warn('conflict', message, `views.${c.name}.replaces`)]
+  }
   const requiresByCap = new Map(kept.map((r) => [capabilityOf(r.manifest!), requiredOf(r.manifest!)]))
   const accepted = new Map(
     kept.map((r): [string, Accepted] => {
