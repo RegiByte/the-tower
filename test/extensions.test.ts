@@ -139,13 +139,13 @@ test('views are read in their shape: a view\'s regions its own, one region id on
 
 test('a view replaces a core view by id; two replacing one are both a problem, and neither replaces it', () => {
   const home = { module: 'home.js', export: 'mount', on: ['board'], scales: ['pane'], words: { label: 'Home' }, replaces: 'tower/extensions' }
-  const at = (found: Found[]) => resolve(found, config({ extensions: added(found) }), '2.143')
+  const at = (found: Found[]) => resolve(found, config({ extensions: added(found) }), '2.144')
   const views = (r: Resolved) => [...r.accepted.values()].map((a) => ({ state: 'started' as ExtensionView['state'], problems: a.problems.map((p) => ({ ...p, at: NOW, count: 1 })), views: Object.entries(a.manifest.views ?? {}).map(([name, v]) => ({ id: `${a.provides}/${name}`, ...v })) }))
-  const one = at([ext('mine', { requires: { tower: '2.143' }, views: { home } })])
+  const one = at([ext('mine', { requires: { tower: '2.144' }, views: { home } })])
   assert.deepEqual(one.accepted.get('mine')!.problems, [])
   assert.equal(replacingView(views(one), 'tower/extensions'), 'mine/home')
-  assert.match(at([ext('typo', { requires: { tower: '2.143' }, views: { home: { ...home, replaces: 'tower/nowhere' } } })]).refused.get('typo')!.problems[0].message, /replaces tower\/nowhere, which is no core view/)
-  const two = at([ext('one', { requires: { tower: '2.143' }, views: { home } }), ext('two', { requires: { tower: '2.143' }, views: { home } })])
+  assert.match(at([ext('typo', { requires: { tower: '2.144' }, views: { home: { ...home, replaces: 'tower/nowhere' } } })]).refused.get('typo')!.problems[0].message, /replaces tower\/nowhere, which is no core view/)
+  const two = at([ext('one', { requires: { tower: '2.144' }, views: { home } }), ext('two', { requires: { tower: '2.144' }, views: { home } })])
   assert.deepEqual(['one', 'two'].map((id) => two.accepted.get(id)!.problems.map((p) => [p.level, p.code, p.path])), [[['warn', 'conflict', 'views.home.replaces']], [['warn', 'conflict', 'views.home.replaces']]])
   assert.equal(replacingView(views(two), 'tower/extensions'), 'tower/extensions')
   const [first, second] = views(two)

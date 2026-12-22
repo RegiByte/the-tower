@@ -241,7 +241,7 @@ drawing but keep reading what the tally counts, since the rail shows the badge m
 `#r/<name>/<its hash>`; one served at `/r/<name>/` that loads `tower.js` gets its hash kept there. Any renderer draws the
 same rail with `<tower-rail>` (`/lib-ui/rail.js`).
 
-**Standing in for a core view.** `replaces` (since 2.143), a key of a view's own entry (`views.<name>.replaces`, beside
+**Standing in for a core view.** `replaces` (since 2.144), a key of a view's own entry (`views.<name>.replaces`, beside
 `optsInto`) and of no other contribution, names a core view by id (`tower/extensions`) that it stands in for: where a
 renderer offers that view as a place to go (the tower page's Extensions entry in the sidebar's foot), it opens this one
 in its place with the same subject and args, so a row that opened the core view on extension `<id>` opens yours with
