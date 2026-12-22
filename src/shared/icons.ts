@@ -44,6 +44,7 @@ export const ICON = {
   back: stroke('<path d="m10 4-4 4 4 4"/>', 1.6),
   check: stroke('<path d="m3.5 8.5 3 3 6-7"/>', 2),
   warn: stroke('<path d="M7.1 2.6a1 1 0 0 1 1.8 0l5.4 9.9a1 1 0 0 1-.9 1.5H2.6a1 1 0 0 1-.9-1.5z"/><path d="M8 6.3v3.2"/><circle cx="8" cy="11.6" r=".5" fill="currentColor"/>'),
+  shield: stroke('<path d="M8 1.8 13 3.6v4.1c0 3.1-2.1 5.5-5 6.5-2.9-1-5-3.4-5-6.5V3.6z"/>', 1.4),
   shieldCheck: stroke('<path d="M8 1.8 13 3.6v4.1c0 3.1-2.1 5.5-5 6.5-2.9-1-5-3.4-5-6.5V3.6z"/><path d="m5.6 7.9 1.7 1.7 3.2-3.3"/>', 1.4),
   shieldX: stroke('<path d="M8 1.8 13 3.6v4.1c0 3.1-2.1 5.5-5 6.5-2.9-1-5-3.4-5-6.5V3.6z"/><path d="m6 6 4 4M10 6l-4 4"/>', 1.4),
   shieldDash: stroke('<path d="M8 1.8 13 3.6v4.1c0 3.1-2.1 5.5-5 6.5-2.9-1-5-3.4-5-6.5V3.6z"/><path d="M5.75 8h4.5"/>', 1.4),
