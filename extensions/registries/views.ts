@@ -32,26 +32,33 @@ export const touchesOf = (manifest: Record<string, unknown>): Place[] => {
   return (Object.keys(PLACES) as Place[]).filter((place) => extra[place] || PLACES[place].some((key) => manifest[key] !== undefined))
 }
 
-/** The manifest keys that say who an entry is, not what it adds. */
-const IDENTITY = new Set(['id', 'version', 'title', 'description', 'requires', 'wants', 'provides'])
+/** The manifest keys that say who an entry is, or that the tower never reads, not what it adds. */
+const IDENTITY = new Set(['id', 'version', 'title', 'description', 'requires', 'wants', 'provides', 'meta'])
+
+const keysOf = (value: unknown): string[] => (typeof value === 'object' && value !== null && !Array.isArray(value) ? Object.keys(value) : [])
+
+/** The names a manifest key holds: a map's keys, a list's strings or its items' `name`, `id`, `word` or `label`, none for a path or a flag. */
+const namesOf = (value: unknown): unknown[] =>
+  Array.isArray(value)
+    ? value.map((v) => (typeof v === 'string' ? v : typeof v === 'object' && v !== null ? ((v as Record<string, unknown>).name ?? (v as Record<string, unknown>).id ?? (v as Record<string, unknown>).word ?? (v as Record<string, unknown>).label) : undefined))
+    : keysOf(value)
+
+/** The keys whose names sit one level down: a settings schema's properties, the themes under each renderer, the spawn fields. */
+const NAMED_BELOW: Record<string, (value: unknown) => unknown[]> = {
+  settings: (value) => keysOf((value as { properties?: unknown } | undefined)?.properties),
+  themes: (value) => keysOf(value).flatMap((renderer) => keysOf((value as Record<string, unknown>)[renderer])),
+  spawn: (value) => keysOf((value as { fields?: unknown } | undefined)?.fields),
+}
 
 /**
- * What a manifest adds, by key: each key that isn't its identity, with the names under it (a map's keys, a list's
- * strings or its items' `name`, `id` or `word`), none for a key that names nothing (a path, a flag). Names are author
- * text, each kept to one line.
+ * What a manifest adds, by key: each key that isn't its identity, with the names under it (`namesOf`, or the level
+ * below for the keys of `NAMED_BELOW`), none for a key that names nothing. Names are author text, each kept to one line.
  */
 export const contributesOf = (manifest: Record<string, unknown>): Record<string, string[]> =>
   Object.fromEntries(
     Object.entries(manifest)
       .filter(([key]) => !IDENTITY.has(key))
-      .map(([key, value]) => {
-        const names = Array.isArray(value)
-          ? value.map((v) => (typeof v === 'string' ? v : typeof v === 'object' && v !== null ? ((v as Record<string, unknown>).name ?? (v as Record<string, unknown>).id ?? (v as Record<string, unknown>).word) : undefined))
-          : typeof value === 'object' && value !== null
-            ? Object.keys(value)
-            : []
-        return [key, names.flatMap((n) => oneLine(n, 120) ?? [])]
-      }),
+      .map(([key, value]) => [key, (NAMED_BELOW[key] ?? namesOf)(value).flatMap((n) => oneLine(n, 120) ?? [])]),
   )
 
 /** Author text as one line of at most `max` characters, control characters made spaces, the other characters a reader can't see escaped. */
