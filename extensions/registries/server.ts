@@ -22,7 +22,7 @@ import { summaryText, type SummaryInput } from './summary.ts'
 import { entryTagsAt, healthChange, isDue, noticesOf, NO_SEEN, offeredOf, refChanges, SEEN, sourceViewOf, step, type Installed, type SeenState, type SourceView } from './seen.ts'
 import { branchRef, coreCodeOf, failCodeOf, followed, gitWords, keyOf, lsRemoteRefs, normalUrl, sourceAt, splitSources, urlProblem, versionTagOf, withoutUserinfo, type FailCode, type Follow, type Source } from './sources.ts'
 import { entriesAt, GIT_TREE, manifestAt, materialize, TreeRefused, type Entry, type Git } from './tree.ts'
-import { catalogEntryOf, listText, oneLine, type CatalogEntry } from './views.ts'
+import { catalogEntryOf, listText, oneLine, type CatalogEntry, type Unlisted } from './views.ts'
 import { installer } from './install.ts'
 import { namedFiles, readmeNameIn, readmeOf, type Named, type Readme } from './readme.ts'
 import { mediaTypeOf } from '/lib/files.js'
@@ -777,8 +777,7 @@ const start: Start = (ctx) => {
       const manifest = existsSync(path.join(bareOf(source.url), 'HEAD')) ? await manifestAt(git, versions[0]!.commit, entry.dir) : undefined
       if (!manifest && !entry.invalid) return apiError('not_found', `The cache no longer holds ${source.url}'s ${versions[0]!.ref}: check the source again`)
       const listed = catalogEntryOf(entry, versions, manifest, ctx.tower.version, folderVerdicts(reviewsNow(), url, entry.dir))
-      const dependencies = entry.invalid ? undefined : await dependenciesAt(bareOf(source.url), versions[0]!.commit, entry.dir)
-      entries.push(dependencies ? { ...listed, dependencies } : listed)
+      entries.push(entry.invalid ? listed : { ...listed, ...(await dependenciesAt(bareOf(source.url), versions[0]!.commit, entry.dir)) })
     }
     const board = ctx.board()
     const views = installedViews(installsNow(), seenNow(), reviewsNow(), board, board.floors.flatMap((f) => f.cards)).filter((v) => v.url === url)
@@ -893,27 +892,37 @@ const start: Start = (ctx) => {
     return isApiError(bytes) ? bytes : { t: 'bytes' as const, type: mediaTypeOf(params.path!), bytes }
   }
 
+  /** The most of a package.json or lockfile the catalog reads, on every read, before anyone chose to review the entry. */
+  const PACKAGE_FILE_LIMIT = 8 * 1024 * 1024
+
   /**
    * What npm would install for an entry at a commit, read from its package.json and lockfile in the bare repo: none
-   * when it declares no dependencies, or its lockfile is missing or no JSON, which an install refuses with why.
+   * when it declares no dependencies, or its lockfile is missing or no JSON, which an install refuses with why; the
+   * file that is past `PACKAGE_FILE_LIMIT`, when one is, as `unlisted`: the review and the install still list them.
    */
-  const dependenciesAt = async (bare: string, commit: string, dir: string): Promise<Dependencies | undefined> => {
-    const json = async (file: string): Promise<Record<string, unknown> | undefined> => {
+  const dependenciesAt = async (bare: string, commit: string, dir: string): Promise<{ dependencies?: Dependencies; dependenciesUnlisted?: Unlisted }> => {
+    const json = async (file: string): Promise<{ value?: Record<string, unknown> } | { unlisted: Unlisted }> => {
       const spec = `${commit}:${dir === '' ? '' : `${dir}/`}${file}`
-      if ((await gitIn(bare)(['cat-file', '-e', spec])).exit !== 0) return undefined
-      const bytes = await gitOut(bare, ['cat-file', 'blob', spec])
-      if (isApiError(bytes)) return undefined
+      const size = await gitIn(bare)(['cat-file', '-s', spec])
+      if (size.exit !== 0) return {}
+      const bytes = Number(size.stdout.trim())
+      if (bytes > PACKAGE_FILE_LIMIT) return { unlisted: { file, bytes, limit: PACKAGE_FILE_LIMIT } }
+      const blob = await gitOut(bare, ['cat-file', 'blob', spec])
+      if (isApiError(blob)) return {}
       try {
-        const parsed = JSON.parse(bytes.toString('utf8'))
-        return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed : undefined
+        const parsed = JSON.parse(blob.toString('utf8'))
+        return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? { value: parsed } : {}
       } catch {
-        return undefined
+        return {}
       }
     }
-    if (!needsPrepare(await json('package.json'))) return undefined
+    const manifest = await json('package.json')
+    if ('unlisted' in manifest) return { dependenciesUnlisted: manifest.unlisted }
+    if (!needsPrepare(manifest.value)) return {}
     const lock = await json('package-lock.json')
-    const packages = lock && dependenciesOf(lockedOf(lock))
-    return packages?.packages.length ? packages : undefined
+    if ('unlisted' in lock) return { dependenciesUnlisted: lock.unlisted }
+    const packages = lock.value && dependenciesOf(lockedOf(lock.value))
+    return packages?.packages.length ? { dependencies: packages } : {}
   }
 
   return {

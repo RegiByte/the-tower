@@ -49,6 +49,9 @@ export const meets = (running: string, required: string): boolean => {
   return rm === qm && rn! >= qn!
 }
 
+/** A file of an entry too large for the catalog to read before review, its size and the catalog's limit, in bytes. */
+export type Unlisted = { file: string; bytes: number; limit: number }
+
 export type CatalogEntry = {
   dir: string
   id?: string
@@ -67,6 +70,8 @@ export type CatalogEntry = {
   verdicts?: PastVerdict[]
   /** What npm would install for its newest version, from its lockfile, the aliases first: no review reads their code. */
   dependencies?: Dependencies
+  /** Its package.json or lockfile when that is too large for the catalog to read: its packages go unlisted until a review or an install lists them. */
+  dependenciesUnlisted?: Unlisted
   /** The extension a registry act installed from this entry, with its state. */
   installed?: { id: string; folder: string; content: string; state: State }
 }
