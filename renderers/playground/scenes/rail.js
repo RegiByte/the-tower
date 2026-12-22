@@ -2,7 +2,7 @@ import { fail } from '../checks.js'
 
 /**
  * `<tower-rail>` on a fixture board and an in-memory tower: the host (`page`, declaring `board.rail`) with Floors, one
- * surface an extension offers at `side` scale, the longest label the rail draws ("Extensions") and
+ * surface an extension offers at `side` scale, the longest label the rail draws ("Extensions", with a count past 99) and
  * two renderers, one of them made for a phone and left out; Floors, the first entry, carries a loud tally, whose ring
  * crosses the top of the scrolling entries. Its steps read the entries and the one open as the hash moves, press the
  * open entry again for `reselect`, keep a place, and name each label cut short.
@@ -57,7 +57,7 @@ const memoryTower = () => {
 export const scene = {
   id: 'rail',
   title: '<tower-rail>',
-  about: 'The rail: Floors, two surfaces and the renderers listed, each its mark and label whole, Floors with a tally, the one the location names filled; pressed again, it fires reselect.',
+  about: 'The rail: Floors, two surfaces and the renderers listed, each its mark and label whole, Floors with a tally and Extensions with one past 99, the one the location names filled; pressed again, it fires reselect.',
   size: [120, 480],
   css: `#view { height: 440px; display: flex; } #view tower-rail { border-right: 1px solid var(--line); }`,
   html: () => '<div id="view"></div>',
@@ -73,6 +73,7 @@ export const scene = {
     rail.addEventListener('reselect', (e) => reselected.push(/** @type {CustomEvent<{ id: string }>} */ (e).detail.id))
     const settled = () => new Promise((resolve) => setTimeout(resolve, 50))
     rail.tell('floors', { text: '2', tone: 'unseen' })
+    rail.tell('shelf/side', { text: '120', tone: 'unseen' })
     await settled()
     const links = () => /** @type {HTMLAnchorElement[]} */ ([...rail.querySelectorAll('[data-rail-entry]')])
     const open = () => links().find((a) => a.getAttribute('aria-current') === 'page')?.dataset.railEntry
@@ -83,6 +84,7 @@ export const scene = {
       go: async (/** @type {string} */ hash) => ((win.location.hash = hash), await settled(), open()),
       press: (/** @type {string} */ id) => (links().find((a) => a.dataset.railEntry === id)?.click(), reselected.slice()),
       places: () => tower.stored.get('rail.places.page'),
+      tallies: () => [...rail.querySelectorAll('.rail-tally')].map((b) => b.textContent),
       cut: () => [...rail.querySelectorAll('.rail-label')].filter((l) => l.scrollWidth > l.clientWidth).map((l) => l.textContent),
     }
   },
