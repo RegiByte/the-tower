@@ -770,7 +770,7 @@ const MESSAGING_QUERIES = {
     .object({ ids: z.string().regex(/^[1-9]\d*(,[1-9]\d*)*$/).max(12000).describe('Comma-separated message numbers.') })
     .describe('The home and thread root of each message, omitting unknown numbers. @since 2.158'),
   'messaging/threads': z.object({
-    q: z.string().optional().describe('A message number (with or without m), or case-insensitive text anywhere in the thread.'),
+    q: z.string().optional().describe('Case-insensitive text anywhere in the thread. Digits also put the matching message’s thread first. Prefix the number with m for that thread alone.'),
     with: id.optional().describe('An author, explicit addressee or inbox owner anywhere in the thread, by @CALLSIGN, @user or worker key.'),
     home: id.optional().describe('Exact home by key, #channel, @inbox owner or absolute document path.'),
     limit: z.coerce.number().int().positive().default(50),

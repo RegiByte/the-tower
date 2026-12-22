@@ -4,7 +4,7 @@
  * message's words stay in its line, found by `month` and `offset`.
  */
 import type { Fact, Message, Ref } from './facts.ts'
-import { channelHome, inboxHome, placeOf, threadKey, USER } from './keys.ts'
+import { channelHome, inboxHome, messageNumber, placeOf, threadKey, USER } from './keys.ts'
 
 /** A line of the log: its fact, the month file it is in (`2026-12`) and its byte offset there. */
 export type Line = { fact: Fact; month: string; offset: number }
@@ -214,19 +214,21 @@ export const pending = (state: State, w: string): { m: number; reasons: string[]
 /** A worker's messages. */
 export const sent = (state: State, w: string, page: Page): number[] => paged(state.authored.get(w) ?? [], page)
 
-/** Candidate threads by latest activity, before matching their words or participants. */
-export const recentThreads = (state: State, home: string | undefined, number: number | undefined) => {
+/** A numbered hit comes first. Only an explicit message id rules out searching other threads by text. */
+export const recentThreads = (state: State, home: string | undefined, q: string) => {
+  const number = messageNumber(q)
   const root = number === undefined ? undefined : state.msgs.get(number)?.root
-  const roots = number !== undefined ? (root ? [root] : []) : home ? state.homes.get(home) ?? [] : state.threads.keys()
+  const exact = number !== undefined && q.startsWith('m')
+  const roots = exact ? (root ? [root] : []) : home ? state.homes.get(home) ?? [] : state.threads.keys()
   const threads = []
   for (const id of roots) {
     const post = state.msgs.get(id)!
     if (home && post.home !== home) continue
     const ns = state.threads.get(id)!
     const last = ns.at(-1)!
-    threads.push({ root: id, home: post.home, ns, last, at: state.msgs.get(last)!.at })
+    threads.push({ root: id, home: post.home, ns, last, at: state.msgs.get(last)!.at, numbered: id === root })
   }
-  return threads.sort((a, b) => b.at - a.at || b.last - a.last)
+  return threads.sort((a, b) => Number(b.numbered) - Number(a.numbered) || b.at - a.at || b.last - a.last)
 }
 
 /** A thread's messages, its root first. */

@@ -50,7 +50,7 @@ export const MESSAGING_WORDS: Word[] = [
   word({ kind: 'verb', name: 'reply', word: 'reply', positional: ['m', 'text'], stdin: 'text', fields: [MESSAGE, ...CARRIED, field('keep', 'boolean', 'Leave the message you answer in your pending; by default the reply clears it when it is there.')], description: `Answer a message in its thread; its author gets it. ${RECOVER_SEND}` }),
   word({ kind: 'read', name: 'read', word: 'read', positional: ['what'], fields: [field('what', 'string', '`m412` (its thread, who it reached and who hasn\'t cleared it, and why), `#channel`, `@CALLSIGN` or `@user` (your direct messages with them; the user naming themself reads their inbox), a path, or a home key.', { required: true }), ...PAGE], description: 'Read a thread, a home or a conversation, in order, times in this machine\'s time with how long ago.' }),
   word({ kind: 'read', name: 'threads', word: 'threads', positional: ['q'], fields: [
-    field('q', 'string', 'A message number (including a reply) or text anywhere in a thread, ignoring case.'),
+    field('q', 'string', 'Text anywhere in a thread, ignoring case. Digits also find a post or reply by number first. Prefix with m for just that thread.'),
     field('with', 'string', 'An author, explicit addressee or inbox owner: `@CALLSIGN`, `@user` or a worker key.'),
     field('home', 'string', 'Only at this home: `#channel`, `@CALLSIGN` or `@user` (their inbox), a document path or a home key.'),
     field('limit', 'integer', 'At most this many; 50 when left out.'),
@@ -349,10 +349,16 @@ export const printed = (w: Word, reply: unknown, now: number, input: Record<stri
     }
     case 'threads': {
       const { threads, total, names } = reply as MessagingReads['messaging/threads']
-      if (!total) return 'No matching threads. Try `tower m threads` without filters.'
+      if (!total) {
+        const q = (input.q as string | undefined)?.trim().toLowerCase()
+        if (q && messageNumber(q) !== undefined) {
+          return q.startsWith('m') ? `No thread matches message ${q} with these filters.` : `No thread matches ${q} as a message number or text with these filters.`
+        }
+        return 'No matching threads. Try `tower m threads` without filters.'
+      }
       return [
         ...threads.map((t) => `${messageLabel(t.root)} · ${withKey(names, t.home)} · ${at(t.lastAt, now)} · ${t.size} ${t.size === 1 ? 'message' : 'messages'} · ${t.participants.map(named).join(', ')}\n  ${t.firstLine}`),
-        ...(total > threads.length ? [`Showing ${threads.length} of ${total} threads. Use --limit ${total} for all.`] : []),
+        ...(total > threads.length ? [`Showing ${threads.length} of ${total} threads. Narrow the search or raise --limit.`] : []),
       ].join('\n')
     }
     case 'sent': {
