@@ -519,6 +519,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `pressingAs` | `/lib/view.js` | Runs `request` for `press`. |
 | `pressOf` | `/lib/view.js` | A press of `control`: keyed by its identity (`identityOf`), marking every control of that identity. |
 | `pressTrayHtml` | `/lib/view.js` | A tray's button that opens a view. |
+| `previewContributions` | `/lib/extension.js` | What a manifest would contribute before installation, with its defaults and the skill names read beside it. |
 | `projectOfKey` | `/lib/board.js` | The floor a subject key is on, as the board holds it now; none for the board's and one the board no longer holds. |
 | `projectTones` | `/lib/design.js` | A project's tones in a scheme from its `#rrggbb` colour, as `projectMix` gives them to pages through `color-mix`. |
 | `pushOnLinks` | `/lib/history.js` | Turns a press on a link to a hash of this page under `root` into `place.push`, so the screen left is saved before the viewer moves: a link the browser followed itself would change the entry before anything could be saved on it. |
