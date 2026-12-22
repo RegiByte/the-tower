@@ -2749,7 +2749,14 @@
     "pictures/<id>": {
       "scope": "system",
       "description": "A bundled extension’s scenes with a declared contribution, each with its light or dark picture URLs.",
-      "reply": { "type": "object", "required": ["pictures"], "properties": { "pictures": { "type": "array", "items": { "type": "object" } } } }
+      "reply": { "type": "object", "required": ["pictures"], "properties": { "pictures": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["of"],
+          "properties": { "of": { "type": "string" }, "light": { "type": "string" }, "dark": { "type": "string" } }
+        }
+      } } }
     },
     "picture/<id>/<file>": {
       "scope": "system",

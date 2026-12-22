@@ -10,6 +10,7 @@ const offeredOf = (manifest: Manifest): { offeredSettings?: OfferedSetting[] } =
 }
 
 const discovery = (manifest: Manifest): Partial<ExtensionView> => {
+  const renderers = Object.entries(manifest.renderers ?? {}).filter(([, r]) => r.listed !== false).map(([name]) => name)
   const adds = Object.fromEntries(Object.entries(manifest.folds ?? {}).map(([kind, fold]) => [kind, foldAdds(fold)] as const).filter(([, parts]) => parts.length))
   const properties = (manifest.settings as { properties?: Record<string, unknown> } | undefined)?.properties
   return {
@@ -17,7 +18,7 @@ const discovery = (manifest: Manifest): Partial<ExtensionView> => {
     ...(manifest.themes && { themes: manifest.themes }),
     ...(manifest.triggers && { triggers: Object.keys(manifest.triggers) }),
     ...(manifest.collections && { collections: Object.keys(manifest.collections) }),
-    ...(manifest.renderers && { renderers: Object.keys(manifest.renderers).filter((name) => manifest.renderers![name]!.listed !== false) }),
+    ...(renderers.length && { renderers }),
     ...(properties && { settingKeys: Object.keys(properties) }),
   }
 }
