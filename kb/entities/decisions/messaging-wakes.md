@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-21",
+  "reviewed": "2026-12-22",
   "refs": [
     "hub/src/messaging/wakes.ts#wakeDue",
     "hub/src/messaging/wakes.ts#wakeableOf",
