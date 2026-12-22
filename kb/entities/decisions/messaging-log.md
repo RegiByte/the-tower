@@ -144,8 +144,10 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
 - *Documents in messages.* A path passed as `--ref` goes in the text as an absolute path. History and thread
   pages resolve words against the same checkout roots as homes, once per distinct name. The
   [reader](ref:hub/src/messaging/document-reads.ts#documentReader) sums thread lengths per home and finds the
-  [current copy](ref:hub/src/messaging/document-reads.ts#documentCopy) in the main checkout first, then in a
-  worktree, oldest current session first. Line and heading suffixes stay in the words and share the file’s home.
+  [current copy](ref:hub/src/messaging/document-reads.ts#documentCopy) in the main checkout first, then only the
+  worktree named by the path. A bare home has no checkout hint and searches worktrees oldest current session
+  first. As in Files, a copy needs a card for the checkout and a regular file of at most 50 MiB inside it,
+  excluding Git metadata. Line and heading suffixes stay in the words and share the file’s home.
   A missing copy leaves the discussion intact. Other views can batch these lookups through
   `messaging/documents`. No file locations or back references are indexed or put on the board.
 - *Checks* name the fix: a reply, react or ref names a message; a follow names a root ("m415 is a reply: follow its

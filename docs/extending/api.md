@@ -9,8 +9,11 @@ and `location` tagged by `t` as `hub`, `worktree` (with its owner's callsign in 
 `tower m send` and `reply` accept `--ref ./plan.md`, appending the absolute path in backticks to the message.
 Use `GET /messaging/documents?names=…` for other views. Pass absolute paths or `doc:` keys separated by newlines
 and URL-encoded together. The answer's `documents` maps each repo name requested to the same fields except `word`.
-`GET /document/<project>/<repo>/<path>` serves the main copy first, then a worktree copy, confined to regular
-files within the repo, excluding Git metadata. Among worktrees holding a copy, the oldest current session wins.
+`GET /document/<project>/<repo>/<path>` serves the main copy first, then a worktree copy, oldest current session first.
+A bare `doc:` key uses that same search. A path in a message or batch checks only the main checkout and the
+worktree named by that path. Two paths can therefore share a count while reporting different locations.
+Like `GET /files/raw/<project>/<id>/<repo>/<file...>`, a copy requires a worker card for its checkout (an archived
+card counts) and a regular file of at most 50 MiB inside that checkout after resolving links, excluding Git metadata.
 A line and column suffix or heading fragment in prose stays in the word but is omitted from the discussion key.
 Like the checkout browser, this read trusts local callers with repo files, including hidden and untracked files,
 so workers can share drafts and ignored notes before committing them. A message is not required to read a file.

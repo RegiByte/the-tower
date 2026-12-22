@@ -1,6 +1,6 @@
 /** Where a document's discussion is: one home for every checkout of a floor's repo (decision `messaging-log`). */
 import path from 'node:path'
-import { WORKTREES_DIR } from '../shared/repos.ts'
+import { MAIN_CHECKOUT, WORKTREES_DIR } from '../shared/repos.ts'
 
 /** A floor's repo by its main checkout: its worktrees are inside it, at `.worktrees/<name>`. */
 export type Checkout = { floor: string; repo: string; root: string }
@@ -10,15 +10,20 @@ export const absolutePath = (file: string, home: string): string =>
   file === '~' || file.startsWith('~/') ? path.join(home, file.slice(1)) : path.resolve(file)
 
 /** `doc:<floor>/<repo>/<path>` when `candidate` lies inside a checkout's main tree or worktree; `undefined` otherwise. */
-const docIn = (candidate: string, checkouts: Checkout[]): string | undefined => {
+const docIn = (candidate: string, checkouts: Checkout[]) => {
   const inside = checkouts
     .map((c) => ({ c, rel: path.relative(c.root, candidate).split(path.sep) }))
     .filter(({ rel }) => rel[0] !== '' && rel[0] !== '..' && !path.isAbsolute(rel.join('/')))
-    .map(({ c, rel }) => ({ c, rel: rel[0] === WORKTREES_DIR && rel.length > 2 ? rel.slice(2) : rel }))
+    .map(({ c, rel }) => rel[0] === WORKTREES_DIR && rel.length > 2
+      ? { c, checkout: rel[1], rel: rel.slice(2) }
+      : { c, checkout: MAIN_CHECKOUT, rel })
     .filter(({ rel }) => rel[0] !== WORKTREES_DIR)
     .sort((a, b) => a.rel.length - b.rel.length)[0]
-  return inside && `doc:${inside.c.floor}/${inside.c.repo}/${inside.rel.join('/')}`
+  return inside && { checkout: inside.checkout, home: `doc:${inside.c.floor}/${inside.c.repo}/${inside.rel.join('/')}` }
 }
+
+export const documentAt = (file: string, inDir: string, target: string, checkouts: Checkout[]) =>
+  docIn(inDir, checkouts) ?? docIn(target, checkouts) ?? { home: `path:${file}` }
 
 /**
  * A document's home: `doc:<floor>/<repo>/<path in the repo>` for a file inside any checkout of a floor's repo, its main
@@ -29,4 +34,4 @@ const docIn = (candidate: string, checkouts: Checkout[]): string | undefined => 
  * absolute path kept when no checkout holds either.
  */
 export const documentHome = (file: string, inDir: string, target: string, checkouts: Checkout[]): string =>
-  docIn(inDir, checkouts) ?? docIn(target, checkouts) ?? `path:${file}`
+  documentAt(file, inDir, target, checkouts).home
