@@ -104,7 +104,10 @@ const fixture = async (t: { after(f: () => void): void }) => {
     caller: { ...caller, within: [] },
     cards: () => cards,
     board,
-    read: async (name: string) => (name === 'tower/config' ? structuredClone(config) : { state: 'accepted', problems: [], affected: [] }),
+    read: async (name: string, _params?: unknown, query?: { id: string; entry?: string }) =>
+      name === 'tower/config'
+        ? structuredClone(config)
+        : { state: { ...(config.extensions[query!.id] as { off?: boolean } | undefined), ...JSON.parse(query!.entry ?? '{}') }.off ? 'off' : 'accepted', problems: [], affected: [] },
     call: async (verb: string, input: { key: string[]; value?: unknown; was?: unknown }) => {
       const id = input.key[1]!
       if (verb === 'tower/config/add') {
@@ -172,12 +175,12 @@ test('install on the verdict that stands, then update, roll back, repair and uni
   assert.deepEqual(f.facts.filter(([s]) => s === 'installs').map(([, c, x]) => `${c}:${x.act ?? ''}`), ['i:install', 'i:update', 'i:rollback', 'i:repair', 'u:'])
 })
 
-test('adopt puts an entry in place over a folder of its own, keeping every other key, and the extension is managed after', { timeout: 60_000 }, async (t) => {
+test('adopt puts an entry in place over a folder of its own, keeping every other key, off included, and the extension is managed after', { timeout: 60_000 }, async (t) => {
   const f = await fixture(t)
   const own = path.join(f.root, 'own-a')
   mkdirSync(own)
   writeFileSync(path.join(own, 'extension.json'), '{"id":"a","version":"0.9"}')
-  const entry = { path: own, settings: { voice: 'low' }, guidance: 'kept' }
+  const entry = { path: own, off: true, settings: { voice: 'low' }, guidance: 'kept' }
   f.config.extensions.a = structuredClone(entry)
   const v1 = await f.verdict('a', 'pass')
   assert.equal((await f.started.verbs.install({ url: f.url, dir: 'a', commit: f.commit, verdict: v1 }, f.call())).code, 'exists', 'install never takes over an id')

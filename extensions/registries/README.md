@@ -165,7 +165,8 @@ says each.
   4. preflight on a fresh review copy: its client and renderer folders present, its lockfile (`unsupported:` for a
      locked package, dev-flagged or not, that is no tarball of the npm registry with an integrity hash, a dependency
      spec that is no semver range, dist-tag or `npm:` alias, an `.npmrc` in any case), and
-     the core's `extensions/preview` (`preflight:` when the tower would not start it, or it would stop another);
+     the core's `extensions/preview` of it switched on (`preflight:` when the tower would not start it, or it would
+     stop another), so one the config keeps off is checked as it would run, and stays off;
   5. the `install.gate` hook, which nobody answers by default: every answer must be `{ok: true}`, and a failed answer
      refuses;
   6. the folder written blob by blob into `installations/<tree>-<n>/`, read-only; with dependencies, `npm ci
