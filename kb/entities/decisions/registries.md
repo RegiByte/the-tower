@@ -179,7 +179,7 @@ adding a source is the user's consent to look.
   while the gate, the copy or `npm ci` ran stops the act with nothing put in place; the path is written by
   `config/add` or by `config/set` with `was`, so a config changed meanwhile refuses. An id is held by one act at a time, in memory and,
   while its job runs, by its `p` fact. A reviewer's chain (the session a review hired, its resumes and forks, and the
-  workers it hired) is refused every act, and `remove`
+  workers it hired) is refused every act, and `remove`, `add`, `check`, `materialize` and `review`
   ([`reviewerActRefusal`](ref:hub/extensions/registries/installs.ts#reviewerActRefusal)), behind its profile.
 - **The stream `installs`** ([`stepInstalls`](ref:hub/extensions/registries/installs.ts#stepInstalls)): `p` an act
   waiting on its job, `i` an act that wrote the path, `x` one that ended without, `u` an uninstall, `d` what `verify`

@@ -112,7 +112,7 @@ const fixture = async (t: { after(f: () => void): void }) => {
       return { t: verb === 'tower/config/set' ? 'set' : 'removed' }
     },
   })
-  await started.verbs.check({ url }, { board })
+  await started.verbs.check({ url }, { board, cards: () => [], caller: { t: 'user' } })
   await started.verbs.fetched({ job: jobs.at(-1)!.id }, call())
   const commit = await git(['rev-parse', 'HEAD'])
   const verdict = async (dir: string, v: 'pass' | 'concerns' | 'block', c = commit): Promise<string> =>
@@ -134,7 +134,7 @@ test('install on the verdict that stands, then update, roll back, repair and uni
   f.put('a/extension.json', '{"id":"a","version":"1.1"}')
   await f.git(['commit', '-qam', 'two'])
   await f.git(['tag', 'v1.1.0'])
-  await f.started.verbs.check({ url: f.url }, { board: () => ({ jobs: f.jobs }) })
+  await f.started.verbs.check({ url: f.url }, { board: () => ({ jobs: f.jobs }), cards: () => [], caller: { t: 'user' } })
   await f.started.verbs.fetched({ job: f.jobs.at(-1)!.id }, f.call())
   const two = await f.git(['rev-parse', 'HEAD'])
   const content = (f.states.installs as typeof NO_INSTALLS).installs[0]!.content
@@ -197,6 +197,10 @@ test('the reviewer and the workers it hired never install on its verdict', { tim
       await f.started.verbs.update({ id: 'a', from: folder, commit: f.commit, verdict: 'rev-0001' }, as),
       await f.started.verbs.sweep({}, as),
       await f.started.verbs.remove({ url: f.url }, as),
+      await f.started.verbs.add({ url: f.url }, as),
+      await f.started.verbs.check({ url: f.url }, as),
+      await f.started.verbs.materialize({ url: f.url, dir: 'a', commit: f.commit }, as),
+      await f.started.verbs.review({ url: f.url, dir: 'a', commit: f.commit, project: 'lab' }, as),
     ])
       assert.match(refused.message, /^blocked: a reviewer \(review rev-0001\), its resumes and the workers it hired never /, `${id}: ${JSON.stringify(refused)}`)
   }
@@ -258,7 +262,7 @@ test('a worker that started before a folder was installed does not keep it from 
   f.put('a/extension.json', '{"id":"a","version":"1.1"}')
   await f.git(['commit', '-qam', 'two'])
   await f.git(['tag', 'v1.1.0'])
-  await f.started.verbs.check({ url: f.url }, { board: () => ({ jobs: f.jobs }) })
+  await f.started.verbs.check({ url: f.url }, { board: () => ({ jobs: f.jobs }), cards: () => [], caller: { t: 'user' } })
   await f.started.verbs.fetched({ job: f.jobs.at(-1)!.id }, f.call())
   const two = await f.git(['rev-parse', 'HEAD'])
   const content = (f.states.installs as typeof NO_INSTALLS).installs[0]!.content

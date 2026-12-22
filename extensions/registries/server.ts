@@ -283,7 +283,15 @@ const start: Start = (ctx) => {
     return (config.extensions?.[ctx.id] as { settings?: Settings } | undefined)?.settings?.sources
   }
 
+  /** Why the caller may not run `act` at all: it is in a reviewer's chain, which only reads and gives its verdict. */
+  const reviewerRefusal = (c: CallCtx, act: string): ApiError | undefined => {
+    const refused = reviewerActRefusal(c.cards(), reviewsNow().hired, c.caller.t === 'worker' ? c.caller.id : undefined, act)
+    return refused ? apiError('refused', refused) : undefined
+  }
+
   const add = async ({ url, branch }: { url: string; branch?: string }, c: CallCtx): Promise<{ t: 'added'; url: string; key: string; follow: Follow } | ApiError> => {
+    const reviewer = reviewerRefusal(c, 'add a source')
+    if (reviewer) return reviewer
     const problem = urlProblem(url)
     if (problem) return apiError('invalid', problem)
     const now = await configSources(c)
@@ -302,8 +310,8 @@ const start: Start = (ctx) => {
   }
 
   const remove = async ({ url }: { url: string }, c: CallCtx): Promise<{ t: 'removed'; url: string } | ApiError> => {
-    const reviewer = reviewerActRefusal(c.cards(), reviewsNow().hired, c.caller.t === 'worker' ? c.caller.id : undefined, 'remove a source')
-    if (reviewer) return apiError('refused', reviewer)
+    const reviewer = reviewerRefusal(c, 'remove a source')
+    if (reviewer) return reviewer
     const now = await configSources(c)
     if (isApiError(now)) return now
     const at = now && sourceAt(now, url)
@@ -385,6 +393,8 @@ const start: Start = (ctx) => {
   const starting = new Set<string>()
 
   const review = async ({ project: named, url, dir, commit, base }: ReviewInput, c: CallCtx): Promise<{ t: 'reviewing'; review: string; session: string; callsign?: string; content: string; base?: string } | ApiError> => {
+    const refused = reviewerRefusal(c, 'start a review')
+    if (refused) return refused
     const reviewer = settings().reviewer ?? {}
     const runtime = reviewer.runtime ?? 'claude'
     const project = named ?? callerCard(c)?.project ?? settings().reviewFloor
@@ -796,11 +806,13 @@ const start: Start = (ctx) => {
       add,
       remove,
       check: async ({ url }: { url: string }, c: CallCtx) => {
+        const reviewer = reviewerRefusal(c, 'check a source')
+        if (reviewer) return reviewer
         const source = sourceOf(url)
         return isApiError(source) ? source : check(source, c.board().jobs)
       },
       fetched,
-      materialize: materializeCopy,
+      materialize: (input: { url: string; dir: string; commit: string }, c: CallCtx) => reviewerRefusal(c, 'materialize an entry') ?? materializeCopy(input),
       review,
       verdict,
       lift,
