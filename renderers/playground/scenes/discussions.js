@@ -21,6 +21,7 @@ export const scene = {
       async get(/** @type {string} */ path) {
         const home = new URL(path, 'https://fixture.invalid/').searchParams.get('home')
         const messages = home === channel.home ? [post, image] : home ? [{ ...post, home, text: 'When does the work start?' }] : []
+        if (path.startsWith('messaging/documents')) return { documents: Object.fromEntries(documents.map((doc) => [doc.home, doc])) }
         if (path.startsWith('messaging/thread')) return { home: post.home, messages: [image], names: {} }
         return { home, messages, names: {}, channels: [channel], last: 0, follows: [], followers: [] }
       },
