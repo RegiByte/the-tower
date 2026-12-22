@@ -72,8 +72,8 @@ would reach for a markdown library's `parse` and draw it inline.
   ([`imagePath`](ref:hub/src/shared/markdown.ts#imagePath)), and markdown links obey
   `safeHref`. Raw HTML is kept as written, a `javascript:` anchor or a `<script>` included: containing it is the
   frame's job, without `allow-scripts`, and the test pins that `documentHtml` does not.
-- [`readmeHtml`](ref:hub/src/shared/markdown.ts#readmeHtml), for an extension's README shown before any review: the
-  words of `markdownHtml`, but a short list of the raw HTML a README on a forge opens with is kept (`p` and headings by
+- [`readmeHtml`](ref:hub/src/shared/markdown.ts#readmeHtml), for an extension's README shown before any review: soft
+  breaks flow as spaces, explicit hard breaks remain, and a short list of the raw HTML a README on a forge opens with is kept (`p` and headings by
   `align`, `img`, `a`, `picture` and `source`, `br`, `b`, `kbd`, `details` and `summary`, `sub` and `sup`), each with
   only the attributes it allows, entities decoded before a value is checked and escaped as checked; every other tag
   shows as its text and a comment is dropped. Each kept tag left open is closed at the end and a closing tag that closes
