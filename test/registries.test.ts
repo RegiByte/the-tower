@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync, mkdirSync, 
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
+import { namedFiles, pathIn, readmeNameIn, readmeOf } from '../extensions/registries/readme.ts'
 import { INERT_ENV } from '../extensions/registries/server.ts'
 import { entryTagsAt, isDue, NO_SEEN, noticesOf, offeredOf, refChanges, step, type SeenState } from '../extensions/registries/seen.ts'
 import { touchesOf } from '../extensions/registries/views.ts'
@@ -206,4 +207,20 @@ test('a tag deleted and pushed again where it was moves nothing', () => {
   for (const [i, listed] of listings.entries())
     for (const change of refChanges(state[url], 'tags', listed)) state = step(state, [2 + i, 't', { url, ...change }])
   assert.deepEqual(state[url]!.refs['refs/tags/v1.0.0'], { ref: 'refs/tags/v1.0.0', commit: C(1), at: 3 })
+})
+
+test('a README names files only inside its entry, and its html draws them through the read', () => {
+  assert.equal(pathIn('docs/logo.png'), 'docs/logo.png')
+  assert.equal(pathIn('./docs/a%20b.png?raw=1#x'), 'docs/a b.png', 'query and fragment dropped, the path decoded')
+  for (const outside of ['../secret', 'docs/../../x', '%2e%2e/x', '/etc/passwd', 'https://example.com/a.png', '#usage', 'docs/', '//example.com/x'])
+    assert.equal(pathIn(outside), undefined, outside)
+  assert.equal(readmeNameIn(['extension.json', 'Readme.MD', 'README']), 'Readme.MD')
+  const text = '<p align="center"><img src="logo.png"></p>\n\n# Clock\n\n![web](https://example.com/a.png) ![gone](gone.png) [docs](docs/usage.md)'
+  assert.deepEqual([...namedFiles(text)], ['logo.png', 'gone.png', 'docs/usage.md'])
+  const shown = readmeOf('README.md', text, new Set(['logo.png', 'docs/usage.md']), (rel) => `/f/${rel}`, false)
+  assert.equal(shown.title, 'Clock', 'the first heading, past the logo')
+  assert.deepEqual(shown.missing, ['gone.png'])
+  assert.match(shown.html, /<img src="\/f\/logo.png">/)
+  assert.match(shown.html, /<a href="https:\/\/example.com\/a.png"[^>]*>web<\/a>/, 'a web image is a link while remoteImages is false')
+  assert.match(shown.html, /<a href="\/f\/docs\/usage.md"/)
 })

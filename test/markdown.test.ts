@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { contentsShown, documentHtml, markdownHtml, safeHref, sectionsOf, subsectionsOf } from '../src/shared/markdown.ts'
+import { contentsShown, documentHtml, markdownHtml, readmeHtml, readmeRefs, safeHref, sectionsOf, subsectionsOf } from '../src/shared/markdown.ts'
 
 /** What an answer may carry to the page: the payloads of the brief's audit, and the ways around a scheme check. */
 const PAYLOADS = [
@@ -68,6 +68,50 @@ test('markdownHtml: every payload comes out as markdown tags alone, links to the
       }
     }
   }
+})
+
+/** A README's own payloads beside the answer's: the raw HTML it may keep, used to carry what it may not. */
+const README_PAYLOADS = [
+  '<p align="center" style="position:fixed" onclick="alert(1)"><img src="docs/logo.png" width="120" onerror="alert(1)"></p>',
+  '<p align="javascript:alert(1)">x</p>',
+  '<img src="java&#115;cript:alert(1)"> <img src="data:image/svg+xml,<svg onload=alert(1)>">',
+  '<a href="javascript:alert(1)" onmouseover="alert(1)">x</a> <a href="docs/usage.md">usage</a>',
+  '<picture><source srcset="javascript:alert(1) 2x" media="(prefers-color-scheme: dark)"><img src="docs/logo.png"></picture>',
+  '<details open ontoggle="alert(1)"><summary onclick="alert(1)">x</summary></details>',
+  '<img src="docs/logo.png" width="100px;background:url(x)" height="50%">',
+  '<kbd>Ctrl</kbd> H<sub>2</sub>O <b>bold</b> <!-- <script>alert(1)</script> -->',
+  '<object data="x"></object><embed src="x"><form action="x"><input></form><base href="https://example.com/">',
+]
+
+test('readmeHtml: every payload comes out as its allowed tags alone, each address as the caller resolves it', () => {
+  const refs = {
+    image: (href: string) => (href.startsWith('docs/') ? { src: `/registries/readme-file/k/c/${href}` } : /^https:\/\//.test(href) ? { src: href } : undefined),
+    link: (href: string) => (href.startsWith('docs/') ? `/registries/readme-file/k/c/${href}` : /^(https?|mailto):/.test(href) ? href : undefined),
+  }
+  const allowed = new Set([...TAGS, 'picture', 'source', 'b', 'i', 'kbd', 'sub', 'sup', 'details', 'summary'])
+  for (const payload of [...PAYLOADS, ...README_PAYLOADS]) {
+    const html = readmeHtml(payload, refs)
+    assert.equal(html.split('<').length - 1, tagsOf(html).length, `${payload}\n→ ${html}\na < that opens no tag the scan reads`)
+    for (const { name, attributes } of tagsOf(html)) {
+      assert.ok(allowed.has(name), `${payload}\n→ ${html}\n<${name}> is not allowed`)
+      for (const { key, value } of attributes) {
+        assert.ok([...ATTRIBUTES, 'width', 'height', 'srcset', 'media', 'open'].includes(key), `${payload}\n→ ${html}\n${key} is not allowed`)
+        if (key === 'href') assert.match(new URL(value, TOWER).protocol, /^(https?|mailto):$/, `${payload}\n→ ${html}`)
+        if (key === 'src' || key === 'srcset') assert.ok(value.startsWith('/registries/readme-file/') || value.startsWith('https://'), `${payload}\n→ ${html}`)
+        if (key === 'width' || key === 'height') assert.match(value, /^\d+%?$/, `${payload}\n→ ${html}`)
+        if (key === 'align') assert.match(value, /^(left|center|right)$/, `${payload}\n→ ${html}`)
+      }
+    }
+  }
+})
+
+test("readmeHtml: a README's layout stays, its files and web images go where the caller says", () => {
+  const refs = { image: (href: string) => (href === 'gone.png' ? undefined : href.startsWith('http') ? { href } : { src: `/f/${href}` }), link: () => undefined }
+  const html = readmeHtml('<p align="center"><img src="logo.png" alt="Logo"></p>\n\nPress <kbd>K</kbd>. ![web](https://example.com/a.png) ![gone](gone.png)', refs)
+  assert.match(html, /<p align="center"><img src="\/f\/logo.png" alt="Logo"><\/p>/)
+  assert.match(html, /<kbd>K<\/kbd>/)
+  assert.match(html, /<a href="https:\/\/example.com\/a.png"[^>]*>web<\/a> gone/, 'a web image the caller keeps unloaded is a link, one it lacks its words')
+  assert.deepEqual(readmeRefs('<img src="logo.png">\n\n![a](b.png) [c](d.md)'), { images: ['logo.png', 'b.png'], links: ['d.md'] })
 })
 
 test('markdownHtml: raw HTML shows as its text, a refused link as its words, a remote image as a link to it', () => {

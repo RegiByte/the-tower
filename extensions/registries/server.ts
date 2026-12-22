@@ -14,7 +14,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Board, Card, Job } from '/lib/board.js'
-import { apiError, isApiError, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start, type StreamFact } from '/lib/extension.js'
+import { apiError, isApiError, READ_BYTES_LIMIT, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start, type StreamFact } from '/lib/extension.js'
 import { dependenciesIn, diffPairs, fileIn, indexCopy, partCount, readPart, renderParts, type CopyFile, type CopyIndex, type PartsFile } from './copy.ts'
 import { claudeArgs, claudeHandIn, codexArgs, codexHandIn, opencodeConfig, opencodeHandIn, RULE } from './profiles.ts'
 import { effectiveVerdict, folderVerdicts, isLifted, liveReview, NO_REVIEWS, REVIEWS, reviewerRunning, stepReviews, verdictRefusal, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
@@ -24,12 +24,14 @@ import { branchRef, coreCodeOf, failCodeOf, followed, gitWords, keyOf, lsRemoteR
 import { entriesAt, GIT_TREE, manifestAt, materialize, TreeRefused, type Entry, type Git } from './tree.ts'
 import { catalogEntryOf, listText, oneLine, type CatalogEntry } from './views.ts'
 import { installer } from './install.ts'
+import { namedFiles, readmeNameIn, readmeOf, type Readme } from './readme.ts'
+import { mediaTypeOf } from '/lib/files.js'
 import { actsOf, asksOf, dependenciesOf, reviewerActRefusal, installedView, INSTALLS, lockedLine, managedOf, NO_INSTALLS, stepInstalls, type ActView, type Dependencies, type InstallsState, type InstalledView, type Listed } from './installs.ts'
 import { counted, ownStream, type Counted } from './own.ts'
 import { pageText, partsOf, unseenEscaped } from './pages.ts'
 
 type Reviewer = { runtime?: LaunchRequest['runtime']; model?: string; effort?: string }
-type Settings = { sources?: Source[]; check?: string | null; credentialHelper?: string; reviewer?: Reviewer; reviewFloor?: string }
+type Settings = { sources?: Source[]; check?: string | null; credentialHelper?: string; reviewer?: Reviewer; reviewFloor?: string; remoteImages?: boolean }
 
 /** The skill a reviewer starts on. */
 const REVIEW_SKILL = 'registries:review'
@@ -786,6 +788,75 @@ const start: Start = (ctx) => {
     return { key, url: source.url, follow: source.follow, releases, ...(seen.checkedAt !== undefined && { checkedAt: seen.checkedAt }), entries, ...(unread.length && { unread }) }
   }
 
+  /**
+   * An entry the catalog offers, at a commit the bare repo holds: its source, its bare repo, and the tree-ish of its
+   * folder. `not_found` for a source, commit or folder never offered, or one the cache lost, which a check fetches again.
+   */
+  const offeredAt = async (key: string, commit: string, dir: string): Promise<{ source: Source; bare: string; folder: string; at: (rel: string) => string } | ApiError> => {
+    const source = sources().find((s) => keyOf(s.url) === key)
+    if (!source) return apiError('not_found', `No source has the key ${key}: \`tower x registries list\` lists each source's key`)
+    if (!entryAt(source.url, commit, dir)) return apiError('not_found', `${withoutUserinfo(source.url)} offers no entry ${shownPath(dir)} at ${commit}: \`tower x registries catalog ${key}\` lists what it offers`)
+    const bare = bareOf(source.url)
+    if (!(await holds(bare, commit))) return apiError('not_found', `The cache no longer holds ${withoutUserinfo(source.url)} at ${commit.slice(0, 10)}: check the source again`)
+    return { source, bare, folder: dir === '' ? `${commit}^{tree}` : `${commit}:${dir}`, at: (rel) => `${commit}:${dir === '' ? '' : `${dir}/`}${rel}` }
+  }
+
+  /** A blob's bytes, at most `limit` of them, written by git to a file of the cache and read back: \`ctx.run\` keeps text, not bytes. */
+  const blobBytes = async (bare: string, spec: string, limit: number): Promise<Uint8Array | ApiError> => {
+    const size = await gitIn(bare)(['cat-file', '-s', spec])
+    if (size.exit !== 0) return apiError('not_found', `${spec} is no file: ${gitWords(size.stderr)}`)
+    if (Number(size.stdout.trim()) > limit) return apiError('invalid', `${spec} is ${size.stdout.trim()} bytes, more than the ${limit} a page is served`)
+    const out = path.join(repos, `.blob-${randomUUID()}`)
+    try {
+      const r = await ctx.run(['sh', '-c', 'out=$1; shift; exec "$@" > "$out"', 'sh', out, 'git', ...flags(), `--git-dir=${bare}`, 'cat-file', 'blob', spec], { cwd: bare, env: INERT_ENV, timeoutMs: LOCAL_MS })
+      if (r.exit !== 0 || r.timedOut) return apiError('unavailable', `git cat-file of ${spec} failed: ${gitWords(r.stderr) || (r.timedOut ? 'it timed out' : `exit ${r.exit}`)}`)
+      return new Uint8Array(readFileSync(out))
+    } finally {
+      rmSync(out, { force: true })
+    }
+  }
+
+  /** The most of a README read: a page draws it whole. */
+  const README_LIMIT = 1024 * 1024
+
+  /** An entry's README at a commit, its text and the files it names that the entry holds, or none. */
+  const readmeAt = async ({ bare, folder, at }: { bare: string; folder: string; at: (rel: string) => string }): Promise<{ name: string; text: string; files: Set<string> } | { t: 'none' } | ApiError> => {
+    const listed = await gitIn(bare)(['ls-tree', '-z', '--name-only', folder])
+    if (listed.exit !== 0) return apiError('unavailable', `git ls-tree of ${folder} failed: ${gitWords(listed.stderr)}`)
+    const name = readmeNameIn(listed.stdout.split('\0').filter(Boolean))
+    if (name === undefined) return { t: 'none' }
+    const bytes = await blobBytes(bare, at(name), README_LIMIT)
+    if (isApiError(bytes)) return bytes
+    const text = unseenEscaped(new TextDecoder().decode(bytes))
+    const files = new Set<string>()
+    for (const rel of namedFiles(text)) if ((await gitIn(bare)(['cat-file', '-t', at(rel)])).stdout.trim() === 'blob') files.add(rel)
+    return { name, text, files }
+  }
+
+  /** Where a page loads a file the README names: the `readme-file` read, by its URL. */
+  const readmeFileUrl = (key: string, commit: string, dir: string) => (rel: string) =>
+    `/${ctx.provides}/readme-file/${key}/${commit}/${rel.split('/').map(encodeURIComponent).join('/')}?dir=${encodeURIComponent(dir)}`
+
+  const readme = async ({ params, query }: { params: Record<string, string>; query: { dir?: string } }): Promise<Readme | { t: 'none' } | ApiError> => {
+    const dir = query.dir ?? ''
+    const at = await offeredAt(params.key!, params.commit!, dir)
+    if (isApiError(at)) return at
+    const got = await readmeAt(at)
+    if (isApiError(got) || 't' in got) return got
+    return readmeOf(got.name, got.text, got.files, readmeFileUrl(params.key!, params.commit!, dir), settings().remoteImages !== false)
+  }
+
+  const readmeFile = async ({ params, query }: { params: Record<string, string>; query: { dir?: string } }) => {
+    const dir = query.dir ?? ''
+    const at = await offeredAt(params.key!, params.commit!, dir)
+    if (isApiError(at)) return at
+    const got = await readmeAt(at)
+    if (isApiError(got)) return got
+    if ('t' in got || !got.files.has(params.path!)) return apiError('not_found', `The README of ${shownPath(dir)} names no file ${shownPath(params.path!)} that it holds`)
+    const bytes = await blobBytes(at.bare, at.at(params.path!), READ_BYTES_LIMIT)
+    return isApiError(bytes) ? bytes : { t: 'bytes' as const, type: mediaTypeOf(params.path!), bytes }
+  }
+
   return {
     reduce: { [SEEN]: counted(NO_SEEN, step), [REVIEWS]: counted(NO_REVIEWS, stepReviews), [INSTALLS]: counted(NO_INSTALLS, stepInstalls) },
     folds: {
@@ -878,6 +949,8 @@ const start: Start = (ctx) => {
     },
     reads: {
       'catalog/<key>': catalog,
+      'readme/<key>/<commit>': readme,
+      'readme-file/<key>/<commit>/<path...>': readmeFile,
       'summary/<review>/<part>': summary,
       'files/<review>': files,
       'file/<review>/<path...>': file,

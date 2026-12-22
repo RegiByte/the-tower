@@ -97,6 +97,157 @@ const documents = new Marked({
 export const markdownHtml = (text: string) => words.parse(text, { async: false })
 
 /**
+ * Where a README's images and links go, as its caller resolves each `href` as written: an image drawn from `src`, or
+ * shown as a link to `href` (a remote image the user keeps unloaded), or as its words alone (`undefined`, such as a
+ * file it names that isn't there); a link followed at the address returned, or its words alone. @since 2.147
+ */
+export type ReadmeRefs = {
+  image: (href: string) => { src: string } | { href: string } | undefined
+  link: (href: string) => string | undefined
+}
+
+/** The raw HTML a README may use, each tag with the attributes it keeps: the common layout of a README on a forge. */
+const README_TAGS: Record<string, readonly string[]> = {
+  p: ['align'], div: ['align'], h1: ['align'], h2: ['align'], h3: ['align'], h4: ['align'], h5: ['align'], h6: ['align'],
+  img: ['src', 'alt', 'title', 'width', 'height', 'align'], a: ['href', 'title'], picture: [], source: ['srcset', 'media'],
+  br: [], hr: [], b: [], strong: [], i: [], em: [], code: [], kbd: [], sub: [], sup: [], details: ['open'], summary: [],
+}
+
+const ALIGNS = new Set(['left', 'center', 'right'])
+const SIZE = /^\d{1,4}%?$/
+
+/** An attribute's value as the browser reads it: the entities a README uses decoded, so it is checked as it would act. */
+const decoded = (v: string) =>
+  v.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e: string) =>
+    e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" })[e.toLowerCase()]!,
+  )
+
+const TAG = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][a-zA-Z\d]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/g
+const ATTR = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g
+
+/** Text between tags: `<` and `>` escaped, and a `&` unless it starts an entity, which is safe as it is. */
+const textOf = (t: string) => t.replace(/&(?![a-z][a-z\d]*;|#\d+;|#x[\da-f]+;)/gi, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/** One allowed tag's attributes, each kept only as its tag allows and as the caller resolves an address. */
+const attrsOf = (tag: string, raw: string, refs: ReadmeRefs): string | undefined => {
+  const kept: string[] = []
+  for (const [, name, ...vs] of raw.matchAll(ATTR)) {
+    const key = name!.toLowerCase()
+    if (!README_TAGS[tag]!.includes(key)) continue
+    const value = decoded(vs.find((v) => v !== undefined) ?? '')
+    if (key === 'align' && !ALIGNS.has(value.toLowerCase())) continue
+    if ((key === 'width' || key === 'height') && !SIZE.test(value)) continue
+    if (key === 'src' || key === 'srcset') {
+      const image = refs.image(key === 'srcset' ? value.trim().split(/\s+/)[0]! : value)
+      if (!image || !('src' in image)) return undefined
+      kept.push(`${key}="${esc(image.src)}"`)
+      continue
+    }
+    if (key === 'href') {
+      const href = refs.link(value)
+      if (href) kept.push(`href="${esc(href)}"${AWAY}`)
+      continue
+    }
+    kept.push(key === 'open' ? 'open' : `${key}="${esc(value)}"`)
+  }
+  return kept.length ? ` ${kept.join(' ')}` : ''
+}
+
+/**
+ * A README's raw HTML made safe: a tag of `README_TAGS` kept with the attributes it allows, an image or a source the
+ * caller won't draw dropped, a comment dropped, every other tag shown as its text, and the text between them escaped.
+ */
+const readmeTagsHtml = (html: string, refs: ReadmeRefs): string => {
+  let out = ''
+  let last = 0
+  for (const m of html.matchAll(TAG)) {
+    out += textOf(html.slice(last, m.index))
+    last = m.index + m[0].length
+    if (m[0].startsWith('<!--')) continue
+    const [, close, name, raw] = m
+    const tag = name!.toLowerCase()
+    if (!(tag in README_TAGS)) {
+      out += textOf(m[0])
+      continue
+    }
+    if (close) {
+      out += `</${tag}>`
+      continue
+    }
+    const attrs = attrsOf(tag, raw!, refs)
+    if (attrs !== undefined) out += `<${tag}${attrs}>`
+  }
+  return out + textOf(html.slice(last))
+}
+
+/** Every address a README's raw HTML names, as written: each image's `src`, the first of a source's `srcset`, each link's `href`. */
+const readmeTagRefs = (html: string): { images: string[]; links: string[] } => {
+  const images: string[] = []
+  const links: string[] = []
+  for (const m of html.matchAll(TAG)) {
+    const tag = m[2]?.toLowerCase()
+    if (m[1] || (tag !== 'img' && tag !== 'source' && tag !== 'a')) continue
+    for (const [, name, ...vs] of m[3]!.matchAll(ATTR)) {
+      const key = name!.toLowerCase()
+      const value = decoded(vs.find((v) => v !== undefined) ?? '')
+      if ((tag === 'img' && key === 'src') || (tag === 'source' && key === 'srcset')) images.push(value.trim().split(/\s+/)[0]!)
+      if (tag === 'a' && key === 'href') links.push(value)
+    }
+  }
+  return { images, links }
+}
+
+/** Marked as a README is drawn: the words of `markdownHtml`, its raw HTML through `readmeTagsHtml`, its addresses through `refs`. */
+const readmeMarked = (refs: ReadmeRefs) =>
+  new Marked({
+    ...wordsOptions,
+    renderer: {
+      ...wordsOptions.renderer,
+      html: ({ text }) => readmeTagsHtml(text, refs),
+      link(token) {
+        const href = refs.link(token.href)
+        const inner = this.parser.parseInline(token.tokens)
+        return href ? `<a href="${esc(href)}"${titled(token.title)}${AWAY}>${inner}</a>` : inner
+      },
+      image(token) {
+        const image = refs.image(token.href)
+        if (!image) return esc(token.text || token.href)
+        if ('href' in image) return `<a href="${esc(image.href)}"${AWAY}>${esc(token.text || token.href)}</a>`
+        return `<img src="${esc(image.src)}" alt="${esc(token.text)}"${titled(token.title)}>`
+      },
+    },
+  })
+
+/**
+ * A README by an author the user hasn't vetted, as html safe in any element of class `md`: drawn as `markdownHtml`
+ * draws words, but for a short list of raw HTML a README on a forge opens with (`p` and headings by `align`, `img`,
+ * `a`, `picture`, `br`, `b`, `kbd`, `details` and `summary`, `sub` and `sup`), kept with only the attributes each
+ * allows; every other tag shows as text, so no script, style, frame or event attribute runs. Each image and link goes
+ * where `refs` resolves it. @since 2.147
+ */
+export const readmeHtml = (text: string, refs: ReadmeRefs): string => readmeMarked(refs).parse(text, { async: false })
+
+/**
+ * Every address a README names, as written, in the order it names them: its images (markdown and raw HTML) and its
+ * links, as `readmeHtml` hands them to its `refs`. @since 2.147
+ */
+export function readmeRefs(text: string): { images: string[]; links: string[] } {
+  const images: string[] = []
+  const links: string[] = []
+  const lexer = new Marked(wordsOptions)
+  lexer.walkTokens(lexer.lexer(text), (t) => {
+    if (t.type === 'image') images.push((t as Tokens.Image).href)
+    else if (t.type === 'link') links.push((t as Tokens.Link).href)
+    else if (t.type === 'html') {
+      const found = readmeTagRefs((t as Tokens.HTML).text)
+      images.push(...found.images)
+      links.push(...found.links)
+    }
+  })
+  return { images, links }
+}
+
+/**
  * A message's words as `markdownHtml` draws them, each mention as `mention` draws it: an `@` starting a word outside
  * code and links and naming a callsign, `user` or a worker key, which messaging reads as an address. `mention` gets the word named
  * (`HERMES-43` for `@HERMES-43`) and the mention as written (`raw`), and the html it returns is put in as it is. @since 2.117
