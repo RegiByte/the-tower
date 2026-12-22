@@ -573,16 +573,14 @@ export const messagingDesk = (deps: DeskDeps) => {
       const participant = query.with && workerNamed(query.with)
       if (isError(participant)) return participant
       const q = query.q?.trim().toLowerCase() ?? ''
-      const number = messageNumber(q)
-      const candidates = recentThreads(state, home, number)
-      const text = number === undefined ? q : ''
+      const candidates = recentThreads(state, home, q)
       const read = messageReader(dir, state)
       const threads = []
       let total = 0
       for (const candidate of candidates) {
         const { root, home, ns, at } = candidate
         const messages = ns.map(read)
-        if (text && !messages.some((m) => m.text.toLowerCase().includes(text))) continue
+        if (q && !candidate.numbered && !messages.some((m) => m.text.toLowerCase().includes(q))) continue
         const participants = new Set<string>()
         for (const m of messages) {
           participants.add(m.w)
@@ -596,7 +594,7 @@ export const messagingDesk = (deps: DeskDeps) => {
           const firstLine = messages[0].text.split(/\r?\n/, 1)[0]
           threads.push({ root, home, firstLine, participants: [...participants].map(partyOf), size: ns.length, lastAt: new Date(at).toISOString() })
         }
-        if (!text && !participant && threads.length === query.limit) {
+        if (!q && !participant && threads.length === query.limit) {
           total = candidates.length
           break
         }
