@@ -222,6 +222,10 @@ const installedMark = (part: Part, row: Extract<Row, { t: 'installed' }>): MarkK
   }
 }
 
+// A user pass records an earlier decision. Each new act still needs its own warning and confirmation.
+const forAction = <V extends { verdict: Verdict['verdict']; unreviewed?: true }>(v: V | undefined): V | undefined =>
+  v?.unreviewed && v.verdict === 'pass' ? undefined : v
+
 const offeredMark = (part: Part, offer: Offer): MarkKey | undefined => {
   const { entry } = offer
   if (entry.invalid !== undefined) return 'unreadable'
@@ -230,7 +234,7 @@ const offeredMark = (part: Part, offer: Offer): MarkKey | undefined => {
   if (act) return preparingMark(act)
   const newest = newestOf(entry)
   if (reviewingOn(part, newest.content)) return 'reviewing'
-  const verdict = verdictOn(entry, newest.content)
+  const verdict = forAction(verdictOn(entry, newest.content))
   if (verdict) return verdict.verdict
   return stoppedOn(part, entry, newest.content) ? 'stopped' : undefined
 }
@@ -253,8 +257,7 @@ export const placeOf = (part: Part, row: Row): Placed => {
     }
     case 'offered': {
       const mark = offeredMark(part, row.offer)
-      const own = mark === 'pass' && verdictOn(row.offer.entry, newestOf(row.offer.entry).content)?.unreviewed
-      return { row, key: entryKey(row.offer.source.key, row.offer.entry.dir), group: `source:${row.offer.source.key}`, ...(mark && !own && { mark }) }
+      return { row, key: entryKey(row.offer.source.key, row.offer.entry.dir), group: `source:${row.offer.source.key}`, ...(mark && { mark }) }
     }
     case 'builtIn':
       return { row, key: row.id, group: 'builtIn', ...(row.ext.state === 'off' && { mark: 'off' as const }) }
@@ -381,7 +384,7 @@ const presses = (primary: Press | undefined, more: (Press | undefined)[]): Press
 const offeredPresses = (part: Part, row: Extract<Row, { t: 'offered' }>): Presses => {
   const { entry, source } = row.offer
   const newest = newestOf(entry)
-  const verdict = verdictOn(entry, newest.content)
+  const verdict = forAction(verdictOn(entry, newest.content))
   const install = (label: string, v: Verdict): Press => {
     const asks = installAsks(row.title, v, npmOf(entry))
     return {
@@ -442,7 +445,7 @@ const installedPresses = (part: Part, row: Extract<Row, { t: 'installed' }>): Pr
   const back = earlierOf(view)
   const backPress: Press | undefined = back && { id: 'rollback', label: `Go back to ${versionWords(back.ref, versions)}`, steps: [call('rollback', { id: view.id, to: back.folder })] }
   const repair: Press = { id: 'repair', label: 'Repair', tip: 'Puts back the original files', steps: [call('repair', { id: view.id })] }
-  const update = view.update
+  const update = forAction(view.update)
   const standing = view.standing
   const npm = row.offer && npmOf(row.offer.entry)
   const updatePress: Press | undefined =
@@ -471,9 +474,9 @@ const installedPresses = (part: Part, row: Extract<Row, { t: 'installed' }>): Pr
     case 'blocked':
       return presses(off ? undefined : turn(view.id, true), [keep, backPress, off ? turn(view.id, false) : undefined, remove])
     case 'update-reviewed':
-      return presses(updatePress, [reviewUpdate && { ...reviewUpdate, label: 'Review the update again' }, backPress, toggle, remove])
     case 'outdated':
     case 'reviewing': {
+      if (view.state === 'update-reviewed' && update) return presses(updatePress, [reviewUpdate && { ...reviewUpdate, label: 'Review the update again' }, backPress, toggle, remove])
       const review = view.state === 'reviewing' ? undefined : reviewUpdate && updateStopped(part, view) ? { ...reviewUpdate, label: 'Review the update again' } : reviewUpdate
       const actions = presses(review, [backPress, toggle, remove])
       return view.offered && row.offer?.entry.compatible && newestOf(row.offer.entry).commit === view.offered.commit && !update ? { ...actions, beside: withoutReview(row.title, row.offer, { verb: 'update', view }, review) } : actions
@@ -493,7 +496,7 @@ const localPresses = (part: Part, row: Extract<Row, { t: 'local' }>): Presses =>
   const broken = row.ext.state === 'failed' || row.ext.state === 'refused'
   const offer = row.offer
   const newest = offer && newestOf(offer.entry)
-  const verdict = offer && verdictOn(offer.entry, newest!.content)
+  const verdict = offer && forAction(verdictOn(offer.entry, newest!.content))
   const live = offer && reviewingOn(part, newest!.content)
   const use: Press | undefined =
     offer && verdict && (verdict.verdict !== 'block' || verdict.lifted)

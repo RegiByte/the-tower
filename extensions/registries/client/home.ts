@@ -420,13 +420,15 @@ export const mount: Mount = (host, ctx) => {
   const reviewLink = (key: string) => `<a class="xh-link" href="${esc(href(key, 'review'))}">Read the review</a>`
 
   const verdictWords = (v: Verdict) =>
-    v.unreviewed ? `<b>Not reviewed</b> · ${v.verdict}` : v.verdict === 'pass' ? `<b>Reviewed:</b> ${v.headline ? esc(v.headline) : 'no problems found'}` : v.verdict === 'concerns' ? `<b>Concerns:</b> ${esc(v.headline ?? 'something to weigh before installing')}` : `<b>Failed review${v.headline ? ':' : ''}</b> ${esc(v.headline ?? '')}`
+    v.unreviewed
+      ? `<b>Not reviewed</b> · ${v.verdict === 'pass' ? 'allowed' : v.verdict === 'concerns' ? 'concerns raised' : 'blocked'}`
+      : v.verdict === 'pass' ? `<b>Reviewed:</b> ${v.headline ? esc(v.headline) : 'no problems found'}` : v.verdict === 'concerns' ? `<b>Concerns:</b> ${esc(v.headline ?? 'something to weigh before installing')}` : `<b>Failed review${v.headline ? ':' : ''}</b> ${esc(v.headline ?? '')}`
 
   const byText = (v: { by: string; at: number; runtime?: string }) => `by ${esc(v.by === 'user' ? 'you' : v.by)}${v.runtime ? ` on ${esc(v.runtime)}` : ''}, ${esc(agoWords(Date.now() - v.at))}`
 
   const byWords = (v: { by: string; at: number; runtime?: string }) => ` <span class="xh-meta">\u00b7 ${byText(v)}</span>`
 
-  const reviewNow = '<button type="button" class="xh-link" data-press="review">Review it now</button>'
+  const reviewNow = () => `<button type="button" class="xh-link" data-press="review"${busy ? ' disabled' : ''}>Review it now</button>`
 
   const verdictLine = (key: string, v: Verdict) => v.unreviewed
     ? line({ icon: 'shield' }, `${verdictWords(v)}${byWords(v)}`)
@@ -510,7 +512,7 @@ export const mount: Mount = (host, ctx) => {
           const verdict = entry?.verdicts?.find((x) => x.review === v.standing?.review)
           if (v.standing?.unreviewed) {
             const when = ` <span class="xh-meta">· ${esc(agoWords(Date.now() - v.at))}</span>`
-            out.push(line({ icon: 'shield' }, `<b>Not reviewed:</b> you installed it without a review${when} ${row.offer ? reviewNow : ''}`))
+            out.push(line({ icon: 'shield' }, `<b>Not reviewed:</b> you installed it without a review${when} ${row.offer ? reviewNow() : ''}`))
           } else if (verdict) out.push(verdictLine(key, verdict))
           if (row.ext?.state === 'off') out.push(line(MARKS.off, 'Off: installed and turned off.'))
           break
@@ -632,7 +634,7 @@ export const mount: Mount = (host, ctx) => {
     const [newest, ...past] = verdicts
     const earlier = past.length ? `<h3>Earlier reviews</h3><ul>${past.map((v) => `<li>${verdictWords(v)}${byWords(v)}</li>`).join('')}</ul>` : ''
     if (newest?.unreviewed && p.row.t === 'installed' && newest.review === p.row.view.standing?.review) {
-      const action = p.row.view.state === 'current' ? reviewNow : ''
+      const action = p.row.view.state === 'current' ? reviewNow() : ''
       return `${head}<h3>${ICON.shield} Not reviewed</h3><p>No reviewer has read ${esc(p.row.title)}. You installed it without a review, ${esc(agoWords(Date.now() - p.row.view.at))}, after the tower warned you that its code was not checked.</p><p>A review hires a worker that reads every file and says what it found. If it finds a problem, ${esc(p.row.title)} moves to Needs you. ${action}</p>${earlier}`
     }
     const r = reportOf(newest!.report)
