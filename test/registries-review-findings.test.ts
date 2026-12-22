@@ -117,8 +117,12 @@ test('an image is shown by type, size and hash, not read as text; one only by it
     assert.ok(view.files.find((f) => f.path === 'server.ts')!.parts > 1, 'PNG bytes under a script name are paged as text')
     const [part] = [await readPart(parts.get('shots/a.png')!, 1)]
     assert.match(part!.join('\n'), /^image\/png, 40008 bytes, git blob [0-9a-f]{40}, sha256 [0-9a-f]{64}/)
+    const shot = view.files.find((f) => f.path === 'shots/a.png')!
+    assert.ok(shot.parts > 1, 'its bytes stay readable after the part that says what it is')
+    assert.match((await readPart(parts.get('shots/a.png')!, 2))!.join('\n'), /^ {4}1 │ \\u\{fffd\}PNG/)
     const text = summaryText({ review: 'r', url: 'u', dir: '', commit: 'x', content: 'c', tags: [], api: '2.141', history: [], copy: view })
     assert.match(text, /## Not read as text\n\n1 image, font or audio file, each shown by type, size and hash/)
+    assert.match(text, /code that hands one to a shell, an interpreter, `eval` or `Function`, or decodes its bytes into code, is a block/)
     assert.match(text, /- `"shots\/a.png"` \(image\/png, 39\.1 KiB, sha256 `[0-9a-f]{64}`\)/)
     assert.match(text, /^4 files in \d+ parts\./m)
   } finally {
