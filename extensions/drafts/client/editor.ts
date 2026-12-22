@@ -60,6 +60,8 @@ const STYLE = viewCss(
   }
   & .draft-acts .actions { display: grid; }
   & .draft-acts .actions button { justify-content: flex-start; width: 100%; min-height: 48px; padding: 0 var(--sp-l); border: 0; border-radius: 0; background: none; text-align: left; font-size: var(--fs-l); }
+  & .draft-acts [data-draft-act="attach"] .icon { display: none; }
+  & .draft-acts [data-draft-act="attach"]::after { content: attr(aria-label); }
   & .draft-acts .actions button.primary { color: var(--accent); }
   & .draft-acts .actions button.danger { color: var(--broken-text); }
   & .draft-acts .actions :is(small.dim, [data-home]) { display: none; }
@@ -250,7 +252,9 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
         try {
           const line = await attachments.keepAttachment(tower, board, { file })
           if (closed || done) return void kit.toast('Draft closed before the attachment could be added')
-          text.appendText(text.value ? `\n\n${line}` : line)
+          const { value } = text
+          const separator = !value || value.endsWith('\n\n') ? '' : value.endsWith('\n') ? '\n' : '\n\n'
+          text.appendText(separator + line)
         } catch (err) {
           kit.toast((err as Error).message)
         }
