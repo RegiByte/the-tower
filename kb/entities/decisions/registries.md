@@ -38,6 +38,7 @@
     "hub/extensions/registries/installs.ts#installedView",
     "hub/extensions/registries/installs.ts#lockProblem",
     "hub/extensions/registries/installs.ts#lockedOf",
+    "hub/extensions/registries/installs.ts#aliasWords",
     "hub/extensions/registries/installs.ts#missingFolders",
     "hub/extensions/registries/installs.ts#reviewerChain",
     "hub/extensions/registries/installs.ts#reviewerActRefusal",
@@ -248,7 +249,7 @@ instead. Having the reviewer audit each dependency's code: a lockfile pulls in f
 caller sees the list and acknowledges it apart from the verdict instead. Taking the acknowledgement from the user
 alone: agents act for the user throughout the tower, and a user-only flag would leave no worker able to install an
 entry with dependencies; recording who gave it keeps it accountable. Refusing a package installed from another
-package's tarball: npm aliases are legitimate, so the tarball's package is read from its URL and named.
+package's tarball: npm aliases are legitimate, so the tarball's package is read from its URL and named as what it is wherever a package is shown ("dayjs is dayjs-locale-sync 0.0.3", [`aliasWords`](ref:hub/extensions/registries/installs.ts#aliasWords)), aliases first in every list and each named in the refusal that asks for the acknowledgement.
 
 **Impact.** The tower can say what a registry offers, hand a reviewer an exact, read-only copy that the reviewer can
 only read, record who judged which content on which runtime, and put exactly that content in place, in a new folder
