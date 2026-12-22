@@ -1,0 +1,452 @@
+/**
+ * What the Extensions view draws, derived from the board's `x.registries`, `board.extensions` and each source's catalog
+ * (one read per source): every extension as a row in the group that says what the user must do with it, its mark, and
+ * the presses its pane offers, each a registries verb or a config write. Pure.
+ */
+import type { Board } from '/lib/board.js'
+import type { ActView, Dependencies, InstalledView } from '../installs.ts'
+import type { PastVerdict } from '../reviews.ts'
+import type { Notice, Offered, SourceView } from '../seen.ts'
+import type { BadSource } from '../sources.ts'
+import type { CatalogEntry } from '../views.ts'
+
+/** An extension as the board lists it. */
+export type ExtensionView = Board['extensions'][number]
+
+/** A review whose reviewer is on duty and hasn't given its verdict, as the board shows it. */
+export type Reviewing = { review: string; url: string; dir: string; commit: string; content: string; base?: string; callsign: string }
+
+/** A review whose reviewer ended without a verdict, as the board shows it. */
+export type Stopped = { review: string; url: string; dir: string; commit: string; content: string; base?: string; at: number }
+
+/** Registries' part of the board. */
+export type Part = {
+  sources: SourceView[]
+  invalid: BadSource[]
+  notices: Notice[]
+  reviewing: Reviewing[]
+  installed: InstalledView[]
+  acts: ActView[]
+  stopped?: Stopped[]
+}
+
+/** A verdict as the catalog lists it, with the one line its reviewer headed it with. */
+export type Verdict = PastVerdict & { headline?: string }
+
+/** A catalog entry, with what npm installs for its newest version and what its manifest contributes. */
+export type Entry = Omit<CatalogEntry, 'verdicts'> & { verdicts?: Verdict[]; dependencies?: Dependencies; contributes?: Record<string, string[]> }
+
+/** What `registries/catalog/<key>` answers. */
+export type Catalog = { key: string; url: string; follow: SourceView['follow']; releases: boolean; checkedAt?: number; entries: Entry[] }
+
+/** A source's catalog as the view holds it: being read, read, or refused with the tower's code and words. */
+export type CatalogState = { t: 'reading' } | { t: 'read'; catalog: Catalog } | { t: 'failed'; code: string; message: string }
+
+/** Registries' part of a board, when registries runs. */
+export const partOf = (board: { x?: Record<string, unknown> }): Part | undefined => board.x?.registries as Part | undefined
+
+/** The marks a row or a heading carries, each an icon with its label as the tip and the accessible name. */
+export const MARKS = {
+  blocked: { icon: 'shieldX', tone: 'bad', label: 'Failed review', tip: 'Something you run failed a review after you installed it', tab: 'review' },
+  drifted: { icon: 'warn', tone: 'bad', label: 'Changed on disk', tip: 'Its files no longer match what was reviewed' },
+  missing: { icon: 'warn', tone: 'bad', label: 'Folder gone', tip: 'Its installed folder was deleted' },
+  failed: { icon: 'warn', tone: 'bad', label: 'Failed to start', tip: 'It stopped with an error' },
+  updateBlocked: { icon: 'shieldX', tone: 'bad', label: 'Update failed review', tip: 'You keep the version you run', tab: 'review' },
+  off: { icon: 'power', label: 'Off', tip: 'Installed and turned off' },
+  rewritten: { icon: 'info', faint: true, label: 'Release rewritten', tip: 'Its author moved the release to other files' },
+  withdrawn: { icon: 'info', faint: true, label: 'Withdrawn', tip: 'Its source no longer offers it' },
+  sourceRemoved: { icon: 'info', faint: true, label: 'Source removed', tip: 'The source it came from is no longer one of yours' },
+  reviewing: { icon: 'lamp', tone: 'warn', label: 'Reviewing', tip: 'A worker is reading it now', tab: 'review' },
+  installing: { icon: 'lamp', tone: 'warn', label: 'Installing', tip: 'Its packages are being installed' },
+  updating: { icon: 'lamp', tone: 'warn', label: 'Updating', tip: 'Its packages are being installed' },
+  pass: { icon: 'shieldCheck', tone: 'ok', label: 'Reviewed', tip: 'No problem found', tab: 'review' },
+  concerns: { icon: 'warn', tone: 'warn', label: 'Concerns', tip: 'Something to weigh before installing', tab: 'review' },
+  block: { icon: 'shieldX', tone: 'bad', label: 'Failed review', tip: 'A reviewer found a problem', tab: 'review' },
+  stopped: { icon: 'shieldDash', label: 'Review stopped', tip: 'The reviewer ended without a verdict', tab: 'review' },
+  newer: { icon: 'tower', faint: true, label: 'Needs newer tower', tip: 'It needs a newer tower than this one' },
+  unreadable: { icon: 'info', faint: true, label: "Can't be read", tip: 'Open it to see why' },
+} as const satisfies Record<string, Mark>
+
+export type Mark = { icon: string; label: string; tip: string; tone?: 'bad' | 'ok' | 'warn'; faint?: true; tab?: Tab }
+export type MarkKey = keyof typeof MARKS
+
+/** How a source answers, as its heading marks it. */
+export const HEALTH = {
+  auth: { icon: 'warn', tone: 'warn', label: 'Asks to sign in', tip: 'It asked for a password or a key the tower can\u2019t give' },
+  unreachable: { icon: 'warn', tone: 'warn', label: 'Can\u2019t reach it', tip: 'The last check couldn\u2019t reach it' },
+  notFound: { icon: 'warn', tone: 'warn', label: 'Not found', tip: 'Nothing answers at its address' },
+  checking: { icon: 'lamp', tone: 'warn', label: 'Checking', tip: 'Reading what it offers now' },
+  unchecked: { icon: 'info', label: 'Not checked yet', tip: 'Check it to see what it offers' },
+  cleared: { icon: 'info', label: 'Check it again', tip: 'What it offered was cleared: check the source again' },
+  invalid: { icon: 'warn', tone: 'bad', label: 'Can\u2019t be used', tip: 'Its address can\u2019t be handed to git' },
+} as const satisfies Record<string, Mark>
+
+export type HealthKey = keyof typeof HEALTH
+
+/** The pane's tabs, README first. */
+export const TABS = ['readme', 'review', 'contributions', 'versions'] as const
+export type Tab = (typeof TABS)[number]
+
+/** Where a row sits: what the user must do with it, then each source, then what ships with the tower. */
+export type GroupKey = 'needs' | 'updates' | 'installed' | `source:${string}` | 'builtIn'
+
+/**
+ * One extension the view lists. `installed`: a registry act put it in place; `local`: the config names it by a folder
+ * of its own; `offered`: a source offers it and it isn't installed; `builtIn`: it ships with the tower. `offer` is the
+ * catalog entry for its id, when a source offers one.
+ */
+export type Row =
+  | { t: 'installed'; id: string; title: string; view: InstalledView; ext?: ExtensionView; offer?: Offer }
+  | { t: 'local'; id: string; title: string; ext: ExtensionView; offer?: Offer }
+  | { t: 'offered'; id: string; title: string; offer: Offer }
+  | { t: 'builtIn'; id: string; title: string; ext: ExtensionView }
+
+/** A catalog entry with the source that offers it. */
+export type Offer = { source: SourceView; entry: Entry }
+
+/** A row as the column draws it: its focus key, its group and its mark. */
+export type Placed = { row: Row; key: string; group: GroupKey; mark?: MarkKey }
+
+/** The key a source's pane is focused by. */
+export const sourceKey = (key: string) => `src:${key}`
+
+/** The focus key of an entry a source offers: its source's key and its folder. */
+export const entryKey = (source: string, dir: string) => `${source}/${dir}`
+
+/** A source's URL as registries matches it: the host lowercased, a trailing `/` and `.git` dropped. */
+export const normalUrl = (url: string): string => {
+  const trimmed = (p: string) => p.replace(/\/+$/, '').replace(/\.git$/, '')
+  const scp = /^([^@/:]+)@([^:/]+):(.+)$/.exec(url)
+  if (scp) return `${scp[1]}@${scp[2]!.toLowerCase()}:${trimmed(scp[3]!)}`
+  const parsed = new URL(url)
+  return `${parsed.protocol}//${parsed.username ? `${parsed.username}@` : ''}${parsed.host.toLowerCase()}${trimmed(decodeURIComponent(parsed.pathname))}`
+}
+
+/** The newest version a source offers of an entry. */
+export const newestOf = (entry: Entry): Offered => entry.versions[0]!
+
+/** The verdict given on exactly `content`, reviewed whole, newest first. */
+export const verdictOn = (entry: Entry, content: string): Verdict | undefined => entry.verdicts?.find((v) => v.content === content && v.base === undefined)
+
+/** The review running on `content` (whole, or as an update from `base`). */
+const reviewingOn = (part: Part, content: string, base?: string) => part.reviewing.find((r) => r.content === content && r.base === base)
+
+/** A review of `content` that ended without a verdict, once no verdict was given on it since. */
+const stoppedOn = (part: Part, entry: Entry, content: string) => (verdictOn(entry, content) ? undefined : part.stopped?.find((s) => s.content === content && s.base === undefined))
+
+/** The act preparing for an id: an install or update waiting on its packages. */
+const preparingOf = (part: Part, id: string) => part.acts.find((a) => a.id === id && a.state === 'preparing')
+
+/** The verb act's word while it prepares. */
+const preparingMark = (act: ActView): MarkKey => (act.act === 'install' || act.act === 'adopt' ? 'installing' : 'updating')
+
+/** Every catalog entry a source offers, with its source, from the catalogs read so far. */
+const offersOf = (part: Part, catalogs: ReadonlyMap<string, CatalogState>): Offer[] =>
+  part.sources.flatMap((source) => {
+    const c = catalogs.get(source.key)
+    return c?.t === 'read' ? c.catalog.entries.map((entry) => ({ source, entry })) : []
+  })
+
+/** Every extension the view lists, each once. */
+export const rowsOf = (part: Part, extensions: readonly ExtensionView[], catalogs: ReadonlyMap<string, CatalogState>): Row[] => {
+  const offers = offersOf(part, catalogs)
+  const managed = new Set(part.installed.map((v) => v.id))
+  const offerFor = (id: string) => offers.find((o) => o.entry.id === id)
+  const installed = part.installed.map((view): Row => {
+    const ext = extensions.find((e) => e.id === view.id)
+    const offer = offers.find((o) => normalUrl(o.source.url) === view.url && o.entry.dir === view.dir)
+    return { t: 'installed', id: view.id, title: ext?.title ?? offer?.entry.title ?? view.id, view, ...(ext && { ext }), ...(offer && { offer }) }
+  })
+  const held = new Set(extensions.map((e) => e.id))
+  const local = extensions
+    .filter((e) => !e.bundled && !managed.has(e.id))
+    .map((ext): Row => {
+      const offer = offerFor(ext.id)
+      return { t: 'local', id: ext.id, title: ext.title, ext, ...(offer && { offer }) }
+    })
+  const offered = offers
+    .filter((o) => !o.entry.installed && !(o.entry.id !== undefined && held.has(o.entry.id)))
+    .map((offer): Row => ({ t: 'offered', id: offer.entry.id ?? offer.entry.dir, title: offer.entry.title ?? offer.entry.id ?? offer.entry.dir, offer }))
+  const builtIn = extensions.filter((e) => e.bundled).map((ext): Row => ({ t: 'builtIn', id: ext.id, title: ext.title, ext }))
+  return [...installed, ...local, ...offered, ...builtIn]
+}
+
+const NEEDS: InstalledView['state'][] = ['missing', 'drifted', 'failed', 'blocked']
+
+const installedMark = (part: Part, row: Extract<Row, { t: 'installed' }>): MarkKey | undefined => {
+  const { view } = row
+  const act = preparingOf(part, view.id)
+  switch (view.state) {
+    case 'missing':
+    case 'drifted':
+    case 'failed':
+    case 'blocked':
+      return view.state
+    case 'update-blocked':
+      return act ? preparingMark(act) : 'updateBlocked'
+    case 'reviewing':
+      return act ? preparingMark(act) : 'reviewing'
+    case 'moved':
+      return 'rewritten'
+    case 'withdrawn':
+      return 'withdrawn'
+    case 'source-removed':
+      return 'sourceRemoved'
+    default:
+      return act ? preparingMark(act) : row.ext?.state === 'off' ? 'off' : undefined
+  }
+}
+
+const offeredMark = (part: Part, offer: Offer): MarkKey | undefined => {
+  const { entry } = offer
+  if (entry.invalid !== undefined) return 'unreadable'
+  if (!entry.compatible) return 'newer'
+  const act = entry.id !== undefined ? preparingOf(part, entry.id) : undefined
+  if (act) return preparingMark(act)
+  const newest = newestOf(entry)
+  if (reviewingOn(part, newest.content)) return 'reviewing'
+  const verdict = verdictOn(entry, newest.content)
+  if (verdict) return verdict.verdict
+  return stoppedOn(part, entry, newest.content) ? 'stopped' : undefined
+}
+
+/** A row's place in the column: its focus key, its group and its mark. */
+export const placeOf = (part: Part, row: Row): Placed => {
+  switch (row.t) {
+    case 'installed': {
+      const mark = installedMark(part, row)
+      const { state } = row.view
+      const group: GroupKey = NEEDS.includes(state) ? 'needs' : row.view.offered && ['outdated', 'update-reviewed', 'update-blocked', 'reviewing'].includes(state) ? 'updates' : 'installed'
+      return { row, key: row.id, group, ...(mark && { mark }) }
+    }
+    case 'local': {
+      const broken = row.ext.state === 'failed' || row.ext.state === 'refused'
+      const act = preparingOf(part, row.id)
+      const live = row.offer && reviewingOn(part, newestOf(row.offer.entry).content)
+      const mark: MarkKey | undefined = broken ? 'failed' : act ? preparingMark(act) : live ? 'reviewing' : row.ext.state === 'off' ? 'off' : undefined
+      return { row, key: row.id, group: broken ? 'needs' : 'installed', ...(mark && { mark }) }
+    }
+    case 'offered': {
+      const mark = offeredMark(part, row.offer)
+      return { row, key: entryKey(row.offer.source.key, row.offer.entry.dir), group: `source:${row.offer.source.key}`, ...(mark && { mark }) }
+    }
+    case 'builtIn':
+      return { row, key: row.id, group: 'builtIn', ...(row.ext.state === 'off' && { mark: 'off' as const }) }
+  }
+}
+
+/** How many rows need the user: the rail's badge. */
+export const needsCount = (placed: readonly Placed[]) => placed.filter((p) => p.group === 'needs').length
+
+/** A source's mark on its heading: a check running, how it last answered, or what its catalog read said. */
+export const healthOf = (source: SourceView, catalog: CatalogState | undefined): HealthKey | undefined => {
+  if (source.fetching) return 'checking'
+  if (source.health && !source.health.ok) {
+    switch (source.health.code) {
+      case 'auth':
+        return 'auth'
+      case 'not-found':
+        return 'notFound'
+      case 'moved':
+        return 'checking'
+      default:
+        return 'unreachable'
+    }
+  }
+  if (source.checkedAt === undefined) return 'unchecked'
+  return catalog?.t === 'failed' && catalog.code === 'not_found' ? 'cleared' : undefined
+}
+
+/** A version's words: the tag's version, else the ref's last part. */
+export const versionWords = (ref: string, offers: readonly Offered[] = []): string => offers.find((o) => o.ref === ref)?.version ?? ref.split('/').at(-1) ?? ref
+
+/**
+ * What a press does, in order: a registries verb with its input, a config write turning an extension off or on, or a
+ * review, whose floor the view asks for once when the settings name none.
+ */
+export type Step =
+  | { t: 'call'; verb: `registries/${string}`; input: Record<string, unknown> }
+  | { t: 'off'; id: string; off: boolean }
+  | { t: 'review'; input: { url: string; dir: string; commit: string; base?: string } }
+
+/** What a press asks before it runs: the packages npm installs, the concerns raised, a failed review overridden, or an uninstall. */
+export type Ask =
+  | { t: 'packages'; title: string; dependencies: Dependencies }
+  | { t: 'concerns'; title: string; verdict: Verdict }
+  | { t: 'anyway'; title: string; verdict: Verdict; running: boolean }
+  | { t: 'uninstall'; title: string }
+
+/** A press the pane offers: its words, its steps, and what it asks first. `id`: a stable name, for the menu and the tests. */
+export type Press = { id: string; label: string; tip?: string; steps: Step[]; asks?: Ask[] }
+
+const call = (verb: string, input: Record<string, unknown>): Step => ({ t: 'call', verb: `registries/${verb}`, input })
+
+/** The asks before installing content: its concerns, then its packages, each its own confirm. */
+const installAsks = (title: string, verdict: Verdict | undefined, dependencies: Dependencies | undefined): Ask[] => [
+  ...(verdict?.verdict === 'concerns' ? [{ t: 'concerns' as const, title, verdict }] : []),
+  ...(dependencies?.packages.length ? [{ t: 'packages' as const, title, dependencies }] : []),
+]
+
+const withPackages = (input: Record<string, unknown>, dependencies: Dependencies | undefined) => (dependencies?.packages.length ? { ...input, acceptDependencies: true } : input)
+
+const reviewPress = (id: string, label: string, offer: Offer, base?: string): Press => {
+  const newest = newestOf(offer.entry)
+  return { id, label, steps: [{ t: 'review', input: { url: offer.source.url, dir: offer.entry.dir, commit: newest.commit, ...(base && { base }) } }] }
+}
+
+/** The presses an entry on offer and not installed gives: its one primary, then the rest for ⋯. */
+const offeredPresses = (part: Part, row: Extract<Row, { t: 'offered' }>): Press[] => {
+  const { entry, source } = row.offer
+  const mark = offeredMark(part, row.offer)
+  const newest = newestOf(entry)
+  const verdict = verdictOn(entry, newest.content)
+  const install = (label: string, v: Verdict): Press => ({
+    id: 'install',
+    label,
+    steps: [call('install', withPackages({ url: source.url, dir: entry.dir, commit: newest.commit, verdict: v.review }, entry.dependencies))],
+    asks: installAsks(row.title, v, entry.dependencies),
+  })
+  switch (mark) {
+    case undefined:
+      return [reviewPress('review', 'Review', row.offer)]
+    case 'stopped':
+      return [reviewPress('review', 'Review again', row.offer)]
+    case 'pass':
+      return [install('Install', verdict!), reviewPress('review', 'Review again', row.offer)]
+    case 'concerns':
+      return [install('Install\u2026', verdict!), reviewPress('review', 'Review again', row.offer)]
+    case 'block':
+      return verdict!.lifted
+        ? [install('Install', verdict!)]
+        : [
+            {
+              id: 'anyway',
+              label: 'Install anyway\u2026',
+              steps: [call('lift', { review: verdict!.review }), ...install('', verdict!).steps],
+              asks: [{ t: 'anyway', title: row.title, verdict: verdict!, running: false }, ...installAsks(row.title, undefined, entry.dependencies)],
+            },
+            reviewPress('review', 'Review again', row.offer),
+          ]
+    default:
+      return []
+  }
+}
+
+const turn = (id: string, off: boolean): Press => ({ id: off ? 'off' : 'on', label: off ? 'Turn off' : 'Turn on', steps: [{ t: 'off', id, off }] })
+
+const uninstall = (row: { id: string; title: string }, folder: string): Press => ({ id: 'uninstall', label: 'Uninstall\u2026', steps: [call('uninstall', { id: row.id, from: folder })], asks: [{ t: 'uninstall', title: row.title }] })
+
+/** The folder it ran before this one, to go back to: the newest earlier act's that holds other content. */
+export const earlierOf = (view: InstalledView) => view.history.filter((h) => h.folder !== view.folder && h.content !== view.content).at(-1)
+
+const installedPresses = (part: Part, row: Extract<Row, { t: 'installed' }>): Press[] => {
+  const { view } = row
+  const off = row.ext?.state === 'off'
+  const busy = preparingOf(part, view.id) !== undefined
+  const versions = row.offer?.entry.versions ?? []
+  const back = earlierOf(view)
+  const backPress: Press | undefined = back && { id: 'rollback', label: `Go back to ${versionWords(back.ref, versions)}`, steps: [call('rollback', { id: view.id, to: back.folder })] }
+  const repair: Press = { id: 'repair', label: 'Repair', tip: 'Puts back the reviewed files', steps: [call('repair', { id: view.id })] }
+  const update = (): Press | undefined => {
+    if (!view.offered || !view.update || view.update.verdict === 'block') return undefined
+    const label = `Update to ${view.offered.version}${view.update.verdict === 'concerns' || row.offer?.entry.dependencies?.packages.length ? '\u2026' : ''}`
+    const verdict = row.offer?.entry.verdicts?.find((v) => v.review === view.update!.review)
+    return {
+      id: 'update',
+      label,
+      steps: [call('update', withPackages({ id: view.id, from: view.folder, commit: view.offered.commit, verdict: view.update.review }, row.offer?.entry.dependencies))],
+      asks: installAsks(row.title, verdict, row.offer?.entry.dependencies),
+    }
+  }
+  const reviewUpdate = view.offered && row.offer ? reviewPress('review', 'Review the update', row.offer, view.content) : undefined
+  const primary: (Press | undefined)[] = busy
+    ? []
+    : view.state === 'missing' || view.state === 'drifted'
+      ? [repair]
+      : view.state === 'failed'
+        ? [backPress ?? turn(view.id, true)]
+        : view.state === 'blocked'
+          ? [off ? undefined : turn(view.id, true)]
+          : view.state === 'update-reviewed'
+            ? [update()]
+            : view.state === 'outdated'
+              ? [reviewUpdate]
+              : view.state === 'current' && off
+                ? [turn(view.id, false)]
+                : []
+  const keep: Press | undefined =
+    view.state === 'blocked' && view.standing
+      ? { id: 'keep', label: 'Keep it anyway\u2026', steps: [call('lift', { review: view.standing.review })], asks: [{ t: 'anyway', title: row.title, verdict: row.offer?.entry.verdicts?.find((v) => v.review === view.standing!.review) ?? ({ review: view.standing.review, verdict: 'block' } as Verdict), running: true }] }
+      : undefined
+  const more: (Press | undefined)[] = [
+    view.state === 'update-blocked' || view.state === 'update-reviewed' ? reviewUpdate && { ...reviewUpdate, label: 'Review the update again' } : undefined,
+    keep,
+    view.state !== 'failed' ? backPress : undefined,
+    off ? turn(view.id, false) : turn(view.id, true),
+    uninstall(row, view.folder),
+  ]
+  return unique([...primary, ...more])
+}
+
+const localPresses = (part: Part, row: Extract<Row, { t: 'local' }>): Press[] => {
+  const off = row.ext.state === 'off'
+  const broken = row.ext.state === 'failed' || row.ext.state === 'refused'
+  const offer = row.offer
+  const newest = offer && newestOf(offer.entry)
+  const verdict = offer && verdictOn(offer.entry, newest!.content)
+  const live = offer && reviewingOn(part, newest!.content)
+  const use: Press | undefined =
+    offer && (verdict?.verdict === 'pass' || verdict?.verdict === 'concerns' || (verdict?.verdict === 'block' && verdict.lifted))
+      ? {
+          id: 'adopt',
+          label: 'Use the reviewed version',
+          tip: `Puts ${offer.source.name}\u2019s reviewed ${newest!.version} in place of your folder, keeping its settings`,
+          steps: [call('adopt', withPackages({ url: offer.source.url, dir: offer.entry.dir, commit: newest!.commit, from: row.ext.path, verdict: verdict.review }, offer.entry.dependencies))],
+          asks: installAsks(row.title, verdict, offer.entry.dependencies),
+        }
+      : undefined
+  const review = offer && !verdict && !live ? reviewPress('review', 'Review', offer) : undefined
+  const primary = broken ? [turn(row.id, true)] : off ? [turn(row.id, false)] : [use ?? review]
+  return unique([...primary, off ? undefined : turn(row.id, true)])
+}
+
+/** The presses a row's pane gives, its primary first (when it has one), each once. */
+export const pressesOf = (part: Part, row: Row): { primary?: Press; more: Press[] } => {
+  const all = row.t === 'offered' ? offeredPresses(part, row) : row.t === 'installed' ? installedPresses(part, row) : row.t === 'local' ? localPresses(part, row) : [turn(row.id, row.ext.state !== 'off')]
+  const place = placeOf(part, row)
+  const hasPrimary = row.t !== 'builtIn' && all.length > 0 && primaryIsShown(place, all[0]!)
+  return hasPrimary ? { primary: all[0]!, more: all.slice(1) } : { more: all }
+}
+
+/** Whether a state's first press is its primary: the round's table gives some states none, their presses all in ⋯. */
+const primaryIsShown = (place: Placed, first: Press): boolean => {
+  if (place.row.t === 'installed' && ['current', 'moved', 'withdrawn', 'source-removed', 'update-blocked', 'reviewing'].includes(place.row.view.state)) return first.id === 'on'
+  if (place.row.t === 'local') return first.id !== 'off' || place.row.ext.state === 'failed' || place.row.ext.state === 'refused'
+  return true
+}
+
+const unique = (presses: (Press | undefined)[]): Press[] => presses.filter((p, i, all): p is Press => p !== undefined && all.findIndex((q) => q?.id === p.id) === i)
+
+/** The column's groups as titled, in order: what needs the user, updates, what is installed, each source, then what ships with the tower. */
+export const groupTitle = (group: GroupKey, sources: readonly SourceView[]): string => {
+  switch (group) {
+    case 'needs':
+      return 'Needs you'
+    case 'updates':
+      return 'Updates'
+    case 'installed':
+      return 'Installed'
+    case 'builtIn':
+      return 'Built in'
+    default:
+      return sources.find((s) => `source:${s.key}` === group)?.name ?? group.slice('source:'.length)
+  }
+}
+
+/** The groups in order, each with its rows by title; a source's group is listed even when it offers nothing. */
+export const groupsOf = (part: Part, placed: readonly Placed[], query: string): { group: GroupKey; rows: Placed[] }[] => {
+  const q = query.trim().toLowerCase()
+  const shown = placed.filter((p) => !q || p.row.title.toLowerCase().includes(q) || p.row.id.toLowerCase().includes(q))
+  const order: GroupKey[] = ['needs', 'updates', 'installed', ...part.sources.map((s): GroupKey => `source:${s.key}`), 'builtIn']
+  return order.map((group) => ({ group, rows: shown.filter((p) => p.group === group).sort((a, b) => a.row.title.localeCompare(b.row.title)) }))
+}
