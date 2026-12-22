@@ -89,7 +89,7 @@ const RUNTIME_ICON: Record<Runtime, string> = {
   opencode: on24('<path d="M16 6H8v12h8V6zm4 16H4V2h16v20z"/>'),
 }
 
-/** A worker's face by the runtime it runs (`Card.runtime`): its runtime's mark, or a shell for a runtime the tower doesn't name. @since 2.141 */
+/** A worker's face by the runtime it runs (`Card.runtime`): its runtime's mark, or a shell for a runtime the tower doesn't name. @since 2.154 */
 export const runtimeIcon = (runtime: string) => (isRuntime(runtime) ? RUNTIME_ICON[runtime] : ICON.shell)
 
 /** A remote's icon: GitHub's mark for github.com, an outward arrow for any other host. */
