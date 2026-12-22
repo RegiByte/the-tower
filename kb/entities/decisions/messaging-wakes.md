@@ -2,12 +2,13 @@
 {
   "type": "decision",
   "name": "Wakes: a fact in the worker's own log, taken as one fixed notice",
-  "summary": "When messages arrive for a running worker on Claude, opencode, or a Codex behind its own app-server (runtimes.codex.appServer), the tower logs tower.wake {through} in its session through the host once the mail stops arriving for a moment, at most one outstanding per worker, none from the user's stop until the user's next prompt and none while it starts or waits on the user; the session's mod, plugin or Codex wrapper reads GET /messaging/notice, which gives one fixed notice that quotes no message only while the worker still has mail no notice covers, and posts tower.noticed {through, wake}. The fold reads both beside tower.letGo, so a wake never moves heardAt; a notice covers its mail once the turn it entered ends unstopped, the user's stop undoes it and a refused one covers until the next prompt, so stopped mail wakes the worker after the user's next prompt.",
+  "summary": "When messages arrive for a running worker on Claude, opencode, or a Codex behind its own app-server (runtimes.codex.appServer), the tower logs tower.wake {through} in its session through the host immediately for the first mail and then once per cooldown, with user mail bypassing the delay, at most one outstanding per worker, none from the user's stop until the user's next prompt and none while it starts or waits on the user; the session's mod, plugin or Codex wrapper reads GET /messaging/notice, which gives one fixed notice that quotes no message only while the worker still has mail no notice covers, and posts tower.noticed {through, wake}. The fold reads both beside tower.letGo, so a wake never moves heardAt; a notice covers its mail once the turn it entered ends unstopped, the user's stop undoes it and a refused one covers until the next prompt, so stopped mail wakes the worker after the user's next prompt.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
   "reviewed": "2026-12-22",
   "refs": [
+    "hub/src/messaging/wakes.ts#wakeAt",
     "hub/src/messaging/wakes.ts#wakeDue",
     "hub/src/messaging/wakes.ts#wakeableOf",
     "hub/src/messaging/wakes.ts#lastPending",
@@ -64,9 +65,14 @@ named in the worker's log before it lands ([[worker-prompts]]).
   ([`lastPending`](ref:hub/src/messaging/wakes.ts#lastPending)) against what the notices of its lineage cover
   ([`coveredBy`](ref:hub/src/messaging/wakes.ts#coveredBy), below), and [`wakeDue`](ref:hub/src/messaging/wakes.ts#wakeDue)
   says whether it is due one: mail no notice covers, no wake of its session outstanding, no stop of the user's holding
-  (`userStopHolds`), and it not starting, blocked or asking. Due, and once its last pending has stood for a moment
-  (1.5 s, so a burst of mail gets one notice, and at most 5 s from when it became due, so a steady stream
-  still wakes it), the tower has the host append `tower.wake {through}` to its log.
+  (`userStopHolds`), and it not starting, blocked or asking. When the cooldown permits, the host appends
+  `tower.wake {through}` to its log.
+- *Cooldown.* The short burst delay left busy workers interrupted every few seconds. [`wakeAt`](ref:hub/src/messaging/wakes.ts#wakeAt)
+  admits the first wake immediately and derives the next deadline from the lineage's last accepted `tower.noticed`
+  and the worker's current interval (assignment override, `messaging.cooldownSeconds`, then 60 seconds). Refusals
+  start no interval. Uncovered user mail bypasses the delay and the resulting notice starts a fresh interval.
+  One loop timer revisits the earliest deadline. New mail never slides it, and clearing mail cancels the need for a
+  wake. Mid-turn and idle notices share this decision across all runtimes.
 - *Stops.* M055's "respect a stop only where reliably signaled" is read as: only a proven stop holds wakes. The user's
   stop (`stoppedBy: 'user'`) holds them until the user's own next prompt (composer or Remote Control), as M065 asks: a
   turn a peer, a task's notification or the tower's notice starts doesn't end it ([[log-reductions]]). A stop no one is

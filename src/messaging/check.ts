@@ -103,6 +103,8 @@ export const check = (state: State, fact: Fact, world: World): Refusal | undefin
       return noMessage(state, fact.m) ?? (fact.ref ? refRefusal(state, fact.ref) : undefined)
     case 'unlabel':
       return noMessage(state, fact.m) ?? (state.labels.get(fact.m)?.has(fact.word) ? undefined : refusal('inactive', `${messageLabel(fact.m)} has no label ${JSON.stringify(fact.word)}`))
+    case 'cooldown':
+      return state.retired.has(fact.by) ? refusal('inactive', 'This assignment ended. Set the cooldown from the current session.') : undefined
     case 'follow':
       return followRefusal(state, world, fact.on)
     case 'unfollow':

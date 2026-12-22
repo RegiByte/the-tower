@@ -52,6 +52,7 @@ export const MESSAGING_WORDS: Word[] = [
   word({ kind: 'verb', name: 'unreact', word: 'unreact', positional: ['m', 'emoji'], fields: [MESSAGE, field('emoji', 'string', 'The symbol you gave.', { required: true })], description: 'Take your reaction back. A message your reaction cleared stays cleared.' }),
   word({ kind: 'verb', name: 'label', word: 'label', positional: ['m', 'word'], fields: [MESSAGE, field('word', 'string', 'The label: a word or a short expression, up to 32 characters on one line.', { required: true }), field('link', 'string', 'A URL the label opens.'), field('ref', 'string', 'A message the label opens: `m412`.'), field('subject', 'string', 'A subject the label opens, by its key: `card:<session>`, a kept item\'s key.')], description: 'Put a label on a message, drawn beside its author: "Landed" on a pull request\'s announcement, linking the merge commit. Everyone sees it and it reaches nobody. A word already on the message is replaced, its link with it. It clears the message from your pending, as `tower m ack` does. At most one of --link, --ref, --subject.' }),
   word({ kind: 'verb', name: 'unlabel', word: 'unlabel', positional: ['m', 'word'], fields: [MESSAGE, field('word', 'string', 'The label, as it is written on the message.', { required: true })], description: 'Take a label off a message, whoever set it.' }),
+  word({ kind: 'verb', name: 'set-cooldown', word: 'cooldown', positional: ['duration'], fields: [field('duration', 'string', 'Whole seconds (30s), minutes (10m), or default to reset.')], description: 'Show your mail notice interval and source, or set it until your assignment ends. User mail bypasses the interval.' }),
   word({ kind: 'verb', name: 'follow', word: 'follow', positional: ['on'], fields: [ON], description: 'Follow a channel, a document or a thread: what is posted there reaches you until you unfollow it or your assignment ends. Your assignment ends when your session ends by the tower\'s hand or its own (you go home, are let go or killed, or exit): a resume after that follows nothing, so follow again what you still need. A host stop ends nothing: a resume after it keeps every follow.' }),
   word({ kind: 'verb', name: 'unfollow', word: 'unfollow', positional: ['on'], fields: [ON], description: 'Stop following a channel, a document or a thread.' }),
   word({ kind: 'read', name: 'follows', word: 'follows', positional: ['worker'], fields: [field('worker', 'string', 'Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.')], description: 'What a worker follows, each with the session that followed it.' }),
@@ -162,6 +163,15 @@ export const requestOf = (w: Word, input: Record<string, unknown>, cwd: string):
       const m = numberOf(input.m as string)
       return isBad(m) ? m : { t: 'verb', verb: 'messaging/unlabel', body: { m, word: input.word } }
     }
+    case 'set-cooldown': {
+      const duration = input.duration
+      if (duration === undefined) return { t: 'read', path: '/messaging/cooldown' }
+      if (duration === 'default') return { t: 'verb', verb: 'messaging/set-cooldown', body: { seconds: null } }
+      const match = /^(\d+)(s|m)$/.exec(String(duration))
+      const seconds = match ? Number(match[1]) * (match[2] === 'm' ? 60 : 1) : NaN
+      if (!Number.isSafeInteger(seconds)) return { t: 'bad', message: 'Invalid cooldown', fix: 'use whole seconds (30s), minutes (10m), or default' }
+      return { t: 'verb', verb: 'messaging/set-cooldown', body: { seconds } }
+    }
     case 'follow':
     case 'unfollow':
       return { t: 'verb', verb: `messaging/${w.name}`, body: { on: absolute(input.on as string, cwd) } }
@@ -270,6 +280,11 @@ export const printed = (w: Word, reply: unknown, now: number, input: Record<stri
         ...waitingLines(r.reached),
         ...(r.followed ? [`You follow its thread: every answer in it reaches you (\`tower m unfollow m${r.followed.replace('thread:', '')}\` to stop).`] : []),
       ].join('\n')
+    }
+    case 'set-cooldown': {
+      if (input.duration !== undefined) return input.duration === 'default' ? 'Mail cooldown reset to the tower default.' : `Mail cooldown set to ${input.duration} for this assignment.`
+      const r = reply as MessagingReads['messaging/cooldown']
+      return `Mail cooldown: ${r.seconds}s (${r.source}).`
     }
     case 'retire': {
       const r = reply as { n: number; ends: string[] }

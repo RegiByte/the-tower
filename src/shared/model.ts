@@ -372,6 +372,8 @@ export type Config = {
   worktrees?: WorktreesConfig
   hiring?: HiringConfig
   brief?: BriefConfig
+  /** Seconds between worker mail notices, 60 by default. */
+  messaging?: { cooldownSeconds?: number }
   retention?: RetentionConfig
   user?: UserConfig
   editor?: EditorConfig
@@ -424,7 +426,7 @@ const keysOf =
     keys as readonly string[]
 
 /** The keys the tower reads at the config's top level. */
-export const CONFIG_KEYS = keysOf<Config>()(['runtimes', 'env', 'projects', 'collections', 'worktrees', 'hiring', 'brief', 'retention', 'user', 'editor', 'callsigns', 'renderers', 'renderer', 'port', 'hosts', 'keys', 'extensions'])
+export const CONFIG_KEYS = keysOf<Config>()(['runtimes', 'env', 'projects', 'collections', 'worktrees', 'hiring', 'brief', 'messaging', 'retention', 'user', 'editor', 'callsigns', 'renderers', 'renderer', 'port', 'hosts', 'keys', 'extensions'])
 
 /** The keys the tower reads in a project. */
 export const PROJECT_KEYS = keysOf<Project>()(['name', 'hub', 'repos', 'color', 'shelf', 'collections', 'worktrees', 'hiring', 'brief', 'runtimes', 'extensions', 'capabilities'])

@@ -23,7 +23,7 @@ import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, pl
 import { factsAfter, lineAt, LogBroken } from './log.ts'
 import type { MessageView, MessagingMsg, Names, Party } from './reads.ts'
 import { endingsOf, endsDue, retireOf } from './retire.ts'
-import { heldOf, lastPending, noticeOf, wakeableOf } from './wakes.ts'
+import { cooldownOf, heldOf, lastPending, noticeOf, wakeableOf } from './wakes.ts'
 import { openWriter, type Writer } from './writer.ts'
 
 /** How long a worker's call waits for its session to settle before it is refused as `unsettled`. */
@@ -398,6 +398,10 @@ export const messagingDesk = (deps: DeskDeps) => {
     'messaging/label': async ({ m, word, ref }: RouteInput['messaging/label'], caller: Caller) =>
       factAnswer(await written(caller, (_, a) => ({ t: 'label', ...a, m, word, ...(ref && { ref }) }))),
     'messaging/unlabel': async ({ m, word }: RouteInput['messaging/unlabel'], caller: Caller) => factAnswer(await written(caller, (_, a) => ({ t: 'unlabel', ...a, m, word }))),
+    'messaging/set-cooldown': async ({ seconds }: RouteInput['messaging/set-cooldown'], caller: Caller) => {
+      if (caller.t !== 'worker') return apiError('refused', 'Only a worker can set its own mail cooldown')
+      return factAnswer(await written(caller, (_, a) => ({ t: 'cooldown', ...a, seconds })))
+    },
     'messaging/follow': async ({ on }: RouteInput['messaging/follow'], caller: Caller) =>
       followAnswer(
         await written(caller, (state, a) => {
@@ -534,6 +538,11 @@ export const messagingDesk = (deps: DeskDeps) => {
       const through = facts.at(-1)?.n ?? after
       const lines = facts.map((f) => enriched(state, f))
       return { facts: home === undefined ? lines : lines.filter((f) => atHome(f, home)), through, last: state.last }
+    },
+    'messaging/cooldown': async (caller: Caller) => {
+      if (caller.t !== 'worker') return apiError('refused', 'Call as a worker to read its mail cooldown')
+      const r = await readingFor(caller, undefined)
+      return isError(r) ? r : cooldownOf(r.state, r.w, deps.readConfig().messaging)
     },
     'messaging/follows': async ({ worker }: { worker?: string }, caller: Caller) => {
       const r = await readingFor(caller, worker)

@@ -310,6 +310,10 @@ const MESSAGING_VERBS = {
     input: z.strictObject({ m: messageNumber, word: labelWord }).describe('Take a label off a message, whoever set it. Refused (`inactive`) when the message has no such label. @since 2.134'),
     reply: messageWritten,
   },
+  'messaging/set-cooldown': {
+    input: z.strictObject({ seconds: z.int().nonnegative().nullable() }).describe("Set the calling worker's mail notice interval until assignment end. Null restores the tower default. @since 2.156"),
+    reply: messageWritten,
+  },
   'messaging/follow': {
     input: z.strictObject({ on: followTarget }).describe("Follow a home or a thread: every message there reaches the caller's worker until it unfollows or its assignment ends. Following again records the newer session. @since 2.106"),
     reply: followWritten,
@@ -319,7 +323,7 @@ const MESSAGING_VERBS = {
     input: z
       .strictObject({ worker: id.describe('`@CALLSIGN` (the one worker on duty holding it, else the one worker that ever held it) or a worker key.') })
       .describe(
-        "End a worker's assignment by hand: the follows its sessions made end, its pending mail stays. For follows a session left behind with no end the tower saw (a host stop, a lost session); an exit or a let-go ends them on its own. Refused while the worker's session is live. @since 2.106",
+        "End a worker's assignment by hand: its follows and cooldown override end, its pending mail stays. For follows a session left behind with no end the tower saw (a host stop, a lost session); an exit or a let-go ends them on its own. Refused while the worker's session is live. @since 2.106",
       ),
     reply: messageWritten.extend({ ends: z.array(z.string()).describe('The follows it ended.') }),
   },
@@ -767,6 +771,7 @@ const MESSAGING_QUERIES = {
     })
     .describe("The log's facts in order, a message's, a reaction's and a label's (since 2.134) with their thread's `root` and `home`. @since 2.105"),
   'messaging/channels': z.object({}).describe('Every channel, with its current name and description. @since 2.105'),
+  'messaging/cooldown': z.object({}).describe('The mail cooldown in seconds and its source for the calling worker. @since 2.156'),
   'messaging/follows': z.object({ worker }).describe('What a worker follows, each with the session that followed it last. @since 2.106'),
   'messaging/followers': z.object({ on: followTarget }).describe('The workers following a home or a thread. @since 2.106'),
   'messaging/notice': z

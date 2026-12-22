@@ -65,5 +65,7 @@ export const missingRetires = (state: State, endings: Ending[]): Ending[] => {
 /** The retire of an ending, its `ends` read from `state` as it stands when the retire is written. */
 export const retireOf = (state: State, { session, w, upTo, end }: Pick<Ending, 'session' | 'w' | 'upTo'> & { end: End }): Draft<RetireFact> => {
   const ends = endsOf(state, w, upTo)
-  return { t: 'retire', by: TOWER, w, session, end, ...(ends.length ? { ends } : {}) }
+  const cooldown = state.cooldowns.get(w)
+  const endsCooldown = cooldown && upTo.includes(cooldown.session)
+  return { t: 'retire', by: TOWER, w, session, end, ...(endsCooldown && { endsCooldown: true as const }), ...(ends.length ? { ends } : {}) }
 }
