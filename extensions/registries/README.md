@@ -59,6 +59,8 @@ It also holds `reviewing`, each review not answered whose reviewer's session sti
 carries the badge `reviewing <entry>`, then `reviewed <entry>: <verdict>`, or `no verdict on <entry>` once its session
 ended without one. A reviewer that stopped without a verdict but idles at its prompt still runs, so it holds its
 entry until its hirer or the user sends it home (`tower home <callsign>`); then the entry can be reviewed again.
+`stopped` lists each review that ended that way: of each content and base, the newest hire, once its reviewer no
+longer runs and no verdict on that scope came after it.
 
 `installed` lists each extension a registry act put in place whose config path still names that folder: where it came
 from (with its source's `key` while the settings hold that source), the verdict it stands on, what is on offer, every folder put in place for it, and its state: `current`,

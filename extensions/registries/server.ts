@@ -17,7 +17,7 @@ import type { Board, Card, Job } from '/lib/board.js'
 import { apiError, isApiError, READ_BYTES_LIMIT, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start, type StreamFact } from '/lib/extension.js'
 import { dependenciesIn, diffPairs, fileIn, indexCopy, partCount, readPart, renderParts, type CopyFile, type CopyIndex, type PartsFile } from './copy.ts'
 import { claudeArgs, claudeHandIn, codexArgs, codexHandIn, opencodeConfig, opencodeHandIn, RULE } from './profiles.ts'
-import { effectiveVerdict, folderVerdicts, isLifted, liveReview, NO_REVIEWS, REVIEWS, reviewerRunning, stepReviews, verdictRefusal, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
+import { effectiveVerdict, folderVerdicts, isLifted, liveReview, NO_REVIEWS, REVIEWS, reviewerRunning, stepReviews, stoppedOf, verdictRefusal, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
 import { summaryText, type SummaryInput } from './summary.ts'
 import { entryTagsAt, healthChange, isDue, noticesOf, NO_SEEN, offeredOf, refChanges, SEEN, sourceViewOf, step, type Installed, type SeenState, type SourceView } from './seen.ts'
 import { branchRef, coreCodeOf, failCodeOf, followed, gitWords, keyOf, lsRemoteRefs, normalUrl, sourceAt, splitSources, urlProblem, versionTagOf, withoutUserinfo, type FailCode, type Follow, type Source } from './sources.ts'
@@ -907,6 +907,7 @@ const start: Start = (ctx) => {
             invalid: invalidSources(),
             notices: noticesOf(state, sources(), installedOf(installsState, board)),
             reviewing: reviewingOf(reviewsState, cards),
+            stopped: stoppedOf(reviewsState, cards),
             installed,
             acts: actsOf(installsState),
           },

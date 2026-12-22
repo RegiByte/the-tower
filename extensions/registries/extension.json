@@ -4,7 +4,7 @@
   "title": "Registries",
   "description": "Git repos you trust as sources of extensions: what each offers, by version tag, a reviewer's verdict on an entry, and installing it, updating, repairing, rolling back and uninstalling it on a verdict.",
   "requires": {
-    "tower": "2.148"
+    "tower": "2.149"
   },
   "server": "server.ts",
   "settings": {
@@ -753,6 +753,7 @@
           "invalid",
           "notices",
           "reviewing",
+          "stopped",
           "installed",
           "acts"
         ],
@@ -815,6 +816,49 @@
                 "content",
                 "callsign"
               ]
+            }
+          },
+          "stopped": {
+            "type": "array",
+            "description": "Each review that stopped without a verdict: of each content and base, the newest hire, when its reviewer no longer runs (it exited, went home or was let go) and no verdict on that scope came after it. `review` hires another.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "review",
+                "url",
+                "dir",
+                "commit",
+                "content",
+                "at"
+              ],
+              "properties": {
+                "review": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "The source's normal URL."
+                },
+                "dir": {
+                  "type": "string"
+                },
+                "commit": {
+                  "type": "string"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "The content id it reviewed."
+                },
+                "base": {
+                  "type": "string",
+                  "description": "The content an update was reviewed from."
+                },
+                "at": {
+                  "type": "integer",
+                  "description": "When the reviewer was hired."
+                }
+              }
             }
           },
           "installed": {
