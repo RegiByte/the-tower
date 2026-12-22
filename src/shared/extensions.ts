@@ -270,7 +270,7 @@ export type ExtensionViewEntry = {
   optsInto?: string[]
   /** The regions it asks to be left out of, hidden there under every layout (`declaredLayout`): `floor.section`. @since 2.84 */
   optsOut?: string[]
-  /** The core view it stands in for: a renderer offering that view as a place to go opens this one in its place (`replacingView`). @since 2.142 */
+  /** The core view it stands in for: a renderer offering that view as a place to go opens this one in its place (`replacingView`). @since 2.143 */
   replaces?: string
 }
 
@@ -1110,7 +1110,7 @@ const View = z.strictObject({
       .describe("The opt-in regions it asks to be offered in, by id: a region a renderer declares opt-in offers only the views that name it here, as the tower page's board.nav, the sidebar's entries, does."),
   ),
   optsOut: OptsOut,
-  replaces: sinceAt('2.142')(
+  replaces: sinceAt('2.143')(
     z
       .string()
       .regex(/^tower\/[a-z][a-z0-9-]*$/)

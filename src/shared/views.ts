@@ -325,14 +325,19 @@ export const CORE_VIEWS: readonly View[] = [
   served(core(RENDERER_VIEW, ['renderer'], ['pane'], { label: 'Renderer', hint: 'another renderer of the tower, framed where the page shows it' }), ['display', 'go', 'showing']),
 ]
 
+/** The states of an extension the tower accepted: it resolved, whatever became of its start. */
+const ACCEPTED: readonly ExtensionView['state'][] = ['started', 'restarting', 'failed']
+
 /**
- * The view a renderer opens where it offers core view `id` as a place to go: the one view of a started extension that
- * replaces it (`replaces`), else `id` itself, when none does or more than one does (each then says so as a problem).
- * @since 2.142
+ * The view a renderer opens where it offers core view `id` as a place to go: the view replacing it (`replaces`) when
+ * exactly one extension the tower accepted names it and that extension is started, else `id` itself. Claimants are
+ * counted as the tower counts them for its `conflict` problem, every accepted one whether started, restarting or
+ * failed, so a claimant restarting or failed never hands the place to another. @since 2.143
  */
 export const replacingView = (extensions: readonly Pick<ExtensionView, 'state' | 'views'>[], id: string): string => {
-  const replacing = extensions.filter((e) => e.state === 'started').flatMap((e) => e.views.filter((v) => v.replaces === id))
-  return replacing.length === 1 ? replacing[0]!.id : id
+  const claimants = extensions.filter((e) => ACCEPTED.includes(e.state) && e.views.some((v) => v.replaces === id))
+  const only = claimants.length === 1 ? claimants[0]! : undefined
+  return only?.state === 'started' ? only.views.find((v) => v.replaces === id)!.id : id
 }
 
 /** The core's view by type for a subject of `kind` of type `type`: the most specific `accepts`, else the fallback. */
