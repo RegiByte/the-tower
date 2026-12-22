@@ -52,11 +52,11 @@ export type Region = {
   holds: Hold[]
   scale?: Scale
   arity?: 'one' | 'tabs' | 'all' | 'toolbar'
-  /** A heading for this place. @since 2.154 */
+  /** A heading for this place. @since 2.156 */
   short?: string
-  /** The region opens views on any subject by display. @since 2.154 */
+  /** The region opens views on any subject by display. @since 2.156 */
   anySubject?: boolean
-  /** Other surfaces the renderer draws here. @since 2.154 */
+  /** Other surfaces the renderer draws here. @since 2.156 */
   presents?: ('spawn' | 'palette' | 'themes' | 'renderers' | 'screen')[]
   description?: string
   /**
@@ -358,7 +358,7 @@ export const fitsRegion = (v: Pick<ExtensionView['views'][number], 'scales' | 'n
   (!region.optIn || !!v.optsInto?.includes(region.id)) &&
   !v.regions?.includes(region.id)
 
-/** The contributions a renderer can show, grouped by region before a subject is selected. @since 2.154 */
+/** The contributions a renderer can show, grouped by region before a subject is selected. @since 2.156 */
 export const placements = (drawer: Drawer, e: ExtensionView) => {
   const regions = [...(drawer.regions ?? []), ...e.regions]
   const hosts = (r: Region, v: ExtensionView['views'][number]) =>

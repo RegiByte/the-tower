@@ -2412,7 +2412,7 @@
           "stability": "provisional"
         },
         "placements": {
-          "since": "2.154",
+          "since": "2.156",
           "stability": "provisional"
         },
         "railCurrent": {
