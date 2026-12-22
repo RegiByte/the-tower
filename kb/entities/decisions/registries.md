@@ -137,7 +137,11 @@ adding a source is the user's consent to look.
   update's diff ([`diffPairs`](ref:hub/extensions/registries/copy.ts#diffPairs)), built one changed file at a time,
   leaves it out. What gives such a file effect is the code that loads it, and that code is read as text: a file can be a
   valid image and a shell script at once, so its bytes stay readable as parts after the one that says what it is, and
-  the reviewer is told that code handing one to a shell, an interpreter or a decoder is a block unless it reads them.
+  the reviewer is told that code handing one to a shell, an interpreter, `require` or `import`, or a decoder is a block
+  unless it reads them. MP3 and M4A are left out: their headers (`ID3`, `ftyp` at bytes 4 to 8) open a line of plain
+  text, so a script could skip the read every part of it asks. GIF, WebP, WAV, WOFF and Ogg headers are ASCII too and
+  can open a text file; such a file skips that gate but not the reader: its bytes stay readable, and the code that
+  loads it as code is a block.
 - **The reviewer's profile is the control that holds** ([`claudeArgs`](ref:hub/extensions/registries/profiles.ts#claudeArgs),
   [`opencodeConfig`](ref:hub/extensions/registries/profiles.ts#opencodeConfig)), given by the launch contributor at the
   spawn and at every resume or fork, read from the session's `review` fact. On Claude, `--restricted` drops the user's,

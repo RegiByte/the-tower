@@ -62,9 +62,7 @@ const MEDIA: { type: string; name: RegExp; starts: (head: Buffer) => boolean }[]
   { type: 'image/x-icon', name: /\.ico$/i, starts: (h) => h.subarray(0, 4).equals(Buffer.from([0, 0, 1, 0])) },
   { type: 'font/woff', name: /\.woff$/i, starts: (h) => h.toString('latin1', 0, 4) === 'wOFF' },
   { type: 'font/woff2', name: /\.woff2$/i, starts: (h) => h.toString('latin1', 0, 4) === 'wOF2' },
-  { type: 'audio/mpeg', name: /\.mp3$/i, starts: (h) => h.toString('latin1', 0, 3) === 'ID3' || (h[0] === 0xff && (h[1]! & 0xe0) === 0xe0) },
   { type: 'audio/wav', name: /\.wav$/i, starts: (h) => h.toString('latin1', 0, 4) === 'RIFF' && h.toString('latin1', 8, 12) === 'WAVE' },
-  { type: 'audio/mp4', name: /\.m4a$/i, starts: (h) => h.toString('latin1', 4, 8) === 'ftyp' },
   { type: 'audio/ogg', name: /\.og[ga]$/i, starts: (h) => h.toString('latin1', 0, 4) === 'OggS' },
 ]
 
@@ -92,7 +90,7 @@ const headOf = async (file: string): Promise<Buffer> => {
  */
 export const mediaWords = (file: Omit<CopyFile, 'parts'> & { media: Media }): string[] => [
   `${file.media.type}, ${file.size} bytes, git blob ${file.blob}, sha256 ${file.media.sha256}`,
-  `Shown by type, size and hash: its name and its first bytes both say ${file.media.type}, and it isn't executable. Its bytes follow as text in the parts after this one, which no verdict waits on: read them when code hands this file to a shell, an interpreter, eval or a decoder, since such code runs bytes nobody else reads.`,
+  `Shown by type, size and hash: its name and its first bytes both say ${file.media.type}, and it isn't executable. Its bytes follow as text in the parts after this one, which no verdict waits on: read them when code hands this file to a shell, an interpreter, require or import, eval or a decoder, since such code runs bytes nobody else reads.`,
 ]
 
 /** A media file hashed a chunk at a time, then written into `out` as its first part and its bytes paged after it. */
