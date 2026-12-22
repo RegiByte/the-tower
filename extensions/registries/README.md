@@ -97,6 +97,9 @@ says each.
   blob by blob from git's objects (`git unpack-file`, no filter) into a folder it claims first, refuses a symlink, a
   submodule, `.git`, a committed `node_modules` (in any case) and names that differ only by case, computes the tree id again from the bytes it wrote, and makes the
   copy read-only.
+- **The extension reads its own facts at once.** The tower folds a stream a moment after a line is written, so each
+  of the three streams' folds counts the facts it stepped, and the extension keeps the state its own appends reached:
+  an install a second after a verdict finds it. One writer per stream makes the fold a prefix of what was appended.
 - **No file is read whole.** Hashing a folder, counting a file's parts and serving a part or the diff read a chunk at
   a time, so a large file costs disk, not the tower's memory. There is no size limit: an entry's size says nothing of
   what it does. A JSON file the summary reads for what it declares (the manifest, `hooks.json`, the lockfile) and

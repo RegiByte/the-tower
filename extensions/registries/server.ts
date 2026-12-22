@@ -14,7 +14,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Board, Card, Job } from '/lib/board.js'
-import { apiError, isApiError, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start } from '/lib/extension.js'
+import { apiError, isApiError, type ApiError, type CallCtx, type Config, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type RunResult, type Start, type StreamFact } from '/lib/extension.js'
 import { dependenciesIn, fileIn, fileParts, pathsIn, readCopy } from './copy.ts'
 import { claudeArgs, claudeHandIn, codexArgs, codexHandIn, opencodeConfig, opencodeHandIn, RULE } from './profiles.ts'
 import { effectiveVerdict, folderVerdicts, isLifted, liveReview, NO_REVIEWS, REVIEWS, reviewerRunning, stepReviews, verdictRefusal, type Given, type Hired, type ReviewsState, type Verdict, type Who } from './reviews.ts'
@@ -25,6 +25,7 @@ import { entriesAt, GIT_TREE, manifestAt, materialize, TreeRefused, type Entry, 
 import { catalogEntryOf, listText, oneLine, type CatalogEntry } from './views.ts'
 import { installer } from './install.ts'
 import { actsOf, asksOf, dependenciesOf, reviewerActRefusal, installedView, INSTALLS, lockedLine, managedOf, NO_INSTALLS, stepInstalls, type ActView, type Dependencies, type InstallsState, type InstalledView, type Listed } from './installs.ts'
+import { counted, ownStream, type Counted } from './own.ts'
 import { pageText, partAt, partsOf, unseenEscaped } from './pages.ts'
 
 type Reviewer = { runtime?: LaunchRequest['runtime']; model?: string; effort?: string }
@@ -99,8 +100,15 @@ const start: Start = (ctx) => {
   /** Git in a source's bare repo. */
   const gitIn = (bare: string): Git => (argv, cwd) => run([`--git-dir=${bare}`, ...argv], cwd ?? bare, LOCAL_MS)
 
-  const seenNow = (): SeenState => ctx.own.streams(SEEN) as SeenState
-  const append = (code: string, fact: Record<string, unknown>) => ctx.streams.append(SEEN, {}, code, fact)
+  /** Each of the extension's streams as it stands after its own last append: `own.ts`. */
+  const own = <S>(name: string, stepOf: (state: S, fact: StreamFact) => S) =>
+    ownStream(() => ctx.own.streams(name) as Counted<S>, (code, fact) => ctx.streams.append(name, {}, code, fact), stepOf)
+  const seenStream = own(SEEN, step)
+  const reviewsStream = own(REVIEWS, stepReviews)
+  const installsStream = own(INSTALLS, stepInstalls)
+
+  const seenNow = (): SeenState => seenStream.now()
+  const append = seenStream.append
 
   /**
    * `git ls-remote`, its listing written to a file (`ctx.run` keeps 64 KiB of stdout, a few hundred tags), the URL and
@@ -337,8 +345,8 @@ const start: Start = (ctx) => {
     return { t: 'materialized', copy: path.basename(into), folder: into, content: entry.content }
   }
 
-  const reviewsNow = (): ReviewsState => ctx.own.streams(REVIEWS) as ReviewsState
-  const appendReview = (code: string, fact: Record<string, unknown>) => ctx.streams.append(REVIEWS, {}, code, fact)
+  const reviewsNow = (): ReviewsState => reviewsStream.now()
+  const appendReview = reviewsStream.append
   /** A reviewer's draft report: the one file a reviewer on opencode may write. */
   const drafts = path.join(cache, 'drafts')
   /** A review's draft report, alone in a folder of its own, by its real path. */
@@ -679,7 +687,7 @@ const start: Start = (ctx) => {
       return worker ? [{ review: h.review, url: h.url, dir: h.dir, commit: h.commit, content: h.content, ...(h.base && { base: h.base }), callsign: worker.callsign }] : []
     })
 
-  const installsNow = (): InstallsState => ctx.own.streams(INSTALLS) as InstallsState
+  const installsNow = (): InstallsState => installsStream.now()
   const listedOf = (board: Board): Listed[] => board.extensions.map((e) => ({ id: e.id, ...(e.path !== undefined && { path: e.path }), state: e.state, title: e.title }))
 
   /** Each extension a registry act put in place whose config path still names that folder. */
@@ -701,6 +709,7 @@ const start: Start = (ctx) => {
     seenNow,
     reviewsNow,
     installsNow,
+    appendInstall: installsStream.append,
     gitOf: (url) => gitIn(bareOf(url)),
     holds: (url, commit) => holds(bareOf(url), commit),
     entryAt,
@@ -737,12 +746,12 @@ const start: Start = (ctx) => {
   }
 
   return {
-    reduce: { [SEEN]: { init: NO_SEEN, step }, [REVIEWS]: { init: NO_REVIEWS, step: stepReviews }, [INSTALLS]: { init: NO_INSTALLS, step: stepInstalls } },
+    reduce: { [SEEN]: counted(NO_SEEN, step), [REVIEWS]: counted(NO_REVIEWS, stepReviews), [INSTALLS]: counted(NO_INSTALLS, stepInstalls) },
     folds: {
       board: (board: Board, { own }: FoldCtx) => {
-        const state = own.streams[SEEN] as SeenState
-        const reviewsState = own.streams[REVIEWS] as ReviewsState
-        const installsState = own.streams[INSTALLS] as InstallsState
+        const state = (own.streams[SEEN] as Counted<SeenState>).state
+        const reviewsState = (own.streams[REVIEWS] as Counted<ReviewsState>).state
+        const installsState = (own.streams[INSTALLS] as Counted<InstallsState>).state
         const cards = board.floors.flatMap((f) => f.cards)
         const installed = installedViews(installsState, state, reviewsState, board, cards)
         const titleOf = (id: string) => board.extensions.find((e) => e.id === id)?.title ?? id
@@ -759,7 +768,7 @@ const start: Start = (ctx) => {
         }
       },
       card: (card: Card, { own }: FoldCtx): Part => {
-        const state = own.streams[REVIEWS] as ReviewsState
+        const state = (own.streams[REVIEWS] as Counted<ReviewsState>).state
         const hired = Object.values(state.hired).findLast((h) => card.lineage.some((s) => s.id === h.session))
         if (!hired) return {}
         const of = `${oneLine(hired.dir || hired.url.split('/').at(-1), 40)}${hired.base ? ' (update)' : ''}`
