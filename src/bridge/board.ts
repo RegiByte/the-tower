@@ -429,6 +429,8 @@ export type CommandLimits = {
 export type Board = {
   /** The person running the tower: `name` signs the notes renderers write for them (`user.name` in the config). */
   user: { name: string }
+  /** Tower-wide context preference. Each floor carries its effective budget after overrides. */
+  context?: Config['context']
   /** The config file's path: the system root, where the logs and collections are, is its directory. */
   config: string
   /** Every command's chords by id, the config's `keys` over the keymap's defaults (`keymap.ts`). */
@@ -1039,6 +1041,7 @@ export const boardOf = (view: SystemView, cards: Card[]): Board => {
   const systemStreams = oldStreams(streams.filter((m) => m.file.startsWith('system/') || m.file.startsWith('jobs/') || m.file.startsWith('messaging/')), config.retention?.days, now)
   return {
     user: { name: userName(config) },
+    context: config.context,
     keys,
     config: paths.config,
     viewers,
@@ -1066,6 +1069,7 @@ export const boardOf = (view: SystemView, cards: Card[]): Board => {
       return {
         id,
         ...project,
+        context: project.context?.budget === undefined ? config.context : project.context,
         ...(shelf.length && { shelf }),
         cards: present,
         archived: floorCards.length - present.length,

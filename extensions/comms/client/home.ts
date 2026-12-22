@@ -147,11 +147,8 @@ tower-dialog.image-preview {
   & .msg-acts .icon-btn { min-width: 22px; min-height: 22px; }
   & :is(.msg-acts, .reacts) .icon-btn[aria-expanded="true"] { background: var(--selected-fill); color: var(--ink); }
   ${PICKER_CSS}
-  & .av { position: relative; width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--panel-2); color: var(--muted);
-    display: grid; place-items: center; border: 0; padding: 0; cursor: pointer; }
-  & .av .icon { width: 18px; height: 18px; }
-  & .av .lamp { position: absolute; right: -3px; bottom: -3px; width: 10px; height: 10px; box-shadow: 0 0 0 2px var(--panel); }
-  & .av.sm { width: 22px; height: 22px; cursor: default; }
+  & .av { cursor: pointer; }
+  & .av.sm { width: 22px; height: 22px; padding: 0; cursor: default; }
   & .av.sm .icon { width: 13px; height: 13px; }
   & .meta { display: flex; align-items: baseline; gap: var(--sp-m); line-height: 1.3; min-width: 0; }
   & .meta:has(.badge) { flex-wrap: wrap; row-gap: var(--sp-2xs); }
@@ -270,12 +267,19 @@ const shownMessages = (read: Read): MessageView[] => [...read.rows.flatMap((r) =
 /** The workers a read shows, by key: whose lamps and names the board can change. */
 const shownWorkers = (read: Read): string[] => [...new Set([...shownMessages(read).map((m) => m.author.w), ...(read.with ? [read.with.w] : [])])]
 
+const ringOf = (board: Board, card: Card | undefined) => {
+  if (!card?.onDuty || card.context === undefined) return { cls: '', style: '' }
+  const budget = board.floors.find((floor) => floor.id === card.project)?.context?.budget
+  const over = budget !== undefined && card.context > budget
+  return { cls: over ? ' ring over' : ' ring', style: `--ctx:${card.context}${over ? `;--budget:${budget}` : ''}` }
+}
+
 /** What the board says of the workers a read shows: a draw needs redoing only when it changes. */
 const lampsOf = (board: Board, read: Read): string =>
   shownWorkers(read)
     .map((w) => {
       const card = workerCardOf(board, w)
-      return card ? `${w}:${lampOf(card)}:${statusWord(card)}:${card.callsign}` : w
+      return card ? `${w}:${lampOf(card)}:${statusWord(card)}:${card.callsign}:${ringOf(board, card).style}` : w
     })
     .join('|')
 
@@ -311,14 +315,10 @@ const faceOf = (board: Board, w: string) => {
 }
 
 /** The class of the lamp on an avatar of the worker `w`, none while the board has no card of it. */
-const lampClassOf = (board: Board, w: string) => {
-  const card = workerCardOf(board, w)
-  return card && `lamp ${lampOf(card)}`
-}
+const lampClassOf = (card: Card | undefined) => card && `lamp ${lampOf(card)}`
 
 /** What an avatar of the worker `w` holds: its face and its lamp. */
-const avatarInnerHtml = (board: Board, w: string) => {
-  const lamp = lampClassOf(board, w)
+const avatarInnerHtml = (board: Board, w: string, lamp: string | undefined) => {
   return `${faceOf(board, w)}${lamp ? `<span class="${lamp}"></span>` : ''}`
 }
 
@@ -334,10 +334,12 @@ const namedHtml = (who: string, p: Party, attrs: string, inner: string) =>
     ? `<tower-worker-card-trigger for="${esc(who)}" payload="${esc(p.w)}"><button ${attrs} data-owned="attributes">${inner}</button></tower-worker-card-trigger>`
     : `<button ${attrs}>${inner}</button>`
 
-const avatarHtml = (board: Board, who: string, p: Party, small = false) =>
-  small
-    ? `<span class="av sm" title="${esc(p.name)}">${faceOf(board, p.w)}</span>`
-    : namedHtml(who, p, `class="av" data-worker="${esc(p.w)}" tabindex="-1" aria-hidden="true"`, avatarInnerHtml(board, p.w))
+const avatarHtml = (board: Board, who: string, p: Party, small = false) => {
+  if (small) return `<span class="av worker-face sm" title="${esc(p.name)}">${faceOf(board, p.w)}</span>`
+  const card = workerCardOf(board, p.w)
+  const ring = ringOf(board, card)
+  return namedHtml(who, p, `class="av worker-face${ring.cls}" style="${ring.style}" data-worker="${esc(p.w)}" tabindex="-1" aria-hidden="true"`, avatarInnerHtml(board, p.w, lampClassOf(card)))
+}
 
 /**
  * The badges extensions give the worker `w` that set it apart (a role other than the default, whose work it reviews),
@@ -957,12 +959,22 @@ export const mount: Mount = async (host, ctx) => {
     placed = true
   }
 
-  /** What of a drawn read the board changes, drawn again: the head, and each avatar's lamp. */
+  /** What of a drawn read the board changes, drawn again: the head, and each avatar's lamp and context ring. */
   const relamp = (read: Read) => {
     morph($('[data-head]')!, feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read))
+    const faces = new Map(shownWorkers(read).map((w) => {
+      const card = workerCardOf(board, w)
+      return [w, { lamp: lampClassOf(card), ring: ringOf(board, card) }]
+    }))
     for (const av of host.querySelectorAll<HTMLElement>('button.av[data-worker]')) {
       const w = av.dataset.worker!
-      if (av.querySelector('.lamp')?.className !== lampClassOf(board, w)) morph(av, avatarInnerHtml(board, w))
+      const { lamp, ring } = faces.get(w)!
+      if (av.getAttribute('style') !== ring.style) {
+        av.setAttribute('style', ring.style)
+        const cls = `av worker-face${ring.cls}`
+        if (av.className !== cls) av.className = cls
+      }
+      if (av.querySelector('.lamp')?.className !== lamp) morph(av, avatarInnerHtml(board, w, lamp))
     }
   }
 

@@ -133,7 +133,9 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   the SDK root inside. It reads the board from `window.tower`, as the rail does, and draws what the worker's head
   says: callsign, status, the badges extensions give the worker (`rankedBadges` of `/lib/layout.js`: its role, whose
   work it reviews), where it works, what it runs (its runtime's mark from `runtimeIcon` of `/lib/view.js`, its label, the
-  model and effort), who hired it (`pairLineOf`, on a line of its own), what it is on, its context. The
+  model and effort), who hired it (`pairLineOf`, on a line of its own), what it is on, its context. Past the
+  floor's effective `context.budget`, the card names the budget and colours the excess in the meter. Settings →
+  Alerts sets the tower-wide percentage, which a project can override in the config. The
   badges are drawn by `badgeHtml` and `badgeCss`, the same ones the page's rows and heads use, so the card names no
   extension. Pressing the callsign copies it and briefly shows the result. While the worker waits on a permission it holds
   the shared answer form (`answerIn` of `/lib/answer.js`), so Allow and Deny are `ask/answer` with the form's own
