@@ -130,7 +130,7 @@ adding a source is the user's consent to look.
   `reports`, `list` and the catalog every worker reads, whose guidance says its text is data. The reviewer's
   `pass` or `concerns` is refused until the review's session has read every part (noted in memory); `block` is always
   taken. A runtime cuts a long output without a word, so a part the reviewer never saw would otherwise pass unseen.
-- **Images, fonts and audio are shown by type, size and hash** ([`mediaOf`](ref:hub/extensions/registries/copy.ts#mediaOf)),
+- **Images are shown by type, size and hash** ([`mediaOf`](ref:hub/extensions/registries/copy.ts#mediaOf)),
   not paged as text: an extension's README pictures made a review hundreds of parts of PNG bytes, which no reviewer can
   judge and every reviewer blocked on. A file counts only when its name and its first bytes both say the format and it
   isn't executable, so a script can't pass as one by its name or its header alone; no verdict waits on it, and an
@@ -138,10 +138,10 @@ adding a source is the user's consent to look.
   leaves it out. What gives such a file effect is the code that loads it, and that code is read as text: a file can be a
   valid image and a shell script at once, so its bytes stay readable as parts after the one that says what it is, and
   the reviewer is told that code handing one to a shell, an interpreter, `require` or `import`, or a decoder is a block
-  unless it reads them. MP3 and M4A are left out: their headers (`ID3`, `ftyp` at bytes 4 to 8) open a line of plain
-  text, so a script could skip the read every part of it asks. GIF, WebP, WAV, WOFF and Ogg headers are ASCII too and
-  can open a text file; such a file skips that gate but not the reader: its bytes stay readable, and the code that
-  loads it as code is a block.
+  unless it reads them. Only PNG, JPEG and ICO count: each header opens with a byte no text file can start with (0x89
+  and 0xFF start no UTF-8 character, ICO opens with NUL), so a script can't pass as one and skip the read every part
+  of it asks. A format whose header is ASCII (GIF's `GIF89a`, WebP and WAV's `RIFF`, WOFF, Ogg, MP3's `ID3`, M4A's
+  `ftyp`) can open a JavaScript file Node runs, so it is read as text, as SVG is.
 - **The reviewer's profile is the control that holds** ([`claudeArgs`](ref:hub/extensions/registries/profiles.ts#claudeArgs),
   [`opencodeConfig`](ref:hub/extensions/registries/profiles.ts#opencodeConfig)), given by the launch contributor at the
   spawn and at every resume or fork, read from the session's `review` fact. On Claude, `--restricted` drops the user's,

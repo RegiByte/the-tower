@@ -42,9 +42,9 @@ messages. A command refused is the profile working, not a problem to work around
 
 Everything comes in parts small enough to be shown whole; each says which part of how many it is, and the command for
 the next. `pass` and `concerns` are refused until you have read every part: of the summary, and of every file (or, on
-an update, of the diff). `block` is always taken. An image, font or audio file is the exception: the summary shows it
+an update, of the diff). `block` is always taken. An image (PNG, JPEG or ICO) is the exception: the summary shows it
 by type, size and hash, under "Not read as text", since its name and first bytes both say what it is, and no verdict
-waits on its parts. A page or a voice loading it is fine. **Code that hands one to a shell, an interpreter, `require` or
+waits on its parts. A page showing it is fine. **Code that hands one to a shell, an interpreter, `require` or
 `import`, `eval` or `Function`, or reads its bytes and decodes them into code, runs bytes no review reads: that is a `block`**, unless you
 read the file's parts (part 1 says what it is; its bytes follow from part 2) and quote what runs.
 

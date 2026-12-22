@@ -161,7 +161,7 @@ const mediaLines = (review: string, media: CopyFile[]): string[] =>
         '',
         '## Not read as text',
         '',
-        `${media.length} image, font or audio file${media.length === 1 ? '' : 's'}, each shown by type, size and hash: its name and its first bytes both say its type, and it isn't executable. No verdict waits on their parts: read the code that loads each, among the files above. A page or a voice loading one is fine; **code that hands one to a shell, an interpreter, \`require\` or \`import\`, \`eval\` or \`Function\`, or decodes its bytes into code, is a block** unless you read that file's parts: \`tower x registries part ${review} <part> <path>\`, part 1 saying what it is and its bytes from part 2.`,
+        `${media.length} image${media.length === 1 ? '' : 's'}, each shown by type, size and hash: its name and its first bytes both say its type, and it isn't executable. No verdict waits on their parts: read the code that loads each, among the files above. A page showing one is fine; **code that hands one to a shell, an interpreter, \`require\` or \`import\`, \`eval\` or \`Function\`, or decodes its bytes into code, is a block** unless you read that file's parts: \`tower x registries part ${review} <part> <path>\`, part 1 saying what it is and its bytes from part 2.`,
         ...media.map((f) => `- ${quoted(f.path)} (${f.media!.type}, ${sizeOf(f.size)}, sha256 \`${f.media!.sha256}\`)`),
       ]
     : []
@@ -210,7 +210,7 @@ export const summaryText = (input: SummaryInput): string => {
       '',
       '## The code',
       '',
-      `${added.length} added, ${removed.length} removed, ${changed.length} changed. Read the whole diff, every part: \`tower x registries diff ${review} <part>\`, parts 1 to ${base.diffParts}. An image, font or audio file is left out of it, shown by its type and sha256 here, as a whole review shows it.`,
+      `${added.length} added, ${removed.length} removed, ${changed.length} changed. Read the whole diff, every part: \`tower x registries diff ${review} <part>\`, parts 1 to ${base.diffParts}. An image is left out of it, shown by its type and sha256 here, as a whole review shows it.`,
       ...added.map((f) => `- added ${quoted(f.path)} (${aboutFile(f)}${f.media ? `, sha256 \`${f.media.sha256}\`` : ''})`),
       ...removed.map((f) => `- removed ${quoted(f.path)}`),
       ...changed.map((f) => `- changed ${quoted(f.path)} (${aboutFile(f)}${modeWords(f)}${f.media ? `, sha256 \`${f.media.sha256}\`` : ''})`),

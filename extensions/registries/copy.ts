@@ -4,7 +4,7 @@
  * resolves, and the agent config files a runtime would load from it as a working directory. Its index renders each
  * file's parts once into a folder of the cache, with where each part starts, so a part is read by its offset and no
  * read walks a whole file again; every file is read a chunk at a time, awaited, so the tower answers meanwhile. An
- * image, font or audio file is indexed by its type, size and hashes instead of as text. A file of a review copy by its
+ * image is indexed by its type, size and hashes instead of as text. A file of a review copy by its
  * path inside it, refusing any path that leaves it.
  */
 import { constants } from 'node:buffer'
@@ -49,21 +49,16 @@ const CHECK_KEPT = 8_000
 const AGENT_CONFIG = /^(\.claude|\.codex|\.opencode|\.agents|\.cursor|\.mcp\.json|opencode\.jsonc?|CLAUDE\.md|AGENTS\.md|GEMINI\.md|CLAUDE\.local\.md)$/i
 
 /**
- * The formats a review copy shows by type, size and hash, never as text: images, fonts and audio, which a page or a
- * voice loads and nothing runs. A file is one only when its name and its first bytes both say so, and never when it is
- * executable, so a script can't pass as one by its name or by its first bytes alone. What loads one is code among the
- * files read as text. SVG is text and stays so.
+ * The formats a review copy shows by type, size and hash, never as text: images a page loads, each with a header no
+ * text file can open with (a byte that starts no UTF-8 character, or NUL), so a script can't pass as one and skip the
+ * read a verdict waits on. A file is one only when its name and its first bytes both say so, and never when it is
+ * executable. What loads one is code among the files read as text. Formats whose header is ASCII (GIF, WebP, fonts,
+ * audio) and SVG are text.
  */
 const MEDIA: { type: string; name: RegExp; starts: (head: Buffer) => boolean }[] = [
   { type: 'image/png', name: /\.png$/i, starts: (h) => h.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
   { type: 'image/jpeg', name: /\.jpe?g$/i, starts: (h) => h[0] === 0xff && h[1] === 0xd8 && h[2] === 0xff },
-  { type: 'image/gif', name: /\.gif$/i, starts: (h) => /^GIF8[79]a$/.test(h.toString('latin1', 0, 6)) },
-  { type: 'image/webp', name: /\.webp$/i, starts: (h) => h.toString('latin1', 0, 4) === 'RIFF' && h.toString('latin1', 8, 12) === 'WEBP' },
   { type: 'image/x-icon', name: /\.ico$/i, starts: (h) => h.subarray(0, 4).equals(Buffer.from([0, 0, 1, 0])) },
-  { type: 'font/woff', name: /\.woff$/i, starts: (h) => h.toString('latin1', 0, 4) === 'wOFF' },
-  { type: 'font/woff2', name: /\.woff2$/i, starts: (h) => h.toString('latin1', 0, 4) === 'wOF2' },
-  { type: 'audio/wav', name: /\.wav$/i, starts: (h) => h.toString('latin1', 0, 4) === 'RIFF' && h.toString('latin1', 8, 12) === 'WAVE' },
-  { type: 'audio/ogg', name: /\.og[ga]$/i, starts: (h) => h.toString('latin1', 0, 4) === 'OggS' },
 ]
 
 /** How many of a file's first bytes `mediaOf` reads. */
@@ -86,7 +81,7 @@ const headOf = async (file: string): Promise<Buffer> => {
 
 /**
  * What a media file's first part says: its type, size and hashes, and that its bytes follow as text in the parts after
- * it, for a reviewer who finds code handing it to anything but a page or a voice. No verdict waits on those parts.
+ * it, for a reviewer who finds code handing it to anything but a page. No verdict waits on those parts.
  */
 export const mediaWords = (file: Omit<CopyFile, 'parts'> & { media: Media }): string[] => [
   `${file.media.type}, ${file.size} bytes, git blob ${file.blob}, sha256 ${file.media.sha256}`,
