@@ -1,6 +1,6 @@
 /**
  * Write <tower-composer data-owned="children"> with optional children slot="head" (the addressee),
- * slot="items" (one row of removable items) and slot="hint" (replaces the send key with the audience).
+ * slot="items" (one row of removable items) and slot="hint" (the audience beside the send key).
  * The host renders the items, sets .items to the corresponding values and clears the draft on success.
  */
 import './trigger-menu.ts'
@@ -95,8 +95,9 @@ class TowerComposer extends HTMLElement {
     this.#send.type = this.#key.type = 'button'
     this.#send.className = 'primary'
     this.#send.onclick = () => this.#submit()
-    this.#key.slot = 'hint'
-    foot.append(hint ?? this.#key, this.#send)
+    this.#key.className = 'composer-key'
+    if (hint) foot.append(hint)
+    foot.append(this.#key, this.#send)
     this.box.rows = 2
     this.box.className = 'composer-text'
     this.attributeChangedCallback()
