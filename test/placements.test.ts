@@ -3,7 +3,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
 import { foundIn } from '../src/extensions.ts'
 import { API_VERSION } from '../src/shared/api.ts'
-import { contributionsOf, registry, resolve } from '../src/bridge/extensions.ts'
+import { contributionsOf, previewContributions } from '../src/bridge/contributions.ts'
+import { registry, resolve } from '../src/bridge/extensions.ts'
 import { capabilityOf, Manifest } from '../src/shared/extensions.ts'
 import { placements } from '../src/shared/regions.ts'
 
@@ -17,6 +18,9 @@ for (const root of ['extensions', ...(process.env.TOWER_COMMONS ? [process.env.T
       const m = Manifest.parse(JSON.parse(readFileSync(`${root}/${dir.name}/extension.json`, 'utf8')))
       const e = { ...contributionsOf(m), id: m.id, provides: capabilityOf(m), title: m.title, version: m.version, state: 'started' as const, bundled: true, problems: [] }
       const rows = placements(page, e)
+      const preview = previewContributions(m, [])
+      assert.ok(preview)
+      assert.deepEqual(placements(page, preview), rows)
       const where = (name: string) => rows.filter((r) => r.views.some((v) => v.id === name)).map((r) => r.region.id)
       if (dir.name === 'files') {
         assert.deepEqual(where('files/explorer'), ['card.panes'])

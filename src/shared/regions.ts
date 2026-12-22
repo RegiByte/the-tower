@@ -359,7 +359,7 @@ export const fitsRegion = (v: Pick<ExtensionView['views'][number], 'scales' | 'n
   !v.regions?.includes(region.id)
 
 /** The contributions a renderer can show, grouped by region before a subject is selected. @since 2.156 */
-export const placements = (drawer: Drawer, e: ExtensionView) => {
+export const placements = (drawer: Drawer, e: Omit<ExtensionView, 'state' | 'problems' | 'bundled'>) => {
   const regions = [...(drawer.regions ?? []), ...e.regions]
   const hosts = (r: Region, v: ExtensionView['views'][number]) =>
     r.holds.includes('views') && fitsRegion(v, r, drawer.kit ?? []) && !leavesOut(r.id, drawer.layout, v.id, v.optsOut) &&

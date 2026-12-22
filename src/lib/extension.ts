@@ -5,6 +5,9 @@ export {
   spawnProblems,
 } from '../shared/api.ts'
 export {
+  previewContributions,
+} from '../bridge/contributions.ts'
+export {
   READ_BYTES_LIMIT,
 } from '../shared/extensions.ts'
 export type {
