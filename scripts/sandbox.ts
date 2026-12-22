@@ -82,6 +82,8 @@
 import { execFileSync, spawnSync, type ExecFileSyncOptions } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { text } from 'node:stream/consumers'
+import { isatty } from 'node:tty'
 import { parseArgs } from 'node:util'
 import { initialConfig } from '../src/init.ts'
 import { bringAllDown, bringAllUp, daemons } from '../src/machine.ts'
@@ -291,8 +293,8 @@ if (command === 'run') {
   if (!program) throw new Error('usage: npm run -s sandbox -- run <command>')
   const env = sandboxEnv()
   // A shell reading its script on fd 0 lets commands that read stdin consume the rest of the script.
-  const run = program === 'sh' && !args.length && !process.stdin.isTTY
-    ? spawnSync(program, ['-c', readFileSync(0, 'utf8')], { stdio: ['ignore', 'inherit', 'inherit'], env })
+  const run = program === 'sh' && !args.length && !isatty(0)
+    ? spawnSync(program, ['-c', '--', await text(process.stdin)], { stdio: ['ignore', 'inherit', 'inherit'], env })
     : spawnSync(program, args, { stdio: 'inherit', env })
   if (run.error) throw run.error
   process.exitCode = run.status ?? 1
