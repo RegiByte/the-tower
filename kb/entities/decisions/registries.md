@@ -140,7 +140,10 @@ adding a source is the user's consent to look.
   refusal (`f`), so no failure leaves a worker hired for a review that isn't recorded
   ([`hireReviewer`](ref:hub/extensions/registries/server.ts#hireReviewer)); an `r` from before `h` carries its session. Then each verdict (`v`, with the `headline` its giver stated as an input of the verdict, the finding in one line a view draws beside the verdict: recorded as said, like the verdict word, never parsed out of the report) and each lifted block (`l`); reports are an
   owned, tower-wide collection written only by `verdict`. The catalog and installed verdicts say `unreviewed` when
-  the review has no hire record. The giver alone cannot tell this, since the user can also decide a hired review. A verdict never carries to new content, but a folder's
+  the review has no hire record. The giver alone cannot tell this, since the user can also decide a hired review.
+  The Extensions view offers Review first. To install, update or adopt without it, the user confirms what the code can
+  do and any npm packages together. The view records the warning in a user pass on that content (and base for an
+  update), then names that verdict in the act. The same gate still checks it, including any block that stands. A verdict never carries to new content, but a folder's
   history does ([`folderVerdicts`](ref:hub/extensions/registries/reviews.ts#folderVerdicts)): the catalog lists every
   verdict a folder was given, and a review's summary lists the earlier ones, whose reports the reviewer reads with
   `history`, so an author who changes one byte after a block meets a reviewer who knows of it. A review whose reviewer
@@ -252,12 +255,12 @@ adding a source is the user's consent to look.
   intent for them.
 - **The Extensions view is the extension's own** ([`placeOf`](ref:hub/extensions/registries/client/model.ts#placeOf),
   [`pressesOf`](ref:hub/extensions/registries/client/model.ts#pressesOf)): a rail view, `registries/side`, groups every
-  extension by what the user must do with it, and `registries/home` draws one with the one press its state calls for,
+  extension by what the user must do with it, and `registries/home` draws one with the actions its state allows,
   replacing the core's `tower/extensions` while registries is on. Both are pure derivations of the board's
   `x.registries`, `board.extensions` and each source's catalog, read once per source and again only when what it
   depends on changes ([`syncCatalogs`](ref:hub/extensions/registries/client/catalogs.ts#syncCatalogs)); the view
-  stores nothing but its folds. Every press is a verb above or the config's `off`, so a worker can do whatever the
-  view does, and a press that would need more is an addition to the extension, not view code. An uninstall the config
+  stores nothing but its folds. Every press uses the verbs above or the config's `off`. The same caller rules apply everywhere,
+  so only the user can give a verdict without a hire. An uninstall the config
   check refuses is said with the keys and offers turning the extension off instead.
 
 **Alternatives considered.** A `registry.json` beside the manifests: it repeats what the tree says and drifts, and one
