@@ -143,7 +143,7 @@ const flagsOf = (input: SummaryInput): string[] => {
 const dependencyLines = (copy: CopyView): string[] => {
   const locked = Object.entries(copy.locked ?? {})
   return [
-    "npm installs these packages from the lockfile when it is put in place. **Their code is not reviewed:** this review reads the entry's folder, never what npm fetches, and installing it takes the user's acknowledgement beyond the verdict.",
+    "npm installs these packages from the lockfile when it is put in place. **Their code is not reviewed:** this review reads the entry's folder, never what npm fetches, and installing it takes the caller's acknowledgement beyond the verdict (the user's, or a worker's on the user's word), recorded with who gave it.",
     '',
     ...(locked.length ? locked.map(([at, l]) => `- ${quoted(at, 120)} ${lockedWords(l)}${l.installScript ? ', with an install script (the lockfile says so: the author\'s word; scripts never run)' : ''}`) : ['- No package-lock.json pins them: it is refused at install.']),
   ]

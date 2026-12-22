@@ -207,7 +207,7 @@ test('dependencies are prepared as a job, and the path is written once it ends, 
   const f = await fixture(t)
   const d = await f.verdict('d', 'pass')
   const unacknowledged = await f.started.verbs.install({ url: f.url, dir: 'd', commit: f.commit, verdict: d }, f.call())
-  assert.match(unacknowledged.message, /^blocked: npm would install 1 package for d whose code no review read \(ms 2\.1\.3\).*--acceptDependencies$/)
+  assert.match(unacknowledged.message, /^blocked: npm would install 1 package for d whose code no review read \(ms 2\.1\.3\)\. .*--acceptDependencies is the caller's acknowledgement/)
   const reply = await f.started.verbs.install({ url: f.url, dir: 'd', commit: f.commit, verdict: d, acceptDependencies: true }, f.call())
   assert.ok(reply.preparing, JSON.stringify(reply))
   assert.deepEqual(reply.dependencies, { reviewed: false, packages: [{ at: 'ms', version: '2.1.3', installScript: false }] })
@@ -217,6 +217,7 @@ test('dependencies are prepared as a job, and the path is written once it ends, 
   const done = await f.started.verbs.prepared({ job: reply.preparing }, f.call())
   assert.equal(done.t, 'install', JSON.stringify(done))
   assert.equal(pathOf('d'), reply.folder)
+  assert.equal(f.facts.findLast(([s, c]) => s === 'installs' && c === 'i')![2].acknowledgedBy, 'user', 'who acknowledged is recorded')
   assert.deepEqual(await f.started.verbs.prepared({ job: reply.preparing }, f.call()), { t: 'read', job: reply.preparing })
 })
 
