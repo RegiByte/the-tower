@@ -93,7 +93,7 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   `hashchange`), fires `reselect` for the open entry pressed again, puts the renderer's own controls in its `foot`, and
   draws nothing framed (`:state(empty)`). Its look is in `look.css`: a mark in a rounded square, the label under it, the
   open entry a fill. It is as wide as its longest label, "Extensions", needs to stand whole in every theme (`--rail-w`,
-  78px), so no entry's name is cut.
+  78px), so no entry's name is cut. A tally past 99 says "99+", so a badge stays the size of the mark it sits on.
 - **A split that holds pixels.** `<tower-split>` moves its two element children into the SDK's resizable group at
   connect, one of them sized. The SDK's model is percent of the space the panels share, so the element keeps px as its
   contract: `size`, `default-size`, `min` and `max` are CSS lengths, resolved by an inline-styled probe inside it (its

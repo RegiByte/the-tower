@@ -3,7 +3,7 @@
  * tower's host renderer (the one declaring `board.rail`) shows, drawn by any renderer that puts the tag on its side.
  * It draws itself from `window.tower` alone, the board, `GET /renderers` and `tower.store`, so a renderer writes the
  * tag and nothing else: Floors, each surface and each renderer listed (`railEntries` of `/lib/layout.js`), each a link
- * with its mark, its label under it and its tally, the open one filled.
+ * with its mark, its label under it and its tally (a count past 99 says "99+"), the open one filled.
  *
  * Its host is the renderer drawing it when that renderer declares `board.rail`, else the default or the first that does
  * (`railHost`). In the host, each link goes to the place its entry was left at (kept in `tower.store` as the location changes), else
@@ -75,6 +75,9 @@ const markHtml = (e: RailEntry) => {
   const glyph = rendererGlyphOf(e.renderer)
   return glyph ? glyphHtml(glyph) : ICON.page
 }
+
+/** What a badge says: a count past 99 as "99+", so the badge stays the size of the mark it sits on. */
+const badgeText = (text: string) => (/^\d+$/.test(text) && Number(text) > 99 ? '99+' : text)
 
 /** The viewer's layout of a renderer, as `tower.store` keeps it. */
 type Stored = Parameters<typeof layoutOf>[2]
@@ -242,7 +245,7 @@ class TowerRail extends HTMLElement implements TowerRailElement {
       .map((e) => {
         const words = this.#tally(e)
         const on = e.id === current
-        const tally = words?.text ? `<b class="rail-tally${words.tone === 'unseen' ? ' loud' : ''}">${esc(words.text)}</b>` : ''
+        const tally = words?.text ? `<b class="rail-tally${words.tone === 'unseen' ? ' loud' : ''}">${esc(badgeText(words.text))}</b>` : ''
         const tip = [e.hint, words?.tip].filter(Boolean).join(' · ')
         return `<a class="rail-entry" id="${esc(domId('rail', e.id))}" href="${esc(this.#href(e))}" data-rail-entry="${esc(e.id)}"${on ? ' aria-current="page"' : ''} data-tip="${esc(tip)}"><span class="rail-mark">${markHtml(e)}${tally}</span><span class="rail-label">${esc(e.label)}</span></a>`
       })
