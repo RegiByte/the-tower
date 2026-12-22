@@ -128,6 +128,10 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
 - *Identity is a fact.* `w` is resolved when written, from the worker's lineage (`workerKeyOf`, the lineage's first
   session); the fold never reads lineage, so a later change of a card's lineage leaves what was written as it was,
   and an extension can fold the log by itself.
+- *Names and availability.* The [desk](ref:hub/src/messaging/desk.ts#messagingDesk) derives one directory from all
+  cards, archived authors included. It indexes the first card without a successor for each worker key, so a resume
+  supplies the current name, duty and live state. A burst of thread reads shares that work. Every [[live-system]]
+  change discards the directory immediately, even while retirement waits, and the next lookup builds it again.
 - *Homes.* `channel:<n>`, `inbox:user`, `inbox:<worker key>`, `doc:<floor>/<repo>/<path>` for a file in any checkout
   of a floor's repo (matched on the checkout's real path against the file's real folder plus its basename first, so a
   symlinked checkout like macOS's `/tmp` matches while a symlinked file inside a checkout stays that checkout's

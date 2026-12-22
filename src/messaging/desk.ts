@@ -104,6 +104,16 @@ const userDirect = (post: Draft<PostFact>): Draft<PostFact> => {
   return { ...post, home: inboxHome(USER), to: [...new Set([...(post.to ?? []), owner])] }
 }
 
+/** The archive holds authors too. Keep the first uncontinued card in session order for each worker. */
+const directoryOf = (cards: Card[]) => {
+  const byWorker = new Map<string, Card>()
+  for (const card of cards) {
+    const key = workerKeyOf(card)
+    if (!card.continuedBy && !byWorker.has(key)) byWorker.set(key, card)
+  }
+  return { cards, byWorker }
+}
+
 export const messagingDesk = (deps: DeskDeps) => {
   let opened: Opened = { t: 'closed' }
   const dir = deps.paths.messaging
@@ -138,6 +148,9 @@ export const messagingDesk = (deps: DeskDeps) => {
     if (due.length) w.reconcile(endingsOf(due, continuations(sessions, chainsOf(sessions))), world)
   }
 
+  let directory: ReturnType<typeof directoryOf> | undefined
+  const workers = () => directory ??= directoryOf(deps.cards())
+
   let unsubscribe = () => {}
   let retireTimer: NodeJS.Timeout | undefined
 
@@ -152,6 +165,7 @@ export const messagingDesk = (deps: DeskDeps) => {
       retireEnded(w)
       opened = { t: 'open', writer: w }
       unsubscribe = deps.onChange(() => {
+        directory = undefined
         retireTimer ??= setTimeout(() => {
           retireTimer = undefined
           retireEnded(w)
@@ -168,6 +182,7 @@ export const messagingDesk = (deps: DeskDeps) => {
 
   const close = () => {
     unsubscribe()
+    directory = undefined
     clearTimeout(retireTimer)
     retireTimer = undefined
     if (opened.t === 'open') opened.writer.close()
@@ -193,13 +208,11 @@ export const messagingDesk = (deps: DeskDeps) => {
     return { by: id, w }
   }
 
-  const cards = () => deps.cards()
-
   /** A worker key, `user` or `x:<cap>` as a reader names it now; never stored. */
-  const partyOf = (w: string, all = cards()): Party => {
+  const partyOf = (w: string): Party => {
     if (w === USER) return { w, name: userName(deps.readConfig()), onDuty: true, live: true }
     if (w.startsWith('x:')) return { w, name: w, onDuty: true, live: true }
-    const card = all.find((c) => workerKeyOf(c) === w && !c.continuedBy)
+    const card = workers().byWorker.get(w)
     return { w, name: card?.callsign ?? w, onDuty: card?.onDuty ?? false, live: card?.live ?? false }
   }
 
@@ -211,7 +224,7 @@ export const messagingDesk = (deps: DeskDeps) => {
     const name = word.replace(/^@/, '')
     if (name === USER) return USER
     if (SESSION_ID.test(name)) return name
-    const holders = holdersOf(cards(), name)
+    const holders = holdersOf(workers().cards, name)
     const onDuty = holders.filter((c) => c.onDuty)
     if (onDuty.length === 1) return workerKeyOf(onDuty[0])
     const keys = [...new Set(holders.map(workerKeyOf))]
@@ -222,13 +235,13 @@ export const messagingDesk = (deps: DeskDeps) => {
   }
 
   /** A home or follow target as a person names it (`Names`), read now. */
-  const nameOf = (state: State, key: string, all: Card[]): string => {
+  const nameOf = (state: State, key: string): string => {
     const place = placeOf(key)
     switch (place.t) {
       case 'channel':
         return `#${channelsOf(state).find((c) => c.n === place.channel)!.name}`
       case 'inbox':
-        return `@${partyOf(place.owner, all).name}`
+        return `@${partyOf(place.owner).name}`
       case 'thread':
         return `thread ${messageLabel(place.root)}`
       case 'doc':
@@ -241,8 +254,7 @@ export const messagingDesk = (deps: DeskDeps) => {
   }
 
   const namesOf = (state: State, keys: string[]): Names => {
-    const all = cards()
-    return Object.fromEntries([...new Set(keys)].map((key) => [key, nameOf(state, key, all)]))
+    return Object.fromEntries([...new Set(keys)].map((key) => [key, nameOf(state, key)]))
   }
 
   /** The follow targets among a message's reasons for reaching someone: `follow <key>`. */
@@ -338,15 +350,14 @@ export const messagingDesk = (deps: DeskDeps) => {
 
   const messageAnswer = (got: Answer<{ fact: Fact; state: State; then?: Fact }>) => {
     if (isError(got)) return got
-    const all = cards()
     const followed = got.then?.t === 'follow' ? { followed: got.then.on } : {}
-    return { t: 'written' as const, n: got.fact.n, reached: got.state.msgs.get(got.fact.n)!.reached.map((w) => partyOf(w, all)), ...followed }
+    return { t: 'written' as const, n: got.fact.n, reached: got.state.msgs.get(got.fact.n)!.reached.map(partyOf), ...followed }
   }
   const factAnswer = (got: Answer<{ fact: Fact; state: State }>) => (isError(got) ? got : { t: 'written' as const, n: got.fact.n })
   const followAnswer = (got: Answer<{ fact: Fact; state: State }>) => {
     if (isError(got)) return got
     const { n, on } = got.fact as FollowFact | UnfollowFact
-    return { t: 'written' as const, n, on, name: nameOf(got.state, on, cards()) }
+    return { t: 'written' as const, n, on, name: nameOf(got.state, on) }
   }
 
   const verbs = {
@@ -408,9 +419,8 @@ export const messagingDesk = (deps: DeskDeps) => {
       if (isError(open)) return open
       const w = workerNamed(worker)
       if (isError(w)) return w
-      const all = cards()
-      const head = all.find((c) => c.lineage.some((s) => s.id === w))
-      const card = head && all.find((c) => workerKeyOf(c) === workerKeyOf(head) && !c.continuedBy)
+      const head = workers().cards.find((c) => c.lineage.some((s) => s.id === w))
+      const card = head && workers().byWorker.get(workerKeyOf(head))
       if (!card) return apiError('not_found', `${worker} names no session the tower holds: \`tower agents --all\` lists the workers`)
       if (card.live)
         return apiError(
@@ -432,24 +442,22 @@ export const messagingDesk = (deps: DeskDeps) => {
   }
 
   const viewsOf = (state: State, ns: number[]): MessageView[] => {
-    const all = cards()
     return ns.map((n) => {
       const { root, home, w, month, offset } = state.msgs.get(n)!
       const fact = lineAt(dir, month, offset) as Message
-      const reactions = [...(state.reactions.get(n) ?? [])].filter(([, ws]) => ws.size).map(([emoji, ws]) => ({ emoji, by: [...ws].map((x) => partyOf(x, all)) }))
-      const labels = [...(state.labels.get(n) ?? [])].map(([word, l]) => ({ word, ...(l.ref && { ref: l.ref }), by: partyOf(l.w, all), at: l.at }))
-      return { ...fact, root, home, author: partyOf(w, all), ...(fact.to && { addressed: fact.to.map((x) => partyOf(x, all)) }), ...(reactions.length && { reactions }), ...(labels.length && { labels }) }
+      const reactions = [...(state.reactions.get(n) ?? [])].filter(([, ws]) => ws.size).map(([emoji, ws]) => ({ emoji, by: [...ws].map(partyOf) }))
+      const labels = [...(state.labels.get(n) ?? [])].map(([word, l]) => ({ word, ...(l.ref && { ref: l.ref }), by: partyOf(l.w), at: l.at }))
+      return { ...fact, root, home, author: partyOf(w), ...(fact.to && { addressed: fact.to.map(partyOf) }), ...(reactions.length && { reactions }), ...(labels.length && { labels }) }
     })
   }
 
   const reachOf = (state: State, m: number) => {
-    const all = cards()
     const { reached, pending: still } = reach(state, m)
     const pendingOf = (w: string) => {
-      const held = heldOf(m, all.find((c) => workerKeyOf(c) === w && !c.continuedBy), deps.session)
-      return { ...partyOf(w, all), ...(held && { held }) }
+      const held = heldOf(m, workers().byWorker.get(w), deps.session)
+      return { ...partyOf(w), ...(held && { held }) }
     }
-    return { reached: reached.map((w) => partyOf(w, all)), pending: still.map(pendingOf) }
+    return { reached: reached.map(partyOf), pending: still.map(pendingOf) }
   }
 
   const reads = {
@@ -524,8 +532,7 @@ export const messagingDesk = (deps: DeskDeps) => {
       const state = w.state()
       const at = targetNamed(state, on)
       if (isError(at)) return at
-      const all = cards()
-      return { on: at, followers: followers(state, at).map((x) => partyOf(x, all)), names: namesOf(state, [at]) }
+      return { on: at, followers: followers(state, at).map(partyOf), names: namesOf(state, [at]) }
     },
     'messaging/channels': () => {
       const w = writer()
@@ -535,7 +542,7 @@ export const messagingDesk = (deps: DeskDeps) => {
       if (caller.t !== 'worker' || !caller.id) return apiError('refused', 'A notice is for a worker\'s session: call as one, with its `tower-session` header')
       const s = deps.session(caller.id)
       if (!s) return apiError('not_found', `No session "${caller.id}"`)
-      const card = cards().find((c) => c.id === caller.id)
+      const card = workers().cards.find((c) => c.id === caller.id)
       const x = card && wakeableOf(card, deps.session)
       const held = state()
       const notice = x && held && noticeOf(x, s.facts.outstanding, lastPending(held, x.w))
