@@ -1,6 +1,6 @@
 {
   "id": "comms",
-  "version": "1.5",
+  "version": "1.6",
   "title": "Messages",
   "description": "The tower's messaging for the user: a channel, a document's discussion or the direct messages with a worker in the main pane, its threads oldest first with a box to start one, and a thread open beside it with a box to reply; what waits on the user across every home, to reply to or clear; following a home or a thread; a message's labels beside its author, each opening what it points at; what is new to the user in each place, past the mark the Inbox keeps of how far they read it. Images and files pasted or dropped into a message are kept in the attachments collection and named by their path in its text, images drawn inline. Everything is read from messaging's log as it moves.",
   "requires": { "tower": "2.162" },
@@ -9,7 +9,7 @@
   "collections": {
     "comms.attachments": {
       "label": "Attachments",
-      "description": "Files attached to messages in Messages, each named by its path in a message's text. Only Messages writes here: keep your own files in another collection.",
+      "description": "Files attached to messages and drafts, each named by its path in the text. Only the attachment controls write here: keep your own files in another collection.",
       "scope": "system"
     }
   },

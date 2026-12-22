@@ -14,7 +14,7 @@ import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
 import '/lib-ui/trigger-menu.js'
 import '/lib-ui/worker-card.js'
 import { morph } from '/lib/morph.js'
-import { type Mount, type ViewCtx, ICON, badgeCss, base64Of, componentsLayer, copyWithStatus, itemPath, runtimeIcon, uploadRefusal, viewLayer } from '/lib/view.js'
+import { type Mount, type ViewCtx, ICON, badgeCss, componentsLayer, copyWithStatus, itemPath, runtimeIcon, viewLayer } from '/lib/view.js'
 import type { WorkerActDetail } from '/lib-ui/worker-card.js'
 import { esc } from '/lib/words.js'
 import {
@@ -29,7 +29,6 @@ import {
   USER,
   WAITING,
   argsOf,
-  attachmentLine,
   attachmentsDir,
   atOf,
   channelReferences,
@@ -54,6 +53,7 @@ import {
   type Seen,
   withAttachments,
 } from './model.ts'
+import { attachRefusal, DRAWN, keepAttachment } from './attachments.ts'
 import { RECENT, recentOf } from './emoji.ts'
 import { FIXED, PICKER_CSS, pickerOf } from './picker.ts'
 
@@ -732,19 +732,6 @@ const echoView = (e: Echo, home: string, root: number | undefined): MessageView 
   author: { w: USER, name: USER, onDuty: true, live: true },
 })
 
-/** The images a page draws: what an attachment of these types is drawn as inline. */
-const DRAWN = /^image\/(png|jpeg|gif|webp|avif|bmp|svg\+xml)$/
-
-/** A file's name before and after its last dot, the extension as the attachments collection takes it. */
-const partsOf = (file: File) => {
-  const dot = file.name.lastIndexOf('.')
-  return dot > 0 ? { name: file.name.slice(0, dot), ext: file.name.slice(dot + 1).toLowerCase() } : { name: file.name, ext: '' }
-}
-
-/** Why `file` can't be attached, or `undefined` when it can. */
-const attachRefusal = (file: File) =>
-  uploadRefusal(file.name, file.size) ?? (/^[a-z0-9]+$/.test(partsOf(file).ext) ? undefined : `${file.name} has no extension of letters and digits: attach it under a name that has one`)
-
 const pendingHtml = (attached: readonly Attached[]) =>
   attached
     .map(
@@ -1363,20 +1350,9 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       if (gone?.url) URL.revokeObjectURL(gone.url)
       changed()
     }
-    /** Each attachment kept in the attachments collection, once, and its line in the message. */
-    const keep = async (a: Attached) => {
-      if (!a.path) {
-        const dir = attachmentsDir(board)
-        if (!dir) throw new Error('the board has no attachments collection: Messages keeps attached files there')
-        const { name, ext } = partsOf(a.file)
-        const { id } = await tower.call('collection/create', { project: TOWER_WIDE, collection: ATTACHMENTS, name, ext, data: await base64Of(a.file) })
-        a.path = `${dir}/${id}`
-      }
-      return attachmentLine(a.file.name, a.path, DRAWN.test(a.file.type))
-    }
     const keepAll = async (going: readonly Attached[]) => {
       const lines = []
-      for (const a of going) lines.push(await keep(a))
+      for (const a of going) lines.push(await keepAttachment(tower, board, a))
       return lines
     }
     box.addEventListener('paste', (e) => {

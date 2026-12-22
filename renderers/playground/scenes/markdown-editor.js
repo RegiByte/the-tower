@@ -63,7 +63,7 @@ export const scene = {
       morph(host, `<p id="tick">drawn ${tick} times</p><tower-markdown-editor id="ed" data-owned="children" label="Notes" placeholder="Write…"${readonly ? ' readonly' : ''}></tower-markdown-editor>`)
     }
     draw()
-    const ed = /** @type {HTMLElement & { value: string, focus(): void }} */ (doc.getElementById('ed'))
+    const ed = /** @type {HTMLElement & { value: string, appendText(text: string): void, focus(): void }} */ (doc.getElementById('ed'))
     ed.value = TEXT
     /** @type {{ t: string, value: string }[]} */
     const events = []
@@ -101,6 +101,12 @@ export const scene = {
       untouched: () => {
         const seen = { same: ed.value === TEXT, events: events.length }
         if (!seen.same || seen.events) fail('the editor should give back the text it was given, having fired nothing', seen)
+        return seen
+      },
+      appended: () => {
+        ed.appendText('More')
+        const seen = { same: ed.value === TEXT + 'More', input: events.at(-1)?.value === ed.value }
+        if (!seen.same || !seen.input) fail('an append should reach the text and its input', seen)
         return seen
       },
       /** The caret at the start of the text, the focus in it. */

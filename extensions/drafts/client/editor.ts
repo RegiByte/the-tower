@@ -2,8 +2,9 @@ import '/lib-ui/drawer.js'
 import '/lib-ui/markdown-editor.js'
 import { type Card, can, type Floor, type FloorCollection, itemSubject, offeredCall } from '/lib/board.js'
 import { gistOf, HOST_MEANS, statusName, whyNot } from '/lib/cards.js'
+import { clientOf } from '/lib/client.js'
 import { commandOf } from '/lib/keys.js'
-import { closeHtml, copyTelling, fileButtonsHtml, fileCall, GIST_ICON, ICON, type Mount, viewCss } from '/lib/view.js'
+import { closeHtml, copyTelling, fileButtonsHtml, fileCall, GIST_ICON, ICON, type Mount, type ViewCtx, viewCss } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import {
   AUTOSAVE_MS, DRAFT_STATE, DRAFTS, discard, draftItem, draftPath, draftsOf, draftState, edit, follow, keepsApart, leave, newDraft, openDraft, restore, save, sendable, settle, titleOf,
@@ -16,6 +17,11 @@ import {
  * as the board changes it; it starts a worker through the renderer's new-worker form (`spawn`), is typed into a
  * running worker, or is deleted with an undo.
  */
+
+const attachments = await clientOf<{
+  attachmentsDir(board: ViewCtx['board']): string | undefined
+  keepAttachment(tower: ViewCtx['tower'], board: ViewCtx['board'], attachment: { file: File }): Promise<string>
+}>('/x/comms/attachments.js', { attachmentsDir: () => undefined })
 
 const ID = 'drafts/editor'
 
@@ -94,12 +100,15 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
   let mountedOn = subject.key
 
   host.innerHTML = `<style>${STYLE}</style><div class="shelf-head"></div><div class="draft-note"></div><tower-drawer class="draft-acts" data-owned="children" label="Draft"></tower-drawer><tower-drawer class="draft-targets" data-owned="children" label="Send to a worker"></tower-drawer>
+    <input type="file" multiple hidden>
     <tower-markdown-editor data-owned="children" label="Draft" placeholder="a prompt for later: the first line names it"></tower-markdown-editor>
     <dialog class="sheet" aria-label="Send to a worker"><form method="dialog"><header><h2>SEND TO A WORKER</h2></header><div class="targets"></div>
     <div class="actions"><small>the draft is typed into the worker's prompt and submitted</small><button value="">Cancel</button></div></form></dialog>`
   const head = host.querySelector<HTMLElement>('.shelf-head')!
   const note = host.querySelector<HTMLElement>('.draft-note')!
-  const text = host.querySelector<HTMLElement & { value: string }>('tower-markdown-editor')!
+  const text = host.querySelector('tower-markdown-editor')!
+  const picker = host.querySelector('input')!
+  let uploading = 0
   const transfer = host.querySelector('dialog')!
   /** The sheet a narrow touch screen opens the head's actions in, from its ⋯. */
   const acts = host.querySelector<HTMLElement & { open: boolean; body: HTMLElement }>('.draft-acts')!
@@ -123,8 +132,9 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
       ? `<button class="held primary" aria-disabled="true" aria-label="Start session" data-tip="${esc(held)}">Start session</button>`
       : can(f, 'spawn') ? '<button class="primary" data-draft-act="send" data-tip="start a new session on this prompt">Start session</button>' : ''
     region?.close()
-    head.innerHTML = `<span class="label">Draft</span>${tag}<span class="dim">${esc(f.name)} · ${DRAFT_STATE[draftState(d)]}${by}</span>
+    head.innerHTML = `<span class="label">Draft</span>${tag}<span class="dim">${esc(f.name)} · ${uploading ? 'attaching…' : DRAFT_STATE[draftState(d)]}${by}</span>
     <span class="actions"><span class="adds"></span><small class="dim">⌘⏎ new session</small>
+      ${attachments.attachmentsDir(board) ? `<button class="icon-btn" data-draft-act="attach" aria-label="Attach files" data-tip="Attach files, or paste or drop them here">${ICON.attach}</button>` : ''}
       ${start}
       ${targets().length ? '<button data-draft-act="transfer" data-tip="type this prompt into a running worker">Send to worker…</button>' : ''}
       <button class="danger" data-draft-act="delete">Delete</button>
@@ -150,6 +160,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
 
   /** The draft saved for sending, held from autosave: `undefined` when it is empty or not on disk. */
   const saved = async () => {
+    if (uploading) return void kit.toast('Wait for the attachments to finish')
     if (!d.text.trim()) return void kit.toast('The draft is empty')
     hold()
     const sent = await sendable(io, d)
@@ -229,6 +240,47 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
   }
   acts.addEventListener('openchange', (e) => e.target === acts && !(e as CustomEvent<{ value: boolean }>).detail.value && closeActs())
 
+  const attach = async (files: File[]) => {
+    if (text.hasAttribute('readonly')) return
+    uploading++
+    drawHead()
+    try {
+      for (const file of files) {
+        if (closed || done) break
+        try {
+          const line = await attachments.keepAttachment(tower, board, { file })
+          if (closed || done) return void kit.toast('Draft closed before the attachment could be added')
+          text.appendText(text.value ? `\n\n${line}` : line)
+        } catch (err) {
+          kit.toast((err as Error).message)
+        }
+      }
+    } finally {
+      uploading--
+      if (!closed && !done) drawHead()
+    }
+  }
+  picker.addEventListener('change', () => {
+    void attach([...picker.files!])
+    picker.value = ''
+  })
+  text.addEventListener('paste', (event) => {
+    const data = event.clipboardData
+    if (!data?.files.length || data.types.includes('text/plain') || !attachments.attachmentsDir(board)) return
+    event.preventDefault()
+    event.stopPropagation()
+    void attach([...data.files])
+  }, true)
+  text.addEventListener('dragover', (event) => {
+    if (event.dataTransfer?.types.includes('Files') && attachments.attachmentsDir(board)) event.preventDefault()
+  }, true)
+  text.addEventListener('drop', (event) => {
+    if (!event.dataTransfer?.files.length || !attachments.attachmentsDir(board)) return
+    event.preventDefault()
+    event.stopPropagation()
+    void attach([...event.dataTransfer.files])
+  }, true)
+
   text.addEventListener('input', () => {
     edit(d, text.value)
     hold()
@@ -255,6 +307,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
     if (target.closest('[data-draft-more]')) return void ((acts.open = true), acts.body.replaceChildren(head.querySelector('.actions')!))
     const act = target.closest<HTMLElement>('[data-draft-act]')?.dataset.draftAct
     if (act && acts.open) closeActs()
+    if (act === 'attach') return picker.click()
     if (act === 'send') return void send()
     if (act === 'transfer') return openTransfer()
     if (act === 'delete') return void remove()
