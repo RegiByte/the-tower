@@ -32,6 +32,8 @@ export type State = {
   authored: Map<string, number[]>
   /** What each worker still has: by worker, each message's reasons. A reply's `ack`, an `ack`, a `react` and a `label` clear the writer's own. */
   pending: Map<string, Map<number, string[]>>
+  /** When each worker cleared each message it had, by message then worker, in epoch ms: one cleared stays cleared. */
+  clears: Map<number, Map<string, number>>
   cooldowns: Map<string, { session: string; seconds: number }>
   /** Each worker's follows: by target, the session that followed it last. */
   follows: Map<string, Map<string, string>>
@@ -52,6 +54,7 @@ export const emptyState = (): State => ({
   homes: new Map(),
   authored: new Map(),
   pending: new Map(),
+  clears: new Map(),
   cooldowns: new Map(),
   follows: new Map(),
   reactions: new Map(),
@@ -90,9 +93,12 @@ export const reachOf = (state: State, m: Message): Map<string, string[]> => {
   return reasons
 }
 
-const cleared = (state: State, w: string, ids: number[]) => {
-  if (!ids.some((id) => state.pending.get(w)?.has(id))) return
-  updated(state.pending, w, (held) => new Map([...held!].filter(([m]) => !ids.includes(m))))
+const cleared = (state: State, w: string, ids: number[], at: string) => {
+  const held = state.pending.get(w)
+  const now = ids.filter((id) => held?.has(id))
+  if (!now.length) return
+  updated(state.pending, w, () => new Map([...held!].filter(([m]) => !now.includes(m))))
+  for (const m of now) updated(state.clears, m, (by) => new Map(by).set(w, Date.parse(at)))
 }
 
 const followsChanged = (state: State, w: string, f: (ons: Map<string, string>) => void) =>
@@ -138,22 +144,22 @@ export const step = (state: State, { fact, month, offset }: Line): State => {
       if (root === fact.n) pushed(state.homes, home, fact.n)
       pushed(state.authored, fact.w, fact.n)
       for (const [w, reasons] of reach) updated(state.pending, w, (held) => new Map(held).set(fact.n, reasons))
-      cleared(state, fact.w, fact.ack ?? [])
+      cleared(state, fact.w, fact.ack ?? [], fact.at)
       break
     }
     case 'ack':
-      cleared(state, fact.w, fact.ids)
+      cleared(state, fact.w, fact.ids, fact.at)
       break
     case 'react':
       reactionsChanged(state, fact.m, fact.emoji, (ws) => ws.add(fact.w))
-      cleared(state, fact.w, [fact.m])
+      cleared(state, fact.w, [fact.m], fact.at)
       break
     case 'unreact':
       reactionsChanged(state, fact.m, fact.emoji, (ws) => ws.delete(fact.w))
       break
     case 'label':
       labelsChanged(state, fact.m, (words) => words.set(fact.word, { w: fact.w, at: fact.at, ...(fact.ref && { ref: fact.ref }) }))
-      cleared(state, fact.w, [fact.m])
+      cleared(state, fact.w, [fact.m], fact.at)
       break
     case 'unlabel':
       labelsChanged(state, fact.m, (words) => words.delete(fact.word))
@@ -187,6 +193,7 @@ export const copyState = (state: State): State => ({
   homes: new Map(state.homes),
   authored: new Map(state.authored),
   pending: new Map(state.pending),
+  clears: new Map(state.clears),
   cooldowns: new Map(state.cooldowns),
   follows: new Map(state.follows),
   reactions: new Map(state.reactions),
@@ -262,6 +269,9 @@ export const followsOf = (state: State, w: string): { on: string; session: strin
 
 /** The workers following a home or thread. */
 export const followers = (state: State, on: string): string[] => [...state.follows].filter(([, ons]) => ons.has(on)).map(([w]) => w)
+
+/** When a worker cleared a message it had, in epoch ms: `undefined` while it still has it, or never had it. */
+export const clearedAt = (state: State, m: number, w: string): number | undefined => state.clears.get(m)?.get(w)
 
 /** Who a message reached, and who of them still has it. */
 export const reach = (state: State, m: number): { reached: string[]; pending: string[] } => {

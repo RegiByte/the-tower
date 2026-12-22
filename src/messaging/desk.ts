@@ -18,7 +18,7 @@ import { realPath } from '../shared/real-path.ts'
 import { projectDirs, repoName } from '../shared/repos.ts'
 import type { World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
-import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, isWorkerInbox, paged, pairOf, peersOf, placeIn, pending, reach, recentThreads, sent, thread, type Page, type State } from './fold.ts'
+import { channelNamed, channelsOf, clearedAt, enriched, atHome, followers, followsOf, history, isWorkerInbox, paged, pairOf, peersOf, placeIn, pending, reach, recentThreads, sent, thread, type Page, type State } from './fold.ts'
 import { documentCopy, documentParticipants, documentReader, documentHolders, homeOfFile, pathInMessage, worktreeOnly } from './document-reads.ts'
 import { absolutePath, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
@@ -531,7 +531,10 @@ export const messagingDesk = (deps: DeskDeps) => {
         return (q.since === undefined || at >= q.since) && (q.until === undefined || at < q.until)
       })
       const messages = pageViews(state, paged(within, pageOf(q))).map((m) => ({
-        ...m, reached: state.msgs.get(m.n)!.reached.map(partyOf), threadSize: state.threads.get(m.root)!.length,
+        ...m, reached: state.msgs.get(m.n)!.reached.map((w) => {
+          const at = clearedAt(state, m.n, w)
+          return { ...partyOf(w), ...(at !== undefined && { clearedAt: at }) }
+        }), threadSize: state.threads.get(m.root)!.length,
       }))
       return { messages, names: namesOf(state, messages.map((m) => m.home)) }
     },

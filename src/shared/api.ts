@@ -14,7 +14,7 @@ import type { Restored } from './launch.ts'
  * changed meaning a renderer would misread; the release's notes say why. A changed meaning that leaves every renderer's
  * reading right moves the minor, such as a verb that now also clears what a read lists, which the read then lists less.
  */
-export const API_VERSION = '2.171'
+export const API_VERSION = '2.172'
 
 const id = z.string().min(1)
 
@@ -761,7 +761,7 @@ const MESSAGING_QUERIES = {
   'messaging/activity': z.object({
     worker, with: id.optional(), thread: z.string().regex(/^m?[1-9]\d*$/).optional(),
     since: z.coerce.number().int().optional(), until: z.coerce.number().int().optional(), ...page,
-  }).describe('Sent and received by worker (including cleared), or their direct conversation with another worker (with), or a thread by message number alone. Filter by epoch ms [since, until), page by message number. Each message includes reached parties and threadSize (root and all replies). @since 2.165'),
+  }).describe('Sent and received by worker (including cleared), or their direct conversation with another worker (with), or a thread by message number alone. Filter by epoch ms [since, until), page by message number. Each message includes reached parties, each with when it cleared the message (clearedAt, epoch ms, since 2.172), and threadSize (root and all replies). @since 2.165'),
   'messaging/sent': z.object({ worker, ...page }).describe('A worker\'s own messages, each with who it reached and who still has it. @since 2.105'),
   'messaging/participants': z
     .object({ name: z.string().min(1).describe('An absolute path, doc: or path: home, or doc-copy: key.') })

@@ -7,7 +7,7 @@ import { initialFacts, type Session } from '../src/bridge/facts.ts'
 import type { SessionHeader } from '../src/shared/model.ts'
 import { check, type World } from '../src/messaging/check.ts'
 import { parseFact, type Draft, type Fact } from '../src/messaging/facts.ts'
-import { fold, pairOf, pending, thread, type Line } from '../src/messaging/fold.ts'
+import { clearedAt, fold, pairOf, pending, thread, type Line } from '../src/messaging/fold.ts'
 import { readLines } from '../src/messaging/log.ts'
 import { cooldownOf } from '../src/messaging/wakes.ts'
 import { MESSAGING_WORDS, requestOf } from '../src/messaging/words.ts'
@@ -79,6 +79,9 @@ test('M078: follows reach while they hold, an address reaches without one, a rep
   const state = fold(asLines(facts))
   const successor = '20261223-100000-0a0b'
   assert.deepEqual([thread(state, 2, { after: 0, limit: 50 }), pending(state, successor)], [[2, 5, 7, 9, 10, 11], []])
+  assert.deepEqual([clearedAt(state, 5, M), clearedAt(state, 7, M), clearedAt(state, 10, M)], [Date.parse(facts[10].at), Date.parse(facts[10].at), undefined])
+  const acked = fold(asLines([...facts, { n: 12, at: '2026-12-21T11:11:00.000Z', t: 'ack', by: M, w: M, ids: [10] }]))
+  assert.equal(clearedAt(acked, 10, M), Date.parse('2026-12-21T11:11:00.000Z'))
 })
 
 test('a reaction already in the log clears the message for whoever reacted, only for them, and taking it back clears nothing again', () => {
@@ -94,6 +97,8 @@ test('a reaction already in the log clears the message for whoever reacted, only
   assert.deepEqual([pending(at13, 'user'), pending(at13, M).map(({ m }) => m)], [[], [10, 12]])
   assert.deepEqual(pendingOf(facts.slice(0, 14), M).map(({ m }) => m), [12])
   assert.deepEqual([pendingOf(facts, M).map(({ m }) => m), pendingOf(facts, S).map(({ m }) => m)], [[12], [11]])
+  const all = fold(asLines(facts))
+  assert.deepEqual([clearedAt(all, 12, 'user'), clearedAt(all, 10, M), clearedAt(all, 12, M)], [Date.parse(at(13)), Date.parse(at(14)), undefined])
 })
 
 test('a label is held once per word: set again it is replaced in place, any caller takes it off, and setting it clears only the setter', () => {
@@ -111,6 +116,7 @@ test('a label is held once per word: set again it is replaced in place, any call
   assert.deepEqual(labelsAt(15), [['Landed', { w: S, at: at(14), ref: commit }]])
   assert.deepEqual([pendingOf(facts.slice(0, 11), M).map(({ m }) => m), pendingOf(facts, M).map(({ m }) => m)], [[10], []])
   const state = fold(asLines(facts))
+  assert.equal(clearedAt(state, 10, M), Date.parse(at(12)))
   const stamp = { n: 16, at: at(16), by: S, w: S }
   assert.equal(check(state, { ...stamp, t: 'unlabel', m: 10, word: 'On hold' }, world)?.code, 'inactive')
   assert.equal(check(state, { ...stamp, t: 'label', m: 99, word: 'Landed' }, world)?.code, 'unknown')
