@@ -51,9 +51,19 @@ class TowerComposer extends HTMLElement {
   connectedCallback() {
     if (!this.contains(this.box)) this.#build()
     const store = (globalThis as unknown as { tower?: Tower }).tower?.store
-    const read = async () => this.#showKey((await store?.get(preference)) === true)
-    this.#off = store?.on((key) => key === preference && void read())
+    let revision = 0
+    const read = async () => {
+      const current = ++revision
+      const enter = await store?.get(preference)
+      if (current === revision) this.#showKey(enter === true)
+    }
+    const unsubscribe = store?.on((key) => key === preference && void read())
+    this.#off = () => {
+      revision++
+      unsubscribe?.()
+    }
     this.#key.onclick = () => {
+      revision++
       this.#showKey(!this.#enter)
       store?.set(preference, this.#enter)
     }
@@ -75,7 +85,7 @@ class TowerComposer extends HTMLElement {
     this.#enter = enter
     this.#key.textContent = enter ? 'Enter sends' : '⌘↩ sends'
     this.#key.ariaLabel = enter ? 'Enter sends. Switch to Command or Control plus Enter' : 'Command or Control plus Enter sends. Switch to Enter'
-    this.#key.title = enter ? 'Switch to ⌘↩ to send · Shift+Enter for a new line' : 'Switch to Enter to send'
+    this.#key.dataset.tip = enter ? 'Switch to ⌘↩ to send · Shift+Enter for a new line' : 'Switch to Enter to send'
   }
 
   #submit() {
@@ -86,16 +96,19 @@ class TowerComposer extends HTMLElement {
 
   #build() {
     const chars = this.getAttribute('chars')
+    const head = this.querySelector(':scope > [slot="head"]')
+    if (head && head !== this.firstElementChild) this.prepend(head)
     const hint = this.querySelector(':scope > [slot="hint"]')
     const foot = document.createElement('div')
     foot.className = 'composer-foot'
-    foot.innerHTML = `<button type="button" class="icon-btn" aria-label="Attach files" title="Attach files, or paste or drop them here">${ICON.attach}</button><input type="file" multiple hidden>`
+    foot.innerHTML = `<button type="button" class="icon-btn" aria-label="Attach files" data-tip="Attach files, or paste or drop them here">${ICON.attach}</button><input type="file" multiple hidden>`
     const picker = foot.querySelector('input')!
     foot.querySelector('button')!.onclick = () => picker.click()
     this.#send.type = this.#key.type = 'button'
     this.#send.className = 'primary'
     this.#send.onclick = () => this.#submit()
     this.#key.className = 'composer-key'
+    this.#showKey(this.#enter)
     if (hint) foot.append(hint)
     foot.append(this.#key, this.#send)
     this.box.rows = 2

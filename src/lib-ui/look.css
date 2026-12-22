@@ -1321,9 +1321,9 @@
   }
   tower-composer:focus-within { border-color: var(--accent); }
   tower-composer.dropping { border-color: var(--accent); border-style: dashed; }
-  tower-composer > [slot="head"] { order: -1; overflow-wrap: anywhere; }
+  tower-composer > [slot="head"] { overflow-wrap: anywhere; }
   tower-composer > [slot="items"] { display: flex; flex-wrap: wrap; gap: var(--sp-s); max-height: 25vh; overflow: auto; }
-  tower-composer > [slot]:empty { display: none; }
+  tower-composer > [slot]:empty, tower-composer > .composer-foot > [slot="hint"]:empty { display: none; }
   tower-composer .composer-text {
     display: block;
     width: 100%;

@@ -3783,32 +3783,32 @@
       "tower-composer": {
         "attributes": {
           "chars": {
-            "since": "2.166"
+            "since": "2.167"
           },
           "disabled": {
-            "since": "2.166"
+            "since": "2.167"
           },
           "label": {
-            "since": "2.166"
+            "since": "2.167"
           },
           "placeholder": {
-            "since": "2.166"
+            "since": "2.167"
           }
         },
         "properties": {
           "box": {
-            "since": "2.166"
+            "since": "2.167"
           },
           "items": {
-            "since": "2.166"
+            "since": "2.167"
           }
         },
         "events": {
           "attach": {
-            "since": "2.166"
+            "since": "2.167"
           },
           "send": {
-            "since": "2.166"
+            "since": "2.167"
           }
         },
         "states": {}
