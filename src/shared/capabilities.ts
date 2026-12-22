@@ -24,7 +24,7 @@ export const CAPABILITIES: Capability[] = [
   { id: 'changes', text: 'Changes holds all a worker changed, in every repo of its floor.', command: 'pane-changes' },
   { id: 'review-notes', text: 'Pick lines in Changes to leave a note on the worker’s review thread.', command: 'pane-changes' },
   { id: 'review-self', text: 'Tell a worker “get yourself reviewed when you’re done”: it hires its reviewer.' },
-  { id: 'brief', text: 'The Brief reads a worker’s last turns as a chat, without scrolling its terminal.', command: 'pane-brief' },
+  { id: 'brief', text: 'The Brief reads a worker’s turns as one stream, its tool calls folded, without scrolling its terminal.', command: 'pane-brief' },
   { id: 'next-waiting', text: 'Go to the next worker waiting on you: a question first, then the longest wait.', command: 'next-waiting' },
   { id: 'move', text: 'Step through the workers on duty from anywhere, a terminal included.', command: 'next-worker' },
   { id: 'show', text: 'Ask a worker to show you what it made: it opens beside its terminal.' },

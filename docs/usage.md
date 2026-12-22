@@ -202,15 +202,18 @@ what its button runs, asking first for what can't be taken back. More in the gui
 
 ## A worker's brief
 
-A worker's **Brief** tab (⌃⇧2) reads its last turns as a chat, your prompts and its answers, in every conversation it
-held (after each `/clear`, and across resumes), without scrolling its terminal. Workers read the same thing:
+A worker's **Brief** tab (⌃⇧2) reads its turns as one stream, in the rows Messages draws: your prompts, its hirer's
+brief, other workers' messages, its words, its tool calls folded to a line that says what failed, what it showed, and
+its answers, in every conversation it held (after each `/clear`, and across resumes), without scrolling its
+terminal. While it works, the stream ends on the call it runs now. Words past ten lines fold to **Show all**; Copy
+shows on hover (behind ⋯ on a touch screen); the ⋯ above the stream chooses whether words are rendered or raw.
+Workers read the same thing:
 
 > "What did HOLMES-42 last tell me?" · "Summarize what this floor's workers did today."
 
 ### Export a Brief as Markdown, HTML or a ZIP
 
-Choose **Export** beside a prompt or answer to start with that turn, on a conversation for that conversation, or in
-the worker header to pick a slice of the whole worker, which starts with nothing chosen at its latest turn. The turns
+Choose **Export** on a conversation's separator for that conversation, or in the worker header to pick a slice of the whole worker, which starts with nothing chosen at its latest turn. The turns
 are on the left, a live preview of exactly what will be written on the right. Pressing a turn or Space toggles it,
 Shift with a press or an arrow extends from the last one chosen, and Cmd+A or Ctrl+A chooses every turn, then none.
 On a touch screen, choose a turn, **Select range**, then tap the last turn; Escape or **Cancel** leaves the selection

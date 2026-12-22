@@ -1,15 +1,14 @@
 /**
- * A worker's brief as every renderer draws it, a chat read top to bottom: each earlier session the worker ran as
- * folded, oldest first, then the session it was read for, each conversation's turns oldest first, the user's prompts
- * on one side and Claude's answers on the other, the latest at the bottom. Pure views from plain data to html, with one
- * stylesheet (`briefCss`, beside `markdownCss`).
- *
- * A turn draws what Claude did between its prompt and its answer: its words between tool calls, each tool call folded
- * to one line, the messages it sent other workers, and what it showed the user, a tap away where the renderer opens it.
+ * A worker's brief as every renderer draws it: one stream read top to bottom, in time order, built from the rows
+ * Messages draws (`brief-stream.ts` says what it holds). Each run of one author's words and work sits under its avatar
+ * (the runtime's face and the worker's lamp), its name and its time; the worker's tool calls in a row fold to one line
+ * that says what failed in it; words past ten rendered lines fold to their start; the earlier sessions of the worker's
+ * lineage are separators, folded until opened; while the worker works on its latest prompt, the stream ends on what it
+ * does now. Pure views from plain data to html, with one stylesheet (`briefCss`, beside `markdownCss`).
  *
  * What a viewer opens is read back from what was drawn, so a redraw keeps it: an earlier session's fold is a
- * `<details data-brief-session="<id>">` (`openFolds`), a long prompt or answer folded to its start has a
- * `<input type="checkbox" data-expand="<key>">` that shows it all (`expandedSaid`, pure CSS; the latest answer, never
+ * `<details data-brief-session="<id>">` (`openFolds`), words folded to their start have an
+ * `<input type="checkbox" data-expand="<key>">` that shows them all (`expandedSaid`, pure CSS; the latest answer, never
  * folded, is drawn `data-said-whole="<key>"` and stays shown in full once a later turn comes), and a tool call or a run
  * of them is a `<details data-tool="<key>">` or `<details data-tool-run="<key>">` (`openTools`). `foldedBriefHtml` draws
  * an earlier session's fold closed as its summary alone, so closing one lets go of what was opened in it. A renderer wires:
@@ -17,8 +16,9 @@
  *   data-brief-session="<id>"        drawn by `foldedBriefHtml`, its `toggle`: draw again, so a fold opened holds its
  *                                    session's conversations (`open`) and one closed lets them go @since 2.65
  *   data-copy-said="<key>"           copy that prompt's, answer's or step's text as written (`saidText`, `saidWhat`)
- *   data-brief-markdown              on a `<tower-choice>`, its `valuechange`: draw words rendered or raw (`BRIEF_MARKDOWNS`), the
- *                                    viewer's, kept under `BRIEF_MARKDOWN_KEY`; each item carries `data-brief-markdown="<choice>"`
+ *   data-brief-markdown              on a `<tower-choice>` (`briefMarkdownHtml`), its `valuechange`: draw words rendered
+ *                                    or raw (`BRIEF_MARKDOWNS`), the viewer's, kept under `BRIEF_MARKDOWN_KEY`; each
+ *                                    item carries `data-brief-markdown="<choice>"`
  *   data-tool="<session>:<call>" opened   read the call (`tower.toolCall`), draw it in its `[data-tool-body]`
  *                                         (`toolCallHtml`), hand it to the next draw as `tools`, and read it no more
  *                                         once it ended (`toolCallSettled`): one still running is read again after
@@ -28,22 +28,32 @@
  *   data-brief-earlier="<session>:<conversation>"   read the conversation whole (`tower.conversation`) and draw it in place
  *                                                   of its last turns (`withWhole`), joined to each later
  *                                                   read's last turns (`joinedWholes`, `withWholesRead`)
+ *   data-said-more="<key>"           on touch, a row's ⋯: draw again with that key as `more`, or none when it is
+ *                                    already, so the row's actions show @since 2.166
+ *   data-brief-continue              in a turn stopped on an error, drawn when `continues`: ask the worker to carry on
+ *                                    @since 2.166
  *
- * and each fence's `data-copy-code` of `markdown.ts`. Each part a viewer can hold carries an id by the morph's rule
- * (`domId`), its place under the view model's `scope`: a conversation, a turn, a bubble and its expand box, an earlier
- * session's fold, a tool call or a run of them. A renderer that morphs the brief so keeps what the viewer holds there
- * as turns and tool calls arrive. A brief shown is read again as its card moves (`briefKey`), each
- * read with the conversations read whole joined to its last turns of them (`joinedWholes`).
+ * and each fence's `data-copy-code` of `markdown.ts`. After each draw a renderer measures the words drawn
+ * (`measureFolds`), which folds those past ten rendered lines, again when the stream's width changes, and while the
+ * worker works it ticks the live timers each second (`tickSince`). Each part a viewer can hold carries an id by the
+ * morph's rule (`domId`), its place under the view model's `scope`: a conversation, a run, words and their expand box,
+ * an earlier session's fold, a tool call or a run of them. A renderer that morphs the brief so keeps what the viewer
+ * holds there as turns and tool calls arrive. A brief shown is read again as its card moves (`briefKey`), each read
+ * with the conversations read whole joined to its last turns of them (`joinedWholes`).
  */
 import type { Board, Card, CardShown, LineageSession } from '../bridge/board.ts'
-import type { SessionRef } from '../bridge/chains.ts'
-import type { Brief, BriefSession, Step, ToolCall, ToolOutcome, Turn } from '../bridge/turns.ts'
-import { ago, clockAt, esc, plural, shownTitle } from './cards.ts'
+import type { Brief, BriefSession, ToolCall, ToolOutcome, Turn } from '../bridge/turns.ts'
+import { amiss, type Author, type Live, type RunItem, saidKey, type Side, type StreamConversation, type StreamEntry, type StreamPart, streamOf, stoppedWords, toolKey, toolNames, type ToolStep, type ShownStep } from './brief-stream.ts'
+import { ago, esc, plural, shownTitle } from './cards.ts'
+import { cardsOf, workerNamed } from './crews.ts'
 import { domId } from './dom-id.ts'
 import { choiceHtml } from './elements.ts'
-import { ICON } from './icons.ts'
+import { ICON, runtimeIcon } from './icons.ts'
 import { mediaTypeOf } from './media.ts'
+import { lampOf } from './status-words.ts'
 import { VIEWER_KEYS, type BriefMarkdown } from './viewer.ts'
+
+export { toolKey }
 
 /** One session's part of a brief: its place in the worker's lineage (`n` of `of`, from 1) and its conversations, in order. */
 export type BriefPart = { session: BriefSession; n: number; of: number; threads: Brief[] }
@@ -92,25 +102,20 @@ export const BRIEF_MARKDOWN_MEANS: Record<BriefMarkdown, string> = {
   raw: 'prompts and answers as written, marks and all',
 }
 
-/** A prompt or answer past either length is folded to its start until the viewer shows it all; never the brief's latest answer. */
-const FOLD_CHARS = 1500
-const FOLD_LINES = 30
-const isLong = (text: string) => text.length > FOLD_CHARS || text.split('\n').length > FOLD_LINES
+/** Words past this many rendered lines fold to their start until the viewer shows them all (`measureFolds`). */
+export const FOLD_LINES = 10
 
 /**
  * A brief: `said` sets markdown as html, safe in any element (`markdownHtml`); `promptBy` names the hirer whose prompt
  * opened a conversation of the session the brief was read for; `open` holds the earlier sessions unfolded and
  * `expanded` the long words shown in full, by key; `markdown` the viewer's choice, rendered unless given; `working`
- * whether Claude works on the brief's latest prompt now (the worker's status), else an unanswered prompt has no answer.
+ * whether the worker works on the brief's latest prompt now (the worker's status), drawn as what it does now.
  */
 export type BriefView = {
   briefs: Brief[]
-  /** What the worker's runtime is called (`board.runtimes[card.runtime].label`): its bubbles are signed with it. @since 2.0 */
+  /** What the worker's runtime is called (`board.runtimes[card.runtime].label`): it names the worker's words without a callsign. @since 2.0 */
   agent: string
-  /**
-   * The worker's callsign: its bubbles are headed with it, its runtime (`agent`) beside it; headed with the runtime
-   * alone without it. @since 2.56
-   */
+  /** The worker's callsign: its runs are headed with it, with the runtime's label (`agent`) without it. @since 2.56 */
   callsign?: string
   said: (text: string) => string
   promptBy: (conversation: string) => string | undefined
@@ -120,11 +125,11 @@ export type BriefView = {
   markdown?: BriefMarkdown
   working?: boolean
   /**
-   * What a renderer draws on a conversation's heading, by the conversation's id and the session it is drawn in (a
+   * What a renderer draws on a conversation's separator, by the conversation's id and the session it is drawn in (a
    * resumed conversation is drawn in each session that holds its turns): html, empty for none. @since 2.21 the session
    */
   adds?: (conversation: string, session: string) => string
-  /** What a renderer draws beside a prompt's or an answer's copy, by its key (`saidOf`): html, empty for none. @since 1.118 */
+  /** What a renderer draws among a prompt's, words' or answer's actions, beside its copy, by its key (`saidOf`): html, empty for none. @since 1.118 */
   acts?: (said: string) => string
   /** The tool calls and runs of them the viewer opened, by key (`openTools`). @since 1.133 */
   openTools?: ReadonlySet<string>
@@ -140,6 +145,19 @@ export type BriefView = {
    * view's mount (`ctx.scope`), or the container a renderer draws it in. @since 2.21
    */
   scope?: string
+  /**
+   * An author's avatar, inside its circle: a face and a lamp, as html (`boardFaces`); the runtime's mark, the user's
+   * figure and a shell without lamps when absent. @since 2.166
+   */
+  face?: (by: Author) => string
+  /** The key of the words whose actions a touch shows (`data-said-more`). @since 2.166 */
+  more?: string
+  /** Whether a turn stopped on an error offers to ask the worker to carry on (`data-brief-continue`). @since 2.166 */
+  continues?: boolean
+  /** The moment the stream is drawn at, which days and live timers are said from: now when absent. @since 2.166 */
+  now?: number
+  /** What an empty stream says, as html, with the next step the renderer offers. @since 2.166 */
+  empty?: string
 }
 
 /** The earlier sessions unfolded in a drawn brief, by id. */
@@ -156,11 +174,6 @@ export const expandedSaid = (root: ParentNode | null | undefined): Set<string> =
 /** The tool calls and runs of them a viewer opened in a drawn brief, by key. @since 1.133 */
 export const openTools = (root: ParentNode | null | undefined): Set<string> =>
   new Set([...(root?.querySelectorAll<HTMLElement>('details[data-tool][open], details[data-tool-run][open]') ?? [])].map((el) => el.dataset.tool ?? el.dataset.toolRun!))
-
-/** A prompt, an answer, what the turn failed with, or one of a turn's steps by its place among them (`step.<n>`). */
-type Side = 'prompt' | 'answer' | 'error' | `step.${number}`
-/** A prompt's or answer's key: a resumed conversation's turns are drawn again in the session that resumed it. */
-const saidKey = (t: Brief, turn: Turn, side: Side) => `${t.session.id}:${t.id}:${turn.startedAt}:${side}`
 
 /** What a turn's words are: its prompt, the agent's words or a message it sent on the way, its answer, what it failed with. */
 type SaidKind = 'prompt' | 'words' | 'sent' | 'answer' | 'error'
@@ -201,9 +214,6 @@ export const saidText = (briefs: Brief[], key: string): string | undefined => ke
 
 /** What a prompt, answer or step of a brief is, in words, by its key: "the prompt", "the message", the agent's words by `agent`, its runtime's label. @since 1.133 */
 export const saidWhat = (briefs: Brief[], key: string, agent: string): string | undefined => saidOf(briefs, agent).find((s) => s.key === key)?.what
-
-/** A tool call's key, `<session>:<call>`: the session whose log holds it and its id (`tower.toolCall`). @since 1.133 */
-export const toolKey = (turn: Turn, call: Extract<Step, { t: 'tool' }>) => `${turn.session}:${call.id}`
 
 /** A conversation's key in a drawn brief, `<session>:<conversation>`: the session it is drawn in, and its id (`tower.conversation`). */
 const conversationKey = (b: Brief) => `${b.session.id}:${b.id}`
@@ -281,140 +291,201 @@ export const toolCallHtml = (call: ToolCall) => {
     <p class="tool-ended">${check ? `permission: ${esc(String(check))} · ` : ''}${esc(ended)}</p>${call.error ? `<pre class="tool-error">${esc(call.error)}</pre>` : ''}`
 }
 
-/** `latest`: the brief's latest turn, whose answer never folds; `working` whether Claude works on it now. */
+/** The user's figure, the face of what they say. */
+const PERSON = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.5 14c.6-2.9 2.8-4.3 5.5-4.3s4.9 1.4 5.5 4.3"/></svg>'
+
+/**
+ * Each author's avatar as the board says it: the user's figure; a worker's runtime mark and its lamp, the worker the
+ * brief is of by its card `c`, another by its callsign's current card (a shell without a lamp once the board holds
+ * none). @since 2.166
+ */
+export const boardFaces = (board: Board, c: Card) => (by: Author): string => {
+  if (by.t === 'you') return PERSON
+  const card = by.t === 'self' ? c : workerNamed(cardsOf(board), by.callsign)
+  return card ? `${runtimeIcon(card.runtime)}<span class="lamp ${lampOf(card)}"></span>` : ICON.shell
+}
+
+/** What the drawing reads besides the stream. */
 type Drawing = {
   agent: string
   callsign?: string
   said: BriefView['said']
   expanded: ReadonlySet<string>
   raw: boolean
-  latest?: Turn
-  working: boolean
-  adds?: BriefView['adds']
   acts?: BriefView['acts']
+  adds?: BriefView['adds']
   openTools: ReadonlySet<string>
   tools?: BriefView['tools']
   opens?: BriefView['opens']
+  face: (by: Author) => string
+  more?: string
+  continues: boolean
+  now: number
   scope?: string
 }
 
 /** An element's `id` attribute, by the morph's rule (`domId`), its place under the brief's scope. */
 const idAttr = (d: Pick<Drawing, 'scope'>, place: string, key: string) => ` id="${esc(domId(d.scope === undefined ? place : `${d.scope}/${place}`, key))}"`
 
-/** Who a bubble is: the user's prompt, another worker's message, the agent's answer, its words on the way, a message it sent, or the error its turn failed with, always as written. */
-type Speaker = 'you' | 'peer' | 'agent' | 'words' | 'sent' | 'failed'
+const defaultFace = (by: Author) => (by.t === 'you' ? PERSON : ICON.shell)
 
-/** `what` names it for its copy button; `folds`, whether a long one folds to its start. */
-const bubbleHtml = (what: string, speaker: Speaker, key: string, text: string, who: string, d: Drawing, folds: boolean) => {
-  const long = folds && isLong(text)
-  const whole = !folds && isLong(text) ? ` data-said-whole="${esc(key)}"` : ''
-  const words = d.raw || speaker === 'failed' ? `<div class="raw">${esc(text)}</div>` : `<div class="md">${d.said(text)}</div>`
-  return `<div class="bubble ${speaker}${long ? ' long' : ''}"${idAttr(d, 'bubble', key)}${whole}><header><span class="who">${who}</span><span class="acts">${d.acts?.(key) ?? ''}<button type="button" data-copy-said="${esc(key)}" aria-label="copy ${esc(what)} as written">copy</button></span></header>${words}${
-    long ? `<label class="more"><input type="checkbox"${idAttr(d, 'expand', key)} data-expand="${esc(key)}"${d.expanded.has(key) ? ' checked' : ''}><span class="show">Show all</span><span class="hide">Show less</span></label>` : ''}</div>`
+/** A moment's time of day as Messages says it: "5:48 PM". */
+const clockOf = (at: number) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+
+const dayKey = (at: number) => new Date(at).toDateString()
+
+/** A day as a separator says it: Today, Yesterday, else its weekday and date. */
+const dayLabel = (at: number, now: number) =>
+  dayKey(at) === dayKey(now) ? 'Today' : dayKey(at) === dayKey(now - 86_400_000) ? 'Yesterday' : new Date(at).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })
+
+/** A time running, as a live timer says it: "4 s", then "1m 52s". */
+const running = (ms: number) => (ms < 60_000 ? `${Math.max(0, Math.floor(ms / 1000))} s` : ago(ms))
+
+/** A timer counting from `since`, ticked by `tickSince`. */
+const sinceHtml = (since: number, now: number) => `<span class="since" data-since="${since}">${esc(running(now - since))}</span>`
+
+/** An author's name: the user, the worker by its callsign (its runtime's label without one), another worker. */
+const authorName = (by: Author, d: Pick<Drawing, 'agent' | 'callsign'>) => (by.t === 'you' ? 'You' : by.t === 'self' ? (d.callsign ?? d.agent) : by.callsign)
+
+/** A row's actions: copy, and what the renderer adds (`acts`), on hover and focus; behind a ⋯ on touch. */
+const actsHtml = (key: string, what: string, d: Drawing) => {
+  const open = d.more === key
+  return `<div class="acts${open ? ' open' : ''}"><button type="button" class="icon-btn more-acts" data-said-more="${esc(key)}" aria-expanded="${open}" aria-label="Actions on ${esc(what)}">${ICON.more}</button><span class="act-list">${d.acts?.(key) ?? ''}<button type="button" class="icon-btn" data-copy-said="${esc(key)}" aria-label="Copy ${esc(what)} as written" data-tip="Copy">${ICON.copy}</button></span></div>`
 }
 
-/** A run of at least this many tool calls in a row folds to one line saying how many. */
-const TOOL_RUN = 5
+/**
+ * Words as a run draws them: rendered or raw, folded past `FOLD_LINES` once measured (`measureFolds`), unless they are
+ * the brief's latest answer (`whole`), with their actions.
+ */
+const wordsHtml = (key: string, text: string, what: string, whole: boolean, d: Drawing) => {
+  const words = d.raw ? `<div class="words raw">${esc(text)}</div>` : `<div class="words md">${d.said(text)}</div>`
+  const fold = whole
+    ? ` data-said-whole="${esc(key)}"`
+    : ''
+  const more = whole ? '' : `<label class="more"><input type="checkbox"${idAttr(d, 'expand', key)} data-expand="${esc(key)}"${d.expanded.has(key) ? ' checked' : ''}><span class="show">Show all · <span data-lines></span> lines</span><span class="hide">Show less</span></label>`
+  return `<div class="said"${idAttr(d, 'said', key)}${whole ? fold : ' data-fold'}>${actsHtml(key, what, d)}${words}${more}</div>`
+}
 
-type ToolStep = Extract<Step, { t: 'tool' }>
-type ShownStep = Extract<Step, { t: 'shown' }>
+/** A tool call's lamp: running, done, or gone wrong. */
+const callLamp = (c: ToolStep) => `<span class="lamp ${c.outcome === 'running' ? 'working' : c.outcome === 'ok' ? 'ready' : c.outcome === 'abandoned' ? 'quiet' : 'broken'}"></span>`
 
-/** What a showing is, as an icon: a page, any other file, an address, a link. */
+/** How a call ended, in words when it went wrong, and how long it ran or the steps of the subagent it started. */
+const endedWords = (call: ToolStep) => [OUTCOME_WORDS[call.outcome] === 'running' ? '' : OUTCOME_WORDS[call.outcome], call.ms !== undefined && duration(call.ms), call.agentSteps !== undefined && plural(call.agentSteps, 'subagent step')].filter(Boolean).join(' · ')
+
+/**
+ * A tool call in one line (its lamp, its tool, its line), opened to what it was given and how it ended once read. Its
+ * id is keyed by the session the brief `b` is drawn in as well, since a resumed conversation's calls are drawn again in
+ * the session that resumed it.
+ */
+const toolHtml = (b: Brief, key: string, call: ToolStep, d: Drawing) =>
+  `<details class="tool ${call.outcome}"${idAttr(d, 'tool', `${b.session.id}:${key}`)} data-tool="${esc(key)}"${d.openTools.has(key) ? ' open' : ''}><summary>${callLamp(call)}<span class="name" data-tip="${esc(call.tool)}">${esc(call.tool)}</span><span class="line" data-tip="${esc(call.line)}">${esc(call.line)}</span><span class="ended">${esc(endedWords(call))}</span></summary><div class="tool-body" data-tool-body>${d.tools?.(key) ?? '<p class="none">reading the call…</p>'}</div></details>`
+
+/** The calls of a run, each keyed `<session>:<call>`; the session that holds them is the key's first part. */
+const callsHtml = (b: Brief, key: string, calls: ToolStep[], d: Drawing) => {
+  const session = key.slice(0, key.indexOf(':'))
+  return calls.map((c) => toolHtml(b, `${session}:${c.id}`, c, d)).join('')
+}
+
+/** What went wrong in a run of calls, each a lamp and a word: "1 failed · 1 denied". */
+const amissHtml = (calls: ToolStep[]) =>
+  amiss(calls).map(({ outcome, n }) => ` · <span class="amiss ${outcome}"><span class="lamp ${outcome === 'abandoned' ? 'quiet' : 'broken'}"></span>${n} ${OUTCOME_WORDS[outcome]}</span>`).join('')
+
+/** A run of tool calls folded to one line: how many, which tools, and what went wrong in them; open, each call. */
+const toolsHtml = (b: Brief, item: Extract<RunItem, { t: 'tools' }>, d: Drawing) =>
+  `<details class="tool-run"${idAttr(d, 'tool-run', `${b.session.id}:${item.key}`)} data-tool-run="${esc(item.key)}"${d.openTools.has(item.key) ? ' open' : ''}><summary>${ICON.caret}<span>${plural(item.calls.length, 'tool call')} · <span class="tools">${esc(toolNames(item.calls))}</span>${amissHtml(item.calls)}</span></summary><div class="calls">${callsHtml(b, item.key, item.calls, d)}</div></details>`
+
+/** What the worker showed, as an icon: a page, any other file, an address, a link. */
 const shownIcon = (s: ShownStep) =>
   s.kind === 'url' ? ICON.globe : s.kind === 'link' ? ICON.remote : mediaTypeOf(s.target) === 'text/html' ? ICON.page : ICON.doc
 
-/**
- * What the worker showed, where it showed it among its steps: its icon and name, a button where a tap opens it
- * (`opens`), its target as its tip.
- */
-const shownHtml = (t: Brief, turn: Turn, s: ShownStep, n: number, since: number, d: Drawing) => {
-  const tag = d.opens?.(s.target) ? 'button' : 'span'
-  const tap = tag === 'button' ? ` type="button" data-brief-shown="${esc(s.target)}"` : ''
-  return `<${tag} class="shown-step"${idAttr(d, 'shown', saidKey(t, turn, `step.${n}`))}${tap} data-tip="${esc(s.target)}">${shownIcon(s)}<span class="name">${esc(shownTitle(s))}</span><span class="when">shown · ${esc(clockAt(s.at, since))}</span></${tag}>`
+/** What the worker showed in a row, one box, a line each: a button where a tap opens it (`opens`), its target as its tip. */
+const shownHtml = (b: Brief, item: Extract<RunItem, { t: 'shown' }>, d: Drawing) =>
+  `<div class="shown"${idAttr(d, 'shown', `${b.session.id}:${item.key}`)}>${item.shown.map((s) => {
+    const tag = d.opens?.(s.target) ? 'button' : 'span'
+    const tap = tag === 'button' ? ` type="button" data-brief-shown="${esc(s.target)}"` : ''
+    return `<${tag} class="shown-step"${tap} data-tip="${esc(s.target)}">${shownIcon(s)}<span class="name">${esc(shownTitle(s))}</span><span class="when">shown${tag === 'button' ? ' · opens beside it' : ''}</span></${tag}>`
+  }).join('')}</div>`
+
+/** One item of a run. */
+const itemHtml = (b: Brief, item: RunItem, d: Drawing) => {
+  if (item.t === 'tools') return toolsHtml(b, item, d)
+  if (item.t === 'shown') return shownHtml(b, item, d)
+  if (item.t === 'sent') return wordsHtml(item.key, item.text, 'the message', false, d)
+  return wordsHtml(item.key, item.text, saidWords(item.kind, d.agent), !!item.whole, d)
+}
+
+/** Who a run of words is to, when it is a message: "to @X". */
+const toOf = (run: Extract<StreamEntry, { t: 'run' }>) => {
+  const first = run.items[0]
+  return first?.t === 'sent' ? first.to.callsign : undefined
+}
+
+/** A run under its author: the avatar, the name, what the run is (a hire brief, a message and to whom), its time, then its items. */
+const runHtml = (b: Brief, run: Extract<StreamEntry, { t: 'run' }>, d: Drawing) => {
+  const name = authorName(run.by, d)
+  const to = toOf(run)
+  const hire = run.items[0]?.t === 'said' && run.items[0].hire
+  const time = clockOf(run.at)
+  const label = [name, time, to && `to ${to}`, hire && 'hire brief'].filter(Boolean).join(', ')
+  const where = to ? `<span class="where">to <b class="mention">@${esc(to)}</b></span>` : hire ? '<span class="where">hire brief</span>' : ''
+  return `<article class="run"${idAttr(d, 'run', `${b.session.id}:${run.key}`)} aria-label="${esc(label)}"><span class="worker-face av" aria-hidden="true">${d.face(run.by)}</span><div class="run-body"><div class="meta"><span class="who">${esc(name)}</span>${where}<span class="when">${esc(time)}</span></div>${run.items.map((item) => itemHtml(b, item, d)).join('')}</div></article>`
+}
+
+/** A live call: its lamp, its line in the runtime's words, its tool, and its time, counting while it runs. */
+const liveCallHtml = (c: ToolStep, d: Drawing) => {
+  const on = c.outcome === 'running'
+  const time = on ? sinceHtml(c.at, d.now) : `<span class="since">${esc(c.ms === undefined ? '' : duration(c.ms))}</span>`
+  const tool = c.agentSteps === undefined ? c.tool : `${c.tool} · ${plural(c.agentSteps, 'step')} so far`
+  return `<li class="${on ? 'running' : c.outcome}">${callLamp(c)}<span class="line" data-tip="${esc(c.line)}">${esc(c.line)}</span><span class="tool">${esc(tool)}${c.outcome === 'ok' || on ? '' : ` · ${esc(OUTCOME_WORDS[c.outcome])}`}</span>${time}</li>`
 }
 
 /**
- * A tool call in one line, opened to what it was given and how it ended once read. Its id is keyed by the session the
- * brief `t` is drawn in as well, since a resumed conversation's calls are drawn again in the session that resumed it.
+ * What the worker does now, under its latest words: the calls of its current run before the last three folded under
+ * "N earlier calls", the last ones with the running one in bold and its timer, or, between calls, the step it writes.
  */
-const toolHtml = (t: Brief, turn: Turn, call: ToolStep, d: Drawing) => {
-  const key = toolKey(turn, call)
-  const ended = [OUTCOME_WORDS[call.outcome], call.ms !== undefined && duration(call.ms), call.agentSteps !== undefined && plural(call.agentSteps, 'subagent step')].filter(Boolean).join(' · ')
-  return `<details class="tool ${call.outcome}"${idAttr(d, 'tool', `${t.session.id}:${key}`)} data-tool="${esc(key)}"${d.openTools.has(key) ? ' open' : ''}><summary><span class="name">${esc(call.tool)}</span><span class="line">${esc(call.line)}</span><span class="ended">${esc(ended)}</span></summary><div class="tool-body" data-tool-body>${d.tools?.(key) ?? '<p class="none">reading the call…</p>'}</div></details>`
+const liveHtml = (b: Brief, live: Live, d: Drawing) => {
+  const earlier = live.earlier.length
+    ? `<details class="tool-run"${idAttr(d, 'tool-run', `${b.session.id}:${live.key}:earlier`)} data-tool-run="${esc(`${live.key}:earlier`)}"${d.openTools.has(`${live.key}:earlier`) ? ' open' : ''}><summary>${ICON.caret}<span>${plural(live.earlier.length, 'earlier call')} · this turn${amissHtml(live.earlier)}</span></summary><div class="calls">${callsHtml(b, live.key, live.earlier, d)}</div></details>`
+    : ''
+  const writing = live.writingSince === undefined ? '' : `<li class="running writing"><span class="lamp working"></span><span class="line">Writing its next step</span><span class="tool"></span>${sinceHtml(live.writingSince, d.now)}</li>`
+  return `<div class="live"${idAttr(d, 'live', `${b.session.id}:${live.key}`)}>${earlier}<ul class="live-calls">${live.calls.map((c) => liveCallHtml(c, d)).join('')}${writing}</ul></div>`
 }
 
-/**
- * A turn's steps in reading order: the agent's words and the messages it sent as bubbles, each run of tool calls between
- * them as a trail, a run of at least `TOOL_RUN` folded to its count, under the key of its first.
- */
-const stepsHtml = (t: Brief, turn: Turn, since: number, d: Drawing) => {
-  const runs = turn.steps.reduce<{ n: number; steps: Step[] }[]>((runs, step, n) => {
-    const last = runs.at(-1)
-    return step.t === 'tool' && last?.steps[0].t === 'tool' ? [...runs.slice(0, -1), { ...last, steps: [...last.steps, step] }] : [...runs, { n, steps: [step] }]
-  }, [])
-  return runs.map(({ n, steps: [first, ...rest] }) => {
-    if (first.t === 'text') return bubbleHtml(saidWords('words', d.agent), 'words', saidKey(t, turn, `step.${n}`), first.text, `${agentHead(d)} · ${esc(clockAt(first.at, since))}`, d, true)
-    if (first.t === 'shown') return shownHtml(t, turn, first, n, since, d)
-    if (first.t === 'sent') return bubbleHtml('the message', 'sent', saidKey(t, turn, `step.${n}`), first.text, `TO ${esc(first.to.callsign)} · ${esc(clockAt(first.at, since))}`, d, true)
-    const calls = [first, ...rest] as ToolStep[]
-    const lines = calls.map((c) => toolHtml(t, turn, c, d)).join('')
-    if (calls.length < TOOL_RUN) return `<div class="steps">${lines}</div>`
-    const key = `${toolKey(turn, first)}:run`
-    const id = idAttr(d, 'tool-run', `${t.session.id}:${toolKey(turn, first)}`)
-    const amiss = (['error', 'denied', 'abandoned'] as const).flatMap((o) => {
-      const n = calls.filter((c) => c.outcome === o).length
-      return n ? [`${n} ${OUTCOME_WORDS[o]}`] : []
-    })
-    return `<div class="steps"><details class="tool-run"${id} data-tool-run="${esc(key)}"${d.openTools.has(key) ? ' open' : ''}><summary>${[plural(calls.length, 'tool call'), ...amiss].join(' · ')}</summary>${lines}</details></div>`
-  }).join('')
+/** A turn that stopped on an error: a broken lamp, "Turn stopped", what in words, when, and, on the latest, a way on. */
+const stoppedHtml = (b: Brief, e: Extract<StreamEntry, { t: 'stopped' }>, d: Drawing) =>
+  `<div class="stopped" role="note"${idAttr(d, 'stopped', `${b.session.id}:${e.key}`)}><span class="gut"><span class="lamp broken"></span></span><p><b>Turn stopped</b> · ${esc(stoppedWords(e.error))} at ${esc(clockOf(e.at))}.${
+    e.latest && d.continues ? ` <button type="button" class="link" data-brief-continue>Ask it to continue</button>` : ''}</p></div>`
+
+const entryHtml = (b: Brief, e: StreamEntry, d: Drawing) => {
+  if (e.t === 'run') return runHtml(b, e, d)
+  if (e.t === 'day') return `<div class="sep day" role="separator"><span>${esc(dayLabel(e.at, d.now))}</span></div>`
+  if (e.t === 'stopped') return stoppedHtml(b, e, d)
+  return liveHtml(b, e, d)
 }
 
-/** Who an agent bubble is: the worker's callsign with its runtime beside it, or the runtime alone. */
-const agentHead = (d: Pick<Drawing, 'agent' | 'callsign'>) =>
-  d.callsign ? `${esc(d.callsign)} <span class="runtime">${esc(d.agent)}</span>` : esc(d.agent.toUpperCase())
-
-/** Who gave a turn's prompt: the worker that sent it, the hirer `by` whose launch prompt it is, or the user. */
-const askedBy = (turn: Turn, by: string | undefined) => (turn.from ? esc(turn.from.callsign) : by ? `FROM ${esc(by)}, WHICH HIRED IT` : 'YOU')
-
-/** A turn's prompt and what came of it: Claude's steps, then its answer, its work under way on the brief's latest prompt, or no answer, and the error it failed with. */
-function turnHtml(t: Brief, turn: Turn, by: string | undefined, d: Drawing) {
-  const since = t.session.startedAt + t.at * 1000
-  const asked = `${askedBy(turn, by)} · ${esc(clockAt(turn.startedAt, since))}`
-  const latest = turn === d.latest
-  const prompt = bubbleHtml('the prompt', turn.from ? 'peer' : 'you', saidKey(t, turn, 'prompt'), turn.prompt, asked, d, true)
-  const steps = stepsHtml(t, turn, since, d)
-  const working = latest && d.working
-  const at = idAttr(d, 'turn', `${conversationKey(t)}:${turn.startedAt}`)
-  const failed = turn.error === undefined ? '' : bubbleHtml('the error', 'failed', saidKey(t, turn, 'error'), turn.error, `${agentHead(d)} · failed`, d, true)
-  if (turn.answer === undefined && failed) return `<div class="turn"${at}>${prompt}${steps}${failed}</div>`
-  if (turn.answer === undefined)
-    return `<div class="turn"${at}>${prompt}${steps}<div class="bubble agent ${working ? 'working' : 'none'}"${idAttr(d, 'bubble', saidKey(t, turn, 'answer'))}><header><span class="who">${agentHead(d)}${working ? ' · <span class="lamp"></span> working on it' : ' · no answer'}</span></header></div></div>`
-  const answered = `${agentHead(d)} · ${esc(clockAt(turn.answeredAt!, since))} · took ${esc(ago(turn.answeredAt! - turn.startedAt))}`
-  return `<div class="turn"${at}>${prompt}${steps}${bubbleHtml('the answer', 'agent', saidKey(t, turn, 'answer'), turn.answer, answered, d, !latest)}${failed}</div>`
+/** What a renderer drew for a conversation, on its separator. */
+const addsHtml = (b: Brief, d: Drawing) => {
+  const adds = d.adds?.(b.id, b.session.id)
+  return adds ? `<span class="brief-adds">${adds}</span>` : ''
 }
 
-/** A session a conversation resumes or is resumed by: by its number when the brief holds it, else by its worker. */
-const refName = (ref: SessionRef, parts: BriefPart[]) => {
-  const part = parts.find((p) => p.session.id === ref.id)
-  return part ? `session ${part.n}` : ref.callsign
+/** A conversation's separator: the session it opens, else its place in its session, else its day; then its entries. */
+const conversationHtml = (c: StreamConversation, d: Drawing) => {
+  const { session, conversation } = c.opens
+  const label = session
+    ? `Session ${session.n} · ${session.n > 1 ? 'resumed' : 'started'} ${sessionWhen(c.at)}`
+    : conversation
+      ? `${dayLabel(c.at, d.now)} · conversation ${conversation}`
+      : dayLabel(c.at, d.now)
+  const earlier = c.brief.earlier ? `<button type="button" class="earlier" data-brief-earlier="${esc(conversationKey(c.brief))}">Earlier turns</button>` : ''
+  return `<section class="brief-conv"${idAttr(d, 'conv', conversationKey(c.brief))}><div class="sep" role="separator"><span>${esc(label)}</span>${addsHtml(c.brief, d)}</div>${earlier}${
+    c.entries.map((e) => entryHtml(c.brief, e, d)).join('')}</section>`
 }
 
-/** What a renderer drew for a conversation, on its heading. */
-const addsHtml = (t: Brief, d: Drawing) => {
-  const adds = d.adds?.(t.id, t.session.id)
-  return adds ? ` <span class="brief-adds">${adds}</span>` : ''
-}
-
-/** A session's conversations in order, each with its last turns, oldest first; `promptBy` names the latest prompt the user's side gave. */
-const conversationsHtml = (part: BriefPart, parts: BriefPart[], promptBy: BriefView['promptBy'], d: Drawing) =>
-  part.threads.map((t, i) => `<section class="brief-conv"${idAttr(d, 'conv', conversationKey(t))}>
-    <h4 class="eyebrow">conversation ${i + 1} of ${part.threads.length} · ${esc(sessionWhen(part.session.startedAt + t.at * 1000))}${t.resumes ? ` · resumes ${esc(refName(t.resumes, parts))}` : ''}${t.resumedBy ? ` · resumed by ${esc(refName(t.resumedBy, parts))}` : ''}${addsHtml(t, d)}</h4>
-    ${t.earlier ? `<button type="button" class="earlier" data-brief-earlier="${esc(conversationKey(t))}">earlier turns</button>` : ''}
-    ${t.turns.length ? t.turns.map((turn, j) => turnHtml(t, turn, j === t.turns.findLastIndex((u) => !u.from) ? promptBy(t.id) : undefined, d)).join('') : '<p class="none">nothing asked yet</p>'}</section>`).join('')
-
-const markdownBar = (markdown: BriefMarkdown) =>
-  `<div class="brief-bar">${choiceHtml({ label: 'prompts and answers', value: markdown, attrs: 'data-brief-markdown',
-    options: BRIEF_MARKDOWNS.map((m) => ({ value: m, label: BRIEF_MARKDOWN_LABEL[m], tip: BRIEF_MARKDOWN_MEANS[m], data: { 'brief-markdown': m } })) })}</div>`
+/** The ⋯ menu's choice of how words are drawn: rendered or raw. @since 2.166 */
+export const briefMarkdownHtml = (markdown: BriefMarkdown) =>
+  choiceHtml({ label: 'Words', value: markdown, attrs: 'data-brief-markdown',
+    options: BRIEF_MARKDOWNS.map((m) => ({ value: m, label: BRIEF_MARKDOWN_LABEL[m], tip: BRIEF_MARKDOWN_MEANS[m], data: { 'brief-markdown': m } })) })
 
 /**
  * The brief with every earlier session's conversations drawn, its fold open or closed.
@@ -423,86 +494,112 @@ const markdownBar = (markdown: BriefMarkdown) =>
 export const briefHtml = (view: BriefView) => briefDrawn(view, () => true)
 
 /**
- * The brief with each earlier session folded closed drawn as its summary alone, its conversations only once opened: a
- * long lineage would otherwise hold every earlier turn in the document, paid for on each draw and restyle. A renderer
+ * The brief with each earlier session folded closed drawn as its separator alone, its conversations only once opened:
+ * a long lineage would otherwise hold every earlier turn in the document, paid for on each draw and restyle. A renderer
  * draws it again on a `data-brief-session` fold's `toggle` (`openFolds`), so a fold opened holds its conversations
  * and one closed lets them go, with what was opened in them. @since 2.65
  */
 export const foldedBriefHtml = (view: BriefView) => briefDrawn(view, (open) => open)
 
-/** The brief, each earlier session's conversations drawn as `drawsFold` says from whether its fold is open. */
-function briefDrawn({ briefs, agent, callsign, said, promptBy, open, expanded = new Set(), markdown = 'rendered', working = false, adds, acts, openTools = new Set(), tools, opens, scope }: BriefView, drawsFold: (open: boolean) => boolean) {
-  const parts = briefParts(briefs)
-  const [current, ...earlier] = parts
-  if (!current) return '<div class="brief-view"><p class="none">no conversation yet</p></div>'
-  const d: Drawing = { agent, callsign, said, expanded, raw: markdown === 'raw', latest: current.threads.at(-1)!.turns.at(-1), working, adds, acts, openTools, tools, opens, scope }
-  const label = (p: BriefPart) => esc(sessionLabel(p.n, p.of, p.session.startedAt))
-  const idle = (p: BriefPart) => resumedIdle(briefs, p.session, p.n) ? ` · <span class="idle" data-tip="${esc(RESUMED_IDLE.means)}">${RESUMED_IDLE.mark}</span>` : ''
-  return `<div class="brief-view">${markdownBar(markdown)}
-    ${earlier.length ? '<h3 class="eyebrow">earlier sessions</h3>' : ''}
-    ${earlier.toReversed().map((p) => `<details class="brief-session"${idAttr(d, 'fold', p.session.id)} data-brief-session="${esc(p.session.id)}"${open.has(p.session.id) ? ' open' : ''}>
-      <summary class="eyebrow">${label(p)} · ${plural(p.threads.length, 'conversation')}${idle(p)}</summary>${drawsFold(open.has(p.session.id)) ? conversationsHtml(p, parts, () => undefined, d) : ''}</details>`).join('')}
-    ${earlier.length ? `<h3 class="brief-session-head">${label(current)} · this session${idle(current)}</h3>` : ''}
-    ${conversationsHtml(current, parts, promptBy, d)}</div>`
+/** An earlier session: a separator that opens to its conversations. */
+const earlierHtml = (p: StreamPart, briefs: Brief[], open: boolean, drawn: boolean, d: Drawing) => {
+  const idle = resumedIdle(briefs, p.session, p.n) ? ` · <span class="idle" data-tip="${esc(RESUMED_IDLE.means)}">${RESUMED_IDLE.mark}</span>` : ''
+  return `<details class="brief-session"${idAttr(d, 'fold', p.session.id)} data-brief-session="${esc(p.session.id)}"${open ? ' open' : ''}><summary class="sep"><span>${ICON.caret}Session ${p.n} · ${p.n > 1 ? 'resumed' : 'started'} ${esc(sessionWhen(p.session.startedAt))} · ${plural(p.conversations.length, 'conversation')}${idle}</span></summary>${
+    drawn ? p.conversations.map((c) => conversationHtml(c, d)).join('') : ''}</details>`
 }
 
-/** Scoped under `.brief-view`; reads the design's tokens from `/design.css`, and `markdownCss` sets the words. */
-export const briefCss = `.brief-view { display: flex; flex-direction: column; gap: var(--sp-xs); font: var(--fs-l)/1.55 var(--ui); color: var(--ink); }
-.brief-view .brief-bar { position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; padding: var(--sp-s) 0; background: var(--panel); }
-.brief-view h3 { margin: .6em 0 .2em; line-height: 1.4; }
-.brief-view .brief-session-head { margin-top: 1.4em; padding-top: 1em; border-top: 1px solid var(--line); }
-.brief-view h4 { margin: 1.2em 0 .5em; line-height: 1.4; }
-.brief-view .brief-conv + .brief-conv { margin-top: 1em; border-top: 1px solid var(--line); }
-.brief-view .brief-adds { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2xs); margin-left: var(--sp-m); letter-spacing: 0; text-transform: none; vertical-align: middle; }
-.brief-view .none { margin: .4em 0; color: var(--faint); font-style: italic; }
-.brief-view .turn { display: grid; gap: var(--sp-m); margin-bottom: var(--sp-xl); }
-.brief-view .bubble { box-sizing: border-box; min-width: 0; padding: var(--sp-m) var(--sp-xl) var(--sp-l); border-radius: 12px; border: 1px solid var(--line); }
-.brief-view .bubble.you { justify-self: end; max-width: min(82%, 760px); background: color-mix(in oklab, var(--accent) 12%, var(--panel)); border-color: color-mix(in oklab, var(--accent) 40%, var(--panel)); border-bottom-right-radius: 3px; }
-.brief-view .bubble.peer { justify-self: end; max-width: min(82%, 760px); background: color-mix(in oklab, var(--ink) 6%, var(--panel)); border-style: dashed; border-color: var(--muted); border-bottom-right-radius: 3px; }
-.brief-view .bubble:is(.agent, .words, .failed) { justify-self: start; max-width: 100%; background: var(--panel-2); border-bottom-left-radius: 3px; }
-.brief-view .bubble > header { display: flex; align-items: center; gap: var(--sp-m); min-height: 20px; margin-bottom: var(--sp-xs); font: 700 var(--fs-xs)/1.3 var(--ui); letter-spacing: .06em; color: var(--muted); }
-.brief-view .bubble.failed { border-color: color-mix(in oklab, var(--broken) 45%, var(--panel)); } .brief-view .bubble.failed > header .who { color: var(--broken-text); }
-.brief-view .bubble.working > header, .brief-view .bubble.none > header { margin: 0; }
-.brief-view .bubble > header .runtime { margin-left: var(--sp-2xs); padding: 0 var(--sp-xs); border: 1px solid var(--line); border-radius: var(--radius-s); font-weight: 600; letter-spacing: 0; color: var(--faint); }
-.brief-view .bubble.working .lamp { margin: 0 var(--sp-2xs) 0 var(--sp-xs); vertical-align: -1px; }
-.brief-view .bubble > header .acts { margin-left: auto; display: flex; gap: var(--sp-xs); opacity: .55; }
-.brief-view .bubble:hover > header .acts, .brief-view .bubble > header .acts:focus-within { opacity: 1; }
-.brief-view .bubble > header button { padding: 0 var(--sp-m); font: 700 var(--fs-xs)/1.6 var(--ui); letter-spacing: 0; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: var(--radius-control); cursor: pointer; }
-.brief-view .bubble > header button:hover { color: var(--ink); }
-.brief-view .raw { white-space: pre-wrap; overflow-wrap: anywhere; font: var(--fs-m)/1.55 var(--mono); font-variant-ligatures: none; }
-.brief-view .long > :is(.md, .raw) { max-height: 18em; overflow: hidden; mask-image: linear-gradient(#000 65%, transparent); }
-.brief-view .long:has(.more input:checked) > :is(.md, .raw) { max-height: none; mask-image: none; }
-.brief-view .more { position: relative; display: inline-block; margin-top: var(--sp-xs); font: 700 var(--fs-s)/1.4 var(--ui); color: var(--accent); cursor: pointer; }
-.brief-view .bubble:is(.you, .peer) :is(.md a, .more) { color: var(--ink); text-decoration: underline; }
+/** The brief, each earlier session's conversations drawn as `drawsFold` says from whether its fold is open. */
+function briefDrawn(view: BriefView, drawsFold: (open: boolean) => boolean) {
+  const { briefs, agent, callsign, said, promptBy, open, expanded = new Set(), markdown = 'rendered', working = false, adds, acts, openTools = new Set(), tools, opens, scope } = view
+  const parts = streamOf(briefs, promptBy, working, (id) => drawsFold(open.has(id)))
+  const d: Drawing = { agent, callsign, said, expanded, raw: markdown === 'raw', acts, adds, openTools, tools, opens, face: view.face ?? defaultFace, more: view.more, continues: !!view.continues, now: view.now ?? Date.now(), scope }
+  const empty = view.empty ?? 'Nothing here yet. Its prompts, its work and its answers show here as they come.'
+  if (!parts.some((p) => p.conversations.some((c) => c.brief.turns.length))) return `<div class="brief-view"><p class="empty">${empty}</p></div>`
+  return `<div class="brief-view" role="feed" aria-label="${esc(`${callsign ?? agent}'s brief`)}">${parts.map((p) =>
+    p.current ? p.conversations.map((c) => conversationHtml(c, d)).join('') : earlierHtml(p, briefs, open.has(p.session.id), drawsFold(open.has(p.session.id)), d)).join('')}</div>`
+}
+
+/**
+ * Folds the words drawn in `root` past `FOLD_LINES` rendered lines, saying how many lines they hold: run after each
+ * draw, and when the stream's width changes, since lines are counted as drawn. @since 2.166
+ */
+export function measureFolds(root: ParentNode) {
+  for (const said of root.querySelectorAll<HTMLElement>('.said[data-fold]')) {
+    const words = said.querySelector<HTMLElement>(':scope > .words')!
+    const line = parseFloat(getComputedStyle(words).lineHeight)
+    const lines = Math.round(words.scrollHeight / line)
+    const long = lines > FOLD_LINES + 2
+    said.toggleAttribute('data-long', long)
+    if (long) said.querySelector<HTMLElement>('[data-lines]')!.textContent = String(lines)
+  }
+}
+
+/** Ticks the live timers drawn in `root` to `now`. @since 2.166 */
+export function tickSince(root: ParentNode, now: number) {
+  for (const el of root.querySelectorAll<HTMLElement>('[data-since]')) el.textContent = running(now - Number(el.dataset.since))
+}
+
+/** Scoped under `.brief-view`; reads the design's tokens from `/design.css`, `look.css` draws `.worker-face`, and `markdownCss` sets the words. */
+export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-direction: column; padding-bottom: var(--sp-m); font: var(--fs-l)/1.55 var(--ui); color: var(--ink); container: brief / inline-size; }
+.brief-view .empty { margin: var(--sp-xl) 0; color: var(--muted); }
+.brief-view .sep { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--sp-s); margin: var(--sp-l) 0 var(--sp-xs); color: var(--muted); font: 700 var(--fs-s)/1.4 var(--ui); }
+.brief-view .sep::before { content: ''; position: absolute; inset: 50% 0 auto; border-top: 1px solid var(--line); }
+.brief-view .sep > span { position: relative; padding: 1px var(--sp-l); border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--panel); }
+.brief-view .sep > .brief-adds { padding: 0 var(--sp-xs); border: 0; border-radius: 0; }
+.brief-view .brief-adds { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2xs); font-weight: 400; }
+.brief-view .brief-session > summary { list-style: none; cursor: pointer; }
+.brief-view .brief-session > summary::-webkit-details-marker { display: none; }
+.brief-view .brief-session > summary .icon { width: 12px; height: 12px; margin-right: var(--sp-2xs); vertical-align: -1px; transform: rotate(-90deg); }
+.brief-view .brief-session[open] > summary .icon { transform: none; }
+.brief-view .brief-session > summary:hover > span { color: var(--ink); }
+.brief-view .idle { color: var(--faint); font-weight: 400; font-style: italic; }
+.brief-view .earlier { align-self: center; margin: 0 0 var(--sp-s); padding: var(--sp-2xs) var(--sp-m); border: 0; border-radius: var(--radius-control); background: none; color: var(--accent); font: 700 var(--fs-s)/1.4 var(--ui); cursor: pointer; }
+.brief-view .earlier:hover { background: var(--hover); }
+.brief-view .run { display: grid; grid-template-columns: var(--gut) minmax(0, 1fr); column-gap: var(--sp-m); padding: var(--sp-s) 0; }
+.brief-view .run > .av { width: 32px; height: 32px; }
+.brief-view .run-body { min-width: 0; }
+.brief-view .meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-s); line-height: 1.3; }
+.brief-view .meta .who { color: var(--ink); font: 700 var(--fs-l)/1.3 var(--ui); white-space: nowrap; }
+.brief-view .meta .when { color: var(--faint); font-size: var(--fs-s); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.brief-view .meta .where { color: var(--muted); font-size: var(--fs-s); }
+.brief-view .meta .mention { color: var(--accent); white-space: nowrap; }
+.brief-view .said { position: relative; min-width: 0; }
+.brief-view .said + .said, .brief-view .run-body > :is(.tool-run, .shown) + .said { margin-top: var(--sp-xs); }
+.brief-view .words { max-width: 80ch; overflow-wrap: anywhere; }
+.brief-view .words.md > :first-child { margin-top: 0; } .brief-view .words.md > :last-child { margin-bottom: 0; }
+.brief-view .raw { white-space: pre-wrap; font: var(--fs-m)/1.55 var(--mono); font-variant-ligatures: none; }
+.brief-view .said[data-long]:not(:has(.more input:checked)) > .words { max-height: ${FOLD_LINES}lh; overflow: hidden; mask-image: linear-gradient(#000 70%, transparent); }
+.brief-view .more { display: none; position: relative; margin-top: var(--sp-2xs); font: 700 var(--fs-s)/1.4 var(--ui); color: var(--accent); cursor: pointer; }
+.brief-view .said[data-long] > .more { display: inline-block; }
 .brief-view .more input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .brief-view .more:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-s); }
 .brief-view .more .hide, .brief-view .more:has(input:checked) .show { display: none; } .brief-view .more:has(input:checked) .hide { display: inline; }
-.brief-view .brief-session { margin: .3em 0; border: 1px solid var(--line); border-radius: var(--radius-card); padding: 0 var(--sp-l); }
-.brief-view .brief-session[open] { padding-bottom: var(--sp-s); }
-.brief-view .brief-session > summary { cursor: pointer; padding: var(--sp-m) 0; line-height: 1.4; }
-.brief-view .idle { color: var(--faint); font-style: italic; }
-.brief-view .earlier { justify-self: start; margin: 0 0 var(--sp-l); padding: var(--sp-2xs) var(--sp-l); border: 1px solid var(--line); border-radius: var(--radius-control); background: none; color: var(--muted); font: 700 var(--fs-s)/1.4 var(--ui); cursor: pointer; }
-.brief-view .earlier:hover { color: var(--ink); }
-.brief-view .steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-xs); min-width: 0; margin-left: var(--sp-m); padding-left: var(--sp-l); border-left: 2px solid var(--line); }
-.brief-view .shown-step { justify-self: start; display: inline-flex; align-items: center; gap: var(--sp-m); max-width: 100%; min-width: 0; min-height: 36px; padding: 0 var(--sp-xl) 0 var(--sp-l); border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--ink); font: 650 var(--fs-m)/1.3 var(--ui); text-align: start; }
-.brief-view .shown-step > .icon { width: var(--icon-m); height: var(--icon-m); color: var(--accent); }
-.brief-view .shown-step > .name { min-width: 0; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.brief-view .shown-step > .when { flex: none; color: var(--faint); font: 700 var(--fs-xs)/1.3 var(--ui); letter-spacing: .06em; }
-.brief-view button.shown-step { cursor: pointer; }
-.brief-view button.shown-step:hover { border-color: var(--accent); }
-.brief-view button.shown-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.brief-view .bubble.sent { justify-self: start; max-width: min(82%, 760px); border-style: dashed; background: color-mix(in oklab, var(--ink) 4%, var(--panel)); }
-.brief-view details.tool > summary, .brief-view details.tool-run > summary { display: flex; align-items: baseline; gap: var(--sp-m); min-width: 0; padding: var(--sp-2xs) 0; color: var(--muted); font: var(--fs-s)/1.5 var(--mono); cursor: pointer; }
-.brief-view details.tool-run > summary { font-family: var(--ui); font-weight: 700; }
-.brief-view :is(details.tool, details.tool-run) > summary::before { content: '▸'; flex: none; width: 1em; color: var(--faint); }
-.brief-view :is(details.tool, details.tool-run)[open] > summary::before { content: '▾'; }
-.brief-view details.tool-run > details.tool { margin-left: var(--sp-l); }
-.brief-view :is(details.tool, details.tool-run) { min-width: 0; }
+.brief-view .acts { position: absolute; top: -26px; right: 0; z-index: 1; display: flex; align-items: center; gap: var(--sp-2xs); padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel); opacity: 0; pointer-events: none; }
+.brief-view .said:is(:hover, :focus-within) > .acts { opacity: 1; pointer-events: auto; }
+.brief-view .acts .act-list { display: flex; align-items: center; gap: var(--sp-2xs); }
+.brief-view .acts .icon-btn { min-width: 24px; min-height: 24px; }
+.brief-view .acts .more-acts { display: none; }
+.brief-view details.tool-run { min-width: 0; margin: var(--sp-2xs) 0; }
+.brief-view details.tool-run > summary { display: inline-flex; align-items: baseline; gap: var(--sp-xs); max-width: 100%; padding: 1px var(--sp-xs) 1px 0; border-radius: var(--radius-control); color: var(--muted); font: var(--fs-s)/1.5 var(--ui); list-style: none; cursor: pointer; }
+.brief-view details.tool-run > summary::-webkit-details-marker { display: none; }
+.brief-view details.tool-run > summary:hover { color: var(--ink); }
+.brief-view details.tool-run > summary .icon { width: 12px; height: 12px; align-self: flex-start; margin-top: .3em; transform: rotate(-90deg); }
+.brief-view details.tool-run[open] > summary .icon { transform: none; }
+.brief-view details.tool-run > summary > span { min-width: 0; overflow-wrap: anywhere; }
+.brief-view details.tool-run .tools { color: var(--ink); }
+.brief-view .amiss { color: var(--broken-text); font-weight: 700; white-space: nowrap; }
+.brief-view .amiss.abandoned { color: var(--muted); }
+.brief-view .amiss .lamp { width: 7px; height: 7px; margin-right: 3px; vertical-align: 1px; }
+.brief-view .calls { display: grid; grid-template-columns: minmax(0, 1fr); }
+.brief-view details.tool { min-width: 0; }
+.brief-view details.tool > summary { display: flex; align-items: baseline; gap: var(--sp-s); min-width: 0; padding: 1px 0; color: var(--muted); font: var(--fs-s)/1.5 var(--ui); list-style: none; cursor: pointer; }
+.brief-view details.tool > summary::-webkit-details-marker { display: none; }
+.brief-view details.tool > summary:hover .line { color: var(--ink); }
+.brief-view :is(details.tool > summary, .live-calls li) .lamp { width: 7px; height: 7px; align-self: center; }
 .brief-view details.tool .name { flex: 0 1 auto; min-width: 3ch; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: 700; }
-.brief-view details.tool .line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.brief-view details.tool .ended { flex: none; color: var(--faint); }
-.brief-view details.tool:is(.error, .denied) .ended { color: var(--broken-text); }
-.brief-view details.tool.running .ended { color: var(--working-text); }
+.brief-view details.tool .line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--fs-s)/1.5 var(--mono); }
+.brief-view details.tool .ended { flex: none; color: var(--faint); font: var(--fs-xs)/1.5 var(--mono); font-variant-numeric: tabular-nums; }
+.brief-view details.tool:is(.error, .denied) .ended { color: var(--broken-text); font-weight: 700; }
 .brief-view .tool-body { margin: var(--sp-2xs) 0 var(--sp-m); padding: var(--sp-m) var(--sp-l); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel-2); font-size: var(--fs-s); }
 .brief-view .tool-input { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: var(--sp-2xs) var(--sp-l); margin: 0; }
 .brief-view .tool-input dt { color: var(--muted); font: 700 var(--fs-xs)/1.8 var(--ui); }
@@ -510,20 +607,49 @@ export const briefCss = `.brief-view { display: flex; flex-direction: column; ga
 .brief-view .tool-body pre { margin: 0; max-height: 24em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--fs-s)/1.5 var(--mono); }
 .brief-view .tool-ended { margin: var(--sp-s) 0 0; color: var(--muted); }
 .brief-view .tool-body pre.tool-error { margin-top: var(--sp-xs); color: var(--broken-text); }
-.brief-view { container: brief / inline-size; }
+.brief-view .none { margin: .4em 0; color: var(--faint); font-style: italic; }
+.brief-view .shown { display: grid; justify-items: start; max-width: min(100%, 520px); margin: var(--sp-xs) 0; padding: var(--sp-2xs); border: 1px solid var(--line); border-radius: var(--radius-card); }
+.brief-view .shown-step { box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-s); width: 100%; min-height: 32px; padding: 0 var(--sp-s); border: 0; border-radius: var(--radius-control); background: none; color: var(--ink); font: 700 var(--fs-m)/1.3 var(--ui); text-align: start; }
+.brief-view .shown-step > .icon { width: var(--icon-m); height: var(--icon-m); color: var(--muted); }
+.brief-view .shown-step > .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brief-view .shown-step > .when { color: var(--faint); font: 400 var(--fs-s)/1.3 var(--ui); white-space: nowrap; }
+.brief-view button.shown-step { cursor: pointer; }
+.brief-view button.shown-step:hover { background: var(--hover); }
+.brief-view .live { margin: 0 0 var(--sp-s) calc(var(--gut) + var(--sp-m)); }
+.brief-view .live-calls { margin: 0; padding: 0; list-style: none; }
+.brief-view .live-calls li { display: grid; grid-template-columns: 9px minmax(0, auto) minmax(0, 1fr) auto; align-items: baseline; gap: var(--sp-s); padding: 1px 0; color: var(--muted); font-size: var(--fs-s); }
+.brief-view .live-calls .line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brief-view .live-calls .running .line { color: var(--ink); font-weight: 700; }
+.brief-view .live-calls .tool { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); }
+.brief-view .live-calls :is(.error, .denied) .tool { color: var(--broken-text); }
+.brief-view .since { color: var(--faint); font: var(--fs-xs)/1.5 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.brief-view .stopped { display: grid; grid-template-columns: var(--gut) minmax(0, 1fr); column-gap: var(--sp-m); padding: var(--sp-xs) 0; color: var(--muted); font-size: var(--fs-s); }
+.brief-view .stopped .gut { display: grid; place-items: center; height: 1.5em; }
+.brief-view .stopped p { margin: 0; }
+.brief-view .stopped b { color: var(--broken-text); }
+.brief-view .link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.brief-view .link:hover { text-decoration: underline; }
+.brief-view :is(summary, button, .more):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @container brief (max-width: 559px) {
-  .brief-view .bubble { padding: var(--sp-s) var(--sp-l) var(--sp-m); }
-  .brief-view .bubble:is(.you, .peer, .sent) { max-width: 92%; }
-  .brief-view .steps { margin-left: var(--sp-xs); padding-left: var(--sp-m); }
+  .brief-view .run { column-gap: var(--sp-s); }
+  .brief-view .live { margin-left: calc(var(--gut) + var(--sp-s)); }
+  .brief-view .live-calls li { grid-template-columns: 9px minmax(0, 1fr) auto; row-gap: 0; }
+  .brief-view .live-calls .tool { grid-column: 2; grid-row: 2; }
   .brief-view details.tool.ok .ended { display: none; }
   .brief-view .tool-input { grid-template-columns: minmax(0, 1fr); }
   .brief-view .tool-input dd + dt { margin-top: var(--sp-xs); }
 }
+@media (hover: none) {
+  .brief-view .acts { top: -6px; padding: 0; border-color: transparent; background: none; opacity: 1; pointer-events: auto; }
+  .brief-view .acts .more-acts { display: inline-grid; min-width: 44px; min-height: 44px; }
+  .brief-view .acts .act-list { display: none; }
+  .brief-view .acts.open { border-color: var(--line); background: var(--panel); }
+  .brief-view .acts.open .act-list { display: flex; }
+  .brief-view .acts .act-list .icon-btn { min-width: 44px; min-height: 44px; }
+  .brief-view .said > .words { padding-right: 44px; }
+}
 @media (pointer: coarse) {
-  .brief-view .bubble > header .acts { opacity: 1; }
-  .brief-view :is(.bubble > header button, .more) { position: relative; }
-  .brief-view :is(.bubble > header button, .more)::after { content: ''; position: absolute; inset: -13px -6px; }
   .brief-view :is(details.tool, details.tool-run, .brief-session) > summary { min-height: 44px; align-items: center; padding-block: 0; }
-  .brief-view .earlier { min-height: 44px; }
-  .brief-view .shown-step { min-height: 44px; }
+  .brief-view :is(.earlier, .more, .shown-step, .link) { min-height: 44px; }
+  .brief-view .more { display: none; align-items: center; } .brief-view .said[data-long] > .more { display: inline-flex; }
 }`
