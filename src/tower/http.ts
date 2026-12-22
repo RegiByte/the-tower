@@ -1318,9 +1318,9 @@ export const httpServer = defineResource({
       apiRead('board/summary', { path: /^\/board\/summary$/, answer: ({ query }) => summaryRead(query) }),
       apiRead('messaging/pending', { path: /^\/messaging\/pending$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/pending'](query, caller)) }),
       apiRead('messaging/sent', { path: /^\/messaging\/sent$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/sent'](query, caller)) }),
-      apiRead('document/<project>/<repo>/<path>', { path: /^\/document\/(?<project>[^/]+)\/(?<repo>[^/]+)\/(?<path>.+)$/, answer: ({ params }) => {
+      apiRead('document/<project>/<repo>/<path>', { path: /^\/document\/(?<project>[^/]+)\/(?<repo>[^/]+)\/(?<path>.+)$/, answer: ({ params, query }) => {
         const home = `doc:${params.project}/${params.repo}/${params.path}`
-        const file = messaging.documentFile(home)
+        const file = messaging.documentFile(home, query.checkout)
         return file ? { t: 'file', file } : failed('not_found', `No copy of ${home} is available in the repo or its worktrees`)
       } }),
       apiRead('messaging/documents', { path: /^\/messaging\/documents$/, answer: ({ query }) => json(messaging.reads['messaging/documents'](query)) }),

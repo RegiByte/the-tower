@@ -629,7 +629,7 @@ export const messagingDesk = (deps: DeskDeps) => {
     return () => void listeners.delete(listener)
   }
 
-  const documentFile = (home: string) => documentCopy({ home }, checkouts(), documentHolders(workers().cards))?.file
+  const documentFile = (home: string, checkout: string | undefined) => documentCopy({ home, checkout }, checkouts(), documentHolders(workers().cards))?.file
   return { open, close, verbs, reads, live, state, onChange, documentFile }
 }
 
