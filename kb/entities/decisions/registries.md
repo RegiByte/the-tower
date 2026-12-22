@@ -235,7 +235,7 @@ adding a source is the user's consent to look.
   streams: missing, drifted, failed, blocked, reviewing, source-removed, update-blocked, update-reviewed, outdated,
   moved, withdrawn or current; the first four are asks, the rest only data. Each names its source by the key `sources`
   and the catalog use (`key`, derived from its URL, absent once the settings drop that source), so no view joins them
-  by normalizing a URL of its own. `verify` runs on the hourly tick. `sweep`
+  by normalizing a URL of its own. `verify` runs on the hourly tick. A start checks each source not checked yet, once, through its board trigger ([`checkedAtStart`](ref:hub/extensions/registries/server.ts#checkedAtStart)): `add`'s write to the settings restarts the extension, so a check sent right after `add` would reach it between starts. `sweep`
   removes installed folders no path names, no act waits on and no live worker started while they were named, and the
   review copies no reviewer on duty reads; it refuses while an act or a review writes a folder, which nothing names yet. Uninstall goes through the core's config check, so a theme, layout or
   floor setting that still names the extension refuses it with the key, and the extension never strips the user's

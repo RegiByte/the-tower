@@ -955,7 +955,7 @@
   "verbs": {
     "add": {
       "scope": "system",
-      "description": "Add a source: its URL checked, then listed (`git ls-remote`), then written to the settings' `sources`. It follows the version tags; a repo with none is refused unless `branch` names a branch to follow, each commit unreleased. Nothing is fetched: the next tick or `check` does. Refused (`refused`, blocked:) to a reviewer's session, its resumes and forks and the workers it hired, whatever review it was for.",
+      "description": "Add a source: its URL checked, then listed (`git ls-remote`), then written to the settings' `sources`. It follows the version tags; a repo with none is refused unless `branch` names a branch to follow, each commit unreleased. Nothing is fetched by add itself: writing the settings restarts the extension, and its next start checks every source not checked yet. Refused (`refused`, blocked:) to a reviewer's session, its resumes and forks and the workers it hired, whatever review it was for.",
       "input": {
         "type": "object",
         "additionalProperties": false,

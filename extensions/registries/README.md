@@ -25,7 +25,7 @@ $ tower x registries materialize --url https://github.com/acme/tower-extensions 
 
 | Word | Does |
 |---|---|
-| `add <url> [--branch <name>]` | checks the URL and lists the repo, then adds the source to the settings: its version tags, or a branch, each commit unreleased |
+| `add <url> [--branch <name>]` | checks the URL and lists the repo, then adds the source to the settings: its version tags, or a branch, each commit unreleased. Writing the settings restarts the extension, and a start checks every source not checked yet |
 | `remove <url>` | removes the source; what was seen of it stays in the stream |
 | `check <url>` | lists the followed refs, records each change, and fetches the commits not read yet as a job |
 | `readme <key> <commit> [--dir <folder>]` | an entry's README at a commit the catalog offers, read from the bare repo before any review and written nowhere: its html, sanitized (a short list of raw HTML kept, its own images through `readme-file`, web images loaded unless `remoteImages` is false), its text, and the images it names that it lacks; `none` when it has none |

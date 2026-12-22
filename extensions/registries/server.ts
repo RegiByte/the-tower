@@ -293,6 +293,12 @@ const start: Start = (ctx) => {
 
   const sourcesKey = (): string[] => ['extensions', ctx.id, 'settings', 'sources']
 
+  /**
+   * The sources this start asked to check because none was checked yet: `add` writes the config, which restarts the
+   * extension, so the new start checks what was added, for every caller, once each, whatever the check answers.
+   */
+  const checkedAtStart = new Set<string>()
+
   const configSources = async (c: CallCtx): Promise<Source[] | undefined | ApiError> => {
     const config = (await c.read('tower/config')) as Config | ApiError
     if (isApiError(config)) return config
@@ -983,7 +989,12 @@ const start: Start = (ctx) => {
         const job = a.state === 'preparing' && next.jobs.find((j) => j.id === a.job)
         return job && job.state !== 'running' ? [{ verb: `${ctx.provides}/prepared`, input: { job: job.id } }] : []
       })
-      return [...fetched, ...prepared]
+      const unchecked = (part?.sources ?? []).flatMap((s) => {
+        if (s.checkedAt !== undefined || s.fetching || checkedAtStart.has(s.key)) return []
+        checkedAtStart.add(s.key)
+        return [{ verb: `${ctx.provides}/check`, input: { url: s.url } }]
+      })
+      return [...fetched, ...prepared, ...unchecked]
     },
     slots: {
       tick: async (_slot, c) => {
