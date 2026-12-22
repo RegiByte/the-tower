@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { scanned, type Asset } from './assets.ts'
+import type { Letter } from './messages.ts'
 import type { Load } from './pages.ts'
 import { plain, reportBlocks, textBody, writtenWith, type Body } from './markdown.ts'
 
@@ -73,5 +74,33 @@ const bundledBody = (carried: Carried): Body => (entry) => {
   return reportBlocks((d.dependencies ?? []).filter((ref) => !paths.has(ref)), drawn)
 }
 
+type Paths = ReadonlyMap<string, string>
+
+const bundledLetter = (attachments: Paths, documents: Paths) => (m: Letter) => {
+  const { text, images } = scanned(m.text)
+  let body = text.replace(/\uE000(\d+)\uE001/g, (_, n) => {
+    const image = images[Number(n)]
+    const file = attachments.get(image.ref)
+    return file ? '![' + plain(image.alt) + '](' + linked(file) + ')' : image.source
+  })
+  body = body.replace(/\]\((?:<([^>\n]+)>|([^()\n]+))\)/g, (source, angled, bare) => {
+    const file = attachments.get(angled ?? bare)
+    return file ? '](' + linked(file) + ')' : source
+  })
+  for (const { home, word } of m.documents) {
+    const file = documents.get(home)
+    if (!file || !word) continue
+    const link = '[' + plain(home.split('/').at(-1)!) + '](' + linked(file) + ')'
+    body = body.replaceAll('`' + word + '`', () => link)
+      .replaceAll(word, (match, at, source) => {
+        const before = at === 0 || /[\s"'[(]/.test(source[at - 1])
+        const after = /^[.,:;!?]*(?:$|[\s"')\]])/.test(source.slice(at + match.length))
+        return before && after ? link : match
+      })
+  }
+  return body
+}
+
 /** The bundle's `session.md`: the Markdown export, with what `carried` holds drawn or linked from its path. */
-export const bundleMarkdown = (carried: Carried) => writtenWith(bundledBody(carried))
+export const bundleMarkdown = (carried: Carried, attachments: Paths, documents: Paths) =>
+  writtenWith(bundledBody(carried), bundledLetter(attachments, documents))

@@ -206,11 +206,11 @@ const verbatim1 = (text: string) => {
 }
 
 /** The export written with `body` for each chosen document: its title, `lead`'s blocks under it, then the turns and the documents. */
-export const writtenWith = (body: Body) => (callsign: string, user: string, selected: History, include: ReadonlySet<string>, chosen: Chosen, lead: string[], mail: Mail): string => {
+export const writtenWith = (body: Body, letterBody: (m: Letter) => string) => (callsign: string, user: string, selected: History, include: ReadonlySet<string>, chosen: Chosen, lead: string[], mail: Mail): string => {
   const handles = new Set(chosen.map((c) => c.document.handle))
   const worker = speaker(callsign)
-  const blocks = ['# ' + worker + (selected.length ? ' · Tower session' : ' · Messages'), ...lead]
-  const post = (m: Letter) => ['### ' + plain(m.heading), message(m.text), ...m.notes.map(plain)]
+  const blocks = ['# ' + (mail.title ? plain(mail.title) : worker) + (selected.length ? ' · Tower session' : ' · Messages'), ...lead]
+  const post = (m: Letter) => ['### ' + plain(m.heading), letterBody(m), ...m.notes.map(plain)]
   if (!selected.length) blocks.push(...mail.lines.flatMap(post))
   const timing = include.has('timing')
   for (const [i, { n, turn, from }] of selected.entries()) {
@@ -239,4 +239,4 @@ export const writtenWith = (body: Body) => (callsign: string, user: string, sele
 }
 
 /** The Markdown export: text only. */
-export const markdown = writtenWith(textBody)
+export const markdown = writtenWith(textBody, (m) => message(m.text))

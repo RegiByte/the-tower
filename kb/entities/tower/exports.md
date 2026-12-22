@@ -32,7 +32,9 @@ messages with steps and answers. A turn owns the gap to the next prompt, the fir
 direct pair can be the entire export. All use the same paged `messaging/activity` read ([[messaging-log]]).
 Only threads with replies need a context read, in batches of at most eight.
 The seal covers the messages and thread context. `attachments` chooses exact links to kept Messages
-files. ZIP `artifacts` adds repo documents through the core's document read and seals their bytes.
+files. HTML draws included attachment images in the message. ZIP `artifacts` adds repo documents through
+the core's document read and seals their bytes. In the ZIP, messages link to the carried copies of
+attachments and documents.
 
 ## The three formats
 
