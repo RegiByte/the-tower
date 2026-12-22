@@ -43,11 +43,12 @@ const namesOf = (value: unknown): unknown[] =>
     ? value.map((v) => (typeof v === 'string' ? v : typeof v === 'object' && v !== null ? ((v as Record<string, unknown>).name ?? (v as Record<string, unknown>).id ?? (v as Record<string, unknown>).word ?? (v as Record<string, unknown>).label) : undefined))
     : keysOf(value)
 
-/** The keys whose names sit one level down: a settings schema's properties, the themes under each renderer, the spawn fields. */
+/** The keys whose names sit one level down, a settings schema's properties, the themes under each renderer, the spawn fields, or nowhere: guidance is text for workers. */
 const NAMED_BELOW: Record<string, (value: unknown) => unknown[]> = {
   settings: (value) => keysOf((value as { properties?: unknown } | undefined)?.properties),
   themes: (value) => keysOf(value).flatMap((renderer) => keysOf((value as Record<string, unknown>)[renderer])),
   spawn: (value) => keysOf((value as { fields?: unknown } | undefined)?.fields),
+  guidance: () => [],
 }
 
 /**

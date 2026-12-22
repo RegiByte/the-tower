@@ -153,5 +153,5 @@ test('a catalog entry says what its manifest adds, by key, with the names under 
     ...{ verbs: { add: {}, remove: {} }, views: { home: {} }, shelf: [{ label: 'Home', renderer: 'a' }], guidance: { brief: 'x' } },
     ...{ settings: { type: 'object', properties: { voice: {}, speed: {} } }, themes: { page: { dusk: {} }, week: { dawn: {} } }, spawn: { launch: true, fields: { role: {} } } },
   })
-  assert.deepEqual(added, { server: [], skills: [], verbs: ['add', 'remove'], views: ['home'], shelf: ['Home'], guidance: ['brief'], settings: ['voice', 'speed'], themes: ['dusk', 'dawn'], spawn: ['role'] })
+  assert.deepEqual(added, { server: [], skills: [], verbs: ['add', 'remove'], views: ['home'], shelf: ['Home'], guidance: [], settings: ['voice', 'speed'], themes: ['dusk', 'dawn'], spawn: ['role'] })
 })
