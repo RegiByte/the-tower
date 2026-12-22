@@ -14,7 +14,7 @@ import type { Restored } from './launch.ts'
  * changed meaning a renderer would misread; the release's notes say why. A changed meaning that leaves every renderer's
  * reading right moves the minor, such as a verb that now also clears what a read lists, which the read then lists less.
  */
-export const API_VERSION = '2.170'
+export const API_VERSION = '2.171'
 
 const id = z.string().min(1)
 
@@ -763,9 +763,12 @@ const MESSAGING_QUERIES = {
     since: z.coerce.number().int().optional(), until: z.coerce.number().int().optional(), ...page,
   }).describe('Sent and received by worker (including cleared), or their direct conversation with another worker (with), or a thread by message number alone. Filter by epoch ms [since, until), page by message number. Each message includes reached parties and threadSize (root and all replies). @since 2.165'),
   'messaging/sent': z.object({ worker, ...page }).describe('A worker\'s own messages, each with who it reached and who still has it. @since 2.105'),
+  'messaging/participants': z
+    .object({ name: z.string().min(1).describe('An absolute path, doc: or path: home, or doc-copy: key.') })
+    .describe('A document’s home and participants with reasons, worktree holder first, then first showing, other showings and discussion authors. @since 2.171'),
   'messaging/documents': z
-    .object({ names: z.string().min(1).max(12000).describe('Newline-separated doc: homes, doc-copy: keys or absolute paths.') })
-    .describe('Current copies and message counts for repo documents, keyed by the requested names. @since 2.161'),
+    .object({ names: z.string().min(1).max(12000).describe('Newline-separated doc: or path: homes, doc-copy: keys or absolute paths.') })
+    .describe('Current copies and message counts for documents (including path: discussions since 2.171), keyed by the requested names. @since 2.161'),
   'messaging/locations': z
     .object({ ids: z.string().regex(/^[1-9]\d*(,[1-9]\d*)*$/).max(12000).describe('Comma-separated message numbers.') })
     .describe('The home and thread root of each message, omitting unknown numbers. @since 2.158'),

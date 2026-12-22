@@ -2,12 +2,14 @@ import { existsSync, statSync, realpathSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { Card } from '../bridge/board.ts'
+import { workerKeyOf } from '../shared/crews.ts'
+import type { Session } from '../bridge/facts.ts'
 import { documentReference } from '../shared/document-key.ts'
 import { realPath } from '../shared/real-path.ts'
 import { MAIN_CHECKOUT, WORKTREES_DIR, worktreePath } from '../shared/repos.ts'
 import { absolutePath, documentAt, type Checkout } from './documents.ts'
 import type { State } from './fold.ts'
-import type { DocumentInfo } from './reads.ts'
+import type { DocumentInfo, Participant, Party } from './reads.ts'
 
 const fileAt = (file: string, roots: Checkout[]) =>
   documentAt(file, path.join(realPath(path.dirname(file)), path.basename(file)), realPath(file), roots)
@@ -81,6 +83,13 @@ export const worktreeOnly = (words: Set<string>, author: Card, roots: Checkout[]
   return [...files.values()]
 }
 
+const referenceOf = (name: string, roots: Checkout[]): Reference | undefined => {
+  if (name.includes('\0')) return
+  if (name.startsWith('path:/')) return { home: name }
+  if (/^~?\//.test(name)) return fileAt(absolutePath(name, os.homedir()), roots)
+  return documentReference(name)
+}
+
 /** Copies depend on the named checkout, discussion counts only on the shared home. */
 export const documentReader = (state: State, checkouts: () => Checkout[], cards: () => Card[]) => {
   let roots: Checkout[] | undefined
@@ -89,20 +98,61 @@ export const documentReader = (state: State, checkouts: () => Checkout[], cards:
   const docs = new Map<string, DocumentInfo | undefined>()
   return (name: string): DocumentInfo | undefined => {
     if (docs.has(name)) return docs.get(name)
-    const key = documentReference(name)
-    if (name.includes('\0') || (!key && !/^~?\//.test(name))) return
-    roots ??= checkouts()
-    const ref = key ?? fileAt(absolutePath(name, os.homedir()), roots)
-    if (!ref.home.startsWith('doc:')) {
-      docs.set(name, undefined)
-      return
-    }
+    const ref = referenceOf(name, roots ??= checkouts())
+    if (!ref) return
     const { home } = ref
     const count = counts.get(home) ?? (state.homes.get(home) ?? []).reduce((n, root) => n + state.threads.get(root)!.length, 0)
     counts.set(home, count)
-    const copy = documentCopy(ref, roots, holders ??= documentHolders(cards()))
+    const copy = home.startsWith('doc:') ? documentCopy(ref, roots, holders ??= documentHolders(cards())) : undefined
     const info: DocumentInfo = { home, count, location: copy?.location ?? { t: 'gone' } }
     docs.set(name, info)
     return info
   }
+}
+
+export const documentParticipants = (
+  name: string, state: State, roots: Checkout[], workers: Map<string, Card>,
+  session: (id: string) => Session | undefined, partyOf: (w: string) => Party,
+) => {
+  const ref = referenceOf(name, roots)
+  if (!ref) return
+  const { home } = ref
+  const people = new Map<string, Participant>()
+  const add = (w: string, reason: Participant['reasons'][number]) => {
+    const card = workers.get(w)
+    const person: Participant = people.get(w) ?? {
+      ...partyOf(w), reasons: [],
+      ...(card && !card.onDuty && { goneAt: card.letGoAt ?? card.enteredAt }),
+    }
+    if (!person.reasons.includes(reason)) person.reasons.push(reason)
+    people.set(w, person)
+  }
+
+  if (home.startsWith('doc:')) {
+    const holders = documentHolders([...workers.values()])
+    const location = ref.checkout === undefined ? documentCopy(ref, roots, holders)?.location : undefined
+    const checkout = ref.checkout ?? (location?.t === 'worktree' ? location.checkout : undefined)
+    const holder = checkout && holders.get(home.slice(4).split('/', 1)[0])?.get(checkout)
+    if (holder) add(workerKeyOf(holder), 'holder')
+  }
+
+  // Show targets are already real paths. Match even removed worktrees without probing the filesystem.
+  const outside = home.startsWith('path:') ? realPath(home.slice(5)) : undefined
+  const basename = path.basename(outside ?? home)
+  const shows = new Map<string, number>()
+  for (const [w, card] of workers) {
+    for (const { id, startedAt } of card.lineage) {
+      for (const { kind, target, firstAt } of session(id)!.facts.shown) {
+        if (kind !== 'file' || path.basename(target) !== basename) continue
+        if (outside ? target !== outside : documentAt(target, target, target, roots).home !== home) continue
+        shows.set(w, Math.min(shows.get(w) ?? Infinity, startedAt + firstAt * 1000))
+      }
+    }
+  }
+  const ordered = [...shows].sort((a, b) => a[1] - b[1])
+  if (ordered.length) add(ordered[0][0], 'first')
+  for (const [w] of ordered) add(w, 'showed')
+  for (const root of state.homes.get(home) ?? [])
+    for (const n of state.threads.get(root)!) add(state.msgs.get(n)!.w, 'wrote')
+  return { home, participants: [...people.values()] }
 }

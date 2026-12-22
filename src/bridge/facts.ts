@@ -79,7 +79,7 @@ export type Facts = {
   /** Claude's conversations this session held, in order: `/clear` moves it to a new one. */
   conversations: Conversation[]
   /** What the worker showed, oldest first: showing a target again moves it last. */
-  shown: Shown[]
+  shown: (Shown & { firstAt: number })[]
   /** What the worker kept, oldest first. */
   kept: Kept[]
   /** The sessions the worker hired (`spawn` with `hire`: `tower hire`, or an extension's verb that hires), oldest first. */
@@ -479,7 +479,8 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, 
       return { ...facts, callsign: String(happening.callsign) }
     case 'tower.show': {
       const { kind, target, title } = happening as unknown as Omit<Shown, 'at'>
-      return { ...facts, shown: [...facts.shown.filter((s) => s.target !== target), { kind, target, title, at: t }] }
+      const firstAt = facts.shown.find((s) => s.target === target)?.firstAt ?? t
+      return { ...facts, shown: [...facts.shown.filter((s) => s.target !== target), { kind, target, title, at: t, firstAt }] }
     }
     case 'tower.keep': {
       const { project, collection, id } = happening as unknown as Omit<Kept, 'at' | 'conversation'>

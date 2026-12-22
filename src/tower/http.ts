@@ -1324,6 +1324,7 @@ export const httpServer = defineResource({
         const file = messaging.documentFile(home, query.checkout)
         return file ? { t: 'file', file } : failed('not_found', `No copy of ${home} is available in the repo or its worktrees`)
       } }),
+      apiRead('messaging/participants', { path: /^\/messaging\/participants$/, answer: ({ query }) => json(messaging.reads['messaging/participants'](query)) }),
       apiRead('messaging/documents', { path: /^\/messaging\/documents$/, answer: ({ query }) => json(messaging.reads['messaging/documents'](query)) }),
       apiRead('messaging/locations', { path: /^\/messaging\/locations$/, answer: ({ query }) => json(messaging.reads['messaging/locations'](query)) }),
       apiRead('messaging/threads', { path: /^\/messaging\/threads$/, answer: ({ query }) => json(messaging.reads['messaging/threads'](query)) }),

@@ -11,7 +11,12 @@ export type Party = { w: string; name: string; onDuty: boolean; live: boolean }
 /** A label on a message as a read gives it: its word, what it points at, who set it last and when. @since 2.134 */
 export type LabelView = { word: string; ref?: Ref; by: Party; at: string }
 
-/** A repo document as it can be reached now, with every post and reply counted. @since 2.161 */
+export type Participant = Party & {
+  reasons: ('holder' | 'first' | 'showed' | 'wrote')[]
+  goneAt?: number
+}
+
+/** A document as it can be reached now, with every post and reply counted. @since 2.161 */
 export type DocumentInfo = { home: string; count: number; location: { t: 'hub' } | { t: 'worktree'; owner: string; checkout?: string } | { t: 'gone' } }
 
 /** A message as a read gives it: its line, its thread, its author and addressees by name, its reactions, its labels (since 2.134) in the order each word was first put on. */
@@ -45,7 +50,9 @@ export type Reach = { reached: Party[]; pending: (Party & { held?: Held })[] }
 export type MessagingReads = {
   /** Activity in message order with all recipients, including followers who cleared it. @since 2.165 */
   'messaging/activity': { messages: (MessageView & { reached: Party[]; threadSize: number })[]; names: Names }
-  /** Repo document homes and paths by the name requested, omitting paths outside repos. @since 2.161 */
+  /** One entry per worker or author. goneAt is epoch ms. @since 2.171 */
+  'messaging/participants': { home: string; participants: Participant[] }
+  /** Document homes and paths by the name requested, including path: homes since 2.171. @since 2.161 */
   'messaging/documents': { documents: Record<string, DocumentInfo> }
   /** What a worker still has, oldest first, each with why it reached them. @since 2.105 */
   'messaging/pending': { worker: Party; messages: (MessageView & { reasons: string[] })[]; names: Names }

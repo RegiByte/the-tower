@@ -23,8 +23,20 @@ inside that checkout after resolving links, excluding Git metadata. A hub link c
 A line and column suffix or heading fragment in prose stays in the word but is omitted from the discussion key.
 Like the checkout browser, this read trusts local callers with repo files, including hidden and untracked files,
 so workers can share drafts and ignored notes before committing them. A message is not required to read a file.
-Paths outside configured repos can have discussions but this read
-doesn't serve them.
+Since 2.171 the batch also accepts `path:` homes and paths outside configured repos. These have a discussion
+and count but no copy served by `/document`, so their location is `gone`.
+
+`GET /messaging/participants?name=…` (2.171) accepts one URL-encoded name from the same set. It answers
+`{ home, participants }`. Each participant has the usual `w`, `name`, `onDuty` and `live`, plus all applicable
+`reasons` in priority order. The first applicable reason orders the participants.
+
+- `holder` identifies the worker holding the named worktree, even when the hub has a copy. A bare home
+  uses the checkout of the current readable copy.
+- `first` identifies the first worker to show the file. Every worker who showed it also has `showed`.
+- `wrote` includes authors of posts and replies in the shared discussion.
+
+Off-duty workers include `goneAt` in epoch milliseconds. Use the worker key for identity across resumes and
+callsign reuse. Reasons are evidence of participation and do not establish authorship.
 
 - **Verbs**: `POST /<verb>` with a JSON body: `spawn`, `resume`, `submit`, `keys`, `kill`, `collection/create`,
   `tidy`, the config verbs (`config/add`, `config/append`, `config/set`, `config/remove`, with `GET /config`: one

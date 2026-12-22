@@ -29,7 +29,9 @@ worker that made it.
   them to read gets `tower show`, again after a change ([[brief-first]]). The `tower:handbook` skill says the rest. Showing adds to how a worker answers or
   publishes, and replaces neither.
 - The bridge folds them into `facts.shown`, oldest first. Showing a target again moves it last with a new `at`,
-  so a renderer shows it again, as news. A showing names a path, never a copy: the tower page draws a shown file again,
+  so a renderer shows it again, as news. The fold retains the session's earliest `firstAt` for the target too,
+  so a later showing cannot change who showed the document first ([[messaging-log]]). Only the latest time
+  goes on the card. A showing names a path, never a copy: the tower page draws a shown file again,
   where it was scrolled to, each time the file at that path changes on disk, written in place or replaced by a rename,
   through the read's version stream (`version/shown/<id>/<path>`, `tower.versions`), watched only while its tab is
   drawn ([[tower-server]]). Tower 3D does the same in its desk panel's tab and its reader, and paints the showing's
