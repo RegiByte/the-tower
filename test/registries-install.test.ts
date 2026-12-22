@@ -172,6 +172,32 @@ test('install on the verdict that stands, then update, roll back, repair and uni
   assert.deepEqual(f.facts.filter(([s]) => s === 'installs').map(([, c, x]) => `${c}:${x.act ?? ''}`), ['i:install', 'i:update', 'i:rollback', 'i:repair', 'u:'])
 })
 
+test('adopt puts an entry in place over a folder of its own, keeping every other key, and the extension is managed after', { timeout: 60_000 }, async (t) => {
+  const f = await fixture(t)
+  const own = path.join(f.root, 'own-a')
+  mkdirSync(own)
+  writeFileSync(path.join(own, 'extension.json'), '{"id":"a","version":"0.9"}')
+  const entry = { path: own, settings: { voice: 'low' }, guidance: 'kept' }
+  f.config.extensions.a = structuredClone(entry)
+  const v1 = await f.verdict('a', 'pass')
+  assert.equal((await f.started.verbs.install({ url: f.url, dir: 'a', commit: f.commit, verdict: v1 }, f.call())).code, 'exists', 'install never takes over an id')
+  assert.equal((await f.started.verbs.update({ id: 'a', from: own, commit: f.commit, verdict: v1 }, f.call())).code, 'refused', 'nor does update')
+  assert.equal((await f.started.verbs.adopt({ url: f.url, dir: 'a', commit: f.commit, from: '/elsewhere', verdict: v1 }, f.call())).code, 'changed', 'the folder the caller saw')
+  const adopted = await f.started.verbs.adopt({ url: f.url, dir: 'a', commit: f.commit, from: own, verdict: v1 }, f.call())
+  assert.equal(adopted.t, 'adopt', JSON.stringify(adopted))
+  assert.deepEqual(f.config.extensions.a, { ...entry, path: adopted.folder }, 'only the path changed')
+  assert.equal((f.gates.at(-1) as { act: string }).act, 'adopt')
+  assert.equal((await f.started.verbs.adopt({ url: f.url, dir: 'a', commit: f.commit, from: adopted.folder, verdict: v1 }, f.call())).code, 'invalid', 'a managed one is updated')
+  assert.equal((await f.started.verbs.adopt({ url: f.url, dir: 'b', commit: f.commit, from: own, verdict: await f.verdict('b', 'pass') }, f.call())).code, 'not_found', 'an id the config names no folder for')
+
+  const repaired = await f.started.verbs.repair({ id: 'a' }, f.call())
+  assert.equal(repaired.t, 'repair', JSON.stringify(repaired))
+  assert.deepEqual(f.config.extensions.a, { ...entry, path: repaired.folder })
+  assert.equal((await f.started.verbs.rollback({ id: 'a', to: adopted.folder }, f.call())).folder, adopted.folder)
+  assert.equal((await f.started.verbs.rollback({ id: 'a', to: own }, f.call())).code, 'not_found', 'the folder it ran from before is no act\'s')
+  assert.deepEqual(f.facts.filter(([s]) => s === 'installs').map(([, c, x]) => `${c}:${x.act ?? ''}`), ['i:adopt', 'i:repair', 'i:rollback'])
+})
+
 test('a block, a stale verdict, a missing folder, a file: dependency and the gate each refuse before anything is written', { timeout: 60_000 }, async (t) => {
   const f = await fixture(t)
   const blocked = await f.verdict('a', 'block')

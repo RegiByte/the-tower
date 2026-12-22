@@ -2,11 +2,11 @@
 {
   "type": "decision",
   "name": "Registries: git repos of extensions, offered by tag, trusted by content",
-  "summary": "The bundled registries extension, off until turned on, keeps the git repos the user trusts as sources in its settings, lists each source's version tags (or a branch, unreleased) with git called inertly, fetches what is new as a job, and records where each ref pointed, what each commit holds and whether the source answers as facts of its own stream. An entry's content id is the git tree id of its folder, written blob by blob into a read-only review copy and computed again from the bytes on disk. A review hires a reviewer, restricted on its runtime (Claude unless the user opts into opencode or Codex) to reading that copy and giving a verdict on the content id, accepted only from that reviewer or the user. Install, update, repair, rollback and uninstall each put a new read-only folder in place under installations/ on the verdict that stands, after the core's preview, the declared-folder and lockfile checks and the install.gate hook, prepare dependencies with npm ci as a job, write the path while the config still holds what the caller read, and record it in a stream of their own.",
+  "summary": "The bundled registries extension, off until turned on, keeps the git repos the user trusts as sources in its settings, lists each source's version tags (or a branch, unreleased) with git called inertly, fetches what is new as a job, and records where each ref pointed, what each commit holds and whether the source answers as facts of its own stream. An entry's content id is the git tree id of its folder, written blob by blob into a read-only review copy and computed again from the bytes on disk. A review hires a reviewer, restricted on its runtime (Claude unless the user opts into opencode or Codex) to reading that copy and giving a verdict on the content id, accepted only from that reviewer or the user. Install, adopt, update, repair, rollback and uninstall each put a new read-only folder in place under installations/ on the verdict that stands, after the core's preview, the declared-folder and lockfile checks and the install.gate hook, prepare dependencies with npm ci as a job, write the path while the config still holds what the caller read, and record it in a stream of their own.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-21",
-  "reviewed": "2026-12-21",
+  "reviewed": "2026-12-22",
   "refs": [
     "hub/extensions/registries/extension.json",
     "hub/extensions/registries/server.ts#INERT_ENV",
@@ -159,14 +159,16 @@ adding a source is the user's consent to look.
   process.
 
 - **Installing is one verb per act** ([`installer`](ref:hub/extensions/registries/install.ts#installer)): `install` a new
-  id, `update` it from the folder the caller saw (`from`), `repair` it into a new folder, `rollback` to a folder an
+  id, `adopt` an id the config already names by a folder no act put in place (rewriting only its path, so its settings
+  and every other key stay, which is how a copy of an example moves to its registry), `update` it from the folder the
+  caller saw (`from`), `repair` it into a new folder, `rollback` to a folder an
   earlier act wrote (written again from its commit when it is gone or changed), `uninstall` it while it names `from`.
   Each runs in order: the verdict that stands for the content, by its review id, which must be the one named
   (`stale:` when a newer one stands) and no block; the caller not the verdict's reviewer, its resumes or a worker it
   hired at any depth ([`reviewerChain`](ref:hub/extensions/registries/installs.ts#reviewerChain)); the act's shape; the
   core's `extensions/preview` on a fresh review copy, plus the client and renderer folders the manifest declares
   ([`missingFolders`](ref:hub/extensions/registries/installs.ts#missingFolders): the preview stays faithful to what the
-  core resolves, so the extension refuses those itself); for `install` and `update`, content with dependencies only with
+  core resolves, so the extension refuses those itself); for `install`, `adopt` and `update`, content with dependencies only with
   `acceptDependencies`, the caller's acknowledgement that no review reads what npm installs (the user's, or an agent's
   on the user's word: agents may give it, and the install fact records who did, `acknowledgedBy`) (the summary, the verdict's
   report, `list` and the act's reply name each package, and say so); the lockfile rules
@@ -217,7 +219,9 @@ Sweeping by the cards' launch argv: the board doesn't carry it, and when a folde
 fact, so a folder is kept while any live worker started before then. A sidecar file of provenance in the installed
 folder: it would change the content id, and the `i` fact already says it. Install acts in one verb with flags: each act
 checks a different shape (an id free, the folder seen, an earlier folder), so each is its own verb over one shared
-core.
+core. Taking over a hand-named id in `install` (it refuses `exists`) or making the user remove the entry first: `adopt`
+checks its own shape (a folder named, no act's, the one the caller saw), and removing the entry would lose its
+settings and is refused while a theme or layout names the extension.
 
 A size limit on an entry: size says nothing of what code does, and an extension that eats memory is that extension's
 defect; the extension's own reads were what held a large file in memory, then the event loop, so they read it in

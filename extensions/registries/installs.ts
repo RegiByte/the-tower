@@ -1,6 +1,6 @@
 /**
  * What registries installed, folded from its `installs` stream: `p` an act whose folder waits on `npm ci` (a job), `i`
- * an act that wrote an extension's path (install, update, repair or rollback), `x` an act that ended without writing
+ * an act that wrote an extension's path (install, adopt, update, repair or rollback), `x` an act that ended without writing
  * it, `u` an extension uninstalled, `d` what `verify` found of an installed folder. An extension is managed while its
  * config path is the folder of one of its `i` facts. What the board, the catalog and the acts derive from it is here
  * too: each managed extension's state, the lockfile and folder rules an install checks, and who may not install on a
@@ -14,7 +14,7 @@ import { versionTagOf, type Follow } from './sources.ts'
 export const INSTALLS = 'installs'
 
 /** The acts that put a folder in place. */
-export type Act = 'install' | 'update' | 'repair' | 'rollback'
+export type Act = 'install' | 'adopt' | 'update' | 'repair' | 'rollback'
 
 /** Where a folder's content came from: the source by its normal URL, the ref that offered the commit, the entry's dir. */
 export type Origin = { url: string; ref: string; commit: string; dir: string; content: string }

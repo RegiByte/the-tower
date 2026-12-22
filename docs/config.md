@@ -270,7 +270,9 @@ whose tag moved, and fetches what is new as a job. Git runs with no user or syst
 prompt, and only https, ssh and file transports. A source git may not be handed (a hand-written URL with credentials, say) is listed with why and never checked; `remove` takes it as listed. Its bare repos and review copies are in `cache/x/registries/`, safe to
 delete. `tower x registries review` hires a reviewer on an entry, restricted on its runtime to reading that entry and
 giving its verdict; only that reviewer or the user gives the verdict. `tower x registries install` puts a reviewed entry
-in place as a new, read-only folder under `installations/` and writes its `extensions.<id>.path`; `update`, `repair`,
+in place as a new, read-only folder under `installations/` and writes its `extensions.<id>.path`; `adopt` does the
+same for an id the config already names by a folder of its own (a copy of an example), rewriting only its path so its
+settings stay; `update`, `repair`,
 `rollback` and `uninstall` change it, each refused when the config changed since it was read. An entry with
 dependencies needs a `package-lock.json` resolving every package from the npm registry with an integrity hash, and is
 prepared with `npm ci --ignore-scripts --omit=dev` as a job. `sweep` removes the installed folders and review copies

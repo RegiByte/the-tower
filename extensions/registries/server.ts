@@ -862,6 +862,7 @@ const start: Start = (ctx) => {
       verdict,
       lift,
       install: acts.install,
+      adopt: acts.adopt,
       update: acts.update,
       repair: acts.repair,
       rollback: acts.rollback,
