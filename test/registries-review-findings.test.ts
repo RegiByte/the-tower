@@ -148,6 +148,10 @@ test("an update's diff pairs the files whose text or executable bit changed, nev
 })
 
 test('a catalog entry says what its manifest adds, by key, with the names under each', () => {
-  const added = contributesOf({ id: 'a', version: '1.0', title: 'A', requires: { tower: '2.1' }, server: 'server.ts', verbs: { add: {}, remove: {} }, skills: ['review'], views: [{ id: 'home' }], guidance: { brief: 'x' } })
-  assert.deepEqual(added, { server: [], verbs: ['add', 'remove'], skills: ['review'], views: ['home'], guidance: ['brief'] })
+  const added = contributesOf({
+    ...{ id: 'a', version: '1.0', title: 'A', requires: { tower: '2.1' }, meta: { by: 'x' }, server: 'server.ts', skills: 'skills' },
+    ...{ verbs: { add: {}, remove: {} }, views: { home: {} }, shelf: [{ label: 'Home', renderer: 'a' }], guidance: { brief: 'x' } },
+    ...{ settings: { type: 'object', properties: { voice: {}, speed: {} } }, themes: { page: { dusk: {} }, week: { dawn: {} } }, spawn: { launch: true, fields: { role: {} } } },
+  })
+  assert.deepEqual(added, { server: [], skills: [], verbs: ['add', 'remove'], views: ['home'], shelf: ['Home'], guidance: ['brief'], settings: ['voice', 'speed'], themes: ['dusk', 'dawn'], spawn: ['role'] })
 })
