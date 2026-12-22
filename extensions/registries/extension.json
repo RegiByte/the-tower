@@ -2652,7 +2652,7 @@
     },
     "files/<review>": {
       "scope": "system",
-      "description": "A review copy's files with their sizes and how many parts each is read in; an image, font or audio file with its media type, shown by type, size and hash rather than read as text.",
+      "description": "A review copy's files with their sizes and how many parts each is read in; a PNG, JPEG or ICO image with its media type, shown by type, size and hash rather than read as text.",
       "reply": {
         "type": "object",
         "additionalProperties": false,
@@ -2683,7 +2683,7 @@
                 },
                 "media": {
                   "type": "string",
-                  "description": "The media type of a file its name and first bytes both say is an image, font or audio file: no verdict waits on reading it."
+                  "description": "The media type of a file its name and first bytes both say is a PNG, JPEG or ICO image: no verdict waits on reading it."
                 }
               }
             }
