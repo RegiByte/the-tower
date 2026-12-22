@@ -83,9 +83,9 @@ class TowerComposer extends HTMLElement {
 
   #showKey(enter: boolean) {
     this.#enter = enter
-    this.#key.textContent = enter ? 'Enter sends' : '⌘↩ sends'
+    this.#key.textContent = enter ? 'Enter sends' : '⌘↩\uFE0E sends'
     this.#key.ariaLabel = enter ? 'Enter sends. Switch to Command or Control plus Enter' : 'Command or Control plus Enter sends. Switch to Enter'
-    this.#key.dataset.tip = enter ? 'Switch to ⌘↩ to send · Shift+Enter for a new line' : 'Switch to Enter to send'
+    this.#key.dataset.tip = enter ? 'Switch to ⌘↩\uFE0E to send · Shift+Enter for a new line' : 'Switch to Enter to send'
   }
 
   #submit() {

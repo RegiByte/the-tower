@@ -7,15 +7,17 @@ A plain text box at the foot of a worker's Brief, for sending it a prompt withou
 ### The tower page
 
 **The box under the worker's latest turn**, in its Brief. ⌘⏎ sends (Ctrl+Enter off macOS), and Enter is a new line.
+Press the shortcut to switch both the Brief and Messages to Enter to send. Shift+Enter always adds a line.
 The box clears once the prompt is sent, and the turn then shows in the Brief above it, read from the worker's log.
 
 | Light | Dark |
 | --- | --- |
 | ![A worker's Brief with the chat box at its foot](shots/brief-light.png) | ![A worker's Brief with the chat box at its foot](shots/brief-dark.png) |
 
-**Attach** picks images or files (on a phone: a photo, the camera or Files). Each is uploaded to the tower and its
-path goes in the box where the caret was, as pasting a file into a terminal does, so Claude reads it from there. A
-file over the tower's upload limit is refused and the line under the box says why.
+**Attach** picks images or files (on a phone: a photo, the camera or Files). You can also paste or drop files.
+Each temporary upload gets a marker like `[File 1]` at the caret. Remove the file or delete its marker to leave
+it out. On Send, the marker becomes the path the worker reads. The operating system clears temporary files.
+A file over the upload limit is refused and the line under the box says why.
 
 **Send only while the worker waits at its prompt.** At other times the box still takes typing, but Send is off, and
 the line under the box says why: it is working, it asks you something, or one of Claude's screens holds it.
@@ -35,7 +37,7 @@ The tower checks again when the prompt arrives. If the worker started working or
 between, the tower refuses the prompt. The text stays in the box with the tower's reason under it, so nothing you
 typed is lost.
 
-It sends plain text only, never images or keys. It won't send text that starts with `/` or `!`, which Claude would
+It sends a plain prompt with any attached images. It won't send text that starts with `/` or `!`, which Claude would
 run as a slash or shell command, and it points you to the terminal for those. The tower page and the phone draw the box; Tower 3D,
 The Week and the CLI draw no box.
 
@@ -51,8 +53,8 @@ copy.
 
 ## On a touch screen
 
-The field's text is at least 16 px, so iOS doesn't zoom the page as it takes the focus; Send is 44 px tall; and the
-chord hint is left out, since a touch screen has no chord to press.
+The field's text is at least 16 px, so iOS doesn't zoom the page as it takes the focus; Send, Attach and the
+shortcut each have a 44 px touch target.
 
 ## How it works
 
@@ -60,8 +62,7 @@ The manifest declares one view, `chat/input`, on a card at `row` scale, with no 
 that view in `card.composer`, the region at the foot of the Brief. The region grows with the box up to a cap and then
 scrolls, so the view draws at its natural height. The view sends only when the card offers the `prompt` verb, and it
 calls the verb's own call, `submit/at-prompt`. Each refusal comes back with a code (`not_at_prompt`,
-`composer_holds`, `moved`) and a message, and the view shows the message. The send chord is the keymap's `submit` in
-a text field, so the config's `keys.submit` changes it. What you type is kept per worker in the view's state
+`composer_holds`, `moved`) and a message, and the view shows the message. The shared `tower-composer` handles the send shortcut. What you type is kept per worker in the view's state
 (`tower.store`), so it survives a reload.
 
 ## Make it yours

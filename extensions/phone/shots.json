@@ -13,6 +13,6 @@
     { "name": "inbox", "open": "r/phone/", "size": "402x760", "steps": [{ "until": "#screen", "text": "release-notes" }, { "until": "#screen", "text": "MARPLE-17" }] },
     { "name": "workers", "open": "r/phone/#workers", "size": "402x760", "steps": [{ "until": "#screen", "text": "POIROT-08" }] },
     { "name": "library", "open": "r/phone/#library", "size": "402x760", "steps": [{ "until": "#screen", "text": "Drafts" }] },
-    { "name": "worker", "open": "r/phone/#w/$WORKER_1", "size": "402x760", "steps": [{ "until": "[data-chat-text]" }, { "until": "#screen", "text": "release-notes" }] }
+    { "name": "worker", "open": "r/phone/#w/$WORKER_1", "size": "402x760", "steps": [{ "until": "tower-composer textarea" }, { "until": "#screen", "text": "release-notes" }] }
   ]
 }

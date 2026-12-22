@@ -61,6 +61,7 @@ body[data-tabs] #bar .title:first-child { padding-left: var(--sp-m); }
 /* The Brief's frame on a phone: narrower gutters, and a foot that may take more room while the keyboard is up. */
 .worker [data-view="tower/brief"] .brief { padding: 0 var(--sp-l) var(--sp-2xl); }
 .worker [data-view="tower/brief"] .brief-foot { padding: var(--sp-s) var(--sp-l) calc(var(--sp-s) + env(safe-area-inset-bottom)); max-height: 45%; }
+body[data-keyboard] .worker [data-view="tower/brief"] .brief-foot { max-height: 65%; }
 
 /* The form that answers a worker, at its Brief's foot and in its sheet: sized for a finger. */
 .answer-form { --answer-press: 52px; }

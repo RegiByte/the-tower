@@ -14,16 +14,16 @@
           "text": "Brief"
         },
         {
-          "until": "[data-chat-text]"
+          "until": "tower-composer textarea"
         },
         {
-          "click": "[data-chat-text]"
+          "click": "tower-composer textarea"
         },
         {
           "type": "Add a line about the new export to the README."
         },
         {
-          "until": "[data-chat-send]:not(:disabled)"
+          "until": "tower-composer:not([disabled])"
         }
       ],
       "crop": "[data-view=\"tower/brief\"]",
@@ -56,10 +56,10 @@
           "text": "Brief"
         },
         {
-          "until": "[data-chat-text]"
+          "until": "tower-composer textarea"
         },
         {
-          "click": "[data-chat-text]"
+          "click": "tower-composer textarea"
         },
         {
           "type": "And the changelog too."
