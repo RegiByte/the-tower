@@ -201,10 +201,10 @@ const stepHtml = (step: Step, include: ReadonlySet<string>, clock: Clock): strin
 /** Who spoke, and when if the export carries times. */
 const who = (name: string, when: string, mark = '') => `<p class="who"><strong>${esc(name)}</strong>${mark}${when}</p>`
 
-const post = (m: Letter) => `<section class="said">${who(m.heading, '')}${words(m.text)}${m.notes.length ? `<p class="meta">${m.notes.map(esc).join(' · ')}</p>` : ''}</section>`
+const postWith = (images: ReadonlyMap<string, string>) => (m: Letter) => `<section class="said">${who(m.heading, '')}${reportHtml(m.text, images, [])}${m.notes.length ? `<p class="meta">${m.notes.map(esc).join(' · ')}</p>` : ''}</section>`
 
 /** Steps stay visible in a message timeline so the reader can follow the order of events. */
-const turnHtml = (i: number, x: HtmlExport, clock: Clock, chosen: ReadonlyMap<string, Document>) => {
+const turnHtml = (i: number, x: HtmlExport, clock: Clock, chosen: ReadonlyMap<string, Document>, post: ReturnType<typeof postWith>) => {
   const { n, turn, from } = x.selected[i]
   const line = timeline(x.mail, x.selected, i)
   const { include } = x
@@ -336,14 +336,20 @@ const base64 = (text: string) => Buffer.from(text, 'utf8').toString('base64')
 
 /** A self-contained page of the selection: nothing it holds loads anything, and its one script only enhances. */
 export const html = (x: HtmlExport): string => {
-  const worker = speaker(x.callsign)
+  const worker = x.mail.title ?? speaker(x.callsign)
   const clock = clockOf(x.locale, x.zone)
   const chosen = new Map(x.chosen.map((c) => [c.document.handle, c.document]))
+  const attachments = new Map<string, string>()
+  for (const { document: d } of x.chosen) {
+    const uri = x.images.get(d.handle)
+    if (uri && d.kept?.collection === 'comms.attachments') attachments.set(d.target, uri)
+  }
+  const post = postWith(attachments)
   const turns: string[] = []
   for (const [i, entry] of x.selected.entries()) {
     const prev = x.selected[i - 1]
     if (prev && prev.n + 1 !== entry.n) turns.push(`<p class="gap">${prev.n + 1 === entry.n - 1 ? `Turn ${prev.n + 1}` : `Turns ${prev.n + 1}–${entry.n - 1}`} omitted.</p>`)
-    turns.push(turnHtml(i, x, clock, chosen))
+    turns.push(turnHtml(i, x, clock, chosen, post))
   }
   if (!x.selected.length) turns.push(...x.mail.lines.map(post))
   for (const [root, thread] of x.mail.threads) {

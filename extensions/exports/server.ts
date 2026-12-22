@@ -347,8 +347,7 @@ const source = async (input: Chosen, include: Set<string>, ctx: CallCtx) => {
     if (input.turns || input.from || input.through || input.digest) return apiError('invalid', 'Choose turns only on a worker.')
     const mail = await conversation(ctx, input.session)
     if (isApiError(mail)) return mail
-    const callsign = input.session.startsWith('@') ? 'Direct' : 'Thread'
-    return { callsign, session: 'm' + mail.lines[0].n, selected: [], entries: [], project: TOWER_WIDE, mail }
+    return { callsign: mail.callsign, session: 'm' + mail.lines[0].n, selected: [], entries: [], project: TOWER_WIDE, mail }
   }
   const result = await selection(input, ctx)
   if (isApiError(result)) return result
@@ -897,16 +896,20 @@ const bundled = async (input: Chosen & { assets?: string; alone?: string }, ctx:
   for (const { document: d, text } of p.chosen) {
     if (d.kept?.collection !== 'comms.attachments' || text === undefined || chosenFiles.has(d.handle)) continue
     const at = carriedPath(d.handle, d.name)
+    chosenFiles.set(d.handle, at)
     files.set(at, new TextEncoder().encode(text))
     lead.push('[Attachment · ' + plain(d.name) + '](<' + at + '>)')
   }
   const sizeProblem = () => overTotal([...files].map(([name, b]) => ({ name, size: b.length })))
   const total = sizeProblem()
   if (total) return apiError('invalid', total)
+  const documentsByHome = new Map<string, string>()
   if (p.include.has('artifacts')) {
-    const homes = new Set(lettersOf(p.mail).flatMap((m) => m.documents))
+    const homes = new Set(lettersOf(p.mail).flatMap((m) => m.documents.map((d) => d.home)))
     for (const home of homes) {
       const [project, repo, ...parts] = home.slice(4).split('/')
+      if (!parts.length || home.includes('\\') || [project, repo, ...parts].some((part) => !part || part === '.' || part === '..'))
+        return apiError('invalid', 'Unsafe archive path for ' + home)
       const file = await ctx.read('tower/document/<project>/<repo>/<path>', { project, repo, path: parts.join('/') }) as string | ReadBytes | ApiError
       if (isApiError(file)) {
         if (file.code !== 'not_found') return file
@@ -915,9 +918,9 @@ const bundled = async (input: Chosen & { assets?: string; alone?: string }, ctx:
       }
       const bytes = typeof file === 'string' ? new TextEncoder().encode(file) : file.bytes
       if (bytes.length > MAX_BYTES) return apiError('invalid', home + ' exceeds the 20 MB file limit. Leave out artifacts.')
-      if (home.includes('\\') || parts.some((part) => part === '..')) return apiError('invalid', 'Unsafe archive path for ' + home)
       if (typeof file === 'string' && file.includes('\uFFFD')) return apiError('invalid', home + ' is ' + NOT_UTF8)
       const at = carriedPath('documents', home.slice(4))
+      documentsByHome.set(home, at)
       files.set(at, bytes)
       const tooMuch = sizeProblem()
       if (tooMuch) return apiError('invalid', tooMuch)
@@ -925,7 +928,12 @@ const bundled = async (input: Chosen & { assets?: string; alone?: string }, ctx:
       sealedAssets.push({ handle: 'document-' + versionOf(new TextEncoder().encode(home)), version: versionOf(bytes), state: 'written' })
     }
   }
-  const text = bundleMarkdown({ images, files: chosenFiles, assets, loads })(p.callsign, p.user, p.selected, p.include, p.chosen, lead, p.mail)
+  const attachments = new Map<string, string>()
+  for (const { document: d } of p.chosen) {
+    const file = chosenFiles.get(d.handle)
+    if (file && d.kept?.collection === 'comms.attachments') attachments.set(d.target, file)
+  }
+  const text = bundleMarkdown({ images, files: chosenFiles, assets, loads }, attachments, documentsByHome)(p.callsign, p.user, p.selected, p.include, p.chosen, lead, p.mail)
   const written = new TextEncoder().encode(text)
   const documents = p.chosen.map(({ document: d }) => ({ ...d, version: read.versions.get(d.handle) ?? d.version }))
   const seal = sealed(p, [...documents, ...sealedAssets, { handle: TEXT_SEAL, version: versionOf(written), state: 'written' }], input.seal)

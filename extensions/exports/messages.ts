@@ -12,8 +12,8 @@ type View = {
 }
 type Page = { messages: View[]; names: Record<string, string> }
 type History = ReturnType<typeof history>
-export type Letter = { n: number; root: number; threadSize: number; direct: boolean; at: number; heading: string; text: string; notes: string[]; documents: string[] }
-export type Mail = { lines: Letter[]; threads: Map<number, Letter[]> }
+export type Letter = { n: number; root: number; threadSize: number; direct: boolean; at: number; heading: string; text: string; notes: string[]; documents: { home: string; word?: string }[] }
+export type Mail = { title?: string; lines: Letter[]; threads: Map<number, Letter[]> }
 
 const reference = (r: Ref) => r.t === 'link' ? r.href :
   (r.t === 'message' ? 'm' + r.m : [r.id, r.where].filter(Boolean).join(' ')) + (r.quote ? ' “' + r.quote + '”' : '')
@@ -21,7 +21,7 @@ const names = (people: Party[]) => people.map((p) => p.name).join(', ')
 
 const letter = (m: View, home: string): Letter => ({
   n: m.n, threadSize: m.threadSize, direct: m.home.startsWith('inbox:'), root: m.root, at: Date.parse(m.at), text: m.text,
-  heading: [m.author.name, home, 'm' + m.n, m.re && 'reply to m' + m.re + ' in m' + m.root, m.at].filter(Boolean).join(' · '),
+  heading: [m.author.name, m.home.startsWith('inbox:') && m.home !== 'inbox:' + m.author.w ? 'To ' + home : 'In ' + home, 'm' + m.n, m.re && 'reply to m' + m.re + ' in m' + m.root, m.at].filter(Boolean).join(' · '),
   notes: [
     ...(m.addressed ? ['To ' + names(m.addressed)] : []),
     ...(m.reached.length ? ['Reached ' + names(m.reached)] : []),
@@ -29,7 +29,7 @@ const letter = (m: View, home: string): Letter => ({
     ...(m.reactions ?? []).map((r) => r.emoji + ' ' + names(r.by)),
     ...(m.labels ?? []).map((l) => [l.word, l.by.name, l.at, l.ref && reference(l.ref)].filter(Boolean).join(' · ')),
   ],
-  documents: [...(m.home.startsWith('doc:') ? [m.home] : []), ...(m.documents ?? []).map((d) => d.home)],
+  documents: [...(m.home.startsWith('doc:') ? [{ home: m.home }] : []), ...(m.documents ?? []).map(({ home, word }) => ({ home, word }))],
 })
 
 const activity = async (ctx: CallCtx, query: Record<string, string>) => {
@@ -52,7 +52,11 @@ export const conversation = async (ctx: CallCtx, target: string) => {
   const lines = await activity(ctx, thread ? { thread: target } : { worker, with: peer })
   if (isApiError(lines)) return lines
   if (!lines.length) return apiError('invalid', 'These participants have no direct messages together.')
-  return { lines, threads: new Map<number, Letter[]>() }
+  const root = lines[0]
+  const topic = root.text.split(/[\n/`\[!]/, 1)[0].trim().split(/\s+/).slice(0, 5).join(' ').slice(0, 48)
+  const title = thread ? ['Thread m' + root.root, topic].filter(Boolean).join(' · ') : worker + ' · ' + peer
+  const callsign = (thread ? 'Thread ' + topic : title).match(/[\p{L}\p{N}_-]+/gu)!.join('-')
+  return { title, callsign, lines, threads: new Map<number, Letter[]>() }
 }
 
 export const sessionMail = async (ctx: CallCtx, worker: string, selected: History, all: History, include: Set<string>) => {
