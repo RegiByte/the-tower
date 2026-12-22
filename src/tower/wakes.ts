@@ -86,7 +86,7 @@ export const wakes = defineResource({
       clock.dispatch({ type: 'schedule', due, now })
     }
 
-    const offBoard = publisher.onBoard((board) => run(cardsOf(board)))
+    const offBoard = publisher.onRefresh((board) => run(cardsOf(board)))
     const offMessages = messaging.onChange(() => run(publisher.everyCard(Date.now())))
     return {
       stop: () => {
