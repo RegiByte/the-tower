@@ -4,7 +4,7 @@
   "title": "Registries",
   "description": "Git repos you trust as sources of extensions: what each offers, by version tag, a reviewer's verdict on an entry, and installing it, updating, repairing, rolling back and uninstalling it on a verdict.",
   "requires": {
-    "tower": "2.146"
+    "tower": "2.147"
   },
   "server": "server.ts",
   "settings": {
@@ -813,7 +813,7 @@
           },
           "installed": {
             "type": "array",
-            "description": "Each extension a registry act put in place whose config path names that folder: where it came from, its state (current, outdated, update-reviewed, update-blocked, blocked, moved, withdrawn, reviewing, drifted, failed, missing, source-removed), the verdict it stands on (`standing`, with its `headline`), what is on offer and every folder put in place for it.",
+            "description": "Each extension a registry act put in place whose config path names that folder: where it came from (`key`, its source's key as `sources` and the catalog name it, absent once the source is removed), its state (current, outdated, update-reviewed, update-blocked, blocked, moved, withdrawn, reviewing, drifted, failed, missing, source-removed), the verdict it stands on (`standing`, with its `headline`), what is on offer and every folder put in place for it.",
             "items": {
               "type": "object",
               "required": [

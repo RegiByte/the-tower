@@ -10,7 +10,7 @@ import type { StreamFact } from '/lib/extension.js'
 import { coveringVerdict, type Given, type ReviewsState } from './reviews.ts'
 import { unseenEscaped } from './pages.ts'
 import { offeredOf, type Offered, type SeenState } from './seen.ts'
-import { versionTagOf, type Follow } from './sources.ts'
+import { keyOf, versionTagOf, type Follow } from './sources.ts'
 
 export const INSTALLS = 'installs'
 
@@ -120,6 +120,8 @@ export type State =
 /** A managed extension as the board carries it. */
 export type InstalledView = InstallFact & {
   state: State
+  /** The key of the source it came from, as `sources` and the catalog name it, while the settings still hold that source. */
+  key?: string
   /** The verdict its content stands on now, with its headline, its unseen characters escaped. */
   standing?: { review: string; verdict: Given['verdict']; headline?: string; runtime?: string }
   /** The newest offered version, when it holds other content. */
@@ -193,6 +195,7 @@ export const installedView = ({ install, follow, seen, reviews, installs, extens
   return {
     ...install,
     state,
+    ...(follow !== undefined && { key: keyOf(install.url) }),
     ...(standing && { standing: verdictView(standing) }),
     ...(offered && { offered }),
     ...(update && { update: verdictView(update) }),

@@ -212,7 +212,9 @@ adding a source is the user's consent to look.
   and a hand-edited path is simply unmanaged. Its state
   ([`installedView`](ref:hub/extensions/registries/installs.ts#installedView)) is folded with the seen and reviews
   streams: missing, drifted, failed, blocked, reviewing, source-removed, update-blocked, update-reviewed, outdated,
-  moved, withdrawn or current; the first four are asks, the rest only data. `verify` runs on the hourly tick. `sweep`
+  moved, withdrawn or current; the first four are asks, the rest only data. Each names its source by the key `sources`
+  and the catalog use (`key`, derived from its URL, absent once the settings drop that source), so no view joins them
+  by normalizing a URL of its own. `verify` runs on the hourly tick. `sweep`
   removes installed folders no path names, no act waits on and no live worker started while they were named, and the
   review copies no reviewer on duty reads; it refuses while an act or a review writes a folder, which nothing names yet. Uninstall goes through the core's config check, so a theme, layout or
   floor setting that still names the extension refuses it with the key, and the extension never strips the user's
