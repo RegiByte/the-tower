@@ -29,9 +29,9 @@
  *                                                   of its last turns (`withWhole`), joined to each later
  *                                                   read's last turns (`joinedWholes`, `withWholesRead`)
  *   data-said-more="<key>"           on touch, a row's ⋯: draw again with that key as `more`, or none when it is
- *                                    already, so the row's actions show @since 2.168
+ *                                    already, so the row's actions show @since 2.169
  *   data-brief-continue              in a turn stopped on an error, drawn when `continues`: ask the worker to carry on
- *                                    @since 2.168
+ *                                    @since 2.169
  *
  * and each fence's `data-copy-code` of `markdown.ts`. After each draw a renderer measures the words drawn
  * (`measureFolds`), which folds those past ten rendered lines, again when the stream's width changes, and while the
@@ -152,16 +152,16 @@ export type BriefView = {
   scope?: string
   /**
    * An author's avatar, inside its circle: a face and a lamp, as html (`boardFaces`); the runtime's mark, the user's
-   * figure and a shell without lamps when absent. @since 2.168
+   * figure and a shell without lamps when absent. @since 2.169
    */
   face?: (by: Author) => string
-  /** The key of the words whose actions a touch shows (`data-said-more`). @since 2.168 */
+  /** The key of the words whose actions a touch shows (`data-said-more`). @since 2.169 */
   more?: string
-  /** Whether a turn stopped on an error offers to ask the worker to carry on (`data-brief-continue`). @since 2.168 */
+  /** Whether a turn stopped on an error offers to ask the worker to carry on (`data-brief-continue`). @since 2.169 */
   continues?: boolean
-  /** The moment the stream is drawn at, which days and live timers are said from: now when absent. @since 2.168 */
+  /** The moment the stream is drawn at, which days and live timers are said from: now when absent. @since 2.169 */
   now?: number
-  /** What an empty stream says, as html, with the next step the renderer offers. @since 2.168 */
+  /** What an empty stream says, as html, with the next step the renderer offers. @since 2.169 */
   empty?: string
 }
 
@@ -302,7 +302,7 @@ const PERSON = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="n
 /**
  * Each author's avatar as the board says it: the user's figure; a worker's runtime mark and its lamp, the worker the
  * brief is of by its card `c`, another by its callsign's current card (a shell without a lamp once the board holds
- * none). @since 2.168
+ * none). @since 2.169
  */
 export const boardFaces = (board: Board, c: Card) => (by: Author): string => {
   if (by.t === 'you') return PERSON
@@ -497,7 +497,7 @@ const conversationHtml = (c: StreamConversation, d: Drawing) => {
     c.entries.map((e) => entryHtml(c.brief, e, d)).join('')}</section>`
 }
 
-/** The ⋯ menu's choice of how words are drawn: rendered or raw. @since 2.168 */
+/** The ⋯ menu's choice of how words are drawn: rendered or raw. @since 2.169 */
 export const briefMarkdownHtml = (markdown: BriefMarkdown) =>
   choiceHtml({ label: 'Words', value: markdown, attrs: 'data-brief-markdown',
     options: BRIEF_MARKDOWNS.map((m) => ({ value: m, label: BRIEF_MARKDOWN_LABEL[m], tip: BRIEF_MARKDOWN_MEANS[m], data: { 'brief-markdown': m } })) })
@@ -536,7 +536,7 @@ function briefDrawn(view: BriefView, drawsFold: (open: boolean) => boolean) {
 
 /**
  * Folds the words drawn in `root` past `FOLD_LINES` rendered lines, saying how many lines they hold: run after each
- * draw, and when the stream's width changes, since lines are counted as drawn. @since 2.168
+ * draw, and when the stream's width changes, since lines are counted as drawn. @since 2.169
  */
 export function measureFolds(root: ParentNode) {
   for (const said of root.querySelectorAll<HTMLElement>('.said[data-fold]')) {
@@ -549,7 +549,7 @@ export function measureFolds(root: ParentNode) {
   }
 }
 
-/** Ticks the live timers drawn in `root` to `now`. @since 2.168 */
+/** Ticks the live timers drawn in `root` to `now`. @since 2.169 */
 export function tickSince(root: ParentNode, now: number) {
   for (const el of root.querySelectorAll<HTMLElement>('[data-since]')) el.textContent = running(now - Number(el.dataset.since))
 }
