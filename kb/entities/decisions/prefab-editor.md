@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-16",
-  "reviewed": "2026-12-20",
+  "reviewed": "2026-12-22",
   "refs": [
     "hub/extensions/tower3d/kaykit/scenes/prefabs/meeting_long.json",
     "hub/extensions/tower3d/renderer/editor.html",

@@ -9,7 +9,7 @@ import { archivedWorker, lampOf, pastReadsOf, statusWord } from '/lib/cards.js'
 import { failureOf } from '/lib/machine.js'
 import { clientOf } from '/lib/client.js'
 import { reducedMotion } from '/lib/viewer.js'
-import { popoverButtonHtml, popoverHtml, toolbarButtonHtml, toolbarHtml } from '/lib/elements.js'
+import { popoverButtonHtml, popoverHtml } from '/lib/elements.js'
 import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
 import '/lib-ui/trigger-menu.js'
 import '/lib-ui/worker-card.js'
@@ -53,6 +53,8 @@ import {
   type Seen,
   withAttachments,
 } from './model.ts'
+import { RECENT, recentOf } from './emoji.ts'
+import { FIXED, PICKER_CSS, emojiGroups, pickerOf } from './picker.ts'
 
 const inbox = await clientOf<{
   homesSeenOn(board: Board): Seen | undefined
@@ -143,11 +145,7 @@ tower-dialog.image-preview {
   & .msg:is(:hover, :focus-within, .open) .msg-acts, & .msg-acts:has([aria-expanded="true"]) { opacity: 1; pointer-events: auto; }
   & .msg-acts .icon-btn { min-width: 22px; min-height: 22px; }
   & :is(.msg-acts, .reacts) .icon-btn[aria-expanded="true"] { background: var(--selected-fill); color: var(--ink); }
-  & .picker [data-tower-popover="body"] { padding: var(--sp-2xs); }
-  & .picker button { width: 34px; height: 34px; padding: 0; border: 0; border-radius: var(--radius-control); background: none; font-size: 19px; line-height: 1; cursor: pointer; }
-  & .picker button:hover { background: var(--hover); }
-  & .picker button[aria-pressed="true"] { background: var(--selected-fill); }
-  & .picker button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  ${PICKER_CSS}
   & .av { position: relative; width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--panel-2); color: var(--muted);
     display: grid; place-items: center; border: 0; padding: 0; cursor: pointer; }
   & .av .icon { width: 18px; height: 18px; }
@@ -477,18 +475,6 @@ const textHtml = (board: Board, who: string, m: MessageView, links: RefLinks) =>
 const CHECK = ICON.check
 const CLOSE = ICON.close
 
-/** What the picker offers to react with, each with the name a screen reader and a tip say. */
-const PICKS = [
-  ['👍', 'Thumbs up'],
-  ['✅', 'Done'],
-  ['👀', 'Looking'],
-  ['🎉', 'Party'],
-  ['❤️', 'Heart'],
-  ['😄', 'Smile'],
-  ['🙏', 'Thanks'],
-  ['🚀', 'Rocket'],
-] as const
-
 /** How many homes were mounted on this page: each one's picker gets an id of its own. */
 let mounts = 0
 
@@ -714,6 +700,25 @@ const mentionPlaceOf = (home: string, followers: ReadonlySet<string>, latest: Me
   history: isChannel(home) ? latest : [],
 })
 
+/** How many of the log's facts a read of the user's reactions asks for at once, and how many reads it makes at most. */
+const REACTIONS_PAGE = 1000
+const REACTIONS_PAGES = 5
+
+/**
+ * The emoji of the user's reactions among the log's facts up to `last`, oldest first: read back from the end a page at
+ * a time, until they hold `RECENT` emoji past the fixed picks or the log's latest `REACTIONS_PAGE * REACTIONS_PAGES`
+ * facts are read, since only recent ones are offered.
+ */
+const readReactions = async (tower: Tower, last: number) => {
+  const given: string[] = []
+  for (let through = last, pages = 0; through > 0 && pages < REACTIONS_PAGES && recentOf(given, FIXED).length < RECENT; through -= REACTIONS_PAGE, pages++) {
+    const after = Math.max(0, through - REACTIONS_PAGE)
+    const { facts } = await tower.get(`messaging/facts?after=${after}&limit=${through - after}` as 'messaging/facts')
+    given.unshift(...facts.flatMap((f) => (f.t === 'react' && f.w === USER ? [f.emoji] : [])))
+  }
+  return given
+}
+
 const historyOf = (tower: Tower, home: string) => tower.get(`messaging/history?home=${q(home)}&limit=${PAGE}` as 'messaging/history')
 
 /**
@@ -826,13 +831,22 @@ export const mount: Mount = async (host, ctx) => {
     })
   }
   const pop = host.querySelector<TowerPopover>(`#${picker}`)!
-  pop.body.innerHTML = toolbarHtml('React with')
-  const picks = pop.body.querySelector('tower-toolbar')!
-  picks.body.innerHTML = PICKS.map(([emoji, name]) =>
-    toolbarButtonHtml(`<button type="button" data-owned="attributes" data-emoji-pick="${emoji}" aria-label="${name}" aria-pressed="false" data-tip="${name}">${emoji}</button>`),
-  ).join('')
   /** The message the picker is open for. */
   let picking: { message: MessageView; trigger: HTMLElement } | undefined
+  /** The emoji of the user's reactions read from the log, oldest first: what the picker's recent emoji are drawn from. */
+  const reactedWith: string[] = []
+  /** Reacts to the message the picker is open for with `emoji`, or takes the user's reaction back, and closes the picker. */
+  const react = (emoji: string) => {
+    if (!picking) return
+    const { message, trigger } = picking
+    const mine = mineOf(message, emoji)
+    pop.open = false
+    const last = mine && message.reactions?.length === 1 && message.reactions[0]?.by.length === 1
+    const focus = last && trigger.closest('.reacts') ? trigger.closest<HTMLElement>('.msg') : trigger
+    focus?.focus({ preventScroll: true })
+    void call(mine ? 'messaging/unreact' : 'messaging/react', { m: message.n, emoji }).catch(failed)
+  }
+  const picks = pickerOf(pop, picker, react, (err) => failed(err))
   const $ = (sel: string) => host.querySelector<HTMLElement>(sel)
   const list = $('[data-list]')!
   const tlist = $('[data-tlist]')
@@ -1220,7 +1234,7 @@ export const mount: Mount = async (host, ctx) => {
     pop.setAttribute('align', trigger.closest('.reacts') ? 'start' : 'end')
     const message = messageOf(shown.read, Number(trigger.dataset.pick))
     picking = message && { message, trigger }
-    for (const b of picks.querySelectorAll<HTMLElement>('[data-emoji-pick]')) b.ariaPressed = String(!!message && mineOf(message, b.dataset.emojiPick!))
+    picks.offer(recentOf(reactedWith, FIXED), (emoji) => !!message && mineOf(message, emoji))
   }, true)
 
   host.addEventListener('click', (e) => {
@@ -1271,15 +1285,7 @@ export const mount: Mount = async (host, ctx) => {
       const mine = at.classList.contains('mine')
       return void call(mine ? 'messaging/unreact' : 'messaging/react', { m, emoji: d.emoji }).catch(failed)
     }
-    if (d.emojiPick && picking) {
-      const { message, trigger } = picking
-      const mine = mineOf(message, d.emojiPick)
-      pop.open = false
-      const last = mine && message.reactions?.length === 1 && message.reactions[0]?.by.length === 1
-      const focus = last && trigger.closest('.reacts') ? trigger.closest<HTMLElement>('.msg') : trigger
-      focus?.focus({ preventScroll: true })
-      return void call(mine ? 'messaging/unreact' : 'messaging/react', { m: message.n, emoji: d.emojiPick }).catch(failed)
-    }
+    if (d.emojiPick) return react(d.emojiPick)
     if (d.mute) return void call(...(d.muted === 'true' ? inbox.unmuteCall(d.mute) : inbox.muteCall(d.mute))).catch(failed)
     if (d.follow) return void call(d.following === 'true' ? 'messaging/unfollow' : 'messaging/follow', { on: d.follow }).catch(failed)
     if (d.worker) return void openWorker(d.worker)
@@ -1311,10 +1317,15 @@ export const mount: Mount = async (host, ctx) => {
   })
 
   const last = (await tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts')).last
+  void readReactions(tower, last).then((given) => {
+    reactedWith.unshift(...given)
+    if (recentOf(reactedWith, FIXED).length) void emojiGroups().catch(failed)
+  }, failed)
   await reread()
   if (place.open !== undefined) host.querySelector<HTMLTextAreaElement>('[data-composer="thread"] textarea')?.focus()
   const unwatch = tower.messaging(last, (msg) => {
     if (msg.t === 'fact') {
+      if (msg.fact.t === 'react' && msg.fact.w === USER) reactedWith.push(msg.fact.emoji)
       if (msg.fact.t === 'channel' || ((msg.fact.t === 'post' || msg.fact.t === 'reply') && msg.fact.home?.startsWith('channel:'))) ranked = false
       soon()
     } else {
