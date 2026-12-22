@@ -752,6 +752,9 @@ const worker = id.optional().describe("Whose: `@CALLSIGN`, `@user` or a worker k
 const MESSAGING_QUERIES = {
   'messaging/pending': z.object({ worker }).describe('What a worker still has, oldest first, each message with why it reached them. @since 2.105'),
   'messaging/sent': z.object({ worker, ...page }).describe('A worker\'s own messages, each with who it reached and who still has it. @since 2.105'),
+  'messaging/locations': z
+    .object({ ids: z.string().regex(/^[1-9]\d*(,[1-9]\d*)*$/).max(12000).describe('Comma-separated message numbers.') })
+    .describe('The home and thread root of each message, omitting unknown numbers. @since 2.154'),
   'messaging/thread/<m>': z.object(page).describe('The thread of a message, its root first, and who the message reached and who still has it. @since 2.105'),
   'messaging/history': z
     .object({ home: id.describe('`#<channel>`, `@CALLSIGN` or `@user` (the direct messages between the caller and them; the caller naming themself, their whole inbox), an absolute path, or a home key.'), ...page })

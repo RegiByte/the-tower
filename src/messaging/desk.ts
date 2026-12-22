@@ -475,6 +475,20 @@ export const messagingDesk = (deps: DeskDeps) => {
       const views = viewsOf(r.state, sent(r.state, r.w, pageOf(page)))
       return { worker: partyOf(r.w), messages: views.map((v) => ({ ...v, reach: reachOf(r.state, v.n) })), names: namesOf(r.state, views.map((v) => v.home)) }
     },
+    'messaging/locations': ({ ids }: { ids: string }) => {
+      const w = writer()
+      if (isError(w)) return w
+      const { msgs } = w.state()
+      const locations = ids.split(',').map(Number).flatMap((n) => {
+        const msg = msgs.get(n)
+        if (!msg) return []
+        const root = msgs.get(msg.root)!
+        const place = placeOf(root.home)
+        const peers = place.t === 'inbox' ? peersOf(root, place.owner) : []
+        return [{ n, root: msg.root, home: root.home, author: root.w, peers }]
+      })
+      return { locations }
+    },
     'messaging/thread/<m>': async (m: string, page: { before?: number; after?: number; limit: number }, caller: Caller) => {
       const w = writer()
       if (isError(w)) return w
