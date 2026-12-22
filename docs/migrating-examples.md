@@ -56,10 +56,17 @@ git -C /abs/path/to/the-tower status --short examples/extensions/<id>
 - **Nothing listed:** follow [Moving an example](#moving-an-example).
 - **Changes listed, or you run a copy you made outside the checkout:** your copy is yours, and `adopt` would put the
   original in its place. Choose one:
-  - **Keep running your copy.** Copy the folder out of the checkout (`cp -R examples/extensions/<id>
-    ~/my-extensions/<id>`) and set its path there (`tower config set extensions.<id>.path ~/my-extensions/<id> --was
-    <the old path>`). The next major removes only the tower's folder, never yours, and nothing else changes: you
-    update it by hand, as you did.
+  - **Keep running your copy.** Copy the folder out of the checkout and set its path there. `tower config set` takes
+    the value and `--was` as JSON, so each path is quoted twice, and absolute:
+
+    ```
+    cp -R /abs/path/to/the-tower/examples/extensions/<id> "$HOME/my-extensions/<id>"
+    tower config set extensions.<id>.path "\"$HOME/my-extensions/<id>\"" \
+      --was '"/abs/path/to/the-tower/examples/extensions/<id>"'
+    ```
+
+    The next major removes only the tower's folder, never yours, and nothing else changes: you update it by hand, as
+    you did.
   - **Keep it in a registry of your own.** Fork tower-commons, commit your changes in `<id>/`, tag the commit
     `<id>/v<a version above the one you changed>` and push the tag. Then follow
     [Moving an example](#moving-an-example) with your fork's URL in place of tower-commons. You get the same reviews,
@@ -69,9 +76,9 @@ git -C /abs/path/to/the-tower status --short examples/extensions/<id>
 
 ## Moving an example
 
-Run these in a terminal, as yourself. The examples below move `grid`; repeat steps 4 to 6 for each example you run.
-Move `roles` last when you run it: other extensions name it in `requires`, and it is the one most likely to be named
-by your floors.
+Run these in a terminal, as yourself. The examples below move `grid`; repeat steps 4 to 6 for each example you run,
+in any order: `adopt` keeps each id, so whatever names one (a floor's settings, a theme, an extension of yours that
+`requires` it) keeps finding it across the move.
 
 1. **Find what you run from the examples.** `tower config get extensions` prints each extension's entry: every
    `path` ending in `examples/extensions/<id>` is one to move, except `tower-design`.
@@ -150,8 +157,12 @@ What a refusal says, and what to do:
   `tower x registries update --id grid --from <folder it runs> --commit <new commit> --verdict <review>`.
 - **Going back:** `tower x registries rollback --id grid --to <an earlier folder>` names a folder an earlier act put
   in place: the `folder` that act answered, kept until `sweep` removes it. To run the tower's own copy again while it still ships, set the path
-  back by hand (`tower config set extensions.grid.path /abs/path/to/the-tower/examples/extensions/grid --was <the
-  installed folder>`): registries then leaves it alone, unmanaged.
+  back by hand, each path JSON-quoted; registries then leaves it alone, unmanaged:
+
+  ```
+  tower config set extensions.grid.path '"/abs/path/to/the-tower/examples/extensions/grid"' \
+    --was '"<the installed folder, as tower config get extensions.grid.path prints it>"'
+  ```
 - **Cleaning up:** `tower x registries sweep` removes installed folders and review copies nothing uses anymore.
 
 [The registries extension's README](../extensions/registries/README.md) says what each word does and every refusal;
