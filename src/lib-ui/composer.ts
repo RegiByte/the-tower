@@ -1,0 +1,146 @@
+/**
+ * Write <tower-composer data-owned="children"> with optional children slot="head" (the addressee),
+ * slot="items" (one row of removable items) and slot="hint" (replaces the send key with the audience).
+ * The host renders the items, sets .items to the corresponding values and clears the draft on success.
+ */
+import './trigger-menu.ts'
+import type { ElementContract } from './contract.d.ts'
+import type { Tower } from '/lib/client.js'
+import { ICON } from '/lib/view.js'
+
+export const elements = {
+  'tower-composer': {
+    attributes: {
+      placeholder: 'The prompt and accessible name of the text box.',
+      label: 'The action button label, by default Send.',
+      chars: 'Space-separated triggers for a tower-trigger-menu around the text box. Set at mount.',
+      disabled: 'Prevent sending while the host is busy.',
+    },
+    properties: {
+      items: 'The values drawn by the host in slot="items", in order.',
+      box: 'The textarea, for focus, input and draft restoration.',
+    },
+    events: {
+      attach: 'detail is the File[] picked, pasted or dropped for the host to accept and draw.',
+      send: 'detail is {text, items}, the words and a snapshot of the items. The host decides how to send them.',
+    },
+    states: {},
+  },
+} satisfies Record<string, ElementContract>
+
+export type ComposerSend<T> = { text: string; items: T[] }
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'tower-composer': TowerComposer
+  }
+}
+
+const preference = 'composer.enterSends'
+const carriesFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files')
+
+class TowerComposer extends HTMLElement {
+  static observedAttributes = ['placeholder', 'label', 'disabled']
+  items: readonly unknown[] = []
+  readonly box = document.createElement('textarea')
+  #send = document.createElement('button')
+  #key = document.createElement('button')
+  #off?: () => void
+  #enter = false
+
+  connectedCallback() {
+    if (!this.contains(this.box)) this.#build()
+    const store = (globalThis as unknown as { tower?: Tower }).tower?.store
+    const read = async () => this.#showKey((await store?.get(preference)) === true)
+    this.#off = store?.on((key) => key === preference && void read())
+    this.#key.onclick = () => {
+      this.#showKey(!this.#enter)
+      store?.set(preference, this.#enter)
+    }
+    void read()
+  }
+
+  disconnectedCallback() {
+    this.#off?.()
+  }
+
+  attributeChangedCallback() {
+    const placeholder = this.getAttribute('placeholder') ?? 'Message'
+    this.box.placeholder = this.box.ariaLabel = placeholder
+    this.#send.textContent = this.getAttribute('label') ?? 'Send'
+    this.#send.disabled = this.hasAttribute('disabled')
+  }
+
+  #showKey(enter: boolean) {
+    this.#enter = enter
+    this.#key.textContent = enter ? 'Enter sends' : '⌘↩ sends'
+    this.#key.ariaLabel = enter ? 'Enter sends. Switch to Command or Control plus Enter' : 'Command or Control plus Enter sends. Switch to Enter'
+    this.#key.title = enter ? 'Switch to ⌘↩ to send · Shift+Enter for a new line' : 'Switch to Enter to send'
+  }
+
+  #submit() {
+    const text = this.box.value
+    if (this.#send.disabled || (!text.trim() && !this.items.length)) return
+    this.dispatchEvent(new CustomEvent('send', { bubbles: true, detail: { text, items: [...this.items] } }))
+  }
+
+  #build() {
+    const chars = this.getAttribute('chars')
+    const hint = this.querySelector(':scope > [slot="hint"]')
+    const foot = document.createElement('div')
+    foot.className = 'composer-foot'
+    foot.innerHTML = `<button type="button" class="icon-btn" aria-label="Attach files" title="Attach files, or paste or drop them here">${ICON.attach}</button><input type="file" multiple hidden>`
+    const picker = foot.querySelector('input')!
+    foot.querySelector('button')!.onclick = () => picker.click()
+    this.#send.type = this.#key.type = 'button'
+    this.#send.className = 'primary'
+    this.#send.onclick = () => this.#submit()
+    this.#key.slot = 'hint'
+    foot.append(hint ?? this.#key, this.#send)
+    this.box.rows = 2
+    this.box.className = 'composer-text'
+    this.attributeChangedCallback()
+    if (chars) {
+      const menu = document.createElement('tower-trigger-menu')
+      menu.setAttribute('chars', chars)
+      menu.setAttribute('side', 'top')
+      menu.append(this.box)
+      this.append(menu)
+    } else this.append(this.box)
+    this.append(foot)
+    this.addEventListener('keydown', (e) => {
+      if (e.target !== this.box || e.key !== 'Enter' || e.isComposing || e.defaultPrevented || e.shiftKey || e.altKey) return
+      if (!(this.#enter || e.metaKey || e.ctrlKey)) return
+      e.preventDefault()
+      if (!e.repeat) this.#submit()
+    })
+    const attach = (files: File[]) => {
+      if (files.length) this.dispatchEvent(new CustomEvent('attach', { bubbles: true, detail: files }))
+    }
+    picker.onchange = () => {
+      attach([...(picker.files ?? [])])
+      picker.value = ''
+    }
+    this.box.onpaste = (e) => {
+      if (!e.clipboardData?.files.length || e.clipboardData.types.includes('text/plain')) return
+      e.preventDefault()
+      attach([...e.clipboardData.files])
+    }
+    this.ondragover = (e) => {
+      if (!carriesFiles(e)) return
+      e.preventDefault()
+      this.classList.add('dropping')
+    }
+    this.ondragleave = (e) => {
+      if (!this.contains(e.relatedTarget as Node | null)) this.classList.remove('dropping')
+    }
+    this.ondrop = (e) => {
+      if (!carriesFiles(e)) return
+      e.preventDefault()
+      this.classList.remove('dropping')
+      attach([...e.dataTransfer!.files])
+    }
+  }
+}
+
+customElements.define('tower-composer', TowerComposer)

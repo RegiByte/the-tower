@@ -1157,7 +1157,16 @@ const ZOOM = (shots: (name: string) => Step[]): Step[] => {
   ]
 }
 
-const RUNS = { combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'worker-card': WORKER_CARD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, zoom: ZOOM }
+const COMPOSER = (): Step[] => [
+  READY,
+  act('composer', 'focus'),
+  { key: 'a' },
+  { key: 'Enter' },
+  { key: 'Meta+Enter' },
+  act('composer', 'check'),
+]
+
+const RUNS = { composer: COMPOSER, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'worker-card': WORKER_CARD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, zoom: ZOOM }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {

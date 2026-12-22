@@ -3779,6 +3779,41 @@
         "states": {}
       }
     },
+    "/lib-ui/composer.js": {
+      "tower-composer": {
+        "attributes": {
+          "chars": {
+            "since": "2.166"
+          },
+          "disabled": {
+            "since": "2.166"
+          },
+          "label": {
+            "since": "2.166"
+          },
+          "placeholder": {
+            "since": "2.166"
+          }
+        },
+        "properties": {
+          "box": {
+            "since": "2.166"
+          },
+          "items": {
+            "since": "2.166"
+          }
+        },
+        "events": {
+          "attach": {
+            "since": "2.166"
+          },
+          "send": {
+            "since": "2.166"
+          }
+        },
+        "states": {}
+      }
+    },
     "/lib-ui/dialog.js": {
       "tower-dialog": {
         "attributes": {
