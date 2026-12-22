@@ -4,7 +4,7 @@
   "title": "Registries",
   "description": "Git repos you trust as sources of extensions: what each offers, by version tag, a reviewer's verdict on an entry, and installing it, updating, repairing, rolling back and uninstalling it on a verdict.",
   "requires": {
-    "tower": "2.150"
+    "tower": "2.151"
   },
   "server": "server.ts",
   "settings": {
@@ -2576,7 +2576,7 @@
   "reads": {
     "catalog/<key>": {
       "scope": "system",
-      "description": "What a source offers: each entry with its versions newest first (tags, or the branch's commit as unreleased), title, description, where its code runs (`touches`), its `requires.tower`, whether this tower meets it, what npm would install for the newest version (`dependencies`, from its lockfile, the aliases first, as `list` and a verdict give them; no review reads their code; `dependenciesUnlisted`, `{file, bytes, limit}`, in its place when its package.json or lockfile is past the 8 MiB the catalog reads before review, whose packages the review and the install still list), and every verdict its folder was given (`verdicts`, newest first, each with its `headline` when one was given, whatever content each judged: a block never carries to new content, so this is where an earlier one shows). `not_found` before its first check, or once the cache lost what it fetched: check it again.",
+      "description": "What a source offers: each entry with its versions newest first (tags, or the branch's commit as unreleased), title, description, where its code runs (`touches`), what its manifest adds (`contributes`: each key but its identity, with the names under it, such as `{\"verbs\": [\"add\"], \"skills\": [\"review\"]}`), its `requires.tower`, whether this tower meets it, what npm would install for the newest version (`dependencies`, from its lockfile, the aliases first, as `list` and a verdict give them; no review reads their code; `dependenciesUnlisted`, `{file, bytes, limit}`, in its place when its package.json or lockfile is past the 8 MiB the catalog reads before review, whose packages the review and the install still list), and every verdict its folder was given (`verdicts`, newest first, each with its `headline` when one was given, whatever content each judged: a block never carries to new content, so this is where an earlier one shows). `not_found` before its first check, or once the cache lost what it fetched: check it again.",
       "reply": {
         "type": "object",
         "additionalProperties": false,

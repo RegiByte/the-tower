@@ -12,7 +12,7 @@ const indexed = (root: string) => indexCopy(root, `${root}-parts`)
 const readCopy = async (root: string) => (await indexed(root)).view
 import { effectiveVerdict, NO_REVIEWS, stepReviews } from '../extensions/registries/reviews.ts'
 import { summaryText } from '../extensions/registries/summary.ts'
-import { catalogEntryOf } from '../extensions/registries/views.ts'
+import { catalogEntryOf, contributesOf } from '../extensions/registries/views.ts'
 
 test('a block given after a lift stands', () => {
   const given = { review: 'r1', content: 'c', url: 'u', commit: 'x', dir: '', verdict: 'block', report: 'p', by: 'b' }
@@ -145,4 +145,9 @@ test("an update's diff pairs the files whose text or executable bit changed, nev
   const view = (files: CopyFile[]): CopyView => ({ files, manifest: { id: 'a' }, hooks: [], opencodePlugins: [], skills: [], items: [], policyChecks: [], unreadable: [], prepares: false, agentConfig: [] })
   const text = summaryText({ review: 'r', url: 'u', dir: '', commit: 'x', content: 'c', tags: [], api: '2.141', history: [], copy: view(is), base: { content: 'b', copy: view(was), diffParts: 1 } })
   assert.match(text, /- changed `"s\.sh"` \(1 B, now executable\)/, 'a mode change alone is a change')
+})
+
+test('a catalog entry says what its manifest adds, by key, with the names under each', () => {
+  const added = contributesOf({ id: 'a', version: '1.0', title: 'A', requires: { tower: '2.1' }, server: 'server.ts', verbs: { add: {}, remove: {} }, skills: ['review'], views: [{ id: 'home' }], guidance: { brief: 'x' } })
+  assert.deepEqual(added, { server: [], verbs: ['add', 'remove'], skills: ['review'], views: ['home'], guidance: ['brief'] })
 })

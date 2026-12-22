@@ -32,6 +32,28 @@ export const touchesOf = (manifest: Record<string, unknown>): Place[] => {
   return (Object.keys(PLACES) as Place[]).filter((place) => extra[place] || PLACES[place].some((key) => manifest[key] !== undefined))
 }
 
+/** The manifest keys that say who an entry is, not what it adds. */
+const IDENTITY = new Set(['id', 'version', 'title', 'description', 'requires', 'wants', 'provides'])
+
+/**
+ * What a manifest adds, by key: each key that isn't its identity, with the names under it (a map's keys, a list's
+ * strings or its items' `name`, `id` or `word`), none for a key that names nothing (a path, a flag). Names are author
+ * text, each kept to one line.
+ */
+export const contributesOf = (manifest: Record<string, unknown>): Record<string, string[]> =>
+  Object.fromEntries(
+    Object.entries(manifest)
+      .filter(([key]) => !IDENTITY.has(key))
+      .map(([key, value]) => {
+        const names = Array.isArray(value)
+          ? value.map((v) => (typeof v === 'string' ? v : typeof v === 'object' && v !== null ? ((v as Record<string, unknown>).name ?? (v as Record<string, unknown>).id ?? (v as Record<string, unknown>).word) : undefined))
+          : typeof value === 'object' && value !== null
+            ? Object.keys(value)
+            : []
+        return [key, names.flatMap((n) => oneLine(n, 120) ?? [])]
+      }),
+  )
+
 /** Author text as one line of at most `max` characters, control characters made spaces, the other characters a reader can't see escaped. */
 export const oneLine = (text: unknown, max: number): string | undefined => {
   if (typeof text !== 'string') return undefined
@@ -72,6 +94,8 @@ export type CatalogEntry = {
   dependencies?: Dependencies
   /** Its package.json or lockfile when that is too large for the catalog to read: its packages go unlisted until a review or an install lists them. */
   dependenciesUnlisted?: Unlisted
+  /** What its newest version's manifest adds, by key, with the names under each (`contributesOf`). */
+  contributes?: Record<string, string[]>
   /** The extension a registry act installed from this entry, with its state. */
   installed?: { id: string; folder: string; content: string; state: State }
 }
@@ -92,6 +116,7 @@ export const catalogEntryOf = (entry: Entry, versions: Offered[], manifest: Reco
     ...(requires && { requires }),
     compatible: entry.invalid === undefined && requires !== undefined && /^\d+\.\d+$/.test(requires) && meets(api, requires),
     touches: manifest ? touchesOf(manifest) : [],
+    ...(manifest && { contributes: contributesOf(manifest) }),
     versions,
     ...(verdicts.length && { verdicts: verdicts.map((v) => (v.headline ? { ...v, headline: unseenEscaped(v.headline) } : v)) }),
   }
