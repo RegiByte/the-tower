@@ -146,7 +146,8 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   [reader](ref:hub/src/messaging/document-reads.ts#documentReader) sums thread lengths per home and finds the
   [current copy](ref:hub/src/messaging/document-reads.ts#documentCopy) in the main checkout first, then only the
   worktree named by the path. A relative path starting with a hidden folder resolves from the author's
-  working directory, like one starting with `./`. A worktree link carries its checkout into the document read
+  working directory, like one starting with `./`. Without an explicit `./`, a hidden folder needs a readable
+  copy or existing discussion because pairs of file extensions can look like paths. A worktree link carries its checkout into the document read
   and tab (`doc-copy:<checkout>/<floor>/<repo>/<path>`, API 2.164) so another draft cannot take its place. A bare home has no checkout hint and searches worktrees oldest current session
   first. Floor configuration identifies each main checkout even without a worker. A worktree needs a current
   holder. Copies must be regular files of at most 50 MiB inside the checkout, excluding Git metadata. Line and heading suffixes stay in the words and share the file’s home.
