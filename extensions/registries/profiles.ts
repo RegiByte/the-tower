@@ -84,8 +84,8 @@ export const codexHandIn = (review: string): string =>
 
 /** How a reviewer on opencode hands in its report: written to its draft, then given on stdin from it. */
 export const opencodeHandIn = (review: string, draft: string): string =>
-  `Hand in your verdict this way, and no other: write your report with your file tool to ${draft} (the only file you may write), then run \`${reviewerCommands(review).verdict}<pass|concerns|block> --headline '<your finding in one line>' < ${draft}\`.`
+  `Hand in your verdict this way, and no other: write your report with your file tool to ${draft} (the only file you may write), then run \`${reviewerCommands(review).verdict}<pass|concerns|block> --headline '<your finding in one line>' < ${draft}\`. Write each ' in the headline as '\\''.`
 
 /** How a reviewer on Claude hands in its report: on stdin, as a heredoc. */
 export const claudeHandIn = (review: string): string =>
-  `Hand in your verdict this way, and no other: \`${reviewerCommands(review).verdict}<pass|concerns|block> --headline '<your finding in one line>' <<'REPORT'\`, your report, then a line \`REPORT\`.`
+  `Hand in your verdict this way, and no other: \`${reviewerCommands(review).verdict}<pass|concerns|block> --headline '<your finding in one line>' <<'REPORT'\`, your report, then a line \`REPORT\`. Write each ' in the headline as '\\''.`
