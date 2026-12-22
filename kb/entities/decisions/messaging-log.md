@@ -46,6 +46,8 @@
     "hub/extensions/comms/client/picker.ts#pickerOf",
     "hub/extensions/comms/extension.json",
     "hub/src/messaging/fold.ts#pairOf",
+    "hub/src/messaging/fold.ts#recentThreads",
+    "hub/src/messaging/log.ts#messageReader",
     "hub/src/messaging/reads.ts#MessagingReads",
     "hub/src/messaging/words.ts#MESSAGING_WORDS",
     "hub/src/messaging/words.ts#requestOf",
@@ -208,7 +210,7 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
 - *Its API* ([`MESSAGING_VERBS`](ref:hub/src/shared/api.ts#MESSAGING_VERBS),
   [`MESSAGING_QUERIES`](ref:hub/src/shared/api.ts#MESSAGING_QUERIES), [`MessagingReads`](ref:hub/src/messaging/reads.ts#MessagingReads)):
   `messaging/channel`, `describe`, `post`, `reply`, `ack`, `react`, `unreact`, `label`, `unlabel`, `follow`, `unfollow`
-  and `retire` each write one fact; `pending`, `sent`, `activity`, `thread/<m>`, `history`, `facts` (enriched with `root` and `home`, filtered by a
+  and `retire` each write one fact; `pending`, `sent`, `activity`, `threads`, `thread/<m>`, `history`, `facts` (enriched with `root` and `home`, filtered by a
   home prefix, from a cursor), `channels`, `follows` and `followers` read. A follow target is a home as a post names
   it or a thread by its root's number (`m412`). A message as read carries its author's and addressees' names, whether each is on duty and whether
   its session runs (`live`), read now, never stored; `post` and `reply` answer who they reached, so mail to an
@@ -320,6 +322,12 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   message. The echo
   is view state, never a fact: what the log holds is what any reader draws
   ([`mount`](ref:hub/extensions/comms/client/home.ts#mount)).
+- *Thread search.* Since 2.170 `messaging/threads` and `tower m threads` list [threads by latest message](ref:hub/src/messaging/fold.ts#recentThreads)
+  time, breaking ties by message number. A number finds the thread of that post or reply. Other text matches
+  anywhere in its messages, ignoring case. An exact home and a participant (author, explicit addressee or inbox
+  owner, excluding mere followers) narrow the search. The count precedes the limit. Each request
+  [reads each needed month once](ref:hub/src/messaging/log.ts#messageReader) so searching many messages never
+  reloads a file per message. Only returned rows need names.
 - *Activity.* Since 2.165 `messaging/activity` pages by number over a worker's sent and reached messages
   (clearing changes nothing), a direct pair or a thread. The in-memory index carries the message time for
   half-open time windows. Each message includes its reached parties, full thread size and the same document data as history.

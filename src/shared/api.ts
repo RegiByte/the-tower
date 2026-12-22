@@ -14,7 +14,7 @@ import type { Restored } from './launch.ts'
  * changed meaning a renderer would misread; the release's notes say why. A changed meaning that leaves every renderer's
  * reading right moves the minor, such as a verb that now also clears what a read lists, which the read then lists less.
  */
-export const API_VERSION = '2.169'
+export const API_VERSION = '2.170'
 
 const id = z.string().min(1)
 
@@ -769,6 +769,12 @@ const MESSAGING_QUERIES = {
   'messaging/locations': z
     .object({ ids: z.string().regex(/^[1-9]\d*(,[1-9]\d*)*$/).max(12000).describe('Comma-separated message numbers.') })
     .describe('The home and thread root of each message, omitting unknown numbers. @since 2.158'),
+  'messaging/threads': z.object({
+    q: z.string().optional().describe('A message number (with or without m), or case-insensitive text anywhere in the thread.'),
+    with: id.optional().describe('An author, explicit addressee or inbox owner anywhere in the thread, by @CALLSIGN, @user or worker key.'),
+    home: id.optional().describe('Exact home by key, #channel, @inbox owner or absolute document path.'),
+    limit: z.coerce.number().int().positive().default(50),
+  }).describe('Threads matching all filters, latest message first, with total before limit. A reply number finds its thread. @since 2.170'),
   'messaging/thread/<m>': z.object(page).describe('The thread of a message, its root first, including document paths and counts (since 2.161), and who the message reached and who still has it. @since 2.105'),
   'messaging/history': z
     .object({ home: id.describe('`#<channel>`, `@CALLSIGN` or `@user` (the direct messages between the caller and them; the caller naming themself, their whole inbox), an absolute path, or a home key.'), ...page })

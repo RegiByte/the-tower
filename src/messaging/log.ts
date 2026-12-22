@@ -6,7 +6,7 @@ import { closeSync, existsSync, fstatSync, fsyncSync, ftruncateSync, mkdirSync, 
 import path from 'node:path'
 import { wholeLinesLength } from '../shared/log-file.ts'
 import { ARCHIVED, isArchived, logBytes } from '../tail.ts'
-import { parseFact, printFact, type Fact } from './facts.ts'
+import { parseFact, printFact, type Fact, type Message } from './facts.ts'
 import { monthsAfter, type Line, type State } from './fold.ts'
 
 const MONTH_FILE = /^(\d{4}-\d{2})\.jsonl(\.gz)?$/
@@ -82,11 +82,19 @@ export const cutTail = (dir: string) => {
   if (latest && !isArchived(latest.file)) truncateSync(latest.file, wholeLinesLength(latest.file))
 }
 
-/** The line at `offset` of `month`'s file: a message's words, which the index doesn't hold. */
-export const lineAt = (dir: string, month: string, offset: number): Fact => {
-  const plain = plainFile(dir, month)
-  const bytes = logBytes(existsSync(plain) ? plain : `${plain}${ARCHIVED}`)
-  return parseFact(bytes.subarray(offset, bytes.indexOf(0x0a, offset)).toString('utf8'))
+/** Read indexed messages, opening and decompressing each month at most once per request. */
+export const messageReader = (dir: string, state: State) => {
+  const months = new Map<string, Buffer>()
+  return (n: number): Message => {
+    const { month, offset } = state.msgs.get(n)!
+    let bytes = months.get(month)
+    if (!bytes) {
+      const plain = plainFile(dir, month)
+      bytes = logBytes(existsSync(plain) ? plain : `${plain}${ARCHIVED}`)
+      months.set(month, bytes)
+    }
+    return parseFact(bytes.subarray(offset, bytes.indexOf(0x0a, offset)).toString('utf8')) as Message
+  }
 }
 
 /** Appends whole lines to the month files, each durable before `append` returns. */

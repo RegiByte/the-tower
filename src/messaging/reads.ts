@@ -53,6 +53,12 @@ export type MessagingReads = {
   'messaging/sent': { worker: Party; messages: (MessageView & { reach: Reach })[]; names: Names }
   /** Where each message lives, with the root author and the inbox owner's peers for direct navigation. @since 2.158 */
   'messaging/locations': { locations: { n: number; root: number; home: string; author: string; peers: string[] }[] }
+  /** Matching threads by latest activity, with the count before the limit. @since 2.170 */
+  'messaging/threads': {
+    threads: { root: number; firstLine: string; home: string; participants: Party[]; size: number; lastAt: string }[]
+    names: Names
+    total: number
+  }
   /** A message's thread, its root first, and the message's reach. @since 2.105 */
   'messaging/thread/<m>': {
     m: number

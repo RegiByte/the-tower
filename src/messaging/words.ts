@@ -49,6 +49,12 @@ export const MESSAGING_WORDS: Word[] = [
   word({ kind: 'verb', name: 'post', word: 'send', positional: ['home', 'text'], stdin: 'text', fields: [field('home', 'string', 'Where the thread opens: `#channel`, `@CALLSIGN` or `@user` (their inbox; the user writing to `@CALLSIGN` writes from their own inbox to that worker), `./path` or an absolute path (that document), or a home key.', { required: true }), ...CARRIED], description: `Open a thread. It reaches the home's followers, an inbox's owner and each --to, never you; the answer names who it reached and whether each is off duty or not running. Opening one at a channel or a document follows its thread, so every answer in it reaches you. ${RECOVER_SEND}` }),
   word({ kind: 'verb', name: 'reply', word: 'reply', positional: ['m', 'text'], stdin: 'text', fields: [MESSAGE, ...CARRIED, field('keep', 'boolean', 'Leave the message you answer in your pending; by default the reply clears it when it is there.')], description: `Answer a message in its thread; its author gets it. ${RECOVER_SEND}` }),
   word({ kind: 'read', name: 'read', word: 'read', positional: ['what'], fields: [field('what', 'string', '`m412` (its thread, who it reached and who hasn\'t cleared it, and why), `#channel`, `@CALLSIGN` or `@user` (your direct messages with them; the user naming themself reads their inbox), a path, or a home key.', { required: true }), ...PAGE], description: 'Read a thread, a home or a conversation, in order, times in this machine\'s time with how long ago.' }),
+  word({ kind: 'read', name: 'threads', word: 'threads', positional: ['q'], fields: [
+    field('q', 'string', 'A message number (including a reply) or text anywhere in a thread, ignoring case.'),
+    field('with', 'string', 'An author, explicit addressee or inbox owner: `@CALLSIGN`, `@user` or a worker key.'),
+    field('home', 'string', 'Only at this home: `#channel`, `@CALLSIGN` or `@user` (their inbox), a document path or a home key.'),
+    field('limit', 'integer', 'At most this many; 50 when left out.'),
+  ], description: 'Find threads matching all filters, latest activity first. Open one with `tower m read`.' }),
   word({ kind: 'read', name: 'sent', word: 'sent', fields: [field('worker', 'string', 'Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.'), ...PAGE], description: 'Your own messages, latest page first, each with who it reached and who hasn\'t cleared it, and why. After "Send unconfirmed", look here before sending again.' }),
   word({ kind: 'verb', name: 'ack', word: 'ack', positional: ['ids'], fields: [field('ids', 'string', 'Messages to clear from your pending: `m412 m415`.', { many: true, required: true })], description: 'Clear messages from your pending without replying: a status note or one that asks nothing of you. One already cleared is fine; one that never reached you is refused.' }),
   word({ kind: 'verb', name: 'react', word: 'react', positional: ['m', 'emoji'], fields: [MESSAGE, field('emoji', 'string', 'The symbol.', { required: true })], description: 'React to a message: everyone sees it, and it clears the message from your pending, as `tower m ack` does, and from no one else\'s.' }),
@@ -205,6 +211,10 @@ export const requestOf = (w: Word, input: Record<string, unknown>, cwd: string):
     }
     case 'pending':
       return { t: 'read', path: `/messaging/pending${query(input, ['worker'])}` }
+    case 'threads': {
+      const home = input.home === undefined ? undefined : absolute(input.home as string, cwd)
+      return { t: 'read', path: `/messaging/threads${query({ ...input, home }, ['q', 'with', 'home', 'limit'])}` }
+    }
     case 'sent':
       return { t: 'read', path: `/messaging/sent${query(input, ['worker', 'before', 'after', 'limit'])}` }
     case 'channels':
@@ -336,6 +346,14 @@ export const printed = (w: Word, reply: unknown, now: number, input: Record<stri
       const r = reply as MessagingReads['messaging/pending']
       if (!r.messages.length) return `Nothing pending for ${r.worker.name}.`
       return [`${r.messages.length} pending for ${r.worker.name}:`, ...r.messages.flatMap((m) => messageLines(m, `at ${r.names[m.home]}`, now, [whyLine(m.reasons, r.names)]))].join('\n')
+    }
+    case 'threads': {
+      const { threads, total, names } = reply as MessagingReads['messaging/threads']
+      if (!total) return 'No matching threads. Try `tower m threads` without filters.'
+      return [
+        ...threads.map((t) => `${messageLabel(t.root)} · ${withKey(names, t.home)} · ${at(t.lastAt, now)} · ${t.size} ${t.size === 1 ? 'message' : 'messages'} · ${t.participants.map(named).join(', ')}\n  ${t.firstLine}`),
+        ...(total > threads.length ? [`Showing ${threads.length} of ${total} threads. Use --limit ${total} for all.`] : []),
+      ].join('\n')
     }
     case 'sent': {
       const r = reply as MessagingReads['messaging/sent']

@@ -323,6 +323,7 @@ const CORE_READS: string[] = Object.keys({
   'document/<project>/<repo>/<path>': true,
   'messaging/documents': true,
   'messaging/locations': true,
+  'messaging/threads': true,
   'messaging/thread/<m>': true,
   'messaging/history': true,
   'messaging/facts': true,
