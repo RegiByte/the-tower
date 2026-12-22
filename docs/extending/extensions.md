@@ -5,18 +5,33 @@ default export is `start(ctx)`. The config adds one by its absolute folder ([con
 tower reads every manifest before any code runs, refuses what can't load, starts the rest beside its own pieces, and
 restarts one when its config entry changes. `tower extensions` and `GET /extensions` say how each stands.
 
+## The restart lifecycle
+
+Changing `extensions.<id>.settings` gives the new `start(ctx)` the updated settings. The tower
+[reconciles the running extensions](../../src/tower/extensions.ts) with the config, restarting the extension and
+its dependents. [Dispatch](../../src/tower/dispatch.ts) decides who waits for that work in `settledFor`.
+
+- **A page or worker** can issue an extension verb or read immediately after the write succeeds. Since v2.91.0
+  the tower waits up to 15 s for reconciliation. If the extension is still restarting, the call answers
+  `unavailable`. A successful call reaches the new instance. Its predecessor's in-memory state is gone.
+- **An extension** calling through `ctx.call` or `ctx.read` skips that wait and can get `unavailable` immediately.
+  The restart may itself be waiting for the caller to finish. For work that must survive, see
+  [how registries derives the first check](../extending.md#who-follows-up-after-a-settings-change).
+
+As the halt begins, `ctx.signal` aborts. The tower gives calls already under way up to 10 s to finish. A handler
+that calls back through a child process (such as `tower x …` via `ctx.run` or a job) counts as an external caller.
+If it waits on its own restart, the tower can halt it after those 10 s. Use `ctx.call` or `ctx.read` inside a handler.
+
+## When the folder is read
+
 An extension's folder is read, its manifest and server module with it, at three moments and no others: when the tower
 starts, when the extension's own config entry (`extensions.<id>`: its `path`, `off`, `settings` or `guidance`) changes,
 and when `tower extensions restart <id>` (`extension/restart`) reloads it. A reload restarts the extension with what
 depends on it, importing its server module and every module it imports inside the folder afresh (its `node_modules`
-aside); meanwhile its state is `restarting`. A call from a user or a worker waits for it, up to 15 s, then reaches the
-new instance, so a call made right after a settings write runs with the new settings; one still waiting after that
-answers `unavailable` ("try again in a moment"), as a call an extension makes does at once. A call the old instance is
-answering when the restart begins ends first, up to 10 s, before it halts; `ctx.signal` aborts as the halt begins, so a
-handler that waits on it stops at once. A handler that calls the tower back through a process of its own (`tower x …`
-run by `ctx.run` or a job) waits on its own restart that way, and is halted under it after those 10 s: call through
-`ctx.call` and `ctx.read` instead, which never wait. An edit to another extension, to any
-other config key or a reload of another extension leaves it running what it was read as, and so does a while refused,
+aside); meanwhile its state is `restarting`.
+
+An edit to another extension, to any other config key or a reload of another extension leaves it running what it
+was read as, and so does a while refused,
 such as a dependency turned off and on: it comes back as it was read. A dependent restarted with what it depends on
 keeps the code it had, and one whose start failed keeps what it failed with. Only an extension that hasn't been
 started since the tower read it, one refused or off from the start, is read again at each config edit, since nothing
@@ -38,6 +53,8 @@ every path the manifest names (`client`, `skills`, `items`, renderer roots, them
 link in them that stays inside works; one that leads outside the folder refuses the extension, naming the link, where
 it leads and the key that names it. One added while the extension runs is said as it is met: its file answers
 `refused`, and its skills or plugin are given to no session.
+
+## Writing an extension
 
 To start from a working one, copy a folder of [`examples/extensions/`](../../examples/extensions/) and add it to the
 config by its path. `npm test` loads every example as `tower extensions check` does, so each works with the tower it
