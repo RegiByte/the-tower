@@ -163,14 +163,19 @@ const holeOf = (field: WordField) => (field.takes === 'boolean' ? `--${field.nam
  */
 export const typedLine = (at: string, word: Word, input: Record<string, unknown>): string => {
   const given = (f: WordField) => input[f.name] !== undefined
-  const positional = word.positional
-    .filter((name) => name !== word.stdin)
-    .flatMap((name) => {
-      const field = word.fields.find((f) => f.name === name)!
-      return given(field) ? valueWords(field, input[name]) : field.required ? [`<${name}>`] : []
-    })
+  const asPositional = new Set<string>()
+  for (const name of word.positional) {
+    const field = word.fields.find((f) => f.name === name)!
+    if (name === word.stdin || (!given(field) && !field.required)) break
+    asPositional.add(name)
+    if (field.many) break
+  }
+  const positional = [...asPositional].flatMap((name) => {
+    const field = word.fields.find((f) => f.name === name)!
+    return given(field) ? valueWords(field, input[name]) : [`<${name}>`]
+  })
   const flags = word.fields
-    .filter((f) => !word.positional.includes(f.name) && f.name !== word.stdin)
+    .filter((f) => !asPositional.has(f.name) && f.name !== word.stdin)
     .flatMap((f) => {
       if (isDoorValue(word, f) && input[f.name] === null && f.takes === 'string') return ['--value ""']
       if (!given(f)) return f.required && !fillsProject(word, f) ? [holeOf(f)] : []
