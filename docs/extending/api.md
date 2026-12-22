@@ -12,6 +12,8 @@ the hub's notes before the worktree goes away. The CLI prints a warning for each
 Use `GET /messaging/documents?names=…` for other views. Pass absolute paths or `doc:` keys separated by newlines
 and URL-encoded together. The answer's `documents` maps each repo name requested to the same fields except `word`.
 `GET /document/<project>/<repo>/<path>` serves the main copy first, then a worktree copy, oldest current session first.
+Since 2.164, a worktree location includes its `checkout`. Pass `?checkout=<name>` to restrict the search after
+a main checkout miss to that checkout. The batch read accepts `doc-copy:<checkout>/<project>/<repo>/<path>`.
 A bare `doc:` key uses that same search. A path in a message or batch checks only the main checkout and the
 worktree named by that path. Two paths can therefore share a count while reporting different locations.
 A configured main checkout is readable even when no worker has used it. A worktree needs a current holder.

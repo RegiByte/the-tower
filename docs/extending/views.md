@@ -371,6 +371,8 @@ places its tabs:
 A document across checkouts is a viewer subject, `doc:<floor>/<repo>/<path>` (`documentSubject` in
 `/lib/board.js`, since 2.161). Its parent is the floor. Its value carries `project`, `repo`, `path`, media `type`
 and the read `text`. The key is also its discussion home, even after the last copy is gone.
+Since 2.164, `subjectAt` also accepts `doc-copy:<checkout>/<floor>/<repo>/<path>` to open a specific draft
+when the main checkout has no copy. Its discussion still belongs to the shared `doc:` home.
 
 A file in a worker's checkout is a viewer subject, `file:<card>/<repo>/<path>`, made by `fileSubject` in
 `/lib/board.js`, a child of its card (`repo` as `repoName` names it, `text` the read path its content is served at). A

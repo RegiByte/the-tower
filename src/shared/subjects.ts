@@ -1,4 +1,5 @@
 import type { Board, Card, CardConversation, CardShown, CommandLimits, Floor, FloorCollection, FloorItem } from '../bridge/board.ts'
+import { documentReference } from './document-key.ts'
 import type { ExtensionSubject } from './extensions.ts'
 import { mediaTypeOf } from './media.ts'
 import type { Renderer, ShelfEntry } from './model.ts'
@@ -291,7 +292,13 @@ const ownAt = (board: Board, kind: string, rest: string): Subject | undefined =>
  */
 export const subjectAt = (board: Board, key: string): Subject | undefined => {
   if (key === 'board') return boardSubject(board)
-  if (key.startsWith('doc:')) return documentSubject(key)
+  const ref = documentReference(key)
+  if (ref) {
+    const subject = documentSubject(ref.home)
+    if (!subject || !ref.checkout) return subject
+    const value = subject.value as { text: string }
+    return { ...subject, key, value: { ...value, text: `${value.text}?checkout=${encodeURIComponent(ref.checkout)}` } }
+  }
   const { kind, rest } = split(key)
   const cards = board.floors.flatMap((f) => f.cards)
   if (kind === 'card') {

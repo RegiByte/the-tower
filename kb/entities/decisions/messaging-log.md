@@ -145,7 +145,9 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   pages resolve words against the same checkout roots as homes, once per distinct name. The
   [reader](ref:hub/src/messaging/document-reads.ts#documentReader) sums thread lengths per home and finds the
   [current copy](ref:hub/src/messaging/document-reads.ts#documentCopy) in the main checkout first, then only the
-  worktree named by the path. A bare home has no checkout hint and searches worktrees oldest current session
+  worktree named by the path. A relative path starting with a hidden folder resolves from the author's
+  working directory, like one starting with `./`. A worktree link carries its checkout into the document read
+  and tab (`doc-copy:<checkout>/<floor>/<repo>/<path>`, API 2.164) so another draft cannot take its place. A bare home has no checkout hint and searches worktrees oldest current session
   first. Floor configuration identifies each main checkout even without a worker. A worktree needs a current
   holder. Copies must be regular files of at most 50 MiB inside the checkout, excluding Git metadata. Line and heading suffixes stay in the words and share the file’s home.
   The send and reply receipts [flag](ref:hub/src/messaging/document-reads.ts#worktreeOnly) paths in the
@@ -265,7 +267,9 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
 - The Messages row in `document.head` reads the path or home of the displayed Markdown document when mounted
   and on posts and replies at that home. Its button opens the same discussion as a link in Messages.
 - A document path in a history or thread opens a [discussion](ref:hub/extensions/comms/client/home.ts#discussion)
-  over the current place. The same Messages mount draws its home or thread, with its own cursor and composer.
+  over the current place. The path in a document thread's header opens the document with its top-level
+  discussion. Switching threads within it keeps the document mounted, including an HTML page's sandboxed
+  frame. The same Messages mount draws its home or thread, with its own cursor and composer.
   A nested link replaces the dialog contents, keeping the original opener. A heading puts its title into the home
   composer. An attached image uses the same dialog with its thread and replies directly to the attaching message.
 - *Attachments are paths in the text.* A file pasted, dropped or picked into a Messages composer waits there, drawn

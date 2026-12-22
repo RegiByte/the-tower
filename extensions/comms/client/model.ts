@@ -17,7 +17,7 @@ export type MessageView = {
   root: number
   home: string
   author: Party
-  documents?: { word: string; home: string; count: number; location: { t: 'hub' } | { t: 'worktree'; owner: string } | { t: 'gone' } }[]
+  documents?: { word: string; home: string; count: number; location: { t: 'hub' } | { t: 'worktree'; owner: string; checkout?: string } | { t: 'gone' } }[]
   addressed?: Party[]
   reactions?: { emoji: string; by: Party[] }[]
   labels?: Label[]

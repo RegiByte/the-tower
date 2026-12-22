@@ -14,7 +14,7 @@ import type { Restored } from './launch.ts'
  * changed meaning a renderer would misread; the release's notes say why. A changed meaning that leaves every renderer's
  * reading right moves the minor, such as a verb that now also clears what a read lists, which the read then lists less.
  */
-export const API_VERSION = '2.163'
+export const API_VERSION = '2.164'
 
 const id = z.string().min(1)
 
@@ -793,6 +793,9 @@ const MESSAGING_QUERIES = {
  */
 export const QUERIES = {
   ...MESSAGING_QUERIES,
+  'document/<project>/<repo>/<path>': z.object({
+    checkout: z.string().min(1).optional().describe('After a main checkout miss, try only this checkout. @since 2.164'),
+  }).describe('A document in the main checkout or a current worktree.'),
   'board/summary': z
     .object({ project: id.optional().describe('Only this floor, `not_found` when the board has none of its id.') })
     .describe('The board as a summary: the health, and each floor with its counts and compact cards (@since 2.103).'),

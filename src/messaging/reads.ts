@@ -12,7 +12,7 @@ export type Party = { w: string; name: string; onDuty: boolean; live: boolean }
 export type LabelView = { word: string; ref?: Ref; by: Party; at: string }
 
 /** A repo document as it can be reached now, with every post and reply counted. @since 2.161 */
-export type DocumentInfo = { home: string; count: number; location: { t: 'hub' } | { t: 'worktree'; owner: string } | { t: 'gone' } }
+export type DocumentInfo = { home: string; count: number; location: { t: 'hub' } | { t: 'worktree'; owner: string; checkout?: string } | { t: 'gone' } }
 
 /** A message as a read gives it: its line, its thread, its author and addressees by name, its reactions, its labels (since 2.134) in the order each word was first put on. */
 export type MessageView = Message & {

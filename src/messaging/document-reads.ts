@@ -2,6 +2,7 @@ import { existsSync, statSync, realpathSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { Card } from '../bridge/board.ts'
+import { documentReference } from '../shared/document-key.ts'
 import { realPath } from '../shared/real-path.ts'
 import { MAIN_CHECKOUT, WORKTREES_DIR, worktreePath } from '../shared/repos.ts'
 import { absolutePath, documentAt, type Checkout } from './documents.ts'
@@ -15,7 +16,7 @@ export const homeOfFile = (file: string, roots: Checkout[]) => fileAt(file, root
 
 /** A path on its own in prose, or a code span for a path containing spaces. Leave URLs and attachment destinations alone. */
 export function* pathsIn(text: string) {
-  const paths = /(?:^|[\s"'[(])(?:`((?:~|\.\.?)?\/[^\n`]+)`|((?:~|\.\.?)?\/[^\s`"'<>()[\]]+))/gu
+  const paths = /(?:^|[\s"'[(])(?:`((?:~|\.\.?|\.[\w.-]+)?\/[^\n`]+)`|((?:~|\.\.?|\.[\w.-]+)?\/[^\s`"'<>()[\]]+))/gu
   for (const match of text.matchAll(paths)) {
     if (match[0].startsWith('(') && text[match.index - 1] === ']') continue
     const word = match[1] ?? match[2].replace(/[.,:;!?]+$/, '')
@@ -66,7 +67,7 @@ export const documentCopy = ({ home, checkout }: Reference, roots: Checkout[], h
   for (const card of checkout === undefined ? trees.values() : [trees.get(checkout)]) {
     if (!card) return
     const root = worktreePath(at.root, card.checkout)
-    const copy = copyAt(root, path.join(root, ...parts), { t: 'worktree', owner: card.callsign })
+    const copy = copyAt(root, path.join(root, ...parts), { t: 'worktree', owner: card.callsign, checkout: card.checkout })
     if (copy) return copy
   }
 }
@@ -97,10 +98,11 @@ export const documentReader = (state: State, checkouts: () => Checkout[], cards:
   const counts = new Map<string, number>()
   const docs = new Map<string, DocumentInfo | undefined>()
   return (name: string): DocumentInfo | undefined => {
-    if (name.includes('\0') || !/^(?:doc:|~?\/)/.test(name)) return
     if (docs.has(name)) return docs.get(name)
+    const key = documentReference(name)
+    if (name.includes('\0') || (!key && !/^~?\//.test(name))) return
     roots ??= checkouts()
-    const ref = name.startsWith('doc:') ? { home: name } : fileAt(absolutePath(name, os.homedir()), roots)
+    const ref = key ?? fileAt(absolutePath(name, os.homedir()), roots)
     if (!ref.home.startsWith('doc:')) {
       docs.set(name, undefined)
       return
