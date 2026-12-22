@@ -18,7 +18,8 @@ import { projectDirs, repoName } from '../shared/repos.ts'
 import type { World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
 import { channelNamed, channelsOf, enriched, atHome, followers, followsOf, history, isWorkerInbox, pairOf, peersOf, placeIn, pending, reach, sent, thread, type Page, type State } from './fold.ts'
-import { absolutePath, documentHome, type Checkout } from './documents.ts'
+import { documentCopy, documentReader, homeOfFile, pathsIn } from './document-reads.ts'
+import { absolutePath, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
 import { factsAfter, lineAt, LogBroken } from './log.ts'
 import type { MessageView, MessagingMsg, Names, Party } from './reads.ts'
@@ -287,8 +288,7 @@ export const messagingDesk = (deps: DeskDeps) => {
     }
     if (word.startsWith('/') || word.startsWith('~')) {
       const file = absolutePath(word, os.homedir())
-      const inDir = path.join(realPath(path.dirname(file)), path.basename(file))
-      return documentHome(file, inDir, realPath(file), checkouts())
+      return homeOfFile(file, checkouts())
     }
     return word
   }
@@ -456,6 +456,21 @@ export const messagingDesk = (deps: DeskDeps) => {
     })
   }
 
+  const documents = (state: State) => documentReader(state, checkouts, () => workers().cards)
+
+  const pageViews = (state: State, ns: number[]) => {
+    const read = documents(state)
+    const views = viewsOf(state, ns)
+    for (const view of views) {
+      for (const word of new Set(pathsIn(view.text))) {
+        const cwd = word.startsWith('.') && deps.session(view.by)?.header.cwd
+        const info = read(cwd ? path.resolve(cwd, word) : word)
+        if (info) (view.documents ??= []).push({ word, ...info })
+      }
+    }
+    return views
+  }
+
   const reachOf = (state: State, m: number) => {
     const { reached, pending: still } = reach(state, m)
     const pendingOf = (w: string) => {
@@ -478,6 +493,15 @@ export const messagingDesk = (deps: DeskDeps) => {
       if (isError(r)) return r
       const views = viewsOf(r.state, sent(r.state, r.w, pageOf(page)))
       return { worker: partyOf(r.w), messages: views.map((v) => ({ ...v, reach: reachOf(r.state, v.n) })), names: namesOf(r.state, views.map((v) => v.home)) }
+    },
+    'messaging/documents': ({ names }: { names: string }) => {
+      const w = writer()
+      if (isError(w)) return w
+      const read = documents(w.state())
+      return { documents: Object.fromEntries([...new Set(names.split('\n'))].flatMap((name) => {
+        const info = read(name)
+        return info ? [[name, info]] : []
+      })) }
     },
     'messaging/locations': ({ ids }: { ids: string }) => {
       const w = writer()
@@ -508,7 +532,7 @@ export const messagingDesk = (deps: DeskDeps) => {
         ? [partyOf(place.owner), partyOf(peers[0]!)].sort((a, b) => rank(a.w) - rank(b.w) || a.name.localeCompare(b.name))
           .map(({ w, name }) => w === reader ? 'you' : name).join(' and ')
         : undefined
-      return { direct, m: n, root: msg.root, home: msg.home, reach: reachOf(state, n), messages: viewsOf(state, thread(state, msg.root, pageOf(page))), names: namesOf(state, [msg.home]) }
+      return { direct, m: n, root: msg.root, home: msg.home, reach: reachOf(state, n), messages: pageViews(state, thread(state, msg.root, pageOf(page))), names: namesOf(state, [msg.home]) }
     },
     'messaging/history': async ({ home, ...page }: { home: string; before?: number; after?: number; limit: number }, caller: Caller) => {
       if (home.startsWith('@')) {
@@ -517,18 +541,18 @@ export const messagingDesk = (deps: DeskDeps) => {
         const other = workerNamed(home)
         if (isError(other)) return other
         if (other !== r.w) {
-          const views = viewsOf(r.state, pairOf(r.state, r.w, other, pageOf(page)))
+          const views = pageViews(r.state, pairOf(r.state, r.w, other, pageOf(page)))
           return { home, with: partyOf(other), messages: views, names: namesOf(r.state, views.map((v) => v.home)) }
         }
         const own = inboxHome(r.w)
-        return { home: own, messages: viewsOf(r.state, history(r.state, own, pageOf(page))), names: namesOf(r.state, [own]) }
+        return { home: own, messages: pageViews(r.state, history(r.state, own, pageOf(page))), names: namesOf(r.state, [own]) }
       }
       const w = writer()
       if (isError(w)) return w
       const state = w.state()
       const at = homeNamed(state, home)
       if (isError(at)) return at
-      return { home: at, messages: viewsOf(state, history(state, at, pageOf(page))), names: namesOf(state, [at]) }
+      return { home: at, messages: pageViews(state, history(state, at, pageOf(page))), names: namesOf(state, [at]) }
     },
     'messaging/facts': ({ after, limit, home }: { after: number; limit: number; home?: string }) => {
       const w = writer()
@@ -595,7 +619,8 @@ export const messagingDesk = (deps: DeskDeps) => {
     return () => void listeners.delete(listener)
   }
 
-  return { open, close, verbs, reads, live, state, onChange }
+  const documentFile = (home: string) => documentCopy(home, checkouts(), workers().cards)?.file
+  return { open, close, verbs, reads, live, state, onChange, documentFile }
 }
 
 export type MessagingDesk = ReturnType<typeof messagingDesk>

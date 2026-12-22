@@ -780,6 +780,9 @@
         "defaultLimits": {
           "since": "2.0"
         },
+        "documentSubject": {
+          "since": "2.160"
+        },
         "dutyOrderIn": {
           "since": "2.0",
           "stability": "provisional"

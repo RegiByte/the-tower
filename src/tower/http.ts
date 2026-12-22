@@ -1318,6 +1318,12 @@ export const httpServer = defineResource({
       apiRead('board/summary', { path: /^\/board\/summary$/, answer: ({ query }) => summaryRead(query) }),
       apiRead('messaging/pending', { path: /^\/messaging\/pending$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/pending'](query, caller)) }),
       apiRead('messaging/sent', { path: /^\/messaging\/sent$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/sent'](query, caller)) }),
+      apiRead('document/<project>/<repo>/<path>', { path: /^\/document\/(?<project>[^/]+)\/(?<repo>[^/]+)\/(?<path>.+)$/, answer: ({ params }) => {
+        const home = `doc:${params.project}/${params.repo}/${params.path}`
+        const file = messaging.documentFile(home)
+        return file ? { t: 'file', file } : failed('not_found', `No copy of ${home} is available in the repo or its worktrees`)
+      } }),
+      apiRead('messaging/documents', { path: /^\/messaging\/documents$/, answer: ({ query }) => json(messaging.reads['messaging/documents'](query)) }),
       apiRead('messaging/locations', { path: /^\/messaging\/locations$/, answer: ({ query }) => json(messaging.reads['messaging/locations'](query)) }),
       apiRead('messaging/thread/<m>', { path: /^\/messaging\/thread\/(?<m>m?\d+)$/, answer: async ({ params, query, caller }) => json(await messaging.reads['messaging/thread/<m>'](params.m!, query, caller)) }),
       apiRead('messaging/history', { path: /^\/messaging\/history$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/history'](query, caller)) }),

@@ -881,7 +881,7 @@ const MediaTypes = z.array(z.string().regex(/^[a-z]+\/([a-z0-9][a-z0-9.+-]*|\*)$
  * or one command's limits, which the board carries with no place for a fold's part: views, commands and regions are on
  * one, and no fold is.
  */
-const ViewerKind = z.union([since(z.literal('file')), since(z.literal('lines')), since(z.enum(['said', 'section'])), since(z.literal('passage')), sinceAt('2.47')(z.literal('settings')), sinceAt('2.73')(z.literal('subsection')), sinceAt('2.84')(z.literal('limits')), sinceAt('2.114')(z.literal('renderer'))])
+const ViewerKind = z.union([since(z.literal('file')), since(z.literal('lines')), since(z.enum(['said', 'section'])), since(z.literal('passage')), sinceAt('2.47')(z.literal('settings')), sinceAt('2.73')(z.literal('subsection')), sinceAt('2.84')(z.literal('limits')), sinceAt('2.114')(z.literal('renderer')), sinceAt('2.160')(z.literal('doc'))])
 /** A kind a view or a command is on: a board subject's or a viewer subject's. */
 const OnKind = z.union([SubjectKind, z.literal('item.*'), ViewerKind])
 const Kinds = z.array(OnKind).min(1)

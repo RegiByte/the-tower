@@ -21,7 +21,7 @@ const TEXT = field('text', 'string', 'The words. Quote them, or give them on std
 const CARRIED = [
   TEXT,
   field('to', 'string', 'Address a worker, so it lands in their pending: `@CALLSIGN`, `@user`, or a worker key (`@<key>`). Off duty is fine: it waits in their pending.', { many: true }),
-  field('ref', 'string', 'Point at a message (`m398`) without adding its author to the audience.', { many: true }),
+  field('ref', 'string', 'Point at a message (`m398`) or append a document path (`./plan.md`) to the text.', { many: true }),
   field('quote', 'string', 'Quote a message: `398:the words quoted`. Nobody is added to the audience.', { many: true }),
   field('ack', 'string', 'Clear one of your own pending messages with this one, published together or not at all. One already cleared is fine.', { many: true }),
 ]
@@ -112,12 +112,20 @@ const labelRefOf = (input: Record<string, unknown>): Ref | undefined | Bad => {
 }
 
 /** A message's carried fields as the API takes them, from a word's input. */
-const carriedOf = (input: Record<string, unknown>): Record<string, unknown> | Bad => {
-  const refs = refsOf(input.ref as string[] | undefined, input.quote as string[] | undefined)
+const carriedOf = (input: Record<string, unknown>, cwd: string): Record<string, unknown> | Bad => {
+  const words = (input.ref as string[] | undefined) ?? []
+  const paths: string[] = []
+  const messages: string[] = []
+  for (const word of words) {
+    if (/^(?:~|\.\.?)?\//.test(word)) paths.push(absolute(word, cwd))
+    else messages.push(word)
+  }
+  const refs = refsOf(messages, input.quote as string[] | undefined)
   if (isBad(refs)) return refs
   const ack = numbersOf((input.ack as string[] | undefined) ?? [])
   if (isBad(ack)) return ack
-  return { text: input.text, ...(input.to ? { to: input.to } : {}), ...(refs.length ? { refs } : {}), ...(ack.length ? { ack } : {}) }
+  const text = [input.text, ...paths.map((file) => "`" + file + "`")].join('\n')
+  return { text, ...(input.to ? { to: input.to } : {}), ...(refs.length ? { refs } : {}), ...(ack.length ? { ack } : {}) }
 }
 
 const query = (input: Record<string, unknown>, names: string[]) => {
@@ -135,13 +143,13 @@ const absolute = (home: string, cwd: string) => (home.startsWith('./') || home.s
 export const requestOf = (w: Word, input: Record<string, unknown>, cwd: string): Request | Bad => {
   switch (w.name) {
     case 'post': {
-      const carried = carriedOf(input)
+      const carried = carriedOf(input, cwd)
       return isBad(carried) ? carried : { t: 'verb', verb: 'messaging/post', body: { home: absolute(input.home as string, cwd), ...carried } }
     }
     case 'reply': {
       const re = numberOf(input.m as string)
       if (isBad(re)) return re
-      const carried = carriedOf(input)
+      const carried = carriedOf(input, cwd)
       return isBad(carried) ? carried : { t: 'verb', verb: 'messaging/reply', body: { re, ...carried } }
     }
     case 'ack': {

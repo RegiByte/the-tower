@@ -97,6 +97,8 @@ export type Reads = MessagingReads & {
    * with its links followed. @since 2.96 for the refusals.
    */
   'shown/<id>/<path>': string
+  /** A document by home, in the main checkout or a worker's worktree, confined to the repo. @since 2.160 */
+  'document/<project>/<repo>/<path>': string
   /**
    * An image a worker showed (as `shown/<id>/<path>` serves it) as a PNG, its longer side at most 480 px, never larger
    * than the image: drawn once and cached by what made it. Refused (`invalid`) for a type it isn't drawn of (an SVG,
