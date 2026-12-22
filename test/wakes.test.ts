@@ -2,8 +2,34 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { factsOf, NOTICED, WAKE } from '../src/bridge/facts.ts'
 import type { LogEvent, SessionLog } from '../src/shared/model.ts'
-import { coveredBy, NOTICE, noticeOf, takesNotices, wakeDue, type Wakeable } from '../src/messaging/wakes.ts'
+import { fold } from '../src/messaging/fold.ts'
+import { wakeAt, coveredBy, NOTICE, noticeOf, takesNotices, wakeDue, type Wakeable } from '../src/messaging/wakes.ts'
 import { fixture, stopsTimeline } from './replay.ts'
+
+test('wakes: a new user message cuts through the cooldown once, even with newer worker mail', () => {
+  const state = fold(['user', 'peer'].map((w, i) => ({
+    month: '2026-12', offset: 0,
+    fact: { t: 'post', n: i + 1, at: '2026-12-22T12:00:00Z', by: w, w, home: 'inbox:worker', text: 'Hello' },
+  })))
+  const worker: Wakeable = { w: 'worker', session: 'worker', status: 'working', notices: true, outstanding: false, userStopHolds: false, covered: 1 }
+  assert.equal(wakeAt(state, worker, undefined), 0)
+  const active = { ...worker, noticedAt: 1000 }
+  assert.equal(wakeAt(state, active, undefined), 61000)
+  assert.equal(wakeAt(state, active, { cooldownSeconds: 5 }), 6000)
+  assert.equal(wakeAt(state, { ...active, covered: 0 }, undefined), 0)
+})
+
+test('wakes: stopping an opencode turn rolls back its cooldown and coverage together', () => {
+  const log = fixture('opencode-wake')
+  const at = (t: number) => factsOf({ ...log, events: log.events.filter((e) => 'unreadable' in e || e[0] <= t) })
+  const running = at(289.306)
+  assert.equal(running.takenNoticedAt, log.header.startedAt + 289306)
+  assert.equal(coveredBy(running), 14)
+  const resumed = at(313.731)
+  assert.equal(resumed.takenNoticedAt, undefined)
+  assert.equal(resumed.settledNoticedAt, log.header.startedAt + 187208)
+  assert.equal(coveredBy(resumed), 12)
+})
 
 /** Each wake or notice the log holds, with the session's facts just before it and just after. */
 const around = (log: SessionLog, name: string) =>

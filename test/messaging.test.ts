@@ -9,7 +9,9 @@ import { check, type World } from '../src/messaging/check.ts'
 import { parseFact, type Draft, type Fact } from '../src/messaging/facts.ts'
 import { fold, pairOf, pending, thread, type Line } from '../src/messaging/fold.ts'
 import { readLines } from '../src/messaging/log.ts'
-import { endingsOf } from '../src/messaging/retire.ts'
+import { cooldownOf } from '../src/messaging/wakes.ts'
+import { MESSAGING_WORDS, requestOf } from '../src/messaging/words.ts'
+import { endingsOf, retireOf } from '../src/messaging/retire.ts'
 import { openWriter } from '../src/messaging/writer.ts'
 import { addresseesOf, authorFollow, isSettled } from '../src/messaging/desk.ts'
 import { absolutePath, documentHome, type Checkout } from '../src/messaging/documents.ts'
@@ -26,6 +28,29 @@ const fixtureFacts = (name: string): Fact[] =>
 
 /** The facts as lines folded, `month` and `offset` aside: the fold reads neither. */
 const asLines = (facts: Fact[]): Line[] => facts.map((fact) => ({ fact, month: '2026-12', offset: 0 }))
+
+test('messaging: a late retire preserves a cooldown set by a later resume until its own assignment ends', () => {
+  const at = '2026-12-22T12:00:00Z'
+  const choice: Fact = { t: 'cooldown', by: M2, w: M, seconds: 600, n: 1, at }
+  const state = fold(asLines([choice]))
+  const late = retireOf(state, { session: M, w: M, upTo: [M], end: 'exit' })
+  const renewed = fold(asLines([choice, { ...late, n: 2, at }]))
+  assert.deepEqual(cooldownOf(renewed, M, { cooldownSeconds: 5 }), { seconds: 600, source: 'assignment' })
+  const end = retireOf(renewed, { session: M2, w: M, upTo: [M, M2], end: 'exit' })
+  const retired = fold(asLines([choice, { ...late, n: 2, at }, { ...end, n: 3, at }]))
+  assert.deepEqual(cooldownOf(retired, M, { cooldownSeconds: 5 }), { seconds: 5, source: 'messaging.cooldownSeconds' })
+})
+
+test('messaging: cooldown reads, parses seconds and minutes, resets and rejects invalid durations', () => {
+  const word = MESSAGING_WORDS.find((w) => w.word === 'cooldown')!
+  const request = (duration: string) => requestOf(word, { duration }, '/')
+  assert.deepEqual(requestOf(word, {}, '/'), { t: 'read', path: '/messaging/cooldown' })
+  const write = (seconds: number | null) => ({ t: 'verb', verb: 'messaging/set-cooldown', body: { seconds } })
+  assert.deepEqual(request('10m'), write(600))
+  assert.deepEqual(request('15s'), write(15))
+  assert.deepEqual(request('default'), write(null))
+  assert.equal(request('-1m').t, 'bad')
+})
 
 /** A system root's messaging folder holding the fixture as December's file. */
 const logDir = (fixture?: string) => {

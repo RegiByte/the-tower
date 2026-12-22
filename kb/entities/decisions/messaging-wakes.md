@@ -58,7 +58,8 @@ named in the worker's log before it lands ([[worker-prompts]]).
 
 **How.**
 - *The engine* ([`core:wakes`](ref:hub/src/tower/wakes.ts#wakes)) runs after each fact the writer writes, by any
-  path (the writer's `onWrite`), and each board.
+  path (the writer's `onWrite`), and each debounced publisher refresh. Even an identical board can hide a
+  config edit or a notice taken while new mail arrived, so refresh listeners run after deduplication too.
   For each running worker whose session takes notices ([`takesNotices`](ref:hub/src/messaging/wakes.ts#takesNotices),
   read from its header: Claude and opencode, [`WAKES_ON`](ref:hub/src/messaging/wakes.ts#WAKES_ON), and a Codex that
   [`runsAppServer`](ref:hub/src/shared/codex.ts#runsAppServer)) it reads ([`wakeableOf`](ref:hub/src/messaging/wakes.ts#wakeableOf)) its last pending message
@@ -70,7 +71,7 @@ named in the worker's log before it lands ([[worker-prompts]]).
 - *Cooldown.* The short burst delay left busy workers interrupted every few seconds. [`wakeAt`](ref:hub/src/messaging/wakes.ts#wakeAt)
   admits the first wake immediately and derives the next deadline from the lineage's last accepted `tower.noticed`
   and the worker's current interval (assignment override, `messaging.cooldownSeconds`, then 60 seconds). Refusals
-  start no interval. Uncovered user mail bypasses the delay and the resulting notice starts a fresh interval.
+  start no interval. A user stop undoes the running turn’s notice time along with its coverage, restoring the last settled time. Uncovered user mail bypasses the delay and the resulting notice starts a fresh interval.
   One loop timer revisits the earliest deadline. New mail never slides it, and clearing mail cancels the need for a
   wake. Mid-turn and idle notices share this decision across all runtimes.
 - *Stops.* M055's "respect a stop only where reliably signaled" is read as: only a proven stop holds wakes. The user's

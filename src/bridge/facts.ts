@@ -158,8 +158,9 @@ export type Facts = {
   wakes?: number
   /** When the tower logged the session's latest wake (epoch ms). */
   wokeAt?: number
-  /** Wall time in milliseconds of the last notice the runtime accepted. */
-  noticedAt?: number
+  /** Epoch milliseconds of the last settled notice and the latest notice still subject to the user's stop. */
+  settledNoticedAt?: number
+  takenNoticedAt?: number
   /** The session's latest wake while its runtime has neither taken nor refused its notice (`tower.noticed`). */
   outstanding?: { wake: number; through: number }
   /** The largest `through` the session's runtime took or refused the tower's notice for (`tower.noticed`). */
@@ -525,7 +526,7 @@ const noticedAfter = (facts: Facts, { through, wake, drop }: TowerFact, at: numb
   const n = Number(through)
   const its = facts.outstanding !== undefined && (wake !== undefined ? Number(wake) === facts.outstanding.wake : n >= facts.outstanding.through)
   const noticed = { ...facts, noticedThrough: Math.max(facts.noticedThrough ?? 0, n), ...(its && { outstanding: undefined }) }
-  return drop !== undefined ? { ...noticed, refusedThrough: Math.max(facts.refusedThrough ?? 0, n) } : { ...noticed, noticedAt: at, takenThrough: Math.max(facts.takenThrough ?? 0, n) }
+  return drop !== undefined ? { ...noticed, refusedThrough: Math.max(facts.refusedThrough ?? 0, n) } : { ...noticed, takenNoticedAt: at, takenThrough: Math.max(facts.takenThrough ?? 0, n) }
 }
 
 /**
@@ -538,7 +539,8 @@ const settledAfter = (facts: Facts, event: NormalEvent): Facts => {
   if (happening.t === 'prompt' && facts.refusedThrough !== undefined) return { ...facts, refusedThrough: undefined }
   if (happening.t !== 'turn.ended' || happening.agent !== undefined || facts.takenThrough === undefined) return facts
   const stoppedByUser = happening.reason === 'aborted' && facts.stoppedBy === 'user'
-  return { ...facts, takenThrough: undefined, ...(!stoppedByUser && { coveredThrough: Math.max(facts.coveredThrough ?? 0, facts.takenThrough) }) }
+  const cleared = { ...facts, takenThrough: undefined, takenNoticedAt: undefined }
+  return stoppedByUser ? cleared : { ...cleared, coveredThrough: Math.max(facts.coveredThrough ?? 0, facts.takenThrough), settledNoticedAt: facts.takenNoticedAt }
 }
 
 /** Who stopped the main loop's last turn (`Facts.stoppedBy`), read in the state before the event. */

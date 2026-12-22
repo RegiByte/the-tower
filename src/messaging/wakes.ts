@@ -70,6 +70,7 @@ export const wakeableOf = (card: Card, sessionOf: (session: string) => Session |
   const session = sessionOf(card.id)
   if (!card.live || card.broken || card.leaving || !session) return undefined
   const own = session.facts
+  const lineage = card.lineage.map((s) => sessionOf(s.id)?.facts)
   return {
     session: card.id,
     w: workerKeyOf(card),
@@ -77,8 +78,8 @@ export const wakeableOf = (card: Card, sessionOf: (session: string) => Session |
     status: card.status,
     userStopHolds: own.userStopHolds === true,
     outstanding: own.outstanding !== undefined,
-    noticedAt: Math.max(0, ...card.lineage.map((s) => sessionOf(s.id)?.facts.noticedAt ?? 0)),
-    covered: Math.max(0, ...card.lineage.map((s) => coveredBy(sessionOf(s.id)?.facts ?? {}))),
+    noticedAt: Math.max(0, ...lineage.map((f) => Math.max(f?.settledNoticedAt ?? 0, f?.takenNoticedAt ?? 0))),
+    covered: Math.max(0, ...lineage.map((f) => coveredBy(f ?? {}))),
   }
 }
 

@@ -51,12 +51,13 @@ export const publisher = defineResource({
   start: ({ 'core:config': { paths, read: readConfig, served }, 'core:system': system, 'core:extensions': extensions }: Deps) => {
     const boardClients = new Map<http.ServerResponse, Writable>()
     const changeClients = new Map<http.ServerResponse, Writable>()
+    const refreshListeners = new Set<(board: Board) => void>()
     const boardListeners = new Set<(board: Board) => void>()
     /** The board every client and listener holds. */
     let published = ''
     /** The board `published` carries, which the next change is taken from: none while the tower can't build one. */
     let publishedBoard: Board | undefined
-    const hasReaders = () => boardClients.size > 0 || changeClients.size > 0 || boardListeners.size > 0
+    const hasReaders = () => boardClients.size > 0 || changeClients.size > 0 || boardListeners.size > 0 || refreshListeners.size > 0
 
     /** The board as a message, and the board when the tower could build it; a failure of the tower's own also goes to its log. */
     const built = (): { text: string; board?: Board } => {
@@ -265,7 +266,9 @@ export const publisher = defineResource({
     }
 
     const publish = () => {
-      if (hasReaders()) take(built())
+      if (!hasReaders()) return
+      take(built())
+      if (publishedBoard) for (const listener of refreshListeners) logged('refresh listener', listener)(publishedBoard)
     }
 
     /** Clients still reading an event sent earlier: each is sent the newest whole board once it has, the ones between skipped. */
@@ -342,19 +345,24 @@ export const publisher = defineResource({
       boardClients.clear()
       changeClients.clear()
       boardListeners.clear()
+      refreshListeners.clear()
       streamsOf.clear()
       actedAt.clear()
     }
 
-    /** Calls `listener` with the board now, then with each board built that differs from the last, until the returned function is called. */
-    const onBoard = (listener: (board: Board) => void) => {
+    const subscribe = (listeners: Set<(board: Board) => void>) => (listener: (board: Board) => void) => {
       const now = built()
       if (now.board) listener(frozen(now.board))
-      boardListeners.add(listener)
-      return () => void boardListeners.delete(listener)
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
     }
 
-    return { board: boardOf, everyCard, archivedCards, streamBoard, streamChanges, onBoard, viewerActive, viewerSelected, stop }
+    /** The board now and whenever its content changes. */
+    const onBoard = subscribe(boardListeners)
+    /** The board now and after every debounced refresh, even when only facts outside the board changed. */
+    const onRefresh = subscribe(refreshListeners)
+
+    return { board: boardOf, everyCard, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
   },
   halt: ({ stop }) => stop(),
 })
