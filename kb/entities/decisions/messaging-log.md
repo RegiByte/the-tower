@@ -339,6 +339,10 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
 - *Activity.* Since 2.165 `messaging/activity` pages by number over a worker's sent and reached messages
   (clearing changes nothing), a direct pair or a thread. The in-memory index carries the message time for
   half-open time windows. Each message includes its reached parties, full thread size and the same document data as history.
+  Since 2.172 each reached party that cleared the message carries when (`clearedAt`): the fold keeps, per message and
+  worker, the time of the reply, ack, reaction or label that took it out of their pending
+  ([`clearedAt`](ref:hub/src/messaging/fold.ts#clearedAt)). It is derived from the log like the rest of the index, so
+  a Brief can say "cleared 5:59 PM" without anything new stored.
 - *`tower m`.* Its words are data ([`MESSAGING_WORDS`](ref:hub/src/messaging/words.ts#MESSAGING_WORDS)) parsed by the
   CLI's word machinery ([[cli-words]]), each one call ([`requestOf`](ref:hub/src/messaging/words.ts#requestOf)), its
   reply printed with times in the machine's zone and how long ago. `reply` acks the message it answers when it is
