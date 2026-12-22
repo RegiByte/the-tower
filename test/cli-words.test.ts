@@ -187,4 +187,23 @@ test('a stdin field given both as an argument and on stdin is refused with a cop
   })
   assert.equal(missingLine('tower m', reply, { m: 'm12' }), "reply needs its text on stdin: tower m reply m12 <<'EOF' … EOF")
   assert.equal(usageOf(reply), "reply <m> [<text>] [--to <to> …] [--ref <ref> …] [--quote <quote> …] [--ack <ack> …] [--keep] [<<'EOF' … EOF]")
+
+  const registries = Manifest.parse(JSON.parse(readFileSync(path.join(import.meta.dirname, '..', 'extensions', 'registries', 'extension.json'), 'utf8')))
+  const verdict = wordNamed(wordsOf(registries), 'verdict')!
+  const userArgs = ['--verdict', 'pass', '--url', 'https://example.org/r', '--dir', 'ext', '--commit', 'abc123', '--report', 'arg']
+  const parsed = parseWord('tower x registries', verdict, userArgs)
+  assert.equal(parsed.t, 'input')
+  const conflict = stdinConflict('tower x registries', verdict, parsed.input)
+  assert.deepEqual(conflict, {
+    message: 'verdict was given report both as an argument and on stdin',
+    fix: "give the report as an argument or on stdin, not both: tower x registries verdict --url https://example.org/r --dir ext --commit abc123 --verdict pass <<'EOF' … EOF",
+  })
+  const suggested = conflict.fix.split(': ')[1]!.replace(" <<'EOF' … EOF", '').split(' ').slice(4)
+  const reparsed = parseWord('tower x registries', verdict, suggested)
+  const { report: _, ...expected } = parsed.input
+  assert.deepEqual(reparsed, { t: 'input', input: expected })
+  assert.equal(
+    stdinConflict('tower x registries', verdict, { review: 'r1', verdict: 'pass', report: 'arg' }).fix,
+    "give the report as an argument or on stdin, not both: tower x registries verdict r1 pass <<'EOF' … EOF",
+  )
 })
