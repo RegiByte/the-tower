@@ -4,7 +4,7 @@
   "title": "Registries",
   "description": "Git repos you trust as sources of extensions: what each offers, by version tag, a reviewer's verdict on an entry, and installing it, updating, repairing, rolling back and uninstalling it on a verdict.",
   "requires": {
-    "tower": "2.154"
+    "tower": "2.155"
   },
   "server": "server.ts",
   "client": "client",
