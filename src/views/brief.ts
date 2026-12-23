@@ -52,8 +52,10 @@ const CSS = `:where([data-view="${ID}"]) {
   position: absolute; inset: 0;
   & > .brief-frame { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--panel); }
   & .brief-pane { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
-  & .brief-bar { flex: none; display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-2xs) var(--sp-xl); border-bottom: 1px solid var(--line); }
-  & .brief-talk { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs) var(--sp-m); min-width: 0; }
+  & .brief-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2xs) var(--sp-m); padding: var(--sp-2xs) var(--sp-xl); border-bottom: 1px solid var(--line); }
+  & .brief-talk { display: contents; }
+  & .brief-waits { margin-left: auto; }
+  & .brief-with { order: 1; flex: 1 0 100%; }
   & .brief-more-pop [data-tower-popover="body"] { display: grid; gap: var(--sp-s); padding: var(--sp-m); }
   & .brief-more-pop .what { color: var(--muted); font-size: var(--fs-s); }
   & .brief { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 var(--sp-xl) 40px; background: var(--panel); color: var(--ink);

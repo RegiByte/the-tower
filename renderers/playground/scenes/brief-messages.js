@@ -72,8 +72,10 @@ export const scene = {
   about: 'A coordinator\'s brief with its messages at 390 px. Everything: what it only acknowledged folds to one line, which opens in place as a whole row; what it sent says to whom or where; what waits on it says for how long. Messages: only its messages, its participants four and "N more", each drawing only its own. The bar counts what is not answered and goes to the next.',
   size: [390, 600],
   css: `.pane { width: min(100%, 390px); height: 560px; display: flex; flex-direction: column; border-radius: var(--main-radius); background: var(--panel); box-shadow: 0 0 0 1px var(--line); }
-  .brief-bar { flex: none; display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-2xs) var(--sp-m); border-bottom: 1px solid var(--line); }
-  .brief-talk { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs) var(--sp-m); min-width: 0; }
+  .brief-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2xs) var(--sp-m); padding: var(--sp-2xs) var(--sp-m); border-bottom: 1px solid var(--line); }
+  .brief-talk { display: contents; }
+  .brief-waits { margin-left: auto; }
+  .brief-with { order: 1; flex: 1 0 100%; }
   .brief { flex: 1; min-height: 0; overflow: auto; padding: 0 var(--sp-m) var(--sp-xl); }`,
   html: () => '<div class="pane"><div class="brief-bar"><div class="brief-talk"></div><span class="brief-waits"></span></div><div class="brief"></div></div>',
   async wire(doc) {
@@ -86,6 +88,7 @@ export const scene = {
     const el = /** @type {HTMLElement} */ (doc.querySelector('.brief'))
     const talk = /** @type {HTMLElement} */ (doc.querySelector('.brief-talk'))
     const waits = /** @type {HTMLElement} */ (doc.querySelector('.brief-waits'))
+    const bar = /** @type {HTMLElement} */ (doc.querySelector('.brief-bar'))
     const messages = { worker: ME.w, messages: MESSAGES, names: { [CHANNEL]: '#releases-and-the-coordination-of-every-floor', [`inbox:${ME.w}`]: `@${ME.name}` } }
     /** @type {'everything' | 'messages'} */
     let show = 'everything'
@@ -126,7 +129,7 @@ export const scene = {
       waiting: el.querySelectorAll('[data-waiting]').length,
       bar: talk.textContent?.replace(/\s+/g, ' ').trim(),
       unanswered: waits.textContent?.trim(),
-      overflow: el.scrollWidth > el.clientWidth || talk.scrollWidth > talk.clientWidth + 1,
+      overflow: el.scrollWidth > el.clientWidth || bar.scrollWidth > bar.clientWidth + 1,
     })
     return {
       state,
@@ -143,7 +146,7 @@ export const scene = {
         await frame()
         const head = /** @type {HTMLElement} */ (first.querySelector('summary > .meta'))
         const words = /** @type {HTMLElement} */ (first.querySelector('.a-body .words'))
-        const av = /** @type {HTMLElement} */ (first.querySelector('summary > .av'))
+        const av = /** @type {HTMLElement} */ (first.querySelector('summary .av'))
         const got = { head: head?.offsetParent !== null, marks: !!head?.querySelector('.cleared, .label') || !!first.querySelector('.a-body .fate .react'), gap: Math.round(words.getBoundingClientRect().top - head.getBoundingClientRect().bottom), avTop: Math.round(av.getBoundingClientRect().top - head.getBoundingClientRect().top), dx: Math.round(words.getBoundingClientRect().left - /** @type {HTMLElement} */ (el.querySelector("article.run .run-body")).getBoundingClientRect().left) }
         if (!got.head || !got.marks || got.gap > 8 || Math.abs(got.avTop) > 6 || got.dx !== 0) fail('an opened acknowledged message should draw as a whole row, its words right under its head, in line with other rows', got)
         return got
