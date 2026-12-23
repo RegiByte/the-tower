@@ -1,6 +1,7 @@
 /**
  * Write <tower-composer data-owned="children"> with optional children slot="head" (the addressee),
  * slot="items" (one row of removable items) and slot="hint" (the audience beside the send key).
+ * Set held="<why>" to hold sending: the reason is said beside Send, in place of the send key, and describes Send. @since 2.177
  * The host renders the items, sets .items to the corresponding values and clears the draft on success.
  * A button in the items slot with data-preview-src and a title opens that image under that title. @since 2.176
  */
@@ -18,6 +19,7 @@ export const elements = {
       label: 'The action button label, by default Send.',
       chars: 'Space-separated triggers for a tower-trigger-menu around the text box. Set at mount.',
       disabled: 'Prevent sending while the host is busy.',
+      held: 'Why sending is held, said beside Send in place of the send key and naming why Send does nothing. Remove it to allow sending.',
     },
     properties: {
       items: 'The values drawn by the host in slot="items", in order. A button there with data-preview-src opens that image in a dialog named by its title.',
@@ -40,15 +42,17 @@ declare global {
 }
 
 const preference = 'composer.enterSends'
+let heldIds = 0
 const carriesFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files')
 
 class TowerComposer extends HTMLElement {
-  static observedAttributes = ['placeholder', 'label', 'disabled']
+  static observedAttributes = ['placeholder', 'label', 'disabled', 'held']
   items: readonly unknown[] = []
   readonly box = document.createElement('textarea')
   #preview?: HTMLElementTagNameMap['tower-dialog']
   #send = document.createElement('button')
   #key = document.createElement('button')
+  #held = document.createElement('span')
   #off?: () => void
   #enter = false
   #touch = matchMedia('(hover: none) and (pointer: coarse)')
@@ -56,7 +60,7 @@ class TowerComposer extends HTMLElement {
   connectedCallback() {
     if (!this.contains(this.box)) this.#build()
     const store = (globalThis as unknown as { tower?: Tower }).tower?.store
-    const showShortcut = () => { this.#key.hidden = this.#touch.matches }
+    const showShortcut = () => this.#showHeld()
     showShortcut()
     this.#touch.addEventListener('change', showShortcut)
     let revision = 0
@@ -90,6 +94,16 @@ class TowerComposer extends HTMLElement {
     this.box.placeholder = this.box.ariaLabel = placeholder
     this.#send.textContent = this.getAttribute('label') ?? 'Send'
     this.#send.disabled = this.hasAttribute('disabled')
+    this.#showHeld()
+  }
+
+  #showHeld() {
+    const held = this.getAttribute('held')
+    this.#held.textContent = held ?? ''
+    this.#held.hidden = held === null
+    this.#key.hidden = held !== null || this.#touch.matches
+    if (held === null) (this.#send.removeAttribute('aria-disabled'), this.#send.removeAttribute('aria-describedby'))
+    else (this.#send.setAttribute('aria-disabled', 'true'), this.#send.setAttribute('aria-describedby', this.#held.id))
   }
 
   #showKey(enter: boolean) {
@@ -101,7 +115,7 @@ class TowerComposer extends HTMLElement {
 
   #submit() {
     const text = this.box.value
-    if (this.#send.disabled || (!text.trim() && !this.items.length)) return
+    if (this.#send.disabled || this.hasAttribute('held') || (!text.trim() && !this.items.length)) return
     this.dispatchEvent(new CustomEvent('send', { bubbles: true, detail: { text, items: [...this.items] } }))
   }
 
@@ -119,9 +133,11 @@ class TowerComposer extends HTMLElement {
     this.#send.className = 'primary'
     this.#send.onclick = () => this.#submit()
     this.#key.className = 'composer-key'
+    this.#held.className = 'composer-held'
+    this.#held.id = `composer-held-${++heldIds}`
     this.#showKey(this.#enter)
     if (hint) foot.append(hint)
-    foot.append(this.#key, this.#send)
+    foot.append(this.#held, this.#key, this.#send)
     this.box.rows = 2
     this.box.className = 'composer-text'
     this.attributeChangedCallback()

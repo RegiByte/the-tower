@@ -262,6 +262,8 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   The shortcut beside the audience switches between Command+Enter and Enter through `tower.store` (`composer.enterSends`).
   On a coarse pointer without hover the shortcut is hidden and plain Return always adds a line, so the on-screen
   keyboard cannot send a partial draft even when Enter sends on desktop. A hardware keyboard still sends with Command or Control plus Enter.
+  A host that must hold the send sets `held` to the reason: the reason is said beside Send in place of the shortcut,
+  Send is `aria-disabled` and described by it, so it stays reachable and says why it does nothing (API 2.177).
   The element reports picked, pasted and dropped files through `attach`. Its `send` event pairs the words with
   the host's items. The host knows where to keep files and when to clear the draft
   ([playground scene](ref:hub/renderers/playground/scenes/composer.js)). The Brief uses temporary uploads, keeping
