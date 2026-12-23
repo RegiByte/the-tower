@@ -4,7 +4,7 @@
   "name": "System root",
   "summary": "The directory holding config.json (intent), the logs (facts: sessions/<id>.jsonl by the host, jobs/ by the jobs daemon, streams/ and messaging/ by the tower), collections/ (files kept for later) and installations/ (versions of extensions a registry put in place): the only stored state of the system, beside cache/, which is never authoritative.",
   "in": "tower",
-  "reviewed": "2026-12-22",
+  "reviewed": "2026-12-23",
   "refs": ["hub/src/shared/paths.ts#systemPaths", "hub/src/shared/paths.ts#systemStreamsPath", "hub/src/checkpoints.ts#foldLog", "hub/src/shared/model.ts#Config", "hub/src/shared/model.ts#LogEvent", "hub/src/collections.ts", "hub/src/shared/paths.ts#configPath", "hub/src/shared/paths.ts#extensionCachePath"]
 }
 ---

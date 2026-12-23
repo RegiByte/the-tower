@@ -52,7 +52,7 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   the config's `extensions.<id>.off` is `false`, so it acts only once the user turns it on, and `ExtensionView.offUntilOn`
   lets the board, the panel and `tower extensions` say "off until turned on" rather than an inverted `off`.
 - **One version for renderers and extensions.** The core is the capability `tower` at `API_VERSION`, and
-  `requires.tower` is mandatory. `requires.X: "M.m"` is met at major M, minor m or newer.
+  `requires.tower` is mandatory. `requires.X: "M.m"` is met at major M, minor m or newer; a version stamped pending in the checkout between releases is read as the number its release will give it ([[renderer-api-contract]]).
 - **Resolve, then start.** [`discover`](ref:hub/src/extensions.ts#discover) reads the checkout's `extensions/<id>/`
   and the config's `extensions` by `path`. [`resolve`](ref:hub/src/bridge/extensions.ts#resolve), pure, refuses what
   can't load, each with a problem at its path: `invalid` (the manifest, the config's entry, settings by the manifest's

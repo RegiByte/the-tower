@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-08",
   "reviewed": "2026-12-23",
-  "refs": ["hub/src/update.ts#update", "hub/src/update.ts#moveTo", "hub/src/update.ts#leftBehindNote", "hub/src/update.ts#releasesBetween", "hub/src/update.ts#releasesOf", "hub/src/update.ts#notesFor", "hub/src/update.ts#sourcesOf", "hub/src/update.ts#changedSince", "hub/src/update.ts#updateJobs", "hub/src/cli.ts", "hub/CHANGELOG.md#L3-L15", "hub/.github/workflows/release.yml", "hub/src/machine.ts#REPO", "hub/src/checkouts.ts#updateRefusal", "hub/src/machine.ts#runningCheckouts"]
+  "refs": ["hub/src/update.ts#update", "hub/src/update.ts#moveTo", "hub/src/update.ts#leftBehindNote", "hub/src/update.ts#releasesBetween", "hub/src/update.ts#releasesOf", "hub/src/update.ts#notesFor", "hub/src/update.ts#sourcesOf", "hub/src/update.ts#changedSince", "hub/src/update.ts#updateJobs", "hub/src/cli.ts", "hub/CHANGELOG.md#L3-L15", "hub/.github/workflows/release.yml", "hub/scripts/stamps.ts", "hub/src/machine.ts#REPO", "hub/src/checkouts.ts#updateRefusal", "hub/src/machine.ts#runningCheckouts"]
 }
 ---
 **Problem.** A `git pull` says nothing about whether it changed the host, whose restart ends every session, and gives
@@ -40,10 +40,14 @@ their sessions; an update has to tell them what it asks of them, and never end t
   ```
 
   `--cleanup=whitespace` keeps the lines that start with `#`, markdown's headings, which git otherwise drops as
-  comments. Read back, the first line is the version alone and the notes follow `--`; until the push, `git tag -d` and
+  comments. Before the tag, `npm run tool:stamps -- release` writes every version stamped pending since the last
+  release as its number and records them in `src/shared/released.ts` ([`stamps.ts`](ref:hub/scripts/stamps.ts),
+  [[renderer-api-contract]]); that commit lands like any other, and the tag goes on it through `npm run tool:stamps --
+  tag vX.Y.Z notes.md`, which runs the `git tag` above only on a commit of `origin/main` with no pending stamp and a
+  record of its own. Read back, the first line is the version alone and the notes follow `--`; until the push, `git tag -d` and
   tag again. **A pushed tag is never moved:** a checkout that fetched it refuses the moved one (`would clobber existing
   tag`), and every `tower update` there fails until the user deletes their tag. A correction goes in the next release's
-  notes. A workflow on a pushed tag checks that the message is the version, a blank line and notes, then runs `npm ci`, the typecheck, the tests, the
+  notes. A workflow on a pushed tag checks first that the tagged tree holds no pending stamp and its record is its own, then that the message is the version, a blank line and notes, then runs `npm ci`, the typecheck, the tests, the
   Tower 3D build and the Mac app's Swift typecheck on macOS ([`release.yml`](ref:hub/.github/workflows/release.yml)).
   [`CHANGELOG.md`](ref:hub/CHANGELOG.md#L3-L15) holds the releases up to the last one that wrote there.
 - **`tower update`** ([`update`](ref:hub/src/update.ts#update)), on the checkout the command runs from

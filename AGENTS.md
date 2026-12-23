@@ -119,14 +119,19 @@ CI (`.github/workflows/ci.yml`) runs these; run the same before pushing, and lea
 - `node .claude/skills/kb/tool/kb.mjs verify`, and `verify --since origin/main` lists the suspects your commits
   caused: clear each by checking the entity's claims, then `kb.mjs review <id>...` sets its `reviewed`.
 - A served module's exports, a library name's JSDoc or a design token change: `npm run served:update`. A board shape change: `npm run schema:board`. An API
-  addition moves `API_VERSION`'s minor (`src/shared/api.ts`); a removal or rename is a major, and the PR says what
-  renderers use instead.
+  addition sets `API_STAMP` (`src/shared/api.ts`) pending, the major then `.%NEXT:tower%`, and stamps what it adds
+  the same way (`@since`, a manifest's `requires.tower`, a doc's "since"); an extension's version bump is the major then
+  `.%NEXT:<id>%`. Never a number: the release writes them, and `npm run tool:stamps -- check` refuses one above the
+  last release. A removal or rename is a major, the next major then `.%NEXT:tower%`, and the PR says what renderers use instead. A
+  branch opened before pending stamps, rebased: `npm run tool:stamps -- unstamp`, then `served:update`.
 - One concern per commit. A UI change carries screenshots and says what was and wasn't run. A host change says it
   kills running sessions when the host restarts.
 - Tags and releases are the maintainer's: leave them unless asked to release. A release's notes are its annotated
   tag's message (`CHANGELOG.md` is frozen): `vX.Y.Z`, a blank line, then the notes, flagging **host restart**, **API
-  major** and **config**, with `###` or bold for sub-headings. `git tag -a vX.Y.Z --cleanup=whitespace -F notes.md`,
-  then `git push origin vX.Y.Z`; without `--cleanup`, git drops the lines that start with `#`. A pushed tag is never
+  major** and **config**, with `###` or bold for sub-headings. First `npm run tool:stamps -- release` writes every
+  pending stamp's number and `src/shared/released.ts`; land that commit, then on it `npm run tool:stamps -- tag
+  vX.Y.Z notes.md` (it refuses a commit not on `origin/main` or holding a pending stamp, and runs `git tag -a
+  --cleanup=whitespace`, which keeps the lines that start with `#`), then `git push origin vX.Y.Z`. A pushed tag is never
   moved (it breaks `tower update` where it was fetched): read it back before pushing (decision `releases`), and
   correct in the next release's notes.
 
