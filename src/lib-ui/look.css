@@ -95,7 +95,7 @@
       color: var(--ui-destructive);
     }
 
-    &:has(> small) {
+    &[data-slot^="menu-"]:has(> small) {
       flex-wrap: wrap;
       row-gap: 0;
     }
@@ -218,7 +218,8 @@
     }
     & small { color: var(--muted); font: 400 var(--fs-xs) / 1.4 var(--ui); }
     & span > small { display: block; overflow: hidden; text-overflow: ellipsis; }
-    & ui-combobox-item > small { display: flex; align-items: center; gap: var(--sp-xs); }
+    & ui-combobox-item > small { display: flex; align-items: center; gap: var(--sp-xs); max-width: 45%; }
+    & ui-combobox-item > small > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     & code { font: 400 var(--fs-xs) var(--mono); color: var(--muted); }
     & ui-combobox-item-indicator { color: var(--ink); }
     & ui-combobox-item[data-selected] { background: var(--selected-fill); }

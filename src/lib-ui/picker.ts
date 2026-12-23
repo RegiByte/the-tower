@@ -38,20 +38,29 @@ const face = (o: PickOption) => o.kind === 'worker' ? runtimeIcon(o.runtime) : f
 const nameOf = (o: PickOption) => [o.kind === 'thread' && o.key, o.label, o.hint, o.kind === 'worker' && o.state.word].filter(Boolean).join(', ')
 
 const optionHtml = (o: PickOption) => {
-  const state = o.kind === 'worker' ? `<small><span class="lamp ${esc(o.state.lamp)}"></span>${esc(o.state.word)}</small>` : ''
+  const state = o.kind === 'worker' ? `<small><span class="lamp ${esc(o.state.lamp)}"></span><span>${esc(o.state.word)}</span></small>` : ''
   const id = o.kind === 'thread' ? `<code>${esc(o.key)}</code> ` : ''
   return `<ui-combobox-item value="${esc(o.key)}" label="${esc(o.label)}" title="${esc(nameOf(o))}">
     ${face(o)}<span>${id}${esc(o.label)}<small>${esc(o.hint)}</small></span>${state}<ui-combobox-item-indicator></ui-combobox-item-indicator>
   </ui-combobox-item>`
 }
 
-const tokensOf = (text: string) => [...new Set(text.trim().split(/[\s,]+/).filter(Boolean))]
 const isId = (s: string) => /^(?:m\d+|@?[a-z][a-z0-9]*-\d+|@user|#[^\s,]+)$/i.test(s)
 const exact = (o: PickOption, token: string) => {
   if (o.kind === 'user') return token === '@user'
   if (o.kind === 'worker') return token.replace(/^@/, '') === o.label.toLowerCase()
   if (o.kind === 'thread') return token === o.key
   return o.kind === 'channel' && token === o.label.toLowerCase()
+}
+
+function pasteQueries(text: string) {
+  const queries: string[] = []
+  for (const token of text.split(/[\s,]+/).filter(Boolean)) {
+    const last = queries.at(-1)
+    if (last && !isId(last) && !isId(token)) queries[queries.length - 1] += ' ' + token
+    else queries.push(token)
+  }
+  return [...new Set(queries)]
 }
 
 const pasted = (tokens: string[], results: PickResults[]) => {
@@ -62,12 +71,15 @@ const pasted = (tokens: string[], results: PickResults[]) => {
   const seen = new Set<string>()
   results.forEach(({ groups: matches, notice }, i) => {
     const token = tokens[i]
-    const rows = matches.flatMap(g => g.items).filter(o => exact(o, token.toLowerCase()))
+    const id = isId(token)
+    const rows = id ? matches.flatMap(g => g.items).filter(o => exact(o, token.toLowerCase())) : []
     if (rows.length === 1) added.set(rows[0].key, rows[0])
     else {
       rest.push(token)
-      const reason = notice.includes(token) ? notice : `No match for ${token}. ${notice}`.trim()
-      notices.push(rows.length ? `Choose which ${token}.` : reason)
+      if (rows.length) notices.push(`Choose which ${token}.`)
+      else if (notice.toLowerCase().includes(token.toLowerCase()) || (!id && matches.length)) {
+        if (notice) notices.push(notice)
+      } else notices.push(`No match for ${token}. ${notice}`.trim())
       for (const { label, items } of matches) {
         for (const item of items) {
           if (seen.has(item.key)) continue
@@ -111,16 +123,19 @@ class TowerPicker extends HTMLElement {
     inner.querySelector('ui-combobox-content')!.append(this.#notice, this.#list)
     this.append(inner, this.#live)
     this.#sync()
-    inner.addEventListener('openchange', () => queueMicrotask(() => {
-      if (this.open) void this.#load()
-      else this.#revision++
-    }))
+    inner.addEventListener('openchange', () => {
+      const revision = ++this.#revision
+      queueMicrotask(() => {
+        if (revision === this.#revision) void this.#load()
+      })
+    })
     inner.addEventListener('querychange', e => {
       const { event, composing } = (e as CustomEvent).detail
       if (this.open && event && !composing) queueMicrotask(() => this.#load())
     })
     inner.addEventListener('valuechange', e => {
       const { value, reason } = (e as CustomEvent<{ value: string[]; reason: string }>).detail
+      if (reason === 'remove-press') e.preventDefault()
       if (reason !== 'item-press') return
       const chosen = this.#chosen
       const more = value.find(k => k.startsWith('more:'))
@@ -133,9 +148,10 @@ class TowerPicker extends HTMLElement {
       const add = this.#options.filter(o => value.includes(o.key) && !chosen.includes(o.key))
       const remove = this.#options.filter(o => chosen.includes(o.key) && !value.includes(o.key))
       this.#pick(add, remove)
+      queueMicrotask(() => { inner.value = this.#chosen })
     })
     this.box.addEventListener('keydown', e => {
-      if (e.isComposing) return
+      if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
       if (!this.box.value && (e.key === 'Backspace' || e.key === 'ArrowLeft')) {
         e.preventDefault()
         e.stopImmediatePropagation()
@@ -149,11 +165,11 @@ class TowerPicker extends HTMLElement {
       }
     })
     this.box.addEventListener('paste', e => {
-      const tokens = tokensOf(e.clipboardData!.getData('text/plain'))
+      const tokens = pasteQueries(e.clipboardData!.getData('text/plain'))
       if (!tokens.some(isId) || this.box.selectionStart !== 0 || this.box.selectionEnd !== this.box.value.length) return
       e.preventDefault()
       inner.api.setOpen(true)
-      queueMicrotask(() => this.#paste(tokens))
+      void this.#paste(tokens)
     })
   }
 
@@ -177,7 +193,9 @@ class TowerPicker extends HTMLElement {
   #pick(add: PickOption[], remove: PickOption[]) {
     if (!add.length && !remove.length) return
     this.dispatchEvent(new CustomEvent('pick', { bubbles: true, detail: { add, remove } }))
-    this.#live.textContent = (add.length ? 'Added ' : 'Removed ') + [...add, ...remove].map(o => o.label).join(', ')
+    const chosen = this.#chosen
+    const accepted = add.length ? add.filter(o => chosen.includes(o.key)) : remove.filter(o => !chosen.includes(o.key))
+    if (accepted.length) this.#live.textContent = (add.length ? 'Added ' : 'Removed ') + accepted.map(o => o.label).join(', ')
   }
 
   #draw() {
@@ -188,7 +206,7 @@ class TowerPicker extends HTMLElement {
       const more = count > LIMIT + 1 && !this.#expanded.has(i)
       const heading = `${esc(label)} · ${count}`
       const help = hint ? `<div class="picker-notice">${esc(hint)}</div>` : ''
-      if (!count) return `<div>${heading}</div>${help}`
+      if (!count) return `<div data-slot="combobox-group-label">${heading}</div>${help}`
       return `<ui-combobox-group><ui-combobox-group-label>${heading}</ui-combobox-group-label>${help}
         ${(more ? items.slice(0, LIMIT) : items).map(optionHtml).join('')}
         ${more ? `<ui-combobox-item value="more:${i}">Show all ${count}</ui-combobox-item>` : ''}</ui-combobox-group>`
@@ -223,7 +241,7 @@ class TowerPicker extends HTMLElement {
 
   async #paste(tokens: string[]) {
     const revision = this.#start()
-    const results = await Promise.all(tokens.map(t => isId(t) ? this.#read(t) : { groups: [], notice: '' }))
+    const results = await Promise.all(tokens.map(t => this.#read(t)))
     if (revision !== this.#revision) return
     const { added, rest, groups, notice } = pasted(tokens, results)
     const chosen = this.#chosen
