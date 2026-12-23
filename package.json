@@ -34,6 +34,7 @@
     "tool:kaykit": "tsx scripts/kaykit.ts",
     "tool:tour": "tsx scripts/tour.ts",
     "spike:pty": "tsx spikes/pty/passthrough.ts",
+    "lint": "oxlint -f agent .",
     "typecheck": "tsx scripts/typecheck.ts . tsconfig.client.json tsconfig.page.json extensions/tower3d/renderer renderers/playground extensions/tower3d/kaykit",
     "test": "npm run -s test:one -- test/*.test.ts",
     "test:api": "npm run -s test:one -- test/server.test.ts",
@@ -101,6 +102,7 @@
   "devDependencies": {
     "@types/node": "^26.6.3",
     "@types/three": "^0.186.0",
+    "oxlint": "1.99.0",
     "ts-json-schema-generator": "^2.9.0",
     "typescript": "^7.1.2"
   },
