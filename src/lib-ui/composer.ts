@@ -1,7 +1,7 @@
 /**
  * Write <tower-composer data-owned="children"> with optional children slot="head" (the addressee),
  * slot="items" (one row of removable items) and slot="hint" (the audience beside the send key).
- * Set held="<why>" to hold sending: the reason is said beside Send, in place of the send key, and describes Send. @since 2.177
+ * Set held="<why>" to hold sending: the reason is said beside Send, in place of the send key, and describes Send. @since 2.179
  * The host renders the items, sets .items to the corresponding values and clears the draft on success.
  * A button in the items slot with data-preview-src and a title opens that image under that title. @since 2.176
  */

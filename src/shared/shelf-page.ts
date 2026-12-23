@@ -240,7 +240,7 @@ export type FromPage =
   /**
    * The answer to `marks`, echoing its `asked`, and again as the page scrolls or resizes: `found`, how many times each
    * passage's words are drawn, by its key; `spots`, where the first line of each one lit is in the frame, with the left
-   * of the column it is in. The page's word: it decides only where the marks' labels are drawn. @since 2.177
+   * of the column it is in. The page's word: it decides only where the marks' labels are drawn. @since 2.179
    */
   | { t: 'marked'; asked: number; found: Record<string, { times: number }>; spots: { key: string; top: number; bottom: number; left: number }[] }
 
@@ -284,10 +284,10 @@ export type ToPage =
   /**
    * Light the passages marked on the page (decision `passage-picks`), each the first place its words are drawn, with
    * `css`, the highlights' look on a light ground and on a dark one, the page choosing by its own ground; the last of
-   * them pointed at (`hot`). Heard by `/frame-picks.js`, which answers `marked`. @since 2.177
+   * them pointed at (`hot`). Heard by `/frame-picks.js`, which answers `marked`. @since 2.179
    */
   | { t: 'marks'; asked: number; css: { light: string; dark: string }; marks: { key: string; quote: string; hot: boolean }[] }
-  /** Scroll a marked passage into sight. Heard by `/frame-picks.js`. @since 2.177 */
+  /** Scroll a marked passage into sight. Heard by `/frame-picks.js`. @since 2.179 */
   | { t: 'reveal'; key: string }
 
 /** The verbs a framed page moves its framing page's own view with; `go` and `display` (since 1.104) where the framing renderer hosts views. */
