@@ -68,10 +68,23 @@ const MESSAGING_PIECE = /^tower m (react|unreact|ack|pending|label|unlabel|send|
 const SEND_PIECE = /^tower m (send|reply|post)\b/
 
 /**
- * The pieces a command runs one after another (`;`, `&&`), each trimmed: a command whose every piece is a `tower m`
- * word does nothing the messages drawn don't say. A quoted `;` splits too, which only ever keeps a call.
+ * The pieces a command runs one after another (`;`, `&&`), each trimmed, read past quotes: a `;` or `&&` inside
+ * '…' or "…" is the words of a piece. A command whose every piece is a `tower m` word does nothing the messages drawn
+ * don't say.
  */
-const piecesOf = (command: string) => command.split(/;|&&/).map((p) => p.trim()).filter(Boolean)
+export const piecesOf = (command: string): string[] => {
+  const pieces: string[] = []
+  let piece = ''
+  let quote: string | undefined
+  for (let i = 0; i < command.length; i++) {
+    const c = command[i]!
+    if (quote) (c === quote && (quote = undefined), piece += c)
+    else if (c === "'" || c === '"') (quote = c, piece += c)
+    else if (c === ';' || (c === '&' && command[i + 1] === '&')) (pieces.push(piece), piece = '', c === '&' && i++)
+    else piece += c
+  }
+  return [...pieces, piece].map((p) => p.trim()).filter(Boolean)
+}
 
 /** A call's command as its line says it: its argument when the runtime described it, else its line. */
 const commandOf = (call: ToolStep) => call.arg ?? call.line
@@ -189,12 +202,13 @@ export const joinSent = (turns: Turn[], sent: Sent[]): Map<number, string> => {
 }
 
 /**
- * Whether a call is absorbed by the messages drawn: it ended well, every piece of its command is a `tower m` word, and
- * a call that sends sent one of them. Any other work in a command keeps its call.
+ * Whether a call is absorbed by the messages drawn: it ended well, its command is worded whole (not `clipped`), every
+ * piece of it is a `tower m` word, and a call that sends sent one of them. Any other work in a command keeps its call,
+ * and so does a command whose later lines or end the stream can't read.
  */
 export const absorbed = (call: ToolStep, key: string, sending: ReadonlySet<string>) => {
   const pieces = piecesOf(commandOf(call))
-  return call.outcome === 'ok' && pieces.length > 0 && pieces.every((p) => MESSAGING_PIECE.test(p)) && (sending.has(key) || !pieces.some((p) => SEND_PIECE.test(p)))
+  return call.outcome === 'ok' && !call.clipped && pieces.length > 0 && pieces.every((p) => MESSAGING_PIECE.test(p)) && (sending.has(key) || !pieces.some((p) => SEND_PIECE.test(p)))
 }
 
 /** How many of a message's first characters its hints hold. */

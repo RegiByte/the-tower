@@ -18,7 +18,7 @@ const readerOf = (header: SessionHeader): Omit<RuntimeReader, 'asks'> => {
   const unread = () => {
     throw new Error(`no normalizer for runtime "${runtime}": the tower reads ${Object.keys(READERS).join(', ')} logs`)
   }
-  return { normalizer: () => unread, tools: () => ({ line: unread, label: unread, arg: unread }), askCall: unread }
+  return { normalizer: () => unread, tools: () => ({ line: unread, label: unread, arg: unread, clipped: unread }), askCall: unread }
 }
 
 export const normalizerOf = (header: SessionHeader): Normalizer => readerOf(header).normalizer(header)

@@ -179,6 +179,9 @@ const LABEL_CHARS = 280
 
 const clipped = (text: string, chars: number) => (text.length > chars ? `${text.slice(0, chars - 1)}…` : text)
 
+/** Whether a value runs past its first line or a line's length. */
+const longerThanLine = (value: string) => value.includes('\n') || value.length > LINE_CHARS
+
 /** The telling argument of a call: its tool's line field, else its first string. */
 const argOf = (tool: string, input: Record<string, unknown>): string | undefined => {
   const field = (LINE_FIELDS[tool] ?? []).find((f) => typeof input[f] === 'string' && input[f]) ?? Object.keys(input).find((f) => typeof input[f] === 'string' && input[f])
@@ -204,6 +207,7 @@ export const codexTools = ({ cwd }: SessionHeader): ToolFormat => {
       return arg === undefined ? tool : clipped(`${tool} ${arg}`, LABEL_CHARS)
     },
     arg: () => undefined,
+    clipped: (tool, input) => askedLine(tool, input) === undefined && longerThanLine(argOf(tool, input) ?? ''),
   }
 }
 

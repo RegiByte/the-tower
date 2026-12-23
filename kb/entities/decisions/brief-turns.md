@@ -162,8 +162,10 @@ renderer can draw the brief alike, inline.
   session's next call). It matches one to one, in message order: a call whose line runs `tower` first, then the one
   whose command holds the message's addressees, the message it answers or its first words, then one no earlier
   message took, so sends running side by side each get their own call.
-  [`absorbed`](ref:hub/src/shared/brief-messages.ts#absorbed) leaves out a call that ended well and whose every piece
-  (split on `;` and `&&`) is a `tower m` word, a send among them having written a message drawn; the fate under each
+  [`absorbed`](ref:hub/src/shared/brief-messages.ts#absorbed) leaves out a call that ended well, whose command its step words whole (a
+  step is `clipped` when its command runs past its first line or the line's length, so what the stream can't read stays a
+  call), and whose every piece (split on `;` and `&&` outside quotes) is a `tower m` word, a send among them having
+  written a message drawn; the fate under each
   message says what `pending`, `react`, `ack` and `label` did. A send that wrote nothing was refused and stays a call,
   and so does any command that also does other work. Under Everything, a received message the worker only acknowledged
   (cleared it with a reaction, an ack or a label, and wrote nothing in its thread after it) folds to one line: its
