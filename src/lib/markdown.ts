@@ -18,3 +18,4 @@ export {
 export type {
   ReadmeRefs,
 } from '../shared/markdown.ts'
+export { mentionsIn } from '../shared/mentions.ts'

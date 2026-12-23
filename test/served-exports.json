@@ -2699,6 +2699,9 @@
         "markdownMentions": {
           "since": "2.117"
         },
+        "mentionsIn": {
+          "since": "2.171"
+        },
         "readmeHtml": {
           "since": "2.148"
         },

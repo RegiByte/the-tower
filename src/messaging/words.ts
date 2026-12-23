@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { absolutePath } from './documents.ts'
 import type { Word, WordField } from '../shared/cli-words.ts'
+import { mentionsIn } from '../shared/mentions.ts'
 import { ago, when } from '../shared/format.ts'
 import type { Ref } from './facts.ts'
 import type { Held, MessagingReads, MessageView, Names, Party, Reach } from './reads.ts'
@@ -155,7 +156,15 @@ export const requestOf = (w: Word, input: Record<string, unknown>, cwd: string):
       const carried = carriedOf(input, cwd)
       if (isBad(carried)) return carried
       const home = absolute(input.home as string, cwd)
-      if (input['dry-run']) return { t: 'read', path: '/messaging/reach' + query({ home, ...carried }, ['home', 'text', 'to']) }
+      if (input['dry-run']) {
+        const to = carried.to as string[] | undefined
+        if (to?.some((name) => !name || /[,\s]/.test(name)))
+          return { t: 'bad', message: 'Each --to takes one address', fix: 'repeat --to for each worker' }
+        const mentions = mentionsIn(carried.text as string).join(',') || undefined
+        const path = '/messaging/reach' + query({ home, mentions, to }, ['home', 'mentions', 'to'])
+        if (path.length > 12000) return { t: 'bad', message: 'Too many addresses to preview', fix: 'split the message or put example mentions in backticks' }
+        return { t: 'read', path }
+      }
       return { t: 'verb', verb: 'messaging/post', body: { home, ...carried } }
     }
     case 'reply': {
