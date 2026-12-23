@@ -231,7 +231,7 @@ export type PickerEffect<D extends Shown> =
 const SETTLE_MS = 200
 
 /** The picker's steps over a worker's turns, numbered from 1, for `session` as `digest` named it. */
-export function picker<D extends Shown>(context: { session: string; digest: string; turns: Turn[] }) {
+export function picker<D extends Shown>(context: { session: string; digest?: string; turns: Turn[] }) {
   type S = Picker<D>
   type E = PickerEvent<D>
   type F = PickerEffect<D>

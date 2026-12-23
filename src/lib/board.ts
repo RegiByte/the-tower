@@ -59,6 +59,8 @@ export {
   /** @provisional */ boardSubject,
   cardSubject,
   conversationSubject,
+  directSubject,
+  threadSubject,
   documentSubject,
   fileSubject,
   floorSubject,

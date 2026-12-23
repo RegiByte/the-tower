@@ -17,6 +17,12 @@ export type Subject = { kind: string; key: string; project?: string; value: unkn
 /** Where a subject's content is and what it is: a read path, or the text itself; its media type. */
 export type Text = { text?: string; body?: string; type?: string }
 
+/** A messaging thread by its root message number. @since 2.173 */
+export const threadSubject = (root: number) => ({ kind: 'thread' as const, key: `thread:${root}`, value: { root } })
+
+/** The user's direct conversation with a worker by its stable key. @since 2.173 */
+export const directSubject = (worker: string) => ({ kind: 'direct' as const, key: `direct:${worker}`, value: { worker } })
+
 /** A worker's card. */
 export const cardSubject = (c: Card): Subject => ({ kind: 'card', key: `card:${c.id}`, project: c.project, value: c })
 
@@ -244,7 +250,7 @@ export const parentOf = (subject: Subject): string | undefined => {
   const { kind, key, project } = subject
   const value = subject.value as { card?: string; collection?: string; conversation?: string; of?: string }
   if (kind === 'board') return undefined
-  if (kind === 'floor' || kind === 'settings' || kind === 'limits' || kind === 'renderer') return 'board'
+  if (kind === 'floor' || kind === 'settings' || kind === 'limits' || kind === 'renderer' || kind === 'thread' || kind === 'direct') return 'board'
   if (kind === 'card' || kind === 'collection' || kind === 'shelf' || kind === 'doc') return `floor:${project}`
   if (kind === 'conversation' || kind === 'shown' || kind === 'lines' || kind === 'file') return `card:${value.card}`
   if (kind === 'said') return `conversation:${value.conversation}`
@@ -304,6 +310,8 @@ export const subjectAt = (board: Board, key: string): Subject | undefined => {
     return { ...subject, key, value: { ...value, text: `${value.text}?checkout=${encodeURIComponent(ref.checkout)}` } }
   }
   const { kind, rest } = split(key)
+  if (kind === 'thread' && /^[1-9]\d*$/.test(rest)) return threadSubject(Number(rest))
+  if (kind === 'direct' && rest) return directSubject(rest)
   const cards = board.floors.flatMap((f) => f.cards)
   if (kind === 'card') {
     const c = cards.find((c) => c.id === rest)
