@@ -15,6 +15,7 @@ import { FACT_KINDS } from './rate-limits.ts'
 import { chordProblem } from './keymap.ts'
 import { HOLDS, KIT_MEMBERS, REGION_ID, SCALES, type ExtensionLayoutEntry, type Region } from './regions.ts'
 import { ICON, SVG_PATH } from './icons.ts'
+import { readStamps } from './versions.ts'
 
 export type { StreamFact }
 
@@ -820,7 +821,7 @@ export const STARTED_KEYS = ['halt', 'verbs', 'reads', 'parse', 'reduce', 'folds
 const sinceAt =
   (version: string) =>
   <T extends z.ZodType>(schema: T) =>
-    schema.meta({ 'x-since': version })
+    schema.meta({ 'x-since': readStamps(version) })
 const since = sinceAt(SINCE)
 const since213 = sinceAt('2.13')
 const since230 = sinceAt('2.30')

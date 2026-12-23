@@ -1,0 +1,35 @@
+/**
+ * The versions the last release gave the API (`tower`) and each extension in the checkout, by id: the number a pending
+ * stamp reads as is the next one (src/shared/versions.ts). Written only by `npm run tool:stamps -- release`.
+ */
+export const RELEASED: Record<string, string> = {
+  "tower": "2.180",
+  "atrium": "1.0",
+  "autotidy": "1.0",
+  "chat": "1.4",
+  "comms": "1.8",
+  "drafts": "1.2",
+  "exports": "1.16",
+  "files": "1.0",
+  "floors": "1.0",
+  "grid": "2.5",
+  "guides": "1.1",
+  "handoff": "1.1",
+  "harbor": "1.1",
+  "inbox": "1.6",
+  "narrate": "1.11",
+  "phone": "1.0",
+  "pins": "1.1",
+  "policies": "2.2",
+  "pr-status": "1.0",
+  "quota": "1.2",
+  "quote": "2.0",
+  "registries": "1.7",
+  "reviews": "2.2",
+  "roles": "1.1",
+  "tabline": "1.0",
+  "tabline-remind": "1.0",
+  "themes": "1.0",
+  "tower-design": "1.0",
+  "tower3d": "1.0"
+}

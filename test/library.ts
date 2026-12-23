@@ -29,7 +29,7 @@ const ID = String.raw`[A-Za-z_$][\w$]*`
 const HEADER = /^\s*\/\*\*[\s\S]*?\*\/\s*/
 const RE_EXPORT = new RegExp(String.raw`^export( type)? \{([^{}]*)\} from '(\.\./[\w./-]+\.ts)'\s*`)
 const ALIAS_IMPORT = new RegExp(String.raw`^import( type)? \{[^{}]*\} from '\.\./[\w./-]+\.ts'\s*`)
-const ALIAS = new RegExp(String.raw`^/\*\* @deprecated (\d+\.\d+): use (${ID}) \*/\s*export (const|type) (${ID}) = ${ID}\s*`)
+const ALIAS = new RegExp(String.raw`^/\*\* @deprecated (\d+\.(?:\d+|%NEXT:tower%)): use (${ID}) \*/\s*export (const|type) (${ID}) = ${ID}\s*`)
 const NAME = new RegExp(String.raw`^(/\*\* @provisional \*/ )?(${ID})$`)
 
 /**

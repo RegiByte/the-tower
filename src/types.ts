@@ -11,6 +11,7 @@ import path from 'node:path'
 import { CliError } from './cli-error.ts'
 import { MANIFEST_FILE } from './extensions.ts'
 import { API_VERSION } from './shared/api.ts'
+import { readStamps } from './shared/versions.ts'
 
 const REPO = path.join(import.meta.dirname, '..')
 const TSC = path.join(REPO, 'node_modules', '.bin', 'tsc')
@@ -86,6 +87,16 @@ const emit = (outDir: string) => {
   }
 }
 
+/** Each declaration's pending stamps (`@since`) read as the numbers the next release gives them. */
+const stampsRead = (dir: string) => {
+  for (const file of readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.d.ts'))) {
+    const at = path.join(dir, file)
+    const text = readFileSync(at, 'utf8')
+    const read = readStamps(text)
+    if (read !== text) writeFileSync(at, read)
+  }
+}
+
 /** Moves a built tree into its place, unless a run sharing the cache got there first. */
 const placed = (staging: string, tree: string): boolean => {
   try {
@@ -112,6 +123,7 @@ const typesTree = (cache: string): string => {
     emit(staging)
     dropBundles(staging)
     cpSync(path.join(REPO, TOWER_GLOBAL), path.join(staging, TOWER_GLOBAL))
+    stampsRead(staging)
     vendor(staging)
     writeFileSync(path.join(staging, 'stamp.json'), `${JSON.stringify({ api: API_VERSION }, null, 2)}\n`)
     if (!placed(staging, tree)) return tree

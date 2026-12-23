@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import vm from 'node:vm'
-import { API_VERSION, HOOKS } from '../src/shared/api.ts'
+import { API_STAMP, API_VERSION, HOOKS } from '../src/shared/api.ts'
 import { designCss } from '../src/shared/design.ts'
 import { CHARACTER_WORDS, PALETTE_WORDS, SCALE_WORDS, type TokenWords } from '../src/shared/design-words.ts'
 import { ADDS, BADGE_TONES, BUNDLED, CTX_SINCE, MANIFEST_SCHEMA, PROBLEM_CODES, RESERVED } from '../src/shared/extensions.ts'
@@ -18,7 +18,7 @@ import { libUiUrls } from '../src/tower/served.ts'
 /**
  * Holds what the tower serves to `test/served-exports.json`, and what extensions build on beside it: a removal without a
  * major, or any other difference from the list, fails. `npm run served:update` (`UPDATE_SERVED=1`) rewrites the list from what is served now, a new
- * library name stamped with this minor, a known one keeping its `since`; commit it.
+ * library name stamped with `API_STAMP` (pending between releases, `src/shared/versions.ts`), a known one keeping its `since`; commit it.
  */
 
 /** What renderers may build on, by URL, as of the API major it was written at: the tower's elements by tag. */
@@ -99,8 +99,8 @@ test('the served modules keep every export renderers may import, until the API m
   const listed: Served = JSON.parse(readFileSync(LIST, 'utf8'))
   const now = servedNow()
   const major = Number(API_VERSION.split('.')[0])
-  const library = libraryNow(listed.library, API_VERSION)
-  const libUi = await libUiNow(listed.libUi, API_VERSION)
+  const library = libraryNow(listed.library, API_STAMP)
+  const libUi = await libUiNow(listed.libUi, API_STAMP)
   const heldBy = (mod: Library[string] | undefined) => ({ ...mod?.values, ...mod?.types })
   const gone = [
     ...Object.entries(listed.served).flatMap(([url, names]) => names.filter((n) => !now[url]?.includes(n)).map((n) => `  ${url}  ${n}`)),

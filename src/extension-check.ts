@@ -11,6 +11,7 @@ import type { Board } from './bridge/board.ts'
 import { contractOf, goneFrom, parseContract, readOne, rendererLayoutProblems, replacementProblem, type LoadProblem } from './bridge/extensions.ts'
 import { CliError } from './cli-error.ts'
 import { BUNDLED_DIR, contributedIn, CONTRACT_FILE, foundIn, MANIFEST_FILE } from './extensions.ts'
+import { readStamps } from './shared/versions.ts'
 import { rendererRegions } from './renderers.ts'
 import { runProcess } from './run.ts'
 import { claudeOnlyIn, skillsIn } from './skills.ts'
@@ -109,7 +110,7 @@ export const checkFolder = async (dir: string, config: Config, running: Running 
 export const freezeFolder = (dir: string): { file: string; names: number; major: number; provides: string } => {
   const found = foundIn(path.basename(dir), false, dir)
   if (found.escapes) throw new CliError(found.escapes.map((e) => `${e.key}: ${e.message}`).join('\n'), 'tower extensions check <dir> says each problem')
-  const parsed = Manifest.safeParse(JSON.parse(readFileSync(path.join(dir, MANIFEST_FILE), 'utf8')))
+  const parsed = Manifest.safeParse(JSON.parse(readStamps(readFileSync(path.join(dir, MANIFEST_FILE), 'utf8'))))
   if (!parsed.success) throw new CliError(`${MANIFEST_FILE} doesn't parse: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`, 'tower extensions check <dir> says each problem')
   const manifest = parsed.data
   const file = path.join(dir, CONTRACT_FILE)

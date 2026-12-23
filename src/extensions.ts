@@ -14,6 +14,7 @@ import { BUNDLED, OFF_UNTIL_ON, type ExtensionPreview } from './shared/extension
 import type { Config, ExtensionConfig } from './shared/model.ts'
 import { escapeOf, escapesIn, escapeWords } from './inside.ts'
 import { skillsIn } from './skills.ts'
+import { readStamps } from './shared/versions.ts'
 
 /** Where the bundled extensions live: one folder each, named by its id. */
 export const BUNDLED_DIR = path.join(import.meta.dirname, '..', 'extensions')
@@ -162,7 +163,8 @@ const ownEscapes = (dir: string): NonNullable<Found['escapes']> =>
 export const foundIn = (id: string, bundled: boolean, dir: string): Found => {
   const own = ownEscapes(dir)
   if (own.length) return { id, bundled, dir, escapes: own }
-  const text = fileIn(dir, MANIFEST_FILE)
+  const manifest = fileIn(dir, MANIFEST_FILE)
+  const text = manifest === undefined ? undefined : readStamps(manifest)
   const escapes = escapesOf(dir, text)
   if (escapes.length) return { id, bundled, dir, text, escapes }
   const contract = fileIn(dir, CONTRACT_FILE)

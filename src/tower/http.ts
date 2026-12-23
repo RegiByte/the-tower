@@ -115,6 +115,7 @@ import { readPatterns } from '../patterns.ts'
 import { declaredOf, defaultName, defaultRenderer, layoutReachOf, pickedThemeUrls, rendererFile, renderersOf, themeFile, themedAs, themesOf, themesPicking, themeSheet, themeUrls, withLayoutProblems, type Themes } from '../renderers.ts'
 import { CLI_REGIONS } from '../shared/regions.ts'
 import { API_VERSION, apiError, ApiError as ApiErrorSchema, CALLER_HEADERS, ERROR_STATUS, HOOK_DEADLINE, HOOKS, isApiError, ITEM_ID, QUERIES, READ_REPLIES, refusal, TRANSPORT, VERBS, VIEWER_ID, VIEWER_RENDERER, type ApiError, type ErrorCode, type Query, type RouteInput } from '../shared/api.ts'
+import { readStamps } from '../shared/versions.ts'
 import { FLOWS } from '../shared/flows.ts'
 import { megabytes, UPLOAD_LIMIT } from '../shared/uploads.ts'
 import boardSchema from '../shared/board.schema.json' with { type: 'json' }
@@ -1454,7 +1455,7 @@ export const httpServer = defineResource({
     /** The contract for renderers in any language: the core's verbs and reads, and each running extension's by qualified name. */
     const apiSchema = (): string => {
       const accepted = extensions.accepted()
-      return JSON.stringify({
+      return readStamps(JSON.stringify({
         v: API_VERSION,
         verbs: {
           ...coreVerbs,
@@ -1488,7 +1489,7 @@ export const httpServer = defineResource({
         error,
         extension: MANIFEST_SCHEMA,
         cli: { regions: CLI_REGIONS },
-      })
+      }))
     }
 
     type ServedReads = Extract<(typeof READS)[number], ApiRoute>['read']
