@@ -402,7 +402,7 @@ export const VERBS = {
     input: z
       .object({ id, text: z.string().min(1), by })
       .describe(
-        "`submit/at-prompt`, with a composer its screen draws holding text cleared first: a Delete and a Backspace for each character drawn, a round at a time, until the screen draws it empty, then the prompt typed. Both only edit text: it neither interrupts a turn nor arms the runtime's exit, as Ctrl+C does. Refused `composer_unseen` where the screen doesn't draw the composer, `composer_holds` on a runtime whose composer the tower doesn't read, while a pasted file is still being read, or when a round left the text no shorter. @since 2.%NEXT:tower%",
+        "`submit/at-prompt`, with a composer its screen draws holding text cleared first: a Delete and a Backspace for each character drawn, a round at a time, until the screen draws it empty, then the prompt typed. Both only edit text: it neither interrupts a turn nor arms the runtime's exit, as Ctrl+C does. Refused `composer_unseen` where the screen doesn't draw the composer, `composer_holds` on a runtime whose composer the tower doesn't read, while a pasted file is still being read, or when a round left the drawn text as it was or someone typed meanwhile, the rest of the text then left where it was. @since 2.%NEXT:tower%",
       ),
     reply: ok,
   },

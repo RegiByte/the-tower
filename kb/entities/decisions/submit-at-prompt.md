@@ -94,8 +94,9 @@ always submitting.
   (checked on Claude 2.1.349: no exit hint, a turn carries on). Ctrl+C would not do: on Claude 2.1.349 a Ctrl+C that clears text also arms the exit, so the user's own
   Ctrl+C to stop the turn just sent quits Claude, and one landing as a turn starts interrupts it and keeps the text.
   Nothing is pressed once the worker leaves its prompt (its status or `since` moved), while a pasted file is still
-  being read, or after a round that left the text no shorter (someone typing), which
-  refuses `composer_holds` with what is left. A composer the screen doesn't draw refuses `composer_unseen` and
+  being read, after a round that left the drawn text as it was, or once the fold counts more typed input than the
+  tower's own writes (someone typing), which refuses `composer_holds` with what is left. A round that leaves the drawn
+  text no shorter is still progress: in a composer taller than its view, the rows above take the place of those deleted. A composer the screen doesn't draw refuses `composer_unseen` and
   presses nothing, and a card offers `clear-and-prompt` only on a runtime whose composer the tower reads (Claude): on
   Codex and opencode no key is ever typed. The Brief offers it after a `composer_holds` refusal as **Clear it and
   send**.

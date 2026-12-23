@@ -599,25 +599,28 @@ export const dispatch = defineResource({
      * a Delete and a Backspace for each character of the text drawn, so what stands after the caret goes as well as what
      * stands before it, and lines scrolled out of view come into view as the rest is deleted. Both keys only edit text:
      * they neither interrupt a turn nor arm the runtime's exit, as Ctrl+C does whenever it clears a composer. A round
-     * that leaves the text no shorter (someone typing) stops it.
+     * that leaves the drawn text as it was stops it; one that leaves it no shorter is progress, the rows above taking
+     * the place of those deleted. Someone typing is told apart by the fold's count of typed input, which grows by one
+     * write a round. A refusal partway leaves the rest of the text where it was.
      * Nothing is pressed while a pasted file is still being read, nor once the worker has left its prompt. The fold
      * doesn't read Backspaces as emptying a composer, so the composer drawn empty is marked cleared.
      */
     const clearHeld = async (id: string, held: { text: string; pasting: boolean }): Promise<Readiness> => {
       if (held.pasting) return holdsRefusal(id, held)
       const read = composerOf(system.session(id)!.header)!
-      const { since } = system.session(id)!.facts.state
+      const { state: { since }, typed } = system.session(id)!.facts
       let text = held.text
-      while (text !== '') {
-        const state = system.session(id)!.facts.state
-        if (!AT_PROMPT.has(state.status) || state.since !== since) return readiness(id)
+      for (let rounds = 0; text !== ''; rounds++) {
+        const facts = system.session(id)!.facts
+        if (!AT_PROMPT.has(facts.state.status) || facts.state.since !== since) return readiness(id)
+        if (facts.typed > typed + rounds) return apiError('composer_holds', `Someone typed into ${nameOf(id)}'s terminal while the tower cleared its composer, which now reads "${tailOf(text)}": clear it there`)
         const presses = [...text].length
         const pressed = await host({ t: 'write', id, data: DELETE.repeat(presses) + BACKSPACE.repeat(presses) })
         if (isApiError(pressed)) return pressed
         const now = await redrawn(id, read, text)
         if (!now) return unseenRefusal(id, { read: true })
         if (now.pasting) return holdsRefusal(id, now)
-        if (now.text.length >= text.length) return apiError('composer_holds', `Delete and Backspace didn't clear ${nameOf(id)}'s composer: it still reads "${tailOf(now.text)}". Clear it in its terminal`)
+        if (now.text === text) return apiError('composer_holds', rounds === 0 ? `Delete and Backspace didn't clear ${nameOf(id)}'s composer: it still reads "${tailOf(text)}". Clear it in its terminal` : `The tower deleted part of what ${nameOf(id)}'s composer held, and the rest still reads "${tailOf(text)}": clear it in its terminal`)
         text = now.text
       }
       const marked = await markCleared(id)
