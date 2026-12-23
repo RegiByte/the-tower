@@ -66,6 +66,8 @@ terminal that is a block of the ink colour.
   and a focus ring). The attention colours are fills, each with a text tone of its hue and a text on it; `deco` is
   for what is never read. Every pair is data in [`contrast.ts`](ref:hub/scripts/contrast.ts): `npm run tool:contrast`
   fails on one under AA, so a token change, or a new use of a token as text, is re-measured before it lands.
+  Counts on `accent` use `panel` for text, the inverse of a link. The check measures this pair in every bundled
+  page theme too, since a theme can give `primary` and `accent` opposite lightness.
   The design's rules, each with the anti-pattern it stops, are a skill a worker can be given, the example extension
   [`tower-design`](ref:hub/examples/extensions/tower-design/skills/design/SKILL.md), off unless the config names it.
   They are numbered for good, a new rule added at the end whatever its section, since reviews and designs name a rule

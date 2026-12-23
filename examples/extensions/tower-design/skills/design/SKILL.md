@@ -113,3 +113,5 @@ tokens (`src/shared/design.ts`) or a shared rule, never on one screen: the same 
     `min-width: 0` on the text), then let the text take what is left.
     *Anti-pattern:* a long name with no spaces that pushes an icon off the edge or slides under a button, as it did on
     a crew card, in the Brief's tool calls and on the tab row.
+32. **Pair text with its fill.** Use `--panel` on `--accent` for counts and reserve `--on-primary` for `--primary`.
+    *Anti-pattern:* a theme's dark button text on a dark accent badge, as in Flamingo light.

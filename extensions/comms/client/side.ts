@@ -50,7 +50,7 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .pre .icon { width: 14px; height: 14px; }
   & .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .sub { color: var(--faint); font-weight: 400; }
-  & .count { min-width: 20px; height: 18px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-primary);
+  & .count { min-width: 20px; height: 18px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--accent); color: var(--panel);
     font: 700 var(--fs-xs)/18px var(--ui); text-align: center; font-variant-numeric: tabular-nums; }
   & form.home { cursor: text; }
   & form.home input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: var(--ink); font: inherit; }
