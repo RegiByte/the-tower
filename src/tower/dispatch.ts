@@ -355,6 +355,9 @@ export const dispatch = defineResource({
     /** Backspace deletes the character or attachment before the caret, and nothing in an empty composer. */
     const BACKSPACE = '\x7f'
 
+    /** Ctrl+C empties a composer that holds text; at an empty one it arms the runtime's exit. */
+    const CTRL_C = '\x03'
+
     /** How long a composer may take to be drawn empty once the Backspaces that clear it are typed. */
     const CLEAR_TIMEOUT_MS = 5_000
 
@@ -368,14 +371,14 @@ export const dispatch = defineResource({
     type Cleared = { t: 'cleared'; pasting: boolean } | { t: 'held'; text: string } | { t: 'undrawn' }
 
     /**
-     * Types `presses` Backspaces into a composer that held nothing before the tower typed into it, once its screen draws
-     * it, then waits until the screen draws it empty. Nothing is pressed while the composer isn't drawn, where the keys
-     * would reach whatever covers it. More presses than it holds land on an empty composer and do nothing. Backspace
-     * neither interrupts a turn nor, as Ctrl+C does on an empty composer, arms the runtime's exit.
+     * Types `keys` that empty a composer, once its screen draws it, then waits until the screen draws it empty. Nothing
+     * is pressed while the composer isn't drawn, where the keys would reach whatever covers it. Backspaces beyond what it
+     * holds land on an empty composer and do nothing, and neither interrupt a turn nor, as Ctrl+C does on an empty
+     * composer, arm the runtime's exit.
      */
-    const clearComposer = async (id: string, read: ComposerRead, presses: number): Promise<Cleared | ApiError> => {
+    const clearComposer = async (id: string, read: ComposerRead, keys: string): Promise<Cleared | ApiError> => {
       if (!(await composerOn(id, read))) return { t: 'undrawn' }
-      const pressed = await host({ t: 'write', id, data: BACKSPACE.repeat(presses) })
+      const pressed = await host({ t: 'write', id, data: keys })
       if (isApiError(pressed)) return pressed
       const until = Date.now() + CLEAR_TIMEOUT_MS
       for (;;) {
@@ -406,16 +409,16 @@ export const dispatch = defineResource({
       const now = system.session(id)!.facts
       if (now.typed > writes) return unsent(`someone typed into its terminal meanwhile, so the tower left what it typed in its composer: ${byHand}`)
       if (!AT_COMPOSER.has(now.state.status)) return unsent(`what the tower typed waits in its composer, which ${nameOf(id)}'s screen now covers: ${byHand} once it is back`)
-      const cleared = await clearComposer(id, read, clearingPresses(typed))
+      const cleared = await clearComposer(id, read, BACKSPACE.repeat(clearingPresses(typed)))
       if (cleared.t === 'error') return cleared
       if (cleared.t === 'undrawn') return unsent(`its composer isn't on its screen, so the tower left what it typed there: ${byHand} once it is back`)
       if (cleared.t === 'held') return unsent(`the tower couldn't clear what it typed: its composer still reads "${tailOf(cleared.text)}": ${byHand}`)
       if (cleared.pasting)
         return unsent(
-          `the tower cleared what it typed, but ${nameOf(id)} still reads a pasted image, which it may yet put in its composer. Until Ctrl+C is pressed once at it, in its terminal, the tower reads the composer as holding text and refuses to type a prompt into it (a second Ctrl+C on an empty composer exits)`,
+          `the tower cleared what it typed, but ${nameOf(id)} still reads a pasted image, which it may yet put in its composer: once it does, clear it first and send again, or clear it in its terminal with Ctrl+C (a second Ctrl+C on an empty composer exits)`,
         )
-      const logged = hostRefused('log that it cleared a composer') ?? (await host({ t: 'fact', id, fact: towerFact(COMPOSER_CLEARED) }))
-      return logged.t === 'error' ? logged : unsent('the tower cleared what it typed of it from its composer')
+      const logged = await markCleared(id)
+      return isApiError(logged) ? logged : unsent('the tower cleared what it typed of it from its composer')
     }
 
     /** A prompt cut into what is typed: text, and the image paths the runtime takes as attachments (`promptPieces`). */
@@ -515,11 +518,92 @@ export const dispatch = defineResource({
         }),
       )
 
-    const promptRefused = (id: string, { state, heldSince }: Facts) => {
-      const refusal = promptRefusal(state.status, heldSince)
-      if (refusal === 'not_at_prompt') return notAtPrompt(id, state.status)
-      if (refusal === 'composer_holds') return apiError('composer_holds', `${nameOf(id)}'s composer holds text, typed in its terminal or a prompt Esc put back: submit it there, or clear it with Ctrl+C`)
-      return undefined
+    /**
+     * What a composer the fold reads as holding text holds on its screen. The fold counts every key typed at it, also
+     * one deleted again or one a screen sharing the composer takes (the session feedback survey's rating digit), so
+     * where the runtime draws its composer the screen decides: `empty`, `holds` its text or a pasted file still being
+     * read, or `unseen`, not drawn or not read on this runtime.
+     */
+    type OnScreen = { t: 'empty' } | { t: 'holds'; text: string; pasting: boolean } | { t: 'unseen'; read: boolean }
+
+    const composerOnScreen = async (id: string): Promise<OnScreen> => {
+      const read = composerOf(system.session(id)!.header)
+      const now = read && (await composerOn(id, read))
+      if (!now) return { t: 'unseen', read: !!read }
+      return now.text === '' && !now.pasting ? { t: 'empty' } : { t: 'holds', text: now.text, pasting: now.pasting }
+    }
+
+    const holdsRefusal = (id: string, { text, pasting }: { text: string; pasting: boolean }) =>
+      apiError(
+        'composer_holds',
+        pasting && !text
+          ? `${nameOf(id)} is still reading a file pasted into its composer: send once it shows in the composer, then clear it in its terminal with Ctrl+C`
+          : `${nameOf(id)}'s composer holds "${tailOf(text)}", typed in its terminal or a prompt Esc put back: submit it there, or clear it first`,
+      )
+
+    const unseenRefusal = (id: string, { read }: { read: boolean }) =>
+      apiError(
+        'composer_holds',
+        read
+          ? `${nameOf(id)}'s composer may hold text, and it isn't on its screen to check: look at its terminal`
+          : `${nameOf(id)}'s composer holds text, typed in its terminal or a prompt Esc put back: submit it there, or clear it with Ctrl+C`,
+      )
+
+    /**
+     * Logs `tower.composer-cleared` for a composer its screen draws empty, and waits for the fold to read it, so it reads
+     * the composer empty again.
+     */
+    const markCleared = async (id: string): Promise<Answer> => {
+      const logged = hostRefused('log that it cleared a composer') ?? (await host({ t: 'fact', id, fact: towerFact(COMPOSER_CLEARED) }))
+      if (logged.t === 'error') return logged
+      await system.until(() => system.session(id)!.facts.heldSince === undefined, TRACK_TIMEOUT_MS)
+      return OK
+    }
+
+    /**
+     * Where the worker stands for a prompt typed at its prompt: `ready`, with the facts it is typed against; `holds`, its
+     * screen draws text in its composer; or why not. A composer the fold reads as holding text that its screen draws
+     * empty is marked cleared first.
+     */
+    type Readiness = { t: 'ready'; facts: Facts } | { t: 'holds'; text: string; pasting: boolean } | ApiError
+
+    const readiness = async (id: string): Promise<Readiness> => {
+      const facts = system.session(id)!.facts
+      const refusal = promptRefusal(facts.state.status, facts.heldSince)
+      if (refusal === 'not_at_prompt') return notAtPrompt(id, facts.state.status)
+      if (refusal === undefined) return { t: 'ready', facts }
+      const screen = await composerOnScreen(id)
+      if (screen.t === 'unseen') return unseenRefusal(id, screen)
+      if (screen.t === 'holds') return screen
+      const marked = await markCleared(id)
+      if (isApiError(marked)) return marked
+      return { t: 'ready', facts: system.session(id)!.facts }
+    }
+
+    const notPlain = (id: string, pieces: PromptPiece[]) => {
+      const [first] = pieces
+      return first?.t === 'text' && !isPlain(first.text)
+        ? apiError('not_plain', `Claude reads a prompt starting with "${first.text.trimStart().charAt(0)}" as a command, not a prompt: run it in ${nameOf(id)}'s terminal`)
+        : undefined
+    }
+
+    /**
+     * Presses Ctrl+C once at a composer its screen draws holding text, which empties it, and waits until the screen
+     * draws it empty and the fold has read the key. Never pressed at a composer drawn empty, where it arms the
+     * runtime's exit, nor while a pasted file is still being read.
+     */
+    const clearHeld = async (id: string, held: { text: string; pasting: boolean }): Promise<Readiness> => {
+      const read = composerOf(system.session(id)!.header)!
+      if (held.pasting) return holdsRefusal(id, held)
+      const typed = system.session(id)!.facts.typed
+      const cleared = await clearComposer(id, read, CTRL_C)
+      if (cleared.t === 'error') return cleared
+      if (cleared.t === 'undrawn') return unseenRefusal(id, { read: true })
+      if (cleared.t === 'held') return apiError('composer_holds', `Ctrl+C didn't clear ${nameOf(id)}'s composer: it still reads "${tailOf(cleared.text)}". Clear it in its terminal`)
+      if (cleared.pasting) return holdsRefusal(id, { text: '', pasting: true })
+      await system.until(() => system.session(id)!.facts.typed > typed, TRACK_TIMEOUT_MS)
+      const facts = system.session(id)!.facts
+      return facts.heldSince === undefined ? { t: 'ready', facts } : readiness(id)
     }
 
     /** Why the worker moved while the text was typed, by what the log says now against what it said before. */
@@ -533,30 +617,48 @@ export const dispatch = defineResource({
     }
 
     /**
-     * Checked as the call arrives, on the live fold, and again once the fold has read every paste back from the log:
-     * Enter is pressed only if nothing moved the worker and nobody else typed in between. A worker's prompt is named
-     * just before Enter, so text left unsent names nobody.
+     * Types a prompt into a composer that reads empty in `before`, then checks again once the fold has read every paste
+     * back from the log: Enter is pressed only if nothing moved the worker and nobody else typed in between. A worker's
+     * prompt is named just before Enter, so text left unsent names nobody.
      */
+    const typeAtPrompt = async (id: string, pieces: PromptPiece[], by: string | undefined, before: Facts): Promise<Answer> => {
+      const unnamed = by ? hostRefused(PROMPT_FROM_WORKER) : undefined
+      if (unnamed) return unnamed
+      const typing = await typePrompt(id, pieces)
+      if (typing.t === 'error') return typing
+      const typed = before.typed + writesOf(pieces)
+      await system.until(() => system.session(id)!.facts.typed >= typed, TRACK_TIMEOUT_MS)
+      const after = system.session(id)!.facts
+      const still = after.state.status === before.state.status && after.state.since === before.state.since && after.typed === typed
+      if (!still) return movedWhileTyped(id, before, after, typed)
+      const named = by ? await actedBy(id, PROMPTED_BY, by) : OK
+      return named.t === 'error' ? named : submitTaken(id, pieces)
+    }
+
+    /** Checked as the call arrives; a composer holding text on its screen is refused, quoted. */
     const submitAtPrompt = (id: string, text: string, by: string | undefined) =>
       withSession(id, () =>
         fromWorker(by, () => prompting(id, async () => {
           const pieces = piecesOf(text)
-          const [first] = pieces
-          if (first?.t === 'text' && !isPlain(first.text)) return apiError('not_plain', `Claude reads a prompt starting with "${first.text.trimStart().charAt(0)}" as a command, not a prompt: run it in ${nameOf(id)}'s terminal`)
-          const before = system.session(id)!.facts
-          const refused = promptRefused(id, before)
-          if (refused) return refused
-          const unnamed = by ? hostRefused(PROMPT_FROM_WORKER) : undefined
-          if (unnamed) return unnamed
-          const typing = await typePrompt(id, pieces)
-          if (typing.t === 'error') return typing
-          const typed = before.typed + writesOf(pieces)
-          await system.until(() => system.session(id)!.facts.typed >= typed, TRACK_TIMEOUT_MS)
-          const after = system.session(id)!.facts
-          const still = after.state.status === before.state.status && after.state.since === before.state.since && after.typed === typed
-          if (!still) return movedWhileTyped(id, before, after, typed)
-          const named = by ? await actedBy(id, PROMPTED_BY, by) : OK
-          return named.t === 'error' ? named : submitTaken(id, pieces)
+          const plain = notPlain(id, pieces)
+          if (plain) return plain
+          const ready = await readiness(id)
+          if (ready.t === 'holds') return holdsRefusal(id, ready)
+          return ready.t === 'error' ? ready : typeAtPrompt(id, pieces, by, ready.facts)
+        })),
+      )
+
+    /** `submitAtPrompt`, with a composer holding text on its screen cleared first. */
+    const submitAfterClear = (id: string, text: string, by: string | undefined) =>
+      withSession(id, () =>
+        fromWorker(by, () => prompting(id, async () => {
+          const pieces = piecesOf(text)
+          const plain = notPlain(id, pieces)
+          if (plain) return plain
+          const found = await readiness(id)
+          const ready = found.t === 'holds' ? await clearHeld(id, found) : found
+          if (ready.t === 'holds') return holdsRefusal(id, ready)
+          return ready.t === 'error' ? ready : typeAtPrompt(id, pieces, by, ready.facts)
         })),
       )
 
@@ -1370,6 +1472,7 @@ export const dispatch = defineResource({
       keys: ({ id, data, by }) => keys(id, data, by),
       submit: ({ id, text, by }) => submit(id, text, by),
       'submit/at-prompt': ({ id, text, by }) => submitAtPrompt(id, text, by),
+      'submit/after-clear': ({ id, text, by }) => submitAfterClear(id, text, by),
       'ask/answer': ({ id, call, answer, by }) => answerAsk(id, call, answer, by),
       'ask/trust': ({ id, by }) => trust(id, by),
       resize: ({ id, cols, rows }) => withSession(id, () => host({ t: 'resize', id, cols, rows })),

@@ -224,7 +224,7 @@ test('verbs: a live session is driven and killed, takes a prompt at its composer
   const at = (t: number, live: string[]) => cardsOf([{ ...log, events: log.events.filter((e) => e[0] <= t && e[1] !== 'x') }], hostWith(...live))[0]
   const id = [log.header.id]
   assert.deepEqual(verbsOf(at(5, id)), ['drive', 'brief', 'kill', 'send-home'])
-  assert.deepEqual(verbsOf(at(110, id)), ['drive', 'submit', 'prompt', 'brief', 'kill', 'send-home'])
+  assert.deepEqual(verbsOf(at(110, id)), ['drive', 'submit', 'prompt', 'clear-and-prompt', 'brief', 'kill', 'send-home'])
   assert.deepEqual(verbsOf(at(140, id)), ['drive', 'brief', 'kill', 'send-home'])
   assert.deepEqual(at(140, id).conversations.map((c) => verbsOf(c)), [[]])
   assert.deepEqual(verbsOf(at(140, [])), ['resume', 'carry-on', 'brief', 'let-go'])
@@ -377,7 +377,7 @@ test('actions: each verb that is a request comes with its call, a resume naming 
     { resume: ['resume', { id: log.header.id, conversation: latest }] },
   ])
   const live = cardsOf([{ ...log, events: log.events.filter((e) => e[1] !== 'x') }], hostWith(log.header.id))[0]
-  assert.deepEqual(callsOf(live), { submit: ['submit', { id: log.header.id }], prompt: ['submit/at-prompt', { id: log.header.id }], kill: ['kill', { id: log.header.id }], 'send-home': [['kill', { id: log.header.id }]] })
+  assert.deepEqual(callsOf(live), { submit: ['submit', { id: log.header.id }], prompt: ['submit/at-prompt', { id: log.header.id }], 'clear-and-prompt': ['submit/after-clear', { id: log.header.id }], kill: ['kill', { id: log.header.id }], 'send-home': [['kill', { id: log.header.id }]] })
   assert.deepEqual(callsOf(board(viewOf(CONFIG, { host: hostWith() })).floors[0]), {
     spawn: ['spawn', { project: 'tower' }],
     shell: ['shell/spawn', { project: 'tower' }],

@@ -133,7 +133,7 @@ export const RELOAD_ENTRY: Entry = {
  * Verbs the palette leaves out: a prompt is typed in the worker's terminal, a worker is ended by sending it home, a
  * worktree is chosen in the new-worker form.
  */
-const UNLISTED: ReadonlySet<VerbId> = new Set(['card/submit', 'card/prompt', 'card/kill', 'floor/cut'])
+const UNLISTED: ReadonlySet<VerbId> = new Set(['card/submit', 'card/prompt', 'card/clear-and-prompt', 'card/kill', 'floor/cut'])
 
 /**
  * Commands reached elsewhere: the palette's own, `spawn` by each

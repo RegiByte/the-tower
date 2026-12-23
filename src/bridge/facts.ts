@@ -88,7 +88,7 @@ export type Facts = {
   typedAt?: number
   /** How many times someone typed into the session. */
   typed: number
-  /** When Claude's composer may have started holding text, until a prompt submitted from it empties it (`heldAfter`). */
+  /** When Claude's composer may have started holding text, until something empties it (`heldAfter`). */
   heldSince?: number
   /** When Claude last raised a hook or a mod event, its subagents' included. */
   heardAt?: number

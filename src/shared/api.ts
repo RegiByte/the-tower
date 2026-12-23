@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.180'
+export const API_STAMP = '2.%NEXT:tower%'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -394,7 +394,15 @@ export const VERBS = {
     input: z
       .object({ id, text: z.string().min(1), by })
       .describe(
-        "Type a prompt into the session's composer and submit it, only while the worker sits at its prompt (idle, done, failed or watching) with nothing in its composer: refused `not_at_prompt` or `composer_holds` otherwise, checked as the call arrives, and `not_plain` for text opening with `/` or `!`, which Claude's composer runs as a command: run it in the worker's terminal. @since 1.136 for `not_plain`. If the worker moves while the text is typed (a turn starts, someone types), Enter is not pressed and it answers `moved`: the text waits unsent in the composer. @since 1.134. Answers once the runtime logs the prompt, and `not_taken` when it logs none within 10 s. @since 2.130",
+        "Type a prompt into the session's composer and submit it, only while the worker sits at its prompt (idle, done, failed or watching) with nothing in its composer: refused `not_at_prompt` or `composer_holds` otherwise, checked as the call arrives (a composer the log says may hold text is read off the worker's screen where its runtime draws one: drawn empty, the prompt is sent; holding text, the refusal quotes it; @since 2.%NEXT:tower%), and `not_plain` for text opening with `/` or `!`, which Claude's composer runs as a command: run it in the worker's terminal. @since 1.136 for `not_plain`. If the worker moves while the text is typed (a turn starts, someone types), Enter is not pressed and it answers `moved`: the text waits unsent in the composer. @since 1.134. Answers once the runtime logs the prompt, and `not_taken` when it logs none within 10 s. @since 2.130",
+      ),
+    reply: ok,
+  },
+  'submit/after-clear': {
+    input: z
+      .object({ id, text: z.string().min(1), by })
+      .describe(
+        "`submit/at-prompt`, with a composer its screen draws holding text cleared first: Ctrl+C pressed once, the prompt typed once the screen draws the composer empty. Refused `composer_holds` where the screen doesn't draw the composer (or the runtime has no composer the tower reads), while a pasted file is still being read, or when Ctrl+C left text in it. Never pressed at a composer drawn empty, where Ctrl+C arms the runtime's exit. @since 2.%NEXT:tower%",
       ),
     reply: ok,
   },
