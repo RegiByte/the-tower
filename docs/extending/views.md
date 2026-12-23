@@ -325,6 +325,17 @@ viewer subject `document` receive `{ of, source }` in its value. `of` is the par
 path of a shown or shelf file, or the document tab's `doc:` home. The key is `document:<source>`. Messages uses this
 region to open the discussion without navigating away.
 
+Since 2.177 `document.foot` holds one row view on the same subject under the document's frame, in `tower/document`,
+`tower/shelf`, `tower/text` and `tower/html`: a place for what gathers about a document while it is read. Such a view
+can mark passages in the document: publish each `passage` on `kit.bus` under the subject drawn (the `document`'s
+`of.key`) and put a mark on it (`bus.mark(key, cap, { label, hot })`). The view drawing the document lights the
+marked passages' words (a second highlight beside the pick's, stronger while `hot`), writes each label in the margin by
+its first line, labels on one line joined (`1–3`), and says where it found each on the `document` subject's value:
+`found`, by the passage's key, a `Found` (`/lib/view.js`) of `{ times, lines? }`, `times` 0 once its words are gone,
+`lines` the first line of each where the view reads lines. While the file can't be read (deleted or moved), the view
+says so and still draws `document.foot`, its subject's value `gone: true`. Lift the mark (`bus.mark(key, cap, undefined)`) to unlight it.
+`display(passage)` scrolls a marked passage into sight.
+
 `tower/document` draws each section in a frame where nothing runs, with a ⋯ per section that opens its
 `section.acts` (and per sub-section, `subsection.acts`): a command `on: ["section"]` is under every section's ⋯, a view
 on it opens in the menu, and `show(section)` scrolls to it; a command offered on both lists both kinds. A section

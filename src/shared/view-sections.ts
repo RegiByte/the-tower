@@ -11,6 +11,7 @@ import { type DocColumn, type DocWidth, readViewer, type Viewer, VIEWER_DEFAULT,
 import { contain, DOCUMENT_SANDBOX, type LinkTo, writeImageLinks, writeLinks } from './view-frame.ts'
 import { type Drawn, frameDoc } from './view-item.ts'
 import { frameSource, PASSAGE_RULES, pickPassages, type Picks, type Where } from './view-passages.ts'
+import { documentFoot, FOOT_RULES, frameMarks, MARK_RULES, markPassages, type Marks } from './view-marks.ts'
 
 /**
  * A markdown document drawn by sections (`sectionsOf`), as `tower/document` and `tower/shelf` draw one: in a frame
@@ -76,6 +77,8 @@ export const SECTIONS_RULES = `& .doc-view { flex: 1; min-width: 0; min-height: 
   }
   & .doc-split { position: relative; flex: 1; min-height: 0; display: flex; }
   ${PASSAGE_RULES}
+  ${MARK_RULES}
+  ${FOOT_RULES}
   & .doc-frame { position: relative; flex: 1; min-width: 0; display: flex; }
   & .doc-frame > iframe { flex: 1; min-width: 0; border: 0; background: var(--panel); }
   & .doc-mores { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -350,7 +353,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
   const popId = `doc-contents-${n}`
   el.innerHTML = `<div class="doc-view"><div class="doc-bar">${contents.length ? contentsButtonHtml(popId) : ''}${of.kind === 'doc' ? `<span class="doc-name" title="${esc(title)}">${esc(title)}</span>` : ''}${toolbarHtml('The document', 'doc-tools')}<div data-document-head></div><button type="button" class="icon-btn" data-doc-copy aria-label="Copy the markdown" data-tip="Copy the markdown, as written">${ICON.copy}</button></div><div class="doc-split"><div class="doc-frame"><iframe title="${esc(title)}" sandbox="${DOCUMENT_SANDBOX}"></iframe><div class="doc-mores" role="group" aria-label="on each section"></div></div>${
     contents.length ? `<nav class="doc-contents" aria-label="Contents">${contentsHtml(contents)}</nav>` : ''
-  }</div>${contents.length ? popoverHtml(popId, 'Contents', { align: 'start' }, 'doc-contents-pop') : ''}${popoverHtml(`doc-more-${n}`, 'On the section', { align: 'end' }, 'doc-more-pop')}${drawerHtml('', 'bottom', 'doc-more-drawer')}${contents.length ? drawerHtml('Contents', 'bottom', 'doc-contents-drawer') : ''}<div class="doc-held" hidden></div></div>`
+  }</div><div data-document-foot></div>${contents.length ? popoverHtml(popId, 'Contents', { align: 'start' }, 'doc-contents-pop') : ''}${popoverHtml(`doc-more-${n}`, 'On the section', { align: 'end' }, 'doc-more-pop')}${drawerHtml('', 'bottom', 'doc-more-drawer')}${contents.length ? drawerHtml('Contents', 'bottom', 'doc-contents-drawer') : ''}<div class="doc-held" hidden></div></div>`
   const view = el.querySelector<HTMLElement>('.doc-view')!
   const split = el.querySelector<HTMLElement>('.doc-split')!
   const frame = el.querySelector('iframe')!
@@ -358,8 +361,9 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
   const held = el.querySelector<HTMLElement>('.doc-held')!
   const bar = el.querySelector<HTMLElement>('.doc-bar')!
   el.querySelector<HTMLElement & { body: HTMLElement }>('tower-toolbar')!.body.innerHTML = toolsHtml()
-  const documentSource = at.source && { kind: 'document', key: `document:${at.source}`, project: of.project, value: { of, source: at.source } }
-  const head = documentSource ? kit.region(bar.querySelector('[data-document-head]')!, 'document.head', documentSource) : undefined
+  const documentRegions = at.source
+    ? documentFoot(kit, el.querySelector<HTMLElement>('[data-document-foot]')!, of, at.source, (s) => [kit.region(bar.querySelector('[data-document-head]')!, 'document.head', s)])
+    : undefined
   const contentsButton = bar.querySelector<HTMLElement>('[data-doc-contents]')
   const popover = contents.length ? el.querySelector<Sheet>(`#${popId}`) : null
   if (popover) popover.body.innerHTML = contentsHtml(contents)
@@ -505,6 +509,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
   }
 
   let picks: Picks | undefined
+  let marks: Marks | undefined
 
   const scrollTo = (s: Subject) => {
     const i = subjects.findIndex((t) => t.key === s.key)
@@ -570,7 +575,8 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
     follow = followSections(frame, placed.map((p) => p.block), mores.map((m) => m.button), targets, reading, () => layout.docGutterSide === 'left')
     fit()
     picks = pickPassages(frame, split, kit, of, frameSource(frame, sectionsWhere))
-    if (!seen) (follow.visible(false), picks.visible(false))
+    marks = markPassages(frame, el.querySelector<HTMLElement>('.doc-frame')!, kit, of, frameMarks(frame, sectionsWhere), (found) => documentRegions?.found(found))
+    if (!seen) (follow.visible(false), picks.visible(false), marks.visible(false))
     if (wanted) scrollTo(wanted)
     else at.opened?.(doc)
     loaded = true
@@ -579,17 +585,18 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
 
   return {
     update() {
-      if (documentSource) head?.update(documentSource)
+      documentRegions?.update()
       regions.forEach((r, i) => r.update(subjects[i]))
       picks?.update()
       fit()
     },
-    show: (s) => (s.kind === 'section' || s.kind === 'subsection') && scrollTo(s),
+    show: (s) => (s.kind === 'passage' ? !!marks?.reveal(s.key) : (s.kind === 'section' || s.kind === 'subsection') && scrollTo(s)),
     scroll: () => (loaded ? frame.contentDocument?.defaultView?.scrollY : undefined),
     visible(on) {
       seen = on
       follow?.visible(on)
       picks?.visible(on)
+      marks?.visible(on)
     },
     close() {
       closed = true
@@ -598,7 +605,8 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
       resized.disconnect()
       follow?.close()
       picks?.close()
-      head?.close()
+      marks?.close()
+      documentRegions?.close()
       regions.forEach((r) => r.close())
       for (const s of subjects) kit.bus.clear(s.key)
     },

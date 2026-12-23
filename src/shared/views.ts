@@ -115,8 +115,11 @@ export type Bus = {
   onMark(kind: string, fn: (key: string) => void): () => void
 }
 
-/** What a capability says is happening to a viewer subject now, drawn by the view that draws it: "Listening". @since 1.128 */
-export type Mark = { label: string }
+/**
+ * What a capability says is happening to a viewer subject now, drawn by the view that draws it: "Listening". `hot`, the
+ * user points at it now, drawn stronger where the view draws a mark on its words (a passage's, @since 2.177). @since 1.128
+ */
+export type Mark = { label: string; hot?: boolean }
 
 /**
  * A renderer page's one bus: a map of keys to subjects, and listeners. Each `publish` is cleared once: a subject two
@@ -317,13 +320,13 @@ export const CORE_VIEWS: readonly View[] = [
   { ...served(core('tower/stats', ['board', 'floor'], ['pane'], { label: 'Stats', hint: 'spend, work and waits, from the logs' }), ['display', 'toast']), optsInto: ['board.nav'] },
   served(core('tower/collection', ['collection'], ['pane'], { label: 'Collection', hint: "a collection's items" }), ['display']),
   served(core('tower/tray', ['collection'], ['row'], { label: 'Tray', hint: "open to see the latest items in this collection" }), ['display']),
-  { ...served(core('tower/shelf', ['shelf'], ['pane'], { label: 'Shelf', hint: 'a shelf entry' }), ['region', 'bus', 'display', 'go', 'toast']), shows: ['section', 'subsection'], regions: ['document.head', 'section.acts', 'subsection.acts', 'passage.acts'] },
-  { ...byType('document', ['text/markdown'], { label: 'Document', hint: 'the markdown drawn as a document' }), shows: ['section', 'subsection'], regions: ['document.head', 'section.acts', 'subsection.acts', 'passage.acts'], needs: ['region', 'bus', 'display', 'toast', 'confirm'] },
-  { ...byType('html', ['text/html'], { label: 'Page', hint: 'the page, running framed at an origin of its own' }), regions: ['passage.acts'] },
+  { ...served(core('tower/shelf', ['shelf'], ['pane'], { label: 'Shelf', hint: 'a shelf entry' }), ['region', 'bus', 'display', 'go', 'toast']), shows: ['section', 'subsection', 'passage'], regions: ['document.head', 'document.foot', 'section.acts', 'subsection.acts', 'passage.acts'] },
+  { ...byType('document', ['text/markdown'], { label: 'Document', hint: 'the markdown drawn as a document' }), shows: ['section', 'subsection', 'passage'], regions: ['document.head', 'document.foot', 'section.acts', 'subsection.acts', 'passage.acts'], needs: ['region', 'bus', 'display', 'toast', 'confirm'] },
+  { ...byType('html', ['text/html'], { label: 'Page', hint: 'the page, running framed at an origin of its own' }), shows: ['passage'], regions: ['document.foot', 'passage.acts'], needs: ['region', 'bus', 'display', 'toast', 'confirm'] },
   byType('image', ['image/*'], { label: 'Image', hint: 'the image' }),
   byType('video', ['video/*'], { label: 'Video', hint: 'the video, playing' }),
   byType('pdf', ['application/pdf'], { label: 'PDF', hint: "the document in the browser's viewer" }),
-  { ...byType('text', ['text/*', 'application/json', 'application/x-ndjson'], { label: 'Text', hint: 'its text as written' }), regions: ['passage.acts'] },
+  { ...byType('text', ['text/*', 'application/json', 'application/x-ndjson'], { label: 'Text', hint: 'its text as written' }), shows: ['passage'], regions: ['document.foot', 'passage.acts'], needs: ['region', 'bus', 'display', 'toast', 'confirm'] },
   byType('file', [], { label: 'File', hint: 'the file, left to Finder and the editor' }),
   served({ ...core('tower/link', ['shown'], ['pane'], { label: 'Link', hint: 'the address the worker showed, framed, or a page to open it from' }), accepts: [ADDRESS_TYPE] }, []),
   served(core(RENDERER_VIEW, ['renderer'], ['pane'], { label: 'Renderer', hint: 'another renderer of the tower, framed where the page shows it' }), ['display', 'go', 'showing']),

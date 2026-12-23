@@ -65,6 +65,8 @@ const PAIRS: Pair[] = [
   ...on(['ink', 'muted'], [mix('ink', 7, 'panel')], 'text', 'a pressed participant of the brief, its name and count (selectedFill)'),
   ...on(['lineStrong'], ['panel', 'panel2'], 'ui', "a form field's edge"),
   ...on(['accent'], ['panel', 'panel2'], 'ui', 'the focus ring'),
+  ...on(['accent'], ['panel', mix('accent', 12, 'panel'), mix('accent', 18, 'panel')], 'ui', 'a marked passage’s underline, on the page and on its own tint'),
+  ...on(['ink'], [mix('accent', 12, 'panel'), mix('accent', 18, 'panel')], 'text', 'a marked passage, pointed at or not'),
   ...on(['ink'], ['panel2'], 'ui', 'the ring of a count of waits'),
   ...on(['broken'], ['sunk'], 'ui', 'a meter past hot'),
   ...on(['brokenText'], ['panel2'], 'ui', 'an invalid field'),

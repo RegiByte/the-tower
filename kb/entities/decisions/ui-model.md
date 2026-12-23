@@ -25,6 +25,8 @@ and a framed document's section are the same thing.
   Both subjects belong to the board and can open a dialog on the same subject, as [[exports]] does.
 - On the page, `document.head` holds row views before Copy in the Markdown toolbar. The viewer subject
   `document` names the file shown, the selected shelf file or the tab's document home.
+- Under each document view (markdown, text, html), `document.foot` holds one row view on the same subject, whose
+  `found` says where each passage marked on the document is drawn now ([[passage-picks]]).
 - *Regions* ([[renderers-in-config]]): a renderer declares, in its `renderer.json`, places for one subject kind
   (`board.main`, `card.panes`), each holding contributions or views at a scale (`chip`, `row`, `cell`, `pane`, `dialog`, `list`, `side`: a sidebar column, a rail surface's ([[rail]])), one at
   a time, as tabs, or all of them, each a section of its own ([[sidebar-regions]]). A view declares the regions inside it in its manifest's `regions`; one id has one meaning, and two

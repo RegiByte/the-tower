@@ -270,6 +270,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `followExecutors` | `/lib/brief.js` | What a brief's machine calls for, done on `scroller` and its "N new" button `pill` (`briefNewHtml`). |
 | `followHandlers` | `/lib/brief.js` | The machine of a brief's following of its end, for `loop` of `/lib/machine.js`. |
 | `FOLLOWING` | `/lib/brief.js` | A brief not drawn yet: it follows its end once drawn. |
+| `Found` | `/lib/view.js` | Where a marked passage's words are in the frame now: `times`, how many times they are drawn (0 when they are gone), and, where the view reads source lines, the first line of each; the one lit is the one whose first line is the passage's own, else the first. |
 | `frameCommandOf` | `/lib/keys.js` | The command a key pressed in a framed page runs: a global one alone, so no frame starts a session or types into a terminal. |
 | `frameLook` | `/lib/design.js` | The frame look of the page `tower` serves. |
 | `FrameLook` | `/lib/design.js` | How a document drawn in a frame looks like the page around it: `root`, its root element's attributes (the viewer's appearance, `tower.prefs.attributes`), and `links`, the stylesheets it links: the design's tokens, then the renderer's themes as this screen draws them (`tower.theme`), its choice of theme included. |

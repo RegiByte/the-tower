@@ -11,6 +11,10 @@
  * ends: `first`); without, when it is collapsed or holds only
  * white space. The token's arrival sends it once more: the tower gives it once the frame has loaded, and a selection
  * made before would otherwise go unheard until it changes. `{t: 'unpick'}` from the framing page clears it.
+ *
+ * `{t: 'marks'}` from the framing page lights passages marked on the page, each where its words are first drawn, and
+ * is answered with `{t: 'marked'}`: how many times each is drawn and where each one lit stands, said again as the page
+ * scrolls or resizes. `{t: 'reveal'}` scrolls one into sight.
  */
 ;(() => {
   const SENDING = Symbol.for('tower.frame-picks')
@@ -63,12 +67,103 @@
     requestAnimationFrame(send)
   }
 
+  /**
+   * Marked passages (`{t: 'marks'}`), each lit where its words are first drawn, read across text nodes with white space
+   * squeezed as a selection's words are; answered with `marked`, and again on each scroll or resize while any is lit.
+   * @type {Map<string, Range>}
+   */
+  let lit = new Map()
+  let asked = 0
+  /** @type {Record<string, { times: number }>} */
+  let found = {}
+  let marksQueued = false
+  /** @type {HTMLStyleElement | undefined} */
+  let marksStyle
+  /** @param {string} quote */
+  const rangesOf = (quote) => {
+    const needle = quote.replace(/\s+/g, ' ').trim()
+    if (!needle) return []
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.parentElement?.closest('style, script, noscript, template') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    })
+    let text = ''
+    /** @type {[Text, number][]} */
+    const at = []
+    let space = true
+    for (let node = /** @type {Text | null} */ (walker.nextNode()); node; node = /** @type {Text | null} */ (walker.nextNode())) {
+      for (let i = 0; i < node.data.length; i++) {
+        const white = /\s/.test(node.data[i])
+        if (white && space) continue
+        text += white ? ' ' : node.data[i]
+        at.push([node, i])
+        space = white
+      }
+    }
+    const ranges = []
+    for (let i = text.indexOf(needle); i >= 0; i = text.indexOf(needle, i + 1)) {
+      const range = document.createRange()
+      range.setStart(at[i][0], at[i][1])
+      const [end, endAt] = at[i + needle.length - 1]
+      range.setEnd(end, endAt + 1)
+      ranges.push(range)
+    }
+    return ranges
+  }
+  const sendMarked = () => {
+    marksQueued = false
+    const spots = [...lit].flatMap(([key, range]) => {
+      const first = [...range.getClientRects()].find((r) => r.width > 0)
+      const column = (range.startContainer.parentElement?.closest('main, article, section') ?? document.body).getBoundingClientRect().left
+      return first ? [{ key, top: first.top, bottom: first.bottom, left: column }] : []
+    })
+    window.parent.postMessage({ t: 'marked', asked, found, spots }, '*')
+  }
+  const queueMarked = () => {
+    if (marksQueued || !lit.size) return
+    marksQueued = true
+    requestAnimationFrame(sendMarked)
+  }
+  /**
+   * Whether the page draws on a dark ground: the first opaque background of its body or root, else the canvas its
+   * colour scheme gives.
+   */
+  const darkGround = () => {
+    for (const el of [document.body, document.documentElement]) {
+      const rgb = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(getComputedStyle(el).backgroundColor)
+      if (rgb && rgb[4] !== '0') return 0.2126 * +rgb[1] + 0.7152 * +rgb[2] + 0.0722 * +rgb[3] < 128
+    }
+    const scheme = getComputedStyle(document.documentElement).colorScheme
+    return scheme.includes('dark') && (!scheme.includes('light') || matchMedia('(prefers-color-scheme: dark)').matches)
+  }
+  /** @param {{ asked: number, css: { light: string, dark: string }, marks: { key: string, quote: string, hot: boolean }[] }} msg */
+  const mark = ({ asked: ask, css, marks }) => {
+    if (!('highlights' in CSS)) return
+    marksStyle ??= document.head.appendChild(document.createElement('style'))
+    marksStyle.textContent = darkGround() ? css.dark : css.light
+    const [cool, hot] = [new Highlight(), new Highlight()]
+    lit = new Map()
+    found = {}
+    for (const m of marks) {
+      const ranges = rangesOf(m.quote)
+      found[m.key] = { times: ranges.length }
+      if (!ranges[0]) continue
+      lit.set(m.key, ranges[0])
+      ;(m.hot ? hot : cool).add(ranges[0])
+    }
+    CSS.highlights.set('tower-noted', cool)
+    CSS.highlights.set('tower-noted-hot', hot)
+    asked = ask
+    sendMarked()
+  }
+
   document.addEventListener('selectionchange', queue)
-  addEventListener('scroll', () => sent && queue(), true)
-  addEventListener('resize', () => sent && queue())
+  addEventListener('scroll', () => (sent && queue(), queueMarked()), true)
+  addEventListener('resize', () => (sent && queue(), queueMarked()))
   addEventListener('message', (e) => {
     if (e.source !== window.parent) return
     if (e.data?.t === 'unpick') getSelection()?.removeAllRanges()
+    if (e.data?.t === 'marks') mark(e.data)
+    if (e.data?.t === 'reveal') lit.get(e.data.key)?.startContainer.parentElement?.scrollIntoView({ block: 'center' })
     if (e.data?.t === 'picks' && token === undefined && typeof e.data.token === 'string') ((token = e.data.token), queue())
   })
 })()

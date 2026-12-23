@@ -49,12 +49,13 @@ const REGIONS = [
  * A tower kept in memory, as far as the document view reads it: the fixture's text, its one version, the store and the look,
  * in the frame's scheme.
  * @param {string} scheme
+ * @param {string} [text]
  */
-const memoryTower = (scheme) => {
+export const memoryTower = (scheme, text = TEXT) => {
   const kept = new Map()
   const heard = new Set()
   return {
-    text: async () => TEXT,
+    text: async () => text,
     versions: (/** @type {string} */ _read, /** @type {(msg: { t: 'version', modifiedAt: number }) => void} */ fn) => (fn({ t: 'version', modifiedAt: 1 }), () => {}),
     store: {
       get: async (/** @type {string} */ key) => kept.get(key),

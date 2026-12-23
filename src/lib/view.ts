@@ -111,6 +111,9 @@ export {
   viewHost,
 } from '../shared/view-host.ts'
 export type {
+  /** @provisional */ Found,
+} from '../shared/view-marks.ts'
+export type {
   Hosted,
   HostDeps,
   Placed,

@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-05",
-  "reviewed": "2026-12-22",
+  "reviewed": "2026-12-23",
   "refs": [
     "hub/src/shared/picks.ts",
     "hub/src/shared/picks.ts#PICK_HANDLERS",
@@ -38,7 +38,12 @@
     "hub/extensions/quote/client/composer.ts#askPrompt",
     "hub/extensions/quote/client/composer.ts#mount",
     "hub/examples/extensions/narrate/extension.json",
-    "hub/scripts/webkit.ts"
+    "hub/scripts/webkit.ts",
+    "hub/src/shared/view-marks.ts#markPassages",
+    "hub/src/shared/view-marks.ts#rangesOf",
+    "hub/src/shared/view-marks.ts#Found",
+    "hub/src/shared/view-marks.ts#documentFoot",
+    "hub/src/shared/views.ts#Mark"
   ],
   "links": [
     { "to": "markdown-safe", "verb": "follows", "carries": "nothing of the renderer's in the frame, nothing heard there" },
@@ -144,6 +149,24 @@ sentence the user picked.
   The user chose one presentation for every file over showing a page's words, and a field nothing read was dropped with it.
   Since the token comes only once the frame has loaded, the page says its selection again when it arrives: one made
   while it still loaded is heard then.
+- *A passage can be marked where it is drawn* ([`markPassages`](ref:hub/src/shared/view-marks.ts#markPassages), API
+  2.177). A view that gathers something about passages (the quote extension's notes) publishes each passage on the bus
+  under the subject drawn and marks it ([`Mark`](ref:hub/src/shared/views.ts#Mark), `hot` while the user points at
+  it). The view drawing the document lights each marked passage with a second highlight, `tower-noted` (the accent's
+  12% tint, 18% for `tower-noted-hot`, and an underline in the accent, which keeps it seen where a tint is too faint
+  against the page), and draws its mark's label in a layer of the page by the column's left edge at the passage's
+  first line, the labels of one line joined ("1–3"), hidden from assistive tech since what marked it says it in its
+  own words. It finds the words again in what the frame draws now
+  ([`rangesOf`](ref:hub/src/shared/view-marks.ts#rangesOf), white space squeezed as a selection's is), so a passage
+  follows the file as it is edited, and says back where it found each on the `document` subject's `found`
+  ([`Found`](ref:hub/src/shared/view-marks.ts#Found)): how many times, and the first line of each where the view reads
+  lines. Of several, the one whose first line is the passage's own is lit. In a page that runs its own scripts
+  `/frame-picks.js` does the finding and lighting inside it (`{t: 'marks'}`, answered `{t: 'marked'}` as it scrolls);
+  its answer is the page's word and decides only where labels are drawn. The `document.foot` region under each
+  document view (markdown, text and html; [`documentFoot`](ref:hub/src/shared/view-marks.ts#documentFoot)) is where
+  such a view lives, and `display` of a marked passage scrolls it into sight. A document whose file can't be read
+  (deleted or moved) still draws the region under what it says of the read, its subject `gone`
+  ([`goneFoot`](ref:hub/src/shared/view-marks.ts#goneFoot)), so notes on a deleted file can still be sent.
 - `tool:webkit` took a `--drag` ([`webkit.ts`](ref:hub/scripts/webkit.ts)), real AppKit mouse events, to check a
   selection in WebKit, where it matters.
 

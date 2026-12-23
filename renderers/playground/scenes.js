@@ -17,6 +17,7 @@ import { scene as floorPicker } from './scenes/floor-picker.js'
 import { scene as dialog } from './scenes/dialog.js'
 import { scene as drawer } from './scenes/drawer.js'
 import { scene as documentView } from './scenes/document.js'
+import { scene as marks } from './scenes/marks.js'
 import { scene as escapeOut } from './scenes/escape-out.js'
 import { scene as fit } from './scenes/fit.js'
 import { scene as framePress } from './scenes/frame-press.js'
@@ -51,4 +52,4 @@ import { scene as writes } from './scenes/writes.js'
  */
 
 /** Every scene, in the playground's order: the elements, then the behaviors. @type {Scene[]} */
-export const SCENES = [menu, combobox, triggerMenu, picker, composer, dialog, drawer, split, rail, popover, workerCard, toolbar, collapsible, choice, listbox, tabs, zoom, markdownEditor, settings, documentView, discussions, shelf, shown, slots, defined, tips, toasts, floorPicker, attach, ask, answer, writes, brief, briefMessages, fit, framePress, escapeOut, menuInDialog]
+export const SCENES = [menu, combobox, triggerMenu, picker, composer, dialog, drawer, split, rail, popover, workerCard, toolbar, collapsible, choice, listbox, tabs, zoom, markdownEditor, settings, documentView, marks, discussions, shelf, shown, slots, defined, tips, toasts, floorPicker, attach, ask, answer, writes, brief, briefMessages, fit, framePress, escapeOut, menuInDialog]
