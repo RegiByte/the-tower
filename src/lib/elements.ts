@@ -27,3 +27,5 @@ export type {
   PopoverPlace,
   TabsTab,
 } from '../shared/elements.ts'
+export { pickable } from '../shared/pickable.ts'
+export type { PickOption, PickGroup, PickResults, PickSources } from '../shared/pickable.ts'

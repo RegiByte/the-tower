@@ -507,7 +507,12 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `pastSize` | `/lib/cards.js` | How many workers crews hold, every depth counted. |
 | `Pattern` | `/lib/capabilities.js` | A pattern's `id` is its file's name without `.md`; `story` is markdown. |
 | `Pick` | `/lib/palette.js` | What picking an entry does, for the renderer to carry out. |
+| `pickable` | `/lib/elements.js` | Search results for tower-picker. |
 | `picked` | `/lib/changes.js` | The pick after a click on a line number (`data-pick`): extended within its hunk, dropped when its one line is clicked again. |
+| `PickGroup` | `/lib/elements.js` | One named group in display order, with an optional explanation even when empty. |
+| `PickOption` | `/lib/elements.js` | A picker row. |
+| `PickResults` | `/lib/elements.js` | Ordered groups and a notice for the search box. |
+| `PickSources` | `/lib/elements.js` | Board, messaging results and context a host supplies for one search. |
 | `pickView` | `/lib/layout.js` | The view that draws `subject` among those a region offers (`offered`, in `viewsOf` order), by `order`, the region's layout order. |
 | `Place` | `/lib/history.js` | A renderer's place in the tab's history, as `placeIn` makes it. |
 | `Placed` | `/lib/view.js` | Where a view is mounted: its region's scale, its options, `showing` (`kit.showing`), its location's `args`, and `kept`, what it kept of itself when the viewer last left it there (`Mounted.kept`), handed as `ctx.kept`. |

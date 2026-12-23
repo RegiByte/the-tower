@@ -1935,6 +1935,9 @@
         "menuHtml": {
           "since": "2.44"
         },
+        "pickable": {
+          "since": "2.171"
+        },
         "popoverButtonHtml": {
           "since": "2.44"
         },
@@ -1984,6 +1987,18 @@
         },
         "ListboxEntry": {
           "since": "2.93"
+        },
+        "PickGroup": {
+          "since": "2.171"
+        },
+        "PickOption": {
+          "since": "2.171"
+        },
+        "PickResults": {
+          "since": "2.171"
+        },
+        "PickSources": {
+          "since": "2.171"
         },
         "PopoverPlace": {
           "since": "2.44"
@@ -4062,6 +4077,41 @@
             "since": "2.15"
           }
         }
+      }
+    },
+    "/lib-ui/picker.js": {
+      "tower-picker": {
+        "attributes": {
+          "chosen": {
+            "since": "2.171"
+          },
+          "label": {
+            "since": "2.171"
+          },
+          "placeholder": {
+            "since": "2.171"
+          }
+        },
+        "properties": {
+          "box": {
+            "since": "2.171"
+          },
+          "open": {
+            "since": "2.171"
+          },
+          "search": {
+            "since": "2.171"
+          }
+        },
+        "events": {
+          "boundary": {
+            "since": "2.171"
+          },
+          "pick": {
+            "since": "2.171"
+          }
+        },
+        "states": {}
       }
     },
     "/lib-ui/popover.js": {
