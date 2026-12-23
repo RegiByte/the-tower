@@ -318,7 +318,7 @@ The viewer subjects, each made by its function in `/lib/board.js`:
   read a pick's lines is theirs, not part of the API. `tower/document`, `tower/shelf`, `tower/text` and `tower/html` ask
   the kit for `passage.acts` and draw it in a `<tower-popover>` at the passage; a renderer that declares it `one` gets
   its view drawn at once there. A view in it that dispatches a bubbling `done` lets the pick go, as do Escape and a
-  click outside. The bundled `quote` extension's `composer` asks the worker about the passage.
+  click outside. The bundled `quote` extension's `composer` notes the passage, and its `notes` view in `document.foot` marks it.
 
 **Documents.** Since 2.162 the page offers `document.head` before Copy in the Markdown toolbar. Row views on the
 viewer subject `document` receive `{ of, source }` in its value. `of` is the parent subject. `source` is the absolute

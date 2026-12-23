@@ -1,11 +1,9 @@
-# Ask about a passage
+# Note a passage
 
 ```json
-{ "keywords": ["quote", "passage", "select", "highlight", "ask", "comment", "document", "selection"], "category": "Working with workers", "order": 24 }
+{ "keywords": ["quote", "note", "notes", "passage", "select", "highlight", "ask", "comment", "document", "selection"], "category": "Working with workers", "order": 24 }
 ```
 
-When a worker shows you a document, you can ask it about one part. Select the text in a shown markdown, text, code or html file. A small toolbar opens over it. Press **Ask** (the quote mark), type your prompt, and press **Enter**.
+When a worker shows you a document, you can leave notes on its parts and send them together. Select text in a shown markdown, text, code or html file, or a shelf document. A small toolbar opens over it. Press **Note** (the quote mark), type your note, and press **⌘↩**. Nothing is sent yet: the passage stays lit, numbered in the margin.
 
-The worker gets your prompt with the passage quoted and where it is in the file, so you never have to say "the third paragraph of the plan".
-
-If the worker is busy, the prompt waits in its queue. **Esc** or a click elsewhere closes the box, and what you typed comes back if you select the same document again.
+The notes gather in a bar at the foot of the document. Press **Review** to see them, change who they go to (it starts with the worker who wrote the document), and press **Send**: one message lands in the document's discussion, mentioning the workers you addressed, with a link in any channel or thread you added. Leave the To empty to keep the notes in the discussion for later.
