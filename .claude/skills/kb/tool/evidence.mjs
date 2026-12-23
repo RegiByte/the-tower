@@ -130,7 +130,44 @@ function locateRepo(spec, host) {
   return { own, dir, rev: own ? "HEAD" : `origin/${spec.branch}` };
 }
 
-function openRepo(alias, spec, host) {
+// A single walk rules out paths unchanged since review. Include both sides of renames and
+// every merge parent. For candidates, git log -- path still decides the exact history.
+function lastChanges(git, rev, oldest) {
+  const dates = new Map();
+  const log = git("log", "--format=%x00%cs", "--name-only", "--no-renames", "-m", "-z", `--since=${oldest}`, rev);
+  for (const entry of log.split("\0\0")) {
+    const [date, ...files] = entry.replace(/^\0/, "").split("\0");
+    for (let file of files) {
+      file = file.replace(/^\n/, "");
+      while (file) {
+        if (date > (dates.get(file) ?? "")) dates.set(file, date);
+        file = path.posix.dirname(file);
+        if (file === ".") break;
+      }
+    }
+  }
+  return dates;
+}
+
+// cat-file frames blobs in bytes. Decode each only after slicing at its byte boundary.
+function readLines(dir, rev, files) {
+  const lines = new Map();
+  if (!files.length) return lines;
+  const data = execFileSync("git", ["-C", dir, "cat-file", "--batch=%(objectsize)"], {
+    input: files.map((p) => `${rev}:${p}\n`).join(""), maxBuffer: 1 << 28,
+  });
+  let offset = 0;
+  for (const p of files) {
+    const start = data.indexOf(10, offset) + 1;
+    const size = Number(data.toString("ascii", offset, start - 1));
+    if (!Number.isInteger(size)) throw new Error(`Cannot read ${rev}:${p}`);
+    lines.set(p, data.toString("utf8", start, start + size).split("\n"));
+    offset = start + size + 1;
+  }
+  return lines;
+}
+
+function openRepo(alias, spec, host, kb) {
   const base = { alias, spec, checked: spec.checkout !== false };
   if (!base.checked) return base;
   const { own, dir, rev } = locateRepo(spec, host);
@@ -152,17 +189,19 @@ function openRepo(alias, spec, host) {
     const [info, p] = rec.split("\t");
     entries.set(p, info.split(" ")[1]);
   }
-  const content = new Map();
+  const entities = [...kb.entities.values()];
+  const oldest = entities.map((e) => e.reviewed).sort()[0];
+  const refs = [...entities.flatMap((e) => [...e.metaRefs, ...e.refs]), ...kb.views.flatMap((v) => v.refs)];
+  const files = refs.map(parseRef).filter((r) => r?.alias === alias && r.anchor && entries.get(r.path) === "blob");
+  const content = readLines(dir, rev, [...new Set(files.map((r) => r.path))]);
+  const changes = oldest ? lastChanges(git, rev, oldest) : new Map();
   return {
     ...base, own, dir, rev, git, fetchedAt,
     head: git("log", "-1", "--format=%h %cs", rev).trim(),
     branch: own ? git("rev-parse", "--abbrev-ref", "HEAD").trim() : spec.branch,
     kind: (p) => entries.get(p) ?? null,
-    lines: (p) => {
-      if (!content.has(p)) content.set(p, git("show", `${rev}:${p}`).split("\n"));
-      return content.get(p);
-    },
-    commitsAfter: (p, day) => git("log", "--format=%h%x09%cs%x09%s", `--since=${day}`, rev, "--", p)
+    lines: (p) => content.get(p),
+    commitsAfter: (p, day) => (changes.get(p) ?? "") <= day ? [] : git("log", "--format=%h%x09%cs%x09%s", `--since=${day}`, rev, "--", p)
       .split("\n").filter(Boolean).map((l) => l.split("\t"))
       .filter(([, date]) => date > day)
       .map(([hash, date, subject]) => ({ hash, date, subject })),
@@ -283,7 +322,7 @@ export function collectEvidence(kb) {
   try { host = hostRepo(kb.root); }
   catch { error("kb/", "kb/ must live inside a git repository; checkouts are found next to it"); }
   const repos = new Map(Object.entries(kb.config.repos).map(([a, s]) => [a, host
-    ? openRepo(a, s, host)
+    ? openRepo(a, s, host, kb)
     : { alias: a, spec: s, checked: s.checkout !== false, problem: "no checkouts directory" }]));
   for (const r of repos.values()) if (r.problem) error(`repo ${r.alias}`, r.problem);
 
@@ -305,11 +344,14 @@ export function collectEvidence(kb) {
     const refs = [...new Set([...e.metaRefs, ...e.refs])].map((t) => resolve(t, e.file)).filter(Boolean);
     const paths = new Map(refs.filter((r) => r.checked).map((r) => [`${r.alias}/${r.path}`, r]));
     const anchorsOf = (key) => [...new Set(refs.filter((r) => r.checked && `${r.alias}/${r.path}` === key).map((r) => r.anchor))];
+    let reviewedWith;
     const suspect = [...paths.values()].flatMap((r) => {
       const repo = repos.get(r.alias);
-      const reviewedWith = repo.own ? repo.commitsTouching(path.relative(host.top, path.join(kb.root, e.file))) : new Set();
-      const commits = repo.commitsAfter(r.path, e.reviewed)
-        .filter((c) => !reviewedWith.has(c.hash))
+      const candidates = repo.commitsAfter(r.path, e.reviewed);
+      if (!candidates.length) return [];
+      if (repo.own) reviewedWith ??= repo.commitsTouching(path.relative(host.top, path.join(kb.root, e.file)));
+      const commits = candidates
+        .filter((c) => !repo.own || !reviewedWith.has(c.hash))
         .map((c) => ({ ...c, url: commitUrl(repo.spec, c.hash) }));
       const ref = `${r.alias}/${r.path}`;
       return commits.length ? [{ reviewed: e.reviewed, ref, anchors: anchorsOf(ref), commits }] : [];
