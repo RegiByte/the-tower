@@ -6,11 +6,11 @@ import { ConfigError } from './shared/model.ts'
 
 /** A failure the command expects, its `fix` the one thing to do about it when there is one. */
 export class CliError extends Error {
-  constructor(
-    message: string,
-    readonly fix?: string,
-  ) {
+  readonly fix?: string
+
+  constructor(message: string, fix?: string) {
     super(message)
+    this.fix = fix
   }
 }
 

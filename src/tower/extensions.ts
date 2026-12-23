@@ -367,8 +367,11 @@ export class MismatchError extends Error {}
 
 /** Something an extension was asked to do didn't settle in time: `ms`, how long it had. */
 export class UnsettledError extends Error {
-  constructor(what: string, readonly ms: number) {
+  readonly ms: number
+
+  constructor(what: string, ms: number) {
     super(`${what} didn't settle within ${ms / 1000} s`)
+    this.ms = ms
   }
 }
 
