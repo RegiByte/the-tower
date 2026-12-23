@@ -85,14 +85,20 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Body` | `/lib/modules.js` | The text of a `<script>` or `<style>`: its tag, where the text starts, and where its end tag starts (the text's end when it has none). |
 | `branchLine` | `/lib/cards.js` | The branch a worker works on, `⎇ tower/hugin-02`; `''` in a main checkout. |
 | `Brief` | `/lib/brief.js` | A saved conversation with its last turns, oldest first, and the session that holds it; `earlier`, whether it holds turns before them (@since 1.133), read whole at `conversations/<id>/<conversation>`. |
-| `briefCss` | `/lib/brief.js` | Scoped under `.brief-view`; reads the design's tokens from `/design.css`, `look.css` draws `.worker-face`, and `markdownCss` sets the words. |
+| `briefCss` | `/lib/brief.js` | Scoped under `.brief-view`, the bar's parts (`briefWithHtml`, `briefUnansweredHtml`) under `.brief-bar`; reads the design's tokens from `/design.css`, `look.css` draws `.worker-face`, and `markdownCss` sets the words. |
 | `briefHtml` | `/lib/brief.js` | The brief with every earlier session's conversations drawn, its fold open or closed. |
 | `briefKey` | `/lib/brief.js` | What a worker's brief is read at: its status, when its runtime was last heard from, its conversations and what extensions add to them. |
 | `BriefMarkdown` | `/lib/brief.js` | How a viewer reads prompts and answers: markdown rendered, or the text as written. |
 | `briefMarkdownHtml` | `/lib/brief.js` | The ⋯ menu's choice of how words are drawn: rendered or raw. |
+| `BriefMessages` | `/lib/brief.js` | A worker's messages, as the brief reads them: the activity read's messages and names, and the key of the worker the brief is of (`workerKeyOf`), which tells what it sent from what reached it. |
 | `briefNewCss` | `/lib/brief.js` | The "N new" button's look: bottom centre of the box holding the scroller, 44 px tall on a coarse pointer. |
 | `briefNewHtml` | `/lib/brief.js` | The "N new" button, hidden while `n` is 0: drawn over the bottom of the brief's scroller, in a positioned box around it; a press is `jump`. |
+| `BriefShow` | `/lib/brief.js` | What a brief draws: everything, or only the messages to and from the worker. |
+| `briefShowHtml` | `/lib/brief.js` | The bar's choice of what the brief draws: everything, or only its messages. |
+| `briefTalk` | `/lib/brief.js` | What a brief's bar says of its messages, as `foldedBriefHtml` draws it: the participants, the most messages first (`participantsOf`, all of them whatever the viewer chose), and how many messages drawn wait on the worker, each a `[data-waiting]` row the bar's jump reaches. |
+| `briefUnansweredHtml` | `/lib/brief.js` | The bar's count of messages the worker hasn't answered, pressed to go to the next (`data-brief-unanswered`). |
 | `BriefView` | `/lib/brief.js` | A brief: `said` sets markdown as html, safe in any element (`markdownHtml`); `promptBy` names the hirer whose prompt opened a conversation of the session the brief was read for; `open` holds the earlier sessions unfolded and `expanded` the long words shown in full, by key; `markdown` the viewer's choice, rendered unless given; `working` whether the worker works on the brief's latest prompt now (the worker's status), drawn as what it does now. |
+| `briefWithHtml` | `/lib/brief.js` | The participants of a brief's messages, each a button that draws only the messages with it (`data-brief-with`), pressed while it does; past the first four, "N more" shows the rest (`data-brief-with-more`, `all`). |
 | `brokenExtensions` | `/lib/extensions-panel.js` | The extensions that should run and don't: refused or failed. |
 | `bundleGraph` | `/lib/modules.js` | A page's module scripts bundled as one graph, so that a module two of them import runs once, as it does in the browser. |
 | `Bus` | `/lib/view.js` | The viewer subjects a renderer page holds (decision `ui-model`): what its views drew that the board never carries, a brief's prompts and answers, a document's sections, each published under the subject it is of. |
@@ -471,7 +477,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `OPENED` | `/lib/history.js` | The entry a renderer opened on, as it marks it: not its own. |
 | `openFolds` | `/lib/brief.js` | The earlier sessions unfolded in a drawn brief, by id. |
 | `openItemOf` | `/lib/view.js` | The id of the item of `collection` on the floor `project` that a location is on, if it is on one. |
-| `openTools` | `/lib/brief.js` | The tool calls and runs of them a viewer opened in a drawn brief, by key. |
+| `openTools` | `/lib/brief.js` | The tool calls, runs of them and messages folded to a line a viewer opened in a drawn brief, by key. |
 | `ordered` | `/lib/layout.js` | `views` in a region's layout `order`, the rest after in their own. |
 | `orderMoving` | `/lib/board.js` | The viewer's `order` with the crew headed by the worker keyed `key` moved before the head keyed `before`, or to the end of its floor when `before` is unset: its floor's heads in their new order, then the keys `order` holds for workers on other floors still on the board. |
 | `originIcon` | `/lib/view.js` | A remote's icon: GitHub's mark for github.com, an outward arrow for any other host. |

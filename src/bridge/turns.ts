@@ -16,14 +16,15 @@ export type ToolOutcome = 'running' | 'ok' | 'error' | 'denied' | 'abandoned'
 /**
  * What Claude did between a turn's prompt and its answer, in reading order, each at when it was logged (epoch ms):
  * its words between tool calls (`text`), a tool call folded to one line (`line`, the runtime's description of it when
- * it gave one, then `arg` its own argument (@since 2.169); `ms` how long it ran, `agentSteps` the steps of the subagent
+ * it gave one, then `arg` its own argument (@since 2.169); `ms` how long it ran, `endedAt` when its end was logged
+ * (@since 2.174), which comes after any wait on a permission `ms` leaves out, `agentSteps` the steps of the subagent
  * it started), a message it sent another worker (`sent`), and a file or address it showed the
  * user (`shown`, `tower show`, after the calls of the message that ran it). The turn's answer is not one of them. @since 1.133 @since
  * 2.68 `shown`
  */
 export type Step =
   | { t: 'text'; at: number; text: string }
-  | { t: 'tool'; at: number; id: string; tool: string; line: string; arg?: string; outcome: ToolOutcome; ms?: number; agentSteps?: number }
+  | { t: 'tool'; at: number; id: string; tool: string; line: string; arg?: string; outcome: ToolOutcome; ms?: number; endedAt?: number; agentSteps?: number }
   | { t: 'sent'; at: number; to: PeerFrom; text: string }
   | ({ t: 'shown'; at: number } & Omit<Shown, 'at'>)
 
@@ -155,7 +156,7 @@ const stepsOf = ({ work, answer }: Opened, agents: Agents, words: Words): Step[]
         if (!call) return { done, pending }
         const ms = 'ms' in happening ? happening.ms : undefined
         const answered = happening.t === 'tool.done' && happening.input && call.tool === 'AskUserQuestion' ? { line: words.line(call.tool, happening.input) } : {}
-        calls.set(call.id, { ...call, ...answered, outcome: outcomeAfter(call.outcome, happening), ...(typeof ms === 'number' && { ms }) })
+        calls.set(call.id, { ...call, ...answered, outcome: outcomeAfter(call.outcome, happening), ...(typeof ms === 'number' && { ms }), endedAt: at })
         return { done, pending }
       }
       default:

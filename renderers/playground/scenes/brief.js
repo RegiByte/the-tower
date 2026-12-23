@@ -115,6 +115,8 @@ export const scene = {
     /** The target of the showing last tapped, as a renderer would display it. */
     let tapped = /** @type {string | undefined} */ (undefined)
     el.addEventListener('click', (e) => {
+      const expand = /** @type {HTMLElement} */ (e.target).closest('[data-expand]')
+      if (expand) return expand.setAttribute('aria-expanded', String(expand.getAttribute('aria-expanded') !== 'true'))
       const target = /** @type {HTMLElement} */ (e.target).closest('[data-brief-shown]')
       if (target instanceof HTMLElement) tapped = target.dataset.briefShown
     })

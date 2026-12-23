@@ -14,6 +14,7 @@
  * redraw. Messages joined from other logs slot in as more items of a run, by their author and time.
  */
 import type { Brief, BriefSession, PeerFrom, Step, Turn } from '../bridge/turns.ts'
+import { absorbed, messageKey, type StreamMessage } from './brief-messages.ts'
 
 export type ToolStep = Extract<Step, { t: 'tool' }>
 export type ShownStep = Extract<Step, { t: 'shown' }>
@@ -27,14 +28,16 @@ export type SaidKind = 'prompt' | 'words' | 'answer'
 /**
  * One thing a run holds. `said`: words, as written, keyed for copy and fold (`key`); `hire` marks the prompt a hirer
  * launched the worker with; `whole` marks the brief's latest answer, which never folds. `sent`: a message the worker
- * sent another worker. `tools`: tool calls in a row, under the key of their first (`<session>:<call>:run`). `shown`:
- * what the worker showed in a row, one box.
+ * sent another worker. `tools`: tool calls in a row, under the key of the first call of their row in the log, absorbed or not (`<session>:<call>:run`). `shown`:
+ * what the worker showed in a row, one box. `message`: a message of messaging the worker sent or received
+ * (`brief-messages.ts`), keyed by its number (`m412`).
  */
 export type RunItem =
   | { t: 'said'; key: string; at: number; kind: SaidKind; text: string; hire?: boolean; whole?: boolean }
   | { t: 'sent'; key: string; at: number; to: PeerFrom; text: string }
   | { t: 'tools'; key: string; at: number; calls: ToolStep[] }
   | { t: 'shown'; key: string; at: number; shown: ShownStep[] }
+  | { t: 'message'; key: string; at: number; m: StreamMessage }
 
 /**
  * What the worker is doing now, on its latest prompt: the calls of its current run before the last three (`earlier`,
@@ -53,6 +56,15 @@ export type StreamEntry =
   | { t: 'day'; at: number }
   | { t: 'stopped'; key: string; at: number; error: string; latest: boolean }
   | ({ t: 'live' } & Live)
+
+/** The worker's messages a stream draws, and the calls that sent them (`joinSent`), which it leaves out. */
+export type Mail = { messages: StreamMessage[]; sending: ReadonlySet<string> }
+
+/** A stream without messages. */
+export const NO_MAIL: Mail = { messages: [], sending: new Set() }
+
+/** A run of the stream. */
+export type Run = Extract<StreamEntry, { t: 'run' }>
 
 /**
  * A conversation in the stream: its separator, what opens it (`opens`: the session it starts, with when that session
@@ -91,18 +103,48 @@ type Authored = { by: Author; item: RunItem }
 const promptAuthor = (turn: Turn, hirer: string | undefined): Author =>
   turn.from ? { t: 'peer', callsign: turn.from.callsign } : hirer ? { t: 'peer', callsign: hirer } : { t: 'you' }
 
+/** What a turn holds in time order before items gather it: its steps, the absorbed calls left out, and the messages in its time. */
+type Piece = { t: 'step'; n: number; step: Step } | { t: 'message'; m: StreamMessage }
+
+/** `steps` with `messages` among them by time, a message after any step at the same moment. */
+const piecesOf = (steps: Piece[], messages: StreamMessage[]): Piece[] => {
+  const out: Piece[] = []
+  let i = 0
+  for (const step of steps) {
+    const at = (step as { step: Step }).step.at
+    while (i < messages.length && messages[i].at < at) out.push({ t: 'message', m: messages[i++] })
+    out.push(step)
+  }
+  return [...out, ...messages.slice(i).map((m) => ({ t: 'message' as const, m }))]
+}
+
 /**
- * A turn's steps as items by the worker: words and sent messages one each, tool calls in a row one item, shown things
- * in a row one item.
+ * A turn's steps as authored items, with the messages in its time among them: the worker's words and sent messages one
+ * each, tool calls in a row one item, shown things in a row one item, a message by its author. A call a message drawn
+ * absorbs (`absorbed`) is left out.
  */
-const stepItems = (b: Brief, turn: Turn): RunItem[] =>
-  turn.steps.reduce<RunItem[]>((items, step, n) => {
-    const last = items.at(-1)
-    if (step.t === 'tool') return last?.t === 'tools' ? [...items.slice(0, -1), { ...last, calls: [...last.calls, step] }] : [...items, { t: 'tools', key: `${toolKey(turn, step)}:run`, at: step.at, calls: [step] }]
-    if (step.t === 'shown') return last?.t === 'shown' ? [...items.slice(0, -1), { ...last, shown: [...last.shown, step] }] : [...items, { t: 'shown', key: saidKey(b, turn, `step.${n}`), at: step.at, shown: [step] }]
-    if (step.t === 'sent') return [...items, { t: 'sent', key: saidKey(b, turn, `step.${n}`), at: step.at, to: step.to, text: step.text }]
-    return [...items, { t: 'said', key: saidKey(b, turn, `step.${n}`), at: step.at, kind: 'words', text: step.text }]
+const stepItems = (b: Brief, turn: Turn, messages: StreamMessage[], sending: ReadonlySet<string>): Authored[] => {
+  const self: Author = { t: 'self' }
+  const steps = turn.steps.flatMap((step, n): Piece[] => (step.t === 'tool' && absorbed(step, toolKey(turn, step), sending) ? [] : [{ t: 'step', n, step }]))
+  /** Where each step's calls in a row began, absorbed ones counted: a run of calls keeps its key as its first is absorbed. */
+  const began = turn.steps.reduce<number[]>((at, step, n) => [...at, n > 0 && step.t === 'tool' && turn.steps[n - 1].t === 'tool' ? at[n - 1] : n], [])
+  const runKey = (n: number, items: Authored[]) => {
+    const first = turn.steps[began[n]] as ToolStep
+    const key = `${toolKey(turn, first)}:run`
+    return items.some((a) => a.item.key === key) ? `${toolKey(turn, turn.steps[n] as ToolStep)}:run` : key
+  }
+  return piecesOf(steps, messages).reduce<Authored[]>((items, piece) => {
+    if (piece.t === 'message') return [...items, { by: piece.m.by, item: { t: 'message', key: messageKey(piece.m.n), at: piece.m.at, m: piece.m } }]
+    const { step, n } = piece
+    const last = items.at(-1)?.by.t === 'self' ? items.at(-1)!.item : undefined
+    const add = (item: RunItem) => [...items, { by: self, item }]
+    const grow = (item: RunItem) => [...items.slice(0, -1), { by: self, item }]
+    if (step.t === 'tool') return last?.t === 'tools' ? grow({ ...last, calls: [...last.calls, step] }) : add({ t: 'tools', key: runKey(n, items), at: step.at, calls: [step] })
+    if (step.t === 'shown') return last?.t === 'shown' ? grow({ ...last, shown: [...last.shown, step] }) : add({ t: 'shown', key: saidKey(b, turn, `step.${n}`), at: step.at, shown: [step] })
+    if (step.t === 'sent') return add({ t: 'sent', key: saidKey(b, turn, `step.${n}`), at: step.at, to: step.to, text: step.text })
+    return add({ t: 'said', key: saidKey(b, turn, `step.${n}`), at: step.at, kind: 'words', text: step.text })
   }, [])
+}
 
 /** When a call ended, as far as the log says: its start and how long it ran. */
 const endOf = (call: ToolStep) => call.at + (call.ms ?? 0)
@@ -118,19 +160,26 @@ const liveOf = (items: RunItem[], since: number): Live => {
 }
 
 /**
- * A turn as authored items and the entries after them: its prompt by its author, the worker's steps and answer, then
- * a `stopped` line when it failed, or what it does now (`live`) when it is the latest and the worker works on it.
+ * A turn as authored items and the entries after them: its prompt by its author, the worker's steps and answer with
+ * the messages in its time among them (`messages`), then a `stopped` line when it failed, or what it does now (`live`)
+ * when it is the latest and the worker works on it.
  */
-const turnStream = (b: Brief, turn: Turn, hirer: string | undefined, latest: boolean, working: boolean): { items: Authored[]; after: StreamEntry[] } => {
+const turnStream = (b: Brief, turn: Turn, hirer: string | undefined, latest: boolean, working: boolean, messages: StreamMessage[], sending: ReadonlySet<string>): { items: Authored[]; after: StreamEntry[] } => {
   const self: Author = { t: 'self' }
   const prompt: Authored = { by: promptAuthor(turn, hirer), item: { t: 'said', key: saidKey(b, turn, 'prompt'), at: turn.startedAt, kind: 'prompt', text: turn.prompt, ...(hirer && !turn.from && { hire: true }) } }
-  const steps = stepItems(b, turn)
+  const before = messages.filter((m) => m.at < turn.startedAt)
+  const answered = turn.answer === undefined ? Infinity : turn.answeredAt!
+  const during = messages.filter((m) => m.at >= turn.startedAt && m.at < answered)
+  const after = messages.filter((m) => m.at >= turn.startedAt && m.at >= answered)
+  const steps = stepItems(b, turn, during, sending)
   const live = latest && working && turn.answer === undefined && turn.error === undefined
-  const shownSteps = live && steps.at(-1)?.t === 'tools' ? steps.slice(0, -1) : steps
-  const answer: RunItem[] = turn.answer === undefined ? [] : [{ t: 'said', key: saidKey(b, turn, 'answer'), at: turn.answeredAt!, kind: 'answer', text: turn.answer, ...(latest && { whole: true }) }]
-  const items = [prompt, ...[...shownSteps, ...answer].map((item) => ({ by: self, item }))]
-  const stopped: StreamEntry[] = turn.error === undefined ? [] : [{ t: 'stopped', key: saidKey(b, turn, 'error'), at: turn.answeredAt ?? steps.at(-1)?.at ?? turn.startedAt, error: turn.error, latest }]
-  return { items, after: live ? [{ t: 'live', ...liveOf(steps, turn.startedAt) }] : stopped }
+  const own = steps.filter((a) => a.by.t === 'self').map((a) => a.item)
+  const running = live && own.at(-1)?.t === 'tools' ? own.at(-1) : undefined
+  const answer: Authored[] = turn.answer === undefined ? [] : [{ by: self, item: { t: 'said', key: saidKey(b, turn, 'answer'), at: turn.answeredAt!, kind: 'answer', text: turn.answer, ...(latest && { whole: true }) } }]
+  const mail = (ms: StreamMessage[]): Authored[] => ms.map((m) => ({ by: m.by, item: { t: 'message', key: messageKey(m.n), at: m.at, m } }))
+  const items = [...mail(before), prompt, ...steps.filter((a) => a.item !== running), ...answer, ...mail(after)]
+  const stopped: StreamEntry[] = turn.error === undefined ? [] : [{ t: 'stopped', key: saidKey(b, turn, 'error'), at: turn.answeredAt ?? turn.steps.at(-1)?.at ?? turn.startedAt, error: turn.error, latest }]
+  return { items, after: live ? [{ t: 'live', ...liveOf(own, turn.startedAt) }] : stopped }
 }
 
 /** When an item ended, as far as the log says: a run of calls at its last call's end, anything else when it was said. */
@@ -142,19 +191,26 @@ const runsOf = (items: Authored[], entries: StreamEntry[]): StreamEntry[] =>
     const before = out.at(-1)
     const lastAt = before && 'at' in before ? (before.t === 'run' ? itemEnd(before.items.at(-1)!) : before.at) : undefined
     const day: StreamEntry[] = lastAt !== undefined && dayKey(lastAt) !== dayKey(item.at) ? [{ t: 'day', at: item.at }] : []
-    const joins = !day.length && before?.t === 'run' && sameAuthor(before.by, by) && item.at - lastAt! < RUN_MS && item.t !== 'sent' && before.items.at(-1)!.t !== 'sent'
+    const alone = (i: RunItem) => i.t === 'sent' || i.t === 'message'
+    const joins = !day.length && before?.t === 'run' && sameAuthor(before.by, by) && item.at - lastAt! < RUN_MS && !alone(item) && !alone(before.items.at(-1)!)
     if (joins) return [...out.slice(0, -1), { ...before, items: [...before.items, item] }]
     return [...out, ...day, { t: 'run', key: item.key, at: item.at, by, items: [item] }]
   }, entries)
 
+/** The messages in each turn's time, by the turn's place: a turn holds those from its start to the next turn's, the first those before it too. */
+const byTurn = (turns: Turn[], messages: StreamMessage[]): StreamMessage[][] =>
+  turns.map((turn, i) => messages.filter((m) => (i === 0 || m.at >= turn.startedAt) && (i === turns.length - 1 || m.at < turns[i + 1].startedAt)))
+
 /**
- * A conversation's entries: each turn's items gathered into runs, the lines a turn ends on after them. `hirer` names
- * the worker whose launch prompt opened the conversation, said by the latest prompt the user's side gave in it.
+ * A conversation's entries: each turn's items, with the messages in its time (`messages`), gathered into runs, the
+ * lines a turn ends on after them. `hirer` names the worker whose launch prompt opened the conversation, said by the
+ * latest prompt the user's side gave in it; a call that sent a message drawn is one of `sending`.
  */
-export const conversationEntries = (b: Brief, hirer: string | undefined, latest: Turn | undefined, working: boolean): StreamEntry[] => {
+export const conversationEntries = (b: Brief, hirer: string | undefined, latest: Turn | undefined, working: boolean, { messages, sending }: Mail): StreamEntry[] => {
   const hired = b.turns.findLastIndex((u) => !u.from)
+  const each = byTurn(b.turns, messages)
   return b.turns.reduce<StreamEntry[]>((entries, turn, i) => {
-    const { items, after } = turnStream(b, turn, i === hired ? hirer : undefined, turn === latest, working)
+    const { items, after } = turnStream(b, turn, i === hired ? hirer : undefined, turn === latest, working, each[i], sending)
     return [...runsOf(items, entries), ...after]
   }, [])
 }
@@ -169,23 +225,72 @@ const sessionsOf = (briefs: Brief[]) => {
  * A brief as a stream, oldest session first: each session's conversations with their separators and entries. `hirer`
  * names the worker whose launch prompt opened a conversation of the session read for, by the conversation's id;
  * `working`, whether the worker works on the brief's latest prompt now. A session the viewer keeps folded (`drawn`
- * false) has its conversations' entries left out.
+ * false) has its conversations' entries left out. Each of the worker's messages (`mail`) goes to the conversation whose
+ * time holds it: from its first turn to the next conversation's, the first conversation's holding those before it too.
  */
-export const streamOf = (briefs: Brief[], hirer: (conversation: string) => string | undefined, working: boolean, drawn: (session: string) => boolean = () => true): StreamPart[] => {
-  const sessions = sessionsOf(briefs)
-  const latest = sessions[0]?.threads.at(-1)?.turns.at(-1)
-  return sessions.toReversed().map(({ id, n, of, threads }) => {
+export const streamOf = (briefs: Brief[], hirer: (conversation: string) => string | undefined, working: boolean, drawn: (session: string) => boolean, mail: Mail): StreamPart[] => {
+  const sessions = sessionsOf(briefs).toReversed()
+  const latest = sessions.at(-1)?.threads.at(-1)?.turns.at(-1)
+  const starts = sessions.flatMap((p) => p.threads.map((b) => b.turns[0]?.startedAt ?? Infinity))
+  const mailOf = (place: number): Mail => ({
+    sending: mail.sending,
+    messages: mail.messages.filter((m) => (place === 0 || m.at >= starts[place]) && (place === starts.length - 1 || m.at < starts[place + 1])),
+  })
+  let place = 0
+  return sessions.map(({ id, n, of, threads }) => {
     const current = n === of
     return {
       session: threads[0].session, n, of, current,
-      conversations: threads.map((b, i) => ({
-        brief: b,
-        at: b.turns[0]?.startedAt ?? b.session.startedAt + b.at * 1000,
-        opens: { ...(i === 0 && current && of > 1 && { session: { n, of, startedAt: threads[0].session.startedAt } }), ...(threads.length > 1 && { conversation: i + 1 }) },
-        entries: drawn(id) || current ? conversationEntries(b, current ? hirer(b.id) : undefined, latest, working) : [],
-      })),
+      conversations: threads.map((b, i) => {
+        const own = mailOf(place++)
+        return {
+          brief: b,
+          at: b.turns[0]?.startedAt ?? b.session.startedAt + b.at * 1000,
+          opens: { ...(i === 0 && current && of > 1 && { session: { n, of, startedAt: threads[0].session.startedAt } }), ...(threads.length > 1 && { conversation: i + 1 }) },
+          entries: drawn(id) || current ? conversationEntries(b, current ? hirer(b.id) : undefined, latest, working, own) : [],
+        }
+      }),
     }
   })
+}
+
+/** An author as a key: `you`, or a worker's callsign. */
+export const authorKey = (by: Author) => (by.t === 'peer' ? by.callsign : by.t)
+
+/** Whether an item is a message to or from the worker: a prompt, a message it sent another worker, or a message of messaging. */
+const isMessage = (item: RunItem) => item.t === 'message' || item.t === 'sent' || (item.t === 'said' && item.kind === 'prompt')
+
+/** Who an item of `isMessage` is with, as a key (`authorKey`): the prompt's or received message's author, the one a sent message went to. */
+export const partyOf = (by: Author, item: RunItem): string | undefined => {
+  if (item.t === 'message') return item.m.dir === 'received' ? authorKey(by) : item.m.other && authorKey(item.m.other)
+  if (item.t === 'sent') return item.to.callsign
+  return by.t === 'self' ? undefined : authorKey(by)
+}
+
+/** Entries with only messages in them (`isMessage`), those `with` a party when given; a day kept only where a run follows it. */
+export const messagesOnly = (entries: StreamEntry[], withParty?: string): StreamEntry[] => {
+  const runs = entries.flatMap((e): StreamEntry[] => {
+    if (e.t === 'day') return [e]
+    if (e.t !== 'run') return []
+    const items = e.items.filter((item) => isMessage(item) && (withParty === undefined || partyOf(e.by, item) === withParty))
+    return items.length ? [{ ...e, items }] : []
+  })
+  return runs.filter((e, i) => e.t !== 'day' || runs[i + 1]?.t === 'run')
+}
+
+/** The parties a stream's messages are with, the most messages first: each by key, as an author, and how many. */
+export const participantsOf = (entries: StreamEntry[]): { key: string; by: Author; n: number }[] => {
+  const counts = new Map<string, { key: string; by: Author; n: number }>()
+  for (const e of entries) {
+    if (e.t !== 'run') continue
+    for (const item of e.items) {
+      const key = isMessage(item) ? partyOf(e.by, item) : undefined
+      if (key === undefined) continue
+      const by: Author = key === 'you' ? { t: 'you' } : { t: 'peer', callsign: key }
+      counts.set(key, { key, by, n: (counts.get(key)?.n ?? 0) + 1 })
+    }
+  }
+  return [...counts.values()].sort((a, b) => b.n - a.n || a.key.localeCompare(b.key))
 }
 
 /** A tool name is cut past this many characters, its whole name kept for its tip. */

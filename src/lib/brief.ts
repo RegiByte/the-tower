@@ -5,6 +5,10 @@ export {
   briefHtml,
   briefKey,
   /** @provisional */ briefMarkdownHtml,
+  /** @provisional */ briefShowHtml,
+  /** @provisional */ briefTalk,
+  /** @provisional */ briefUnansweredHtml,
+  /** @provisional */ briefWithHtml,
   expandedSaid,
   /** @provisional */ FOLD_LINES,
   foldedBriefHtml,
@@ -42,8 +46,12 @@ export type {
   Brief,
 } from '../bridge/turns.ts'
 export type {
+  /** @provisional */ BriefShow,
   /** @provisional */ BriefView,
 } from '../shared/brief.ts'
+export type {
+  /** @provisional */ BriefMessages,
+} from '../shared/brief-messages.ts'
 export type {
   /** @provisional */ Author,
 } from '../shared/brief-stream.ts'

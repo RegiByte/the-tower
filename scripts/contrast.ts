@@ -62,6 +62,7 @@ const PAIRS: Pair[] = [
   ...on(['ink', 'synKeyword', 'synString', 'synNumber', 'synComment', 'synTitle', 'synType', 'synAttr', 'synRegexp'], ['addedWord', 'removedWord'], 'text', "the words an edited line changed"),
   ...on(['onPrimary'], ['primary'], 'text', 'the primary action'),
   ...on(['ink', 'muted'], ['hover'], 'text', 'a row or menu item under the pointer'),
+  ...on(['ink', 'muted'], [mix('ink', 7, 'panel')], 'text', 'a pressed participant of the brief, its name and count (selectedFill)'),
   ...on(['lineStrong'], ['panel', 'panel2'], 'ui', "a form field's edge"),
   ...on(['accent'], ['panel', 'panel2'], 'ui', 'the focus ring'),
   ...on(['ink'], ['panel2'], 'ui', 'the ring of a count of waits'),

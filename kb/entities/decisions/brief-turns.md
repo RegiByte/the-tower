@@ -150,6 +150,33 @@ renderer can draw the brief alike, inline.
   conversation (the one the next resumed), so "session 2 of 3" is counted from the brief alone. `card.lineage`
   ([`LineageSession`](ref:hub/src/bridge/board.ts#LineageSession)) lists the sessions a worker ran as, and
   [`shownFrom`](ref:hub/src/shared/brief.ts#shownFrom) marks a showing with the session it came from.
+- *Messages in the stream* (since 2.174, [`brief-messages.ts`](ref:hub/src/shared/brief-messages.ts)). A renderer
+  that reads the worker's messaging activity (`messaging/activity?worker=`, its latest 500, read again as messaging
+  facts arrive) hands it to the view, which draws each message the worker sent or received among its turns by time:
+  a row by its author, headed with whom it went to or where ("to @X · thread m412", "in #channel"), its labels in
+  words, a ✓ once cleared (the clear time, `clearedAt`, in its tip), its reactions grouped by emoji with their count,
+  and, while a received one still waits on the worker, "not answered" with its age. The `tower m` call that sent a
+  message is absorbed: [`joinSent`](ref:hub/src/shared/brief-messages.ts#joinSent) matches each sent message to a
+  call of the session that wrote it (`by`) that ran when it was written, from its start to when its end was logged
+  (a tool step's `endedAt`, since a call's `ms` leaves out a wait on a permission prompt; with none, until the
+  session's next call). It matches one to one, in message order: a call whose line runs `tower` first, then the one
+  whose command holds the message's addressees, the message it answers or its first words, then one no earlier
+  message took, so sends running side by side each get their own call.
+  [`absorbed`](ref:hub/src/shared/brief-messages.ts#absorbed) leaves out a call that ended well and whose every piece
+  (split on `;` and `&&`) is a `tower m` word, a send among them having written a message drawn; the fate under each
+  message says what `pending`, `react`, `ack` and `label` did. A send that wrote nothing was refused and stays a call,
+  and so does any command that also does other work. Under Everything, a received message the worker only acknowledged
+  (cleared it with a reaction, an ack or a label, and wrote nothing in its thread after it) folds to one line: its
+  author, its first line, its reactions or ✓, its time; a press opens it in place. Most of what a busy coordinator
+  receives is only acknowledged, so this is what shortens its stream; folding three or more messages in a row with one
+  other rarely applies, since a coordinator's partners
+  interleave. What the worker sent, answered or still has stays whole: those are its decisions and its open ends. The
+  bar chooses Everything or Messages
+  ([`messagesOnly`](ref:hub/src/shared/brief-stream.ts#messagesOnly): prompts and messages only, none folded), under
+  Messages its participants, most messages first, four shown and the rest counted, each pressed to draw only the
+  messages with it ([`participantsOf`](ref:hub/src/shared/brief-stream.ts#participantsOf)), and "● N not answered",
+  pressed to go to the next ([`briefTalk`](ref:hub/src/shared/brief.ts#briefTalk)). Nothing is stored: the join is
+  made each time the brief is drawn.
 - *One view, in shared code* ([`brief.ts`](ref:hub/src/shared/brief.ts), over the pure
   [`brief-stream.ts`](ref:hub/src/shared/brief-stream.ts)): [`streamOf`](ref:hub/src/shared/brief-stream.ts#streamOf)
   turns the brief into plain entries in time order, and the view draws them as one stream in the rows Messages draws,
