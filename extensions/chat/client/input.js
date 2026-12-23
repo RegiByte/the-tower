@@ -42,9 +42,9 @@ const HOLDS = { why: 'holding text in its composer, typed in its terminal or a p
  * and one that starts with `!` as a shell command. Images attached first are no command: the composer holds them as
  * attachments, ahead of the text.
  */
-const NOT_PLAIN = /^\s*[/!]/
+const NOT_PLAIN = /^[/!]/
 const LEADING_IMAGES = /^(?:\s*\/\S+?\.(?:png|jpe?g|gif|webp)(?![\w/-]))+/i
-const notPlain = (/** @type {string} */ value) => NOT_PLAIN.test(value.replace(LEADING_IMAGES, ''))
+const firstText = (value) => value.replace(LEADING_IMAGES, '').trimStart()
 const SLASH = 'Plain text only: run slash and shell commands in its terminal.'
 
 const TERMINAL = '<button data-chat-terminal>Open its terminal</button>'
@@ -78,7 +78,8 @@ export function mount(host, { tower, subject, kit, state }) {
   const save = () => {
     clearTimeout(keepTimer)
     keepTimer = undefined
-    state.set(draftKey(), composer.items.length ? { text: text.value, items: composer.items } : text.value || null)
+    const draft = composer.items.length ? { text: text.value, items: composer.items } : text.value
+    state.set(draftKey(), text.value.trim() ? draft : null)
   }
 
   function showFiles(items) {
@@ -96,13 +97,16 @@ export function mount(host, { tower, subject, kit, state }) {
     const not = notNow()
     const terminal = (kit.displays?.(cardSubject(card), TO_TERMINAL) ?? true) ? TERMINAL : ''
     const sent = said.t === 'sent' && card.status === said.status && card.enteredAt === said.enteredAt
-    const slash = notPlain(promptOf(text.value, composer.items))
+    const start = firstText(promptOf(text.value, composer.items))
+    const slash = NOT_PLAIN.test(start)
+    const file = slash && composer.items.find(item => start.startsWith(item.path))
     composer.setAttribute('placeholder', `A prompt for ${card.callsign}`)
     composer.toggleAttribute('disabled', sending || uploading > 0 || !!not || slash || !text.value.trim())
     say.className = `say${said.t === 'refused' ? ' refused' : ''}`
     const html =
       said.t === 'refused' ? `${esc(said.message)}${terminal}`
       : uploading ? `Uploading ${uploading === 1 ? 'a file' : uploading + ' files'}…`
+      : file ? `Type a few words before ${file.marker}. Its file path starts with /.`
       : slash ? `${SLASH}${terminal}`
       : sending ? 'sending…'
       : sent ? 'sent'
@@ -114,7 +118,7 @@ export function mount(host, { tower, subject, kit, state }) {
   async function submit({ text: value, items }) {
     const prompt = promptOf(value, items)
     const call = callOf(card, 'prompt')
-    if (sending || !value.trim() || notPlain(prompt) || !call) return
+    if (sending || !value.trim() || NOT_PLAIN.test(firstText(prompt)) || !call) return
     sending = true
     said = { t: 'none' }
     draw()
@@ -124,7 +128,8 @@ export function mount(host, { tower, subject, kit, state }) {
     if (reply?.t === 'error') said = { t: 'refused', message: reply.message }
     else {
       said = { t: 'sent', status: card.status, enteredAt: card.enteredAt }
-      if (text.value === value) {
+      const sameFiles = composer.items.length === items.length && items.every((item, i) => item === composer.items[i])
+      if (text.value === value && sameFiles) {
         text.value = ''
         showFiles([])
       }
@@ -177,6 +182,7 @@ export function mount(host, { tower, subject, kit, state }) {
     const button = e.target.closest('[data-remove]')
     if (!button) return
     text.value = text.value.replaceAll(composer.items[button.dataset.remove].marker, '')
+    if (!text.value.trim()) text.value = ''
     text.focus()
     changed()
   })
