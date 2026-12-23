@@ -1,14 +1,11 @@
-# A release is an annotated tag vX.Y.Z pushed by hand, its message holding the release's notes. This checks, first, that
-# the tagged tree holds no pending version stamp and its scripts/released.json is its own (`npm run tool:stamps --
-# release` writes both before the tag), then that the notes are there and the tree builds and passes on the platform
-# the tower runs on.
+# Validate the release before starting any CI job.
 name: release
 on:
   push:
     tags: ['v*.*.*']
 jobs:
-  check:
-    runs-on: macos-latest
+  gate:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,13 +25,7 @@ jobs:
             echo "::error::${GITHUB_REF_NAME}'s message must be an annotated tag's: the line ${GITHUB_REF_NAME}, a blank line, then the notes. A pushed tag is never moved: release again under the next version (kb decision releases)."
             exit 1
           fi
-      - run: npm ci
-      - name: Verify the knowledge base against the released commit
-        run: |
-          git update-ref refs/remotes/origin/main HEAD
-          node .claude/skills/kb/tool/kb.mjs verify
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-      - name: Tower.app's Swift sources compile
-        run: xcrun swiftc -typecheck -swift-version 5 apps/macos/Sources/*.swift
+
+  ci:
+    needs: gate
+    uses: ./.github/workflows/ci.yml

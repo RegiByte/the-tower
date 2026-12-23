@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-08",
   "reviewed": "2026-12-23",
-  "refs": ["hub/src/update.ts#update", "hub/src/update.ts#moveTo", "hub/src/update.ts#leftBehindNote", "hub/src/update.ts#releasesBetween", "hub/src/update.ts#releasesOf", "hub/src/update.ts#notesFor", "hub/src/update.ts#sourcesOf", "hub/src/update.ts#changedSince", "hub/src/update.ts#updateJobs", "hub/src/cli.ts", "hub/CHANGELOG.md#L3-L15", "hub/.github/workflows/release.yml", "hub/scripts/stamps.ts", "hub/scripts/land.ts", "hub/src/machine.ts#REPO", "hub/src/checkouts.ts#updateRefusal", "hub/src/machine.ts#runningCheckouts"]
+  "refs": ["hub/src/update.ts#update", "hub/src/update.ts#moveTo", "hub/src/update.ts#leftBehindNote", "hub/src/update.ts#releasesBetween", "hub/src/update.ts#releasesOf", "hub/src/update.ts#notesFor", "hub/src/update.ts#sourcesOf", "hub/src/update.ts#changedSince", "hub/src/update.ts#updateJobs", "hub/src/cli.ts", "hub/CHANGELOG.md#L3-L15", "hub/.github/workflows/release.yml", "hub/.github/workflows/ci.yml", "hub/scripts/stamps.ts", "hub/scripts/land.ts", "hub/src/machine.ts#REPO", "hub/src/checkouts.ts#updateRefusal", "hub/src/machine.ts#runningCheckouts"]
 }
 ---
 **Problem.** A `git pull` says nothing about whether it changed the host, whose restart ends every session, and gives
@@ -53,8 +53,11 @@ their sessions; an update has to tell them what it asks of them, and never end t
   record of its own. Read back, the first line is the version alone and the notes follow `--`; until the push, `git tag -d` and
   tag again. **A pushed tag is never moved:** a checkout that fetched it refuses the moved one (`would clobber existing
   tag`), and every `tower update` there fails until the user deletes their tag. A correction goes in the next release's
-  notes. A workflow on a pushed tag checks first that the tagged tree holds no pending stamp and its record is its own, then that the message is the version, a blank line and notes, then runs `npm ci`, full kb verification at the tag, the typecheck, the tests, the
-  Tower 3D build and the Mac app's Swift typecheck on macOS ([`release.yml`](ref:hub/.github/workflows/release.yml)).
+  notes. On a pushed tag, [`release.yml`](ref:hub/.github/workflows/release.yml) first checks on Linux that the
+  tagged tree holds no pending stamp and its record is its own, then checks the version line, blank line and notes.
+  It calls [`ci.yml`](ref:hub/.github/workflows/ci.yml) for the parallel Linux checks, including full kb verification
+  at the tagged commit. Only the Swift typecheck needs a Mac. It runs when `apps/macos` differs from the previous
+  annotated release tag or no comparison is available, so Mac runner shortages cannot stall other releases.
   [`CHANGELOG.md`](ref:hub/CHANGELOG.md#L3-L15) holds the releases up to the last one that wrote there.
 - **`tower update`** ([`update`](ref:hub/src/update.ts#update)), on the checkout the command runs from
   ([`REPO`](ref:hub/src/machine.ts#REPO)):
