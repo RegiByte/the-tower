@@ -17,18 +17,22 @@ kept for that document while the page is open.
 merge, "1–3"). A one-line bar at the foot says how many notes wait and who they go to, with Send. Review opens it into
 a composer: the To on top, the notes, an optional message, and a line saying who the send reaches.
 
-- **To** starts with the participant ranked first: the worker whose worktree holds the file, else who showed it first.
-  Add workers, channels and threads with the search after the tokens; past two, the rest fold into "+N".
+- **To** starts with the participant ranked first among those on duty: the worker whose worktree holds the file,
+  else who showed it. A worker gone home is added only by hand: notes to it stay in the document's discussion, where a
+  worker on duty sees them once mentioned, and it is not resumed to read them. Add workers, channels and threads with
+  the search after the tokens; past two, the rest fold into "+N".
 - **The notes list** is one tab stop: ↑ and ↓ move, Delete removes, Enter edits the note in place. Pointing at a
   note, or moving to it, lights its passage stronger and scrolls it into sight. A note whose passage is drawn twice,
-  or is no longer in the file, says so: it is sent as you quoted it.
+  or is no longer in the file, says so: it is sent as you quoted it. A file deleted or moved still shows its notes
+  under what the view says of it, each saying the file is gone.
 - **The reach line** says who is mentioned, who follows the document and is woken, and where a link goes. A mention in
-  the message that names no worker holds Send, with the closest callsign.
+  the message that names no worker holds Send, said beside Send with the closest callsign.
 
 **One send.** One message is posted in the document's discussion, its text opening with a mention of every worker in
 the To; each channel or thread in the To gets a one-line post linking to it. An empty To keeps the notes in the
 discussion, reaching nobody (Keep in discussion), for an @mention later. After a send, the foot shows each place's
-outcome, with one action for a link that failed; the notes leave it. The message reads:
+outcome, with one action for a link that failed: retried in the channel as it is named now, or linked elsewhere when
+the place is gone; the notes leave it. The message reads:
 
 ```
 @LINK-19 3 notes on /path/to/plan.md
