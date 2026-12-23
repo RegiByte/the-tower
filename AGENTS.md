@@ -64,6 +64,8 @@ re-renders (`kb.mjs render`). `/kb verify` for a full check; `/kb build` to docu
 
 ## Code
 
+- Per edit, run `npm run lint` (opt-in, whole tree), `npm run typecheck`, then `npm run test:one -- <the test file you touched>`.
+  Before pushing, run `npm run check` as described under Contributing.
 - TypeScript on Node ≥24, run with `tsx`. `npm run typecheck` runs the six `tsc -p` projects listed in `package.json`
   in parallel, groups diagnostics by project and waits for all six before reporting failure. `tsconfig.client.json`
   and `tsconfig.page.json` check the JavaScript served as written through JSDoc. TypeScript 7 has no JS compiler API.

@@ -1,0 +1,43 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "off"
+  },
+  "ignorePatterns": ["**/out/**", "test/fixtures/**", "/.*/**", "!/.claude/**"],
+  "rules": {
+    "no-unsafe-optional-chaining": "error",
+    "no-unsafe-finally": "error",
+    "no-self-compare": "error",
+    "no-dupe-keys": "error",
+    "no-unreachable": "error",
+    "no-constant-binary-expression": "error",
+    "use-isnan": "error",
+    "valid-typeof": "error",
+    "no-compare-neg-zero": "error",
+    "no-sparse-arrays": "error",
+    "no-loss-of-precision": "error",
+    "unicorn/no-await-in-promise-methods": "error"
+  },
+  "overrides": [
+    {
+      "files": [
+        "renderers/**",
+        "extensions/*/renderer/**",
+        "examples/extensions/*/renderer/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^/(shared|src|vendor)/|^/lib-ui/sdk\\.js$",
+                "message": "Import from the public /lib/ modules, /lib-ui/ elements, /tower.js or design tokens. Internal URLs can change (PRINCIPLES.md and kb renderer-api-contract)."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
