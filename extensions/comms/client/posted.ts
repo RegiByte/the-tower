@@ -53,19 +53,27 @@ export const sizeLoadedPair = (img: HTMLImageElement) => {
   if (pair) sizeImagePair(pair)
 }
 
-export const openImage = (host: HTMLElement, shot: HTMLElement) => {
+export const openImage = (shot: HTMLElement, closed: () => void) => {
   shot.focus({ preventScroll: true })
   const img = shot.querySelector('img')!
   const name = img.alt || 'Attached image'
   const dialog = document.createElement('tower-dialog')
   dialog.className = 'image-preview'
   dialog.setAttribute('label', name)
-  host.append(dialog)
+  document.body.append(dialog)
   dialog.body.append(zoomImage(img.src, name))
+  const remove = () => {
+    dialog.remove()
+    closed()
+  }
   dialog.addEventListener('openchange', (event) => {
-    if (event.target === dialog && !(event as CustomEvent).detail.value) dialog.remove()
+    if (event.target === dialog && !(event as CustomEvent).detail.value) remove()
   })
   dialog.open = true
+  return () => {
+    dialog.open = false
+    remove()
+  }
 }
 
 export const attachmentCss = `
