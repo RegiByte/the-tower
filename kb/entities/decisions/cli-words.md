@@ -66,7 +66,7 @@ with a core word by construction, so there is nothing to reserve.
   reaches nobody; one with no `cli` doesn't, as a verb is a word whether or not a worker is meant to type it.
 
 **Beyond extensions.** The machinery names the command a word is typed after (`tower x <cap>`), not a capability, so
-another word table runs on it: `tower m`'s words are messaging's, data in the core ([[messaging-log]]).
+another word table runs on it: `tower m`'s words are messaging's, data in the core ([[messaging-cli]]).
 
 **Alternatives considered.** Extension code run in the command (a `cli.ts` the command imports): full freedom, but a
 second runtime for extension code, with the library resolved there and version skew against the running extension. A

@@ -127,7 +127,7 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
 - **ctx calls what it declares.** `ctx.call` and `ctx.read` take qualified names and reach the core, the extension
   itself, and the capabilities it requires or wants (`refused`, "declare requires.X", otherwise); messaging's
   (`messaging/post`, `messaging/facts`) are the core's by their own names, reachable with nothing declared, since every
-  extension may speak and read there ([[messaging-log]]); a core read answers
+  extension may speak and read there ([[messaging-desk]]); a core read answers
   through the same code as over HTTP, for the extension's caller, its reply a copy of its body, a text file's text
   as written, or any other file's bytes with its media type (`ReadBytes`), so server code reaches a binary its
   manifest's reads may serve, as a page does over HTTP ([`read`](ref:hub/src/tower/http.ts#read)). `ctx.deps.<cap>` holds one function per verb and per read of each
