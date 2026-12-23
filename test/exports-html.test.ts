@@ -69,9 +69,20 @@ test('both exports open with the same attribution under their title, in the send
   assert.equal(line, '*Exported from the tower v2.59.0 by Ada \\<b\\> · Dec 18, 2026, 12:16 PM GMT-3 · [github.com/owner/tower](https://github.com/owner/tower)*')
   assert.equal(creditMarkdown({ at: credit.at }, 'en-US', 'UTC'), '*Exported from the tower · Dec 18, 2026, 3:16 PM UTC*', 'no release, user or address: each left out')
   assert.ok(markdown([{ callsign: 'JANK-22', selected: selected, include: new Set(['prompts']), mail: { lines: [], threads: new Map() } }], 'JANK-22 · Tower session', 'Ada', [], [line], clockOf('en-US', 'UTC')).startsWith('# JANK-22 · Tower session\n\n' + line + '\n\nTurn 2'))
-  const page = exported(new Map(), ['prompts', 'answers'], [creditHtml(credit, 'en-US', 'America/Sao_Paulo')])
+  const page = exported(new Map(), ['prompts', 'answers', 'timing'], [creditHtml(credit, 'en-US', 'America/Sao_Paulo')])
+  assert.doesNotMatch(page, /times in/)
   assert.match(page, /<h1>[^<]*<\/h1>\n<p class="credit">Exported from the tower v2\.59\.0 by Ada &lt;b&gt; · <time datetime="2026-12-18T15:16:00\.000Z">Dec 18, 2026, 12:16 PM GMT-3<\/time> · <a href="https:\/\/github\.com\/owner\/tower" target="_blank" rel="noopener noreferrer">github\.com\/owner\/tower<\/a><\/p>/)
   assert.equal(/content="([^"]+)"/.exec(page)![1], /content="([^"]+)"/.exec(exported(new Map()))![1], 'the link loads nothing: the policy is unchanged')
+})
+
+test('Markdown keeps step labels below the speakers and uses the sender’s clock', () => {
+  const include = new Set(['prompts', 'answers', 'shown', 'timing'])
+  const text = markdown([{ callsign: 'JANK-22', selected, include, mail: { lines: [], threads: new Map() } }],
+    'Audit', 'Ada', [], [], clockOf('en-US', 'America/Sao_Paulo'))
+  assert.ok(text.includes('Turn 2 · Dec 31, 9:00 PM\n\n**Ada**'))
+  assert.ok(text.includes('*Shown file* · 9:00:01 PM'))
+  assert.ok(text.includes('**JANK-22** · 9:00 PM\n\nDone.'))
+  assert.doesNotMatch(text, /^##|1970-01-01T/m)
 })
 
 test('an HTML export draws the Brief, a section per document by its title, and the Markdown', () => {

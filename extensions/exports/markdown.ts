@@ -116,20 +116,21 @@ const activity = (step: Step, include: ReadonlySet<string>, chosen: ReadonlySet<
   const when = timing ? ' · ' + clock.exact(step.at) : ''
   switch (step.t) {
     case 'text':
-      return include.has('words') ? ['### Intermediate words' + when, message(step.text)] : []
+      return include.has('words') ? ['*Intermediate words*' + when, message(step.text)] : []
     case 'sent':
-      return include.has('peers') ? ['### Message to ' + speaker(step.to.callsign) + when, message(step.text)] : []
+      return include.has('peers') ? ['*Message to ' + plain(speaker(step.to.callsign)) + '*' + when, message(step.text)] : []
     case 'tool': {
       if (!include.has('tools')) return []
       const duration = timing && step.ms !== undefined ? ' · ' + step.ms + ' ms' : ''
-      return ['### Tool · ' + step.outcome + when + duration, verbatim([step.tool, step.line].filter(Boolean).join(' '))]
+      return ['*Tool · ' + step.outcome + '*' + when + duration, verbatim([step.tool, step.line].filter(Boolean).join(' '))]
     }
     case 'shown': {
       const handle = step.kind === 'file' ? handleOf(step.target) : undefined
-      if (handle !== undefined && chosen.has(handle)) return ['### Shown ' + step.kind + when, '[' + plain(step.target.slice(step.target.lastIndexOf('/') + 1)) + '](#' + anchorOf(handle) + ')']
+      const label = '*Shown ' + step.kind + '*' + when
+      if (handle !== undefined && chosen.has(handle)) return [label, '[' + plain(step.target.slice(step.target.lastIndexOf('/') + 1)) + '](#' + anchorOf(handle) + ')']
       if (!include.has('shown')) return []
       const title = step.title && pathless(step.title) ? [verbatim(step.title)] : []
-      return ['### Shown ' + step.kind + when, ...title]
+      return [label, ...title]
     }
   }
 }
