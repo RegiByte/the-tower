@@ -150,7 +150,7 @@ renderer can draw the brief alike, inline.
   conversation (the one the next resumed), so "session 2 of 3" is counted from the brief alone. `card.lineage`
   ([`LineageSession`](ref:hub/src/bridge/board.ts#LineageSession)) lists the sessions a worker ran as, and
   [`shownFrom`](ref:hub/src/shared/brief.ts#shownFrom) marks a showing with the session it came from.
-- *Messages in the stream* (since 2.176, [`brief-messages.ts`](ref:hub/src/shared/brief-messages.ts)). A renderer
+- *Messages in the stream* (since 2.177, [`brief-messages.ts`](ref:hub/src/shared/brief-messages.ts)). A renderer
   that reads the worker's messaging activity (`messaging/activity?worker=`, its latest 500, read again as messaging
   facts arrive) hands it to the view, which draws each message the worker sent or received among its turns by time:
   a row by its author, headed with whom it went to or where ("to @X · thread m412", "in #channel"), its labels in
