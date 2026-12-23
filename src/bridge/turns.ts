@@ -30,12 +30,19 @@ export type Step =
   | ({ t: 'shown'; at: number } & Omit<Shown, 'at'>)
 
 /**
- * What the user asked, or another worker sent (`from`), and Claude's latest answer in the turn that followed, with when
- * each was given (epoch ms); no answer while Claude still works on it. `error`: what the turn failed with, in its
- * runtime's words, for a runtime whose log says (@since 2.83). `session` is the session whose log holds it and
- * `steps` what Claude did on the way to its answer (both @since 1.133).
+ * Where a prompt came from when neither the user nor another worker gave it: the tower's messaging notice (`notice`),
+ * the runtime's notice that a background task ended (`task`), a prompt the worker scheduled for itself (`schedule`), or
+ * anything else that prompted it, such as a plugin (`plugin`). @since 2.179
  */
-export type Turn = { startedAt: number; prompt: string; from?: PeerFrom; answer?: string; answeredAt?: number; error?: string; session: string; steps: Step[] }
+export type PromptOrigin = 'notice' | 'task' | 'schedule' | 'plugin'
+
+/**
+ * What the user asked, another worker sent (`from`), or something else prompted (`origin`, @since 2.179), and Claude's
+ * latest answer in the turn that followed, with when each was given (epoch ms); no answer while Claude still works on
+ * it. `error`: what the turn failed with, in its runtime's words, for a runtime whose log says (@since 2.83). `session`
+ * is the session whose log holds it and `steps` what Claude did on the way to its answer (both @since 1.133).
+ */
+export type Turn = { startedAt: number; prompt: string; from?: PeerFrom; origin?: PromptOrigin; answer?: string; answeredAt?: number; error?: string; session: string; steps: Step[] }
 
 /** A session of a worker's lineage: its id, its worker's callsign, and when it started (epoch ms). */
 export type BriefSession = SessionRef & { startedAt: number }
@@ -64,10 +71,33 @@ const withLatest = (tally: Tally, change: (turn: Opened) => Opened): Tally => {
 const withOpened = (tally: Tally, turn: Opened | undefined): Tally =>
   turn && tally.current ? { ...tally, byConversation: { ...tally.byConversation, [tally.current]: [...(tally.byConversation[tally.current] ?? []), turn] } } : tally
 
-/** A turn a prompt opens: one the user gave, or a message from another Claude session, named by its sender's peer name. */
+/**
+ * How the tower's messaging notice opens, in each wording it has had: its text is fixed, Claude takes it with no
+ * `prompt` of its own, and some runtimes log it as a prompt of the composer's.
+ */
+const NOTICE_MARKS = ['[Tower notice]', 'Tower mail may be waiting for you.']
+
+/** Whether a prompt is the tower's messaging notice. */
+const isNotice = (text: string) => NOTICE_MARKS.some((mark) => text.startsWith(mark))
+
+/** Who gave a prompt of each origin, in words. */
+export const ORIGIN_WORDS: Record<PromptOrigin, string> = { notice: "the tower's messaging notice", task: 'a background task that ended', schedule: 'a prompt it scheduled', plugin: 'a plugin' }
+
+/** The runtime's prompt origins that are not the user's or another worker's, by what they are. */
+const ORIGIN_KINDS: Record<string, PromptOrigin> = { 'task-notification': 'task', 'scheduled-trigger': 'schedule' }
+
+/** Where a prompt of the runtime's origin `kind` came from, when not from the user or another worker. */
+const originOf = (kind: string): PromptOrigin => ORIGIN_KINDS[kind] ?? 'plugin'
+
+/**
+ * A turn a prompt opens: one the user gave, a message from another Claude session, named by its sender's peer name, or
+ * one anything else gave, with its origin.
+ */
 const opened = (kind: string, text: string, at: number, session: string): Opened | undefined => {
+  if (isNotice(text)) return { startedAt: at, prompt: text, origin: 'notice', session, work: [] }
   if (USER_ORIGINS.has(kind)) return { startedAt: at, prompt: text, session, work: [] }
-  const message = kind === 'peer' ? delivered(text) : undefined
+  if (kind !== 'peer') return { startedAt: at, prompt: text, origin: originOf(kind), session, work: [] }
+  const message = delivered(text)
   return message && { startedAt: at, prompt: message.text, from: { callsign: message.name }, session, work: [] }
 }
 
@@ -194,6 +224,7 @@ export const turnsByConversation = (log: SessionLog): Record<string, Turn[]> => 
         return withOpened(tally, opened(data.origin, data.text, at, header.id))
       }
       case 'prompt.accepted': {
+        if (data.agent === undefined && data.id === undefined && data.text !== undefined && isNotice(data.text)) return withOpened(tally, opened('notice', data.text, at, header.id))
         const queued = data.id === undefined ? undefined : tally.queued.get(data.id)
         if (!queued) break
         const rest = new Map(tally.queued)

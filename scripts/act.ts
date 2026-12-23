@@ -13,6 +13,9 @@
  *   turn [--prompt <text>] [--answer-lines <n>]   a whole turn: a prompt, a Read, and an answer of n lines (default 3)
  *   start-turn [--prompt <text>]                   the user's prompt opens a turn
  *   message --from <callsign> [--text <text>]      another worker's message arrives and opens a turn
+ *   notice                                         the tower's messaging notice opens a turn, as the tower mod submits it
+ *   task [--text <summary>]                        a background task's end opens a turn, as Claude notifies it
+ *   plugin [--text <text>]                         a plugin's prompt opens a turn, which no prompt.submit announces
  *   tool [--name <tool>] [--running]               a tool call (Read by default; Bash, Grep and Edit get inputs of their
  *                                                  own), finished at once, or left running with --running; one that
  *                                                  opens a message of Claude's raises its tool_use step after the call,
@@ -49,6 +52,7 @@ import type { SessionLog } from '../src/shared/model.ts'
 import { towerUrl } from '../src/shared/model.ts'
 import type { BoardMsg } from '../src/shared/shelf-page.ts'
 import { readConfig } from '../src/system.ts'
+import { NOTICE } from '../src/messaging/wakes.ts'
 
 type Hook = { hook_event_name: string; [field: string]: unknown }
 
@@ -182,6 +186,16 @@ const answering = (scene: Scene, answer: string): Hook[] => [
   },
 ]
 
+/** A prompt a plugin submits: Claude takes it with no `prompt.submit` of the tower mod's before it. */
+const submitted = (scene: Scene, text: string): Hook[] => [
+  ofTurn({ ...scene, promptId: randomUUID() }, 'UserPromptSubmit', { prompt: text }),
+  { text, turnId: randomUUID(), hook_event_name: 'turn.start' },
+]
+
+/** A background task's end as Claude notifies it, its summary in the notification's own tags. */
+const taskEnded = (scene: Scene, summary: string) =>
+  prompting(scene, 'task-notification', `<task-notification>\n<task-id>b${randomUUID().slice(0, 8)}</task-id>\n<status>completed</status>\n<summary>${summary}</summary>\n</task-notification>`)
+
 /** A message from another worker as Claude delivers it: received by the mod, then taken as a prompt of a peer's. */
 const messaged = (scene: Scene, from: string, text: string): Hook[] => {
   const wrapped = `<cross-session-message from="uds:/tmp/cc-socks/4242.sock" from-name="${from}" from-mode="prompting">\n${text}\n</cross-session-message>`
@@ -245,6 +259,15 @@ const plan = (scene: Scene, verb: string, positionals: string[], values: Values)
       needIdle(scene, verb)
       if (!values.from) throw new Refused('message needs --from <callsign>, the worker it comes from')
       return messaged(scene, values.from, values.text ?? `A note from ${values.from}: the lab's checks are green.`)
+    case 'notice':
+      needIdle(scene, verb)
+      return submitted(scene, NOTICE)
+    case 'task':
+      needIdle(scene, verb)
+      return taskEnded(scene, values.text ?? 'Background command "Run the test suite" completed (exit code 0)')
+    case 'plugin':
+      needIdle(scene, verb)
+      return submitted(scene, values.text ?? 'A reminder from the lab plugin: the nightly build starts in ten minutes.\nCheck that nothing is mid-push.')
     case 'tool':
       needTurn(scene, verb)
       return calling(scene, values.name ?? 'Read', values.running ?? false)
@@ -279,7 +302,7 @@ const plan = (scene: Scene, verb: string, positionals: string[], values: Values)
       return [event]
     }
     default:
-      throw new Refused(`no verb "${verb}": turn, start-turn, message, tool, finish, step, answer, conversation, post`)
+      throw new Refused(`no verb "${verb}": turn, start-turn, message, notice, task, plugin, tool, finish, step, answer, conversation, post`)
   }
 }
 

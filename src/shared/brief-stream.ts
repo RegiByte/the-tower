@@ -160,13 +160,14 @@ const liveOf = (items: RunItem[], since: number): Live => {
 }
 
 /**
- * A turn as authored items and the entries after them: its prompt by its author, the worker's steps and answer with
+ * A turn as authored items and the entries after them: its prompt by its author (none for a prompt neither the user nor
+ * a worker gave, `origin`), the worker's steps and answer with
  * the messages in its time among them (`messages`), then a `stopped` line when it failed, or what it does now (`live`)
  * when it is the latest and the worker works on it.
  */
 const turnStream = (b: Brief, turn: Turn, hirer: string | undefined, latest: boolean, working: boolean, messages: StreamMessage[], sending: ReadonlySet<string>): { items: Authored[]; after: StreamEntry[] } => {
   const self: Author = { t: 'self' }
-  const prompt: Authored = { by: promptAuthor(turn, hirer), item: { t: 'said', key: saidKey(b, turn, 'prompt'), at: turn.startedAt, kind: 'prompt', text: turn.prompt, ...(hirer && !turn.from && { hire: true }) } }
+  const prompt: Authored[] = turn.origin ? [] : [{ by: promptAuthor(turn, hirer), item: { t: 'said', key: saidKey(b, turn, 'prompt'), at: turn.startedAt, kind: 'prompt', text: turn.prompt, ...(hirer && !turn.from && { hire: true }) } }]
   const before = messages.filter((m) => m.at < turn.startedAt)
   const answered = turn.answer === undefined ? Infinity : turn.answeredAt!
   const during = messages.filter((m) => m.at >= turn.startedAt && m.at < answered)
@@ -177,7 +178,7 @@ const turnStream = (b: Brief, turn: Turn, hirer: string | undefined, latest: boo
   const running = live && own.at(-1)?.t === 'tools' ? own.at(-1) : undefined
   const answer: Authored[] = turn.answer === undefined ? [] : [{ by: self, item: { t: 'said', key: saidKey(b, turn, 'answer'), at: turn.answeredAt!, kind: 'answer', text: turn.answer } }]
   const mail = (ms: StreamMessage[]): Authored[] => ms.map((m) => ({ by: m.by, item: { t: 'message', key: messageKey(m.n), at: m.at, m } }))
-  const items = [...mail(before), prompt, ...steps.filter((a) => a.item !== running), ...answer, ...mail(after)]
+  const items = [...mail(before), ...prompt, ...steps.filter((a) => a.item !== running), ...answer, ...mail(after)]
   const stopped: StreamEntry[] = turn.error === undefined ? [] : [{ t: 'stopped', key: saidKey(b, turn, 'error'), at: turn.answeredAt ?? turn.steps.at(-1)?.at ?? turn.startedAt, error: turn.error, latest }]
   return { items, after: live ? [{ t: 'live', ...liveOf(own, turn.startedAt) }] : stopped }
 }
@@ -185,16 +186,26 @@ const turnStream = (b: Brief, turn: Turn, hirer: string | undefined, latest: boo
 /** When an item ended, as far as the log says: a run of calls at its last call's end, anything else when it was said. */
 const itemEnd = (item: RunItem) => (item.t === 'tools' ? Math.max(...item.calls.map(endOf)) : item.at)
 
-/** Items gathered into runs onto the entries `out` holds, a day separator where the day changes from the entry before. */
-const runsInto = (out: StreamEntry[], items: Authored[]) => {
+/**
+ * An item onto the entries `out` holds: into the run before it when `joins` allows and it is the same author's, on the
+ * same day and within five minutes, else as a run of its own, after a day separator where the day changes.
+ */
+const placeInto = (out: StreamEntry[], { by, item }: Authored, joins: boolean) => {
   const alone = (i: RunItem) => i.t === 'sent' || i.t === 'message'
-  for (const { by, item } of items) {
-    const before = out.at(-1)
-    const lastAt = before && 'at' in before ? (before.t === 'run' ? itemEnd(before.items.at(-1)!) : before.at) : undefined
-    const newDay = lastAt !== undefined && dayKey(lastAt) !== dayKey(item.at)
-    if (!newDay && before?.t === 'run' && sameAuthor(before.by, by) && item.at - lastAt! < RUN_MS && !alone(item) && !alone(before.items.at(-1)!)) before.items.push(item)
-    else out.push(...(newDay ? [{ t: 'day' as const, at: item.at }] : []), { t: 'run', key: item.key, at: item.at, by, items: [item] })
-  }
+  const before = out.at(-1)
+  const lastAt = before && 'at' in before ? (before.t === 'run' ? itemEnd(before.items.at(-1)!) : before.at) : undefined
+  const newDay = lastAt !== undefined && dayKey(lastAt) !== dayKey(item.at)
+  if (joins && !newDay && before?.t === 'run' && sameAuthor(before.by, by) && item.at - lastAt! < RUN_MS && !alone(item) && !alone(before.items.at(-1)!)) before.items.push(item)
+  else out.push(...(newDay ? [{ t: 'day' as const, at: item.at }] : []), { t: 'run', key: item.key, at: item.at, by, items: [item] })
+}
+
+/** Items gathered into runs onto the entries `out` holds. */
+const runsInto = (out: StreamEntry[], items: Authored[]) => items.forEach((a) => placeInto(out, a, true))
+
+/** Items gathered into runs onto the entries `out` holds, the first opening a run of its own: a turn begins there. */
+const runsFrom = (out: StreamEntry[], [first, ...rest]: Authored[]) => {
+  if (first) placeInto(out, first, false)
+  runsInto(out, rest)
 }
 
 /** The messages in each turn's time, by the turn's place: a turn holds those from its start to the next turn's, the first those before it too. */
@@ -207,12 +218,13 @@ const byTurn = (turns: Turn[], messages: StreamMessage[]): StreamMessage[][] =>
  * latest prompt the user's side gave in it; a call that sent a message drawn is one of `sending`.
  */
 export const conversationEntries = (b: Brief, hirer: string | undefined, latest: Turn | undefined, working: boolean, { messages, sending }: Mail): StreamEntry[] => {
-  const hired = b.turns.findLastIndex((u) => !u.from)
+  const hired = b.turns.findLastIndex((u) => !u.from && !u.origin)
   const each = byTurn(b.turns, messages)
   const entries: StreamEntry[] = []
   b.turns.forEach((turn, i) => {
     const { items, after } = turnStream(b, turn, i === hired ? hirer : undefined, turn === latest, working, each[i], sending)
-    runsInto(entries, items)
+    if (turn.origin) runsFrom(entries, items)
+    else runsInto(entries, items)
     entries.push(...after)
   })
   return entries

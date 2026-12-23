@@ -202,7 +202,7 @@ const turnHtml = (i: number, x: Section & { user: string; prefix: string }, cloc
   const timing = include.has('timing')
   const prompted = include.has('prompts')
   const parts = line.before.map(post)
-  if (prompted) parts.push(`<section class="said prompt">${who(from ? speaker(from) : x.user, timing ? clock.day(turn.startedAt) : '', from ? '<span class="peer">peer</span>' : '')}${words(turn.prompt)}</section>`)
+  if (prompted) parts.push(`<section class="said prompt">${who(from ? speaker(from) : x.user, timing ? clock.day(turn.startedAt) : '', from ? '<span class="peer">peer</span>' : '')}${turn.origin === 'notice' ? '' : words(turn.prompt)}</section>`)
   const docs = [...new Set(turn.steps.flatMap((s) => s.t === 'shown' && s.kind === 'file' && chosen.has(handleOf(s.target)) ? [handleOf(s.target)] : []))]
   if (docs.length) parts.push(`<p class="shown">Shown ${docs.map((h) => `<a href="#doc-${h}">${titleOf(chosen.get(h)!)}</a>`).join('')}</p>`)
   const steps = line.steps.map((s) => 't' in s ? stepHtml(s, include, clock) : post(s)).filter(Boolean)

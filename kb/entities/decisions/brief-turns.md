@@ -97,7 +97,11 @@ renderer can draw the brief alike, inline.
   ([`briefConfig`](ref:hub/src/shared/model.ts#briefConfig)), deprecated since 2.56 and gone at 3.0, cuts each to its
   last that many, with `earlier` when it holds turns before them. A whole conversation costs little: the fold reads
   every turn of a log whatever the count, and a 300-turn brief is drawn again on a new turn in about 40 ms. A turn ([`Turn`](ref:hub/src/bridge/turns.ts#Turn)) is a
-  user prompt or a message another worker sent, with Claude's latest main-loop answer before the next prompt; a turn
+  user prompt, a message another worker sent, or a prompt something else gave (`origin`, since 2.179: the tower's
+  messaging notice, a background task's end, a prompt the worker scheduled, anything else as a plugin's), with Claude's
+  latest main-loop answer before the next prompt. Every prompt opens its own turn: Claude takes the tower's notice with no
+  `prompt.submit` of the mod's, so the notice is known by its fixed text, and without a turn of its own the work it
+  woke ran on in the turn before, whose answer was then drawn again among the steps that followed; a turn
   with no answer is still being worked on, or ended without one. A turn that failed holds what it failed with (`error`,
   since 2.83), for a runtime whose log says: drawn as a "Turn stopped" line with what it failed with in words (the message an API error's JSON carries, else its first line, [`stoppedWords`](ref:hub/src/shared/brief-stream.ts#stoppedWords)), and on the latest turn a way to ask it to carry on.
   [`turnsByConversation`](ref:hub/src/bridge/turns.ts#turnsByConversation)
@@ -187,8 +191,9 @@ renderer can draw the brief alike, inline.
   to the conversation. In it ([`conversationEntries`](ref:hub/src/shared/brief-stream.ts#conversationEntries)), what
   one author said or did in a row is one run under one avatar, as Messages groups a home: the user's prompts, another
   worker's message, a hirer's launch prompt (marked "hire brief"), and the worker's words, calls, showings and answer;
-  a run ends where the author or the day changes or five minutes pass, and a message the worker sent is a run of its
-  own, headed with whom it went to. Every author is on the left, its avatar its runtime's mark and its lamp
+  a run ends where the author or the day changes or five minutes pass, or where a turn begins, and a message the worker
+  sent is a run of its own, headed with whom it went to. A turn the tower's notice opened draws no prompt: what woke the
+  worker is already in the stream as the message itself, and the worker's new run under its avatar marks the turn. Every author is on the left, its avatar its runtime's mark and its lamp
   ([`boardFaces`](ref:hub/src/shared/brief.ts#boardFaces)), so the runtime is said once by the face and needs no chip.
   The worker's tool calls in a row fold to one line, "4 tool calls · Read, Bash" (an MCP tool by its own name, cut
   past 24 characters, the whole names in the tip), always followed by what went wrong

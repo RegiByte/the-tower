@@ -273,3 +273,13 @@ test('what a worker showed is a step of its turn, right after the call that show
   assert.deepEqual(turn.steps.find((s) => s.t === 'shown')!.at, 5000)
   assert.equal(turn.answer, 'Both are beside you.')
 })
+
+test('the tower’s notice opens a turn of its own, so a turn’s answer is never drawn again among the steps after it', () => {
+  const turns = Object.values(turnsByConversation(fixture('claude-wake'))).flat()
+  assert.deepEqual(turns.map((t) => t.origin ?? 'user'), ['user', 'notice', 'user', 'notice', 'notice', 'user', 'user', 'user'])
+  assert.deepEqual(turns.slice(0, 2).map((t) => [t.answer?.split('\n')[0].slice(0, 28), t.steps.map((s) => s.t)]), [
+    ['READY', []],
+    ['I had one pending tower mess', ['tool', 'tool']],
+  ])
+  for (const turn of turns) assert.ok(!turn.steps.some((s) => s.t === 'text' && s.text === turn.answer), turn.prompt)
+})

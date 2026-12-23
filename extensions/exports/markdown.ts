@@ -227,7 +227,7 @@ export const writtenWith = (body: Body, letterBody: (m: Letter) => string) => (s
       blocks.push(...line.before.flatMap(post))
       blocks.push('Turn ' + n + (timing ? ' · ' + clock.day(turn.startedAt) : ''))
       const heading = blocks.length
-      if (include.has('prompts')) blocks.push(bold(from ? speaker(from) : user), message(turn.prompt))
+      if (include.has('prompts')) blocks.push(bold(from ? speaker(from) : user), ...(turn.origin === 'notice' ? [] : [message(turn.prompt)]))
       for (const step of line.steps) blocks.push(...('t' in step ? activity(step, include, handles, clock) : post(step)))
       if (include.has('answers')) {
         const when = timing && turn.answeredAt !== undefined ? ' · ' + clock.after(turn.startedAt, turn.answeredAt) : ''
