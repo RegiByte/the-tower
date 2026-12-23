@@ -286,7 +286,7 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   An id that is no message stays text, as do ids in code and existing links. The target is the place's third argument (`<home>/m<root>/m<n>`), so a link, a reload and Back keep it.
 - The Messages row in `document.head` reads the path or home of the displayed Markdown document when mounted
   and counts threads at that home on mount and on new posts. Its button opens the discussion and shows
-  unsent notes first, from Quote’s per-home counts in the viewer’s store. Messages lists those documents
+  unsent notes beside the thread count, from Quote’s per-home counts in the viewer’s store. Messages lists those documents
   and the ones the user wrote in, even without a follow or pending mail. Authorship comes from the user’s
   sent messages and live posts and replies. An addressee alone has written nothing.
 - In Messages a passage in a details block with a plain summary and a single quote or code block starts

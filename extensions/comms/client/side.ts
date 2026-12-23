@@ -175,7 +175,7 @@ export const mount: Mount = (host, ctx) => {
     const fresh = e.waits ? '' : newWords(newIn(e, seen))
     const muted = inbox.isMuted(board, e.home) ? ' muted' : ''
     const tally = e.waits ? `<span class="count">${e.waits}</span>` : muted ? `<span class="mute">${MUTED}</span>` : fresh ? `<span class="new" title="${esc(`${fresh} new`)}">${fresh}</span>` : ''
-    const unsent = e.unsent ? `<span class="new">· ${esc(String(e.unsent))} unsent</span>` : ''
+    const unsent = e.unsent ? `<span class="new">${esc(String(e.unsent))} unsent</span>` : ''
     return `<a class="home${e.waits ? ' waits' : fresh ? ' unread' : ''}${muted}"${muted && ' title="Muted"'} href="${href(e.home)}" data-go="${esc(e.home)}"${e.home === open ? ' aria-current="page"' : ''}><span class="pre">${pre}</span><span class="name"${/^(doc|path):/.test(e.home) ? ` title="${esc(e.name)}"` : ''}>${esc(e.name)}${sub}</span>${unsent}${tally}</a>`
   }
 
