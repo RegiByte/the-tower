@@ -2,7 +2,8 @@
  * A worker's brief as every renderer draws it: one stream read top to bottom, in time order, built from the rows
  * Messages draws (`brief-stream.ts` says what it holds). Each run of one author's words and work sits under its avatar
  * (the runtime's face and the worker's lamp), its name and its time; the worker's tool calls in a row fold to one line
- * that says what failed in it; words past ten rendered lines fold to their start; the earlier sessions of the worker's
+ * that says what failed in it; words others said to the worker past ten rendered lines fold to their start, its own
+ * never; the earlier sessions of the worker's
  * lineage are separators, folded until opened; while the worker works on its latest prompt, the stream ends on what it
  * does now. Pure views from plain data to html, with one stylesheet (`briefCss`, beside `markdownCss`).
  *
@@ -421,12 +422,15 @@ const shownHtml = (b: Brief, item: Extract<RunItem, { t: 'shown' }>, d: Drawing)
     return `<${tag} class="shown-step"${tap} data-tip="${esc(s.target)}">${shownIcon(s)}<span class="name">${esc(shownTitle(s))}</span><span class="when">shown${tag === 'button' ? ' · opens beside it' : ''}</span></${tag}>`
   }).join('')}</div>`
 
-/** One item of a run. */
-const itemHtml = (b: Brief, item: RunItem, d: Drawing) => {
+/**
+ * One item of a run; `own`, whether the run is the worker's. The worker's own words never fold, at any length: they are
+ * what its brief is read for. Only what others said to it folds.
+ */
+const itemHtml = (b: Brief, item: RunItem, d: Drawing, own: boolean) => {
   if (item.t === 'tools') return toolsHtml(b, item, d)
   if (item.t === 'shown') return shownHtml(b, item, d)
-  if (item.t === 'sent') return wordsHtml(item.key, item.text, 'the message', false, d)
-  return wordsHtml(item.key, item.text, saidWords(item.kind, d.agent), !!item.whole, d)
+  if (item.t === 'sent') return wordsHtml(item.key, item.text, 'the message', own, d)
+  return wordsHtml(item.key, item.text, saidWords(item.kind, d.agent), own || !!item.whole, d)
 }
 
 /** Who a run of words is to, when it is a message: "to @X". */
@@ -443,7 +447,7 @@ const runHtml = (b: Brief, run: Extract<StreamEntry, { t: 'run' }>, d: Drawing) 
   const time = clockOf(run.at)
   const label = [name, time, to && `to ${to}`, hire && 'hire brief'].filter(Boolean).join(', ')
   const where = to ? `<span class="where">to <b class="mention">@${esc(to)}</b></span>` : hire ? '<span class="where">hire brief</span>' : ''
-  return `<article class="run"${idAttr(d, 'run', `${b.session.id}:${run.key}`)} aria-label="${esc(label)}"><span class="worker-face av" aria-hidden="true">${d.face(run.by)}</span><div class="run-body"><div class="meta"><span class="who">${esc(name)}</span>${where}<span class="when">${esc(time)}</span></div>${run.items.map((item) => itemHtml(b, item, d)).join('')}</div></article>`
+  return `<article class="run"${idAttr(d, 'run', `${b.session.id}:${run.key}`)} aria-label="${esc(label)}"><span class="worker-face av" aria-hidden="true">${d.face(run.by)}</span><div class="run-body"><div class="meta"><span class="who">${esc(name)}</span>${where}<span class="when">${esc(time)}</span></div>${run.items.map((item) => itemHtml(b, item, d, run.by.t === 'self')).join('')}</div></article>`
 }
 
 /** A live call: its lamp, its line in the runtime's words, its tool, and its time, counting while it runs. */

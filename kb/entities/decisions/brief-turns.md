@@ -2,11 +2,11 @@
 {
   "type": "decision",
   "name": "The brief: a worker's last turns across its lineage, each with Claude's steps, read from the logs when asked, drawn as a stream",
-  "summary": "A worker's brief lists the saved conversations of every session it ran as, each with its session and its turns, every one unless the deprecated brief.pairs cuts them to the last that many (a user prompt or another worker's message, what Claude did on the way: its words between tool calls, each tool call in one line, the messages it sent, what it showed the user, and its latest answer, with when each was given); they are derived from the session logs when /conversations/<id> is read, never kept in facts or on the board, and a conversation reads whole, or one tool call in full, on demand. One shared view draws it inline in every renderer as a stream in time order, in Messages' rows: runs of one author under its avatar, tool calls folded to a line that says what failed, words past ten rendered lines folded, the earlier sessions as separators folded until opened, what the worker does now at its end, markdown rendered or raw by the viewer's choice.",
+  "summary": "A worker's brief lists the saved conversations of every session it ran as, each with its session and its turns, every one unless the deprecated brief.pairs cuts them to the last that many (a user prompt or another worker's message, what Claude did on the way: its words between tool calls, each tool call in one line, the messages it sent, what it showed the user, and its latest answer, with when each was given); they are derived from the session logs when /conversations/<id> is read, never kept in facts or on the board, and a conversation reads whole, or one tool call in full, on demand. One shared view draws it inline in every renderer as a stream in time order, in Messages' rows: runs of one author under its avatar, tool calls folded to a line that says what failed, words others said to it past ten rendered lines folded (its own never), the earlier sessions as separators folded until opened, what the worker does now at its end, markdown rendered or raw by the viewer's choice.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-22",
+  "reviewed": "2026-12-23",
   "refs": [
     "hub/src/bridge/turns.ts#turnsByConversation",
     "hub/src/bridge/turns.ts#turnsOf",
@@ -183,10 +183,14 @@ renderer can draw the brief alike, inline.
   ([`resumedIdle`](ref:hub/src/shared/brief.ts#resumedIdle)). The stream is a `role="feed"` of `article` runs named by
   author and time; avatars are hidden from assistive tech, the name follows them. A row's actions (Copy, and what
   extensions offer on it) show on hover and focus, and behind one ⋯ per row on a touch screen: what is the same for
-  every row (the runtime, Export) is said once, in the head. Words past ten rendered lines fold to their start with
+  every row (the runtime, Export) is said once, in the head. Words others said to the worker (the user's prompts, a
+  hirer's brief, another worker's message) past ten rendered lines fold to their start with
   "Show all · N lines", counted as drawn ([`measureFolds`](ref:hub/src/shared/brief.ts#measureFolds), which a renderer
   runs after each draw and when the width changes) rather than by characters, since a line's length depends on the
-  width; the brief's latest answer never folds, and stays shown in full once a later turn comes
+  width. The worker's own words (its words between calls, its answers, the messages it sends) never fold, at any
+  length: they are why the brief is read, and a fold keyed to them broke under the reader, since a worker's last words
+  in a turn are a step while it works and its answer once it ends, under another key, so an expanded summary folded
+  again and the page shrank under the reader as the turn ended. A fold the viewer opened stays open across draws
   ([`expandedSaid`](ref:hub/src/shared/brief.ts#expandedSaid)), so what arrives folds nothing the viewer reads. Live
   timers tick in place ([`tickSince`](ref:hub/src/shared/brief.ts#tickSince)) without a draw. "Earlier turns", shown
   on a conversation the config cuts, reads it whole, drawn in place
