@@ -185,17 +185,17 @@ const turnStream = (b: Brief, turn: Turn, hirer: string | undefined, latest: boo
 /** When an item ended, as far as the log says: a run of calls at its last call's end, anything else when it was said. */
 const itemEnd = (item: RunItem) => (item.t === 'tools' ? Math.max(...item.calls.map(endOf)) : item.at)
 
-/** Items gathered into runs, a day separator where the day changes from the entry before. */
-const runsOf = (items: Authored[], entries: StreamEntry[]): StreamEntry[] =>
-  items.reduce<StreamEntry[]>((out, { by, item }) => {
+/** Items gathered into runs onto the entries `out` holds, a day separator where the day changes from the entry before. */
+const runsInto = (out: StreamEntry[], items: Authored[]) => {
+  const alone = (i: RunItem) => i.t === 'sent' || i.t === 'message'
+  for (const { by, item } of items) {
     const before = out.at(-1)
     const lastAt = before && 'at' in before ? (before.t === 'run' ? itemEnd(before.items.at(-1)!) : before.at) : undefined
-    const day: StreamEntry[] = lastAt !== undefined && dayKey(lastAt) !== dayKey(item.at) ? [{ t: 'day', at: item.at }] : []
-    const alone = (i: RunItem) => i.t === 'sent' || i.t === 'message'
-    const joins = !day.length && before?.t === 'run' && sameAuthor(before.by, by) && item.at - lastAt! < RUN_MS && !alone(item) && !alone(before.items.at(-1)!)
-    if (joins) return [...out.slice(0, -1), { ...before, items: [...before.items, item] }]
-    return [...out, ...day, { t: 'run', key: item.key, at: item.at, by, items: [item] }]
-  }, entries)
+    const newDay = lastAt !== undefined && dayKey(lastAt) !== dayKey(item.at)
+    if (!newDay && before?.t === 'run' && sameAuthor(before.by, by) && item.at - lastAt! < RUN_MS && !alone(item) && !alone(before.items.at(-1)!)) before.items.push(item)
+    else out.push(...(newDay ? [{ t: 'day' as const, at: item.at }] : []), { t: 'run', key: item.key, at: item.at, by, items: [item] })
+  }
+}
 
 /** The messages in each turn's time, by the turn's place: a turn holds those from its start to the next turn's, the first those before it too. */
 const byTurn = (turns: Turn[], messages: StreamMessage[]): StreamMessage[][] =>
@@ -209,10 +209,13 @@ const byTurn = (turns: Turn[], messages: StreamMessage[]): StreamMessage[][] =>
 export const conversationEntries = (b: Brief, hirer: string | undefined, latest: Turn | undefined, working: boolean, { messages, sending }: Mail): StreamEntry[] => {
   const hired = b.turns.findLastIndex((u) => !u.from)
   const each = byTurn(b.turns, messages)
-  return b.turns.reduce<StreamEntry[]>((entries, turn, i) => {
+  const entries: StreamEntry[] = []
+  b.turns.forEach((turn, i) => {
     const { items, after } = turnStream(b, turn, i === hired ? hirer : undefined, turn === latest, working, each[i], sending)
-    return [...runsOf(items, entries), ...after]
-  }, [])
+    runsInto(entries, items)
+    entries.push(...after)
+  })
+  return entries
 }
 
 /** A brief by session, in the order the reply lists them: the session it was read for, then the earlier ones, latest first. */

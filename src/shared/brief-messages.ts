@@ -142,8 +142,9 @@ export const streamMessage = (m: ActivityMessage, read: Pick<BriefMessages, 'wor
 
 /** The worker's messages in the stream, in time order. */
 export const streamMessages = (read: BriefMessages): StreamMessage[] => {
-  const sent = read.messages.filter((m) => m.w === read.worker)
-  const answered = (m: ActivityMessage) => sent.some((s) => s.root === m.root && s.n > m.n)
+  const lastSent = new Map<number, number>()
+  for (const m of read.messages) if (m.w === read.worker) lastSent.set(m.root, Math.max(lastSent.get(m.root) ?? 0, m.n))
+  const answered = (m: ActivityMessage) => (lastSent.get(m.root) ?? 0) > m.n
   const byNumber = new Map(read.messages.map((m) => [m.n, m]))
   const asked = (m: ActivityMessage) =>
     !!m.addressed?.some((p) => p.w === read.worker) || inboxOwner(m.home) === read.worker || (m.t === 'reply' && byNumber.get(m.re)?.w === read.worker)
@@ -155,16 +156,42 @@ export const streamMessages = (read: BriefMessages): StreamMessage[] => {
 type Placed = { key: string; session: string; command: string; at: number; end: number }
 
 /**
- * A session's calls in time order, each ending when its end was logged (`endedAt`), else when its duration says, else
- * when the session's next call started; one still running, and the last of those, never.
+ * Each session's calls in time order, each ending when its end was logged (`endedAt`), else when its duration says,
+ * else when the session's next call started; one still running, and the last of those, never.
  */
-const placedCalls = (turns: Turn[]): Placed[] => {
-  const calls = turns.flatMap((turn) => turn.steps.flatMap((s) => (s.t === 'tool' ? [{ turn, s }] : []))).sort((a, b) => a.s.at - b.s.at)
-  return calls.map(({ turn, s }, i) => {
-    const next = calls.slice(i + 1).find((c) => c.turn.session === turn.session)
-    const end = s.outcome === 'running' ? Infinity : (s.endedAt ?? (s.ms !== undefined ? s.at + s.ms : (next?.s.at ?? Infinity)))
-    return { key: `${turn.session}:${s.id}`, session: turn.session, command: commandOf(s), at: s.at, end }
-  })
+const placedCalls = (turns: Turn[]): Map<string, Placed[]> => {
+  const bySession = new Map<string, Extract<Turn['steps'][number], { t: 'tool' }>[]>()
+  for (const turn of turns) for (const s of turn.steps) {
+    if (s.t !== 'tool') continue
+    const own = bySession.get(turn.session)
+    if (own) own.push(s)
+    else bySession.set(turn.session, [s])
+  }
+  return new Map([...bySession].map(([session, steps]) => {
+    const calls = steps.toSorted((a, b) => a.at - b.at)
+    return [session, calls.map((s, i) => {
+      const end = s.outcome === 'running' ? Infinity : (s.endedAt ?? (s.ms !== undefined ? s.at + s.ms : (calls[i + 1]?.at ?? Infinity)))
+      return { key: `${session}:${s.id}`, session, command: commandOf(s), at: s.at, end }
+    })]
+  }))
+}
+
+/**
+ * The calls of a session's (`placedCalls`) that ran at `at`: started at or before it, and ended at most `JOIN_SLACK_MS`
+ * before it. `reach` holds, for each call, the latest end of it and those started before it, so the walk back from the
+ * last call started by `at` stops where no earlier call still ran.
+ */
+const ranAt = (calls: Placed[], reach: number[], at: number): Placed[] => {
+  let lo = 0
+  let hi = calls.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (calls[mid]!.at <= at) lo = mid + 1
+    else hi = mid
+  }
+  const ran: Placed[] = []
+  for (let i = lo - 1; i >= 0 && reach[i]! + JOIN_SLACK_MS >= at; i--) if (calls[i]!.end + JOIN_SLACK_MS >= at) ran.push(calls[i]!)
+  return ran.reverse()
 }
 
 /** A command that can write a message: one that runs `tower`. */
@@ -186,11 +213,15 @@ const hintsIn = (command: string, hints: string[]) => hints.filter((h) => comman
  * more absorbs nothing (`absorbed`).
  */
 export const joinSent = (turns: Turn[], sent: Sent[]): Map<number, string> => {
-  const calls = placedCalls(turns)
+  const sessions = new Map([...placedCalls(turns)].map(([session, calls]) => {
+    let latest = -Infinity
+    return [session, { calls, reach: calls.map((c) => (latest = Math.max(latest, c.end))) }]
+  }))
   const joined = new Map<number, string>()
   const taken = new Set<string>()
   for (const m of [...sent].sort((a, b) => a.n - b.n)) {
-    const ran = calls.filter((c) => c.session === m.by && c.at <= m.at && m.at <= c.end + JOIN_SLACK_MS)
+    const session = sessions.get(m.by)
+    const ran = session ? ranAt(session.calls, session.reach, m.at) : []
     const rank = (c: Placed) => [SENDS.test(c.command) ? 0 : 1, -hintsIn(c.command, m.hints), taken.has(c.key) ? 1 : 0, c.at]
     const call = ran.sort((a, b) => {
       const [x, y] = [rank(a), rank(b)]
