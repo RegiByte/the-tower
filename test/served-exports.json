@@ -780,6 +780,9 @@
         "defaultLimits": {
           "since": "2.0"
         },
+        "directSubject": {
+          "since": "2.171"
+        },
         "documentSubject": {
           "since": "2.161"
         },
@@ -902,6 +905,9 @@
         },
         "textOf": {
           "since": "2.0"
+        },
+        "threadSubject": {
+          "since": "2.171"
         },
         "workerCardOf": {
           "since": "2.122",

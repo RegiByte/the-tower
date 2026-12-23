@@ -183,6 +183,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `DiffFile` | `/lib/changes.js` | A changed file of a repo, as git's diff has it. |
 | `DiffLayout` | `/lib/changes.js` | How the Changes panel draws a file's diff: one column of lines, or the old side and the new side by side. |
 | `DiffLine` | `/lib/diff.js` | A line of a diff: the same in both texts, or in one alone. |
+| `directSubject` | `/lib/board.js` | The user's direct conversation with a worker by its stable key. |
 | `discardAsk` | `/lib/cards.js` | What a discard asks before it runs: what it throws away, and that its tips are noted. |
 | `discardedLine` | `/lib/cards.js` | What was discarded and where its last commits were recorded. |
 | `DISMISS_ASK_TITLE` | `/lib/cards.js` | The tip of an ask's dismiss. |
@@ -753,6 +754,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `ThemeApi` | `/lib/client.js` | `tower.theme`: which base theme this renderer draws, the viewer's choice on this screen over the config's. |
 | `ThemePick` | `/lib/client.js` | A theme as a choice names it: the id of one an extension offers the renderer (`board.offeredThemes`), or `null` for the renderer's own look. |
 | `threadHome` | `/lib/view.js` | The place a thread belongs to, by its root, as Messages names places: its home, except a direct message's, which lives in an inbox and belongs to the direct messages with the worker on the other side, `@<worker key>`, as messaging pairs them: a thread in the user's inbox with the worker its root is from or to, one in a worker's inbox that the worker opened. |
+| `threadSubject` | `/lib/board.js` | A messaging thread by its root message number. |
 | `THUMBNAIL_TYPES` | `/lib/files.js` | The image types the tower draws a thumbnail of (`thumbnail/<id>/<path>`): what `sips` reads among `MEDIA_TYPES`. |
 | `tickSince` | `/lib/brief.js` | Ticks the live timers drawn in `root` to `now`. |
 | `tidiedLine` | `/lib/cards.js` | What Tidy did, in a line. |

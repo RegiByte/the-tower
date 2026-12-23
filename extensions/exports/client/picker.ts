@@ -2,7 +2,7 @@ import '/lib-ui/choice.js'
 import '/lib-ui/combobox.js'
 import '/lib-ui/listbox.js'
 import '/lib-ui/menu.js'
-import type { Board, Subject } from '/lib/board.js'
+import type { Board, Subject, directSubject, threadSubject } from '/lib/board.js'
 import type { Tower } from '/lib/client.js'
 import { palettes, type } from '/lib/design.js'
 import { choiceHtml, comboboxHtml, listboxHtml, type ComboboxOption, type ListboxEntry } from '/lib/elements.js'
@@ -16,6 +16,7 @@ import { keptName, picker, runsOf, tally, PARTS, type Asset, type Assets, type B
 type Rows = ReturnType<typeof rowsOf>
 type Row = Rows[number]
 type Index = { worker: string; session: string; callsign: string; digest: string; rows: Rows }
+type MessageTarget = ReturnType<typeof threadSubject | typeof directSubject>
 type Target = { kind: 'card'; value: { id: string } }
   | { kind: 'conversation'; value: { card: string; id: string } }
 
@@ -431,10 +432,10 @@ const keepLinksIn = (doc: globalThis.Document) => {
   }
 }
 
-const html = (index: Index) => `<style>${style}</style>
+const html = (index: Index | undefined) => `<style>${style}</style>
   <div class="panes">
-  <section class="pick" aria-label="Choose turns">
-    <div class="tools">
+  <section class="pick" aria-label="Export selection">
+    <div class="tools"${index ? '' : ' hidden'}>
       <button type="button" name="turns" aria-pressed="true">Turns</button>
       <button type="button" name="thread" aria-pressed="false">Thread</button>
       <button type="button" name="direct" aria-pressed="false">Direct conversation</button>
@@ -450,7 +451,7 @@ const html = (index: Index) => `<style>${style}</style>
     </div>
     <div class="banner" role="status" hidden><span>Tap the last turn of the range</span><button type="button" name="cancel">Cancel</button></div>
     <div class="runs" aria-label="Chosen turns"></div>
-    ${listboxHtml({ label: `Turns of ${index.callsign}`, multiple: true, value: [], options: entries(index.rows) })}
+    ${listboxHtml({ label: index ? `Turns of ${index.callsign}` : 'Turns', multiple: true, value: [], options: entries(index?.rows ?? []) })}
     <button type="button" class="bar" name="sheet"></button>
     <tower-menu id="xp-presets" data-owned="children"></tower-menu>
   </section>
@@ -484,10 +485,12 @@ const readTurns = (tower: Tower, session: string) => tower.call('exports/turns' 
 type Options = { picked?: number[] }
 
 /**
- * `exports/export`, on a worker or a conversation: the picker (`exports/picker`) over the page on the worker, its turns
+ * A thread or direct conversation opens on its own subject. A worker or Brief conversation opens
+ * the picker (`exports/picker`) over the page on the worker, its turns
  * read first. The turns chosen first: none on a worker, since a slice is picked from it, else the conversation's.
  */
-export async function openPicker({ tower, target, kit }: { tower: Tower; target: Target; kit: CommandKit }) {
+export async function openPicker({ tower, target, kit }: { tower: Tower; target: Target | MessageTarget; kit: CommandKit }) {
+  if (target.kind === 'thread' || target.kind === 'direct') return kit.display(target, { view: 'exports/picker' })
   const id = target.kind === 'card' ? target.value.id : target.value.card
   const { rows } = await readTurns(tower, id)
   const chosen = initial(target, rows)
@@ -495,12 +498,15 @@ export async function openPicker({ tower, target, kit }: { tower: Tower; target:
 }
 
 /**
- * `exports/picker`, on a worker, over the page: its turns to choose from, what travels, the preview and the format, then
+ * `exports/picker` over the page: a message source or turns to choose from, what travels, the preview and the format, then
  * Copy or Save. Its options name the turns chosen first, and choose them again when handed while it is open.
  */
 export const mount: Mount = async (host, { tower, board: first, subject, options }) => {
-  const index = await readTurns(tower, (subject.value as { id: string }).id)
-  const { rows, session, digest } = index
+  const on = subject as MessageTarget | { kind: 'card'; value: { id: string } }
+  const index = on.kind === 'card' ? await readTurns(tower, on.value.id) : undefined
+  const rows = index?.rows ?? []
+  const session = on.kind === 'thread' ? `m${on.value.root}` : on.kind === 'direct' ? `@user,@${on.value.worker}` : on.value.id
+  const digest = index?.digest
   const root = host.appendChild(document.createElement('div'))
   root.className = 'export-picker'
   /** The turns `options` names that the worker has. */
@@ -582,6 +588,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
   let framedText: string | undefined
   frame.addEventListener('load', () => keepLinksIn(frame.contentDocument!))
 
+  let focusSave = !index
   function draw() {
     if (!root.isConnected) return
     const state = machine.state()
@@ -653,6 +660,10 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     button('copy').hidden = state.format === 'zip'
     const held = heldNow()
     button('save').disabled = preview.t !== 'ready' || state.saving !== undefined
+    if (focusSave && preview.t === 'ready') {
+      focusSave = false
+      if (document.activeElement?.contains(root)) button('save').focus()
+    }
     button('save').textContent = held ? `Share ${held.filename}` : state.saving ? (SHARES ? 'Writing…' : 'Saving…') : SHARES ? `Share ${name}…` : `Save ${name}`
     button('source').hidden = state.format !== 'html'
     button('source').setAttribute('aria-pressed', String(state.source))
@@ -702,22 +713,27 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
   })
   const target = $<HTMLInputElement>('input[name=target]')
   const setTarget = (value: string) => machine.dispatch({ type: 'target', value })
-  button('turns').onclick = () => setTarget('')
-  button('thread').onclick = () => {
-    target.value = ''
-    target.placeholder = 'Message number, e.g. m42'
-    setTarget('m')
-    target.focus()
-  }
-  button('direct').onclick = () => {
-    target.value = ''
-    target.placeholder = `Conversation with ${index.callsign} · enter @user or @callsign`
-    setTarget('@' + index.worker + ',@')
-    target.focus()
-  }
-  target.oninput = () => {
-    const word = target.value.trim()
-    setTarget(machine.state().target?.startsWith('m') ? 'm' + word.replace(/^m/, '') : '@' + index.worker + ',@' + word.replace(/^@/, ''))
+  if (!index) {
+    target.value = session
+    target.readOnly = true
+  } else {
+    button('turns').onclick = () => setTarget('')
+    button('thread').onclick = () => {
+      target.value = ''
+      target.placeholder = 'Message number, e.g. m42'
+      setTarget('m')
+      target.focus()
+    }
+    button('direct').onclick = () => {
+      target.value = ''
+      target.placeholder = `Conversation with ${index.callsign} · enter @user or @callsign`
+      setTarget('@' + index.worker + ',@')
+      target.focus()
+    }
+    target.oninput = () => {
+      const word = target.value.trim()
+      setTarget(machine.state().target?.startsWith('m') ? 'm' + word.replace(/^m/, '') : '@' + index.worker + ',@' + word.replace(/^@/, ''))
+    }
   }
   button('all').onclick = () => machine.dispatch({ type: 'replace', picked: new Set(rows.map((r) => r.n)) })
   button('clear').onclick = () => machine.dispatch({ type: 'replace', picked: new Set() })
@@ -941,10 +957,11 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     e.preventDefault()
   })
   relook()
-  machine.dispatch({ type: 'opened' })
+  if (!index) setTarget(session)
+  else machine.dispatch({ type: 'opened' })
   const start = chosen[0] ?? rows.at(-1)
   if (start) requestAnimationFrame(() => list.reveal(String(start.n)))
-  else {
+  else if (index) {
     button('turns').disabled = true
     target.placeholder = 'Message number, e.g. m42'
     setTarget('m')

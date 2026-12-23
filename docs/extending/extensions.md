@@ -330,6 +330,12 @@ extension. A command's `on` offers it on every subject of those kinds with no fo
 or not; one with no `on` is the palette's alone. `accepts` narrows that by media type, and a subject with no type is
 offered none of them.
 
+Since 2.173, Messages offers commands in two heads. `threadSubject(root)` names a thread by its root
+message number (`thread:<number>`, value `{ root }`). `directSubject(worker)` names the user's conversation
+with a worker by stable worker key (`direct:<worker>`, value `{ worker }`). Both are children of the board.
+Declare `on: ["thread", "direct"]` and a verb as the label. Messages draws `words.icon` with the label
+followed by “this thread” or “this conversation” as its tip. A dialog view can take the same subjects.
+
 A renderer draws and runs a subject's contributions with the library:
 
 - name the subject: `cardSubject`, `floorSubject`, `shownSubject`, `itemSubject`, `boardSubject` (`/lib/board.js`);

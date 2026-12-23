@@ -4,7 +4,7 @@
   "name": "Session and message exports",
   "summary": "A bundled extension that combines threads, direct conversations and selected worker turns, with the files it showed and any kept items chosen, as Markdown, one self-contained HTML file or a ZIP, previewed before it is saved and sealed so the saved file is the one previewed.",
   "in": "tower-core",
-  "reviewed": "2026-12-22",
+  "reviewed": "2026-12-23",
   "refs": ["hub/extensions/exports/sections.ts#arrange", "hub/extensions/exports/server.ts#ledger", "hub/extensions/exports/messages.ts#timeline", "hub/extensions/exports/extension.json", "hub/extensions/exports/server.ts#start", "hub/extensions/exports/server.ts#projection", "hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/picker.ts#mount", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#headOf", "hub/extensions/exports/assets.ts#realInside", "hub/extensions/exports/server.ts#keptNamed", "hub/extensions/exports/server.ts#readOf", "hub/extensions/exports/files.ts#keptDocumentOf", "hub/docs/usage.md#L168-L366"],
   "links": [
     { "to": "tower-server", "verb": "calls", "carries": "through its server's call context: the worker's conversations, the titles, sizes and times of the files it showed, those files' text or bytes through its showings, the board's kept items, their titles and their text or bytes through the collection read, and the config's user name" }
@@ -12,7 +12,7 @@
 }
 ---
 Exports is an extension, not core: its manifest declares the verbs `turns`, `documents`, `markdown`, `html` and
-`bundle`, the read `zip`, and the **Export** command on a card and a conversation ([the
+`bundle`, the read `zip`, and the **Export** command on a card, Brief conversation, thread and direct conversation ([the
 manifest](ref:hub/extensions/exports/extension.json)), per [[extensions]]. It reads the worker's conversations, the
 files it showed and the config through the core's reads, so it reaches what a worker or renderer could there. It reads
 from disk itself only the [real path](ref:hub/extensions/exports/assets.ts#realInside) of each file a report or a
@@ -81,7 +81,9 @@ chooses one from a floor's collections, the worker's floor first, from the board
 
 ## The picker
 
-The Export command ([openPicker](ref:hub/extensions/exports/client/picker.ts#openPicker)) reads the worker's turns
+The Export command ([openPicker](ref:hub/extensions/exports/client/picker.ts#openPicker)) opens on a Messages thread or
+direct conversation with that source selected, without reading a worker's turns or documents. On a worker
+or Brief conversation it reads the worker's turns
 and displays [the picker](ref:hub/extensions/exports/client/picker.ts#mount),
 the view `exports/picker`, on the worker over the page, with the conversation's turns chosen first
 ([[ui-model]]'s dialog region: the page's dialog, the phone's tall sheet). Pressed again while it is open, it chooses
