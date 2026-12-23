@@ -14,7 +14,7 @@ import type { Restored } from './launch.ts'
  * changed meaning a renderer would misread; the release's notes say why. A changed meaning that leaves every renderer's
  * reading right moves the minor, such as a verb that now also clears what a read lists, which the read then lists less.
  */
-export const API_VERSION = '2.172'
+export const API_VERSION = '2.173'
 
 const id = z.string().min(1)
 
@@ -762,7 +762,7 @@ const MESSAGING_QUERIES = {
     home: id.describe('A post home, or m<number> or thread:<number> to preview a reply to that message.'),
     to: id.max(12000).regex(/^[^,\s]+(?:,[^,\s]+)*$/).optional().describe('Comma-separated addressees without spaces.'),
     mentions: id.max(12000).regex(/^[A-Za-z0-9_-]+(?:,[A-Za-z0-9_-]+)*$/).optional().describe('Comma-separated words without @ from mentionsIn(text) in /lib/markdown.js. Omit for none.'),
-  }).describe('Who would receive this message now, with reasons, resolved mentions and any unknown or ambiguous mentions. While unknown is nonempty the audience is provisional and sending is refused. Writes nothing. @since 2.171'),
+  }).describe('Who would receive this message now, with reasons, resolved mentions and any unknown or ambiguous mentions. While unknown is nonempty the audience is provisional and sending is refused. Writes nothing. @since 2.173'),
   'messaging/activity': z.object({
     worker, with: id.optional(), thread: z.string().regex(/^m?[1-9]\d*$/).optional(),
     since: z.coerce.number().int().optional(), until: z.coerce.number().int().optional(), ...page,

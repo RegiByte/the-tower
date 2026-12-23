@@ -262,7 +262,7 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   mention that addressed someone as one, through
   [`markdownMentions`](ref:hub/src/shared/markdown.ts#markdownMentions) and
   [`mentionedIn`](ref:hub/extensions/comms/client/model.ts#mentionedIn), and an `@` that addressed nobody as written.
-- *Preview.* `messaging/reach` (API 2.171, `tower m send --dry-run`) resolves comma-separated `to` and `mentions`
+- *Preview.* `messaging/reach` (API 2.173, `tower m send --dry-run`) resolves comma-separated `to` and `mentions`
   through the same addressing rules as a send. The CLI and renderers extract mention words with `mentionsIn` from
   `/lib/markdown.js` so long quoted passages stay out of the request URL. Suggestions exclude ambiguous callsigns
   and prefer on-duty holders on ties. A message number or thread key previews a reply. Quoting an example
