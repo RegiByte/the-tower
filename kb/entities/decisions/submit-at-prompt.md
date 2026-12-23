@@ -29,7 +29,8 @@
     "hub/src/tower/dispatch.ts#typePrompt",
     "hub/src/tower/dispatch.ts#submitTaken",
     "hub/src/bridge/composer.ts#TYPED_ORIGINS",
-    "hub/scripts/sandbox.ts#SESSION",
+    "hub/scripts/sandbox-session.ts#SESSION",
+    "hub/test/server.test.ts",
     "hub/src/machine.ts#pressSubmit",
     "hub/src/bridge/verbs.ts#cardVerbs",
     "hub/src/shared/api.ts#VERBS",
@@ -120,12 +121,15 @@ always submitting.
   into a running turn; opencode's `session.inbox.enqueued` within 0.05 s, its delivery waiting for the turn, so
   enqueued is what counts). A notice an app-server or plugin starts a turn with has another origin, so it never passes
   for the prompt. The wait runs inside the session's prompt queue, so each prompt is confirmed on its own. The
-  sandbox's fake Claude ([`SESSION`](ref:hub/scripts/sandbox.ts#SESSION)) logs each line typed into it up to Enter as
+  sandbox's fake Claude ([`SESSION`](ref:hub/scripts/sandbox-session.ts#SESSION)) logs each line typed into it up to Enter as
   a prompt, so a submit there is confirmed as on a real worker.
 - [Tests](ref:hub/test/composer.test.ts) replay the fixtures, and the claude-check scenarios `composer-typed` and
   `escaped-prompt` call the verb on each Claude release, once to submit and once to be refused (`not_plain` reads the text
   alone, so no scenario watches it; the leading characters were checked by hand on Claude 2.1.316, and a release that
-  changes them is read from its changelog).
+  changes them is read from its changelog). A [server test](ref:hub/test/server.test.ts) drives both verbs at the
+  sandbox's fake Claude on a real host, whose composer is drawn as Claude's: a key typed and deleted sends and is
+  marked cleared, held text is quoted, clear-and-send deletes it and sends, a busy worker gets no key, and no Ctrl+C
+  is ever typed.
 
 **Claude's idle overlays.** Some of Claude's screens take keys while the status reads idle or failed. The session
 feedback survey ("How is Claude doing this session?", 1 Bad 2 Fine 3 Good 0 Dismiss) shares the composer: in Claude
