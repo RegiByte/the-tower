@@ -16,12 +16,12 @@ import type { MessagingReads, Names } from '../messaging/reads.ts'
 import type { Author, ToolStep } from './brief-stream.ts'
 import { threadHome } from './references.ts'
 
-/** A message as messaging's activity read gives it. @since 2.174 */
+/** A message as messaging's activity read gives it. @since 2.176 */
 export type ActivityMessage = MessagingReads['messaging/activity']['messages'][number]
 
 /**
  * A worker's messages, as the brief reads them: the activity read's messages and names, and the key of the worker the
- * brief is of (`workerKeyOf`), which tells what it sent from what reached it. @since 2.174
+ * brief is of (`workerKeyOf`), which tells what it sent from what reached it. @since 2.176
  */
 export type BriefMessages = { worker: string; messages: ActivityMessage[]; names: Names }
 
