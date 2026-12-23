@@ -1166,7 +1166,21 @@ const COMPOSER = (): Step[] => [
   act('composer', 'check'),
 ]
 
-const RUNS = { composer: COMPOSER, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'worker-card': WORKER_CARD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, zoom: ZOOM }
+const PICKER = (): Step[] => [
+  READY,
+  act('picker', 'focus'),
+  { key: 'ArrowDown' },
+  { key: 'Enter' },
+  { key: 'Enter' },
+  { key: 'k' },
+  { key: 'Enter' },
+  { key: 'Escape' },
+  { key: 'ArrowLeft' },
+  { key: 'Backspace' },
+  act('picker', 'check'),
+]
+
+const RUNS = { picker: PICKER, composer: COMPOSER, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'worker-card': WORKER_CARD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, zoom: ZOOM }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {
