@@ -583,8 +583,7 @@ export const messagingDesk = (deps: DeskDeps) => {
           if (peer === r.w) return apiError('invalid', 'Choose two different participants.')
           ids = pairOf(state, r.w, peer, { after: 0, limit: Infinity })
         } else {
-          ids = []
-          for (const [n, msg] of state.msgs) if (msg.w === r.w || msg.reached.includes(r.w)) ids.push(n)
+          ids = state.involved.get(r.w) ?? []
         }
       }
       const within = ids.filter((n) => {

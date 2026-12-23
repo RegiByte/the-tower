@@ -30,6 +30,8 @@ export type State = {
   homes: Map<string, number[]>
   /** Each worker's messages, in order. */
   authored: Map<string, number[]>
+  /** The messages each worker wrote or was reached by, in order: a worker's activity, read without a walk of the log. */
+  involved: Map<string, number[]>
   /** What each worker still has: by worker, each message's reasons. A reply's `ack`, an `ack`, a `react` and a `label` clear the writer's own. */
   pending: Map<string, Map<number, string[]>>
   /** When each worker cleared each message it had, by message then worker, in epoch ms: one cleared stays cleared. */
@@ -53,6 +55,7 @@ export const emptyState = (): State => ({
   threads: new Map(),
   homes: new Map(),
   authored: new Map(),
+  involved: new Map(),
   pending: new Map(),
   clears: new Map(),
   cooldowns: new Map(),
@@ -143,6 +146,7 @@ export const step = (state: State, { fact, month, offset }: Line): State => {
       pushed(state.threads, root, fact.n)
       if (root === fact.n) pushed(state.homes, home, fact.n)
       pushed(state.authored, fact.w, fact.n)
+      for (const w of [fact.w, ...reach.keys()]) pushed(state.involved, w, fact.n)
       for (const [w, reasons] of reach) updated(state.pending, w, (held) => new Map(held).set(fact.n, reasons))
       cleared(state, fact.w, fact.ack ?? [], fact.at)
       break
@@ -192,6 +196,7 @@ export const copyState = (state: State): State => ({
   threads: new Map(state.threads),
   homes: new Map(state.homes),
   authored: new Map(state.authored),
+  involved: new Map(state.involved),
   pending: new Map(state.pending),
   clears: new Map(state.clears),
   cooldowns: new Map(state.cooldowns),
