@@ -198,18 +198,18 @@ body:has(.crew-group.dragged) .tower-tip { visibility: hidden; }
 .sess .line { margin-top: var(--sp-2xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-s); }
 .tool { color: var(--ink); } .tool b { font-weight: 700; }
 .subs { display: grid; gap: var(--sp-2xs); margin-top: var(--sp-xs); }
-.sub { display: flex; align-items: center; gap: var(--sp-s); min-width: 0; color: var(--muted); font-size: var(--fs-xs); overflow: hidden; }
-.sub .mark { flex: none; display: grid; place-items: center; width: 12px; height: 12px; }
-.sub:not(.fork) .mark::before { content: ''; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--c-text); }
-.sub.fork { color: var(--ink); }
-.sub.fork .mark { color: var(--c-text); }
-.sub .mark svg { width: 12px; height: 12px; }
-.sub .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sub .since { margin-left: auto; flex: none; color: var(--faint); font-variant-numeric: tabular-nums; }
-.sub.stopped { color: var(--broken-text); text-decoration: line-through; }
-.sub.ended { animation: satellite-leaves var(--fade) linear forwards; }
+.subs .sub { display: flex; align-items: center; gap: var(--sp-s); min-width: 0; color: var(--muted); font-size: var(--fs-xs); overflow: hidden; }
+.subs .sub .mark { flex: none; display: grid; place-items: center; width: 12px; height: 12px; }
+.subs .sub:not(.fork) .mark::before { content: ''; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--c-text); }
+.subs .sub.fork { color: var(--ink); }
+.subs .sub.fork .mark { color: var(--c-text); }
+.subs .sub .mark svg { width: 12px; height: 12px; }
+.subs .sub .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subs .sub .since { margin-left: auto; flex: none; color: var(--faint); font-variant-numeric: tabular-nums; }
+.subs .sub.stopped { color: var(--broken-text); text-decoration: line-through; }
+.subs .sub.ended { animation: satellite-leaves var(--fade) linear forwards; }
 @keyframes satellite-leaves { 0% { opacity: 1; max-height: 2em; } 75% { opacity: .35; max-height: 2em; } 100% { opacity: 0; max-height: 0; } }
-@media (prefers-reduced-motion: reduce) { .sub.ended { animation-timing-function: steps(1, end); } }
+@media (prefers-reduced-motion: reduce) { .subs .sub.ended { animation-timing-function: steps(1, end); } }
 .sess .act { margin-top: var(--sp-s); display: flex; gap: var(--sp-s); }
 /* A stopped worker's resume sits in its card's head, shown while the pointer or the focus is on the card. On a screen
    with no hover only the focus shows it, so every card keeps its time in state: a tap selects the card, and the bar has
