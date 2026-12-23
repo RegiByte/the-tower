@@ -98,6 +98,12 @@ const RESUMES = new Set(['claude'])
 /** A worker's runtime, as the board's card for it says, else Claude's. */
 const runtimeOf = (board: Board, w: string) => board.floors.flatMap((f) => f.cards).find((c: Card) => `${c.project}/${c.callsign}` === w || c.callsign === w)?.runtime ?? 'claude'
 
+/**
+ * What the user set in a document's foot, by its source, kept while the page is open: the document is drawn again as
+ * its file changes, and the foot with it, and what was open, addressed or typed stays.
+ */
+const held = new Map<string, { open: boolean; to: To[]; toTouched: boolean; message: string }>()
+
 export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
   let board = first
   let docSubject = subject
@@ -108,10 +114,11 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
 
   let home: string | undefined
   let notes: Note[] = []
-  let to: To[] = []
-  let toTouched = false
+  const kept = held.get(source)
+  let to: To[] = kept?.to ?? []
+  let toTouched = kept?.toTouched ?? false
   let participants: Participant[] = []
-  let open = false
+  let open = kept?.open ?? false
   let allTo = false
   let active = 0
   let editing: string | undefined
@@ -275,7 +282,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
       list.querySelector<HTMLTextAreaElement>('[data-note-edit]')?.focus()
       return
     }
-    const message = ''
+    const message = kept?.message ?? ''
     const focusedList = root.querySelector('ol.notes') === document.activeElement || root.querySelector('ol.notes')?.contains(document.activeElement)
     root.innerHTML = `<tower-composer data-owned="children" label="${esc(sendLabel())}" placeholder="Add a message (optional)" aria-label="Notes on this document">${toHtml()}<ol class="notes" slot="items" role="listbox" tabindex="0" aria-label="Notes" aria-activedescendant="note-${esc(notes[active]?.id ?? '')}">${notes.map(noteHtml).join('')}</ol><div class="reach" slot="hint">${reachHtml()}</div></tower-composer>`
     const next = root.querySelector<HTMLElement & { items: readonly unknown[]; box: HTMLTextAreaElement }>('tower-composer')!
@@ -486,6 +493,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
     },
     close() {
       closed = true
+      held.set(source, { open, to, toTouched, message: root.querySelector<HTMLElement & { box: HTMLTextAreaElement }>('tower-composer')?.box.value ?? '' })
       unstored()
       for (const key of published.values()) (kit.bus.mark(key, 'quote', undefined), kit.bus.clear(key))
       document.removeEventListener('quote:doc', answer)
