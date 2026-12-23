@@ -48,7 +48,7 @@
   ([`mentionsIn`](ref:hub/src/shared/mentions.ts#mentionsIn), read by markdown's own lexer, so a code span, a fence
   or a link's words name a worker without addressing it). The desk resolves each
   one as it resolves `to`, when the message is sent, and writes the keys into the message's `to`, merged with those
-  named there ([`messagingDesk`](ref:hub/src/messaging/desk.ts#messagingDesk)). One that names no worker, or several,
+  named there ([`resolveAddresses`](ref:hub/src/messaging/desk.ts#resolveAddresses)). One that names no worker, or several,
   refuses the send, saying to put it in backticks to write it as text. Resolving at the send is forced, not chosen:
   the fold reads the log alone and never the board, so it can't turn a callsign into a worker, and a callsign comes
   back to a new worker once its holder is off duty, so a mention resolved when read would follow the name to today's
