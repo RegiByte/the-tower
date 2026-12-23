@@ -155,7 +155,7 @@ export const glyphOf = (board: Board, action: Added<Action>): Glyph | undefined 
 export const viewGlyphOf = (view: { cap: string; words: { icon?: string } }): Glyph | undefined => (view.words.icon ? glyphFor(view.cap, view.words.icon) : undefined)
 
 /** A glyph as html: a core icon inline, an extension's SVG as a mask in the ink around it (`.glyph` of `/design.css`). @since 2.49 */
-export const glyphHtml = (glyph: Glyph): string => (glyph.t === 'core' ? ICON[glyph.name] : `<span class="icon glyph" style="--glyph: url(&quot;${esc(glyph.href)}&quot;)"></span>`)
+export const glyphHtml = (glyph: Glyph): string => (glyph.t === 'core' ? ICON[glyph.name] : `<span class="icon glyph" style="mask-image: url(&quot;${esc(glyph.href)}&quot;)"></span>`)
 
 /** The glyph a badge names, drawn with it in its ink; none when it names none. @since 2.36 */
 export const badgeGlyphOf = (badge: Added<Badge>): Glyph | undefined => (badge.icon ? glyphFor(badge.cap, badge.icon) : undefined)

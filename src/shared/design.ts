@@ -474,7 +474,9 @@ export const PANE_FIT = `--fit-pad: var(--pane-pad, var(--sp-xl)); --fit-hair: m
  * `pressing` in `press.ts`) a bar sweeps along its foot in its text colour, which stays at full contrast.
  * An `.icon` (icons.ts) sits on the text beside it; an `.icon-btn` is a control that is only an icon, every close
  * included: at least `--control` square, quiet until hovered, then filled `--hover`, busy as a button is. A `.glyph` is an extension's SVG
- * (`--glyph: url(…)`) drawn as a mask in the ink around it, so it follows the palette as the core's icons do.
+ * (its inline `mask-image: url(…)`) drawn as a mask in the ink around it, so it follows the palette as the core's icons do. The url is
+ * the element's own `mask-image`, not a custom property the shorthand reads: WebKit resolves a `url()` reached through a
+ * variable again on every style recalc and paints the mask blank until it decodes, so the icon blinks whenever anything restyles the page.
  */
 const COMPONENTS = `
 .tower-fit { ${PANE_FIT} }
@@ -484,7 +486,7 @@ const COMPONENTS = `
 .icon-btn .icon { width: var(--icon-m); height: var(--icon-m); }
 .icon-btn:hover { color: var(--ink); background: var(--hover); }
 .icon-btn small { padding-inline: var(--sp-xs); font-size: var(--fs-xs); }
-.glyph { display: inline-block; background: currentColor; mask: var(--glyph) center / contain no-repeat; }
+.glyph { display: inline-block; background: currentColor; mask-position: center; mask-size: contain; mask-repeat: no-repeat; }
 .eyebrow { font: var(--label-weight) var(--fs-s)/1 var(--ui); letter-spacing: var(--label-tracking); text-transform: var(--label-case); color: var(--muted); }
 .needs { --c: var(--needs); --on: var(--on-needs); --c-text: var(--needs-text); } .ready { --c: var(--ready); --on: var(--on-ready); --c-text: var(--ready-text); }
 .working { --c: var(--working); --on: var(--on-working); --c-text: var(--working-text); }
