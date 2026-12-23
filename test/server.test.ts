@@ -37,6 +37,9 @@ import { callsignsOf } from '../src/shared/model.ts'
 import { tagOf } from '../src/shared/tags.ts'
 import { isObject } from '../src/system.ts'
 import { callsOf, verbsOf } from './actions.ts'
+import { hostRequest } from '../src/machine.ts'
+import { systemPaths } from '../src/shared/paths.ts'
+import { SESSION as FAKE_CLAUDE } from '../scripts/sandbox-session.ts'
 
 /**
  * A zone of whole hours where now is about noon. The board keeps a finished card only while it started that local day
@@ -2215,6 +2218,52 @@ test('server: a prompt is refused where it would answer a question, and at-promp
   assert.equal(await refusal('submit/at-prompt', sessions.working), 'not_at_prompt')
   assert.equal(await refusal('submit/at-prompt', sessions.holding), 'composer_unseen')
   assert.equal(errorCode(await post('submit/at-prompt', { id: sessions.holding, text: '' })), 'invalid')
+})
+
+test('server: a composer the log reads as holding text is read off the screen: drawn empty, the prompt is sent; clear-and-send deletes held text without Ctrl+C, and types nothing once the worker is busy', async () => {
+  const id = '20261004-212300-d5f6'
+  const hook = (event: object) =>
+    new Promise<void>((resolve, reject) => {
+      const req = http.request({ socketPath: path.join(ROOT, 'hooks.sock'), path: `/hooks/${id}`, method: 'POST', headers: { 'content-type': 'application/json' } }, (res) => res.resume().on('end', resolve))
+      req.on('error', reject).end(JSON.stringify(event))
+    })
+  /** The session's events as logged, its header left out: the header holds the fake's script, every hook it posts named. */
+  const logged = () => readFileSync(path.join(ROOT, 'sessions', `${id}.jsonl`), 'utf8').split('\n').slice(1).join('\n')
+  const typed = () => logged().split('\n').filter(Boolean).map((line) => JSON.parse(line)).filter((e) => e[1] === 'i').map((e) => e[2] as string)
+  const statusIs = (status: string) => boardWhere((b) => floorOf(b, 'bare').cards.some((c) => c.id === id && c.status === status))
+  /** Ends the fake's `turns`th turn as Claude's Stop would, once the fake has posted all of it. */
+  const done = async (turns: number) => {
+    await settled(async () => logged().split('"hook_event_name":"turn.complete"').length - 1, (n) => n === turns)
+    await hook({ hook_event_name: 'Stop', background_tasks: [], session_crons: [] })
+    await statusIs('done')
+  }
+  const answer = await hostRequest(systemPaths(path.join(ROOT, 'config.json')), { t: 'spawn', id, project: 'bare', cwd: BARE, runtime: 'claude', argv: ['bash', '-c', FAKE_CLAUDE, 'session'], env: {}, cols: 80, rows: 24 })
+  assert.equal(answer.t, 'spawned', JSON.stringify(answer))
+  try {
+    await done(1)
+    await post('keys', { id, data: 'x' })
+    await post('keys', { id, data: '\x7f' })
+    await settled(async () => typed(), (keys) => keys.includes('\x7f'))
+    assert.equal((await post('submit/at-prompt', { id, text: 'after a deleted key' })).status, 200)
+    assert.ok(logged().includes('tower.composer-cleared'), 'the composer drawn empty is marked cleared')
+    await done(2)
+    await post('keys', { id, data: 'half a thought' })
+    const refused = await post('submit/at-prompt', { id, text: 'not over it' })
+    assert.equal(errorCode(refused), 'composer_holds')
+    assert.match(refused.body, /half a thought/)
+    assert.equal((await post('submit/after-clear', { id, text: 'cleared first' })).status, 200)
+    assert.match(logged(), /"text":"cleared first"/)
+    await done(3)
+    await hook({ hook_event_name: 'UserPromptSubmit', session_id: 'c-fake', prompt: 'Work on it.' })
+    await statusIs('working')
+    await post('keys', { id, data: 'queued' })
+    const before = typed().length
+    assert.equal(errorCode(await post('submit/after-clear', { id, text: 'too soon' })), 'not_at_prompt')
+    assert.equal(typed().length, before, 'nothing is typed at a busy worker')
+    assert.ok(!typed().some((keys) => keys.includes('\x03')), 'no Ctrl+C is ever typed')
+  } finally {
+    await post('kill', { id })
+  }
 })
 
 test("server: resume recuts a worktree that was removed with its landed branch from origin's default, under its name, and tells the resumed session in its first prompt, before the prompt given; one on a detached HEAD whose folder is gone is unresumable and refused", async () => {
