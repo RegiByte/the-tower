@@ -31,13 +31,13 @@
  *                                                   of its last turns (`withWhole`), joined to each later
  *                                                   read's last turns (`joinedWholes`, `withWholesRead`)
  *   data-expand="<key>"              words folded to their start: toggle its `aria-expanded`, which shows them all or
- *                                    folds them again, with no draw @since 2.174
+ *                                    folds them again, with no draw @since 2.176
  *   data-brief-show                  on a `<tower-choice>` (`briefShowHtml`), its `valuechange`: draw everything or
- *                                    only messages (`BriefShow`) @since 2.174
+ *                                    only messages (`BriefShow`) @since 2.176
  *   data-brief-with="<party>"        a participant of the messages (`briefWithHtml`): draw only the messages with it,
- *                                    or all again when it is the one drawn @since 2.174
- *   data-brief-with-more             show every participant, or the first few again @since 2.174
- *   data-brief-unanswered            scroll to the next message the worker hasn't answered (`[data-waiting]`, its "not answered" line) @since 2.174
+ *                                    or all again when it is the one drawn @since 2.176
+ *   data-brief-with-more             show every participant, or the first few again @since 2.176
+ *   data-brief-unanswered            scroll to the next message the worker hasn't answered (`[data-waiting]`, its "not answered" line) @since 2.176
  *   data-said-more="<key>"           on touch, a row's ⋯: draw again with that key as `more`, or none when it is
  *                                    already, so the row's actions show @since 2.169
  *   data-brief-continue              in a turn stopped on an error, drawn when `continues`: ask the worker to carry on
@@ -176,18 +176,18 @@ export type BriefView = {
   empty?: string
   /**
    * The worker's messages (`messaging/activity?worker=`), drawn among its turns by time, each absorbing the call that
-   * sent it, with its fate under it; none drawn when absent. @since 2.174
+   * sent it, with its fate under it; none drawn when absent. @since 2.176
    */
   messages?: BriefMessages
-  /** Everything, or only the messages to and from the worker (`with` one participant when given). @since 2.174 */
+  /** Everything, or only the messages to and from the worker (`with` one participant when given). @since 2.176 */
   show?: BriefShow
-  /** The participant whose messages alone are drawn under `messages`, by key (`participants`). @since 2.174 */
+  /** The participant whose messages alone are drawn under `messages`, by key (`participants`). @since 2.176 */
   with?: string
-  /** Where a message opens in Messages, from its `opens` arguments: drawn as plain words when absent. @since 2.174 */
+  /** Where a message opens in Messages, from its `opens` arguments: drawn as plain words when absent. @since 2.176 */
   messagesHref?: (args: string[]) => string
 }
 
-/** What a brief draws: everything, or only the messages to and from the worker. @since 2.174 */
+/** What a brief draws: everything, or only the messages to and from the worker. @since 2.176 */
 export type BriefShow = 'everything' | 'messages'
 export const BRIEF_SHOWS: BriefShow[] = ['everything', 'messages']
 const BRIEF_SHOW_LABEL: Record<BriefShow, string> = { everything: 'Everything', messages: 'Messages' }
@@ -204,7 +204,7 @@ export const openFolds = (root: ParentNode | null | undefined): Set<string> =>
 export const expandedSaid = (root: ParentNode | null | undefined): Set<string> =>
   new Set([...(root?.querySelectorAll<HTMLElement>('[data-expand][aria-expanded="true"]') ?? [])].map((el) => el.dataset.expand!))
 
-/** The tool calls, runs of them and messages folded to a line a viewer opened in a drawn brief, by key. @since 1.133 @since 2.174 messages */
+/** The tool calls, runs of them and messages folded to a line a viewer opened in a drawn brief, by key. @since 1.133 @since 2.176 messages */
 export const openTools = (root: ParentNode | null | undefined): Set<string> =>
   new Set([...(root?.querySelectorAll<HTMLElement>('details[data-tool][open], details[data-tool-run][open], details[data-acked][open]') ?? [])].map((el) => el.dataset.tool ?? el.dataset.toolRun ?? el.dataset.acked!))
 
@@ -665,7 +665,7 @@ const drawnParts = (view: BriefView, drawsFold: (open: boolean) => boolean) => s
 /**
  * What a brief's bar says of its messages, as `foldedBriefHtml` draws it: the participants, the most messages first
  * (`participantsOf`, all of them whatever the viewer chose), and how many messages drawn wait on the worker, each a
- * row with a `[data-waiting]` line, which the bar's jump reaches. @since 2.174
+ * row with a `[data-waiting]` line, which the bar's jump reaches. @since 2.176
  */
 export const briefTalk = (view: BriefView): { participants: { key: string; by: Author; n: number }[]; unanswered: number } => {
   const parts = streamParts(view, (open) => open)
@@ -675,7 +675,7 @@ export const briefTalk = (view: BriefView): { participants: { key: string; by: A
   return { participants: participantsOf(all), unanswered: waiting }
 }
 
-/** The bar's choice of what the brief draws: everything, or only its messages. @since 2.174 */
+/** The bar's choice of what the brief draws: everything, or only its messages. @since 2.176 */
 export const briefShowHtml = (show: BriefShow) =>
   choiceHtml({ label: 'Show', value: show, attrs: 'data-brief-show',
     options: BRIEF_SHOWS.map((s) => ({ value: s, label: BRIEF_SHOW_LABEL[s], tip: BRIEF_SHOW_MEANS[s] })) })
@@ -685,7 +685,7 @@ const WITH_SHOWN = 4
 
 /**
  * The participants of a brief's messages, each a button that draws only the messages with it (`data-brief-with`),
- * pressed while it does; past the first four, "N more" shows the rest (`data-brief-with-more`, `all`). @since 2.174
+ * pressed while it does; past the first four, "N more" shows the rest (`data-brief-with-more`, `all`). @since 2.176
  */
 export const briefWithHtml = (participants: { key: string; by: Author; n: number }[], chosen: string | undefined, all: boolean, face: (by: Author) => string, d: Pick<BriefView, 'agent' | 'callsign'>) => {
   const kept = all ? participants : participants.filter((p, i) => i < WITH_SHOWN || p.key === chosen)
@@ -695,7 +695,7 @@ export const briefWithHtml = (participants: { key: string; by: Author; n: number
     rest || all ? `<button type="button" class="with more" data-brief-with-more aria-expanded="${all}">${all ? 'Fewer' : `${rest} more`}</button>` : ''}</div>`
 }
 
-/** The bar's count of messages the worker hasn't answered, pressed to go to the next (`data-brief-unanswered`). @since 2.174 */
+/** The bar's count of messages the worker hasn't answered, pressed to go to the next (`data-brief-unanswered`). @since 2.176 */
 export const briefUnansweredHtml = (n: number) =>
   n ? `<button type="button" class="brief-unanswered" data-brief-unanswered aria-label="${esc(`${plural(n, 'message')} not answered: go to the next`)}"><span class="lamp working"></span>${n} not answered</button>` : ''
 
