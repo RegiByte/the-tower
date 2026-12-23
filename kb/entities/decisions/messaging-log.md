@@ -360,6 +360,9 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   worker, the time of the reply, ack, reaction or label that took it out of their pending
   ([`clearedAt`](ref:hub/src/messaging/fold.ts#clearedAt)). It is derived from the log like the rest of the index, so
   a Brief can say "cleared 5:59 PM" without anything new stored.
+  A worker's activity is read from the fold's index of the messages each worker wrote or was reached by
+  (`involved`), not a walk of every message, since an open Brief reads it again as messages touching its worker
+  arrive.
 - *`tower m`.* Its words are data ([`MESSAGING_WORDS`](ref:hub/src/messaging/words.ts#MESSAGING_WORDS)) parsed by the
   CLI's word machinery ([[cli-words]]), each one call ([`requestOf`](ref:hub/src/messaging/words.ts#requestOf)), its
   reply printed with times in the machine's zone and how long ago. `reply` acks the message it answers when it is
