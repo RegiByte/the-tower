@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "The command palette: a new way in to what exists, its entries and ranking shared",
-  "summary": "⌘K opens a palette that goes to any worker, floor, shelf entry or kept item of a collection that asks for it, runs any global command, any verb the selected worker and the floors offer and anything extensions add to them, and finds what the tower can teach. Entries and their ranking are pure shared code (palette.ts), a verb's words come from verb-words.ts, and a pick runs the same handler as the button or key it stands for: the palette takes no arguments and opens no form of its own.",
+  "summary": "⌘K opens a palette that goes to any worker, floor, shelf entry or kept item of a collection that asks for it, runs global commands, any verb the selected worker and the floors offer and anything extensions add to them, and finds what the tower can teach. Entries and their ranking are pure shared code (palette.ts), a verb's words come from verb-words.ts, and a pick runs the same handler as the button or key it stands for: the palette takes no arguments and opens no form of its own.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-21",
@@ -22,7 +22,7 @@ same palette, and only the drawing is a renderer's.
 - Three kinds of entries ([`paletteEntries`](ref:hub/src/shared/palette.ts#paletteEntries)): **go to** (every worker
   on duty by callsign, task and floor; floors; shelf entries; the items of each collection that asks to be listed, `palette`, as drafts does and a
   user's own may, grouped under its label and titled as the renderer read them, `itemTitle`, [[collections]]), **do** (the global keymap commands by their
-  `label` with their chords; what the selected worker and its earlier conversations offer, its processes one entry,
+  `label` with their chords, except `note-passage` which needs focus on the pick ([[passage-picks]]); what the selected worker and its earlier conversations offer, its processes one entry,
   "End <n> processes…", which asks with each listed and is offered only once the worker has stopped (in a turn, or
   watching, its processes are its own work in flight); every floor's verbs; what extensions add to the selected worker, the floors, the board and each floor's items, verbs and
   client commands alike, each in its words from `board.extensions` ([`addedEntries`](ref:hub/src/shared/palette.ts#addedEntries)),

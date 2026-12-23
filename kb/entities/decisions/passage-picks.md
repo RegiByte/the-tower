@@ -101,6 +101,11 @@ sentence the user picked.
   `data-tip-side`, so the tips stand on that side of the buttons too, off the passage. A command runs on its press and the
   toolbar lets the pick go as it starts (narrate's Listen); a view mounts in the toolbar's place (quote's Ask). A view
   there dispatches a bubbling `done` to let the pick go, as the reviews composer does under picked lines.
+- *Keyboard access.* The frame names the open popover with `aria-details`. From that frame, plain Tab takes the
+  toolbar's one tab stop when the page hears the key. The [[keymap]] command `note-passage` (⌘⌥M) presses its
+  first view button from the frame or the toolbar. It never runs a toolbar command. WebKit hears no keys in
+  script-disabled frames, so Tab there follows the native order to the toolbar, where Enter or the shortcut opens
+  the view. Opening the command palette moves focus off the passage, so the command is left out of it.
 - *Acting on a passage is an extension's.* The bundled `quote` extension's
   [`composer`](ref:hub/extensions/quote/client/composer.ts#mount) types a prompt into the worker that showed the
   document, through the core's `submit` (queued while it works), from a prompt the user clicks into (it takes the

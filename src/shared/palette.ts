@@ -136,12 +136,13 @@ export const RELOAD_ENTRY: Entry = {
 const UNLISTED: ReadonlySet<VerbId> = new Set(['card/submit', 'card/prompt', 'card/kill', 'floor/cut'])
 
 /**
- * Global commands another entry runs, so the palette doesn't list them as commands: the palette's own, `spawn` by each
+ * Commands reached elsewhere: the palette's own, `spawn` by each
  * floor's entry, `send-home` by the selected worker's own Send home or Let go while it offers one.
+ * Only the passage toolbar and its frame can act on a pick. Opening the palette takes focus away from both.
  */
-const RUN_ELSEWHERE: ReadonlySet<string> = new Set(['palette', 'spawn', 'send-home'])
+const RUN_ELSEWHERE: ReadonlySet<string> = new Set(['palette', 'spawn', 'send-home', 'note-passage'])
 
-/** Commands only a terminal or a text field runs, and those another entry runs, are not listed in it. */
+/** Commands only a terminal or a text field runs, and those reached elsewhere, are not listed in it. */
 const listedCommand = (id: string, scope: string) => scope === 'global' && !RUN_ELSEWHERE.has(id)
 
 const PANE_COMMANDS: ReadonlySet<string> = new Set(COMMANDS.filter((c) => c.group === 'Panes').map((c) => c.id))
