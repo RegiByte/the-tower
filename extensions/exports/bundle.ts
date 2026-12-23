@@ -76,7 +76,7 @@ const bundledBody = (carried: Carried): Body => (entry) => {
 
 type Paths = ReadonlyMap<string, string>
 
-const bundledLetter = (attachments: Paths, documents: Paths) => (m: Letter) => {
+export const bundledLetter = (attachments: Paths, documents: Paths) => (m: Letter) => {
   const { text, images } = scanned(m.text)
   let body = text.replace(/\uE000(\d+)\uE001/g, (_, n) => {
     const image = images[Number(n)]
@@ -87,20 +87,23 @@ const bundledLetter = (attachments: Paths, documents: Paths) => (m: Letter) => {
     const file = attachments.get(angled ?? bare)
     return file ? '](' + linked(file) + ')' : source
   })
+  const shortenedPaths = new Set<string>()
   for (const { home, word } of m.documents) {
     const file = documents.get(home)
     if (!file || !word) continue
-    const link = '[' + plain(home.split('/').at(-1)!) + '](' + linked(file) + ')'
-    body = body.replaceAll('`' + word + '`', () => link)
+    const link = () => {
+      if (word.startsWith('/')) shortenedPaths.add(word)
+      return '[' + plain(home.split('/').at(-1)!) + '](' + linked(file) + ')'
+    }
+    body = body.replaceAll('`' + word + '`', link)
       .replaceAll(word, (match, at, source) => {
         const before = at === 0 || /[\s"'[(]/.test(source[at - 1])
         const after = /^[.,:;!?]*(?:$|[\s"')\]])/.test(source.slice(at + match.length))
-        return before && after ? link : match
+        return before && after ? link() : match
       })
   }
-  return body
+  return { body, shortenedPaths }
 }
 
 /** The bundle's `session.md`: the Markdown export, with what `carried` holds drawn or linked from its path. */
-export const bundleMarkdown = (carried: Carried, attachments: Paths, documents: Paths) =>
-  writtenWith(bundledBody(carried), bundledLetter(attachments, documents))
+export const bundleMarkdown = (carried: Carried) => writtenWith(bundledBody(carried), (m) => m.text)

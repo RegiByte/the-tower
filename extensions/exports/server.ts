@@ -13,13 +13,13 @@ import { conversation, sessionMail, type Mail } from './messages.ts'
 import { history, rowsOf } from './history.ts'
 import { clockOf, html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
 import { markdown, plain } from './markdown.ts'
-import { belowReport, bundleMarkdown, carriedPath } from './bundle.ts'
+import { belowReport, bundledLetter, bundleMarkdown, carriedPath } from './bundle.ts'
 import { datable, zip } from './zip.ts'
 import { bare, mapped, placeIn, scannable, scanOf, type Directive, type Load } from './pages.ts'
 import { embedPage, moduleEntries, NO_MODULES, type Carried, type LeftBehind } from './embed.ts'
 import { bundleModules } from './modules.ts'
 import { creditHtml, creditMarkdown, webUrlOf, type Credit, type Origin } from './credit.ts'
-import { arrange, label, lettersOf, omitted, type Limits, restrictions, selectionOf, writePaths, type Section, type Selection } from './sections.ts'
+import { arrange, label, lettersOf, omitted, type Limits, pathHints, restrictions, selectionOf, writePaths, type Section, type Selection } from './sections.ts'
 
 type Chosen = Selection & { sources?: string[]; paths?: 'names' | 'full'; title?: string; seal?: string; zone?: string; locale?: string; at?: number; attribution?: boolean }
 type Headline = { id: string; modifiedAt: number; size: number } | { id: string; refused: string }
@@ -461,6 +461,8 @@ const ledger = (p: ReturnType<typeof forWriting>, bytes: number, online: Record<
   attribution: p.credit ? { ...p.credit, zone: p.clock.zone, line: creditMarkdown(p.credit, p.clock.locale, p.clock.zone) } : null,
   sources: p.sections.map((s, i) => {
     const letters = lettersOf(s.mail)
+    const paths = new Set(p.paths[i].paths)
+    for (const m of letters) for (const path of pathHints(m.text)) paths.add(path)
     return {
       label: label(s), pin: s.pin, turns: s.selected.length, messages: letters.length,
       tools: s.include.has('tools') ? s.selected.reduce((n, e) => n + e.turn.steps.filter((step) => step.t === 'tool').length, 0) : 0,
@@ -468,7 +470,7 @@ const ledger = (p: ReturnType<typeof forWriting>, bytes: number, online: Record<
       participants: [...new Set(letters.map((m) => m.author))],
       private: letters.filter((m) => m.direct).length,
       omitted: new Set([...s.mail.lines, ...[...s.mail.threads.values()].flat()].filter((m) => m.notice === omitted).map((m) => m.n)).size,
-      paths: [...p.paths[i].paths], shortenedPaths: [...p.paths[i].shortenedPaths],
+      paths: [...paths], shortenedPaths: [...p.paths[i].shortenedPaths],
       categories: s.selected.length ? [...s.include] : ['messages', ...['attachments', 'artifacts'].filter((key) => s.include.has(key))],
     }
   }),
@@ -1030,7 +1032,15 @@ const bundled = async (input: Chosen & { assets?: string; alone?: string }, ctx:
     if (file && d.kept?.collection === 'comms.attachments') attachments.set(p.full ? d.target : d.name, file)
   }
   const ready = forWriting(p, [...chosenFiles.keys()])
-  const text = bundleMarkdown({ images, files: chosenFiles, assets, loads }, attachments, documentsByHome)(ready.sections, p.title, p.user, p.chosen, lead)
+  const renderLetter = bundledLetter(attachments, documentsByHome)
+  for (const [i, section] of ready.sections.entries()) {
+    for (const m of lettersOf(section.mail)) {
+      const { body, shortenedPaths } = renderLetter(m)
+      for (const path of shortenedPaths) ready.paths[i].shortenedPaths.add(path)
+      m.text = body
+    }
+  }
+  const text = bundleMarkdown({ images, files: chosenFiles, assets, loads })(ready.sections, p.title, p.user, p.chosen, lead)
   const written = new TextEncoder().encode(text)
   const documents = p.chosen.map(({ document: d }) => ({ ...d, version: read.versions.get(d.handle) ?? d.version }))
   const seal = sealed(p, [...documents, ...sealedAssets], input.seal, text)
