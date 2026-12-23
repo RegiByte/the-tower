@@ -84,11 +84,13 @@ export const scene = {
     const { viewHost } = await import('/lib/view.js')
     const { actionRegion, busOf, viewsOf } = await import('/lib/layout.js')
     const { shownSubject } = await import('/lib/board.js')
+    const { DEFAULT_KEYS } = await import('/lib/keys.js')
 
     const shown = { kind: 'file', target: '/lab/notes.md', session: 'scene-1', at: 1, title: 'notes.md' }
     const card = { id: 'scene-1', project: 'lab', shown: [shown] }
     const board = /** @type {import('/lib/board.js').Board} */ (/** @type {unknown} */ ({
       floors: [{ id: 'lab', cards: [card] }],
+      keys: DEFAULT_KEYS,
       adds: {},
       themes: {},
       offeredThemes: {},
