@@ -10,7 +10,7 @@ import { fail } from '../checks.js'
 export const scene = {
   id: 'split',
   title: '<tower-split>',
-  about: 'Two panes and a grip, one pane sized in px that holds as the split resizes; arrow keys step 24px, Shift ten; a double-click returns to the default.',
+  about: 'Drag the grip to resize a pane. It keeps its pixel size as the split resizes. Double-click the grip to restore the default.',
   size: [440, 420],
   css: `#view .head { height: 20px; color: var(--muted); }
   #view .host { height: 160px; margin-bottom: var(--sp-l); }
@@ -34,7 +34,7 @@ export const scene = {
 
     const sized = (/** @type {string} */ name) => (sizes[name] === null ? '' : ` size="${sizes[name]}px"`)
     const view = () => `<div class="head">render ${tick}</div>
-<div class="host" style="width: ${width}px"><tower-split id="check:files" data-owned="children" label="files width" tip="drag, or ← and →, to resize the files" default-size="160px" min="120px" max="calc(100% - 120px)"${sized('files')}><div class="pane">Files</div><div class="pane">Editor</div></tower-split></div>
+<div class="host" style="width: ${width}px"><tower-split id="check:files" data-owned="children" label="files width" tip="drag to resize the files" default-size="160px" min="120px" max="calc(100% - 120px)"${sized('files')}><div class="pane">Files</div><div class="pane">Editor</div></tower-split></div>
 <div class="host" style="width: ${width}px"><tower-split id="check:log" data-owned="children" orientation="vertical" sized="last" label="log height" default-size="60px" min="40px" max="calc(100% - 40px)"${sized('log')}><div class="pane">Output</div><div class="pane">Log</div></tower-split></div>`
 
     const root = /** @type {HTMLElement} */ (doc.getElementById('view'))
