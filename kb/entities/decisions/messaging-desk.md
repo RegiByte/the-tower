@@ -44,7 +44,7 @@
   derives what it already did from its own messages (`messaging/sent`), so a lost cursor never posts twice.
 - *The live view* ([`live`](ref:hub/src/messaging/desk.ts#messagingDesk), `messaging/live` on the mux): the log's
   last `n` as a snapshot, then each fact once the writer has it durable
-  ([`onWrite`](ref:hub/src/messaging/writer.ts#openWriter)), enriched as the facts read gives it. It holds no backlog:
+  ([`onWrite`](ref:hub/src/messaging/writer.ts#Writer)), enriched as the facts read gives it. It holds no backlog:
   a reader catches up from its own cursor through the facts read, which `tower.messaging` does
   ([`tower.js`](ref:hub/src/tower/tower.js)), again after a reconnect. A reader opens no board, so it is no viewer.
 - *Callers.* A worker's call waits for its session to settle ([`isSettled`](ref:hub/src/messaging/desk.ts#isSettled): a
