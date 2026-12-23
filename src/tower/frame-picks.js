@@ -79,10 +79,8 @@
   let marksQueued = false
   /** @type {HTMLStyleElement | undefined} */
   let marksStyle
-  /** @param {string} quote */
-  const rangesOf = (quote) => {
-    const needle = quote.replace(/\s+/g, ' ').trim()
-    if (!needle) return []
+  /** What the page draws, read across its text nodes once, white space squeezed as a selection's words are. */
+  const drawnText = () => {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
       acceptNode: (n) => (n.parentElement?.closest('style, script, noscript, template') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
     })
@@ -99,6 +97,12 @@
         space = white
       }
     }
+    return { text, at }
+  }
+  /** @param {{ text: string, at: [Text, number][] }} drawn @param {string} quote */
+  const rangesOf = ({ text, at }, quote) => {
+    const needle = quote.replace(/\s+/g, ' ').trim()
+    if (!needle) return []
     const ranges = []
     for (let i = text.indexOf(needle); i >= 0; i = text.indexOf(needle, i + 1)) {
       const range = document.createRange()
@@ -143,8 +147,9 @@
     const [cool, hot] = [new Highlight(), new Highlight()]
     lit = new Map()
     found = {}
+    const drawn = drawnText()
     for (const m of marks) {
-      const ranges = rangesOf(m.quote)
+      const ranges = rangesOf(drawn, m.quote)
       found[m.key] = { times: ranges.length }
       if (!ranges[0]) continue
       lit.set(m.key, ranges[0])

@@ -92,18 +92,15 @@ const hexOf = (color: string) => {
 /** Text a selection and the frame both say alike: each run of white space one space. */
 const squeeze = (s: string) => s.replace(/\s+/g, ' ').trim()
 
-/**
- * Each place `quote` is drawn in `root`, as a range, read across text nodes with white space squeezed on both sides:
- * a selection's words and the nodes they came from differ in nothing else.
- */
-export function rangesOf(root: Node, quote: string): Range[] {
-  const needle = squeeze(quote)
-  if (!needle) return []
+/** The text drawn in a document, white space squeezed, and for each of its characters the node and offset it was read at. */
+export type DrawnText = { doc: Document; text: string; at: [Text, number][] }
+
+/** What `root` draws, read across its text nodes once, white space squeezed as a selection's words are. */
+export function drawnText(root: Node): DrawnText {
   const doc = root.ownerDocument ?? (root as Document)
   const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: (n) => (n.parentElement?.closest('style, script, noscript, template') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
   })
-  /** The squeezed text, and for each of its characters the node and offset it was read at. */
   let text = ''
   const at: [Text, number][] = []
   let space = true
@@ -117,6 +114,16 @@ export function rangesOf(root: Node, quote: string): Range[] {
       space = white
     }
   }
+  return { doc, text, at }
+}
+
+/**
+ * Each place `quote` is drawn, as a range, found in the text `drawnText` read, white space squeezed on both sides: a
+ * selection's words and the nodes they came from differ in nothing else.
+ */
+export function rangesOf({ doc, text, at }: DrawnText, quote: string): Range[] {
+  const needle = squeeze(quote)
+  if (!needle) return []
   const ranges: Range[] = []
   for (let i = text.indexOf(needle); i >= 0; i = text.indexOf(needle, i + 1)) {
     const range = doc.createRange()
@@ -152,8 +159,9 @@ export function frameMarks(frame: HTMLIFrameElement, where?: Where): MarkSource 
       const found: Record<string, Found> = {}
       const [cool, hot] = [new win.Highlight(), new win.Highlight()]
       lit = new Map()
+      const drawn = drawnText(doc.body)
       for (const m of marks) {
-        const ranges = rangesOf(doc.body, m.quote)
+        const ranges = rangesOf(drawn, m.quote)
         const lines = where ? ranges.map((r) => where(doc, r).from) : undefined
         const own = lines && m.from !== undefined ? Math.max(0, lines.indexOf(m.from)) : 0
         found[m.key] = { times: ranges.length, ...(lines && lines.every((l) => l !== undefined) && { lines: lines as number[] }) }
@@ -201,9 +209,14 @@ export function reportedMarks(frame: HTMLIFrameElement): MarkSource {
   }
   addEventListener('message', heard)
   const send = (msg: ToPage) => frame.contentWindow?.postMessage(msg, '*')
+  /** The marks last asked for, asked again as the page loads: one asked before it listened is lost. */
+  let last: ToPage | undefined
+  const loaded = () => last && send(last)
+  frame.addEventListener('load', loaded)
   return {
     light(marks) {
       const ask: ToPage = { t: 'marks', asked: ++asked, css, marks: marks.map(({ key, quote, hot }) => ({ key, quote, hot })) }
+      last = ask
       waiting?.({})
       return new Promise((resolve) => ((waiting = resolve), send(ask)))
     },
@@ -211,6 +224,7 @@ export function reportedMarks(frame: HTMLIFrameElement): MarkSource {
     reveal: (key) => send({ t: 'reveal', key }),
     close() {
       removeEventListener('message', heard)
+      frame.removeEventListener('load', loaded)
       waiting?.({})
     },
   }
@@ -268,6 +282,8 @@ export function markPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: P
   let seen = true
   let closed = false
   let tick = 0
+  /** What the labels were last drawn from: a frame that moved nothing writes nothing. */
+  let drawn = ''
 
   const draw = () => {
     tick = 0
@@ -275,26 +291,40 @@ export function markPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: P
     const h = host.getBoundingClientRect()
     const [x, y] = [f.left + frame.clientLeft - h.left, f.top + frame.clientTop - h.top]
     const labels = new Map(marks.map((m) => [m.key, m]))
-    const lines = linesOf(source.spots().filter((s) => s.bottom > 0 && s.top < frame.clientHeight))
-    const els = lines.map((line) => {
-      const el = document.createElement('span')
-      el.className = `passage-mark${line.some((s) => labels.get(s.key)?.hot) ? ' hot' : ''}`
-      el.textContent = mergedLabel(line.map((s) => labels.get(s.key)?.label ?? ''))
-      el.style.top = `${y + line[0].top + (line[0].bottom - line[0].top - 18) / 2}px`
-      el.dataset.left = String(x + line[0].left)
-      return el
-    })
-    layer.replaceChildren(...els)
-    for (const el of els) el.style.left = `${Math.max(x + 2, Number(el.dataset.left) - el.offsetWidth - 8)}px`
+    const lines = linesOf(source.spots().filter((s) => s.bottom > 0 && s.top < frame.clientHeight)).map((line) => ({
+      hot: line.some((s) => labels.get(s.key)?.hot),
+      label: mergedLabel(line.map((s) => labels.get(s.key)?.label ?? '')),
+      top: y + line[0].top + (line[0].bottom - line[0].top - 18) / 2,
+      left: x + line[0].left,
+    }))
+    const now = JSON.stringify([x, lines])
+    if (now !== drawn) {
+      drawn = now
+      const els = lines.map((line) => {
+        const el = document.createElement('span')
+        el.className = `passage-mark${line.hot ? ' hot' : ''}`
+        el.textContent = line.label
+        el.style.top = `${line.top}px`
+        return el
+      })
+      layer.replaceChildren(...els)
+      els.forEach((el, i) => (el.style.left = `${Math.max(x + 2, lines[i].left - el.offsetWidth - 8)}px`))
+    }
     if (seen && marks.length) tick = requestAnimationFrame(draw)
   }
   const follow = () => {
     if (!tick && seen && marks.length) tick = requestAnimationFrame(draw)
-    if (!marks.length) layer.replaceChildren()
+    if (!marks.length) ((drawn = ''), layer.replaceChildren())
   }
 
   let asked = 0
-  const relight = async () => {
+  let queued = 0
+  /** Lit again once a frame at most, however many marks changed in it: the foot marks each of its notes in turn. */
+  const relight = () => {
+    if (!queued) queued = requestAnimationFrame(() => void lightNow())
+  }
+  const lightNow = async () => {
+    queued = 0
     const ask = ++asked
     marks = markedUnder(kit.bus, of.key)
     const now = await source.light(marks)
@@ -303,7 +333,7 @@ export function markPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: P
     follow()
   }
   const unheard = [kit.bus.on('passage', () => void relight()), kit.bus.onMark('passage', () => void relight())]
-  void relight()
+  void lightNow()
 
   return {
     found: () => found,
@@ -320,6 +350,7 @@ export function markPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: P
     close() {
       closed = true
       if (tick) cancelAnimationFrame(tick)
+      if (queued) cancelAnimationFrame(queued)
       unheard.forEach((off) => off())
       source.close()
       layer.remove()
