@@ -3,8 +3,8 @@
 # its merge commit, whose first parent is the base it was merged onto: origin/<base> is set to it, so main moving during
 # the run leaves kb verify reading the same base.
 #
-# `npm run check` runs the dependencies of `check` in needs order, each with its own clean-tree check. Only Tower.app's
-# Swift needs a Mac, so `swift` runs on one only when the change touches `apps/macos/`, and is skipped otherwise.
+# Add every merge-blocking Linux job to `check.needs`. `npm run check` runs that list in order, checking each job's
+# tree for changes. Only Tower.app's Swift needs a Mac, so `swift` runs on one only when the change touches `apps/macos/`.
 # release.yml still runs every check on macOS, the platform the tower runs on.
 #
 # The main ruleset requires `check` and `swift` by name (a skipped `swift` passes): renaming either job leaves every
