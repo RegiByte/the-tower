@@ -1,3 +1,4 @@
+import type { Clock } from './clock.ts'
 import { createHash } from 'node:crypto'
 import { Marked, type Token, type Tokens } from 'marked'
 import { langOf } from '/lib/files.js'
@@ -14,7 +15,6 @@ type Entry = Chosen[number]
 export type Body = (entry: Entry) => string[]
 
 export const speaker = (name: string) => /^[\p{L}\p{N}_-]+$/u.test(name) ? name : 'Worker'
-const stamp = (at: number) => new Date(at).toISOString()
 
 const fenced = (text: string, language: string) => {
   let size = 3
@@ -109,9 +109,11 @@ const anchorOf = (handle: string) => 'doc-' + handle
 /** A link's text, kept from closing the link or opening markup. */
 export const plain = (text: string) => text.replace(/[\\[\]<>`*_&]/g, '\\$&')
 
-const activity = (step: Step, include: ReadonlySet<string>, chosen: ReadonlySet<string>): string[] => {
+const bold = (text: string) => '**' + plain(text) + '**'
+
+const activity = (step: Step, include: ReadonlySet<string>, chosen: ReadonlySet<string>, clock: Clock): string[] => {
   const timing = include.has('timing')
-  const when = timing ? ' · ' + stamp(step.at) : ''
+  const when = timing ? ' · ' + clock.exact(step.at) : ''
   switch (step.t) {
     case 'text':
       return include.has('words') ? ['### Intermediate words' + when, message(step.text)] : []
@@ -207,7 +209,7 @@ const verbatim1 = (text: string) => {
 }
 
 /** The export written with `body` for each chosen document: its title, `lead`'s blocks under it, then the turns and the documents. */
-export const writtenWith = (body: Body, letterBody: (m: Letter) => string) => (sections: Section[], title: string, user: string, chosen: Chosen, lead: string[]): string => {
+export const writtenWith = (body: Body, letterBody: (m: Letter) => string) => (sections: Section[], title: string, user: string, chosen: Chosen, lead: string[], clock: Clock): string => {
   const handles = new Set(chosen.map((c) => c.document.handle))
   const blocks = ['# ' + plain(title), ...lead]
   if (sections.length > 1) blocks.push('## Contents', sections.map((section, i) => (i + 1) + '. ' + plain(label(section))).join('\n'))
@@ -215,20 +217,20 @@ export const writtenWith = (body: Body, letterBody: (m: Letter) => string) => (s
     const { callsign, mail, selected, include } = section
     const worker = speaker(callsign)
     if (sections.length > 1) blocks.push('## ' + (index + 1) + '. ' + plain(label(section)))
-    const post = (m: Letter) => m.notice ? [m.heading + ' · ' + m.notice] : ['### ' + plain(m.heading), letterBody(m), ...m.notes.map(plain)]
+    const post = (m: Letter) => m.notice ? [m.heading + ' · ' + m.notice] : [bold(m.heading) + ' · ' + clock.day(m.at), letterBody(m), ...m.notes.map(plain)]
     if (!selected.length) blocks.push(...mail.lines.flatMap(post))
     const timing = include.has('timing')
     for (const [i, { n, turn, from }] of selected.entries()) {
       if (i && selected[i - 1].n + 1 !== n) blocks.push('*Intervening turns omitted.*')
       const line = timeline(mail, selected, i)
       blocks.push(...line.before.flatMap(post))
-      blocks.push('## Turn ' + n + (timing ? ' · ' + stamp(turn.startedAt) : ''))
+      blocks.push('Turn ' + n + (timing ? ' · ' + clock.day(turn.startedAt) : ''))
       const heading = blocks.length
-      if (include.has('prompts')) blocks.push('### ' + (from ? speaker(from) : plain(user)), message(turn.prompt))
-      for (const step of line.steps) blocks.push(...('t' in step ? activity(step, include, handles) : post(step)))
+      if (include.has('prompts')) blocks.push(bold(from ? speaker(from) : user), message(turn.prompt))
+      for (const step of line.steps) blocks.push(...('t' in step ? activity(step, include, handles, clock) : post(step)))
       if (include.has('answers')) {
-        const when = timing && turn.answeredAt !== undefined ? ' · ' + stamp(turn.answeredAt) : ''
-        blocks.push('### ' + worker + when)
+        const when = timing && turn.answeredAt !== undefined ? ' · ' + clock.after(turn.startedAt, turn.answeredAt) : ''
+        blocks.push(bold(worker) + when)
         if (turn.answer !== undefined) blocks.push(message(turn.answer))
         if (turn.error !== undefined) blocks.push('**Turn failed**', verbatim(turn.error))
         else if (turn.answer === undefined) blocks.push('*No answer recorded.*')

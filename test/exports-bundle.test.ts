@@ -1,3 +1,4 @@
+import { clockOf } from '../extensions/exports/clock.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { crc32, inflateRawSync } from 'node:zlib'
@@ -81,7 +82,7 @@ test("a bundle's session.md draws what it carries from its path and leaves the r
   const write = (files: Map<string, string>) => bundleMarkdown({
     images: new Map([[report, new Map([['./diff.png', carriedPath(report, 'diff.png')]])]]),
     files, assets: {}, loads: {},
-  })([{ callsign: 'JANK-22', selected: selected, include: new Set(['prompts', 'answers']), mail: { lines: [], threads: new Map() } }], 'JANK-22 · Tower session', 'Ada', docs, [])
+  })([{ callsign: 'JANK-22', selected: selected, include: new Set(['prompts', 'answers']), mail: { lines: [], threads: new Map() } }], 'JANK-22 · Tower session', 'Ada', docs, [], clockOf('en-US', 'UTC'))
   const text = write(new Map([[shot, carriedPath(shot, 'shot (1).png')], [trace, carriedPath(trace, 'trace.bin')]]))
   assert.ok(text.includes(`![diff](assets/${report}/diff.png)`), 'a carried image is drawn from its path')
   assert.ok(text.includes('&#33;[gone](./gone.png)'), 'one not carried stays text, as Markdown writes it')
@@ -91,7 +92,7 @@ test("a bundle's session.md draws what it carries from its path and leaves the r
   assert.ok(text.includes(`![shot (1).png](assets/${shot}/shot%20%281%29.png)`), 'a chosen image is drawn, its path encoded whole')
   assert.ok(text.includes(`[trace.bin](assets/${trace}/trace.bin)`), 'any other chosen file is linked')
   assert.ok(write(new Map([[trace, carriedPath(trace, 'trace.bin')]])).includes('*Image not carried: its bytes are no png, jpeg, gif or webp image.*'))
-  const plain = markdown([{ callsign: 'JANK-22', selected: selected, include: new Set(['prompts', 'answers']), mail: { lines: [], threads: new Map() } }], 'JANK-22 · Tower session', 'Ada', docs, [])
+  const plain = markdown([{ callsign: 'JANK-22', selected: selected, include: new Set(['prompts', 'answers']), mail: { lines: [], threads: new Map() } }], 'JANK-22 · Tower session', 'Ada', docs, [], clockOf('en-US', 'UTC'))
   assert.equal(text.slice(0, text.indexOf('## Documents')), plain.slice(0, plain.indexOf('## Documents')), 'the turns are the Markdown export\'s')
 })
 
@@ -106,7 +107,7 @@ test("a page in a bundle is linked from its path, with what it names but doesn't
     files: new Map([[h, carriedPath(h, 'index.html')]]),
     assets: { [h]: [{ ref: 'img/a.png', state: 'available', size: 9 }, { ref: 'img/gone.png', state: 'missing' }, { ref: '/design.css', state: 'outside' }, { ref: 'https://cdn.example.com/x.js', state: 'remote' }, { ref: 'data/config.json', state: 'refused', reason: "a link out of the page's folder" }] },
     loads: { [h]: [{ kind: 'fetch', file: 'js/app.js', line: 12 }, { kind: 'storage', file: 'page', line: 3 }] },
-  })([{ callsign: 'JANK-22', selected: steps, include: new Set(['prompts', 'answers']), mail: { lines: [], threads: new Map() } }], 'JANK-22 · Tower session', 'Ada', docs, [])
+  })([{ callsign: 'JANK-22', selected: steps, include: new Set(['prompts', 'answers']), mail: { lines: [], threads: new Map() } }], 'JANK-22 · Tower session', 'Ada', docs, [], clockOf('en-US', 'UTC'))
   assert.ok(text.includes(`[index.html](assets/${h}/index.html)`), 'the page is linked from its path')
   assert.ok(text.includes('with 1 file it loads'), 'what it carries is counted')
   assert.ok(!text.includes('- `img/a.png`'), 'a carried file is not listed as left out')
@@ -115,5 +116,5 @@ test("a page in a bundle is linked from its path, with what it names but doesn't
   assert.ok(text.includes('- `https://cdn.example.com/x.js` · loads online when the page is opened'))
   assert.ok(text.includes("- `data/config.json` · a link out of the page's folder"), 'a reason of its own is said as given')
   assert.ok(text.includes('- fetch in `js/app.js`, line 12\n- storage in the page, line 3'))
-  assert.ok(markdown([{ callsign: 'JANK-22', selected: steps, include: new Set(['prompts']), mail: { lines: [], threads: new Map() } }], 'JANK-22 · Tower session', 'Ada', docs, []).includes('*A page: Markdown carries text only.'), 'Markdown names the page, never its source')
+  assert.ok(markdown([{ callsign: 'JANK-22', selected: steps, include: new Set(['prompts']), mail: { lines: [], threads: new Map() } }], 'JANK-22 · Tower session', 'Ada', docs, [], clockOf('en-US', 'UTC')).includes('*A page: Markdown carries text only.'), 'Markdown names the page, never its source')
 })

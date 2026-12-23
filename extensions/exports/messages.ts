@@ -1,3 +1,4 @@
+import type { Clock } from './clock.ts'
 import { apiError, isApiError, type ApiError, type CallCtx } from '/lib/extension.js'
 import type { history } from './history.ts'
 
@@ -12,60 +13,64 @@ type View = {
 }
 type Page = { messages: View[]; names: Record<string, string> }
 type History = ReturnType<typeof history>
-export type Letter = { notice?: string; author: string; n: number; root: number; threadSize: number; direct: boolean; at: number; heading: string; text: string; notes: string[]; documents: { home: string; word?: string }[] }
+export type Letter = { home: string; notice?: string; author: string; n: number; root: number; threadSize: number; direct: boolean; at: number; heading: string; text: string; notes: string[]; documents: { home: string; word?: string }[] }
 export type Mail = { title?: string; lines: Letter[]; threads: Map<number, Letter[]> }
 
 const reference = (r: Ref) => r.t === 'link' ? r.href :
   (r.t === 'message' ? 'm' + r.m : [r.id, r.where].filter(Boolean).join(' ')) + (r.quote ? ' “' + r.quote + '”' : '')
 const names = (people: Party[]) => people.map((p) => p.name).join(', ')
 
-const letter = (m: View, home: string): Letter => ({
+const letter = (m: View, home: string, clock: Clock): Letter => ({
   author: m.author.name, n: m.n, threadSize: m.threadSize, direct: m.home.startsWith('inbox:'), root: m.root, at: Date.parse(m.at), text: m.text,
-  heading: [m.author.name, m.home.startsWith('inbox:') && m.home !== 'inbox:' + m.author.w ? 'To ' + home : 'In ' + home, 'm' + m.n, m.re && 'reply to m' + m.re + ' in m' + m.root, m.at].filter(Boolean).join(' · '),
+  home,
+  heading: [m.author.name, m.home.startsWith('inbox:') && m.home !== 'inbox:' + m.author.w ? 'To ' + home : 'In ' + home, 'm' + m.n, m.re && 'reply to m' + m.re + ' in m' + m.root].filter(Boolean).join(' · '),
   notes: [
     ...(m.addressed ? ['To ' + names(m.addressed)] : []),
     ...(m.reached.length ? ['Reached ' + names(m.reached)] : []),
     ...(m.refs ?? []).map((r) => 'Reference ' + reference(r)),
     ...(m.reactions ?? []).map((r) => r.emoji + ' ' + names(r.by)),
-    ...(m.labels ?? []).map((l) => [l.word, l.by.name, l.at, l.ref && reference(l.ref)].filter(Boolean).join(' · ')),
+    ...(m.labels ?? []).map((l) => [l.word, l.by.name, clock.day(Date.parse(l.at)), l.ref && reference(l.ref)].filter(Boolean).join(' · ')),
   ],
   documents: [...(m.home.startsWith('doc:') ? [{ home: m.home }] : []), ...(m.documents ?? []).map(({ home, word }) => ({ home, word }))],
 })
 
-const activity = async (ctx: CallCtx, query: Record<string, string>) => {
+const activity = async (ctx: CallCtx, clock: Clock, query: Record<string, string>) => {
   const lines: Letter[] = []
   let after = 0
   for (;;) {
     const page = await ctx.read('messaging/activity', {}, { ...query, after: String(after), limit: '500' }) as Page | ApiError
     if (isApiError(page)) return page
-    for (const m of page.messages) lines.push(letter(m, page.names[m.home]))
+    for (const m of page.messages) lines.push(letter(m, page.names[m.home], clock))
     if (page.messages.length < 500) return lines
     after = page.messages.at(-1)!.n
   }
 }
 
-export const conversation = async (ctx: CallCtx, target: string) => {
+export const threadTitle = (root: Letter) => 'Thread m' + root.root + ' in ' + root.home
+
+export const conversation = async (ctx: CallCtx, target: string, clock: Clock) => {
   const [worker, peer, extra] = target.split(',')
   const thread = /^m[1-9]\d*$/.test(target)
   if (!thread && (!/^@[^,\s]+$/.test(worker) || !peer || !/^@[^,\s]+$/.test(peer) || extra !== undefined))
     return apiError('invalid', 'Choose a thread by message number or two participants, e.g. @user,@REEF-24.')
-  const lines = await activity(ctx, thread ? { thread: target } : { worker, with: peer })
+  const lines = await activity(ctx, clock, thread ? { thread: target } : { worker, with: peer })
   if (isApiError(lines)) return thread && lines.code === 'not_found' ? apiError('not_found', 'No message ' + target) : lines
   if (!lines.length) return thread ? apiError('not_found', 'No message ' + target) : apiError('invalid', 'These participants have no direct messages together.')
   const root = lines[0]
   if (thread && target !== 'm' + root.root) return apiError('invalid', target + ' is a reply in m' + root.root)
   const topic = root.text.split(/[\n/`\[!]/, 1)[0].trim().split(/\s+/).slice(0, 5).join(' ').slice(0, 48)
-  const title = thread ? ['Thread m' + root.root, topic].filter(Boolean).join(' · ') : worker + ' · ' + peer
+  if (thread) for (const m of lines) m.heading = m.author
+  const title = thread ? [threadTitle(root), topic].filter(Boolean).join(' · ') : worker + ' · ' + peer
   const callsign = (thread ? 'Thread ' + topic : title).match(/[\p{L}\p{N}_-]+/gu)!.join('-')
   return { title, callsign, lines, threads: new Map<number, Letter[]>() }
 }
 
-export const sessionMail = async (ctx: CallCtx, worker: string, selected: History, all: History, include: Set<string>) => {
+export const sessionMail = async (ctx: CallCtx, worker: string, selected: History, all: History, include: Set<string>, clock: Clock) => {
   const mail: Mail = { lines: [], threads: new Map() }
   if (!include.has('messages')) return mail
   const first = selected[0].n
   const next = all[selected.at(-1)!.n]
-  const activityOf = await activity(ctx, {
+  const activityOf = await activity(ctx, clock, {
     worker,
     ...(first > 1 && { since: String(selected[0].turn.startedAt) }),
     ...(next && { until: String(next.turn.startedAt) }),
@@ -84,7 +89,7 @@ export const sessionMail = async (ctx: CallCtx, worker: string, selected: Histor
   const concurrency = 8
   for (let i = 0; i < ordered.length; i += concurrency) {
     const batch = ordered.slice(i, i + concurrency)
-    const contexts = await Promise.all(batch.map((root) => activity(ctx, { thread: 'm' + root })))
+    const contexts = await Promise.all(batch.map((root) => activity(ctx, clock, { thread: 'm' + root })))
     for (const [j, context] of contexts.entries()) {
       if (isApiError(context)) return context
       mail.threads.set(batch[j], context)

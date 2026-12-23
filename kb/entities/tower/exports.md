@@ -5,7 +5,7 @@
   "summary": "A bundled extension that combines threads, direct conversations and selected worker turns, with the files it showed and any kept items chosen, as Markdown, one self-contained HTML file or a ZIP, previewed before it is saved and sealed so the saved file is the one previewed.",
   "in": "tower-core",
   "reviewed": "2026-12-23",
-  "refs": ["hub/extensions/exports/sections.ts#arrange", "hub/extensions/exports/server.ts#ledger", "hub/extensions/exports/messages.ts#timeline", "hub/extensions/exports/extension.json", "hub/extensions/exports/server.ts#start", "hub/extensions/exports/server.ts#projection", "hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/picker.ts#mount", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#headOf", "hub/extensions/exports/assets.ts#realInside", "hub/extensions/exports/server.ts#keptNamed", "hub/extensions/exports/server.ts#readOf", "hub/extensions/exports/files.ts#keptDocumentOf", "hub/docs/usage.md#L168-L366"],
+  "refs": ["hub/extensions/exports/clock.ts#clockOf", "hub/extensions/exports/sections.ts#arrange", "hub/extensions/exports/server.ts#ledger", "hub/extensions/exports/messages.ts#timeline", "hub/extensions/exports/extension.json", "hub/extensions/exports/server.ts#start", "hub/extensions/exports/server.ts#projection", "hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/picker.ts#mount", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#headOf", "hub/extensions/exports/assets.ts#realInside", "hub/extensions/exports/server.ts#keptNamed", "hub/extensions/exports/server.ts#readOf", "hub/extensions/exports/files.ts#keptDocumentOf", "hub/docs/usage.md#L168-L366"],
   "links": [
     { "to": "tower-server", "verb": "calls", "carries": "through its server's call context: the worker's conversations, the titles, sizes and times of the files it showed, those files' text or bytes through its showings, the board's kept items, their titles and their text or bytes through the collection read, and the config's user name" }
   ]
@@ -32,7 +32,9 @@ messages with steps and answers. A turn owns the gap to the next prompt, the fir
 The verbs take ordered sources, each with its own options. An explicit thread's pin and checked messages
 bound its appearances in every source. The [arrangement](ref:hub/extensions/exports/sections.ts#arrange)
 puts a message in its first section, preserving timeline order and marking later occurrences and omissions.
-The writers share these sections and one appendix. By default only exact paths to carried documents in conversation text use short names.
+The writers share these sections and one appendix. A thread names its home in its title, while a worker's
+timeline keeps each message's context. Markdown gives each turn a line and each speaker a bold name.
+The [sender's clock](ref:hub/extensions/exports/clock.ts#clockOf) formats times across all three formats. By default only exact paths to carried documents in conversation text use short names.
 Each source lists shortened paths separately from local-looking paths still visible in prose (an estimate). The [ledger](ref:hub/extensions/exports/server.ts#ledger) reports the written size, attribution,
 paths and message counts by source, and each document's inclusion and online sites. All use the same paged `messaging/activity` read ([[messaging-log]]).
 Only threads with replies need a context read, in batches of at most eight.
