@@ -1401,7 +1401,8 @@
   tower-composer .composer-foot > .composer-key { font: inherit; color: inherit; padding: 0; border: 0; background: none; cursor: pointer; }
   tower-composer .composer-foot > .composer-key:hover { color: var(--ink); text-decoration: underline; }
   tower-composer .composer-foot > .primary { margin-left: auto; padding: 0 var(--sp-l); font: 700 var(--fs-m)/1 var(--ui); cursor: pointer; }
-  tower-composer .composer-foot > .primary:disabled { opacity: .5; cursor: default; }
+  tower-composer .composer-foot > .primary:disabled, tower-composer .composer-foot > .primary[aria-disabled='true'] { opacity: .5; cursor: default; }
+  tower-composer .composer-foot > .composer-held { flex: 0 1 auto; min-width: 0; max-width: 40%; color: var(--broken-text); overflow-wrap: break-word; }
   @media (pointer: coarse), (max-width: 600px) {
     tower-composer .composer-foot > button, tower-composer > [slot="items"] button { min-height: 44px; min-width: 44px; }
   }
