@@ -12,6 +12,8 @@
  * Project colours come from the config, so the project tones are measured on sample colours: the terminal's ANSI hues,
  * the kind of colour a config picks.
  */
+import { readFileSync } from 'node:fs'
+import themes from '../extensions/themes/extension.json' with { type: 'json' }
 import { mixOklab, palettes, roles, terminalTheme, type Scheme } from '../src/shared/design.ts'
 
 type Palette = (typeof palettes)[Scheme]
@@ -29,6 +31,8 @@ const on = (fgs: Colour[], bgs: Colour[], need: Need, where: string): Pair[] => 
 
 const ATTENTION = ['needs', 'ready', 'working', 'broken'] as const
 const PAPER: Colour[] = ['wall', 'panel', 'panel2']
+
+const accentMark = { fg: 'panel', bg: 'accent', need: 'text', where: 'count badges, unseen notes, a moved anchor' } as const satisfies Pair
 
 const PAIRS: Pair[] = [
   ...on(['ink', 'muted', 'faint'], PAPER, 'text', 'the three text tiers'),
@@ -48,7 +52,7 @@ const PAIRS: Pair[] = [
   ...on(['needsText'], [mix('needs', 8, 'panel')], 'text', 'a card that needs you'),
   ...on(['needsText'], [mix('needs', 11, 'panel')], 'text', 'the ask bar'),
   ...on(['ink'], [mix('broken', 11, 'panel')], 'text', "a draft's conflict note"),
-  ...on(['panel'], ['accent'], 'text', 'a new or changed mark: unseen notes, a moved anchor'),
+  accentMark,
   ...on(['added', 'removed'], ['panel', 'panel2'], 'text', '+N / −N counts'),
   ...on(['panel'], ['added', 'removed'], 'text', "a changed file's mark"),
   ...(['needs', 'ready', 'working', 'quiet', 'broken', 'offered'] as const).flatMap((a) =>
@@ -90,6 +94,25 @@ const measured = (Object.keys(palettes) as Scheme[]).flatMap((scheme) =>
     return { scheme, ...pair, ratio, ok: ratio >= MINIMUM[pair.need] }
   }),
 )
+
+// Each bundled theme declares a light palette and two dark ones (system and explicit choice).
+for (const { title, file } of Object.values(themes.themes.page)) {
+  const css = readFileSync(new URL(`../extensions/themes/${file}`, import.meta.url), 'utf8')
+  const blocks = [...css.matchAll(/\{[^{}]*?\bcolor-scheme:\s*(light|dark);[^{}]*\}/g)]
+  for (const scheme of ['light', 'dark'] as const) {
+    const matching = blocks.filter(([, mode]) => mode === scheme)
+    if (!matching.length) throw new Error(`${title}: missing ${scheme} palette`)
+    for (const [block] of matching) {
+      const token = (name: Token) => {
+        const hex = block.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6});`, 'i'))?.[1]
+        if (!hex) throw new Error(`${title} ${scheme}: expected --${name} as #rrggbb`)
+        return hex
+      }
+      const ratio = contrast(token(accentMark.fg), token(accentMark.bg))
+      measured.push({ ...accentMark, scheme, where: `${title} ${accentMark.where}`, ratio, ok: ratio >= MINIMUM[accentMark.need] })
+    }
+  }
+}
 
 const shown = process.argv.includes('--fails') ? measured.filter((m) => !m.ok) : measured
 for (const m of shown) {

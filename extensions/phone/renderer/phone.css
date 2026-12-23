@@ -120,7 +120,7 @@ body[data-tabs] .scroll { padding-bottom: 0; }
 .new-worker { flex: none; display: inline-flex; align-items: center; gap: var(--sp-xs); min-height: var(--tap); padding: 0 var(--sp-l) 0 var(--sp-m); border-radius: var(--radius-control);
   border: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .new-worker svg { width: 16px; height: 16px; color: var(--accent); }
-.row .unread { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: var(--radius-pill); display: inline-grid; place-items: center; align-self: center; background: var(--accent); color: var(--on-primary, #fff); font-size: .6875rem; font-weight: 700; }
+.row .unread { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: var(--radius-pill); display: inline-grid; place-items: center; align-self: center; background: var(--accent); color: var(--panel); font-size: .6875rem; font-weight: 700; }
 .row .shown { color: var(--faint); font-size: var(--fs-s); white-space: nowrap; }
 .row .gist { overflow-wrap: anywhere; }
 
