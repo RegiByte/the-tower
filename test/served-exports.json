@@ -781,7 +781,7 @@
           "since": "2.0"
         },
         "directSubject": {
-          "since": "2.171"
+          "since": "2.175"
         },
         "documentSubject": {
           "since": "2.161"
@@ -907,7 +907,7 @@
           "since": "2.0"
         },
         "threadSubject": {
-          "since": "2.171"
+          "since": "2.175"
         },
         "workerCardOf": {
           "since": "2.122",
