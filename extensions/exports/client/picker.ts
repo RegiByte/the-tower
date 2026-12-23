@@ -147,6 +147,7 @@ const style = `
   & .read :is(h3,h4) { font: 650 var(--fs-m)/1.4 var(--ui); margin-bottom: var(--sp-xs); }
   & .read p { margin-top: var(--sp-xs); }
   & input[name=title]::placeholder { color: var(--ink); opacity: 1; }
+  & input[name=title][data-empty]::placeholder { color: var(--muted); }
   & input[name=title] { width: 100%; min-width: 0; padding: var(--sp-xs); background: transparent; border: none; color: inherit; font: 700 var(--fs-l)/1.4 var(--ui); }
   & tower-picker { display: block; background: var(--panel-2); border-radius: var(--radius-control); padding: var(--sp-xs); }
   & :where(.xp-row,.xp-bar,footer,.xp-item) { display: flex; align-items: center; gap: var(--sp-xs); }
@@ -496,22 +497,31 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     const roots = all.threads.filter(t => t.home.startsWith('inbox:'))
     const names = new Map(roots.flatMap(t => t.participants.map(p => [p.w, p.name] as const)))
     names.set('user', 'You')
-    const pairs = new Map<string, { id: string; label: string; hint: string }>()
+    const byRoot = new Map(roots.map(t => [t.root, t]))
+    const pairs = new Map<string, { id: string; label: string; size: number; lastAt: string }>()
     // Only peers reached by the root form a pair. Later replies can add participants.
     for (let i = 0; i < roots.length; i += 700) {
       const ids = roots.slice(i, i + 700).map(t => t.root).join(',')
       const { locations } = await tower.get(`messaging/locations?ids=${ids}` as 'messaging/locations')
-      for (const { home, peers } of locations) {
+      for (const { root, home, peers } of locations) {
+        const { size, lastAt } = byRoot.get(root)!
         const owner = home.slice(6)
         for (const peer of peers) {
           const pair = [owner, peer].sort()
           const id = pair.join(',')
           if (pair[1] === 'user') pair.reverse()
-          pairs.set(id, { id, label: pair.map(w => names.get(w)).join(' and '), hint: 'Private conversation' })
+          const previous = pairs.get(id)
+          pairs.set(id, {
+            id, label: pair.map(w => names.get(w)).join(' and '),
+            size: (previous?.size ?? 0) + size, lastAt: previous?.lastAt ?? lastAt,
+          })
         }
       }
     }
-    return { all, direct: [...pairs.values()] }
+    const direct = [...pairs.values()].map(({ id, label, size, lastAt }) => ({
+      id, label, hint: plural(size, 'message') + ' · ' + new Date(lastAt).toLocaleDateString(),
+    }))
+    return { all, direct }
   }
   let nearby: ReturnType<typeof conversations> | undefined
   let past: ReturnType<typeof archives> | undefined
@@ -713,7 +723,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     const keys = JSON.stringify(sources.map(x => x.key))
     if (search.getAttribute('chosen') !== keys) search.setAttribute('chosen', keys)
     morphPanel($('.xp-list'), listHtml(sources))
-    morphPanel($('.xp-details'), r ? details(r, state) : 'Search above to choose a source.')
+    morphPanel($('.xp-details'), r ? details(r, state) : 'Search, or paste thread numbers, to add a source.')
     for (const box of root.querySelectorAll<HTMLInputElement>('.xp-details input[type=checkbox]')) box.checked = box.defaultChecked
     $('.docs').hidden = r?.kind !== 'worker'
     if (r?.kind === 'worker') {
@@ -747,7 +757,9 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     format.setAttribute('value', state.format)
     const ready = preview.t === 'ready'
     const reason = ready ? '' : steps.emptyThread(state) ? 'Choose a message in each thread or remove the empty thread.' : preview.t === 'refused' ? 'Resolve the preview error first.' : preview.t === 'idle' && !sources.some(x => x.loading) ? 'Choose a source and content to export.' : 'Counting what leaves…'
-    const summary = ready ? summaryOf(preview.ledger) : reason
+    const empty = sources.length === 0
+    title.toggleAttribute('data-empty', empty)
+    const summary = empty ? 'Nothing yet' : ready ? summaryOf(preview.ledger) : reason
     const line = $('.summary span')
     if (line.textContent !== summary) {
       line.setAttribute('aria-live', ready ? 'polite' : 'off')
@@ -783,7 +795,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     const busy = preview.t === 'stale' || preview.t === 'fetching'
     for (const surface of [read, text, frame]) surface.setAttribute('aria-busy', String(busy))
     read.hidden = framed || state.source || shown === undefined
-    text.hidden = framed || !read.hidden
+    text.hidden = empty || framed || !read.hidden
     if (!read.hidden && drawn !== shown) {
       read.innerHTML = markdownHtml(shown!)
       drawn = shown
