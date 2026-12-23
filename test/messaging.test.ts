@@ -3,6 +3,7 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from '
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
+import type { Card } from '../src/bridge/board.ts'
 import { initialFacts, type Session } from '../src/bridge/facts.ts'
 import type { SessionHeader } from '../src/shared/model.ts'
 import { check, type World } from '../src/messaging/check.ts'
@@ -10,10 +11,10 @@ import { parseFact, type Draft, type Fact } from '../src/messaging/facts.ts'
 import { clearedAt, fold, pairOf, pending, thread, type Line } from '../src/messaging/fold.ts'
 import { readLines } from '../src/messaging/log.ts'
 import { cooldownOf } from '../src/messaging/wakes.ts'
-import { MESSAGING_WORDS, requestOf } from '../src/messaging/words.ts'
+import { MESSAGING_WORDS, printed, requestOf } from '../src/messaging/words.ts'
 import { endingsOf, retireOf } from '../src/messaging/retire.ts'
 import { openWriter } from '../src/messaging/writer.ts'
-import { addresseesOf, authorFollow, isSettled } from '../src/messaging/desk.ts'
+import { addresseesOf, authorFollow, isSettled, suggestionNames } from '../src/messaging/desk.ts'
 import { absolutePath, documentHome, type Checkout } from '../src/messaging/documents.ts'
 import { mentionsIn } from '../src/shared/mentions.ts'
 
@@ -39,6 +40,24 @@ test('messaging: a late retire preserves a cooldown set by a later resume until 
   const end = retireOf(renewed, { session: M2, w: M, upTo: [M, M2], end: 'exit' })
   const retired = fold(asLines([choice, { ...late, n: 2, at }, { ...end, n: 3, at }]))
   assert.deepEqual(cooldownOf(retired, M, { cooldownSeconds: 5 }), { seconds: 5, source: 'messaging.cooldownSeconds' })
+})
+
+test('messaging: dry runs send only unique mentions from the Markdown and reject a combined --to', () => {
+  const word = MESSAGING_WORDS.find((w) => w.word === 'send')!
+  const input = { 'dry-run': true, home: '#news', text: '> "@ALPHA-01" and `@BETA-02`\n'.repeat(1000), to: ['@user', '@ALPHA-01'] }
+  assert.deepEqual(requestOf(word, input, '/'), { t: 'read', path: '/messaging/reach?home=%23news&mentions=ALPHA-01&to=%40user%2C%40ALPHA-01' })
+  assert.equal(requestOf(word, { ...input, to: ['@user,@ALPHA-01'] }, '/').t, 'bad')
+  const worker = { w: S, name: 'ALPHA-01', live: true, onDuty: true }
+  const reply = { reached: [{ ...worker, reasons: ['to'] }], mentions: [{ word: worker.name, worker }], unknown: [], names: {} }
+  assert.match(printed(word, reply, 0, input), /Dry run. Nothing sent.[\s\S]*mentioned as @ALPHA-01/)
+})
+
+test('messaging: suggestions put active holders first and omit ambiguous names', () => {
+  const card = (callsign: string, id: string, onDuty: boolean) => ({ callsign, lineage: [{ id }], onDuty }) as Card
+  assert.deepEqual(suggestionNames([
+    card('ALPHA-01', 'a', false), card('ALPHA-02', 'b', false), card('ALPHA-02', 'c', false),
+    card('ALPHA-03', 'd', false), card('ALPHA-03', 'e', true),
+  ]), ['ALPHA-03', 'ALPHA-01'])
 })
 
 test('messaging: cooldown reads, parses seconds and minutes, resets and rejects invalid durations', () => {

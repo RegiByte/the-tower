@@ -107,6 +107,23 @@ const userDirect = (post: Draft<PostFact>): Draft<PostFact> => {
   return { ...post, home: inboxHome(USER), to: [...new Set([...(post.to ?? []), owner])] }
 }
 
+const holderOf = (holders: Card[]) => {
+  const onDuty = holders.filter((c) => c.onDuty)
+  if (onDuty.length === 1) return onDuty[0]
+  if (!onDuty.length && new Set(holders.map(workerKeyOf)).size === 1) return holders[0]
+}
+
+export const suggestionNames = (cards: Card[]) => {
+  const groups = Map.groupBy(cards.filter((c) => !c.continuedBy), (c) => c.callsign)
+  const active: string[] = []
+  const archived: string[] = []
+  for (const [name, holders] of groups) {
+    const holder = holderOf(holders)
+    if (holder) (holder.onDuty ? active : archived).push(name)
+  }
+  return [...active, ...archived]
+}
+
 /** The archive holds authors too. Keep the first uncontinued card in session order for each worker. */
 const directoryOf = (cards: Card[]) => {
   const byWorker = new Map<string, Card>()
@@ -221,20 +238,18 @@ export const messagingDesk = (deps: DeskDeps) => {
 
   /**
    * `@CALLSIGN`, `@user` or a worker key as the worker it names. A callsign names its one holder on duty, else the one
-   * worker that ever held it, on duty or not; several holders and none on duty is the only ambiguity.
+   * worker that ever held it, on duty or not.
    */
   const workerNamed = (word: string): Answer<string> => {
     const name = word.replace(/^@/, '')
     if (name === USER) return USER
     if (SESSION_ID.test(name)) return name
     const holders = holdersOf(workers().cards, name)
-    const onDuty = holders.filter((c) => c.onDuty)
-    if (onDuty.length === 1) return workerKeyOf(onDuty[0])
-    const keys = [...new Set(holders.map(workerKeyOf))]
-    if (keys.length === 1 && !onDuty.length) return keys[0]
+    const holder = holderOf(holders)
+    if (holder) return workerKeyOf(holder)
     if (!holders.length) return apiError('not_found', `No worker has held ${name.toUpperCase()}: \`tower agents --all\` lists the workers on duty`)
     const listed = holders.map((c) => `@${workerKeyOf(c)} (${c.onDuty ? 'on duty' : 'off duty'}, ${c.status})`).join(', ')
-    return apiError('refused', `${name.toUpperCase()} names several workers${onDuty.length ? ' on duty' : ''}: ${listed}. Name the one you mean by its worker key, as listed, in place of the callsign`)
+    return apiError('refused', `${name.toUpperCase()} names several workers${holders.some((c) => c.onDuty) ? ' on duty' : ''}: ${listed}. Name the one you mean by its worker key, as listed, in place of the callsign`)
   }
 
   /** A home or follow target as a person names it (`Names`), read now. */
@@ -339,7 +354,7 @@ export const messagingDesk = (deps: DeskDeps) => {
     return workerNamed(word)
   }
 
-  const resolveAddresses = (author: string, to: string[] | undefined, text: string) => {
+  const resolveAddresses = (author: string, to: string[] | undefined, words: string[]) => {
     const ws: string[] = []
     for (const word of to ?? []) {
       const w = workerNamed(word)
@@ -348,7 +363,7 @@ export const messagingDesk = (deps: DeskDeps) => {
     }
     const mentions: { word: string; w: string }[] = []
     const unknown: { word: string; error: ApiError }[] = []
-    for (const word of mentionsIn(text)) {
+    for (const word of words) {
       const w = mentionNamed(word)
       if (isError(w)) unknown.push({ word, error: mentionRefused(word, w) })
       else {
@@ -360,7 +375,7 @@ export const messagingDesk = (deps: DeskDeps) => {
   }
 
   const sendAddresses = (author: string, to: string[] | undefined, text: string): Answer<string[] | undefined> => {
-    const result = resolveAddresses(author, to, text)
+    const result = resolveAddresses(author, to, mentionsIn(text))
     return isError(result) ? result : result.unknown[0]?.error ?? result.to
   }
 
@@ -515,7 +530,7 @@ export const messagingDesk = (deps: DeskDeps) => {
   }
 
   const reads = {
-    'messaging/reach': async ({ home, to, text }: { home: string; to?: string; text: string }, caller: Caller) => {
+    'messaging/reach': async ({ home, to, mentions: words }: { home: string; to?: string; mentions?: string }, caller: Caller) => {
       const actor = await actorOf(caller)
       if (isError(actor)) return actor
       const open = writer()
@@ -523,9 +538,9 @@ export const messagingDesk = (deps: DeskDeps) => {
       const state = open.state()
       const at = targetNamed(state, home)
       if (isError(at)) return at
-      const resolved = resolveAddresses(actor.w, to?.split(','), text)
+      const resolved = resolveAddresses(actor.w, to?.split(','), [...new Set(words?.split(','))])
       if (isError(resolved)) return resolved
-      const draft = { ...actor, text, ...(resolved.to && { to: resolved.to }) }
+      const draft = { ...actor, text: '', ...(resolved.to && { to: resolved.to }) }
       const place = placeOf(at)
       const message: Message = {
         ...(place.t === 'thread' ? { t: 'reply' as const, re: place.root, ...draft } : postAt(home, at, draft)),
@@ -535,8 +550,9 @@ export const messagingDesk = (deps: DeskDeps) => {
       if (refusal) return refusalOf(refusal)
       const reached = [...recipientsOf(state, message)].map(([w, reasons]) => ({ ...partyOf(w), reasons }))
       const mentions = resolved.mentions.map(({ word, w }) => ({ word, worker: partyOf(w) }))
+      const suggestions = resolved.unknown.length ? suggestionNames(workers().cards) : []
       const unknown = resolved.unknown.map(({ word, error }) => {
-        const closest = error.code === 'not_found' ? nearest(word, [...workers().byWorker.values()].map((c) => c.callsign)) : undefined
+        const closest = error.code === 'not_found' ? nearest(word, suggestions) : undefined
         return { word, message: error.message, ...(closest && { closest }) }
       })
       return { reached, mentions, unknown, names: namesOf(state, reached.flatMap((p) => followedIn(p.reasons))) }

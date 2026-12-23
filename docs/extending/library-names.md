@@ -413,6 +413,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `marksToggled` | `/lib/changes.js` | A repo's marks with `f`'s flipped, keeping only files still changed: what to store under its `viewedKey`. |
 | `measureFolds` | `/lib/brief.js` | Folds the words drawn in `root` past `FOLD_LINES` rendered lines, saying how many lines they hold: run after each draw, and when the stream's width changes, since lines are counted as drawn. |
 | `mediaTypeOf` | `/lib/files.js` | The media type of the file at `path`, by its extension. |
+| `mentionsIn` | `/lib/markdown.js` | The words a text mentions, each once, in the order first written: `HERMES-43` for `@HERMES-43`. |
 | `MENU_LINE_IDS` | `/lib/palette.js` | The ids of a subject's own menu lines, the same on every subject of its kind, by kind: what a region beside the subject can pin of its menu besides extensions' actions. |
 | `MenuContext` | `/lib/palette.js` | What the renderer adds to the board: what it has open, and the web page of each dir's origin (`GET /origins`). |
 | `MenuGroup` | `/lib/palette.js` | A run of lines, named by `label`: the subject's verbs first, then what it holds. |

@@ -262,8 +262,10 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   mention that addressed someone as one, through
   [`markdownMentions`](ref:hub/src/shared/markdown.ts#markdownMentions) and
   [`mentionedIn`](ref:hub/extensions/comms/client/model.ts#mentionedIn), and an `@` that addressed nobody as written.
-- *Preview.* `messaging/reach` (API 2.170, `tower m send --dry-run`) resolves a home's draft text and comma-separated
-  `to` through the same addressing rules as a send. A message number or thread key previews a reply. Quoting an example
+- *Preview.* `messaging/reach` (API 2.171, `tower m send --dry-run`) resolves comma-separated `to` and `mentions`
+  through the same addressing rules as a send. The CLI and renderers extract mention words with `mentionsIn` from
+  `/lib/markdown.js` so long quoted passages stay out of the request URL. Suggestions exclude ambiguous callsigns
+  and prefer on-duty holders on ties. A message number or thread key previews a reply. Quoting an example
   in prose can address someone outside the explicit list. The read returns resolved mentions and every unresolved
   one with a fix and a close callsign when available. Until those are fixed the audience is provisional. It checks a
   candidate message against the current state and uses [the fold's recipient calculation](ref:hub/src/messaging/fold.ts#reachOf)
