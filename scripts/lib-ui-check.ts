@@ -29,7 +29,8 @@
  * region of actions beside each section, on its own section; a worker's brief at a phone's width, its earlier session's
  * fold drawn as it opens and let go as it closes, following its end
  * through a tool call opened, let go by a wheel up, counting the messages that arrive on its "N new" button, and
- * following again when it is pressed; a page that imports `/lib/settings.js` alone drawing a working ring choice, the
+ * following again when it is pressed; a coordinator's brief with its messages, those it only acknowledged on a line
+ * each, one opened drawn as a whole row, Messages naming four participants and "N more", a long name cut; a page that imports `/lib/settings.js` alone drawing a working ring choice, the
  * library defining it; `<tower-markdown-editor>` redrawn through the morph, giving back its text byte for byte, what
  * is typed landing at the caret and firing `input`, one undo taking it back, the markers hidden off the caret's lines,
  * `value` set replacing the text with no event, `change` as the focus leaves, `readonly` keeping keys out, N, ? (Chrome
@@ -700,6 +701,11 @@ const BRIEF = (shots: (name: string) => Step[]): Step[] => {
   ]
 }
 
+const BRIEF_MESSAGES = (shots: (name: string) => Step[]): Step[] => {
+  const b = (step: string, ...args: unknown[]) => act('brief-messages', step, ...args)
+  return [READY, b('everything'), b('openAcked'), ...shots('brief-messages-everything'), b('choose', 'messages'), b('messages'), ...shots('brief-messages-messages'), b('more'), b('choose', 'everything'), b('everything')]
+}
+
 /** In the markdown editor's scene: the first task's box, and the toolbar's Bold over the paragraph's first word selected. */
 const TASK_BOX: [number, number] = [35, 336]
 const BOLD: [number, number] = [47, 94]
@@ -1180,7 +1186,7 @@ const PICKER = (): Step[] => [
   act('picker', 'check'),
 ]
 
-const RUNS = { picker: PICKER, composer: COMPOSER, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'worker-card': WORKER_CARD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, zoom: ZOOM }
+const RUNS = { picker: PICKER, composer: COMPOSER, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'worker-card': WORKER_CARD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, 'brief-messages': BRIEF_MESSAGES, zoom: ZOOM }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {
