@@ -34,8 +34,9 @@ const CTRL_C = '\x03'
 const fillsComposer = (input: string) => isTyped(input) && input !== ESC && input !== ENTER && input !== SHIFT_TAB
 
 /**
- * The fact the tower appends once it has deleted what it typed into a composer and seen the composer drawn empty, with
- * no pasted file still being read: a prompt whose image the runtime didn't take (`not_attached`).
+ * The fact the tower appends once it has seen a composer drawn empty, with no pasted file still being read: after it
+ * deleted what it typed of a prompt whose image the runtime didn't take (`not_attached`), or when a prompt finds the
+ * composer the fold reads as holding text drawn empty on the screen.
  */
 export const COMPOSER_CLEARED = 'tower.composer-cleared'
 
@@ -77,7 +78,10 @@ const NOT_PLAIN: ReadonlySet<string> = new Set(['/', '!'])
 /** Whether the text opens with a character that makes Claude's composer run it as something other than a prompt. */
 export const isPlain = (text: string) => !NOT_PLAIN.has(text.trimStart().charAt(0))
 
-/** Why a worker takes no prompt now: `not_at_prompt`, its main loop is busy or held; `composer_holds`, text sits in its composer. */
+/**
+ * Why a worker takes no prompt now, by the log alone: `not_at_prompt`, its main loop is busy or held; `composer_holds`,
+ * text may sit in its composer, which the screen, where the runtime draws one, then confirms or denies.
+ */
 export type PromptRefusal = 'not_at_prompt' | 'composer_holds'
 
 export const promptRefusal = (status: Status, heldSince: number | undefined): PromptRefusal | undefined =>

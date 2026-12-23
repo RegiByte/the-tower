@@ -1527,6 +1527,19 @@
           "properties": {
             "verb": {
               "type": "string",
+              "const": "clear-and-prompt"
+            }
+          },
+          "required": [
+            "verb"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "verb": {
+              "type": "string",
               "const": "resume"
             },
             "call": {

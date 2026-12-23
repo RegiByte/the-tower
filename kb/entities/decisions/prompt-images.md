@@ -73,8 +73,9 @@ it, by observing the runtime rather than sleeping.
   tower logs [`tower.composer-cleared`](ref:hub/src/bridge/composer.ts#COMPOSER_CLEARED), which the fold reads as an
   empty composer. Otherwise the message says what waits: the user's text with the tower's after it, the composer
   covered by a dialog, text Backspace didn't delete, or an image Claude still reads and may yet put in the composer
-  (recorded: a file read after the clear lands as `[Image #N]`), in which case no fact is logged and the fold
-  keeps refusing `composer_holds` until one Ctrl+C at the composer, which the message names.
+  (recorded: a file read after the clear lands as `[Image #N]`), in which case no fact is logged: the fold keeps
+  reading the composer as holding text, so the next `submit/at-prompt` reads the screen and refuses while the late
+  image sits there ([[submit-at-prompt]]).
 - [`pressSubmitOf`](ref:hub/src/tower/dispatch.ts#pressSubmitOf): after Enter on a prompt holding an image, the verb
   answers once the composer is drawn empty (Claude read the images again and took the prompt) or not drawn at all
   (the turn opened on a dialog), or after the same 15 s. Prompts to one session are typed one at a time ([`prompting`](ref:hub/src/tower/dispatch.ts#prompting)), so

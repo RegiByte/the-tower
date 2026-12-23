@@ -62,7 +62,7 @@ export type MenuContext = { open: readonly Opened[]; origins: Readonly<Record<st
  * Verbs the menu leaves out, as the palette does: a prompt is typed in the worker's terminal, a worker is ended by
  * sending it home, a worktree is chosen in the new-worker form; the floor's shell and editor are each dir's.
  */
-const UNLISTED: ReadonlySet<VerbId> = new Set(['card/submit', 'card/prompt', 'card/kill', 'floor/cut', 'floor/shell', 'floor/editor'])
+const UNLISTED: ReadonlySet<VerbId> = new Set(['card/submit', 'card/prompt', 'card/clear-and-prompt', 'card/kill', 'floor/cut', 'floor/shell', 'floor/editor'])
 
 /** The tab each of a card's verbs opens, a tick where the renderer has it open. */
 const PANE_OF: Partial<Record<VerbId, string>> = Object.fromEntries(

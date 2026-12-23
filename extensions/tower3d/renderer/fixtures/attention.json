@@ -269,6 +269,15 @@
                     ]
                   },
                   {
+                    "verb": "clear-and-prompt",
+                    "call": [
+                      "submit/after-clear",
+                      {
+                        "id": "20261004-090007-opsx"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -349,6 +358,15 @@
                     "verb": "prompt",
                     "call": [
                       "submit/at-prompt",
+                      {
+                        "id": "20261004-090014-opsx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "clear-and-prompt",
+                    "call": [
+                      "submit/after-clear",
                       {
                         "id": "20261004-090014-opsx"
                       }
@@ -554,6 +572,15 @@
                     ]
                   },
                   {
+                    "verb": "clear-and-prompt",
+                    "call": [
+                      "submit/after-clear",
+                      {
+                        "id": "20261004-090035-opsx"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -628,6 +655,15 @@
                     "verb": "prompt",
                     "call": [
                       "submit/at-prompt",
+                      {
+                        "id": "20261004-090042-opsx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "clear-and-prompt",
+                    "call": [
+                      "submit/after-clear",
                       {
                         "id": "20261004-090042-opsx"
                       }
@@ -709,6 +745,15 @@
                     "verb": "prompt",
                     "call": [
                       "submit/at-prompt",
+                      {
+                        "id": "20261004-090049-opsx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "clear-and-prompt",
+                    "call": [
+                      "submit/after-clear",
                       {
                         "id": "20261004-090049-opsx"
                       }

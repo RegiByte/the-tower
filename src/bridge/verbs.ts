@@ -8,20 +8,21 @@ import type { Call } from '../shared/api.ts'
 import type { AddedTidy } from '../shared/extensions.ts'
 import { CARRY_ON } from '../shared/launch.ts'
 import type { SessionRef } from './chains.ts'
-import { AT_COMPOSER } from './composer.ts'
+import { AT_COMPOSER, AT_PROMPT } from './composer.ts'
 import type { Status } from './status.ts'
 import type { TidyPlan } from './board.ts'
 import type { WorktreeState } from './worktrees.ts'
 
 /**
  * `drive` opens the terminal; `submit` sends the worker a prompt from outside its terminal, queued while it works;
- * `prompt` sends one only while it sits at its prompt with nothing in its composer (`promptRefusal`); `goto` goes to the
+ * `prompt` sends one only while it sits at its prompt with nothing in its composer, checked as it is sent; `clear-and-prompt`
+ * clears what its composer holds first; `goto` goes to the
  * session that resumed the conversation; `send-home`
  * ends the worker and every worker under it that runs (`crewOf`), alone when nobody runs under it; `let-go` takes a
  * stranded worker off duty, its conversation left resumable; `carry-on` resumes a worker the host cut off mid-turn on a
  * prompt telling it so.
  */
-export type CardVerb = 'drive' | 'submit' | 'prompt' | 'resume' | 'carry-on' | 'goto' | 'brief' | 'reap' | 'kill' | 'let-go' | 'send-home'
+export type CardVerb = 'drive' | 'submit' | 'prompt' | 'clear-and-prompt' | 'resume' | 'carry-on' | 'goto' | 'brief' | 'reap' | 'kill' | 'let-go' | 'send-home'
 export type ConversationVerb = 'resume' | 'goto'
 /** A process a session left running can always be ended on its own. */
 export type ResourceVerb = 'reap'
@@ -53,17 +54,18 @@ const conversationVerbs = (live: boolean, resumable: boolean, resumedBy: Session
   resumedBy ? ['goto'] : live || !resumable ? [] : ['resume']
 
 /**
- * `atPrompt`: it takes a prompt now (`promptRefusal`). `awaitsResume`: stranded, on duty until its latest conversation
+ * `prompt` and `clear-and-prompt` are offered while the worker sits at its prompt (`AT_PROMPT`): whether its composer
+ * holds text is read off its screen when the prompt is sent, the log alone counting keys that left nothing. `awaitsResume`: stranded, on duty until its latest conversation
  * is resumed or it is let go. `cutOff`: stranded mid-turn. Every worker offers its `brief`, empty until its first
  * turn, so every card has the same tabs whatever its state and a composer there can send a running worker's first prompt.
  */
-const cardVerbs = (status: Status, atPrompt: boolean, resumable: boolean, conversations: { resumedBy?: SessionRef }[], leftovers: number, awaitsResume: boolean, cutOff: boolean): CardVerb[] => {
+const cardVerbs = (status: Status, resumable: boolean, conversations: { resumedBy?: SessionRef }[], leftovers: number, awaitsResume: boolean, cutOff: boolean): CardVerb[] => {
   const live = isLive(status)
   const latest = conversations.at(-1)
   return [
     ...(live ? ['drive' as const] : []),
     ...(AT_COMPOSER.has(status) ? ['submit' as const] : []),
-    ...(atPrompt ? ['prompt' as const] : []),
+    ...(AT_PROMPT.has(status) ? ['prompt' as const, 'clear-and-prompt' as const] : []),
     ...(latest ? conversationVerbs(live, resumable, latest.resumedBy) : []),
     ...(awaitsResume && cutOff ? ['carry-on' as const] : []),
     'brief',
@@ -123,17 +125,17 @@ export const conversationOffers = (session: string, conversation: string, live: 
 export const cardOffers = (
   id: string,
   status: Status,
-  atPrompt: boolean,
   resumable: boolean,
   conversations: { id: string; resumedBy?: SessionRef }[],
   leftovers: number,
   awaitsResume: boolean,
   cutOff: boolean,
 ): Offers<CardVerb, CardCalls> => {
-  const verbs = cardVerbs(status, atPrompt, resumable, conversations, leftovers, awaitsResume, cutOff)
+  const verbs = cardVerbs(status, resumable, conversations, leftovers, awaitsResume, cutOff)
   return actionsOf(verbs, {
     submit: (): Call<'submit'> => ['submit', { id }],
     prompt: (): Call<'submit/at-prompt'> => ['submit/at-prompt', { id }],
+    'clear-and-prompt': (): Call<'submit/after-clear'> => ['submit/after-clear', { id }],
     resume: (): Call<'resume'> => ['resume', { id, conversation: conversations.at(-1)!.id }],
     'carry-on': (): Call<'resume'> => ['resume', { id, conversation: conversations.at(-1)!.id, prompt: CARRY_ON }],
     reap: (): Call<'reap'> => ['reap', { id }],
