@@ -222,7 +222,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `esc` | `/lib/words.js` | Text escaped for html, in an element or a quoted attribute. |
 | `Executors` | `/lib/machine.js` | One executor per effect type but `state`, which the loop applies. |
 | `exemptionsOf` | `/lib/layout.js` | A card's exemptions as badges: drawn with its identity and never tucked, so no lifted limit goes unseen. |
-| `expandedSaid` | `/lib/brief.js` | The long prompts and answers shown in full in a drawn brief, by key: those the viewer showed all of, and the latest answer, drawn whole (`data-said-whole`), so a turn arriving folds nothing being read. |
+| `expandedSaid` | `/lib/brief.js` | The long words others said to the worker shown in full in a drawn brief, by key: those the viewer showed all of. |
 | `EXTENSION_ATTENTION` | `/lib/cards.js` | An extension's state coloured by how much it asks of you: one that should run and doesn't is broken. |
 | `extensionAnchor` | `/lib/extensions-panel.js` | The id of an extension's entry in the full panel. |
 | `extensionLine` | `/lib/cards.js` | An extension in a short line: `Pulse 1.0 · running`, its errors counted. |
