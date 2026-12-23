@@ -34,7 +34,7 @@
     "tool:kaykit": "tsx scripts/kaykit.ts",
     "tool:tour": "tsx scripts/tour.ts",
     "spike:pty": "tsx spikes/pty/passthrough.ts",
-    "typecheck": "tsc -p . && tsc -p tsconfig.client.json && tsc -p tsconfig.page.json && tsc -p extensions/tower3d/renderer && tsc -p renderers/playground && tsc -p extensions/tower3d/kaykit",
+    "typecheck": "tsx scripts/typecheck.ts . tsconfig.client.json tsconfig.page.json extensions/tower3d/renderer renderers/playground extensions/tower3d/kaykit",
     "test": "npm run -s test:one -- test/*.test.ts",
     "test:api": "npm run -s test:one -- test/server.test.ts",
     "test:rest": "npm run -s test:one -- 'test/!(server).test.ts'",
