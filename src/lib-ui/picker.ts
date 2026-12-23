@@ -206,7 +206,7 @@ class TowerPicker extends HTMLElement {
       const more = count > LIMIT + 1 && !this.#expanded.has(i)
       const heading = `${esc(label)} · ${count}`
       const help = hint ? `<div class="picker-notice">${esc(hint)}</div>` : ''
-      if (!count) return `<div data-slot="combobox-group-label">${heading}</div>${help}`
+      if (!count) return `<div data-slot="combobox-group-label">${esc(label)}</div>${help}`
       return `<ui-combobox-group><ui-combobox-group-label>${heading}</ui-combobox-group-label>${help}
         ${(more ? items.slice(0, LIMIT) : items).map(optionHtml).join('')}
         ${more ? `<ui-combobox-item value="more:${i}">Show all ${count}</ui-combobox-item>` : ''}</ui-combobox-group>`
