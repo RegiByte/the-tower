@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-22",
+  "reviewed": "2026-12-23",
   "refs": [
     "hub/src/messaging/facts.ts#Fact",
     "hub/src/messaging/facts.ts#parseFact",
@@ -300,7 +300,8 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   A nested link replaces the dialog contents, keeping the original opener. A heading puts its title into the home
   composer. An attached image uses the same dialog with its thread and replies directly to the attaching message.
 - *Attachments are paths in the text.* A file pasted, dropped or picked into a Messages composer waits there, drawn
-  and removable, across navigation for the page’s lifetime. On send, Messages keeps it in the comms extension’s tower-wide collection
+  and removable, across navigation for the page’s lifetime. An image opens in the same zoom frame before send,
+  from its local URL, without a discussion until it has a message. On send, Messages keeps it in the comms extension’s tower-wide collection
   `comms.attachments` ([[collections]]) through `collection/create`, and the message's text names it by its path,
   markdown's image for an image and a link for any other file
   ([`attachmentLine`](ref:hub/extensions/comms/client/model.ts#attachmentLine)). The fact keeps one shape and every

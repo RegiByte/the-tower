@@ -46,6 +46,7 @@
  *   GET  /shelf/<project>/<n>          the files of the project's nth shelf entry, relative to its hub (an item entry's: its id, while its collection holds it)
  *   GET  /shelf/<project>/<n>/<file>   one of them, or a file beside or below an html entry's page
  *   GET  /run/<project>/<n>[/<file>]   an html or item entry as a renderer of its own, at the tower's origin; an HTML page saying why when the config can't be read
+ *   GET  /upload/<name>   a temporary image upload by its basename
  *   GET  /collection/<project>/<collection>/<item>   one of a collection's files
  *   GET  /shown/<id>/<path>   a file the session showed (its absolute path), or what a page it showed pulls in: anything
  *                             beside or below an html file, an image beside or below a markdown one, none of it hidden
@@ -108,7 +109,7 @@ import { platform } from '../platform.ts'
 import { thumbnailOf } from '../thumbnails.ts'
 import { containedText, itemPath, itemsIn, itemVersion, versionOf } from '../collections.ts'
 import { readLanded } from '../landed.ts'
-import { originUrl, REPO } from '../machine.ts'
+import { originUrl, REPO, uploadedFile } from '../machine.ts'
 import { fontFile, packageDir } from '../packages.ts'
 import { readPatterns } from '../patterns.ts'
 import { declaredOf, defaultName, defaultRenderer, layoutReachOf, pickedThemeUrls, rendererFile, renderersOf, themeFile, themedAs, themesOf, themesPicking, themeSheet, themeUrls, withLayoutProblems, type Themes } from '../renderers.ts'
@@ -1369,6 +1370,13 @@ export const httpServer = defineResource({
       apiRead('jobs', { path: /^\/jobs$/, answer: () => json(jobsNow(system.jobs(), heldIds()) satisfies Reads['jobs']) }),
       apiRead('stats', { path: /^\/stats$/, answer: ({ query }) => statsRead(query) }),
       apiRead('landing', { path: /^\/landing$/, answer: ({ query }) => landingRead(query) }),
+      apiRead('upload/<name>', {
+        path: /^\/upload\/(?<name>[^/]+)$/,
+        answer: ({ params }) => {
+          const file = uploadedFile(params.name!)
+          return file && mediaTypeOf(file).startsWith('image/') ? { t: 'file', file } : failed('not_found', 'Temporary image upload missing. Attach the file again.')
+        },
+      }),
       apiRead('collection/<project>/<collection>/<item>', { path: /^\/collection\/(?<project>[\w-]+)\/(?<collection>[\w.-]+)\/(?<item>[^/]+)$/, answer: ({ params }) => collectionItem(params.project!, params.collection!, params.item!) }),
       apiRead('shelf/<project>/<n>', { path: /^\/shelf\/(?<project>[\w-]+)\/(?<n>\d+)$/, answer: ({ params }) => shelf(params.project!, Number(params.n), undefined) }),
       apiRead('titles/collection/<project>/<collection>', { path: /^\/titles\/collection\/(?<project>[\w-]+)\/(?<collection>[\w.-]+)$/, answer: ({ params }) => collectionTitles(params.project!, params.collection!) }),

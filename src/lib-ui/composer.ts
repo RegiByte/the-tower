@@ -2,7 +2,10 @@
  * Write <tower-composer data-owned="children"> with optional children slot="head" (the addressee),
  * slot="items" (one row of removable items) and slot="hint" (the audience beside the send key).
  * The host renders the items, sets .items to the corresponding values and clears the draft on success.
+ * A button in the items slot with data-preview-src and a title opens that image under that title. @since 2.176
  */
+import './dialog.ts'
+import { zoomImage } from './zoom.ts'
 import './trigger-menu.ts'
 import type { ElementContract } from './contract.d.ts'
 import type { Tower } from '/lib/client.js'
@@ -17,7 +20,7 @@ export const elements = {
       disabled: 'Prevent sending while the host is busy.',
     },
     properties: {
-      items: 'The values drawn by the host in slot="items", in order.',
+      items: 'The values drawn by the host in slot="items", in order. A button there with data-preview-src opens that image in a dialog named by its title.',
       box: 'The textarea, for focus, input and draft restoration.',
     },
     events: {
@@ -43,6 +46,7 @@ class TowerComposer extends HTMLElement {
   static observedAttributes = ['placeholder', 'label', 'disabled']
   items: readonly unknown[] = []
   readonly box = document.createElement('textarea')
+  #preview?: HTMLElementTagNameMap['tower-dialog']
   #send = document.createElement('button')
   #key = document.createElement('button')
   #off?: () => void
@@ -76,6 +80,8 @@ class TowerComposer extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this.#preview?.remove()
+    this.#preview = undefined
     this.#off?.()
   }
 
@@ -132,6 +138,24 @@ class TowerComposer extends HTMLElement {
       if (!(e.metaKey || e.ctrlKey || (this.#enter && !this.#touch.matches))) return
       e.preventDefault()
       if (!e.repeat) this.#submit()
+    })
+    this.addEventListener('click', (e) => {
+      const button = (e.target as Element).closest<HTMLButtonElement>('[slot="items"] button[data-preview-src]')
+      if (!button) return
+      const dialog = document.createElement('tower-dialog')
+      this.#preview = dialog
+      dialog.className = 'image-preview'
+      dialog.setAttribute('label', button.title)
+      document.body.append(dialog)
+      const zoom = zoomImage(button.dataset.previewSrc!, button.title)
+      zoom.querySelector('img')!.onerror = () => { dialog.body.textContent = 'Cannot open this image. Attach it again.' }
+      dialog.body.append(zoom)
+      dialog.addEventListener('openchange', (event) => {
+        if (event.target !== dialog || (event as CustomEvent).detail.value) return
+        dialog.remove()
+        this.#preview = undefined
+      })
+      dialog.open = true
     })
     const attach = (files: File[]) => {
       if (files.length) this.dispatchEvent(new CustomEvent('attach', { bubbles: true, detail: files }))

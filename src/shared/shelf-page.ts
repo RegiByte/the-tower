@@ -87,6 +87,8 @@ export type Reads = MessagingReads & {
    * refuses (@since 2.96). @since 2.78
    */
   'titles/shown/<id>': ((Headline & { size: number }) | (Omit<Headline, 'modifiedAt'> & { refused: string }))[]
+  /** A temporary image by the basename of the path returned by `upload`, while the OS keeps it. @since 2.176 */
+  'upload/<name>': string
   /** One of a collection's files, as text (a `.json` item as data); the board lists them. */
   'collection/<project>/<collection>/<item>': string
   /**

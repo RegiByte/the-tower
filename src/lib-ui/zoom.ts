@@ -23,6 +23,17 @@ import { createParts, createViewport, definePrimitive } from './sdk.ts'
 import type { ElementContract } from './contract.d.ts'
 import './toolbar.ts'
 
+/** An image in the pan and zoom frame used by attachment dialogs. @since 2.176 */
+export function zoomImage(src: string, name: string) {
+  const zoom = document.createElement('tower-zoom')
+  zoom.setAttribute('label', name)
+  const image = new Image()
+  image.alt = name
+  image.src = src
+  zoom.append(image)
+  return zoom
+}
+
 /** What the element takes, fires and shows. */
 export const elements = {
   'tower-zoom': {

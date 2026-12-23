@@ -1,10 +1,12 @@
 import { fail } from '../checks.js'
 
+const circle = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="50" cy="50" r="40" fill="teal"/></svg>')}`
+
 /** @type {import('../scenes.js').Scene} */
 export const scene = {
   id: 'composer',
   title: '<tower-composer>',
-  about: 'Send with ⌘↩ or change the shortcut by pressing its hint. Attach files or remove a passage. The second composer supplies all three slots.',
+  about: 'Send with ⌘↩ or change the shortcut by pressing its hint. Preview the image, attach files or remove a passage. The second composer supplies all three slots.',
   size: [460, 440],
   css: `tower-composer { margin-bottom: var(--sp-l); }
     [slot=items] button { overflow-wrap: anywhere; background: none; border: 0; border-radius: var(--radius-control);
@@ -22,9 +24,9 @@ export const scene = {
     const sent = /** @type {unknown[]} */ ([])
     composers.forEach((composer, index) => {
       const row = /** @type {HTMLElement} */ (composer.querySelector('[slot=items]'))
-      const items = index ? ['1 · Overview · The cached board'] : []
+      const items = index ? ['1 · Overview · The cached board'] : ['Circle.svg']
       composer.items = items
-      const draw = () => row.replaceChildren(...items.map((name, i) => {
+      const draw = () => row.replaceChildren(...items.flatMap((name, i) => {
         const button = doc.createElement('button')
         button.textContent = name + ' ×'
         button.ariaLabel = 'Remove ' + name
@@ -32,7 +34,14 @@ export const scene = {
           items.splice(i, 1)
           draw()
         }
-        return button
+        if (index || name !== 'Circle.svg') return [button]
+        const preview = doc.createElement('button')
+        preview.textContent = preview.title = name
+        preview.ariaLabel = 'Preview ' + name
+        preview.ariaHasPopup = 'dialog'
+        preview.dataset.previewSrc = circle
+        button.textContent = '×'
+        return [preview, button]
       }))
       draw()
       composer.addEventListener('attach', (e) => {
