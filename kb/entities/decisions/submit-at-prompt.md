@@ -43,7 +43,7 @@
     { "to": "board-verbs", "verb": "refines", "carries": "the card verb prompt, offered while the worker takes one" },
     { "to": "log-reductions", "verb": "uses", "carries": "typed input, prompt.submit and command.run of the composer, an aborted turn.complete" },
     { "to": "worker-prompts", "verb": "uses", "carries": "a worker's prompt named in the target's log before it is typed" },
-    { "to": "renderer-api-contract", "verb": "refines", "carries": "submit/at-prompt, submit/after-clear and the codes not_plain, not_at_prompt, composer_holds, moved, not_taken" },
+    { "to": "renderer-api-contract", "verb": "refines", "carries": "submit/at-prompt, submit/after-clear and the codes not_plain, not_at_prompt, composer_holds, composer_unseen, moved, not_taken" },
     { "to": "prompt-images", "verb": "uses", "carries": "clearComposer and tower.composer-cleared, a composer read off the screen" }
   ]
 }
@@ -77,7 +77,8 @@ always submitting.
   [reader](ref:hub/src/bridge/runtimes/claude-composer.ts#readClaudeComposer)): drawn empty, with no pasted file
   being read, the tower logs `tower.composer-cleared` and waits for the fold to read it
   ([`markCleared`](ref:hub/src/tower/dispatch.ts#markCleared)), then types; drawn holding text, it is `holds`; not
-  drawn, or on a runtime whose composer the tower doesn't read, `composer_holds` on the log's word.
+  drawn, as under a menu, `composer_unseen`; on a runtime whose composer the tower doesn't read, `composer_holds`
+  on the log's word.
 - [`submitAtPrompt`](ref:hub/src/tower/dispatch.ts#submitAtPrompt) refuses `holds` as `composer_holds`, its message
   quoting the end of the text. [`typeAtPrompt`](ref:hub/src/tower/dispatch.ts#typeAtPrompt) types the prompt ([`typePrompt`](ref:hub/src/tower/dispatch.ts#typePrompt), its images each taken first, [[prompt-images]]), then waits for the fold to
   read every paste back from the log (the fold counts typed input, `typed`). Enter
@@ -86,14 +87,18 @@ always submitting.
   names nobody; otherwise it answers `moved` ([`movedWhileTyped`](ref:hub/src/tower/dispatch.ts#movedWhileTyped))
   and the text waits, visible, in the composer, which then reads `composer_holds`.
 - [`submitAfterClear`](ref:hub/src/tower/dispatch.ts#submitAfterClear) is the same verb with `holds` cleared first
-  ([`clearHeld`](ref:hub/src/tower/dispatch.ts#clearHeld)): Ctrl+C pressed once through
-  [`clearComposer`](ref:hub/src/tower/dispatch.ts#clearComposer), then the prompt typed once the screen draws the
-  composer empty and the fold has read the key. Ctrl+C is pressed only at a composer drawn holding text: at an empty
-  one it arms Claude's exit. It refuses `composer_holds` while a pasted file is still being read, when the composer
-  isn't drawn, and when Ctrl+C left text. Ctrl+C empties the whole composer, lines scrolled out of view included,
-  which Backspaces counted off the screen would miss; at a composer holding text while `watching` it leaves the
-  background task running (checked on Claude 2.1.349). The Brief offers it after a `composer_holds` refusal as
-  **Clear it and send**.
+  ([`clearHeld`](ref:hub/src/tower/dispatch.ts#clearHeld)): a Delete and a Backspace for each character of the text
+  drawn, a round at a time, until the screen draws the composer empty: Delete takes what stands after the caret (a
+  caret moved left), Backspace what stands before it, and lines scrolled out of view come into it as the rest is
+  deleted; then `tower.composer-cleared`, since the fold doesn't read either key as emptying it. Both only edit text
+  (checked on Claude 2.1.349: no exit hint, a turn carries on). Ctrl+C would not do: on Claude 2.1.349 a Ctrl+C that clears text also arms the exit, so the user's own
+  Ctrl+C to stop the turn just sent quits Claude, and one landing as a turn starts interrupts it and keeps the text.
+  Nothing is pressed once the worker leaves its prompt (its status or `since` moved), while a pasted file is still
+  being read, or after a round that left the text no shorter (someone typing), which
+  refuses `composer_holds` with what is left. A composer the screen doesn't draw refuses `composer_unseen` and
+  presses nothing, and a card offers `clear-and-prompt` only on a runtime whose composer the tower reads (Claude): on
+  Codex and opencode no key is ever typed. The Brief offers it after a `composer_holds` refusal as **Clear it and
+  send**.
 - [`isPlain`](ref:hub/src/bridge/composer.ts#isPlain) is checked first, on the text the prompt opens with (a prompt
   opening with an attached image opens with no text, so it is plain, [[prompt-images]]): Claude's composer leaves
   plain-prompt mode on a leading `/` (a command, opening a panel that takes keys while no status moves) and `!` (the

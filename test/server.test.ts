@@ -2194,7 +2194,7 @@ test("server: each viewer's selected worker is on the board while its board stre
   await boardWhere((b) => b.viewers.active === undefined && b.viewers.selected === undefined)
 })
 
-test('server: a prompt is refused where it would answer a question, and at-prompt refuses a busy worker or a composer holding text, before typing anything', async () => {
+test('server: a prompt is refused where it would answer a question, and at-prompt refuses a busy worker or a composer that may hold text and is not on its screen, before typing anything', async () => {
   const log = (id: string, events: unknown[]) => {
     const header = { id, project: 'bare', cwd: BARE, argv: ['claude'], startedAt: Date.now() - 60_000, cols: 80, rows: 24 }
     writeFileSync(path.join(ROOT, 'sessions', `${id}.jsonl`), [header, ...events].map((line) => JSON.stringify(line)).join('\n') + '\n')
@@ -2213,7 +2213,7 @@ test('server: a prompt is refused where it would answer a question, and at-promp
   assert.equal(await refusal('submit', sessions.asking), 'not_at_prompt')
   assert.equal(await refusal('submit/at-prompt', sessions.asking), 'not_at_prompt')
   assert.equal(await refusal('submit/at-prompt', sessions.working), 'not_at_prompt')
-  assert.equal(await refusal('submit/at-prompt', sessions.holding), 'composer_holds')
+  assert.equal(await refusal('submit/at-prompt', sessions.holding), 'composer_unseen')
   assert.equal(errorCode(await post('submit/at-prompt', { id: sessions.holding, text: '' })), 'invalid')
 })
 
