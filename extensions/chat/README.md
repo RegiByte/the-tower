@@ -54,7 +54,8 @@ copy.
 ## On a touch screen
 
 The field's text is at least 16 px, so iOS doesn't zoom the page as it takes the focus; Send and Attach each have a 44 px touch target.
-The shortcut is hidden. Return always adds a line, even when Enter sends on the desktop.
+The shortcut is hidden. Return alone adds a line, even when Enter sends on the desktop.
+Command or Control plus Enter still sends on a connected keyboard.
 
 ## How it works
 

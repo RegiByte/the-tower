@@ -129,7 +129,7 @@ class TowerComposer extends HTMLElement {
     this.append(foot)
     this.addEventListener('keydown', (e) => {
       if (e.target !== this.box || e.key !== 'Enter' || e.isComposing || e.defaultPrevented || e.shiftKey || e.altKey) return
-      if (this.#touch.matches || !(this.#enter || e.metaKey || e.ctrlKey)) return
+      if (!(e.metaKey || e.ctrlKey || (this.#enter && !this.#touch.matches))) return
       e.preventDefault()
       if (!e.repeat) this.#submit()
     })
