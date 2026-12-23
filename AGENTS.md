@@ -64,9 +64,9 @@ re-renders (`kb.mjs render`). `/kb verify` for a full check; `/kb build` to docu
 
 ## Code
 
-- TypeScript on Node ≥24, run with `tsx`, checked by `npm run typecheck`, which also checks the JavaScript served as
-  written through JSDoc (`tsconfig.client.json`, `tsconfig.page.json`). It is TypeScript 7: `tsc` only, no JS
-  compiler API.
+- TypeScript on Node ≥24, run with `tsx`. `npm run typecheck` runs the six `tsc -p` projects listed in `package.json`
+  in parallel, groups diagnostics by project and waits for all six before reporting failure. `tsconfig.client.json`
+  and `tsconfig.page.json` check the JavaScript served as written through JSDoc. TypeScript 7 has no JS compiler API.
 - A fresh clone runs with `npm run setup`, which also configures and starts the real system. A worktree installs
   with `npm ci` only, which also builds the renderers that ship built (`npm run build`), and first: without its own `node_modules`, typecheck quietly resolves the hub's install and
   tests fail in about a millisecond (a stale install fails on `@types/node`).
