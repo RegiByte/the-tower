@@ -520,15 +520,19 @@ const toOf = (run: Run, d: Drawing): { label: string; html: string } | undefined
   return { label: m.place ? `in ${m.place}` : m.to.length ? `to ${m.to.join(', ')}` : 'a message', html: messageWhere(m, d) }
 }
 
+/** A run's head: its author's name, cut with "…" past its width and whole in its tip, where it went, its time, its marks. */
+const metaHtml = (name: string, where: string, time: string, marks: string) =>
+  `<div class="meta"><span class="who" data-tip="${esc(name)}">${esc(name)}</span>${where}<span class="when">${esc(time)}</span>${marks}</div>`
+
 /**
  * A message the worker only acknowledged, folded to a line: its author, its first line, its reactions or ✓, its time;
- * one press opens it in place.
+ * one press opens it in place, drawn then as a whole run: its head as `runHtml` draws it, its words and fate under it.
  */
 const ackedHtml = (b: Brief, run: Run, m: StreamMessage, d: Drawing) => {
   const name = authorName(run.by, d)
   const open = d.openTools.has(run.key)
   const fate = m.reactions.length ? `<span class="a-fate">${reactionsHtml(m)}</span>` : messageMarks(m, d)
-  return `<details class="acked"${idAttr(d, 'acked', `${b.session.id}:${run.key}`)} data-acked="${esc(run.key)}"${open ? ' open' : ''}><summary aria-label="${esc(`${name}, ${clockOf(run.at)}, acknowledged: ${firstLine(m.text)}`)}"><span class="worker-face av" aria-hidden="true">${d.face(run.by)}</span><span class="a-line"><span class="who">${esc(name)}</span><span class="where a-where">${messageWhere(m, d)}</span><span class="a-text">${esc(firstLine(m.text))}</span>${fate}<span class="when">${esc(clockOf(run.at))}</span></span></summary>${
+  return `<details class="acked"${idAttr(d, 'acked', `${b.session.id}:${run.key}`)} data-acked="${esc(run.key)}"${open ? ' open' : ''}><summary aria-label="${esc(`${name}, ${clockOf(run.at)}, acknowledged: ${firstLine(m.text)}`)}"><span class="worker-face av" aria-hidden="true">${d.face(run.by)}</span><span class="a-line"><span class="who" data-tip="${esc(name)}">${esc(name)}</span><span class="a-text">${esc(firstLine(m.text))}</span>${fate}<span class="when">${esc(clockOf(run.at))}</span></span>${metaHtml(name, `<span class="where">${messageWhere(m, d)}</span>`, clockOf(run.at), messageMarks(m, d))}</summary>${
     `<div class="a-body">${run.items.map((item) => itemHtml(b, item, d, false)).join('')}</div>`}</details>`
 }
 
@@ -544,7 +548,7 @@ const runHtml = (b: Brief, run: Run, d: Drawing) => {
   const marks = first?.t === 'message' ? messageMarks(first.m, d) : ''
   const label = [name, time, to?.label, hire && 'hire brief', first?.t === 'message' && first.m.cleared !== undefined && 'cleared'].filter(Boolean).join(', ')
   const where = to?.html ? `<span class="where">${to.html}</span>` : hire ? '<span class="where">hire brief</span>' : ''
-  return `<article class="run"${idAttr(d, 'run', `${b.session.id}:${run.key}`)} aria-label="${esc(label)}"><span class="worker-face av" aria-hidden="true">${d.face(run.by)}</span><div class="run-body"><div class="meta"><span class="who">${esc(name)}</span>${where}<span class="when">${esc(time)}</span>${marks}</div>${run.items.map((item) => itemHtml(b, item, d, run.by.t === 'self')).join('')}</div></article>`
+  return `<article class="run"${idAttr(d, 'run', `${b.session.id}:${run.key}`)} aria-label="${esc(label)}"><span class="worker-face av" aria-hidden="true">${d.face(run.by)}</span><div class="run-body">${metaHtml(name, where, time, marks)}${run.items.map((item) => itemHtml(b, item, d, run.by.t === 'self')).join('')}</div></article>`
 }
 
 /** The first line of words, as a message folded to a line quotes it. */
@@ -685,7 +689,7 @@ export const briefWithHtml = (participants: { key: string; by: Author; n: number
   const kept = all ? participants : participants.filter((p, i) => i < WITH_SHOWN || p.key === chosen)
   const rest = participants.length - kept.length
   const name = (by: Author) => authorName(by, d)
-  return `<div class="brief-with" role="group" aria-label="With">${kept.map((p) => `<button type="button" class="with" data-brief-with="${esc(p.key)}" aria-pressed="${p.key === chosen}" aria-label="${esc(`${name(p.by)}, ${plural(p.n, 'message')}`)}"><span class="worker-face av" aria-hidden="true">${face(p.by)}</span><span class="who">${esc(name(p.by))}</span><span class="n">${p.n}</span></button>`).join('')}${
+  return `<div class="brief-with" role="group" aria-label="Participants">${kept.map((p) => `<button type="button" class="with" data-brief-with="${esc(p.key)}" aria-pressed="${p.key === chosen}" aria-label="${esc(`${name(p.by)}, ${plural(p.n, 'message')}`)}"><span class="worker-face av" aria-hidden="true">${face(p.by)}</span><span class="who" data-tip="${esc(name(p.by))}">${esc(name(p.by))}</span><span class="n">${p.n}</span></button>`).join('')}${
     rest || all ? `<button type="button" class="with more" data-brief-with-more aria-expanded="${all}">${all ? 'Fewer' : `${rest} more`}</button>` : ''}</div>`
 }
 
@@ -746,7 +750,7 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
 .brief-view .run > .av { width: 32px; height: 32px; }
 .brief-view .run-body { min-width: 0; }
 .brief-view .meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-s); line-height: 1.3; }
-.brief-view .meta .who { color: var(--ink); font: 700 var(--fs-l)/1.3 var(--ui); white-space: nowrap; }
+.brief-view .meta .who { max-width: 20ch; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font: 700 var(--fs-l)/1.3 var(--ui); white-space: nowrap; }
 .brief-view .meta .when { color: var(--faint); font-size: var(--fs-s); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .brief-view .meta .where { color: var(--muted); font-size: var(--fs-s); }
 .brief-view .meta .mention { color: var(--accent); white-space: nowrap; }
@@ -771,12 +775,13 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
 .brief-view .fate .waiting { display: inline-flex; align-items: center; gap: var(--sp-xs); color: var(--ink); white-space: nowrap; }
 .brief-view .fate .waiting .lamp { width: 7px; height: 7px; }
 .brief-view .fate .waiting .since { font: inherit; color: inherit; }
-.brief-view details.acked { padding: var(--sp-2xs) 0; }
+.brief-view details.acked { position: relative; padding: var(--sp-2xs) 0; }
+.brief-view details.acked[open] { padding: var(--sp-s) 0; }
 .brief-view details.acked > summary { display: grid; grid-template-columns: var(--gut) minmax(0, 1fr); column-gap: var(--sp-m); align-items: center; list-style: none; cursor: pointer; }
 .brief-view details.acked > summary::-webkit-details-marker { display: none; }
 .brief-view details.acked > summary > .av { width: 24px; height: 24px; justify-self: center; }
 .brief-view .a-line { display: flex; align-items: baseline; gap: var(--sp-s); min-width: 0; font-size: var(--fs-m); line-height: 1.4; }
-.brief-view .a-line .who { flex: none; color: var(--ink); font-weight: 700; white-space: nowrap; }
+.brief-view .a-line .who { flex: 0 1 auto; max-width: 20ch; min-width: 4ch; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-weight: 700; white-space: nowrap; }
 .brief-view .a-line .a-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .brief-view .a-line .a-fate { flex: none; color: var(--muted); font-size: var(--fs-s); white-space: nowrap; }
 .brief-view .a-line .a-fate .dot { margin: 0 var(--sp-2xs); color: var(--faint); }
@@ -784,16 +789,16 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
 .brief-view .a-line .cleared .icon { width: 12px; height: 12px; }
 .brief-view .a-line .when { flex: none; margin-left: auto; color: var(--faint); font-size: var(--fs-s); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .brief-view details.acked > summary:hover .a-text { color: var(--ink); }
-.brief-view details.acked[open] :is(.a-text, .a-fate) { display: none; }
-.brief-view .a-line .a-where { display: none; color: var(--muted); font-size: var(--fs-s); }
-.brief-view details.acked[open] .a-line .a-where { display: inline; }
-.brief-view details.acked[open] .a-line .when { margin-left: 0; }
+.brief-view details.acked > summary > .meta, .brief-view details.acked[open] > summary > .a-line { display: none; }
+.brief-view details.acked[open] > summary > .meta { display: flex; grid-column: 2; }
+.brief-view details.acked[open] > summary > .av { position: absolute; top: var(--sp-s); left: 0; width: 32px; height: 32px; }
 .brief-view .a-body { margin-left: calc(var(--gut) + var(--sp-m)); }
 .brief-bar .brief-with { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2xs); min-width: 0; }
 .brief-bar .with { display: inline-flex; align-items: center; gap: var(--sp-xs); min-height: 28px; padding: 0 var(--sp-s) 0 var(--sp-2xs); border: 0; border-radius: var(--radius-control); background: none; color: var(--ink); font: var(--fs-s)/1.3 var(--ui); white-space: nowrap; cursor: pointer; }
 .brief-bar .with:hover { background: var(--hover); }
 .brief-bar .with[aria-pressed="true"] { background: var(--selected-fill); }
 .brief-bar .with .av { width: 20px; height: 20px; }
+.brief-bar .with .who { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; }
 .brief-bar .with .n { color: var(--muted); font-variant-numeric: tabular-nums; }
 .brief-bar .with.more { padding-left: var(--sp-s); color: var(--muted); }
 .brief-bar .brief-unanswered { display: inline-flex; align-items: center; gap: var(--sp-xs); min-height: 28px; padding: 0 var(--sp-s); border: 0; border-radius: var(--radius-control); background: none; color: var(--ink); font: 700 var(--fs-s)/1.3 var(--ui); white-space: nowrap; cursor: pointer; }
@@ -859,7 +864,8 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
 .brief-view .link:hover { text-decoration: underline; }
 .brief-view :is(summary, button, .more):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @container brief (max-width: 559px) {
-  .brief-view .run { column-gap: var(--sp-s); }
+  .brief-view :is(.run, details.acked > summary) { column-gap: var(--sp-s); }
+  .brief-view .a-body { margin-left: calc(var(--gut) + var(--sp-s)); }
   .brief-view .live { margin-left: calc(var(--gut) + var(--sp-s)); }
   .brief-view .live-calls li { flex-wrap: wrap; row-gap: 0; }
   .brief-view .live-calls li > .desc { flex: 1; max-width: none; }
