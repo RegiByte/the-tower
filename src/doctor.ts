@@ -27,7 +27,8 @@ import { detected, LINUX } from './platform.ts'
 
 export type Verdict = { level: 'ok' | 'warn' | 'fail'; what: string; fix?: string }
 
-const NODE_MAJOR = 24
+/** Node's type stripping, which the `tower` command runs on, prints no ExperimentalWarning from 24.3 on, and `importFresh` (extension loading) works from 24.12. */
+const NODE_MINIMUM = [24, 12]
 
 /** `git merge-tree --write-tree`, which the landing check runs, came in git 2.38. */
 const GIT_MINIMUM = [2, 38]
@@ -59,10 +60,13 @@ const supported = (): Verdict => {
     : { level: 'fail', what: `${process.platform}: the tower runs on macOS, WSL 2, and Linux`, fix: 'run it on macOS, WSL 2, or Linux (decision platforms)' }
 }
 
-const node = (): Verdict =>
-  Number(process.versions.node.split('.')[0]) >= NODE_MAJOR
+const node = (): Verdict => {
+  const [major, minor] = process.versions.node.split('.').map(Number)
+  const [wantMajor, wantMinor] = NODE_MINIMUM
+  return major > wantMajor || (major === wantMajor && minor >= wantMinor)
     ? { level: 'ok', what: `node ${process.versions.node}` }
-    : { level: 'fail', what: `node ${process.versions.node}, below ${NODE_MAJOR}`, fix: `install Node ${NODE_MAJOR} or later (nvm install ${NODE_MAJOR})` }
+    : { level: 'fail', what: `node ${process.versions.node}, below ${NODE_MINIMUM.join('.')}`, fix: `install Node ${NODE_MINIMUM.join('.')} or later (nvm install 24)` }
+}
 
 const onPath = async (command: string, args: string[], fix: string): Promise<Verdict> => {
   const run = await ran(command, args)
