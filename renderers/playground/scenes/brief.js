@@ -32,12 +32,19 @@ const shown = (/** @type {number} */ n, /** @type {number} */ at) => [
   ...(n === 1 ? [{ t: 'shown', at: at + 100, kind: 'url', target: 'http://127.0.0.1:5173/invoices' }] : []),
 ]
 
-/** A turn of the fixture: a prompt, a message on the way, a run of calls, what it showed, and its answer. @returns {any} */
+/** What began the third turn: a background task's end, drawn as a quiet line. */
+const TASK = '<task-notification>\n<task-id>b3f1c2a9</task-id>\n<status>completed</status>\n<summary>Background command "Run the ledger suite" completed (exit code 0)</summary>\n</task-notification>'
+
+/**
+ * A turn of the fixture: a prompt, a message on the way, a run of calls, what it showed, and its answer; the third
+ * begun by a background task's end. @returns {any}
+ */
 const turn = (/** @type {number} */ n, session = SESSION) => {
   const at = session.startedAt + 60_000 + n * 60_000
   return {
     startedAt: at,
-    prompt: n === 0 ? `The reconciliation test fails on the legacy ledger. Find out why.\n\n${LONG}` : `Next step ${n}: check the totals again.`,
+    prompt: n === 0 ? `The reconciliation test fails on the legacy ledger. Find out why.\n\n${LONG}` : n === 2 ? TASK : `Next step ${n}: check the totals again.`,
+    ...(n === 2 && session === SESSION && { origin: 'task' }),
     session: session.id,
     steps: [
       { t: 'text', at: at + 1000, text: 'Reading the ledger adapter first.' },
@@ -74,7 +81,7 @@ const briefs = (/** @type {number} */ n) => [{
 export const scene = {
   id: 'brief',
   title: 'The Brief',
-  about: 'A worker\'s brief at 390 px as a stream, following its end: scroll up and add a turn to see "N new"; press it, or scroll to the end, to follow again. Tool calls fold to a line per run that says what failed; open, long paths and names stay inside the width. The first prompt folds past ten lines; the first answer, as long, stays whole, since the worker\'s own words never fold. What the worker showed in a row is one box, a button where it opens.',
+  about: 'A worker\'s brief at 390 px as a stream, following its end: scroll up and add a turn to see "N new"; press it, or scroll to the end, to follow again. Tool calls fold to a line per run that says what failed; open, long paths and names stay inside the width. The first prompt folds past ten lines; the first answer, as long, stays whole, since the worker\'s own words never fold. What the worker showed in a row is one box, a button where it opens. The third turn begins on a background task\'s end, a quiet line that opens its text in place.',
   size: [390, 560],
   css: `.pane { position: relative; width: min(100%, 390px); height: 520px; display: flex; flex-direction: column; border-radius: var(--main-radius); background: var(--panel); box-shadow: 0 0 0 1px var(--line); }
   .brief { flex: 1; min-height: 0; overflow: auto; padding: 0 var(--sp-m) var(--sp-xl); }`,

@@ -13,7 +13,7 @@
  * An item is keyed as the brief's view keys it (`saidKey`, `toolKey`), so what a viewer opened stays open through a
  * redraw. Messages joined from other logs slot in as more items of a run, by their author and time.
  */
-import type { Brief, BriefSession, PeerFrom, Step, Turn } from '../bridge/turns.ts'
+import type { Brief, BriefSession, PeerFrom, PromptOrigin, Step, Turn } from '../bridge/turns.ts'
 import { absorbed, messageKey, type StreamMessage } from './brief-messages.ts'
 
 export type ToolStep = Extract<Step, { t: 'tool' }>
@@ -48,12 +48,14 @@ export type Live = { key: string; earlier: ToolStep[]; calls: ToolStep[]; writin
 
 /**
  * An entry of the stream. `run`: one author's items in a row, keyed by its first. `day`: a day changed inside a
- * conversation. `stopped`: a turn ended on an error, in the runtime's words (`error`), `latest` when it is the brief's
+ * conversation. `prompted`: a turn begins on a prompt neither the user nor a worker gave, other than the tower's notice
+ * (`origin`), keyed as its prompt, with what it said (`text`). `stopped`: a turn ended on an error, in the runtime's words (`error`), `latest` when it is the brief's
  * latest turn. `live`: what the worker does now, under its latest words.
  */
 export type StreamEntry =
   | { t: 'run'; key: string; at: number; by: Author; items: RunItem[] }
   | { t: 'day'; at: number }
+  | { t: 'prompted'; key: string; at: number; origin: Exclude<PromptOrigin, 'notice'>; text: string }
   | { t: 'stopped'; key: string; at: number; error: string; latest: boolean }
   | ({ t: 'live' } & Live)
 
@@ -193,9 +195,10 @@ const itemEnd = (item: RunItem) => (item.t === 'tools' ? Math.max(...item.calls.
 const placeInto = (out: StreamEntry[], { by, item }: Authored, joins: boolean) => {
   const alone = (i: RunItem) => i.t === 'sent' || i.t === 'message'
   const before = out.at(-1)
-  const lastAt = before && 'at' in before ? (before.t === 'run' ? itemEnd(before.items.at(-1)!) : before.at) : undefined
+  const last = before?.t === 'run' ? before.items.at(-1) : undefined
+  const lastAt = before && 'at' in before ? (last ? itemEnd(last) : before.at) : undefined
   const newDay = lastAt !== undefined && dayKey(lastAt) !== dayKey(item.at)
-  if (joins && !newDay && before?.t === 'run' && sameAuthor(before.by, by) && item.at - lastAt! < RUN_MS && !alone(item) && !alone(before.items.at(-1)!)) before.items.push(item)
+  if (joins && !newDay && before?.t === 'run' && sameAuthor(before.by, by) && item.at - lastAt! < RUN_MS && !alone(item) && !(last && alone(last))) before.items.push(item)
   else out.push(...(newDay ? [{ t: 'day' as const, at: item.at }] : []), { t: 'run', key: item.key, at: item.at, by, items: [item] })
 }
 
@@ -223,7 +226,10 @@ export const conversationEntries = (b: Brief, hirer: string | undefined, latest:
   const entries: StreamEntry[] = []
   b.turns.forEach((turn, i) => {
     const { items, after } = turnStream(b, turn, i === hired ? hirer : undefined, turn === latest, working, each[i], sending)
-    if (turn.origin) runsFrom(entries, items)
+    if (turn.origin && turn.origin !== 'notice') entries.push({ t: 'prompted', key: saidKey(b, turn, 'prompt'), at: turn.startedAt, origin: turn.origin, text: turn.prompt })
+    const opensOwn = turn.origin && !items.length && after.some((e) => e.t === 'live')
+    if (opensOwn) entries.push({ t: 'run', key: saidKey(b, turn, 'prompt'), at: turn.startedAt, by: { t: 'self' }, items: [] })
+    if (turn.origin && !opensOwn) runsFrom(entries, items)
     else runsInto(entries, items)
     entries.push(...after)
   })
@@ -306,6 +312,22 @@ export const participantsOf = (entries: StreamEntry[]): { key: string; by: Autho
     }
   }
   return [...counts.values()].sort((a, b) => b.n - a.n || a.key.localeCompare(b.key))
+}
+
+/** What began a turn a prompt of each origin but the notice opened, in words. */
+const PROMPTED_WORDS: Record<Exclude<PromptOrigin, 'notice'>, string> = { task: 'Background task ended', schedule: 'Scheduled prompt', plugin: 'Prompted by a plugin' }
+
+/**
+ * A prompt that began a turn, as its quiet line says it: what began it (`what`), what it says in a line (`line`) and,
+ * for a background command that failed, its exit code (`exit`). Claude's notification of a background command names
+ * it in its summary, `Background command "<description>" completed (exit code 0)` or `… failed with exit code 1`;
+ * any other prompt says its first line.
+ */
+export const promptedOf = (origin: Exclude<PromptOrigin, 'notice'>, text: string): { what: string; line: string; exit?: string } => {
+  const summary = origin === 'task' ? /<summary>([\s\S]*?)<\/summary>/.exec(text)?.[1] : undefined
+  const command = summary === undefined ? undefined : /^Background command "([\s\S]*)" (?:completed \(exit code (\d+)\)|failed with exit code (\d+))$/.exec(summary.trim())
+  if (command) return command[3] === undefined ? { what: PROMPTED_WORDS.task, line: command[1] } : { what: 'Background task failed', line: command[1], exit: command[3] }
+  return { what: PROMPTED_WORDS[origin], line: (summary ?? text).trim().split('\n')[0]! }
 }
 
 /** A tool name is cut past this many characters, its whole name kept for its tip. */

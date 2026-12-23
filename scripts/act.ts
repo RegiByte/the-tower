@@ -15,7 +15,7 @@
  *   message --from <callsign> [--text <text>]      another worker's message arrives and opens a turn
  *   notice                                         the tower's messaging notice opens a turn, as the tower mod submits it
  *   task [--text <summary>]                        a background task's end opens a turn, as Claude notifies it
- *   plugin [--text <text>]                         a plugin's prompt opens a turn, which no prompt.submit announces
+ *   schedule [--text <text>]                       a prompt the session scheduled for itself opens a turn
  *   tool [--name <tool>] [--running]               a tool call (Read by default; Bash, Grep and Edit get inputs of their
  *                                                  own), finished at once, or left running with --running; one that
  *                                                  opens a message of Claude's raises its tool_use step after the call,
@@ -186,7 +186,7 @@ const answering = (scene: Scene, answer: string): Hook[] => [
   },
 ]
 
-/** A prompt a plugin submits: Claude takes it with no `prompt.submit` of the tower mod's before it. */
+/** A prompt the tower mod submits, as its notice: Claude takes it with no `prompt.submit` before it. */
 const submitted = (scene: Scene, text: string): Hook[] => [
   ofTurn({ ...scene, promptId: randomUUID() }, 'UserPromptSubmit', { prompt: text }),
   { text, turnId: randomUUID(), hook_event_name: 'turn.start' },
@@ -265,9 +265,9 @@ const plan = (scene: Scene, verb: string, positionals: string[], values: Values)
     case 'task':
       needIdle(scene, verb)
       return taskEnded(scene, values.text ?? 'Background command "Run the test suite" completed (exit code 0)')
-    case 'plugin':
+    case 'schedule':
       needIdle(scene, verb)
-      return submitted(scene, values.text ?? 'A reminder from the lab plugin: the nightly build starts in ten minutes.\nCheck that nothing is mid-push.')
+      return prompting(scene, 'scheduled-trigger', values.text ?? 'Check whether HICKEY-40 pushed the fold cache.\nIf so, ask for its review; if not, wait again.')
     case 'tool':
       needTurn(scene, verb)
       return calling(scene, values.name ?? 'Read', values.running ?? false)
@@ -302,7 +302,7 @@ const plan = (scene: Scene, verb: string, positionals: string[], values: Values)
       return [event]
     }
     default:
-      throw new Refused(`no verb "${verb}": turn, start-turn, message, notice, task, plugin, tool, finish, step, answer, conversation, post`)
+      throw new Refused(`no verb "${verb}": turn, start-turn, message, notice, task, schedule, tool, finish, step, answer, conversation, post`)
   }
 }
 
