@@ -3,9 +3,10 @@ import type { Found } from '/lib/view.js'
 
 /**
  * Notes on passages of a document, kept in the viewer's browser until they are sent as one message in the document's
- * discussion (decision `messaging-log`). Each note is its own key in `tower.store`, so two pages adding at once keep
- * both; the document's list of them and the unsent count Messages reads are rewritten on each add and removal, and
- * the count is recomputed from the notes as the document opens.
+ * discussion (decision `messaging-log`). Each note is its own key in `tower.store`, so an edit of one never rewrites
+ * another. The document's list of them and the unsent count Messages reads are read and written back on each add and
+ * removal: two pages adding to one document in the same moment can each write a list without the other's note, which
+ * is then kept but no longer listed. The count is recomputed from the listed notes as the document opens.
  */
 
 /** A note: the passage as picked (its words, lines and place), the user's words about it, and when it was made. */
