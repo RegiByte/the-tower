@@ -17,6 +17,7 @@
     "hub/src/bridge/stats.ts#outsideIn",
     "hub/src/shared/limits.ts#pace",
     "hub/src/bridge/stats.ts#today",
+    "hub/src/bridge/stats.ts#keptToday",
     "hub/src/bridge/rate-limits.ts#limitsStep",
     "hub/src/shared/api.ts#QUERIES",
     "hub/src/tower/http.ts#statsRead",
@@ -75,7 +76,12 @@ and they are computable from the logs, so they are computed ([[logs-are-facts]])
   renderer computes it at its own `now` with `pace(budget, budget.day, now)` (`/lib/cards.js`), and a board equal to
   the last one sent is not sent again; a day that turns while nothing happens shows within a minute, as the tower
   rebuilds the board on a clock ([`CLOCK_PUBLISH_MS`](ref:hub/src/tower/publisher.ts#CLOCK_PUBLISH_MS)), and
-  `today.since` says which day it is.
+  `today.since` says which day it is. Each build would otherwise scan every session's spend, so the board keeps each part of
+  `today` while what it reads is the same ([`keptToday`](ref:hub/src/bridge/stats.ts#keptToday)): the day's numbers
+  by the day and each session's spend, turns and waits arrays, the budget by the day, the account's streams, each
+  session's spend, model steps, turns, weekly readings and open turn, and while its window has not reset. A fold
+  replaces a facts array when it appends to it, never edits it, so a new fact is a new key, while the events that touch
+  none of them (most of a session's) keep it. A cache in memory, never authoritative.
 
 **Alternatives considered.**
 - *The pace on the board, at the board's `now`.* Every rebuild then differed, so every change anywhere (a keystroke,

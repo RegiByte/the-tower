@@ -370,3 +370,44 @@ export const today = (sessions: Session[], budget: WeeklyBudget | undefined, now
   const { summary } = scopeStats(sessions, [], { from, to: nextBucket(from, 'day'), bucket: 'day' }, [from])
   return { since: from, spend: summary.spend, agentHours: summary.agentHours, waits: { n: summary.waits.n, p50: summary.waits.p50 }, budget }
 }
+
+const sameItems = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((x, i) => x === b[i])
+
+/**
+ * What of the sessions `today` reads, beside the local day: each one's spend, turns and waits. A fold replaces a facts
+ * array when it appends to it, never edits it, so the same arrays say the same day.
+ */
+const dayKey = (sessions: Session[], now: number): unknown[] => [bucketStart(now, 'day'), ...sessions.flatMap(({ facts }) => [facts.spend, facts.turnSpans, facts.waits])]
+
+/**
+ * What of one account's sessions and streams `weeklyBudget` reads, beside the local day: the streams' facts, each
+ * session's spend, model steps, turns and weekly readings, and its open turn. An open turn's end moves with every event;
+ * it counts only while it may still end before the latest climb starts (`towerActive`), after which it is the same.
+ */
+const budgetKey = ({ sessions, streams }: { sessions: Session[]; streams: LimitFacts[] }, now: number): unknown[] => {
+  const lastClimb = streams.flatMap((f) => f.rises[WEEKLY] ?? []).reduce((a, [from]) => Math.max(a, from), -Infinity)
+  const openTurn = ({ header, facts }: Session) => {
+    if (facts.turnStartedAt === undefined) return undefined
+    const end = openTurnEnd(facts, header.startedAt)
+    return end > lastClimb ? 'past' : end
+  }
+  return [bucketStart(now, 'day'), ...streams, ...sessions.flatMap((s) => [s.facts.spend, s.facts.tokens, s.facts.turnSpans, s.facts.limitReadings[WEEKLY], s.facts.turnStartedAt, openTurn(s)])]
+}
+
+/**
+ * `today` with the weekly budget of one account (`account`), each part kept from the call before while what it reads
+ * is the same (`dayKey`, `budgetKey`), and the budget also while its window has not reset by `now`. A cache in memory,
+ * never authoritative: each board reads it, and every session's spend would otherwise be scanned again on each build.
+ */
+export const keptToday = () => {
+  let day: { key: unknown[]; today: Today } | undefined
+  let week: { key: unknown[]; budget: WeeklyBudget | undefined } | undefined
+  return (sessions: Session[], account: { sessions: Session[]; streams: LimitFacts[] }, now: number): Today => {
+    const dayNow = dayKey(sessions, now)
+    if (!day || !sameItems(day.key, dayNow)) day = { key: dayNow, today: today(sessions, undefined, now) }
+    const weekNow = budgetKey(account, now)
+    const reset = week?.budget !== undefined && Date.parse(week.budget.resetsAt) <= now
+    if (!week || reset || !sameItems(week.key, weekNow)) week = { key: weekNow, budget: weeklyBudget(account.sessions, account.streams, now) }
+    return { ...day.today, budget: week.budget }
+  }
+}

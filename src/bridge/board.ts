@@ -15,7 +15,7 @@ import { chainsOf, continuations, lineage, namer, threads, type Chains, type Ses
 import { accountsOf, commandLimits, type ExtraUsage, type LimitFacts, type LimitsFrom } from './rate-limits.ts'
 import { killedByHost, killedOutside, type CrewEdge, type Exemption, type RateLimit, type Session, type Shown, type StartedFrom, type SubagentRun } from './facts.ts'
 import type { Peer, Resource } from './resources.ts'
-import { bucketStart, nextBucket, today, weeklyBudget, type Today } from './stats.ts'
+import { bucketStart, keptToday, nextBucket, type Today } from './stats.ts'
 import { withLiveness, type Ask, type Status } from './status.ts'
 import type { AskKind } from './events.ts'
 import { boardAskOf, withFilesIn, type BoardAskCall } from './asks.ts'
@@ -1028,6 +1028,9 @@ const keysOf = (config: Config, extensions: ExtensionView[], keeps: string[], no
 
 export const board = (view: SystemView): Board => boardOf(view, allCards(view))
 
+/** Today and the weekly budget, the same until the facts they read change, the day turns or the budget's window resets. */
+const todayOf = keptToday()
+
 /** The board of `view` from its cards (`allCards`), built once by a caller that reads them too. */
 export const boardOf = (view: SystemView, cards: Card[]): Board => {
   const { config, sessions, host, shells, items, repos, firstReads, logFiles, readings, streams, stores, paths, keeps, themes, offeredThemes, viewers, now } = view
@@ -1095,7 +1098,7 @@ export const boardOf = (view: SystemView, cards: Card[]): Board => {
     extensions,
     adds: absentAdds(config, stores),
     asks: [],
-    today: today(sessions, weeklyBudget(accounts[0].sessions, accounts[0].streams, now), now),
+    today: todayOf(sessions, accounts[0], now),
     hostUp: host !== undefined,
     hostOutdated: host !== undefined && host.protocol !== HOST_PROTOCOL,
     runtimes: Object.fromEntries(configuredRuntimes(config).map((r) => [r, boardRuntime(config, r, sessions, cards)])),
