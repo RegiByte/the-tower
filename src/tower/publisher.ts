@@ -57,7 +57,12 @@ export const publisher = defineResource({
     let published = ''
     /** The board `published` carries, which the next change is taken from: none while the tower can't build one. */
     let publishedBoard: Board | undefined
-    const hasReaders = () => boardClients.size > 0 || changeClients.size > 0 || boardListeners.size > 0 || refreshListeners.size > 0
+    /** When `published` was built, and whether a change or a viewer has moved since, which the next publish takes. */
+    let builtAt = 0
+    let stale = true
+    /** Board clients waiting for the next publish to be sent their first board, with the clients they join then. */
+    const starting = new Map<http.ServerResponse, { out: Writable; clients: Map<http.ServerResponse, Writable> }>()
+    const hasReaders = () => boardClients.size > 0 || changeClients.size > 0 || starting.size > 0 || boardListeners.size > 0 || refreshListeners.size > 0
 
     /** The board as a message, and the board when the tower could build it; a failure of the tower's own also goes to its log. */
     const built = (): { text: string; board?: Board } => {
@@ -267,7 +272,15 @@ export const publisher = defineResource({
 
     const publish = () => {
       if (!hasReaders()) return
-      take(built())
+      const next = built()
+      stale = false
+      builtAt = Date.now()
+      take(next)
+      for (const [res, { out, clients }] of starting) {
+        send(out, published)
+        clients.set(res, out)
+      }
+      starting.clear()
       if (publishedBoard) for (const listener of refreshListeners) logged('refresh listener', listener)(publishedBoard)
     }
 
@@ -286,6 +299,7 @@ export const publisher = defineResource({
 
     let publishTimer: NodeJS.Timeout | undefined
     const schedulePublish = () => {
+      stale = true
       publishTimer ??= setTimeout(() => {
         publishTimer = undefined
         publish()
@@ -304,15 +318,28 @@ export const publisher = defineResource({
     /** A `/board/changes` client: the whole board, then each change from it. */
     const streamChanges = (req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer) => openBoardStream(req, res, viewer, changeClients)
 
-    /** A board client observes the machine while it holds the board, so its first board already says what runs, unless a read hangs: what it hasn't read yet comes on later boards. */
+    /**
+     * Whether the published board is the board now: built since the last change the system, the extensions or a viewer
+     * reported, and within the clock, which moves the board on its own. With no reader, changes publish nothing, so it
+     * goes stale until a client asks.
+     */
+    const current = () => published !== '' && !stale && Date.now() - builtAt < CLOCK_PUBLISH_MS
+
+    /**
+     * A board client observes the machine while it holds the board, so its first board already says what runs, unless a
+     * read hangs: what it hasn't read yet comes on later boards (a read that finds the machine moved reports a change).
+     * It is sent the published board while that is current, else the next publish's, within the debounce: clients that
+     * connect together share one build, and none is a broadcast of its own.
+     */
     async function openBoardStream(req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer, clients: Map<http.ServerResponse, Writable>) {
       let gone = false
       const { release, read } = system.watchMachine()
-      if (viewer !== undefined) streamsOf.set(res, viewer)
+      if (viewer !== undefined) changingViewers(() => streamsOf.set(res, viewer))
       req.on('close', () => {
         gone = true
-        const out = clients.get(res)
+        const out = clients.get(res) ?? starting.get(res)?.out
         clients.delete(res)
+        starting.delete(res)
         if (out) behind.delete(out)
         viewerGone(res)
         release()
@@ -327,8 +354,11 @@ export const publisher = defineResource({
         clearTimeout(waited)
       }
       if (gone) return
-      take(built())
       const out = eventStream(req, res)
+      if (!current()) {
+        starting.set(res, { out, clients })
+        return schedulePublish()
+      }
       out.write(`data: ${published}\n\n`)
       clients.set(res, out)
     }
@@ -341,8 +371,9 @@ export const publisher = defineResource({
       clearTimeout(publishTimer)
       clearTimeout(sharedUntil)
       shared = undefined
-      for (const out of [...boardClients.values(), ...changeClients.values()]) out.end()
+      for (const out of [...boardClients.values(), ...changeClients.values(), ...[...starting.values()].map((s) => s.out)]) out.end()
       boardClients.clear()
+      starting.clear()
       changeClients.clear()
       boardListeners.clear()
       refreshListeners.clear()
