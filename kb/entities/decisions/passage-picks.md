@@ -42,6 +42,7 @@
     "hub/scripts/webkit.ts",
     "hub/src/shared/view-marks.ts#markPassages",
     "hub/src/shared/view-marks.ts#rangesOf",
+    "hub/src/shared/view-marks.ts#drawnText",
     "hub/src/shared/view-marks.ts#Found",
     "hub/src/shared/view-marks.ts#documentFoot",
     "hub/src/shared/views.ts#Mark"
@@ -158,8 +159,10 @@ sentence the user picked.
   12% tint, 18% for `tower-noted-hot`, and an underline in the accent, which keeps it seen where a tint is too faint
   against the page), and draws its mark's label in a layer of the page by the column's left edge at the passage's
   first line, the labels of one line joined ("1–3"), hidden from assistive tech since what marked it says it in its
-  own words. It finds the words again in what the frame draws now
-  ([`rangesOf`](ref:hub/src/shared/view-marks.ts#rangesOf), white space squeezed as a selection's is), so a passage
+  own words. It finds the words again in what the frame draws now, the drawn text read once per light
+  ([`drawnText`](ref:hub/src/shared/view-marks.ts#drawnText)) and every passage found in it
+  ([`rangesOf`](ref:hub/src/shared/view-marks.ts#rangesOf), white space squeezed as a selection's is), lit again at
+  most once an animation frame however many marks change in it, so a passage
   follows the file as it is edited, and says back where it found each on the `document` subject's `found`
   ([`Found`](ref:hub/src/shared/view-marks.ts#Found)): how many times, and the first line of each where the view reads
   lines. Of several, the one whose first line is the passage's own is lit. In a page that runs its own scripts
