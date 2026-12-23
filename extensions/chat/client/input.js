@@ -1,4 +1,5 @@
 import { callOf, cardSubject } from '/lib/board.js'
+import { mediaTypeOf } from '/lib/files.js'
 import '/lib-ui/composer.js'
 import { base64Of, ICON, typeAtCaret, uploadRefusal, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
@@ -14,7 +15,7 @@ const STYLE = `:where([data-view="${ID}"]) {
     border: 1px solid var(--line); border-radius: var(--radius-control); }
   & .file span { min-width: 0; }
   & .file strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
-  & .file button { flex: none; }
+  & .file [data-remove] { flex: none; }
   @media (pointer: coarse) {
     & tower-composer .composer-text { font-size: max(16px, var(--fs-l)); min-height: 1.5lh; }
     & .say button { min-height: 44px; }
@@ -84,10 +85,14 @@ export function mount(host, { tower, subject, kit, state }) {
 
   function showFiles(items) {
     composer.items = items
-    row.innerHTML = items.map(({ name, marker }, i) =>
-      `<span class="file">${ICON.doc}<span><strong title="${esc(name)}">${esc(name)}</strong>${marker} · Temporary upload</span>
-        <button type="button" class="icon-btn" data-remove="${i}" aria-label="Remove ${esc(name)}" data-tip="Remove">${ICON.close}</button></span>`,
-    ).join('')
+    row.innerHTML = items.map(({ name, marker, path }, i) => {
+      const label = esc(name)
+      const content = `${ICON.doc}<span><strong title="${label}">${label}</strong>${marker} · Temporary upload</span>`
+      const item = mediaTypeOf(path).startsWith('image/')
+        ? `<button type="button" data-preview-src="/upload/${esc(path.split('/').pop())}" title="${label}" aria-label="Preview ${label}" aria-haspopup="dialog">${content}</button>`
+        : content
+      return `<span class="file">${item}<button type="button" class="icon-btn" data-remove="${i}" aria-label="Remove ${label}" data-tip="Remove">${ICON.close}</button></span>`
+    }).join('')
   }
 
   /** Why the worker takes no prompt now, or undefined while its card offers `prompt`. */

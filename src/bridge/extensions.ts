@@ -309,6 +309,7 @@ const CORE_READS: string[] = Object.keys({
   patterns: true,
   'shelf/<project>/<n>': true,
   'shelf/<project>/<n>/<file>': true,
+  'upload/<name>': true,
   'collection/<project>/<collection>/<item>': true,
   'titles/shelf/<project>/<n>': true,
   'titles/collection/<project>/<collection>': true,

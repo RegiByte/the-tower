@@ -1350,6 +1350,21 @@
 }
 
 @layer tower.elements {
+  tower-dialog.image-preview {
+    & [data-slot="dialog-content"] { width: calc(100vw - 2 * var(--gutter)); height: calc(100dvh - 2 * var(--gutter)); }
+    & [data-slot="dialog-title"] { text-transform: none; letter-spacing: normal; }
+    & [data-tower-dialog="body"] { padding: 0; overflow: hidden; }
+    & tower-zoom { flex: 1; min-height: 0; --zoom-padding: var(--sp-l); }
+    & tower-zoom img { display: block; max-width: none; }
+  }
+
+  tower-composer [data-preview-src] {
+    display: flex; align-items: center; align-self: stretch; gap: inherit; min-width: 0;
+    background: none; padding: 0; border: none; color: inherit; font: inherit; text-align: start; cursor: zoom-in;
+  }
+  tower-composer [data-preview-src]:hover { background: var(--hover); }
+  tower-composer [data-preview-src]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
   tower-composer {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

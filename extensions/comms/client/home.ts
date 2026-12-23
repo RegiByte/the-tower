@@ -1,6 +1,6 @@
 import { watchNotes } from './notes.ts'
 import '/lib-ui/dialog.js'
-import '/lib-ui/zoom.js'
+import { zoomImage } from '/lib-ui/zoom.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
 import '/lib-ui/split.js'
@@ -88,11 +88,6 @@ const PERSON = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="n
 
 const STYLE = `
 tower-dialog.image-preview {
-  & [data-slot="dialog-content"] { width: calc(100vw - 2 * var(--gutter)); height: calc(100dvh - 2 * var(--gutter)); }
-  & [data-slot="dialog-title"] { text-transform: none; letter-spacing: normal; }
-  & [data-tower-dialog="body"] { padding: 0; overflow: hidden; }
-  & tower-zoom { flex: 1; min-height: 0; --zoom-padding: var(--sp-l); }
-  & tower-zoom img { display: block; max-width: none; }
   & .reading { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(min(45%, 340px), 1fr); height: 100%; background: var(--line); gap: 1px; }
   & .reading > * { min-height: 0; min-width: 0; background: var(--panel); }
   & .reading > article { display: flex; flex-direction: column; overflow: auto; padding: var(--sp-l) var(--sp-xl); }
@@ -690,10 +685,14 @@ const echoView = (e: Echo, home: string, root: number | undefined): MessageView 
 
 const pendingHtml = (attached: readonly Attached[]) =>
   attached
-    .map(
-      ({ file, url }, i) =>
-        `<span class="att">${url ? `<img src="${esc(url)}" alt="">` : `<span class="thumb">${ICON.doc}</span>`}<span class="name" title="${esc(file.name)}">${esc(file.name)}</span><button type="button" class="act" data-unattach="${i}" aria-label="Remove ${esc(file.name)}" data-tip="Remove">${CLOSE}</button></span>`,
-    )
+    .map(({ file, url }, i) => {
+      const name = esc(file.name)
+      const label = `<span class="name" title="${name}">${name}</span>`
+      const item = url
+        ? `<button type="button" data-preview-src="${esc(url)}" title="${name}" aria-label="Preview ${name}" aria-haspopup="dialog"><img src="${esc(url)}" alt="">${label}</button>`
+        : `<span class="thumb">${ICON.doc}</span>${label}`
+      return `<span class="att">${item}<button type="button" class="act" data-unattach="${i}" aria-label="Remove ${name}" data-tip="Remove">${CLOSE}</button></span>`
+    })
     .join('')
 
 /** The words for a home as a person names it, from a read's `names`, the home's key when they have none. */
@@ -865,13 +864,7 @@ export const discussion = (ctx: ViewCtx) => {
     const name = preview.t === 'image' ? preview.name : preview.doc.home.split('/').pop()!
     dialog.setAttribute('label', name)
     if (preview.t === 'image') {
-      const zoom = document.createElement('tower-zoom')
-      zoom.setAttribute('label', name)
-      const full = new Image()
-      full.src = preview.src
-      full.alt = name
-      zoom.append(full)
-      article.append(zoom)
+      article.append(zoomImage(preview.src, name))
     } else if (preview.doc.home.startsWith('path:')) {
       article.remove()
       pane.style.gridColumn = '1 / -1'
