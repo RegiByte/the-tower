@@ -1,3 +1,4 @@
+import { attachedHtml, attachmentCss, sizeImagePairs, sizeLoadedPair } from './posted.ts'
 import { watchNotes } from './notes.ts'
 import '/lib-ui/dialog.js'
 import { zoomImage } from '/lib-ui/zoom.js'
@@ -18,12 +19,10 @@ import '/lib-ui/composer.js'
 import type { ComposerSend } from '/lib-ui/composer.js'
 import '/lib-ui/worker-card.js'
 import { morph } from '/lib/morph.js'
-import { type Mount, type ViewCtx, ICON, badgeCss, componentsLayer, copyWithStatus, itemPath, runtimeIcon, viewLayer } from '/lib/view.js'
+import { type Mount, type ViewCtx, ICON, badgeCss, componentsLayer, copyWithStatus, runtimeIcon, viewLayer } from '/lib/view.js'
 import type { WorkerActDetail } from '/lib-ui/worker-card.js'
 import { esc } from '/lib/words.js'
 import {
-  ATTACHMENTS,
-  TOWER_WIDE,
   type Label,
   type MessageView,
   type Party,
@@ -33,7 +32,6 @@ import {
   USER,
   WAITING,
   argsOf,
-  attachmentsDir,
   atOf,
   clockOf,
   dayKey,
@@ -201,24 +199,7 @@ tower-dialog.image-preview {
   & .text summary:focus-visible { outline: 2px solid var(--accent); }
   & .text details blockquote { margin: var(--sp-xs) 0 var(--sp-xs) var(--sp-l); padding-left: var(--sp-m); }
   & .text details blockquote p { margin: 0; }
-  & .text .shots { display: flex; flex-wrap: wrap; gap: var(--sp-xs); margin: var(--sp-xs) 0; }
-  & .text button.shot { flex: none; display: block; width: 112px; max-width: 100%; height: 112px; padding: 0; border: 0; background: none; cursor: zoom-in; }
-  & .text button.shot img { display: block; box-sizing: border-box; width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--line); border-radius: var(--radius-card); }
-  & .msg .shots:is([data-image-count="1"], [data-image-count="2"]) { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; justify-items: start; }
-  & .msg .shots:is([data-image-count="1"], [data-image-count="2"]) .shot { width: fit-content; height: auto; }
-  & .msg .shots:is([data-image-count="1"], [data-image-count="2"]) img { width: auto; height: auto; max-width: 100%; max-height: var(--shot-limit); }
-  & .msg .shots[data-image-count="2"]:has(> :nth-child(2)) {
-    max-width: calc(var(--shot-limit) * var(--pair-ratio) + var(--sp-xs));
-    grid-template-columns: var(--pair-columns, repeat(2, minmax(0, 1fr)));
-    & .shot, & .shot img { width: 100%; }
-    & .shot img { border: 0; outline: 1px solid var(--line); outline-offset: -1px; }
-    & .shot:hover img { outline-color: var(--accent); }
-    & .shot:focus-visible img { outline: 2px solid var(--accent); outline-offset: -2px; }
-  }
-  & .text button.shot:hover img { border-color: var(--accent); }
-  & .text button.shot:focus-visible img { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: -2px; }
-  & .text .shots + br { display: none; }
-  & .text a.file { display: inline-flex; align-items: center; gap: var(--sp-xs); }
+  ${attachmentCss}
   & .item .text button.shot { width: 96px; height: 64px; }
   & .reacts { display: flex; flex-wrap: wrap; gap: var(--sp-xs); margin-top: var(--sp-xs); }
   & .reacts .icon-btn { min-width: 24px; min-height: 24px; }
@@ -415,44 +396,6 @@ const wordsHtml = (who: string, m: MessageView) =>
       })
     : markdownKept(m.text)
 
-const reEscaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }
-
-/** Where the page reads an attachment from, by its id as `esc` wrote it in html, as an attribute's value. */
-const attachmentUrl = (escaped: string) => esc(`/${itemPath(TOWER_WIDE, ATTACHMENTS, escaped.replace(/&(amp|lt|gt|quot|#39);/g, (e) => ENTITIES[e]!))}`)
-
-/**
- * A message's html with each image and link naming a file of the attachments collection (`dir`) read from the tower:
- * consecutive images share a wrapping row of previews that open whole, and any other file is a named link.
- */
-const attachedHtml = (html: string, dir: string | undefined) => {
-  if (!dir || !html.includes(esc(dir))) return html
-  const at = reEscaped(esc(`${dir}/`))
-  const image = `<img src="${at}([^"/.][^"/]*)"([^>]*)>`
-  const imageRun = new RegExp(`${image}(?:(?:<br>|\\s)*${image})*`, 'g')
-  const images = new RegExp(image, 'g')
-  const count = [...html.matchAll(images)].length
-  return html
-    .replace(imageRun, (run) => {
-      const cards = run.replace(images, (_, id: string, rest: string) =>
-        `<button type="button" class="shot" data-image aria-haspopup="dialog"><img src="${attachmentUrl(id)}"${rest}></button>`)
-      return `<span class="shots" data-image-count="${count}">${cards.replace(/<\/button>(?:<br>|\s)+(?=<button)/g, '</button>')}</span>`
-    })
-    .replace(new RegExp(`<a href="${at}([^"/.][^"/]*)"([^>]*)>`, 'g'), (_, id: string, rest: string) => `<a class="file" href="${attachmentUrl(id)}"${rest}>${ICON.doc}`)
-}
-
-const imagePairs = '.msg .shots[data-image-count="2"]:has(> :nth-child(2))'
-
-/** The images' natural proportions give the columns that reach the same height. */
-const sizeImagePair = (pair: HTMLElement) => {
-  const ratios = [...pair.querySelectorAll('img')].map((img) => img.naturalWidth / img.naturalHeight)
-  const [left, right] = ratios
-  if (!left || !right) return
-  pair.style.setProperty('--pair-columns', `minmax(0, ${left}fr) minmax(0, ${right}fr)`)
-  pair.style.setProperty('--pair-ratio', String(left + right))
-}
-
 /** Markdown escapes HTML in messages. Only fold a complete passage around a single quote or code block. */
 const passagesHtml = (html: string) => {
   if (!html.includes('&lt;details&gt;')) return html
@@ -476,7 +419,7 @@ const passagesHtml = (html: string) => {
 
 /** A message's words as drawn, with attachments, and links to the channels and messages they name. */
 const textHtml = (board: Board, who: string, m: MessageView, links: RefLinks) => {
-  const html = passagesHtml(attachedHtml(wordsHtml(who, m), attachmentsDir(board)))
+  const html = passagesHtml(attachedHtml(wordsHtml(who, m), board))
   return m.documents || /#|m[1-9]/.test(m.text) ? linkReferences(html, links, m.documents) : html
 }
 
@@ -1045,10 +988,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     let pinned = true
     el.addEventListener('scroll', () => void (pinned = atBottom(el)), { passive: true })
     el.addEventListener('load', ({ target }) => {
-      if (target instanceof HTMLImageElement) {
-        const pair = target.closest<HTMLElement>(imagePairs)
-        if (pair) sizeImagePair(pair)
-      }
+      if (target instanceof HTMLImageElement) sizeLoadedPair(target)
       if (pinned) el.scrollTop = el.scrollHeight
     }, true)
   }
@@ -1114,7 +1054,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       const say = host.querySelector<HTMLElement>('[data-composer="thread"] .say')
       if (say && !say.classList.contains('refused')) say.textContent = ack.length ? `Replying clears ${ack.map((n) => `m${n}`).join(', ')} from Messages for you` : ''
     }
-    for (const pane of [list, tlist]) pane?.querySelectorAll<HTMLElement>(imagePairs).forEach(sizeImagePair)
+    for (const pane of [list, tlist]) if (pane) sizeImagePairs(pane)
     if (focusedMessage && !focusedMessage.reactions?.length) focused?.focus({ preventScroll: true })
     if (!feed && stick[0]) list.scrollTop = list.scrollHeight
     if (tlist && stick[1]) tlist.scrollTop = tlist.scrollHeight

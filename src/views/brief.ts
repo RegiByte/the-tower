@@ -10,7 +10,7 @@ import { domId } from '/lib/morph.js'
 import { esc } from '/lib/words.js'
 import type { Enriched } from '../messaging/fold.ts'
 import { VIEWER_KEYS } from '/lib/viewer.js'
-import { briefReferences } from './brief-references.ts'
+import { briefReferences, posted } from './brief-references.ts'
 import { saidOf } from '../shared/brief.ts'
 import { viewsOf } from '../shared/views.ts'
 
@@ -51,7 +51,8 @@ const foldsKey = (open: ReadonlySet<string>) => [...open].sort().join(' ')
 const CSS = `:where([data-view="${ID}"]) {
   position: absolute; inset: 0;
   & > .brief-frame { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--panel); }
-  & .brief-pane { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  ${posted.attachmentCss}
+  & .brief-pane { container-type: size; --shot-limit: 50cqh; position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
   & .brief-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2xs) var(--sp-m); padding: var(--sp-2xs) var(--sp-xl); border-bottom: 1px solid var(--line); }
   & .brief-talk { display: contents; }
   & .brief-waits { margin-left: auto; }
@@ -105,6 +106,12 @@ export const mount: Mount = (host, ctx) => {
   const el = host.querySelector<HTMLElement>('.brief')!
   const foot = host.querySelector<HTMLElement>('.brief-foot')!
   const body = el
+  body.addEventListener('load', ({ target }) => {
+    if (!(target instanceof HTMLImageElement)) return
+    posted.sizeLoadedPair(target)
+    const run = target.closest('.said[data-fold]')?.parentElement
+    if (run) measureFolds(run)
+  }, true)
   /** The conversations as last read, and the key of the card's state they were read at: read again when it moves. */
   let threads: Brief[] | undefined
   let readAt: string | undefined
@@ -287,6 +294,7 @@ export const mount: Mount = (host, ctx) => {
     const view: BriefView = { briefs: withoutCall(threads, waitNow()?.call), agent: board.runtimes[card.runtime].label, callsign: card.callsign, said: refs.said, promptBy, open, expanded, markdown, working: card.status === 'working', adds, acts, openTools: opened, tools: (key) => tools.get(key), opens, scope,
       face: boardFaces(board, card), more: moreOpen, continues: can(card, 'submit'), empty, messages: mail, show, with: withParty, messagesHref: messagesHref() }
     morphPanel(body, foldedBriefHtml(view))
+    posted.sizeImagePairs(body)
     measureFolds(body)
     drawBar(view)
     void refs.resolve().catch((err: Error) => kit.toast(err.message))
@@ -352,6 +360,8 @@ export const mount: Mount = (host, ctx) => {
   host.addEventListener('click', (e) => {
     const target = e.target as Element
     if (target.closest('[data-region]') && host.contains(target.closest('[data-region]'))) return
+    const shot = target.closest<HTMLElement>('.brief-view [data-image]')
+    if (shot) return posted.openImage(host, shot)
     const ref = target.closest<HTMLElement>('.brief-view :is(.docref, .mention[data-card])')
     if (ref && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
       e.preventDefault()
