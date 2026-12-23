@@ -21,7 +21,7 @@ type PassageKey = { press: KeyPress & { repeat: boolean }; editable: boolean }
 /**
  * Offers a key from the focused frame to its open passage toolbar. Plain Tab focuses the toolbar and the
  * note-passage chord opens its first view. Returns whether the toolbar took the key. A renderer forwarding
- * script-frame keys checks the sender and focus first. @since 2.175
+ * script-frame keys checks the sender and focus first. @since 2.178
  */
 export function passageKey(frame: HTMLIFrameElement, press: KeyPress & { repeat: boolean }, editable: boolean): boolean {
   const id = frame.getAttribute('aria-details')
