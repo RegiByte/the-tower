@@ -123,6 +123,8 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
   const kept = held.get(source)
   let to: To[] = kept?.to ?? []
   let toTouched = kept?.toTouched ?? false
+  /** The optional message, as typed, kept across the composer being folded and opened again and the foot redrawn. */
+  let message = kept?.message ?? ''
   let participants: Participant[] = []
   let open = kept?.open ?? false
   let allTo = false
@@ -144,6 +146,8 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
   const call = <T,>(verb: string, body: unknown) => (tower.call as (v: string, b: unknown) => Promise<unknown>)(verb, body) as Promise<T>
   const q = encodeURIComponent
 
+  /** Each note's mark as last put on the bus, by note id: a mark that would say the same again is not put. */
+  const markedAs = new Map<string, string>()
   /** Each note's passage marked on the document, numbered as listed, the one pointed at hot; a note that left lifted. */
   const mark = () => {
     const keep = new Set<string>()
@@ -151,9 +155,12 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
       const s = passageSubject({ of: n.of, quote: n.quote, ...(n.from !== undefined && { from: n.from }), ...(n.to !== undefined && { to: n.to }), ...(n.file !== undefined && { file: n.file }) })
       keep.add(n.id)
       if (!published.has(n.id)) (kit.bus.publish(s, n.of), published.set(n.id, s.key))
-      kit.bus.mark(s.key, 'quote', { label: String(i + 1), ...(hot === n.id && { hot: true }) })
+      const m = { label: String(i + 1), ...(hot === n.id && { hot: true }) }
+      if (markedAs.get(n.id) === JSON.stringify(m)) return
+      markedAs.set(n.id, JSON.stringify(m))
+      kit.bus.mark(s.key, 'quote', m)
     })
-    for (const [id, key] of published) if (!keep.has(id)) (kit.bus.mark(key, 'quote', undefined), kit.bus.clear(key), published.delete(id))
+    for (const [id, key] of published) if (!keep.has(id)) (kit.bus.mark(key, 'quote', undefined), kit.bus.clear(key), published.delete(id), markedAs.delete(id))
   }
   const keyOfNote = (n: Note) => published.get(n.id)
 
@@ -264,7 +271,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
       <span class="num" aria-hidden="true">${i + 1}</span>
       <div class="body">${
         editing === n.id
-          ? `<textarea data-note-edit rows="2" aria-label="Note ${i + 1}">${esc(n.comment)}</textarea>`
+          ? `<textarea data-note-edit="${esc(n.id)}" rows="2" aria-label="Note ${i + 1}">${esc(n.comment)}</textarea>`
           : `<p class="comment${clamped ? ' clamped' : ''}">${esc(n.comment)}</p>${clamped ? `<button type="button" class="more" data-note-more="${esc(n.id)}" tabindex="-1">Show all</button>` : ''}`
       }
         ${state ? `<p class="state ${state.lamp}"><span class="lamp ${state.lamp}"></span> <b>${esc(state.word)}</b> · ${esc(state.more)}</p>` : ''}
@@ -287,26 +294,40 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
     const composer = root.querySelector<HTMLElement & { items: readonly unknown[]; box: HTMLTextAreaElement }>('tower-composer')
     if (composer) {
       const list = root.querySelector<HTMLElement>('ol.notes')!
-      list.innerHTML = notes.map(noteHtml).join('')
+      keepEdit(list, () => (list.innerHTML = notes.map(noteHtml).join('')))
       list.setAttribute('aria-activedescendant', `note-${notes[active]?.id ?? ''}`)
       root.querySelector('.to .count')!.textContent = `${plural(notes.length, 'note')} on this document`
       composer.setAttribute('label', sendLabel())
       composer.items = notes
-      list.querySelector<HTMLTextAreaElement>('[data-note-edit]')?.focus()
       return
     }
-    const message = kept?.message ?? ''
     const focusedList = root.querySelector('ol.notes') === document.activeElement || root.querySelector('ol.notes')?.contains(document.activeElement)
     root.innerHTML = `<tower-composer data-owned="children" label="${esc(sendLabel())}" placeholder="Add a message (optional)" aria-label="Notes on this document">${toHtml()}<ol class="notes" slot="items" role="listbox" tabindex="0" aria-label="Notes" aria-activedescendant="note-${esc(notes[active]?.id ?? '')}">${notes.map(noteHtml).join('')}</ol><div class="reach" slot="hint">${reachHtml()}</div></tower-composer>`
     const next = root.querySelector<HTMLElement & { items: readonly unknown[]; box: HTMLTextAreaElement }>('tower-composer')!
     next.items = notes
     next.box.value = message
-    next.box.addEventListener('input', () => void reachNow())
+    next.box.addEventListener('input', () => ((message = next.box.value), void reachNow()))
     wirePicker(root.querySelector('tower-picker')!)
     drawReach()
     const list = root.querySelector<HTMLElement>('ol.notes')!
     if (focusedList) list.focus()
     root.querySelector<HTMLTextAreaElement>('[data-note-edit]')?.focus()
+  }
+
+  /**
+   * The list redrawn around a note being edited in place: its box is kept as it stands, what was typed and where the
+   * caret is, so a redraw while typing (a board, a stored change) loses nothing; a box new to the list takes the focus.
+   */
+  function keepEdit(list: HTMLElement, redraw: () => void) {
+    const box = list.querySelector<HTMLTextAreaElement>('[data-note-edit]')
+    const typing = box === document.activeElement
+    const caret = [box?.selectionStart ?? 0, box?.selectionEnd ?? 0] as const
+    redraw()
+    const fresh = list.querySelector<HTMLTextAreaElement>('[data-note-edit]')
+    if (!fresh) return
+    if (!box || box.dataset.noteEdit !== fresh.dataset.noteEdit) return fresh.focus()
+    fresh.replaceWith(box)
+    if (typing) (box.focus(), box.setSelectionRange(...caret))
   }
 
   function drawOutcome() {
@@ -416,20 +437,20 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
     sending = true
     drawReach()
     const composer = root.querySelector<HTMLElement & { box: HTMLTextAreaElement }>('tower-composer')
-    const message = composer?.box.value ?? ''
     const sent = notes
     const text = messageOf(sent, workers().map((w) => w.name), path, message)
     const posted = await call<{ n: number }>('messaging/post', { home, text }).catch((err: Error) => void kit.toast(`Nothing was sent: ${err.message}`))
-    sending = false
-    if (!posted) return drawReach()
+    if (!posted) return ((sending = false), drawReach())
     const mentions = workers().map((w) => w.name)
     const rows: Row[] = [{ to: undefined, ok: true, words: `in this document’s discussion${mentions.length ? ` · mentions ${mentions.join(', ')}` : ''}` }]
     const linkText = `${plural(sent.length, 'note')} on ${path}: m${posted.n}`
     for (const t of to.filter((t) => t.kind !== 'worker')) rows.push(await link(t, linkText))
     outcome = { sent: sent.length, rows, posted: posted.n, text: linkText }
     if (composer) composer.box.value = ''
+    message = ''
     hot = undefined
     await removeNotes(tower.store, home, sent.map((n) => n.id))
+    sending = false
   }
   /**
    * A link to the message posted, in a channel or thread of the To. A channel is posted to by its number, so a rename
@@ -550,7 +571,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
     },
     close() {
       closed = true
-      held.set(source, { open, to, toTouched, message: root.querySelector<HTMLElement & { box: HTMLTextAreaElement }>('tower-composer')?.box.value ?? '' })
+      held.set(source, { open, to, toTouched, message })
       unstored()
       for (const key of published.values()) (kit.bus.mark(key, 'quote', undefined), kit.bus.clear(key))
       document.removeEventListener('quote:doc', answer)
