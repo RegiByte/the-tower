@@ -69,14 +69,27 @@ export const arrange = (sections: Section[], limits: Limits) => {
 }
 
 // Hints for the ledger only. A path-like word in prose can also be a route or code.
-const localPath = /(?:~\/|file:\/\/\/|\/(?:Users|home|private|var|tmp|opt|etc|usr|Volumes|Library|Applications|System|root|mnt|srv|nix|bin)\/)[^\s:<>"'`()\[\]]+/gu
+const localPath = /https?:\/\/\S+|(?<=^|[\s(<\['"`=:]|-[A-Za-z])(?:~\/|file:\/\/\/|\/(?:Users|home|private|var|tmp|opt|etc|usr|Volumes|Library|Applications|System|root|mnt|srv|nix|bin)\/)[^\s:<>"'`()\[\]]+/gu
+
+export const pathHints = (value: string) => {
+  const paths = new Set<string>()
+  for (const match of value.matchAll(localPath)) {
+    if (match[0].startsWith('http')) continue
+    const before = value[match.index - 1]
+    const end = before && '<`"\''.includes(before) ? value.indexOf(before === '<' ? '>' : before, match.index) : -1
+    const quoted = end > 0 ? value.slice(match.index, end) : ''
+    // Expand a quoted name with spaces only when it ends in a file extension on this line.
+    paths.add(/^[^\r\n&|;]+\.[\w-]+$/u.test(quoted) ? quoted : match[0].replace(/[.,:;!?]+$/, ''))
+  }
+  return paths
+}
 
 export const writePaths = (names: Map<string, string>) => {
   const targets = [...names.keys()].sort((a, b) => b.length - a.length)
   return (section: Section) => {
     const shortenedPaths = new Set<string>()
     const paths = new Set<string>()
-    const write = (value: string) => {
+    const shorten = (value: string) => {
       let result = ''
       let start = 0
       for (let i = value.indexOf('/'); targets.length && i >= 0; i = value.indexOf('/', i + 1)) {
@@ -89,21 +102,20 @@ export const writePaths = (names: Map<string, string>) => {
         start = i + target.length
         i = start - 1
       }
-      result += value.slice(start)
-      for (const match of result.matchAll(localPath)) {
-        const before = result[match.index - 1]
-        const end = before && '<`"\''.includes(before) ? result.indexOf(before === '<' ? '>' : before, match.index) : -1
-        paths.add(end > 0 ? result.slice(match.index, end) : match[0].replace(/[.,:;!?]+$/, ''))
-      }
+      return result + value.slice(start)
+    }
+    const write = (value: string) => {
+      const result = shorten(value)
+      for (const path of pathHints(result)) paths.add(path)
       return result
     }
     const { include, mail } = section
     if (mail.title) mail.title = write(mail.title)
     for (const m of lettersOf(mail)) {
-      m.text = write(m.text)
+      m.text = shorten(m.text)
       m.heading = write(m.heading)
       m.notes = m.notes.map(write)
-      m.documents = m.documents.map((d) => ({ ...d, word: d.word && write(d.word) }))
+      m.documents = m.documents.map((d) => ({ ...d, word: d.word && shorten(d.word) }))
     }
     for (const { turn } of section.selected) {
       if (include.has('prompts')) turn.prompt = write(turn.prompt)

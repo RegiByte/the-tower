@@ -2,14 +2,15 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { CallCtx } from '../src/shared/extensions.ts'
 import { handleOf } from '../extensions/exports/files.ts'
-import { writePaths } from '../extensions/exports/sections.ts'
+import { pathHints, writePaths } from '../extensions/exports/sections.ts'
 import start from '../extensions/exports/server.ts'
 
 const image = Buffer.from('89504e470d0a1a0a', 'hex')
 const page = '<img src="https://images.example.org/photo.png"><script src="https://scripts.example.org/go.js"></script>'
+const artifact = '/Users/ada/lab/repo/README.md'
 const letters = [
   [2, 2, 'First discussion\nalpha-body ![shot](/Users/example/files/photo.png)'],
-  [3, 2, 'beta-body'],
+  [3, 2, 'beta-body ' + artifact],
   [4, 4, 'Second discussion\ngamma-body'],
   [5, 2, 'delta-body'],
 ] as const
@@ -38,7 +39,7 @@ const ctx = {
       ] }]
       case 'messaging/activity': return {
         messages: letters.filter(([n]) => !query.worker || n !== 5).filter(([, root]) => !query.thread || letters.some(([n, r]) => r === root && query.thread === 'm' + n)).map(([n, root, text]) => ({
-          n, root, text, documents: ['README.md', 'gone.md'].map((word) => ({ home: 'doc:lab/repo/' + word, word })), threadSize: root === 2 ? 3 : 1, at: new Date(n * 1000).toISOString(),
+          n, root, text, documents: ['README.md', 'gone.md'].map((word) => ({ home: 'doc:lab/repo/' + word, word: word === 'README.md' ? artifact : word })), threadSize: root === 2 ? 3 : 1, at: new Date(n * 1000).toISOString(),
           home: 'channel:1', author: { name: 'REEF-24' }, reached: [],
         })), names: { 'channel:1': '#sample' },
       }
@@ -57,7 +58,7 @@ test('a worker and two overlapping threads own each message once in reading orde
   assert.match(text, /Written in section 1/)
   assert.equal(ledger.bytes, Buffer.byteLength(text))
   assert.ok(text.includes('/Users/example/private folder/notes.md'))
-  assert.equal(ledger.sources[0].paths.length, 2)
+  assert.equal(ledger.sources[0].paths.length, 3)
   assert.equal((await verbs!.markdown({ ...input, seal, title: 'Changed' }, ctx) as any).code, 'moved')
   const pinned = await verbs!.markdown({ ...input, sources: ['m2?pin=3&messages=2', 'm4'], paths: 'full' }, ctx) as any
   assert.doesNotMatch(pinned.text, /beta-body|delta-body/)
@@ -77,7 +78,7 @@ test('the ledger describes the saved HTML and ZIP, including attachment bytes, o
   assert.equal(ledger.bytes, Buffer.byteLength(text))
   assert.ok(!text.includes('/Users/example/files/photo.png'))
   assert.deepEqual(ledger.sources[0].shortenedPaths, ['/Users/example/files/photo.png'])
-  assert.deepEqual(ledger.sources[0].paths, ['/Users/example/private folder/notes.md'])
+  assert.deepEqual(ledger.sources[0].paths, ['/Users/example/private folder/notes.md', artifact])
   assert.ok(text.includes('Thread m2 · 1 message<'))
   assert.ok(text.includes('data:image/png;base64,' + image.toString('base64')))
   assert.equal(ledger.documents[1].bytes, image.length)
@@ -109,6 +110,10 @@ test('ZIP lists each available repository file once with every contributing sour
   assert.deepEqual(bundle.ledger.documents, [{ handle: doc.handle, name: 'lab/repo/README.md', kind: 'markdown',
     bytes: Buffer.byteLength('Répo'), sources: [0, 1], attachment: false, carried: true, sites: [] }])
   assert.equal(bundle.files[1].size, doc.bytes)
+  assert.ok(!bundle.text.includes(artifact))
+  assert.ok(bundle.text.includes('[README.md](assets/documents/lab/repo/README.md)'))
+  assert.deepEqual(bundle.ledger.sources[0].paths, ['/Users/example/files/photo.png'])
+  assert.deepEqual(bundle.ledger.sources[0].shortenedPaths, [artifact])
   for (const sources of ['', '  ']) assert.equal((await reads!.zip({ params: {}, query: { ...request, sources } }, ctx) as any).t, 'bytes')
 })
 
@@ -150,4 +155,14 @@ test('only standalone carried paths change, and the ledger flags other local-loo
   assert.deepEqual([...shortenedPaths], [target])
   for (const path of ['~/notes.md', '~/.zshrc', 'file:///notes.md', '/Users/ada/include', '/Users/ada/bin']) assert.ok(paths.has(path))
   assert.ok(!paths.has('/messaging/threads'))
+})
+
+test('path hints ignore URLs, relative paths and prose after a quoted path', () => {
+  const prose = [
+    'https://example.com/home/page https://example.com/?next=/tmp/a',
+    'https://github.com/example/project/blob/main/src/mod/bin/tower src/mod/bin/tower',
+    '"/Users/ada/repo is broken" Run `/Users/ada/bin/foo && echo hi`',
+    "See '/Users/ada/a.txt\nand don't forget this",
+  ].join('\n')
+  assert.deepEqual([...pathHints(prose)], ['/Users/ada/repo', '/Users/ada/bin/foo', '/Users/ada/a.txt'])
 })

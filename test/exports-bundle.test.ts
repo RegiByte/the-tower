@@ -81,7 +81,7 @@ test("a bundle's session.md draws what it carries from its path and leaves the r
   const write = (files: Map<string, string>) => bundleMarkdown({
     images: new Map([[report, new Map([['./diff.png', carriedPath(report, 'diff.png')]])]]),
     files, assets: {}, loads: {},
-  }, new Map(), new Map())([{ callsign: 'JANK-22', selected: selected, include: new Set(['prompts', 'answers']), mail: { lines: [], threads: new Map() } }], 'JANK-22 · Tower session', 'Ada', docs, [])
+  })([{ callsign: 'JANK-22', selected: selected, include: new Set(['prompts', 'answers']), mail: { lines: [], threads: new Map() } }], 'JANK-22 · Tower session', 'Ada', docs, [])
   const text = write(new Map([[shot, carriedPath(shot, 'shot (1).png')], [trace, carriedPath(trace, 'trace.bin')]]))
   assert.ok(text.includes(`![diff](assets/${report}/diff.png)`), 'a carried image is drawn from its path')
   assert.ok(text.includes('&#33;[gone](./gone.png)'), 'one not carried stays text, as Markdown writes it')
@@ -106,7 +106,7 @@ test("a page in a bundle is linked from its path, with what it names but doesn't
     files: new Map([[h, carriedPath(h, 'index.html')]]),
     assets: { [h]: [{ ref: 'img/a.png', state: 'available', size: 9 }, { ref: 'img/gone.png', state: 'missing' }, { ref: '/design.css', state: 'outside' }, { ref: 'https://cdn.example.com/x.js', state: 'remote' }, { ref: 'data/config.json', state: 'refused', reason: "a link out of the page's folder" }] },
     loads: { [h]: [{ kind: 'fetch', file: 'js/app.js', line: 12 }, { kind: 'storage', file: 'page', line: 3 }] },
-  }, new Map(), new Map())([{ callsign: 'JANK-22', selected: steps, include: new Set(['prompts', 'answers']), mail: { lines: [], threads: new Map() } }], 'JANK-22 · Tower session', 'Ada', docs, [])
+  })([{ callsign: 'JANK-22', selected: steps, include: new Set(['prompts', 'answers']), mail: { lines: [], threads: new Map() } }], 'JANK-22 · Tower session', 'Ada', docs, [])
   assert.ok(text.includes(`[index.html](assets/${h}/index.html)`), 'the page is linked from its path')
   assert.ok(text.includes('with 1 file it loads'), 'what it carries is counted')
   assert.ok(!text.includes('- `img/a.png`'), 'a carried file is not listed as left out')
