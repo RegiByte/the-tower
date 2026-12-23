@@ -290,7 +290,7 @@ const goAhead = (name: string) => name.replace(/^./, (l) => l.toUpperCase())
 const closeButton = `<button class="icon-btn x" data-act="close" aria-label="close" data-tip="close">${ICON.close}</button>`
 
 /** A glyph drawn in the ink around it: a core icon inline, an extension's SVG as a mask. */
-const glyphHtml = (glyph: Glyph) => (glyph.t === 'core' ? ICON[glyph.name] : `<span class="icon glyph" style="--glyph: url(&quot;${esc(glyph.href)}&quot;)"></span>`)
+const glyphHtml = (glyph: Glyph) => (glyph.t === 'core' ? ICON[glyph.name] : `<span class="icon glyph" style="mask-image: url(&quot;${esc(glyph.href)}&quot;)"></span>`)
 
 /** The badges extensions show beside a subject, in the order every renderer draws them (`badgesOf`), each its glyph before its label when it names one. */
 const badgesHtml = (board: Board, subject: Subject) =>
