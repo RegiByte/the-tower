@@ -222,6 +222,7 @@ export const mount: Mount = (host, ctx) => {
     if (fact.w === worker || fact.home === `inbox:${worker}` || ('to' in fact && fact.to?.includes(worker))) return true
     const held = mail?.messages ?? []
     if ('m' in fact && held.some((m) => m.n === fact.m)) return true
+    if ('ids' in fact && fact.ids.some((n) => held.some((m) => m.n === n))) return true
     return held.some((m) => m.root === fact.root || m.home === fact.home)
   }
   let mailSoon: ReturnType<typeof setTimeout> | undefined
