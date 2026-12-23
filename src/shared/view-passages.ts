@@ -1,3 +1,5 @@
+import { passageKey } from './view-host.ts'
+import { typedInto } from './keymap.ts'
 import { loop, timers } from './loop.ts'
 import { PICK_HANDLERS, PICK_START, type PickEffect, type PickEvent, type PickState } from './picks.ts'
 import type { FromPage, ToPage } from './shelf-page.ts'
@@ -231,6 +233,11 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
   pop.id = `passage-picks-${++popovers}`
   for (const [name, value] of Object.entries({ class: 'passage-pop', label: 'on the passage picked', side: 'top', align: 'start', offset: String(GAP_PX), 'initial-focus': 'none', 'data-owned': 'children' })) pop.setAttribute(name, value)
   host.append(pop)
+  const doc = frame.contentDocument
+  const key = (e: KeyboardEvent) => {
+    if (!e.defaultPrevented && document.activeElement === frame && passageKey(frame, e, typedInto(e))) e.preventDefault()
+  }
+  doc?.addEventListener('keydown', key)
   const acts = document.createElement('div')
   pop.body.append(acts)
 
@@ -357,6 +364,7 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
       cancelAnimationFrame(tick)
       picks.dispatch({ type: 'drop' })
       document.removeEventListener('pointerdown', pressedOutside, true)
+      doc?.removeEventListener('keydown', key)
       source.close()
       pop.remove()
     },

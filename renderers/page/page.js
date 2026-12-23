@@ -18,7 +18,7 @@ import '/lib-ui/collapsible.js'
 import '/lib-ui/choice.js'
 import '/lib-ui/rail.js'
 import { loadTerminalFont } from '/lib/terminal.js'
-import { ICON, pressOf, componentsLayer, copyTelling, fileButtonsHtml, fileCall, itemPath, itemsCss, keptTitles, morphPanel, panelsCss, pressing, pressingAs, traysInOrder, writeSince } from '/lib/view.js'
+import { ICON, passageKey, pressOf, componentsLayer, copyTelling, fileButtonsHtml, fileCall, itemPath, itemsCss, keptTitles, morphPanel, panelsCss, pressing, pressingAs, traysInOrder, writeSince } from '/lib/view.js'
 import { readViewer, seenMarker, seenOf, VIEWER_KEYS } from '/lib/viewer.js'
 import { esc, plural } from '/lib/words.js'
 import { domId } from '/lib/morph.js'
@@ -2093,13 +2093,6 @@ function shellHere() {
   return true
 }
 
-/** The open passage toolbar of the frame holding focus, or the toolbar the user tabbed into. */
-function passageToolbar() {
-  const at = document.activeElement
-  const pop = at instanceof HTMLIFrameElement ? document.getElementById(at.getAttribute('aria-details') ?? '') : at?.closest('.passage-pop')
-  return pop?.querySelector('tower-toolbar')
-}
-
 /** Runs the keymap's command `id` for the keydown `e`. Returns whether it did something. @param {string} id @param {{ repeat: boolean }} e */
 function run(id, e) {
   if (isAddedId(id)) return e.repeat || pressAdded(id, focusedSubject())
@@ -2107,12 +2100,6 @@ function run(id, e) {
   if (pane) return toPane(pane)
   const move = /** @type {(keyof typeof MOVE_COMMAND)[]} */ (Object.keys(MOVE_COMMAND)).find((m) => MOVE_COMMAND[m] === id)
   if (move) return (e.repeat || goMove(move), true)
-  if (id === 'note-passage') {
-    const view = passageToolbar()?.querySelector('button[data-toolbar-view]')
-    if (!(view instanceof HTMLButtonElement)) return false
-    if (!e.repeat) view.click()
-    return true
-  }
   if (id === 'sidebar') return (toggleSide(), true)
   if (id === 'help') return (showKeys(), true)
   if (id === 'scheme') return e.repeat || (flipScheme(), true)
@@ -2172,10 +2159,6 @@ function frameKey(press, editable, reaches) {
   const focus = editable ? 'field' : 'page'
   const id = frameCommandOf(board().keys, press, focus)
   if (id) return run(id, press)
-  if (!editable && press.key === 'Tab' && !press.shiftKey && !press.altKey && !press.metaKey && !press.ctrlKey) {
-    const bar = passageToolbar()
-    if (bar) return (bar.focus(), true)
-  }
   const added = !press.repeat && addedCommandOf(board().keys, press, focus)
   return Boolean(added && reaches(added) && pressAdded(added, focusedSubject()))
 }
@@ -2209,7 +2192,7 @@ addEventListener('message', (e) => {
   if (!(frame instanceof HTMLIFrameElement) || e.source !== frame.contentWindow || !frame.sandbox.contains('allow-scripts') || !document.hasFocus()) return
   const mods = new Set(msg.mods)
   const press = { key: msg.key, code: msg.code, altKey: mods.has('Alt'), ctrlKey: mods.has('Ctrl'), metaKey: mods.has('Meta'), shiftKey: mods.has('Shift'), repeat: false }
-  if (!frameKey(press, msg.editable, isViewId)) return
+  if (!passageKey(frame, press, msg.editable) && !frameKey(press, msg.editable, isViewId)) return
   const opened = document.activeElement
   enterGuard = opened && typesText(opened) ? opened : 'pending'
 })

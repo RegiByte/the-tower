@@ -5,6 +5,7 @@ import { domId } from './dom-id.ts'
 import { toolbarButtonHtml, toolbarHtml } from './elements.ts'
 import type { Action, Added } from './extensions.ts'
 import { importServed } from './import-served.ts'
+import { frameCommandOf, keysHint, keyshortcuts, type KeyPress } from './keymap.ts'
 import { loop, timers, type Handlers, type StateEffect, type TimerEffect } from './loop.ts'
 import { morph } from './morph.ts'
 import type { KitMember, Layout, Region, Scale } from './regions.ts'
@@ -14,6 +15,20 @@ import type { Subject } from './subjects.ts'
 import type { TermViewHandle } from './term-view.ts'
 import { unlent } from './unlent.ts'
 import { offeredIn, ordered, pickView, type Kit, type Mount, type Mounted, type RegionHandle, type RegionOptions, type Tab, type TabWords, type View } from './views.ts'
+
+type PassageKey = { press: KeyPress & { repeat: boolean }; editable: boolean }
+
+/**
+ * Offers a key from the focused frame to its open passage toolbar. Plain Tab focuses the toolbar and the
+ * note-passage chord opens its first view. Returns whether the toolbar took the key. A renderer forwarding
+ * script-frame keys checks the sender and focus first. @since 2.175
+ */
+export function passageKey(frame: HTMLIFrameElement, press: KeyPress & { repeat: boolean }, editable: boolean): boolean {
+  const id = frame.getAttribute('aria-details')
+  if (!id || frame.ownerDocument.querySelector(':modal, ui-dialog-content:not([hidden])')) return false
+  const bar = frame.ownerDocument.getElementById(id)?.querySelector('tower-toolbar')
+  return !!bar && !bar.dispatchEvent(new CustomEvent<PassageKey>('passage-key', { cancelable: true, detail: { press, editable } }))
+}
 
 /** What takes the focus in a view: its fields and controls, less those turned off. */
 const FOCUSABLE = 'textarea:not([disabled]), input:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"]), a[href]'
@@ -588,8 +603,12 @@ export function viewHost(deps: HostDeps) {
     const bar = host.querySelector<HTMLElement & { body: HTMLElement }>('tower-toolbar')!
 
     /** A button of the toolbar: what it opens or runs (`data-toolbar-view` or `data-toolbar-act`), its glyph or label, its label the tip. */
-    const button = (attr: string, label: string, glyph: string | undefined) =>
-      toolbarButtonHtml(`<button type="button" class="icon-btn" data-owned="attributes" ${attr} aria-label="${esc(label)}" data-tip="${esc(label)}">${glyph ?? `<small>${esc(label)}</small>`}</button>`)
+    const button = (attr: string, label: string, glyph: string | undefined, command: string) => {
+      const keys = board().keys
+      const hint = keysHint(keys, command)
+      const tip = hint ? `${label} (${hint})` : label
+      return toolbarButtonHtml(`<button type="button" class="icon-btn" data-owned="attributes" ${attr} aria-label="${esc(label)}" data-tip="${esc(tip)}" aria-keyshortcuts="${esc(keyshortcuts(keys, command))}">${glyph ?? `<small>${esc(label)}</small>`}</button>`)
+    }
 
     const draw = () => {
       if (opened) return
@@ -599,13 +618,14 @@ export function viewHost(deps: HostDeps) {
       morph(
         bar.body,
         [
-          ...shown.map((v) => {
+          ...shown.map((v, i) => {
             const glyph = viewGlyphOf(v)
-            return button(`data-toolbar-view="${esc(v.id)}"`, v.words.label, glyph && glyphHtml(glyph))
+            const command = region.id === 'passage.acts' && i === 0 ? 'note-passage' : ''
+            return button(`data-toolbar-view="${esc(v.id)}"`, v.words.label, glyph && glyphHtml(glyph), command)
           }),
           ...acts.map((a) => {
             const glyph = glyphOf(board(), a)
-            return button(`data-toolbar-act="${esc(actionId(a))}"`, actionWords(board(), a).label, glyph && glyphHtml(glyph))
+            return button(`data-toolbar-act="${esc(actionId(a))}"`, actionWords(board(), a).label, glyph && glyphHtml(glyph), '')
           }),
         ].join(''),
       )
@@ -625,6 +645,27 @@ export function viewHost(deps: HostDeps) {
       if (isCommand(action)) void run(actionId(action), at)
       else void runVerb(action)
       host.dispatchEvent(new Event('done', { bubbles: true }))
+    }
+
+    if (region.id === 'passage.acts') {
+      const note = (press: KeyPress & { repeat: boolean }, editable: boolean) => {
+        if (frameCommandOf(board().keys, press, editable ? 'field' : 'page') !== 'note-passage') return false
+        const first = offered()[0]
+        if (!first) return false
+        if (!press.repeat) open(first)
+        return true
+      }
+      bar.addEventListener('keydown', (e) => {
+        if (!e.defaultPrevented && note(e, false)) e.preventDefault()
+      })
+      bar.addEventListener('passage-key', (e) => {
+        const { press, editable } = (e as CustomEvent<PassageKey>).detail
+        if (note(press, editable)) return e.preventDefault()
+        if (!editable && press.key === 'Tab' && !press.shiftKey && !press.altKey && !press.metaKey && !press.ctrlKey) {
+          e.preventDefault()
+          bar.focus()
+        }
+      })
     }
 
     bar.addEventListener('click', (e) => {
