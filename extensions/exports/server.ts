@@ -9,9 +9,10 @@ import type { Brief } from '/lib/brief.js'
 import { apiError, isApiError, READ_BYTES_LIMIT, type ApiError, type CallCtx, type Config, type ReadBytes, type Start, type StartCtx } from '/lib/extension.js'
 import { documentOf, keptAs, keptDocumentOf, keptHandleOf, kindOf, lastShown, nameOf, placesOf, readsText, sealOf, shownIn, unsealed, type Document, type Found as Stated, type Kept, type KeptPlace, type Kind, type Shown, type Wanted } from './files.ts'
 import { assetSeal, drawnRefs, realInside, EMBED_TOTAL_LIMIT, overTotal, placeOf, sniffed, versionOf, type Asset } from './assets.ts'
-import { conversation, sessionMail, type Mail } from './messages.ts'
+import { conversation, sessionMail, threadTitle, type Mail } from './messages.ts'
 import { history, rowsOf } from './history.ts'
-import { clockOf, html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
+import { clockOf, type Clock } from './clock.ts'
+import { html, safeToken, TOKEN_NAMES, type Scheme } from './html.ts'
 import { markdown, plain } from './markdown.ts'
 import { belowReport, bundledLetter, bundleMarkdown, carriedPath } from './bundle.ts'
 import { datable, zip } from './zip.ts'
@@ -342,16 +343,16 @@ const userOf = async (ctx: CallCtx) => {
   return isApiError(user) ? user : user.name ?? 'User'
 }
 
-const source = async (input: Chosen, include: Set<string>, ctx: CallCtx) => {
+const source = async (input: Chosen, include: Set<string>, ctx: CallCtx, clock: Clock) => {
   if (/^m[0-9]+$|^@/.test(input.session)) {
     if (input.turns || input.from || input.through || input.digest) return apiError('invalid', 'Choose turns only on a worker.')
-    const mail = await conversation(ctx, input.session)
+    const mail = await conversation(ctx, input.session, clock)
     if (isApiError(mail)) return mail
     return { callsign: mail.callsign, session: 'm' + mail.lines[0].n, selected: [], entries: [], project: TOWER_WIDE, mail }
   }
   const result = await selection(input, ctx)
   if (isApiError(result)) return result
-  const mail = await sessionMail(ctx, result.worker, result.selected, result.all, include)
+  const mail = await sessionMail(ctx, result.worker, result.selected, result.all, include, clock)
   return isApiError(mail) ? mail : { ...result, mail }
 }
 
@@ -392,7 +393,7 @@ const projection = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
     const pick = i ? options : { ...input, ...options }
     const include = new Set((pick.include ?? 'prompts,words,answers').split(','))
     for (const part of include) if (!categories.has(part)) return apiError('invalid', `Choose --include from ${[...categories].join(',')}.`)
-    const result = await source(pick, include, ctx)
+    const result = await source(pick, include, ctx, clock.format)
     if (isApiError(result)) return result
     first ??= result
     let pin
@@ -404,7 +405,7 @@ const projection = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
       limits.set(root, limit)
       pin = limit.pin
       if (!limit.chosen.has(root)) {
-        result.mail.title = 'Thread m' + root
+        result.mail.title = threadTitle(result.mail.lines[0])
         result.callsign = 'Thread'
       }
     } else if (pick.pin !== undefined || pick.messages !== undefined) return apiError('invalid', 'Choose message numbers and pins only on a thread.')
@@ -686,7 +687,7 @@ const listedAssets = (found: ReadonlyMap<string, Embedded[]>) =>
 /** What the Markdown holds under its title: the attribution line, unless the sender leaves it out. */
 const leadOf = (p: Projection) => (p.credit ? [creditMarkdown(p.credit, p.clock.locale, p.clock.zone)] : [])
 
-const markdownOf = (p: Projection) => markdown(p.sections, p.title, p.user, p.chosen, leadOf(p))
+const markdownOf = (p: Projection) => markdown(p.sections, p.title, p.user, p.chosen, leadOf(p), p.clock.format)
 
 const exportMarkdown = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
   const p = await projection(input, ctx, origin)
@@ -717,8 +718,7 @@ const clockFor = (zone: string | undefined, locale: string | undefined) => {
   const own = Intl.DateTimeFormat().resolvedOptions()
   const clock = { zone: zone ?? own.timeZone, locale: locale ?? own.locale }
   try { Intl.getCanonicalLocales(clock.locale) } catch { return apiError('invalid', `--locale ${JSON.stringify(clock.locale)} is no BCP 47 language tag, such as en-US or pt-BR.`) }
-  try { clockOf(clock.locale, clock.zone) } catch { return apiError('invalid', `--zone ${JSON.stringify(clock.zone)} is no IANA time zone, such as America/Sao_Paulo or UTC.`) }
-  return clock
+  try { return { ...clock, format: clockOf(clock.locale, clock.zone) } } catch { return apiError('invalid', `--zone ${JSON.stringify(clock.zone)} is no IANA time zone, such as America/Sao_Paulo or UTC.`) }
 }
 
 const dataUri = (type: string, bytes: Uint8Array) => `data:${type};base64,${Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64')}`
@@ -1040,7 +1040,7 @@ const bundled = async (input: Chosen & { assets?: string; alone?: string }, ctx:
       m.text = body
     }
   }
-  const text = bundleMarkdown({ images, files: chosenFiles, assets, loads })(ready.sections, p.title, p.user, p.chosen, lead)
+  const text = bundleMarkdown({ images, files: chosenFiles, assets, loads })(ready.sections, p.title, p.user, p.chosen, lead, p.clock.format)
   const written = new TextEncoder().encode(text)
   const documents = p.chosen.map(({ document: d }) => ({ ...d, version: read.versions.get(d.handle) ?? d.version }))
   const seal = sealed(p, [...documents, ...sealedAssets], input.seal, text)

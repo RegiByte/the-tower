@@ -1,3 +1,4 @@
+import { clockOf } from './clock.ts'
 import { createHash } from 'node:crypto'
 import { palettes, type as faces } from '/lib/design.js'
 import { markdownCss, markdownHtml } from '/lib/markdown.js'
@@ -61,29 +62,18 @@ export const TOKEN_NAMES: ReadonlySet<string> = new Set([...Object.keys(palettes
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 const pre = (text: string) => `<pre class="plain"><code>${esc(text)}</code></pre>`
 
-/**
- * How an export writes a moment, in the sender's zone and locale as a reader says it: `day` a turn's start (`Dec 18,
- * 12:16 AM`), `time` a moment the reader can place by the turn's day, `exact` a step's, to the second. Throws a
- * `RangeError` on a zone or locale Intl doesn't know.
- */
-export const clockOf = (locale: string, zone: string) => {
-  const at = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: zone, ...options })
-  const day = at({ month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-  const time = at({ hour: 'numeric', minute: '2-digit' })
-  const exact = at({ hour: 'numeric', minute: '2-digit', second: '2-digit' })
-  const date = at({ year: 'numeric', month: 'short', day: 'numeric' })
-  const dayKey = at({ year: 'numeric', month: 'numeric', day: 'numeric' })
+const htmlClock = (locale: string, zone: string) => {
+  const clock = clockOf(locale, zone)
   const tag = (at: number, text: string) => `<time datetime="${new Date(at).toISOString()}">${esc(text)}</time>`
   return {
-    day: (at: number) => tag(at, day.format(at)),
-    exact: (at: number) => tag(at, exact.format(at)),
-    /** A moment after `since`: its time alone on the same day, else its day too. */
-    after: (since: number, at: number) => tag(at, (dayKey.format(since) === dayKey.format(at) ? time : day).format(at)),
-    /** The days from `first` to `last`, and the zone the times are in: `Dec 18, 2026 · GMT-3`. */
-    span: (first: number, last: number) => `${esc(date.formatRange(first, last))} · times in ${esc(at({ timeZoneName: 'short' }).formatToParts(first).find((p) => p.type === 'timeZoneName')!.value)}`,
+    day: (at: number) => tag(at, clock.day(at)),
+    exact: (at: number) => tag(at, clock.exact(at)),
+    after: (since: number, at: number) => tag(at, clock.after(since, at)),
+    span: (first: number, last: number) => esc(clock.span(first, last)),
+    zoneName: (first: number) => esc(clock.zoneName(first)),
   }
 }
-type Clock = ReturnType<typeof clockOf>
+type Clock = ReturnType<typeof htmlClock>
 
 const SCRIPT = `document.documentElement.classList.add('js')
 for (const b of document.querySelectorAll('[data-copy-code]')) b.addEventListener('click', () => navigator.clipboard.writeText(b.closest('figure.code').querySelector('code').textContent))
@@ -202,7 +192,7 @@ const stepHtml = (step: Step, include: ReadonlySet<string>, clock: Clock): strin
 /** Who spoke, and when if the export carries times. */
 const who = (name: string, when: string, mark = '') => `<p class="who"><strong>${esc(name)}</strong>${mark}${when}</p>`
 
-const postWith = (images: ReadonlyMap<string, string>) => (m: Letter) => m.notice ? `<p class="meta">${esc(m.heading)} · ${esc(m.notice)}</p>` : `<section class="said">${who(m.heading, '')}${reportHtml(m.text, images, [])}${m.notes.length ? `<p class="meta">${m.notes.map(esc).join(' · ')}</p>` : ''}</section>`
+const postWith = (images: ReadonlyMap<string, string>, clock: Clock) => (m: Letter) => m.notice ? `<p class="meta">${esc(m.heading)} · ${esc(m.notice)}</p>` : `<section class="said">${who(m.heading, clock.day(m.at))}${reportHtml(m.text, images, [])}${m.notes.length ? `<p class="meta">${m.notes.map(esc).join(' · ')}</p>` : ''}</section>`
 
 /** Steps stay visible in a message timeline so the reader can follow the order of events. */
 const turnHtml = (i: number, x: Section & { user: string; prefix: string }, clock: Clock, chosen: ReadonlyMap<string, Document>, post: ReturnType<typeof postWith>) => {
@@ -340,14 +330,14 @@ const base64 = (text: string) => Buffer.from(text, 'utf8').toString('base64')
 export const html = (x: HtmlExport): string => {
   const many = x.sections.length > 1
   const first = x.sections[0]
-  const clock = clockOf(x.locale, x.zone)
+  const clock = htmlClock(x.locale, x.zone)
   const chosen = new Map(x.chosen.map((c) => [c.document.handle, c.document]))
   const attachments = new Map<string, string>()
   for (const { document: d } of x.chosen) {
     const uri = x.images.get(d.handle)
     if (uri && d.kept?.collection === 'comms.attachments') attachments.set(x.full ? d.target : d.name, uri)
   }
-  const post = postWith(attachments)
+  const post = postWith(attachments, clock)
   const turns: string[] = []
   if (many) turns.push('<h2>Contents</h2><ol>' + x.sections.map((s) => '<li>' + esc(label(s)) + '</li>').join('') + '</ol>')
   for (const [index, section] of x.sections.entries()) {
@@ -370,6 +360,7 @@ export const html = (x: HtmlExport): string => {
   const csp = policyOf(x.pages)
   const range = many ? plural(x.sections.length, 'source') : first.selected.length ? `${plural(first.selected.length, 'turn')}: ${runsOf(first.selected.map((e) => e.n))}` : plural(first.mail.lines.filter((m) => !m.notice).length, 'message')
   const span = !many && first.include.has('timing') && first.selected.length ? ` · ${clock.span(first.selected[0].turn.startedAt, first.selected.at(-1)!.turn.startedAt)}` : ''
+  const zone = span && !x.lead.length ? ` · times in ${clock.zoneName(first.selected[0].turn.startedAt)}` : ''
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -383,7 +374,7 @@ export const html = (x: HtmlExport): string => {
 <body>
 <header>
 <h1>${esc(x.title)}</h1>
-${x.lead.map((line) => line + '\n').join('')}<p class="meta">${esc(range)}${span}</p>
+${x.lead.map((line) => line + '\n').join('')}<p class="meta">${esc(range)}${span}${zone}</p>
 </header>
 <nav class="toc" aria-label="Sections"><ol>${entries.map((e) => `<li>${e}</li>`).join('')}</ol></nav>
 <main>
