@@ -22,11 +22,11 @@ export type Entry = { dir: string; content: string; id?: string; version?: strin
 
 /** A refusal of what a tree holds or what was written: `unsupported` or `mismatch`, its message opening with the word. */
 export class TreeRefused extends Error {
-  constructor(
-    readonly code: 'unsupported' | 'mismatch',
-    message: string,
-  ) {
+  readonly code: 'unsupported' | 'mismatch'
+
+  constructor(code: 'unsupported' | 'mismatch', message: string) {
     super(message)
+    this.code = code
   }
 }
 

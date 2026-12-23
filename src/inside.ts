@@ -11,8 +11,13 @@ export type Escape = { link: string; target: string }
 
 /** A file asked of a folder that leads outside it: thrown where it is met, answered as `refused`. */
 export class OutsideError extends Error {
-  constructor(readonly escape: Escape, readonly root: string) {
+  readonly escape: Escape
+  readonly root: string
+
+  constructor(escape: Escape, root: string) {
     super(escapeWords(escape, root))
+    this.escape = escape
+    this.root = root
   }
 }
 

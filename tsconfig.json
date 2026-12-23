@@ -11,6 +11,8 @@
       "node"
     ],
     "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
     "allowJs": true,
     "paths": {
       "/lib/*.js": ["./src/lib/*.ts"],

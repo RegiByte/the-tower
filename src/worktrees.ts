@@ -57,11 +57,11 @@ const RISK_LINES = 5
 
 /** A verb git or the tower refused, with the API error it answers as. */
 export class WorktreeError extends Error {
-  constructor(
-    readonly code: ErrorCode,
-    message: string,
-  ) {
+  readonly code: ErrorCode
+
+  constructor(code: ErrorCode, message: string) {
     super(message)
+    this.code = code
   }
 }
 
