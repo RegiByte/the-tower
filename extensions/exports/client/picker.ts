@@ -119,9 +119,9 @@ const style = `
   & .preview header { display: flex; align-items: center; gap: var(--sp-s); }
   & .preview header h3 { margin: 0; font-size: var(--fs-xs); color: var(--muted); font-weight: 700; flex: 1; }
   & .preview pre { flex: 1 1 8rem; min-height: 8rem; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--sp-s) var(--sp-m); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); color: var(--ink); font: var(--fs-xs)/1.5 var(--mono); }
-  & .preview :is(pre, iframe)[aria-busy=true] { opacity: .6; }
-  & .preview[data-refused] :is(pre, iframe) { opacity: .4; }
-  & .preview .refusal { padding: var(--sp-xs) var(--sp-s); border-radius: var(--radius-control); border: 1px solid var(--broken-text); color: var(--broken-text); }
+  & .preview :is(.read, pre, iframe)[aria-busy=true] { opacity: .6; }
+  & .preview[data-refused] :is(.read, pre, iframe) { opacity: .4; }
+  & .refusal { padding: var(--sp-xs) var(--sp-s); border-radius: var(--radius-control); border: 1px solid var(--broken-text); color: var(--broken-text); }
   & .preview iframe { flex: 1 1 8rem; min-height: 8rem; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); }
   & .doc { display: flex; flex-direction: column; min-width: 0; }
   & .doc .images { display: flex; flex-wrap: wrap; gap: var(--sp-xs); align-items: center; padding: var(--sp-2xs) var(--sp-s); color: var(--muted); font-size: var(--fs-xs); }
@@ -174,12 +174,12 @@ const style = `
   & .ledger p { margin: var(--sp-xs) 0; }
   & .ledger label { margin-inline-end: var(--sp-m); }
   & .switch { display: none; }
-  & button:hover:not(:disabled) { background-color: var(--hover); color: var(--ink); }
+  & button:hover:not(:disabled, .primary, .secondary, [aria-pressed=true]) { background-color: var(--hover); color: var(--ink); }
   & button:disabled { opacity: .55; }
   & .problem:empty { display: none; }
   & .problem { color: var(--broken-text); }
   @media (hover:hover) { & .xp-row:not(:hover,:focus-within) [data-more] { opacity: 0; } }
-  @media (pointer:coarse) { & :is(footer button, [data-more], [data-remove], tower-choice button) { min-height: 44px; min-width: 44px; } }
+  @media (pointer:coarse) { & :is(footer button, [data-more], [data-remove], tower-choice [data-slot="segmented-control-item"]) { min-height: 44px; min-width: 44px; } }
 }
 @container export-picker (width < 44rem) {
   .export-picker {
@@ -491,22 +491,37 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     return { ...first, messages }
   }
   const archives = () => Promise.all(board.floors.filter(f => f.archived).map(f => tower.get(`archive/${f.id}` as 'archive/<project>')))
-  let nearby: ReturnType<typeof threads> | undefined
+  const conversations = async () => {
+    const all = await threads('')
+    const roots = all.threads.filter(t => t.home.startsWith('inbox:'))
+    const names = new Map(roots.flatMap(t => t.participants.map(p => [p.w, p.name] as const)))
+    names.set('user', 'You')
+    const pairs = new Map<string, { id: string; label: string; hint: string }>()
+    // Only peers reached by the root form a pair. Later replies can add participants.
+    for (let i = 0; i < roots.length; i += 700) {
+      const ids = roots.slice(i, i + 700).map(t => t.root).join(',')
+      const { locations } = await tower.get(`messaging/locations?ids=${ids}` as 'messaging/locations')
+      for (const { home, peers } of locations) {
+        const owner = home.slice(6)
+        for (const peer of peers) {
+          const pair = [owner, peer].sort()
+          const id = pair.join(',')
+          if (pair[1] === 'user') pair.reverse()
+          pairs.set(id, { id, label: pair.map(w => names.get(w)).join(' and '), hint: 'Private conversation' })
+        }
+      }
+    }
+    return { all, direct: [...pairs.values()] }
+  }
+  let nearby: ReturnType<typeof conversations> | undefined
   let past: ReturnType<typeof archives> | undefined
   search.search = async q => {
-    const [archive, all, result] = await Promise.all([past ??= archives(), nearby ??= threads(''), q ? threads(q) : undefined])
-    const pairs = new Map<string, { id: string; label: string; hint: string }>()
-    for (const t of all.threads) {
-      if (!t.home.startsWith('inbox:')) continue
-      const owner = t.home.slice(6)
-      const author = t.participants[0]
-      if (author.w === owner) continue
-      const pair = [author.w, owner].sort()
-      const names = pair.map(id => id === 'user' ? 'You' : t.participants.find(p => p.w === id)!.name)
-      const id = pair.join(',')
-      pairs.set(id, { id, label: names.join(' and '), hint: 'Private conversation' })
-    }
-    return pickable(q, { board, now: Date.now(), archive: archive.flat(), threads: result ?? all, nearby: all, direct: [...pairs.values()], kinds: ['thread','worker','direct'] })
+    const history = past ??= archives()
+    const current = nearby ??= conversations()
+    history.catch(() => { if (past === history) past = undefined })
+    current.catch(() => { if (nearby === current) nearby = undefined })
+    const [archive, { all, direct }, result] = await Promise.all([history, current, q ? threads(q) : undefined])
+    return pickable(q, { board, now: Date.now(), archive: archive.flat(), threads: result ?? all, nearby: all, direct, kinds: ['thread','worker','direct'] })
   }
   const readDocs = async (r: Entry) => {
     const find = () => machine.state().sources.find(x => x.added === r.added)
@@ -521,28 +536,36 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
       if (row) patch(row, { documentsProblem: (err as Error).message })
     }
   }
+  const selection = (rows: Entry['rows'], initial?: Options) =>
+    new Set(rows.filter(t => initial?.conversation ? t.conversation === initial.conversation : !initial?.picked || initial.picked.includes(t.n)).map(t => t.n))
   const load = async (r: Entry) => {
+    // A new addition gets its own empty rows array, retained across option changes until the read completes.
+    const pending = () => machine.state().sources.find(x => x.rows === r.rows && x.loading)
     try {
       let loaded: Entry = { ...r, loading: false }
       if (r.kind === 'worker') {
         const index = await readTurns(tower, r.session)
-        const picked = r.initial?.picked
-        loaded = { ...loaded, key: 'worker:' + index.worker, label: index.callsign, runtime: r.runtime ?? board.floors.flatMap(f => f.cards).find(c => c.id === r.session)?.runtime, digest: index.digest, rows: index.rows, picked: new Set(index.rows.filter(t => r.initial?.conversation ? t.conversation === r.initial.conversation : !picked || picked.includes(t.n)).map(t => t.n)) }
+        const row = pending()
+        if (!row) return
+        loaded = { ...loaded, key: 'worker:' + index.worker, label: index.callsign, runtime: r.runtime ?? board.floors.flatMap(f => f.cards).find(c => c.id === r.session)?.runtime, digest: index.digest, rows: index.rows, picked: selection(index.rows, row.initial), initial: undefined }
       } else if (r.kind === 'thread') {
         const { messages, names, home } = await thread(r.session.slice(1))
         loaded = { ...loaded, label: messages[0].text.split(/\r?\n/)[0] || 'Thread ' + r.key, home: names[home] ?? home, letters: messages, picked: new Set(messages.map(m => m.n)) }
       } else {
         const [worker, peer] = r.session.split(',')
-        const { messages } = await tower.get(`messaging/activity?worker=${worker}&with=${peer}&limit=1` as 'messaging/activity')
+        const query = new URLSearchParams({ worker, with: peer, after: '0', limit: '1' })
+        const { messages } = await tower.get(`messaging/activity?${query}` as 'messaging/activity')
         const m = messages[0]
         if (!m) throw new Error('No direct messages between these participants.')
-        loaded = { ...loaded, letters: [m], label: r.label === r.session ? 'You and ' + (m.author.w === 'user' ? m.reached[0].name : m.author.name) : r.label }
+        loaded = { ...loaded, letters: [m], label: r.label === r.session ? 'You and ' + (m.author.w === 'user' ? m.reached.find(p => p.w === peer.slice(1))!.name : m.author.name) : r.label }
       }
-      if (!machine.state().sources.includes(r)) return
-      change(machine.state().sources.map(x => x === r ? loaded : x), current() === r ? loaded.key : machine.state().active)
+      const row = pending()
+      if (!row) return
+      change(machine.state().sources.map(x => x === row ? loaded : x), current() === row ? loaded.key : machine.state().active)
       if (r.kind === 'worker') void readDocs(loaded)
     } catch (err) {
-      patch(r, { loading: false, error: (err as Error).message })
+      const row = pending()
+      if (row) patch(row, { loading: false, error: (err as Error).message })
     }
   }
   type Choice = { initial?: Options; runtime?: string; key: string; session: string; label: string; kind: Entry['kind'] }
@@ -734,7 +757,13 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
       title.placeholder = preview.ledger.title
       title.title = preview.ledger.title
       morphPanel($('.report'), reportOf(preview.ledger))
-    } else $('.report').textContent = reason
+    } else {
+      $('.report').textContent = reason
+      if (preview.t === 'idle') {
+        title.placeholder = 'Export title'
+        title.title = ''
+      }
+    }
     $('.format-hint').textContent = state.format === 'markdown' ? 'Markdown names images' : state.format === 'html' ? 'Images inline' : 'Images in assets/'
     button('copy').disabled = !ready
     button('copy').hidden = state.format === 'zip'
@@ -751,6 +780,8 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     const framed = state.format === 'html' && !state.source && shown !== undefined
     frame.hidden = !framed
     const read = $('.read')
+    const busy = preview.t === 'stale' || preview.t === 'fetching'
+    for (const surface of [read, text, frame]) surface.setAttribute('aria-busy', String(busy))
     read.hidden = framed || state.source || shown === undefined
     text.hidden = framed || !read.hidden
     if (!read.hidden && drawn !== shown) {
@@ -830,7 +861,8 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
   }
   $('.xp-details').onclick = e => {
     const d = (e.target as HTMLElement).dataset
-    const r = current()!
+    const r = current()
+    if (!r) return
     const rows = r.kind === 'worker' ? r.rows : r.letters
     if (d.remove !== undefined) { remove(r.key); focusRow() }
     if (d.item) {
@@ -985,9 +1017,9 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
       const row = machine.state().sources.find(r => r.session === id)
       if (!row) add([{ initial: next as Options, key: 'worker:' + id, session: id, kind: 'worker', label: id }])
       if (row) {
-        const { picked, conversation } = next as Options
-        const chosen = picked ?? row.rows.filter(t => !conversation || t.conversation === conversation).map(t => t.n)
-        patch(row, { picked: new Set(chosen) })
+        const initial = next as Options
+        const fields = row.loading ? { initial } : { picked: selection(row.rows, initial) }
+        change(machine.state().sources.map(x => x === row ? { ...row, ...fields } : x), row.key)
       }
     },
     close() {
