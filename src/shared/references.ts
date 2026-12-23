@@ -83,7 +83,7 @@ export const linkReferences = (html: string, links: RefLinks, documents: readonl
   const nodes: Text[] = []
   for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node as Text)
   for (const node of nodes) {
-    if (node.parentElement?.closest('a, pre, button')) continue
+    if (node.parentElement?.closest('a, pre, button, summary')) continue
     const code = !!node.parentElement?.closest('code')
     const fragment = document.createDocumentFragment()
     let at = 0
