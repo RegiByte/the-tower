@@ -78,4 +78,8 @@ change that has to break one says so in its pull request and changes the rule an
 - **The API grows by addition.** `API_VERSION` is `major.minor`: an addition an older renderer reads past moves the
   minor; a rename, removal or a changed meaning a renderer would misread is a major, and says why and what to use
   instead; a changed meaning every renderer still reads right moves the minor. The served modules and `tower.js` are
-  part of the contract. (`renderer-api-contract`)
+  part of the contract. The version moves once per release, which renderers see: a pull request stamps what it
+  changes pending, the major then `.%NEXT:tower%` (an extension's own version `.%NEXT:<id>%`), the tower reads a
+  pending stamp as the number its release will give it, and the release writes the numbers. No pull request writes
+  a number: CI refuses one above the last release, and `tool:stamps -- tag` refuses a tree holding a pending stamp.
+  (`renderer-api-contract`)

@@ -59,6 +59,8 @@ that loads one gets an error saying so, and a client takes its types with `impor
 **Versioning.** The library has no version of its own: `API_VERSION` is it, and `requires.tower` or a renderer's
 `/tower.js?v=` covers it. `test/served-exports.json` lists each module's runtime and its names with the minor each
 arrived in; the declarations `tower types` writes carry `@since` where the source says one. Adding a name is a minor.
+In the tower's checkout between releases, a new name's `since` is pending, the major then `.%NEXT:tower%`: the tower
+reads it as the number the next release gives it, and the declarations `tower types` writes carry that number.
 Removing, renaming or changing the meaning of one is a major, after a deprecation: the name stays as an alias marked
 `@deprecated`, naming its replacement, until that major. A name marked `@provisional` has met one consumer: it may
 change in a minor, with a line in the release's notes saying what to use, and is never removed without a replacement
