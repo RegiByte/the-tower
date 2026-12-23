@@ -111,8 +111,8 @@ also says how to act as a worker there).
 
 CI (`.github/workflows/ci.yml`) runs these; run the same before pushing, and leave `git status` clean after them:
 
-- `npm run check` runs CI's steps in CI's order (read from `ci.yml`: typecheck, test, tower3d, the boot tests, the
-  clean tree, kb verify) and stops at the first failure: commit first, since the clean-tree step fails on uncommitted
+- `npm run check` runs the parallel jobs in `ci.yml`'s `check.needs` list serially (typecheck and CSS, tests, build
+  and browser checks, stamps, full kb verify, each with a clean-tree check) and stops at the first failure: commit first, since the clean-tree step fails on uncommitted
   work. Besides it, `xcrun swiftc -typecheck -swift-version 5 apps/macos/Sources/*.swift` if `apps/macos` changed.
 - CI's `lib-ui` job runs `npm run tool:lib-ui -- chrome` (about 80 s), allowed to fail so it warns without blocking a
   merge, and `npm run check` leaves it out. After a change to `src/lib-ui` or a playground scene, run it and `-- webkit`.

@@ -3,7 +3,7 @@
 # its merge commit, whose first parent is the base it was merged onto: origin/<base> is set to it, so main moving during
 # the run leaves kb verify reading the same base.
 #
-# `check` runs on Linux: nothing in it needs macOS, and Linux runners are the ones GitHub has to spare. Only Tower.app's
+# `npm run check` runs the dependencies of `check` in needs order, each with its own clean-tree check. Only Tower.app's
 # Swift needs a Mac, so `swift` runs on one only when the change touches `apps/macos/`, and is skipped otherwise.
 # release.yml still runs every check on macOS, the platform the tower runs on.
 #
@@ -19,23 +19,43 @@ on:
   push:
     branches: [main]
 jobs:
-  check:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - &node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - &install
+        run: npm ci
+      - run: npm run typecheck
+      - name: No side stripes in the CSS
+        run: npm run tool:tells
+      - &clean
+        name: The checkout is clean
+        run: test -z "$(git status --porcelain)" || { git status; git diff; exit 1; }
+
+  test:
     runs-on: ubuntu-latest
     env:
       CHROME: google-chrome
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
+      - *node
+      - *install
       - run: npm test
-      - name: No side stripes in the CSS
-        run: npm run tool:tells
+      - *clean
+
+  boots:
+    runs-on: ubuntu-latest
+    env:
+      CHROME: google-chrome
+    steps:
+      - uses: actions/checkout@v7
+      - *node
+      - *install
       - run: npm run build
       - name: Tower 3D boots in headless Chrome
         run: npm run test:tower3d-boot
@@ -45,22 +65,52 @@ jobs:
         run: npm run test:atrium-boot
       - name: The morph keeps what the DOM holds, in headless Chrome
         run: npm run test:morph
-      - name: Tests and builds added and rewrote no file
-        run: test -z "$(git status --porcelain)" || { git status; git diff; exit 1; }
-      - name: A pull request's base is the one its merge commit was made on
-        if: github.event_name == 'pull_request'
-        run: git update-ref "refs/remotes/origin/${{ github.base_ref }}" HEAD^1
+      - *clean
+
+  stamps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - *node
+      - *install
       - name: Every version stamp is the last release's or pending
         run: npm run -s tool:stamps -- check
       - name: A pull request that adds to the API stamps it pending
         if: github.event_name == 'pull_request'
         run: npm run -s tool:stamps -- added HEAD^1
+      - *clean
+
+  kb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - *node
+      - *install
+      - name: A pull request's base is the one its merge commit was made on
+        if: github.event_name == 'pull_request'
+        run: git update-ref "refs/remotes/origin/${{ github.base_ref }}" HEAD^1
       - name: The knowledge base verifies
         run: node .claude/skills/kb/tool/kb.mjs verify
       - name: A pull request's own kb suspects, as warnings
         if: github.event_name == 'pull_request'
         run: |
           node .claude/skills/kb/tool/kb.mjs verify --since "origin/${{ github.base_ref }}" | grep ': suspect: ' | while IFS= read -r line; do echo "::warning title=kb suspect::${line#"${line%%[![:space:]]*}"}"; done || true
+      - *clean
+
+  check:
+    needs: [typecheck, test, boots, stamps, kb]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: All required Linux jobs passed
+        run: |
+          for result in ${{ join(needs.*.result, ' ') }}; do
+            test "$result" = success || exit 1
+          done
 
   lib-ui:
     runs-on: ubuntu-latest
@@ -69,11 +119,8 @@ jobs:
       CHROME: google-chrome
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - *node
+      - *install
       - name: The Chrome it runs in
         run: echo "::notice title=lib-ui ran in::$("$CHROME" --version)"
       - name: The tower's elements in the playground, in headless Chrome
