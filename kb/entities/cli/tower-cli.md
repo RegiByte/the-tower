@@ -5,7 +5,7 @@
   "summary": "tower init | doctor | config | up | down | update | spawn | resume | submit | kill | live | ls | ps | reap | screen | attach | app | types, beside the workers' verbs of the same command.",
   "in": "cli",
   "reviewed": "2026-12-23",
-  "refs": ["hub/src/cli.ts", "hub/src/cli-verbs.ts#CLI_VERBS", "hub/src/cli-verbs.ts#movedLine", "hub/src/directory.ts#wordOwners", "hub/src/cli.ts#USER_RUNS", "hub/src/directory.ts#WORKER_RUNS", "hub/src/shared/api.ts#callerHeaders", "hub/src/cli.ts#towerCommand", "hub/src/cli.ts#readSessions", "hub/src/mod/bin/tower", "hub/package.json", "hub/src/checkpoints.ts#foldLog", "hub/src/attach.ts#attach", "hub/src/machine.ts#bringUp", "hub/src/machine.ts#bringDown", "hub/src/init.ts#init", "hub/src/doctor.ts#doctor", "hub/src/update.ts#update", "hub/src/config-check.ts#configProblems", "hub/src/config-cli.ts#parseConfigArgs", "hub/src/config-edit.ts#configValueAt", "hub/src/cli-error.ts#reported", "hub/src/app.ts#openApp", "hub/src/types.ts#writeTypes", "hub/docs/config.md"],
+  "refs": ["hub/src/cli.ts", "hub/src/cli-verbs.ts#CLI_VERBS", "hub/src/cli-verbs.ts#movedLine", "hub/src/directory.ts#wordOwners", "hub/src/cli.ts#USER_RUNS", "hub/src/directory.ts#WORKER_RUNS", "hub/src/shared/api.ts#callerHeaders", "hub/src/cli.ts#towerCommand", "hub/src/cli.ts#readSessions", "hub/src/mod/bin/tower", "hub/src/cli-start.ts", "hub/package.json", "hub/src/checkpoints.ts#foldLog", "hub/src/attach.ts#attach", "hub/src/machine.ts#bringUp", "hub/src/machine.ts#bringDown", "hub/src/init.ts#init", "hub/src/doctor.ts#doctor", "hub/src/update.ts#update", "hub/src/config-check.ts#configProblems", "hub/src/config-cli.ts#parseConfigArgs", "hub/src/config-edit.ts#configValueAt", "hub/src/cli-error.ts#reported", "hub/src/app.ts#openApp", "hub/src/types.ts#writeTypes", "hub/docs/config.md"],
   "links": [
     { "to": "host-daemon", "verb": "calls", "carries": "write, resize, kill, live and fact (a worker's kill named in the target's log) over control.sock" },
     { "to": "host-daemon", "verb": "triggers", "carries": "tower up: starts it detached, unless its socket already answers" },
@@ -16,6 +16,7 @@
     { "to": "system-root", "verb": "reads", "carries": "every session log from its checkpoint on for ls and kill, a whole log for screen and resume's conversation; tails one for attach (ps reads the process table only; reap reads it and checks each session's log in the root)" },
     { "to": "system-root", "verb": "writes", "carries": "cache/facts/<id>.v8, the checkpoints of the logs ls and kill fold" },
     { "to": "system-root", "verb": "writes", "carries": "cache/types/<API_VERSION>-<hash>/, the declarations tower types builds" },
+    { "to": "system-root", "verb": "writes", "carries": "cache/compile/, Node's compile cache for the command's own modules" },
     { "to": "tower-server", "verb": "calls", "carries": "tower spawn, resume and config get|add|append|set|remove: POST /spawn, POST /resume, GET /config and POST /config/*, refused with the fix `tower up` when it is not running" },
     { "to": "tower-server", "verb": "triggers", "carries": "tower update: stops it, moves the checkout to the newest release, starts it again" },
     { "to": "log-reductions", "verb": "uses", "carries": "foldLog, withLiveness, screenAt, snapshot, conversationsOf" }
@@ -28,8 +29,13 @@ over `job/start`, `job/cancel` and `GET /jobs`, its env given by `--env`, never 
 puts it on the user's (`bin` in `package.json`).
 
 Both run [`src/mod/bin/tower`](ref:hub/src/mod/bin/tower), a shell script that follows its symlinks to the checkout and
-becomes one node process: `node --import` of the checkout's own tsx loader (ESM and CommonJS, as the daemons load it),
-by its file URL, so the caller's folder resolves nothing. It runs no tsx CLI, which binds an IPC socket under `$TMPDIR`
+becomes one plain node process on [`src/cli-start.ts`](ref:hub/src/cli-start.ts): Node strips the types itself, with no
+loader to resolve from the caller's folder, which is why the code the command loads is erasable syntax only and imports
+types with `import type` (`tsconfig.json`'s `erasableSyntaxOnly` and `verbatimModuleSyntax`). The entry turns on Node's
+compile cache in the system root's `cache/compile/` before `src/cli.ts` loads, unless there is no root yet: it saves
+about 50 ms a call, keeps V8's code per module under a folder named by Node's version, checks each entry against its
+module's source, and sets no environment, so nothing the command starts inherits it. Deleting it costs one slower call.
+The daemons, tests, scripts and extensions' server code stay on tsx. It runs no tsx CLI, which binds an IPC socket under `$TMPDIR`
 that a sandbox may forbid.
 
 The verbs are data: one table, [`CLI_VERBS`](ref:hub/src/cli-verbs.ts#CLI_VERBS), each entry's name, whose it is

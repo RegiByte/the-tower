@@ -238,7 +238,7 @@ function checkFloorClone() {
  * `tower` first, the sandbox's URL as TOWER_URL, and no worker's session, so nothing it runs reaches the real tower.
  */
 const sandboxEnv = (): NodeJS.ProcessEnv => {
-  /** `bin/tower` runs the checkout's own tsx, which node's lookup up the tree doesn't stand in for. */
+  /** The tower runs the checkout's own packages, which node's lookup up the tree would quietly take from another checkout. */
   if (!existsSync(path.join(REPO, 'node_modules', '.bin', 'tsx'))) throw new Error(`${REPO} has no node_modules of its own, which its tower runs from: npm ci there first`)
   const TOWER_URL = sandboxUrl()
   checkFloorClone()

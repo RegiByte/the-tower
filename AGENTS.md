@@ -66,9 +66,11 @@ re-renders (`kb.mjs render`). `/kb verify` for a full check; `/kb build` to docu
 
 - Per edit, run `npm run lint` (opt-in, whole tree), `npm run typecheck`, then `npm run test:one -- <the test file you touched>`.
   Before pushing, run `npm run check` as described under Contributing.
-- TypeScript on Node ≥24, run with `tsx`. `npm run typecheck` runs the six `tsc -p` projects listed in `package.json`
-  in parallel, groups diagnostics by project and waits for all six before reporting failure. `tsconfig.client.json`
-  and `tsconfig.page.json` check the JavaScript served as written through JSDoc. TypeScript 7 has no JS compiler API.
+- TypeScript on Node ≥24, run with `tsx` (the `tower` command with Node's own type stripping, so `tsconfig.json` keeps
+  the code erasable and type imports `import type`). `npm run typecheck` runs the six `tsc -p` projects listed in
+  `package.json` in parallel, groups diagnostics by project and waits for all six before reporting failure.
+  `tsconfig.client.json` and `tsconfig.page.json` check the JavaScript served as written through JSDoc. TypeScript 7 has
+  no JS compiler API.
 - A fresh clone runs with `npm run setup`, which also configures and starts the real system. A worktree installs
   with `npm ci` only, which also builds the renderers that ship built (`npm run build`), and first: without its own `node_modules`, typecheck quietly resolves the hub's install and
   tests fail in about a millisecond (a stale install fails on `@types/node`).
