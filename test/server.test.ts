@@ -22,7 +22,7 @@ import { z } from 'zod'
 import { ApiError, BOARD_SUMMARY, callerHeaders, ROUTES, type Replies, type Verb } from '../src/shared/api.ts'
 import boardSchema from '../src/shared/board.schema.json' with { type: 'json' }
 import { fonts } from '../src/shared/design.ts'
-import { parseThread, unseenBy } from '../extensions/reviews/client/reviews.ts'
+import { parseThread, reviewerOf, unseenBy } from '../extensions/reviews/client/reviews.ts'
 import type { FloorPart } from '../extensions/reviews/threads.ts'
 import { BUNDLED, type Adds } from '../src/shared/extensions.ts'
 import type { BoardMsg, ChangeMsg, Reads } from '../src/shared/shelf-page.ts'
@@ -2042,7 +2042,7 @@ test("server: reviews/hire starts a reviewer in a fork of its author's checkout,
   const hiredBoard = await boardWhen((b) => cardIn(b, hired.id)?.reportsTo === LAB_AUTHOR)
   const c = cardIn(hiredBoard, hired.id)!
   assert.deepEqual(
-    { of: (c.x?.reviews as { of?: string }).of, crew: c.crew, exempt: c.exempt, reportsTo: c.reportsTo, hiredBy: c.hiredBy?.session },
+    { of: reviewerOf(c), crew: c.crew, exempt: c.exempt, reportsTo: c.reportsTo, hiredBy: c.hiredBy?.session },
     { of: author.callsign, crew: { callsign: author.callsign, session: LAB_AUTHOR, by: 'reviews' }, exempt: [{ from: 'hiring', by: 'reviews' }], reportsTo: LAB_AUTHOR, hiredBy: SESSION },
   )
   assert.ok(!hiredBoard.adds[`card:${hired.id}`]?.actions?.some((a) => 'verb' in a && a.verb === 'reviews/hire'))
