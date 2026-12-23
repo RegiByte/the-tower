@@ -17,10 +17,10 @@ export type Subject = { kind: string; key: string; project?: string; value: unkn
 /** Where a subject's content is and what it is: a read path, or the text itself; its media type. */
 export type Text = { text?: string; body?: string; type?: string }
 
-/** A messaging thread by its root message number. @since 2.174 */
+/** A messaging thread by its root message number. @since 2.175 */
 export const threadSubject = (root: number) => ({ kind: 'thread' as const, key: `thread:${root}`, value: { root } })
 
-/** The user's direct conversation with a worker by its stable key. @since 2.174 */
+/** The user's direct conversation with a worker by its stable key. @since 2.175 */
 export const directSubject = (worker: string) => ({ kind: 'direct' as const, key: `direct:${worker}`, value: { worker } })
 
 /** A worker's card. */
