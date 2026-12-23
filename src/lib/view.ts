@@ -107,6 +107,7 @@ export {
   viewLayer,
 } from '../shared/view-parts.ts'
 export {
+  passageKey,
   viewHost,
 } from '../shared/view-host.ts'
 export type {

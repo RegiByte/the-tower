@@ -23,6 +23,7 @@
     "hub/src/shared/view-passages.ts#pickPassages",
     "hub/src/shared/view-passages.ts#TOOLBAR_WRAP_PX",
     "hub/src/shared/view-host.ts#viewHost",
+    "hub/src/shared/view-host.ts#passageKey",
     "hub/src/lib-ui/popover.ts",
     "hub/src/lib-ui/toolbar.ts",
     "hub/src/shared/view-passages.ts#offsetIn",
@@ -102,7 +103,10 @@ sentence the user picked.
   toolbar lets the pick go as it starts (narrate's Listen); a view mounts in the toolbar's place (quote's Ask). A view
   there dispatches a bubbling `done` to let the pick go, as the reviews composer does under picked lines.
 - *Keyboard access.* The frame names the open popover with `aria-details`. From that frame, plain Tab takes the
-  toolbar's one tab stop when the page hears the key. The [[keymap]] command `note-passage` (⌘⌥M) presses its
+  toolbar's one tab stop. The shared document view offers its frame's keys to
+  [`passageKey`](ref:hub/src/shared/view-host.ts#passageKey) in `/lib/view.js`, so standalone tabs work too.
+  A renderer that receives forwarded script-frame keys calls it after checking the sender and focus.
+  The first view's tip and `aria-keyshortcuts` follow the live binding. The [[keymap]] command `note-passage` (⌘⌥M) presses its
   first view button from the frame or the toolbar. It never runs a toolbar command. WebKit hears no keys in
   script-disabled frames, so Tab there follows the native order to the toolbar, where Enter or the shortcut opens
   the view. Opening the command palette moves focus off the passage, so the command is left out of it.
