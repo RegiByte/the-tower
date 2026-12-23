@@ -1091,19 +1091,19 @@
           "since": "2.56"
         },
         "briefShowHtml": {
-          "since": "2.171",
+          "since": "2.174",
           "stability": "provisional"
         },
         "briefTalk": {
-          "since": "2.171",
+          "since": "2.174",
           "stability": "provisional"
         },
         "briefUnansweredHtml": {
-          "since": "2.171",
+          "since": "2.174",
           "stability": "provisional"
         },
         "briefWithHtml": {
-          "since": "2.171",
+          "since": "2.174",
           "stability": "provisional"
         },
         "expandedSaid": {
@@ -1184,11 +1184,11 @@
           "since": "2.0"
         },
         "BriefMessages": {
-          "since": "2.171",
+          "since": "2.174",
           "stability": "provisional"
         },
         "BriefShow": {
-          "since": "2.171",
+          "since": "2.174",
           "stability": "provisional"
         },
         "BriefView": {
