@@ -28,7 +28,8 @@ export const scene = {
       root: 42 + i * 5, firstLine, participants: [], size: 3, home: '#design', lastAt: '',
     }))
     picker.search = async q => {
-      const matches = threads.filter(t => !q || q === 'm' + t.root || (q === 'm43' && t.root === 42) || t.firstLine.toLowerCase().includes(q.toLowerCase()))
+      const query = q.toLowerCase()
+      const matches = threads.filter(t => !q || query === 'm' + t.root || (query === 'm43' && t.root === 42) || t.firstLine.toLowerCase().includes(query))
       return pickable(q, { board, now: 0, kinds: ['thread', 'worker', 'direct'],
         threads: { threads: matches, names: {}, total: matches.length }, nearby: { threads, names: {}, total: threads.length },
         direct: [{ id: 'HUGIN-05', label: 'You and HUGIN-05', hint: '12 messages · yesterday' }],
