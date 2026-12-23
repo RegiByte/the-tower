@@ -152,7 +152,7 @@ sentence the user picked.
   Since the token comes only once the frame has loaded, the page says its selection again when it arrives: one made
   while it still loaded is heard then.
 - *A passage can be marked where it is drawn* ([`markPassages`](ref:hub/src/shared/view-marks.ts#markPassages), API
-  2.177). A view that gathers something about passages (the quote extension's notes) publishes each passage on the bus
+  2.179). A view that gathers something about passages (the quote extension's notes) publishes each passage on the bus
   under the subject drawn and marks it ([`Mark`](ref:hub/src/shared/views.ts#Mark), `hot` while the user points at
   it). The view drawing the document lights each marked passage with a second highlight, `tower-noted` (the accent's
   12% tint, 18% for `tower-noted-hot`, and an underline in the accent, which keeps it seen where a tint is too faint

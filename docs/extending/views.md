@@ -325,7 +325,7 @@ viewer subject `document` receive `{ of, source }` in its value. `of` is the par
 path of a shown or shelf file, or the document tab's `doc:` home. The key is `document:<source>`. Messages uses this
 region to open the discussion without navigating away.
 
-Since 2.177 `document.foot` holds one row view on the same subject under the document's frame, in `tower/document`,
+Since 2.179 `document.foot` holds one row view on the same subject under the document's frame, in `tower/document`,
 `tower/shelf`, `tower/text` and `tower/html`: a place for what gathers about a document while it is read. Such a view
 can mark passages in the document: publish each `passage` on `kit.bus` under the subject drawn (the `document`'s
 `of.key`) and put a mark on it (`bus.mark(key, cap, { label, hot })`). The view drawing the document lights the
