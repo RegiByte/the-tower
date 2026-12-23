@@ -1,3 +1,4 @@
+import { clientOf } from '/lib/client.js'
 import { cardsOf, cardSubject, workerCardOf, workerKeyOf, workerNamed, type Board } from '/lib/board.js'
 import { markdownKept, markdownMentions } from '/lib/markdown.js'
 import type { ViewCtx } from '/lib/view.js'
@@ -6,6 +7,21 @@ import { NO_KIT } from '../shared/run-command.ts'
 import { viewsOf } from '../shared/views.ts'
 import { pathsIn } from '../shared/document-paths.ts'
 import { channelReferences, type DocumentLink, linkReferences, messageReferences, threadHome } from '../shared/references.ts'
+
+export const posted = await clientOf<{
+  attachedHtml(html: string, board: Board): string
+  openImage(host: HTMLElement, shot: HTMLElement): void
+  attachmentCss: string
+  attachmentsDir(board: Board): string | undefined
+  sizeImagePairs(root: ParentNode): void
+  sizeLoadedPair(img: HTMLImageElement): void
+}>('/x/comms/posted.js', {
+  attachedHtml: (html) => html,
+  attachmentCss: '',
+  attachmentsDir: () => undefined,
+  sizeImagePairs: () => {},
+  sizeLoadedPair: () => {},
+})
 
 const messages = (args: string[]) => ({ view: 'comms/home', subject: 'board', args })
 
@@ -50,7 +66,7 @@ export const briefReferences = ({ tower, kit }: ViewCtx, cwd: string, redraw: ()
     .filter((c) => mentions.has(c.callsign) || mentions.has(workerKeyOf(c)))
     .map((c) => [c.id, c.callsign, c.onDuty, workerKeyOf(c)])) : ''
   const changed = (before: Board, after: Board) => {
-    if (canLink(before) === canLink(after) && candidates(before) === candidates(after)) return false
+    if (posted.attachmentsDir(before) === posted.attachmentsDir(after) && canLink(before) === canLink(after) && candidates(before) === candidates(after)) return false
     mentions.clear()
     cache.clear()
     return true
@@ -76,7 +92,7 @@ export const briefReferences = ({ tower, kit }: ViewCtx, cwd: string, redraw: ()
       if (!/[@#/]|m[1-9]/.test(text)) return markdownKept(text)
       const kept = cache.get(text)
       if (kept !== undefined) return kept
-      const html = text.includes('@') ? markdownMentions(text, mention) : markdownKept(text)
+      const html = posted.attachedHtml(text.includes('@') ? markdownMentions(text, mention) : markdownKept(text), board)
       if (!enabled) {
         cache.set(text, html)
         return html
