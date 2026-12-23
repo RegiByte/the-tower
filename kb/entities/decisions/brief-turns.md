@@ -65,6 +65,7 @@
     "hub/src/shared/brief-stream.ts#streamOf",
     "hub/src/shared/brief-stream.ts#conversationEntries",
     "hub/src/shared/brief-stream.ts#stoppedWords",
+    "hub/src/shared/brief-stream.ts#promptedOf",
     "hub/src/shared/brief.ts#measureFolds",
     "hub/src/shared/brief.ts#tickSince",
     "hub/src/shared/brief.ts#boardFaces",
@@ -193,7 +194,12 @@ renderer can draw the brief alike, inline.
   worker's message, a hirer's launch prompt (marked "hire brief"), and the worker's words, calls, showings and answer;
   a run ends where the author or the day changes or five minutes pass, or where a turn begins, and a message the worker
   sent is a run of its own, headed with whom it went to. A turn the tower's notice opened draws no prompt: what woke the
-  worker is already in the stream as the message itself, and the worker's new run under its avatar marks the turn. Every author is on the left, its avatar its runtime's mark and its lamp
+  worker is already in the stream as the message itself, and the worker's new run under its avatar marks the turn. A turn
+  a background task's end, a schedule or a plugin began opens on a quiet line (its icon, "Background task ended" or
+  "… failed" with the command's description and exit code, "Scheduled prompt" or "Prompted by a plugin" with its first
+  line, its time), which nothing else in the stream says; a press shows its whole text in place under "<what> · <time>",
+  a `data-expand` button as words folded to their start have. Either kind of turn still at work with nothing drawn yet
+  opens the worker's run head at its start, so the call it runs first sits under its own turn. Every author is on the left, its avatar its runtime's mark and its lamp
   ([`boardFaces`](ref:hub/src/shared/brief.ts#boardFaces)), so the runtime is said once by the face and needs no chip.
   The worker's tool calls in a row fold to one line, "4 tool calls · Read, Bash" (an MCP tool by its own name, cut
   past 24 characters, the whole names in the tip), always followed by what went wrong

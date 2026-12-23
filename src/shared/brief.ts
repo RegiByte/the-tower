@@ -54,7 +54,7 @@
 import type { Board, Card, CardShown, LineageSession } from '../bridge/board.ts'
 import type { Brief, BriefSession, ToolCall, ToolOutcome, Turn } from '../bridge/turns.ts'
 import { joinSent, sentOf, streamMessages, type BriefMessages, type StreamMessage } from './brief-messages.ts'
-import { amiss, type Author, type Live, type Mail, messagesOnly, NO_MAIL, participantsOf, type Run, type RunItem, saidKey, type Side, type StreamConversation, type StreamEntry, type StreamPart, streamOf, stoppedWords, toolKey, toolName, toolsCalled, type ToolStep, type ShownStep } from './brief-stream.ts'
+import { amiss, type Author, type Live, type Mail, messagesOnly, NO_MAIL, participantsOf, promptedOf, type Run, type RunItem, saidKey, type Side, type StreamConversation, type StreamEntry, type StreamPart, streamOf, stoppedWords, toolKey, toolName, toolsCalled, type ToolStep, type ShownStep } from './brief-stream.ts'
 import { ago, esc, plural, shownTitle } from './cards.ts'
 import { cardsOf, workerNamed } from './crews.ts'
 import { domId } from './dom-id.ts'
@@ -538,8 +538,11 @@ const ackedHtml = (b: Brief, run: Run, m: StreamMessage, d: Drawing) => {
     `<div class="a-body">${run.items.map((item) => itemHtml(b, item, d, false)).join('')}</div>`}</details>`
 }
 
-/** A run under its author: the avatar, the name, what the run is (a hire brief, a message and to whom), its time, then its items. */
-const runHtml = (b: Brief, run: Run, d: Drawing) => {
+/**
+ * A run under its author: the avatar, the name, what the run is (a hire brief, a message and to whom), its time, then
+ * its items and what is drawn after them in it (`tail`).
+ */
+const runHtml = (b: Brief, run: Run, d: Drawing, tail: string) => {
   const only = run.items.length === 1 && run.items[0].t === 'message' ? run.items[0].m : undefined
   if (d.foldAcked && only?.acknowledged) return ackedHtml(b, run, only, d)
   const name = authorName(run.by, d)
@@ -550,7 +553,7 @@ const runHtml = (b: Brief, run: Run, d: Drawing) => {
   const marks = first?.t === 'message' ? messageMarks(first.m, d) : ''
   const label = [name, time, to?.label, hire && 'hire brief', first?.t === 'message' && first.m.cleared !== undefined && 'cleared'].filter(Boolean).join(', ')
   const where = to?.html ? `<span class="where">${to.html}</span>` : hire ? '<span class="where">hire brief</span>' : ''
-  return `<article class="run"${idAttr(d, 'run', `${b.session.id}:${run.key}`)} aria-label="${esc(label)}"><span class="worker-face av" aria-hidden="true">${d.face(run.by)}</span><div class="run-body">${metaHtml(name, where, time, marks)}${run.items.map((item) => itemHtml(b, item, d, run.by.t === 'self')).join('')}</div></article>`
+  return `<article class="run"${idAttr(d, 'run', `${b.session.id}:${run.key}`)} aria-label="${esc(label)}"><span class="worker-face av" aria-hidden="true">${d.face(run.by)}</span><div class="run-body">${metaHtml(name, where, time, marks)}${run.items.map((item) => itemHtml(b, item, d, run.by.t === 'self')).join('')}${tail}</div></article>`
 }
 
 /** The first line of words, as a message folded to a line quotes it. */
@@ -581,12 +584,39 @@ const stoppedHtml = (b: Brief, e: Extract<StreamEntry, { t: 'stopped' }>, d: Dra
   `<div class="stopped" role="note"${idAttr(d, 'stopped', `${b.session.id}:${e.key}`)}><span class="gut"><span class="lamp broken"></span></span><p><b>Turn stopped</b> · ${esc(stoppedWords(e.error))} at ${esc(clockOf(e.at))}.${
     e.latest && d.continues ? ` <button type="button" class="link" data-brief-continue>Ask it to continue</button>` : ''}</p></div>`
 
+const PROMPTED_ICON = { task: ICON.shell, schedule: ICON.resume, plugin: ICON.extensions } as const
+
+/**
+ * A turn begun by a background task's end, a schedule or a plugin: a quiet line, its icon, what began it, what it says
+ * in a line, a failed command's exit code and its time; one press shows its whole text in place under "<what> · <time>"
+ * (`data-expand`). A task's notification is drawn raw.
+ */
+const promptedHtml = (b: Brief, e: Extract<StreamEntry, { t: 'prompted' }>, d: Drawing) => {
+  const { what, line, exit } = promptedOf(e.origin, e.text)
+  const time = clockOf(e.at)
+  const dot = '<span class="dot">·</span>'
+  const whole = e.origin === 'task' || d.raw ? `<div class="words raw">${esc(e.text)}</div>` : `<div class="words md">${d.said(e.text)}</div>`
+  return `<article class="prompted"${idAttr(d, 'prompted', `${b.session.id}:${e.key}`)} aria-label="${esc(`${what}, ${time}`)}"><span class="gut" aria-hidden="true">${PROMPTED_ICON[e.origin]}</span><div class="p-body"><button type="button" class="p-line"${idAttr(d, 'expand', e.key)} data-expand="${esc(e.key)}" aria-expanded="${d.expanded.has(e.key)}"><span class="p-what">${esc(what)}</span>${
+    line ? `<span class="p-said">${dot}<span class="p-text" data-tip="${esc(line)}">${esc(line)}</span>${exit === undefined ? '' : `${dot}<span class="p-exit">exit ${esc(exit)}</span>`}</span>` : ''}${dot}<span class="when">${esc(time)}</span></button><div class="p-whole">${whole}</div></div></article>`
+}
+
 const entryHtml = (b: Brief, e: StreamEntry, d: Drawing) => {
-  if (e.t === 'run') return runHtml(b, e, d)
+  if (e.t === 'run') return runHtml(b, e, d, '')
+  if (e.t === 'prompted') return promptedHtml(b, e, d)
   if (e.t === 'day') return `<div class="sep day" role="separator"><span>${esc(dayLabel(e.at, d.now))}</span></div>`
   if (e.t === 'stopped') return stoppedHtml(b, e, d)
   return liveHtml(b, e, d)
 }
+
+/** Entries as drawn: a run with nothing in it yet, a turn just begun, holds what the worker does now where its words will be. */
+const entriesHtml = (b: Brief, entries: StreamEntry[], d: Drawing) =>
+  entries.map((e, i) => {
+    const next = entries[i + 1]
+    const before = entries[i - 1]
+    if (e.t === 'run' && !e.items.length && next?.t === 'live') return runHtml(b, e, d, liveHtml(b, next, d))
+    if (e.t === 'live' && before?.t === 'run' && !before.items.length) return ''
+    return entryHtml(b, e, d)
+  }).join('')
 
 /** What a renderer drew for a conversation, on its separator. */
 const addsHtml = (b: Brief, d: Drawing) => {
@@ -604,7 +634,7 @@ const conversationHtml = (c: StreamConversation, d: Drawing) => {
       : dayLabel(c.at, d.now)
   const earlier = c.brief.earlier ? `<button type="button" class="earlier" data-brief-earlier="${esc(conversationKey(c.brief))}">Earlier turns</button>` : ''
   return `<section class="brief-conv" role="none"${idAttr(d, 'conv', conversationKey(c.brief))}><div class="sep" role="separator"><span>${esc(label)}</span>${addsHtml(c.brief, d)}</div>${earlier}${
-    c.entries.map((e) => entryHtml(c.brief, e, d)).join('')}</section>`
+    entriesHtml(c.brief, c.entries, d)}</section>`
 }
 
 /** The ⋯ menu's choice of how words are drawn: rendered or raw. @since 2.169 */
@@ -852,6 +882,7 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
 .brief-view button.shown-step { cursor: pointer; }
 .brief-view button.shown-step:hover { background: var(--hover); }
 .brief-view .live { margin: 0 0 var(--sp-s) calc(var(--gut) + var(--sp-m)); }
+.brief-view .run-body > .live { margin: 0; }
 .brief-view .live-calls { margin: 0; padding: 0; list-style: none; }
 .brief-view .live-calls li { display: flex; align-items: baseline; gap: var(--sp-s); padding: 1px 0; color: var(--muted); font-size: var(--fs-s); }
 .brief-view .live-calls .running .desc { color: var(--ink); font-weight: 700; }
@@ -862,6 +893,21 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
 .brief-view .stopped .gut { display: grid; place-items: center; height: 1.5em; }
 .brief-view .stopped p { margin: 0; }
 .brief-view .stopped b { color: var(--broken-text); }
+.brief-view .prompted { display: grid; grid-template-columns: var(--gut) minmax(0, 1fr); column-gap: var(--sp-m); padding: var(--sp-xs) 0; color: var(--muted); font-size: var(--fs-s); }
+.brief-view .prompted .gut { display: grid; place-items: center; height: 1.6em; }
+.brief-view .prompted .gut .icon { width: 14px; height: 14px; }
+.brief-view .p-line { display: flex; align-items: baseline; gap: var(--sp-xs); max-width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: 1.6; text-align: left; cursor: pointer; }
+.brief-view .p-line .p-what { flex: none; white-space: nowrap; }
+.brief-view .p-line .p-said { display: contents; }
+.brief-view .p-line[aria-expanded="true"] .p-said { display: none; }
+.brief-view .p-line .p-exit { flex: none; white-space: nowrap; }
+.brief-view .p-line .p-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brief-view .p-line .dot { flex: none; color: var(--faint); }
+.brief-view .p-line .when { flex: none; color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.brief-view .p-line:hover .p-text, .brief-view .p-line:hover .p-what { color: var(--ink); }
+.brief-view .p-line[aria-expanded="false"] + .p-whole { display: none; }
+.brief-view .p-whole { margin-top: var(--sp-xs); color: var(--ink); font-size: var(--fs-m); }
+.brief-view .p-whole .raw { white-space: pre-wrap; overflow-wrap: anywhere; font: var(--fs-s)/1.5 var(--mono); }
 .brief-view .link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
 .brief-view .link:hover { text-decoration: underline; }
 .brief-view :is(summary, button, .more):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
