@@ -126,6 +126,11 @@ CI (`.github/workflows/ci.yml`) runs these; run the same before pushing, and lea
   branch opened before pending stamps, rebased: `npm run tool:stamps -- unstamp`, then `served:update`.
 - One concern per commit. A UI change carries screenshots and says what was and wasn't run. A host change says it
   kills running sessions when the host restarts.
+- On the coordinator's instruction, the lander runs `npm run tool:land <pr-number>` in a clean worktree for a trusted
+  `tower/<checkout>` PR into main. Resolve the checkout's review notes first (the latest verdict may stay open if
+  it is **ship**). The tool rebases detached, converts old stamps, regenerates the served files and board schema,
+  renders the kb, checks, pushes with an explicit lease and rebase-merges after CI. A stop leaves the checkout for
+  inspection. See `scripts/land.ts` for recovery. Deployment and releases stay separate.
 - Tags and releases are the maintainer's: leave them unless asked to release. A release's notes are its annotated
   tag's message (`CHANGELOG.md` is frozen): `vX.Y.Z`, a blank line, then the notes, flagging **host restart**, **API
   major** and **config**, with `###` or bold for sub-headings. First `npm run tool:stamps -- release` writes every
