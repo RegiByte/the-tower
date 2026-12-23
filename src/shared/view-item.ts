@@ -7,6 +7,7 @@ import { type Kit, type Mount, viewsOf } from './views.ts'
 import { closeHtml, paintOnce, viewCss } from './view-parts.ts'
 import { deleteAsk, itemFile, itemPath, itemsCss, keptTitles } from './items.ts'
 import { failedHtml } from './panel-html.ts'
+import { goneFoot, sourceOf } from './view-marks.ts'
 import { fileButtonsHtml, fileCall } from './file-acts.ts'
 import { ICON } from './icons.ts'
 import { copyTelling } from './clipboard.ts'
@@ -51,12 +52,30 @@ const backOf = (board: Board, project: string, c: FloorCollection) =>
 export const unshownHtml = ({ name, file }: Body) =>
   `<div class="shelf-empty">the tower shows no ${esc(name.split('.').pop()!)} file<br><br>${file ? `reveal it in Finder or open it in your editor ${fileButtonsHtml(file)}` : ''}</div>`
 
-/** A body's text, its own where it carries it, else read where it is served; a read that fails is said in `el`. */
-export const bodyText = async (el: HTMLElement, { tower, title, url, body, stale }: Body) =>
-  body ?? await tower.text(url.slice(1)).catch((err: Error) => {
-    if (!stale()) el.innerHTML = failedHtml(title, err.message, 'data-read-again')
+/** A body's text, its own where it carries it, else read where it is served. */
+export const readBody = async ({ tower, url, body }: Pick<Body, 'tower' | 'url' | 'body'>) => body ?? (await tower.text(url.slice(1)))
+
+/** A body's text, as `readBody` reads it; a read that fails is said in `el`. */
+export const bodyText = async (el: HTMLElement, at: Body) =>
+  readBody(at).catch((err: Error) => {
+    if (!at.stale()) el.innerHTML = failedHtml(at.title, err.message, 'data-read-again')
     return undefined
   })
+
+/**
+ * A document's text, as `bodyText` reads it, but a file that is gone (deleted or moved) is said plainly, its name
+ * first and its path beneath, with `document.foot` drawn under it (`goneFoot`), so what gathers about the document
+ * stays reachable: what it keeps is returned in place of the text.
+ */
+export const documentText = async (el: HTMLElement, at: Body): Promise<string | Drawn | undefined> => {
+  const source = sourceOf(at)
+  const read = await readBody(at).catch((err: Error & { code?: string }) => err)
+  if (at.stale()) return undefined
+  if (typeof read === 'string') return read
+  if (read.code !== 'not_found' || source === undefined) return void (el.innerHTML = failedHtml(at.title, read.message, 'data-read-again'))
+  el.innerHTML = `<div class="read-gone" role="status"><p><b>${esc(at.title)} is gone</b></p>${source.startsWith('/') ? `<p class="path">${esc(source)}</p>` : ''}<button data-read-again>${ICON.resume} Read again</button></div>`
+  return goneFoot(at.kit, el, at.subject, source)
+}
 
 /** A document frame's document, from the design's tokens and `docCss`, holding `html`. */
 export const frameDoc = (tower: Tower, docCss: string, html: string) => {

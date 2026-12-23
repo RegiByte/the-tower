@@ -1,6 +1,7 @@
 import { esc } from '/lib/words.js'
 import { type Body, type Drawn, typeView, versioned } from '../shared/view-item.ts'
 import { PASSAGE_RULES, pickPassages, reportedSource } from '../shared/view-passages.ts'
+import { documentFoot, FOOT_RULES, MARK_RULES, markPassages, reportedMarks, sourceOf } from '../shared/view-marks.ts'
 
 /**
  * `tower/html`, the html view: the page framed where it runs at an origin of its own, with no API. A page a worker
@@ -9,9 +10,12 @@ import { PASSAGE_RULES, pickPassages, reportedSource } from '../shared/view-pass
  * navigates anywhere else, nothing it says is a pick. A kept item's page reports to no one.
  */
 
-const RULES = `& .html-split { position: relative; flex: 1; min-width: 0; display: flex; }
+const RULES = `& .html-view { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  & .html-split { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; }
   & .html-split > iframe { flex: 1; min-width: 0; }
-  ${PASSAGE_RULES}`
+  ${PASSAGE_RULES}
+  ${MARK_RULES}
+  ${FOOT_RULES}`
 
 const frameHtml = (at: Body) =>
   `<iframe class="page" title="${esc(at.title)}" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-pointer-lock" allow="clipboard-write" src="${versioned(at)}"></iframe>`
@@ -21,11 +25,18 @@ const shownFile = (at: Body) => at.subject.kind === 'shown' && (at.subject.value
 
 function draw(el: HTMLElement, at: Body): Drawn | undefined {
   if (!shownFile(at)) return void (el.innerHTML = frameHtml(at))
-  el.innerHTML = `<div class="html-split">${frameHtml(at)}</div>`
+  el.innerHTML = `<div class="html-view"><div class="html-split">${frameHtml(at)}</div><div data-document-foot></div></div>`
   const split = el.querySelector<HTMLElement>('.html-split')!
   const frame = split.querySelector('iframe')!
+  const regions = documentFoot(at.kit, el.querySelector<HTMLElement>('[data-document-foot]')!, at.subject, sourceOf(at)!)
   const picks = pickPassages(frame, split, at.kit, at.subject, reportedSource(frame))
-  return { update: () => picks.update(), visible: (on) => picks.visible(on), close: () => picks.close() }
+  const marks = markPassages(frame, split, at.kit, at.subject, reportedMarks(frame), (found) => regions.found(found))
+  return {
+    update: () => (picks.update(), regions.update()),
+    show: (s) => s.kind === 'passage' && marks.reveal(s.key),
+    visible: (on) => (picks.visible(on), marks.visible(on)),
+    close: () => (picks.close(), marks.close(), regions.close()),
+  }
 }
 
 export const mount = typeView({ id: 'tower/html', rules: RULES, draw, restyled: false })
