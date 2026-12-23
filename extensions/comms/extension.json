@@ -27,7 +27,7 @@
       "on": ["document"],
       "scales": ["row"],
       "optsInto": ["document.head"],
-      "needs": ["display", "toast"],
+      "needs": ["display", "toast", "run"],
       "words": { "label": "Discussion", "hint": "Messages about this document" }
     },
     "side": {

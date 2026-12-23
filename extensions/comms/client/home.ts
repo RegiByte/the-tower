@@ -521,8 +521,10 @@ const muteHtml = (board: Board, home: string) => {
   return `<button class="act" data-mute="${esc(home)}" data-muted="${muted}" title="${muted ? 'Unmute: what is written here is new to you again' : 'Mute: nothing written here counts as new; messages for you still appear in Messages for you'}">${muted ? `${CHECK}Muted` : 'Mute'}</button>`
 }
 
-const headCommands = (board: Board, place: Place, read: Read) =>
-  (isDirect(place.home) ? commandsHtml(board, directSubject(place.home.slice(1))) : '') +
+const directCommands = (board: Board, read: Read) => read.with ? commandsHtml(board, directSubject(read.with.w)) : ''
+
+const headCommands = (board: Board, read: Read) =>
+  directCommands(board, read) +
   (read.open ? commandsHtml(board, threadSubject(read.open.root.n)) : '')
 
 const commandsHtml = (board: Board, subject: Subject) =>
@@ -536,9 +538,8 @@ const homeHeadHtml = (board: Board, place: Place, read: Read) => {
   const card = read.with && workerCardOf(board, read.with.w)
   const lamp = card ? `<span class="lamp ${lampOf(card)}"></span>` : ''
   const about = card ? `${esc(statusWord(card))} · <button class="act" data-worker="${esc(card ? workerKeyOf(card) : '')}">Open worker</button>` : esc(read.about ?? '')
-  const commands = isDirect(place.home) ? commandsHtml(board, directSubject(place.home.slice(1))) : ''
   const edit = read.channel === undefined ? '' : `<button type="button" class="icon-btn" data-edit-channel aria-label="Edit channel" data-tip="Edit channel" aria-haspopup="dialog">${ICON.draft}</button>`
-  return `<h2>${lamp}${esc(read.title)}</h2><span class="about">${about}</span>${edit}${commands}${muteHtml(board, place.home)}${followable(place.home) ? followHtml(board, place.home, read.follows.has(place.home)) : ''}`
+  return `<h2>${lamp}${esc(read.title)}</h2><span class="about">${about}</span>${edit}${directCommands(board, read)}${muteHtml(board, place.home)}${followable(place.home) ? followHtml(board, place.home, read.follows.has(place.home)) : ''}`
 }
 
 /** Keeps each separator inside the messages it labels, so the next group scrolls it away. */
@@ -1478,11 +1479,11 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     update(next) {
       owner?.update(next)
       const read = shown.t === 'read' ? shown.read : undefined
-      const before = read && { commands: headCommands(board, place, read), lamps: lampsOf(board, read), authors: authorsKeyOf(board, read), muted: inbox.isMuted(board, place.home), marks: !!inbox.homesSeenOn(board) }
+      const before = read && { commands: headCommands(board, read), lamps: lampsOf(board, read), authors: authorsKeyOf(board, read), muted: inbox.isMuted(board, place.home), marks: !!inbox.homesSeenOn(board) }
       board = next
       offerOpen()
       if (read && before) {
-        if (headCommands(board, place, read) !== before.commands || authorsKeyOf(board, read) !== before.authors || !!inbox.homesSeenOn(board) !== before.marks) draw()
+        if (headCommands(board, read) !== before.commands || authorsKeyOf(board, read) !== before.authors || !!inbox.homesSeenOn(board) !== before.marks) draw()
         else if (lampsOf(board, read) !== before.lamps || inbox.isMuted(board, place.home) !== before.muted) relamp(read)
       }
       markSeen()

@@ -92,6 +92,7 @@ const style = `
   & .panes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--sp-l); }
   & [hidden] { display: none !important; }
   & button { font: inherit; }
+  & .panes:has(> .pick[hidden]) { grid-template-columns: minmax(0, 1fr); }
   & .pick, & .preview { min-height: 0; display: flex; flex-direction: column; gap: var(--sp-s); }
   & .tools { display: flex; flex-wrap: wrap; gap: var(--sp-xs); align-items: center; }
   & .tools button[aria-pressed=true] { background: var(--selected-fill); }
@@ -194,7 +195,7 @@ const style = `
 @container export-picker (width < 44rem) {
   .export-picker {
     & .panes { grid-template-columns: minmax(0, 1fr); }
-    & .preview { display: none; }
+    & :where(.pick:not([hidden])) + .preview { display: none; }
     & .meta > span:not(.n) { display: none; }
     & .preset { display: none; }
     & .presets { display: inline-flex; }
@@ -434,8 +435,8 @@ const keepLinksIn = (doc: globalThis.Document) => {
 
 const html = (index: Index | undefined) => `<style>${style}</style>
   <div class="panes">
-  <section class="pick" aria-label="Export selection">
-    <div class="tools"${index ? '' : ' hidden'}>
+  <section class="pick" aria-label="Choose turns"${index ? '' : ' hidden'}>
+    <div class="tools">
       <button type="button" name="turns" aria-pressed="true">Turns</button>
       <button type="button" name="thread" aria-pressed="false">Thread</button>
       <button type="button" name="direct" aria-pressed="false">Direct conversation</button>
@@ -542,6 +543,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
       },
       remember: ({ format }) => void tower.store.set(FORMAT_KEY, format),
       fetchDocuments: ({ added }, dispatch) => {
+        if (!index) return
         tower.call('exports/documents' as never, { session, digest, ...(added.length && { documents: added.join(',') }) } as never).then(
           (reply) => dispatch({ type: 'documents', documents: (reply as { documents: Document[] }).documents }),
           (err: Error) => dispatch({ type: 'documentsFailed', message: err.message }))
@@ -713,10 +715,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
   })
   const target = $<HTMLInputElement>('input[name=target]')
   const setTarget = (value: string) => machine.dispatch({ type: 'target', value })
-  if (!index) {
-    target.value = session
-    target.readOnly = true
-  } else {
+  if (index) {
     button('turns').onclick = () => setTarget('')
     button('thread').onclick = () => {
       target.value = ''
