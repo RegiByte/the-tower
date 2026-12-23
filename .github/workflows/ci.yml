@@ -1,11 +1,10 @@
-# Every pull request, and main, gets the checks a release gets (release.yml) and Tower 3D, the tower page and the
-# example renderer booted in headless Chrome, then proves they left the tree as committed and the knowledge base consistent. A pull request runs on
+# Pull requests, main and releases share these jobs. A pull request runs on
 # its merge commit, whose first parent is the base it was merged onto: origin/<base> is set to it, so main moving during
 # the run leaves kb verify reading the same base.
 #
 # Add every merge-blocking Linux job to `check.needs`. `npm run check` runs that list in order, checking each job's
 # tree for changes. Only Tower.app's Swift needs a Mac, so `swift` runs on one only when the change touches `apps/macos/`.
-# release.yml still runs every check on macOS, the platform the tower runs on.
+# release.yml calls this workflow after validating the release stamps and tag notes.
 #
 # The main ruleset requires `check` and `swift` by name (a skipped `swift` passes): renaming either job leaves every
 # pull request waiting for a check that never reports, so a rename changes the ruleset too.
@@ -15,6 +14,7 @@
 # names the Chrome it ran in, and keeps the shots taken up to a failure. Its WebKit half needs a Mac and stays manual.
 name: ci
 on:
+  workflow_call:
   pull_request:
   push:
     branches: [main]
@@ -93,6 +93,9 @@ jobs:
       - name: A pull request's base is the one its merge commit was made on
         if: github.event_name == 'pull_request'
         run: git update-ref "refs/remotes/origin/${{ github.base_ref }}" HEAD^1
+      - name: Verify the full knowledge base at the release commit even if main has moved
+        if: github.ref_type == 'tag'
+        run: git update-ref refs/remotes/origin/main HEAD
       - name: The knowledge base verifies
         run: node .claude/skills/kb/tool/kb.mjs verify
       - name: A pull request's own kb suspects, as warnings
@@ -146,8 +149,14 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ "${{ github.event_name }}" = pull_request ]; then base=HEAD^1; else base="$BEFORE"; fi
-          if ! git cat-file -e "$base^{commit}" 2>/dev/null; then echo swift=true >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            base=HEAD^1
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then
+            base=$(git describe --abbrev=0 --match 'v*.*.*' HEAD^) || base=
+          else
+            base="$BEFORE"
+          fi
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then echo swift=true >> "$GITHUB_OUTPUT"
           elif git diff --quiet "$base" HEAD -- apps/macos; then echo swift=false >> "$GITHUB_OUTPUT"
           else echo swift=true >> "$GITHUB_OUTPUT"; fi
 
