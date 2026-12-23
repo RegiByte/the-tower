@@ -278,8 +278,13 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
     const want = !!held && seen && !aside && !acts.hidden && inSight(at)
     if (want) side(at)
     if (want === pop.open) return
-    if (want) void pop.openAt(anchor)
-    else pop.open = false
+    if (want) {
+      frame.setAttribute('aria-details', pop.id)
+      void pop.openAt(anchor)
+    } else {
+      frame.removeAttribute('aria-details')
+      pop.open = false
+    }
   }
 
   const picks = loop<PickState, PickEvent, PickEffect>({
@@ -322,7 +327,9 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
    */
   pop.addEventListener('openchange', (e) => {
     const { value, reason } = (e as CustomEvent<{ value: boolean; reason: string }>).detail
-    if (!value && e.target === pop && (reason === 'escape-key' || reason === 'outside-press')) picks.dispatch({ type: 'drop' })
+    if (value || e.target !== pop) return
+    frame.removeAttribute('aria-details')
+    if (reason === 'escape-key' || reason === 'outside-press') picks.dispatch({ type: 'drop' })
   })
   /** A press anywhere on the page but the popover lets the pick go; one in the frame does, by collapsing the selection. */
   const pressedOutside = (e: PointerEvent) => void (held && !pop.contains(e.target as Node) && picks.dispatch({ type: 'drop' }))

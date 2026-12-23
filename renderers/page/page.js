@@ -2093,6 +2093,13 @@ function shellHere() {
   return true
 }
 
+/** The open passage toolbar of the frame holding focus, or the toolbar the user tabbed into. */
+function passageToolbar() {
+  const at = document.activeElement
+  const pop = at instanceof HTMLIFrameElement ? document.getElementById(at.getAttribute('aria-details') ?? '') : at?.closest('.passage-pop')
+  return pop?.querySelector('tower-toolbar')
+}
+
 /** Runs the keymap's command `id` for the keydown `e`. Returns whether it did something. @param {string} id @param {{ repeat: boolean }} e */
 function run(id, e) {
   if (isAddedId(id)) return e.repeat || pressAdded(id, focusedSubject())
@@ -2100,6 +2107,12 @@ function run(id, e) {
   if (pane) return toPane(pane)
   const move = /** @type {(keyof typeof MOVE_COMMAND)[]} */ (Object.keys(MOVE_COMMAND)).find((m) => MOVE_COMMAND[m] === id)
   if (move) return (e.repeat || goMove(move), true)
+  if (id === 'note-passage') {
+    const view = passageToolbar()?.querySelector('button[data-toolbar-view]')
+    if (!(view instanceof HTMLButtonElement)) return false
+    if (!e.repeat) view.click()
+    return true
+  }
   if (id === 'sidebar') return (toggleSide(), true)
   if (id === 'help') return (showKeys(), true)
   if (id === 'scheme') return e.repeat || (flipScheme(), true)
@@ -2159,6 +2172,10 @@ function frameKey(press, editable, reaches) {
   const focus = editable ? 'field' : 'page'
   const id = frameCommandOf(board().keys, press, focus)
   if (id) return run(id, press)
+  if (!editable && press.key === 'Tab' && !press.shiftKey && !press.altKey && !press.metaKey && !press.ctrlKey) {
+    const bar = passageToolbar()
+    if (bar) return (bar.focus(), true)
+  }
   const added = !press.repeat && addedCommandOf(board().keys, press, focus)
   return Boolean(added && reaches(added) && pressAdded(added, focusedSubject()))
 }
