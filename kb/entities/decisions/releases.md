@@ -19,8 +19,8 @@ their sessions; an update has to tell them what it asks of them, and never end t
 **How.**
 - **Landing a pull request.** Parallel branches can touch the same generated files. On instruction, the lander runs
   `npm run tool:land <pr-number>` ([`land.ts`](ref:hub/scripts/land.ts)) in a clean worktree. It checks the branch's
-  review thread, rebases a detached copy onto origin/main, converts old stamps, regenerates the served files and
-  board schema and renders the kb. Regeneration keeps main's historical served versions when the lists conflict.
+  review thread, rebases a detached copy onto origin/main, converts old stamps, regenerates served files, board
+  schema and Tower 3D fixtures, then renders the kb after committing changes. Regeneration keeps main's historical served versions when the lists conflict.
   A source conflict stays in the lander's checkout for judgment. After local checks, an explicit lease protects
   author pushes and the rebase merge names the commit that passed CI. Deployment and tagging are separate decisions.
 - **Releases are tags.** `vX.Y.Z`, annotated, cut by hand. The tag's message is the release's notes: the version on
