@@ -49,7 +49,7 @@ const exported = (inlined: ReadonlyMap<string, ReadonlyMap<string, string>>, inc
   const [shown] = shownIn(selected, new Map([[REPORT, 'audit.md']]), new Map([[REPORT, 1500]]))
   const document = documentOf(shown, { modifiedAt: 1400, size: TEXT.length, text: TEXT })
   return html({
-    full: false, title: 'JANK-22 · Tower session', sections: [{ mail: { lines: [], threads: new Map() }, callsign: 'JANK-22', selected, include: new Set(include) }], chosen: [{ document, text: TEXT }], images: new Map(),
+    origins: new Map(), full: false, title: 'JANK-22 · Tower session', sections: [{ mail: { lines: [], threads: new Map() }, callsign: 'JANK-22', selected, include: new Set(include) }], chosen: [{ document, text: TEXT }], images: new Map(),
     assets: { [document.handle]: [{ ref: './diff.png', state: 'available', size: 4 }, { ref: './gone.png', state: 'missing' }] },
     inlined, pages: new Map(), left: {}, markdown: '# md\n', markdownName: 'JANK-22-s1.md', user: 'Ada', zone: 'America/Sao_Paulo', locale: 'en-US', scheme: 'light', tokens: {}, lead,
   })
@@ -185,7 +185,7 @@ const pageExport = (page: Partial<Embedding>, left: Record<string, LeftBehind> =
   const document = documentOf(shown, { modifiedAt: 1400, size: 9, text: '<p>x</p>' })
   const embedding: Embedding = { html: '<p>x</p>', scripts: [], handlers: [], online: [], lost: [], notes: [], loads: [], ...page }
   const text = html({
-    full: false, title: 'JANK-22 · Tower session', sections: [{ mail: { lines: [], threads: new Map() }, callsign: 'JANK-22', selected: turns, include: new Set(['prompts', 'answers']) }], chosen: [{ document, text: '<p>x</p>' }], images: new Map(), assets: {},
+    origins: new Map(), full: false, title: 'JANK-22 · Tower session', sections: [{ mail: { lines: [], threads: new Map() }, callsign: 'JANK-22', selected: turns, include: new Set(['prompts', 'answers']) }], chosen: [{ document, text: '<p>x</p>' }], images: new Map(), assets: {},
     inlined: new Map(), pages: new Map([[document.handle, embedding]]), left: Object.fromEntries(Object.entries(left).map(([, l]) => [document.handle, l])),
     markdown: '# md\n', markdownName: 'JANK-22-s1.md', user: 'Ada', zone: 'America/Sao_Paulo', locale: 'en-US', scheme: 'light', tokens: {}, lead: [],
   })
