@@ -740,7 +740,7 @@ test("server: a renderer's theme is served alone at the tower's origin: its page
 
 /** The `tower` command as a worker runs it: its output, or its failure's. */
 const cli = (session: string, ...args: string[]) =>
-  execFileSync(process.execPath, ['--import', 'tsx', path.join('src', 'cli.ts'), ...args], { cwd: REPO, env: { ...ENV, TOWER_SESSION_ID: session }, encoding: 'utf8' })
+  execFileSync(path.join(REPO, 'src', 'mod', 'bin', 'tower'), args, { cwd: REPO, env: { ...ENV, TOWER_SESSION_ID: session }, encoding: 'utf8' })
 
 // The slot loop's first tick runs quota's read 30 s after the tower starts, and read-now then refuses for a minute: this test must run before that.
 test("server: the quota probe reads the folder its stream kept, and reads now at most once a minute, appending to that folder", async () => {

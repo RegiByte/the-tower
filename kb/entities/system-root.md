@@ -39,7 +39,9 @@
   `cache/index/<repo>/<checkout>/<inode>-<mtime>-<size>`, a refreshed copy of each checkout's index that the repo reads
   go through, named by the real index it was copied from ([[live-system]]); `cache/skills/<hash>/`, the links a runtime
   loads a session's skills through ([[extension-skills]]); `cache/x/<cap>/`, each extension's own, which its ctx names
-  `cacheDir` ([`extensionCachePath`](ref:hub/src/shared/paths.ts#extensionCachePath), [[extensions]]).
+  `cacheDir` ([`extensionCachePath`](ref:hub/src/shared/paths.ts#extensionCachePath), [[extensions]]);
+  `cache/compile/`, Node's compile cache for the `tower` command's modules, one folder per Node version, each entry
+  checked against its module's source before use ([[tower-cli]]).
 - `installations/`: the fourth kind of stored state ([[logs-are-facts]]), versions of extensions a registry put in
   place, each a folder written once, never edited, and removed when nothing names it. Not a cache: the tower loads it
   as it is, and its source may be gone (a force-push, a deleted repo, being offline). The core names it, as every extension's
