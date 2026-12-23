@@ -23,7 +23,7 @@ their sessions; an update has to tell them what it asks of them, and never end t
   writes them into a file and runs, on the commit being released:
 
   ```sh
-  git tag -a vX.Y.Z --cleanup=whitespace -F notes.md
+  npm run tool:stamps -- tag vX.Y.Z notes.md
   git for-each-ref refs/tags/vX.Y.Z --format='%(contents:subject)%0a--%0a%(contents:body)'   # read it back
   git push origin vX.Y.Z
   ```
@@ -43,7 +43,7 @@ their sessions; an update has to tell them what it asks of them, and never end t
   comments. Before the tag, `npm run tool:stamps -- release` writes every version stamped pending since the last
   release as its number and records them in `src/shared/released.ts` ([`stamps.ts`](ref:hub/scripts/stamps.ts),
   [[renderer-api-contract]]); that commit lands like any other, and the tag goes on it through `npm run tool:stamps --
-  tag vX.Y.Z notes.md`, which runs the `git tag` above only on a commit of `origin/main` with no pending stamp and a
+  tag vX.Y.Z notes.md`, which runs `git tag -a vX.Y.Z --cleanup=whitespace -F notes.md` only on a commit of `origin/main` with no pending stamp and a
   record of its own. Read back, the first line is the version alone and the notes follow `--`; until the push, `git tag -d` and
   tag again. **A pushed tag is never moved:** a checkout that fetched it refuses the moved one (`would clobber existing
   tag`), and every `tower update` there fails until the user deletes their tag. A correction goes in the next release's
@@ -61,7 +61,9 @@ their sessions; an update has to tell them what it asks of them, and never end t
   2. fetches the tags from `origin`, the remote the tower cuts and lands on, by name: a bare fetch reads the current
      branch's upstream, and a branch tracking a fork would see only the fork's tags and call itself up to date. A
      clone without `origin` is refused, saying to add or rename it; up to date when the newest release is already in `HEAD`'s history (a checkout ahead of a
-     release is left alone);
+     release is left alone). Otherwise it searches the newest tag's tree for a pending version stamp before
+     stopping anything. A direct `git tag` can bypass the release tool and the tag is visible before CI finishes.
+     On a match it names the tag and leaves the checkout in place until a newer release is available;
   3. shows the notes of the releases after the one `HEAD` descends from
      ([`releasesBetween`](ref:hub/src/update.ts#releasesBetween)), newest first, read from their tags' messages
      ([`releasesOf`](ref:hub/src/update.ts#releasesOf), [`notesFor`](ref:hub/src/update.ts#notesFor)). A release with

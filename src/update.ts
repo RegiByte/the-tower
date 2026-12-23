@@ -21,6 +21,8 @@ import { git, run, wholeTree } from './git.ts'
 import { CliError } from './cli-error.ts'
 
 const RELEASE = 'v*.*.*'
+// PENDING from shared/versions.ts in git grep's extended regular expressions.
+const PENDING_STAMP = String.raw`(^|[^0-9.])(0|[1-9][0-9]*)\.%NEXT:[a-z][a-z0-9-]*%`
 
 /** The releases after `from` up to `to`, oldest first, out of `tags` sorted as versions; every one up to `to` without `from`. */
 export const releasesBetween = (tags: string[], from: string | undefined, to: string): string[] =>
@@ -98,7 +100,11 @@ export async function update(paths: SystemPaths): Promise<void> {
   const tags = releases.map((release) => release.tag)
   const newest = tags.at(-1)
   if (newest === undefined) throw new CliError(`No release tag (${RELEASE}) in ${REPO} or on origin`)
-  if ((await run(REPO, ['merge-base', '--is-ancestor', newest, 'HEAD'])).code === 0) return console.log(`Up to date: this checkout has ${newest}, the newest release.`)
+  const tag = `refs/tags/${newest}`
+  if ((await run(REPO, ['merge-base', '--is-ancestor', tag, 'HEAD'])).code === 0) return console.log(`Up to date: this checkout has ${newest}, the newest release.`)
+  const pending = await run(REPO, ['grep', '-qIE', PENDING_STAMP, tag, '--'])
+  if (pending.code === 0) throw new CliError(`Refusing to update to ${newest}: the tag contains a pending version stamp`, 'Run tower update again when a newer release is available')
+  if (pending.code !== 1) throw new CliError(`Could not check ${newest} for pending version stamps: ${pending.stderr.trim()}`)
   const described = await run(REPO, ['describe', '--tags', '--abbrev=0', '--match', RELEASE])
   const from = described.code === 0 ? described.stdout.trim() : undefined
   const passed = releasesBetween(tags, from, newest)
@@ -106,17 +112,17 @@ export async function update(paths: SystemPaths): Promise<void> {
   if ((await git(REPO, ['status', '--porcelain', '--untracked-files=no'])).trim()) throw new CliError(`${REPO} has uncommitted changes: commit or stash them, then update again`)
 
   const branch = await run(REPO, ['symbolic-ref', '--short', '--quiet', 'HEAD'])
-  const ahead = Number(await git(REPO, ['rev-list', '--count', `${newest}..HEAD`]))
+  const ahead = Number(await git(REPO, ['rev-list', '--count', `${tag}..HEAD`]))
   const move = moveTo(branch.code === 0 ? branch.stdout.trim() : undefined, (await git(REPO, ['rev-parse', '--short', 'HEAD'])).trim(), ahead)
 
   const towerUp = (await tower.holder()).t === 'ours' || (await startedPid(tower)) !== undefined
   if (towerUp) console.log(`tower: ${await bringDown(tower)}`)
   try {
     if (move.t === 'fast-forward') {
-      await wholeTree(REPO, ['merge', '--ff-only', '--quiet', newest])
+      await wholeTree(REPO, ['merge', '--ff-only', '--quiet', tag])
       console.log(`fast-forwarded ${move.branch} to ${newest}`)
     } else {
-      await wholeTree(REPO, ['checkout', '--quiet', newest])
+      await wholeTree(REPO, ['checkout', '--quiet', tag])
       console.log(`checked out ${newest}`)
     }
     npm('ci')

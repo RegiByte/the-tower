@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-04",
   "reviewed": "2026-12-23",
-  "refs": ["hub/src/shared/api.ts#VERBS", "hub/src/shared/board-patch.ts#change", "hub/src/shared/extensions.ts#MANIFEST_SCHEMA", "hub/src/shared/api.ts#ApiError", "hub/src/tower/http.ts#command", "hub/src/tower/http.ts#READS", "hub/src/tower/http.ts#apiSchema", "hub/src/shared/api.ts#API_VERSION", "hub/src/shared/api.ts#API_STAMP", "hub/src/shared/versions.ts#readStamps", "hub/src/shared/released.ts#RELEASED", "hub/scripts/stamps.ts", "hub/test/stamps.test.ts", "hub/src/tower/tower.js", "hub/src/tower/served.ts#towerClient", "hub/src/tower/served.ts#libraryUrls", "hub/test/served.test.ts", "hub/test/served-exports.json", "hub/docs/extending/api.md", "hub/src/bridge/verbs.ts#cardOffers", "hub/test/board.test.ts", "hub/src/shared/api.ts#ERROR_STATUS", "hub/src/shared/api.ts#ERROR_CODES", "hub/src/collections.ts#itemVersion", "hub/scripts/board-schema.ts", "hub/test/board-schema.test.ts", "hub/src/shared/shelf-page.ts#Tower", "hub/tsconfig.client.json", "hub/tsconfig.page.json", "hub/src/shared/views.ts"]
+  "refs": ["hub/src/shared/api.ts#VERBS", "hub/src/shared/board-patch.ts#change", "hub/src/shared/extensions.ts#MANIFEST_SCHEMA", "hub/src/shared/api.ts#ApiError", "hub/src/tower/http.ts#command", "hub/src/tower/http.ts#READS", "hub/src/tower/http.ts#apiSchema", "hub/src/shared/api.ts#API_VERSION", "hub/src/shared/api.ts#API_STAMP", "hub/src/shared/versions.ts#readStamps", "hub/src/shared/released.ts#RELEASED", "hub/scripts/stamps.ts", "hub/src/update.ts#update", "hub/test/stamps.test.ts", "hub/src/tower/tower.js", "hub/src/tower/served.ts#towerClient", "hub/src/tower/served.ts#libraryUrls", "hub/test/served.test.ts", "hub/test/served-exports.json", "hub/docs/extending/api.md", "hub/src/bridge/verbs.ts#cardOffers", "hub/test/board.test.ts", "hub/src/shared/api.ts#ERROR_STATUS", "hub/src/shared/api.ts#ERROR_CODES", "hub/src/collections.ts#itemVersion", "hub/scripts/board-schema.ts", "hub/test/board-schema.test.ts", "hub/src/shared/shelf-page.ts#Tower", "hub/tsconfig.client.json", "hub/tsconfig.page.json", "hub/src/shared/views.ts"]
 }
 ---
 **Problem.** The [[renderer-api]] is the contract the next renderer reads, and that renderer may not be written in
@@ -79,7 +79,9 @@ went wrong, and know which changes can break it.
   loaded from it keeps reading the tower once that release is cut. The release step, `npm run tool:stamps -- release`
   ([`stamps.ts`](ref:hub/scripts/stamps.ts)), writes each pending stamp as that number and the record as the versions
   released; nothing else writes the record. `tool:stamps -- tag` is the only way to tag: it refuses a commit not on
-  `origin/main`, or one holding a pending stamp or a record that isn't its own, and release.yml checks the same first.
+  `origin/main`, or one holding a pending stamp or a record that isn't its own, and release.yml checks the tagged tree on push.
+  A hand-made tag can reach a checkout before that check runs, so [`tower update`](ref:hub/src/update.ts#update)
+  independently refuses to move to a tag with any pending stamp, including an extension's ([[releases]]).
   CI holds the rest: `tool:stamps -- check`, on every tree, refuses a number stamped above the record (a version field,
   a served `since`, or one written the way the tower writes its own, at the API's major: after since, API,
   `API_VERSION`, tower, minor, added in, or in parentheses) and a pending stamp the version it names doesn't carry;
