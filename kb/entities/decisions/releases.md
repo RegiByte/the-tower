@@ -56,7 +56,9 @@ their sessions; an update has to tell them what it asks of them, and never end t
   notes. On a pushed tag, [`release.yml`](ref:hub/.github/workflows/release.yml) first checks on Linux that the
   tagged tree holds no pending stamp and its record is its own, then checks the version line, blank line and notes.
   It calls [`ci.yml`](ref:hub/.github/workflows/ci.yml) for the parallel Linux checks, including full kb verification
-  at the tagged commit. Only the Swift typecheck needs a Mac. It runs when `apps/macos` differs from the previous
+  at the tagged commit. The `check` gate requires both `test-api` (the serial HTTP suite in `test/server.test.ts`)
+  and `test-rest` (every other `test/*.test.ts` file), so the server and checkpoint tests have separate runners.
+  Only the Swift typecheck needs a Mac. It runs when `apps/macos` differs from the previous
   annotated release tag or no comparison is available, so Mac runner shortages cannot stall other releases.
   [`CHANGELOG.md`](ref:hub/CHANGELOG.md#L3-L15) holds the releases up to the last one that wrote there.
 - **`tower update`** ([`update`](ref:hub/src/update.ts#update)), on the checkout the command runs from

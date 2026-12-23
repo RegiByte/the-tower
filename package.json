@@ -36,6 +36,8 @@
     "spike:pty": "tsx spikes/pty/passthrough.ts",
     "typecheck": "tsc -p . && tsc -p tsconfig.client.json && tsc -p tsconfig.page.json && tsc -p extensions/tower3d/renderer && tsc -p renderers/playground && tsc -p extensions/tower3d/kaykit",
     "test": "npm run -s test:one -- test/*.test.ts",
+    "test:api": "npm run -s test:one -- test/server.test.ts",
+    "test:rest": "npm run -s test:one -- 'test/!(server).test.ts'",
     "test:one": "node --import tsx --import ./test/served-urls.ts --test",
     "check": "tsx scripts/check.ts",
     "test:tower3d-boot": "tsx scripts/tower3d-boot.ts",
