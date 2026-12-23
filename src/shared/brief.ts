@@ -532,7 +532,7 @@ const ackedHtml = (b: Brief, run: Run, m: StreamMessage, d: Drawing) => {
   const name = authorName(run.by, d)
   const open = d.openTools.has(run.key)
   const fate = m.reactions.length ? `<span class="a-fate">${reactionsHtml(m)}</span>` : messageMarks(m, d)
-  return `<details class="acked"${idAttr(d, 'acked', `${b.session.id}:${run.key}`)} data-acked="${esc(run.key)}"${open ? ' open' : ''}><summary aria-label="${esc(`${name}, ${clockOf(run.at)}, acknowledged: ${firstLine(m.text)}`)}"><span class="worker-face av" aria-hidden="true">${d.face(run.by)}</span><span class="a-line"><span class="who" data-tip="${esc(name)}">${esc(name)}</span><span class="a-text">${esc(firstLine(m.text))}</span>${fate}<span class="when">${esc(clockOf(run.at))}</span></span>${metaHtml(name, `<span class="where">${messageWhere(m, d)}</span>`, clockOf(run.at), messageMarks(m, d))}</summary>${
+  return `<details class="acked"${idAttr(d, 'acked', `${b.session.id}:${run.key}`)} data-acked="${esc(run.key)}"${open ? ' open' : ''}><summary aria-label="${esc(`${name}, ${clockOf(run.at)}, acknowledged: ${firstLine(m.text)}`)}"><span class="a-av" aria-hidden="true"><span class="worker-face av">${d.face(run.by)}</span></span><span class="a-line"><span class="who" data-tip="${esc(name)}">${esc(name)}</span><span class="a-text">${esc(firstLine(m.text))}</span>${fate}<span class="when">${esc(clockOf(run.at))}</span></span>${metaHtml(name, `<span class="where">${messageWhere(m, d)}</span>`, clockOf(run.at), messageMarks(m, d))}</summary>${
     `<div class="a-body">${run.items.map((item) => itemHtml(b, item, d, false)).join('')}</div>`}</details>`
 }
 
@@ -779,9 +779,9 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
 .brief-view details.acked[open] { padding: var(--sp-s) 0; }
 .brief-view details.acked > summary { display: grid; grid-template-columns: var(--gut) minmax(0, 1fr); column-gap: var(--sp-m); align-items: center; list-style: none; cursor: pointer; }
 .brief-view details.acked > summary::-webkit-details-marker { display: none; }
-.brief-view details.acked > summary > .av { width: 24px; height: 24px; justify-self: center; }
+.brief-view details.acked > summary > .a-av { display: grid; justify-items: center; zoom: calc(2 / 3); }
 .brief-view .a-line { display: flex; align-items: baseline; gap: var(--sp-s); min-width: 0; font-size: var(--fs-m); line-height: 1.4; }
-.brief-view .a-line .who { flex: 0 1 auto; max-width: 20ch; min-width: 4ch; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-weight: 700; white-space: nowrap; }
+.brief-view .a-line .who { flex: none; max-width: 20ch; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-weight: 700; white-space: nowrap; }
 .brief-view .a-line .a-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .brief-view .a-line .a-fate { flex: none; color: var(--muted); font-size: var(--fs-s); white-space: nowrap; }
 .brief-view .a-line .a-fate .dot { margin: 0 var(--sp-2xs); color: var(--faint); }
@@ -791,7 +791,7 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
 .brief-view details.acked > summary:hover .a-text { color: var(--ink); }
 .brief-view details.acked > summary > .meta, .brief-view details.acked[open] > summary > .a-line { display: none; }
 .brief-view details.acked[open] > summary > .meta { display: flex; grid-column: 2; }
-.brief-view details.acked[open] > summary > .av { position: absolute; top: var(--sp-s); left: 0; width: 32px; height: 32px; }
+.brief-view details.acked[open] > summary > .a-av { position: absolute; top: var(--sp-s); left: 0; zoom: 1; }
 .brief-view .a-body { margin-left: calc(var(--gut) + var(--sp-m)); }
 .brief-bar .brief-with { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2xs); min-width: 0; }
 .brief-bar .with { display: inline-flex; align-items: center; gap: var(--sp-xs); min-height: 28px; padding: 0 var(--sp-s) 0 var(--sp-2xs); border: 0; border-radius: var(--radius-control); background: none; color: var(--ink); font: var(--fs-s)/1.3 var(--ui); white-space: nowrap; cursor: pointer; }
@@ -887,6 +887,7 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
   .brief-view details.tool-run > summary .icon { align-self: center; margin-top: 0; }
   .brief-view :is(.earlier, .more, .shown-step, .link) { min-height: 44px; }
   .brief-view details.acked > summary { min-height: 44px; }
+  .brief-view details.acked[open] > summary { min-height: 0; padding-block: 12px; margin-block: -12px; }
   .brief-bar :is(.with, .brief-unanswered) { min-height: 44px; }
   .brief-view .more { display: none; align-items: center; } .brief-view .said[data-long] > .more { display: inline-flex; }
 }`
