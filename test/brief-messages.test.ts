@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Step, Turn } from '../src/bridge/turns.ts'
+import { claudeTools } from '../src/bridge/runtimes/claude.ts'
+import type { SessionHeader } from '../src/shared/model.ts'
 import { absorbed, joinSent } from '../src/shared/brief-messages.ts'
 
 type Tool = Extract<Step, { t: 'tool' }>
@@ -37,4 +39,14 @@ test('a send that wrote no message stays a call; one that wrote one, and a call 
   assert.equal(absorbed(call('d', 0, 'git push origin main && tower m post "#x" shipped'), `${S}:d`, new Set([`${S}:d`])), false)
   assert.equal(absorbed(call('e', 0, 'tower m react m4 👍 && rm -rf build'), `${S}:e`, new Set()), false)
   assert.equal(absorbed(call('f', 0, 'tower m react m4 👍 >/dev/null; tower m send @GAUSS-27 "ok"'), `${S}:f`, new Set([`${S}:f`])), true)
+})
+
+test('a command worded in part, a later line or its end cut, stays a call; a quoted ; or && is the words of one piece', () => {
+  const claude = claudeTools({ cwd: '/w' } as SessionHeader)
+  const worded = (command: string, id: string): Tool => call(id, 0, claude.line('Bash', { command }), claude.clipped('Bash', { command }) ? { clipped: true } : {})
+  assert.equal(absorbed(worded('tower m ack m4\ngit push origin main', 'a'), `${S}:a`, new Set()), false)
+  assert.equal(absorbed(worded('tower m pending\nrm -rf build', 'b'), `${S}:b`, new Set()), false)
+  assert.equal(absorbed(worded(`tower m send @GAUSS-27 '${'a long message '.repeat(12)}'`, 'c'), `${S}:c`, new Set([`${S}:c`])), false)
+  assert.equal(absorbed(worded("tower m send @A-1 'done; next step && then'", 'd'), `${S}:d`, new Set([`${S}:d`])), true)
+  assert.equal(absorbed(worded('tower m send @A-1 "done; next" ; ls', 'e'), `${S}:e`, new Set([`${S}:e`])), false)
 })

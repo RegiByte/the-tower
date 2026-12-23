@@ -149,6 +149,8 @@ export type ToolFormat = {
    * command, a subagent's type), so a reader can show both; `undefined` when the call has no description.
    */
   arg: (tool: string, input: Record<string, unknown>) => string | undefined
+  /** Whether the call's command as it is worded (`arg` when there is one, else `line`) leaves part of it out: a later line, or what its length cut. */
+  clipped: (tool: string, input: Record<string, unknown>) => boolean
 }
 
 /**

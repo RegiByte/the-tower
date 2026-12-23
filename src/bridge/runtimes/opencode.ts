@@ -159,6 +159,9 @@ const LABEL_CHARS = 280
 
 const clipped = (text: string, chars: number) => (text.length > chars ? `${text.slice(0, chars - 1)}…` : text)
 
+/** Whether a value runs past its first line or a line's length. */
+const longerThanLine = (value: string) => value.includes('\n') || value.length > LINE_CHARS
+
 /** The telling argument of a call: its tool's line field, else its first string. */
 const argOf = (tool: string, input: Record<string, unknown>): string | undefined => {
   const field = (LINE_FIELDS[tool] ?? []).find((f) => typeof input[f] === 'string' && input[f]) ?? Object.keys(input).find((f) => typeof input[f] === 'string' && input[f])
@@ -186,6 +189,7 @@ export const opencodeTools = ({ cwd }: SessionHeader): ToolFormat => {
       tool === 'shell' && typeof input.description === 'string' && input.description && typeof input.command === 'string' && input.command
         ? clipped(relative(input.command.split('\n')[0]), LINE_CHARS)
         : undefined,
+    clipped: (tool, input) => longerThanLine(tool === 'shell' && typeof input.command === 'string' && input.command ? input.command : (argOf(tool, input) ?? '')),
   }
 }
 

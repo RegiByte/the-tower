@@ -64,10 +64,14 @@ const dialogLine = (input: Record<string, unknown>): string => {
     .join(' · ')
 }
 
+/** A tool's telling field: its tool's line field, else its first string. */
+const tellingOf = (tool: string, input: Record<string, unknown>) =>
+  (LINE_FIELDS[tool] ?? []).find((f) => typeof input[f] === 'string' && input[f]) ?? Object.keys(input).find((f) => typeof input[f] === 'string' && input[f])
+
 /** A tool's input in one line: its telling field's first line, a path under the session's folder relative to it. */
 const lineOf = (tool: string, input: Record<string, unknown>, cwd: string): string => {
   if (tool === 'AskUserQuestion' && Array.isArray(input.questions)) return dialogLine(input)
-  const field = (LINE_FIELDS[tool] ?? []).find((f) => typeof input[f] === 'string' && input[f]) ?? Object.keys(input).find((f) => typeof input[f] === 'string' && input[f])
+  const field = tellingOf(tool, input)
   const value = field ? String(input[field]).split('\n')[0] : ''
   const line = value.startsWith(`${cwd}/`) ? value.slice(cwd.length + 1) : value
   return clipped(line)
@@ -213,13 +217,23 @@ export const normalizeClaude = (_header: SessionHeader): Normalizer => (event: L
 
 /** Claude's tool calls in words: a path in a line relative to the session's folder. */
 /** A described call's own argument in one line (`ToolFormat.arg`). */
+const argFieldOf = (tool: string, input: Record<string, unknown>) =>
+  typeof input.description !== 'string' || !input.description || !ARG_FIELDS[tool] ? undefined : ARG_FIELDS[tool].find((f) => typeof input[f] === 'string' && input[f])
+
 const argOf = (tool: string, input: Record<string, unknown>, cwd: string): string | undefined => {
-  if (typeof input.description !== 'string' || !input.description || !ARG_FIELDS[tool]) return undefined
-  const field = ARG_FIELDS[tool].find((f) => typeof input[f] === 'string' && input[f])
+  const field = argFieldOf(tool, input)
   return field === undefined ? undefined : lineOf(tool, { [field]: input[field] }, cwd)
 }
 
-export const claudeTools = ({ cwd }: SessionHeader): ToolFormat => ({ line: (tool, input) => lineOf(tool, input, cwd), label: labelOf, arg: (tool, input) => argOf(tool, input, cwd) })
+/** Whether the field a call's command is worded from (`ToolFormat.clipped`) runs past its first line or the line's length. */
+const clippedOf = (tool: string, input: Record<string, unknown>) => {
+  if (tool === 'AskUserQuestion' && Array.isArray(input.questions)) return false
+  const field = argFieldOf(tool, input) ?? tellingOf(tool, input)
+  const value = field ? String(input[field]) : ''
+  return value.includes('\n') || value.length > LINE_CHARS
+}
+
+export const claudeTools = ({ cwd }: SessionHeader): ToolFormat => ({ line: (tool, input) => lineOf(tool, input, cwd), label: labelOf, arg: (tool, input) => argOf(tool, input, cwd), clipped: clippedOf })
 
 /** A question of `AskUserQuestion`'s input. */
 type ClaudeQuestion = { question: string; header?: string; multiSelect?: boolean; options: { label: string; description?: string }[] }

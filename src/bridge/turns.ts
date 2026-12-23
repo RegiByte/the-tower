@@ -17,14 +17,15 @@ export type ToolOutcome = 'running' | 'ok' | 'error' | 'denied' | 'abandoned'
  * What Claude did between a turn's prompt and its answer, in reading order, each at when it was logged (epoch ms):
  * its words between tool calls (`text`), a tool call folded to one line (`line`, the runtime's description of it when
  * it gave one, then `arg` its own argument (@since 2.169); `ms` how long it ran, `endedAt` when its end was logged
- * (@since 2.174), which comes after any wait on a permission `ms` leaves out, `agentSteps` the steps of the subagent
+ * (@since 2.174), which comes after any wait on a permission `ms` leaves out, `clipped` when its command as worded leaves a
+ * later line or its end out (@since 2.174), `agentSteps` the steps of the subagent
  * it started), a message it sent another worker (`sent`), and a file or address it showed the
  * user (`shown`, `tower show`, after the calls of the message that ran it). The turn's answer is not one of them. @since 1.133 @since
  * 2.68 `shown`
  */
 export type Step =
   | { t: 'text'; at: number; text: string }
-  | { t: 'tool'; at: number; id: string; tool: string; line: string; arg?: string; outcome: ToolOutcome; ms?: number; endedAt?: number; agentSteps?: number }
+  | { t: 'tool'; at: number; id: string; tool: string; line: string; arg?: string; clipped?: true; outcome: ToolOutcome; ms?: number; endedAt?: number; agentSteps?: number }
   | { t: 'sent'; at: number; to: PeerFrom; text: string }
   | ({ t: 'shown'; at: number } & Omit<Shown, 'at'>)
 
@@ -110,7 +111,7 @@ const failedWith = (work: Opened['work']): string | undefined => {
 type Agents = { stepsOf: (call: string) => number | undefined; isAgent: (to: string) => boolean }
 
 /** A tool call in words, as its session's runtime words it. */
-type Words = Pick<ToolFormat, 'line' | 'arg'>
+type Words = Pick<ToolFormat, 'line' | 'arg' | 'clipped'>
 
 /**
  * A turn's steps from its work: a step's words come before the calls it made, which Claude logs first since they run
@@ -126,7 +127,7 @@ const stepsOf = ({ work, answer }: Opened, agents: Agents, words: Words): Step[]
         if (happening.tool === 'SendMessage' && !agents.isAgent(String(happening.input.to))) return { done, pending }
         const { id, tool, input } = happening
         const arg = words.arg(tool, input)
-        calls.set(id, { t: 'tool', at, id, tool, line: words.line(tool, input), ...(arg !== undefined && { arg }), outcome: 'running' })
+        calls.set(id, { t: 'tool', at, id, tool, line: words.line(tool, input), ...(arg !== undefined && { arg }), ...(words.clipped(tool, input) && { clipped: true as const }), outcome: 'running' })
         return { done, pending: [...pending, calls.get(id)!] }
       }
       case 'claude.sent':
