@@ -41,7 +41,7 @@ answering, it is the plain unknown verb. The handlers stay beside their
 logic, keyed by the table's names: the user's in [`USER_RUNS`](ref:hub/src/cli.ts#USER_RUNS), the workers' in
 [`WORKER_RUNS`](ref:hub/src/directory.ts#WORKER_RUNS), each typed to hold exactly the verbs of its `of`, so a verb without
 a handler, a handler without a verb or two verbs of one name fail the typecheck. `src/cli.ts` dispatches; importing
-the table or the directory runs nothing. `tower m` runs messaging's words, the core's own table read by the same word machinery ([[messaging-log]]).
+the table or the directory runs nothing. `tower m` runs messaging's words, the core's own table read by the same word machinery ([[messaging-cli]]).
 
 It does not use [[live-system]]: each command reads the logs it needs and exits. `ls` and `kill` fold every log from
 its checkpoint on ([`readSessions`](ref:hub/src/cli.ts#readSessions), [[fold-checkpoints]]). `spawn` and `resume`

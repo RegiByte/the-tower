@@ -61,7 +61,7 @@ doesn't report as a change; one that acts and then reads (`tower hire`) waits on
 what it did. A verb that decides from the read, Tidy among them, waits for all of it (`observe`). Screens and shells stream on their own routes or
 multiplexed on one connection per client ([`openMux`](ref:hub/src/tower/http.ts#openMux)). Only `/mux` carries
 `messaging/live`, messaging's facts as the writer makes them durable after the log's last `n` as a snapshot
-([[messaging-log]]), and `version/<read>` ([`versionStream`](ref:hub/src/tower/http.ts#versionStream)): the read is answered as over HTTP, and
+([[messaging-desk]]), and `version/<read>` ([`versionStream`](ref:hub/src/tower/http.ts#versionStream)): the read is answered as over HTTP, and
 the file it serves is watched through its folder, one [`subscribe`](ref:hub/src/subscribe.ts#subscribe) per folder
 however many listen and none once the last leaves ([`fileVersions`](ref:hub/src/file-versions.ts#fileVersions)), its
 subfolders left out; each change sends the file's `mtimeMs`, null while there is no file, so a rename onto the path

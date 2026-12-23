@@ -1,0 +1,68 @@
+---
+{
+  "type": "decision",
+  "name": "Messages conversations and discussions",
+  "summary": "The Messages client keeps navigation, drafts and pending echoes local while drawing conversations from the shared log.",
+  "in": "tower",
+  "status": "accepted",
+  "date": "2026-12-20",
+  "reviewed": "2026-12-23",
+  "refs": [
+    "hub/src/shared/references.ts#messageReferences",
+    "hub/extensions/comms/extension.json"
+  ]
+}
+---
+- Messages gives large worker faces a context ring while on duty with a reading. Small reply faces stay plain.
+  The ring starts beside the lamp so it stays legible as it fills. Only the part past the floor's effective
+  `context.budget` turns red. The lamp update in [`mount`](ref:hub/extensions/comms/client/home.ts#mount) changes
+  the ring's style in place so context readings leave the message list and its controls alone.
+- Messages suggests channels when the composer sees `#` at the start of a word. It orders channels by recent
+  message time and reads their latest messages when the channel picker opens after activity changes. A channel
+  mention in rendered prose links to the existing channel. Code and existing links keep their text, and channel
+  mentions add nobody to the message's audience.
+- A message id in rendered prose (`m412`, [`messageReferences`](ref:hub/src/shared/references.ts#messageReferences))
+  links to that message where it lives: its home, its thread open beside it, scrolled to the message and briefly
+  tinted. Messages batches unseen ids through `messaging/locations` (API 2.158), which reads thread roots and inbox
+  peers from the index without opening each thread or building worker cards. The view ignores results after navigation.
+  An id that is no message stays text, as do ids in code and existing links. The target is the place's third argument (`<home>/m<root>/m<n>`), so a link, a reload and Back keep it.
+- The Messages row in `document.head` reads the path or home of the displayed Markdown document when mounted
+  and counts threads at that home on mount and on new posts. Its button opens the discussion and shows
+  unsent notes beside the thread count, from Quote’s per-home counts in the viewer’s store. Messages lists those documents
+  and the ones the user wrote in, even without a follow or pending mail. Authorship comes from the user’s
+  sent messages and live posts and replies. Every listed document contributes to unread counts in the
+  column and on the rail, subject to the same mute and pending rules as other homes.
+- In Messages a passage in a details block with a plain summary and a single quote or code block starts
+  folded. References in the summary stay plain. The comment stays outside the fold. Examples written
+  in inline code remain literal and other raw HTML remains escaped.
+- A document path in a history or thread opens a [discussion](ref:hub/extensions/comms/client/home.ts#discussion)
+  over the current place. The path in a document thread's header opens the document with its top-level
+  discussion. Switching threads within it keeps the document mounted, including an HTML page's sandboxed
+  frame. The same Messages mount draws its home or thread, with its own cursor and composer.
+  The dialog sizes the discussion with a split. Documents and attached images share its saved width in
+  `tower.store`, separate from the message list width. Double-clicking the grip restores the default.
+  A nested link replaces the dialog contents, keeping the original opener. A heading puts its title into the home
+  composer. An attached image uses the same dialog with its thread and replies directly to the attaching message.
+- Messages draws the head of the place being read (a channel, a document, the direct messages, Messages for you) as one
+  row across the top, over the list and the open thread, so resizing the split between them never moves it; the
+  thread keeps its own small head in its pane. In each conversation list, the date sticks at the top of its day
+  group until the next group reaches it. The channel head's edit button opens a dialog prefilled with the
+  current name and about. Saving calls `messaging/describe` with the channel number; a refusal stays in the dialog
+  alongside the typed fields ([`mount`](ref:hub/extensions/comms/client/home.ts#mount)). Follow and Following say
+  what following does in their tip: new posts come to the user; a channel's still count as unread without it while
+  the Inbox keeps marks, and a document stays among Documents while followed. After each worker's name and time come
+  the badges extensions give it, drawn as the page draws them, less those marked `usual` (the default role), so a
+  coordinator or a reviewer stands out among plain workers without opening a card, whose hover card says them all.
+- Pressing a message id in Messages copies the bare id (such as `m789`) for use with `tower m read`
+  and briefly shows the result beside it. The worker card’s callsign button uses the same
+  [`copyWithStatus`](ref:hub/src/shared/clipboard.ts#copyWithStatus) helper.
+- A message sent from a Messages composer is drawn at once, muted and unnumbered, from the composer's draft, and the
+  place is read again as soon as the tower answers the post. The echo goes once the read started on that answer is
+  drawn, or at once when the tower refuses the post, whose text stays in the box. A view closed before the answer
+  leaves the echo in the draft with its number, and the view open then drops it as soon as one of its reads holds the
+  message. The echo
+  is view state, never a fact: what the log holds is what any reader draws
+  ([`mount`](ref:hub/extensions/comms/client/home.ts#mount)).
+
+See the [[messaging-desk|live API]], [[messaging-log|log]], [[messaging-documents|document homes]], [[messaging-reach|mentions]],
+[[comms-attachments|attachments]] and [[comms-reactions|reaction picker]].

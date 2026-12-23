@@ -53,7 +53,7 @@ the title stays in the normalized stream (`conversation.titled`) with no card fi
 [`DECLARED`](ref:hub/src/bridge/board.ts#DECLARED)): no `blocked` or `watching` status, no rate limits and no Claude
 `SendMessage` peers. The plugin sees compaction events for `/compact`, while other slash commands run in the TUI.
 The [worker's brief](ref:hub/src/shared/launch.ts#MAIL_REACHING_LINE) explains how to reach workers on any runtime
-with `tower m` ([[messaging-log]]). Pending mail can wake an opencode worker ([[messaging-wakes]]).
+with `tower m` ([[messaging-cli]]). Pending mail can wake an opencode worker ([[messaging-wakes]]).
 The models it offers are those its latest session reported, which leaves out
 providers defined in an `opencode.json`, and a model it doesn't know runs on its default without a word: so its list
 is not complete (`absent: modelList`), and the new-worker form and `tower hire` take any model id, saying when it isn't

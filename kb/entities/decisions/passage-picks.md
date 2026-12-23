@@ -122,7 +122,7 @@ sentence the user picked.
   kept in the viewer's browser (`tower.store`, each note under its own key by the document's home) and sending
   nothing; its [`notes`](ref:hub/extensions/quote/client/foot.ts#mount) view in `document.foot` marks each noted
   passage, gathers the notes in a bar and a composer, and sends them as one message in the document's discussion
-  ([[messaging-log]]), mentioning the workers in its To, the passage folded under a summary and the comment whole
+  ([[messaging-documents]]), mentioning the workers in its To, the passage folded under a summary and the comment whole
   ([`messageOf`](ref:hub/extensions/quote/client/notes.ts#messageOf)). It once typed a prompt straight into the worker
   that showed the document; a note waits instead, so several reach their reader at once, a document no worker showed
   can be noted, and the author who made it is reached rather than whoever showed it. It is named for what it does,

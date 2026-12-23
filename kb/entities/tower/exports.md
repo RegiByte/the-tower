@@ -36,7 +36,7 @@ The writers share these sections and one appendix. A thread names its home in it
 timeline keeps each message's context. Markdown gives each turn a line and each speaker a bold name.
 The [sender's clock](ref:hub/extensions/exports/clock.ts#clockOf) formats times across all three formats. By default only exact paths to carried documents in conversation text use short names.
 Each source lists shortened paths separately from local-looking paths still visible in prose (an estimate). The [ledger](ref:hub/extensions/exports/server.ts#ledger) reports the written size, attribution,
-paths and message counts by source, and each document's inclusion and online sites. All use the same paged `messaging/activity` read ([[messaging-log]]).
+paths and message counts by source, and each document's inclusion and online sites. All use the same paged `messaging/activity` read ([[messaging-activity]]).
 Only threads with replies need a context read, in batches of at most eight.
 The seal covers the messages and thread context. `attachments` chooses exact links to kept Messages
 files. HTML draws included attachment images in the message. ZIP `artifacts` adds repo documents through

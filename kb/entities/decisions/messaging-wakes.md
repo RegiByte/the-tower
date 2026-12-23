@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-22",
+  "reviewed": "2026-12-23",
   "refs": [
     "hub/src/messaging/wakes.ts#wakeAt",
     "hub/src/messaging/wakes.ts#wakeDue",
@@ -39,7 +39,8 @@
     "hub/test/fixtures/codex-wake.jsonl"
   ],
   "links": [
-    { "to": "messaging-log", "verb": "uses", "carries": "what each worker has pending, and a signal after each fact written" },
+    { "to": "messaging-reach", "verb": "reads", "carries": "what each worker has pending" },
+    { "to": "messaging-log", "verb": "uses", "carries": "a signal after each fact written" },
     { "to": "worker-prompts", "verb": "follows", "carries": "an act on a worker is named in its log before it lands" },
     { "to": "log-reductions", "verb": "uses", "carries": "tower.wake and tower.noticed, folded beside tower.letGo; stoppedBy" },
     { "to": "tower-mod", "verb": "uses", "carries": "the mod and the plugin take the notice and post tower.noticed" },
@@ -47,7 +48,7 @@
   ]
 }
 ---
-**Problem.** A message reaches a worker's pending view ([[messaging-log]]), but a worker sitting idle never looks.
+**Problem.** A message reaches a worker's pending view ([[messaging-reach]]), but a worker sitting idle never looks.
 It has to be invited to check, without the tower typing in its composer (where the user may hold a draft), without
 any peer's words reaching the model as if the user said them, and without starting work the user just stopped.
 
