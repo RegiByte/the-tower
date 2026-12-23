@@ -7,14 +7,21 @@ import { z } from 'zod'
 import { AUTHOR, RUNTIMES, WORKTREE_NAME } from './model.ts'
 import type { Words } from './extensions.ts'
 import type { Restored } from './launch.ts'
+import { readStamps } from './versions.ts'
+
+/** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
+export const API_STAMP = '2.180'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
  * a read, a stream. The major moves, and the minor returns to 0, when a change breaks a renderer: a rename, a removal, a
  * changed meaning a renderer would misread; the release's notes say why. A changed meaning that leaves every renderer's
  * reading right moves the minor, such as a verb that now also clears what a read lists, which the read then lists less.
+ * It moves once per release, which is what renderers see: a pull request that adds writes `API_STAMP` pending, the major
+ * then `.%NEXT:tower%`, as it stamps what it adds, and the tower reads it as the number that release gives it
+ * (`src/shared/versions.ts`), which the release then writes (`npm run tool:stamps -- release`).
  */
-export const API_VERSION = '2.180'
+export const API_VERSION = readStamps(API_STAMP)
 
 const id = z.string().min(1)
 

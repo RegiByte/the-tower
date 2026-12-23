@@ -13,6 +13,7 @@ import './lent-modules.ts'
 import { compileFolds, mismatchOf } from './bridge/extensions.ts'
 import type { Folded, Folding, Running, StartVerdict } from './extension-check.ts'
 import { MANIFEST_FILE } from './extensions.ts'
+import { readStamps } from './shared/versions.ts'
 import { foldProblems } from './fold-check.ts'
 import { API_VERSION, apiError } from './shared/api.ts'
 import { capabilityOf, Manifest, type StartCtx, type Started } from './shared/extensions.ts'
@@ -23,7 +24,7 @@ const NO_TOWER = 'tower extensions check starts it with no tower: its ctx reache
 
 console.log = console.error
 const [dir, settingsJson, scratch] = process.argv.slice(2)
-const manifest = Manifest.parse(JSON.parse(readFileSync(path.join(dir, MANIFEST_FILE), 'utf8')))
+const manifest = Manifest.parse(JSON.parse(readStamps(readFileSync(path.join(dir, MANIFEST_FILE), 'utf8'))))
 const settings: unknown = JSON.parse(settingsJson)
 const input = readFileSync(0, 'utf8')
 const running: Running | undefined = input ? JSON.parse(input) : undefined
