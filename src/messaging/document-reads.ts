@@ -87,7 +87,11 @@ const referenceOf = (name: string, roots: Checkout[]): Reference | undefined => 
   if (name.includes('\0')) return
   if (name.startsWith('path:/')) return { home: name }
   if (/^~?\//.test(name)) return fileAt(absolutePath(name, os.homedir()), roots)
-  return documentReference(name)
+  const ref = documentReference(name)
+  if (!ref) return
+  const [floor, repo, ...parts] = ref.home.slice(4).split('/')
+  if (!floor || !repo || !parts.length || parts.some((part) => !part)) return
+  return ref
 }
 
 /** Copies depend on the named checkout, discussion counts only on the shared home. */
@@ -99,7 +103,8 @@ export const documentReader = (state: State, checkouts: () => Checkout[], cards:
   return (name: string): DocumentInfo | undefined => {
     if (docs.has(name)) return docs.get(name)
     const ref = referenceOf(name, roots ??= checkouts())
-    if (!ref) return
+    // Existing callers use raw paths to discover previewable repo links in prose.
+    if (!ref || (ref.home.startsWith('path:') && name !== ref.home)) return
     const { home } = ref
     const count = counts.get(home) ?? (state.homes.get(home) ?? []).reduce((n, root) => n + state.threads.get(root)!.length, 0)
     counts.set(home, count)

@@ -23,10 +23,12 @@ inside that checkout after resolving links, excluding Git metadata. A hub link c
 A line and column suffix or heading fragment in prose stays in the word but is omitted from the discussion key.
 Like the checkout browser, this read trusts local callers with repo files, including hidden and untracked files,
 so workers can share drafts and ignored notes before committing them. A message is not required to read a file.
-Since 2.171 the batch also accepts `path:` homes and paths outside configured repos. These have a discussion
+Since 2.171 the batch accepts explicit `path:` homes. Raw paths outside configured repos remain omitted
+so callers can discover repo links in prose. An explicit `path:` home has a discussion
 and count but no copy served by `/document`, so their location is `gone`.
 
-`GET /messaging/participants?name=…` (2.171) accepts one URL-encoded name from the same set. It answers
+`GET /messaging/participants?name=…` (2.171) accepts an absolute path (including outside repos),
+a `doc:` or `path:` home, or a `doc-copy:` key, URL-encoded. It answers
 `{ home, participants }`. Each participant has the usual `w`, `name`, `onDuty` and `live`, plus all applicable
 `reasons` in priority order. The first applicable reason orders the participants.
 

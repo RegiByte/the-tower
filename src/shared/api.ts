@@ -767,7 +767,7 @@ const MESSAGING_QUERIES = {
     .object({ name: z.string().min(1).describe('An absolute path, doc: or path: home, or doc-copy: key.') })
     .describe('A document’s home and participants with reasons, worktree holder first, then first showing, other showings and discussion authors. @since 2.171'),
   'messaging/documents': z
-    .object({ names: z.string().min(1).max(12000).describe('Newline-separated doc: or path: homes, doc-copy: keys or absolute paths.') })
+    .object({ names: z.string().min(1).max(12000).describe('Newline-separated doc: or path: homes, doc-copy: keys or absolute repo paths. Outside repos use explicit path: homes.') })
     .describe('Current copies and message counts for documents (including path: discussions since 2.171), keyed by the requested names. @since 2.161'),
   'messaging/locations': z
     .object({ ids: z.string().regex(/^[1-9]\d*(,[1-9]\d*)*$/).max(12000).describe('Comma-separated message numbers.') })
