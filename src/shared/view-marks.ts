@@ -16,14 +16,14 @@ import type { Where } from './view-passages.ts'
 /**
  * Where a marked passage's words are in the frame now: `times`, how many times they are drawn (0 when they are gone),
  * and, where the view reads source lines, the first line of each; the one lit is the one whose first line is the
- * passage's own, else the first. @since 2.179
+ * passage's own, else the first. @since 2.180
  */
 export type Found = { times: number; lines?: number[] }
 
 /**
  * A document's viewer subject: `of`, the subject drawn; `source`, the absolute path of a shown or shelf file or the
  * document tab's `doc:` home; `found`, where each passage marked on it is drawn now, by the passage's key, and `gone`,
- * set while its file can't be read, deleted or moved (since 2.179). Keyed `document:<source>`.
+ * set while its file can't be read, deleted or moved (since 2.180). Keyed `document:<source>`.
  */
 export const documentSubjectOf = (of: Subject, source: string, found: Record<string, Found> = {}): Subject => ({
   kind: 'document',
