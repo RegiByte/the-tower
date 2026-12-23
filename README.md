@@ -15,7 +15,7 @@ or build a whole new interface.
 
 - **Platforms** · macOS, Windows through WSL 2, or Linux (best effort). On WSL, clone under `~` in the Linux
   filesystem, outside `/mnt/c`.
-- **Tools** · Node.js 24+, Git 2.38+, `curl` and `lsof`.
+- **Tools** · Node.js 24.12+, Git 2.38+, `curl` and `lsof`.
 - **Claude Code 2.1.292+**, signed in. It’s required and runs by default. [Codex and opencode](#runtimes-and-models)
   are optional.
 

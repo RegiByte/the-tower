@@ -29,7 +29,7 @@ command should reach a running tower with a worker to spawn.
   ([`releaseRange`](ref:hub/src/shared/claude.ts#releaseRange)) or one it cannot place, not signed in, a daemon not
   running yet, the quota probe failing or overdue as the running tower reports it ([[probes]]), an extension not
   started or a problem of one, each with its fix, its warnings only under `--all` ([[extensions]])) or `fail` (it can't
-  run: an unsupported OS (macOS, WSL 2 and Linux are supported) ([[platforms]]), Node below 24, a Claude the config's `runtimes.claude.argv` names missing, no `curl` or `lsof`, `git` missing or older than 2.38 (the landing check runs
+  run: an unsupported OS (macOS, WSL 2 and Linux are supported) ([[platforms]]), Node below 24.12, a Claude the config's `runtimes.claude.argv` names missing, no `curl` or `lsof`, `git` missing or older than 2.38 (the landing check runs
   `merge-tree --write-tree`), a Claude older than tested, a system root that isn't writable, a config that doesn't read
   or that `tower config check` fails ([[tower-cli]]), a daemon's place held by something else or its pid running
   without answering ([[bring-up]])), each `warn` and `fail` with one fix. Any `fail` exits 1. The Claude checks
