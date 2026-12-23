@@ -107,8 +107,8 @@ process.env.PATH = `${BIN}${path.delimiter}${process.env.PATH}`
  * effort its flags ask for (`claude-<model>-9-9`, else the made-up defaults `claude-opus-9-9` and `medium`), then takes each prompt
  * typed into it up to Enter, its bracketed pastes unwrapped, as a prompt it submits and answers at once, until it is killed,
  * exiting 143 on SIGTERM as Claude does: Claude's flags land in `$@`. What is typed and not yet submitted is drawn as Claude
- * draws its composer, between two rules, so the tower reads it off the screen: Backspace deletes a character, Ctrl+C
- * empties it.
+ * draws its composer, between two rules, so the tower reads it off the screen: Backspace deletes a character, Delete
+ * nothing (the caret stays at the end), Ctrl+C empties it.
  */
 const SESSION = String.raw`post() { curl -sS -m 2 --unix-socket "$TOWER_HOOKS_SOCKET" -H 'content-type: application/json' --data-binary "$1" "http://host/hooks/$TOWER_SESSION_ID" >/dev/null; }
 conv=$(uuidgen | tr A-Z a-z); source=startup; prompt='Say hello from the sandbox.'; model=claude-opus-9-9; effort=medium
@@ -129,8 +129,7 @@ const rule = "\u2500".repeat(48)
 const draw = () => process.stderr.write("\x1b[H\x1b[J" + process.argv[1] + "\r\n\r\n" + rule + "\r\n\u276f " + typed.replace(/\x1b\[20[01]~/g, "").replace(/[\r\n]/g, " ") + "\r\n" + rule + "\r\n")
 draw()
 process.stdin.on("data", (data) => {
-  const keys = data.toString()
-  typed = keys === "\x03" ? "" : keys === "\x7f" ? typed.slice(0, -1) : typed + keys
+  for (const key of data.toString().replaceAll("\x1b[3~", "")) typed = key === "\x03" ? "" : key === "\x7f" ? typed.slice(0, -1) : typed + key
   for (let enter = typed.indexOf("\r"); enter !== -1; enter = typed.indexOf("\r")) {
     const prompt = typed.slice(0, enter).replace(/\x1b\[20[01]~/g, "")
     typed = typed.slice(enter + 1)

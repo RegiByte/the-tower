@@ -4804,7 +4804,8 @@
         "mismatch",
         "not_attached",
         "unsettled",
-        "not_taken"
+        "not_taken",
+        "composer_unseen"
       ]
     }
   }

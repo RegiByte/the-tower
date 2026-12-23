@@ -394,7 +394,7 @@ export const VERBS = {
     input: z
       .object({ id, text: z.string().min(1), by })
       .describe(
-        "Type a prompt into the session's composer and submit it, only while the worker sits at its prompt (idle, done, failed or watching) with nothing in its composer: refused `not_at_prompt` or `composer_holds` otherwise, checked as the call arrives (a composer the log says may hold text is read off the worker's screen where its runtime draws one: drawn empty, the prompt is sent; holding text, the refusal quotes it; @since 2.%NEXT:tower%), and `not_plain` for text opening with `/` or `!`, which Claude's composer runs as a command: run it in the worker's terminal. @since 1.136 for `not_plain`. If the worker moves while the text is typed (a turn starts, someone types), Enter is not pressed and it answers `moved`: the text waits unsent in the composer. @since 1.134. Answers once the runtime logs the prompt, and `not_taken` when it logs none within 10 s. @since 2.130",
+        "Type a prompt into the session's composer and submit it, only while the worker sits at its prompt (idle, done, failed or watching) with nothing in its composer: refused `not_at_prompt` or `composer_holds` otherwise, checked as the call arrives (a composer the log says may hold text is read off the worker's screen where its runtime draws one: drawn empty, the prompt is sent; holding text, `composer_holds` quotes it; not drawn, as under a menu, `composer_unseen`; @since 2.%NEXT:tower%), and `not_plain` for text opening with `/` or `!`, which Claude's composer runs as a command: run it in the worker's terminal. @since 1.136 for `not_plain`. If the worker moves while the text is typed (a turn starts, someone types), Enter is not pressed and it answers `moved`: the text waits unsent in the composer. @since 1.134. Answers once the runtime logs the prompt, and `not_taken` when it logs none within 10 s. @since 2.130",
       ),
     reply: ok,
   },
@@ -402,7 +402,7 @@ export const VERBS = {
     input: z
       .object({ id, text: z.string().min(1), by })
       .describe(
-        "`submit/at-prompt`, with a composer its screen draws holding text cleared first: Ctrl+C pressed once, the prompt typed once the screen draws the composer empty. Refused `composer_holds` where the screen doesn't draw the composer (or the runtime has no composer the tower reads), while a pasted file is still being read, or when Ctrl+C left text in it. Never pressed at a composer drawn empty, where Ctrl+C arms the runtime's exit. @since 2.%NEXT:tower%",
+        "`submit/at-prompt`, with a composer its screen draws holding text cleared first: a Delete and a Backspace for each character drawn, a round at a time, until the screen draws it empty, then the prompt typed. Both only edit text: it neither interrupts a turn nor arms the runtime's exit, as Ctrl+C does. Refused `composer_unseen` where the screen doesn't draw the composer, `composer_holds` on a runtime whose composer the tower doesn't read, while a pasted file is still being read, or when a round left the text no shorter. @since 2.%NEXT:tower%",
       ),
     reply: ok,
   },
@@ -899,8 +899,9 @@ export const TRANSPORT = {
 /** `not_shown`, `no_option`, `not_offered`, `mismatch`: why an ask was not answered (`ask/answer`, `ask/trust`). @since 2.63 */
 /** `unsettled`: not yet, and the same call a moment later may succeed: the caller's session hasn't settled into a worker, or messaging is still opening. @since 2.105 */
 /** `not_attached`: the runtime did not take an image pasted in the prompt, and the prompt was not sent (`submit`, `submit/at-prompt`). @since 2.102. The tower clears what it typed of it from a composer that held nothing before, and the message says what waits there when it can't. @since 2.104 */
+/** `composer_unseen`: the log says the composer may hold text, and the screen doesn't draw it to check, as when a menu covers it (`submit/at-prompt`, `submit/after-clear`): look at the worker's terminal. @since 2.%NEXT:tower% */
 /** `not_taken`: the keys were typed and Enter pressed, but the runtime logged no prompt within 10 s: something in its terminal holds the keyboard, such as Codex's file viewer (`submit`, `submit/at-prompt`). @since 2.130 */
-export const ERROR_CODES = ['invalid', 'not_found', 'refused', 'unavailable', 'exists', 'would_lose', 'lost', 'offline', 'worktree_failed', 'config', 'limited', 'internal', 'not_at_prompt', 'composer_holds', 'moved', 'not_plain', 'changed', 'not_shown', 'no_option', 'not_offered', 'mismatch', 'not_attached', 'unsettled', 'not_taken'] as const
+export const ERROR_CODES = ['invalid', 'not_found', 'refused', 'unavailable', 'exists', 'would_lose', 'lost', 'offline', 'worktree_failed', 'config', 'limited', 'internal', 'not_at_prompt', 'composer_holds', 'moved', 'not_plain', 'changed', 'not_shown', 'no_option', 'not_offered', 'mismatch', 'not_attached', 'unsettled', 'not_taken', 'composer_unseen'] as const
 /** An error's shape, checked: its type is what the API answers, branch on `code`, show `message`. */
 export const ApiError = z.object({ t: z.literal('error'), code: z.enum(ERROR_CODES), message: z.string() })
 
@@ -933,6 +934,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   not_attached: 409,
   unsettled: 503,
   not_taken: 409,
+  composer_unseen: 409,
 }
 
 /** An error as the API answers it. */

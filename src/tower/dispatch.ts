@@ -12,7 +12,7 @@ import { archiveLog, archiveStream, monthPath } from '../archive.ts'
 import { firstAskOf, occupantsOf, placedOn, type TidyPlan } from '../bridge/board.ts'
 import type { Occupant } from '../bridge/worktrees.ts'
 import { carriesOn, chainsOf, continues, heldBy, heldCallsigns, lineage, resumeName, runsAs } from '../bridge/chains.ts'
-import { AT_COMPOSER, COMPOSER_CLEARED, isPlain, promptRefusal, TYPED_ORIGINS } from '../bridge/composer.ts'
+import { AT_COMPOSER, AT_PROMPT, COMPOSER_CLEARED, isPlain, promptRefusal, TYPED_ORIGINS } from '../bridge/composer.ts'
 import { HIRED, KEYED_BY, KILLED_BY, leavesNow, LET_GO, PROMPTED_BY, type Facts, type Session } from '../bridge/facts.ts'
 import { towerFact, type ComposerRead } from '../bridge/events.ts'
 import { hireSettled } from './hires.ts'
@@ -355,8 +355,8 @@ export const dispatch = defineResource({
     /** Backspace deletes the character or attachment before the caret, and nothing in an empty composer. */
     const BACKSPACE = '\x7f'
 
-    /** Ctrl+C empties a composer that holds text; at an empty one it arms the runtime's exit. */
-    const CTRL_C = '\x03'
+    /** Delete deletes the character or attachment after the caret, and nothing at the end of the composer. */
+    const DELETE = '\x1b[3~'
 
     /** How long a composer may take to be drawn empty once the Backspaces that clear it are typed. */
     const CLEAR_TIMEOUT_MS = 5_000
@@ -371,14 +371,14 @@ export const dispatch = defineResource({
     type Cleared = { t: 'cleared'; pasting: boolean } | { t: 'held'; text: string } | { t: 'undrawn' }
 
     /**
-     * Types `keys` that empty a composer, once its screen draws it, then waits until the screen draws it empty. Nothing
-     * is pressed while the composer isn't drawn, where the keys would reach whatever covers it. Backspaces beyond what it
-     * holds land on an empty composer and do nothing, and neither interrupt a turn nor, as Ctrl+C does on an empty
-     * composer, arm the runtime's exit.
+     * Types `presses` Backspaces into a composer that held nothing before the tower typed into it, once its screen draws
+     * it, then waits until the screen draws it empty. Nothing is pressed while the composer isn't drawn, where the keys
+     * would reach whatever covers it. More presses than it holds land on an empty composer and do nothing. Backspace
+     * neither interrupts a turn nor, as Ctrl+C does, arms the runtime's exit.
      */
-    const clearComposer = async (id: string, read: ComposerRead, keys: string): Promise<Cleared | ApiError> => {
+    const clearComposer = async (id: string, read: ComposerRead, presses: number): Promise<Cleared | ApiError> => {
       if (!(await composerOn(id, read))) return { t: 'undrawn' }
-      const pressed = await host({ t: 'write', id, data: keys })
+      const pressed = await host({ t: 'write', id, data: BACKSPACE.repeat(presses) })
       if (isApiError(pressed)) return pressed
       const until = Date.now() + CLEAR_TIMEOUT_MS
       for (;;) {
@@ -409,7 +409,7 @@ export const dispatch = defineResource({
       const now = system.session(id)!.facts
       if (now.typed > writes) return unsent(`someone typed into its terminal meanwhile, so the tower left what it typed in its composer: ${byHand}`)
       if (!AT_COMPOSER.has(now.state.status)) return unsent(`what the tower typed waits in its composer, which ${nameOf(id)}'s screen now covers: ${byHand} once it is back`)
-      const cleared = await clearComposer(id, read, BACKSPACE.repeat(clearingPresses(typed)))
+      const cleared = await clearComposer(id, read, clearingPresses(typed))
       if (cleared.t === 'error') return cleared
       if (cleared.t === 'undrawn') return unsent(`its composer isn't on its screen, so the tower left what it typed there: ${byHand} once it is back`)
       if (cleared.t === 'held') return unsent(`the tower couldn't clear what it typed: its composer still reads "${tailOf(cleared.text)}": ${byHand}`)
@@ -537,17 +537,14 @@ export const dispatch = defineResource({
       apiError(
         'composer_holds',
         pasting && !text
-          ? `${nameOf(id)} is still reading a file pasted into its composer: send once it shows in the composer, then clear it in its terminal with Ctrl+C`
+          ? `${nameOf(id)} is still reading a file pasted into its composer: send again once it shows there`
           : `${nameOf(id)}'s composer holds "${tailOf(text)}", typed in its terminal or a prompt Esc put back: submit it there, or clear it first`,
       )
 
     const unseenRefusal = (id: string, { read }: { read: boolean }) =>
-      apiError(
-        'composer_holds',
-        read
-          ? `${nameOf(id)}'s composer may hold text, and it isn't on its screen to check: look at its terminal`
-          : `${nameOf(id)}'s composer holds text, typed in its terminal or a prompt Esc put back: submit it there, or clear it with Ctrl+C`,
-      )
+      read
+        ? apiError('composer_unseen', `${nameOf(id)}'s composer may hold text, and it isn't on its screen to check: look at its terminal`)
+        : apiError('composer_holds', `${nameOf(id)}'s composer holds text, typed in its terminal or a prompt Esc put back: submit it there, or clear it with Ctrl+C`)
 
     /**
      * Logs `tower.composer-cleared` for a composer its screen draws empty, and waits for the fold to read it, so it reads
@@ -587,23 +584,44 @@ export const dispatch = defineResource({
         : undefined
     }
 
+    /** The composer once the screen draws its text other than `text`, or as it stands after `CLEAR_TIMEOUT_MS`. */
+    const redrawn = async (id: string, read: ComposerRead, text: string) => {
+      const until = Date.now() + CLEAR_TIMEOUT_MS
+      for (;;) {
+        const now = await composerOn(id, read)
+        if (now?.text !== text || Date.now() > until) return now
+        await new Promise((resolve) => setTimeout(resolve, ATTACH_POLL_MS))
+      }
+    }
+
     /**
-     * Presses Ctrl+C once at a composer its screen draws holding text, which empties it, and waits until the screen
-     * draws it empty and the fold has read the key. Never pressed at a composer drawn empty, where it arms the
-     * runtime's exit, nor while a pasted file is still being read.
+     * Deletes what a composer its screen draws holding text holds, a round at a time until the screen draws it empty:
+     * a Delete and a Backspace for each character of the text drawn, so what stands after the caret goes as well as what
+     * stands before it, and lines scrolled out of view come into view as the rest is deleted. Both keys only edit text:
+     * they neither interrupt a turn nor arm the runtime's exit, as Ctrl+C does whenever it clears a composer. A round
+     * that leaves the text no shorter (someone typing) stops it.
+     * Nothing is pressed while a pasted file is still being read, nor once the worker has left its prompt. The fold
+     * doesn't read Backspaces as emptying a composer, so the composer drawn empty is marked cleared.
      */
     const clearHeld = async (id: string, held: { text: string; pasting: boolean }): Promise<Readiness> => {
-      const read = composerOf(system.session(id)!.header)!
       if (held.pasting) return holdsRefusal(id, held)
-      const typed = system.session(id)!.facts.typed
-      const cleared = await clearComposer(id, read, CTRL_C)
-      if (cleared.t === 'error') return cleared
-      if (cleared.t === 'undrawn') return unseenRefusal(id, { read: true })
-      if (cleared.t === 'held') return apiError('composer_holds', `Ctrl+C didn't clear ${nameOf(id)}'s composer: it still reads "${tailOf(cleared.text)}". Clear it in its terminal`)
-      if (cleared.pasting) return holdsRefusal(id, { text: '', pasting: true })
-      await system.until(() => system.session(id)!.facts.typed > typed, TRACK_TIMEOUT_MS)
-      const facts = system.session(id)!.facts
-      return facts.heldSince === undefined ? { t: 'ready', facts } : readiness(id)
+      const read = composerOf(system.session(id)!.header)!
+      const { since } = system.session(id)!.facts.state
+      let text = held.text
+      while (text !== '') {
+        const state = system.session(id)!.facts.state
+        if (!AT_PROMPT.has(state.status) || state.since !== since) return readiness(id)
+        const presses = [...text].length
+        const pressed = await host({ t: 'write', id, data: DELETE.repeat(presses) + BACKSPACE.repeat(presses) })
+        if (isApiError(pressed)) return pressed
+        const now = await redrawn(id, read, text)
+        if (!now) return unseenRefusal(id, { read: true })
+        if (now.pasting) return holdsRefusal(id, now)
+        if (now.text.length >= text.length) return apiError('composer_holds', `Delete and Backspace didn't clear ${nameOf(id)}'s composer: it still reads "${tailOf(now.text)}". Clear it in its terminal`)
+        text = now.text
+      }
+      const marked = await markCleared(id)
+      return isApiError(marked) ? marked : readiness(id)
     }
 
     /** Why the worker moved while the text was typed, by what the log says now against what it said before. */

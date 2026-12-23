@@ -19,7 +19,7 @@ import { bucketStart, keptToday, nextBucket, type Today } from './stats.ts'
 import { withLiveness, type Ask, type Status } from './status.ts'
 import type { AskKind } from './events.ts'
 import { boardAskOf, withFilesIn, type BoardAskCall } from './asks.ts'
-import { askCallOf, toolFormatOf } from './normalize.ts'
+import { askCallOf, composerOf, toolFormatOf } from './normalize.ts'
 import { awaitsResume, lifeOf, type Attention } from './life.ts'
 import type { BlockedKind } from './blocked.ts'
 import { prunable, type Prune } from './prunable.ts'
@@ -731,7 +731,7 @@ const card = (
     shown,
     conversations,
     continuedBy: continuedBy === undefined ? undefined : { id: continuedBy, callsign },
-    ...cardOffers(header.id, life.status, !life.unresumable, conversations, resources.length, awaitsResume(life), life.cutOff),
+    ...cardOffers(header.id, life.status, composerOf(header) !== undefined, !life.unresumable, conversations, resources.length, awaitsResume(life), life.cutOff),
   }
 }
 

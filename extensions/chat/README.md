@@ -27,8 +27,8 @@ the line under the box says why: it is working, it asks you something, or one of
 | ![The box under a working worker](shots/working-light.png) | ![The box under a working worker](shots/working-dark.png) |
 
 When someone has typed into the worker's terminal and not sent it, the box won't add to that text. On Send, the line
-under the box quotes what the terminal holds and offers **Clear it and send**, which clears that text (Ctrl+C in the
-terminal) and sends yours, or a link to the terminal, where you can send that text instead. A key typed there and
+under the box quotes what the terminal holds and offers **Clear it and send**, which deletes that text from the
+terminal and sends yours, or a link to the terminal, where you can send that text instead. A key typed there and
 deleted again, or one a screen of Claude's took, holds nothing: the tower reads the terminal's screen before it
 refuses, and sends.
 
@@ -66,7 +66,7 @@ The manifest declares one view, `chat/input`, on a card at `row` scale, with no 
 that view in `card.composer`, the region at the foot of the Brief. The region grows with the box up to a cap and then
 scrolls, so the view draws at its natural height. The view sends only when the card offers the `prompt` verb, and it
 calls the verb's own call, `submit/at-prompt`. Each refusal comes back with a code (`not_at_prompt`,
-`composer_holds`, `moved`) and a message, and the view shows the message. After a `composer_holds`, it offers the card's
+`composer_holds`, `composer_unseen`, `moved`) and a message, and the view shows the message. After a `composer_holds`, it offers the card's
 `clear-and-prompt` verb, whose call, `submit/after-clear`, clears the terminal's composer and sends the same prompt. The shared `tower-composer` handles the send shortcut. What you type is kept per worker in the view's state
 (`tower.store`), so it survives a reload.
 
