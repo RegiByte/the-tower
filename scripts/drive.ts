@@ -79,7 +79,8 @@ const START_MS = 30_000
 type Started = { child: ChildProcess; said: string[] }
 
 const startChrome = (args: string[]): Started => {
-  const child = spawn(CHROME, args, { stdio: ['ignore', 'ignore', 'pipe'] })
+  // Chrome exits on EOF on fd 3, even when SIGKILL skips withPage's finally. CDP commands still use the page socket.
+  const child = spawn(CHROME, ['--remote-debugging-pipe', ...args], { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] })
   const said: string[] = []
   child.stderr!.on('data', (chunk) => (said.push(...String(chunk).split('\n').filter(Boolean)), said.splice(0, said.length - 20)))
   return { child, said }
