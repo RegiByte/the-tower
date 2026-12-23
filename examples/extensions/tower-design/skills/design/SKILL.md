@@ -115,3 +115,8 @@ tokens (`src/shared/design.ts`) or a shared rule, never on one screen: the same 
     a crew card, in the Brief's tool calls and on the tab row.
 32. **Pair text with its fill.** Use `--panel` on `--accent` for counts and reserve `--on-primary` for `--primary`.
     *Anti-pattern:* a theme's dark button text on a dark accent badge, as in Flamingo light.
+33. **Carry what the user reached.** An action invoked on a thing opens with that thing already chosen. Never ask the
+    user to name, type or find again what they reached by navigating to it. Where the action can take more, the thing
+    is the first of several, not the only one.
+    *Anti-pattern:* Export pressed in a thread's head opens a form asking for the thread's number; Ask on a document
+    refuses because "no worker showed this document".

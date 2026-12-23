@@ -213,19 +213,22 @@ Workers read the same thing:
 
 ### Export a Brief as Markdown, HTML or a ZIP
 
-Choose **Export** on a conversation's separator for that conversation, or in the worker header to pick a slice of the whole worker, which starts with nothing chosen at its latest turn. The turns
-are on the left, a live preview of exactly what will be written on the right. Pressing a turn or Space toggles it,
-Shift with a press or an arrow extends from the last one chosen, and Cmd+A or Ctrl+A chooses every turn, then none.
-On a touch screen, choose a turn, **Select range**, then tap the last turn; Escape or **Cancel** leaves the selection
-as it was. Search finds a turn by its words: Up and Down step through the matches, Enter goes there. Turns chosen one
-after another read as one band, and each run is a chip above the list that goes to it or removes it. On a narrow
-screen the list fills the dialog and the bar at its foot opens the preview.
+Choose **Export** on a worker, a Brief conversation, a Messages thread or a direct conversation.
+That source opens selected. Press Enter when the preview is ready to save it.
+Search by callsign, message number, title or text to add sources. Paste several callsigns or thread numbers
+separated by spaces or commas. Choose a private conversation explicitly from the results.
 
-In **Export**, choose **Thread** and enter the root message number, or **Direct conversation** and enter
-the other participant (for example `@user`). For a session, **Messages** adds what the worker sent
+Choose a source to change what travels. Its menu moves it up or down or removes it. With the source focused,
+use Option+Up, Option+Down or Backspace. **By time** orders sources by their first activity.
+Check turns or messages individually, Shift-click a range, or enter the first and last turns of a long session.
+A thread holds at its latest message until you include newer replies. A direct conversation goes as a whole.
+On a narrow screen switch between **Contents** and **Preview**. Edit the heading in the preview to name the export.
+**Review all** lists the sources, files, sites, possible paths and attribution before you save.
+
+For a session, **Messages** adds what the worker sent
 and received, including cleared mail, with full threads folded at the end. A turn includes the gap
 until the next prompt. The first turn includes earlier mail. Thread context can span unselected turns.
-Choose **Include DMs** separately. **Runtime sends** covers only peer messages recorded in the Brief.
+Choose **Direct messages** separately. **Runtime sends** covers only peer messages recorded in the Brief.
 **Attachments** adds files from Messages to the documents. In a ZIP, **Linked documents** takes the
 current copies of repo files named in the messages. Check the preview for private text and paths.
 
@@ -256,20 +259,18 @@ are shortened. Use `--paths full` to keep them. Other paths and file contents st
 Review the text and files before sharing.
 
 **What travels** counts what the chosen turns hold. Prompts, intermediate words and answers (including recorded
-errors) start on; outgoing peer messages, tool summaries, timing and showing events can join them, and **All turn parts**
-turns them all on. **Documents**, folded under them, lists the files shown in the chosen turns with their state;
+errors) start on; outgoing peer messages, tool summaries, timing and showing events can join them. **Documents**, folded under them, lists the files shown in the chosen turns with their state;
 none travels until you choose it. **Browse all** lists every file the worker showed; one shown only in turns not
 chosen can't be chosen, and its **Add turn** adds a turn that showed it. The items the worker kept (a game, a report,
 a draft) are listed there too, whatever turns are chosen, and **Add from a collection…** adds any other: choose a floor (the
 worker's at first, or Tower-wide) and find the item by its title or tag. Files stay on your machine. **Markdown**,
-**HTML** or **ZIP** above the preview chooses what is written, and the picker opens in Markdown or HTML, whichever you
-chose last: a ZIP is chosen each time. In HTML or a ZIP a chosen Markdown report that embeds images says how many
+**HTML** or **ZIP** in the footer chooses what is written. The dialog remembers the last format. In HTML or a ZIP a chosen Markdown report that embeds images says how many
 under its card, how much they hold, and which can't go along (missing, an address elsewhere, or outside the report's
 folder); **Include** takes the rest along. A chosen page's **Include** is on from the start: its files go along
 whenever they fit in what an export carries, the pages taken in the order they were shown, and one whose files don't fit
 says so (**Off: doesn’t fit in the 50 MB an export carries in all**). A file a page can't carry is named under its card
 and holds none of the others back. Turning **Include** off by hand holds for that export. Review the preview for sensitive text and commands, then copy or save it
-(**Copy Markdown** or **Save Markdown**, **Copy HTML** or **Save HTML**, **Save ZIP**): a save is refused, and the
+(**Copy** for text, **Save Markdown**, **Save HTML** or **Save ZIP**): a save is refused, and the
 preview fetched again,
 when a chosen file changed since the preview, so the saved file is the one you read. Messages keep Markdown
 formatting. Raw HTML appears as text and images in prose do not load automatically. Code, tool summaries and error
@@ -282,7 +283,7 @@ where the file came from: *Exported from the tower v2.59.0 by Ada · Dec 18, 202
 github.com/owner/tower*. The release is the checkout's own as `git describe --tags` names it, and the link its `origin`
 remote's web address, so a fork names itself; a checkout whose `origin` has no web address (a local path) gets no
 link, and with no `user.name` the line names no one. The moment is written in your zone and locale. It is fixed when
-the preview is written, so saving writes the text you read. **Attribution**, beside the **What travels** pills, leaves
+the preview is written, so saving writes the text you read. Turning off **Include attribution** in **Review all** leaves
 the whole line out; it is on each time the picker opens.
 
 From a terminal, list the turn numbers, then set `session` to the ID on the first line.

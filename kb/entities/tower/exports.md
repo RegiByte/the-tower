@@ -81,15 +81,14 @@ chooses one from a floor's collections, the worker's floor first, from the board
 
 ## The picker
 
-The Export command ([openPicker](ref:hub/extensions/exports/client/picker.ts#openPicker)) opens on a Messages thread or
-direct conversation with that source selected, without reading a worker's turns or documents. On a worker
-or Brief conversation it reads the worker's turns
-and displays [the picker](ref:hub/extensions/exports/client/picker.ts#mount),
-the view `exports/picker`, on the worker over the page, with the conversation's turns chosen first
-([[ui-model]]'s dialog region: the page's dialog, the phone's tall sheet). Pressed again while it is open, it chooses
-those turns there. Wide, the picker draws turns on the left, a live preview of exactly what will be written on the
-right, the format and **What travels** above it, the documents folded under it; narrower than 44rem it is two steps,
-the turns, then what travels, the documents, the preview, the format and Copy or Save over them. Its state is a [machine](ref:hub/extensions/exports/client/selection.ts#picker) run by the shared loop
+The Export command ([openPicker](ref:hub/extensions/exports/client/picker.ts#openPicker)) opens
+[the picker](ref:hub/extensions/exports/client/picker.ts#mount) in the dialog region ([[ui-model]]),
+on the board for a worker or Brief conversation and on the corresponding subject for a thread or direct conversation.
+The invoked source starts selected. The search box adds sources in reading order. Each worker has its own turn
+selection, digest and documents. A thread holds at the last message read until newer replies are accepted.
+The picker refuses to drop a fully unchecked thread implicitly because a worker could include its messages.
+A narrow screen switches between contents and preview. **Review all** draws the ledger of the preview,
+and the footer remembers the last format through the viewer store. Its state is a [machine](ref:hub/extensions/exports/client/selection.ts#picker) run by the shared loop
 ([[machines]]): a change of selection rests, then asks the format's verb for a preview; a save asks again with the
 preview's seal and moment and downloads only what that answer holds, or on a touch screen that shares files hands it
 to the share sheet ([[export-preview-save]]). Under a chosen report or page it lists the

@@ -1,6 +1,6 @@
 {
   "id": "exports",
-  "version": "1.15",
+  "version": "1.16",
   "title": "Session and message exports",
   "description": "Choose a thread, direct conversation or turns from a worker's Brief and export them as Markdown, as one self-contained HTML file, or as a ZIP of the Markdown and the images and files it carries.",
   "requires": { "tower": "2.175" },
@@ -18,9 +18,9 @@
     "picker": {
       "module": "picker.js",
       "export": "mount",
-      "on": ["card", "thread", "direct"],
+      "on": ["board", "card", "thread", "direct"],
       "scales": ["dialog"],
-      "words": { "label": "Export", "hint": "the worker's turns to choose from, what travels, a preview, then Copy or Save" }
+      "words": { "label": "Export", "hint": "Combine workers and messages, review what leaves the tower, then copy or save" }
     }
   },
   "verbs": {
