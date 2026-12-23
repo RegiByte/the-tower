@@ -117,7 +117,7 @@ export type Bus = {
 
 /**
  * What a capability says is happening to a viewer subject now, drawn by the view that draws it: "Listening". `hot`, the
- * user points at it now, drawn stronger where the view draws a mark on its words (a passage's, @since 2.179). @since 1.128
+ * user points at it now, drawn stronger where the view draws a mark on its words (a passage's, @since 2.180). @since 1.128
  */
 export type Mark = { label: string; hot?: boolean }
 
