@@ -17,8 +17,8 @@ export type ToolOutcome = 'running' | 'ok' | 'error' | 'denied' | 'abandoned'
  * What Claude did between a turn's prompt and its answer, in reading order, each at when it was logged (epoch ms):
  * its words between tool calls (`text`), a tool call folded to one line (`line`, the runtime's description of it when
  * it gave one, then `arg` its own argument (@since 2.169); `ms` how long it ran, `endedAt` when its end was logged
- * (@since 2.176), which comes after any wait on a permission `ms` leaves out, `clipped` when its command as worded leaves a
- * later line or its end out (@since 2.176), `agentSteps` the steps of the subagent
+ * (@since 2.177), which comes after any wait on a permission `ms` leaves out, `clipped` when its command as worded leaves a
+ * later line or its end out (@since 2.177), `agentSteps` the steps of the subagent
  * it started), a message it sent another worker (`sent`), and a file or address it showed the
  * user (`shown`, `tower show`, after the calls of the message that ran it). The turn's answer is not one of them. @since 1.133 @since
  * 2.68 `shown`
