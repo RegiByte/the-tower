@@ -1,3 +1,4 @@
+import { watchNotes } from './notes.ts'
 import '/lib-ui/dialog.js'
 import '/lib-ui/zoom.js'
 import '/lib-ui/popover.js'
@@ -193,6 +194,17 @@ tower-dialog.image-preview {
   }
   & .text { min-width: 0; overflow-wrap: anywhere; }
   & .text > :first-child { margin-top: 0; } & .text > :last-child { margin-bottom: 0; }
+  & .text details { margin: var(--sp-s) 0 2px; }
+  & .text details + p { margin-top: 0; }
+  & .text summary { display: flex; align-items: center; gap: var(--sp-xs); cursor: pointer; color: var(--muted);
+    font-size: var(--fs-s); border-radius: var(--radius-control); padding: 1px 2px; }
+  & .text summary::-webkit-details-marker { display: none; }
+  & .text summary .icon { width: 11px; height: 11px; flex: none; }
+  & .text details:not([open]) summary .icon { transform: rotate(-90deg); }
+  & .text summary:is(:hover, :focus-visible) { color: var(--ink); }
+  & .text summary:focus-visible { outline: 2px solid var(--accent); }
+  & .text details blockquote { margin: var(--sp-xs) 0 var(--sp-xs) var(--sp-l); padding-left: var(--sp-m); }
+  & .text details blockquote p { margin: 0; }
   & .text .shots { display: flex; flex-wrap: wrap; gap: var(--sp-xs); margin: var(--sp-xs) 0; }
   & .text button.shot { flex: none; display: block; width: 112px; max-width: 100%; height: 112px; padding: 0; border: 0; background: none; cursor: zoom-in; }
   & .text button.shot img { display: block; box-sizing: border-box; width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--line); border-radius: var(--radius-card); }
@@ -445,9 +457,30 @@ const sizeImagePair = (pair: HTMLElement) => {
   pair.style.setProperty('--pair-ratio', String(left + right))
 }
 
+/** Markdown escapes HTML in messages. Only fold a complete passage around a single quote or code block. */
+const passagesHtml = (html: string) => {
+  if (!html.includes('&lt;details&gt;')) return html
+  const template = document.createElement('template')
+  template.innerHTML = html
+  for (const start of template.content.children) {
+    if (start.tagName !== 'P') continue
+    const summary = /^<details><summary>(.+)<\/summary>$/.exec(start.textContent)
+    const passage = start.nextElementSibling
+    const end = passage?.nextElementSibling
+    if (!summary || !passage?.matches('blockquote, figure.code') || !end?.matches('p') || end.textContent !== '</details>') continue
+    const details = document.createElement('details')
+    details.dataset.owned = 'attributes'
+    details.innerHTML = `<summary>${ICON.caret}<span>${esc(summary[1]!)}</span></summary>`
+    start.replaceWith(details)
+    details.append(passage)
+    end.remove()
+  }
+  return template.innerHTML
+}
+
 /** A message's words as drawn, with attachments, and links to the channels and messages they name. */
 const textHtml = (board: Board, who: string, m: MessageView, links: RefLinks) => {
-  const html = attachedHtml(wordsHtml(who, m), attachmentsDir(board))
+  const html = passagesHtml(attachedHtml(wordsHtml(who, m), attachmentsDir(board)))
   return m.documents || /#|m[1-9]/.test(m.text) ? linkReferences(html, links, m.documents) : html
 }
 
@@ -504,7 +537,7 @@ const followTip = (board: Board, on: string, following: boolean) => {
     return `${following ? 'Following' : 'Follow'}: new posts here appear in Messages for you.${unread}`
   }
   return following
-    ? 'Following: new posts here appear in Messages for you and this document stays in Documents. If you unfollow, the document leaves Documents once its messages are cleared.'
+    ? 'Following: new posts here appear in Messages for you and this document stays in Documents.'
     : 'Follow: new posts here appear in Messages for you and this document stays in Documents.'
 }
 
@@ -838,6 +871,9 @@ export const discussion = (ctx: ViewCtx) => {
       full.alt = name
       zoom.append(full)
       article.append(zoom)
+    } else if (preview.doc.home.startsWith('path:')) {
+      article.remove()
+      pane.style.gridColumn = '1 / -1'
     } else {
       const { doc } = preview
       const key = doc.location.t === 'worktree' && doc.location.checkout
@@ -1503,13 +1539,14 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   }
 }
 
-/** Document toolbar contribution. Each open document follows posts and replies at its shared home. */
+/** Document toolbar contribution. Each open document follows posts at its shared home. */
 export const toolbar: Mount = async (host, ctx) => {
   const { tower, kit } = ctx
   const { source } = ctx.subject.value as { source: string }
   const { last } = await tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts')
-  const { documents } = await tower.get(`messaging/documents?names=${q(source)}` as 'messaging/documents')
-  const doc = documents[source]
+  const names = source.startsWith('/') ? `${source}\npath:${source}` : source
+  const { documents } = await tower.get(`messaging/documents?names=${q(names)}` as 'messaging/documents')
+  const doc = documents[source] ?? documents[`path:${source}`]
   if (!doc) return { update() {}, close() {} }
   const state = {
     get: (key: string) => tower.store.get(`view.${ID}.${key}`),
@@ -1521,11 +1558,19 @@ export const toolbar: Mount = async (host, ctx) => {
   }`
   host.innerHTML = `<style>${viewLayer(STYLE + control)}</style><button type="button" class="icon-btn" aria-haspopup="dialog">${ICON.thread}<span></span></button>`
   const button = host.querySelector('button')!
-  const draw = (count: number) => {
-    button.querySelector('span')!.textContent = count ? String(count) : 'Discuss'
-    button.ariaLabel = button.dataset.tip = count ? `Discussion: ${count} message${count === 1 ? '' : 's'}` : 'Discuss'
+  const threadCount = async () => (await tower.get(`messaging/threads?home=${q(doc.home)}&limit=1` as 'messaging/threads')).total
+  let count = await threadCount()
+  let unsent = 0
+  const draw = () => {
+    const prefix = unsent ? `${unsent} unsent · ` : ''
+    button.querySelector('span')!.textContent = prefix + (count || 'Discuss')
+    button.ariaLabel = button.dataset.tip = prefix + (count ? `${count} thread${count === 1 ? '' : 's'} in the discussion` : 'Discuss')
   }
-  draw(doc.count)
+  draw()
+  const unstore = watchNotes(tower, (notes) => {
+    unsent = notes[doc.home] ?? 0
+    draw()
+  })
   button.onclick = () => {
     button.focus({ preventScroll: true })
     preview.show({ t: 'document', doc: { ...doc, word: source } }, { home: doc.home })
@@ -1534,10 +1579,13 @@ export const toolbar: Mount = async (host, ctx) => {
   const unwatch = tower.messaging(last, (msg) => {
     if (msg.t !== 'fact') return kit.toast(msg.message)
     const { fact } = msg
-    if ((fact.t === 'post' || fact.t === 'reply') && fact.home === doc.home) {
+    if (fact.t === 'post' && fact.home === doc.home) {
       latest = fact.n
-      void tower.get(`messaging/documents?names=${q(source)}` as 'messaging/documents')
-        .then(({ documents }) => { if (latest === fact.n) draw(documents[source].count) })
+      void threadCount().then((next) => {
+        if (latest !== fact.n) return
+        count = next
+        draw()
+      })
         .catch((err: Error) => kit.toast(err.message))
     }
   })
@@ -1545,6 +1593,7 @@ export const toolbar: Mount = async (host, ctx) => {
     update: preview.update,
     close() {
       unwatch()
+      unstore()
       preview.close()
     },
   }

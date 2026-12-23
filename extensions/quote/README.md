@@ -51,3 +51,24 @@ The core draws the file, reads the frame's selection and turns a settled pick in
 `sectionsHtml`, `src/views/text.ts`, and `/frame-picks.js` for an html page). This extension is one view on that
 subject, `quote/composer`, at `row` scale. Another extension can act on passages too, with a command or a view
 `on: ["passage"]`.
+
+## Document notes contract with Messages
+
+Messages reads and watches `view.quote/composer.unsent` in `tower.store`. Quote owns this index of
+positive unsent counts by document home (`doc:` or `path:`). An absent index or home means no unsent
+notes. Quote updates the index on add and removal and reconciles the count when opening the document.
+The notes themselves belong under separate `view.quote/composer.note.<home>.<id>` keys.
+
+Messages folds a plain summary followed by one Markdown blockquote or fenced code block. Leave blank
+lines around the passage and before the comment. Escape markup in prose and use a fence longer than any
+run of backticks in code.
+
+```md
+<details><summary>1 · Lighthouse · “Inspect the lamp weekly.”</summary>
+
+> Inspect the lamp weekly.
+
+</details>
+
+When does the work start?
+```

@@ -15,13 +15,14 @@ export const scene = {
     const post = { n: 1, root: 1, at: new Date().toISOString(), home: 'channel:1', t: 'post', author, text: 'Read /lab/plan.md, `/lab/notes.md` and /lab/archive.md.', documents }
     const image = { ...post, n: 2, root: 2, text: 'The view from the pier.' }
     const channel = { name: 'harbor', home: post.home }
-    const state = { get: async () => undefined, set() {} }
+    const state = { get: async (/** @type {string} */ key) => key === 'view.quote/composer.unsent' ? { [documents[0].home]: 3 } : undefined, set() {}, on: () => () => {} }
     const tower = {
       store: state, messaging() {}, text: async () => '# Harbor plan\n\n## Lighthouse\n\nInspect the lamp weekly.',
       async get(/** @type {string} */ path) {
         const home = new URL(path, 'https://fixture.invalid/').searchParams.get('home')
-        const messages = home === channel.home ? [post, image] : home ? [{ ...post, home, text: 'When does the work start?' }] : []
+        const messages = home === channel.home ? [post, image] : home ? [{ ...post, home, text: '<details><summary>1 · Lighthouse · “Inspect the lamp weekly.”</summary>\n\n> Inspect the lamp weekly.\n\n</details>\n\nWhen does the work start?' }] : []
         if (path.startsWith('messaging/documents')) return { documents: Object.fromEntries(documents.map((doc) => [doc.home, doc])) }
+        if (path.startsWith('messaging/threads?')) return { total: 1 }
         if (path.startsWith('messaging/thread')) return { home: post.home, messages: [image], names: {} }
         return { home, messages, names: {}, channels: [channel], last: 0, follows: [], followers: [] }
       },
