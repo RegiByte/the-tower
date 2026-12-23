@@ -200,7 +200,10 @@ function openRepo(alias, spec, host, kb) {
     head: git("log", "-1", "--format=%h %cs", rev).trim(),
     branch: own ? git("rev-parse", "--abbrev-ref", "HEAD").trim() : spec.branch,
     kind: (p) => entries.get(p) ?? null,
-    lines: (p) => content.get(p),
+    lines: (p) => {
+      if (!content.has(p)) throw new Error(`Missing anchored blob ${alias}/${p} at ${rev}: include its ref in the openRepo batch`);
+      return content.get(p);
+    },
     commitsAfter: (p, day) => (changes.get(p) ?? "") <= day ? [] : git("log", "--format=%h%x09%cs%x09%s", `--since=${day}`, rev, "--", p)
       .split("\n").filter(Boolean).map((l) => l.split("\t"))
       .filter(([, date]) => date > day)
