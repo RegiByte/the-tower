@@ -1,20 +1,58 @@
 {
   "id": "quote",
-  "version": "1.1",
-  "title": "Quote to worker",
-  "description": "Pick text in a markdown, text, code or html file a worker showed and write the worker a prompt about it: the prompt quotes the passage and says where it is in the file.",
-  "requires": { "tower": "2.49" },
-  "wants": { "guides": "1.0" },
-  "items": { "guides": "guides" },
+  "version": "2.0",
+  "title": "Notes on passages",
+  "description": "Pick text in a markdown, text, code or html document and note it: notes wait on the document, their passages lit and numbered, until you send them as one message in its discussion, mentioning the workers you address and linking it in the channels and threads you add.",
+  "requires": {
+    "tower": "2.177"
+  },
+  "wants": {
+    "guides": "1.0",
+    "comms": "1.6"
+  },
+  "items": {
+    "guides": "guides"
+  },
   "client": "client",
   "views": {
     "composer": {
       "module": "composer.js",
       "export": "mount",
-      "on": ["passage"],
-      "scales": ["row"],
-      "needs": ["toast"],
-      "words": { "label": "Ask", "hint": "Ask the worker who showed this file about the selected passage.", "icon": "quote.svg" }
+      "on": [
+        "passage"
+      ],
+      "scales": [
+        "row"
+      ],
+      "needs": [
+        "toast"
+      ],
+      "words": {
+        "label": "Note",
+        "hint": "Note this passage: the note waits on the document, and nothing is sent until you send the notes.",
+        "icon": "quote.svg"
+      }
+    },
+    "notes": {
+      "module": "foot.js",
+      "export": "mount",
+      "on": [
+        "document"
+      ],
+      "scales": [
+        "row"
+      ],
+      "optsInto": [
+        "document.foot"
+      ],
+      "needs": [
+        "display",
+        "toast"
+      ],
+      "words": {
+        "label": "Notes",
+        "hint": "The notes waiting on this document, sent as one message in its discussion"
+      }
     }
   }
 }

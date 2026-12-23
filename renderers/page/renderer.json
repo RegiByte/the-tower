@@ -29,7 +29,7 @@
     { "id": "section.acts", "short": "A document section’s menu", "subject": "section", "holds": ["commands", "views"], "scale": "row", "arity": "toolbar", "description": "in a menu from a ⋯ level with each section of a markdown document: what acts on that section, as a toolbar", "overflows": ["wrap"] },
     { "id": "subsection.acts", "short": "A subsection’s menu", "subject": "subsection", "holds": ["commands", "views"], "scale": "row", "arity": "toolbar", "description": "in a menu from a ⋯ level with each heading below a markdown document's sections: what acts on that sub-section, from its heading to the next at its level or above, as a toolbar", "overflows": ["wrap"] },
     { "id": "document.head", "short": "Document toolbar", "subject": "document", "holds": ["views"], "scale": "row", "arity": "all", "description": "Before Copy on a Markdown document, for its path or shared home", "overflows": ["wrap"] },
-    { "id": "document.foot", "short": "Under a document", "subject": "document", "holds": ["views"], "scale": "row", "arity": "one", "description": "under a markdown document, a text file or a page a worker showed, for its path or shared home: what gathers about the document as it is read, such as notes on its passages, which it may mark in the document (bus.mark on a passage under it)" },
+    { "id": "document.foot", "short": "Under a document", "subject": "document", "holds": ["views"], "scale": "row", "arity": "one", "optIn": true, "description": "under a markdown document, a text file or a page a worker showed, for its path or shared home: what gathers about the document as it is read, such as notes on its passages, which it may mark in the document (bus.mark on a passage under it)" },
     { "id": "passage.acts", "short": "Selected text", "subject": "passage", "holds": ["commands", "views"], "scale": "row", "arity": "toolbar", "description": "over a markdown document, a text file or a page a worker showed, at text picked in it: what acts on the passage, asking its worker about it among them, as a toolbar", "overflows": ["wrap"] },
     { "id": "shown.head", "short": "Beside a showing’s tabs", "subject": "shown", "holds": ["badges", "verbs"], "description": "beside the worker's tabs while the showing is open", "overflows": ["wrap"], "label": "Extensions beside a showing's tabs" },
     { "id": "shown.tab", "short": "A showing’s menu", "subject": "shown", "holds": ["commands"], "description": "inside the showing's tab while it is open, before its ⋯: what is pinned of its menu, an extension's command or one of the menu's own lines (out, a file's reveal and edit, worker; a link's tab no out), each its icon alone, its label and hint the tip; the rest tucked in the ⋯, which pins them", "overflows": ["menu"] },
@@ -53,6 +53,7 @@
     "card.panes": { "hidden": ["tower/shown"] },
     "card.head": { "lines": 1 },
     "card.row": { "lines": 1, "badges": 2 },
-    "shown.tab": { "pinned": ["out", "reveal", "edit"], "actions": 0 }
+    "shown.tab": { "pinned": ["out", "reveal", "edit"], "actions": 0 },
+    "document.head": { "hidden": ["quote/notes"] }
   }
 }
