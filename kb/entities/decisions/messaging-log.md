@@ -158,7 +158,8 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   author's own worktree with no main copy, including a post's document destination. The CLI warns after
   confirmation so the author can preserve the file. The warning never enters the log.
   A missing copy leaves the discussion intact. Other views can batch these lookups through
-  `messaging/documents`. That batch includes `path:` discussions without opening files outside repos.
+  `messaging/documents`. That batch includes explicit `path:` discussions. It omits raw paths outside repos
+  so callers discovering links in prose only receive repo documents they know how to preview.
   No file locations or back references are indexed or put on the board.
 - *Checks* name the fix: a reply, react or ref names a message; a follow names a root ("m415 is a reply: follow its
   thread, m3"); `to` and an inbox's owner are worker keys, not later sessions; an ack names only what reached its

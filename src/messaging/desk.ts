@@ -477,7 +477,7 @@ export const messagingDesk = (deps: DeskDeps) => {
       for (const word of new Set(pathsIn(view.text))) {
         const cwd = word.startsWith('.') ? deps.session(view.by)?.header.cwd : undefined
         const info = read(pathInMessage(word, cwd))
-        if (!info || info.home.startsWith('path:')) continue
+        if (!info) continue
         // An implicit hidden folder can also be prose such as .js/.ts.
         if (/^\.[\w-]/.test(word) && info.location.t === 'gone' && !info.count) continue
         ;(view.documents ??= []).push({ word, ...info })
