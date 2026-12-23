@@ -37,7 +37,7 @@
  *   data-brief-with="<party>"        a participant of the messages (`briefWithHtml`): draw only the messages with it,
  *                                    or all again when it is the one drawn @since 2.174
  *   data-brief-with-more             show every participant, or the first few again @since 2.174
- *   data-brief-unanswered            scroll to the next message the worker hasn't answered (`[data-waiting]`) @since 2.174
+ *   data-brief-unanswered            scroll to the next message the worker hasn't answered (`[data-waiting]`, its "not answered" line) @since 2.174
  *   data-said-more="<key>"           on touch, a row's ⋯: draw again with that key as `more`, or none when it is
  *                                    already, so the row's actions show @since 2.169
  *   data-brief-continue              in a turn stopped on an error, drawn when `continues`: ask the worker to carry on
@@ -393,13 +393,15 @@ const actsHtml = (key: string, what: string, d: Drawing, own = '') => {
 
 /**
  * Words as a run draws them: rendered or raw, folded past `FOLD_LINES` once measured (`measureFolds`) unless they are
- * the worker's own (`whole`), with their actions.
+ * the worker's own (`whole`), with their actions. Words that can fold keep the `data-long` the measure set through a
+ * morph (`data-owned="attributes"`): unfolded for a moment, they would grow the stream above a reader scrolled up,
+ * and a browser that anchors scrolling would carry the reader away.
  */
-const wordsHtml = (key: string, text: string, what: string, whole: boolean, d: Drawing, extra: { acts?: string; after?: string; attrs?: string } = {}) => {
+const wordsHtml = (key: string, text: string, what: string, whole: boolean, d: Drawing, extra: { acts?: string; after?: string } = {}) => {
   const words = d.raw ? `<div class="words raw">${esc(text)}</div>` : `<div class="words md">${d.said(text)}</div>`
   const open = d.expanded.has(key)
   const more = whole ? '' : `<button type="button" class="more"${idAttr(d, 'expand', key)} data-expand="${esc(key)}" aria-expanded="${open}"><span class="show">Show all · <span data-lines></span> lines</span><span class="hide">Show less</span></button>`
-  return `<div class="said"${idAttr(d, 'said', key)}${whole ? '' : ' data-fold'}${extra.attrs ?? ''}>${actsHtml(key, what, d, extra.acts ?? d.acts?.(key) ?? '')}${words}${more}${extra.after ?? ''}</div>`
+  return `<div class="said"${idAttr(d, 'said', key)}${whole ? '' : ' data-fold data-owned="attributes"'}>${actsHtml(key, what, d, extra.acts ?? d.acts?.(key) ?? '')}${words}${more}${extra.after ?? ''}</div>`
 }
 
 /** A tool call's lamp: running, done, or gone wrong. */
@@ -462,7 +464,7 @@ const reactionsHtml = (m: StreamMessage) =>
 
 /** A received message the worker still has: "not answered · 22 min", its age counting. */
 const waitingHtml = (m: StreamMessage, d: Pick<Drawing, 'now'>) =>
-  m.waiting ? `<span class="waiting"><span class="lamp working"></span>not answered · ${sinceHtml(m.at, d.now)}</span>` : ''
+  m.waiting ? `<span class="waiting" data-waiting><span class="lamp working"></span>not answered · ${sinceHtml(m.at, d.now)}</span>` : ''
 
 /** What became of a message, under it: its reactions, and, while the worker hasn't answered one it received, for how long. */
 const fateHtml = (m: StreamMessage, d: Drawing) => {
@@ -473,7 +475,7 @@ const fateHtml = (m: StreamMessage, d: Drawing) => {
 /** A message's words, its fate under them, its actions with a way to it in Messages; one the worker sent (`own`) never folds. */
 const messageHtml = (item: Extract<RunItem, { t: 'message' }>, d: Drawing, own: boolean) => {
   const open = d.messagesHref ? `<a class="icon-btn" href="${esc(d.messagesHref(item.m.opens))}" aria-label="Open ${esc(item.key)} in Messages" data-tip="Open in Messages">${ICON.remote}</a>` : ''
-  return wordsHtml(item.key, item.m.text, 'the message', own, d, { acts: open, after: fateHtml(item.m, d), attrs: item.m.waiting ? ' data-waiting' : '' })
+  return wordsHtml(item.key, item.m.text, 'the message', own, d, { acts: open, after: fateHtml(item.m, d) })
 }
 
 /**
@@ -663,7 +665,7 @@ const drawnParts = (view: BriefView, drawsFold: (open: boolean) => boolean) => s
 /**
  * What a brief's bar says of its messages, as `foldedBriefHtml` draws it: the participants, the most messages first
  * (`participantsOf`, all of them whatever the viewer chose), and how many messages drawn wait on the worker, each a
- * `[data-waiting]` row the bar's jump reaches. @since 2.174
+ * row with a `[data-waiting]` line, which the bar's jump reaches. @since 2.174
  */
 export const briefTalk = (view: BriefView): { participants: { key: string; by: Author; n: number }[]; unanswered: number } => {
   const parts = streamParts(view, (open) => open)

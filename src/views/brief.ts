@@ -386,7 +386,7 @@ export const mount: Mount = (host, ctx) => {
 
   /** Scrolls to the next message the worker hasn't answered below the top of the scroller, else the first. */
   function nextUnanswered() {
-    const waiting = [...body.querySelectorAll<HTMLElement>('[data-waiting]')]
+    const waiting = [...body.querySelectorAll<HTMLElement>('[data-waiting]')].map((line) => line.closest<HTMLElement>('.said')!)
     const top = el.getBoundingClientRect().top + 8
     const next = waiting.find((w) => w.getBoundingClientRect().top > top) ?? waiting[0]
     if (!next) return
