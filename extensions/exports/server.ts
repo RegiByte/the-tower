@@ -435,8 +435,7 @@ const projection = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
   for (const { document: d } of chosen) {
     if (!d.kept) d.where = input.paths === 'full' ? d.target : places.get(d.target)!
   }
-  const title = input.title ?? (sections.length > 1 ? 'Tower export' : label(sections[0]) + (sections[0].selected.length ? ' · Tower session' : ' · Messages'))
-  return { callsign, session, sections, origins, title, full: input.paths === 'full', chosen, wanted, user: named.name ?? 'User', clock, at, credit, markdownName: `${callsign}-${session}.md` }
+  return { callsign, session, sections, origins, title: input.title, full: input.paths === 'full', chosen, wanted, user: named.name ?? 'User', clock, at, credit, markdownName: `${callsign}-${session}.md` }
 }
 
 type Projection = Exclude<Awaited<ReturnType<typeof projection>>, ApiError>
@@ -452,7 +451,9 @@ const forWriting = (p: Projection, files: string[]) => {
     if (d.kept) continue
     for (const i of p.origins.get(d.handle)!) (p.full ? paths[i].paths : paths[i].shortenedPaths).add(d.target)
   }
-  return { ...p, carried, paths }
+  const { sections } = p
+  const title = p.title ?? (sections.length > 1 ? 'Tower export' : label(sections[0]) + (sections[0].selected.length ? ' · Tower session' : ' · Messages'))
+  return { ...p, title, carried, paths }
 }
 
 const ledger = (p: ReturnType<typeof forWriting>, bytes: number, online: Record<string, string[]>) => ({
@@ -687,7 +688,7 @@ const listedAssets = (found: ReadonlyMap<string, Embedded[]>) =>
 /** What the Markdown holds under its title: the attribution line, unless the sender leaves it out. */
 const leadOf = (p: Projection) => (p.credit ? [creditMarkdown(p.credit, p.clock.locale, p.clock.zone)] : [])
 
-const markdownOf = (p: Projection) => markdown(p.sections, p.title, p.user, p.chosen, leadOf(p), p.clock.format)
+const markdownOf = (p: ReturnType<typeof forWriting>) => markdown(p.sections, p.title, p.user, p.chosen, leadOf(p), p.clock.format)
 
 const exportMarkdown = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
   const p = await projection(input, ctx, origin)
@@ -909,7 +910,7 @@ const exportHtml = async (input: Chosen & { assets?: string; alone?: string; sch
   const assets = listedAssets(withPages(found, pages))
   const ready = forWriting(p, [...images.keys(), ...embedded.keys()])
   const text = html({
-    origins: p.origins, sections: ready.sections, title: p.title, full: p.full, chosen: p.chosen, images, assets, inlined, pages: embedded, left,
+    origins: p.origins, sections: ready.sections, title: ready.title, full: p.full, chosen: p.chosen, images, assets, inlined, pages: embedded, left,
     markdown: markdownOf(ready), markdownName: p.markdownName, user: p.user, ...p.clock, scheme: input.scheme ?? 'light', tokens,
     lead: p.credit ? [creditHtml(p.credit, p.clock.locale, p.clock.zone)] : [],
   })
@@ -1040,7 +1041,7 @@ const bundled = async (input: Chosen & { assets?: string; alone?: string }, ctx:
       m.text = body
     }
   }
-  const text = bundleMarkdown({ images, files: chosenFiles, assets, loads })(ready.sections, p.title, p.user, p.chosen, lead, p.clock.format)
+  const text = bundleMarkdown({ images, files: chosenFiles, assets, loads })(ready.sections, ready.title, p.user, p.chosen, lead, p.clock.format)
   const written = new TextEncoder().encode(text)
   const documents = p.chosen.map(({ document: d }) => ({ ...d, version: read.versions.get(d.handle) ?? d.version }))
   const seal = sealed(p, [...documents, ...sealedAssets], input.seal, text)

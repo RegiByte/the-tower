@@ -13,6 +13,7 @@ const letters = [
   [3, 2, 'beta-body ' + artifact],
   [4, 4, 'Second discussion\ngamma-body'],
   [5, 2, 'delta-body'],
+  [6, 6, 'Review plan'],
 ] as const
 const targets = ['/lab/site/index.md', '/lab/demo/index.md']
 const ctx = {
@@ -22,6 +23,7 @@ const ctx = {
   board: () => ({ floors: ['lab', 'other'].map((id) => ({ id, collections: [
     { id: 'drafts', dir: '/' + id, items: [{ id: 'page.html', tag: id, modifiedAt: 1, size: page.length }] },
   ] })), collections: [{ id: 'comms.attachments', dir: '/Users/example/files', items: [
+    { id: 'plan.md', tag: 'plan', modifiedAt: 1, size: 4 },
     { id: 'photo.png', tag: 'photo', modifiedAt: 1, size: image.length },
     { id: 'page.html', tag: 'page', modifiedAt: 1, size: page.length },
   ] }] }),
@@ -29,7 +31,7 @@ const ctx = {
     switch (route) {
       case 'tower/config': return { user: { name: 'Ada' } }
       case 'tower/titles/collection/<project>/<collection>': return []
-      case 'tower/collection/<project>/<collection>/<item>': return params.item === 'page.html' ? page : { t: 'bytes', bytes: image }
+      case 'tower/collection/<project>/<collection>/<item>': return params.item === 'plan.md' ? 'Plan' : params.item === 'page.html' ? page : { t: 'bytes', bytes: image }
       case 'tower/document/<project>/<repo>/<path>': return params.path === 'README.md' ? 'Répo' : { t: 'error', code: 'not_found', message: 'Gone' }
       case 'tower/titles/shown/<id>': return targets.map((id) => ({ id, size: 4, modifiedAt: 1 }))
       case 'tower/shown/<id>/<path>': return 'Body'
@@ -38,10 +40,12 @@ const ctx = {
           answer: 'answer-body', steps: targets.map((target) => ({ t: 'shown', kind: 'file', at: 1500, target })) },
       ] }]
       case 'messaging/activity': return {
-        messages: letters.filter(([n]) => !query.worker || n !== 5).filter(([, root]) => !query.thread || letters.some(([n, r]) => r === root && query.thread === 'm' + n)).map(([n, root, text]) => ({
+        messages: letters.filter(([n]) => !query.worker || n < 5).filter(([, root]) => !query.thread || letters.some(([n, r]) => r === root && query.thread === 'm' + n)).map(([n, root, text]) => ({
           n, root, text, documents: ['README.md', 'gone.md'].map((word) => ({ home: 'doc:lab/repo/' + word, word: word === 'README.md' ? artifact : word })), threadSize: root === 2 ? 3 : 1, at: new Date(n * 1000).toISOString(),
-          home: 'channel:1', author: { name: 'REEF-24' }, reached: [],
-        })), names: { 'channel:1': '#sample' },
+          home: root === 6 ? 'path:/Users/example/files/plan.md' : 'channel:1',
+          labels: n === 3 ? [{ word: 'Approved', by: { name: 'Ada' }, at: new Date(60000).toISOString() }] : [],
+          author: { name: 'REEF-24' }, reached: [],
+        })), names: { 'channel:1': '#sample', 'path:/Users/example/files/plan.md': '/Users/example/files/plan.md' },
       }
       default: throw new Error(route)
     }
@@ -65,11 +69,26 @@ test('a worker and two overlapping threads own each message once in reading orde
   assert.match(pinned.text, /Left out of this export/)
   assert.ok(pinned.text.includes('/Users/example/private folder/notes.md'))
   assert.equal(pinned.ledger.sources[1].pin, 3)
-  const reply = await verbs!.markdown({ session: 'm2?messages=3' }, ctx) as any
+  const reply = await verbs!.markdown({ session: 'm2?messages=3', locale: 'en-US', zone: 'UTC' }, ctx) as any
+  assert.match(reply.text, /^# Thread m2 in #sample · Messages/)
+  assert.ok(reply.text.includes('**REEF-24** · Jan 1, 12:00 AM'))
+  assert.ok(reply.text.includes('Approved · Ada · Jan 1, 12:01 AM'))
+  assert.doesNotMatch(reply.text, /In #sample|1970-01-01T/)
   assert.doesNotMatch(reply.filename + reply.text, /First|alpha-body/)
   assert.match(reply.text, /beta-body/)
   assert.equal((await verbs!.markdown({ session: 'm99' }, ctx) as any).message, 'No message m99')
   assert.match((await verbs!.markdown({ session: 'm3' }, ctx) as any).message, /m3 is a reply in m2/)
+})
+
+test('default thread titles use the same document name as the ledger in every format', async () => {
+  const request = { session: 'm6', documents: 'plan' }
+  for (const write of [verbs!.markdown, verbs!.html, verbs!.bundle]) {
+    const { text, ledger } = await write(request, ctx) as any
+    assert.equal(ledger.title, 'Thread m6 in plan.md · Review plan · Messages')
+    assert.ok(text.includes(ledger.title))
+    assert.doesNotMatch(text, /\/Users\/example\/files\/plan\.md/)
+    assert.deepEqual(ledger.sources[0].shortenedPaths, ['/Users/example/files/plan.md'])
+  }
 })
 
 test('the ledger describes the saved HTML and ZIP, including attachment bytes, online sites and credit', async () => {
