@@ -477,6 +477,7 @@ export const PANE_FIT = `--fit-pad: var(--pane-pad, var(--sp-xl)); --fit-hair: m
  * (its inline `mask-image: url(…)`) drawn as a mask in the ink around it, so it follows the palette as the core's icons do. The url is
  * the element's own `mask-image`, not a custom property the shorthand reads: WebKit resolves a `url()` reached through a
  * variable again on every style recalc and paints the mask blank until it decodes, so the icon blinks whenever anything restyles the page.
+ * `--glyph: url(…)` is still read, for markup written before `glyphHtml` drew the url inline; such a glyph keeps the blink.
  */
 const COMPONENTS = `
 .tower-fit { ${PANE_FIT} }
@@ -486,7 +487,7 @@ const COMPONENTS = `
 .icon-btn .icon { width: var(--icon-m); height: var(--icon-m); }
 .icon-btn:hover { color: var(--ink); background: var(--hover); }
 .icon-btn small { padding-inline: var(--sp-xs); font-size: var(--fs-xs); }
-.glyph { display: inline-block; background: currentColor; mask-position: center; mask-size: contain; mask-repeat: no-repeat; }
+.glyph { display: inline-block; background: currentColor; mask-image: var(--glyph); mask-position: center; mask-size: contain; mask-repeat: no-repeat; }
 .eyebrow { font: var(--label-weight) var(--fs-s)/1 var(--ui); letter-spacing: var(--label-tracking); text-transform: var(--label-case); color: var(--muted); }
 .needs { --c: var(--needs); --on: var(--on-needs); --c-text: var(--needs-text); } .ready { --c: var(--ready); --on: var(--on-ready); --c-text: var(--ready-text); }
 .working { --c: var(--working); --on: var(--on-working); --c-text: var(--working-text); }
