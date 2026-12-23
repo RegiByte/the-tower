@@ -892,7 +892,10 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     const rest = at === -1 ? args : [...args.slice(0, at), ...args.slice(at + 2)]
     if ((at !== -1 && !floor) || rest.length > 1) throw new CliError(usageLine('flows'))
     if (floor && !Object.hasOwn(readConfig(configPath()).projects, floor)) throw new CliError(`No project "${floor}" in the config`)
-    const [schema, read]: [ApiSchema, Reads['extensions']] = await Promise.all([(await towerGet('/schema')).json(), (await towerGet('/extensions')).json()])
+    const [schema, read]: [ApiSchema, Reads['extensions']] = await Promise.all([
+      towerGet('/schema').then((res) => res.json()),
+      towerGet('/extensions').then((res) => res.json()),
+    ])
     const takers = takersOf(read, floor)
     const [verb] = rest
     if (verb) {
