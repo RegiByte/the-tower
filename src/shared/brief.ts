@@ -365,8 +365,10 @@ const idAttr = (d: Pick<Drawing, 'scope'>, place: string, key: string) => ` id="
 
 const defaultFace = (by: Author) => (by.t === 'you' ? PERSON : ICON.shell)
 
+const CLOCK = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' })
+
 /** A moment's time of day as Messages says it: "5:48 PM". */
-const clockOf = (at: number) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+const clockOf = (at: number) => CLOCK.format(at)
 
 const dayKey = (at: number) => new Date(at).toDateString()
 
@@ -625,21 +627,34 @@ const earlierHtml = (p: StreamPart, briefs: Brief[], open: boolean, drawn: boole
     drawn ? p.conversations.map((c) => conversationHtml(c, d)).join('') : ''}</details>`
 }
 
+/** The mail last made of each read of messages, with the briefs it was joined to: a draw on a tick changes neither. */
+const mailMade = new WeakMap<BriefMessages, { briefs: Brief[]; mail: Mail }>()
+
 /** The worker's messages a brief draws, and the calls that sent them. */
 const mailOf = (view: Pick<BriefView, 'briefs' | 'messages'>): Mail => {
   if (!view.messages) return NO_MAIL
+  const made = mailMade.get(view.messages)
+  if (made?.briefs === view.briefs) return made.mail
   const joined = joinSent(view.briefs.flatMap((b) => b.turns), sentOf(view.messages))
-  return { messages: streamMessages(view.messages), sending: new Set(joined.values()) }
+  const mail = { messages: made?.mail.messages ?? streamMessages(view.messages), sending: new Set(joined.values()) }
+  mailMade.set(view.messages, { briefs: view.briefs, mail })
+  return mail
 }
 
 /** A conversation's entries as the viewer chose to see them: everything, or only its messages. */
 const shownEntries = (entries: StreamEntry[], view: Pick<BriefView, 'show' | 'with'>) =>
   view.show === 'messages' ? messagesOnly(entries, view.with) : entries
 
-/** The stream's parts as the brief draws them: each earlier session's entries as `drawsFold` says, then as the viewer chose. */
-const drawnParts = (view: BriefView, drawsFold: (open: boolean) => boolean) =>
+/** The stream's parts, each earlier session's entries as `drawsFold` says. */
+const streamParts = (view: BriefView, drawsFold: (open: boolean) => boolean) =>
   streamOf(view.briefs, view.promptBy, !!view.working, (id) => drawsFold(view.open.has(id)), mailOf(view))
-    .map((p) => ({ ...p, conversations: p.conversations.map((c) => ({ ...c, entries: shownEntries(c.entries, view) })) }))
+
+/** The stream's parts with their entries as the viewer chose to see them. */
+const shownParts = (parts: StreamPart[], view: Pick<BriefView, 'show' | 'with'>) =>
+  parts.map((p) => ({ ...p, conversations: p.conversations.map((c) => ({ ...c, entries: shownEntries(c.entries, view) })) }))
+
+/** The stream's parts as the brief draws them: each earlier session's entries as `drawsFold` says, then as the viewer chose. */
+const drawnParts = (view: BriefView, drawsFold: (open: boolean) => boolean) => shownParts(streamParts(view, drawsFold), view)
 
 /**
  * What a brief's bar says of its messages, as `foldedBriefHtml` draws it: the participants, the most messages first
@@ -647,8 +662,9 @@ const drawnParts = (view: BriefView, drawsFold: (open: boolean) => boolean) =>
  * `[data-waiting]` row the bar's jump reaches. @since 2.174
  */
 export const briefTalk = (view: BriefView): { participants: { key: string; by: Author; n: number }[]; unanswered: number } => {
-  const all = drawnParts({ ...view, show: 'messages', with: undefined }, (open) => open).flatMap((p) => p.conversations.flatMap((c) => c.entries))
-  const drawn = drawnParts(view, (open) => open).flatMap((p) => (p.current || view.open.has(p.session.id) ? p.conversations.flatMap((c) => c.entries) : []))
+  const parts = streamParts(view, (open) => open)
+  const all = shownParts(parts, { show: 'messages' }).flatMap((p) => p.conversations.flatMap((c) => c.entries))
+  const drawn = shownParts(parts, view).flatMap((p) => (p.current || view.open.has(p.session.id) ? p.conversations.flatMap((c) => c.entries) : []))
   const waiting = drawn.flatMap((e) => (e.t === 'run' ? e.items : [])).filter((i) => i.t === 'message' && i.m.waiting).length
   return { participants: participantsOf(all), unanswered: waiting }
 }
