@@ -1555,16 +1555,19 @@ export const toolbar: Mount = async (host, ctx) => {
   const preview = discussion({ ...ctx, state })
   const control = `[data-view="comms/discussion"] > button.icon-btn[aria-haspopup] {
     display: flex; align-items: center; gap: var(--sp-xs); padding-inline: var(--sp-s); font-variant-numeric: tabular-nums;
+    & .unsent:not(:empty) { display: flex; align-items: center; gap: var(--sp-xs); margin-left: var(--sp-xs); white-space: nowrap; }
+    & .unsent:not(:empty)::before { content: ""; width: 1em; height: 1em; background: currentColor; mask: url("/x/quote/quote.svg") center / contain no-repeat; }
   }`
-  host.innerHTML = `<style>${viewLayer(STYLE + control)}</style><button type="button" class="icon-btn" aria-haspopup="dialog">${ICON.thread}<span></span></button>`
+  host.innerHTML = `<style>${viewLayer(STYLE + control)}</style><button type="button" class="icon-btn" aria-haspopup="dialog">${ICON.thread}<span></span><span class="unsent"></span></button>`
   const button = host.querySelector('button')!
   const threadCount = async () => (await tower.get(`messaging/threads?home=${q(doc.home)}&limit=1` as 'messaging/threads')).total
   let count = await threadCount()
   let unsent = 0
   const draw = () => {
-    const prefix = unsent ? `${unsent} unsent · ` : ''
-    button.querySelector('span')!.textContent = prefix + (count || 'Discuss')
-    button.ariaLabel = button.dataset.tip = prefix + (count ? `${count} thread${count === 1 ? '' : 's'} in the discussion` : 'Discuss')
+    button.querySelector('span')!.textContent = count ? String(count) : 'Discuss'
+    button.querySelector('.unsent')!.textContent = unsent ? `${unsent} unsent` : ''
+    const discussion = count ? `Discussion: ${count} thread${count === 1 ? '' : 's'}` : 'Discuss'
+    button.ariaLabel = button.dataset.tip = unsent ? `${discussion} · ${unsent} unsent note${unsent === 1 ? '' : 's'}` : discussion
   }
   draw()
   const unstore = watchNotes(tower, (notes) => {
