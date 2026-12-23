@@ -27,13 +27,13 @@ export type SaidKind = 'prompt' | 'words' | 'answer'
 
 /**
  * One thing a run holds. `said`: words, as written, keyed for copy and fold (`key`); `hire` marks the prompt a hirer
- * launched the worker with; `whole` marks the brief's latest answer, which never folds. `sent`: a message the worker
+ * launched the worker with. `sent`: a message the worker
  * sent another worker. `tools`: tool calls in a row, under the key of the first call of their row in the log, absorbed or not (`<session>:<call>:run`). `shown`:
  * what the worker showed in a row, one box. `message`: a message of messaging the worker sent or received
  * (`brief-messages.ts`), keyed by its number (`m412`).
  */
 export type RunItem =
-  | { t: 'said'; key: string; at: number; kind: SaidKind; text: string; hire?: boolean; whole?: boolean }
+  | { t: 'said'; key: string; at: number; kind: SaidKind; text: string; hire?: boolean }
   | { t: 'sent'; key: string; at: number; to: PeerFrom; text: string }
   | { t: 'tools'; key: string; at: number; calls: ToolStep[] }
   | { t: 'shown'; key: string; at: number; shown: ShownStep[] }
@@ -175,7 +175,7 @@ const turnStream = (b: Brief, turn: Turn, hirer: string | undefined, latest: boo
   const live = latest && working && turn.answer === undefined && turn.error === undefined
   const own = steps.filter((a) => a.by.t === 'self').map((a) => a.item)
   const running = live && own.at(-1)?.t === 'tools' ? own.at(-1) : undefined
-  const answer: Authored[] = turn.answer === undefined ? [] : [{ by: self, item: { t: 'said', key: saidKey(b, turn, 'answer'), at: turn.answeredAt!, kind: 'answer', text: turn.answer, ...(latest && { whole: true }) } }]
+  const answer: Authored[] = turn.answer === undefined ? [] : [{ by: self, item: { t: 'said', key: saidKey(b, turn, 'answer'), at: turn.answeredAt!, kind: 'answer', text: turn.answer } }]
   const mail = (ms: StreamMessage[]): Authored[] => ms.map((m) => ({ by: m.by, item: { t: 'message', key: messageKey(m.n), at: m.at, m } }))
   const items = [...mail(before), prompt, ...steps.filter((a) => a.item !== running), ...answer, ...mail(after)]
   const stopped: StreamEntry[] = turn.error === undefined ? [] : [{ t: 'stopped', key: saidKey(b, turn, 'error'), at: turn.answeredAt ?? turn.steps.at(-1)?.at ?? turn.startedAt, error: turn.error, latest }]

@@ -9,8 +9,8 @@
  *
  * What a viewer opens is read back from what was drawn, so a redraw keeps it: an earlier session's fold is a
  * `<details data-brief-session="<id>">` (`openFolds`), words folded to their start have a
- * `<button data-expand="<key>" aria-expanded>` that shows them all (`expandedSaid`; the latest answer, never
- * folded, is drawn `data-said-whole="<key>"` and stays shown in full once a later turn comes), and a tool call, a run
+ * `<button data-expand="<key>" aria-expanded>` that shows them all (`expandedSaid`; the worker's own words never
+ * fold), and a tool call, a run
  * of them or a message folded to a line is a `<details data-tool="<key>">`, `<details data-tool-run="<key>">` or
  * `<details data-acked="<key>">` (`openTools`). `foldedBriefHtml` draws
  * an earlier session's fold closed as its summary alone, so closing one lets go of what was opened in it. A renderer wires:
@@ -198,11 +198,11 @@ export const openFolds = (root: ParentNode | null | undefined): Set<string> =>
   new Set([...(root?.querySelectorAll<HTMLElement>('[data-brief-session][open]') ?? [])].map((el) => el.dataset.briefSession!))
 
 /**
- * The long prompts and answers shown in full in a drawn brief, by key: those the viewer showed all of, and the latest
- * answer, drawn whole (`data-said-whole`), so a turn arriving folds nothing being read. @since 1.163 the latest answer
+ * The long words others said to the worker shown in full in a drawn brief, by key: those the viewer showed all of.
+ * The worker's own words never fold, so a turn arriving folds nothing being read.
  */
 export const expandedSaid = (root: ParentNode | null | undefined): Set<string> =>
-  new Set([...(root?.querySelectorAll<HTMLElement>('[data-expand][aria-expanded="true"], [data-said-whole]') ?? [])].map((el) => el.dataset.expand ?? el.dataset.saidWhole!))
+  new Set([...(root?.querySelectorAll<HTMLElement>('[data-expand][aria-expanded="true"]') ?? [])].map((el) => el.dataset.expand!))
 
 /** The tool calls, runs of them and messages folded to a line a viewer opened in a drawn brief, by key. @since 1.133 @since 2.174 messages */
 export const openTools = (root: ParentNode | null | undefined): Set<string> =>
@@ -390,14 +390,14 @@ const actsHtml = (key: string, what: string, d: Drawing, own = '') => {
 }
 
 /**
- * Words as a run draws them: rendered or raw, folded past `FOLD_LINES` once measured (`measureFolds`), unless they are
- * the brief's latest answer (`whole`), with their actions.
+ * Words as a run draws them: rendered or raw, folded past `FOLD_LINES` once measured (`measureFolds`) unless they are
+ * the worker's own (`whole`), with their actions.
  */
 const wordsHtml = (key: string, text: string, what: string, whole: boolean, d: Drawing, extra: { acts?: string; after?: string; attrs?: string } = {}) => {
   const words = d.raw ? `<div class="words raw">${esc(text)}</div>` : `<div class="words md">${d.said(text)}</div>`
   const open = d.expanded.has(key)
   const more = whole ? '' : `<button type="button" class="more"${idAttr(d, 'expand', key)} data-expand="${esc(key)}" aria-expanded="${open}"><span class="show">Show all · <span data-lines></span> lines</span><span class="hide">Show less</span></button>`
-  return `<div class="said"${idAttr(d, 'said', key)}${whole ? ` data-said-whole="${esc(key)}"` : ' data-fold'}${extra.attrs ?? ''}>${actsHtml(key, what, d, extra.acts ?? d.acts?.(key) ?? '')}${words}${more}${extra.after ?? ''}</div>`
+  return `<div class="said"${idAttr(d, 'said', key)}${whole ? '' : ' data-fold'}${extra.attrs ?? ''}>${actsHtml(key, what, d, extra.acts ?? d.acts?.(key) ?? '')}${words}${more}${extra.after ?? ''}</div>`
 }
 
 /** A tool call's lamp: running, done, or gone wrong. */
@@ -483,7 +483,7 @@ const itemHtml = (b: Brief, item: RunItem, d: Drawing, own: boolean) => {
   if (item.t === 'shown') return shownHtml(b, item, d)
   if (item.t === 'message') return messageHtml(item, d, own)
   if (item.t === 'sent') return wordsHtml(item.key, item.text, 'the message', own, d)
-  return wordsHtml(item.key, item.text, saidWords(item.kind, d.agent), own || !!item.whole, d)
+  return wordsHtml(item.key, item.text, saidWords(item.kind, d.agent), own, d)
 }
 
 /** Whom a message went to, two by name, more counted: "@GIDEON-72, @MIKE-71 and 3 others". */
