@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-08",
   "reviewed": "2026-12-23",
-  "refs": ["hub/src/update.ts#update", "hub/src/update.ts#moveTo", "hub/src/update.ts#leftBehindNote", "hub/src/update.ts#releasesBetween", "hub/src/update.ts#releasesOf", "hub/src/update.ts#notesFor", "hub/src/update.ts#sourcesOf", "hub/src/update.ts#changedSince", "hub/src/update.ts#updateJobs", "hub/src/cli.ts", "hub/CHANGELOG.md#L3-L15", "hub/.github/workflows/release.yml", "hub/scripts/stamps.ts", "hub/src/machine.ts#REPO", "hub/src/checkouts.ts#updateRefusal", "hub/src/machine.ts#runningCheckouts"]
+  "refs": ["hub/src/update.ts#update", "hub/src/update.ts#moveTo", "hub/src/update.ts#leftBehindNote", "hub/src/update.ts#releasesBetween", "hub/src/update.ts#releasesOf", "hub/src/update.ts#notesFor", "hub/src/update.ts#sourcesOf", "hub/src/update.ts#changedSince", "hub/src/update.ts#updateJobs", "hub/src/cli.ts", "hub/CHANGELOG.md#L3-L15", "hub/.github/workflows/release.yml", "hub/scripts/stamps.ts", "hub/scripts/land.ts", "hub/src/machine.ts#REPO", "hub/src/checkouts.ts#updateRefusal", "hub/src/machine.ts#runningCheckouts"]
 }
 ---
 **Problem.** A `git pull` says nothing about whether it changed the host, whose restart ends every session, and gives
@@ -17,6 +17,12 @@ a renderer kept outside the repo no stable version to follow ([[renderer-api-con
 their sessions; an update has to tell them what it asks of them, and never end their work on its own.
 
 **How.**
+- **Landing a pull request.** Parallel branches can touch the same generated files. On instruction, the lander runs
+  `npm run tool:land <pr-number>` ([`land.ts`](ref:hub/scripts/land.ts)) in a clean worktree. It checks the branch's
+  review thread, rebases a detached copy onto origin/main, converts old stamps, regenerates the served files and
+  board schema and renders the kb. Regeneration keeps main's historical served versions when the lists conflict.
+  A source conflict stays in the lander's checkout for judgment. After local checks, an explicit lease protects
+  author pushes and the rebase merge names the commit that passed CI. Deployment and tagging are separate decisions.
 - **Releases are tags.** `vX.Y.Z`, annotated, cut by hand. The tag's message is the release's notes: the version on
   the first line, a blank line, then the notes, which flag what the release asks: **host restart**, **API major** (what
   broke, and what to use instead), **config** (a new or changed key). Commit messages hold the detail. Whoever releases

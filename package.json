@@ -47,6 +47,7 @@
     "tool:emoji-data": "tsx scripts/emoji-data.ts",
     "tool:tells": "tsx scripts/tells.ts",
     "tool:stamps": "tsx scripts/stamps.ts",
+    "tool:land": "tsx --import ./src/lent-modules.ts scripts/land.ts",
     "tool:claude-check": "tsx scripts/runtime-check.ts claude",
     "tool:opencode-check": "tsx scripts/runtime-check.ts opencode",
     "tool:codex-check": "tsx scripts/runtime-check.ts codex",
