@@ -21,7 +21,8 @@ export type Step =
   | { type: string }
   | { eval: string }
   | { wait: number }
-export type Scene = { name: string; of?: string; open?: string; steps?: Step[]; crop?: string | string[]; pad?: number; size?: string; scale?: number; schemes?: string[] }
+/** `refused`: the API routes a scene calls to be refused, whose failed loads the page logs and the scene expects. */
+export type Scene = { name: string; of?: string; open?: string; steps?: Step[]; crop?: string | string[]; pad?: number; size?: string; scale?: number; schemes?: string[]; refused?: string[] }
 
 export async function until<T>(what: string, probe: () => Promise<T | undefined>, ms = 15000): Promise<T> {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) {
@@ -109,7 +110,8 @@ export async function takeScene(tower: string, scene: Scene, vars: Record<string
       const file = path.join(out, `${name}-${scheme}.png`)
       if (scene.crop) await page.clip(file, await region(page, [scene.crop].flat(), scene.pad ?? 8, width, height))
       else await page.shot(file)
-      if (page.errors.length) throw new Error(`${scene.name} (${scheme}): the page reported errors, above`)
+      const refusal = (error: string) => (scene.refused ?? []).some((route) => error.startsWith('page log: Failed to load resource') && error.endsWith(`${route})`))
+      if (page.errors.some((error) => !refusal(error))) throw new Error(`${scene.name} (${scheme}): the page reported errors, above`)
       console.log(`${label}: ${path.basename(file)}`)
     })
   }

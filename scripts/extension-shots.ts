@@ -30,6 +30,7 @@
  *       "pad": 8,                                `pad` CSS pixels (default 8) and clamped to the page
  *       "size": "1280x800",                      the page's size (default 1280x800)
  *       "schemes": ["dark"]                      the schemes taken (default light and dark): one when the look is the same
+ *       "refused": ["/submit/at-prompt"]         API routes the scene calls to be refused: their failed loads are no page error
  *     }],
  *     "text": [{ "name": "whoami", "run": "tower whoami | grep narrate" }]
  *                                                a shell line's output as shots/<name>.txt, for a README's text block;
