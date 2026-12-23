@@ -53,7 +53,7 @@ their sessions; an update has to tell them what it asks of them, and never end t
   record of its own. Read back, the first line is the version alone and the notes follow `--`; until the push, `git tag -d` and
   tag again. **A pushed tag is never moved:** a checkout that fetched it refuses the moved one (`would clobber existing
   tag`), and every `tower update` there fails until the user deletes their tag. A correction goes in the next release's
-  notes. A workflow on a pushed tag checks first that the tagged tree holds no pending stamp and its record is its own, then that the message is the version, a blank line and notes, then runs `npm ci`, the typecheck, the tests, the
+  notes. A workflow on a pushed tag checks first that the tagged tree holds no pending stamp and its record is its own, then that the message is the version, a blank line and notes, then runs `npm ci`, full kb verification at the tag, the typecheck, the tests, the
   Tower 3D build and the Mac app's Swift typecheck on macOS ([`release.yml`](ref:hub/.github/workflows/release.yml)).
   [`CHANGELOG.md`](ref:hub/CHANGELOG.md#L3-L15) holds the releases up to the last one that wrote there.
 - **`tower update`** ([`update`](ref:hub/src/update.ts#update)), on the checkout the command runs from
