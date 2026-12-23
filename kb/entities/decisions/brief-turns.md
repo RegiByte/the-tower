@@ -228,7 +228,7 @@ renderer can draw the brief alike, inline.
   hirer's brief, another worker's message) past ten rendered lines fold to their start with
   "Show all · N lines", counted as drawn ([`measureFolds`](ref:hub/src/shared/brief.ts#measureFolds), which a renderer
   runs after each draw and when the width changes) rather than by characters, since a line's length depends on the
-  width. The worker's own words (its words between calls, its answers, the messages it sends) never fold, at any
+  width. Attachment previews contribute no lines of prose. The worker's own words (its words between calls, its answers, the messages it sends) never fold, at any
   length: they are why the brief is read, and a fold keyed to them broke under the reader, since a worker's last words
   in a turn are a step while it works and its answer once it ends, under another key, so an expanded summary folded
   again and the page shrank under the reader as the turn ended. A fold the viewer opened stays open across draws
@@ -273,7 +273,8 @@ renderer can draw the brief alike, inline.
 - *References.* The [Brief view](ref:hub/src/views/brief-references.ts#briefReferences) resolves rendered words
   where the renderer offers links to Messages. Even without those links, the page and phone use Messages’
   [attachment renderer](ref:hub/extensions/comms/client/posted.ts#attachedHtml) to read attached files through
-  their collection and open images in the pan and zoom dialog. The view batches message numbers and document paths across the visible turns, relative
+  their collection and open images in the pan and zoom dialog. Hiding or leaving the Brief closes the dialog.
+  The view batches message numbers and document paths across the visible turns, relative
   to the worker’s directory, and reads channel names once when needed. A document opens with its discussion in
   Messages. Worker mentions use the board because a turn has no recorded addressees. They refresh as workers
   arrive or resume, independently of Messages, wherever the renderer can display a card. Raw words and copies stay literal.

@@ -10,13 +10,14 @@ import { channelReferences, type DocumentLink, linkReferences, messageReferences
 
 export const posted = await clientOf<{
   attachedHtml(html: string, board: Board): string
-  openImage(host: HTMLElement, shot: HTMLElement): void
+  openImage(shot: HTMLElement, closed: () => void): () => void
   attachmentCss: string
   attachmentsDir(board: Board): string | undefined
   sizeImagePairs(root: ParentNode): void
   sizeLoadedPair(img: HTMLImageElement): void
 }>('/x/comms/posted.js', {
   attachedHtml: (html) => html,
+  openImage: () => () => {},
   attachmentCss: '',
   attachmentsDir: () => undefined,
   sizeImagePairs: () => {},

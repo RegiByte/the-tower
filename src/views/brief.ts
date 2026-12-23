@@ -357,11 +357,15 @@ export const mount: Mount = (host, ctx) => {
 
   const copy = (text: string, what: string) => void copyTelling(text, what, kit.toast)
 
+  let closeImage: (() => void) | undefined
   host.addEventListener('click', (e) => {
     const target = e.target as Element
     if (target.closest('[data-region]') && host.contains(target.closest('[data-region]'))) return
     const shot = target.closest<HTMLElement>('.brief-view [data-image]')
-    if (shot) return posted.openImage(host, shot)
+    if (shot) {
+      closeImage = posted.openImage(shot, () => { closeImage = undefined })
+      return
+    }
     const ref = target.closest<HTMLElement>('.brief-view :is(.docref, .mention[data-card])')
     if (ref && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
       e.preventDefault()
@@ -464,6 +468,7 @@ export const mount: Mount = (host, ctx) => {
       return true
     },
     visible(on) {
+      if (!on) closeImage?.()
       seen = on
       ticking()
       sayAnswering(host, on)
@@ -474,6 +479,7 @@ export const mount: Mount = (host, ctx) => {
     kept: (): BriefKept => restoring ?? { scroll: el.scrollTop, follow: follow.state(), folds: [...openFolds(body)], expanded: [...expandedSaid(body)], tools: [...openTools(body)], show, ...(withParty !== undefined && { with: withParty }) },
     close() {
       closed = true
+      closeImage?.()
       unwatchMail()
       if (mailSoon !== undefined) clearTimeout(mailSoon)
       sayAnswering(host, false)

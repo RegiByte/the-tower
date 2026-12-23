@@ -750,7 +750,9 @@ export function measureFolds(root: ParentNode) {
   for (const said of root.querySelectorAll<HTMLElement>('.said[data-fold]')) {
     const words = said.querySelector<HTMLElement>(':scope > .words')!
     const line = parseFloat(getComputedStyle(words).lineHeight)
-    const lines = Math.round(words.scrollHeight / line)
+    let prose = words.scrollHeight
+    for (const shots of words.querySelectorAll<HTMLElement>('[data-image-count]')) prose -= shots.offsetHeight
+    const lines = Math.round(prose / line)
     const long = lines > FOLD_LINES + FOLD_SLACK
     said.toggleAttribute('data-long', long)
     if (long) said.querySelector<HTMLElement>('[data-lines]')!.textContent = String(lines)
