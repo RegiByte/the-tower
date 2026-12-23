@@ -8,6 +8,8 @@ At the foot of a worker's **Brief** is a plain text box. Type your prompt there 
 
 The box sends only while the worker waits at its prompt. At other times you can still type, and the line under the box says why it can't send yet: the worker is busy, it asks you something, or one of its harness's screens holds it (in Claude Code, a menu or a dialog).
 
+If someone left text unsent in the worker's terminal, Send won't add to it: the line under the box quotes that text and offers **Clear it and send**, which clears it and sends yours.
+
 For a slash command (`/…`) or a shell command (`!…`), and for answering the harness's own screens, use the terminal.
 
 The same box is on the phone, under each worker's Brief. On touch screens, Return always adds a new line. Tap **Send** to send.

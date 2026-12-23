@@ -35,9 +35,6 @@ const NOT_NOW = {
   lost: { why: 'not running' },
 }
 
-/** A worker at its prompt takes none while something is typed in its terminal's composer. */
-const HOLDS = { why: 'holding text in its composer, typed in its terminal or a prompt Esc put back: submit it there, or clear it with Ctrl+C', there: true }
-
 /**
  * Claude runs a prompt that starts with `/` as a slash command, whose menus take the keys of whatever is sent next,
  * and one that starts with `!` as a shell command. Images attached first are no command: the composer holds them as
@@ -49,6 +46,7 @@ const firstText = (value) => value.replace(LEADING_IMAGES, '').trimStart()
 const SLASH = 'Plain text only: run slash and shell commands in its terminal.'
 
 const TERMINAL = '<button data-chat-terminal>Open its terminal</button>'
+const CLEAR = '<button data-chat-clear>Clear it and send</button>'
 const TO_TERMINAL = { view: 'tower/terminal' }
 
 /** Keep an attachment where it was placed, even when the words on either side change. */
@@ -96,11 +94,12 @@ export function mount(host, { tower, subject, kit, state }) {
   }
 
   /** Why the worker takes no prompt now, or undefined while its card offers `prompt`. */
-  const notNow = () => (callOf(card, 'prompt') ? undefined : (NOT_NOW[card.status] ?? HOLDS))
+  const notNow = () => (callOf(card, 'prompt') ? undefined : NOT_NOW[card.status])
 
   function draw() {
     const not = notNow()
     const terminal = (kit.displays?.(cardSubject(card), TO_TERMINAL) ?? true) ? TERMINAL : ''
+    const clear = said.t === 'refused' && said.code === 'composer_holds' && callOf(card, 'clear-and-prompt') ? CLEAR : ''
     const sent = said.t === 'sent' && card.status === said.status && card.enteredAt === said.enteredAt
     const start = firstText(promptOf(text.value, composer.items))
     const slash = NOT_PLAIN.test(start)
@@ -109,7 +108,7 @@ export function mount(host, { tower, subject, kit, state }) {
     composer.toggleAttribute('disabled', sending || uploading > 0 || !!not || slash || !text.value.trim())
     say.className = `say${said.t === 'refused' ? ' refused' : ''}`
     const html =
-      said.t === 'refused' ? `${esc(said.message)}${terminal}`
+      said.t === 'refused' ? `${esc(said.message)}${clear}${terminal}`
       : uploading ? `Uploading ${uploading === 1 ? 'a file' : uploading + ' files'}…`
       : file ? `Type a few words before ${file.marker}. Its file path starts with /.`
       : slash ? `${SLASH}${terminal}`
@@ -120,17 +119,18 @@ export function mount(host, { tower, subject, kit, state }) {
     if (html !== drawn) say.innerHTML = drawn = html
   }
 
-  async function submit({ text: value, items }) {
+  /** Sends the prompt through the card's `via`: `prompt`, or `clear-and-prompt` once a refusal offered it. */
+  async function submit({ text: value, items }, via) {
     const prompt = promptOf(value, items)
-    const call = callOf(card, 'prompt')
+    const call = callOf(card, via)
     if (sending || !value.trim() || NOT_PLAIN.test(firstText(prompt)) || !call) return
     sending = true
     said = { t: 'none' }
     draw()
     const [verb, input] = call
-    const reply = await tower.call(verb, { ...input, text: prompt }).catch((err) => ({ t: 'error', message: err.message }))
+    const reply = await tower.call(verb, { ...input, text: prompt }).catch((err) => ({ t: 'error', message: err.message, code: err.code }))
     sending = false
-    if (reply?.t === 'error') said = { t: 'refused', message: reply.message }
+    if (reply?.t === 'error') said = { t: 'refused', message: reply.message, code: reply.code }
     else {
       said = { t: 'sent', status: card.status, enteredAt: card.enteredAt }
       const sameFiles = composer.items.length === items.length && items.every((item, i) => item === composer.items[i])
@@ -182,7 +182,7 @@ export function mount(host, { tower, subject, kit, state }) {
 
   text.addEventListener('input', changed)
   composer.addEventListener('attach', e => void attach(e.detail))
-  composer.addEventListener('send', e => void submit(e.detail))
+  composer.addEventListener('send', e => void submit(e.detail, 'prompt'))
   row.addEventListener('click', e => {
     const button = e.target.closest('[data-remove]')
     if (!button) return
@@ -193,6 +193,7 @@ export function mount(host, { tower, subject, kit, state }) {
   })
   host.addEventListener('click', (e) => {
     if (e.target.closest('[data-chat-terminal]')) kit.display(cardSubject(card), TO_TERMINAL)
+    if (e.target.closest('[data-chat-clear]')) void submit({ text: text.value, items: composer.items }, 'clear-and-prompt')
   })
 
   void state.get(draftKey()).then((draft) => {
