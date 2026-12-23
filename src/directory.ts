@@ -74,10 +74,13 @@ const isRefused = (err: { cause?: { code?: string } }) => err.cause?.code === 'E
 
 const noTower = (err: { cause?: { code?: string }; message: string }) => new CliError(`No tower answers at ${towerAt()} (${err.cause?.code ?? err.message})`, 'the user starts it with `tower up`')
 
-const towerGet = (route: string): Promise<Response> =>
-  fetch(`${towerAt()}${route}`, { headers: callerHeaders(me) }).catch((err) => {
-    throw noTower(err)
+/** A GET of the tower's `route` as this worker; a request `signal` ended is its own error, not a tower that isn't there. */
+const towerFetch = (route: string, signal: AbortSignal | undefined): Promise<Response> =>
+  fetch(`${towerAt()}${route}`, { headers: callerHeaders(me), signal }).catch((err) => {
+    throw signal?.aborted ? err : noTower(err)
   })
+
+const towerGet = (route: string): Promise<Response> => towerFetch(route, undefined)
 
 /** Every extension and its words, as `tower x` reads them; none when no tower listens, or one too old to read them. */
 export const wordOwners = async (): Promise<WordOwner[] | undefined> => {
@@ -88,22 +91,38 @@ export const wordOwners = async (): Promise<WordOwner[] | undefined> => {
   return res?.ok ? ((await res.json()) as Reads['extensions']).extensions : undefined
 }
 
-/** `/board` is a stream: its first event is the board now. */
-const readBoard = async (): Promise<Board> => {
-  const res = await towerGet('/board')
+/**
+ * The first board on `/board` that `holds`: the stream's first event is the board the tower published last, each later
+ * one the board after a change, debounced.
+ */
+const boardWhere = async (holds: (board: Board) => boolean, signal: AbortSignal | undefined): Promise<Board> => {
+  const res = await towerFetch('/board', signal)
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
   let text = ''
-  while (!text.includes('\n\n')) {
-    const { value, done } = await reader.read()
-    if (done) throw new CliError('The tower closed the board stream before sending a board')
-    text += value
+  for (;;) {
+    const end = text.indexOf('\n\n')
+    if (end === -1) {
+      const { value, done } = await reader.read()
+      if (done) throw new CliError('The tower closed the board stream before sending a board')
+      text += value
+      continue
+    }
+    const data = text.slice(0, end).split('\n').find((line) => line.startsWith('data:'))!
+    text = text.slice(end + 2)
+    const msg: BoardMsg = JSON.parse(data.slice('data:'.length))
+    if ('error' in msg) throw new CliError(`The tower can't build the board: ${msg.error.message}`)
+    if (holds(msg.board)) {
+      await reader.cancel()
+      return msg.board
+    }
   }
-  await reader.cancel()
-  const data = text.split('\n').find((line) => line.startsWith('data:'))!
-  const msg: BoardMsg = JSON.parse(data.slice('data:'.length))
-  if ('error' in msg) throw new CliError(`The tower can't build the board: ${msg.error.message}`)
-  return msg.board
 }
+
+/** The board the tower published last. */
+const readBoard = (): Promise<Board> => boardWhere(() => true, undefined)
+
+/** How long `tower hire` waits for a board that shows its new worker: the tower publishes one within its debounce of tracking the session. */
+const HIRED_CARD_WAIT_MS = 10_000
 
 const floorTitle = (floor: Floor) => `${floor.name} (floor "${floor.id}")`
 
@@ -1149,8 +1168,12 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     const reply = await ask<Replies['spawn']>(verbName, { ...body, ...given, ...(startedFrom && { startedFrom }), by: me, hire: true })
     if (isFailure(reply) && reply.code === 'limited') throw new CliError(`${reply.message}. Tell the user what you would hire and why. A review, \`tower x reviews review\`, is never limited.`)
     if (isFailure(reply)) throw new CliError(refusedLine(verbName, reply))
-    const hired = await readBoard()
-    const card = hired.floors.flatMap((f) => f.cards).find((c) => c.id === reply.id)!
+    const cardIn = (board: Board) => board.floors.flatMap((f) => f.cards).find((c) => c.id === reply.id)
+    const hired = await boardWhere((b) => cardIn(b) !== undefined, AbortSignal.timeout(HIRED_CARD_WAIT_MS)).catch((err) => {
+      if (err instanceof DOMException && err.name === 'TimeoutError') throw new CliError(`Hired session ${reply.id}, and the board has shown no card for it within ${HIRED_CARD_WAIT_MS / 1000} s`, '`tower agents` lists it once its log is read')
+      throw err
+    })
+    const card = cardIn(hired)!
     if (card.startFailure) throw new CliError(`Hired ${card.callsign}, session ${reply.id}, and it never started: ${card.startFailure}`)
     const note = modelNote(board.runtimes[form.runtime], form.model)
     console.log([...hiredLines(hired, floor, reply, form), ...(note ? [`${form.model}: ${note}`] : [])].join('\n'))
